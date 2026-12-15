@@ -30,7 +30,7 @@ pub mod local;
 mod tests;
 mod turnstile;
 
-use crate::declared::{Credential, Declarations, Mint, Rotation, TARGETS};
+use crate::declared::{Credential, Declarations, Mint, Rotation};
 use anyhow::bail;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -153,10 +153,15 @@ pub struct Minter<'a> {
     pub log: &'a mut dyn Write,
     pub settings: Settings,
     have: BTreeSet<(String, String)>,
+    /// Declared places that don't exist yet: environments the `github`
+    /// stack hasn't made.
+    absent: BTreeSet<String>,
     variables: BTreeSet<String>,
     remake: BTreeSet<String>,
     outcome: Outcome,
     minted_deploy_token: Option<String>,
+    /// Every project deploy token's Workers, as `(credential id, Worker)`.
+    project_workers: Vec<(String, String)>,
     cf: cloudflare::Cache,
     auth0_token: Option<String>,
 }
@@ -176,13 +181,24 @@ impl<'a> Minter<'a> {
             log,
             settings,
             have: BTreeSet::new(),
+            absent: BTreeSet::new(),
             variables: BTreeSet::new(),
             remake: BTreeSet::new(),
             outcome: Outcome::default(),
             minted_deploy_token: None,
+            project_workers: Vec::new(),
             cf: cloudflare::Cache::default(),
             auth0_token: None,
         }
+    }
+
+    /// A Worker that another project's deploy token deploys and `c`
+    /// must not reach.
+    fn workers_of_others(&self, c: &Credential) -> Option<String> {
+        self.project_workers
+            .iter()
+            .find(|(id, w)| *id != c.id && !c.workers.contains(w))
+            .map(|(_, w)| w.clone())
     }
 
     fn say(&mut self, line: &str) -> anyhow::Result<()> {
@@ -206,9 +222,18 @@ impl<'a> Minter<'a> {
         remake: BTreeSet<String>,
     ) -> anyhow::Result<Outcome> {
         self.remake = remake;
-        for target in TARGETS {
-            for name in self.store.list_secrets(target)? {
-                self.have.insert(((*target).to_string(), name));
+        self.project_workers = declared
+            .project_deploys()
+            .flat_map(|c| c.workers.iter().map(|w| (c.id.clone(), w.clone())))
+            .collect();
+        let environments = self.store.environments()?;
+        for target in declared.all_targets() {
+            if target != "repo" && !environments.contains(&target) {
+                self.absent.insert(target);
+                continue;
+            }
+            for name in self.store.list_secrets(&target)? {
+                self.have.insert((target.clone(), name));
             }
         }
         self.variables = self.store.list_variables()?.into_iter().collect();
@@ -234,6 +259,26 @@ impl<'a> Minter<'a> {
     }
 
     fn make(&mut self, c: &Credential) -> anyhow::Result<()> {
+        let absent: Vec<String> = c
+            .targets
+            .iter()
+            .filter(|t| self.absent.contains(*t))
+            .cloned()
+            .collect();
+        if !absent.is_empty() {
+            // A project's new deploy environment: Infra Apply of the
+            // `github` stack makes it, after Jim approves that run.
+            let places = absent.join(" ");
+            self.say(&format!(
+                "skipped {}: no environment {places} yet; run Infra Mint again once Infra Apply has made it",
+                c.id
+            ))?;
+            self.outcome.rows.push((
+                c.id.clone(),
+                format!("skipped: environment {places} doesn't exist yet"),
+            ));
+            return Ok(());
+        }
         match c.mint {
             Mint::CloudflareToken => cloudflare::token(self, c),
             Mint::Auth0App => auth0::app(self, c),
@@ -372,18 +417,29 @@ impl<'a> Minter<'a> {
     /// reaches every branch's workflows, so a copy left behind would undo
     /// the move.
     fn prune(&mut self, declared: &Declarations) -> anyhow::Result<()> {
+        // Where each name is meant to be, over every credential: the same
+        // name may live in several places for different credentials (each
+        // project's deploy environment holds its own CLOUDFLARE_API_TOKEN).
+        let meant: BTreeSet<(String, String)> = declared
+            .credential
+            .iter()
+            .flat_map(|c| {
+                c.targets
+                    .iter()
+                    .flat_map(move |t| c.stored_names().map(move |n| (t.clone(), n.clone())))
+            })
+            .collect();
         let mut stray: BTreeMap<(String, String), &Credential> = BTreeMap::new();
         let minted = declared
             .credential
             .iter()
             .filter(|c| c.mint != Mint::GithubApp);
+        let targets = declared.all_targets();
         for c in minted {
-            let elsewhere = TARGETS
-                .iter()
-                .filter(|t| !c.targets.iter().any(|x| x == *t));
-            let copies = elsewhere
-                .flat_map(|t| c.stored_names().map(move |n| ((*t).to_string(), n.clone())));
-            for key in copies.filter(|key| self.have.contains(key)) {
+            let elsewhere = targets.iter().filter(|t| !c.targets.contains(t));
+            let copies =
+                elsewhere.flat_map(|t| c.stored_names().map(move |n| (t.clone(), n.clone())));
+            for key in copies.filter(|key| self.have.contains(key) && !meant.contains(key)) {
                 stray.insert(key, c);
             }
         }
