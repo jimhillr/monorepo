@@ -203,3 +203,27 @@ lawyer review"), for the United States and level 0 only: levels 1 and 2
 still need `reviewed` and the methods the lawyer review (HUM-EQXE) names. Every column is named in the learner notice,
 [`../docs/privacy/learner-notice.toml`](../docs/privacy/learner-notice.toml),
 and a test fails when one isn't.
+
+## Status, limits and headers
+
+- **Status paths** ([deploy decision 0002](../../deploy/docs/decisions/0002-status-endpoints.md),
+  [`src/status.rs`](src/status.rs)): `/livez`, `/readyz`, `/startupz`
+  (each with `?verbose` and `/<check>`), `/healthz` in the IETF health
+  format and the cacheable `/infoz` from the deploy's `DEPLOY_*` vars.
+  `/readyz` and `/healthz` check the Auth0 config, that the
+  `AUTHZ_RELATIONSHIPS` secret names an admin and parses, the rate limit
+  bindings and a one-row D1 read (cached 30 seconds). `run_worker_first`
+  lists them so the static assets never answer. `/api/health` stays as
+  the legacy alias of `/livez`.
+- **Rate limits** ([`src/guard.rs`](src/guard.rs), threat SPK-T16): 120
+  calls a minute per IP on every route that needs a signed-in adult,
+  before the token is read, and 30 a minute on the status paths. The
+  learner routes keep their own per-key and per-IP limits (SPK-T9).
+- **Headers:** every answer carries a CSP of `default-src 'none'` with
+  `frame-ancestors 'none'`, `nosniff`, `no-referrer`, `X-Frame-Options:
+  DENY` and HSTS.
+- **API categories:** every endpoint is `site-only` in
+  [`../docs/api.toml`](../docs/api.toml)
+  ([cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)).
+  The move to Blue Eel's API host, `api.blue-eel.jimhillr.com`, is
+  [phase 4](../issues/blue-eel-one-app-4-retire-manage-host.md).

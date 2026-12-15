@@ -58,6 +58,47 @@ methods = ["GET", "HEAD"]
 access = "public"
 data = "public"
 [[surface.endpoint]]
+path = "/livez"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+notes = "Status paths (deploy decision 0002, src/status.rs): /livez, /readyz, /startupz and their /<check> forms, /healthz and /infoz. No sign-in; present or missing only, never a secret's value or an error's text; 30 calls a minute per IP (STATUS_IP_LIMITER)."
+[[surface.endpoint]]
+path = "/livez/*"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/readyz"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/readyz/*"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/startupz"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/startupz/*"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/healthz"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/infoz"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
 path = "/api/me"
 methods = ["GET", "HEAD"]
 data = "personal"
@@ -153,6 +194,13 @@ notes = "The Worker of the `manage` surface above on its workers.dev address: sa
 path = "/*"
 methods = []
 notes = "Every route of the `manage` surface, with the same access and data."
+
+[[secret]]
+name = "AUTHZ_RELATIONSHIPS"
+where = "worker"
+used_by = ["blue_eel_manage_worker/src/lib.rs (load, and present-or-missing on /readyz)", "standards/tasks/cloudflare-worker-assets.toml deploy, which writes it"]
+scope = "Blue Eel's opened admin grant (the role and the admin's Auth0 sub), bound as type Secret on jimhillr-blue-eel-manage only, opened from sparkhill/authz/grants/ by the deploy and never logged (standards/docs/runbooks/authz-keys.md)"
+setting = "authz-open-keys"
 
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
@@ -278,3 +326,10 @@ stride = "elevation-of-privilege"
 what = "The experts' pages moved into Blue Eel (/experts, standards decision 0044), so an expert's or the admin's access token now sits in memory on Blue Eel's origin, whose CSP is looser than the old management app's: script-src allows 'unsafe-eval' (the Bevy practice screen) and style-src 'unsafe-inline'. A script injected into Blue Eel could call the API as a signed-in expert or the admin (read shared learners' drawings, appoint an expert)."
 mitigation = "script-src still allows only 'self' files and wasm, no inline script and no outside host, so injection needs a bug that runs attacker text as code: no page renders HTML from the server or from a link, and setup links are parsed as plain fields. connect-src names only self, the API Worker and the Auth0 tenant, so a token can't be sent anywhere else. The token is never stored, every expert sign-in asks for the password again, it lives at most the API token's lifetime, the experts' pages never open during a learner session, and the Worker checks the token and the access schema on every call and refuses other sites' browsers (CORS 403). Follow-up: sparkhill/issues/blue-eel-experts-lazy-bundle.md gives the experts' pages their own bundle, where a stricter CSP without 'unsafe-eval' can apply. Tests: blue_eel/src/experts/views.rs, blue_eel_manage_worker/tests/e2e.rs (Blue Eel's origin answered, another site refused, preflight)."
 surface = "Blue Eel"
+
+[[threat]]
+id = "SPK-T16"
+stride = "denial-of-service"
+what = "Anyone floods the routes that need a signed-in adult (the experts' and admin's pages, guardian mode, learner sessions) or the open status paths with made-up tokens or plain calls, spending the account's 100,000 Worker requests a day, the token check's work and, through /readyz and /healthz, D1 reads."
+mitigation = "Per-IP Workers rate limits before anything is read: 120 calls a minute on the signed-in routes (ADULT_IP_LIMITER), refusing with 503 if the binding is missing, and 30 a minute on the status paths (STATUS_IP_LIMITER). The status D1 read is cached 30 seconds per isolate. The limiter sees a hash of the address, never the address. Cloudflare counts per location, so the limits stop a flood, not a careful attacker; product_db's daily write budget still caps what writes can cost. Tests: blue_eel_manage_worker/src/guard/tests.rs, src/status/tests.rs, tests/e2e.rs."
+surface = "manage"
