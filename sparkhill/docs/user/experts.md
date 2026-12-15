@@ -1,27 +1,29 @@
-# Blue Eel management app: a guide for domain experts
+# Blue Eel's experts' pages: a guide for domain experts
 
 ## Who it's for
 
 Blue Eel's domain experts, the adults who judge how Blue Eel's letters
 are shaped and written, and Blue Eel's admin, Jim, who chooses the
-experts. Learners, parents and teachers never need it: Blue Eel itself
-stays free, with no account.
+experts. The pages are part of Blue Eel itself, at `/experts`; learners,
+parents and teachers never need them, and Blue Eel stays free, with no
+account.
 
 ## Getting started
 
-1. Open <https://manage.blue-eel.jimhillr.com/> on a
-   computer or tablet. A bigger screen shows the letters best.
+1. Open <https://blue-eel.jimhillr.com/experts> on a computer or tablet.
+   A bigger screen shows the letters best. (The old address,
+   manage.blue-eel.jimhillr.com, sends you there.)
 2. Select **Sign in with jimhillr** and sign in with your jimhillr
-   account. You are also asked for a second factor, such as a code from
-   an authenticator app or a passkey.
-3. You land on **Letters**, showing the newest lettering version.
+   account. Blue Eel asks for your password every time, so a shared
+   computer never signs you in by itself.
+3. You land on **Letters**, showing the newest lettering version. Your
+   sign-in lasts until you reload the page or sign out.
 
-If the page says "You don't have access to this app", your account
+If the page says "You don't have access to these pages", your account
 hasn't been given access yet. Select **Request access**: Jim sees your
 request in the app, and once he approves it, reload the page. If the page
 says to ask the admin directly instead, tell Jim the email you signed in
-with. If it says "Sign-in isn't set up yet", try again later, or tell
-Jim.
+with.
 
 ## How to review the letters
 
@@ -127,8 +129,8 @@ letters and the look); each starts on what learners get today. The page
 makes a link and a QR code from your choices. Scan the code with the
 learner's tablet, or send the link to whoever has the tablet, and open
 it there: Blue Eel asks which learner the choices are for and keeps them
-on that tablet only. Nothing about the learner is sent to the management
-app or anywhere else. Anyone with the link can set the same choices on
+on that tablet only. Nothing about the learner is sent to Blue Eel's
+server or anywhere else. Anyone with the link can set the same choices on
 their own device, which only changes how Blue Eel checks and shows
 letters.
 
@@ -156,47 +158,23 @@ deleted. Their grown-up can share with you again later.
 ## How to sign out
 
 Select **Sign out** at the top right. Do this on a shared computer: it
-signs you out of your jimhillr account too.
+signs you out of your jimhillr account too. Reloading the page also
+forgets your sign-in.
 
 ## What's coming
 
 Tracings and notes moving to **Taken up** and **Done** on their own, as
 the daily copy into the repo runs and the letters change, come in a
 later version (the
-[management app plan](../plans/2026-12-blue-eel-management-app.md)).
+[experts' pages plan](../plans/2026-12-blue-eel-management-app.md)).
 
-## How guardian accounts work
-
-Parents and legal guardians in the United States can sign in here to
-look after their learners, under **My learners**. Other countries open
-one by one later. **My learners** is moving into Blue Eel itself, so
-guardians only ever need the one app; once it is on there, this page
-goes, and the learners you added here are the same ones. Blue Eel keeps only what you type about a learner (a
-nickname and a picture) and a history of changes; their practice stays
-on their tablet. Here is how it works:
-
-- You answer one question first, your year of birth, to confirm you are
-  an adult. We don't keep the year.
-- You add each learner with a nickname (a first name or a made-up name,
-  never a full name) and a picture they tap to start. Learners never have
-  an account, an email or a password.
-- To let a learner practice, you will sign in to Blue Eel on their
-  tablet (not switched on in Blue Eel yet),
-  pick how long they may practice (15, 30, 45 or 60 minutes), and they
-  tap their picture. Your own features stay locked for that time unless
-  you sign in again, and when the time is up Blue Eel signs you out by
-  itself. Nothing is paired or tied to the tablet. See
-  [Using Blue Eel](blue-eel.md#how-a-guardian-starts-a-learner-session).
-- You can invite one more parent or guardian, who then has the same
-  rights as you: select **Invite another guardian** and give them the
-  code. They sign in with their own account and type it under **Join as
-  a second guardian** within 14 days.
-
-What we keep is listed, in plain words, in Blue Eel's learner notice.
+Guardians look after their learners in Blue Eel's guardian mode, not
+here: see
+[Using Blue Eel](blue-eel.md#how-a-guardian-starts-a-learner-session).
 
 ## Getting help
 
-- **"You don't have access to this app"**: select **Request access**, or
+- **"You don't have access to these pages"**: select **Request access**, or
   if the page says to ask the admin directly, tell Jim the email you
   signed in with.
 - **"Something went wrong"**: check your connection and reload the page.

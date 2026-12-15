@@ -1,9 +1,10 @@
-//! Who may use the app. The app asks its own server, `GET /api/me` with the
+//! Who may use the experts' pages. Blue Eel asks the management Worker, `GET /api/me` with the
 //! adult's Auth0 access token; the server checks the token, then Blue
 //! Eel's access schema (`../authz/schema.zed`, sparkhill decision 0002).
 //! The page only shows what the server said: the server, not this code, is
 //! what keeps everyone else out.
 
+use crate::learner_session::Who;
 use serde::Deserialize;
 
 /// The signed-in adult's access token for the app's API, kept in memory
@@ -21,8 +22,6 @@ impl std::fmt::Debug for Token {
 /// Where the app stands with the person using it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Access {
-    /// The Auth0 application for this app isn't set up (no client ID).
-    NotConfigured,
     /// Nobody is signed in.
     SignedOut,
     /// Signed in, and the server says they may review the letters
@@ -102,31 +101,26 @@ impl Access {
     }
 }
 
-const UNEXPECTED: &str =
-    "The management app's server didn't answer as expected. Try again in a minute.";
+const UNEXPECTED: &str = "Blue Eel's server didn't answer as expected. Try again in a minute.";
 
-const REJECTED: &str = "The management app's server didn't accept this sign-in. Tell Jim, so he can check the sign-in settings.";
+const REJECTED: &str =
+    "Blue Eel's server didn't accept this sign-in. Tell Jim, so he can check the sign-in settings.";
 
-impl Access {
-    /// Auth0 refused the sign-in: `detail` is its `error` and
-    /// `error_description`, such as `access_denied: ...`. It came in the
-    /// address bar, so anyone could have written it: it is shown only as
-    /// quoted text, cut short, and never as a link or markup.
+impl SignedIn {
+    /// Who an expert's ID token named (`who`), with their access token.
+    /// The email only when Auth0 says it is verified: it is shown only so
+    /// they see who they would ask as, and the Worker never takes it from
+    /// the page.
     #[must_use]
-    pub fn refused(detail: &str) -> Access {
-        let detail: String = detail
-            .chars()
-            .filter(|c| !c.is_control())
-            .take(REFUSAL_LIMIT)
-            .collect();
-        Access::Unavailable(format!(
-            "Sign-in didn't finish. Auth0 said: \u{201c}{detail}\u{201d}. Tell Jim what it said."
-        ))
+    pub fn from_who(who: Who, token: String) -> SignedIn {
+        SignedIn {
+            sub: who.sub,
+            name: who.name.unwrap_or_else(|| "an expert".into()),
+            email: who.email.filter(|_| who.email_verified == Some(true)),
+            token: Token(token),
+        }
     }
 }
-
-/// The most of Auth0's refusal the page shows.
-const REFUSAL_LIMIT: usize = 160;
 
 #[cfg(test)]
 pub(crate) mod tests {
@@ -230,19 +224,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_refusal_says_what_auth0_said_cut_short() {
-        let Access::Unavailable(words) = Access::refused("access_denied: no MFA factor") else {
-            panic!("a refusal is never signed in");
-        };
-        assert!(words.contains("\u{201c}access_denied: no MFA factor\u{201d}"));
-        let Access::Unavailable(long) = Access::refused(&format!("x\n{}", "y".repeat(500))) else {
-            panic!("a refusal is never signed in");
-        };
-        assert!(!long.contains('\n'));
-        assert!(long.len() < REFUSAL_LIMIT + 100);
-    }
-
-    #[test]
     fn only_signed_in_people_can_sign_out() {
         assert!(
             Access::NotAppointed {
@@ -261,7 +242,21 @@ pub(crate) mod tests {
             .signed_in()
         );
         assert!(!Access::SignedOut.signed_in());
-        assert!(!Access::NotConfigured.signed_in());
         assert!(!Access::Unavailable(String::new()).signed_in());
+    }
+
+    #[test]
+    fn an_unverified_email_is_never_shown() {
+        let who = |verified| Who {
+            sub: "auth0|1".into(),
+            name: None,
+            email: Some("ana@example.com".into()),
+            email_verified: verified,
+        };
+        let signed = SignedIn::from_who(who(Some(true)), "t".into());
+        assert_eq!(signed.email.as_deref(), Some("ana@example.com"));
+        assert_eq!(signed.name, "an expert");
+        assert_eq!(SignedIn::from_who(who(None), "t".into()).email, None);
+        assert_eq!(SignedIn::from_who(who(Some(false)), "t".into()).email, None);
     }
 }

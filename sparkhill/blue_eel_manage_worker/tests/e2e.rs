@@ -253,7 +253,41 @@ fn experts_page(
     let no_email = bearer(sign(dir, "tenant", "k1", &parent)?);
     parent[auth_sdk_token_check::EMAIL_CLAIM] = "pat@example.com".into();
     let with_email = bearer(sign(dir, "tenant", "k1", &parent)?);
+    // The experts' pages are in Blue Eel (standards decision 0044): its
+    // origin is answered, any other site's browser refused.
+    let from = |origin: &str, mut headers: Vec<String>| {
+        headers.push(format!("Origin: {origin}"));
+        headers
+    };
+    let blue_eel = "https://blue-eel.jimhillr.com";
+    let from_blue_eel = from(blue_eel, admin.clone());
+    let from_elsewhere = from("https://elsewhere.example", admin.clone());
+    let preflight = from(blue_eel, Vec::new());
     for (name, method, path, headers, want_status, want_body) in [
+        (
+            "me, from Blue Eel",
+            "GET",
+            "/api/me",
+            from_blue_eel,
+            200,
+            "\"appoint\":true",
+        ),
+        (
+            "me, from another site",
+            "GET",
+            "/api/me",
+            from_elsewhere,
+            403,
+            "only Blue Eel",
+        ),
+        (
+            "feedback, preflight",
+            "OPTIONS",
+            "/api/feedback",
+            preflight,
+            204,
+            "",
+        ),
         (
             "ask, no email",
             "POST",

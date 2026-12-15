@@ -259,7 +259,7 @@ tablet never mix.
   itself. Sign in again to start another.
 
 Blue Eel never keeps your password. It keeps only the session itself
-(which learner and when it ends) on the tablet, and the management app
+(which learner and when it ends) on the tablet, and Blue Eel's server
 records when you started and ended it, as the learner notice says.
 
 ## How to see what Blue Eel keeps
@@ -270,6 +270,12 @@ device, what Blue Eel keeps once a guardian signs in (the same notice
 guardians read under **My learners**, item by item), and what sharing a
 learner's practice with an expert sends. The guardian sign-in and the
 **Start a learner session** screen link to it too.
+
+## Where Blue Eel's experts sign in
+
+Blue Eel's domain experts and its admin have their own pages in the app,
+at <https://blue-eel.jimhillr.com/experts> (also **Experts** in the menu at the top left). Learners and guardians never need them; the
+[experts' guide](experts.md) explains them.
 
 ## Getting help
 

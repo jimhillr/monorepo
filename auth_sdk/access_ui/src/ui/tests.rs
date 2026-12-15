@@ -212,11 +212,11 @@ fn auth_004_no_access_says_so_generically_and_offers_a_button() {
     let html = no_access(Some("bob@example.com"), RequestState::NotAsked);
     let words = text(&html);
     assert!(
-        words.contains("You don't have access to this app"),
+        words.contains("You don't have access to these pages"),
         "{words}"
     );
     assert!(
-        words.contains("hasn't been given access to Blue Eel's management app"),
+        words.contains("hasn't been given access to Blue Eel's admin pages"),
         "{words}"
     );
     assert!(words.contains("bob@example.com"), "{words}");

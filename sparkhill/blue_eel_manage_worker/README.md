@@ -1,11 +1,17 @@
 # sparkhill/blue_eel_manage_worker
 
-`jimhillr-blue-eel-manage`: the Cloudflare Worker behind Blue Eel's
-[management app](../blue_eel_manage/README.md). It serves the app's
-Dioxus build (`../blue_eel_manage/dist/public`) as Workers static assets,
-which are free and unlimited, and `run_worker_first` sends only `/api/*`
-to the Rust code. Wrangler creates the Worker on its first deploy, at
-<https://manage.blue-eel.jimhillr.com>.
+`jimhillr-blue-eel-manage`: Blue Eel's API Worker. Every page that calls
+it is in [Blue Eel](../blue_eel/README.md) (standards decision 0044, one
+app per product): the learners' sharing, guardian mode and learner
+sessions, and the experts' pages at `/experts`. Blue Eel calls it from its
+own origin, which `LEARNER_ORIGINS` allows (CORS); any other site's
+browser gets a `403`. It used to serve the management app; its only
+static asset now is [`public/index.html`](public/index.html), which sends
+the old address's visitors to Blue Eel's `/experts` page. Static assets
+are free and unlimited, and `run_worker_first` sends only `/api/*` to the
+Rust code. It answers at <https://manage.blue-eel.jimhillr.com> until the
+API moves to its own host
+([phase 4](../issues/blue-eel-one-app-4-retire-manage-host.md)).
 
 ## The check on every call
 
@@ -115,7 +121,7 @@ same for the tracings.
 
 ```bash
 mise run ci        # fmt, clippy (native and wasm), tests, and tests/e2e.rs
-mise run deploy    # builds ../blue_eel_manage, then wrangler deploy
+mise run deploy    # wrangler deploy, with public/ as the static assets
 ```
 
 `tests/e2e.rs` builds the Worker with worker-build and runs it under
@@ -124,7 +130,8 @@ keys made by `openssl`), the admin's relationship, and a local D1 with
 `migrations/` applied and one appointed expert. It checks that only their
 correctly signed, unexpired tokens for the right API get a `200`, each
 with what they may do, that a signed-in adult nobody appointed gets a
-`403`, and that only the admin opens the Experts page.
+`403`, that only the admin opens the Experts page, and that Blue Eel's
+origin is answered while another site's browser is refused.
 
 ## Learners sharing with experts
 
@@ -137,8 +144,8 @@ never the key or a name, in four tables of Blue Eel's own database
 from [`src/learners/tables.rs`](src/learners/tables.rs)). `LEARNER_SHARING`
 in [`wrangler.toml`](wrangler.toml) is `off` until a verified guardian approves each share (sparkhill
 decision 0006 phase 3), since a tick box on the tablet is not verifiable
-parental consent; while off, every learner route answers 503. The JSON Blue Eel,
-the management app and the Worker exchange is in
+parental consent; while off, every learner route answers 503. The JSON Blue Eel
+and the Worker exchange is in
 [`tests/learners-wire.json`](tests/learners-wire.json), which every side's
 tests read.
 

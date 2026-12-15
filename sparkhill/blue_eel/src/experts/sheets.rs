@@ -8,7 +8,7 @@
 use dioxus::prelude::*;
 use sparkhill_tracing::letters::{Letters, sheet};
 
-use crate::letters::VersionPicker;
+use crate::experts::letters::VersionPicker;
 
 /// The contact sheet of `letters` as SVG text. It is built from the
 /// repo's letter files and holds no script or style, only shapes and text.
@@ -66,11 +66,11 @@ mod tests {
     fn the_sheets_match_the_ones_in_the_repo() {
         assert_eq!(
             contact_sheet(LetterSet::Ideal.into()),
-            include_str!("../../docs/letters-ideal.svg")
+            include_str!("../../../docs/letters-ideal.svg")
         );
         assert_eq!(
             contact_sheet(Letters::aligned(LetterSet::Traced)),
-            include_str!("../../docs/letters-aligned.svg")
+            include_str!("../../../docs/letters-aligned.svg")
         );
     }
 }

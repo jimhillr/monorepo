@@ -1,5 +1,5 @@
 //! Learner setup links (sparkhill decision 0004): a domain expert's link
-//! from the management app, `#setup=v1;tracing-check=curves;...`, opened
+//! from the experts' pages, `#setup=v1;tracing-check=curves;...`, opened
 //! on a learner's device. The choices are in the address's fragment, which
 //! the browser never sends anywhere, and are read by
 //! `sparkhill_tracing::setup_link`, which keeps only the modes Blue Eel

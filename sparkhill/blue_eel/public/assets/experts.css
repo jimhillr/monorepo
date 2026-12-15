@@ -1,5 +1,6 @@
-/* Blue Eel's management app, in the design system with Blue Eel's own theme
-   (blueeel). Only tokens, so the theme and accessible mode carry over. */
+/* The experts' pages in Blue Eel (src/experts.rs), on the design system with
+   Blue Eel's own theme (blueeel). Only tokens, so the theme and accessible
+   mode carry over. Linked only on /experts. */
 
 .manage-header {
   display: flex;

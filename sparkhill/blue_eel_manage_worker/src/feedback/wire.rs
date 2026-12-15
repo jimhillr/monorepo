@@ -1,5 +1,5 @@
 //! The JSON the Letters page and the Worker exchange on [`PATH`]. The app
-//! keeps its own copy of these types (`../blue_eel_manage/src/feedback/wire.rs`),
+//! keeps its own copy of these types (`../blue_eel/src/experts/feedback/wire.rs`),
 //! so neither crate builds the other; both crates' tests read
 //! `tests/feedback-wire.json`, so the copies can't drift apart.
 

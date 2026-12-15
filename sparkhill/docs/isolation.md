@@ -18,10 +18,11 @@ A copy of this folder needs:
    needs one workflow that runs `mise run ci` on pull requests and
    `mise run deploy` on `main`.
 3. **Path dependencies.** `blue_eel` and the website use
-   `sparkhill_tracing` from `tracing/`, which moves with the folder. The
-   management app (`blue_eel_manage` and `blue_eel_manage_worker`) uses
-   `auth_sdk`, `auth_sdk_token_check`, `auth_sdk_authz`,
-   `auth_sdk_access_ui` and `design_system_dioxus`; pin them to a published version or copy them.
+   `sparkhill_tracing` from `tracing/`, which moves with the folder.
+   `blue_eel` uses `design_system_icons` and, for its experts' pages,
+   `auth_sdk_access_ui`; its API Worker (`blue_eel_manage_worker`) uses
+   `auth_sdk_token_check`, `auth_sdk_authz`, `auth_sdk_access_ui` and
+   `product_db`. Pin them to a published version or copy them.
 4. **Access.** `authz/` (the schema, examples and levels, and later the
    admin's sealed grant and `recipient.pub`) moves with the folder; the
    new owner mints a new sealing key and reseals the admin grant

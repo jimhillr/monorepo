@@ -8,8 +8,8 @@ use super::wire::{
     File, FileResult, MAX_FILE_BYTES, MAX_FILES, Outcome, PATH, State, Tracing, TracingsPage,
     Upload,
 };
-use crate::feedback::{date, version_label};
-use crate::learners::client;
+use crate::experts::feedback::{date, version_label};
+use crate::experts::learners::client;
 
 /// The page, for the expert with `token`.
 #[component]
@@ -20,7 +20,7 @@ pub fn TracingsView(token: String) -> Element {
         let token = loader.clone();
         async move {
             page.set(Some(
-                client::call::<TracingsPage>(&crate::api_url(PATH), &token, None).await,
+                client::call::<TracingsPage>(&crate::experts::api_url(PATH), &token, None).await,
             ));
         }
     });
@@ -102,7 +102,7 @@ async fn upload(token: &str, files: Vec<File>) -> Result<TracingsPage, String> {
     }
     let body = serde_json::to_string(&Upload { files })
         .map_err(|_| "Those files couldn't be read.".to_owned())?;
-    client::call::<TracingsPage>(&crate::api_url(PATH), token, Some(body)).await
+    client::call::<TracingsPage>(&crate::experts::api_url(PATH), token, Some(body)).await
 }
 
 /// What the expert is told before picking files, and the picker.

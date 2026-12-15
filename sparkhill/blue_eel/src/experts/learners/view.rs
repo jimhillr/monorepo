@@ -10,7 +10,7 @@ use super::drawing::drawing;
 use super::wire::{
     LEARNERS_PATH, Learner, LearnersAction, LearnersPage, SharedTracing, TracingsPage,
 };
-use crate::feedback::date;
+use crate::experts::feedback::date;
 
 /// The page, for the expert with `token`.
 #[component]
@@ -18,7 +18,10 @@ pub fn LearnersView(token: String) -> Element {
     let loader = token.clone();
     let page = use_resource(move || {
         let token = loader.clone();
-        async move { client::call::<LearnersPage>(&crate::api_url(LEARNERS_PATH), &token, None).await }
+        async move {
+            client::call::<LearnersPage>(&crate::experts::api_url(LEARNERS_PATH), &token, None)
+                .await
+        }
     });
     let drawings = use_signal(|| None::<Result<TracingsPage, String>>);
     // The list as the Worker answered a hide, and why a hide failed.
@@ -31,7 +34,13 @@ pub fn LearnersView(token: String) -> Element {
         spawn(async move {
             hide_error.set(None);
             let body = serde_json::to_string(&LearnersAction::Hide { learner }).ok();
-            match client::call::<LearnersPage>(&crate::api_url(LEARNERS_PATH), &token, body).await {
+            match client::call::<LearnersPage>(
+                &crate::experts::api_url(LEARNERS_PATH),
+                &token,
+                body,
+            )
+            .await
+            {
                 Ok(page) => {
                     drawings.set(None);
                     after_hide.set(Some(page));
@@ -47,7 +56,8 @@ pub fn LearnersView(token: String) -> Element {
             drawings.set(None);
             let body = serde_json::to_string(&LearnersAction::Tracings { learner }).ok();
             drawings.set(Some(
-                client::call::<TracingsPage>(&crate::api_url(LEARNERS_PATH), &token, body).await,
+                client::call::<TracingsPage>(&crate::experts::api_url(LEARNERS_PATH), &token, body)
+                    .await,
             ));
         });
     });

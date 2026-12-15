@@ -47,7 +47,8 @@ impl Notes {
         let token = self.token.clone();
         spawn(async move {
             busy.set(true);
-            let answer = client::call(&crate::api_url(wire::PATH), &token, Some(&action)).await;
+            let answer =
+                client::call(&crate::experts::api_url(wire::PATH), &token, Some(&action)).await;
             let worked = answer.is_ok();
             notice.set(Some(match &answer {
                 Ok(_) => Notice::Done(done_words(&action)),
@@ -93,7 +94,7 @@ pub fn use_notes(token: String, name: String) -> Notes {
         let (mut page, token) = (loader.page, loader.token.clone());
         async move {
             page.set(Some(
-                client::call(&crate::api_url(wire::PATH), &token, None).await,
+                client::call(&crate::experts::api_url(wire::PATH), &token, None).await,
             ));
         }
     });
