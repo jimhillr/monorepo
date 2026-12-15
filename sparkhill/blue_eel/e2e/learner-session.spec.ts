@@ -13,7 +13,7 @@ import { trace } from './trace';
  * release builds never read.
  */
 
-const AUTH0 = 'https://dev-jdadpn4pckxevrv5.us.auth0.com';
+const AUTH0 = 'https://account.jimhillr.com';
 const WORKER = 'https://manage.blue-eel.jimhillr.com/api/learner/session';
 const START = new Date('2026-12-14T16:00:00Z');
 /** The mocks answer only this page's own origin, as Auth0 and the Worker do. */

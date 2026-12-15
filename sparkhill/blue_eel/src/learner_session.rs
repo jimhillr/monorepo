@@ -46,9 +46,10 @@ use serde::{Deserialize, Serialize};
 /// guardian mode in release builds.
 pub const ON: bool = true;
 
-/// The shared jimhillr Auth0 tenant, as it writes `iss` (trailing slash),
-/// the same as every jimhillr app's.
-pub const AUTH0_DOMAIN: &str = "https://dev-jdadpn4pckxevrv5.us.auth0.com/";
+/// The shared jimhillr Auth0 tenant on its own sign-in domain, as it writes
+/// `iss` (trailing slash) for a sign-in through that domain, the same as every
+/// jimhillr app's.
+pub const AUTH0_DOMAIN: &str = "https://account.jimhillr.com/";
 
 /// Blue Eel's own Auth0 single-page application, from the `infra` auth0
 /// stack's `blue_eel_product` client (`ManagementApi::product_app`), made by
@@ -566,7 +567,7 @@ mod tests {
     #[test]
     fn every_sign_in_asks_for_the_password_again() {
         let url = authorize_base("https://blue-eel.jimhillr.com", Purpose::Guardian);
-        assert!(url.starts_with("https://dev-jdadpn4pckxevrv5.us.auth0.com/authorize?"));
+        assert!(url.starts_with("https://account.jimhillr.com/authorize?"));
         for part in [
             "prompt=login",
             "max_age=0",
@@ -589,7 +590,7 @@ mod tests {
     fn sign_out_returns_to_the_site() {
         assert_eq!(
             logout_url("https://blue-eel.jimhillr.com/"),
-            "https://dev-jdadpn4pckxevrv5.us.auth0.com/oidc/logout?client_id=n9xLJ1kQfqMVt7KJknTYv0FfMRf67qfE&post_logout_redirect_uri=https%3A%2F%2Fblue-eel.jimhillr.com"
+            "https://account.jimhillr.com/oidc/logout?client_id=n9xLJ1kQfqMVt7KJknTYv0FfMRf67qfE&post_logout_redirect_uri=https%3A%2F%2Fblue-eel.jimhillr.com"
         );
         let js = sign_out_js();
         assert!(js.contains("localStorage.removeItem(\"blueeel.learner_session\")"));

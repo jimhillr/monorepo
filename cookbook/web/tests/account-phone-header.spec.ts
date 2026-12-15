@@ -6,7 +6,7 @@ import { pageReady } from './nav';
  * button off a phone's header: on a phone the message is the button's
  * tooltip and is still read out as a status (COOK-004).
  */
-const AUTH0 = 'https://dev-jdadpn4pckxevrv5.us.auth0.com/**';
+const AUTH0 = 'https://account.jimhillr.com/**';
 
 test.describe('Account button with Auth0 unreachable', { tag: '@req:COOK-004' }, () => {
   for (const width of [320, 393]) {

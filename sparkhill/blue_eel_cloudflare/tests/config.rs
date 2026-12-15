@@ -44,7 +44,7 @@ fn connects_only_to_itself_the_experts_worker_and_auth0() {
     let headers = read("_headers");
     assert!(
         headers.contains(
-            "connect-src 'self' https://manage.blue-eel.jimhillr.com https://dev-jdadpn4pckxevrv5.us.auth0.com;"
+            "connect-src 'self' https://manage.blue-eel.jimhillr.com https://account.jimhillr.com;"
         ),
         "connect-src should name only self, the management app and the Auth0 tenant"
     );
@@ -52,7 +52,7 @@ fn connects_only_to_itself_the_experts_worker_and_auth0() {
     // item 4), the same one the learner session signs in at.
     assert!(
         read("../blue_eel/src/learner_session.rs")
-            .contains(r#"AUTH0_DOMAIN: &str = "https://dev-jdadpn4pckxevrv5.us.auth0.com/""#)
+            .contains(r#"AUTH0_DOMAIN: &str = "https://account.jimhillr.com/""#)
     );
     assert!(
         read("../blue_eel/src/share.rs")

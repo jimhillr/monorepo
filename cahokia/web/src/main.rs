@@ -32,7 +32,7 @@ mod views;
 /// Auth0 tenant. `ProviderConfig::auth0` builds the issuer (with the trailing
 /// slash OIDC discovery needs), authorize and token URLs from it.
 #[cfg(any(target_arch = "wasm32", test))]
-const AUTH0_DOMAIN: &str = "dev-jdadpn4pckxevrv5.us.auth0.com";
+const AUTH0_DOMAIN: &str = "account.jimhillr.com";
 #[cfg(target_arch = "wasm32")]
 const CLIENT_ID: &str = "6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E";
 
@@ -78,7 +78,7 @@ const HEADER_CSS: Asset = asset!("/assets/styling/header.css");
 /// const. `test_csp_connect_src_matches_auth0_domain` checks it against
 /// `Auth0Urls::origin` for AUTH0_DOMAIN.
 #[cfg(any(target_arch = "wasm32", test))]
-const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; connect-src 'self' https://dev-jdadpn4pckxevrv5.us.auth0.com https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
+const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; connect-src 'self' https://account.jimhillr.com https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
 
 #[cfg(target_arch = "wasm32")]
 fn main() {
@@ -269,7 +269,7 @@ mod tests {
     fn test_csp_contains_auth0_domain() {
         // Verify CSP includes the Auth0 domain for OAuth requests
         assert!(
-            CONTENT_SECURITY_POLICY.contains("https://dev-jdadpn4pckxevrv5.us.auth0.com"),
+            CONTENT_SECURITY_POLICY.contains("https://account.jimhillr.com"),
             "CSP should include Auth0 domain"
         );
     }
@@ -339,15 +339,15 @@ mod tests {
         let config = config.ok();
         assert_eq!(
             config.as_ref().and_then(|c| c.issuer_url.as_deref()),
-            Some("https://dev-jdadpn4pckxevrv5.us.auth0.com/")
+            Some("https://account.jimhillr.com/")
         );
         assert_eq!(
             config.as_ref().map(|c| c.auth_url.as_str()),
-            Some("https://dev-jdadpn4pckxevrv5.us.auth0.com/authorize")
+            Some("https://account.jimhillr.com/authorize")
         );
         assert_eq!(
             config.as_ref().map(|c| c.token_url.as_str()),
-            Some("https://dev-jdadpn4pckxevrv5.us.auth0.com/oauth/token")
+            Some("https://account.jimhillr.com/oauth/token")
         );
     }
 
