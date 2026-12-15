@@ -24,6 +24,12 @@ design_system_icons = { path = "../../design_system/icons" }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 dioxus-ssr = "0.7.10"
 
+# Reads the learner notice for the privacy page (build.rs), on the build
+# machine only.
+[build-dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+
 [dev-dependencies]
 # Its serialized events, which src/test_device.rs presses buttons with.
 dioxus-html = { version = "0.7.10", features = ["serialize"] }

@@ -10,6 +10,7 @@
 // Natively only the tests use the sign-in half of these.
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 mod access;
+mod agreement;
 mod feedback;
 mod glyph;
 mod guardians;

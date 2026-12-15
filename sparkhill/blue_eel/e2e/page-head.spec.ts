@@ -12,6 +12,7 @@ const PAGES = [
   { path: '/word', title: 'Word practice · Blue Eel' },
   { path: '/capital', title: 'Capital practice · Blue Eel' },
   { path: '/congratulations', title: 'Congratulations · Blue Eel' },
+  { path: '/privacy', title: 'Privacy · Blue Eel' },
   { path: '/no-such-page', title: 'Page not found · Blue Eel' },
 ];
 

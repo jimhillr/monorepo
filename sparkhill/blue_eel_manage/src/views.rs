@@ -9,6 +9,7 @@ use dioxus::prelude::*;
 use sparkhill_tracing::letters::{LetterSet, Letters};
 
 use crate::access::{Access, Token};
+use crate::agreement::ExpertAgreement;
 use crate::feedback::{NotesPage, use_notes};
 use crate::guardians::{GuardianView, use_guardian};
 use crate::learners::LearnersView;
@@ -175,6 +176,7 @@ fn NotAppointed(email: Option<String>, token: Token) -> Element {
             if guardians {
                 GuardianView { token: token.0.clone(), page: guardian }
             }
+            ExpertAgreement {}
             NoAccess {
                 app: "Blue Eel",
                 email,

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * axe finds no serious or critical accessibility problem on any screen
  * (WEB-204 in standards/docs/web.md): home, each practice level before and
- * after Start, the menu, the settings panel, congratulations and the wrong
+ * after Start, the menu, the settings panel, congratulations, privacy and the wrong
  * page.
  */
 
@@ -45,6 +45,8 @@ test('no serious accessibility problem on any screen @smoke @req:SPRK-007 @eval:
 
   await page.goto('/congratulations');
   await expectAccessible(page, 'congratulations');
+  await page.goto('/privacy');
+  await expectAccessible(page, 'privacy');
   await page.goto('/no-such-page');
   await expectAccessible(page, 'wrong page');
 });
