@@ -27,6 +27,8 @@ struct Vendors {
     clients: Vec<Value>,
     /// Existing Auth0 grants by client id.
     grants: BTreeMap<String, Value>,
+    /// Management API calls (not logins) that answer 429 before any other.
+    auth0_limited: u32,
     /// Existing Auth0 Flows vault connections.
     vaults: Vec<Value>,
 }
@@ -164,6 +166,13 @@ impl Vendors {
             .next()
             .unwrap_or(url)
             .strip_prefix("https://a0.example")?;
+        if self.auth0_limited > 0 && path.starts_with("/api/v2") {
+            self.auth0_limited -= 1;
+            return Some((
+                429,
+                r#"{"error":"Too Many Requests","message":"Global limit has been reached"}"#.into(),
+            ));
+        }
         Some(match (method, path) {
             ("POST", "/oauth/token") => ok(&json!({"access_token": "mgmt-token"})),
             ("GET", "/api/v2/clients") => ok(&Value::Array(self.clients.clone())),
@@ -349,8 +358,10 @@ fn mint(
     remake: &[&str],
 ) -> anyhow::Result<(Outcome, String)> {
     let mut log = Vec::new();
-    let outcome = Minter::new(vendors, github, &mut FakeKeytool, &mut log, settings())
-        .run(declared, remake.iter().map(ToString::to_string).collect())?;
+    let mut keytool = FakeKeytool;
+    let mut minter = Minter::new(vendors, github, &mut keytool, &mut log, settings());
+    minter.backoff = std::time::Duration::ZERO;
+    let outcome = minter.run(declared, remake.iter().map(ToString::to_string).collect())?;
     Ok((outcome, String::from_utf8_lossy(&log).into_owned()))
 }
 
@@ -1129,5 +1140,14 @@ fn the_shared_token_in_production_is_not_pruned_as_a_project_copy() -> anyhow::R
         "{:?}",
         gh.calls
     );
+    Ok(())
+}
+
+#[test]
+fn an_auth0_rate_limit_is_waited_out() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    v.auth0_limited = 3;
+    mint(&mut v, &mut gh, &declared(), &[])?;
+    assert_eq!(v.auth0_limited, 0, "every 429 was retried");
     Ok(())
 }

@@ -164,6 +164,9 @@ pub struct Minter<'a> {
     project_workers: Vec<(String, String)>,
     cf: cloudflare::Cache,
     auth0_token: Option<String>,
+    /// The first wait after a vendor's rate limit (HTTP 429), doubled on
+    /// each retry. Tests set it to zero.
+    pub backoff: std::time::Duration,
 }
 
 impl<'a> Minter<'a> {
@@ -189,6 +192,7 @@ impl<'a> Minter<'a> {
             project_workers: Vec::new(),
             cf: cloudflare::Cache::default(),
             auth0_token: None,
+            backoff: std::time::Duration::from_secs(2),
         }
     }
 
