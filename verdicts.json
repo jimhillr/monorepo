@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T17:56:44.229075180Z",
+  "generated_at": "2026-12-15T20:06:14.762333725Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
@@ -1789,7 +1789,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "manage-live-bundle-carries-the-letters failed in cd at 2026-12-15 15:48:13.502117965 UTC"
+            "manage-live-bundle-carries-the-letters failed in cd at 2026-12-15 20:01:34.759543267 UTC"
           ]
         },
         {
