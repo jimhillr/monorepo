@@ -126,6 +126,12 @@ as soon as the grown-up removes you, and everything they shared is
 deleted when they remove their last expert. If the admin removes you as
 an expert, the page closes for you at once.
 
+To drop a learner you don't want, or one whose grown-up can no longer
+remove you (say they cleared the browser), tap **Hide this learner**
+and then **Yes, hide**. They leave your list and stop sharing with you.
+If you were the only expert they shared with, what they shared is
+deleted. Their grown-up can share with you again later.
+
 ## How to sign out
 
 Select **Sign out** at the top right. Do this on a shared computer: it

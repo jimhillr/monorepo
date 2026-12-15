@@ -174,6 +174,18 @@ mod worker_glue {
             .is_ok_and(|v| v.to_string() == "on");
         let authorization = req.headers().get("authorization").ok().flatten();
         let learner = learners::check::learner_id(authorization.as_deref());
+        if sharing_on && route != api::Route::LearnerPreflight {
+            // Before anything is read (threat SPK-T9).
+            let ip = req.headers().get("cf-connecting-ip").ok().flatten();
+            let by_key = Binding(env.rate_limiter(learners::limit::KEY_LIMITER).ok());
+            let by_ip = Binding(env.rate_limiter(learners::limit::IP_LIMITER).ok());
+            if let Some(refused) =
+                learners::limit::check(&by_key, &by_ip, learner.as_deref(), ip.as_deref()).await
+            {
+                worker::console_log!("refused a learner call: {}", refused.status);
+                return respond(refused, &headers);
+            }
+        }
         let ready = sharing_on && learner.is_some();
         let body = if ready && route.takes_body() {
             req.text().await.unwrap_or_default()
@@ -201,6 +213,16 @@ mod worker_glue {
         )
         .await;
         respond(answer, &headers)
+    }
+
+    /// A Workers rate limiting binding, `None` when it is missing.
+    struct Binding(Option<worker::RateLimiter>);
+
+    impl learners::limit::Limiter for Binding {
+        async fn allow(&self, key: &str) -> Option<bool> {
+            let limiter = self.0.as_ref()?;
+            limiter.limit(key.to_owned()).await.ok().map(|o| o.success)
+        }
     }
 
     /// A guardian's call (sparkhill decision 0006): their Auth0 token,

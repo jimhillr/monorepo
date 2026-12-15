@@ -44,8 +44,8 @@ never the token or who asked.
 | `GET`, `POST /api/access` | `appoint` | The Experts page, [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md)'s `server::handle` |
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
 | `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
-| `GET`, `POST /api/learners` | `tune`, and a learner's grant to this expert | The Learners page, [`src/learners.rs`](src/learners.rs): the learners who share with this expert, by code, with their counts; `POST` one learner's drawings |
-| `GET`, `POST /api/learner/grants` | a learner's key (`Authorization: Learner <key>`), from Blue Eel's origins, while `LEARNER_SHARING` is `on` | Blue Eel's Share with an expert: who this learner shares with; `POST` grants (an appointed expert's email and the grown-up's agreement), revokes or stops |
+| `GET`, `POST /api/learners` | `tune`, and a learner's grant to this expert | The Learners page, [`src/learners.rs`](src/learners.rs): the learners who share with this expert, by code, with their counts; `POST` one learner's drawings, or hides a learner from this expert's list |
+| `GET`, `POST /api/learner/grants` | a learner's key (`Authorization: Learner <key>`), from Blue Eel's origins, while `LEARNER_SHARING` is `on`, within the rate limits | Blue Eel's Share with an expert: who this learner shares with; `POST` grants (an appointed expert's email and the grown-up's agreement), revokes or stops |
 | `POST /api/learner/tracings` | the same, and at least one grant | One finished tracing: counted, and its drawing kept (newest 3 a letter or word) |
 | `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one |
 | `GET`, `POST /api/learner/session` | a guardian's token with a verified email, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on` | A timed learner session, [`src/sessions.rs`](src/sessions.rs): the guardian's learners and the lengths (15, 30, 45 or 60 minutes); `POST` starts one, checks it is still running, or ends it early |
@@ -122,6 +122,15 @@ parental consent; while off, every learner route answers 503. The JSON Blue Eel,
 the management app and the Worker exchange is in
 [`tests/learners-wire.json`](tests/learners-wire.json), which every side's
 tests read.
+
+The learner routes need no account, so two Workers rate limiting
+bindings in [`wrangler.toml`](wrangler.toml) hold back a flood before
+anything is read ([`src/learners/limit.rs`](src/learners/limit.rs), threat
+SPK-T9): 30 calls a minute per learner key and 300 per IP address, which
+the limiter sees only as a SHA-256. Past either, Blue Eel gets a 429. An
+expert can also hide a learner from their own list (`POST /api/learners`
+with `hide`): their grant ends with a `hidden` history row, and the
+learner's counts and drawings are deleted when it was the last grant.
 
 ## Guardians and their learners
 

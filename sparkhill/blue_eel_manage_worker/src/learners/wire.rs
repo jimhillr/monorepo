@@ -149,6 +149,9 @@ pub struct LetterProgress {
 pub enum LearnersAction {
     /// The learner's kept drawings.
     Tracings { learner: String },
+    /// Drop the learner from this expert's list: ends this expert's grant,
+    /// and deletes what the learner shared when it was their last.
+    Hide { learner: String },
 }
 
 /// One learner's kept drawings, newest first.
