@@ -8,3 +8,4 @@
 | [0004](0004-learner-setup-links.md) | Learners' modes are set by setup links, not by signing learners in | Accepted |
 | [0005](0005-learners-share-with-experts.md) | A grown-up shares a learner's practice with an expert by email | Proposed |
 | [0006](0006-guardian-learner-expert-rights.md) | Guardians own learners: consent, grants and data rights | Proposed (Jim approved the recommendations) |
+| [0007](0007-views-by-role.md) | Blue Eel shows one view per role, navigated from the left | Proposed |
