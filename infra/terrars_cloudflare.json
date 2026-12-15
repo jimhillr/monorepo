@@ -1,8 +1,11 @@
 {
   "provider": "cloudflare/cloudflare",
-  "version": "5.29.0",
+  "version": "5.30.0",
   "include": [
+    "data_account_members",
     "dns_record",
+    "email_sending_subdomain",
+    "notification_policy",
     "pages_domain",
     "ruleset",
     "web_analytics_site",
@@ -90,6 +93,26 @@
       "pattern",
       "script",
       "zone_id"
+    ],
+    "data_account_members": [
+      "account_id",
+      "result.email",
+      "result.status"
+    ],
+    "email_sending_subdomain": [
+      "name",
+      "zone_id",
+      "dkim_selector",
+      "return_path_domain"
+    ],
+    "notification_policy": [
+      "account_id",
+      "alert_type",
+      "description",
+      "enabled",
+      "name",
+      "filters.total_spend_dollars",
+      "mechanisms.email"
     ]
   }
 }

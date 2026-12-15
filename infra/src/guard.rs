@@ -57,6 +57,13 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_tenant",
     "auth0_trigger_action",
     "cloudflare_dns_record",
+    // Bills per email only on Workers Paid (3,000 a month included, then
+    // $0.35 per 1,000), held by cost/budgets/cloudflare.toml and the
+    // billing alert; on Workers Free it sends only to verified addresses
+    // and can't bill.
+    "cloudflare_email_sending_subdomain",
+    // Free: an alert definition.
+    "cloudflare_notification_policy",
     "cloudflare_pages_domain",
     "cloudflare_ruleset",
     "cloudflare_web_analytics_site",
@@ -100,6 +107,7 @@ pub const DELETABLE_TYPES: &[&str] = &[
     "auth0_role_permission",
     "auth0_trigger_action",
     "cloudflare_dns_record",
+    "cloudflare_notification_policy",
     "cloudflare_pages_domain",
     "cloudflare_ruleset",
     "cloudflare_workers_custom_domain",
@@ -592,6 +600,8 @@ pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
     "cloudflare_api_token",
     "cloudflare_account_token",
     "cloudflare_account_member",
+    // Who may send mail as our domains, sign-in email included.
+    "cloudflare_email_sending_",
     "cloudflare_zero_trust_access_",
     "cloudflare_access_",
     "github_",

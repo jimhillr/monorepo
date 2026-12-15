@@ -31,6 +31,10 @@ struct Vendors {
     auth0_limited: u32,
     /// Existing Auth0 Flows vault connections.
     vaults: Vec<Value>,
+    /// Auth0's email provider as the API shows it (never the password).
+    email_provider: Option<Value>,
+    /// The SMTP password Auth0 was last given.
+    smtp_pass: Option<String>,
 }
 
 const ACCT: &str = "com.cloudflare.api.account";
@@ -66,6 +70,8 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("wrw1", "Workers Routes Write", z()),
         ("wafr1", "Zone WAF Read", z()),
         ("wafw1", "Zone WAF Write", z()),
+        ("esr1", "Email Sending Read", z()),
+        ("esw1", "Email Sending Write", z()),
         ("we1", "Workers Editor", vec![ACCT, WORKER]),
     ]
 }
@@ -74,6 +80,11 @@ impl Vendors {
     fn new() -> Self {
         let mut grants = BTreeMap::new();
         grants.insert("id-read".to_string(), json!({"id": "g-read", "scope": []}));
+        // The mint's own bootstrap app, as its runbook makes it.
+        grants.insert(
+            "boot-id".to_string(),
+            json!({"id": "g-boot", "scope": ["read:clients"]}),
+        );
         Self {
             groups: groups(),
             tokens: vec![
@@ -210,6 +221,26 @@ impl Vendors {
             ("PATCH", "/api/v2/client-grants/g-read") => {
                 self.patch_grant("id-read", &body["scope"]);
                 ok(&json!({}))
+            }
+            ("PATCH", "/api/v2/client-grants/g-boot") => {
+                self.patch_grant("boot-id", &body["scope"]);
+                ok(&json!({}))
+            }
+            ("GET", "/api/v2/emails/provider") => match &self.email_provider {
+                Some(p) => ok(p),
+                None => (
+                    404,
+                    r#"{"error":"Not Found","message":"There is no email provider"}"#.into(),
+                ),
+            },
+            ("POST" | "PATCH", "/api/v2/emails/provider") => {
+                let mut shown = body.clone();
+                self.smtp_pass = shown["credentials"]["smtp_pass"].as_str().map(String::from);
+                if let Some(c) = shown["credentials"].as_object_mut() {
+                    c.remove("smtp_pass");
+                }
+                self.email_provider = Some(shown.clone());
+                ok(&shown)
             }
             ("POST", "/api/v2/client-grants") => {
                 let client = body["client_id"].as_str().unwrap_or_default().to_string();
@@ -465,7 +496,7 @@ fn a_first_run_gives_each_cloudflare_token_its_declared_groups() -> anyhow::Resu
         policy_ids(&read),
         vec![
             vec!["r1", "acct-access-read", "pr1", "wr1"],
-            vec!["z1", "dr1", "zsr1", "rr1", "wrr1", "wafr1"]
+            vec!["z1", "dr1", "zsr1", "rr1", "wrr1", "wafr1", "esr1"]
         ]
     );
     assert!(read.contains(r#""com.cloudflare.api.account.zone.*":"*""#));
@@ -473,7 +504,7 @@ fn a_first_run_gives_each_cloudflare_token_its_declared_groups() -> anyhow::Resu
         policy_ids(&ids(&calls, "jimhillr-infra-apply")),
         vec![
             vec!["e1", "acct-access-write", "p1", "w1"],
-            vec!["z1", "dw1", "zsw1", "rw1", "wrw1", "wafw1"]
+            vec!["z1", "dw1", "zsw1", "rw1", "wrw1", "wafw1", "esw1"]
         ]
     );
     assert_eq!(
@@ -1149,5 +1180,83 @@ fn an_auth0_rate_limit_is_waited_out() -> anyhow::Result<()> {
     v.auth0_limited = 3;
     mint(&mut v, &mut gh, &declared(), &[])?;
     assert_eq!(v.auth0_limited, 0, "every 429 was retried");
+    Ok(())
+}
+
+/// Jim, 2026-12-15: Auth0 sends sign-in email through Cloudflare Email
+/// Service. The first run makes a token holding only Email Sending Write
+/// and hands it to Auth0 as the SMTP password, never to GitHub.
+#[test]
+fn a_first_run_sets_auth0_email_to_cloudflare_smtp_and_no_github_secret() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let (outcome, log) = mint(&mut v, &mut gh, &declared(), &[])?;
+    let provider = v.email_provider.clone().unwrap_or_default();
+    assert_eq!(provider["name"], "smtp");
+    assert_eq!(provider["enabled"], true);
+    assert_eq!(provider["default_from_address"], "sign-in@jimhillr.com");
+    assert_eq!(
+        provider["credentials"]["smtp_host"],
+        "smtp.mx.cloudflare.net"
+    );
+    assert_eq!(provider["credentials"]["smtp_port"], 465);
+    assert_eq!(provider["credentials"]["smtp_user"], "api_token");
+    assert_eq!(
+        v.smtp_pass.as_deref(),
+        Some("cf-value-jimhillr-auth0-email")
+    );
+    // The token holds Email Sending Write on the zones and nothing else.
+    let token = v
+        .tokens
+        .iter()
+        .find(|t| t["name"] == "jimhillr-auth0-email")
+        .cloned()
+        .unwrap_or_default();
+    let line = format!(
+        "POST https://cf/accounts/acct/tokens {}",
+        json!({"policies": token["policies"]})
+    );
+    assert_eq!(policy_ids(&line), vec![vec!["esw1"]]);
+    // The mint's own app got the email provider scopes first.
+    let boot = v.grants.get("boot-id").cloned().unwrap_or_default();
+    for s in [
+        "read:email_provider",
+        "create:email_provider",
+        "update:email_provider",
+    ] {
+        assert!(
+            boot["scope"]
+                .as_array()
+                .is_some_and(|a| a.contains(&json!(s))),
+            "{s}"
+        );
+    }
+    assert!(
+        gh.secrets
+            .values()
+            .all(|value| !value.contains("jimhillr-auth0-email"))
+    );
+    assert!(log.contains("::add-mask::cf-value-jimhillr-auth0-email"));
+    assert!(outcome.rows.iter().any(|(id, _)| id == "auth0-email-smtp"));
+    Ok(())
+}
+
+/// A provider someone changed by hand (or Auth0's built-in) is put back,
+/// with a new token value, without waiting for the quarterly run.
+#[test]
+fn a_changed_email_provider_is_put_back_with_a_rolled_token() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let d = declared();
+    mint(&mut v, &mut gh, &d, &[])?;
+    v.email_provider = Some(json!({"name": "sendgrid", "enabled": true}));
+    v.smtp_pass = None;
+    mint(&mut v, &mut gh, &d, &[])?;
+    let provider = v.email_provider.clone().unwrap_or_default();
+    assert_eq!(provider["name"], "smtp");
+    assert_eq!(v.smtp_pass.as_deref(), Some("cf-rolled-deploy"));
+    assert!(
+        v.calls
+            .iter()
+            .any(|c| c.starts_with("PATCH https://a0.example/api/v2/emails/provider"))
+    );
     Ok(())
 }

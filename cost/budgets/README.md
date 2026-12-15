@@ -8,7 +8,8 @@ is in one of two modes:
   bill. `usd` is `0`. A card, a paid plan or any charge is red.
 - `billed`: a payment method is allowed, and billing automation reads what
   the vendor actually billed in the current `period` (`month` or `year`, UTC)
-  and goes red when it is over `usd`. Yellow from 80%.
+  and goes red when it is over `usd`. Yellow past `alert_usd`, or from 80%
+  when the file sets none.
 
 `api` names the read-only check in
 [`standards/scripts/billing-check.sh`](../../standards/scripts/billing-check.sh)
@@ -24,8 +25,9 @@ Only Jim sets or raises a budget or moves a vendor to `billed`, in a
 Budgets are limits, not spend: they never go in the financial ledger.
 
 Fields, each on its own line as `name = value` (the check reads them line by
-line): `vendor`, `mode`, `usd`, `period`, `api`, `status` (`proposed` or
-`accepted`), `note`.
+line): `vendor`, `mode`, `usd`, `alert_usd` (optional: the check goes
+yellow past it instead of at 80% of `usd`), `period`, `api`, `status`
+(`proposed` or `accepted`), `note`.
 
 The Billing check prints every file as a table in its run summary, so there
 is no hand-kept list of them here.
