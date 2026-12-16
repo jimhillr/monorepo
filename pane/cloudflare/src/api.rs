@@ -1,9 +1,10 @@
 //! pane's `/api/*` routes, kept free of the Workers runtime so `cargo test`
-//! checks them natively. Every `/api/*` request is gated by Cloudflare Access
-//! JWT verification in [`crate::access`] before reaching [`route`].
+//! checks them natively. With `run_worker_first = true`, Cloudflare Access
+//! verification gates every route before [`route`] runs.
 
-/// The prefix the Worker runs for (`run_worker_first` in `wrangler.toml`).
-/// Every other path is a static asset that never reaches the Worker.
+/// The prefix for JSON API routes handled after Cloudflare Access
+/// verification (while `run_worker_first = true` routes all requests through
+/// the Worker first).
 pub const PREFIX: &str = "/api/";
 
 /// An HTTP response, before it is turned into a `worker::Response`.
@@ -31,7 +32,8 @@ impl ApiResponse {
     }
 }
 
-/// Whether `path` is one the Worker answers rather than the static assets.
+/// Whether `path` is a JSON API route answered by [`route`] rather than a
+/// static asset served from `ASSETS` after Access verification.
 pub fn is_api(path: &str) -> bool {
     path.starts_with(PREFIX) || path == "/api"
 }
