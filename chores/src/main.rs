@@ -15,6 +15,7 @@ mod deploy_ref;
 mod favicons;
 mod forge;
 mod gate;
+mod hooks;
 mod human_id;
 mod isolation;
 mod issues;
@@ -36,6 +37,7 @@ mod retire_approved;
 mod schedules;
 mod screenshots;
 mod shell_scripts;
+mod skills;
 mod spelling;
 mod sweep;
 mod tiers;
@@ -514,6 +516,12 @@ enum Command {
         #[command(subcommand)]
         command: forge::Command,
     },
+    /// Unified check runner for lefthook (`pre-commit`, `pre-push`) and CI (`ci`)
+    /// so local hooks and every forge run the exact same checks from one binary.
+    Hooks(hooks::Args),
+    /// Validate `.agents/skills/*/SKILL.md` against the Agent Skills spec and
+    /// check that `.claude/skills` points to `../.agents/skills`.
+    Skills,
     /// Write a task only a person can do, issues/human/<slug>.md, with the
     /// three sections the audit needs, and start its runbook from
     /// standards/docs/runbooks/TEMPLATE.md unless --runbook names one that
@@ -1084,6 +1092,16 @@ fn run() -> Result<ExitCode> {
         }
         Command::Licenses(args) => {
             if !licenses::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Hooks(args) => {
+            if !hooks::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Skills => {
+            if !skills::run(&root)? {
                 return Ok(ExitCode::FAILURE);
             }
         }
