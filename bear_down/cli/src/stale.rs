@@ -30,7 +30,7 @@ use bear_down_core::Schedule;
 #[derive(Debug, PartialEq)]
 pub struct Args {
     /// A local path or an http(s) URL for the live `rooting.json`.
-    live: String,
+    live: Option<String>,
     /// A local path or an http(s) URL for `games.csv`.
     games: String,
     /// A local path or an http(s) URL for D1's current key, as `wrangler`
@@ -64,12 +64,17 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
             "--games" => games = Some(value()?),
             "--current" => current = Some(value()?),
             other => bail!(
-                "unknown argument {other:?}\nusage: bear_down stale --live <rooting.json path or URL> [--games <path or URL>] [--current <wrangler json path or URL>]"
+                "unknown argument {other:?}\nusage: bear_down stale [--live <rooting.json path or URL>] [--games <path or URL>] [--current <wrangler json path or URL>]"
             ),
         }
     }
+    if live.is_none() && current.is_none() {
+        bail!(
+            "bear_down stale needs --live <rooting.json path or URL> or --current <wrangler json path or URL>"
+        );
+    }
     Ok(Args {
-        live: live.context("bear_down stale needs --live <rooting.json path or URL>")?,
+        live,
         games: games.unwrap_or_else(|| crate::GAMES_URL.to_string()),
         current,
     })
@@ -79,9 +84,15 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
 /// file can't be read, since a rebuild would fail on it too.
 pub fn run(args: &Args) -> anyhow::Result<()> {
     let schedule = Schedule::parse(&crate::read_games(&args.games)?)?;
-    let verdict = match crate::read_games(&args.live) {
-        Ok(live) => verdict(&schedule, &live),
-        Err(error) => Verdict::rebuild(format!("the live guide couldn't be read: {error:#}")),
+    let verdict = match &args.live {
+        Some(live_source) => match crate::read_games(live_source) {
+            Ok(live) => verdict(&schedule, &live),
+            Err(error) => Verdict::rebuild(format!("the live guide couldn't be read: {error:#}")),
+        },
+        None => Verdict {
+            rebuild: false,
+            reason: "D1's current odds are current".to_string(),
+        },
     };
     let verdict = match &args.current {
         None => verdict,
@@ -324,14 +335,19 @@ mod tests {
         let Ok(parsed) = args(&["--live", "live.json"]) else {
             panic!("--live alone is enough");
         };
-        assert_eq!(parsed.live, "live.json");
+        assert_eq!(parsed.live.as_deref(), Some("live.json"));
         assert_eq!(parsed.games, crate::GAMES_URL);
         assert_eq!(parsed.current, None);
         let Ok(parsed) = args(&["--live", "live.json", "--current", "d1.json"]) else {
             panic!("--current takes a path");
         };
         assert_eq!(parsed.current.as_deref(), Some("d1.json"));
-        assert!(args(&[]).is_err(), "--live is required");
+        let Ok(parsed) = args(&["--current", "d1.json"]) else {
+            panic!("--current alone is enough");
+        };
+        assert_eq!(parsed.live, None);
+        assert_eq!(parsed.current.as_deref(), Some("d1.json"));
+        assert!(args(&[]).is_err(), "--live or --current is required");
         assert!(args(&["--live"]).is_err());
         assert!(args(&["--nope", "x"]).is_err());
     }

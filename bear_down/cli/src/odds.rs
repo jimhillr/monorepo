@@ -32,15 +32,38 @@ pub enum Args {
         guide: String,
         answer: String,
     },
+    /// Writes all 32 guides from `wrangler d1 execute --json` for
+    /// `READ_CURRENT_GUIDES_SQL` to `out` (`CHI`) and `teams_dir/<TEAM>.json`.
+    Export {
+        answer: String,
+        out: String,
+        teams_dir: String,
+    },
+    /// Copies unchanged past-week archive files from `from` (a live site URL
+    /// or local directory) into `archive`, skipping weeks already written.
+    CopyArchive {
+        from: String,
+        archive: String,
+        games: String,
+    },
 }
 
-const USAGE: &str = "usage: bear_down odds sql --guide <rooting.json> --teams-dir <dir> --rows <out.sql> --current <out.sql>\n       bear_down odds check --guide <rooting.json> --answer <wrangler json>";
+const USAGE: &str = "usage: bear_down odds sql --guide <rooting.json> --teams-dir <dir> --rows <out.sql> --current <out.sql>\n       bear_down odds check --guide <rooting.json> --answer <wrangler json>\n       bear_down odds export --answer <wrangler json> --out <rooting.json> --teams-dir <dir>\n       bear_down odds copy-archive --from <url or dir> --archive <dir> [--games <path or URL>]";
 
 pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
     let mut args = args.into_iter();
     let command = args.next().context(USAGE)?;
-    let (mut guide, mut teams_dir, mut rows, mut current, mut answer) =
-        (None, None, None, None, None);
+    let (
+        mut guide,
+        mut teams_dir,
+        mut rows,
+        mut current,
+        mut answer,
+        mut out,
+        mut from,
+        mut archive,
+        mut games,
+    ) = (None, None, None, None, None, None, None, None, None);
     while let Some(arg) = args.next() {
         let mut value = || args.next().with_context(|| format!("{arg} needs a value"));
         match arg.as_str() {
@@ -49,6 +72,10 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
             "--rows" => rows = Some(value()?),
             "--current" => current = Some(value()?),
             "--answer" => answer = Some(value()?),
+            "--out" => out = Some(value()?),
+            "--from" => from = Some(value()?),
+            "--archive" => archive = Some(value()?),
+            "--games" => games = Some(value()?),
             other => bail!("unknown argument {other:?}\n{USAGE}"),
         }
     }
@@ -65,6 +92,16 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
         "check" => Ok(Args::Check {
             guide: need(guide, "--guide")?,
             answer: need(answer, "--answer")?,
+        }),
+        "export" => Ok(Args::Export {
+            answer: need(answer, "--answer")?,
+            out: need(out, "--out")?,
+            teams_dir: need(teams_dir, "--teams-dir")?,
+        }),
+        "copy-archive" => Ok(Args::CopyArchive {
+            from: need(from, "--from")?,
+            archive: need(archive, "--archive")?,
+            games: games.unwrap_or_else(|| crate::GAMES_URL.to_string()),
         }),
         other => bail!("unknown odds command {other:?}\n{USAGE}"),
     }
@@ -104,7 +141,96 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
                 None => bail!("D1 has no current odds, not {key}"),
             }
         }
+        Args::Export {
+            answer,
+            out,
+            teams_dir,
+        } => export(Path::new(answer), Path::new(out), Path::new(teams_dir)),
+        Args::CopyArchive {
+            from,
+            archive,
+            games,
+        } => copy_archive(from, Path::new(archive), games),
     }
+}
+
+/// Writes all 32 guides from `READ_CURRENT_GUIDES_SQL`'s `wrangler` JSON to
+/// `out` (`CHI`) and `teams_dir/<TEAM>.json`.
+fn export(answer: &Path, out: &Path, teams_dir: &Path) -> anyhow::Result<()> {
+    let text = std::fs::read_to_string(answer)
+        .with_context(|| format!("couldn't read {}", answer.display()))?;
+    let computation = odds::guides_from_d1(&text).map_err(anyhow::Error::msg)?;
+    if let Some(parent) = out.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)
+            .with_context(|| format!("couldn't create {}", parent.display()))?;
+    }
+    std::fs::create_dir_all(teams_dir)
+        .with_context(|| format!("couldn't create {}", teams_dir.display()))?;
+    for row in computation.rows() {
+        let value: serde_json::Value = serde_json::from_str(&row.guide)
+            .with_context(|| format!("invalid guide JSON for {}", row.team))?;
+        let pretty = serde_json::to_string_pretty(&value)? + "\n";
+        let path = if row.team == Team::BEARS.abbr() {
+            out.to_path_buf()
+        } else {
+            teams_dir.join(format!("{}.json", row.team))
+        };
+        std::fs::write(&path, pretty)
+            .with_context(|| format!("couldn't write {}", path.display()))?;
+    }
+    eprintln!(
+        "bear_down: exported {} guides for inputs key {} from D1",
+        computation.rows().len(),
+        computation.key()
+    );
+    Ok(())
+}
+
+/// Copies past-week archive files from `from` (a live site URL such as
+/// `https://bear-down.jimhillr.com` or a local site folder) into `dir`,
+/// skipping any week already written in `dir`.
+fn copy_archive(from: &str, dir: &Path, games: &str) -> anyhow::Result<()> {
+    let schedule = bear_down_core::Schedule::parse(&crate::read_games(games)?)?;
+    let mut teams = vec![Team::BEARS];
+    teams.extend(Team::all().filter(|&t| t != Team::BEARS));
+    let weeks = crate::archive::past_weeks(&schedule);
+    std::fs::create_dir_all(dir).with_context(|| format!("couldn't create {}", dir.display()))?;
+    let base = from.trim_end_matches('/');
+    let mut copied_weeks = 0_usize;
+    for &week in &weeks {
+        if crate::archive::is_written(dir, week, &teams) {
+            continue;
+        }
+        for &team in &teams {
+            let rel = week.path(team, Team::BEARS);
+            let rel_str = rel.to_string_lossy().replace('\\', "/");
+            let source = format!("{base}/archive/{rel_str}");
+            let body = crate::read_games(&source)
+                .with_context(|| format!("couldn't copy archive file {source}"))?;
+            serde_json::from_str::<serde::de::IgnoredAny>(&body)
+                .with_context(|| format!("archive file {source} isn't valid JSON"))?;
+            let dest = dir.join(&rel);
+            if let Some(parent) = dest.parent() {
+                std::fs::create_dir_all(parent)
+                    .with_context(|| format!("couldn't create {}", parent.display()))?;
+            }
+            std::fs::write(&dest, body)
+                .with_context(|| format!("couldn't write {}", dest.display()))?;
+        }
+        copied_weeks += 1;
+    }
+    let index = serde_json::json!({ "weeks": weeks });
+    let index_path = dir.join("index.json");
+    std::fs::write(&index_path, serde_json::to_string_pretty(&index)? + "\n")
+        .with_context(|| format!("couldn't write {}", index_path.display()))?;
+    eprintln!(
+        "bear_down: archive ready ({} weeks total, {} copied from {base})",
+        weeks.len(),
+        copied_weeks
+    );
+    Ok(())
 }
 
 /// Every team's guide: `guide` for its own team, `teams_dir/<team>.json`
@@ -214,6 +340,40 @@ mod tests {
     }
 
     #[test]
+    fn export_writes_all_32_guides_from_d1_answer() -> anyhow::Result<()> {
+        let dir = std::env::temp_dir().join(format!("bear_down_export_{}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        let results: Vec<_> = Team::all()
+            .map(|team| {
+                serde_json::json!({
+                    "team": team.abbr(),
+                    "guide": guide(team.abbr(), "abc"),
+                })
+            })
+            .collect();
+        let answer_path = dir.join("guides-d1.json");
+        std::fs::write(
+            &answer_path,
+            serde_json::json!([{ "results": results, "success": true }]).to_string(),
+        )?;
+        let out = dir.join("site/rooting.json");
+        let teams_dir = dir.join("site/teams");
+        run(&Args::Export {
+            answer: answer_path.display().to_string(),
+            out: out.display().to_string(),
+            teams_dir: teams_dir.display().to_string(),
+        })?;
+        let bears = std::fs::read_to_string(&out)?;
+        assert!(bears.contains("\"team\": \"CHI\""));
+        assert!(bears.contains("\"inputs\": \"abc\""));
+        let gb = std::fs::read_to_string(teams_dir.join("GB.json"))?;
+        assert!(gb.contains("\"team\": \"GB\""));
+        assert!(!teams_dir.join("CHI.json").exists());
+        std::fs::remove_dir_all(dir)?;
+        Ok(())
+    }
+
+    #[test]
     fn arguments() {
         let args = |list: &[&str]| parse_args(list.iter().map(ToString::to_string));
         assert!(matches!(
@@ -233,6 +393,20 @@ mod tests {
         assert!(matches!(
             args(&["check", "--guide", "g", "--answer", "a"]),
             Ok(Args::Check { .. })
+        ));
+        assert!(matches!(
+            args(&["export", "--answer", "a", "--out", "o", "--teams-dir", "t"]),
+            Ok(Args::Export { .. })
+        ));
+        assert!(matches!(
+            args(&[
+                "copy-archive",
+                "--from",
+                "https://example.com",
+                "--archive",
+                "a"
+            ]),
+            Ok(Args::CopyArchive { .. })
         ));
         assert!(args(&["sql", "--guide", "g"]).is_err());
         assert!(args(&["nope"]).is_err());
