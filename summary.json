@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 131241,
-    "covered": 116574,
-    "percent": 88.82
+    "count": 132513,
+    "covered": 117265,
+    "percent": 88.49
   },
   "projects": [
     {
@@ -23,7 +23,7 @@
     },
     {
       "project": "auth_sdk/edge_flags",
-      "percent": 96.39
+      "percent": 96.38
     },
     {
       "project": "auth_sdk/token_check",
@@ -31,7 +31,7 @@
     },
     {
       "project": "bear_down",
-      "percent": 89.68
+      "percent": 89.34
     },
     {
       "project": "bear_down/cloudflare",
@@ -55,7 +55,7 @@
     },
     {
       "project": "chores",
-      "percent": 81.89
+      "percent": 79.46
     },
     {
       "project": "controlled_chaos",
@@ -63,7 +63,7 @@
     },
     {
       "project": "cookbook",
-      "percent": 93.68
+      "percent": 93.54
     },
     {
       "project": "cookbook/manage_worker",
@@ -99,7 +99,7 @@
     },
     {
       "project": "forge/merger",
-      "percent": 97.08
+      "percent": 96.58
     },
     {
       "project": "forge/reviewer",
