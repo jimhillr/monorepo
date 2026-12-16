@@ -946,18 +946,24 @@ pub async fn webhook(env: &Env, mut req: Request) -> Result<Response> {
         return Response::error("bad signature", 401);
     }
     let payload: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+    if !live(env) {
+        return Ok(Response::empty()?.with_status(204));
+    }
     let mut handled = false;
-    if live(env)
-        && let Some(ev) = crate::pr_summary::parse_event(&event, &payload)
-    {
+    if let Some(ev) = crate::pr_summary::parse_event(&event, &payload) {
         if let Err(e) = post_pr_summary(env, &ev).await {
             console_log!("coordinator: PR summary for #{} failed: {e}", ev.number);
         }
         handled = true;
     }
-    if !live(env) || !crate::hook::worth_a_read(&event, &payload) {
-        let status = if handled { 202 } else { 204 };
-        return Ok(Response::empty()?.with_status(status));
+    if let Some(ev) = crate::human_review::trigger(&event, &payload) {
+        handled = true;
+        if let Err(e) = handle_human_review(env, ev.number).await {
+            console_log!("human-review: #{}: failed: {e}", ev.number);
+        }
+    }
+    if !crate::hook::worth_a_read(&event, &payload) {
+        return Ok(Response::empty()?.with_status(if handled { 202 } else { 204 }));
     }
     console_log!("coordinator: webhook {event}: reading github now");
     let minute = (now_ms() / 60_000) as usize;
@@ -997,6 +1003,125 @@ async fn post_pr_summary(env: &Env, ev: &crate::pr_summary::SummaryEvent) -> Res
         result.title
     );
     Ok(())
+}
+
+/// Evaluates PR-004 (`human-review` label) for one open GitHub pull request
+/// and adds or removes the label to match the verdict.
+async fn handle_human_review(env: &Env, number: u64) -> Result<()> {
+    if !crate::github_glue::enabled(env) {
+        return Ok(());
+    }
+    let mut hub = Hub::sign_in_with(
+        env,
+        json!({"contents": "read", "pull_requests": "write", "metadata": "read"}),
+    )
+    .await?;
+    let pr = hub.get(&format!("pulls/{number}")).await?;
+    if s(&pr, "state") != "open" {
+        return Ok(());
+    }
+    let body = s(&pr, "body");
+    let author = pr
+        .pointer("/user/login")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let author_association = s(&pr, "author_association");
+    let head = pr
+        .pointer("/head/sha")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let base = pr
+        .pointer("/base/sha")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let labels: Vec<String> = pr
+        .get("labels")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|l| l.get("name").and_then(Value::as_str).map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    let files = hub.pages(&format!("pulls/{number}/files"), 3).await?;
+    let paths: Vec<String> = files
+        .iter()
+        .filter_map(|f| {
+            f.get("filename")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        })
+        .collect();
+    let cost_files: Vec<String> = paths
+        .iter()
+        .filter(|p| crate::human_review::is_cost_file(p))
+        .cloned()
+        .collect();
+    let mut must_reqs = Vec::new();
+    for path in paths
+        .iter()
+        .filter(|p| crate::human_review::is_requirements_file(p))
+        .take(5)
+    {
+        let before = read_file_at(&mut hub, path, base).await?;
+        let after = read_file_at(&mut hub, path, head).await?;
+        must_reqs.extend(crate::human_review::changed_must_requirements(
+            &before, &after,
+        ));
+    }
+    let preliminary = crate::human_review::reasons(&must_reqs, &cost_files, body, &labels);
+    let human_author = crate::human_review::is_human(author)
+        && crate::human_review::is_collaborator(Some(author_association));
+    let reviews: Vec<crate::human_review::Review> = if !preliminary.is_empty() && !human_author {
+        let raw = hub.pages(&format!("pulls/{number}/reviews"), 3).await?;
+        raw.into_iter()
+            .filter_map(|v| serde_json::from_value(v).ok())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let decision = crate::human_review::decide(&crate::human_review::Input {
+        must_reqs: &must_reqs,
+        cost_files: &cost_files,
+        body,
+        labels: &labels,
+        author,
+        author_association,
+        head,
+        reviews: &reviews,
+    });
+    let has_label = labels.iter().any(|l| l == crate::human_review::LABEL);
+    if decision.want_label && !has_label {
+        hub.write(
+            Method::Post,
+            &format!("issues/{number}/labels"),
+            &json!({ "labels": [crate::human_review::LABEL] }),
+        )
+        .await?;
+    } else if !decision.want_label && has_label {
+        hub.delete_ignore_404(&format!(
+            "issues/{number}/labels/{}",
+            crate::human_review::LABEL
+        ))
+        .await?;
+    }
+    console_log!("human-review: #{number}: {}", decision.line);
+    Ok(())
+}
+
+async fn read_file_at(hub: &mut Hub, path: &str, git_ref: &str) -> Result<String> {
+    if git_ref.is_empty() {
+        return Ok(String::new());
+    }
+    let Some(file) = hub
+        .get_or_none(&format!("contents/{path}?ref={git_ref}"))
+        .await?
+    else {
+        return Ok(String::new());
+    };
+    let content = file.get("content").and_then(Value::as_str).unwrap_or("");
+    let bytes = crate::app::b64_decode(content).map_err(err)?;
+    String::from_utf8(bytes).map_err(err)
 }
 
 /// Closes landed changes that are still open, and while merges are

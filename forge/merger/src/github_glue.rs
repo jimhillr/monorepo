@@ -288,6 +288,16 @@ impl Hub {
         Ok(v)
     }
 
+    /// DELETE `repos/<repo>/<path>`, treating 404 as already removed.
+    pub async fn delete_ignore_404(&mut self, path: &str) -> Result<()> {
+        let url = format!("{}/repos/{}/{path}", self.api, self.repo);
+        let token = self.token.clone();
+        match self.send(Method::Delete, &url, &token, None).await? {
+            (200..300 | 404, _) => Ok(()),
+            (status, _) => Err(err(format!("DELETE {path}: HTTP {status}"))),
+        }
+    }
+
     /// Every page of a list, up to `max` pages of 100.
     pub async fn pages(&mut self, path: &str, max: u32) -> Result<Vec<Value>> {
         let sep = if path.contains('?') { '&' } else { '?' };
