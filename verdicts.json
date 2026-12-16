@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T15:40:52.205703734Z",
+  "generated_at": "2026-12-16T15:47:38.599244533Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
@@ -1768,7 +1768,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-16 05:01:27.049211823 UTC"
+            "first-load-weight failed in cd at 2026-12-16 15:46:52.782471372 UTC"
           ]
         },
         {
@@ -1789,7 +1789,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "manage-live-bundle-carries-the-letters failed 3 of its last 7 cd runs"
+            "manage-live-bundle-carries-the-letters failed 2 of its last 7 cd runs"
           ]
         },
         {
