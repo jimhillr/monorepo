@@ -146,6 +146,13 @@ checked=$(bash standards/scripts/affected.sh --changed-only --with-docs --files 
 COST_PROJECTS=$(jq -r 'join(",")' <<<"$checked") RESOURCES_BASE=$resources_base \
   mise run --quiet //:audit || failed+=("//:audit")
 
+# LIC-*: run license audit when any Cargo.lock or package-lock.json changed,
+# matching the License audit check in PR CI so lockfile PRs never fail late.
+if grep -qE '(^|/)(Cargo\.lock|package-lock\.json)$' <<<"$changed"; then
+  say "running chores licenses (lockfile changed)"
+  cargo run --quiet --manifest-path chores/Cargo.toml -- licenses || failed+=("licenses")
+fi
+
 for p in "${list[@]}"; do
   if [ "$stage" = pre-push ] && grep -qxF "$p" "$cache_dir/$tree" 2>/dev/null; then
     say "$p: ci already passed for this tree in pre-commit, skipping"
@@ -160,6 +167,14 @@ for p in "${list[@]}"; do
   if ! (cd "$p" && run_ci); then
     failed+=("$p")
     continue
+  fi
+  # QUAL-501: hold the code quality ratchet locally for changed Rust projects.
+  if [ -f "$p/Cargo.toml" ] && [ -f "$p/docs/quality.toml" ]; then
+    say "$p: chores quality --check"
+    if ! cargo run --quiet --manifest-path chores/Cargo.toml -- quality --check --project "$p"; then
+      failed+=("$p:quality")
+      continue
+    fi
   fi
   [ -z "$tree" ] || echo "$p" >>"$cache_dir/$tree"
 done
