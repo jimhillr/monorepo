@@ -24,6 +24,7 @@ pub mod fetch;
 pub mod front;
 pub mod hook;
 pub mod hub;
+pub mod human_review;
 pub mod land;
 pub mod lines;
 pub mod oidc;
