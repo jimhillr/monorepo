@@ -962,6 +962,12 @@ pub async fn webhook(env: &Env, mut req: Request) -> Result<Response> {
             console_log!("human-review: #{}: failed: {e}", ev.number);
         }
     }
+    if let Some(ev) = crate::pr_cleanup::parse_event(&event, &payload) {
+        handled = true;
+        if let Err(e) = cleanup_pr_caches(env, &ev).await {
+            console_log!("pr-cleanup: #{}: failed: {e}", ev.number);
+        }
+    }
     if !crate::hook::worth_a_read(&event, &payload) {
         return Ok(Response::empty()?.with_status(if handled { 202 } else { 204 }));
     }
@@ -977,6 +983,27 @@ pub async fn webhook(env: &Env, mut req: Request) -> Result<Response> {
     };
     call_do(env, Method::Post, path, Some(&body)).await?;
     Ok(Response::empty()?.with_status(202))
+}
+
+/// Deletes GitHub Actions caches scoped strictly to `refs/pull/<n>/merge`
+/// when a PR closes (replaces `pull-request-closed-cleanup.yml`).
+async fn cleanup_pr_caches(env: &Env, ev: &crate::pr_cleanup::ClosedEvent) -> Result<()> {
+    if !crate::github_glue::enabled(env) {
+        return Ok(());
+    }
+    let mut hub = Hub::sign_in_with(env, json!({"actions": "write", "metadata": "read"})).await?;
+    let list = hub
+        .get(&format!("actions/caches?ref={}&per_page=100", ev.git_ref))
+        .await?;
+    let ids = crate::pr_cleanup::matching_cache_ids(&list, &ev.git_ref);
+    let mut deleted = 0usize;
+    for id in ids.into_iter().take(30) {
+        hub.delete_ignore_404(&format!("actions/caches/{id}"))
+            .await?;
+        deleted += 1;
+    }
+    console_log!("pr-cleanup: #{}: deleted {deleted} cache(s)", ev.number);
+    Ok(())
 }
 
 /// Evaluates PR-001 (`crate::pr_summary`) and posts the `PR summary` check run
