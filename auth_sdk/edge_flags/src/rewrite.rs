@@ -21,16 +21,13 @@ pub struct RewriteError(pub String);
 pub fn strip(html: &str, shows: impl Fn(&str) -> bool) -> Result<String, RewriteError> {
     rewrite_str(
         html,
-        RewriteStrSettings {
-            element_content_handlers: vec![element!("[data-flag]", |el| {
-                let key = el.get_attribute(ATTRIBUTE).unwrap_or_default();
-                if key.trim().is_empty() || !shows(key.trim()) {
-                    el.remove();
-                }
-                Ok(())
-            })],
-            ..RewriteStrSettings::new()
-        },
+        RewriteStrSettings::new().append_element_content_handler(element!("[data-flag]", |el| {
+            let key = el.get_attribute(ATTRIBUTE).unwrap_or_default();
+            if key.trim().is_empty() || !shows(key.trim()) {
+                el.remove();
+            }
+            Ok(())
+        })),
     )
     .map_err(|e| RewriteError(e.to_string()))
 }
