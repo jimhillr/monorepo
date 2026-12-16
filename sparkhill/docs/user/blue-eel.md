@@ -141,10 +141,15 @@ order of the strokes and the way each one is drawn, and forgives a letter
 written a little off the lines, a little small or a little wobbly. Learners
 still get today's check. To try the new one on your own device:
 
-1. Open <https://blue-eel.jimhillr.com/letter>. The
-   experts' settings are in Practice settings, under **For domain experts**.
-2. Open **Practice settings** in the left bar (on a phone, open it with the menu button at the top left). Under **Student**, type a name of your
-   own, so your practice is kept apart from any learner's.
+1. Open <https://blue-eel.jimhillr.com/settings> (**Practice settings**
+   in the left bar; on a phone, open it with the menu button at the top
+   left). Under **Student**, type a name of your own, so your practice is
+   kept apart from any learner's, and press **Save**.
+2. Sign in as an expert (**Sign in** in the left bar, then **Expert
+   sign-in**) and open **Practice lab** in the left bar. The experts'
+   modes are there, under **For domain experts**, and nowhere else: the
+   [experts' guide](experts.md#how-to-try-the-experts-modes-the-practice-lab)
+   explains the lab.
 3. Under **Check** (and **While drawing**, below), choose:
    - **points**: today's check, which looks at where the ink is.
    - **curves**: the new check decides, and after a miss it says what to
@@ -155,7 +160,7 @@ still get today's check. To try the new one on your own device:
      and why (for example "stroke 2 is drawn backwards"), with the
      numbers behind it. A miss also says what to change, by the new
      check.
-4. Press **Save**, then **Start**, and practice as a learner would. Try
+4. Press **Save and try it**, then **Start**, and practice as a learner would. Try
    letters drawn well, drawn badly and drawn the way children often do.
    Under **Letters**, choose a lettering version: **v0 (traced)** for the
    letters as traced by hand, small wobbles and all, **v1 (rigid)** for the
@@ -177,9 +182,9 @@ still get today's check. To try the new one on your own device:
    Under **Font**, choose **letters** to see all of Blue Eel's words in
    its own letters, the same shapes the demonstration draws.
    Under **Look**, choose **design-system** to see Blue Eel in the new
-   jimhillr look: the same teal, with new type, spacing and buttons. It
-   changes as soon as you pick it, and **classic** brings the old look
-   back. Tell us whether you would like it to become the look for
+   jimhillr look: the same teal, with new type, spacing and buttons, on
+   the practice pages once you save it, and **classic** brings the old
+   look back. Tell us whether you would like it to become the look for
    everyone.
    Under **While drawing**, choose **on** to see ink that leaves the
    letter turn orange and thin, and ink going the wrong way along the
@@ -218,8 +223,8 @@ picks these choices for one learner. Open it on the learner's tablet
 sets and asks **Which learner?**: pick the learner's name, or
 **Someone new** and type it, then press **Save for** their name. Press
 **Not now** to leave everything as it was. The choices are kept for that
-learner on that tablet only; the link sends nothing anywhere. You can
-see or change them later in Practice settings, under **For domain experts**.
+learner on that tablet only; the link sends nothing anywhere. To change
+them, ask the expert for a new link.
 
 ## How to share a learner's practice with an expert
 

@@ -1,4 +1,4 @@
-//! The Learner setup page (plan section 4, item 4, and section 5; sparkhill
+//! The Setup links page (plan section 4, item 4, and section 5; sparkhill
 //! decision 0004): an expert picks a choice for each mode Blue Eel declares
 //! and gets a link and a QR code that set them on a learner's device. The
 //! link is written by `sparkhill_tracing::setup_link`, the same code Blue
@@ -51,14 +51,17 @@ fn choice_of(setup: &Setup, mode: &ModeDeclaration) -> &'static str {
         .map_or(mode.default, |(_, choice)| choice)
 }
 
+/// The Setup links page. It starts from the modes the Practice lab sent
+/// (sparkhill decision 0007 item 3), or every default.
 #[component]
 pub fn SetupPage() -> Element {
-    let mut setup = use_signal(defaults);
+    let seed = try_use_context::<crate::experts::ExpertState>().and_then(|s| (s.setup_seed)());
+    let mut setup = use_signal(move || seed.unwrap_or_else(defaults));
     let current = setup();
     let link = current.link(BLUE_EEL);
     let qr = qr_path(&link);
     rsx! {
-        h1 { "Learner setup" }
+        h1 { "Setup links" }
         p { class: "manage-lead",
             "Pick how Blue Eel should work for one learner, then open the link or scan the code on their tablet. Blue Eel asks which learner it is for and keeps the choices on that device. Nothing about the learner is sent anywhere."
         }

@@ -156,17 +156,21 @@ impl Actor {
 
     /// The left bar's sections for this role (decision 0007 item 2), in
     /// order. A learner has none: their session is only practice (item 5).
-    /// Phase 3 gives experts and the admin their own views.
+    /// An expert's views are their own (phase 3): the experts' modes are
+    /// in their Practice lab, not in Practice settings.
     #[must_use]
     pub fn sections(&self) -> Vec<Section> {
-        let practice_and_settings = Section {
-            title: "Practice",
-            views: vec![View::Letter, View::Word, View::Capital, View::Settings],
+        let expert = Section {
+            title: "Expert",
+            views: View::EXPERT.to_vec(),
         };
         match self {
             Actor::Learner { .. } => Vec::new(),
             Actor::Guest => vec![
-                practice_and_settings,
+                Section {
+                    title: "Practice",
+                    views: vec![View::Letter, View::Word, View::Capital, View::Settings],
+                },
                 Section {
                     title: "Grown-ups",
                     views: vec![View::SignIn],
@@ -176,14 +180,25 @@ impl Actor {
                 title: "Guardian",
                 views: vec![View::StartSession, View::MyLearners, View::Sharing],
             }],
-            Actor::Expert { .. } | Actor::Admin { .. } => vec![
+            Actor::Expert { .. } => vec![expert],
+            Actor::Admin { .. } => vec![
                 Section {
-                    title: self.role(),
+                    title: "Admin",
                     views: vec![View::Experts],
                 },
-                practice_and_settings,
+                expert,
             ],
         }
+    }
+
+    /// Where this role starts after signing in: the admin on Experts, an
+    /// expert on the learners shared with them, anyone else at home.
+    #[must_use]
+    pub fn first_route(&self) -> Route {
+        self.sections()
+            .first()
+            .and_then(|s| s.views.first())
+            .map_or(Route::Home {}, |v| v.route())
     }
 }
 
@@ -201,14 +216,56 @@ pub enum View {
     Word,
     Capital,
     Settings,
+    /// The admin's page that appoints the experts (also where an expert
+    /// signs in).
     Experts,
     SignIn,
     StartSession,
     MyLearners,
     Sharing,
+    /// The expert's views (decision 0007 item 2).
+    SharedLearners,
+    Tracings,
+    Feedback,
+    Lettering,
+    ContactSheets,
+    SetupLinks,
+    PracticeLab,
 }
 
 impl View {
+    /// An expert's views, in the left bar's order (decision 0007 item 2).
+    pub const EXPERT: [View; 7] = [
+        View::SharedLearners,
+        View::Tracings,
+        View::Feedback,
+        View::Lettering,
+        View::ContactSheets,
+        View::SetupLinks,
+        View::PracticeLab,
+    ];
+
+    /// Every view, for the tests that check each has words and a route.
+    #[cfg(test)]
+    pub const ALL: [View; 16] = [
+        View::Letter,
+        View::Word,
+        View::Capital,
+        View::Settings,
+        View::Experts,
+        View::SignIn,
+        View::StartSession,
+        View::MyLearners,
+        View::Sharing,
+        View::SharedLearners,
+        View::Tracings,
+        View::Feedback,
+        View::Lettering,
+        View::ContactSheets,
+        View::SetupLinks,
+        View::PracticeLab,
+    ];
+
     #[must_use]
     pub fn route(self) -> Route {
         match self {
@@ -221,6 +278,13 @@ impl View {
             View::StartSession => Route::StartSession {},
             View::MyLearners => Route::MyLearners {},
             View::Sharing => Route::Sharing {},
+            View::SharedLearners => Route::SharedLearners {},
+            View::Tracings => Route::Tracings {},
+            View::Feedback => Route::Feedback {},
+            View::Lettering => Route::Lettering {},
+            View::ContactSheets => Route::ContactSheets {},
+            View::SetupLinks => Route::SetupLinks {},
+            View::PracticeLab => Route::PracticeLab {},
         }
     }
 
@@ -237,6 +301,13 @@ impl View {
             View::StartSession => "Start a session",
             View::MyLearners => "My learners",
             View::Sharing => "Sharing",
+            View::SharedLearners => "Learners shared with me",
+            View::Tracings => "Tracings",
+            View::Feedback => "Feedback",
+            View::Lettering => "Letters",
+            View::ContactSheets => "Contact sheets",
+            View::SetupLinks => "Setup links",
+            View::PracticeLab => "Practice lab",
         }
     }
 
@@ -248,11 +319,18 @@ impl View {
             View::Word => "Practice combining letters to form complete words",
             View::Capital => "Practice writing capital letters",
             View::Settings => "Who is practicing, what and how",
-            View::Experts => "For Blue Eel's domain experts and its admin",
+            View::Experts => "Appoint Blue Eel's domain experts",
             View::SignIn => "For a guardian, or one of Blue Eel's experts",
             View::StartSession => "Who practices, what, and for how long",
             View::MyLearners => "Add learners and invite another guardian",
             View::Sharing => "Share a learner's practice with an expert",
+            View::SharedLearners => "Practice that learners' guardians shared with you",
+            View::Tracings => "Upload tracings for the check's scorecard",
+            View::Feedback => "Every note on every letter",
+            View::Lettering => "Each letter at each lettering version",
+            View::ContactSheets => "Every letter on one sheet, to print",
+            View::SetupLinks => "A link that sets a learner's modes",
+            View::PracticeLab => "Try the experts' modes on this device",
         }
     }
 }
@@ -335,7 +413,12 @@ mod tests {
         assert_eq!(Actor::pick(&open, None).role(), "Admin");
         assert_eq!(Actor::pick(&open, Some("Guardian")), Actor::Guardian);
         assert_eq!(Actor::pick(&open, Some("Learner")).role(), "Admin");
-        assert_eq!(views(&Actor::pick(&open, None))[0], View::Experts);
+        let admin = Actor::pick(&open, None);
+        assert_eq!(views(&admin)[0], View::Experts);
+        assert_eq!(admin.first_route(), Route::Experts {});
+        // Then every expert view, and no practice or settings.
+        assert_eq!(views(&admin)[1..], View::EXPERT);
+        assert!(!views(&admin).contains(&View::Settings));
         assert_eq!(
             views(&Actor::Guardian),
             vec![View::StartSession, View::MyLearners, View::Sharing]
@@ -347,19 +430,41 @@ mod tests {
         let expert = Actor::Expert { name: " ".into() };
         assert_eq!(expert.name(), "Expert");
         assert_eq!(expert.initial(), "E");
-        for view in [
-            View::Letter,
-            View::Word,
-            View::Capital,
-            View::Settings,
-            View::Experts,
-            View::SignIn,
-            View::StartSession,
-            View::MyLearners,
-            View::Sharing,
-        ] {
+        for view in View::ALL {
             assert!(!view.name().is_empty() && !view.caption().is_empty());
         }
+    }
+
+    #[test]
+    fn an_expert_sees_only_their_own_views_in_the_designs_order() {
+        let expert = Actor::Expert { name: "Ana".into() };
+        assert_eq!(views(&expert), View::EXPERT);
+        assert_eq!(
+            View::EXPERT.map(View::name),
+            [
+                "Learners shared with me",
+                "Tracings",
+                "Feedback",
+                "Letters",
+                "Contact sheets",
+                "Setup links",
+                "Practice lab",
+            ]
+        );
+        // The experts' modes are in the Practice lab, not Practice settings
+        // (decision 0007 item 3), and no expert gets the admin's Experts.
+        assert!(!views(&expert).contains(&View::Settings));
+        assert!(!views(&expert).contains(&View::Experts));
+        assert_eq!(expert.first_route(), Route::SharedLearners {});
+        assert_eq!(Actor::Guest.first_route(), Route::Letter {});
+    }
+
+    #[test]
+    fn every_view_has_its_own_address() {
+        let mut routes: Vec<String> = View::ALL.iter().map(|v| v.route().to_string()).collect();
+        routes.sort();
+        routes.dedup();
+        assert_eq!(routes.len(), View::ALL.len());
     }
 
     #[test]

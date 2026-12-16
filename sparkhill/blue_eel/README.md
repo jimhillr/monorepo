@@ -197,10 +197,15 @@ through the guardian sign-in, so it is off while `ON` is.
 ### The experts' pages
 
 `src/experts.rs` and `src/experts/` are the experts' and the admin's
-pages at `/experts` (standards decision 0044, `auth_sdk` decision 0006):
-Letters, Feedback, Tracings, Contact sheets, Learner setup, Learners and,
-for the admin, Experts (who may use them). They were the separate
-management app. An expert signs in from `/experts` (also **Experts** in the left menu) with the same PKCE sign-in as a guardian, but asking for their
+pages (standards decision 0044, `auth_sdk` decision 0006, sparkhill
+decision 0007 item 2), each a left-bar view at its own address
+(`src/experts/routes.rs`): Learners shared with me (`/shared-learners`),
+Tracings, Feedback, Letters (`/lettering`), Contact sheets, Setup links,
+the Practice lab (`/practice-lab`, `src/experts/lab.rs`, the experts'
+modes that Practice settings used to show everyone) and, for the admin,
+Experts (`/experts`, who may use them). They were the separate
+management app. An expert signs in from `/experts` (**Expert sign-in**
+on the Sign in view) with the same PKCE sign-in as a guardian, but asking for their
 name and email too (`Purpose::Expert` in `src/learner_session.rs`); the
 token stays in memory, and the management Worker checks it and Blue
 Eel's access schema on every call. The pages are on the design system,

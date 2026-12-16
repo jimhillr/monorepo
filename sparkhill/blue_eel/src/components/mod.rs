@@ -3,7 +3,6 @@ pub mod focus_trap;
 pub mod icon;
 pub mod learner_session;
 pub mod left_bar;
-pub mod look_select;
 pub mod my_learners;
 pub mod page_head;
 pub mod practice;

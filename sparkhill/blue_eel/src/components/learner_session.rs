@@ -114,11 +114,26 @@ async fn start_up(
         Next::Expert { token, who } => {
             let who = crate::experts::access::SignedIn::from_who(who, token);
             let access = crate::experts::ask_server(who).await;
+            // An expert starts on the learners shared with them, the admin
+            // on Experts (sparkhill decision 0007 item 2); anyone else
+            // sees why they can't, on /experts.
+            let first = match &access {
+                crate::experts::access::Access::Expert { name, admin, .. } => {
+                    let name = name.clone();
+                    if *admin {
+                        crate::actor::Actor::Admin { name }
+                    } else {
+                        crate::actor::Actor::Expert { name }
+                    }
+                    .first_route()
+                }
+                _ => crate::Route::Experts {},
+            };
             if let Some(mut experts) = experts {
                 experts.access.set(Some(access));
             }
             if let Some(nav) = nav {
-                nav.push(crate::Route::Experts {});
+                nav.push(first);
             }
         }
         Next::Unlock { session, token } => {
