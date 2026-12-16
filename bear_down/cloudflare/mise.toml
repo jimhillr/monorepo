@@ -56,7 +56,34 @@ if [ -n "${RELEASE_REUSED:-}" ] && [ -f "$site/index.html" ]; then
 else
   (cd web && mise run release)
 fi
-cargo run --release -p bear_down_cli -- --out "$site/rooting.json" --teams-dir "$site/teams" --archive "$site/archive" "${keep[@]}"
+mkdir -p target
+# Reuse unchanged odds from D1 (decision 0019 points 1 and 6): when D1's
+# current key matches what games.csv, the model and the simulator make now,
+# build the static copy from D1's current rows and copy unchanged past weeks
+# instead of running the simulation, then deploy as usual so Nightly CD still
+# proves the deploy path and secrets (decision 0009). Falls back to simulating
+# when no token is set (PR CI, local builds) or if D1/archive copy fails.
+reused_odds=0
+rm -f target/odds-current-d1.json target/odds-guides-d1.json
+if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] \\
+  && wrangler d1 execute jimhillr-bear-down --remote --json \\
+       --command "SELECT inputs FROM bear_down_odds_current WHERE slot = 1" \\
+       > target/odds-current-d1.json \\
+  && grep -qx "rebuild=false" < <(cargo run --release -p bear_down_cli -- stale --current target/odds-current-d1.json); then
+  if wrangler d1 execute jimhillr-bear-down --remote --json \\
+       --command "SELECT team, guide FROM bear_down_odds WHERE inputs = (SELECT inputs FROM bear_down_odds_current WHERE slot = 1)" \\
+       > target/odds-guides-d1.json \\
+    && cargo run --release -p bear_down_cli -- odds export --answer target/odds-guides-d1.json --out "$site/rooting.json" --teams-dir "$site/teams" \\
+    && cargo run --release -p bear_down_cli -- odds copy-archive --from "${DEPLOY_URL:-https://bear-down.jimhillr.com}" --archive "$site/archive"; then
+    echo "release: reused unchanged odds from D1 (skipped simulation)"
+    reused_odds=1
+  else
+    echo "release: couldn't reuse odds from D1; falling back to simulation" >&2
+  fi
+fi
+if [ "$reused_odds" -eq 0 ]; then
+  cargo run --release -p bear_down_cli -- --out "$site/rooting.json" --teams-dir "$site/teams" --archive "$site/archive" "${keep[@]}"
+fi
 cargo run --release -p bear_down_cli -- freshness --out "$site/watch-freshness.json"
 cargo run --release -p bear_down_cli -- page --guide "$site/rooting.json" --index "$site/index.html" --site "$site"
 # The standings page (decision 0018): it links the pages.css `page` just
@@ -93,7 +120,9 @@ cargo run --release -p bear_down_cli -- record score --entries target/record-d1.
 # PR's ci, a local build) the step is skipped and says so. A failed write
 # warns and the deploy goes on: the site's static copy doesn't need D1.
 rm -f target/odds-rows.sql target/odds-current.sql target/odds-current-d1.json
-if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+if [ "$reused_odds" -eq 1 ]; then
+  echo "release: D1 already holds these odds, skipping write"
+elif [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
   echo "release: no Cloudflare token, so the odds aren't written to D1"
 elif cargo run --release -p bear_down_cli -- odds sql --guide "$site/rooting.json" --teams-dir "$site/teams" \
     --rows target/odds-rows.sql --current target/odds-current.sql \

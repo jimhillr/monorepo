@@ -25,6 +25,10 @@ pub const MAX_STATEMENT: usize = 100_000;
 /// What reads the current key, as [`current_from_d1`] parses it.
 pub const READ_CURRENT_SQL: &str = "SELECT inputs FROM bear_down_odds_current WHERE slot = 1";
 
+/// What reads all 32 guides of the current computation, as [`guides_from_d1`]
+/// parses it.
+pub const READ_CURRENT_GUIDES_SQL: &str = "SELECT team, guide FROM bear_down_odds WHERE inputs = (SELECT inputs FROM bear_down_odds_current WHERE slot = 1)";
+
 /// One team's guide from one computation.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
@@ -229,6 +233,44 @@ pub fn current_from_d1(text: &str) -> Result<Option<String>, String> {
         .map(|current| current.inputs.clone()))
 }
 
+/// Every team's guide from what `wrangler d1 execute --json` printed for
+/// [`READ_CURRENT_GUIDES_SQL`], checked as one whole [`Computation`].
+///
+/// # Errors
+///
+/// Text that isn't `wrangler`'s answer, a guide that fails to parse, a
+/// mismatched team column, a missing team, or mixed inputs keys.
+pub fn guides_from_d1(text: &str) -> Result<Computation, String> {
+    #[derive(Deserialize)]
+    struct Statement {
+        results: Vec<Stored>,
+    }
+    #[derive(Deserialize)]
+    struct Stored {
+        team: String,
+        guide: String,
+    }
+    let statements: Vec<Statement> = serde_json::from_str(text)
+        .map_err(|error| format!("the database's answer isn't an odds list: {error}"))?;
+    let results = statements
+        .into_iter()
+        .last()
+        .map(|statement| statement.results)
+        .unwrap_or_default();
+    let mut rows = Vec::with_capacity(results.len());
+    for stored in results {
+        let row = Row::from_guide(&stored.guide).map_err(|e| e.to_string())?;
+        if row.team != stored.team {
+            return Err(format!(
+                "D1 row for team {} holds a guide for {}",
+                stored.team, row.team
+            ));
+        }
+        rows.push(row);
+    }
+    Computation::new(rows).map_err(|e| e.to_string())
+}
+
 /// `value` as an SQL string literal.
 fn text(value: &str) -> String {
     format!("'{}'", value.replace('\'', "''"))
@@ -335,6 +377,28 @@ mod tests {
         let none = r#"[{"results":[],"success":true,"meta":{}}]"#;
         assert_eq!(current_from_d1(none), Ok(None));
         assert!(current_from_d1("not json").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn current_guides_are_read_from_wranglers_answer() -> Test {
+        let results: Vec<_> = Team::all()
+            .map(|team| {
+                serde_json::json!({
+                    "team": team.abbr(),
+                    "guide": guide(team.abbr(), "abc"),
+                })
+            })
+            .collect();
+        let answer = serde_json::json!([{ "results": results, "success": true }]).to_string();
+        let comp = guides_from_d1(&answer).map_err(std::io::Error::other)?;
+        assert_eq!(comp.key(), "abc");
+        assert_eq!(comp.rows().len(), 32);
+
+        // Missing team or empty results is refused.
+        let empty = r#"[{"results":[],"success":true}]"#;
+        assert!(guides_from_d1(empty).is_err());
+        assert!(guides_from_d1("not json").is_err());
         Ok(())
     }
 }

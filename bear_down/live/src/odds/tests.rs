@@ -166,3 +166,38 @@ fn the_current_key_cant_name_half_a_computation() {
 fn the_triggers_count_every_team() {
     assert_eq!(Team::all().count(), 32, "the triggers in GUARDS say 32");
 }
+
+#[test]
+fn read_current_guides_sql_returns_all_teams_using_index() {
+    let db = database();
+    publish(&db, &computation("aaa"));
+    publish(&db, &computation("bbb"));
+
+    let mut stmt = db
+        .prepare(bear_down_core::odds::READ_CURRENT_GUIDES_SQL)
+        .unwrap();
+    let rows: Vec<(String, String)> = stmt
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(rows.len(), 32);
+    assert!(rows.iter().all(|(_, g)| g.contains("\"inputs\":\"bbb\"")));
+
+    let plan_sql = format!(
+        "EXPLAIN QUERY PLAN {}",
+        bear_down_core::odds::READ_CURRENT_GUIDES_SQL
+    );
+    let mut plan_stmt = db.prepare(&plan_sql).unwrap();
+    let plans: Vec<String> = plan_stmt
+        .query_map([], |row| row.get(3))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    for plan in plans {
+        assert!(
+            !plan.contains("SCAN"),
+            "READ_CURRENT_GUIDES_SQL did a SCAN: {plan}"
+        );
+    }
+}
