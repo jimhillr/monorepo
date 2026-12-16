@@ -1,5 +1,5 @@
 # bear_down: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-13"
+reviewed = "2026-12-15"
 summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. No sign-in; a live scoreboard Worker (bear_down/live) serves scores from one score source (BALLDONTLIE's free plan, its key a Worker secret), read by the page with no cookies or identifiers; feedback a fan chooses to send ('Disagree? Tell us why') and tab views go to the telemetry Worker, and a weekly workflow publishes their counts."
 notes = """
 Fan feedback (BEAR-010, docs/plans/2026-11-fan-feedback.md) is the one flow
@@ -59,9 +59,17 @@ path = "/v1/pass"
 methods = ["POST", "OPTIONS"]
 notes = "A Turnstile token from the site in, a 15-minute site pass out (HMAC-SHA-256, keys made and kept by the Durable Object). Origin must be the site; Turnstile's siteverify must say the site's hostname and the api-pass action. Without the TURNSTILE_SECRET_KEY Worker secret it answers 503 pass_unavailable."
 [[surface.endpoint]]
+path = "/v1/odds/{team}.json"
+methods = ["GET", "HEAD", "OPTIONS"]
+notes = "Current computation's rooting guide for one team from D1 (bear_down_odds / bear_down_odds_current, decision 0019 point 4), for a valid site pass only (403 site_only otherwise, 12 calls/min per pass). Never serves provisional rows."
+[[surface.endpoint]]
+path = "/v1/odds/{team}/{inputs}.json"
+methods = ["GET", "HEAD", "OPTIONS"]
+notes = "Past computation's rooting guide for one team by inputs key from D1 (append-only, immutable), for a valid site pass only. Never serves provisional rows."
+[[surface.endpoint]]
 path = "/livez"
 methods = ["GET", "HEAD"]
-notes = "Also /readyz, /healthz, /startupz, /infoz and /version.json."
+notes = "Also /readyz, /healthz, /startupz, /infoz (includes current odds_inputs key) and /version.json."
 
 [[surface]]
 name = "live-workers-dev"
