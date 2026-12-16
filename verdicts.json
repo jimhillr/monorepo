@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T00:08:38.542536110Z",
+  "generated_at": "2026-12-16T00:22:40.018614884Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
@@ -1768,7 +1768,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-15 22:24:53.989475322 UTC"
+            "first-load-weight failed in cd at 2026-12-16 00:21:45.715543986 UTC"
           ]
         },
         {
