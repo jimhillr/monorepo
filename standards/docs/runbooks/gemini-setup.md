@@ -139,7 +139,7 @@ Each fresh cloud VM starts without a cached broker session. When `/start-orchest
    ```bash
    chores creds login --label antigravity
    ```
-2. Open the printed `https://jimhillr-secrets.jim-hill-r.workers.dev/admin/approve?code=XXXX-XXXX` URL in your browser (if you open `/admin/approve` directly without `?code=...`, paste the 8-character code shown by `chores creds login`).
+2. Open the printed `https://secrets.jimhillr.com/admin/approve?code=XXXX-XXXX` URL in your browser (if you open `/admin/approve` directly without `?code=...`, paste the 8-character code shown by `chores creds login`).
 3. Sign in through Cloudflare Access and tap **Approve session**.
 4. The terminal exits `0`, prints the active session ID, and saves `~/.cache/jimhillr/creds/session.json` (`0600`). Access tokens last 24 hours and refresh automatically up to a 5-day hard cap.
 
@@ -164,7 +164,7 @@ Each fresh cloud VM starts without a cached broker session. When `/start-orchest
 None in `/home/antigravity/env-setup.sh`, git, or chat transcripts.
 
 - Only per-session credentials live in the VM at `~/.cache/jimhillr/creds/session.json` (`0600`), alongside short-lived 1-hour forge tokens cached in `~/.cache/jimhillr/creds/`.
-- The broker stores only SHA-256 hashes of session and refresh tokens and can revoke any individual session immediately at `https://jimhillr-secrets.jim-hill-r.workers.dev/admin/sessions`.
+- The broker stores only SHA-256 hashes of session and refresh tokens and can revoke any individual session immediately at `https://secrets.jimhillr.com/admin/sessions`.
 
 ## Common gotchas
 
@@ -210,5 +210,5 @@ Expected results:
 
 ## Undo or rotate
 
-- **Revoke one session immediately:** Open `https://jimhillr-secrets.jim-hill-r.workers.dev/admin/sessions` in a browser and click **Revoke**. The VM's `session.json` is cleared automatically on the next broker call.
+- **Revoke one session immediately:** Open `https://secrets.jimhillr.com/admin/sessions` in a browser and click **Revoke**. The VM's `session.json` is cleared automatically on the next broker call.
 - **Tear down Gemini/Antigravity access:** Remove `/home/antigravity/env-setup.sh` from the Antigravity project configuration, revoke any active sessions at `/admin/sessions`, and remove the allow-listed hosts in Antigravity's network permissions. No static credentials need rotating because none are stored in Antigravity.
