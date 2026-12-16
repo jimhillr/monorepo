@@ -27,6 +27,7 @@ pub mod hub;
 pub mod land;
 pub mod lines;
 pub mod oidc;
+pub mod pr_summary;
 pub mod stack;
 pub mod sweep;
 pub mod trees;
