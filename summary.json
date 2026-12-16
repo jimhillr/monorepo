@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 126672,
-    "covered": 113512,
-    "percent": 89.61
+    "count": 131241,
+    "covered": 116574,
+    "percent": 88.82
   },
   "projects": [
     {
@@ -63,7 +63,7 @@
     },
     {
       "project": "cookbook",
-      "percent": 93.57
+      "percent": 93.68
     },
     {
       "project": "cookbook/manage_worker",
@@ -75,7 +75,7 @@
     },
     {
       "project": "design_system",
-      "percent": 86.84
+      "percent": 89.36
     },
     {
       "project": "evals",
@@ -115,7 +115,7 @@
     },
     {
       "project": "infra",
-      "percent": 82.07
+      "percent": 76.72
     },
     {
       "project": "jimhillr",
@@ -167,11 +167,11 @@
     },
     {
       "project": "secrets/broker",
-      "percent": 94.42
+      "percent": 94.53
     },
     {
       "project": "sparkhill/blue_eel",
-      "percent": 90.95
+      "percent": 86.87
     },
     {
       "project": "sparkhill/blue_eel_bevy",
@@ -182,12 +182,8 @@
       "percent": 95.28
     },
     {
-      "project": "sparkhill/blue_eel_manage",
-      "percent": 75.07
-    },
-    {
       "project": "sparkhill/blue_eel_manage_worker",
-      "percent": 95.78
+      "percent": 95.64
     },
     {
       "project": "sparkhill/cloudflare",
