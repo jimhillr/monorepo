@@ -72,6 +72,10 @@
          the menu button on narrow screens, a rail beside the page from
          900 px wide, where the menu button goes. */
       .rail { display: none; }
+      /* A learner's header (decision 0007 item 5) holds the time left, the
+         Grown-up button and their chip: on a phone the name goes, so they
+         fit. */
+      @media (max-width: 600px) { .brand-learner { display: none; } }
       @media (min-width: 900px) {
         .menu-button { display: none; }
         .shell-body { display: flex; align-items: flex-start; }

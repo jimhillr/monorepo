@@ -16,9 +16,9 @@ const HINT_STYLE: &str = "font-size: 0.85rem; color: #555;";
 
 /// The Practice settings page's form (sparkhill decision 0007 item 3), once
 /// the settings panel behind the top-right button: Student, Sequence and
-/// Technique (`settings.rs`), and for now the experts' modes (`modes.rs`),
-/// sharing and the Guardian sign-in, which phases 2 and 3 move to their own
-/// views. Save keeps them on this device, and `on_saved` takes the person
+/// Technique (`settings.rs`), sharing for a guest, and for now the
+/// experts' modes (`modes.rs`), which phase 3 moves to the expert's
+/// Practice lab. Guardian sign-in is on the Sign in view. Save keeps them on this device, and `on_saved` takes the person
 /// back to practice, which starts its level again with them.
 #[component]
 pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
@@ -236,13 +236,13 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
                 }
             }
             // Sharing with an expert, for the learner as saved (a new
-            // Student name is shared after Save).
+            // Student name is shared after Save). A guardian shares from
+            // the Sharing view (sparkhill decision 0007 item 3); a guest
+            // keeps it here, so a learner already sharing from this device
+            // carries on.
             if let Some(learner) = saved_learner() {
                 super::share_panel::SharePanel { key: "{learner}", learner }
             }
-            // A guardian starting a timed learner session (sparkhill decision
-            // 0006 item 4), when it is offered.
-            super::learner_session::GuardianSignIn {}
         }
     }
 }

@@ -247,6 +247,7 @@ fn the_share_panel_says_what_is_shared_before_anything_is() {
         SharePanel,
         SharePanelProps {
             learner: "Ada".into(),
+            name: None,
         },
         &[],
     )

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSettings } from './settings-panel';
+import { goToView } from './settings-panel';
 
 /**
  * Guardian mode's My learners (src/guardian_mode.rs, sparkhill decision 0006
@@ -89,21 +89,23 @@ async function mock(page: Page): Promise<{ actions: unknown[]; auth: (string | n
 test('a guardian adds a learner in Blue Eel and starts their session there', async ({ page }) => {
   const seen = await mock(page);
   await page.goto('/');
-  await openSettings(page);
+  await goToView(page, /Sign in/);
   await page.getByRole('button', { name: 'Guardian sign-in' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Start a learner session' });
-  await expect(dialog).toContainText('Add them under My learners');
+  // Signing in opens Start a session (sparkhill decision 0007 item 4).
+  const start = page.getByRole('region', { name: 'Start a session' });
+  await expect(start).toContainText('Add them under My learners');
 
-  await dialog.getByRole('button', { name: 'My learners' }).click();
-  await expect(dialog).toContainText('Before you start');
-  await expect(dialog).toContainText('For each learner you add');
-  await dialog.getByLabel('What year were you born?').fill('1980');
-  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await goToView(page, /My learners/);
+  const view = page.getByRole('region', { name: 'My learners' });
+  await expect(view).toContainText('Before you start');
+  await expect(view).toContainText('For each learner you add');
+  await view.getByLabel('What year were you born?').fill('1980');
+  await view.getByRole('button', { name: 'Continue' }).click();
 
-  await dialog.getByLabel('Nickname').fill('Robin');
-  await dialog.getByLabel(/Otter/).check();
-  await dialog.getByRole('button', { name: 'Add learner' }).click();
-  await expect(dialog.getByRole('img', { name: 'Otter' })).toBeVisible();
+  await view.getByLabel('Nickname').fill('Robin');
+  await view.getByLabel(/Otter/).check();
+  await view.getByRole('button', { name: 'Add learner' }).click();
+  await expect(view.getByRole('img', { name: 'Otter' })).toBeVisible();
   expect(seen.actions).toEqual([
     { action: 'confirm_adult', role: 'guardian', birth_year: 1980, notice: 3 },
     { action: 'add_learner', nickname: 'Robin', avatar: 'otter' },
@@ -113,6 +115,6 @@ test('a guardian adds a learner in Blue Eel and starts their session there', asy
   const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
   expect(stored).not.toContain('token-1');
 
-  await dialog.getByRole('button', { name: 'Back to start a session' }).click();
-  await expect(dialog.getByRole('button', { name: /Robin/ })).toBeVisible();
+  await goToView(page, /Start a session/);
+  await expect(start.getByRole('radio', { name: 'Robin', exact: true })).toBeVisible();
 });

@@ -5,9 +5,37 @@
 //! timed learner session ([`Phase`]) and an expert's sign-in on the
 //! `/experts` page. It only decides what the app shows; the Worker still
 //! checks every call (standards decision 0044).
+//!
+//! The role picked from the chip is kept on the device under [`ROLE_KEY`]
+//! (a word, no personal data), so the next page load opens as it, if it
+//! is still open there (item 1).
 
 use crate::Route;
 use crate::learner_session::Phase;
+use crate::progress::js_string;
+use sparkhill_tracing::avatars::avatar;
+
+/// `localStorage` key for the role last picked from the chip.
+pub const ROLE_KEY: &str = "blueeel.role";
+
+/// JavaScript that returns the role last picked on this device, or "".
+#[must_use]
+pub fn load_role_js() -> String {
+    format!(
+        "try {{ return localStorage.getItem({}) || ''; }} catch (e) {{ return ''; }}",
+        js_string(ROLE_KEY)
+    )
+}
+
+/// JavaScript that keeps `role` as the one picked on this device.
+#[must_use]
+pub fn save_role_js(role: &str) -> String {
+    format!(
+        "try {{ localStorage.setItem({}, {}); }} catch (e) {{}}",
+        js_string(ROLE_KEY),
+        js_string(role)
+    )
+}
 
 /// The role the header's chip names, with the person's name where Blue Eel
 /// has one.
@@ -17,8 +45,9 @@ pub enum Actor {
     Guest,
     /// A guardian signed in on this device, with no learner practicing.
     Guardian,
-    /// A learner's timed session is running (decision 0006 item 4).
-    Learner { name: String },
+    /// A learner's timed session is running (decision 0006 item 4), with
+    /// the name and picture their guardian gave them.
+    Learner { name: String, avatar: String },
     /// A domain expert signed in on `/experts`.
     Expert { name: String },
     /// The admin signed in on `/experts`.
@@ -40,6 +69,7 @@ impl Actor {
         if let Phase::Locked { session, .. } = phase {
             return vec![Actor::Learner {
                 name: session.nickname.clone(),
+                avatar: session.avatar.clone(),
             }];
         }
         let mut open = Vec::new();
@@ -92,7 +122,7 @@ impl Actor {
         match self {
             Actor::Guest => "Guest".into(),
             Actor::Guardian => "Grown-up".into(),
-            Actor::Learner { name } | Actor::Expert { name } | Actor::Admin { name } => {
+            Actor::Learner { name, .. } | Actor::Expert { name } | Actor::Admin { name } => {
                 if name.trim().is_empty() {
                     self.role().into()
                 } else {
@@ -102,9 +132,15 @@ impl Actor {
         }
     }
 
-    /// The letter or picture in the chip's circle.
+    /// The letter or picture in the chip's circle: a learner's picture,
+    /// or the first letter of the name.
     #[must_use]
     pub fn initial(&self) -> String {
+        if let Actor::Learner { avatar: name, .. } = self
+            && let Some(picture) = avatar(name)
+        {
+            return picture.emoji.to_string();
+        }
         self.name()
             .chars()
             .next()
@@ -119,35 +155,27 @@ impl Actor {
     }
 
     /// The left bar's sections for this role (decision 0007 item 2), in
-    /// order. Phase 1 keeps each role's practice levels and the Practice
-    /// settings page; phases 2 and 3 give guardians, learners and experts
-    /// their own views.
+    /// order. A learner has none: their session is only practice (item 5).
+    /// Phase 3 gives experts and the admin their own views.
     #[must_use]
     pub fn sections(&self) -> Vec<Section> {
-        let practice = Section {
-            title: "Practice",
-            views: vec![View::Letter, View::Word, View::Capital],
-        };
         let practice_and_settings = Section {
             title: "Practice",
             views: vec![View::Letter, View::Word, View::Capital, View::Settings],
         };
         match self {
-            Actor::Learner { .. } => vec![practice],
+            Actor::Learner { .. } => Vec::new(),
             Actor::Guest => vec![
                 practice_and_settings,
                 Section {
                     title: "Grown-ups",
-                    views: vec![View::Experts],
+                    views: vec![View::SignIn],
                 },
             ],
-            Actor::Guardian => vec![
-                Section {
-                    title: "Guardian",
-                    views: vec![View::Settings],
-                },
-                practice,
-            ],
+            Actor::Guardian => vec![Section {
+                title: "Guardian",
+                views: vec![View::StartSession, View::MyLearners, View::Sharing],
+            }],
             Actor::Expert { .. } | Actor::Admin { .. } => vec![
                 Section {
                     title: self.role(),
@@ -174,6 +202,10 @@ pub enum View {
     Capital,
     Settings,
     Experts,
+    SignIn,
+    StartSession,
+    MyLearners,
+    Sharing,
 }
 
 impl View {
@@ -185,6 +217,10 @@ impl View {
             View::Capital => Route::Capital {},
             View::Settings => Route::PracticeSettings {},
             View::Experts => Route::Experts {},
+            View::SignIn => Route::SignIn {},
+            View::StartSession => Route::StartSession {},
+            View::MyLearners => Route::MyLearners {},
+            View::Sharing => Route::Sharing {},
         }
     }
 
@@ -197,6 +233,10 @@ impl View {
             View::Capital => "Capital Practice",
             View::Settings => "Practice settings",
             View::Experts => "Experts",
+            View::SignIn => "Sign in",
+            View::StartSession => "Start a session",
+            View::MyLearners => "My learners",
+            View::Sharing => "Sharing",
         }
     }
 
@@ -209,6 +249,10 @@ impl View {
             View::Capital => "Practice writing capital letters",
             View::Settings => "Who is practicing, what and how",
             View::Experts => "For Blue Eel's domain experts and its admin",
+            View::SignIn => "For a guardian, or one of Blue Eel's experts",
+            View::StartSession => "Who practices, what, and for how long",
+            View::MyLearners => "Add learners and invite another guardian",
+            View::Sharing => "Share a learner's practice with an expert",
         }
     }
 }
@@ -242,7 +286,7 @@ mod tests {
         );
         assert!(!guest.signed_in());
         assert!(views(&guest).contains(&View::Settings));
-        assert!(views(&guest).contains(&View::Experts));
+        assert!(views(&guest).contains(&View::SignIn));
     }
 
     #[test]
@@ -256,13 +300,23 @@ mod tests {
             admin: false,
         };
         let open = Actor::open(&phase, Some(&expert));
-        assert_eq!(open, vec![Actor::Learner { name: "Ava".into() }]);
+        assert_eq!(
+            open,
+            vec![Actor::Learner {
+                name: "Ava".into(),
+                avatar: "fox".into()
+            }]
+        );
         let learner = Actor::pick(&open, Some("Expert"));
         assert_eq!(learner.role(), "Learner");
         assert!(!learner.signed_in());
+        // Only practice: no left bar at all (decision 0007 item 5).
+        assert!(views(&learner).is_empty());
         assert_eq!(
-            views(&learner),
-            vec![View::Letter, View::Word, View::Capital]
+            learner.initial(),
+            avatar("fox")
+                .map(|a| a.emoji.to_string())
+                .unwrap_or_default()
         );
     }
 
@@ -282,7 +336,10 @@ mod tests {
         assert_eq!(Actor::pick(&open, Some("Guardian")), Actor::Guardian);
         assert_eq!(Actor::pick(&open, Some("Learner")).role(), "Admin");
         assert_eq!(views(&Actor::pick(&open, None))[0], View::Experts);
-        assert_eq!(views(&Actor::Guardian)[0], View::Settings);
+        assert_eq!(
+            views(&Actor::Guardian),
+            vec![View::StartSession, View::MyLearners, View::Sharing]
+        );
     }
 
     #[test]
@@ -296,8 +353,19 @@ mod tests {
             View::Capital,
             View::Settings,
             View::Experts,
+            View::SignIn,
+            View::StartSession,
+            View::MyLearners,
+            View::Sharing,
         ] {
             assert!(!view.name().is_empty() && !view.caption().is_empty());
         }
+    }
+
+    #[test]
+    fn the_role_picked_is_kept_as_a_word_on_the_device() {
+        assert!(load_role_js().contains("blueeel.role"));
+        let save = save_role_js("Guardian");
+        assert!(save.contains("blueeel.role") && save.contains("Guardian"));
     }
 }

@@ -6,20 +6,22 @@
 //! on reentering a password), for the time allotted at which time the
 //! whole session would end and log out automatically."
 //!
-//! 1. A guardian taps **Guardian sign-in** in the settings panel and signs
+//! 1. A guardian taps **Guardian sign-in** on the Sign in view and signs
 //!    in at Auth0 with their jimhillr account. Every sign-in asks for the
 //!    password or passkey afresh (`prompt=login`, `max_age=0`), so an
 //!    Auth0 session left on the tablet never signs anyone in quietly. The
 //!    code comes back to `/` and is swapped for an access token with PKCE
 //!    ([`boot_js`]); the token lives only in the app's memory.
-//! 2. They pick a length, the learner taps their picture, and Blue Eel asks
+//! 2. On **Start a session** (`pages/start_session.rs`, sparkhill decision
+//!    0007 item 4) they pick the learner, what to practice, the sequence,
+//!    the technique and the length, tap Start, and Blue Eel asks
 //!    the management Worker to start the session ([`call_js`]). The
 //!    session (which learner, their picture, when it ends) is kept in
 //!    `localStorage` under [`STORAGE_KEY`], so a reload or a new tab stays
 //!    locked until it ends.
-//! 3. While it runs, the settings panel, setup links and anything else of
-//!    a guardian's are hidden; the **Guardian** button signs the guardian
-//!    in again to turn them back on.
+//! 3. While it runs, the learner sees only practice: no left bar, no
+//!    settings or setup links, nothing else of a guardian's. The header's
+//!    **Grown-up** button signs the guardian in again to turn them back on.
 //! 4. When the time is up (or the guardian ends it), Blue Eel forgets the
 //!    session and the token, and signs out at Auth0 ([`sign_out_js`]).
 //!
@@ -195,6 +197,16 @@ impl Phase {
         match self {
             Phase::Locked { session, .. } | Phase::Unlocked { session, .. } => Some(session),
             Phase::Off | Phase::Choosing { .. } => None,
+        }
+    }
+
+    /// The guardian's access token, while a guardian is signed in on this
+    /// page load (before a session, or with guardian features back on).
+    #[must_use]
+    pub fn guardian_token(&self) -> Option<&str> {
+        match self {
+            Phase::Choosing { token, .. } | Phase::Unlocked { token, .. } => Some(token),
+            Phase::Off | Phase::Locked { .. } => None,
         }
     }
 

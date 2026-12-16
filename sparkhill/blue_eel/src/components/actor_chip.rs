@@ -1,8 +1,9 @@
 //! The header's actor chip (sparkhill decision 0007 item 1): who is using
 //! Blue Eel and as what, always shown. Its menu switches between the roles
-//! a signed-in adult holds on this device, offers sign-in to a guest and
-//! Sign out to an adult. A learner's chip has no menu: the Grown-up button
-//! in the session bar is the way back (decision 0006 item 4).
+//! a signed-in adult holds on this device, offers Sign in to a guest and
+//! Sign out to an adult. A learner's chip shows their picture and has no
+//! menu: the Grown-up button beside it is the way back (decision 0006 item
+//! 4, decision 0007 item 5).
 
 use crate::Route;
 use crate::actor::Actor;
@@ -15,15 +16,9 @@ const CIRCLE: &str = "width: 32px; height: 32px; flex: none; border-radius: 50%;
 const MENU_ITEM: &str = "display: block; width: 100%; text-align: left; padding: 10px 14px; background: none; border: none; color: #072A40; font: inherit; font-size: 0.95rem; text-decoration: none; cursor: pointer;";
 
 /// The chip for `actor`. `open` lists every role open on this device;
-/// `on_pick` gets the role word of the one picked. `guardian_sign_in` is
-/// whether a guardian may sign in here.
+/// `on_pick` gets the role word of the one picked.
 #[component]
-pub fn ActorChip(
-    actor: Actor,
-    open: Vec<Actor>,
-    guardian_sign_in: bool,
-    on_pick: EventHandler<&'static str>,
-) -> Element {
+pub fn ActorChip(actor: Actor, open: Vec<Actor>, on_pick: EventHandler<&'static str>) -> Element {
     let mut menu = use_signal(|| false);
     let learner = matches!(actor, Actor::Learner { .. });
     let role = actor.role();
@@ -64,10 +59,7 @@ pub fn ActorChip(
                         }
                     }
                     if !signed_in {
-                        if guardian_sign_in {
-                            Link { to: Route::PracticeSettings {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Guardian sign-in" }
-                        }
-                        Link { to: Route::Experts {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Expert sign-in" }
+                        Link { to: Route::SignIn {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Sign in" }
                     } else {
                         button {
                             r#type: "button",

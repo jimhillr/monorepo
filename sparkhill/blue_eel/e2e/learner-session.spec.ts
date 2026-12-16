@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSettings } from './settings-panel';
+import { goToView } from './settings-panel';
 import { trace } from './trace';
 
 /**
@@ -83,18 +83,27 @@ async function mock(page: Page, guardianOf = ['l-robin']): Promise<Seen> {
   return seen;
 }
 
+/**
+ * Signs a guardian in from the Sign in view, which opens Start a session
+ * (sparkhill decision 0007 item 4), and starts `learner`'s session on the
+ * letters.
+ */
 async function startSession(page: Page, minutes: string, learner = 'Robin') {
   await page.goto('/');
-  await openSettings(page);
+  await goToView(page, /Sign in/);
   await page.getByRole('button', { name: 'Guardian sign-in' }).click();
-  const picker = page.getByRole('dialog', { name: 'Start a learner session' });
-  await expect(picker).toBeVisible();
-  await picker.getByLabel(`${minutes} minutes`).check();
-  await picker.getByRole('button', { name: new RegExp(learner) }).click();
-  await expect(picker).toBeHidden();
+  const form = page.getByRole('region', { name: 'Start a session' });
+  await expect(form.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await form.getByRole('radio', { name: learner, exact: true }).check();
+  await form.getByRole('radio', { name: `${minutes} minutes` }).check();
+  await form.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(form).toBeHidden();
 }
 
+/** The header while a learner practices, or the bar once a guardian is back. */
 const bar = (page: Page) => page.getByRole('region', { name: 'Learner session' });
+/** The header's chip, which names the learner. */
+const chip = (page: Page) => page.locator('.actor-chip');
 
 test('a guardian starts a timed session; it stays locked and signs out on time', async ({ page }) => {
   const seen = await mock(page);
@@ -109,12 +118,12 @@ test('a guardian starts a timed session; it stays locked and signs out on time',
   expect(JSON.parse(start?.body ?? '{}')).toEqual({ action: 'start', learner: 'l-robin', minutes: 15 });
   expect(start?.auth).toBe('Bearer token-code-1');
 
-  await expect(bar(page)).toContainText('Robin is practicing');
+  await expect(chip(page)).toContainText('Robin');
   await expect(bar(page)).toContainText('15 minutes left');
   // Guardian features are locked, and a reload doesn't unlock them.
   await expect(page.locator('a[href="/settings"]')).toHaveCount(0);
   await page.reload();
-  await expect(bar(page)).toContainText('Robin is practicing');
+  await expect(chip(page)).toContainText('Robin');
   await expect(page.locator('a[href="/settings"]')).toHaveCount(0);
 
   await page.clock.fastForward('10:00');
@@ -132,21 +141,21 @@ test('only signing in again turns guardian features back on', async ({ page }) =
   const seen = await mock(page);
   await startSession(page, '30');
 
-  await bar(page).getByRole('button', { name: 'Guardian' }).click();
+  await bar(page).getByRole('button', { name: 'Grown-up' }).click();
   await expect(bar(page)).toContainText('Guardian features are on');
   expect(seen.authorize).toHaveLength(2);
   expect(seen.authorize[1].searchParams.get('prompt')).toBe('login');
-  await expect(page.locator('a[href="/settings"]')).toHaveCount(1);
+  await expect(page.locator('a[href="/learners"]')).toHaveCount(1);
 
   await bar(page).getByRole('button', { name: 'Lock and hand back' }).click();
-  await expect(bar(page)).toContainText('Robin is practicing');
-  await expect(page.locator('a[href="/settings"]')).toHaveCount(0);
+  await expect(chip(page)).toContainText('Robin');
+  await expect(page.locator('a[href="/learners"]')).toHaveCount(0);
 });
 
 test('ending the session early tells the server and signs out', async ({ page }) => {
   const seen = await mock(page);
   await startSession(page, '45');
-  await bar(page).getByRole('button', { name: 'Guardian' }).click();
+  await bar(page).getByRole('button', { name: 'Grown-up' }).click();
   await bar(page).getByRole('button', { name: 'End session now' }).click();
   await expect.poll(() => seen.logouts).toBe(1);
   const end = seen.worker.filter((c) => c.method === 'POST').map((c) => JSON.parse(c.body ?? '{}'));
@@ -168,16 +177,17 @@ test('another adult signing in cannot unlock', async ({ page }) => {
           body: JSON.stringify({ learners: [], lengths: [15, 30, 45, 60], running: [] }),
         }),
   );
-  await bar(page).getByRole('button', { name: 'Guardian' }).click();
-  await expect(bar(page)).toContainText("Only one of Robin's guardians can turn guardian features back on.");
+  await bar(page).getByRole('button', { name: 'Grown-up' }).click();
+  await expect(page.locator('.session-problem')).toContainText("Only one of Robin's guardians can turn guardian features back on.");
   await expect(page.locator('a[href="/settings"]')).toHaveCount(0);
   expect(seen.authorize).toHaveLength(2);
 });
 
 test('two learners sharing a tablet keep their own progress', async ({ page }) => {
   const seen = await mock(page, ['l-robin', 'l-sky']);
+  // Start a session opens the letters itself (sparkhill decision 0007).
   const begin = async () => {
-    await page.getByRole('link', { name: 'Begin' }).click();
+    await expect(page).toHaveURL(/\/letter$/);
     await page.getByRole('button', { name: 'Start' }).click();
   };
   const endSession = async (logouts: number) => {
@@ -187,7 +197,7 @@ test('two learners sharing a tablet keep their own progress', async ({ page }) =
     const back = page.waitForResponse(
       (r) => r.request().isNavigationRequest() && (r.request().redirectedFrom()?.url().includes('/oidc/logout') ?? false),
     );
-    await bar(page).getByRole('button', { name: 'Guardian' }).click();
+    await bar(page).getByRole('button', { name: 'Grown-up' }).click();
     await bar(page).getByRole('button', { name: 'End session now' }).click();
     await expect.poll(() => seen.logouts).toBe(logouts);
     await back;

@@ -1,5 +1,5 @@
-//! "Share with an expert", in the settings panel (sparkhill decision
-//! 0005): an adult types an expert's email, agrees to the plain list of
+//! "Share with an expert" (sparkhill decision 0005), in a guest's Practice
+//! settings and a guardian's Sharing view (decision 0007 item 3): an adult types an expert's email, agrees to the plain list of
 //! what is shared, and taps Share; the list below names each expert this
 //! learner shares with, with Remove, and Stop sharing deletes everything.
 //! Nothing is sent until the adult taps Share (`share.rs`).
@@ -12,9 +12,11 @@ const BUTTON_STYLE: &str = "background-color: #0E7A80; color: white; border: non
 const WAITING_BUTTON_STYLE: &str = "background-color: #0E7A80; color: white; border: none; padding: 10px 12px; border-radius: 8px; font-size: 1rem; opacity: 0.5; cursor: not-allowed;";
 const QUIET_BUTTON_STYLE: &str = "background: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 6px 10px; border-radius: 8px; font-size: 0.9rem; cursor: pointer;";
 
-/// The panel for `learner`, the student the settings panel names.
+/// The panel for `learner`, the key the learner's practice is kept under,
+/// called `name` in its words (the key itself when there is no name).
 #[component]
-pub fn SharePanel(learner: String) -> Element {
+pub fn SharePanel(learner: String, #[props(default)] name: Option<String>) -> Element {
+    let shown = name.unwrap_or_else(|| learner.clone());
     let mut email = use_signal(String::new);
     let mut agreed = use_signal(|| false);
     let mut busy = use_signal(|| false);
@@ -77,7 +79,7 @@ pub fn SharePanel(learner: String) -> Element {
             style: "border: 2px solid #0E7A80; border-radius: 8px; padding: 10px 12px 12px; margin-top: 18px; display: flex; flex-direction: column; gap: 12px; color: #072A40;",
             h3 { style: "margin: 0; color: #0E7A80; font-size: 1.1rem;", "Share with an expert" }
             p { style: "margin: 0; font-size: 0.9rem;",
-                "For a grown-up: if one of Blue Eel's experts asks to see {learner}'s practice, type the email they sign in with. Nothing is shared until you do."
+                "For a grown-up: if one of Blue Eel's experts asks to see {shown}'s practice, type the email they sign in with. Nothing is shared until you do."
             }
             dl { class: "share-what", style: "margin: 0; font-size: 0.85rem; display: flex; flex-direction: column; gap: 6px;",
                 for (title, words) in WHAT_IS_SHARED {

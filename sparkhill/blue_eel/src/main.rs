@@ -42,7 +42,7 @@ use actor::{Actor, ExpertRole};
 use components::actor_chip::ActorChip;
 use components::focus_trap;
 use components::icon::Icon;
-use components::learner_session::{SessionBar, SessionState};
+use components::learner_session::{LearnerHeader, SessionBar, SessionState};
 use components::left_bar::LeftBar;
 use components::setup_prompt::SetupPrompt;
 use design_system_icons::IconName;
@@ -51,7 +51,8 @@ use dioxus::prelude::*;
 use experts::Experts;
 use pages::{
     capital::Capital, congratulations::Congratulations, home::Home, letter::Letter,
-    not_found::NotFound, practice_settings::PracticeSettings, privacy::Privacy, word::Word,
+    my_learners::MyLearners, not_found::NotFound, practice_settings::PracticeSettings,
+    privacy::Privacy, sharing::Sharing, sign_in::SignIn, start_session::StartSession, word::Word,
 };
 use settings::Settings;
 use std::rc::Rc;
@@ -98,6 +99,16 @@ mod routes {
         /// Who practices what, and how (sparkhill decision 0007 item 3).
         #[route("/settings")]
         PracticeSettings {},
+        /// Where a grown-up signs in (decision 0007 item 3).
+        #[route("/sign-in")]
+        SignIn {},
+        /// A guardian's views (decision 0007 items 2 and 4).
+        #[route("/session")]
+        StartSession {},
+        #[route("/learners")]
+        MyLearners {},
+        #[route("/sharing")]
+        Sharing {},
         /// What Blue Eel keeps (sparkhill decision 0006 item 6).
         #[route("/privacy")]
         Privacy {},
@@ -155,8 +166,18 @@ fn Shell() -> Element {
     // The menu button, so closing the drawer gives focus back to it
     // (SPRK-010).
     let mut menu_button = use_signal(|| None::<Rc<MountedData>>);
-    // The role picked from the actor chip, for this page load.
+    // The role picked from the actor chip, kept on the device
+    // (`actor::ROLE_KEY`, decision 0007 item 1).
     let mut chosen_role = use_signal(|| None::<String>);
+    use_future(move || async move {
+        let kept = eval(&actor::load_role_js())
+            .join::<String>()
+            .await
+            .unwrap_or_default();
+        if !kept.is_empty() && chosen_role().is_none() {
+            chosen_role.set(Some(kept));
+        }
+    });
     let saved = use_context_provider(|| SettingsSaved(Signal::new(0))).0;
     // A guardian's timed learner session (src/learner_session.rs): while
     // it runs, the settings and setup links are hidden.
@@ -237,7 +258,6 @@ fn Shell() -> Element {
     });
     let open = Actor::open(&(session.phase)(), expert.as_ref());
     let actor = Actor::pick(&open, chosen_role().as_deref());
-    let guardian_sign_in = (session.available)();
 
     rsx! {
         div {
@@ -250,8 +270,9 @@ fn Shell() -> Element {
                 // index.html counts on.
                 style: "background-color: #178CA4; padding: 0 12px; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 8px;",
                 // The menu button opens the left bar as a drawer on narrow
-                // screens; index.html hides it where the rail shows.
-                button {
+                // screens; index.html hides it where the rail shows. A
+                // learner has no left bar (decision 0007 item 5).
+                if !locked { button {
                     r#type: "button",
                     aria_label: "Menu",
                     aria_expanded: "{menu_open}",
@@ -260,23 +281,30 @@ fn Shell() -> Element {
                     onmounted: move |e| menu_button.set(Some(e.data())),
                     onclick: move |_| menu_open.toggle(),
                     Icon { name: IconName::Menu }
-                }
-                Link {
-                    to: Route::Home {},
-                    class: "brand",
-                    style: "color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700;",
-                    "Blue Eel"
+                } }
+                if locked {
+                    span { class: "brand brand-learner", style: "color: white; font-size: 1.4rem; font-weight: 700; white-space: nowrap;", "Blue Eel" }
+                } else {
+                    Link {
+                        to: Route::Home {},
+                        class: "brand",
+                        style: "color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700;",
+                        "Blue Eel"
+                    }
                 }
                 div { style: "flex: 1;" }
+                LearnerHeader {}
                 ActorChip {
                     actor: actor.clone(),
                     open: open.clone(),
-                    guardian_sign_in,
-                    on_pick: move |role: &'static str| chosen_role.set(Some(role.to_string())),
+                    on_pick: move |role: &'static str| {
+                        chosen_role.set(Some(role.to_string()));
+                        eval(&actor::save_role_js(role));
+                    },
                 }
             }
 
-            if menu_open() {
+            if menu_open() && !locked {
                 div {
                     class: "drawer-backdrop",
                     style: "position: fixed; inset: 0; background: rgba(7, 42, 64, 0.35); z-index: 10;",
@@ -311,9 +339,11 @@ fn Shell() -> Element {
                 class: "shell-body",
                 // The left bar as a rail, on screens 900 px and wider
                 // (index.html); the drawer above on narrower ones.
-                aside {
-                    class: "rail",
-                    LeftBar { actor, on_go: move |()| {} }
+                if !locked {
+                    aside {
+                        class: "rail",
+                        LeftBar { actor, on_go: move |()| {} }
+                    }
                 }
                 main {
                     class: "app-main",
@@ -366,6 +396,14 @@ mod tests {
             "/settings".parse::<Route>().ok(),
             Some(Route::PracticeSettings {})
         );
+        for (address, route) in [
+            ("/sign-in", Route::SignIn {}),
+            ("/session", Route::StartSession {}),
+            ("/learners", Route::MyLearners {}),
+            ("/sharing", Route::Sharing {}),
+        ] {
+            assert_eq!(address.parse::<Route>().ok(), Some(route));
+        }
         assert_eq!(known, Route::Letter {});
     }
 }

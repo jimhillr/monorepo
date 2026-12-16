@@ -82,9 +82,8 @@ pub fn GuardianPanel(
     rsx! {
         section {
             class: "my-learners",
-            "aria-labelledby": "my-learners-title",
+            "aria-label": "My learners",
             style: "display: flex; flex-direction: column; gap: 12px;",
-            h3 { id: "my-learners-title", style: "margin: 0; color: #0E7A80;", "My learners" }
             p { style: NOTE,
                 "If you are a learner's parent or legal guardian, add them here. A learner is a nickname and a picture you pick, never an account."
             }

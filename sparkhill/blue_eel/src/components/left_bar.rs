@@ -3,7 +3,9 @@
 //! on screens 900 px and wider and in the menu drawer on narrower ones.
 
 use crate::actor::Actor;
+use crate::learner_session as session;
 use crate::{Route, VERSION};
+use dioxus::document::eval;
 use dioxus::prelude::*;
 
 const ITEM: &str = "display: block; padding: 12px 20px; text-decoration: none; color: #072A40;";
@@ -43,6 +45,20 @@ pub fn LeftBar(actor: Actor, on_go: EventHandler<()>) -> Element {
                 style: "{ITEM} margin-top: auto;",
                 span { class: "menu-item-name", style: NAME, "Privacy" }
                 span { class: "menu-item-caption", style: CAPTION, "What Blue Eel keeps, and where" }
+            }
+            if actor.signed_in() {
+                button {
+                    r#type: "button",
+                    class: "menu-item menu-sign-out",
+                    style: "{ITEM} background: none; border: none; text-align: left; font: inherit; cursor: pointer;",
+                    onclick: move |_| {
+                        on_go.call(());
+                        spawn(async {
+                            let _ = eval(&session::sign_out_js()).join::<String>().await;
+                        });
+                    },
+                    span { class: "menu-item-name", style: NAME, "Sign out" }
+                }
             }
             div {
                 class: "menu-footer",

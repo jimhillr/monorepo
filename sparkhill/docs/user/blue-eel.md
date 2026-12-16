@@ -68,8 +68,12 @@ as what: **This device, Guest** when nobody is signed in, or a grown-up's
 role (**Guardian**, **Expert** or **Admin**), or the learner's name under
 **Learner** while a learner session runs. The left bar (a rail beside the
 page on a tablet or computer, the menu at the top left on a phone) lists
-only that role's pages. A grown-up with more than one role picks one from
-that button's menu, which also has **Sign out**.
+only that role's pages: a guest sees the practice levels, **Practice
+settings** and **Sign in**; a guardian sees **Start a session**, **My
+learners** and **Sharing**. A grown-up with more than one role picks one
+from that button's menu, which also has **Sign out**, and Blue Eel opens
+as that role next time on the same device. A learner has no left bar at
+all.
 
 ## How to set up a learner
 
@@ -222,8 +226,10 @@ see or change them later in Practice settings, under **For domain experts**.
 Blue Eel keeps everything on your device. If one of Blue Eel's experts
 asks to see a learner's practice, a grown-up can choose to share it:
 
-1. Open **Practice settings** (in the left bar) on the learner's device, with the
-   learner's name under **Student** saved.
+1. A guardian signed in: open **Sharing** in the left bar and pick the
+   learner. Without signing in: open **Practice settings** (in the left
+   bar) on the learner's device, with the learner's name under
+   **Student** saved.
 2. Under **Share with an expert**, read what is shared: from now on,
    each letter and word the learner finishes, whether Blue Eel's check
    passed it, and the drawing (the newest 3 of each are kept). The
@@ -245,26 +251,30 @@ says so and nothing is sent.
 A parent or guardian can add their learners and let one of them
 practice for a set time, all in Blue Eel:
 
-1. Open **Practice settings** in the left bar and press **Guardian sign-in** (the round button at the top right offers it too), and sign
-   in with your jimhillr account. Blue Eel asks you to sign in (with your
-   passkey, or your password) every time, even if you signed in a minute
-   ago. A passkey is faster and safer: see
+1. Open **Sign in** in the left bar (the round button at the top right
+   offers it too), press **Guardian sign-in** and sign in with your
+   jimhillr account. Blue Eel asks you to sign in (with your passkey, or
+   your password) every time, even if you signed in a minute ago. A
+   passkey is faster and safer: see
    [How to sign in with a passkey](../../auth_sdk/docs/user/README.md#how-to-sign-in-with-a-passkey).
-2. The first time, press **My learners**: read what Blue Eel keeps,
-   answer the one question about you, and add each learner with a
-   nickname and a picture. You can also invite a second guardian there,
-   or join a learner with a code another guardian gave you. Press **Back
-   to start a session** when you're done.
-3. Choose **How long?**: 15, 30, 45 or 60 minutes.
-4. Hand the tablet to your learner. They tap their picture.
+2. The first time, open **My learners** in the left bar: read what Blue
+   Eel keeps, answer the one question about you, and add each learner
+   with a nickname and a picture. You can also invite a second guardian
+   there, or join a learner with a code another guardian gave you.
+3. Open **Start a session** (Blue Eel opens it once you sign in) and set
+   it up: the **Learner** (their picture), **What to practice**
+   (Letters, Words or Capitals), the **Sequence**, the **Technique** and
+   **How long?** (15, 30, 45 or 60 minutes). The form says which expert
+   setup, if any, the learner's practice already has. Press **Start**.
+4. Hand the tablet to your learner. Their practice is already open.
 
-While the session runs, a bar under the header shows who is practicing
-and the minutes left. **Practice settings**, setup links and sharing are hidden,
-and stay hidden if the page is reloaded. Only practice is open.
-Each learner's progress is kept under them, so two learners sharing a
-tablet never mix.
+While the session runs, the learner sees only practice: the header shows
+their picture and name under **Learner**, and the minutes left. There is
+no left bar, no settings, no setup links and no sharing, and they stay
+hidden if the page is reloaded. Each learner's progress is kept under
+them, so two learners sharing a tablet never mix.
 
-- **To change something mid-session**, press **Guardian** and sign in
+- **To change something mid-session**, press **Grown-up** and sign in
   again. Your features come back; press **Lock and hand back** to lock
   them again, or **End session now** to stop early.
 - **When the time is up**, Blue Eel ends the session and signs you out by
@@ -280,13 +290,13 @@ Open the **Menu** (three lines) and press **Privacy**, or go to
 <https://blue-eel.jimhillr.com/privacy>. The page says what stays on the
 device, what Blue Eel keeps once a guardian signs in (the same notice
 guardians read under **My learners**, item by item), and what sharing a
-learner's practice with an expert sends. The guardian sign-in and the
-**Start a learner session** screen link to it too.
+learner's practice with an expert sends. The **Sign in** page links to
+it too.
 
 ## Where Blue Eel's experts sign in
 
 Blue Eel's domain experts and its admin have their own pages in the app,
-at <https://blue-eel.jimhillr.com/experts> (also **Experts** in the menu at the top left). Learners and guardians never need them; the
+at <https://blue-eel.jimhillr.com/experts> (also **Expert sign-in** on **Sign in** in the left bar). Learners and guardians never need them; the
 [experts' guide](experts.md) explains them.
 
 ## Getting help
