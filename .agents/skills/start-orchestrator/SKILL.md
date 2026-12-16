@@ -37,7 +37,7 @@ If `genai bootstrap` outputs `status = "needs_login"`:
 
 - **On `broker_device_login` vendors (Antigravity):**
   1. Launch `chores creds login --label <agent_id>` in the background (so it keeps polling while waiting for approval).
-  2. Read the printed `https://jimhillr-secrets.jim-hill-r.workers.dev/admin/approve?code=XXXX-XXXX` URL and 8-character code and immediately present a **one-tap clickable link / URL card** to Jim so he can approve with one tap (Cloudflare Access).
+  2. Read the printed `https://secrets.jimhillr.com/admin/approve?code=XXXX-XXXX` URL and 8-character code and immediately present a **one-tap clickable link / URL card** to Jim so he can approve with one tap (Cloudflare Access).
   3. Wait reactively for the background `chores creds login` command to exit `0` (`session active`).
   4. Re-run `genai bootstrap --fetch --json` now that credentials are active.
 - **On `github_app_and_creds` vendors (Claude Code):** verify the Claude GitHub App connector is signed in as `jimhillr-agt` ([standards/docs/runbooks/claude-setup.md](../../../standards/docs/runbooks/claude-setup.md)), then re-run `genai bootstrap --fetch --json`.

@@ -166,7 +166,7 @@ fn verify_same_origin(req: &Request) -> std::result::Result<(), (u16, String)> {
     let expected = req
         .url()
         .map(|u| u.origin().ascii_serialization())
-        .unwrap_or_else(|_| "https://jimhillr-secrets.jim-hill-r.workers.dev".to_string());
+        .unwrap_or_else(|_| sessions::PUBLIC_ORIGIN.to_string());
     let site = req.headers().get("Sec-Fetch-Site").ok().flatten();
     let origin = req.headers().get("Origin").ok().flatten();
     access::check_same_origin(site.as_deref(), origin.as_deref(), &expected).map_err(|e| (403, e))
@@ -252,11 +252,8 @@ pub async fn handle_start(mut req: Request, env: &Env) -> Result<Response> {
     if let Some(err) = res["error"].as_str() {
         return json_err(429, err);
     }
-    let origin = req
-        .url()
-        .map(|u| u.origin().ascii_serialization())
-        .unwrap_or_else(|_| "https://jimhillr-secrets.jim-hill-r.workers.dev".to_string());
-    let verification_url = format!("{origin}/admin/approve?code={user_code}");
+    let public_origin = env.var("PUBLIC_ORIGIN").ok().map(|v| v.to_string());
+    let verification_url = sessions::approval_url(public_origin.as_deref(), &user_code);
     Response::from_json(&serde_json::json!({
         "session_id": id,
         "device_code": device_code,
