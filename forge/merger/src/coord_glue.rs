@@ -946,8 +946,18 @@ pub async fn webhook(env: &Env, mut req: Request) -> Result<Response> {
         return Response::error("bad signature", 401);
     }
     let payload: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+    let mut handled = false;
+    if live(env)
+        && let Some(ev) = crate::pr_summary::parse_event(&event, &payload)
+    {
+        if let Err(e) = post_pr_summary(env, &ev).await {
+            console_log!("coordinator: PR summary for #{} failed: {e}", ev.number);
+        }
+        handled = true;
+    }
     if !live(env) || !crate::hook::worth_a_read(&event, &payload) {
-        return Ok(Response::empty()?.with_status(204));
+        let status = if handled { 202 } else { 204 };
+        return Ok(Response::empty()?.with_status(status));
     }
     console_log!("coordinator: webhook {event}: reading github now");
     let minute = (now_ms() / 60_000) as usize;
@@ -961,6 +971,32 @@ pub async fn webhook(env: &Env, mut req: Request) -> Result<Response> {
     };
     call_do(env, Method::Post, path, Some(&body)).await?;
     Ok(Response::empty()?.with_status(202))
+}
+
+/// Evaluates PR-001 (`crate::pr_summary`) and posts the `PR summary` check run
+/// directly from the Worker (0 GitHub Actions minutes).
+async fn post_pr_summary(env: &Env, ev: &crate::pr_summary::SummaryEvent) -> Result<()> {
+    let mut gh = Hub::sign_in_with(
+        env,
+        json!({"checks": "write", "pull_requests": "read", "metadata": "read"}),
+    )
+    .await?;
+    let files = gh.pages(&format!("pulls/{}/files", ev.number), 3).await?;
+    let changed: Vec<String> = files
+        .iter()
+        .filter(|f| s(f, "status") != "removed")
+        .map(|f| s(f, "filename").to_string())
+        .filter(|p| !p.is_empty())
+        .collect();
+    let result = crate::pr_summary::check_description(&ev.body, &changed);
+    let body = crate::pr_summary::check_run_payload(&ev.head_sha, &result);
+    gh.write(Method::Post, "check-runs", &body).await?;
+    console_log!(
+        "coordinator: posted PR summary for #{} ({})",
+        ev.number,
+        result.title
+    );
+    Ok(())
 }
 
 /// Closes landed changes that are still open, and while merges are
