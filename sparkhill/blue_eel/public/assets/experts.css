@@ -88,15 +88,6 @@
   cursor: pointer;
 }
 
-.manage-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ds-space-2);
-  padding: var(--ds-space-3) var(--ds-space-5);
-  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
-}
-
-.manage-tab,
 .manage-filter {
   min-height: var(--ds-target-min);
   padding: var(--ds-space-1) var(--ds-space-4);
@@ -108,7 +99,6 @@
   cursor: pointer;
 }
 
-.manage-tab[aria-current="page"],
 .manage-filter[aria-pressed="true"] {
   background: var(--ds-color-accent);
   border-color: var(--ds-color-accent);
@@ -321,7 +311,6 @@
 
 @media print {
   .manage-header,
-  .manage-nav,
   .manage-filters,
   .manage-note,
   .manage-lead {
@@ -709,4 +698,50 @@
 /* On a phone the table scrolls sideways instead of squeezing. */
 .tracings-scroll {
   overflow-x: auto;
+}
+
+/* The Practice lab (src/experts/lab.rs): the experts' modes. */
+.lab {
+  max-width: 44rem;
+}
+
+.lab-modes {
+  display: grid;
+  gap: var(--ds-space-4);
+  margin: var(--ds-space-5) 0;
+  padding: var(--ds-space-4) var(--ds-space-5) var(--ds-space-5);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-lg);
+}
+
+.lab-modes legend {
+  padding: 0 var(--ds-space-2);
+  font-weight: var(--ds-weight-strong);
+}
+
+.lab-mode {
+  display: grid;
+  gap: var(--ds-space-1);
+  font-weight: var(--ds-weight-strong);
+}
+
+.lab-mode select {
+  min-height: var(--ds-target-min);
+  max-width: 100%;
+  font: inherit;
+  font-weight: normal;
+}
+
+.lab-mode-what,
+.lettering-version {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+  font-weight: normal;
+}
+
+.lab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3) var(--ds-space-5);
 }

@@ -24,7 +24,7 @@ use std::{fmt, fs};
 /// head. `index.html` and `404.html` are the home and wrong-page screens;
 /// `site_files` writes the rest, one per route
 /// (`../blue_eel_cloudflare/src/site.rs`, `ROUTES`).
-pub const PAGES: [(&str, &str, Head); 13] = [
+pub const PAGES: [(&str, &str, Head); 20] = [
     ("index.html", "/", page_head::HOME),
     ("letter.html", "/letter", page_head::LETTER),
     ("word.html", "/word", page_head::WORD),
@@ -35,6 +35,25 @@ pub const PAGES: [(&str, &str, Head); 13] = [
         page_head::CONGRATULATIONS,
     ),
     ("experts.html", "/experts", page_head::EXPERTS),
+    (
+        "shared-learners.html",
+        "/shared-learners",
+        page_head::SHARED_LEARNERS,
+    ),
+    ("tracings.html", "/tracings", page_head::TRACINGS),
+    ("feedback.html", "/feedback", page_head::FEEDBACK),
+    ("lettering.html", "/lettering", page_head::LETTERING),
+    (
+        "contact-sheets.html",
+        "/contact-sheets",
+        page_head::CONTACT_SHEETS,
+    ),
+    ("setup-links.html", "/setup-links", page_head::SETUP_LINKS),
+    (
+        "practice-lab.html",
+        "/practice-lab",
+        page_head::PRACTICE_LAB,
+    ),
     ("settings.html", "/settings", page_head::SETTINGS),
     ("sign-in.html", "/sign-in", page_head::SIGN_IN),
     ("session.html", "/session", page_head::START_SESSION),
@@ -228,7 +247,7 @@ mod tests {
                 assert!(matches!(route, crate::Route::NotFound { .. }));
             }
         }
-        let words: [&[&str]; 13] = [
+        let words: [&[&str]; 20] = [
             &[
                 ">Blue Eel</h1>",
                 ">Writing made simple!</h2>",
@@ -243,6 +262,14 @@ mod tests {
             &["Welcome!", ">Start</button>"],
             &["Welcome!", ">Start</button>"],
             &["<h1"],
+            &[">Sign in with jimhillr</button>"],
+            // An expert's views, which need an expert's sign-in.
+            &[">Sign in with jimhillr</button>"],
+            &[">Sign in with jimhillr</button>"],
+            &[">Sign in with jimhillr</button>"],
+            &[">Sign in with jimhillr</button>"],
+            &[">Sign in with jimhillr</button>"],
+            &[">Sign in with jimhillr</button>"],
             &[">Sign in with jimhillr</button>"],
             &[">Practice settings</h1>", "name=\"student\""],
             &[">Sign in</h1>", ">Expert sign-in</a>"],

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { openSettings, saveSettings, settingsPage } from './settings-panel';
+import { openLab, signInAsExpert } from './expert';
+import { saveSettings } from './settings-panel';
 import { trace } from './trace';
 
 /**
@@ -10,14 +11,14 @@ import { trace } from './trace';
  * have a lettering version on it").
  */
 
-/** The panel's lettering version line. */
+/** The Practice lab's lettering version line. */
 const version = (page: Page) =>
   page.getByRole('group', { name: 'For domain experts' }).locator('.lettering-version');
 
-test('Settings names the lettering version of the chosen letters', async ({ page }) => {
+test('the Practice lab names the lettering version of the chosen letters', async ({ page }) => {
   await page.goto('/letter');
-  await openSettings(page);
-  const letters = settingsPage(page).locator('select[name="letters"]');
+  await signInAsExpert(page);
+  const letters = (await openLab(page)).locator('select[name="letters"]');
   await expect(letters).toHaveValue('v0');
   await expect(version(page)).toContainText('Lettering version v0 (traced)');
   await expect(letters.locator('option')).toHaveText(['v0 (traced)', 'v1 (rigid)', 'v2 (latest)']);
@@ -58,12 +59,13 @@ test('with the font on, the rigid letters use their own font', async ({ page }) 
 
 test('aligned letters are demonstrated aligned and name it in their version', async ({ page }) => {
   await page.goto('/letter');
-  await openSettings(page);
-  const aligned = settingsPage(page).locator('select[name="aligned"]');
+  await signInAsExpert(page);
+  const aligned = (await openLab(page)).locator('select[name="aligned"]');
   await expect(aligned).toHaveValue('off');
   await aligned.selectOption('on');
   await expect(version(page)).toContainText('Lettering version v0 (traced) aligned');
-  await page.goBack();
+  // Not saved: a fresh page load is a guest on the letter level again.
+  await page.goto('/letter');
 
   // The t's top reaches the top line once aligned.
   const top = async () => {

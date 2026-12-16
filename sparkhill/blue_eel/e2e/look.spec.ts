@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSettings, settingsPage } from './settings-panel';
+import { saveSettings } from './settings-panel';
 
 /**
  * The look mode (src/look.rs): a domain expert can switch Blue Eel's pages
@@ -20,18 +20,9 @@ const look = (page: Page) =>
     };
   });
 
-/** Picks a look in the settings panel; it applies at once, then Save closes it. */
+/** Sets a look for the student, with an expert's setup link (the Practice lab's modes). */
 async function pickLook(page: Page, choice: string, student = 'Expert'): Promise<void> {
-  await openSettings(page);
-  const panel = settingsPage(page);
-  await expect(panel).toBeVisible();
-  await panel.getByLabel('Student').fill(student);
-  await panel.getByRole('button', { name: 'Save' }).click();
-  await expect(panel).toBeHidden();
-  await openSettings(page);
-  await panel.locator('select[name="look"]').selectOption(choice);
-  await panel.getByRole('button', { name: 'Save' }).click();
-  await expect(panel).toBeHidden();
+  await saveSettings(page, { student, look: choice });
 }
 
 test('the classic look stays unless an expert picks the design system', async ({ page }) => {

@@ -147,13 +147,39 @@ fn practice_settings_start_empty_on_tracing_with_todays_checks() {
     );
 }
 
+/// The expert's Practice lab (`experts/lab.rs`, sparkhill decision 0007
+/// item 3).
+fn practice_lab() -> String {
+    #[component]
+    fn Open() -> Element {
+        use_context_provider(|| SettingsSaved(Signal::new(0)));
+        rsx! { crate::experts::lab::LabPage {} }
+    }
+    Screen::new(Open, (), &[]).html()
+}
+
+#[test]
+fn practice_settings_no_longer_show_the_experts_modes() {
+    let html = settings_panel();
+    assert!(!html.contains("For domain experts"), "{html}");
+    for key in [
+        "tracing-check",
+        "live-feedback",
+        "letters",
+        "look",
+        "practice-screen",
+    ] {
+        assert!(!html.contains(&format!("name=\"{key}\"")), "{key}");
+    }
+}
+
 #[test]
 fn the_experts_settings_show_each_mode_on_todays_choice() {
-    let html = settings_panel();
+    let html = practice_lab();
     assert_has(
         &html,
         &[
-            ">For domain experts</legend>",
+            "<legend>For domain experts</legend>",
             // Check, While drawing, Letters, Aligned letters, Font, Look,
             // Practice screen.
             "<select name=\"tracing-check\"",

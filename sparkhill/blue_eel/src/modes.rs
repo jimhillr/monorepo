@@ -7,9 +7,11 @@
 //! letters stretched onto the guide lines), `look` (`look.rs`) and
 //! `practice-screen` (the canvas or the Bevy screen, `bevy_js.rs`).
 //!
-//! Learners never sign in, so a mode is set on the device: the settings
-//! panel shows every mode under "For domain experts", and a setup link from
-//! the experts' pages sets them too (`setup.rs`, sparkhill decision 0004).
+//! Learners never sign in, so a mode is set on the device: an expert's
+//! Practice lab shows every mode under "For domain experts"
+//! (`experts/lab.rs`, sparkhill decision 0007 item 3), and a setup link
+//! from the experts' pages sets them for a learner (`setup.rs`, sparkhill
+//! decision 0004).
 //! Either way the choice is kept in this browser's `localStorage` under
 //! the learner's name ([`key_for`]). Nothing is sent anywhere (SPRK-006).
 
@@ -96,11 +98,6 @@ pub fn save_choice_js(mode: &ModeDeclaration, learner: &str, choice: &str) -> St
     }
 }
 
-/// JavaScript that saves the check mode `mode` for `learner`.
-pub fn save_js(learner: &str, mode: CheckMode) -> String {
-    save_choice_js(&TRACING_CHECK, learner, mode.as_str())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -150,6 +147,10 @@ mod tests {
             letters_font_family(LetterSet::Traced),
             letters_font_family(LetterSet::Rigid)
         );
+    }
+
+    fn save_js(learner: &str, mode: CheckMode) -> String {
+        save_choice_js(&TRACING_CHECK, learner, mode.as_str())
     }
 
     #[test]

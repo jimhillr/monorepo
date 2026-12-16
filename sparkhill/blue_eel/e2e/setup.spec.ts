@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { openSettings, saveSettings, settingsPage } from './settings-panel';
+import { labPage, openLab, signInAsExpert } from './expert';
+import { saveSettings } from './settings-panel';
 
 /**
  * Learner setup links (src/setup.rs, sparkhill decision 0004): a domain
@@ -26,11 +27,12 @@ test('a setup link saves its modes for the learner picked, and sends nothing @re
   await expect(prompt).toBeHidden();
   expect(new URL(page.url()).hash).toBe('');
 
-  await openSettings(page);
-  const panel = settingsPage(page);
-  await expect(panel.getByLabel('Check')).toHaveValue('curves');
-  await expect(panel.getByLabel('Font')).toHaveValue('letters');
   expect(asked.filter((url) => url.includes('setup='))).toEqual([]);
+  // An expert on this device sees what the link set, in the Practice lab.
+  await signInAsExpert(page);
+  const lab = await openLab(page);
+  await expect(lab.getByLabel('Check')).toHaveValue('curves');
+  await expect(lab.getByLabel('Font')).toHaveValue('letters');
 });
 
 test('Not now leaves the learner as they were', async ({ page }) => {
@@ -39,6 +41,7 @@ test('Not now leaves the learner as they were', async ({ page }) => {
   await prompt.getByRole('button', { name: 'Not now' }).click();
   await expect(prompt).toBeHidden();
   expect(new URL(page.url()).hash).toBe('');
-  await openSettings(page);
-  await expect(settingsPage(page).getByLabel('Check')).toHaveValue('points');
+  await signInAsExpert(page);
+  await openLab(page);
+  await expect(labPage(page).getByLabel('Check')).toHaveValue('points');
 });

@@ -49,6 +49,9 @@ use design_system_icons::IconName;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 use experts::Experts;
+use experts::routes::{
+    ContactSheets, Feedback, Lettering, PracticeLab, SetupLinks, SharedLearners, Tracings,
+};
 use pages::{
     capital::Capital, congratulations::Congratulations, home::Home, letter::Letter,
     my_learners::MyLearners, not_found::NotFound, practice_settings::PracticeSettings,
@@ -93,9 +96,28 @@ mod routes {
         Capital {},
         #[route("/congratulations")]
         Congratulations {},
-        /// The experts' and the admin's pages (`experts.rs`).
+        /// Where an expert signs in, and the admin's Experts page
+        /// (`experts.rs`).
         #[route("/experts")]
         Experts {},
+        /// An expert's views (sparkhill decision 0007 item 2,
+        /// `experts/routes.rs`).
+        #[route("/shared-learners")]
+        SharedLearners {},
+        #[route("/tracings")]
+        Tracings {},
+        #[route("/feedback")]
+        Feedback {},
+        #[route("/lettering")]
+        Lettering {},
+        #[route("/contact-sheets")]
+        ContactSheets {},
+        #[route("/setup-links")]
+        SetupLinks {},
+        /// The experts' modes, to try and to make a setup link from
+        /// (decision 0007 item 3).
+        #[route("/practice-lab")]
+        PracticeLab {},
         /// Who practices what, and how (sparkhill decision 0007 item 3).
         #[route("/settings")]
         PracticeSettings {},
@@ -115,6 +137,25 @@ mod routes {
         /// Any other address, such as a mistyped link.
         #[route("/:..segments")]
         NotFound { segments: Vec<String> },
+    }
+}
+
+impl Route {
+    /// Whether this is one of the experts' pages, which are always on the
+    /// design system.
+    #[must_use]
+    pub fn is_experts(&self) -> bool {
+        matches!(
+            self,
+            Route::Experts {}
+                | Route::SharedLearners {}
+                | Route::Tracings {}
+                | Route::Feedback {}
+                | Route::Lettering {}
+                | Route::ContactSheets {}
+                | Route::SetupLinks {}
+                | Route::PracticeLab {}
+        )
     }
 }
 
@@ -223,7 +264,7 @@ fn Shell() -> Element {
     // The look mode (src/look.rs): the design system, if the learner chose
     // it, applied again after every save of the settings panel. The
     // experts' pages (src/experts.rs) are always on the design system.
-    let on_experts = matches!(use_route::<Route>(), Route::Experts {});
+    let on_experts = use_route::<Route>().is_experts();
     let mut experts_look = use_signal(|| on_experts);
     use_effect(use_reactive!(|on_experts| experts_look.set(on_experts)));
     use_resource(move || async move {
@@ -401,6 +442,8 @@ mod tests {
             ("/session", Route::StartSession {}),
             ("/learners", Route::MyLearners {}),
             ("/sharing", Route::Sharing {}),
+            ("/shared-learners", Route::SharedLearners {}),
+            ("/practice-lab", Route::PracticeLab {}),
         ] {
             assert_eq!(address.parse::<Route>().ok(), Some(route));
         }

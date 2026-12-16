@@ -4,9 +4,9 @@
 
 Blue Eel's domain experts, the adults who judge how Blue Eel's letters
 are shaped and written, and Blue Eel's admin, Jim, who chooses the
-experts. The pages are part of Blue Eel itself, at `/experts`; learners,
-parents and teachers never need them, and Blue Eel stays free, with no
-account.
+experts. The pages are part of Blue Eel itself, as views in its left
+bar once you sign in; learners, parents and teachers never need them,
+and Blue Eel stays free, with no account.
 
 ## Getting started
 
@@ -16,8 +16,15 @@ account.
 2. Select **Sign in with jimhillr** and sign in with your jimhillr
    account. Blue Eel asks for your password every time, so a shared
    computer never signs you in by itself.
-3. You land on **Letters**, showing the newest lettering version. Your
-   sign-in lasts until you reload the page or sign out.
+3. You land on **Learners shared with me** (the admin lands on
+   **Experts**). The header's chip names you under **Expert** (or
+   **Admin**), and the left bar lists your views: **Learners shared with
+   me**, **Tracings**, **Feedback**, **Letters**, **Contact sheets**,
+   **Setup links** and **Practice lab**; the admin also gets **Experts**
+   above them. On a phone the left bar is behind the menu button at the
+   top left. Each view has its own address, so Back works and you can
+   bookmark one. Your sign-in lasts until you reload the page or sign
+   out.
 
 If the page says "You don't have access to these pages", your account
 hasn't been given access yet. Select **Request access**: Jim sees your
@@ -26,6 +33,8 @@ says to ask the admin directly instead, tell Jim the email you signed in
 with.
 
 ## How to review the letters
+
+Open **Letters** in the left bar.
 
 - **Pick a lettering version** with the buttons at the top: `v0 (traced)`,
   `v1 (rigid)` and the newest, marked `(latest)`. Tick **Aligned to the
@@ -66,7 +75,7 @@ a note. Notes stay in Blue Eel: they are never copied anywhere else.
 Each note shows where it stands: **Open**, **Taken up** (being worked
 on) or **Done in** the version that changed the letter.
 
-**Feedback**, at the top, lists every note on every letter. Pick a
+**Feedback**, in the left bar, lists every note on every letter. Pick a
 version, and **Open and taken up**, **Done** or **All**.
 
 ## How to upload labeled tracings
@@ -74,10 +83,10 @@ version, and **Open and taken up**, **Done** or **All**.
 Your labeled tracings show how often each of Blue Eel's checks agrees
 with you, letter by letter (the tracing scorecard).
 
-1. In Blue Eel, pick **compare** under Check in Practice settings, trace, pick a
-   label (**Right**, or what is wrong) and press **Save this tracing**.
+1. In the **Practice lab**, pick **compare** under Check and press
+   **Save and try it**, then trace, pick a label (**Right**, or what is wrong) and press **Save this tracing**.
    Each press saves one small file on your device.
-2. Here, select **Tracings** at the top, then **Choose tracing files**,
+2. Open **Tracings** in the left bar, then select **Choose tracing files**,
    and pick up to 20 of those files at once.
 3. Each file says **saved**, **already uploaded** or **not saved** and
    why. A file is refused if it holds anything beyond the tracing, such
@@ -92,16 +101,15 @@ Others see the tracings you upload, but not that they are yours.
 
 ## How to see a whole version at once
 
-Select **Contact sheets** at the top. It shows every letter of the chosen
+Open **Contact sheets** in the left bar. It shows every letter of the chosen
 version on one sheet, with the same numbers, dots and arrows, for a big
 screen or to print (the page's buttons are left off the printout). Pick
 another version with the same buttons to compare.
 
 ## How to give experts access (the admin)
 
-Only the admin sees the **Experts** tab. When people are asking for
-access, the tab shows how many, such as **Experts (2)**, and a note says
-so on the other pages.
+Only the admin has **Experts**, at the top of the left bar. When people
+are asking for access, a note on every other page says how many.
 
 - **Asking for access** lists each person who selected **Request access**,
   by the email they signed in with. Pick a level and select **Approve**,
@@ -118,11 +126,34 @@ so on the other pages.
 Today there is one level, **Domain expert**: reviews the letters and
 leaves feedback, and later sets Blue Eel's defaults.
 
+## How to try the experts' modes (the Practice lab)
+
+The experts' modes (the check, feedback while drawing, the lettering
+version, aligned letters, the font, the look and the practice screen)
+are only in your **Practice lab**: learners, parents and teachers no
+longer see them in Practice settings, and a learner gets them only from
+your setup link.
+
+1. Open **Practice lab** in the left bar. It shows each mode as it is
+   kept on this device for the learner practicing here (the Student in
+   Practice settings), with the **lettering version** to name in any
+   feedback about the shapes.
+2. Pick your choices and press **Save and try it**. Blue Eel keeps them
+   on this device and opens the practice page you were last on (or
+   **Letter Practice**), where you practice as a learner would.
+   **Save** keeps them without leaving the lab.
+3. **Make a setup link with these** opens **Setup links** with the same
+   choices, to give to a learner (below). It saves nothing on this
+   device.
+
+The experts' pages always use the new design system look; a **Look**
+you pick shows on the practice pages.
+
 ## How to set up a learner's tablet
 
-Select **Learner setup** at the top. Pick a choice for each mode (the
-check, feedback while drawing, the font, the lettering version, aligned
-letters and the look); each starts on what learners get today. The page
+Open **Setup links** in the left bar (or press **Make a setup link with
+these** in the Practice lab). Pick a choice for each mode; each starts
+on what learners get today, or on what you sent from the lab. The page
 makes a link and a QR code from your choices. Scan the code with the
 learner's tablet, or send the link to whoever has the tablet, and open
 it there: Blue Eel asks which learner the choices are for and keeps them
@@ -133,11 +164,12 @@ letters.
 
 ## How to see learners who shared with you
 
-Open **Learners**. It lists only the learners whose parent, guardian or
+Open **Learners shared with me**. It lists only the learners whose parent, guardian or
 teacher shared their practice with you, each as a code such as
-`9f86-d081`, never a name. To be added, ask the grown-up to open Blue
-Eel's **Practice settings**, choose **Share with an expert** and type the email you
-sign in with here; you must already be one of Blue Eel's domain experts.
+`9f86-d081`, never a name. To be added, ask the grown-up to open
+**Sharing** (a guardian) or **Practice settings** (on a device with no
+sign-in), choose **Share with an expert** and type the email you sign in
+with here; you must already be one of Blue Eel's domain experts.
 
 Each learner shows the letters and words they finished since sharing,
 with tries, passes and the day last practiced. **Show drawings** shows
@@ -154,7 +186,8 @@ deleted. Their grown-up can share with you again later.
 
 ## How to sign out
 
-Select **Sign out** at the top right. Do this on a shared computer: it
+Select **Sign out** at the foot of the left bar, or in the chip's menu
+at the top right. Do this on a shared computer: it
 signs you out of your jimhillr account too. Reloading the page also
 forgets your sign-in.
 

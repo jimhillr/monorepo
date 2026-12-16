@@ -1,8 +1,4 @@
 use crate::SettingsSaved;
-use crate::modes::{
-    self, ALIGNED, CheckMode, LETTER_SET, LETTERS_FONT, LIVE_FEEDBACK, LetterSet, Letters,
-    ModeDeclaration, PRACTICE_SCREEN, TRACING_CHECK,
-};
 use crate::place;
 use crate::settings::{self, Settings};
 use crate::technique::Technique;
@@ -16,10 +12,11 @@ const HINT_STYLE: &str = "font-size: 0.85rem; color: #555;";
 
 /// The Practice settings page's form (sparkhill decision 0007 item 3), once
 /// the settings panel behind the top-right button: Student, Sequence and
-/// Technique (`settings.rs`), sharing for a guest, and for now the
-/// experts' modes (`modes.rs`), which phase 3 moves to the expert's
-/// Practice lab. Guardian sign-in is on the Sign in view. Save keeps them on this device, and `on_saved` takes the person
-/// back to practice, which starts its level again with them.
+/// Technique (`settings.rs`) and sharing for a guest. The experts' modes
+/// are in the expert's Practice lab (`experts/lab.rs`), and a learner gets
+/// them from a setup link; Guardian sign-in is on the Sign in view. Save
+/// keeps them on this device, and `on_saved` takes the person back to
+/// practice, which starts its level again with them.
 #[component]
 pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
     let mut student = use_signal(String::new);
@@ -27,65 +24,23 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
     let mut technique = use_signal(Technique::default);
     // The technique as saved, to tell when the teacher picks a new one.
     let mut was = use_signal(Technique::default);
-    let mut check_mode = use_signal(CheckMode::default);
-    let mut live_choice = use_signal(|| LIVE_FEEDBACK.default.to_string());
-    let mut font_choice = use_signal(|| LETTERS_FONT.default.to_string());
-    let mut letters_choice = use_signal(|| LETTER_SET.default.to_string());
-    let mut aligned_choice = use_signal(|| ALIGNED.default.to_string());
-    let mut screen_choice = use_signal(|| PRACTICE_SCREEN.default.to_string());
     let mut saved = use_context::<SettingsSaved>().0;
     // The learner the saved settings name, once loaded.
     let mut saved_learner = use_signal(|| None::<String>);
-    // The learner of a guardian's session running on this device, whose
-    // modes the panel shows and saves while the guardian has it unlocked.
+    // The learner of a guardian's session running on this device, kept
+    // with the settings while the guardian has it unlocked.
     let mut running = use_signal(|| None::<String>);
 
     // Fill in what was saved last time on this device.
     use_future(move || async move {
         if let Ok(loaded) = eval(&settings::load_js()).join::<String>().await {
             let loaded = Settings::parse(&loaded);
-            let learner = settings::learner(&loaded);
-            saved_learner.set(Some(learner.clone()));
+            saved_learner.set(Some(settings::learner(&loaded)));
             running.set(loaded.session.clone());
             student.set(loaded.student);
             sequence.set(loaded.sequence);
             technique.set(loaded.technique);
             was.set(loaded.technique);
-            let mode = eval(&modes::load_js(&learner))
-                .join::<String>()
-                .await
-                .unwrap_or_default();
-            let live = eval(&modes::load_choice_js(&LIVE_FEEDBACK, &learner))
-                .join::<String>()
-                .await
-                .unwrap_or_default();
-            let live = if modes::live_on(&live) { "on" } else { "off" };
-            let font = eval(&modes::load_choice_js(&LETTERS_FONT, &learner))
-                .join::<String>()
-                .await
-                .unwrap_or_default();
-            let font = modes::chosen(&LETTERS_FONT, &font);
-            let letters = eval(&modes::load_choice_js(&LETTER_SET, &learner))
-                .join::<String>()
-                .await
-                .unwrap_or_default();
-            // A name saved before versions were numbered (`ideal`) reads as
-            // its version.
-            letters_choice.set(LetterSet::parse(&letters).as_str().to_string());
-            let aligned = eval(&modes::load_choice_js(&ALIGNED, &learner))
-                .join::<String>()
-                .await
-                .unwrap_or_default();
-            aligned_choice.set(modes::chosen(&ALIGNED, &aligned).to_string());
-            let screen = eval(&modes::load_choice_js(&PRACTICE_SCREEN, &learner))
-                .join::<String>()
-                .await
-                .unwrap_or_default();
-            screen_choice.set(modes::chosen(&PRACTICE_SCREEN, &screen).to_string());
-            let mode = CheckMode::parse(&mode);
-            check_mode.set(mode);
-            live_choice.set(live.to_string());
-            font_choice.set(font.to_string());
         }
     });
 
@@ -98,33 +53,6 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
             session: running(),
         };
         eval(&chosen.save_js());
-        let learner = settings::learner(&chosen);
-        eval(&modes::save_js(&learner, check_mode()));
-        eval(&modes::save_choice_js(
-            &LIVE_FEEDBACK,
-            &learner,
-            &live_choice(),
-        ));
-        eval(&modes::save_choice_js(
-            &LETTERS_FONT,
-            &learner,
-            &font_choice(),
-        ));
-        eval(&modes::save_choice_js(
-            &LETTER_SET,
-            &learner,
-            &letters_choice(),
-        ));
-        eval(&modes::save_choice_js(
-            &ALIGNED,
-            &learner,
-            &aligned_choice(),
-        ));
-        eval(&modes::save_choice_js(
-            &PRACTICE_SCREEN,
-            &learner,
-            &screen_choice(),
-        ));
         // A new technique applies now, in place of the learner's round.
         if chosen.technique != was() {
             eval(&place::reset_round_js(&place::key(&settings::learner(
@@ -188,47 +116,6 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
                         }
                     }
                 }
-                // The experts' settings, shown to everyone (Jim, 2026-12-06:
-                // "it's okay if they are all just exposed for now. I want to
-                // make them easy for my domain expert to find").
-                fieldset {
-                    style: "border: 2px solid #0E7A80; border-radius: 8px; padding: 10px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 18px;",
-                    legend { style: "padding: 0 6px; color: #0E7A80; font-weight: bold;", "For domain experts" }
-                    span { style: HINT_STYLE, "Try Blue Eel's new tracing check, feedback while drawing, its lettering versions, aligned letters, its own font and its practice screen drawn by a game engine. Each choice is kept on this device for this student." }
-                    label {
-                        style: LABEL_STYLE,
-                        "{TRACING_CHECK.name}"
-                        select {
-                            name: "{TRACING_CHECK.key}",
-                            style: FIELD_STYLE,
-                            onchange: move |e| check_mode.set(CheckMode::parse(&e.value())),
-                            for m in CheckMode::ALL {
-                                option {
-                                    value: m.as_str(),
-                                    selected: check_mode() == m,
-                                    "{m.as_str()}"
-                                }
-                            }
-                        }
-                        span { style: HINT_STYLE, "{TRACING_CHECK.description} {check_mode().description()}. For domain experts; kept on this device for this learner." }
-                    }
-                    ModeSelect { mode: &LIVE_FEEDBACK, choice: live_choice }
-                    ModeSelect { mode: &LETTER_SET, choice: letters_choice }
-                    ModeSelect { mode: &ALIGNED, choice: aligned_choice }
-                    // The exact shapes, for feedback about them (Jim,
-                    // 2026-12-06: "Every change to curves or lettering
-                    // should have a lettering version on it").
-                    span {
-                        class: "lettering-version",
-                        style: HINT_STYLE,
-                        "Lettering version {Letters::parse(&letters_choice(), &aligned_choice()).version()}. Please name it in any feedback about the letter shapes."
-                    }
-                    ModeSelect { mode: &LETTERS_FONT, choice: font_choice }
-                    // The design system look (src/look.rs), applied as it
-                    // changes.
-                    super::look_select::LookSelect {}
-                    ModeSelect { mode: &PRACTICE_SCREEN, choice: screen_choice }
-                }
                 button {
                     r#type: "submit",
                     style: "background-color: #0E7A80; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 1.1rem; cursor: pointer;",
@@ -243,30 +130,6 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
             if let Some(learner) = saved_learner() {
                 super::share_panel::SharePanel { key: "{learner}", learner }
             }
-        }
-    }
-}
-
-/// A picker for one of the experts' modes, by its declaration.
-#[component]
-fn ModeSelect(mode: &'static ModeDeclaration, choice: Signal<String>) -> Element {
-    rsx! {
-        label {
-            style: LABEL_STYLE,
-            "{mode.name}"
-            select {
-                name: "{mode.key}",
-                style: FIELD_STYLE,
-                onchange: move |e| choice.set(e.value()),
-                for (key, _) in mode.choices {
-                    option {
-                        value: *key,
-                        selected: choice() == *key,
-                        "{modes::choice_label(mode, key)}"
-                    }
-                }
-            }
-            span { style: HINT_STYLE, "{mode.description} {modes::choice_description(mode, &choice())}. For domain experts; kept on this device for this learner." }
         }
     }
 }
