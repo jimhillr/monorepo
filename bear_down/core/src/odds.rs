@@ -211,11 +211,12 @@ pub fn set_current(key: &str, at: &str) -> String {
 
 /// The current key from what `wrangler d1 execute --json` printed for
 /// [`READ_CURRENT_SQL`] (or for [`set_current`], whose last statement it
-/// is); `None` when no key is current yet.
+/// is), or from the live Worker's `/infoz` JSON (`{"odds_inputs": ...}`);
+/// `None` when no key is current yet.
 ///
 /// # Errors
 ///
-/// Text that isn't `wrangler`'s answer.
+/// Text that isn't `wrangler`'s or `/infoz`'s answer.
 pub fn current_from_d1(text: &str) -> Result<Option<String>, String> {
     #[derive(Deserialize)]
     struct Statement {
@@ -225,7 +226,19 @@ pub fn current_from_d1(text: &str) -> Result<Option<String>, String> {
     struct Current {
         inputs: String,
     }
-    let statements: Vec<Statement> = serde_json::from_str(text)
+    let value: serde_json::Value = serde_json::from_str(text)
+        .map_err(|error| format!("the database's answer isn't a current key: {error}"))?;
+    if let Some(object) = value.as_object() {
+        let field = object
+            .get("odds_inputs")
+            .ok_or_else(|| "the API's /infoz answer has no odds_inputs field".to_string())?;
+        return match field {
+            serde_json::Value::Null => Ok(None),
+            serde_json::Value::String(key) => Ok(Some(key.clone())),
+            _ => Err("the API's odds_inputs field isn't a string or null".to_string()),
+        };
+    }
+    let statements: Vec<Statement> = serde_json::from_value(value)
         .map_err(|error| format!("the database's answer isn't a current key: {error}"))?;
     Ok(statements
         .last()
@@ -376,6 +389,11 @@ mod tests {
         assert_eq!(current_from_d1(answer), Ok(Some("abc".into())));
         let none = r#"[{"results":[],"success":true,"meta":{}}]"#;
         assert_eq!(current_from_d1(none), Ok(None));
+        let infoz = r#"{"project":"bear_down/live","odds_inputs":"abc"}"#;
+        assert_eq!(current_from_d1(infoz), Ok(Some("abc".into())));
+        let infoz_none = r#"{"project":"bear_down/live","odds_inputs":null}"#;
+        assert_eq!(current_from_d1(infoz_none), Ok(None));
+        assert!(current_from_d1(r#"{"project":"bear_down/live"}"#).is_err());
         assert!(current_from_d1("not json").is_err());
         Ok(())
     }

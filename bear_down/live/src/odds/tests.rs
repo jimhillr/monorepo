@@ -201,3 +201,126 @@ fn read_current_guides_sql_returns_all_teams_using_index() {
         );
     }
 }
+
+/// Runs a `product_db::Select` against SQLite the way `ProductDb` runs it on D1.
+fn to_rusqlite(value: &product_db::Value) -> rusqlite::types::Value {
+    match value {
+        product_db::Value::Text(s) => rusqlite::types::Value::Text(s.clone()),
+        product_db::Value::Int(n) => rusqlite::types::Value::Integer(*n),
+        product_db::Value::Real(n) => rusqlite::types::Value::Real(*n),
+        product_db::Value::Null => rusqlite::types::Value::Null,
+    }
+}
+
+fn query_current(db: &Connection) -> Option<String> {
+    let stmt = product_db::Statement::select(&current_key()).unwrap();
+    product_db::check_statement(&stmt).unwrap();
+    let params: Vec<_> = stmt.values().iter().map(to_rusqlite).collect();
+    let mut prepared = db.prepare(stmt.sql()).unwrap();
+    let mut rows = prepared.query(rusqlite::params_from_iter(params)).unwrap();
+    rows.next().unwrap().map(|r| r.get(0).unwrap())
+}
+
+fn query_guide(db: &Connection, inputs: &str, team: Team) -> Option<GuideRow> {
+    let stmt = product_db::Statement::select(&guide_query(inputs, team)).unwrap();
+    product_db::check_statement(&stmt).unwrap();
+    let params: Vec<_> = stmt.values().iter().map(to_rusqlite).collect();
+    let mut prepared = db.prepare(stmt.sql()).unwrap();
+    let mut rows = prepared.query(rusqlite::params_from_iter(params)).unwrap();
+    rows.next().unwrap().map(|r| GuideRow {
+        inputs: r.get(0).unwrap(),
+        provisional: r.get(1).unwrap(),
+        guide: r.get(2).unwrap(),
+    })
+}
+
+fn explain(db: &Connection, select: &product_db::Select) -> Vec<String> {
+    let stmt = product_db::Statement::select(select).unwrap();
+    let params: Vec<_> = stmt.values().iter().map(to_rusqlite).collect();
+    let sql = format!("EXPLAIN QUERY PLAN {}", stmt.sql());
+    let mut prepared = db.prepare(&sql).unwrap();
+    prepared
+        .query_map(rusqlite::params_from_iter(params), |r| {
+            r.get::<_, String>(3)
+        })
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
+}
+
+#[test]
+fn api_queries_read_current_and_past_guides() {
+    let db = database();
+    assert_eq!(query_current(&db), None);
+    publish(&db, &computation("aaa"));
+    publish(&db, &computation("bbb"));
+
+    assert_eq!(query_current(&db).as_deref(), Some("bbb"));
+    let current_bears = query_guide(&db, "bbb", Team::BEARS).unwrap();
+    assert_eq!(current_bears.inputs, "bbb");
+    assert_eq!(current_bears.provisional, 0);
+    assert!(current_bears.guide.contains("\"inputs\":\"bbb\""));
+
+    // Past computation stays readable by its key.
+    let past_bears = query_guide(&db, "aaa", Team::BEARS).unwrap();
+    assert_eq!(past_bears.inputs, "aaa");
+    assert!(past_bears.guide.contains("\"inputs\":\"aaa\""));
+
+    // Missing key returns None.
+    assert_eq!(query_guide(&db, "missing", Team::BEARS), None);
+}
+
+#[test]
+fn provisional_rows_are_never_served() {
+    let db = database();
+    let mut rows = computation("prov1").rows().to_vec();
+    for row in &mut rows {
+        row.provisional = true;
+    }
+    let prov = Computation::new(rows).unwrap();
+    publish(&db, &prov);
+
+    // Even when current points at a provisional computation, guide_query
+    // refuses to return it (decision 0019 point 5).
+    assert_eq!(query_current(&db).as_deref(), Some("prov1"));
+    assert_eq!(query_guide(&db, "prov1", Team::BEARS), None);
+    assert_eq!(
+        non_provisional(GuideRow {
+            inputs: "prov1".into(),
+            provisional: 1,
+            guide: "{}".into(),
+        }),
+        None
+    );
+    assert!(
+        non_provisional(GuideRow {
+            inputs: "aaa".into(),
+            provisional: 0,
+            guide: "{}".into(),
+        })
+        .is_some()
+    );
+}
+
+#[test]
+fn queries_use_indexes_never_full_table_scan() {
+    let db = database();
+    for plan in explain(&db, &current_key()) {
+        assert!(!plan.contains("SCAN"), "current_key did a SCAN: {plan}");
+    }
+    for plan in explain(&db, &guide_query("aaa", Team::BEARS)) {
+        assert!(!plan.contains("SCAN"), "guide_query did a SCAN: {plan}");
+    }
+}
+
+#[test]
+fn etag_formatting_and_matching() {
+    assert_eq!(etag("abc123"), "\"abc123\"");
+    assert!(etag_matches(Some("\"abc123\""), "abc123"));
+    assert!(etag_matches(Some("W/\"abc123\""), "abc123"));
+    assert!(etag_matches(Some("\"other\", \"abc123\""), "abc123"));
+    assert!(etag_matches(Some("*"), "abc123"));
+    assert!(!etag_matches(Some("\"other\""), "abc123"));
+    assert!(!etag_matches(Some("abc123"), "abc123"));
+    assert!(!etag_matches(None, "abc123"));
+}
