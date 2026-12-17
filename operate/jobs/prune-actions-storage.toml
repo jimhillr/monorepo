@@ -1,0 +1,10 @@
+name = "prune-actions-storage"
+schedule = "30 6 * * *"
+timezone = "UTC"
+command = "github-prune-caches"
+timeout_seconds = 120
+credentials = ["github:actions:write"]
+record = "evals-results:jobs/prune-actions-storage.json"
+notify = "operate/watchdog"
+state = "live"
+description = "Delete superseded Rust caches, caches idle >3d, and smoke-* artifacts >2d on GitHub."
