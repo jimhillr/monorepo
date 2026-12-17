@@ -1,0 +1,3 @@
+[project]
+name = "operate/job_engine"
+description = "Cloudflare Workers job engine for deterministic scheduled jobs (operate decision 0003)."

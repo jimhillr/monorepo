@@ -1,6 +1,6 @@
 # operate: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-05"
-summary = "Docs, incident records and issue files only so far; nothing deployed, no secrets. The watchdog's threats are in operate decision 0002 and land here in its phase 1."
+reviewed = "2026-12-16"
+summary = "Job engine Worker (`jimhillr-operate-jobs`) on Cloudflare Workers Free, starting in DRY_RUN=1 with no write secrets until Phase 3."
 
 [[surface]]
 name = "docs"
@@ -8,3 +8,26 @@ kind = "library"
 access = "none"
 data = "public"
 notes = "Files in the repo only."
+
+[[surface]]
+name = "job-engine"
+kind = "worker"
+url = "https://jimhillr-operate-jobs.jim-hill-r.workers.dev"
+access = "public"
+data = "public"
+notes = "Durable Object alarm scheduler (operate decision 0003). Starts in DRY_RUN=1 with no write secrets; mutating routes will be gated behind Cloudflare Access before live credentials are added in Phase 3."
+
+[[surface.endpoint]]
+methods = ["GET"]
+path = "/health"
+access = "public"
+
+[[surface.endpoint]]
+methods = ["GET"]
+path = "/version.json"
+access = "public"
+
+[[surface.endpoint]]
+methods = ["GET"]
+path = "/v1/jobs"
+access = "public"

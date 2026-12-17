@@ -59,6 +59,7 @@ config_roots = [
   "me",
   "my_lang",
   "operate",
+  "operate/job_engine",
   "pane",
   "pane/cloudflare",
   "pane/model",

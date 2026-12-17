@@ -1,3 +1,12 @@
 # operate: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-05"
-summary = "Docs and issue files only so far; nothing deployed. $0 a month. Phase 1 adds the watchdog Worker and its Cron Trigger (operate decision 0002)."
+reviewed = "2026-12-16"
+summary = "Job engine Worker (`jimhillr-operate-jobs`) on Cloudflare Workers Free with one SQLite Durable Object alarm (zero Cron Triggers). $0 a month."
+
+[[service]]
+blip = "Cloudflare Workers"
+plan = "free"
+why = "Job engine (`jimhillr-operate-jobs`, operate decision 0003): Durable Object alarm scheduler for deterministic scheduled jobs."
+
+[service.usage]
+workers = 1
+cron_triggers = 0
