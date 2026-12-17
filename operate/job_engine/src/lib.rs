@@ -5,6 +5,7 @@
 
 pub mod cron;
 pub mod github;
+pub mod github_app;
 pub mod runner;
 pub mod scheduler;
 

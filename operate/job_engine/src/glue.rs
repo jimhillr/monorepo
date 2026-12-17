@@ -1,12 +1,16 @@
 //! Cloudflare Workers glue for `operate/jobs`: the `Scheduler` SQLite
 //! Durable Object (alarm-driven, zero Cron Triggers) and HTTP routes.
 
+use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
 use serde_json::{Value, json};
+use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen_futures::JsFuture;
 use worker::{
     Context, DurableObject, Env, Headers, Method, Request, RequestInit, Response, Result, State,
     console_log, durable_object, event,
 };
 
+use crate::github_app;
 use crate::runner;
 use crate::scheduler::{self, JobDef, RunRecord, Verdict};
 
@@ -349,6 +353,111 @@ async fn run_github_delete_branches(
     Ok((deleted > 0, format!("deleted {deleted} stale branch(es)")))
 }
 
+async fn sign_rs256(pkcs8: &[u8], data: &[u8]) -> std::result::Result<Vec<u8>, JsValue> {
+    let crypto = Reflect::get(&js_sys::global(), &"crypto".into())?;
+    let subtle = Reflect::get(&crypto, &"subtle".into())?;
+    let algo = Object::new();
+    Reflect::set(&algo, &"name".into(), &"RSASSA-PKCS1-v1_5".into())?;
+    Reflect::set(&algo, &"hash".into(), &"SHA-256".into())?;
+    let usages = Array::of1(&"sign".into());
+    let import: Function = Reflect::get(&subtle, &"importKey".into())?.dyn_into()?;
+    let args = Array::of5(
+        &"pkcs8".into(),
+        &Uint8Array::from(pkcs8).into(),
+        &algo,
+        &JsValue::FALSE,
+        &usages,
+    );
+    let key = JsFuture::from(Promise::from(import.apply(&subtle, &args)?)).await?;
+    let sign: Function = Reflect::get(&subtle, &"sign".into())?.dyn_into()?;
+    let args = Array::of3(&algo, &key, &Uint8Array::from(data).into());
+    let sig = JsFuture::from(Promise::from(sign.apply(&subtle, &args)?)).await?;
+    Ok(Uint8Array::new(&sig).to_vec())
+}
+
+async fn github_post_json(
+    api: &str,
+    bearer: &str,
+    path: &str,
+    body: &Value,
+) -> std::result::Result<(u16, String), String> {
+    let url = format!("{api}{path}");
+    let h = Headers::new();
+    let _ = h.set("Authorization", &format!("Bearer {bearer}"));
+    let _ = h.set("Accept", "application/vnd.github+json");
+    let _ = h.set("Content-Type", "application/json");
+    let _ = h.set("User-Agent", "jimhillr-operate-jobs");
+    let _ = h.set("X-GitHub-Api-Version", "2022-11-28");
+    let mut init = RequestInit::new();
+    init.with_method(Method::Post);
+    init.with_headers(h);
+    init.with_body(Some(body.to_string().into()));
+    let req = Request::new_with_init(&url, &init).map_err(|e| e.to_string())?;
+    let mut resp = worker::Fetch::Request(req)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    let status = resp.status_code();
+    let text = resp.text().await.map_err(|e| e.to_string())?;
+    Ok((status, text))
+}
+
+async fn mint_installation_token(
+    env: &Env,
+    api: &str,
+    repo: &str,
+    kind: runner::CommandKind,
+    now_s: i64,
+) -> std::result::Result<String, String> {
+    let app_id = env
+        .secret("GITHUB_APP_ID")
+        .map(|v| v.to_string())
+        .or_else(|_| env.var("GITHUB_APP_ID").map(|v| v.to_string()))
+        .map_err(|_| "GITHUB_APP_ID not set".to_string())?;
+    let pem = env
+        .secret("GITHUB_APP_KEY")
+        .map(|s| s.to_string())
+        .map_err(|_| "GITHUB_APP_KEY not set".to_string())?;
+    let der = github_app::pkcs8_der(&pem)?;
+    let input = github_app::jwt_signing_input(&app_id, now_s);
+    let sig = sign_rs256(&der, input.as_bytes())
+        .await
+        .map_err(|_| "signing GitHub App JWT failed".to_string())?;
+    let jwt = github_app::jwt(&input, &sig);
+
+    let (status, text) = github_request(
+        api,
+        &jwt,
+        Method::Get,
+        &format!("/repos/{repo}/installation"),
+    )
+    .await?;
+    if !(200..300).contains(&status) {
+        return Err(format!("lookup app installation HTTP {status}"));
+    }
+    let inst: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    let inst_id = inst["id"]
+        .as_u64()
+        .ok_or_else(|| "no GitHub App installation id on repo".to_string())?;
+    let repo_name = repo.split_once('/').map(|(_, r)| r).unwrap_or(repo);
+    let body = github_app::installation_token_request(repo_name, kind);
+    let (status, text) = github_post_json(
+        api,
+        &jwt,
+        &format!("/app/installations/{inst_id}/access_tokens"),
+        &body,
+    )
+    .await?;
+    if !(200..300).contains(&status) {
+        return Err(format!("mint installation token HTTP {status}"));
+    }
+    let resp: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    resp["token"]
+        .as_str()
+        .map(ToOwned::to_owned)
+        .ok_or_else(|| "missing token in installation response".to_string())
+}
+
 async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> RunRecord {
     if is_dry_run(env) {
         return runner::dry_run(def, started_at_ms, now_ms());
@@ -363,90 +472,72 @@ async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> RunRecord {
         .unwrap_or_else(|_| "jimhillr/monorepo".to_string());
     let now_s = started_at_ms / 1000;
 
-    match runner::CommandKind::parse(&def.command) {
-        Some(runner::CommandKind::HealthPing) => RunRecord {
-            job: def.name.clone(),
-            started_at_ms,
-            ended_at_ms: now_ms(),
-            verdict: Verdict::Ok,
-            changed: false,
-            summary: "health-ping ok".to_string(),
-        },
-        Some(runner::CommandKind::GithubPruneCaches) => {
-            let Ok(token) = env.secret("GITHUB_TOKEN").map(|s| s.to_string()) else {
-                return RunRecord {
-                    job: def.name.clone(),
-                    started_at_ms,
-                    ended_at_ms: now_ms(),
-                    verdict: Verdict::Failed,
-                    changed: false,
-                    summary: "missing GITHUB_TOKEN secret".to_string(),
-                };
-            };
-            match run_github_prune_caches(&api, &repo, &token, now_s).await {
-                Ok((changed, summary)) => RunRecord {
-                    job: def.name.clone(),
-                    started_at_ms,
-                    ended_at_ms: now_ms(),
-                    verdict: if changed {
-                        Verdict::Changed
-                    } else {
-                        Verdict::Ok
-                    },
-                    changed,
-                    summary,
-                },
-                Err(e) => RunRecord {
-                    job: def.name.clone(),
-                    started_at_ms,
-                    ended_at_ms: now_ms(),
-                    verdict: Verdict::Failed,
-                    changed: false,
-                    summary: e,
-                },
-            }
-        }
-        Some(runner::CommandKind::GithubDeleteBranches) => {
-            let Ok(token) = env.secret("GITHUB_TOKEN").map(|s| s.to_string()) else {
-                return RunRecord {
-                    job: def.name.clone(),
-                    started_at_ms,
-                    ended_at_ms: now_ms(),
-                    verdict: Verdict::Failed,
-                    changed: false,
-                    summary: "missing GITHUB_TOKEN secret".to_string(),
-                };
-            };
-            match run_github_delete_branches(&api, &repo, &token, now_s).await {
-                Ok((changed, summary)) => RunRecord {
-                    job: def.name.clone(),
-                    started_at_ms,
-                    ended_at_ms: now_ms(),
-                    verdict: if changed {
-                        Verdict::Changed
-                    } else {
-                        Verdict::Ok
-                    },
-                    changed,
-                    summary,
-                },
-                Err(e) => RunRecord {
-                    job: def.name.clone(),
-                    started_at_ms,
-                    ended_at_ms: now_ms(),
-                    verdict: Verdict::Failed,
-                    changed: false,
-                    summary: e,
-                },
-            }
-        }
-        None => RunRecord {
+    let Some(kind) = runner::CommandKind::parse(&def.command) else {
+        return RunRecord {
             job: def.name.clone(),
             started_at_ms,
             ended_at_ms: now_ms(),
             verdict: Verdict::Failed,
             changed: false,
             summary: format!("unknown job command `{}`", def.command),
+        };
+    };
+
+    if kind == runner::CommandKind::HealthPing {
+        return RunRecord {
+            job: def.name.clone(),
+            started_at_ms,
+            ended_at_ms: now_ms(),
+            verdict: Verdict::Ok,
+            changed: false,
+            summary: "health-ping ok".to_string(),
+        };
+    }
+
+    let token = match mint_installation_token(env, &api, &repo, kind, now_s).await {
+        Ok(t) => t,
+        Err(e) => {
+            return RunRecord {
+                job: def.name.clone(),
+                started_at_ms,
+                ended_at_ms: now_ms(),
+                verdict: Verdict::Failed,
+                changed: false,
+                summary: e,
+            };
+        }
+    };
+
+    let outcome = match kind {
+        runner::CommandKind::GithubPruneCaches => {
+            run_github_prune_caches(&api, &repo, &token, now_s).await
+        }
+        runner::CommandKind::GithubDeleteBranches => {
+            run_github_delete_branches(&api, &repo, &token, now_s).await
+        }
+        runner::CommandKind::HealthPing => Ok((false, "health-ping ok".to_string())),
+    };
+
+    match outcome {
+        Ok((changed, summary)) => RunRecord {
+            job: def.name.clone(),
+            started_at_ms,
+            ended_at_ms: now_ms(),
+            verdict: if changed {
+                Verdict::Changed
+            } else {
+                Verdict::Ok
+            },
+            changed,
+            summary,
+        },
+        Err(e) => RunRecord {
+            job: def.name.clone(),
+            started_at_ms,
+            ended_at_ms: now_ms(),
+            verdict: Verdict::Failed,
+            changed: false,
+            summary: e,
         },
     }
 }

@@ -7,6 +7,7 @@ main = "build/worker/shim.mjs"
 compatibility_date = "2026-11-01"
 workers_dev = true
 preview_urls = false
+keep_vars = true
 
 [build]
 command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
@@ -29,3 +30,7 @@ class_name = "Scheduler"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Scheduler"]
+
+# GitHub App credentials (forge decision 0005 — never static PATs):
+# - GITHUB_APP_ID: GitHub App ID (var or secret)
+# - GITHUB_APP_KEY: GitHub App private key (.pem text, Worker secret)
