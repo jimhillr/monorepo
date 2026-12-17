@@ -71,7 +71,7 @@ variables:
     # e2e) isn't repeated cold on every rerun.
     when: always
   before_script:
-    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null
+    - 'for i in 1 2 3 4; do apt-get update -qq -o Acquire::Retries=5 -o Acquire::http::No-Cache=true && apt-get install -y -qq --no-install-recommends -o Acquire::Retries=5 ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null && break; [ "$i" -eq 4 ] && exit 1; sleep 5; done'
     - curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh
     - export PATH="$MISE_DATA_DIR/shims:$PATH"
     - |
@@ -93,7 +93,7 @@ plan:
   image: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
   cache: []
   script:
-    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates git jq >/dev/null
+    - 'for i in 1 2 3 4; do apt-get update -qq -o Acquire::Retries=5 -o Acquire::http::No-Cache=true && apt-get install -y -qq --no-install-recommends -o Acquire::Retries=5 ca-certificates git jq >/dev/null && break; [ "$i" -eq 4 ] && exit 1; sleep 5; done'
     - |
       set -eu
       target="${MR_TARGET_BRANCH:-${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}}"
@@ -114,7 +114,7 @@ plan:
                       MISE_TRUSTED_CONFIG_PATHS: "$CI_PROJECT_DIR"},
           cache: {key: ("project-" + ($p | gsub("/"; "-"))), paths: [".cache/", ($p + "/target/")], when: "always"},
           script: [
-            "apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null",
+            "for i in 1 2 3 4; do apt-get update -qq -o Acquire::Retries=5 -o Acquire::http::No-Cache=true && apt-get install -y -qq --no-install-recommends -o Acquire::Retries=5 ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null && break; [ \"$i\" -eq 4 ] && exit 1; sleep 5; done",
             "curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh",
             "export PATH=\"$MISE_DATA_DIR/shims:$PATH\"",
             "cd \"$PROJECT\"",
@@ -226,7 +226,7 @@ osv-scanner:
     OSV_VERSION: v2.2.4
     OSV_SHA256: 7702cd1e5d9f5059dd9570f4ad967f27d3c5f5391b371ec937b384c238177f55
   script:
-    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq >/dev/null
+    - 'for i in 1 2 3 4; do apt-get update -qq -o Acquire::Retries=5 -o Acquire::http::No-Cache=true && apt-get install -y -qq --no-install-recommends -o Acquire::Retries=5 ca-certificates curl git jq >/dev/null && break; [ "$i" -eq 4 ] && exit 1; sleep 5; done'
     - curl -fsSL -o /usr/local/bin/osv-scanner "https://github.com/google/osv-scanner/releases/download/$OSV_VERSION/osv-scanner_linux_amd64"
     - echo "$OSV_SHA256  /usr/local/bin/osv-scanner" | sha256sum -c - && chmod +x /usr/local/bin/osv-scanner
     - |
