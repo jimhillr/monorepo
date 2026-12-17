@@ -28,6 +28,7 @@ pub mod human_review;
 pub mod land;
 pub mod lines;
 pub mod oidc;
+pub mod pr_cleanup;
 pub mod pr_summary;
 pub mod stack;
 pub mod sweep;
