@@ -12,8 +12,8 @@ name: Nightly coverage
 
 'on':
   schedule:
-    # 3:30 AM Pacific Time (11:30 AM UTC), after Nightly CI and CD
-    - cron: '30 11 * * *'
+    # Weekly Sunday 3:30 AM Pacific Time (11:30 AM UTC), after Nightly CI and CD (forge decision 0009)
+    - cron: '30 11 * * 0'
   workflow_dispatch:
 
 permissions:
