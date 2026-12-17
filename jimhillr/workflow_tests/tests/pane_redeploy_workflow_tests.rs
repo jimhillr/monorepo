@@ -31,7 +31,7 @@ fn workflow_name(file: &str) -> String {
 fn runs_after_every_workflow_that_stores_eval_results_on_main() {
     let wf = workflow();
     let run = &wf["on"]["workflow_run"];
-    let mut expected: Vec<String> = ["push-main.yml", "nightly-ci.yml", "nightly-cd.yml"]
+    let mut expected: Vec<String> = ["nightly-ci.yml", "nightly-cd.yml"]
         .iter()
         .map(|f| workflow_name(f))
         .collect();
@@ -42,7 +42,7 @@ fn runs_after_every_workflow_that_stores_eval_results_on_main() {
         found, expected,
         "names must match the storing workflows' names"
     );
-    for file in ["push-main.yml", "nightly-ci.yml", "nightly-cd.yml"] {
+    for file in ["nightly-ci.yml", "nightly-cd.yml"] {
         let text = fs::read_to_string(get_workflow_path(file)).expect("read workflow");
         assert!(
             text.contains("./.github/workflows/evals-store.yml"),

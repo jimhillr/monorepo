@@ -26,7 +26,7 @@ fn test_runs_nightly_by_hand_and_on_pull_requests() {
     let cron = parsed["on"]["schedule"][0]["cron"]
         .as_str()
         .unwrap_or_default();
-    assert_eq!(cron, "30 10 * * *", "2:30 AM Pacific, with Nightly CD");
+    assert_eq!(cron, "30 10 * * 0", "weekly Sunday 2:30 AM Pacific");
     assert!(parsed["on"].get("workflow_dispatch").is_some());
     assert!(
         !parsed["on"]["pull_request"]["paths"].is_null(),

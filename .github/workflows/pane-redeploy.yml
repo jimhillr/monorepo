@@ -12,7 +12,6 @@ name: Pane redeploy
 'on':
   workflow_run:
     workflows:
-      - Push Main CI/CD
       - Nightly CI
       - Nightly CD
     types:
