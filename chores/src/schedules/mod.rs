@@ -24,6 +24,7 @@
 mod alarms;
 mod dependabot;
 mod guard;
+mod jobs;
 mod live;
 mod sources;
 mod workers;
@@ -44,7 +45,7 @@ pub const DOCS_DIR: &str = "standards/docs/scheduled-tasks";
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Entry {
     /// What runs it: `agent:<runner>`, `github-actions`, `cloudflare-cron`,
-    /// `cloudflare-alarm` or `dependabot`.
+    /// `cloudflare-alarm`, `job-engine` or `dependabot`.
     pub kind: String,
     pub name: String,
     /// The cron expression (for `dependabot`, its interval, day and time;
@@ -78,6 +79,9 @@ pub fn inventory(root: &Path) -> Result<Inventory> {
     let (alarms, problems) = alarms::entries(root, &sources::wrangler_files(root)?)?;
     inv.entries.extend(alarms);
     inv.problems.extend(problems);
+    let (job_entries, job_problems) = jobs::entries(root)?;
+    inv.entries.extend(job_entries);
+    inv.problems.extend(job_problems);
     inv.entries.extend(dependabot::entries(root)?);
     inv.problems.extend(guard::unread(root)?);
     Ok(inv)
