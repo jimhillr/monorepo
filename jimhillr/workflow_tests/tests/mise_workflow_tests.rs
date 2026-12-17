@@ -99,8 +99,8 @@ fn test_pull_request_ci_checks_affected_projects() {
 #[test]
 fn test_pull_request_ci_writes_the_cost_summary_and_labels() {
     let (_, parsed) = load("pull-request-ci.yml");
-    let job = &parsed["jobs"]["cost"];
-    assert_eq!(job["name"].as_str(), Some("Cost summary"));
+    let job = &parsed["jobs"]["checks"];
+    assert_eq!(job["name"].as_str(), Some("PR checks"));
     assert_eq!(
         job["permissions"]["pull-requests"].as_str(),
         Some("write"),
@@ -125,8 +125,8 @@ fn test_pull_request_ci_has_one_requirable_result_check() {
         .unwrap_or_else(|| panic!("no jobs"));
     assert_eq!(
         jobs.len(),
-        8,
-        "expected the ci job, the secret scan, the dependency audit, the workflow audit, the cost and security summaries, the resource entries label and the CI result gate"
+        3,
+        "expected the ci job, the unified PR checks job, and the CI result gate"
     );
     let gate = &parsed["jobs"]["ci-result"];
     assert_eq!(
@@ -142,27 +142,27 @@ fn test_pull_request_ci_has_one_requirable_result_check() {
         .collect();
     assert_eq!(
         needs,
-        ["ci", "secrets"],
-        "the gate waits for CI and the scan"
+        ["ci", "checks"],
+        "the gate waits for CI and the PR checks"
     );
-    assert_eq!(
-        gate["if"].as_str(),
-        Some("always()"),
-        "the gate must report even when a project fails"
+    let cond = gate["if"].as_str().unwrap_or_default();
+    assert!(
+        cond.starts_with("always()") && cond.contains("draft == false"),
+        "the gate must report even when a project fails, while skipping draft PRs: {cond}"
     );
     let steps = serde_yaml::to_string(&gate["steps"]).unwrap_or_default();
     assert!(
         steps.contains("needs.ci.result")
-            && steps.contains("needs.secrets.result")
+            && steps.contains("needs.checks.result")
             && steps.contains("= success"),
-        "the gate should fail unless the ci job and the secret scan succeeded"
+        "the gate should fail unless the ci job and PR checks succeeded"
     );
 }
 
 #[test]
 fn test_pull_request_ci_scans_the_pr_commits_for_secrets() {
     let (_, parsed) = load("pull-request-ci.yml");
-    let job = &parsed["jobs"]["secrets"];
+    let job = &parsed["jobs"]["checks"];
     let steps = serde_yaml::to_string(&job["steps"]).unwrap_or_default();
     assert!(
         steps.contains("fetch-depth: 0"),
