@@ -1,0 +1,10 @@
+name = "delete-branches"
+schedule = "0 7 * * 0"
+timezone = "UTC"
+command = "github-delete-branches"
+timeout_seconds = 120
+credentials = ["github:contents:write"]
+record = "evals-results:jobs/delete-branches.json"
+notify = "operate/watchdog"
+state = "live"
+description = "Delete stale closed-PR branches (>7d) on GitHub while protecting main, evals-results, claims, and open PRs."
