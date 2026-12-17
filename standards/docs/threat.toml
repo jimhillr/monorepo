@@ -54,7 +54,7 @@ setting = "rotate-github-billing-read-token"
 [[secret]]
 name = "REVIEWER_TOKEN"
 where = "github"
-used_by = ["all-auto-review.yml"]
+used_by = ["retired (replaced by forge/reviewer Worker)"]
 scope = "jimhillr-reviewer's fine-grained token, this repo only: Pull requests read and write, Contents, Checks and Commit statuses read; reviewer environment, main only"
 setting = "rotate-reviewer-token"
 

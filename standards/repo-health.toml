@@ -153,16 +153,6 @@ name = "Threats"
 summary = "Code scanning, dependency advisories, leaked secrets, live threats and free-tier limits."
 
 [[domain.row]]
-area = "Threats: CodeQL"
-runs = "Push to `main`, weekly"
-checks = "CodeQL for JavaScript/TypeScript and Actions, plus the weekly Rust scan (decision 0008)"
-red = "the scan itself failed; alerts show in the Security tab, not on the badge"
-[[domain.row.badge]]
-alt = "CodeQL"
-image = "https://github.com/jimhillr/monorepo/actions/workflows/all-codeql.yml/badge.svg?branch=main"
-link = "https://github.com/jimhillr/monorepo/actions/workflows/all-codeql.yml?query=branch%3Amain"
-
-[[domain.row]]
 area = "Threats: advisories"
 runs = "Daily"
 checks = "cargo-deny and `npm audit` over every lockfile (SEC-003, SEC-004). Warnings only for now, so read the log for advisories"
@@ -213,21 +203,6 @@ pane = "/resources"
 alt = "Public surfaces"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-public-surfaces.yml/badge.svg"
 link = "https://github.com/jimhillr/monorepo/actions/workflows/all-public-surfaces.yml"
-
-[[domain]]
-name = "Review"
-summary = "Whether agent pull requests are being reviewed and merged."
-
-[[domain.row]]
-area = "PR approvals"
-runs = "Every 15 minutes"
-checks = "`jimhillr-reviewer` approves the green agent PRs its rules allow (PR-003, decision 0014)"
-red = "the auto-review run failed, so green agent PRs its rules allow aren't being approved"
-pane = "/approve"
-[[domain.row.badge]]
-alt = "All Auto Review"
-image = "https://github.com/jimhillr/monorepo/actions/workflows/all-auto-review.yml/badge.svg"
-link = "https://github.com/jimhillr/monorepo/actions/workflows/all-auto-review.yml"
 
 [[domain]]
 name = "Infrastructure"
