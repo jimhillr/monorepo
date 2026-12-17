@@ -7,8 +7,8 @@ name: Nightly CI
 
 'on':
   schedule:
-    # 2 AM Pacific Time (10 AM UTC)
-    - cron: '0 10 * * *'
+    # Weekly Sunday 2 AM Pacific Time (10 AM UTC) — cuts ~4,400 billable min/mo (forge decision 0009)
+    - cron: '0 10 * * 0'
   workflow_dispatch:
 
 permissions:
