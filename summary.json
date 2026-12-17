@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 132513,
-    "covered": 117265,
-    "percent": 88.49
+    "count": 133614,
+    "covered": 118222,
+    "percent": 88.48
   },
   "projects": [
     {
@@ -55,7 +55,7 @@
     },
     {
       "project": "chores",
-      "percent": 79.46
+      "percent": 79.52
     },
     {
       "project": "controlled_chaos",
@@ -63,7 +63,7 @@
     },
     {
       "project": "cookbook",
-      "percent": 93.54
+      "percent": 93.42
     },
     {
       "project": "cookbook/manage_worker",
@@ -99,7 +99,7 @@
     },
     {
       "project": "forge/merger",
-      "percent": 96.58
+      "percent": 96.22
     },
     {
       "project": "forge/reviewer",
@@ -119,7 +119,7 @@
     },
     {
       "project": "jimhillr",
-      "percent": 85.36
+      "percent": 83.87
     },
     {
       "project": "jimhillr/www",
@@ -140,6 +140,10 @@
     {
       "project": "my_lang",
       "percent": 94.34
+    },
+    {
+      "project": "operate/job_engine",
+      "percent": 86.67
     },
     {
       "project": "pane",
@@ -167,7 +171,7 @@
     },
     {
       "project": "secrets/broker",
-      "percent": 94.53
+      "percent": 94.54
     },
     {
       "project": "sparkhill/blue_eel",
