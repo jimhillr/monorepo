@@ -1,0 +1,207 @@
+# Existing diagram findings predating `chores diagrams` (issues/diagrams-check.md).
+# This baseline only shrinks: fix findings when touching a file and remove its entry.
+
+[[entry]]
+file = "auth_sdk/docs/plans/2026-12-request-access-button.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "auth_sdk/docs/plans/2026-12-request-access-button.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "bear_down/docs/plans/2026-12-real-time.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "cost/docs/plans/2026-12-per-user-cost-estimates.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "cost/docs/plans/2026-12-per-user-cost-estimates.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "cost/docs/plans/2026-12-product-api-access.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "cost/docs/plans/2026-12-product-api-access.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "cost/docs/plans/2026-12-sponsorship-portal.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "design_system/docs/favicons.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "design_system/docs/favicons.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "design_system/docs/plans/2026-12-runway-bar-and-degradation.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "design_system/docs/plans/2026-12-runway-bar-and-degradation.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "forge/docs/decisions/0007-gate-pushes-to-both-forges.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "forge/docs/decisions/0011-stacked-pull-requests.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "forge/docs/plans/2026-11-two-forges-no-primary.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "forge/docs/plans/2026-12-merge-gate-roadmap.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "forge/docs/plans/2026-12-merge-gate-roadmap.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "genai/docs/plans/2026-12-work-prioritization.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "jimhillr/docs/decisions/0001-dev-plane-data-model.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "luggage/docs/architecture/README.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "luggage/docs/plans/2026-12-architecture.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "me/docs/favicon-climate_impact.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "me/docs/favicon-education_reform.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "me/docs/favicon-financial_freedom.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "me/docs/favicon-first_robotics.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "me/docs/favicon-fitness.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "me/docs/favicon-health_and_wellness.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "me/docs/favicon-natural_beauty.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "me/docs/favicon-physics_and_math.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "me/docs/favicon-responsible_computing.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "me/docs/favicon-space_exploration.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "reliability/docs/plans/2026-11-vendor-seats-and-uptime.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "reliability/docs/plans/2026-11-vendor-seats-and-uptime.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "reliability/docs/plans/2026-12-break-glass-dr.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "reliability/docs/vendor-redundancy.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "risk/docs/plans/2026-12-sbom-and-crypto-inventory.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "risk/docs/plans/2026-12-sbom-and-crypto-inventory.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "secrets/docs/plans/2026-12-mint-and-approvals-in-pane.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "secrets/docs/plans/2026-12-mint-and-approvals-in-pane.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "secrets/docs/plans/2026-12-zero-trust-dev-plane.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "sparkhill/docs/decisions/0006-guardian-learner-expert-rights.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "sparkhill/docs/favicon-blue_eel.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "sparkhill/docs/letters-aligned.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "sparkhill/docs/letters-ideal.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "sparkhill/docs/letters-rigid.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "sparkhill/docs/letters.svg"
+rule = "DIA-302"
+
+[[entry]]
+file = "sparkhill/docs/plans/2026-12-guardian-learner-expert-rights.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "sponsor/docs/threat.md"
+rule = "DIA-201"
+
+[[entry]]
+file = "sponsor/docs/threat.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "standards/docs/decisions/0039-sdlc-phases.md"
+rule = "DIA-205"
+
+[[entry]]
+file = "standards/docs/product-lifecycle.md"
+rule = "DIA-205"
+

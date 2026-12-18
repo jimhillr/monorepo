@@ -12,6 +12,7 @@ mod creds;
 mod creds_session;
 mod deploy_envs;
 mod deploy_ref;
+mod diagrams;
 mod favicons;
 mod forge;
 mod gate;
@@ -272,6 +273,16 @@ enum Command {
         /// Print JSON instead of text.
         #[arg(long)]
         json: bool,
+    },
+    /// Check Markdown Mermaid diagrams and doc SVGs against standards/docs/diagrams.md
+    /// (DIA-102, DIA-103, DIA-201, DIA-202, DIA-205, DIA-301, DIA-302). Run by `mise run //:audit`.
+    Diagrams {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+        /// Write current findings to standards/diagrams-baseline.toml.
+        #[arg(long)]
+        write_baseline: bool,
     },
     /// Which `[[retired]]` entries in standards/resources.toml are due for
     /// deletion and pass every guard (not claimed on `main`, no production
@@ -965,6 +976,26 @@ fn run() -> Result<ExitCode> {
             }
             if !findings.is_empty() {
                 return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Diagrams {
+            json,
+            write_baseline,
+        } => {
+            if write_baseline {
+                let toml = diagrams::generate_baseline_toml(&root)?;
+                std::fs::write(root.join("standards/diagrams-baseline.toml"), toml)?;
+                println!("wrote standards/diagrams-baseline.toml");
+            } else {
+                let report = diagrams::check(&root)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                } else {
+                    print!("{}", diagrams::render(&report));
+                }
+                if !report.errors.is_empty() {
+                    return Ok(ExitCode::FAILURE);
+                }
             }
         }
         Command::RetireApproved {
