@@ -31,6 +31,7 @@ mod plans;
 mod pqc_deps;
 mod pr_body;
 mod priorities;
+mod private_ready;
 mod quality;
 mod repo_health;
 mod retire;
@@ -281,6 +282,16 @@ enum Command {
         #[arg(long)]
         json: bool,
         /// Write current findings to standards/diagrams-baseline.toml.
+        #[arg(long)]
+        write_baseline: bool,
+    },
+    /// Check deployed app code for public-GitHub dependencies (PRV-001, PRV-002)
+    /// that break when the repo goes private (forge Phase 6). Run by `mise run //:audit`.
+    PrivateReady {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+        /// Write current findings to standards/private-ready-baseline.toml.
         #[arg(long)]
         write_baseline: bool,
     },
@@ -992,6 +1003,26 @@ fn run() -> Result<ExitCode> {
                     println!("{}", serde_json::to_string_pretty(&report)?);
                 } else {
                     print!("{}", diagrams::render(&report));
+                }
+                if !report.errors.is_empty() {
+                    return Ok(ExitCode::FAILURE);
+                }
+            }
+        }
+        Command::PrivateReady {
+            json,
+            write_baseline,
+        } => {
+            if write_baseline {
+                let toml = private_ready::generate_baseline_toml(&root)?;
+                std::fs::write(root.join("standards/private-ready-baseline.toml"), toml)?;
+                println!("wrote standards/private-ready-baseline.toml");
+            } else {
+                let report = private_ready::check(&root)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                } else {
+                    print!("{}", private_ready::render(&report));
                 }
                 if !report.errors.is_empty() {
                     return Ok(ExitCode::FAILURE);
