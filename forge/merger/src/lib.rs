@@ -28,6 +28,7 @@ pub mod human_review;
 pub mod land;
 pub mod lines;
 pub mod oidc;
+pub mod pane_read;
 pub mod pr_cleanup;
 pub mod pr_summary;
 pub mod stack;
@@ -820,6 +821,9 @@ mod glue {
         }
         if r.method() == Method::Post && r.path() == "/v1/webhooks/github" {
             return crate::coord_glue::webhook(&env, r).await;
+        }
+        if r.method() == Method::Get && r.path().starts_with("/v1/pane/github/") {
+            return crate::github_glue::pane_read(&env, &r).await;
         }
         Response::error("not found: the merger runs on its 5-minute cron", 404)
     }

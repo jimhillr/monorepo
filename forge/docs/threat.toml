@@ -50,6 +50,10 @@ path = "/v1/webhooks/github"
 methods = ["POST"]
 access = "token"
 notes = "The jimhillr-gate App's webhook, HMAC-SHA256 checked with GITHUB_WEBHOOK_SECRET; 401 on a bad signature, 404 with no secret set."
+[[surface.endpoint]]
+path = "/v1/pane/github/*"
+methods = ["GET"]
+notes = "Read-only allowlist of the five GitHub API queries Pane uses, signed in as jimhillr-gate with read-only permissions (private GitHub Phase 6); behind the same Access application and called by pane/cloudflare over a Service Binding."
 
 [[surface]]
 name = "reviewer"

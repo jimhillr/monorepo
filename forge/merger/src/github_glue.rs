@@ -349,3 +349,34 @@ impl Hub {
         self.calls
     }
 }
+
+/// Authenticated read-only GitHub API proxy for Pane (`GET /v1/pane/github/*`).
+/// Only the five allowlisted read queries in `crate::pane_read` are accepted;
+/// signs in as the `jimhillr-gate` GitHub App with read-only permissions so
+/// Pane works when the repository is private.
+pub async fn pane_read(env: &Env, req: &Request) -> Result<worker::Response> {
+    let url = req.url()?;
+    let subpath = url
+        .path()
+        .strip_prefix("/v1/pane/github")
+        .unwrap_or_default();
+    let repo = env
+        .var("GITHUB_REPO")
+        .map_or_else(|_| "jimhillr/monorepo".to_string(), |v| v.to_string());
+    let Some(gh_path) = crate::pane_read::allowlisted_github_path(&repo, subpath, url.query())
+    else {
+        return worker::Response::error("not found", 404);
+    };
+    let mut hub = Hub::sign_in(env).await?;
+    let target = format!("{}{gh_path}", hub.api);
+    let (status, body) = hub
+        .send(Method::Get, &target, &hub.token.clone(), None)
+        .await?;
+    let headers = Headers::new();
+    headers.set("Content-Type", "application/json")?;
+    headers.set("Cache-Control", "no-store")?;
+    let resp = worker::Response::ok(body.to_string())?
+        .with_status(status)
+        .with_headers(headers);
+    Ok(resp)
+}
