@@ -395,8 +395,8 @@ stages = ["cd"]
 kind = "http"
 url = "https://api.github.com/repos/jimhillr/monorepo/releases/tags/controlled_chaos-nightly"
 fresh_key = "updated_at"
-max_age_hours = 48
-description = "The release and each of its assets were updated in the last 48 hours, so the nightly build is still being published (GitHub delays scheduled runs by hours, so not 24)."
+max_age_hours = 192
+description = "The release and each of its assets were updated in the last 8 days, matching the weekly Sunday build schedule (forge decision 0009)."
 
 # CHAOS-009: The web build is safe to open
 
