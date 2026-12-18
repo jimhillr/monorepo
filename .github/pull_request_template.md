@@ -32,7 +32,7 @@ See "Pull request descriptions" in standards/docs/pull-requests.md.
 
 ## Screenshots
 
-<Only when this PR changes what users see: the before and after table from `chores screenshots publish`, or "None." and why nothing visible changes. Delete this section otherwise. See "Screenshots" in standards/docs/pull-requests.md.>
+<Required when this PR changes what users see (before and after table from `chores screenshots publish`, or "None." and why nothing visible changes) OR changes network traffic patterns / system dependencies (screenshot of the updated system diagram in `standards/docs/system-diagrams.md`). Delete this section otherwise. See "Screenshots" in standards/docs/pull-requests.md.>
 
 ## Details
 
