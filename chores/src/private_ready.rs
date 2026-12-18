@@ -64,6 +64,17 @@ const DEPLOYED_PREFIXES: &[&str] = &[
     "sparkhill/website/",
 ];
 
+/// Internal apps whose only user (Jim) signs in through Cloudflare Access
+/// and has read access to the private repository, so links into it keep
+/// working after the flip. `PRV-002` does not apply to them; `PRV-001`
+/// still does (their browsers must not make anonymous API reads).
+const PRV002_EXEMPT_PREFIXES: &[&str] = &["pane/web/src/", "pane/model/src/"];
+
+/// Whether `rule` applies to the file at `rel`.
+fn applies(rel: &str, rule: &str) -> bool {
+    !(rule == "PRV-002" && PRV002_EXEMPT_PREFIXES.iter().any(|p| rel.starts_with(p)))
+}
+
 /// Checks all tracked deployed-app source files under `root`.
 pub fn check(root: &Path) -> Result<Report> {
     let files = tracked_files(root)?;
@@ -79,6 +90,9 @@ pub fn check(root: &Path) -> Result<Report> {
             continue;
         };
         for f in scan_source(rel, &text) {
+            if !applies(rel, &f.rule) {
+                continue;
+            }
             let key = BaselineEntry {
                 file: f.file.clone(),
                 rule: f.rule.clone(),
@@ -104,6 +118,9 @@ pub fn generate_baseline_toml(root: &Path) -> Result<String> {
         }
         if let Ok(text) = fs::read_to_string(root.join(rel)) {
             for f in scan_source(rel, &text) {
+                if !applies(rel, &f.rule) {
+                    continue;
+                }
                 entries.insert(BaselineEntry {
                     file: f.file,
                     rule: f.rule,
@@ -227,6 +244,14 @@ pub fn scan_source(file: &str, text: &str) -> Vec<Finding> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prv002_skips_access_gated_pane_but_prv001_still_applies() {
+        assert!(!applies("pane/web/src/main.rs", "PRV-002"));
+        assert!(!applies("pane/model/src/lib.rs", "PRV-002"));
+        assert!(applies("pane/web/src/main.rs", "PRV-001"));
+        assert!(applies("bear_down/web/src/main.rs", "PRV-002"));
+    }
 
     #[test]
     fn flags_public_github_reads_and_links_but_ignores_tests_and_comments() {

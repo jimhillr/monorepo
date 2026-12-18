@@ -2,30 +2,9 @@
 # This baseline only shrinks; clear every entry before flipping GitHub private.
 
 [[entry]]
-file = "bear_down/cli/src/page.rs"
-rule = "PRV-002"
-
-[[entry]]
-file = "bear_down/web/src/main.rs"
-rule = "PRV-002"
-
-[[entry]]
 file = "controlled_chaos/evals.toml"
 rule = "PRV-001"
 
 [[entry]]
 file = "controlled_chaos/evals.toml"
 rule = "PRV-002"
-
-[[entry]]
-file = "design_system/preview/src/main.rs"
-rule = "PRV-002"
-
-[[entry]]
-file = "pane/model/src/lib.rs"
-rule = "PRV-002"
-
-[[entry]]
-file = "pane/web/src/main.rs"
-rule = "PRV-002"
-
