@@ -34,20 +34,6 @@ name: All Licenses
       - 'standards/licenses.toml'
       - 'chores/src/licenses/**'
       - '.github/workflows/all-licenses.yml'
-  push:
-    branches: [main]
-    paths:
-      - '**/Cargo.lock'
-      - '**/Cargo.toml'
-      - '**/package-lock.json'
-      - '**/docs/licenses.toml'
-      - '**/*.woff'
-      - '**/*.woff2'
-      - '**/*.ttf'
-      - '**/*.otf'
-      - 'standards/licenses.toml'
-      - 'chores/src/licenses/**'
-      - '.github/workflows/all-licenses.yml'
   schedule:
     # Mondays at 2:40 PM UTC (6:40 AM Pacific), after All Public Surfaces
     - cron: '40 14 * * 1'
