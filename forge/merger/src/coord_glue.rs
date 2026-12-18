@@ -189,6 +189,10 @@ impl Coordinator {
             (Method::Post, "/told-stacked") => {
                 st.told_stacked(s(&v, "forge"), s(&v, "reference"), s(&v, "head"));
             }
+            (Method::Post, "/take-stray-restore") => {
+                out["restore"] =
+                    serde_json::to_value(st.take_stray_restore(s(&v, "forge"))).map_err(err)?;
+            }
             (Method::Post, "/alerted") => st.alerted(s(&v, "forge"), s(&v, "reference")),
             (Method::Post, "/paged") => st.page_done(s(&v, "forge"), s(&v, "reference")),
             _ => return Ok(None),
@@ -303,6 +307,36 @@ pub async fn tick(env: &Env) -> Result<()> {
         }
     };
     call_do(env, Method::Post, path, Some(&body)).await?;
+    if forge == "github" && path == "/observe" {
+        let mut r = call_do(
+            env,
+            Method::Post,
+            "/take-stray-restore",
+            Some(&json!({ "forge": "github" })),
+        )
+        .await?;
+        if let Ok(v) = r.json::<Value>().await
+            && let Some(plan) = v
+                .get("restore")
+                .and_then(|x| serde_json::from_value::<coord::StrayRestore>(x.clone()).ok())
+        {
+            let live = env.var("DRY_RUN").is_ok_and(|d| d.to_string() == "0")
+                && env.var("COORD_PUSH").is_ok_and(|p| p.to_string() == "1");
+            if live {
+                match crate::github_glue::restore_stray_main(env, &plan).await {
+                    Ok(msg) => console_log!("coordinator: {msg}"),
+                    Err(e) => console_log!("coordinator: stray main restore failed: {e}"),
+                }
+            } else {
+                console_log!(
+                    "coordinator: dry-run would save stray {} to {} and reset github main to {}",
+                    plan.stray_sha,
+                    plan.backup_branch,
+                    plan.ledger_main
+                );
+            }
+        }
+    }
     Ok(())
 }
 

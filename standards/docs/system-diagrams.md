@@ -77,12 +77,12 @@ flowchart TB
   agent -->|"mirror branches"| gl_repo
 
   broker -->|"mint agt-app installation token"| gh_apps
-  pane -->|"anonymous /api reads (migrating to pane App)"| gh_repo
+  pane -->|"read-only pane App JWT (/api/github/*)"| gh_repo
 
   gh_repo -->|"PR / check / review webhooks"| merger
   gh_repo -->|"PR webhooks"| reviewer
   merger -->|"service binding fallback sweep"| reviewer
-  merger -->|"gate App push to main, PR summary/labels/cleanup"| gh_repo
+  merger -->|"gate App push to main, stray restore, PR summary/labels/cleanup"| gh_repo
   merger -->|"mirror landing to main"| gl_repo
   reviewer -->|"reviewer App auto-approve eligible PRs"| gh_repo
 
