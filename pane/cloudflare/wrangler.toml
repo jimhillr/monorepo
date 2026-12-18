@@ -38,3 +38,8 @@ enabled = true
 #   jimhillr-pane.
 # - ACCESS_ALLOWED_EMAILS (optional): comma-separated allowlist of emails
 #   (case-insensitive) for defense-in-depth on top of the Access policy.
+#
+# Read-only GitHub App credentials for `/api/github/*` (private GitHub Phase 6):
+# - GITHUB_APP_ID: read-only GitHub App ID (var or secret)
+# - GITHUB_APP_KEY: GitHub App private key (.pem text, Worker secret)
+# - GITHUB_REPO (optional): defaults to "jimhillr/monorepo"

@@ -14,14 +14,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;
 
-/// The open pull requests, newest first, at most 100 (one page).
-pub const PULLS_URL: &str =
-    "https://api.github.com/repos/jimhillr/monorepo/pulls?state=open&per_page=100";
+/// The open pull requests, newest first, at most 100 (one page), served
+/// through pane's Cloudflare Worker using its read-only GitHub App.
+pub const PULLS_URL: &str = "/api/github/pulls";
 
 /// Open pull requests whose checks all passed and that still need an
 /// approving review. GitHub's search index can lag a few minutes, so a draft
 /// can still show up here; [`build`] drops it using [`PULLS_URL`].
-pub const READY_SEARCH_URL: &str = "https://api.github.com/search/issues?q=repo%3Ajimhillr%2Fmonorepo+is%3Apr+is%3Aopen+review%3Arequired+status%3Asuccess&per_page=100";
+pub const READY_SEARCH_URL: &str = "/api/github/ready";
 
 /// The branch every pull request finally merges into.
 pub const DEFAULT_BRANCH: &str = "main";

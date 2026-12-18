@@ -349,9 +349,12 @@ name = "pane_cloudflare"
 version = "0.1.0"
 dependencies = [
  "auth_sdk_edge_flags",
+ "js-sys",
  "serde",
  "serde_json",
  "toml",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
  "worker",
 ]
 

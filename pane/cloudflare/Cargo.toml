@@ -30,6 +30,9 @@ toml = "1.2"
 # The Worker glue only builds for wasm, so `cargo test` checks the routes
 # natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
 worker = "0.9"
 
 [profile.release]

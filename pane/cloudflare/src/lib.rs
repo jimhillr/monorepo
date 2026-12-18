@@ -7,6 +7,7 @@
 //! [`api::route`].
 
 pub mod api;
+pub mod github_app;
 pub mod redirect;
 
 /// The Cloudflare Access check, from the shared crate.
@@ -16,9 +17,17 @@ pub use auth_sdk_edge_flags::access;
 mod worker_glue {
     use crate::access::{self, AccessError, AccessPolicy};
     use crate::api::{self, ApiResponse};
+    use crate::github_app;
     use crate::redirect;
     use auth_sdk_edge_flags::webcrypto;
-    use worker::{Context, Date, Env, Headers, Request, Response, Result, Url, event};
+    use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
+    use serde_json::Value;
+    use wasm_bindgen::{JsCast, JsValue};
+    use wasm_bindgen_futures::JsFuture;
+    use worker::{
+        Context, Date, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result, Url,
+        event,
+    };
 
     fn now_secs() -> u64 {
         Date::now().as_millis() / 1000
@@ -146,6 +155,150 @@ mod worker_glue {
         json_response(ApiResponse::error(err.status, &err.message))
     }
 
+    async fn sign_rs256(pkcs8: &[u8], data: &[u8]) -> std::result::Result<Vec<u8>, JsValue> {
+        let crypto = Reflect::get(&js_sys::global(), &"crypto".into())?;
+        let subtle = Reflect::get(&crypto, &"subtle".into())?;
+        let algo = Object::new();
+        Reflect::set(&algo, &"name".into(), &"RSASSA-PKCS1-v1_5".into())?;
+        Reflect::set(&algo, &"hash".into(), &"SHA-256".into())?;
+        let usages = Array::of1(&"sign".into());
+        let import: Function = Reflect::get(&subtle, &"importKey".into())?.dyn_into()?;
+        let args = Array::of5(
+            &"pkcs8".into(),
+            &Uint8Array::from(pkcs8).into(),
+            &algo,
+            &JsValue::FALSE,
+            &usages,
+        );
+        let key = JsFuture::from(Promise::from(import.apply(&subtle, &args)?)).await?;
+        let sign: Function = Reflect::get(&subtle, &"sign".into())?.dyn_into()?;
+        let args = Array::of3(&algo, &key, &Uint8Array::from(data).into());
+        let sig = JsFuture::from(Promise::from(sign.apply(&subtle, &args)?)).await?;
+        Ok(Uint8Array::new(&sig).to_vec())
+    }
+
+    async fn github_call(
+        api: &str,
+        bearer: &str,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+    ) -> std::result::Result<(u16, String), String> {
+        let headers = Headers::new();
+        let _ = headers.set("Authorization", &format!("Bearer {bearer}"));
+        let _ = headers.set("Accept", "application/vnd.github+json");
+        let _ = headers.set("User-Agent", "jimhillr-pane");
+        let _ = headers.set("X-GitHub-Api-Version", "2022-11-28");
+        let mut init = RequestInit::new();
+        init.with_method(method);
+        if let Some(b) = body {
+            let _ = headers.set("Content-Type", "application/json");
+            init.with_body(Some(b.to_string().into()));
+        }
+        init.with_headers(headers);
+        let req =
+            Request::new_with_init(&format!("{api}{path}"), &init).map_err(|e| e.to_string())?;
+        let mut resp = Fetch::Request(req)
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        let status = resp.status_code();
+        let text = resp.text().await.map_err(|e| e.to_string())?;
+        Ok((status, text))
+    }
+
+    async fn handle_github_read(env: &Env, req: &Request, now: u64) -> Result<Response> {
+        let url = req.url()?;
+        let subpath = url.path().strip_prefix("/api/github").unwrap_or_default();
+        let repo = read_var(env, "GITHUB_REPO").unwrap_or_else(|| "jimhillr/monorepo".to_string());
+        let Some(gh_path) = github_app::allowlisted_github_path(&repo, subpath, url.query()) else {
+            return json_response(ApiResponse::error(404, "no such GitHub route"));
+        };
+        let app_id = env
+            .secret("GITHUB_APP_ID")
+            .map(|v| v.to_string())
+            .or_else(|_| env.var("GITHUB_APP_ID").map(|v| v.to_string()));
+        let pem = env.secret("GITHUB_APP_KEY").map(|s| s.to_string());
+        let (Ok(app_id), Ok(pem)) = (app_id, pem) else {
+            return json_response(ApiResponse::error(
+                503,
+                "pane GitHub App credentials (GITHUB_APP_ID / GITHUB_APP_KEY) not configured",
+            ));
+        };
+        let der = match github_app::pkcs8_der(&pem) {
+            Ok(d) => d,
+            Err(e) => return json_response(ApiResponse::error(500, &e)),
+        };
+        let input = github_app::jwt_signing_input(app_id.trim(), now);
+        let sig = match sign_rs256(&der, input.as_bytes()).await {
+            Ok(s) => s,
+            Err(_) => return json_response(ApiResponse::error(500, "GitHub App JWT sign failed")),
+        };
+        let jwt = github_app::jwt(&input, &sig);
+        let api =
+            read_var(env, "GITHUB_API").unwrap_or_else(|| "https://api.github.com".to_string());
+        let (status, text) = match github_call(
+            &api,
+            &jwt,
+            Method::Get,
+            &format!("/repos/{repo}/installation"),
+            None,
+        )
+        .await
+        {
+            Ok(r) => r,
+            Err(e) => return json_response(ApiResponse::error(502, &e)),
+        };
+        if !(200..300).contains(&status) {
+            return json_response(ApiResponse::error(
+                502,
+                &format!("GitHub App installation lookup failed (HTTP {status})"),
+            ));
+        }
+        let inst_id = serde_json::from_str::<Value>(&text)
+            .ok()
+            .and_then(|v| v["id"].as_u64());
+        let Some(inst_id) = inst_id else {
+            return json_response(ApiResponse::error(502, "no GitHub App installation id"));
+        };
+        let repo_name = repo.split_once('/').map(|(_, r)| r).unwrap_or(&repo);
+        let req_body = github_app::read_only_token_request(repo_name);
+        let (status, text) = match github_call(
+            &api,
+            &jwt,
+            Method::Post,
+            &format!("/app/installations/{inst_id}/access_tokens"),
+            Some(&req_body),
+        )
+        .await
+        {
+            Ok(r) => r,
+            Err(e) => return json_response(ApiResponse::error(502, &e)),
+        };
+        if !(200..300).contains(&status) {
+            return json_response(ApiResponse::error(
+                502,
+                &format!("GitHub App token mint failed (HTTP {status})"),
+            ));
+        }
+        let token = serde_json::from_str::<Value>(&text)
+            .ok()
+            .and_then(|v| v["token"].as_str().map(ToOwned::to_owned));
+        let Some(token) = token else {
+            return json_response(ApiResponse::error(502, "missing installation token"));
+        };
+        let (status, body) = match github_call(&api, &token, Method::Get, &gh_path, None).await {
+            Ok(r) => r,
+            Err(e) => return json_response(ApiResponse::error(502, &e)),
+        };
+        let headers = Headers::new();
+        headers.set("content-type", "application/json; charset=utf-8")?;
+        headers.set("cache-control", "no-store")?;
+        Ok(Response::ok(body)?
+            .with_status(status)
+            .with_headers(headers))
+    }
+
     #[event(fetch)]
     async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         let method = req.method().as_ref().to_string();
@@ -157,14 +310,21 @@ mod worker_glue {
             Ok(p) => p,
             Err(err) => return json_response(ApiResponse::error(err.status, &err.message)),
         };
+        let now = now_secs();
         if matches!(method.as_str(), "GET" | "HEAD") && path == redirect::AUTHORIZED_CALLBACK_PATH {
-            return handle_authorized_callback(&req, &policy, now_secs()).await;
+            return handle_authorized_callback(&req, &policy, now).await;
         }
         let header = req.headers().get(access::ASSERTION_HEADER).ok().flatten();
         let cookie = req.headers().get("Cookie").ok().flatten();
         let assertion = redirect::extract_assertion(header.as_deref(), cookie.as_deref());
-        if let Err(err) = webcrypto::verify(&policy, assertion, now_secs()).await {
+        if let Err(err) = webcrypto::verify(&policy, assertion, now).await {
             return handle_access_error(&req, &method, &path, &policy, &err);
+        }
+        if path.starts_with("/api/github/") {
+            if method != "GET" {
+                return json_response(ApiResponse::error(405, "use GET"));
+            }
+            return handle_github_read(&env, &req, now).await;
         }
         if api::is_api(&path) {
             json_response(api::route(&method, &path))
