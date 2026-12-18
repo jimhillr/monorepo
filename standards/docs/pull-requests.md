@@ -106,6 +106,11 @@ animations, responsive behavior, accessibility attributes) has a
 and after, at phone and desktop sizes. A PR whose UI files change nothing
 visible (a rename, a refactor) says `None.` and why.
 
+Jim, 2026-12-17: whenever a PR changes network traffic patterns or adds,
+removes, or changes a system or vendor dependency, update the matching
+[system diagram](system-diagrams.md) in the same PR and include a
+screenshot of the diagram changes in `## Screenshots`.
+
 PR-001 warns when the PR adds or edits a UI file and the section is
 missing, empty or the template's placeholder. A UI file is a style,
 markup or front-end component file anywhere, or code, an image or a font

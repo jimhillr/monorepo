@@ -5,7 +5,7 @@ Living architecture maps of every deployed workload, its vendor and infrastructu
 ## Nesting and maintenance rules
 
 1. **Three-level containment.** Every vendor is an outer box (`Vendor: <name>`), every infrastructure location is a box inside its vendor (`Location: <region or edge>`), and every deployed workload or data store lives inside its location box.
-2. **Same-PR updates (`DIA-206`).** Any PR that adds, removes, moves, or changes a runtime call between workloads updates the matching diagram in the same PR.
+2. **Same-PR updates and PR screenshots (`DIA-206`).** Whenever a PR changes network traffic patterns or adds, removes, or changes a workload or vendor dependency, it must update the matching system diagram in the same PR **and** include a screenshot of the diagram changes in the PR's `## Screenshots` section (Jim, 2026-12-17).
 3. **One-way plane boundary.** The dev plane may deploy to or check the shared and product planes; shared-plane and product-plane workloads **never** call into the dev plane (`planes.md`, rule 4).
 
 ## Dev plane
