@@ -4,15 +4,11 @@
 use crate::scheduler::{JobDef, RunRecord, Verdict};
 
 /// Supported deterministic commands that run natively inside the Worker
-/// (zero shell, zero containers).
+/// (zero shell, zero containers, zero forge write credentials).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommandKind {
     /// Self-check / liveness probe.
     HealthPing,
-    /// Prune stale merged GitHub branches (replaces `all-delete-branches.yml`).
-    GithubDeleteBranches,
-    /// Prune old GitHub Actions caches (replaces `all-prune-actions-storage.yml`).
-    GithubPruneCaches,
 }
 
 impl CommandKind {
@@ -21,8 +17,6 @@ impl CommandKind {
     pub fn parse(cmd: &str) -> Option<Self> {
         match cmd.trim() {
             "health-ping" => Some(Self::HealthPing),
-            "github-delete-branches" => Some(Self::GithubDeleteBranches),
-            "github-prune-caches" => Some(Self::GithubPruneCaches),
             _ => None,
         }
     }
@@ -61,14 +55,6 @@ mod tests {
         assert_eq!(
             CommandKind::parse("health-ping"),
             Some(CommandKind::HealthPing)
-        );
-        assert_eq!(
-            CommandKind::parse("github-delete-branches"),
-            Some(CommandKind::GithubDeleteBranches)
-        );
-        assert_eq!(
-            CommandKind::parse("github-prune-caches"),
-            Some(CommandKind::GithubPruneCaches)
         );
         assert_eq!(CommandKind::parse("shell-script"), None);
     }

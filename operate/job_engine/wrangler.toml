@@ -17,8 +17,6 @@ enabled = true
 [vars]
 # "1" logs what scheduled jobs would do without performing writes.
 DRY_RUN = "1"
-GITHUB_API = "https://api.github.com"
-GITHUB_REPO = "jimhillr/monorepo"
 
 # One SQLite-backed Durable Object whose alarms schedule every job-engine job
 # (free on Workers Free, zero Cron Triggers used).
