@@ -805,13 +805,14 @@
   },
   {
     "name": "Cloudflare R2",
-    "ring": "Hold",
+    "ring": "Trial",
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "vendor",
-    "description": "R2 bills past its free allowance once it is enabled, so don't enable it without a decision record.",
+    "description": "Approved for build artifacts, prebuilt tools, and game downloads within the 10 GB free allowance (5 GB budget, 5 buckets; decision 0046).",
     "exemplars": [],
     "sources": [
+      "standards/docs/decisions/0046-cloudflare-r2-artifacts.md",
       "standards/docs/free-tiers.md"
     ],
     "claude": "Cloudflare MCP servers (Claude connector directory) and the Cloudflare Claude Code plugin with Workers, Wrangler and D1 skills.",
@@ -821,7 +822,7 @@
         "cloudflare"
       ],
       "human": "cloudflare-billing",
-      "note": "Same account as Pages. The check fails if R2 paid is turned on."
+      "note": "Same account as Workers Paid. 10 GB storage, 1M Class A and 10M Class B ops/month are free; $0 egress."
     }
   },
   {

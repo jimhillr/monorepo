@@ -75,11 +75,13 @@ D1_STORAGE_LIMIT_BYTES=$(limit d1_storage_bytes free)
 D1_ROWS_READ_LIMIT=$(limit d1_rows_read_per_day free)
 D1_ROWS_WRITTEN_LIMIT=$(limit d1_rows_written_per_day free)
 WORKERS_REQUESTS_LIMIT=$(limit workers_requests_per_day free)
+R2_BUCKETS_LIMIT=$(limit r2_buckets free)
 GITHUB_CACHE_LIMIT_BYTES=$(limit github_cache_bytes free)
 GITHUB_ARTIFACTS_LIMIT_BYTES=$(limit github_artifact_bytes free)
 PAGES_PROJECTS_BUDGET=${FREE_TIERS_PAGES_PROJECTS_BUDGET:-$(limit pages_projects budget)}
 WORKERS_BUDGET=${FREE_TIERS_WORKERS_BUDGET:-$(limit workers budget)}
 CRON_TRIGGERS_BUDGET=${FREE_TIERS_CRON_TRIGGERS_BUDGET:-$(limit cron_triggers budget)}
+R2_BUCKETS_BUDGET=${FREE_TIERS_R2_BUCKETS_BUDGET:-$(limit r2_buckets budget)}
 # GitHub: 10 GB cache per repo (evicted, never billed, unless the limit is
 # raised) and 500 MB artifact storage on the Free plan if the repo is ever
 # private. Warn at our budget, well before either.
@@ -90,6 +92,7 @@ clamp() { if [ "$1" -gt "$2" ]; then echo "$2"; else echo "$1"; fi; }
 PAGES_PROJECTS_BUDGET=$(clamp "$PAGES_PROJECTS_BUDGET" "$PAGES_PROJECTS_LIMIT")
 WORKERS_BUDGET=$(clamp "$WORKERS_BUDGET" "$WORKERS_LIMIT")
 CRON_TRIGGERS_BUDGET=$(clamp "$CRON_TRIGGERS_BUDGET" "$CRON_TRIGGERS_LIMIT")
+R2_BUCKETS_BUDGET=$(clamp "$R2_BUCKETS_BUDGET" "$R2_BUCKETS_LIMIT")
 
 CF_API=${FREE_TIERS_CF_API:-https://api.cloudflare.com/client/v4}
 GH_API=${FREE_TIERS_GH_API:-https://api.github.com}
@@ -276,6 +279,34 @@ d1_database() {
   echo "$id"
 }
 
+# Names of every R2 bucket in the account, one per line.
+cf_r2_bucket_names() {
+  local body
+  body=$(cf_get "r2/buckets") || die "could not list R2 buckets"
+  jq -e '.success == true' >/dev/null <<<"$body" || die "Cloudflare API error: $(jq -c '.errors' <<<"$body")"
+  jq -r '.result.buckets // [] | .[].name' <<<"$body"
+}
+
+r2_bucket() {
+  local name=${1:-} buckets count wrangler=(npx --yes wrangler@4)
+  [[ "$name" =~ ^jimhillr-[a-z0-9-]+$ ]] || die "R2 bucket names are jimhillr-<name>, not '$name'"
+  need_cf
+  if command -v wrangler >/dev/null 2>&1; then
+    wrangler=(wrangler)
+  fi
+  buckets=$(cf_r2_bucket_names)
+  if grep -qxF "$name" <<<"$buckets"; then
+    echo "free-tiers: R2 bucket $name exists" >&2
+    return 0
+  fi
+  count=$(grep -c . <<<"$buckets" || true)
+  if [ "$count" -ge "$R2_BUCKETS_BUDGET" ]; then
+    die "not creating R2 bucket $name: the account has $count R2 bucket(s) and the budget is $R2_BUCKETS_BUDGET. See standards/docs/free-tiers.md"
+  fi
+  echo "free-tiers: creating R2 bucket $name ($((count + 1)) of $R2_BUCKETS_BUDGET budgeted)" >&2
+  "${wrangler[@]}" r2 bucket create "$name" >&2
+}
+
 # --------------------------------------------------------------- usage ----
 
 # level USED BUDGET FREE: green, yellow or red on the ladder in
@@ -404,9 +435,9 @@ usage_check() {
       row "D1 databases" "?" - "$D1_DATABASES_LIMIT" "token cannot list D1 databases (needs D1: Read)"
     fi
     if value=$(cf_r2_buckets 2>/dev/null); then
-      row "R2 buckets" "$value" 0 - "R2 is on hold (budget 0); a bucket means R2 is on, an overrun switch"
+      row "R2 buckets" "$value" "$R2_BUCKETS_BUDGET" "$R2_BUCKETS_LIMIT" "budget, not the hard limit (decision 0046)"
     else
-      row "R2 buckets" "?" 0 - "token cannot list R2 buckets (needs Workers R2 Storage: Read)"
+      row "R2 buckets" "?" "$R2_BUCKETS_BUDGET" "$R2_BUCKETS_LIMIT" "token cannot list R2 buckets (needs Workers R2 Storage: Read)"
     fi
     local busiest rows_read rows_written
     if busiest=$(cf_busiest_day 2>/dev/null) && [ -n "$busiest" ]; then
@@ -477,6 +508,7 @@ case "${1:-}" in
   pages-project) pages_project ;;
   worker) worker ;;
   d1-database) d1_database "${2:-}" ;;
+  r2-bucket) r2_bucket "${2:-}" ;;
   usage) usage_check ;;
-  *) die "usage: free-tiers.sh check | pages-project | worker | d1-database NAME | usage" ;;
+  *) die "usage: free-tiers.sh check | pages-project | worker | d1-database NAME | r2-bucket NAME | usage" ;;
 esac
