@@ -141,3 +141,13 @@ copyable prompt in pane (Jim, 2026-12-15,
 [standards decision 0045](../standards/docs/decisions/0045-deterministic-project-reviews.md)).
 Phase 1 is the `chores review-facts` command; phase 2 waits for the
 job engine Worker; phase 3 needs phase 1.
+
+## Every name can change
+
+See [standards/docs/name-mutability.md](../standards/docs/name-mutability.md)
+(Jim, 2026-12-19,
+[standards decision 0048](../standards/docs/decisions/0048-every-name-can-change.md)).
+Phase 1 (the audit and `chores resource-id`) comes first: until it lands,
+no new Pages project. Phases 2 and 3 don't wait on it; phase 4 needs the
+baseline from phase 1, and moves Workers and Pages projects only after
+phase 2.

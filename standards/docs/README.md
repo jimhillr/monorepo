@@ -22,6 +22,7 @@ This directory contains development standards and guidelines for the monorepo.
 - [Runbooks](./runbooks/README.md) - Step-by-step runbooks for every task only a person can do
 - [Naming](./naming.md) - Naming conventions
 - [Name check](./name-check.md) - Trademark, restricted-word and language checks for every name people see
+- [Every name can change](./name-mutability.md) - Fixed-name resources get IDs and a record of what they are for, and a project renames in one PR
 - [Spelling](./spelling.md) - American English everywhere, checked by typos in the audit (SPL rules)
 - [Subdomains](./subdomains.md) - Any deployed app may be served at `<project>.jimhillr.com`, added as code in infra's zones.rs (SUB rules), and how to add one
 - [Planes and kinds](./planes.md) - Dev, shared and product planes, the service, library and tooling kinds, and the rules on what may call what

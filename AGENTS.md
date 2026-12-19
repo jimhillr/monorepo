@@ -369,6 +369,16 @@ repo, rather than in any one agent tool's settings.
   multilingual language check, recorded in `<project>/docs/names/`, and a
   conflict or offensive meaning goes to Jim:
   [standards/docs/name-check.md](standards/docs/name-check.md).
+- **Every name can change (Jim, 2026-12-19).** "All names should be
+  changeable so if anything is being spun up like a database with an
+  immutable name, we should use some unique identifier that is not
+  related to the name and use tagging or metadata to say what the
+  resource is for. Renaming any project should be easy from top to
+  bottom." A resource whose vendor won't rename it (a D1 database, an R2
+  bucket, a Pages project) is named `jimhillr-<kind>-<id>` with a record
+  of what it is for, and a project renames in one PR:
+  [standards/docs/name-mutability.md](standards/docs/name-mutability.md)
+  (NAM-201 to NAM-208).
 - **Licenses are audited (Jim, 2026-12-09).** "We should always verify
   licenses and an attributions we need to do." Every crate, npm package
   and vendored asset carries a license `standards/licenses.toml` allows
