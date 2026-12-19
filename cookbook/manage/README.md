@@ -28,11 +28,10 @@ empty in `src/main.rs`) the app says "Sign-in isn't set up yet". The
 `manage:cookbook` permission, the `cookbook-manager` role and its
 multi-factor Action. It gets no application of its own: Jim (2026-12-19)
 wants one app, so these pages fold into Cookbook
-([one-app-with-authz](../issues/one-app-with-authz.md)). Jim gives
-the role to the curators in the Auth0 dashboard, never in git
-([runbook](../../standards/docs/runbooks/assign-cookbook-manager-role.md)).
-Someone without it sees their account ID on the "You can't use this app"
-page, to send Jim.
+([one-app-with-authz](../issues/one-app-with-authz.md)). Nobody holds the role, and nobody will: curators get access as an
+in-app level once the pages move, with Jim bootstrapped once as the
+first admin ([authz-phase-4-cookbook-grants](../issues/authz-phase-4-cookbook-grants.md),
+[auth_sdk decision 0006](../../auth_sdk/docs/decisions/0006-admin-is-an-in-app-role.md)).
 
 ## Hosting
 
