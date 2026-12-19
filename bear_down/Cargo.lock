@@ -171,6 +171,7 @@ version = "0.1.0"
 dependencies = [
  "bear_down_core",
  "design_system_dioxus",
+ "design_system_privacy",
  "dioxus",
  "js-sys",
  "serde",
