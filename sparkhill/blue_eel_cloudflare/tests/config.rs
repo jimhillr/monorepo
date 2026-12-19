@@ -88,6 +88,8 @@ fn release_adds_the_security_headers() {
         "X-Content-Type-Options: nosniff",
         "Referrer-Policy:",
         "Strict-Transport-Security:",
+        "Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "Cross-Origin-Opener-Policy: same-origin",
     ] {
         assert!(
             headers.contains(required),
