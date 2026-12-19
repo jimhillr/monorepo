@@ -48,7 +48,7 @@ pub struct Args {
     /// The `index.html` to write it into.
     index: String,
     /// Where to write `robots.txt`, `sitemap.xml`, `llms.txt` and the money
-    /// page (`money.html`, `pages.css`), if anywhere.
+    /// and help pages (`money.html`, `help.html`, `pages.css`), if anywhere.
     site: Option<String>,
 }
 
@@ -95,13 +95,16 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
             ("sitemap.xml", sitemap(&guide)),
             ("llms.txt", llms()),
             ("money.html", crate::money::page()),
+            ("help.html", crate::help::page()),
             ("pages.css", crate::money::STYLESHEET.to_string()),
         ] {
             let path = Path::new(dir).join(name);
             std::fs::write(&path, text)
                 .with_context(|| format!("couldn't write {}", path.display()))?;
         }
-        eprintln!("bear_down: wrote robots.txt, sitemap.xml, llms.txt and the money page to {dir}");
+        eprintln!(
+            "bear_down: wrote robots.txt, sitemap.xml, llms.txt and the money and help pages to {dir}"
+        );
     }
     Ok(())
 }
@@ -143,7 +146,7 @@ pub fn sitemap(guide: &Guide) -> String {
 /// `llms.txt` (llmstxt.org, WEB-202): what the site is and where its data
 /// is, for agents.
 pub fn llms() -> String {
-    const REPO: &str = "https://github.com/jimhillr/monorepo/blob/main/bear_down";
+    const HELP: &str = crate::help::PATH;
     format!(
         "# Bear Down
 
@@ -155,7 +158,6 @@ The page opens on the Chicago Bears; `?team=KC` (any nflverse abbreviation) open
 
 - [This week's Bears guide]({SITE_URL}/rooting.json): the record, odds and every game of the week with its swing on each goal and why, as JSON
 - [Another team's guide]({SITE_URL}/teams/KC.json): the same for any team, by nflverse abbreviation (KC is the Chiefs)
-- [Guide format]({REPO}/docs/rooting-json.md): what every field means
 - [Standings]({SITE_URL}/standings): every division and both conferences' playoff seeding, with the tiebreaker that decides each tie and who has clinched or is eliminated, as HTML
 - [Injury reports]({SITE_URL}/injuries): each team's injury report for this week's games (player, position, injury, practice and game status) from nflverse, as HTML; the same as JSON at [injuries.json]({SITE_URL}/injuries.json)
 - [Stats]({SITE_URL}/stats.json): every team's season stats with its league rank, its last game and its leaders, from nflverse, as JSON (`bear-down-stats/1`); also as HTML at {SITE_URL}/stats and {SITE_URL}/stats/CHI
@@ -163,7 +165,7 @@ The page opens on the Chicago Bears; `?team=KC` (any nflverse abbreviation) open
 ## Optional
 
 - [Past weeks]({SITE_URL}/archive/index.json): the Bears' guides for this season's played weeks, rebuilt with today's model
-- [User guide]({REPO}/docs/user/README.md): how to read the page, tell us a verdict is wrong and what is stored and sent
+- [User guide]({SITE_URL}{HELP}): how to read the page, tell us a verdict is wrong and what is stored and sent
 "
     )
 }
