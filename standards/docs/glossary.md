@@ -768,6 +768,19 @@ source holds the full rule. Terms are in alphabetical order.
   should all work in parallel like the forge design"),
   [reliability/docs/vendor-redundancy.md](../../reliability/docs/vendor-redundancy.md).
 
+## Secret management
+
+- **Means:** what the `secrets` domain does: making, storing, handing out,
+  rotating, revoking and auditing secrets. The secret management service
+  is the `jimhillr-secrets` Worker in `secrets/service/`.
+- **Not:** "broker", the old name, kept only in decisions, audits and
+  reviews written before 2026-12-19. Not a relay or proxy for other
+  services' requests: the forge relay is forge's
+  ([forge decision 0015](../../forge/docs/decisions/0015-relay-in-forge.md)).
+- **Source:** Jim, 2026-12-19 ("Maybe we just call it secrets and refer to
+  everything it does as secrets or secret management", and "The broker
+  should only ever be worried about secrets and secret management").
+
 ## Service
 
 - **Means:** something running: a Worker API, a Durable Object, a

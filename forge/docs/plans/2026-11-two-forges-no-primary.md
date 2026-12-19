@@ -4,7 +4,7 @@
 - Asked by: Jim, 2026-11-29 18:45 UTC: "I do not want either to be a primary. They should be able to run completely independently, in parallel and stay synced. This is critical for reliable uptime. All scheduled processes should be able to be run on either or pulled out into a separate process/service. Shas also have to be the exact same on both sides as we will use commit shas as a tagging mechanism for artifacts and deploys."
 - Replaces: the design in [2026-11-github-parallel-forge.md](2026-11-github-parallel-forge.md) (MR !80), and the sync job in MR !82, where one forge's merge waited on the other's main.
 - Interim, until this lands (Jim, 2026-11-29 18:47): GitLab stays the only place main changes and push-mirrors it to GitHub, so SHAs already match. Agents push each branch to both forges (GitLab with `ci.skip`) and open a draft GitHub PR, so Actions does CI for free (MR !83). The merger accepts that green GitHub check on the MR's head commit.
-- Builds on: [decision 0001](../decisions/0001-provider-agnostic-processes.md) (provider-agnostic processes), [decision 0005](../decisions/0005-machine-identities.md) (machine identities), the merger (`forge/merger`), the broker (`secrets/broker`).
+- Builds on: [decision 0001](../decisions/0001-provider-agnostic-processes.md) (provider-agnostic processes), [decision 0005](../decisions/0005-machine-identities.md) (machine identities), the merger (`forge/merger`), secret management (`secrets/service`).
 
 ## Requirements
 

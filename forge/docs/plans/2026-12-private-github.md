@@ -112,7 +112,7 @@ forge-hosted runners, which only moving compute off them can give.
 
 **What already runs off runners:** the merge gate and coordinator
 (`forge/merger`), the reviewer (`forge/reviewer`, 0 Actions minutes since
-2026-12-05), the secrets broker, telemetry, and every deployed product
+2026-12-05), secret management, telemetry, and every deployed product
 (Workers and Pages). Agents already run the full checks in their own
 sandboxes through the git hooks (lefthook, `mise run //:audit` and each
 project's `ci`), which costs no forge minutes.
@@ -182,10 +182,10 @@ eliminate those situations by breaking up cicd processes somehow."
 The people and agents who use the repository should notice one change: CI
 answers once, faster, from the same command they run themselves.
 
-- **Agents** clone and push through the secrets broker with short-lived
+- **Agents** clone and push through secret management with short-lived
   App tokens already ([decision 0005](../decisions/0005-machine-identities.md)),
   so private changes little for them. From phase 6 their GitHub pushes go
-  through the broker's push guard, which refuses `main`; nothing else
+  through secret management's push guard, which refuses `main`; nothing else
   about pushing a branch changes. Git hooks keep running the same
   checks before every push, and stay the place a draft gets feedback.
 - **One command everywhere.** `mise run //:pr-ci` is the hook, the trusted
@@ -239,9 +239,9 @@ own, in three layers:
      private projects: only `jimhillr-gate` may push, nobody may merge.
      GitLab becomes the enforced copy.
    - **GitHub agents never hold a token that can write `main`.** The
-     secrets broker stops handing agent sessions a GitHub token with
+     secret management stops handing agent sessions a GitHub token with
      `contents: write`. Agents push branches through a small push guard
-     on the broker (git smart-HTTP, the same protocol the gate already
+     on secret management (git smart-HTTP, the same protocol the gate already
      speaks) that holds the agent App's write token itself and refuses
      any update to `refs/heads/main`, any tag and any force-push to a
      branch it didn't create. API calls that write contents go through

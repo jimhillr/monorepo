@@ -386,7 +386,7 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
-    directory: "/secrets/broker"
+    directory: "/secrets/service"
     schedule:
       interval: "weekly"
       day: "monday"

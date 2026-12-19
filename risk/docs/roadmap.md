@@ -15,10 +15,10 @@ the owner's issues rather than copying them.
 - **Known vulnerabilities on `main`.**
   [known-vulnerabilities-on-main.md](issues/known-vulnerabilities-on-main.md).
   Owner: risk.
-- **Secrets broker hardening, layers 1 and 2.** Cloudflare Access in front
+- **secret management hardening, layers 1 and 2.** Cloudflare Access in front
   of `jimhillr-secrets`, then an audit log, alerts and wrong-key lockout
   ([secrets decision 0002](../../secrets/docs/decisions/0002-broker-hardening.md),
-  [roadmap](../../secrets/docs/roadmap.md#broker-hardening)). A leaked
+  [roadmap](../../secrets/docs/roadmap.md#secret-management-hardening)). A leaked
   agent key could mint tokens that push code toward products, so it
   matters to end users. Owner: secrets. Not urgent (Jim, 2026-11-29).
 - **Post-quantum cryptography and inventories.** Hybrid post-quantum TLS
@@ -31,13 +31,13 @@ the owner's issues rather than copying them.
 
 ### Next
 
-- **Secrets broker hardening, layer 3.** The agent key rotated every 30
-  days ([issue](../../secrets/docs/issues/broker-agent-key-rotation.md)).
+- **secret management hardening, layer 3.** The agent key rotated every 30
+  days ([issue](../../secrets/docs/issues/service-agent-key-rotation.md)).
   Owner: secrets.
 
 ### Later
 
-- **Secrets broker hardening, layer 4.** mTLS or a platform workload
+- **secret management hardening, layer 4.** mTLS or a platform workload
   identity instead of a static key, once Claude cloud sessions can present
-  one ([issue](../../secrets/docs/issues/broker-client-certificates.md)).
+  one ([issue](../../secrets/docs/issues/service-client-certificates.md)).
   Owner: secrets.

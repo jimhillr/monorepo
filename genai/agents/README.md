@@ -37,7 +37,7 @@ Every `<id>.toml` file uses strict fields (`deny_unknown_fields` in `genai_model
 | `telemetry_mode` | enum | `metered` (rolling windows readable programmatically) or `manual_or_conservative` (no programmatic quota API; use manual `(u7, d)` args or `<= 5` ceiling). |
 | `supports_six_day_pacing` | bool | Whether the vendor can apply [genai decision 0001](../docs/decisions/0001-weekly-credit-pacing.md) 6-day pacing when usage numbers are available. |
 | `workspace_isolation` | enum | `git_worktree` (shared VM filesystem; isolate workers via `git worktree`) or `session_clone` (ephemeral per-thread clone). |
-| `auth_method` | enum | `broker_device_login` (`chores creds login`) or `github_app_and_creds` (GitHub App + `chores creds`). |
+| `auth_method` | enum | `secrets_device_login` (`chores creds login`) or `github_app_and_creds` (GitHub App + `chores creds`). |
 | `forge_writer_cap` | integer | Maximum concurrent forge-writing threads (`1..=5`, must not exceed `[budgets] threads` in [standards/reviewers.toml](../../standards/reviewers.toml)). |
 | `actor_overflow_cap` | integer | Maximum `run-an-actor` overflow threads per cycle when behind weekly pace (`0..=4`). |
 | `skill_discovery_path` | string | Path where the vendor harness discovers Agent Skills. |

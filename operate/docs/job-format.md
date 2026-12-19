@@ -24,7 +24,7 @@ description = "Delete merged non-protected branches on GitHub."
 | `timezone` | yes | IANA time zone (e.g. `UTC`, `America/Los_Angeles`). |
 | `command` | yes | Deterministic handler or command name executed by the job engine. |
 | `timeout_seconds` | yes | Positive integer run timeout in seconds. |
-| `credentials` | no | List of broker credential names (never secret values or `=` assignments). |
+| `credentials` | no | List of secrets credential names (never secret values or `=` assignments). |
 | `record` | yes | Where the JSON run record is written (`<branch>:<path>`). |
 | `notify` | yes | Alert destination on status change, failure, or missed run. |
 | `state` | no | `live` (default) or `off`. |

@@ -260,7 +260,7 @@ that one. Tokens come from `chores creds token <host>` when it exists, else
 a file or a URL. The budget ledger is `~/.local/state/jimhillr/forge-budget.json`
 (`JIMHILLR_FORGE_STATE` overrides it); a rate-limit answer stops writes to
 that host until it resets (an hour if it doesn't say) and runs
-`chores creds stop <host>` so the broker stops every session too. There is no
+`chores creds stop <host>` so secret management stops every session too. There is no
 merge command: the gate is main's only writer (forge decision 0001).
 # The code quality ratchet (QUAL-501, standards/docs/code-quality.md): clippy
 # with the Rust strict profile in standards/quality/ (--all-targets), plus a

@@ -24,7 +24,7 @@ Only the owner of an account can create a GitHub App on it and install it. Each 
 
 Make the Apps one at a time, each only once a thread says its holder Worker is deployed:
 
-1. `jimhillr-agt`, held by `jimhillr-secrets` (the broker, `secrets/broker`). This one gets agents writing to GitHub again.
+1. `jimhillr-agt`, held by `jimhillr-secrets` (secret management, `secrets/service`). This one gets agents writing to GitHub again.
 2. `jimhillr-gate`, held by `jimhillr-gate` (`forge/gate`).
 3. `jimhillr-reviewer`, held by the reviewer Worker, once it's built.
 
@@ -78,7 +78,7 @@ After the gate App, the thread opens the ruleset MR (main requires `jimhillr/gat
 
 ## Where secrets go
 
-Each private key only as its holder Worker's secret `GITHUB_APP_KEY`, and later only in the broker's Secrets Store. The agent key only as `AGENT_KEY` on `jimhillr-secrets`, `JIMHILLR_AGENT_KEY` in the cloud environment and your password manager. Never in git, a GitHub secret, OpenTofu state, an env var, a chat or a note. The App IDs aren't secret and go in `forge/secrets.toml`.
+Each private key only as its holder Worker's secret `GITHUB_APP_KEY`, and later only in secret management's Secrets Store. The agent key only as `AGENT_KEY` on `jimhillr-secrets`, `JIMHILLR_AGENT_KEY` in the cloud environment and your password manager. Never in git, a GitHub secret, OpenTofu state, an env var, a chat or a note. The App IDs aren't secret and go in `forge/secrets.toml`.
 
 ## Verify
 

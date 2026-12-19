@@ -71,6 +71,6 @@ Jim's own clicks.
 
 ## Later
 
-When the broker's Secrets Store is live, the portal key moves there
+When secret management's Secrets Store is live, the portal key moves there
 (`secrets_store_secret` passes `deploy:secret-types`). The ledger and
 infra keys get their own rows above when they are made.

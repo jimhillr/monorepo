@@ -1,6 +1,6 @@
 # Make the three GitLab service accounts
 
-- **Kind:** one-time, then each token renews on its expiry (agt every 30 days until the broker mints it, gate every 365 days)
+- **Kind:** one-time, then each token renews on its expiry (agt every 30 days until secret management mints it, gate every 365 days)
 - **Status:** open ([task](../issues/human/gitlab-service-accounts.md))
 - **Time:** about 10 minutes, desktop browser
 - **Cost:** $0 (GitLab Free: service accounts use no seat, 3 of the 100 allowed; the Worker secret is on Workers Free)
@@ -25,7 +25,7 @@ Only the project's Owner can make service accounts and their tokens, and agents 
    - If there's no **Service accounts** item, stop here and tell any thread "no service accounts". It switches the plan to project access tokens with the same names, and this runbook changes to match.
 2. **Add service account** named `jimhillr-agt`, username `jimhillr-agt` (GitLab may change the username; keep what it gives).
 3. On its row, **Manage access tokens > Add new token**: name `agent-session`, expiry 30 days from today, scopes `api` and `write_repository`. Copy the value.
-4. Cloudflare dashboard > **Workers & Pages > jimhillr-secrets > Settings > Variables and Secrets**: add `GITLAB_AGT_TOKEN`, type **Secret**, paste the value, **Deploy**. The broker hands it to agent sessions, so it goes in no cloud environment ([jimhillr-environment.md](jimhillr-environment.md)).
+4. Cloudflare dashboard > **Workers & Pages > jimhillr-secrets > Settings > Variables and Secrets**: add `GITLAB_AGT_TOKEN`, type **Secret**, paste the value, **Deploy**. Secret management hands it to agent sessions, so it goes in no cloud environment ([jimhillr-environment.md](jimhillr-environment.md)).
 5. Back in GitLab, **Manage > Members > Invite members**: invite `jimhillr-agt` with role **Developer**.
 6. **Add service account** named `jimhillr-gate`, username `jimhillr-gate`. Then **Manage > Members > Invite members**: invite `jimhillr-gate` with role **Maintainer**. Don't skip this. Until the account is a member, GitLab answers its token with 404 and the merger can't see the project (found on the merger's first live runs, 2026-11-29).
 7. On its row, **Manage access tokens > Add new token**: name `merge`, expiry 365 days, scope `api`. Copy the value.
@@ -34,7 +34,7 @@ Only the project's Owner can make service accounts and their tokens, and agents 
 
 ## Where secrets go
 
-- The `jimhillr-agt` token: only the broker's Worker secret `GITLAB_AGT_TOKEN`.
+- The `jimhillr-agt` token: only secret management's Worker secret `GITLAB_AGT_TOKEN`.
 - The `jimhillr-gate` token: only the Worker secret `MERGE_TOKEN`.
 - Never in git, a GitLab CI variable, OpenTofu state, a chat or a note.
 

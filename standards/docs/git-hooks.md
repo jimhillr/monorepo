@@ -149,7 +149,7 @@ mise's version service. Follow these steps there; each one is safe to repeat.
 
 8. **What the sandbox can reach (seen 2026-11-26 to 2026-11-29):** the
    agent proxy refuses `*.pages.dev`, `*.jim-hill-r.workers.dev` (except
-   the `jimhillr-secrets` broker), `*.jimhillr.com`, `*.auth0.com`,
+   the `jimhillr-secrets` secret management), `*.jimhillr.com`, `*.auth0.com`,
    `blue.eel.education`, `registry.opentofu.org`, `mise.run`, mise's
    version service and sigstore's TUF host. The npm registry, crates.io and
    public S3 buckets work; GitHub release downloads usually do. So:

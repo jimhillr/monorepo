@@ -39,11 +39,11 @@ ratchet doesn't count these findings yet, because no project has a
 | --- | --- | --- |
 | Library with a `thiserror` enum | auth_sdk, evals/model, cahokia/ui | 3 |
 | Library with a hand-written enum (`Display` + `impl Error`) | cookbook/core, cahokia/core, pane/model, bear_down/core (`ParseError`), controlled_chaos, my_lang | 6 |
-| Library returning `Result<_, String>` from a `pub fn` | bear_down/core, cost/model, design_system/model, pane/model, telemetry, threat/model, secrets/broker | 7 |
+| Library returning `Result<_, String>` from a `pub fn` | bear_down/core, cost/model, design_system/model, pane/model, telemetry, threat/model, secrets/service | 7 |
 | Binary on `anyhow` with `.context()`, `main` printing `<name>: {e:#}` | chores, cost/cli, evals/cli, royalty/cli, threat/cli, homer, infra | 7 |
 | Binary on `Result<_, String>` that rebuilds context with `format!` | pane/snapshot, bear_down/cli, design_system/cli, design_system/preview | 4 |
 | Binary on `Box<dyn Error>` and `process::exit` | cookbook/recipe_gen | 1 |
-| Worker: `worker::Result` in the glue, a core error mapped to a status | tofu_state, secrets/broker, forge/merger | 3 |
+| Worker: `worker::Result` in the glue, a core error mapped to a status | tofu_state, secrets/service, forge/merger | 3 |
 
 Some library crates (the `cloudflare` stubs, palette, royalty/model) have
 no fallible public API and aren't counted.
@@ -135,7 +135,7 @@ adds no new technology.
   when someone next touches these crates (QUAL-503). Callers today only
   print the string. `telemetry`'s strings become HTTP 400 bodies, so
   there a string is close to the right shape.
-- `secrets/broker` uses `Result<_, String>` inside the Worker glue, with
+- `secrets/service` uses `Result<_, String>` inside the Worker glue, with
   messages that hold no key material. That fits the Worker shape. Leave it.
 - `evals/cli/src/http.rs` uses `Result<Response, String>` for a fetch
   trait inside an `anyhow` binary. It's a test seam whose failure message

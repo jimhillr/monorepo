@@ -8,7 +8,7 @@
 
 ## What it's for
 
-Sessions clone and write through the broker's short-lived `jimhillr-agt` tokens on every host, so no GitHub user is connected to Claude at all, and Claude's own GitHub App no longer has write access to the repo.
+Sessions clone and write through secret management's short-lived `jimhillr-agt` tokens on every host, so no GitHub user is connected to Claude at all, and Claude's own GitHub App no longer has write access to the repo.
 
 ## Why a person
 
@@ -21,7 +21,7 @@ Only you can change the Claude project's settings, the cloud environment and the
 
 ## Steps
 
-1. Open the broker's agent key page (the thread posts the link) and tap **New agent key**. Copy it.
+1. Open secret management's agent key page (the thread posts the link) and tap **New agent key**. Copy it.
 2. Claude project settings > cloud environment: add `JIMHILLR_AGENT_KEY` with that value, paste the setup script the thread posted into **Setup script**, and delete `GITLAB_MONOREPO_TOKEN`.
 3. Start one new thread and ask it to run the forge token check. It should clone, then show a `jimhillr-agt` token for each host. Don't go on until it does.
 4. Claude project settings > Repositories: remove `jimhillr/monorepo`.
@@ -37,4 +37,4 @@ A new thread's checklist shows the repo cloned, and its first MR shows `jimhillr
 
 ## Undo
 
-Add the repository back in project settings and reinstall the Claude App on it. Sessions fall back to the built-in clone. Revoke the agent key on the broker's page if it may have leaked.
+Add the repository back in project settings and reinstall the Claude App on it. Sessions fall back to the built-in clone. Revoke the agent key on secret management's page if it may have leaked.

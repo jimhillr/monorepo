@@ -4,12 +4,12 @@
 //! or in a log.
 //!
 //! - github.com: a 1-hour `jimhillr-agt` App installation token, minted by
-//!   the broker (`secrets/broker`) in exchange for `JIMHILLR_AGENT_KEY`, and
+//!   secret management (`secrets/service`) in exchange for `JIMHILLR_AGENT_KEY`, and
 //!   cached until 10 minutes before it expires.
 //! - `pr` opens a draft GitHub pull request as `jimhillr-agt`, so the
 //!   free Actions checks run on the branch.
 //! - gitlab.com: `GITLAB_MONOREPO_TOKEN` from the environment, until the
-//!   broker mints GitLab tokens too.
+//!   secrets mints GitLab tokens too.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -20,7 +20,7 @@ use anyhow::{Context, Result, bail};
 
 pub const GITHUB: &str = "github.com";
 pub const GITLAB: &str = "gitlab.com";
-const BROKER: &str = "https://jimhillr-secrets.jim-hill-r.workers.dev";
+const SECRETS: &str = "https://jimhillr-secrets.jim-hill-r.workers.dev";
 /// Installation tokens last 60 minutes; reuse one for 50.
 const CACHE_SECS: u64 = 50 * 60;
 
@@ -141,8 +141,8 @@ fn erase_cache(host: &str) {
     }
 }
 
-pub(crate) fn broker_url() -> String {
-    std::env::var("JIMHILLR_BROKER_URL").unwrap_or_else(|_| BROKER.to_string())
+pub(crate) fn secrets_url() -> String {
+    std::env::var("JIMHILLR_SECRETS_URL").unwrap_or_else(|_| SECRETS.to_string())
 }
 
 /// POST a JSON payload to `url` through curl, keeping headers and body on stdin.
@@ -161,10 +161,10 @@ pub(crate) fn post_raw(url: &str, key: Option<&str>, body: &str) -> Result<(Stri
     Ok(split_status(&String::from_utf8_lossy(&out.stdout)))
 }
 
-/// The key to send the broker, if the session holds one: an agent key
+/// The key to send secret management, if the session holds one: an agent key
 /// variable, then a browser-approved session token, else none, so the cloud
 /// environment's network secret adds `X-Jimhillr-Agent-Key` on the way out.
-pub(crate) fn broker_key() -> Result<Option<String>> {
+pub(crate) fn secrets_key() -> Result<Option<String>> {
     // Prefer an explicit agent key env var, then a browser-approved session
     // token (24h access, 5-day rotating refresh), else send no auth header so
     // the cloud environment's network secret proxy adds X-Jimhillr-Agent-Key.
@@ -175,22 +175,22 @@ pub(crate) fn broker_key() -> Result<Option<String>> {
         .find_map(|n| std::env::var(n).ok().filter(|k| !k.is_empty()))
     {
         Some(k) => Some(k),
-        None => crate::creds_session::bearer_for_broker()?,
+        None => crate::creds_session::bearer_for_secrets()?,
     };
     Ok(key)
 }
 
-/// POST to the broker through curl, with the config on stdin.
-fn broker_post(path: &str, body: &str) -> Result<(String, u16)> {
-    let key = broker_key()?;
-    post_raw(&format!("{}{path}", broker_url()), key.as_deref(), body)
+/// POST to secret management through curl, with the config on stdin.
+fn secrets_post(path: &str, body: &str) -> Result<(String, u16)> {
+    let key = secrets_key()?;
+    post_raw(&format!("{}{path}", secrets_url()), key.as_deref(), body)
 }
 
 /// A token for `host`, or an error saying why there is none.
 pub fn token(host: &str) -> Result<String> {
     match host {
         // Until every session runs in the jimhillr environment, an old
-        // GITLAB_MONOREPO_TOKEN variable still wins; then the broker
+        // GITLAB_MONOREPO_TOKEN variable still wins; then secret management
         // hands out the jimhillr-agt token (forge decision 0005).
         GITLAB if std::env::var("GITLAB_MONOREPO_TOKEN").is_ok_and(|t| !t.is_empty()) => {
             Ok(std::env::var("GITLAB_MONOREPO_TOKEN").unwrap_or_default())
@@ -200,7 +200,7 @@ pub fn token(host: &str) -> Result<String> {
                 return Ok(c.token);
             }
             let body = serde_json::json!({ "host": host }).to_string();
-            let (out, status) = broker_post("/mint", &body)?;
+            let (out, status) = secrets_post("/mint", &body)?;
             let v: serde_json::Value = serde_json::from_str(&out).unwrap_or_default();
             if status != 200 {
                 let why = v["error"].as_str().unwrap_or("no answer");
@@ -212,14 +212,14 @@ pub fn token(host: &str) -> Result<String> {
                         crate::creds_session::erase_session();
                     }
                     bail!(
-                        "broker refused authentication ({why}); run `chores creds login` or check the cloud environment's network secret"
+                        "secret management refused authentication ({why}); run `chores creds login` or check the cloud environment's network secret"
                     );
                 }
-                bail!("broker refused a {host} token ({status}): {why}");
+                bail!("secret management refused a {host} token ({status}): {why}");
             }
             let t = v["token"].as_str().unwrap_or_default().to_string();
             if t.is_empty() {
-                bail!("broker answered without a token");
+                bail!("secret management answered without a token");
             }
             write_cache(
                 host,
@@ -234,7 +234,7 @@ pub fn token(host: &str) -> Result<String> {
     }
 }
 
-/// Tell the broker to stop minting for `host` for an hour, after a
+/// Tell secret management to stop minting for `host` for an hour, after a
 /// rate-limit answer (Jim, 2026-11-28: stop all writes on one).
 pub fn stop(host: &str, reason: &str) -> Result<()> {
     erase_cache(host);
@@ -243,11 +243,11 @@ pub fn stop(host: &str, reason: &str) -> Result<()> {
         return Ok(());
     }
     let body = serde_json::json!({ "host": host, "reason": reason }).to_string();
-    let (_, status) = broker_post("/stop", &body)?;
+    let (_, status) = secrets_post("/stop", &body)?;
     if status != 200 {
-        bail!("broker didn't record the stop ({status})");
+        bail!("secret management didn't record the stop ({status})");
     }
-    eprintln!("creds: broker stops {host} mints for an hour");
+    eprintln!("creds: secret management stops {host} mints for an hour");
     Ok(())
 }
 
@@ -313,9 +313,9 @@ pub fn setup(root: &Path) -> Result<()> {
             git(root, &["remote", "add", name, url])?;
         }
     }
-    // Fetches through the broker come from whichever forge is up (forge
+    // Fetches through secret management come from whichever forge is up (forge
     // decision 0014); pushes go to /git/push/<branch>.git by `chores creds push`.
-    let relay = crate::relay::fetch_url(&broker_url());
+    let relay = crate::relay::fetch_url(&secrets_url());
     let _ = git(root, &["remote", "remove", "relay"]);
     git(root, &["remote", "add", "relay", &relay])?;
     println!(

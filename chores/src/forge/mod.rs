@@ -144,7 +144,7 @@ pub struct Env<'a> {
     pub transport: &'a dyn Transport,
     pub token: &'a dyn Fn(&str) -> Result<String>,
     pub ledger: PathBuf,
-    /// Tells the broker to stop minting for a host after a rate limit.
+    /// Tells secret management to stop minting for a host after a rate limit.
     pub on_stop: fn(&str),
 }
 
