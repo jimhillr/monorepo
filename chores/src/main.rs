@@ -34,6 +34,7 @@ mod priorities;
 mod private_ready;
 mod quality;
 mod repo_health;
+mod repo_root;
 mod retire;
 mod retire_approved;
 mod schedules;
@@ -50,7 +51,7 @@ mod wrapped_checks;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -60,7 +61,7 @@ use clap::{Parser, Subcommand};
 )]
 struct Cli {
     /// Repo root. Defaults to the nearest directory above the current one
-    /// that holds AGENTS.md and issues/README.md.
+    /// that holds AGENTS.md, issues/README.md and standards/docs/.
     #[arg(long, global = true)]
     root: Option<PathBuf>,
     #[command(subcommand)]
@@ -752,7 +753,7 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
     let root = || -> Result<PathBuf> {
         match &root {
             Some(r) => Ok(r.clone()),
-            None => find_root(&std::env::current_dir()?),
+            None => repo_root::find(&std::env::current_dir()?),
         }
     };
     match action {
@@ -798,18 +799,6 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
-fn find_root(start: &Path) -> Result<PathBuf> {
-    for dir in start.ancestors() {
-        if dir.join("AGENTS.md").is_file() && dir.join("issues/README.md").is_file() {
-            return Ok(dir.to_path_buf());
-        }
-    }
-    bail!(
-        "no repo root (a folder with AGENTS.md and issues/README.md) above {}; pass --root",
-        start.display()
-    )
-}
-
 fn main() -> ExitCode {
     match run() {
         Ok(code) => code,
@@ -829,7 +818,7 @@ fn run() -> Result<ExitCode> {
     }
     let root = match cli.root {
         Some(r) => r,
-        None => find_root(&std::env::current_dir()?)?,
+        None => repo_root::find(&std::env::current_dir()?)?,
     };
     match cli.command {
         Command::Creds { action } => return run_creds(action, Some(root)),
