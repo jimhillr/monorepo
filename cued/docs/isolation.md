@@ -1,12 +1,12 @@
-# couch_pact: isolation
+# cued: isolation
 
-How Couch Pact would work outside this repository, and what it shares
+How Cued would work outside this repository, and what it shares
 with other projects
 ([project isolation](../../standards/docs/project-isolation.md)).
 
 ## Moving out
 
-Couch Pact is a placeholder with docs and a starter watchlist in TOML
+Cued is a placeholder with docs and a starter watchlist in TOML
 files. A copy of this folder needs:
 
 1. **Tasks.** `mise.toml` includes `../standards/tasks/docs.toml`. Copy that

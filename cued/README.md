@@ -1,6 +1,6 @@
-# Couch Pact
+# Cued
 
-Couch Pact is a planned watchlist two people share. Jim, 2026-12-17:
+Cued is a planned watchlist two people share. Jim, 2026-12-17:
 "Anytime I hear of a new movie or book I want to add it to a watchlist that
 my wife and I can share. The other can approve it as a save for us content
 and then I won't watch in my own. We can also store things we have watched
@@ -19,7 +19,7 @@ Nothing is built yet. This folder holds the project's place in the repo:
 - [Issues](issues/): the open questions, starting with an interview with Jim
 - Decisions go in `docs/decisions/` once the first one is made.
 
-"Couch Pact" is a working name; see its [name check](docs/names/couch-pact.md)
+"Cued" is the name Jim picked on 2026-12-19; see its [name check](docs/names/cued.md)
 and the [free apps that already exist](docs/prior-art.md).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to work on it.

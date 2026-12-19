@@ -1,13 +1,13 @@
-# Contributing to couch_pact
+# Contributing to cued
 
-Couch Pact is a placeholder: there is no app and no code yet, only its
+Cued is a placeholder: there is no app and no code yet, only its
 docs, issue files and a starter watchlist in TOML. Its tasks come from
 `standards/tasks/docs.toml`, so `mise run ci` checks nothing for now.
 
 ## Getting Started
 
 ```bash
-cd couch_pact
+cd cued
 mise install
 mise run ci
 ```

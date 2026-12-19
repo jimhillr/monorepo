@@ -1,4 +1,4 @@
-# Couch Pact prior art
+# Cued prior art
 
 Jim asked on 2026-12-17 for "a quick Internet search to see if this already
 exists for free". Web search on 2026-12-19 found several free watchlist apps
@@ -27,6 +27,6 @@ app's own store listing, not from trying them.
   couple apps tracks seasons. Big trackers such as TV Time and Trakt track
   episodes well but are built for one person, not a pair.
 - **Worth asking Jim:** try WeWatch Together for a week first? If it does
-  the job, Couch Pact may not need building. The interview issue asks.
+  the job, Cued may not need building. The interview issue asks.
 
 Sources: the App Store and AlternativeTo listings linked in the table.

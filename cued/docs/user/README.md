@@ -1,9 +1,9 @@
-# Couch Pact user guide
+# Cued user guide
 
 ## Who it's for
 
-Couples, roommates and friends who keep saying "we should watch that". Couch
-Pact will be one shared list for the movies, shows and books you want to
+Couples, roommates and friends who keep saying "we should watch that". Cued
+will be one shared list for the movies, shows and books you want to
 enjoy together, with a promise not to start them without each other.
 
 ## Getting started

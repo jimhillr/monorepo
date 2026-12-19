@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <title>Couch Pact: a two-seat couch, one cushion each</title>
-  <!-- Generated from couch_pact/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <title>Cued: a two-seat couch, one cushion each</title>
+  <!-- Generated from cued/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
   <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
   <g clip-path="url(#tile)">
     <rect width="32" height="32" fill="#3b2f63"/>

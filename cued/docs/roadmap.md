@@ -1,4 +1,4 @@
-# Couch Pact roadmap
+# Cued roadmap
 
 A placeholder (2026-12-19). The [mission](mission.md) is a first draft, and
 nothing is built. The work is tracked as issue files in

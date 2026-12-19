@@ -1,4 +1,4 @@
-# Couch Pact mission
+# Cued mission
 
 A first draft from Jim's message of 2026-12-17, to be replaced by what the
 [interview](../issues/interview-jim-on-purpose-and-design.md) finds.
