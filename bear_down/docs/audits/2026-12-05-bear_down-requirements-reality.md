@@ -90,7 +90,7 @@ Issue: [banner-requirement](../../issues/banner-requirement.md).
   ([evals/issues/metric-eval-kind](../../../evals/issues/metric-eval-kind.md)).
 - BEAR-006 and BEAR-007 can't get a production result as the standard
   stands (they are simulation properties); their ci evals pass.
-- The A/B arms and the masthead colour toggle have tests but no
+- The A/B arms and the masthead color toggle have tests but no
   requirement; they are experiment and appearance features, so not filed.
 - Each deploy simulates 100,000 seasons for 32 teams plus 12 archive
   weeks: about 11 minutes of the job (07:25 to 07:36 in the run above).

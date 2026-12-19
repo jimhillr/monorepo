@@ -17,7 +17,7 @@ This actor last looked at my_lang on 2026-11-29
 Its issues ([divide-by-zero-crashes](../../issues/divide-by-zero-crashes.md),
 [string-literal-compiles-to-a-pointer](../../issues/string-literal-compiles-to-a-pointer.md),
 [readable-parse-errors](../../issues/readable-parse-errors.md) and others)
-are still open, and the guide now documents each of those behaviours
+are still open, and the guide now documents each of those behaviors
 honestly, so a user is warned about them. Better than then: the guide is
 accurate for almost everything it shows.
 

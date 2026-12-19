@@ -28,7 +28,7 @@ WEB-304's 600 KB). The [size-tuned profile](../../issues/wasm-size-release-profi
 in open PR #1140 measures 261 KB gzipped, which fixes it.
 
 Open PRs already cover four more of the old findings: odds source
-(#1141), game times (#1146), favicon (#1144) and team colours (#1138).
+(#1141), game times (#1146), favicon (#1144) and team colors (#1138).
 Still open with no PR: [web-standard-public-page](../../issues/web-standard-public-page.md).
 
 ## Scope
@@ -60,10 +60,10 @@ Still open with no PR: [web-standard-public-page](../../issues/web-standard-publ
    and the most-read card on the page. Issue:
    [playoff-swing-says-which-way](../../issues/playoff-swing-says-which-way.md).
 2. **Two light/dark controls that disagree.** The masthead ☾ Dark button
-   and the footer's **Colours** select change the same thing but don't
+   and the footer's **Colors** select change the same thing but don't
    read each other: after ☾ Dark the footer still says "Match system", and
-   after Colours: Light the masthead still offers "☀ Light". Issue:
-   [one-colour-scheme-control](../../issues/one-colour-scheme-control.md).
+   after Colors: Light the masthead still offers "☀ Light". Issue:
+   [one-color-scheme-control](../../issues/one-color-scheme-control.md).
 3. **"Why it matters" no longer looks tappable.** The reskin's
    `display: inline-flex` on `<summary>` removed its arrow, so on games 3
    to 14 it reads as a heading, and it counts "channels". Issue:
@@ -101,7 +101,7 @@ Still open with no PR: [web-standard-public-page](../../issues/web-standard-publ
 - Kickoff times instead of ISO dates: [friendly-game-times](../../issues/friendly-game-times.md) (#1146).
 - Odds source (BEAR-007): [show-odds-source](../../issues/show-odds-source.md) (#1141).
 - Favicon and archive 404s: [favicon-and-archive-404](../../issues/favicon-and-archive-404.md) (#1144).
-- Team colours: #1138.
+- Team colors: #1138.
 
 ## Not checked
 

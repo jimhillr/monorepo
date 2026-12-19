@@ -23,7 +23,7 @@ what reaches it, URL parameters, both `_headers` files and their CSPs,
 dependency scans (read-only `cargo audit` on a lockfile generated in a
 scratch copy of `webapp`, and on `website/Cargo.lock`; `npm audit` on both
 `package-lock.json` files), `.github/dependabot.yml`, and the Pages
-deployment list for `jimhillr-sparkhill-webapp` (read-only API).
+deployment list for Blue Eel's Pages project as it was then (read-only API).
 
 ## Findings
 
@@ -65,7 +65,7 @@ this week `main` was force-pushed by the GitLab mirror and #1095 deployed
 without merging. The summary says "no outside service", but the website
 allows Cloudflare Web Analytics and links to Nextdoor. No threat covers
 learner data on shared devices or the CSP's `unsafe-*` sources.
-Issue: [threat-model-refresh-2026-12](../../issues/threat-model-refresh-2026-12.md).
+Issue: [risk-model-refresh-2026-12](../../issues/risk-model-refresh-2026-12.md).
 
 ## Smaller notes
 
@@ -79,7 +79,7 @@ Issue: [threat-model-refresh-2026-12](../../issues/threat-model-refresh-2026-12.
   yanked). `npm audit` finds nothing in either project.
 - Every past production deployment stays reachable at its own hash URL
   (25 listed, back to 2026-11-28), so an old build stays public after a
-  fix. Pages behaviour; worth a line in the threat model.
+  fix. Pages behavior; worth a line in the threat model.
 - Nightly CD failed for `sparkhill/cloudflare` (the website) on
   2026-12-04 ([run](https://github.com/jimhillr/monorepo/actions/runs/47407149278)); push deploys still land.
 

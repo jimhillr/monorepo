@@ -42,21 +42,21 @@ vulnerability reporting is on (0003 point 4).
 
 1. **0001 reads as current where later decisions replaced it** (the
    primary-and-mirrors gate, "replaces jimhillr-reviewer", one account per
-   host). [decision-0001-mark-amendments](../issues/decision-0001-mark-amendments.md)
+   host). [decision-0001-mark-amendments](../../issues/decision-0001-mark-amendments.md)
 2. **Commit identities differ from 0005 point 3.** Main's commits are
    authored by `Claude <noreply@anthropic.com>` (as AGENTS.md allows) and
    committed by `jimhillr-gate <jimhillr-gate@users.noreply.jimhillr.com>`,
    not the decision's `agt@`/`gate@jimhillr.com`. Jim to choose.
-   [commit-identity-matches-decision-0005](../issues/commit-identity-matches-decision-0005.md)
+   [commit-identity-matches-decision-0005](../../issues/commit-identity-matches-decision-0005.md)
 3. **0001 point 3 names Renovate; the repo runs only Dependabot**, which
    triage and 0008 now depend on, so non-GitHub forges get no bumps.
-   [renovate-or-dependabot](../issues/renovate-or-dependabot.md)
+   [renovate-or-dependabot](../../issues/renovate-or-dependabot.md)
 4. **0008's fallback sweep isn't wired.** The reviewer has `/v1/sweep`,
    but the merger's cron never calls it.
-   [reviewer-sweep-from-merger-cron](../issues/reviewer-sweep-from-merger-cron.md)
+   [reviewer-sweep-from-merger-cron](../../issues/reviewer-sweep-from-merger-cron.md)
 5. **The conformance suite never runs on a schedule** (0001 point 8),
    though the gate changed several times since it went live.
-   [conformance-runs-on-a-schedule](../issues/conformance-runs-on-a-schedule.md)
+   [conformance-runs-on-a-schedule](../../issues/conformance-runs-on-a-schedule.md)
 6. **GitHub main has no required status check.** Only the hand-made
    `Default` ruleset is live; the IaC `CI` ruleset isn't, and `Default`
    still requires one approval rather than the `jimhillr/gate` status

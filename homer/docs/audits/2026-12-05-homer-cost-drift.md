@@ -48,8 +48,8 @@ finding 1 here.
    lookups use "their own free RapidAPI key, never ours" and that there is
    no server-side key; free-tiers.md says "a key the user supplies".
    Decision 0001 chose the opposite, and says the shared quota runs out
-   at 5x to 100x users. Issue:
-   [cost-docs-say-shared-key](../../issues/cost-docs-say-shared-key.md).
+   at 5x to 100x users. Fixed by
+   [PR 1158](https://github.com/jimhillr/monorepo/pull/1158) (the issue file was dropped at harvest).
 2. **The free quota is a number nobody wrote down.** `limits.toml` has no
    `free` for `rapidapi_requests_per_month` and `cost.toml` no usage, so
    `cost check` passes without being able to check anything, and the
@@ -58,13 +58,13 @@ finding 1 here.
    Issue: [record-rapidapi-free-quota](../../issues/record-rapidapi-free-quota.md).
 3. **Decision 0001 has no `## Cost at scale`.** Its table counts users,
    not projects, has no Claude effort, and prices projects only for the
-   option not chosen. Issue:
-   [decision-0001-cost-at-scale](../../issues/decision-0001-cost-at-scale.md).
+   option not chosen. Fixed by
+   [PR 1158](https://github.com/jimhillr/monorepo/pull/1158) (the issue file was dropped at harvest).
 4. **The lookup cap needs Turnstile, which decision 0020 turned down.**
    Standards decision 0020 rejected Turnstile ("loads a script from
    another site"), and Turnstile has no radar blip, so it is outside the
-   approved list and the cost check. Issue:
-   [lookup-cap-turnstile-conflict](../../issues/lookup-cap-turnstile-conflict.md).
+   approved list and the cost check. Fixed by
+   [PR 1158](https://github.com/jimhillr/monorepo/pull/1158) (the issue file was dropped at harvest).
 5. **Durable Objects have no free limit in the radar.** homer's cap plans
    one; the gate and the secrets broker already run one. `limits.toml`,
    `free-tiers.md` and the detectors don't count them, so every decision

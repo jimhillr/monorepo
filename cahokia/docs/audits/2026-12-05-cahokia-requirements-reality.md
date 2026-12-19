@@ -132,7 +132,7 @@ Issue: rewrote [web-sign-out-and-signed-in-state](../../web/issues/web-sign-out-
 ## Not checked
 
 - The live site itself: `*.pages.dev` is blocked from the audit sandbox,
-  so production behaviour comes from the cd results on `evals-results`,
+  so production behavior comes from the cd results on `evals-results`,
   not a fresh walk.
 - The desktop and mobile apps were not built or run; their claims were
   checked against code and their ci results.

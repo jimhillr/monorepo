@@ -75,8 +75,8 @@ Read in full:
    their account name, for Auth0 database users their email, to PostHog in
    the US. The home page's privacy note doesn't mention it. It likely
    touches only Jim and testers today; the coordinator was told under
-   AUD-006. Issue:
-   [replay-records-signed-in-name](../../issues/replay-records-signed-in-name.md).
+   AUD-006. Fixed by
+   [PR 1718](https://github.com/jimhillr/monorepo/pull/1718), so no issue file.
 2. **The threat model says curators must use MFA; they can't.** COOK-T5
    cites the `require-mfa-for-managers` Action, which now has
    `MFA_ON = false`, with Guardian's policy `never`, since paid factors
@@ -87,7 +87,7 @@ Read in full:
    `/api/me` notes also say "the Auth0 subject only", while the
    `verified-email-for-managers` Action now puts the curator's email in
    the token. Issue:
-   [threat-model-claims-curator-mfa](../../issues/threat-model-claims-curator-mfa.md).
+   [risk-model-claims-curator-mfa](../../issues/risk-model-claims-curator-mfa.md).
 3. **The management API's answers have no security headers.**
    `manage/public/_headers` applies only to static assets, and the
    Worker sets just `content-type` and `cache-control: no-store` on

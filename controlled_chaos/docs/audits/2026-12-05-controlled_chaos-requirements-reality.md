@@ -14,7 +14,7 @@ This actor's last report was the
 [live-ux audit of 2026-11-29](2026-11-29-controlled_chaos-live-ux.md).
 Its three issues ([show-battle-result](../../issues/show-battle-result.md),
 [every-turn-keeps-a-choice](../../issues/every-turn-keeps-a-choice.md),
-[draw-category-colours-on-cards](../../issues/draw-category-colours-on-cards.md))
+[draw-category-colors-on-cards](../../issues/draw-category-colors-on-cards.md))
 are all still open, so the game plays the same as then. The requirements
 and evals are in better shape than most products': every `cargo` eval
 filter matches at least one real test, and the 2026-12-05 07:12 UTC CI run
@@ -85,8 +85,8 @@ on the `evals-results` branch passed every `ci` and `cd` eval.
 - Metric evals not collected at all: [evals/issues/metric-eval-kind.md](../../../evals/issues/metric-eval-kind.md).
 - Playing full rounds against the live build (CHAOS-001's accept line):
   [issues/bevy-uat-smoke-in-ci.md](../../../issues/bevy-uat-smoke-in-ci.md).
-- Category colours on screen (CHAOS-004):
-  [draw-category-colours-on-cards](../../issues/draw-category-colours-on-cards.md).
+- Category colors on screen (CHAOS-004):
+  [draw-category-colors-on-cards](../../issues/draw-category-colors-on-cards.md).
 - Moving to `<name>.jimhillr.com`:
   [jimhillr-com-phase-4-move-to-subdomain](../../issues/jimhillr-com-phase-4-move-to-subdomain.md).
 - The Web Analytics beacon:
