@@ -250,6 +250,28 @@
           ]
         },
         "name": "jimhillr: Cloudflare usage charges reached $5"
+      },
+      "r2_class_a": {
+        "account_id": "${var.cloudflare_account_id}",
+        "alert_type": "billing_usage_alert",
+        "description": "Jim, 2026-12-19: the R2 usage notification, made by IaC instead of by hand",
+        "enabled": true,
+        "filters": {
+          "limit": [
+            "100000"
+          ],
+          "product": [
+            "r2_class_a_operations"
+          ]
+        },
+        "mechanisms": {
+          "email": [
+            {
+              "id": "${sensitive([for m in data.cloudflare_account_members.account.result : m.email if m.status == \"accepted\"][0])}"
+            }
+          ]
+        },
+        "name": "jimhillr: R2 Class A operations (writes and lists), a tenth of the free 1,000,000 a month"
       }
     },
     "cloudflare_pages_domain": {

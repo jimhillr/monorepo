@@ -167,7 +167,7 @@ Web Analytics is free.
 Settings that need Workers Paid (`usage_model`, `[limits]` above the free
 CPU time, `logpush = true`) are rejected by the repo check. The account has
 a card on file so R2 can hold encrypted backups
-([HUM-67BQ](../../issues/human/turn-on-r2.md)), which makes Cloudflare a
+([HUM-67BQ](runbooks/turn-on-r2.md), done 2026-12-19), which makes Cloudflare a
 `billed` vendor with a $10 a month budget and a $5 alert line
 ([cost/budgets/cloudflare.toml](../../cost/budgets/cloudflare.toml), Jim,
 2026-12-15). R2 bills past its free allowance, so the Billing check holds

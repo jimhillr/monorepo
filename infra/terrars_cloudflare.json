@@ -111,6 +111,8 @@
       "description",
       "enabled",
       "name",
+      "filters.limit",
+      "filters.product",
       "filters.total_spend_dollars",
       "mechanisms.email"
     ]
