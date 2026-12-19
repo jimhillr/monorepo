@@ -468,6 +468,18 @@ source holds the full rule. Terms are in alphabetical order.
   to use the standard language abbreviations");
   [spelling.md](spelling.md).
 
+## Lifecycle (resource)
+
+- **Means:** the environment a resource serves, as a code: `p`
+  production, `s` staging, `d` dev or `l` local, plus a rank where lower
+  is more critical (`p1` primary production, `p2` a canary or A/B arm).
+  It is part of a **resource ID**.
+- **Not:** an SDLC **phase** (`building`, `live` and so on), which belongs
+  to a project, not a resource.
+- **Source:** Jim, 2026-12-19,
+  [name-mutability.md](name-mutability.md#lifecycles) (NAM-209 to
+  NAM-212).
+
 ## Live system
 
 - **Means:** anything deployed or hosted that serves people or runs our
@@ -679,8 +691,8 @@ source holds the full rule. Terms are in alphabetical order.
 
 ## Resource ID
 
-- **Means:** the name of a fixed-name resource, `jimhillr-<kind>-<id>`
-  with 8 random base32 characters, which says nothing about what the
+- **Means:** the name of a fixed-name resource, `jimhillr-<kind>-<lifecycle>-<id>`
+  with a **lifecycle** code and 8 random base32 characters, which says nothing about what the
   resource is for; its resource record
   (`<project>/docs/resources/<id>.toml`) says that.
 - **Not:** a project or deploy name such as `jimhillr-bear-down`, and not

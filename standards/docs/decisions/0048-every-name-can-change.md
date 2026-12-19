@@ -25,12 +25,12 @@ domain ([decision 0029](0029-product-promotion-path.md)).
 
 ## Decision
 
-The rules are NAM-201 to NAM-208 in
+The rules are NAM-201 to NAM-212 in
 [name-mutability.md](../name-mutability.md). In short:
 
 1. Before creating anything, check whether the vendor can rename it; if
    not, or if we don't know, its name is fixed.
-2. A fixed-name resource is named `jimhillr-<kind>-<8 random base32
+2. A fixed-name resource is named `jimhillr-<kind>-<lifecycle>-<8 random base32
    characters>`, never after a project or purpose.
 3. What it is for lives in a resource record,
    `<project>/docs/resources/<id>.toml`, and in vendor tags where the
@@ -42,6 +42,11 @@ The rules are NAM-201 to NAM-208 in
    a `chores rename-project` command renames it in one PR.
 7. Resources made before this rule shrink to zero through a baseline,
    moved one at a time without losing data.
+8. Every resource has a lifecycle code (Jim, 2026-12-19): `p` production
+   (`p1` primary, `p2` a canary or A/B arm), `s` staging (testing only,
+   never customers), `d` dev (rarely needed) and `l` local; the lower the
+   rank, the more critical. It is in the resource ID, so a resource keeps
+   its lifecycle for life. Today everything is `p1`.
 
 ### Options considered
 
@@ -72,7 +77,7 @@ audit check runs in the existing audit.
 
 ## Downsides
 
-- **Dashboards are harder to read.** `jimhillr-d1-k7m2x9qa` says nothing
+- **Dashboards are harder to read.** `jimhillr-db-p1-k7m2x9qa` says nothing
   in the Cloudflare dashboard. Vendor tags help where they exist; where
   they don't, the reader looks up the record in the repo.
 - **`*.workers.dev` and `*.pages.dev` hosts become meaningless.** They
@@ -86,3 +91,7 @@ audit check runs in the existing audit.
 - **We may treat a renameable kind as fixed.** Workers and Queues are
   treated as fixed until tested. That only costs readability, and the
   vendor check issue settles it.
+- **A lifecycle can't change in place.** The code is in the fixed name, so
+  a `p2` canary that should become primary means moving traffic, not
+  renaming it. Cloudflare's gradual deployments split traffic between
+  versions of one Worker, so most canaries won't need a second resource.
