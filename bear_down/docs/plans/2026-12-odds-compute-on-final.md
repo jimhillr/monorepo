@@ -188,7 +188,7 @@ nflverse takes on a real Sunday and tunes the steps.
    the user guide's timing, and the vendor register row to `on`.
 
 Each phase is its own PR. Phases 1 and 2 cost nothing and can start now;
-phase 3 waits for Jim's sign-off below.
+phase 3 needs only the deploy token's Containers permission approved in pane (Jim signed off Workers Paid on 2026-12-19).
 
 ## Cost at scale
 
