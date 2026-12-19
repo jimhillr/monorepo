@@ -1702,5 +1702,55 @@
     ],
     "claude": "",
     "budget": 0
+  },
+  {
+    "name": "Distroless static base image (gcr.io/distroless/static-debian13)",
+    "ring": "Trial",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "The base for every container image (decision 0050, IMG-001): about 2 MB, CA roots, tzdata and a nonroot user, no shell, package manager or libc. Apache-2.0, pulled with no account, pinned by digest and bumped by Dependabot. First user: Bear Down's odds compute Container.",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/decisions/0050-container-images.md",
+      "standards/docs/containers.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "Chainguard static base image (cgr.dev/chainguard/static)",
+    "ring": "Assess",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "The second seat for container bases (decision 0050): the same shape on Wolfi, rebuilt daily. Its free tier serves only latest (digest pins still work) and its free catalog shrank in 2023 and 2024, so it stays designed and unused unless distroless can't be pulled.",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/decisions/0050-container-images.md",
+      "standards/docs/containers.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "Docker Hardened Images (dhi.io)",
+    "ring": "Hold",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "vendor",
+    "description": "Free and Apache-2.0 since December 2025, but pulling needs docker login with a Docker account, a new vendor account and a hand-made credential for something distroless gives us with none (decision 0050).",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/decisions/0050-container-images.md",
+      "standards/docs/containers.md"
+    ],
+    "claude": "",
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "",
+      "note": "No account, so nothing can bill. Moving it to Trial or Adopt needs a billing check first (RAD-007)."
+    }
   }
 ]
