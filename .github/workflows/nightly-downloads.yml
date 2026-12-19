@@ -14,13 +14,6 @@ name: Nightly downloads
     # Weekly Sunday 2:30 AM Pacific Time (10:30 AM UTC) to limit 10x macOS billing
     - cron: '30 10 * * 0'
   workflow_dispatch:
-  pull_request:
-    paths:
-      - controlled_chaos/**
-      - standards/scripts/bevy-release.sh
-      - standards/scripts/downloads.sh
-      - standards/tasks/bevy-game.toml
-      - .github/workflows/nightly-downloads.yml
 
 permissions:
   contents: read

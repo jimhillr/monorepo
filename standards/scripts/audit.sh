@@ -107,6 +107,10 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" user-docs || errors=$((errors + 1))
   # DOC-013, DOC-014: plans live in a project's docs/plans/ (standards/docs/documentation.md#plans-and-decisions).
   "${chores[@]}" plans-check || errors=$((errors + 1))
+  # DIA-102, DIA-103, DIA-201, DIA-202, DIA-205, DIA-301, DIA-302: diagrams (standards/docs/diagrams.md).
+  "${chores[@]}" diagrams || errors=$((errors + 1))
+  # PRV-001, PRV-002: no new public-GitHub dependencies in deployed code (forge Phase 6).
+  "${chores[@]}" private-ready || errors=$((errors + 1))
   # FAV-001, FAV-002: every project has a favicon (design_system/docs/favicons.md).
   "${chores[@]}" favicons || errors=$((errors + 1))
   # HLT-001: the README badges and pane read one source.

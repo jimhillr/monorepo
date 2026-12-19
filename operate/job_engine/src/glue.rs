@@ -67,7 +67,7 @@ impl DurableObject for Scheduler {
                 let Some(def) = st.jobs.get(name).map(|s| s.def.clone()) else {
                     return Response::error("unknown job", 404);
                 };
-                let rec = execute_job(&self.env, &def, now);
+                let rec = execute_job(&self.env, &def, now).await;
                 if let Some(alert) = st.record_outcome(rec.clone()) {
                     console_log!(
                         "operate-jobs alert [{}] -> {}: {}",
@@ -99,7 +99,7 @@ impl DurableObject for Scheduler {
             let Some(def) = st.jobs.get(&name).map(|s| s.def.clone()) else {
                 continue;
             };
-            let rec = execute_job(&self.env, &def, now_ms());
+            let rec = execute_job(&self.env, &def, now_ms()).await;
             if let Some(alert) = st.record_outcome(rec) {
                 console_log!(
                     "operate-jobs alert [{}] -> {}: {}",
@@ -135,32 +135,23 @@ impl Scheduler {
     }
 }
 
-fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> RunRecord {
-    let ended_at_ms = now_ms();
+async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> RunRecord {
     if is_dry_run(env) {
-        return runner::dry_run(def, started_at_ms, ended_at_ms);
+        return runner::dry_run(def, started_at_ms, now_ms());
     }
     match runner::CommandKind::parse(&def.command) {
         Some(runner::CommandKind::HealthPing) => RunRecord {
             job: def.name.clone(),
             started_at_ms,
-            ended_at_ms,
+            ended_at_ms: now_ms(),
             verdict: Verdict::Ok,
             changed: false,
             summary: "health-ping ok".to_string(),
         },
-        Some(other) => RunRecord {
-            job: def.name.clone(),
-            started_at_ms,
-            ended_at_ms,
-            verdict: Verdict::Ok,
-            changed: false,
-            summary: format!("{other:?}: live broker execution pending Phase 3"),
-        },
         None => RunRecord {
             job: def.name.clone(),
             started_at_ms,
-            ended_at_ms,
+            ended_at_ms: now_ms(),
             verdict: Verdict::Failed,
             changed: false,
             summary: format!("unknown job command `{}`", def.command),

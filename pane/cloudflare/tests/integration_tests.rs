@@ -102,10 +102,10 @@ fn test_mise_toml_uses_worker_assets_tasks_and_builds_the_web_app() -> Result {
         .ok_or("release:assets task")?;
     assert_eq!(release["run"].as_str(), Some("mise run release"));
     assert!(
-        content
+        !content
             .lines()
             .any(|l| l.starts_with("# deploy-on-every-push")),
-        "pane's snapshot reads the whole repo, so it deploys on every push"
+        "pane should not redeploy on every push to main (forge decision 0009)"
     );
     Ok(())
 }

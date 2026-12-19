@@ -15,11 +15,12 @@ const test = base.extend<{ consoleErrors: string[]; githubApi: void }>({
   // so the smoke tests never depend on GitHub or its rate limit.
   githubApi: [
     async ({ page }, use) => {
-      await page.route('https://api.github.com/**', (route) =>
-        route.fulfill({
-          json: route.request().url().includes('/search/') ? { total_count: 0, items: [] } : [],
-        }),
-      );
+      await page.route('**/api/github/**', (route) => {
+        const url = route.request().url();
+        return route.fulfill({
+          json: url.includes('/ready') || url.includes('/merged') ? { total_count: 0, items: [] } : [],
+        });
+      });
       await use();
     },
     { auto: true },

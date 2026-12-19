@@ -11,8 +11,8 @@ name: Nightly CD
 
 'on':
   schedule:
-    # 2:30 AM Pacific Time (10:30 AM UTC), after Nightly CI has started
-    - cron: '30 10 * * *'
+    # Weekly Sunday 2:30 AM Pacific Time (10:30 AM UTC), after Nightly CI (forge decision 0009)
+    - cron: '30 10 * * 0'
   workflow_dispatch:
 
 permissions:

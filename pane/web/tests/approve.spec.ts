@@ -32,9 +32,9 @@ const pulls = [
 ];
 
 test('the approve page lists green PRs with summaries, badges and approve links @req:PANE-011', async ({ page }) => {
-  await page.route('https://api.github.com/**', (route) =>
+  await page.route('**/api/github/**', (route) =>
     route.fulfill({
-      json: route.request().url().includes('/search/')
+      json: route.request().url().includes('/ready')
         ? { total_count: 4, items: [1, 2, 3, 4].map((number) => ({ number })) }
         : pulls,
     }),
@@ -62,9 +62,9 @@ test('the approve page lists green PRs with summaries, badges and approve links 
 
 test('a human-review PR waits in the approve group with its own badge @req:PANE-011', async ({ page }) => {
   const held = [pull(7, 'red', 'main', ['human-review']), pull(8, 'plain', 'main', [])];
-  await page.route('https://api.github.com/**', (route) =>
+  await page.route('**/api/github/**', (route) =>
     route.fulfill({
-      json: route.request().url().includes('/search/')
+      json: route.request().url().includes('/ready')
         ? { total_count: 2, items: [7, 8].map((number) => ({ number })) }
         : held,
     }),
@@ -81,7 +81,7 @@ test('a human-review PR waits in the approve group with its own badge @req:PANE-
 
 test('the approve page says when GitHub refuses @req:PANE-011', async ({ page }) => {
   page.on('console', () => {});
-  await page.route('https://api.github.com/**', (route) =>
+  await page.route('**/api/github/**', (route) =>
     route.fulfill({ status: 403, json: { message: 'API rate limit exceeded' } }),
   );
   await page.goto('/approve');
@@ -137,14 +137,14 @@ const reviews = [
 ];
 
 function fakeGithub(url: string) {
-  if (url.includes('/search/')) return merged;
+  if (url.includes('/merged')) return merged;
   if (url.includes('/commits')) return commits;
   if (url.includes('/reviews')) return reviews;
   return [];
 }
 
 test('merged PRs are acknowledged after the fact or flagged @req:PANE-012', async ({ page }) => {
-  await page.route('https://api.github.com/**', (route) => route.fulfill({ json: fakeGithub(route.request().url()) }));
+  await page.route('**/api/github/**', (route) => route.fulfill({ json: fakeGithub(route.request().url()) }));
   await page.goto('/acknowledge');
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Acknowledge');
@@ -176,7 +176,7 @@ test('merged PRs are acknowledged after the fact or flagged @req:PANE-012', asyn
 });
 
 test('Today counts the auto-approved PRs left to review @req:PANE-012', async ({ page }) => {
-  await page.route('https://api.github.com/**', (route) => route.fulfill({ json: fakeGithub(route.request().url()) }));
+  await page.route('**/api/github/**', (route) => route.fulfill({ json: fakeGithub(route.request().url()) }));
   await page.goto('/');
 
   const tile = page.getByTestId('today-auto-approved');

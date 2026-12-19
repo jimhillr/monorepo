@@ -48,14 +48,21 @@ until then the file says `no_source`. What's left is in
   ships, wakes the recorder ([format](../docs/rooting-json.md#the-record)).
   The table is `src/record.rs`, and `migrations/0001_bear_down_record.sql`
   is its migration, which a test keeps equal and the deploy applies.
-- No route yet reads the odds tables (decision 0019): the site's release
-  step appends every computation's 32 guides to `bear_down_odds` and
-  names the current one in `bear_down_odds_current`, with the SQL in
-  `bear_down_core::odds` and its own token. The tables are `src/odds.rs`
-  and `migrations/0002_bear_down_odds.sql`; their tests run that SQL on
-  SQLite. Serving them is the `odds-api-endpoint` issue.
-- `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` and
-  `/version.json`.
+- **The odds API** (decision 0019 points 3 to 5): the site's release step
+  appends every computation's 32 guides to `bear_down_odds` and names the
+  current one in `bear_down_odds_current`, with the SQL in
+  `bear_down_core::odds` and its own token. The tables and read queries are
+  in `src/odds.rs` (`migrations/0002_bear_down_odds.sql`; tests run them on
+  SQLite and check `EXPLAIN QUERY PLAN`). `GET /v1/odds/<team>.json` serves
+  the current key's guide (`Cache-Control: private, max-age=30`) and
+  `GET /v1/odds/<team>/<inputs>.json` serves a past key
+  (`Cache-Control: private, max-age=86400, immutable`), both with `ETag`
+  set to the key (`If-None-Match` -> `304`), gated by a valid site pass
+  (verified via the `Scoreboard` Durable Object's `/check` without spending
+  the scoreboard's daily budget), and never answering a `provisional` row.
+- `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
+  `odds_inputs`, read by the game-day workflow's `bear_down stale --current`)
+  and `/version.json`.
 
 ## Who may read it
 

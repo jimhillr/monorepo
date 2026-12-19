@@ -79,7 +79,8 @@ jobs:
         working-directory: bear_down
         env:
           LIVE_GUIDE: https://bear-down.jimhillr.com/rooting.json
-        run: cargo run --quiet -p bear_down_cli -- stale --live "$LIVE_GUIDE" >> "$GITHUB_OUTPUT"
+          LIVE_INFO: https://bear-down-live.jimhillr.com/infoz
+        run: cargo run --quiet -p bear_down_cli -- stale --live "$LIVE_GUIDE" --current "$LIVE_INFO" >> "$GITHUB_OUTPUT"
 
   redeploy:
     needs: check

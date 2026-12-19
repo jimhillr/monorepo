@@ -22,6 +22,7 @@ use crate::routes::{self, Route, SECURITY_HEADERS};
 use crate::schedule;
 use crate::source::{self, Source, SourceError};
 
+mod odds;
 mod recorder;
 
 const BOARD: &str = "board";
@@ -80,8 +81,9 @@ fn cors(h: &Headers, req: &Request, env: &Env) -> Result<()> {
         h.set("Access-Control-Allow-Methods", "GET, HEAD, POST")?;
         h.set(
             "Access-Control-Allow-Headers",
-            "Authorization, Content-Type",
+            "Authorization, Content-Type, If-None-Match",
         )?;
+        h.set("Access-Control-Expose-Headers", "ETag")?;
         // One preflight every two hours per page (cost decision 0005).
         h.set("Access-Control-Max-Age", "7200")?;
         h.set("Vary", "Origin")?;
@@ -186,7 +188,8 @@ async fn mint_pass(mut req: Request, env: &Env) -> Result<Response> {
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let method = req.method().to_string();
-    match routes::route(&method, &req.path()) {
+    let path = req.path();
+    match routes::route(&method, &path) {
         Route::Scoreboard => {
             if !gate::legacy_open(&var(&env, "LEGACY_OPEN")) {
                 return site_only(&req, &env);
@@ -202,6 +205,8 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             // Per pass, so never a shared cache.
             from_board(&req, &env, "/serve", Some(token), "private, max-age=5").await
         }
+        Route::OddsCurrent { team } => odds::serve_current(&req, &env, team).await,
+        Route::OddsAt { team, inputs } => odds::serve_at(&req, &env, team, inputs).await,
         Route::Pass => mint_pass(req, &env).await,
         Route::Preflight => {
             let h = headers("text/plain; charset=utf-8", "public, max-age=7200")?;
@@ -209,19 +214,23 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             Ok(Response::empty()?.with_status(204).with_headers(h))
         }
         Route::Health => text("ok\n", 200, "no-store"),
-        Route::Info => json(
-            serde_json::json!({
-                "project": "bear_down/live",
-                "format": FORMAT,
-                "source": var(&env, "SOURCE"),
-                "second_source": var(&env, "SECOND_SOURCE"),
-                "daily_cap": DAILY_CAP,
-                "access": "site",
-                "legacy_open": gate::legacy_open(&var(&env, "LEGACY_OPEN")),
-            })
-            .to_string(),
-            "public, max-age=300",
-        ),
+        Route::Info => {
+            let odds_inputs = odds::current_inputs(&env).await;
+            json(
+                serde_json::json!({
+                    "project": "bear_down/live",
+                    "format": FORMAT,
+                    "source": var(&env, "SOURCE"),
+                    "second_source": var(&env, "SECOND_SOURCE"),
+                    "daily_cap": DAILY_CAP,
+                    "access": "site",
+                    "legacy_open": gate::legacy_open(&var(&env, "LEGACY_OPEN")),
+                    "odds_inputs": odds_inputs,
+                })
+                .to_string(),
+                "public, max-age=30",
+            )
+        }
         Route::Version => {
             // The deploy reads this right after it ships, so it also wakes
             // the recorder (its alarm then keeps itself going).
@@ -351,13 +360,25 @@ impl DurableObject for Scoreboard {
     }
 
     /// Internal only, reached through the `SCOREBOARD` binding. `/pass`
-    /// mints a site pass; `/serve` checks the pass when the Worker sent
-    /// one, then counts one request against the day's cap and answers the
-    /// file. A refused pass costs no budget.
+    /// mints a site pass; `/check` verifies a pass and its rate limit without
+    /// touching the scoreboard's budget (used by `/v1/odds/`); `/serve` checks
+    /// the pass when the Worker sent one, then counts one request against the
+    /// day's cap and answers the file. A refused pass costs no budget.
     async fn fetch(&self, req: Request) -> Result<Response> {
         let now = now();
-        if req.path() == "/pass" {
+        let path = req.path();
+        if path == "/pass" {
             return self.mint(now).await;
+        }
+        if path == "/check" {
+            let Some(token) = req.headers().get(PASS_HEADER)? else {
+                let docs = format!("{}/", var(&self.env, "ALLOWED_ORIGIN"));
+                return Ok(Response::ok(answer::site_only(&docs))?.with_status(403));
+            };
+            if let Some(refusal) = self.refuse(&token, now).await? {
+                return Ok(refusal);
+            }
+            return Response::ok("ok");
         }
         if let Some(token) = req.headers().get(PASS_HEADER)?
             && let Some(refusal) = self.refuse(&token, now).await?

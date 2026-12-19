@@ -1,5 +1,5 @@
-//! `operate_jobs`: Cloudflare Workers job engine for deterministic scheduled
-//! jobs (`operate/docs/decisions/0003-job-engine.md`).
+//! `operate_job_engine`: Cloudflare Workers job engine for deterministic
+//! scheduled jobs (`operate/docs/decisions/0003-job-engine.md`).
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 

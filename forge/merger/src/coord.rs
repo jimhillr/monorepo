@@ -314,6 +314,31 @@ pub struct Report {
     pub carried: Vec<String>,
 }
 
+/// A stray commit written directly to a forge's `main` without passing through
+/// the gate (`forge/docs/plans/2026-12-private-github.md`, "Guarding main
+/// without rulesets", layer 3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StrayRestore {
+    pub forge: String,
+    pub stray_sha: String,
+    pub ledger_main: String,
+    /// Backup branch name preserving the stray commit (e.g. `stray/<short>`).
+    pub backup_branch: String,
+}
+
+impl StrayRestore {
+    #[must_use]
+    pub fn new(forge: &str, stray_sha: &str, ledger_main: &str) -> Self {
+        let short = &stray_sha[..stray_sha.len().min(12)];
+        Self {
+            forge: forge.to_string(),
+            stray_sha: stray_sha.to_string(),
+            ledger_main: ledger_main.to_string(),
+            backup_branch: format!("stray/{short}"),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct State {
     /// Canonical main.
@@ -334,6 +359,11 @@ pub struct State {
     /// Why merges stopped. Only a person clears it, except a split a gate
     /// job reported that every forge has since healed.
     pub stopped: Option<String>,
+    /// Pending stray-commit restore when a forge's `main` moved to an unlanded
+    /// commit (`forge/docs/plans/2026-12-private-github.md`, "Guarding main
+    /// without rulesets", layer 3).
+    #[serde(default)]
+    pub stray_restore: Option<StrayRestore>,
     /// Phase 2's dry run: adopt a main someone else landed.
     #[serde(default)]
     pub follow: bool,
@@ -584,7 +614,21 @@ impl State {
             "{forge}'s main is {sha}, which the ledger never landed (ledger {main}): someone wrote main by hand or bypassed the gate"
         );
         self.stopped = Some(why.clone());
+        self.stray_restore = Some(StrayRestore::new(forge, sha, &main));
         vec![why]
+    }
+
+    /// Takes the pending [`StrayRestore`] for `forge`, if any.
+    pub fn take_stray_restore(&mut self, forge: &str) -> Option<StrayRestore> {
+        if self
+            .stray_restore
+            .as_ref()
+            .is_some_and(|r| r.forge == forge)
+        {
+            self.stray_restore.take()
+        } else {
+            None
+        }
     }
 
     /// Heads of open changes on any forge that the gate hasn't landed,
@@ -726,6 +770,7 @@ impl State {
         let note = format!("adopted {sha} as main by break-glass deploy ({why})");
         self.advance(sha);
         self.stopped = None;
+        self.stray_restore = None;
         Some(note)
     }
 
@@ -2336,5 +2381,30 @@ mod tests {
             s.closing
                 .contains(&("github".to_string(), "#13".to_string(), "m1".to_string()))
         );
+    }
+
+    #[test]
+    fn stray_commit_records_restore_plan_and_stops_merges() {
+        let mut s = State::default();
+        s.observe(snap("github", "aaaa111122223333", vec![]), T0);
+        s.observe(snap("github", "deadbeef01234567", vec![]), T0 + 60_000);
+        assert!(s.stopped.is_some());
+        assert_eq!(s.take_stray_restore("gitlab"), None);
+        assert_eq!(
+            s.take_stray_restore("github"),
+            Some(StrayRestore {
+                forge: "github".into(),
+                stray_sha: "deadbeef01234567".into(),
+                ledger_main: "aaaa111122223333".into(),
+                backup_branch: "stray/deadbeef0123".into(),
+            })
+        );
+        assert_eq!(s.take_stray_restore("github"), None);
+        // Re-observing the same stray commit plans restore again until fixed or adopted.
+        s.observe(snap("github", "deadbeef01234567", vec![]), T0 + 120_000);
+        assert!(s.stray_restore.is_some());
+        assert!(s.adopt("deadbeef01234567").is_some());
+        assert!(s.stopped.is_none());
+        assert!(s.stray_restore.is_none());
     }
 }
