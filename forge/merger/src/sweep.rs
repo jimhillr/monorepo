@@ -1,4 +1,4 @@
-//! The reviewer bot's fallback sweep (`forge/reviewer`, `POST /v1/sweep`).
+//! The reviewer bot's fallback sweep (`forge/reviewer`, its `sweep` RPC method).
 //!
 //! The reviewer runs on GitHub webhooks and has no cron of its own (forge
 //! decision 0008), so a missed delivery left a PR unreviewed until its next

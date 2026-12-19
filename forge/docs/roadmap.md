@@ -49,7 +49,9 @@ hardening steps are:
      and verify `Cf-Access-Jwt-Assertion` via JWKS inside `forge/reviewer`.
    - Remove `SWEEP_SECRET` and the `GITHUB_WEBHOOK_SECRET` bearer fallback so
      `GITHUB_WEBHOOK_SECRET` is used exclusively for GitHub webhook HMAC
-     (`X-Hub-Signature-256`) and never saved by a human.
+     (`X-Hub-Signature-256`) and never saved by a human. Done: the sweep is
+     a Workers RPC method with no route, and Jim deleted the `SWEEP_SECRET`
+     Worker secrets on 2026-12-19.
    - Tracked in [reviewer-zero-trust-sweep.md](issues/reviewer-zero-trust-sweep.md).
 2. **Reviewer observability:** Surface `forge/reviewer`'s last-run and decision
    stats (dry-run vs live approvals, skips, errors) via `/healthz`
