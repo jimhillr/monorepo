@@ -69,7 +69,10 @@ A swing object has:
   errors), the second opinions under which it turns around: `elo_only`
   (every game played with Elo win chances, no betting lines),
   `steadier_teams` (true strength drawn 50 Elo points around the ratings
-  instead of 100) or `shakier_teams` (150). A second opinion turns a swing
+  instead of 90), `shakier_teams` (150) or `hot` (each simulated result
+  also moves the two teams' strength for the rest of the season,
+  K = 20; its lean line says "the answer changes if this result also
+  says how good the teams really are"). A second opinion turns a swing
   around when it points the other way by more than its own standard error
   (`bear_down_core::turns_around`). Empty for a firm pick, for a swing
   within noise, and in older files. A pick with any is a lean: the page

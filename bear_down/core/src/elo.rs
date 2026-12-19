@@ -42,6 +42,13 @@ pub struct EloParams {
     /// [`EloParams::rating_sd`] it changes no rating and no single-game win
     /// chance outside the simulator (`docs/elo-tuning.md`, "Playoff games").
     pub bye_rest: f64,
+    /// Elo points times the surprise that each simulated regular-season
+    /// result moves the two teams' drawn strengths for the rest of that
+    /// simulated season, the "hot" simulator of decision 0013. Off (0) in
+    /// the guide's own simulation; only the `hot` second opinion turns it
+    /// on (decision 0017). Like [`EloParams::rating_sd`] it changes no
+    /// rating outside the simulator.
+    pub hot_k: f64,
 }
 
 impl Default for EloParams {
@@ -55,6 +62,7 @@ impl Default for EloParams {
             rating_sd: 90.0,
             market_weight: 0.75,
             bye_rest: 20.0,
+            hot_k: 0.0,
         }
     }
 }
@@ -139,6 +147,16 @@ impl Ratings {
     pub fn with_rating_sd(&self, rating_sd: f64) -> Self {
         let mut ratings = self.clone();
         ratings.params.rating_sd = rating_sd;
+        ratings
+    }
+
+    /// The same ratings, simulated with each simulated result moving the
+    /// teams' drawn strengths by `hot_k` times its surprise
+    /// ([`EloParams::hot_k`]). No rating changes.
+    #[must_use]
+    pub fn with_hot_k(&self, hot_k: f64) -> Self {
+        let mut ratings = self.clone();
+        ratings.params.hot_k = hot_k;
         ratings
     }
 
@@ -731,6 +749,7 @@ mod tests {
             rating_sd: 0.0,
             market_weight: 0.0,
             bye_rest: 0.0,
+            hot_k: 0.0,
         };
         let mut ratings = Ratings::new(params);
         assert_eq!(ratings.params(), params);
