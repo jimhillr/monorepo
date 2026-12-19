@@ -435,7 +435,7 @@ usage_check() {
       row "D1 databases" "?" - "$D1_DATABASES_LIMIT" "token cannot list D1 databases (needs D1: Read)"
     fi
     if value=$(cf_r2_buckets 2>/dev/null); then
-      row "R2 buckets" "$value" "$R2_BUCKETS_BUDGET" "$R2_BUCKETS_LIMIT" "budget, not the hard limit (decision 0046)"
+      row "R2 buckets" "$value" "$R2_BUCKETS_BUDGET" "$R2_BUCKETS_LIMIT" "budget, not the hard limit (decision 0047)"
     else
       row "R2 buckets" "?" "$R2_BUCKETS_BUDGET" "$R2_BUCKETS_LIMIT" "token cannot list R2 buckets (needs Workers R2 Storage: Read)"
     fi

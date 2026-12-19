@@ -809,10 +809,10 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "vendor",
-    "description": "Approved for build artifacts, prebuilt tools, and game downloads within the 10 GB free allowance (5 GB budget, 5 buckets; decision 0046).",
+    "description": "Approved for build artifacts, prebuilt tools, and game downloads within the 10 GB free allowance (5 GB budget, 5 buckets; decision 0047).",
     "exemplars": [],
     "sources": [
-      "standards/docs/decisions/0046-cloudflare-r2-artifacts.md",
+      "standards/docs/decisions/0047-cloudflare-r2-artifacts.md",
       "standards/docs/free-tiers.md"
     ],
     "claude": "Cloudflare MCP servers (Claude connector directory) and the Cloudflare Claude Code plugin with Workers, Wrangler and D1 skills.",

@@ -1,4 +1,4 @@
-# 0046: Use Cloudflare R2 for artifacts and downloads
+# 0047: Use Cloudflare R2 for artifacts and downloads
 
 - **Status:** Accepted (Jim, 2026-12-17)
 - **Date:** 2026-12-18
