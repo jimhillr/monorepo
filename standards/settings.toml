@@ -534,7 +534,7 @@ every = "365d"
 id = "pane-github-app"
 vendor = "GitHub"
 where = "github.com/settings/installations > jimhillr-pane-app, and Cloudflare > Workers & Pages > jimhillr-pane > Settings > Variables and Secrets"
-expect = "jimhillr-pane-app is installed on jimhillr/monorepo only with Contents and Pull requests write, and jimhillr-pane has the PANE_APP_KEY secret."
+expect = "jimhillr-pane-app (App ID 6303902) is installed on jimhillr/monorepo only with Contents and Pull requests write, and jimhillr-pane has the PANE_APP_KEY secret."
 why = "Pane's Priorities page opens priority-change PRs with it (standards/docs/runbooks/make-pane-github-app.md)."
 every = "365d"
 
