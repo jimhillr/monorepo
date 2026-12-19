@@ -26,9 +26,9 @@ Sessions call it through `chores creds`, never by hand.
 [Forge decision 0014](../../forge/docs/decisions/0014-app-only-push-through-broker.md): agent sessions push and open changes through the broker, which holds every forge token, so none enters a session. Use it through `chores creds push`, `chores creds pr` and `chores creds change`.
 
 - **Pushes** go to `/git/push/<branch>.git`, and only to `claude/*` branches. The broker reads the ref commands at the start of the push and refuses it unless every ref is that branch (deleting it is allowed). Main, tags and other branches are refused before anything reaches a forge. Pushes over 48 MB are refused.
-- **The broker picks the forge** on a branch's first push and records it, so every later push and change call for that branch goes to the same forge (one change, one forge). Rules in [`src/routing.rs`](src/routing.rs); knobs `FORGE_DEFAULT`, `FORGE_STOPPED`, `GITLAB_MINUTES_LOW` in `wrangler.toml`.
+- **The broker picks the forge** on a branch's first push and records it, so every later push and change call for that branch goes to the same forge (one change, one forge). A branch that already exists on a forge (pushed before the relay knew it) stays on that forge, and the forge is recorded only when a push is actually sent. Rules in [`src/routing.rs`](src/routing.rs); knobs `FORGE_DEFAULT`, `FORGE_STOPPED`, `GITLAB_MINUTES_LOW` in `wrangler.toml`.
 - **`/changes`** allows only: open (draft by default), read, edit title, description or draft state, close, comment, and read checks. No reviews, approvals, merges, labels or settings ([`src/changes.rs`](src/changes.rs)).
-- Pushes and change edits count against `RELAY_WRITES_PER_HOUR` (150) per forge; a rate-limit answer stops that forge for an hour, for mints too.
+- Pushes and change edits count against `RELAY_WRITES_PER_HOUR` (150) per forge; a rate-limit answer stops that forge for as long as its `Retry-After` asks (one minute to one hour), for mints too, and the rate-limit headers go to the Worker log.
 
 ## Safety
 

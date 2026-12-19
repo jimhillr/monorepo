@@ -416,6 +416,15 @@ impl DurableObject for BudgetObject {
             storage.put("budget", &b).await?;
             return Response::from_json(&b);
         }
+        if path == "/stop-for" {
+            // Only the relay calls this (no route reaches it from outside):
+            // a stop as long as the forge's Retry-After.
+            let reason = body["reason"].as_str().unwrap_or("rate limit");
+            let secs = body["secs"].as_u64().unwrap_or(policy::STOP_SECS);
+            let b = policy::stop_for(b, now, reason, secs);
+            storage.put("budget", &b).await?;
+            return Response::from_json(&b);
+        }
         let max = self
             .env
             .var("MINTS_PER_HOUR")

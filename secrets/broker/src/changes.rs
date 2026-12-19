@@ -382,6 +382,19 @@ pub fn comment_call(c: &Change, body: &str) -> Call {
     }
 }
 
+/// The call that reads a branch, to see whether it already exists there
+/// (200) or not (404).
+pub fn branch_call(forge: Forge, branch: &str) -> Call {
+    match forge {
+        Forge::GitHub => Call::get(format!("{}/git/ref/heads/{}", github_repo(), branch)),
+        Forge::GitLab => Call::get(format!(
+            "{}/repository/branches/{}",
+            gitlab_project(),
+            enc(branch)
+        )),
+    }
+}
+
 pub fn checks_call(c: &Change) -> Call {
     match c.forge {
         Forge::GitHub => Call::get(format!(
@@ -549,6 +562,7 @@ mod tests {
             calls.extend(update_calls(&c, &e));
             calls.push(comment_call(&c, "hi"));
             calls.push(checks_call(&c));
+            calls.push(branch_call(forge, "claude/x"));
             for call in calls {
                 let p = &call.path;
                 assert!(

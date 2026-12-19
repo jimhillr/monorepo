@@ -120,14 +120,32 @@ pub fn decide(req: &MintRequest, mut b: Budget, now: u64, max_per_hour: u32) -> 
 }
 
 /// Record a stop that a caller reported after a rate-limit answer.
-pub fn stop(mut b: Budget, now: u64, reason: &str) -> Budget {
-    b.stopped_until = now + STOP_SECS;
+pub fn stop(b: Budget, now: u64, reason: &str) -> Budget {
+    stop_for(b, now, reason, STOP_SECS)
+}
+
+/// A stop for as long as the forge asked (its `Retry-After`), between a
+/// minute and [`STOP_SECS`].
+pub fn stop_for(mut b: Budget, now: u64, reason: &str, secs: u64) -> Budget {
+    b.stopped_until = now + secs.clamp(60, STOP_SECS);
     b.reason = reason
         .chars()
         .filter(|c| !c.is_control())
         .take(200)
         .collect();
     b
+}
+
+/// How long a forge asked us to wait: `Retry-After` seconds, else the
+/// `x-ratelimit-reset` time, else a full [`STOP_SECS`].
+pub fn wait_secs(retry_after: Option<&str>, reset: Option<&str>, now: u64) -> u64 {
+    if let Some(s) = retry_after.and_then(|v| v.trim().parse::<u64>().ok()) {
+        return s;
+    }
+    if let Some(t) = reset.and_then(|v| v.trim().parse::<u64>().ok()) {
+        return t.saturating_sub(now);
+    }
+    STOP_SECS
 }
 
 /// Say why GitLab refused a call, for the broker's error, without anything
@@ -216,6 +234,19 @@ mod tests {
         assert!(matches!(v, Verdict::Refuse(_)));
         let (v, _) = decide(&gh(), b, 1_000 + STOP_SECS, 10);
         assert_eq!(v, Verdict::Mint);
+    }
+
+    #[test]
+    fn stops_last_as_long_as_the_forge_asked_within_bounds() {
+        assert_eq!(wait_secs(Some("120"), None, 0), 120);
+        assert_eq!(wait_secs(None, Some("1300"), 1000), 300);
+        assert_eq!(wait_secs(Some("soon"), None, 0), STOP_SECS);
+        assert_eq!(stop_for(Budget::default(), 0, "x", 5).stopped_until, 60);
+        assert_eq!(
+            stop_for(Budget::default(), 0, "x", 99_999).stopped_until,
+            STOP_SECS
+        );
+        assert_eq!(stop_for(Budget::default(), 0, "x", 120).stopped_until, 120);
     }
 
     #[test]

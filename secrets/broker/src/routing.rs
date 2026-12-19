@@ -7,6 +7,8 @@
 //! 1. **One change, one forge.** A branch that already has a forge keeps it
 //!    for every later push and PR call (NO MIXING). The first push records
 //!    the choice in the `BUDGET` Durable Object named `routes`.
+//!    A branch that already exists on a forge (pushed before the relay, or
+//!    by hand) counts as recorded there, so its open PR stays where it is.
 //! 2. **A stopped forge gets no new changes.** A forge whose writes are
 //!    stopped (a rate-limit answer, or Jim's `FORGE_STOPPED` var for an
 //!    outage) is skipped while another forge is up.
@@ -69,6 +71,8 @@ impl Forge {
 pub struct Signals {
     /// The forge already recorded for this branch, if any.
     pub recorded: Option<Forge>,
+    /// Forges where the branch already exists.
+    pub existing: Vec<Forge>,
     /// Forges whose writes are stopped now.
     pub stopped: Vec<Forge>,
     /// `GITLAB_MINUTES_LOW` is set.
@@ -79,7 +83,14 @@ pub struct Signals {
 
 /// The forge a branch's push goes to, and why, or why none can take it.
 pub fn choose(s: &Signals) -> Result<(Forge, &'static str), String> {
-    if let Some(f) = s.recorded {
+    let known = s.recorded.or_else(|| {
+        if s.existing.contains(&s.default) {
+            Some(s.default)
+        } else {
+            s.existing.first().copied()
+        }
+    });
+    if let Some(f) = known {
         if s.stopped.contains(&f) {
             return Err(format!(
                 "this branch's change is on {} and its writes are stopped; wait, don't move it (one change, one forge)",
@@ -129,6 +140,7 @@ mod tests {
     fn s() -> Signals {
         Signals {
             recorded: None,
+            existing: vec![],
             stopped: vec![],
             gitlab_minutes_low: false,
             default: Forge::GitHub,
@@ -182,6 +194,27 @@ mod tests {
             ..x
         };
         assert_eq!(choose(&x).map(|c| c.0), Ok(Forge::GitLab));
+    }
+
+    #[test]
+    fn a_branch_already_on_a_forge_stays_there() {
+        let x = Signals {
+            existing: vec![Forge::GitHub],
+            stopped: vec![Forge::GitHub],
+            ..s()
+        };
+        // Stopped: wait rather than move a change with an open PR.
+        assert!(choose(&x).is_err());
+        let x = Signals {
+            existing: vec![Forge::GitLab],
+            ..s()
+        };
+        assert_eq!(choose(&x).map(|c| c.0), Ok(Forge::GitLab));
+        let x = Signals {
+            existing: vec![Forge::GitLab, Forge::GitHub],
+            ..s()
+        };
+        assert_eq!(choose(&x).map(|c| c.0), Ok(Forge::GitHub));
     }
 
     #[test]
