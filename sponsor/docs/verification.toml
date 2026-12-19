@@ -1,0 +1,8 @@
+# Formal verification: this project's risk-critical crates (FV-001) and the
+# share of their functions each must keep under a Kani proof (FV-002, a floor
+# that only goes up). Rules: standards/docs/formal-verification.md.
+
+[[crate]]
+path = "."
+why = "The sponsorship portal: takes people's payments and records them in the books."
+floor = 5
