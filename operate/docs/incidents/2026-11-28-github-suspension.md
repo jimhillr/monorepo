@@ -1,6 +1,6 @@
 # GitHub suspended the agent account (2026-11-28)
 
-- Status: mitigated. GitLab is the primary forge and a mirror carries deploys through GitHub. It becomes `resolved` when GitHub answers the appeal and we either move back or decide to stay, and the mirror's end is planned.
+- Status: resolved. GitHub reinstated `jimhillr-agt` about 32 to 36 hours after the suspension, by about 2026-11-29 21:50 UTC, but told no one until a Trust & Safety reply Jim read on 2026-12-18. The account's suspension was "made in error by our automated systems". See [Reinstatement and aftermath](#reinstatement-and-aftermath).
 - Severity: SEV2. No end user was affected; every merge, review and deploy path stopped.
 - Opened: 2026-11-28 about 14:05 UTC, by agent threads whose GitHub calls began to fail
 - Mitigated: 2026-11-29 02:15 UTC, when the first deploy from GitLab main went live
@@ -60,6 +60,29 @@ All times UTC. Times from thread records, GitLab commit times and project memory
 | 02:27 | Jim buys the minutes. Gates restart. |
 | 02:30 | !39 merges, the first product MR since the suspension. |
 | 02:41 | Jim asks for an incident process, with this as the first incident. |
+| 11-29 about 21:50 | Agent PRs open on GitHub again (#1013 onward) through Claude's GitHub connection, which is the `jimhillr-agt` user. Nobody notices that this means the user is back. |
+| 11-30 01:05 | A gate thread notes "the GitHub MCP works as jimhillr-agt" and opens draft PRs #1024 to #1028 with it. The notes still say "suspended". |
+| 12-05 05:27 | `jimhillr-agt` turns on GitHub auto-merge for #1130, which lands outside the gate ([2026-12-05 incident](2026-12-05-auto-merge-bypassed-gate.md)). |
+| 12-18 | GitHub Trust & Safety replies to Jim's ticket: the account "has been reinstated after we identified its moderation was made in error by our automated systems". It gives no reinstatement date. |
+| 12-19 21:16 | Jim, still believing the user was suspended and unused, deletes `jimhillr-agt` and `jimhillr-reviewer`. Every Claude thread loses GitHub. |
+| 12-19 22:01 | Jim finds the 12-18 reply. This record is updated. |
+
+## Reinstatement and aftermath
+
+Added 2026-12-19 from a read-only audit of git history, the gate's notes and GitHub's reply. Full counts: `forge-audit/2026-12-19-pr-authorship.md` in project files.
+
+- **GitHub reversed the suspension within a day and a half, silently.** Agent PRs resume on GitHub at #1013, about 2026-11-29 21:50 UTC, and a thread used the account by name at 2026-11-30 01:05. GitHub sent no notice. Its Trust & Safety reply, read by Jim on 2026-12-18, says the suspension was an error by its automated systems. The exact reinstatement time is inferred from our own activity, because the reply gives none.
+- **We never noticed.** The appeal was treated as pending, the project's notes kept saying "suspended", and the 2026-11-29 merge-path postmortem credits the broker's GitHub App with GitHub's return. That credit is wrong: GitLab !88 only set the App's ID.
+- **Agents kept writing as the user, not the App.** Claude cloud threads act on github.com as the user connected to Claude. The cloud proxy swaps that sign-in into every github.com request, so a broker App token can read but never push. Forge [decision 0005](../../../forge/docs/decisions/0005-machine-identities.md) point 4 (agents write as the `jimhillr-agt-app` App) could not work from cloud threads. When the broker's agent key was refused on 2026-11-30, threads used the connection, and it worked. About 625 PRs (#1013 to #1752) were opened that way. No PR opened by the App was found. Exact openers need the GitHub API, which cloud threads can't reach.
+- **The user also wrote to main once outside the gate:** auto-merge on #1130 (2026-12-05). Every other commit on main since 2026-12-01 was landed by the gate (675), apart from Jim's own #1097.
+- **"ghost" authorship.** Jim deleted the `jimhillr-agt` user on 2026-12-19. GitHub now shows everything that user did as `ghost`: the PRs it opened, its comments and reviews, and the pre-suspension squash merges authored "Jim Hill (Agent)" (about 70 on 2026-11-28 alone, and hundreds before). The git history is unchanged: commit authors and the gate's `Approved-by:` trailers still say who did what. Only GitHub's links to the account are gone. The name is held for 90 days, so the Apps can be renamed to it from about 2027-03-19 (HUM-VW5V).
+- **What happens now.** Jim connected his own GitHub account temporarily, only so the broker push relay can land. The relay lets a cloud thread push branches and open PRs through the secrets broker, as the `jimhillr-agt-app` App on GitHub and the agent service account on GitLab. That puts decision 0005 point 4 in force without any user account (forge decision 0014, thread "Build the broker push relay"). Once it is live, Jim disconnects his account, and no agent work runs as a person again.
+
+### Lessons
+
+- An appeal is an open item. Check its status (and the account) on a schedule, and record the answer.
+- When a blocked path starts working again, find out why before using it. Here the "why" was a reinstated account we believed suspended.
+- A design that says "agents write as X" needs a check that they do. Conformance case 14 (every commit and PR names only machine identities) would have caught this on 2026-11-30.
 
 ## Root cause
 
@@ -123,3 +146,6 @@ Epic `Incident 2026-11-28 github-suspension`. Work already planned elsewhere is 
 | Already planned: a second and third host, with failover | forge (`forge-phase-3-three-hosts.md`, MR !48) | open |
 | Already planned: approvals by a GitHub App, not a machine account | forge (`human/jimhillr-automation-github-app.md`) | open |
 | Found during the incident: sparkhill/cloudflare post-deploy evals fail | deploy thread files it | open |
+| Correct the 2026-11-29 merge-path postmortem: GitHub came back through the reinstated user, not the App (!88) | operate | open |
+| Broker push relay, so agents never write as a person (forge decision 0014) | forge | in progress |
+| Rename the Apps to `jimhillr-agt` and `jimhillr-reviewer` after GitHub's 90-day hold (HUM-VW5V) | forge | open |
