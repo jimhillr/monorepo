@@ -77,6 +77,14 @@ pub async fn handle_git(req: Request, env: &Env, route: GitRoute) -> Result<Resp
     let stopped = stopped_forges(env).await?;
     let forge = match route.branch() {
         None => routing::fetch_forge(&stopped, default_forge(env)),
+        // A fetch on a push URL (push negotiation) reads the branch's forge
+        // if it has one, and records nothing.
+        Some(branch) if route.service() == Service::UploadPack => {
+            match recorded_forge(env, branch).await? {
+                Some(f) => f,
+                None => routing::fetch_forge(&stopped, default_forge(env)),
+            }
+        }
         Some(branch) => {
             let recorded = recorded_forge(env, branch).await?;
             let s = Signals {

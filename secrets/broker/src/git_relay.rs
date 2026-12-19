@@ -102,8 +102,8 @@ pub fn branch_allowed(branch: &str) -> bool {
 }
 
 /// Read a relay request. `None` means "not a relay route" or "not allowed".
-/// Fetches are only served on the plain repo URL, and pushes only on a
-/// branch URL whose branch an agent may push.
+/// Pushes are only served on a branch URL whose branch an agent may push;
+/// fetches on either URL.
 pub fn route(method: &str, path: &str, query: Option<&str>) -> Option<GitRoute> {
     let rest = path.strip_prefix("/git/")?;
     let (repo, tail) = rest.split_once(".git/")?;
@@ -131,10 +131,11 @@ pub fn route(method: &str, path: &str, query: Option<&str>) -> Option<GitRoute> 
         },
         _ => return None,
     };
-    // Pushes need a branch URL; fetches use the plain one.
+    // Pushes need a branch URL. Fetches work on both: git fetches on the
+    // push URL to negotiate what to send (`push.negotiate`).
     match (route.service(), route.branch()) {
-        (Service::ReceivePack, Some(_)) | (Service::UploadPack, None) => Some(route),
-        _ => None,
+        (Service::ReceivePack, None) => None,
+        _ => Some(route),
     }
 }
 
@@ -178,6 +179,10 @@ pub fn ref_updates(body: &[u8]) -> Result<Vec<RefUpdate>, String> {
             .get(at + 4..at + len)
             .ok_or("a ref command is cut short")?;
         at += len;
+        // A shallow clone names its shallow commits before the commands.
+        if line.starts_with(b"shallow ") {
+            continue;
+        }
         // The first command carries capabilities after a NUL.
         let line = line.split(|b| *b == 0).next().unwrap_or_default();
         let line = std::str::from_utf8(line).map_err(|_| "a ref command isn't UTF-8")?;
@@ -309,10 +314,8 @@ mod tests {
             ),
             None
         );
-        assert_eq!(
-            route("POST", "/git/push/claude/x.git/git-upload-pack", None),
-            None
-        );
+        // Fetches on a push URL are allowed, for push negotiation.
+        assert!(route("POST", "/git/push/claude/x.git/git-upload-pack", None).is_some());
         // No branch URL outside claude/*.
         assert_eq!(
             route("POST", "/git/push/main.git/git-receive-pack", None),
@@ -388,6 +391,16 @@ mod tests {
             long.extend(pkt(&format!("{Z} {A} refs/heads/claude/x\n")));
         }
         assert!(check_push("claude/x", &long).is_err());
+    }
+
+    #[test]
+    fn shallow_lines_before_the_commands_are_skipped() {
+        let mut body = pkt("shallow 2f397213d950ac0cf7b41e66c9ec0f3d1ebd115d\n");
+        body.extend(push_body(&[format!("{Z} {A} refs/heads/claude/x")]));
+        assert_eq!(check_push("claude/x", &body).map(|u| u.len()), Ok(1));
+        let mut body = pkt("shallow 2f397213d950ac0cf7b41e66c9ec0f3d1ebd115d\n");
+        body.extend(push_body(&[format!("{Z} {A} refs/heads/main")]));
+        assert!(check_push("claude/x", &body).is_err());
     }
 
     #[test]
