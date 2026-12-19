@@ -207,6 +207,9 @@ fn Shell() -> Element {
     // The menu button, so closing the drawer gives focus back to it
     // (SPRK-010).
     let mut menu_button = use_signal(|| None::<Rc<MountedData>>);
+    // The page's main content, where Skip to content moves focus (WCAG
+    // 2.4.1): past the header and the left bar's rail.
+    let mut main_content = use_signal(|| None::<Rc<MountedData>>);
     // The role picked from the actor chip, kept on the device
     // (`actor::ROLE_KEY`, decision 0007 item 1).
     let mut chosen_role = use_signal(|| None::<String>);
@@ -305,6 +308,22 @@ fn Shell() -> Element {
             class: if letters_font.is_some() { "shell letters-font" } else { "shell" },
             style: "font-family: {shell_font(letters_font)}; min-height: 100vh; background-color: #f9f9f9;",
 
+            // The first stop for Tab: on a wide screen the rail's links come
+            // before the page, so this jumps past them. Hidden until it has
+            // focus (app.css). The address keeps no #content: focus moves
+            // here, without the router seeing a new address.
+            if !locked {
+                a {
+                    class: "skip-link",
+                    href: "#content",
+                    onclick: move |e| {
+                        e.prevent_default();
+                        refocus(main_content);
+                    },
+                    "Skip to content"
+                }
+            }
+
             header {
                 class: "app-header",
                 // One fixed height, which the practice page's height in
@@ -388,6 +407,9 @@ fn Shell() -> Element {
                 }
                 main {
                     class: "app-main",
+                    id: "content",
+                    tabindex: "-1",
+                    onmounted: move |e| main_content.set(Some(e.data())),
                     style: "padding: 16px;",
                     Outlet::<Route> {}
                 }
@@ -396,7 +418,8 @@ fn Shell() -> Element {
     }
 }
 
-/// Gives focus back to a header button once its drawer has closed.
+/// Gives focus to an element: a header button once its drawer has
+/// closed, or the main content from Skip to content.
 fn refocus(button: Signal<Option<Rc<MountedData>>>) {
     if let Some(button) = button() {
         spawn(async move {

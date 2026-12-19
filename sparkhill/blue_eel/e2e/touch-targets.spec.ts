@@ -1,0 +1,65 @@
+import { expect, test } from './csp';
+
+/**
+ * Controls big enough for a child's finger, and a quick way past the left
+ * bar by keyboard (SPRK-007): every button, field and the links in a
+ * page's words are at least 44 px tall (the design system's touch size,
+ * `--ds-target-min`), and Tab's first stop is Skip to content, which moves
+ * focus to the page past the rail's links (WCAG 2.4.1). The 2026-12-19
+ * live UX audit found Menu 40 px, Start 41 and Save 38.
+ */
+
+const MIN_TARGET = 44;
+
+/** The pages and their controls the audit measured. */
+const PAGES = [
+  { path: '/letter', what: 'the header and Start' },
+  { path: '/settings', what: 'the Practice settings form' },
+  { path: '/sign-in', what: 'the sign-in page and its privacy link' },
+  { path: '/privacy', what: 'Privacy\'s links' },
+];
+
+for (const screen of [
+  { name: 'phone', width: 390, height: 844 },
+  { name: 'desktop', width: 1280, height: 800 },
+]) {
+  for (const { path, what } of PAGES) {
+    test(`${what} are big enough to tap on a ${screen.name} @req:SPRK-007`, async ({ page }) => {
+      await page.setViewportSize({ width: screen.width, height: screen.height });
+      await page.goto(path);
+      await expect(page.locator('main#content')).toBeVisible();
+      await expect(page.locator('.actor-chip')).toBeVisible();
+      const small = await page.evaluate((min) => {
+        const controls = document.querySelectorAll<HTMLElement>(
+          '.shell button, .shell select, .shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .shell .text-link',
+        );
+        return Array.from(controls)
+          .map((el) => ({ el, box: el.getBoundingClientRect() }))
+          // Only what shows: the rail on a phone and the skip link are
+          // out of sight.
+          .filter(({ box }) => box.width > 0 && box.height > 0 && box.bottom > 0)
+          .filter(({ box }) => box.height < min - 0.5)
+          .map(({ el, box }) => `${el.tagName} "${(el.textContent || el.getAttribute('aria-label') || '').trim()}" ${box.height.toFixed(1)} px`);
+      }, MIN_TARGET);
+      expect(small, 'controls under 44 px tall').toEqual([]);
+    });
+  }
+}
+
+test('Skip to content is the first stop for Tab and jumps past the rail @req:SPRK-007', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await expect(page.locator('aside.rail')).toBeVisible();
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main#content')).toBeFocused();
+  // The address stays as it was, so the router sees no new page.
+  expect(new URL(page.url()).hash).toBe('');
+  // The next Tab reaches the page, not the rail.
+  await page.keyboard.press('Tab');
+  const inRail = await page.evaluate(() => !!document.activeElement?.closest('.rail'));
+  expect(inRail, 'Tab went back into the rail').toBe(false);
+});

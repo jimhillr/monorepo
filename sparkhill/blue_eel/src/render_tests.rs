@@ -296,6 +296,31 @@ fn the_share_panel_says_what_is_shared_before_anything_is() {
 }
 
 #[test]
+fn skip_to_content_comes_first_and_points_at_the_page() {
+    let html = page("/letter");
+    let skip = html.find(">Skip to content</a>");
+    let header = html.find("<header");
+    assert!(
+        skip.is_some() && header.is_some() && skip < header,
+        "Skip to content isn't the first stop for Tab"
+    );
+    assert_has(
+        &html,
+        &[
+            "class=\"skip-link\" href=\"#content\"",
+            "class=\"app-main\" id=\"content\" tabindex=\"-1\"",
+        ],
+    );
+}
+
+#[test]
+fn the_sign_in_and_privacy_links_are_tall_text_links() {
+    assert_has(&page("/sign-in"), &["class=\"text-link\""]);
+    let privacy = page("/privacy");
+    assert_eq!(privacy.matches("class=\"text-link\"").count(), 2);
+}
+
+#[test]
 fn the_share_panel_never_names_the_default_learner() {
     use crate::components::share_panel::{SharePanel, SharePanelProps};
     let html = Screen::new(

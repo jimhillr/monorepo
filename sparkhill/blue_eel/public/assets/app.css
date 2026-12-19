@@ -68,3 +68,26 @@ body { margin: 0; }
   .practice-compare { grid-column: 1; grid-row: 3; max-height: none; }
   .practice-canvas { grid-column: 2; grid-row: 1 / span 3; height: 100%; border-radius: 0 8px 8px 0; }
 }
+/* Controls big enough for a child's finger: at least 44 px tall, the
+   design system's touch size (--ds-target-min on a touch screen), on
+   every screen, so a learner on a laptop's touch screen gets it too.
+   Inline styles set padding, never a height, so this holds. */
+.shell :is(button, select, textarea, input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"])) {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.header-button { min-width: 44px; }
+/* A link in the words of a page (the sign-in page's privacy link,
+   Privacy's links): taller to tap without moving the words around it,
+   in the look's link color rather than the browser's blue. */
+.text-link { padding-block: 14px; align-self: flex-start; color: #0E7A80; } /* ds-allow-raw-colour: the classic look's link teal, as on the left bar */
+:root[data-blueeel-look] .text-link { color: var(--ds-color-link); }
+/* Skip to content (WCAG 2.4.1): the first stop for Tab, out of sight
+   until it has focus. */
+.skip-link {
+  position: absolute; left: 8px; top: -100px; z-index: 40;
+  display: flex; align-items: center; min-height: 44px; box-sizing: border-box;
+  padding: 10px 16px; border-radius: 8px; font-weight: 700; text-decoration: none;
+  background: #072A40; color: white; /* ds-allow-raw-colour: the classic look's dark text color, as the skip link's background */
+}
+.skip-link:focus { top: 6px; }
