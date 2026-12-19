@@ -363,21 +363,6 @@
                 "progressive_enrollment_enabled": true
               }
             ],
-            "password_complexity_options": [
-              {
-                "min_length": 8.0
-              }
-            ],
-            "password_dictionary": [
-              {
-                "enable": true
-              }
-            ],
-            "password_no_personal_info": [
-              {
-                "enable": true
-              }
-            ],
             "password_policy": "good",
             "requires_username": false,
             "strategy_version": 2.0

@@ -19,9 +19,12 @@
 //! **The whole `options` block is written on every update**: the provider
 //! sends it to Auth0, which replaces the stored options wholesale. So
 //! every option the connection uses is set here, at Auth0's defaults for
-//! a database connection, with brute-force protection, the password
-//! dictionary and the personal-info check on (all free; cahokia issue
-//! `auth0-public-sign-up-collects-accounts.md`). A plan that changes any
+//! a database connection, with brute-force protection on (free; cahokia issue
+//! `auth0-public-sign-up-collects-accounts.md`). The password dictionary,
+//! personal-info check, password history and custom length are Auth0's
+//! paid "password-advanced-options" (Infra Apply run 49679478128 answered
+//! 403 "Subscription missing entitlement"), so they stay unset and
+//! IAC-003 fails a plan that sets one. A plan that changes any
 //! other option means the live connection differs from these; read the
 //! plan before applying.
 //!
@@ -36,9 +39,7 @@ use crate::tfschema::auth0::{
     BuildConnection_Options_AuthenticationMethods_Passkey,
     BuildConnection_Options_AuthenticationMethods_Password,
     BuildConnection_Options_AuthenticationMethods_PhoneOtp, BuildConnection_Options_Mfa,
-    BuildConnection_Options_PasskeyOptions, BuildConnection_Options_PasswordComplexityOptions,
-    BuildConnection_Options_PasswordDictionary, BuildConnection_Options_PasswordNoPersonalInfo,
-    BuildDataConnection, BuildPrompt,
+    BuildConnection_Options_PasskeyOptions, BuildDataConnection, BuildPrompt,
 };
 use terrars::Referable;
 
@@ -47,9 +48,6 @@ pub const CONNECTION_NAME: &str = "Username-Password-Authentication";
 
 /// Whether the connection offers passkeys. One constant turns them off.
 pub const PASSKEYS_ON: bool = true;
-
-/// Auth0's default password length for the `good` policy.
-const PASSWORD_MIN_LENGTH: f64 = 8.0;
 
 /// The data source that finds the connection by name.
 const LOOKUP_ID: &str = "username_password";
@@ -95,21 +93,6 @@ fn options() -> crate::tfschema::auth0::Connection_Options {
         .set_disable_self_service_change_password(false)
         .set_requires_username(false)
         .set_import_mode(false)
-        .set_password_complexity_options(vec![
-            BuildConnection_Options_PasswordComplexityOptions {}
-                .build()
-                .set_min_length(PASSWORD_MIN_LENGTH),
-        ])
-        .set_password_dictionary(vec![
-            BuildConnection_Options_PasswordDictionary {}
-                .build()
-                .set_enable(true),
-        ])
-        .set_password_no_personal_info(vec![
-            BuildConnection_Options_PasswordNoPersonalInfo {}
-                .build()
-                .set_enable(true),
-        ])
         // Lets the MFA Action ask for a factor once the plan has one; asks
         // for nothing on its own.
         .set_mfa(vec![
@@ -186,9 +169,14 @@ mod tests {
         assert_eq!(o["brute_force_protection"], true);
         assert_eq!(o["password_policy"], "good");
         assert_eq!(o["strategy_version"], 2.0);
-        assert_eq!(o["password_dictionary"][0]["enable"], true);
-        assert_eq!(o["password_no_personal_info"][0]["enable"], true);
-        assert_eq!(o["password_complexity_options"][0]["min_length"], 8.0);
+        for paid in [
+            "password_dictionary",
+            "password_no_personal_info",
+            "password_history",
+            "password_complexity_options",
+        ] {
+            assert!(o.get(paid).is_none(), "{paid} is paid on Auth0 Free");
+        }
         assert_eq!(
             o["passkey_options"][0]["progressive_enrollment_enabled"],
             true
