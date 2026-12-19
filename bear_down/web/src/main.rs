@@ -1338,6 +1338,30 @@ mod tests {
         );
         assert!(INDEX_HTML.contains(r#"<div id="main"></div>"#));
     }
+
+    const GUIDE: &str = include_str!("../../docs/user/README.md");
+
+    /// The user guide names the disagree button by the label the page
+    /// shows, so a relabel updates the guide in the same PR.
+    #[test]
+    fn guide_names_the_disagree_button_as_shown() {
+        let Some((_, section)) = GUIDE.split_once("## How to tell us a verdict is wrong") else {
+            panic!("the guide should explain how to tell us a verdict is wrong");
+        };
+        let section = section.split("\n## ").next().unwrap_or_default();
+        let label = format!("**{}**", super::disagree_text::BUTTON);
+        assert!(
+            section.contains(&label),
+            "the guide's section should name the button {label}"
+        );
+    }
+
+    /// The guide's Getting help quotes the loading message as the page
+    /// shows it.
+    #[test]
+    fn guide_quotes_the_loading_message_as_shown() {
+        assert!(GUIDE.contains("\"Loading this week's games\u{2026}\""));
+    }
 }
 
 /// Removes the guide that `bear_down page` writes into `index.html`, once

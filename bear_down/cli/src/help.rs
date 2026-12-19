@@ -103,4 +103,36 @@ mod tests {
         assert!(page.contains("href=\"/pages.css\""));
         assert!(!page.contains("github.com"), "no links to the repository");
     }
+
+    /// The first spot where `text` holds UTF-8 that was decoded as Latin-1
+    /// and saved again (mojibake), such as `â€¦` for `…`: an `â` followed by
+    /// a C1 control, or an `Ã`.
+    fn mojibake(text: &str) -> Option<usize> {
+        let chars: Vec<(usize, char)> = text.char_indices().collect();
+        chars.windows(2).find_map(|pair| {
+            let [(at, first), (_, next)] = pair else {
+                return None;
+            };
+            let garbled =
+                *first == '\u{c3}' || (*first == '\u{e2}' && ('\u{80}'..='\u{9f}').contains(next));
+            garbled.then_some(*at)
+        })
+    }
+
+    #[test]
+    fn mojibake_finds_a_double_encoded_ellipsis() {
+        assert_eq!(mojibake("games\u{e2}\u{80}\u{a6}"), Some(5));
+        assert_eq!(mojibake("A \u{c3}\u{a9}"), Some(2));
+        assert_eq!(mojibake("games\u{2026} \u{2212}1.4% \u{e2}"), None);
+    }
+
+    /// `/help` serves the guide to fans, so a bad paste must not reach it
+    /// (bytes `c3 a2 c2 80 c2 a6` showed after "Loading this week's games").
+    #[test]
+    fn guide_has_no_mojibake() {
+        if let Some(at) = mojibake(GUIDE) {
+            let line = GUIDE[..at].lines().count();
+            panic!("docs/user/README.md line {line} holds mojibake");
+        }
+    }
 }
