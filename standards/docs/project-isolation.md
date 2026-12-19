@@ -47,6 +47,7 @@ runs a resource is its owner and documents who uses it instead.
 | `telemetry-worker` | The `jimhillr-telemetry` Worker, its `telemetry` Analytics Engine dataset and the weekly export to the `feedback-data` branch | `telemetry` | `jimhillr-telemetry` | Deploy a copy of `telemetry` under a new name and point the client at it, or drop the events |
 | `posthog-project` | The one PostHog project, its public `phc_` key and its 5,000 free recordings a month | none (vendor account) | `phc_` | A new PostHog project or account and its own key in the page; old recordings stay behind |
 | `flags-service` | The `jimhillr-flags` Worker and D1 database ([0018](decisions/0018-feature-flags.md)), when it is built | none yet | `jimhillr-flags` | Deploy a copy of the flags service and export the project's modes |
+| `jimhillr-com-zone` | The `jimhillr.com` zone on Cloudflare: its DNS records, the custom domains and Workers routes on it, its redirect rules and zone settings, all in `infra`'s cloudflare stack (`infra/src/stacks/zones.rs`) | `infra` | a `<name>.jimhillr.com` host | Serve the site from its own domain (or its `pages.dev` or `workers.dev` name), redirect the old host there for a while, then drop its records from `zones.rs` |
 
 A new shared resource is added in one PR: a row here, an entry in
 `SHARED` in `chores/src/isolation.rs` (a test checks they agree), and a

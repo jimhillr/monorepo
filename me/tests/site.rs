@@ -171,9 +171,9 @@ fn pages_meet_the_web_standard_in_files() {
     }
     let robots = read(&out, "robots.txt");
     assert!(robots.contains("User-agent: GPTBot\nDisallow: /"));
-    assert!(robots.contains("Sitemap: https://jimhillr-me.pages.dev/sitemap.xml"));
+    assert!(robots.contains("Sitemap: https://me.jimhillr.com/sitemap.xml"));
     let sitemap = read(&out, "sitemap.xml");
-    assert!(sitemap.contains("<loc>https://jimhillr-me.pages.dev/resume</loc>"));
+    assert!(sitemap.contains("<loc>https://me.jimhillr.com/resume</loc>"));
     assert!(!sitemap.contains("404"));
     assert!(read(&out, "llms.txt").starts_with("# Jim Hill\n\n> "));
     assert!(read(&out, "resume.md").starts_with("# Jim Hill"));

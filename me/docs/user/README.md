@@ -9,7 +9,7 @@ building, his hobbies and his resume.
 
 ## Getting started
 
-Open <https://jimhillr-me.pages.dev>. The home page has three rows of
+Open <https://me.jimhillr.com>. The home page has three rows of
 cards: passions, projects and hobbies. A card whose title is a link opens
 that project's own site. The **Resume** link at the top opens the resume.
 

@@ -12,9 +12,10 @@ pub mod pages;
 pub mod site;
 
 /// The production origin every canonical URL, sitemap entry and Open Graph
-/// tag uses. It moves to `https://jimhillr.com` with the DNS move
-/// (`me/issues/serve-jimhillr-com.md`).
-pub const SITE_URL: &str = "https://jimhillr-me.pages.dev";
+/// tag uses: the site's custom domain on the jimhillr.com zone
+/// (infra/src/stacks/zones.rs). jimhillr-me.pages.dev serves the same
+/// deployment, and its pages name this origin as canonical (WEB-103).
+pub const SITE_URL: &str = "https://me.jimhillr.com";
 
 /// The site's name, used in titles and `llms.txt`.
 pub const SITE_NAME: &str = "Jim Hill";
