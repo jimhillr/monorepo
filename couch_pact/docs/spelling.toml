@@ -4,4 +4,5 @@
 # flag, lowercase, each with its reason below. A misspelling or a British
 # spelling never goes here: fix it.
 #   licence: part of the film title "Licence to Kill", a name we don't own.
-words = ["licence"]
+#   spectre: the film title "Spectre", a name we don't own.
+words = ["licence", "spectre"]
