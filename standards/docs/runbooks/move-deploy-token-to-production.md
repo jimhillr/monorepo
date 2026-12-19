@@ -1,7 +1,7 @@
 # Move the deploy token to the main-only production environment
 
 - **Kind:** one-time
-- **Status:** open (issues/human/move-deploy-token-to-production.md)
+- **Status:** done 2026-12-13 (the github apply ran 2026-12-12; a branch dispatch of All Free Tier Usage was refused `production`)
 - **Time:** about 10 minutes, mostly waiting for two runs
 - **Cost:** $0. Two Infra runs and one Deploy tofu_state run on GitHub Actions free minutes; minting a Cloudflare token is free.
 

@@ -44,7 +44,7 @@ fn connects_only_to_itself_the_experts_worker_and_auth0() {
     let headers = read("_headers");
     assert!(
         headers.contains(
-            "connect-src 'self' https://manage.blue-eel.jimhillr.com https://account.jimhillr.com;"
+            "connect-src 'self' https://api.blue-eel.jimhillr.com https://account.jimhillr.com;"
         ),
         "connect-src should name only self, the management app and the Auth0 tenant"
     );
@@ -56,7 +56,7 @@ fn connects_only_to_itself_the_experts_worker_and_auth0() {
     );
     assert!(
         read("../blue_eel/src/share.rs")
-            .contains(r#"MANAGE_ORIGIN: &str = "https://manage.blue-eel.jimhillr.com""#)
+            .contains(r#"API_ORIGIN: &str = "https://api.blue-eel.jimhillr.com""#)
     );
 }
 

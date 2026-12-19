@@ -172,7 +172,7 @@ mode: the tracing canvas reads its paper and ink from the same tokens.
 guardian's timed learner session (sparkhill decision 0006 item 4): Guardian
 sign-in in the settings panel, Auth0 authorization code with PKCE in a few
 lines of JavaScript (no OIDC library, so the download stays small; the
-access token is the only thing used, and the management Worker checks it),
+access token is the only thing used, and the API Worker checks it),
 `prompt=login` and `max_age=0` on every sign-in, the learner picker, the
 locked bar under the header, and sign-out at Auth0 when the time is up. The
 lock is kept in `localStorage` (`blueeel.learner_session`) so a reload stays
@@ -188,7 +188,7 @@ application). Debug builds turn it on with
 mode (sparkhill decision 0006 item 13, standards decision 0044): once a
 guardian signs in, **My learners** in the learner picker opens the notice,
 the adult question, adding learners and second-guardian invites, calling
-the management Worker's `/api/guardian` with the in-memory token. It is
+the API Worker's `/api/guardian` with the in-memory token. It is
 the old management app's My learners page moved into Blue Eel, with its own
 copy of the JSON checked against
 `../blue_eel_manage_worker/tests/guardians-wire.json`. It is reached only
@@ -207,7 +207,7 @@ Experts (`/experts`, who may use them). They were the separate
 management app. An expert signs in from `/experts` (**Expert sign-in**
 on the Sign in view) with the same PKCE sign-in as a guardian, but asking for their
 name and email too (`Purpose::Expert` in `src/learner_session.rs`); the
-token stays in memory, and the management Worker checks it and Blue
+token stays in memory, and the API Worker checks it and Blue
 Eel's access schema on every call. The pages are on the design system,
 with `public/assets/experts.css` linked only there. They never open while
 a learner session runs, and an expert's sign-in never unlocks one.
@@ -260,7 +260,7 @@ npm test
 `mise run test` runs the Rust tests and then these.
 
 `e2e/sharing.spec.ts` shares a learner with an expert end to end (sparkhill
-decision 0005, SPRK-017) against the real management Worker: it builds
+decision 0005, SPRK-017) against the real API Worker: it builds
 `../blue_eel_manage_worker` and runs it under `wrangler dev` with
 `LEARNER_SHARING` on and a local D1 holding one appointed expert
 (`e2e/manage-worker.ts`), and sends Blue Eel's calls to the live

@@ -4,10 +4,10 @@
 # Wrangler creates the Worker on its first deploy; the cloudflare stack in
 # infra manages no Worker scripts.
 
-name = "jimhillr-blue-eel-manage"
+name = "jimhillr-blue-eel-api"
 main = "build/worker/shim.mjs"
 compatibility_date = "2026-11-01"
-workers_dev = true
+workers_dev = false
 preview_urls = false
 
 [build]

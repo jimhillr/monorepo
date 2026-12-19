@@ -1,6 +1,6 @@
 # Which verified parental consent each consent level needs, and where
 # guardian sign-up is open (sparkhill decision 0006, items 3, 11 and 12).
-# The management Worker compiles this file in and refuses what it doesn't
+# The API Worker compiles this file in and refuses what it doesn't
 # allow. The lawyer review (issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md,
 # HUM-EQXE) is pending, not blocking: Jim, 2026-12-14, "We can deploy
 # without lawyer review. Just ensure we keep lawyer review in the human

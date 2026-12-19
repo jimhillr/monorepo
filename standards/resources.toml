@@ -85,3 +85,45 @@ kind = "pages"
 name = "jimhillr-www"
 why = "The jimhillr site moved to the Worker jimhillr-www (jimhillr/www_worker), which takes www.jimhillr.com with a Workers route (Jim, 2026-12-12). The Pages project stays until infra forgets www's CNAME and Pages domain and Auth0 branding stops linking jimhillr-www.pages.dev; then it is retired (jimhillr/issues/www-retire-pages-project.md)."
 review = "2027-01-31"
+
+[[retired]]
+kind = "worker"
+name = "jimhillr-blue-eel-manage"
+url = "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
+replaced_by = "jimhillr-blue-eel-api"
+# Blue Eel's Auth0 API identifier keeps the old name (a token audience, not an address).
+match_name = false
+why = "Blue Eel's API Worker is renamed jimhillr-blue-eel-api for its host api.blue-eel.jimhillr.com (SUB-002, cost decision 0005), and the management app it served is gone: every page is in Blue Eel (standards decision 0044 item 6). Nothing deploys the old Worker; it holds no data (the D1 database jimhillr-blue-eel moves to the new Worker) and has no custom domain once the infra apply runs."
+retired = "2026-12-19"
+delete_after = "2026-12-26"
+deleted = ""
+
+[[retired]]
+kind = "cloudflare_workers_custom_domain"
+name = "jimhillr_com_manage_blue_eel"
+url = "https://manage.blue-eel.jimhillr.com"
+replaced_by = "jimhillr_com_api_blue_eel"
+why = "The management app's host (sparkhill decision 0003). Its pages are in Blue Eel and its API moved to api.blue-eel.jimhillr.com (standards decision 0044 item 6, cost decision 0005); Blue Eel calls only the new host from this PR on."
+retired = "2026-12-19"
+delete_after = "2026-12-26"
+deleted = ""
+
+[[retired]]
+kind = "cloudflare_workers_custom_domain"
+name = "jimhillr_com_blue_eel_manage"
+url = "https://blue-eel-manage.jimhillr.com"
+replaced_by = "jimhillr_com_api_blue_eel"
+why = "The management Worker's first-level host from the workers.dev move (#1469); nothing signed in or called it once manage.blue-eel was canonical, and the API now answers on api.blue-eel.jimhillr.com."
+retired = "2026-12-19"
+delete_after = "2026-12-26"
+deleted = ""
+
+[[retired]]
+kind = "auth0_client"
+name = "blue_eel_manage"
+# The auth0_resource_server of the same address stays: Blue Eel's token audience.
+match_name = false
+why = "The management app's own Auth0 application (blue-eel-manage), unused since its pages moved into Blue Eel, which signs adults in with its own application (standards decision 0044 item 6). Holds no data; its callbacks were the retired manage hosts."
+retired = "2026-12-19"
+delete_after = "2026-12-26"
+deleted = ""

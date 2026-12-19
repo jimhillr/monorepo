@@ -38,6 +38,7 @@ mod backtest;
 mod banner;
 mod freshness;
 mod guides;
+mod help;
 mod injuries;
 mod injuries_page;
 mod inputs;

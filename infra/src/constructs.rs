@@ -157,7 +157,7 @@ pub struct ManagementApi {
     /// Auth0 roles. `None` for an audience-only API.
     pub role: Option<ManagerRole>,
     /// The origins the management app is served from, such as
-    /// `https://manage.blue-eel.jimhillr.com`, the canonical one first. When
+    /// `https://manage.<site>.jimhillr.com`, the canonical one first. When
     /// any is set, the `auth0` stack makes the app's own single-page
     /// application, signing in only there: no preview wildcard and no
     /// localhost. A second origin is a host the app is moving from, kept
@@ -229,6 +229,13 @@ impl ManagementApi {
     /// Serve the management app from `origin` (no trailing slash), which
     /// gives it its own Auth0 application. Call it again for each more
     /// origin the app answers on, canonical first.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "no management app signs in today; cookbook/issues/manage-auth0-spa-client.md adds the next"
+        )
+    )]
     pub fn served_at(mut self, origin: &str) -> Self {
         self.app_origins
             .push(origin.trim_end_matches('/').to_string());

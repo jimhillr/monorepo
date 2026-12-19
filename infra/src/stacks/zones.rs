@@ -136,10 +136,9 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Redirect("me"),
                 existing_record: Some("0bc4c3d292bb84179cd5bb696295b81d"),
             },
-            // sparkhill's two Pages sites and Blue Eel's management app
-            // (SUB-001), asked by Jim on 2026-12-13: "move everything",
-            // Blue Eel first (sparkhill decision 0003 for the nested host).
-            // The pages.dev and workers.dev addresses keep working.
+            // sparkhill's two Pages sites (SUB-001), asked by Jim on
+            // 2026-12-13: "move everything". The pages.dev addresses keep
+            // working.
             Host {
                 label: "sparkhill",
                 target: Target::Pages("sparkhill"),
@@ -150,7 +149,10 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Pages("blue_eel"),
                 existing_record: None,
             },
-            nested_worker_host("manage.blue-eel", "blue-eel-manage"),
+            // Blue Eel's API Worker (SUB-002, cost decision 0005), which
+            // replaced its management app's hosts when every page moved
+            // into Blue Eel (standards decision 0044 item 6).
+            nested_worker_host("api.blue-eel", "blue-eel-api"),
             // Every live Worker on its own host (Jim, 2026-12-12: move the
             // Workers to jimhillr.com, then turn workers.dev off;
             // infra/docs/plans/2026-12-workers-dev-off.md). Both addresses
@@ -177,7 +179,6 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Pages("cahokia"),
                 existing_record: None,
             },
-            worker_host("blue-eel-manage"),
             worker_host("cookbook-manage"),
             // Bear Down (standards decision 0031, jimhillr.com phase 4;
             // Jim, 2026-12-13: "Lets move everything"). Its pages.dev
@@ -230,7 +231,7 @@ const fn worker_host(name: &'static str) -> Host {
 }
 
 /// A Worker on a second-level host `<role>.<site>` (SUB-002, sparkhill
-/// decision 0003): `manage.blue-eel` serves `jimhillr-blue-eel-manage`. A
+/// decision 0003): `api.blue-eel` serves `jimhillr-blue-eel-api`. A
 /// Workers custom domain brings its own certificate, so it may nest where
 /// a Pages or redirect host may not.
 const fn nested_worker_host(label: &'static str, worker: &'static str) -> Host {
@@ -284,8 +285,8 @@ impl Zone {
 }
 
 /// The part of an `OpenTofu` address a label gives: `apex` for `@`, and
-/// `forge_merger` for `forge-merger`, and `manage_blue_eel` for
-/// `manage.blue-eel`.
+/// `forge_merger` for `forge-merger`, and `api_blue_eel` for
+/// `api.blue-eel`.
 fn label_id(label: &str) -> String {
     if label == "@" {
         "apex".to_string()
@@ -539,6 +540,9 @@ mod tests {
     #[test]
     fn hosts_follow_the_subdomain_standard() {
         const NOT_A_PROJECT: &[&str] = &["mail", "api", "auth", "login", "admin", "status"];
+        // The roles a Worker may take under its site (SUB-002): `api` is
+        // reserved as a first-level label, never as `api.<site>`.
+        const ROLES: &[&str] = &["manage", "api"];
         for zone in zones() {
             for host in &zone.hosts {
                 let label = host.label;
@@ -565,7 +569,11 @@ mod tests {
                         zone.name
                     );
                     assert!(
-                        !NOT_A_PROJECT.contains(&role) && !NOT_A_PROJECT.contains(&site),
+                        ROLES.contains(&role),
+                        "{label}: a nested role is `manage` or `api` (SUB-002)"
+                    );
+                    assert!(
+                        !NOT_A_PROJECT.contains(&site),
                         "{label} uses a reserved label (SUB-004)"
                     );
                     assert_eq!(
@@ -623,13 +631,16 @@ mod tests {
             host("sparkhill").map(|h| h.target.clone()),
             Some(Target::Pages("sparkhill"))
         );
-        let manage = host("manage.blue-eel");
+        let api = host("api.blue-eel");
         assert_eq!(
-            manage.map(|h| h.target.clone()),
-            Some(Target::Worker("blue-eel-manage"))
+            api.map(|h| h.target.clone()),
+            Some(Target::Worker("blue-eel-api"))
         );
-        assert_eq!(zone.fqdn("manage.blue-eel"), "manage.blue-eel.jimhillr.com");
-        assert_eq!(label_id("manage.blue-eel"), "manage_blue_eel");
+        assert_eq!(zone.fqdn("api.blue-eel"), "api.blue-eel.jimhillr.com");
+        assert_eq!(label_id("api.blue-eel"), "api_blue_eel");
+        // The management app's hosts are retired (standards decision 0044).
+        assert!(host("manage.blue-eel").is_none());
+        assert!(host("blue-eel-manage").is_none());
     }
 
     /// Blue Eel loads no analytics (sparkhill SPRK-006), so no zone may let

@@ -1,6 +1,6 @@
 # 0046: Keep every time in 64 bits, tested past 2038, with one date library
 
-- Status: Proposed
+- Status: Accepted (Jim approved PR 1712, 2026-12-19 08:08 UTC)
 - Date: 2026-12-19
 - Deciders: Jim
 - Asked by: Jim, 2026-12-18 23:20 UTC: "Can we have an investigation into

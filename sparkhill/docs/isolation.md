@@ -28,12 +28,12 @@ A copy of this folder needs:
    new owner mints a new sealing key and reseals the admin grant
    (auth_sdk decision 0001 item 5). `chores authz` checks and opens
    grants: copy it or run it from a pinned build.
-5. **Infrastructure.** The `blue-eel-manage` Auth0 API and application
+5. **Infrastructure.** The `blue-eel-manage` Auth0 API and the `Blue Eel` application
    are defined in `infra` (`management_apis()` in
    `infra/src/stacks/mod.rs`); move those definitions to the new owner's
    own IaC or recreate them by hand.
 6. **Secrets.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and
-   later `AUTHZ_OPEN_KEY` for the management Worker's deploy.
+   later `AUTHZ_OPEN_KEY` for the API Worker's deploy.
 7. **Badges and evals.** `evals.toml` needs the `evals` CLI, and any eval
    badge points at this repo's `evals-results` branch.
 
@@ -46,17 +46,15 @@ A copy of this folder needs:
 Every project's Workers and Pages run in one free Cloudflare account, so
 there is one deploy token to mint and rotate and one set of free-tier
 budgets to guard. sparkhill uses two Pages projects
-(`jimhillr-sparkhill`, `jimhillr-blue-eel`) and, for the management app,
-the Worker `jimhillr-blue-eel-manage` and its own D1 database
-`jimhillr-blue-eel` (the experts, requests and history) on the shared
-`jim-hill-r.workers.dev` subdomain.
+(`jimhillr-sparkhill`, `jimhillr-blue-eel`) and, for Blue Eel's API, the
+Worker `jimhillr-blue-eel-api` and its own D1 database `jimhillr-blue-eel`
+(the experts, guardians, learners, requests and history).
 
 The account's `jimhillr.com` zone (infra's `zones.rs`) also serves all
 three on their own hosts: `sparkhill.jimhillr.com` and
-`blue-eel.jimhillr.com` are Pages custom domains, and the management
-Worker answers on `manage.blue-eel.jimhillr.com`
-([decision 0003](decisions/0003-management-app-host.md)) and, until it is
-retired, `blue-eel-manage.jimhillr.com`, both Workers custom domains.
+`blue-eel.jimhillr.com` are Pages custom domains, and the API Worker
+answers only on `api.blue-eel.jimhillr.com`, a Workers custom domain
+(SUB-002; it has no `workers.dev` address).
 Moving out means pointing a domain of the new owner's at the new sites
 and Worker and, for a while, keeping a redirect from each `jimhillr.com`
 host (SUB-006 in [subdomains](../../standards/docs/subdomains.md)).
@@ -67,29 +65,30 @@ host (SUB-006 in [subdomains](../../standards/docs/subdomains.md)).
 2. Create an API token with Pages:Edit, Workers Scripts:Edit and D1:Edit
    for that account only, and set `CLOUDFLARE_API_TOKEN` and
    `CLOUDFLARE_ACCOUNT_ID` in the new repo.
-3. Export the management app's data:
+3. Export Blue Eel's data:
    `wrangler d1 export jimhillr-blue-eel --remote --no-schema --output blue_eel.sql`.
 4. Run `mise run deploy` in each deployed folder. The Pages projects, the
    Worker and its D1 database (with its tables, from `migrations/`) are
    created on the new account. Then load the rows with
    `wrangler d1 execute jimhillr-blue-eel --remote --file blue_eel.sql`.
-5. Update `DEPLOY_URL` in each `mise.toml`, the management app's Auth0
-   callback and origin URLs, and any links.
+5. Update `DEPLOY_URL` in each `mise.toml`, Blue Eel's `API_ORIGIN`
+   and CSP `connect-src`, Blue Eel's Auth0 callback and origin URLs, and
+   any links.
 6. Retire the old resources in `standards/resources.toml`.
 
 Cost after separating: $0 (free plans). Verify: the evals pass against
-the new URLs, the management app signs in, and the admin's Experts page
+the new URLs, Blue Eel signs an expert in, and the admin's Experts page
 shows the same experts and history.
 
 ### Auth0 tenant (`auth0-tenant`)
 
 #### Why it is shared
 
-Adults sign in to Blue Eel's management app with the one jimhillr Auth0
-account (decision 0027), on the free plan's 25,000 monthly active users.
+Adults sign in to Blue Eel (guardians and its experts' pages) with the
+one jimhillr Auth0 account (decision 0027), on the free plan's 25,000 monthly active users.
 Blue Eel keeps only its API `blue-eel-manage` (a token audience, no roles
-or permissions) and its own single-page application `blue-eel-manage` in
-the tenant; who may do what lives in `authz/` and the app's own data
+or permissions) and its own single-page application `Blue Eel` in the
+tenant (the management app's application was retired on 2026-12-19); who may do what lives in `authz/` and the app's own data
 (sparkhill decision 0002), so nothing about Blue Eel's access has to move
 out of Auth0.
 

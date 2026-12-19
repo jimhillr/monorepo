@@ -393,13 +393,26 @@ blip = "Cloudflare R2"
 item = "R2 storage (also 1M Class A and 10M Class B operations a month)"
 free = 10737418240
 free_note = "a month"
-budget = 0
-budget_note = "on hold: don't enable R2 without a decision record"
+budget = 5368709120
+budget_note = "decision 0047 (Jim, 2026-12-17): artifacts and downloads store"
 scope = "account"
 unit = "bytes"
-past = "Billed once R2 is enabled"
+past = "Billed past 10 GB/month ($0.015/GB-mo)"
 source = "https://developers.cloudflare.com/r2/pricing/"
-checked = "2026-11-26"
+checked = "2026-12-18"
+
+[[limit]]
+key = "r2_buckets"
+blip = "Cloudflare R2"
+item = "R2 buckets"
+free = 1000000
+budget = 5
+budget_note = "decision 0047 (Jim, 2026-12-17): jimhillr-artifacts and future buckets"
+scope = "account"
+unit = "buckets"
+past = "Creation fails"
+source = "https://developers.cloudflare.com/r2/platform/limits/"
+checked = "2026-12-18"
 
 # ------------------------------------------------------------- PostHog ----
 

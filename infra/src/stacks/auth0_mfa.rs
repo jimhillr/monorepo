@@ -62,7 +62,7 @@ mod tests {
 
     #[test]
     fn no_factor_is_on_while_the_plan_includes_none() -> anyhow::Result<()> {
-        assert!(!MFA_ON, "Auth0 Free includes no MFA factor");
+        const { assert!(!MFA_ON, "Auth0 Free includes no MFA factor") };
         let g = guardian()?;
         assert_eq!(g["policy"], "never");
         assert_eq!(g["otp"], false);

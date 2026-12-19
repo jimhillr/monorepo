@@ -3,7 +3,7 @@ import { goToView } from './settings-panel';
 
 /**
  * Guardian mode's My learners (src/guardian_mode.rs, sparkhill decision 0006
- * item 13, standards decision 0044) with Auth0 and the management Worker
+ * item 13, standards decision 0044) with Auth0 and the API Worker
  * mocked: a newcomer signs in to Blue Eel itself, answers the adult question,
  * adds a learner, and goes back to the picker, where the learner is ready to
  * tap. No management app is involved.
@@ -13,7 +13,7 @@ import { goToView } from './settings-panel';
  */
 
 const AUTH0 = 'https://account.jimhillr.com';
-const API = 'https://manage.blue-eel.jimhillr.com/api';
+const API = 'https://api.blue-eel.jimhillr.com/api';
 const ORIGIN = new URL(process.env.BASE_URL ?? 'http://localhost:8080').origin;
 const CORS = {
   'access-control-allow-origin': ORIGIN,
