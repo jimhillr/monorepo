@@ -42,7 +42,8 @@ fn nav_links_reach_sections_on_the_page() {
 fn about_section_says_what_we_do() {
     let html = page();
     assert!(html.contains("What We Do"));
-    assert!(html.contains("comprehensive reading instruction"));
+    assert!(html.contains("We are building reading instruction"));
+    assert!(html.contains("the areas they will cover"));
 }
 
 #[test]
@@ -57,6 +58,7 @@ fn lists_the_four_approaches() {
     ] {
         assert!(html.contains(&format!(">{title}</h3>")), "{title}");
     }
+    assert!(html.contains("The lessons will cover these four areas."));
 }
 
 #[test]
@@ -70,7 +72,7 @@ fn footer_links_open_outside_resources_in_a_new_tab() {
         assert!(html.contains(&link), "{link} in {html}");
         assert!(html.contains(&format!(">{words}</a>")), "{words}");
     }
-    assert!(html.contains("Blue Eel Education. All Rights Reserved."));
+    assert!(html.contains("Lessons are coming soon."));
 }
 
 #[test]
@@ -85,4 +87,18 @@ fn lesson_card_shows_its_title_and_description() {
         title: String::new(),
         description: String::new(),
     };
+}
+
+#[test]
+fn claims_nothing_the_page_does_not_ship() {
+    let html = page();
+    for claim in [
+        "offers",
+        "personalized learning paths",
+        "interactive lessons",
+        "All Rights Reserved",
+        "Blue Eel Education",
+    ] {
+        assert!(!html.contains(claim), "page claims {claim:?}");
+    }
 }

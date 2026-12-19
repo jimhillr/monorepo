@@ -4,7 +4,13 @@
 
 ## blueeel
 
-A reading education application built with Dioxus that provides comprehensive reading instruction and support for learners of all ages.
+The start of a reading education app, built with Dioxus. Today it is one
+welcome page that says what Blue Eel is for and links to outside reading
+support. Lessons, accounts and progress tracking aren't built yet, and the
+app isn't deployed anywhere.
+
+Looking for the live Blue Eel letter and word tracing app? It is
+[sparkhill/blue_eel](../sparkhill/blue_eel/README.md).
 
 ## User guide
 
@@ -12,50 +18,44 @@ How to run the app and find your way around it: [docs/user/README.md](docs/user/
 
 ## About
 
-Blue Eel is inspired by the mission of blue.eel.education to help everyone develop strong reading skills. The application offers:
+Blue Eel is inspired by the mission of blue.eel.education to help everyone
+develop strong reading skills. What ships today:
 
-- Interactive reading lessons
-- Phonological awareness training
-- Reading comprehension strategies
-- Fluency building exercises
-- Vocabulary development activities
+- A welcome page with About and Lessons sections the header links jump to
+- Links to the International Dyslexia Association and CHADD
 
-## Features
+## Planned lessons
 
-- **Phonological Awareness**: Build foundational skills in recognizing and manipulating sounds in words
-- **Reading Comprehension**: Develop strategies for understanding and analyzing written text
-- **Fluency Building**: Practice reading smoothly and confidently with appropriate expression
-- **Vocabulary Development**: Expand word knowledge and understanding through engaging activities
+None of these exist yet. The page's Lessons section names them as the
+areas the lessons will cover:
+
+- **Phonological Awareness**: recognizing and manipulating sounds in words
+- **Reading Comprehension**: strategies for understanding written text
+- **Fluency Building**: reading smoothly and with expression
+- **Vocabulary Development**: learning new words
+
+What `blueeel` becomes is an open question for Jim
+([issues/decide-blueeel-future.md](issues/decide-blueeel-future.md)).
 
 ## Technology
 
 Built with:
-- [Dioxus](https://dioxuslabs.com/) - A React-like framework for Rust
+- [Dioxus](https://dioxuslabs.com/) 0.6 - A React-like framework for Rust
 - Rust Edition 2024
 
 ## Building
 
-To build the application:
+Install the tools with `mise install`, then:
 
 ```bash
-cargo build
+mise run dev    # serve the page at http://localhost:8080
+mise run test   # the render tests
+mise run ci     # format, lint, build and test
 ```
 
-To run the application:
+## Who it's for
 
-```bash
-cargo run
-```
-
-For web deployment:
-
-```bash
-dx serve
-```
-
-## Target Audience
-
-This application is designed for:
+When the lessons exist, Blue Eel is meant for:
 - Students working to improve reading skills
 - Individuals with dyslexia or other reading challenges
 - Anyone looking to enhance their reading abilities
