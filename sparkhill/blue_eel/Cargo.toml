@@ -29,7 +29,7 @@ qrcodegen = "1.8"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 dioxus-ssr = "0.7.10"
 
-# The experts' pages call the management Worker with it (fetch). The
+# The experts' pages call the API Worker with it (fetch). The
 # shared access pages already use it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 reqwest = { version = "0.13", default-features = false }

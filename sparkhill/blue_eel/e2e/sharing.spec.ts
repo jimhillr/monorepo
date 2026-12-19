@@ -6,7 +6,7 @@ import { trace } from './trace';
 
 /**
  * Sharing a learner with an expert end to end (sparkhill decision 0005,
- * SPRK-017): Blue Eel under `dx serve` talks to the real management Worker
+ * SPRK-017): Blue Eel under `dx serve` talks to the real API Worker
  * under `wrangler dev` (manage-worker.ts), with learner sharing on and an
  * appointed expert in its local D1. Blue Eel calls the live management
  * origin, so every such request is sent on to the local Worker instead.
@@ -17,8 +17,8 @@ import { trace } from './trace';
  * it all, and later tracings are no longer sent.
  */
 
-/** Where Blue Eel sends sharing calls (MANAGE_ORIGIN in src/share.rs). */
-const MANAGE_ORIGIN = 'https://manage.blue-eel.jimhillr.com';
+/** Where Blue Eel sends sharing calls (API_ORIGIN in src/share.rs). */
+const API_ORIGIN = 'https://api.blue-eel.jimhillr.com';
 /** A name unlikely to appear in any file name or asset (as in privacy.spec.ts). */
 const NAME = 'Zephyrina';
 
@@ -54,7 +54,7 @@ async function connect(page: Page, local: ManageWorker): Promise<Sent[]> {
   page.on('request', (request) =>
     sent.push({ url: request.url(), method: request.method(), headers: request.headers(), body: request.postData() ?? '' }),
   );
-  await page.route(`${MANAGE_ORIGIN}/**`, async (route) => {
+  await page.route(`${API_ORIGIN}/**`, async (route) => {
     const url = new URL(route.request().url());
     const response = await route.fetch({ url: `${local.origin}${url.pathname}${url.search}` });
     await route.fulfill({ response });
@@ -76,7 +76,7 @@ async function savedShare(page: Page): Promise<{ key: string; on: boolean }> {
 }
 
 /** Whether `url` is on the management origin itself (not a host that merely starts with it). */
-const toManageOrigin = (url: string) => new URL(url).origin === MANAGE_ORIGIN;
+const toApiOrigin = (url: string) => new URL(url).origin === API_ORIGIN;
 
 const learnerRows = (local: ManageWorker, table: string, learner: string) =>
   local.query(`SELECT * FROM ${table} WHERE learner_id = '${learner}'`);
@@ -127,15 +127,15 @@ test('a grown-up shares a learner, the expert\'s server keeps only the practice,
 
   // No request, to any host, carried the learner's name; the device's key
   // went only to the management origin.
-  const toManage = sent.filter((s) => toManageOrigin(s.url));
-  expect(toManage.map((s) => new URL(s.url).pathname)).toEqual(
+  const toApi = sent.filter((s) => toApiOrigin(s.url));
+  expect(toApi.map((s) => new URL(s.url).pathname)).toEqual(
     expect.arrayContaining(['/api/learner/grants', '/api/learner/tracings']),
   );
   for (const s of sent) {
     expect(s.url, 'the request names the learner').not.toContain(NAME);
     expect(s.body, `${s.url} carries the learner's name`).not.toContain(NAME);
     expect(JSON.stringify(s.headers), `${s.url} carries the learner's name in a header`).not.toContain(NAME);
-    if (!toManageOrigin(s.url)) {
+    if (!toApiOrigin(s.url)) {
       expect(JSON.stringify(s), `${s.url} carries the learner's key`).not.toContain(saved.key);
     }
   }

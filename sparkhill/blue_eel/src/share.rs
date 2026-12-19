@@ -11,14 +11,14 @@
 //! or word, whether the check passed it, and the drawing. Nothing else,
 //! and nothing from before the adult shared.
 //!
-//! The calls go to [`MANAGE_ORIGIN`] only, which the Content Security
+//! The calls go to [`API_ORIGIN`] only, which the Content Security
 //! Policy names in `connect-src` (`../blue_eel_cloudflare/_headers`).
 
 use crate::progress::js_string;
 
-/// Where Blue Eel's API Worker answers (the old management app's host,
-/// until the API moves to its own: `../issues/blue-eel-one-app-4-retire-manage-host.md`).
-pub const MANAGE_ORIGIN: &str = "https://manage.blue-eel.jimhillr.com";
+/// Where Blue Eel's API Worker answers: its own host, `api.<site>` (SUB-002,
+/// cost decision 0005).
+pub const API_ORIGIN: &str = "https://api.blue-eel.jimhillr.com";
 
 /// The Worker's route for sharing and stopping.
 pub const GRANTS_PATH: &str = "/api/learner/grants";
@@ -64,7 +64,7 @@ pub const WHAT_IS_SHARED: [(&str, &str); 4] = [
 #[must_use]
 pub fn grants_js(learner: &str, action: Option<&str>) -> String {
     let store = js_string(&storage_key(learner));
-    let url = js_string(&format!("{MANAGE_ORIGIN}{GRANTS_PATH}"));
+    let url = js_string(&format!("{API_ORIGIN}{GRANTS_PATH}"));
     let (method, body, may_create) = match action {
         Some(json) => (
             "POST",
@@ -155,7 +155,7 @@ pub fn tracing_json(
 #[must_use]
 pub fn send_tracing_js(learner: &str, tracing: &str) -> String {
     let store = js_string(&storage_key(learner));
-    let url = js_string(&format!("{MANAGE_ORIGIN}{TRACINGS_PATH}"));
+    let url = js_string(&format!("{API_ORIGIN}{TRACINGS_PATH}"));
     let body = js_string(tracing);
     format!(
         r#"try {{
@@ -292,7 +292,7 @@ mod tests {
             grants_js("Ada", Some(&grant("ana@example.com", true))),
             send_tracing_js("Ada", "{}"),
         ] {
-            assert!(js.contains("https://manage.blue-eel.jimhillr.com/api/learner/"));
+            assert!(js.contains("https://api.blue-eel.jimhillr.com/api/learner/"));
             assert_eq!(js.matches("fetch(").count(), 1);
             assert!(js.contains("credentials: 'omit'"));
             // The name is only in the storage key, never in a request.

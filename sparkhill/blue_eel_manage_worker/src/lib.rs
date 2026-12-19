@@ -1,8 +1,8 @@
-//! `jimhillr-blue-eel-manage`: Blue Eel's API Worker. Its pages, the
-//! experts' included, are all in Blue Eel now (standards decision 0044),
-//! which calls it from its own origin (`LEARNER_ORIGINS`); Workers static
-//! assets serve only the page that sends the old management app's
-//! visitors there (`public/`), and `run_worker_first` in `wrangler.toml`
+//! `jimhillr-blue-eel-api`: Blue Eel's API Worker, at `api.blue-eel.jimhillr.com`.
+//! Its pages, the experts' included, are all in Blue Eel (standards
+//! decision 0044), which calls it from its own origin (`LEARNER_ORIGINS`);
+//! Workers static assets serve only the page that sends a visitor
+//! there (`public/`), and `run_worker_first` in `wrangler.toml`
 //! sends only `/api/*` here. Every route but health checks two things, in
 //! order:
 //!
@@ -314,7 +314,7 @@ mod worker_glue {
     }
 
     /// Whether the request comes from this Worker's own pages (the
-    /// management app), whose browser sends its own origin on a `POST`.
+    /// static page, which calls nothing), whose browser sends its own origin on a `POST`.
     fn same_origin(req: &Request) -> bool {
         let origin = req.headers().get("origin").ok().flatten();
         let own = req.url().ok().map(|u| u.origin().ascii_serialization());
