@@ -12,11 +12,25 @@ const BUTTON_STYLE: &str = "background-color: #0E7A80; color: white; border: non
 const WAITING_BUTTON_STYLE: &str = "background-color: #0E7A80; color: white; border: none; padding: 10px 12px; border-radius: 8px; font-size: 1rem; opacity: 0.5; cursor: not-allowed;";
 const QUIET_BUTTON_STYLE: &str = "background: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 6px 10px; border-radius: 8px; font-size: 0.9rem; cursor: pointer;";
 
+/// How the panel names the learner to a grown-up: their `name`, else the
+/// Student name the key was made from, but never an internal key (the
+/// default learner, `progress::DEFAULT_LEARNER`, or a session learner's
+/// `@<id>`), which reads as a name nobody typed: then "this learner".
+fn shown_name(learner: &str, name: Option<String>) -> String {
+    name.map(|name| name.trim().to_owned())
+        .filter(|name| !name.is_empty())
+        .or_else(|| {
+            (learner != crate::progress::DEFAULT_LEARNER && !learner.starts_with('@'))
+                .then(|| learner.to_owned())
+        })
+        .unwrap_or_else(|| "this learner".to_owned())
+}
+
 /// The panel for `learner`, the key the learner's practice is kept under,
-/// called `name` in its words (the key itself when there is no name).
+/// called by `shown_name` in its words.
 #[component]
 pub fn SharePanel(learner: String, #[props(default)] name: Option<String>) -> Element {
-    let shown = name.unwrap_or_else(|| learner.clone());
+    let shown = shown_name(&learner, name);
     let mut email = use_signal(String::new);
     let mut agreed = use_signal(|| false);
     let mut busy = use_signal(|| false);
@@ -162,5 +176,27 @@ pub fn SharePanel(learner: String, #[props(default)] name: Option<String>) -> El
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shown_name;
+    use crate::progress::{DEFAULT_LEARNER, session_learner};
+
+    #[test]
+    fn an_internal_key_is_never_shown_as_a_name() {
+        assert_eq!(shown_name(DEFAULT_LEARNER, None), "this learner");
+        assert_eq!(shown_name(&session_learner("l1"), None), "this learner");
+        assert_eq!(
+            shown_name(DEFAULT_LEARNER, Some("  ".into())),
+            "this learner"
+        );
+    }
+
+    #[test]
+    fn a_name_a_grown_up_typed_is_shown() {
+        assert_eq!(shown_name("Ada", None), "Ada");
+        assert_eq!(shown_name(&session_learner("l1"), Some("Bo".into())), "Bo");
     }
 }

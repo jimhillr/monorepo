@@ -294,3 +294,19 @@ fn the_share_panel_says_what_is_shared_before_anything_is() {
     assert!(html.contains(">Share</button>") && html.contains("disabled=true>Share"));
     assert!(!html.contains(">Remove</button>"));
 }
+
+#[test]
+fn the_share_panel_never_names_the_default_learner() {
+    use crate::components::share_panel::{SharePanel, SharePanelProps};
+    let html = Screen::new(
+        SharePanel,
+        SharePanelProps {
+            learner: crate::progress::DEFAULT_LEARNER.into(),
+            name: None,
+        },
+        &[],
+    )
+    .html();
+    assert_has(&html, &["asks to see this learner&#39;s practice"]);
+    assert!(!html.contains(crate::progress::DEFAULT_LEARNER), "{html}");
+}
