@@ -1,23 +1,32 @@
 import AxeBuilder from '@axe-core/playwright';
-import { openLeftBar, openSettings, settingsPage } from './settings-panel';
+import { mockExpert, signInAsExpert } from './expert';
+import { goToView, openLeftBar, openSettings, settingsPage } from './settings-panel';
 import { expect, test, type Page } from './csp';
 
 /**
  * axe finds no serious or critical accessibility problem on any screen
  * (WEB-204 in standards/docs/web.md): home, each practice level before and
- * after Start, the menu, the settings panel, congratulations, privacy and the wrong
- * page.
+ * after Start, the menu, the settings panel, congratulations, privacy, the
+ * wrong page, the signed-out guardian views, and an expert's and the
+ * admin's views signed in with e2e/expert.ts's mock. Every screen also has
+ * one main landmark at the top level, an h1 and headings in order: axe
+ * rates those moderate, so they are failed by name.
  */
+
+/** Page structure rules axe rates below serious, failed on any impact. */
+const STRUCTURE = ['landmark-main-is-top-level', 'landmark-no-duplicate-main', 'page-has-heading-one', 'heading-order'];
 
 /** Runs axe on the page as it is now and fails on serious or critical results. */
 async function expectAccessible(page: Page, screen: string): Promise<void> {
+  // The app draws after its wasm loads: wait for the screen's heading.
+  await expect(page.getByRole('heading', { level: 1 }).first(), screen).toBeAttached();
   const results = await new AxeBuilder({ page })
     // SPRK-007 turns pinch zoom off on purpose, so tracing on a phone draws
     // instead of zooming, as on the live app.
     .disableRules(['meta-viewport'])
     .analyze();
   const bad = results.violations
-    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical' || STRUCTURE.includes(v.id))
     .map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} (${n.failureSummary ?? ''})`).join(', ')}`);
   expect(bad, screen).toEqual([]);
 }
@@ -53,4 +62,46 @@ test('no serious accessibility problem on any screen @smoke @req:SPRK-007 @eval:
   await expectAccessible(page, 'privacy');
   await page.goto('/no-such-page');
   await expectAccessible(page, 'wrong page');
+});
+
+test('no serious accessibility problem on the signed-out guardian views @req:SPRK-007 @eval:no-serious-axe-findings', async ({ page }) => {
+  for (const [path, heading] of [
+    ['/sign-in', 'Sign in'],
+    ['/session', 'Start a session'],
+    ['/learners', 'My learners'],
+    ['/sharing', 'Sharing'],
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await expectAccessible(page, path);
+  }
+});
+
+/** The expert's views in the left bar, each with the h1 it opens on. */
+const EXPERT_VIEWS: [RegExp, string][] = [
+  [/^Learners shared with me/, 'Learners shared with me'],
+  [/^Tracings/, 'Tracings'],
+  [/^Feedback/, 'Feedback'],
+  [/^Letters/, 'Letters'],
+  [/^Contact sheets/, 'Contact sheets'],
+  [/^Setup links/, 'Setup links'],
+  [/^Practice lab/, 'Practice lab'],
+];
+
+test('no serious accessibility problem on the experts\' views @req:SPRK-007 @eval:no-serious-axe-findings', async ({ page }) => {
+  // Signed out, an expert's view asks them to sign in.
+  await mockExpert(page);
+  await page.goto('/practice-lab');
+  await expect(page.getByRole('button', { name: 'Sign in with jimhillr' })).toBeVisible();
+  await expectAccessible(page, 'expert sign-in');
+
+  await page.goto('/');
+  await signInAsExpert(page, { admin: true });
+  for (const [view, heading] of [[/^Experts/, 'People and access'] as [RegExp, string], ...EXPERT_VIEWS]) {
+    await goToView(page, view);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    // The (mocked, empty) lists finish loading before axe looks.
+    await expect(page.getByRole('status').filter({ hasText: /^Loading/ })).toHaveCount(0);
+    await expectAccessible(page, heading);
+  }
 });
