@@ -48,7 +48,7 @@ pub fn web_apps() -> Vec<WebApp> {
             .at_host("cookbook.jimhillr.com"),
         WebApp::new("design_system").web_analytics(),
         // Jim's personal site collects nothing: no Web Analytics (me/docs/threat.toml).
-        WebApp::new("me"),
+        WebApp::new("me").at_host("me.jimhillr.com"),
         // The public jimhillr site (jimhillr/www) is not here: the
         // jimhillr-www Worker serves it on www.jimhillr.com (zones.rs,
         // `Target::Routed`), and its old Pages project is retired.
