@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T18:40:04.794882346Z",
+  "generated_at": "2026-12-19T18:57:56.628702424Z",
   "coverage": {
     "projects": 40,
     "projects_with_requirements": 16,
@@ -1352,8 +1352,8 @@
       "musts": 5,
       "musts_in_production": 5,
       "coverage": {
-        "requirements": 5,
-        "met": 5,
+        "requirements": 6,
+        "met": 6,
         "percent": 100.0,
         "musts_met": 5,
         "musts_percent": 100.0,
@@ -1388,6 +1388,12 @@
           "requirement": "ME-005",
           "title": "The site never exposes Jim's private details or links to GitHub",
           "priority": "must",
+          "verdict": "met"
+        },
+        {
+          "requirement": "ME-006",
+          "title": "The site answers at me.jimhillr.com",
+          "priority": "should",
           "verdict": "met"
         }
       ]
