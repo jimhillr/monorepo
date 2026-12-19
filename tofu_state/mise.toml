@@ -63,10 +63,15 @@ run = "echo 'deploy: tofu_state deploys from tofu-state-deploy.yml in the infra 
 
 [tasks."deploy:worker"]
 description = "Deploy the Worker, its D1 database and its two password secrets, within the free tier budgets"
+# Uploads the bundle `mise run release` built; builds nothing while the
+# token and passwords are set (SEC-008). tofu-state-deploy.yml runs release
+# first in a step with no secrets.
 run = [
+  "test -f build/worker/shim.mjs || { echo 'deploy: no Worker bundle in build/worker; run mise run release first (SEC-008)'; exit 1; }",
   "test -n \"${TOFU_STATE_READ_PASSWORD:-}\" && test -n \"${TOFU_STATE_WRITE_PASSWORD:-}\" || { echo 'deploy: TOFU_STATE_READ_PASSWORD and TOFU_STATE_WRITE_PASSWORD must be set (issues/human/tofu-state-passwords.md)'; exit 1; }",
   "bash \"$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh\" worker",
-  "id=$(bash \"$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh\" d1-database jimhillr-tofu-state) && sed \"s/^database_id = .*/database_id = \\\"$id\\\"/\" wrangler.toml > .wrangler.deploy.toml",
+  # The deploy copy of wrangler.toml leaves [build] out: wrangler runs it on every deploy, whatever flags it gets.
+  "id=$(bash \"$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh\" d1-database jimhillr-tofu-state) && sed '/^\\[build\\]/,/^\\[/{/^\\[build\\]/d;/^\\[/!d;}' wrangler.toml | sed \"s/^database_id = .*/database_id = \\\"$id\\\"/\" > .wrangler.deploy.toml && ! grep -q '^\\[build' .wrangler.deploy.toml",
   "wrangler d1 migrations apply DB --remote -c .wrangler.deploy.toml",
   "commit=$(git rev-parse HEAD) && now=$(date -u +%Y-%m-%dT%H:%M:%SZ) && run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID} && wrangler deploy -c .wrangler.deploy.toml --var DEPLOY_PROJECT:tofu_state --var \"DEPLOY_COMMIT:$commit\" --var \"DEPLOY_TIME:$now\" --var \"DEPLOY_RUN:$run\"",
   "printf '%s' \"$TOFU_STATE_READ_PASSWORD\" | wrangler secret put TOFU_STATE_READ_PASSWORD -c .wrangler.deploy.toml",

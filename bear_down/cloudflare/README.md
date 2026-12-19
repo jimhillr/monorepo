@@ -3,20 +3,26 @@
 Deploys the bear_down site to Cloudflare Pages at
 <https://bear-down.jimhillr.com>.
 
-- `mise run release` bundles the web app into `../web/dist/public`, then
-  runs the season simulation (`bear_down_cli`, which downloads nflverse
-  `games.csv`) into the bundle: `rooting.json`, every team's guide, every
-  past week and the prerendered `index.html`. With `RELEASE_REUSED=1` it
-  starts from a bundle already there and keeps its past weeks
-  (`--archive-keep`).
-- `mise run deploy` runs `release`, creates the Pages project within the free
-  tier budget (`standards/scripts/free-tiers.sh pages-project`) and uploads
-  the site with `wrangler pages deploy`. It needs `CLOUDFLARE_API_TOKEN` and
-  `CLOUDFLARE_ACCOUNT_ID`.
+- `mise run release` bundles the web app into `../web/dist/public` and
+  builds the CLI (`bear_down_cli`). With `RELEASE_REUSED=1` it starts from a
+  bundle already there. It needs no secrets.
+- `mise run deploy:data` runs that CLI binary (never cargo) to write the
+  season simulation into the bundle (the CLI downloads nflverse `games.csv`):
+  `rooting.json`, every team's guide, every past week (kept, with
+  `--archive-keep`, when release reused the bundle), the prerendered
+  `index.html`, the record and the odds in D1. Without
+  `CLOUDFLARE_API_TOKEN` it skips D1 and says so.
+- `mise run deploy` runs `deploy:data`, creates the Pages project within the
+  free tier budget (`standards/scripts/free-tiers.sh pages-project`) and
+  uploads the site with `wrangler pages deploy`. It needs
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and compiles nothing:
+  CI runs `release` first in a step with no secrets (SEC-008 in
+  [security.md](../../standards/docs/security.md#checks)).
+
 
 CI deploys on every push to `main` that touches bear_down, and Nightly CD
-rebuilds it every night so the odds stay fresh: each deploy runs `release`,
-so it downloads the latest results, reruns the simulation (a second, same
+rebuilds it every night so the odds stay fresh: each deploy runs `release` and
+`deploy:data`, so it downloads the latest results, reruns the simulation (a second, same
 sized one gives the banner's "odds up from" line) and recomputes the
 banner. See
 [decision 0009](../docs/decisions/0009-cloudflare-pages-nightly-cd.md).

@@ -29,6 +29,8 @@
 #            check`, auth_sdk/authz/README.md).
 #   PQC-1xx  Post-quantum Rust dependencies in every Cargo.lock (`chores pqc-deps`,
 #            risk/docs/rust-post-quantum.md); warnings only for now.
+#   SEC-008, SEC-009  No deploy task or workflow step builds while it holds
+#            a secret (`chores secret-builds`, standards/secret-builds.toml).
 #   HLT-001  The Repo health tables in README.md and
 #            standards/docs/repo-health.md match standards/repo-health.toml
 #            (`chores repo-health`), the one source pane reads too.
@@ -120,6 +122,8 @@ if command -v cargo >/dev/null 2>&1; then
   # PQC-101 to PQC-106: post-quantum Rust dependencies (risk/docs/rust-post-quantum.md).
   # Warnings only until risk/docs/issues/rustls-off-ring.md is done.
   "${chores[@]}" pqc-deps || true
+  # SEC-008, SEC-009: nothing builds while a secret is set (standards/docs/security.md#checks).
+  "${chores[@]}" secret-builds || errors=$((errors + 1))
   # QUAL-404: no new shell scripts (standards/shell-scripts.toml).
   "${chores[@]}" shell-scripts || errors=$((errors + 1))
   # QUAL-408: no new Python (standards/python-files.toml).

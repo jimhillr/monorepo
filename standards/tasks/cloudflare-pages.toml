@@ -11,6 +11,12 @@
 # Set SMOKE_DIR in [env] to the web app's Playwright project (such as
 # "../web") to run its `@smoke` tests against DEPLOY_URL after each deploy
 # (the smoke task, `evals.sh smoke`).
+# deploy never builds: run `mise run release` first, in a step with no
+# secrets (mise-projects.yml does), so no build script or proc macro runs
+# while the Cloudflare token is in the environment (SEC-008,
+# risk/docs/plans/2026-12-side-effect-guards.md, layer 3). A project whose
+# site needs data only the token can read overrides [tasks."deploy:data"],
+# which deploy runs first, with binaries release built (bear_down/cloudflare).
 # Needs in [tools]: rust, node, "npm:wrangler".
 
 [fmt-check]
@@ -51,10 +57,16 @@ run = "echo 'dev: run dev in the web app project instead'"
 [release]
 run = "echo 'release: override in mise.toml to build the web app this project deploys'"
 
+["deploy:data"]
+description = "Write what needs the deploy's credentials (live data) into the built site; override in mise.toml"
+# Runs only binaries `release` built, never cargo, dx or another build (SEC-008).
+run = "true"
+
 [deploy]
-description = "Deploy the built site to Cloudflare Pages, creating the Pages project within the free tier budget"
-depends = ["release"]
+description = "Deploy the site `mise run release` built to Cloudflare Pages, creating the Pages project within the free tier budget"
+# No depends on release: deploy builds nothing (SEC-008). Run `mise run release` first.
 run = '''
+mise run deploy:data
 bash "$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh" pages-project
 # version.json: what is live, for agents debugging it (deploy/AGENTS.md).
 root=$(git rev-parse --show-toplevel)
@@ -63,7 +75,7 @@ commit=$(git rev-parse HEAD)
 deployed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}
 dir=$(sed -n 's/^pages_build_output_dir *= *"\(.*\)"/\1/p' wrangler.toml)
-[ -d "$dir" ] || { echo "deploy: pages_build_output_dir $dir from wrangler.toml is not a folder"; exit 1; }
+[ -d "$dir" ] || { echo "deploy: pages_build_output_dir $dir from wrangler.toml is not a folder; run \`mise run release\` first"; exit 1; }
 printf '{"project":"%s","commit":"%s","deployed_at":"%s","run":"%s"}\n' "$project" "$commit" "$deployed_at" "$run" > "$dir/version.json"
 wrangler pages deploy
 '''

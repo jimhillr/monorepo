@@ -116,6 +116,15 @@ Every deploy also puts `/version.json` (project, commit, deploy time, CI
 run) on the live app, and the job then checks that the live file names the
 deployed commit ([deploy/AGENTS.md](../../deploy/AGENTS.md)).
 
+A deploy builds nothing (SEC-008 in [security.md](security.md#checks)).
+The job runs `mise run release` first, in a step with no secrets, and
+`mise run deploy` only uploads what it built (`wrangler pages deploy`, or
+`wrangler deploy` from a copy of wrangler.toml without `[build]`, which
+wrangler otherwise always runs) and runs binaries it built, so no
+dependency's build script or proc macro runs while the Cloudflare token
+is set. A Pages site whose data needs the token (Bear Down's D1 reads)
+writes it in a `deploy:data` task with those binaries.
+
 A Cloudflare Pages project is named `jimhillr-<project>`, so its
 `DEPLOY_URL` is `https://jimhillr-<project>.pages.dev` (see "Cloudflare
 Pages projects" in [naming.md](naming.md)). If Cloudflare still gives
@@ -189,8 +198,9 @@ build the game for players, through `standards/scripts/bevy-release.sh`:
 `.app`, zipped, macOS only) and `release:android` (an APK, with cargo-apk).
 
 - **Web.** A game with a `wrangler.toml` deploys its web build to Cloudflare
-  Pages like any other site: it sets `DEPLOY_URL`, and `mise run deploy`
-  builds `dist/web` and runs `wrangler pages deploy`, so `push-main.yml` and
+  Pages like any other site: it sets `DEPLOY_URL`, its `mise run release` builds
+  `dist/web`, and `mise run deploy` uploads it with `wrangler pages deploy`
+  (deploy builds nothing, SEC-008), so `push-main.yml` and
   Nightly CD publish it. A game without one deploys nothing.
 - **macOS and Android.** A game with `RELEASE_TAG` in its `[env]` gets
   both built every night by `nightly-downloads.yml` (after `mise run ci`
