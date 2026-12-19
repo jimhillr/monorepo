@@ -180,6 +180,24 @@ on purpose, the button is there even when your browser has Do Not Track or
 Global Privacy Control on. Every team's guide has it, and each message says
 which team's guide it was on, so each team's feedback is counted apart.
 
+## How fast the odds update after a final
+
+When a game ends, Bear Down plays the rest of the season again with the
+new result and keeps the new odds on its own odds service. The page opens
+with the odds the site was built with, so it shows something at once, then
+asks the odds service for newer ones and switches to them in place if
+there are any. Today the odds are worked out again when the site is
+rebuilt, which happens every 10 minutes while games finish on game days,
+so a final usually shows within the hour; open the page again or pick
+your team again to check for newer odds. The footer says when the odds
+you see were worked out ("Updated ...").
+
+If the odds service can't be reached, the page keeps the odds it was built
+with and says under the guide how old they are, for example "Couldn't
+check for newer odds. These are from 2026-12-14 13:05 UTC, 3 hours ago."
+Asking for the odds uses the same invisible check and 15-minute pass as
+live scores (below), with no cookie and no id.
+
 ## How to follow a game live
 
 While a game is on, its card shows the score, the quarter and the clock,
@@ -407,10 +425,10 @@ itself: a team you starred, Dark or Light if you picked one, a random id
 that keeps you on the same version of the page. What feedback sends, where
 it goes and how long it's kept are under
 [How to tell us a verdict is wrong](#how-to-tell-us-a-verdict-is-wrong). Cloudflare Web
-Analytics counts visits without cookies or a personal id. Live scores come
-from our own scoreboard service: no cookie, no id, and it keeps no log of
-who asked. To keep the scores to this site, the page runs Cloudflare
-Turnstile once when it first reads them. Turnstile looks at signals from
+Analytics counts visits without cookies or a personal id. Live scores and
+the latest odds come from our own scoreboard service: no cookie, no id,
+and it keeps no log of who asked. To keep them to this site, the page runs
+Cloudflare Turnstile once when it first reads them. Turnstile looks at signals from
 your browser to tell it from a script. Our service doesn't pass your IP
 address on when it checks the answer, and the pass holds only a random
 number for rate limits, nothing about you, and lives in the page's memory
