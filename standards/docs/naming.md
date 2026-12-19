@@ -20,7 +20,7 @@ with a record of what it is for, and a project renames in one PR:
 ## Cloudflare Pages projects
 
 A Pages project's name is fixed once it exists, so a new one is named by
-a resource ID (`jimhillr-pages-p1-<id>`, NAM-202 in
+a resource ID (`jhr-sv-p1-<id>`, NAM-202 in
 [name-mutability.md](name-mutability.md)). FT-006 fails that form until the
 audit learns it ([issue](../../issues/name-mutability-audit.md)), so until
 then don't create a new Pages project; a Worker with static assets can

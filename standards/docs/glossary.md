@@ -417,6 +417,8 @@ source holds the full rule. Terms are in alphabetical order.
 - **Means:** the name for our own identifiers: headers, user agents,
   resource names, crates and folders (`x-jimhillr-synthetic`,
   `jimhillr-<project>` Pages projects). Also the repo-tooling project.
+  Resource IDs shorten it to `jhr` ([name-mutability.md](name-mutability.md)
+  NAM-208; Jim, 2026-12-19).
 - **Not:** `monorepo`, which is never used in implementations. Prose may
   still call the repository a monorepo.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Name things jimhillr"),
@@ -691,9 +693,10 @@ source holds the full rule. Terms are in alphabetical order.
 
 ## Resource ID
 
-- **Means:** the name of a fixed-name resource, `jimhillr-<kind>-<lifecycle>-<id>`
-  with a **lifecycle** code and 8 random base32 characters, which says nothing about what the
-  resource is for; its resource record
+- **Means:** the name of a fixed-name resource, `jhr-<type>-<lifecycle>-<id>`:
+  `jhr` (short for `jimhillr`), a two-letter resource type (`db`, `os`,
+  `sv`...), a **lifecycle** code and 8 random base32 characters. It says
+  nothing about what the resource is for; its resource record
   (`<project>/docs/resources/<id>.toml`) says that.
 - **Not:** a project or deploy name such as `jimhillr-bear-down`, and not
   the vendor's own internal ID (a D1 `database_id`).

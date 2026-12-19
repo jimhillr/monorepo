@@ -375,7 +375,8 @@ repo, rather than in any one agent tool's settings.
   related to the name and use tagging or metadata to say what the
   resource is for. Renaming any project should be easy from top to
   bottom." A resource whose vendor won't rename it (a D1 database, an R2
-  bucket, a Pages project) is named `jimhillr-<kind>-<lifecycle>-<id>` (lifecycle
+  bucket, a Pages project) is named `jhr-<type>-<lifecycle>-<id>` (`jhr` short for `jimhillr`,
+  a two-letter type such as `db` or `os`; lifecycle
   `p1` primary production, `p2` canary, `s` staging that never serves
   customers, `d` dev, `l` local) with a record of what it is for, and a project renames in one PR:
   [standards/docs/name-mutability.md](standards/docs/name-mutability.md)

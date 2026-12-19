@@ -20,8 +20,8 @@ Words used here:
   thing exists (a D1 database, an R2 bucket, a Pages project). Changing it
   means making a new resource and moving everything to it.
 - **Resource ID:** the name we give a fixed-name resource instead of what
-  it is for: `jimhillr-<kind>-<lifecycle>-<id>`, such as
-  `jimhillr-db-p1-k7m2x9qa`. It says nothing about the project, product
+  it is for: `jhr-<type>-<lifecycle>-<id>`, such as
+  `jhr-db-p1-k7m2x9qa`. It says nothing about the project, product
   or purpose, so it never needs to change.
 - **Lifecycle:** which environment a resource serves, as a letter and a
   rank: `p1`, `p2`, `s1`, `d1`, `l1` (below).
@@ -32,30 +32,52 @@ Words used here:
 | ID | Rule | Enforced by |
 | --- | --- | --- |
 | NAM-201 | **Check before you create.** Before a PR creates a resource, account, identity or published package, it finds out whether the vendor can rename it in place, from the table below or the vendor's docs. If the docs don't say, treat the name as fixed. | PR review |
-| NAM-202 | **A fixed name is a resource ID.** A fixed-name resource is named `jimhillr-<kind>-<lifecycle>-<id>`: `<kind>` is the kind from the table below, `<lifecycle>` is its lifecycle code (NAM-209), and `<id>` is 8 random characters from the lowercase Crockford base32 alphabet (`0-9`, `a-z` without `i`, `l`, `o`, `u`). It never contains a project, product, feature or purpose. | PR review; audit later ([issue](../../issues/name-mutability-audit.md)) |
+| NAM-202 | **A fixed name is a resource ID.** A fixed-name resource is named `jhr-<type>-<lifecycle>-<id>`: `jhr` is short for `jimhillr`, `<type>` is the two-letter resource type from the list below (what the resource is, never which vendor or technology), `<lifecycle>` is its lifecycle code (NAM-209), and `<id>` is 8 random characters from the lowercase Crockford base32 alphabet (`0-9`, `a-z` without `i`, `l`, `o`, `u`). It never contains a project, product, feature or purpose. | PR review; audit later ([issue](../../issues/name-mutability-audit.md)) |
 | NAM-203 | **The record says what it is for.** Every resource ID has a resource record at `<project>/docs/resources/<id>.toml` in the project that owns it (below). Where the vendor has tags, labels or a description, IaC writes the project and purpose there too, from the record. The record is the truth; vendor tags are a convenience. | PR review; audit later |
 | NAM-204 | **Code uses bindings, not names.** Code and config reach a resource through a name we control and can change (a `wrangler.toml` binding such as `DB`, an environment variable, a config key), never by writing out its resource ID or vendor name in source. The ID appears only in the record and the one config line that binds it. | PR review |
 | NAM-205 | **Names people use move with a redirect.** A name people type or follow (a domain, a `<name>.jimhillr.com` host, a public URL) can't be an ID. Renaming one adds the new name, redirects the old one to it (HTTP 301) and retires the old one through [resources.md](resources.md), never by breaking it. | PR review; [resources.md](resources.md) RES-001 |
 | NAM-206 | **A project renames in one PR.** A project's name lives only in its folder, its package names and `name` in its `docs/project.toml`. Anything else that shows it (titles, hosts, docs) reads it from there or is changed by the rename command (below). A rename never touches a resource ID, requirement prefix, rule ID, decision number or `HUM-` ID: those are IDs and stay. | Rename command later ([issue](../../issues/name-mutability-rename-project-command.md)) |
 | NAM-207 | **Existing fixed names shrink to zero.** Resources made before this rule that have a project or purpose in a fixed name are listed in a baseline that only shrinks, and move to a resource ID when their project is renamed or their own issue comes up, under the no-data-loss rule in [infra decision 0003](../../infra/docs/decisions/0003-when-iac-may-delete.md). | Audit later ([issue](../../issues/name-mutability-existing-resources.md)) |
-| NAM-208 | **`jimhillr` is the one fixed word.** Shared accounts and the `jimhillr-` prefix use `jimhillr` ("Name things `jimhillr`" in [AGENTS.md](../../AGENTS.md)). It names the umbrella, not a project, so it is the only name allowed in a fixed name. | This page |
+| NAM-208 | **`jhr` is the one fixed word.** Resource IDs start with `jhr`, short for `jimhillr` ("Name things `jimhillr`" in [AGENTS.md](../../AGENTS.md)), and shared accounts use `jimhillr`. It names the umbrella, not a project, so it is the only name allowed in a fixed name. | This page |
 | NAM-209 | **Every resource has a lifecycle.** Its code (below) is in its resource ID when the name is fixed, and in its resource record and vendor tags either way. Today everything is `p1`. | PR review; audit later |
 | NAM-210 | **A resource keeps its lifecycle for life.** The code is in a fixed name, so a resource never moves between lifecycles: promoting a canary or a staging build means shifting traffic to, or deploying the same commit as, a resource that already has the target code, never renaming one. | PR review |
 | NAM-211 | **Staging never serves customers.** An `s` resource is for testing only: no customer traffic, no customer data, and no host or link a customer is given. | PR review; risk review |
 | NAM-212 | **Local first.** Dev work runs locally (`l`) wherever it can. A `d` resource needs a reason in its record saying why local won't do. | PR review |
+
+## Resource types
+
+Jim, 2026-12-19: "Rather than use technology, lets just make a list of
+important resources and create 2 letter identifiers for them. DB, object
+store, etc... then shorten the jimhillr bit to jhr-<type>-<lifecycle>-id."
+
+A type says what a resource is, so it stays right when we move vendor
+(D1 to Postgres, R2 to S3). Add a type here, in the same PR, when a new
+kind of resource needs one. A type is two lowercase letters and never a
+letter and a digit, so it can't be read as a lifecycle.
+
+| Type | Resource | Today, for example |
+| --- | --- | --- |
+| `db` | Database | Cloudflare D1 |
+| `os` | Object store | Cloudflare R2 bucket |
+| `kv` | Key-value store | Cloudflare KV namespace |
+| `qu` | Queue | Cloudflare Queue |
+| `sv` | Service: a deployed app, site or API | Cloudflare Worker or Pages project |
+| `ca` | Cache | Workers Cache, Hyperdrive |
+| `lg` | Log or event stream | Analytics Engine dataset, Logpush job |
+| `sc` | Scheduled job | Job engine job, Cron Trigger |
 
 ## Which names are fixed
 
 What we know today. A PR that finds out more (a vendor adds renaming, or
 we test it) updates this table.
 
-| Kind (`<kind>`) | Rename in place? | So |
+| Resource (type) | Rename in place? | So |
 | --- | --- | --- |
-| Cloudflare D1 database (`db`, not `d1`, which reads as a lifecycle) | No: a new database and a data copy ([report](https://robingenz.dev/blog/cloudflare-d1-reset-do-error/)) | Resource ID |
-| Cloudflare R2 bucket (`r2`) | No | Resource ID |
-| Cloudflare Pages project (`pages`) | No; the name is also its `*.pages.dev` host | Resource ID; people use its `<name>.jimhillr.com` host |
-| Cloudflare Worker (`worker`) | Not confirmed; the name is also its `*.workers.dev` host and the scope of its deploy token | Resource ID until a test shows it renames ([issue](../../issues/name-mutability-vendor-check.md)) |
-| Cloudflare Queue (`queue`) | Not confirmed | Resource ID until shown otherwise |
+| Cloudflare D1 database (`db`) | No: a new database and a data copy ([report](https://robingenz.dev/blog/cloudflare-d1-reset-do-error/)) | Resource ID |
+| Cloudflare R2 bucket (`os`) | No | Resource ID |
+| Cloudflare Pages project (`sv`) | No; the name is also its `*.pages.dev` host | Resource ID; people use its `<name>.jimhillr.com` host |
+| Cloudflare Worker (`sv`) | Not confirmed; the name is also its `*.workers.dev` host and the scope of its deploy token | Resource ID until a test shows it renames ([issue](../../issues/name-mutability-vendor-check.md)) |
+| Cloudflare Queue (`qu`) | Not confirmed | Resource ID until shown otherwise |
 | Cloudflare KV namespace | Yes, its title is editable; code uses the namespace ID | A plain name is fine |
 | Durable Object class | Yes, with a `renamed_classes` migration | A plain name is fine |
 | DNS host, domain | It is the name people use | NAM-205: new host, redirect, retire |
@@ -96,9 +118,9 @@ One file per resource, in the project that owns it:
 `<project>/docs/resources/<id>.toml`.
 
 ```toml
-# What jimhillr-db-p1-k7m2x9qa is for (standards/docs/name-mutability.md).
-id = "jimhillr-db-p1-k7m2x9qa"
-kind = "db"
+# What jhr-db-p1-k7m2x9qa is for (standards/docs/name-mutability.md).
+id = "jhr-db-p1-k7m2x9qa"
+type = "db"
 lifecycle = "p1"
 purpose = "Bear Down's picks, odds and published record"
 created = "2026-12-19"

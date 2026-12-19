@@ -30,8 +30,11 @@ The rules are NAM-201 to NAM-212 in
 
 1. Before creating anything, check whether the vendor can rename it; if
    not, or if we don't know, its name is fixed.
-2. A fixed-name resource is named `jimhillr-<kind>-<lifecycle>-<8 random base32
-   characters>`, never after a project or purpose.
+2. A fixed-name resource is named `jhr-<type>-<lifecycle>-<8 random base32
+   characters>`, never after a project or purpose. `jhr` is short for
+   `jimhillr`, and `<type>` is a two-letter resource type that says what
+   it is, not which technology (`db` database, `os` object store, `sv`
+   service; Jim, 2026-12-19).
 3. What it is for lives in a resource record,
    `<project>/docs/resources/<id>.toml`, and in vendor tags where the
    vendor has them, written by IaC.
@@ -63,6 +66,13 @@ The rules are NAM-201 to NAM-212 in
   projects allow 58, R2 buckets 63) and are hard to read in a dashboard.
   Eight base32 characters (40 bits) are short, and the audit checks a new
   ID against the repo's records, so a clash is caught.
+- **A technology kind (`d1`, `r2`, `worker`) in the ID.** Readable, but
+  wrong once we change vendor, and `d1` reads like a lifecycle. Jim
+  chose two-letter resource types instead.
+- **The full `jimhillr-` prefix.** Clearer, but longer than needed
+  beside a random ID; Jim shortened it to `jhr-`. The random part, not
+  the prefix, keeps a `*.pages.dev` name from colliding with another
+  account's.
 
 ## Cost at scale
 
@@ -77,7 +87,7 @@ audit check runs in the existing audit.
 
 ## Downsides
 
-- **Dashboards are harder to read.** `jimhillr-db-p1-k7m2x9qa` says nothing
+- **Dashboards are harder to read.** `jhr-db-p1-k7m2x9qa` says nothing
   in the Cloudflare dashboard. Vendor tags help where they exist; where
   they don't, the reader looks up the record in the repo.
 - **`*.workers.dev` and `*.pages.dev` hosts become meaningless.** They
