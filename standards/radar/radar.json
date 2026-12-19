@@ -353,6 +353,24 @@
     "budget": 0
   },
   {
+    "name": "Kani",
+    "ring": "Adopt",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Bounded model checker for Rust (MIT OR Apache-2.0): harnesses prove a property for every input up to a bound. Our formal verification tool (decision 0046); risk-critical crates keep at least 5% of their functions under proof.",
+    "exemplars": [
+      "pay",
+      "auth_sdk"
+    ],
+    "sources": [
+      "standards/docs/formal-verification.md",
+      "standards/docs/decisions/0046-formal-verification-with-kani.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
     "name": "gitleaks",
     "ring": "Adopt",
     "quadrant": "Tools",

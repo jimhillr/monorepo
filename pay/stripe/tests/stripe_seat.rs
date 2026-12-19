@@ -114,6 +114,7 @@ fn reports_stripe_errors_without_the_key() -> Result<(), Box<dyn std::error::Err
 }
 
 #[test]
+#[allow(clippy::too_many_lines)] // One canned Stripe page and the receipts it should give.
 fn reads_settled_movements_with_attribution() -> Result<(), Box<dyn std::error::Error>> {
     let canned = Canned {
         answers: vec![

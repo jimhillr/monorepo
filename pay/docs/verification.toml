@@ -1,0 +1,18 @@
+# Formal verification: this project's risk-critical crates (FV-001) and the
+# share of their functions each must keep under a Kani proof (FV-002, a floor
+# that only goes up). Rules: standards/docs/formal-verification.md.
+
+[[crate]]
+path = "core"
+why = "Money in cents, checkout limits and the attribution written on every payment."
+floor = 5
+
+[[crate]]
+path = "gate"
+why = "Decides who may call a product API: the signed 15-minute site pass and the Turnstile checks."
+floor = 5
+
+[[crate]]
+path = "stripe"
+why = "Turns checkout requests into Stripe calls and Stripe's records into receipts."
+floor = 5
