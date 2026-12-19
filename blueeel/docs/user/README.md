@@ -43,12 +43,14 @@ You need a copy of the repository and the
   **Lessons** buttons at the top right jump down the page to those
   sections.
 - **Everyone deserves to read** is the welcome banner.
-- **What We Do** (the About section) describes what Blue Eel offers.
+- **What We Do** (the About section) says what Blue Eel is being built for
+  and that the lessons aren't ready yet.
 - **Our Approach** (the Lessons section) shows the four areas the lessons
   will cover: Phonological Awareness (the sounds in words), Reading
   Comprehension (understanding what you read), Fluency Building (reading
   smoothly and with expression) and Vocabulary Development (learning new
   words). The cards describe each area; they don't open a lesson yet.
+- The footer ends with a note that Blue Eel is in early development.
 
 ## How to find reading support now
 

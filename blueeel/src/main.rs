@@ -22,7 +22,7 @@ const LESSONS: [(&str, &str); 4] = [
     ),
     (
         "Vocabulary Development",
-        "Expand word knowledge and understanding through engaging activities.",
+        "Expand word knowledge and understanding.",
     ),
 ];
 
@@ -133,11 +133,10 @@ fn About() -> Element {
             background: "#f0f9ff",
             p {
                 style: "font-size: 1.1rem; line-height: 1.6; color: #334155;",
-                "We provide comprehensive reading instruction and support for learners of all ages.
-                Our platform offers interactive lessons, personalized learning paths, and engaging
-                activities designed to help individuals improve their reading skills. Whether you're
-                working with dyslexia, other reading challenges, or simply want to enhance your
-                reading abilities, we're here to support your journey."
+                "We are building reading instruction and support for learners of all ages, including
+                people working with dyslexia or other reading challenges. The lessons aren't ready
+                yet: this page shows the areas they will cover. Until then, the links at the bottom
+                of the page point to groups that can help today."
             }
         }
     }
@@ -150,6 +149,10 @@ fn Lessons() -> Element {
             id: "lessons",
             heading: "Our Approach",
             background: "transparent",
+            p {
+                style: "font-size: 1.1rem; line-height: 1.6; color: #334155;",
+                "The lessons will cover these four areas. They aren't built yet, so the cards don't open anything."
+            }
             div {
                 style: "display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;",
                 for (title, description) in LESSONS {
@@ -180,7 +183,7 @@ fn Footer() -> Element {
         footer {
             style: "background-color: {NAVY}; color: white; padding: 30px; border-radius: 8px; text-align: center; margin-top: 40px;",
             Resources {}
-            Copyright {}
+            Status {}
         }
     }
 }
@@ -211,12 +214,14 @@ fn OutsideLink(href: &'static str, words: &'static str) -> Element {
     }
 }
 
+/// The footer's note on where Blue Eel stands, in place of a copyright line
+/// no company or year backs yet.
 #[component]
-fn Copyright() -> Element {
+fn Status() -> Element {
     rsx! {
         p {
             style: "margin: 10px 0 0 0; font-size: 0.9rem;",
-            "© 2024 Blue Eel Education. All Rights Reserved."
+            "Blue Eel is in early development. Lessons are coming soon."
         }
     }
 }

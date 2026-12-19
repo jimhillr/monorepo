@@ -12,8 +12,8 @@ mise install
 ```
 
 This will automatically install:
-- Dioxus CLI (`dx`) version 0.7.2
-- All required dependencies
+- Rust (stable, with rustfmt, clippy and the `wasm32-unknown-unknown` target)
+- Dioxus CLI (`dx`) 0.6, the latest 0.6.x, matching the `dioxus` 0.6 dependency
 
 ### Build
 
