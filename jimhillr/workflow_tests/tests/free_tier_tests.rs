@@ -591,26 +591,86 @@ fn test_usage_reads_d1_against_the_free_limit() {
 }
 
 #[test]
-fn test_usage_reads_r2_as_an_overrun_switch() {
+fn test_usage_reads_r2_against_its_budget() {
     let dir = temp_dir("usage-r2-off");
     let (out, summary) = run_usage(&dir, 1);
     assert!(out.status.success(), "{}", stdout(&out));
     assert!(
-        summary.contains("| R2 buckets | 0 | 1 | 1 | - | green |"),
+        summary.contains("| R2 buckets | 0 | 4 | 5 | 1000000 | green |"),
         "{summary}"
     );
 
-    let dir = temp_dir("usage-r2-on");
+    let dir = temp_dir("usage-r2-ok");
     write(
         &dir.join("r2.json"),
-        r#"{"success":true,"result":{"buckets":[{"name":"b"}]}}"#,
+        r#"{"success":true,"result":{"buckets":[{"name":"jimhillr-artifacts"}]}}"#,
     );
     let (out, summary) = run_usage(&dir, 1);
-    assert!(!out.status.success(), "any bucket is red");
     assert!(
-        summary.contains("| R2 buckets | 1 | 1 | 1 | - | red |"),
+        out.status.success(),
+        "1 bucket is under budget 5: {summary}"
+    );
+    assert!(
+        summary.contains("| R2 buckets | 1 | 4 | 5 | 1000000 | green |"),
         "{summary}"
     );
+
+    let dir = temp_dir("usage-r2-over");
+    let buckets: Vec<String> = (0..5)
+        .map(|i| format!(r#"{{"name":"jimhillr-b{i}"}}"#))
+        .collect();
+    write(
+        &dir.join("r2.json"),
+        &format!(
+            r#"{{"success":true,"result":{{"buckets":[{}]}}}}"#,
+            buckets.join(",")
+        ),
+    );
+    let (out, summary) = run_usage(&dir, 1);
+    assert!(!out.status.success(), "5 buckets hits budget 5");
+    assert!(
+        summary.contains("| R2 buckets | 5 | 4 | 5 | 1000000 | red |"),
+        "{summary}"
+    );
+}
+
+#[test]
+fn test_r2_bucket_creates_within_budget_and_skips_existing() {
+    let dir = temp_dir("r2-create");
+    write(
+        &dir.join("r2.json"),
+        r#"{"success":true,"result":{"buckets":[]}}"#,
+    );
+    let path = stub_bin(&dir, &[]);
+    let out = run_guard(&dir, &path, &["r2-bucket", "jimhillr-artifacts"], &[]);
+    assert!(out.status.success(), "{}", stdout(&out));
+    assert_eq!(
+        wrangler_log(&dir).trim(),
+        "r2 bucket create jimhillr-artifacts"
+    );
+
+    let dir = temp_dir("r2-exists");
+    write(
+        &dir.join("r2.json"),
+        r#"{"success":true,"result":{"buckets":[{"name":"jimhillr-artifacts"}]}}"#,
+    );
+    let path = stub_bin(&dir, &[]);
+    let out = run_guard(&dir, &path, &["r2-bucket", "jimhillr-artifacts"], &[]);
+    assert!(out.status.success(), "{}", stdout(&out));
+    assert_eq!(wrangler_log(&dir), "", "existing bucket is not recreated");
+
+    let dir = temp_dir("r2-prefix");
+    write(
+        &dir.join("r2.json"),
+        r#"{"success":true,"result":{"buckets":[]}}"#,
+    );
+    let path = stub_bin(&dir, &[]);
+    let out = run_guard(&dir, &path, &["r2-bucket", "artifacts"], &[]);
+    assert!(
+        !out.status.success(),
+        "bucket without jimhillr- prefix must fail"
+    );
+    assert_eq!(wrangler_log(&dir), "");
 }
 
 #[test]

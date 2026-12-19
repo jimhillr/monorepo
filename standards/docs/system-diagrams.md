@@ -42,7 +42,8 @@ flowchart TB
     end
 
     subgraph cf_store["Location: Cloudflare Storage (US / Auto)"]
-      tofu_r2["R2 Bucket (encrypted OpenTofu state)"]
+      tofu_d1["D1 Database (jimhillr-tofu-state: OpenTofu state)"]
+      dl_r2["R2 Bucket (jimhillr-artifacts: game downloads + prebuilt tools)"]
     end
   end
 
@@ -89,10 +90,11 @@ flowchart TB
   gh_repo -->|"triggers PR CI, Push Main, Infra, Weekly jobs"| gh_ci
   gl_repo -->|"triggers backup MR checks"| gl_ci
   gh_ci -->|"deploy Workers and Pages"| cf_edge
+  gh_ci -->|"upload game downloads + manifest"| dl_r2
   gh_ci -->|"read/write encrypted state"| tofu_w
   gh_ci -->|"apply Auth0 IaC"| auth0_mgmt
   gh_ci -->|"apply GitHub stack IaC"| gh_apps
-  tofu_w -->|"read/write state blobs"| tofu_r2
+  tofu_w -->|"read/write state rows"| tofu_d1
 ```
 
 ## Dev plane — As Designed (Target)
@@ -129,8 +131,8 @@ flowchart TB
     end
 
     subgraph cf_store["Location: Cloudflare Storage (US / Auto)"]
-      tofu_r2["R2 Bucket (encrypted OpenTofu state)"]
-      dl_r2["R2 Bucket (prebuilt tools + game downloads)"]
+      tofu_d1["D1 Database (jimhillr-tofu-state: OpenTofu state)"]
+      dl_r2["R2 Bucket (jimhillr-artifacts: prebuilt tools + game downloads)"]
     end
   end
 
@@ -191,7 +193,7 @@ flowchart TB
   runner -->|"apply GitHub stack IaC"| gh_apps
   deploy_w -->|"release built artifacts"| cf_edge
   deploy_w -->|"read artifacts"| dl_r2
-  tofu_w -->|"read/write state blobs"| tofu_r2
+  tofu_w -->|"read/write state rows"| tofu_d1
 ```
 
 ## Product-plane best-practice template

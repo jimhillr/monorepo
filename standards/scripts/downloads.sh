@@ -104,6 +104,34 @@ publish() {
       "${files[@]}"
   fi
 
+  if [ -n "${R2_BUCKET:-}" ] && [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+    local wrangler=(npx --yes wrangler@4)
+    if command -v wrangler >/dev/null 2>&1; then
+      wrangler=(wrangler)
+    fi
+    bash "$root/standards/scripts/free-tiers.sh" r2-bucket "$R2_BUCKET"
+    local names_json="[]"
+    for f in "${files[@]}"; do
+      local base
+      base=$(basename "$f")
+      "${wrangler[@]}" r2 object put "$R2_BUCKET/$tag/$base" --file "$f" --remote
+      names_json=$(jq -c --arg n "$base" '. + [$n]' <<<"$names_json")
+    done
+    local manifest
+    manifest=$(mktemp)
+    jq -n \
+      --arg project "$project" \
+      --arg tag "$tag" \
+      --arg commit "$GITHUB_SHA" \
+      --arg updated_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+      --argjson files "$names_json" \
+      '{project: $project, tag: $tag, commit: $commit, updated_at: $updated_at, files: $files}' >"$manifest"
+    "${wrangler[@]}" r2 object put "$R2_BUCKET/$tag/manifest.json" \
+      --file "$manifest" --content-type "application/json" --remote
+    rm -f "$manifest"
+    echo "downloads: uploaded ${#files[@]} file(s) and manifest.json to R2 bucket $R2_BUCKET/$tag"
+  fi
+
   {
     echo "### Published $project downloads"
     echo
