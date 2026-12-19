@@ -233,7 +233,7 @@ impl ManagementApi {
         not(test),
         expect(
             dead_code,
-            reason = "no management app signs in today; cookbook/issues/manage-auth0-spa-client.md adds the next"
+            reason = "no management app signs in today; each product app signs in for its own (standards decision 0044)"
         )
     )]
     pub fn served_at(mut self, origin: &str) -> Self {

@@ -26,8 +26,9 @@ Until the management app has its own Auth0 application (`CLIENT_ID` is
 empty in `src/main.rs`) the app says "Sign-in isn't set up yet". The
 `infra` auth0 stack makes the `cookbook-manage` API, the
 `manage:cookbook` permission, the `cookbook-manager` role and its
-multi-factor Action; the application itself is
-[manage-auth0-spa-client](../issues/manage-auth0-spa-client.md). Jim gives
+multi-factor Action. It gets no application of its own: Jim (2026-12-19)
+wants one app, so these pages fold into Cookbook
+([one-app-with-authz](../issues/one-app-with-authz.md)). Jim gives
 the role to the curators in the Auth0 dashboard, never in git
 ([runbook](../../standards/docs/runbooks/assign-cookbook-manager-role.md)).
 Someone without it sees their account ID on the "You can't use this app"
