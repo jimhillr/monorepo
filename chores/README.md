@@ -168,6 +168,14 @@ c pqc-deps --strict cookbook/Cargo.lock
 # Rules: standards/docs/security.md#checks.
 c secret-builds
 
+# NAM-202, NAM-203, NAM-207, NAM-209: every fixed name in a wrangler.toml
+# (Worker, Pages project, D1, R2, queue) is a jhr-<type>-<lifecycle>-<id>
+# resource ID with a <project>/docs/resources/<id>.toml record, or is in
+# standards/fixed-names.toml (only shrinks). resource-id new prints a fresh
+# ID. --json. Rules: standards/docs/name-mutability.md.
+c name-mutability
+c resource-id new --type db --lifecycle p1
+
 # SEC-010, SEC-011: every Rust project not in standards/effects/baseline.toml
 # carries the effect list (standards/effects/clippy.toml) in its clippy.toml
 # and declares each side effect with #[expect(clippy::disallowed_methods,
@@ -296,6 +304,7 @@ project with no baseline yet, saying how to write one.
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
 | `pqc-deps` | `mise run //:audit` (any skill's hooks) | The Rust Foundation's `cargo tree \| grep` one-liners, which need every crate downloaded and a person to run them |
 | `secret-builds` | `mise run //:audit` (any skill's hooks) | Nothing: every Worker deploy compiled its dependencies with the Cloudflare token set until 2026-12-19 |
+| `name-mutability`, `resource-id` | `mise run //:audit` (any skill's hooks) | Nothing: a new D1 database or Pages project could tie a project name to a resource that can't be renamed |
 | `effects` | `mise run //:audit` and the Security summary in PR CI | Nothing: a PR could add a call home, a file write or a read of a secret that only a reviewer reading every line would catch |
 | `licenses` | `mise run //:audit` (`--offline`) and All Licenses (PR, push and weekly) | Nothing: dependency licenses were never checked, and cargo-deny's license check failed on our own unlicensed crates |
 | `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |

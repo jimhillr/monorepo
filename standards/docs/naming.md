@@ -21,14 +21,15 @@ with a record of what it is for, and a project renames in one PR:
 
 A Pages project's name is fixed once it exists, so a new one is named by
 a resource ID (`jhr-sv-p1-<id>`, NAM-202 in
-[name-mutability.md](name-mutability.md)). FT-006 fails that form until the
-audit learns it ([issue](../../issues/name-mutability-audit.md)), so until
-then don't create a new Pages project; a Worker with static assets can
-take an ID now. The existing projects keep the
-`jimhillr-<project>` rule below until they move (NAM-207).
+[name-mutability.md](name-mutability.md)) from `chores resource-id new
+--type sv --lifecycle p1`, with its resource record. The existing projects
+keep the `jimhillr-<project>` rule below until they move (NAM-207); they
+are listed in [standards/fixed-names.toml](../fixed-names.toml), and
+`chores name-mutability` fails any other Pages project, Worker, D1
+database, R2 bucket or queue whose name isn't a resource ID.
 
-Every Cloudflare Pages project MUST be named `jimhillr-<project>` (Jim,
-2026-11-26), where `<project>` is the top-level project directory in
+Every Cloudflare Pages project made before that rule is named
+`jimhillr-<project>` (Jim, 2026-11-26), where `<project>` is the top-level project directory in
 kebab-case: `cahokia/cloudflare` deploys `jimhillr-cahokia` and
 `controlled_chaos` deploys `jimhillr-controlled-chaos`. The name is the
 `name` in the project's `wrangler.toml`, and the site is served at
@@ -51,8 +52,8 @@ is its Pages project name without `jimhillr-`: [subdomains.md](subdomains.md)
 (SUB-002).
 
 `free-tiers.sh check` (part of `mise run //:audit`) fails with FT-006 on a
-Pages project without the prefix, and `free-tiers.sh pages-project` refuses
-to create one.
+Pages project named neither by a resource ID nor with the prefix, and
+`free-tiers.sh pages-project` refuses to create one.
 
 ## Requirement prefixes
 

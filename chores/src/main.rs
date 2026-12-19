@@ -25,6 +25,7 @@ mod licenses;
 mod main_deploy;
 mod memory;
 mod mr_budget;
+mod name_mutability;
 mod new_issue;
 mod next_task;
 mod personas;
@@ -446,6 +447,16 @@ enum Command {
     /// layer 3). Known steps are in standards/secret-builds.toml, which
     /// only shrinks. Run by `mise run //:audit`.
     SecretBuilds(secret_builds::Args),
+    /// NAM-202, NAM-203, NAM-207 and NAM-209: every name can change
+    /// (standards/docs/name-mutability.md). Fails a fixed name in a
+    /// wrangler.toml (Worker, Pages project, D1, R2, queue) that is not a
+    /// `jhr-<type>-<lifecycle>-<id>` resource ID with a record, unless it is
+    /// in standards/fixed-names.toml, which only shrinks. Run by `mise run
+    /// //:audit`.
+    NameMutability(name_mutability::Args),
+    /// Resource IDs for names a vendor won't change
+    /// (standards/docs/name-mutability.md): `new` prints a fresh one.
+    ResourceId(name_mutability::IdArgs),
     /// SEC-010 and SEC-011: every side effect in our Rust code is declared
     /// (risk/docs/plans/2026-12-side-effect-guards.md, layer 1). Checks that
     /// each project carries standards/effects/clippy.toml and declares effects
@@ -1159,6 +1170,12 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::NameMutability(args) => {
+            if !name_mutability::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::ResourceId(args) => name_mutability::run_id(&root, &args)?,
         Command::Effects(args) => {
             if !effects::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);

@@ -187,13 +187,17 @@ fn test_budgets_cannot_be_raised_past_the_free_limit() {
 }
 
 #[test]
-fn test_check_rejects_pages_projects_without_the_prefix() {
+fn test_check_rejects_badly_named_pages_projects() {
     for name in [
         "site",
         "pane",
         "jimhillr_site",
         "Jimhillr-site",
         "jimhillr-",
+        "jhr-db-p1-k7m2x9qa",
+        "jhr-sv-q1-k7m2x9qa",
+        "jhr-sv-p1-k7m2x9qi",
+        "jhr-sv-p1-short",
     ] {
         let repo = fixture_repo(&[(
             "site/wrangler.toml",
@@ -202,6 +206,18 @@ fn test_check_rejects_pages_projects_without_the_prefix() {
         let out = run_check(&repo);
         assert!(!out.status.success(), "{name} should be rejected");
         assert!(stdout(&out).contains("FT-006"), "{}", stdout(&out));
+    }
+}
+
+#[test]
+fn test_check_accepts_pages_projects_named_by_a_resource_id() {
+    for name in ["jhr-sv-p1-k7m2x9qa", "jhr-sv-s2-00000000", "jimhillr-site"] {
+        let repo = fixture_repo(&[(
+            "site/wrangler.toml",
+            &format!("name = \"{name}\"\npages_build_output_dir = \"dist\"\n"),
+        )]);
+        let out = run_check(&repo);
+        assert!(!stdout(&out).contains("FT-006"), "{name}: {}", stdout(&out));
     }
 }
 
@@ -224,7 +240,7 @@ fn test_pages_project_refuses_a_name_without_the_prefix() {
         .output()
         .expect("run free-tiers.sh");
     assert!(!out.status.success());
-    assert!(String::from_utf8_lossy(&out.stderr).contains("jimhillr-"));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("jhr-sv-"));
     assert_eq!(wrangler_log(&dir), "", "wrangler should not be called");
 }
 

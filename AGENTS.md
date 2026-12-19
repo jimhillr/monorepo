@@ -429,10 +429,12 @@ repo, rather than in any one agent tool's settings.
   it from its `DEPLOY_*` vars, and the deploy job fails when the live file
   doesn't name the deployed commit. Rules in
   [deploy/AGENTS.md](deploy/AGENTS.md).
-- **Cloudflare Pages names (Jim, 2026-11-26).** Every Pages project is
-  named `jimhillr-<project>` (served at `jimhillr-<project>.pages.dev`), so
-  it never collides with another account's `*.pages.dev` name. The audit
-  enforces it (FT-006); details in
+- **Cloudflare Pages names (Jim, 2026-11-26 and 2026-12-19).** A new
+  Pages project is named by a resource ID, `jhr-sv-p1-<id>` from `chores
+  resource-id new` (NAM-202); the older ones are `jimhillr-<project>`
+  (served at `jimhillr-<project>.pages.dev`) until they move. Both keep
+  clear of another account's `*.pages.dev` name. The audit enforces it
+  (FT-006, `chores name-mutability`); details in
   [standards/docs/naming.md](standards/docs/naming.md#cloudflare-pages-projects).
 - **Name things `jimhillr`, not `monorepo` (Jim, 2026-11-27).** "Lets
   not use the nomenclature monorepo anywhere in our implementations. Use

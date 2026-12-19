@@ -31,6 +31,8 @@
 #            risk/docs/rust-post-quantum.md); warnings only for now.
 #   SEC-008, SEC-009  No deploy task or workflow step builds while it holds
 #            a secret (`chores secret-builds`, standards/secret-builds.toml).
+#   NAM-202, NAM-203, NAM-207, NAM-209  Fixed names are resource IDs with a
+#            record (`chores name-mutability`, standards/fixed-names.toml).
 #   SEC-010, SEC-011  Rust projects carry the effect list and declare each
 #            side effect (`chores effects`, standards/effects/).
 #   HLT-001  The Repo health tables in README.md and
@@ -126,6 +128,8 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" pqc-deps || true
   # SEC-008, SEC-009: nothing builds while a secret is set (standards/docs/security.md#checks).
   "${chores[@]}" secret-builds || errors=$((errors + 1))
+  # NAM-202, NAM-203, NAM-207, NAM-209: every name can change (standards/docs/name-mutability.md).
+  "${chores[@]}" name-mutability || errors=$((errors + 1))
   # SEC-010, SEC-011: side effects are declared (standards/docs/security.md#checks).
   "${chores[@]}" effects || errors=$((errors + 1))
   # QUAL-404: no new shell scripts (standards/shell-scripts.toml).
