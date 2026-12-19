@@ -67,12 +67,10 @@ together are worked as one batch and two computations never run at once.
 when the first one arrived. It does nothing else on the hand-off, so the
 `Scoreboard` poll stays fast.
 
-### 2. Where it computes: in the Worker if it fits, else the Container
+### 2. The Container, and why not a plain Worker
 
-Jim, 2026-12-19: "Why can't we use worker for odd calculations?" On
-Workers Paid it may fit, and it would be simpler (no image, no Containers
-permission, no cold start), so phase 0 measures it before anything else
-is built:
+Jim asked, 2026-12-19: "Why can't we use worker for odd calculations?"
+On Workers Paid a Worker might fit, but nothing has measured it:
 
 | Limit | Workers Paid | What a computation needs |
 | --- | --- | --- |
@@ -81,12 +79,10 @@ is built:
 | Code | Rust compiled to `wasm32`; `bear_down_core` is plain Rust (csv, serde, toml) and already runs on one thread where it has none (`sim.rs`) | Not built for `wasm32` yet |
 | Money | CPU past 30 million CPU-ms a month at $0.02 a million | About 30 computations of up to 180,000 ms: about 5.4 million, inside the allowance |
 
-Phase 0 builds the guide computation for `wasm32` and times one full
-computation of the 32 guides under `wrangler dev`, with its peak memory.
-If it uses under 3 minutes of CPU (room under the 5-minute limit) and
-under 100 MB, `Oddsmaker` computes in its own alarm, with no Container,
-and the rest of this section is the fallback. The answer checks, the D1
-write and the retry are the same either way. Otherwise, the Container:
+The Container runs the same native, 4-core binary the release step runs,
+with room to spare, so it needs no port to WebAssembly and no
+measurement first. Jim chose it, 2026-12-19: "Lets just go container."
+If the Container ever falls short, a Worker alarm is the option to measure.
 
 The image holds one binary, `bear_down`, built in Push Main CI/CD from
 the same `main` commit as the Worker, so the inputs key the Container
@@ -174,14 +170,6 @@ nflverse takes on a real Sunday and tunes the steps.
 
 ## Phases
 
-0. **Measure the Worker.** Build the guide computation for `wasm32`
-   and time one full computation under `wrangler dev`, with peak memory
-   (section 2). Record the numbers here and pick the seat: Worker if it
-   fits, else Container. If the Worker fits, phase 1 is replaced by
-   linking `bear_down_core` into `Oddsmaker`, and phase 3 drops the image
-   and the Containers permission. The inputs key must match the CLI's,
-   so the key code in `cli/src/inputs.rs` and the simulator's source hash
-   move into a crate both build from.
 1. **`bear_down compute serve`** in the CLI (its own module), with tests
    against a fixture `games.csv`: no change, a new final, a final not yet
    in nflverse. The image's `Dockerfile` next to the CLI, built for
@@ -229,11 +217,6 @@ which holds about two of them.
 | 5x (5,000 MAU) | $0 more (same games) | The same 10.5 of 25 GiB-hours | None more | About $22, past the $10 budget: Jim's call first |
 | 100x (100,000 MAU) | $0 more; the $5 Workers Paid that decision 0019 already counts at 100x covers it | The same; fans add API reads, not compute | None more | About $460 (memory about $255, CPU about $180, disk about $12) |
 
-If phase 0 finds the guides fit in a Worker, the Container line is
-replaced by about 5.4 million of the 30 million CPU-ms Workers Paid
-includes a month: still \$0 more at every scale, and the tightest limit
-becomes the 5-minute CPU limit per computation.
-
 Not counted above: the issue's first estimate, 220 vCPU-minutes, assumed
 CPU billed for the whole time the instance runs. Cloudflare bills only
 active CPU now, so it is lower.
@@ -259,8 +242,8 @@ active CPU now, so it is lower.
 ## Questions for Jim
 
 1. **Answered: Jim chose "Yes, use the Container" (2026-12-19)**, so
-   Workers Paid may carry this compute; phase 0 only decides whether a
-   Worker alarm does it first. The question was: **Use Workers Paid for
+   Workers Paid may carry this compute; and he chose the Container over a
+   plain Worker ("Lets just go container"). The question was: **Use Workers Paid for
    Bear Down's odds Container?** It adds no money
    now ($0 more, inside the allowance Paid already includes) and widens
    what Paid is approved for from email to this one product compute.
