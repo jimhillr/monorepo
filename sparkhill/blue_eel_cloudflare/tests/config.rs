@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use blue_eel_cloudflare::site::ROUTES;
+use blue_eel_cloudflare::site::{GUEST_VIEWS, ROUTES, llms};
 
 fn read(path: &str) -> String {
     fs::read_to_string(path).unwrap_or_else(|e| panic!("reading {path}: {e}"))
@@ -349,4 +349,80 @@ fn the_bevy_screen_ships_under_bevy_from_its_own_build() {
         read("../../standards/scripts/bevy-release.sh").contains("--out-name game"),
         "the Bevy build names its files game.js and game_bg.wasm"
     );
+}
+
+/// The text after `from` in `text`, up to `to`.
+fn between<'a>(text: &'a str, from: &str, to: &str) -> &'a str {
+    let start = text
+        .find(from)
+        .unwrap_or_else(|| panic!("no `{from}` found"))
+        + from.len();
+    let rest = &text[start..];
+    &rest[..rest.find(to).unwrap_or(rest.len())]
+}
+
+/// What `View::<view> => ` maps to in `body`, without quotes or braces.
+fn arm(body: &str, view: &str) -> String {
+    let pattern = format!("View::{view} => ");
+    let value = between(body, &pattern, ",");
+    value
+        .trim()
+        .trim_matches('"')
+        .trim_end_matches(" {}")
+        .to_owned()
+}
+
+#[test]
+fn llms_names_each_view_in_a_guests_left_bar() {
+    // WEB-202 and sparkhill decision 0007 item 2: llms.txt names what a
+    // guest sees in the left bar, by the bar's own names and routes, and
+    // the Privacy link the bar always ends with.
+    let actor = read("../blue_eel/src/actor.rs");
+    let guest = between(&actor, "Actor::Guest => vec![", "Actor::Guardian");
+    let names = between(&actor, "pub fn name(self)", "\n    }\n");
+    let routes = between(&actor, "pub fn route(self)", "\n    }\n");
+    let app = read("../blue_eel/src/main.rs");
+    let path_of = |variant: &str| -> String {
+        let mut last = None;
+        for line in app.lines().map(str::trim) {
+            if let Some(path) = line
+                .strip_prefix("#[route(\"/")
+                .and_then(|l| l.strip_suffix("\")]"))
+            {
+                last = Some(path);
+            } else if line.starts_with(&format!("{variant} {{")) {
+                return last.unwrap_or_default().to_owned();
+            }
+        }
+        panic!("no route for {variant} in ../blue_eel/src/main.rs")
+    };
+    let mut bar: Vec<(String, String)> = guest
+        .split("View::")
+        .skip(1)
+        .map(|rest| {
+            let view: String = rest
+                .chars()
+                .take_while(char::is_ascii_alphanumeric)
+                .collect();
+            let variant = arm(routes, &view);
+            let variant = variant.trim_start_matches("Route::");
+            (arm(names, &view), path_of(variant))
+        })
+        .collect();
+    assert!(!bar.is_empty(), "no guest views found in actor.rs");
+    bar.push(("Privacy".to_owned(), "privacy".to_owned()));
+    let listed: Vec<(String, String)> = GUEST_VIEWS
+        .iter()
+        .map(|(name, route, _)| ((*name).to_owned(), (*route).to_owned()))
+        .collect();
+    assert_eq!(listed, bar, "GUEST_VIEWS should match a guest's left bar");
+    let llms = llms();
+    for (name, route) in &bar {
+        assert!(
+            llms.contains(&format!(
+                "- [{name}](https://blue-eel.jimhillr.com/{route}): "
+            )),
+            "llms.txt should link {name} at /{route}"
+        );
+    }
 }
