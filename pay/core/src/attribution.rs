@@ -29,10 +29,15 @@ impl AppId {
         if id.len() > 40 {
             return Err(AppIdError::TooLong);
         }
-        let allowed = id
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
-        if !allowed || id.starts_with('-') || id.ends_with('-') || id.contains("--") {
+        let bytes = id.as_bytes();
+        let allowed = bytes
+            .iter()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'-');
+        // Byte checks rather than `str::contains`, whose SIMD search Kani
+        // can't verify in reasonable time (formal-verification.md).
+        let hyphen_edge = bytes.first() == Some(&b'-') || bytes.last() == Some(&b'-');
+        let double_hyphen = bytes.windows(2).any(|pair| pair == b"--");
+        if !allowed || hyphen_edge || double_hyphen {
             return Err(AppIdError::BadCharacters(id.to_owned()));
         }
         Ok(Self(id.to_owned()))

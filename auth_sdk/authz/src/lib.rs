@@ -54,6 +54,8 @@ mod object;
 mod schema;
 #[cfg(feature = "seal")]
 pub mod seal;
+#[cfg(kani)]
+mod verification;
 
 pub use check::Authorizer;
 pub use error::Error;

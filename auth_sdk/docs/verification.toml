@@ -1,0 +1,13 @@
+# Formal verification: this project's risk-critical crates (FV-001) and the
+# share of their functions each must keep under a Kani proof (FV-002, a floor
+# that only goes up). Rules: standards/docs/formal-verification.md.
+
+[[crate]]
+path = "authz"
+why = "Decides what each person may do (the access check, levels, flags) and seals the admin grants."
+floor = 5
+
+[[crate]]
+path = "token_check"
+why = "Decides who someone is: checks an Auth0 token's signature, issuer, audience, lifetime and permission in every Worker."
+floor = 5

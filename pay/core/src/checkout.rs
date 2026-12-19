@@ -30,10 +30,10 @@ impl Default for Limits {
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum CheckoutError {
-    #[error("the amount {0} is under the minimum {1}")]
-    TooSmall(String, String),
-    #[error("the amount {0} is over the maximum {1}")]
-    TooLarge(String, String),
+    #[error("the amount {} is under the minimum {}", .0.display(), .1.display())]
+    TooSmall(Money, Money),
+    #[error("the amount {} is over the maximum {}", .0.display(), .1.display())]
+    TooLarge(Money, Money),
     #[error("the {0} URL must be https")]
     InsecureUrl(&'static str),
 }
@@ -55,6 +55,7 @@ pub struct CheckoutRequest {
 impl CheckoutRequest {
     /// # Errors
     /// When the amount is outside `limits` or a URL is not https.
+    #[allow(clippy::too_many_arguments)] // Every input of one checkout, each checked here.
     pub fn new(
         attribution: Attribution,
         amount: Money,
@@ -64,18 +65,12 @@ impl CheckoutRequest {
         limits: Limits,
     ) -> Result<Self, CheckoutError> {
         let (success_url, cancel_url) = urls;
-        let bound = |cents| Money { cents, ..amount }.display();
+        let bound = |cents| Money { cents, ..amount };
         if amount.cents < limits.min_cents {
-            return Err(CheckoutError::TooSmall(
-                amount.display(),
-                bound(limits.min_cents),
-            ));
+            return Err(CheckoutError::TooSmall(amount, bound(limits.min_cents)));
         }
         if amount.cents > limits.max_cents {
-            return Err(CheckoutError::TooLarge(
-                amount.display(),
-                bound(limits.max_cents),
-            ));
+            return Err(CheckoutError::TooLarge(amount, bound(limits.max_cents)));
         }
         if !success_url.starts_with("https://") {
             return Err(CheckoutError::InsecureUrl("success"));

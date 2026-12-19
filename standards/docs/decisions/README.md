@@ -59,6 +59,7 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0044](0044-one-app-per-product.md) | One app per product: every role's pages inside it, gated by the Worker's authorization; the management app folds in | Accepted |
 | [0045](0045-deterministic-project-reviews.md) | Project reviews: a deterministic weekly facts report, and an AI check only on request | Proposed |
 | [0047](0047-cloudflare-r2-artifacts.md) | Use Cloudflare R2 for build artifacts, prebuilt tools, and game downloads within a 5 GB / 5-bucket budget | Accepted |
+| [0049](0049-formal-verification-with-kani.md) | Prove risk-critical code with Kani, starting at 5% of its functions per crate, on PRs and weekly | Proposed |
 | [0031](0031-jimhillr-com.md) | Every web app lands on a jimhillr.com subdomain, with DNS on a free Cloudflare zone | Accepted |
 | 0023 | Observability: moved before merging to the operate domain as its [decision 0002](../../../operate/docs/decisions/0002-observability.md) | Moved |
 | 0032 | Performance testing: moved before merging to the performance domain as its [decision 0002](../../../performance/docs/decisions/0002-performance-testing.md) | Moved |

@@ -175,7 +175,7 @@ pub(crate) fn is_type_name(kind: &str) -> bool {
     kind.split('/').all(is_name)
 }
 
-fn is_object_id(id: &str) -> bool {
+pub(crate) fn is_object_id(id: &str) -> bool {
     (1..=MAX_ID_LEN).contains(&id.len())
         && id
             .bytes()

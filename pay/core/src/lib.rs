@@ -14,6 +14,8 @@ mod money;
 mod receipt;
 mod seat;
 mod transport;
+#[cfg(kani)]
+mod verification;
 
 pub use attribution::{AppId, AppIdError, Attribution, Placement};
 pub use checkout::{Cadence, CheckoutError, CheckoutRedirect, CheckoutRequest, Limits};
