@@ -70,7 +70,7 @@ Issue: [risk-model-refresh-2026-12](../../issues/risk-model-refresh-2026-12.md).
 ## Smaller notes
 
 - Neither site sends `Permissions-Policy` or `Cross-Origin-Opener-Policy`.
-  Issue: [permissions-policy-and-coop](../../issues/permissions-policy-and-coop.md).
+  Fixed 2026-12-19: both `_headers` files now send them.
 - Good: Blue Eel has no Web Analytics site in `infra` (`sparkhill_webapp`
   has no `.web_analytics()`), `connect-src 'self'`, `Referrer-Policy:
   no-referrer`, no cookies, and the no-request smoke test runs in cd.
