@@ -1,0 +1,139 @@
+# NAM-207: fixed names made before every name could change
+# (standards/docs/name-mutability.md, standards decision 0048). Each one
+# names a project or purpose in a name Cloudflare won't change in place,
+# so it moves to a `jhr-<type>-<lifecycle>-<id>` resource ID when its
+# project is renamed or its own issue comes up
+# (issues/name-mutability-existing-resources.md), under the no-data-loss
+# rule in infra decision 0003. This list only shrinks: move a resource,
+# then delete its entry in the same PR; never add one. Checked by
+# `chores name-mutability` in `mise run //:audit`.
+
+[[names]]
+file = "auth_sdk/spikes/cedar_worker/wrangler.toml"
+resource = "worker"
+name = "jimhillr-cedar-spike"
+
+[[names]]
+file = "bear_down/cloudflare/wrangler.toml"
+resource = "pages"
+name = "jimhillr-bear-down"
+
+[[names]]
+file = "bear_down/live/wrangler.toml"
+resource = "worker"
+name = "jimhillr-bear-down-live"
+
+[[names]]
+file = "bear_down/live/wrangler.toml"
+resource = "d1"
+name = "jimhillr-bear-down"
+
+[[names]]
+file = "cahokia/cloudflare/wrangler.toml"
+resource = "pages"
+name = "jimhillr-cahokia"
+
+[[names]]
+file = "controlled_chaos/wrangler.toml"
+resource = "pages"
+name = "jimhillr-controlled-chaos"
+
+[[names]]
+file = "cookbook/cloudflare/wrangler.toml"
+resource = "pages"
+name = "jimhillr-cookbook"
+
+[[names]]
+file = "cookbook/manage_worker/wrangler.toml"
+resource = "worker"
+name = "jimhillr-cookbook-manage"
+
+[[names]]
+file = "design_system/preview/wrangler.toml"
+resource = "pages"
+name = "jimhillr-design-system"
+
+[[names]]
+file = "forge/gate/wrangler.toml"
+resource = "worker"
+name = "jimhillr-gate"
+
+[[names]]
+file = "forge/gate/wrangler.toml"
+resource = "d1"
+name = "jimhillr-gate"
+
+[[names]]
+file = "forge/merger/wrangler.toml"
+resource = "worker"
+name = "jimhillr-forge-merger"
+
+[[names]]
+file = "forge/reviewer/wrangler.toml"
+resource = "worker"
+name = "jimhillr-forge-reviewer"
+
+[[names]]
+file = "jimhillr/www_worker/wrangler.toml"
+resource = "worker"
+name = "jimhillr-www"
+
+[[names]]
+file = "me/wrangler.toml"
+resource = "pages"
+name = "jimhillr-me"
+
+[[names]]
+file = "operate/job_engine/wrangler.toml"
+resource = "worker"
+name = "jimhillr-operate-jobs"
+
+[[names]]
+file = "pane/cloudflare/wrangler.toml"
+resource = "worker"
+name = "jimhillr-pane"
+
+[[names]]
+file = "secrets/broker/wrangler.toml"
+resource = "worker"
+name = "jimhillr-secrets"
+
+[[names]]
+file = "sparkhill/blue_eel_cloudflare/wrangler.toml"
+resource = "pages"
+name = "jimhillr-blue-eel"
+
+[[names]]
+file = "sparkhill/blue_eel_manage_worker/wrangler.toml"
+resource = "worker"
+name = "jimhillr-blue-eel-api"
+
+[[names]]
+file = "sparkhill/blue_eel_manage_worker/wrangler.toml"
+resource = "d1"
+name = "jimhillr-blue-eel"
+
+[[names]]
+file = "sparkhill/cloudflare/wrangler.toml"
+resource = "pages"
+name = "jimhillr-sparkhill"
+
+[[names]]
+file = "sponsor/wrangler.toml"
+resource = "worker"
+name = "jimhillr-sponsor"
+
+[[names]]
+file = "telemetry/wrangler.toml"
+resource = "worker"
+name = "jimhillr-telemetry"
+
+[[names]]
+file = "tofu_state/wrangler.toml"
+resource = "worker"
+name = "jimhillr-tofu-state"
+
+[[names]]
+file = "tofu_state/wrangler.toml"
+resource = "d1"
+name = "jimhillr-tofu-state"
