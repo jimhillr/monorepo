@@ -69,3 +69,8 @@ Rules the `secrets` domain owns. They apply to every project, not only to work i
   feature that needs sessions to reach a service behind Cloudflare Access
   gets an Access service token from the broker and calls the service
   itself (Jim said so while designing [claims](../genai/docs/decisions/0003-claims-in-the-repo.md)).
+  One exception (Jim, 2026-12-19): agent sessions' forge writes go
+  through the broker's git and `/changes` relay, so no forge token ever
+  leaves it ([forge decision 0014](../forge/docs/decisions/0014-app-only-push-through-broker.md)).
+  The relay forwards only `claude/*` pushes, clones and an allowlist of
+  PR calls; nothing else is proxied.

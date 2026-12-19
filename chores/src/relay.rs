@@ -1,0 +1,294 @@
+//! The broker relay's client (forge decision 0014). Agent sessions push
+//! `claude/*` branches and open, edit, comment on and read their changes
+//! through the broker, which holds every forge token and picks the forge
+//! for each branch. The session needs no token: in the cloud environment
+//! the network secret adds the agent key to every request to the broker.
+//!
+//! - `chores creds push`: `git push <broker>/git/push/<branch>.git`.
+//! - `chores creds delete`: the same URL with a delete refspec.
+//! - `chores creds pr`: `POST /changes`.
+//! - `chores creds change status|checks|update|comment`: `/changes/<branch>`.
+
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+use anyhow::{Context, Result, bail};
+use clap::Subcommand;
+
+use crate::creds::{broker_key, broker_url, split_status};
+
+/// The URL a branch is pushed to, through the broker.
+pub fn push_url(broker: &str, branch: &str) -> String {
+    format!("{}/git/push/{branch}.git", broker.trim_end_matches('/'))
+}
+
+/// The URL a clone or fetch goes through, from whichever forge is up.
+pub fn fetch_url(broker: &str) -> String {
+    format!("{}/git/monorepo.git", broker.trim_end_matches('/'))
+}
+
+/// Only `claude/*` branches go through the relay; the broker refuses the rest.
+pub fn check_branch(branch: &str) -> Result<()> {
+    if !branch.starts_with("claude/") || branch.len() <= "claude/".len() {
+        bail!("the relay pushes only claude/* branches, not {branch:?}");
+    }
+    Ok(())
+}
+
+/// The `git` arguments for a relayed push (or a delete). The agent key, if
+/// the session holds one, goes in an `http.extraHeader` from the
+/// environment, never on argv.
+/// A named branch pushes itself, not whatever is checked out
+/// (chores/issues/creds-push-named-branch.md).
+pub fn push_args(url: &str, branch: &str, delete: bool, named: bool) -> Vec<String> {
+    let refspec = if delete {
+        format!(":refs/heads/{branch}")
+    } else if named {
+        format!("refs/heads/{branch}:refs/heads/{branch}")
+    } else {
+        format!("HEAD:refs/heads/{branch}")
+    };
+    vec!["push".into(), "--quiet".into(), url.to_string(), refspec]
+}
+
+fn git_push(root: &Path, branch: &str, delete: bool, named: bool) -> Result<bool> {
+    check_branch(branch)?;
+    let url = push_url(&broker_url(), branch);
+    let mut cmd = Command::new("git");
+    cmd.current_dir(root)
+        .args(push_args(&url, branch, delete, named));
+    if let Some(key) = broker_key()? {
+        // GIT_CONFIG_* keeps the key off argv, where `ps` could see it.
+        cmd.env("GIT_CONFIG_COUNT", "1")
+            .env("GIT_CONFIG_KEY_0", "http.extraHeader")
+            .env("GIT_CONFIG_VALUE_0", format!("Authorization: Bearer {key}"));
+    }
+    Ok(cmd.status().context("running git push")?.success())
+}
+
+/// Push a branch through the relay. The broker sends it to the forge it
+/// chose for the branch on its first push.
+pub fn push(root: &Path, branch: &str, named: bool) -> Result<bool> {
+    let ok = git_push(root, branch, false, named)?;
+    println!("relay: {}", if ok { "pushed" } else { "FAILED" });
+    Ok(ok)
+}
+
+/// Delete a branch through the relay.
+pub fn delete(root: &Path, branch: &str) -> Result<bool> {
+    let ok = git_push(root, branch, true, true)?;
+    println!("relay: {}", if ok { "deleted" } else { "FAILED" });
+    Ok(ok)
+}
+
+/// The curl config for one `/changes` call, sent on stdin so no key is on
+/// argv.
+pub fn curl_config(method: &str, url: &str, key: Option<&str>, body: Option<&str>) -> String {
+    let q = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+    let auth = key.map_or(String::new(), |k| {
+        format!("header = \"Authorization: Bearer {}\"\n", q(k))
+    });
+    let data = body.map_or(String::new(), |b| {
+        format!(
+            "header = \"Content-Type: application/json\"\ndata = \"{}\"\n",
+            q(b)
+        )
+    });
+    format!(
+        "url = \"{}\"\nrequest = \"{method}\"\nsilent\nshow-error\n{auth}{data}write-out = \"\\n%{{http_code}}\"\n",
+        q(url)
+    )
+}
+
+/// The `/changes` path for a branch, with an optional suffix.
+pub fn change_path(branch: &str, suffix: &str) -> String {
+    format!("/changes/{branch}{suffix}")
+}
+
+fn call(method: &str, path: &str, body: Option<&serde_json::Value>) -> Result<serde_json::Value> {
+    let url = format!("{}{path}", broker_url());
+    let body = body.map(serde_json::Value::to_string);
+    let mut child = Command::new("curl")
+        .args(["-K", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .context("running curl")?;
+    if let Some(mut stdin) = child.stdin.take() {
+        let key = broker_key()?;
+        stdin.write_all(curl_config(method, &url, key.as_deref(), body.as_deref()).as_bytes())?;
+    }
+    let out = child.wait_with_output()?;
+    let (text, status) = split_status(&String::from_utf8_lossy(&out.stdout));
+    let v: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+    if !(200..300).contains(&status) {
+        let why = v["error"].as_str().unwrap_or("no answer");
+        bail!("broker answered {status}: {why}");
+    }
+    Ok(v)
+}
+
+/// Open the branch's change (a draft unless `ready`), or find the open one.
+/// Prints its URL.
+pub fn open(branch: &str, title: &str, body: &str, ready: bool) -> Result<String> {
+    check_branch(branch)?;
+    let v = call(
+        "POST",
+        "/changes",
+        Some(&serde_json::json!({
+            "branch": branch,
+            "title": title,
+            "body": body,
+            "draft": !ready,
+        })),
+    )?;
+    Ok(v["url"].as_str().unwrap_or_default().to_string())
+}
+
+#[derive(Subcommand)]
+pub enum ChangeAction {
+    /// The branch's change: forge, number, URL, state, draft flag, head.
+    Status { branch: String },
+    /// The checks on the change's head commit.
+    Checks { branch: String },
+    /// Edit the title or description, move to draft or ready, or close it.
+    Update {
+        branch: String,
+        #[arg(long)]
+        title: Option<String>,
+        /// The new description, from a file (`chores pr-body --out`).
+        #[arg(long)]
+        body_file: Option<PathBuf>,
+        #[arg(long, conflicts_with = "ready")]
+        draft: bool,
+        #[arg(long)]
+        ready: bool,
+        /// Close it without merging.
+        #[arg(long)]
+        close: bool,
+    },
+    /// Add a comment, from a file.
+    Comment {
+        branch: String,
+        #[arg(long)]
+        body_file: PathBuf,
+    },
+}
+
+/// The `PATCH /changes/<branch>` body for an update.
+pub fn edit_body(
+    title: Option<String>,
+    body: Option<String>,
+    draft: bool,
+    ready: bool,
+    close: bool,
+) -> serde_json::Value {
+    let mut m = serde_json::Map::new();
+    if let Some(t) = title {
+        m.insert("title".into(), t.into());
+    }
+    if let Some(b) = body {
+        m.insert("body".into(), b.into());
+    }
+    if draft || ready {
+        m.insert("draft".into(), draft.into());
+    }
+    if close {
+        m.insert("close".into(), true.into());
+    }
+    serde_json::Value::Object(m)
+}
+
+fn read(path: &Path) -> Result<String> {
+    std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
+}
+
+pub fn run(action: ChangeAction) -> Result<()> {
+    let v = match action {
+        ChangeAction::Status { branch } => call("GET", &change_path(&branch, ""), None)?,
+        ChangeAction::Checks { branch } => call("GET", &change_path(&branch, "/checks"), None)?,
+        ChangeAction::Update {
+            branch,
+            title,
+            body_file,
+            draft,
+            ready,
+            close,
+        } => {
+            let body = body_file.as_deref().map(read).transpose()?;
+            let edit = edit_body(title, body, draft, ready, close);
+            call("PATCH", &change_path(&branch, ""), Some(&edit))?
+        }
+        ChangeAction::Comment { branch, body_file } => {
+            let body = serde_json::json!({ "body": read(&body_file)? });
+            call("POST", &change_path(&branch, "/comments"), Some(&body))?
+        }
+    };
+    println!("{}", serde_json::to_string_pretty(&v)?);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn urls_name_the_branch() {
+        assert_eq!(
+            push_url("https://b.example/", "claude/x"),
+            "https://b.example/git/push/claude/x.git"
+        );
+        assert_eq!(
+            fetch_url("https://b.example"),
+            "https://b.example/git/monorepo.git"
+        );
+    }
+
+    #[test]
+    fn only_claude_branches() {
+        assert!(check_branch("claude/x").is_ok());
+        assert!(check_branch("main").is_err());
+        assert!(check_branch("claude/").is_err());
+    }
+
+    #[test]
+    fn push_and_delete_refspecs() {
+        let last = |a: Vec<String>| a.last().cloned().unwrap_or_default();
+        assert_eq!(
+            last(push_args("u", "claude/x", false, false)),
+            "HEAD:refs/heads/claude/x"
+        );
+        assert_eq!(
+            last(push_args("u", "claude/x", false, true)),
+            "refs/heads/claude/x:refs/heads/claude/x"
+        );
+        let a = push_args("u", "claude/x", true, true);
+        assert_eq!(a.last().map(String::as_str), Some(":refs/heads/claude/x"));
+    }
+
+    #[test]
+    fn curl_config_keeps_the_key_and_body_quoted() {
+        let c = curl_config(
+            "PATCH",
+            "https://b/changes/claude/x",
+            Some("k\"1"),
+            Some("{\"a\":1}"),
+        );
+        assert!(c.contains("request = \"PATCH\""));
+        assert!(c.contains("Authorization: Bearer k\\\"1"));
+        assert!(c.contains("data = \"{\\\"a\\\":1}\""));
+        let c = curl_config("GET", "https://b/changes/claude/x", None, None);
+        assert!(!c.contains("Authorization"));
+        assert!(!c.contains("data ="));
+    }
+
+    #[test]
+    fn edits_send_only_what_changes() {
+        let e = edit_body(None, None, false, true, false);
+        assert_eq!(e, serde_json::json!({ "draft": false }));
+        let e = edit_body(Some("T".into()), None, false, false, true);
+        assert_eq!(e, serde_json::json!({ "title": "T", "close": true }));
+    }
+}

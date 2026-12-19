@@ -14,9 +14,12 @@
 //! approver PII.
 
 pub mod access;
+pub mod changes;
+pub mod git_relay;
 pub mod github;
 pub mod log_format;
 pub mod policy;
+pub mod routing;
 pub mod sessions;
 pub mod ui;
 
@@ -44,5 +47,7 @@ mod tests {
 
 #[cfg(target_arch = "wasm32")]
 mod glue;
+#[cfg(target_arch = "wasm32")]
+mod glue_relay;
 #[cfg(target_arch = "wasm32")]
 mod glue_sessions;
