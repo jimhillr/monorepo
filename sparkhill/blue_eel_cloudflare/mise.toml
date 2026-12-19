@@ -29,6 +29,13 @@ dir = "{{config_root}}/../blue_eel"
 # app itself then shows its wrong-page screen. The app then prerenders each
 # of them. tests/config.rs checks the route list matches the app's routes.
 run = [
+  # Build only what the tracked Cargo.lock files say (the app's and the
+  # Bevy screen's, each with a Dependabot entry): `--locked` fails here if
+  # either Cargo.toml has moved past its lockfile, instead of the deploy
+  # resolving crates afresh. `dx bundle` and bevy-release.sh then reuse the
+  # same, unchanged lockfiles.
+  "cargo metadata --locked --format-version 1 > /dev/null",
+  "cargo metadata --locked --format-version 1 --manifest-path ../blue_eel_bevy/Cargo.toml > /dev/null",
   "mise run release",
   "cp \"{{config_root}}/_headers\" dist/public/_headers",
   # WEB-305: a year, immutable, for each file dx named with its content hash
@@ -43,5 +50,5 @@ run = [
   # Then the app prerenders each of those pages from its own components:
   # the route's title, description and page in its HTML (WEB-101,
   # WEB-201, WEB-306; ../blue_eel/src/prerender.rs). Native, not wasm.
-  "cargo run --quiet -- prerender dist/public",
+  "cargo run --quiet --locked -- prerender dist/public",
 ]
