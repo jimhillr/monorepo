@@ -15,7 +15,7 @@
 //! 2. On **Start a session** (`pages/start_session.rs`, sparkhill decision
 //!    0007 item 4) they pick the learner, what to practice, the sequence,
 //!    the technique and the length, tap Start, and Blue Eel asks
-//!    the management Worker to start the session ([`call_js`]). The
+//!    the API Worker to start the session ([`call_js`]). The
 //!    session (which learner, their picture, when it ends) is kept in
 //!    `localStorage` under [`STORAGE_KEY`], so a reload or a new tab stays
 //!    locked until it ends.
@@ -40,7 +40,7 @@
 //! never read that key.
 
 use crate::progress::js_string;
-use crate::share::MANAGE_ORIGIN;
+use crate::share::API_ORIGIN;
 use serde::{Deserialize, Serialize};
 
 /// The switch, on since 2026-12-14 (a needs-human PR); the Worker's
@@ -58,7 +58,7 @@ pub const AUTH0_DOMAIN: &str = "https://account.jimhillr.com/";
 /// Infra Apply on 2026-12-14. A public client ID, not a secret.
 pub const CLIENT_ID: &str = "n9xLJ1kQfqMVt7KJknTYv0FfMRf67qfE";
 
-/// The management Worker's API, which the guardian's token is for.
+/// The API Worker's API, which the guardian's token is for.
 pub const AUDIENCE: &str = "https://jimhillr-blue-eel-manage.pages.dev/api";
 
 /// The Worker's route for learner sessions.
@@ -455,7 +455,7 @@ pub fn call_js(token: &str, action: Option<&str>) -> String {
     call_path_js(SESSION_PATH, token, action)
 }
 
-/// JavaScript that calls the management Worker's `path` with the
+/// JavaScript that calls the API Worker's `path` with the
 /// guardian's token, as [`call_js`] does for sessions.
 #[must_use]
 pub fn call_path_js(path: &str, token: &str, action: Option<&str>) -> String {
@@ -476,7 +476,7 @@ pub fn call_path_js(path: &str, token: &str, action: Option<&str>) -> String {
 }} catch (e) {{
   return JSON.stringify({{status: -1, body: ''}});
 }}"#,
-        url = js_string(&format!("{MANAGE_ORIGIN}{path}")),
+        url = js_string(&format!("{API_ORIGIN}{path}")),
         token = js_string(token),
     )
 }
@@ -716,7 +716,7 @@ mod tests {
     fn calls_carry_the_token_and_nothing_else() {
         let js = call_js("abc", Some(&start_action("l1", 30)));
         assert!(js.contains("'Bearer ' + \"abc\""));
-        assert!(js.contains("https://manage.blue-eel.jimhillr.com/api/learner/session"));
+        assert!(js.contains("https://api.blue-eel.jimhillr.com/api/learner/session"));
         assert!(js.contains("credentials: 'omit'"));
         assert_eq!(
             start_action("l1", 30),

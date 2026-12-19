@@ -113,7 +113,8 @@ itself.
 
 | Item | Free limit | Our budget | Counted | Past the limit | Source |
 | --- | --- | --- | --- | --- | --- |
-| R2 storage (also 1M Class A and 10M Class B operations a month) (`r2_storage_bytes`) | 10 GB (a month) | 0 bytes (on hold: don't enable R2 without a decision record) | per account | Billed once R2 is enabled | [developers.cloudflare.com](https://developers.cloudflare.com/r2/pricing/) |
+| R2 storage (also 1M Class A and 10M Class B operations a month) (`r2_storage_bytes`) | 10 GB (a month) | 5 GB (decision 0047 (Jim, 2026-12-17): artifacts and downloads store) | per account | Billed past 10 GB/month ($0.015/GB-mo) | [developers.cloudflare.com](https://developers.cloudflare.com/r2/pricing/) |
+| R2 buckets (`r2_buckets`) | 1,000,000 buckets | 5 buckets (decision 0047 (Jim, 2026-12-17): jimhillr-artifacts and future buckets) | per account | Creation fails | [developers.cloudflare.com](https://developers.cloudflare.com/r2/platform/limits/) |
 
 #### PostHog
 

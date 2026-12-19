@@ -292,7 +292,7 @@ fn as_persona_never_calls_anything_but_loopback() {
     let dir = dir("loopback");
     let tenant = TestTenant::start(&dir, 0).unwrap();
     let app = App {
-        base: "https://manage.blue-eel.jimhillr.com".to_owned(),
+        base: "https://blue-eel.jimhillr.com".to_owned(),
         api: "https://api.blue-eel.jimhillr.com".to_owned(),
         audience: AUDIENCE.to_owned(),
         admin: Account::new("owner", AUDIENCE).unwrap(),

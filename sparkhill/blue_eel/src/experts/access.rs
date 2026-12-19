@@ -1,4 +1,4 @@
-//! Who may use the experts' pages. Blue Eel asks the management Worker, `GET /api/me` with the
+//! Who may use the experts' pages. Blue Eel asks the API Worker, `GET /api/me` with the
 //! adult's Auth0 access token; the server checks the token, then Blue
 //! Eel's access schema (`../authz/schema.zed`, sparkhill decision 0002).
 //! The page only shows what the server said: the server, not this code, is

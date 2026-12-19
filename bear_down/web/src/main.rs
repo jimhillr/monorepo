@@ -50,9 +50,11 @@ fn bears() -> Option<(String, String)> {
     Some(("bears".into(), "Chicago Bears".into()))
 }
 
-/// The user guide, which holds the About and Privacy pages until the app
-/// serves its own `/privacy` (design_system decision 0001).
-const GUIDE: &str = "https://github.com/jimhillr/monorepo/blob/main/bear_down/docs/user/README.md";
+/// The user guide, served on Bear Down's own origin as static HTML
+/// (`bear_down page --site` writes `help.html`), which holds the Privacy
+/// section until the app serves its own `/privacy` (design_system decision
+/// 0001). Apps never link to the repository (forge decision 0009).
+const GUIDE: &str = "/help";
 
 /// Bear Down's sponsor page on its own sponsorship portal, once that
 /// exists (cost/docs/plans/2026-12-sponsorship-portal.md, phase 3). `None`
@@ -74,7 +76,6 @@ fn footer_links() -> Vec<FooterLink> {
         FooterLink::about(),
         FooterLink::privacy(format!("{GUIDE}#privacy")),
         FooterLink::help(format!("{GUIDE}#getting-help")),
-        FooterLink::source("https://github.com/jimhillr/monorepo/tree/main/bear_down"),
     ]
 }
 

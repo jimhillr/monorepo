@@ -11,7 +11,7 @@ of that code under proof (Jim, 2026-12-16):
 > repo. Lets start with 5% and set Kani as our tool for doing formal
 > verification. Start with risk critical libraries and flows."
 
-Why Kani, why 5% and how it runs: [decision 0046](decisions/0046-formal-verification-with-kani.md).
+Why Kani, why 5% and how it runs: [decision 0049](decisions/0049-formal-verification-with-kani.md).
 The work to get there is the "Formal verification" epic in
 [standards/issues/](../issues/) and the `formal-verification-*` issue files
 in each risk-critical project. Fuzzing ([fuzzing.md](fuzzing.md)) and

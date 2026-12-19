@@ -6,7 +6,7 @@
 //! question, adding learners, inviting and joining as a second guardian),
 //! later grant approvals (phase 3) and each learner's Data page (phase 2).
 //!
-//! The management Worker decides everything: it checks the guardian's
+//! The API Worker decides everything: it checks the guardian's
 //! token and ownership on every call, from Blue Eel's origin
 //! (`LEARNER_ORIGINS`). The token stays in the app's memory, never in the
 //! device's storage. Guardian mode is reached only through the guardian

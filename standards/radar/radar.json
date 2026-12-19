@@ -358,14 +358,14 @@
     "quadrant": "Tools",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Bounded model checker for Rust (MIT OR Apache-2.0): harnesses prove a property for every input up to a bound. Our formal verification tool (decision 0046); risk-critical crates keep at least 5% of their functions under proof.",
+    "description": "Bounded model checker for Rust (MIT OR Apache-2.0): harnesses prove a property for every input up to a bound. Our formal verification tool (decision 0049); risk-critical crates keep at least 5% of their functions under proof.",
     "exemplars": [
       "pay",
       "auth_sdk"
     ],
     "sources": [
       "standards/docs/formal-verification.md",
-      "standards/docs/decisions/0046-formal-verification-with-kani.md"
+      "standards/docs/decisions/0049-formal-verification-with-kani.md"
     ],
     "claude": "",
     "budget": 0
@@ -823,13 +823,14 @@
   },
   {
     "name": "Cloudflare R2",
-    "ring": "Hold",
+    "ring": "Trial",
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "vendor",
-    "description": "R2 bills past its free allowance once it is enabled, so don't enable it without a decision record.",
+    "description": "Approved for build artifacts, prebuilt tools, and game downloads within the 10 GB free allowance (5 GB budget, 5 buckets; decision 0047).",
     "exemplars": [],
     "sources": [
+      "standards/docs/decisions/0047-cloudflare-r2-artifacts.md",
       "standards/docs/free-tiers.md"
     ],
     "claude": "Cloudflare MCP servers (Claude connector directory) and the Cloudflare Claude Code plugin with Workers, Wrangler and D1 skills.",
@@ -839,7 +840,7 @@
         "cloudflare"
       ],
       "human": "cloudflare-billing",
-      "note": "Same account as Pages. The check fails if R2 paid is turned on."
+      "note": "Same account as Workers Paid. 10 GB storage, 1M Class A and 10M Class B ops/month are free; $0 egress."
     }
   },
   {

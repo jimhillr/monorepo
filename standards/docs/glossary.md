@@ -695,7 +695,7 @@ source holds the full rule. Terms are in alphabetical order.
   Their failures are hazards, not risk.
 - **Source:** Jim, 2026-12-16 ("Start with risk critical libraries and
   flows"); [formal-verification.md](formal-verification.md),
-  [decision 0046](decisions/0046-formal-verification-with-kani.md).
+  [decision 0049](decisions/0049-formal-verification-with-kani.md).
 
 ## Runbook
 

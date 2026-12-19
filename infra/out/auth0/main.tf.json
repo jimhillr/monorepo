@@ -214,31 +214,6 @@
       }
     },
     "auth0_client": {
-      "blue_eel_manage": {
-        "allowed_logout_urls": [
-          "https://manage.blue-eel.jimhillr.com",
-          "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
-        ],
-        "app_type": "spa",
-        "callbacks": [
-          "https://manage.blue-eel.jimhillr.com/",
-          "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev/"
-        ],
-        "grant_types": [
-          "authorization_code"
-        ],
-        "lifecycle": {
-          "create_before_destroy": false,
-          "prevent_destroy": true,
-          "replace_triggered_by": []
-        },
-        "name": "blue-eel-manage",
-        "oidc_conformant": true,
-        "web_origins": [
-          "https://manage.blue-eel.jimhillr.com",
-          "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
-        ]
-      },
       "blue_eel_product": {
         "allowed_logout_urls": [
           "https://blue-eel.jimhillr.com",
@@ -386,21 +361,6 @@
                 "challenge_ui": "both",
                 "local_enrollment_enabled": true,
                 "progressive_enrollment_enabled": true
-              }
-            ],
-            "password_complexity_options": [
-              {
-                "min_length": 8.0
-              }
-            ],
-            "password_dictionary": [
-              {
-                "enable": true
-              }
-            ],
-            "password_no_personal_info": [
-              {
-                "enable": true
               }
             ],
             "password_policy": "good",

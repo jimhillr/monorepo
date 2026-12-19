@@ -464,7 +464,9 @@ pub const AUTH0_PLAN_INCLUDES_MFA: bool = false;
 
 /// The paid sign-in settings an `auth0_connection` or `auth0_prompt`
 /// turns on: codes by text (billed per message through an SMS provider)
-/// and the biometrics-first page, which needs a paid MFA factor. Passkeys
+/// and the biometrics-first page, which needs a paid MFA factor. The
+/// password dictionary, personal-info check, history and custom length
+/// are paid too. Passkeys
 /// and passwords are free on every plan.
 fn paid_auth0_sign_in(resource: &Value) -> Vec<&'static str> {
     let v = resource.get("values").unwrap_or(&Value::Null);
@@ -477,6 +479,22 @@ fn paid_auth0_sign_in(resource: &Value) -> Vec<&'static str> {
     }
     if v.get("webauthn_platform_first_factor") == Some(&Value::Bool(true)) {
         paid.push("webauthn_platform_first_factor");
+    }
+    // Auth0's paid "password-advanced-options" (403 on Free, Infra Apply
+    // run 49679478128).
+    let set = |block: &str, key: &str| {
+        v.pointer(&format!("/options/0/{block}/0/{key}"))
+            .is_some_and(|x| !x.is_null() && x != &Value::Bool(false))
+    };
+    for (block, key) in [
+        ("password_dictionary", "enable"),
+        ("password_no_personal_info", "enable"),
+        ("password_history", "enable"),
+        ("password_complexity_options", "min_length"),
+    ] {
+        if set(block, key) {
+            paid.push(block);
+        }
     }
     paid
 }
@@ -1189,6 +1207,15 @@ mod tests {
         let findings = within_budgets(&resource("auth0_connection", sms), &budgets);
         assert_eq!(ids(&findings), ["IAC-003"]);
         assert!(findings[0].message.contains("phone_otp"), "{findings:?}");
+        let mut dictionary =
+            synth.json["resource"]["auth0_connection"]["username_password"].clone();
+        dictionary["options"][0]["password_dictionary"] = serde_json::json!([{"enable": true}]);
+        let findings = within_budgets(&resource("auth0_connection", dictionary), &budgets);
+        assert_eq!(ids(&findings), ["IAC-003"]);
+        assert!(
+            findings[0].message.contains("password_dictionary"),
+            "{findings:?}"
+        );
         let first = resource(
             "auth0_prompt",
             serde_json::json!({"webauthn_platform_first_factor": true}),

@@ -1,4 +1,4 @@
-//! The JSON guardian mode and the management Worker exchange on
+//! The JSON guardian mode and the API Worker exchange on
 //! [`GUARDIAN_PATH`] (sparkhill decision 0006 items 1 to 3 and 13): Blue
 //! Eel's own copy of the guardian's half of
 //! `../../blue_eel_manage_worker/src/guardians/wire.rs`, so no crate builds

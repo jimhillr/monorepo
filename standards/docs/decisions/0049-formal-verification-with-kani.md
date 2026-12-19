@@ -1,4 +1,4 @@
-# 0046: Prove risk-critical code with Kani, starting at 5% of its functions
+# 0049: Prove risk-critical code with Kani, starting at 5% of its functions
 
 - Status: Proposed (Jim chose Kani and the 5% start on 2026-12-16; the
   rest is proposed in this record)

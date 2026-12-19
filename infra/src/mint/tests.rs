@@ -51,6 +51,7 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("w1", "Workers Scripts Write", a()),
         ("wr1", "Workers Scripts Read", a()),
         ("d1", "D1 Write", a()),
+        ("r2w1", "Workers R2 Storage Write", a()),
         ("a1", "Account Analytics Read", a()),
         ("r1", "Account Settings Read", vec![]),
         ("e1", "Account Settings Write", a()),
@@ -545,7 +546,7 @@ fn an_existing_deploy_token_is_rolled_not_duplicated() -> anyhow::Result<()> {
         .unwrap_or_default();
     assert_eq!(
         policy_ids(deploy_put),
-        vec![vec!["p1", "w1", "d1", "a1", "acct-access-read"]]
+        vec![vec!["p1", "w1", "d1", "r2w1", "a1", "acct-access-read"]]
     );
     assert!(
         deploy_put.contains(r#""expires_on":"20"#),

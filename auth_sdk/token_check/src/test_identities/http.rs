@@ -113,7 +113,7 @@ mod tests {
         assert_eq!(split("http://localhost:9"), Ok(("localhost", 9, "/")));
         for url in [
             "https://127.0.0.1:8787/",
-            "http://manage.blue-eel.jimhillr.com/",
+            "http://api.blue-eel.jimhillr.com/",
             "http://jimhillr-www.pages.dev/",
             "http://127.0.0.1.example.com/",
         ] {

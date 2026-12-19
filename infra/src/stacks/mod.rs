@@ -75,16 +75,13 @@ pub fn management_apis() -> Vec<ManagementApi> {
             "Curate recipes, plans and cooking logs in the cookbook management app",
             "App manager (curator) for the cookbook management app (decision 0018)",
         ),
-        // Blue Eel's API, the Worker in sparkhill/blue_eel_manage_worker
-        // (the experts' pages are in Blue Eel, standards decision 0044, and
-        // the API moves to its own host in
-        // sparkhill/issues/blue-eel-one-app-4-retire-manage-host.md). Who may
-        // do what is in sparkhill/authz/schema.zed (sparkhill decision 0002), never Auth0.
-        // Canonical host first (sparkhill decision 0003); workers.dev stays
-        // until the app's holders move (infra/docs/plans/2026-12-workers-dev-off.md).
+        // Blue Eel's API, the Worker in sparkhill/blue_eel_manage_worker at
+        // api.blue-eel.jimhillr.com (cost decision 0005). Who may do what is
+        // in sparkhill/authz/schema.zed (sparkhill decision 0002), never
+        // Auth0. Its management app, and that app's own sign-in, are gone:
+        // every page, the experts' included, is in Blue Eel (standards
+        // decision 0044 item 6), which signs adults in with the one below.
         ManagementApi::audience_only("blue_eel")
-            .served_at("https://manage.blue-eel.jimhillr.com")
-            .served_at("https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev")
             // Blue Eel itself, where a guardian signs in to start a timed
             // learner session (sparkhill decision 0006 item 4). The app ships
             // it switched off until the lawyer review (HUM-EQXE).
