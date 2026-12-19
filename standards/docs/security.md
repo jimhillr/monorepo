@@ -87,6 +87,18 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
    session where the vendor allows, else the shortest it offers; and
    rotating one is re-running its mint. Rule 3 of
    [risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
+10. **Every side effect is declared and checked (Jim, 2026-12-16).** "I'd
+    like to explore tooling to ensure we don't have undesired side-effects
+    ever leaking from our code. This would help us find injected exploits
+    missed during code review." Rust code reaches the network, files,
+    processes, the environment or JavaScript only where it says so: an API
+    on the shared effect list ([`standards/effects/clippy.toml`](../effects/clippy.toml))
+    fails clippy unless the item that calls it carries
+    `#[expect(clippy::disallowed_methods, reason = "...")]` (or
+    `disallowed_types`), and a PR that adds one is labeled `needs-human`, so
+    a person approves every new effect. Dependencies and build scripts get
+    the same treatment in the later layers of the
+    [side-effect guards plan](../../risk/docs/plans/2026-12-side-effect-guards.md).
 
 ## Checks
 
@@ -98,6 +110,8 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
 | SEC-006 | A tracked `Cargo.lock` or `package-lock.json` has no entry in `.github/dependabot.yml`, or an entry's directory doesn't exist or has no lockfile (a Cargo workspace has one entry, at its root). | `//:audit`, through `security-check.sh`. | Phase 1, as an error |
 | SEC-008 | A deploy task (`deploy` or `deploy:*` in a shared task file in `standards/tasks/` or a project's `mise.toml`) builds: it runs `cargo`, `worker-build`, `dx` or another build tool, `mise run`s or depends on a task that isn't a deploy task, or runs `wrangler deploy` from a config that still has `[build]` (wrangler 4 always runs it, so a deploy writes `.wrangler.deploy.toml` without it). Deploy tasks run with the Cloudflare token set, and a dependency's build script or proc macro could read it; `mise run release` builds first in a step with no secrets ([side-effect guards plan](../../risk/docs/plans/2026-12-side-effect-guards.md#layer-3-build-time-code-cant-reach-secrets-deploy-split-sandbox), layer 3). | `//:audit`, through `chores secret-builds`. | 2026-12-19, as an error |
 | SEC-009 | A workflow step that holds a stored secret (any `secrets.*` but the job's own `GITHUB_TOKEN`, in its step, job or workflow `env`) builds the same way. The steps still to fix are in [`standards/secret-builds.toml`](../secret-builds.toml), which only shrinks. A build inside a script the step calls isn't seen. | `//:audit`, through `chores secret-builds`. | 2026-12-19, as an error |
+| SEC-010 | A Rust project (a folder with a tracked `Cargo.lock`) not listed in [`standards/effects/baseline.toml`](../effects/baseline.toml) has a `clippy.toml` without the effect list, or one that differs from [`standards/effects/clippy.toml`](../effects/clippy.toml) (every `clippy.toml` inside it too, since clippy reads only the nearest); or the baseline names a folder that isn't a project, or one that carries the list. The baseline only shrinks. Clippy itself (`disallowed_methods`, `disallowed_types`, under CI's `-D warnings`) then fails each undeclared effect (rule 10). | `//:audit`, through `chores effects`; clippy in each project's `ci`. | 2026-12-19, as an error |
+| SEC-011 | In a checked project, an effect is declared some other way than `#[expect(clippy::disallowed_methods \| disallowed_types, reason = "...")]` on the item: with `allow` (stays quiet once the effect goes), with no reason, crate- or module-wide with `#![...]`, or a `Cargo.toml`, `mise.toml` or shared task file that sets the two lints' level. | `//:audit`, through `chores effects`. | 2026-12-19, as an error |
 | SEC-003 | A `Cargo.lock` has a RustSec advisory (vulnerable, unsound, yanked, or an unmaintained direct dependency) or a crate from a source other than crates.io or this repo. Config: [`standards/deny.toml`](../deny.toml), or a project's own `deny.toml`. Licenses are the license audit's job ([licenses.md](licenses.md)). | The hooks and PR CI (**Dependency audit**) for the lockfiles a change touches, and nightly over every lockfile (`all-dependency-audit.yml`). All through [`standards/scripts/deps-check.sh`](../scripts/deps-check.sh). | Phase 1, as a warning |
 | SEC-004 | A `package-lock.json` has a high or critical advisory in a production dependency (`npm audit --omit=dev --audit-level=high`). | Same as SEC-003. | Phase 1, as a warning |
 | SEC-005 | A workflow has a medium or high [zizmor](https://docs.zizmor.sh/audits/) finding: `pull_request_target` or `workflow_run` running PR code, template injection into `run:`, secrets reaching PR code, broad permissions or app tokens, credentials persisted by `actions/checkout`, or an action not pinned to a commit. Offline, with our ignores in [`.github/zizmor.yml`](../../.github/zizmor.yml). | The hooks and PR CI (**Workflow audit**, as annotations on the lines) for the workflows a change touches (every workflow when `.github/zizmor.yml` changed), and nightly over all of them (`all-dependency-audit.yml`). All through [`standards/scripts/workflows-check.sh`](../scripts/workflows-check.sh). | Phase 3, as a warning |
@@ -157,6 +171,17 @@ to SEC-005 run for the PR. The job sets labels with its `GITHUB_TOKEN`:
   gaining a `write` permission (or `write-all`) or starting to use
   `pull_request_target` or `workflow_run`, or a new gitleaks, advisory or
   zizmor exception. The job never removes `needs-human`.
+
+The same job runs `chores effects --base origin/main`, which adds a **Side
+effects** table: each effect site the PR adds or removes (an
+`#[expect(clippy::disallowed_*)]` with its reason, or a new `extern "C"`
+block, which can import any JavaScript API), and the lines it adds in
+projects still in the effect baseline that name an effectful API (a
+warning to look closely, no label). It labels the PR `needs-human` when it
+adds an effect site or weakens the check (an entry off the effect list, a
+project back in the baseline, a `clippy.toml` losing its list, a manifest
+setting the lints' level). An attacker can write the `expect` line too;
+the label, not the lint, is what makes a person look (rule 10).
 
 Permission changes are counted per scope, so moving a `write` grant from the
 workflow to two jobs reads as widening; say so in the PR when it happens.

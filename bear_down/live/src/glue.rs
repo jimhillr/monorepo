@@ -112,6 +112,10 @@ fn scoreboard_stub(env: &Env) -> Result<worker::Stub> {
 
 /// Asks the Durable Object at `path`, with a pass when there is one, and
 /// relays its answer and status with the page's CORS headers.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "builds a request to the scoreboard Durable Object (no network)"
+)]
 async fn from_board(
     req: &Request,
     env: &Env,
@@ -142,6 +146,10 @@ struct PassAsk {
 
 /// `POST /v1/pass`: the page's Turnstile token in, a site pass out. The
 /// `Origin` check is a first filter only; Turnstile's answer is the guard.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "verifies a Turnstile token with Cloudflare siteverify"
+)]
 async fn mint_pass(mut req: Request, env: &Env) -> Result<Response> {
     let allowed = var(env, "ALLOWED_ORIGIN");
     let site_host = allowed.strip_prefix("https://").unwrap_or_default();
@@ -260,6 +268,10 @@ fn seat_named(env: &Env, var_name: &str) -> Option<Box<dyn Source>> {
 }
 
 /// Fetches one seat's reply and reads it.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "fetches live scores from the score seat's URL"
+)]
 async fn poll(
     seat: &dyn Source,
     now: u64,

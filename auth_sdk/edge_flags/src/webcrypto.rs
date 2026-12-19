@@ -24,6 +24,10 @@ fn now_ms() -> u64 {
     worker::Date::now().as_millis()
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "fetches the team's Cloudflare Access signing keys"
+)]
 async fn fetch_certs(team: &str) -> Result<serde_json::Value, AccessError> {
     let url = access::certs_url(team)
         .parse()
@@ -59,11 +63,19 @@ async fn key(team: &str, kid: &str) -> Result<serde_json::Value, AccessError> {
     key.ok_or_else(|| AccessError::unauthorized("Access JWT signing key not found"))
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "reaches WebCrypto through the Worker global scope"
+)]
 fn subtle() -> Option<SubtleCrypto> {
     let scope: WorkerGlobalScope = js_sys::global().unchecked_into();
     scope.crypto().ok().map(|crypto| crypto.subtle())
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "sets fields on an object it just made, for WebCrypto"
+)]
 fn algorithm() -> Option<Object> {
     let object = Object::new();
     Reflect::set(&object, &"name".into(), &"RSASSA-PKCS1-v1_5".into()).ok()?;

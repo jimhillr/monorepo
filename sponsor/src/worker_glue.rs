@@ -19,6 +19,10 @@ use crate::routes::{self, Route, SECURITY_HEADERS};
 struct WorkerFetch;
 
 impl Transport for WorkerFetch {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "sends the Stripe seat's requests with the Worker's fetch"
+    )]
     async fn send(
         &self,
         request: HttpRequest,
