@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp';
 import { labPage, openLab, signInAsExpert } from './expert';
 import { saveSettings } from './settings-panel';
 

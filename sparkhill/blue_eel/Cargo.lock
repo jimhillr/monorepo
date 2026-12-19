@@ -189,6 +189,7 @@ name = "blue_eel"
 version = "0.1.0"
 dependencies = [
  "auth_sdk_access_ui",
+ "design_system_dioxus",
  "design_system_icons",
  "dioxus",
  "dioxus-html",
@@ -573,6 +574,17 @@ dependencies = [
  "rustc_version",
  "syn 2.0.119",
  "unicode-xid",
+]
+
+[[package]]
+name = "design_system_dioxus"
+version = "0.1.0"
+dependencies = [
+ "design_system_icons",
+ "dioxus",
+ "serde",
+ "serde_json",
+ "web-sys",
 ]
 
 [[package]]

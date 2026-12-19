@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 
 /**
  * Turning a phone or tablet while practicing refits the canvas

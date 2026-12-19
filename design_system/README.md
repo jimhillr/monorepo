@@ -135,7 +135,9 @@ too, `app_stylesheet: THEME_CSS.to_string()` with
 `app_css: Some(include_str!(...).into())` still works but is always inlined,
 so it needs `'unsafe-inline'`. Desktop, mobile and the server-side render
 keep one inline `<style>`; `delivery: Delivery::Inline` (or `Files`)
-overrides the default.
+overrides the default. An app that links the sheets itself, such as Blue
+Eel's look mode, which adds and removes them at run time, gets the bundled
+addresses of `tokens.css` and `base.css` from `sheet_urls()`.
 
 **Games and native UI** use the `design_system_palette` crate, which has every
 value as a constant and no dependencies:

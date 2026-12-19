@@ -1,0 +1,175 @@
+import { expect, test, type Page } from './csp';
+import { goToView } from './settings-panel';
+import { ManageWorker, missingTools } from './manage-worker';
+import { TestTenant } from './test-tenant';
+
+/**
+ * A guardian end to end (sparkhill decision 0006 items 2, 4 and 13): Blue
+ * Eel under `dx serve` talks to the real API Worker under `wrangler dev`
+ * (manage-worker.ts) with guardian sign-up on, and the Worker checks real
+ * RS256 tokens from the stand-in tenant (test-tenant.ts), as it checks
+ * Auth0's. Only Auth0's sign-in page is played here: it hands Blue Eel a
+ * code, and the code is swapped for the tenant's token for that adult.
+ *
+ * A new adult signs in and finds no learners, says they are an adult,
+ * adds a learner, starts that learner's timed session, and the Worker
+ * keeps exactly that. Someone who answers as a child is kept out.
+ *
+ * guardian-mode.spec.ts and learner-session.spec.ts cover the same pages
+ * with the Worker mocked; this one proves the pages and the Worker agree.
+ * When Blue Eel has personas (issues/flags-personas-4-blue-eel.md), these
+ * run as the guardian persona.
+ */
+
+const AUTH0 = 'https://account.jimhillr.com';
+/** Where Blue Eel calls the Worker (API_ORIGIN in src/share.rs). */
+const API_ORIGIN = 'https://api.blue-eel.jimhillr.com';
+/** The API Blue Eel asks Auth0 for (AUDIENCE in src/learner_session.rs), as wrangler.toml's AUTH0_AUDIENCE. */
+const AUDIENCE = 'https://jimhillr-blue-eel-manage.pages.dev/api';
+/** Blue Eel's own origin, the only one the tenant's token endpoint answers here. */
+const ORIGIN = new URL(process.env.BASE_URL ?? 'http://localhost:8080').origin;
+
+let worker: ManageWorker | undefined;
+let tenant: TestTenant | undefined;
+
+test.describe.configure({ mode: 'serial' });
+
+test.beforeAll(async ({ baseURL }, testInfo) => {
+  // One browser is enough: the Worker and what it keeps are the point.
+  test.skip(testInfo.project.name !== 'chromium', 'runs once, in the chromium project');
+  const missing = missingTools();
+  if (missing.length > 0) {
+    // CI installs them (blue_eel's mise.toml); a sandbox without them leaves it to CI.
+    if (process.env.CI) throw new Error(`the guardian test needs ${missing.join(' and ')}`);
+    test.skip(true, `needs ${missing.join(' and ')}; PR CI runs it`);
+  }
+  // A cold build compiles test-tenant and the Worker first.
+  testInfo.setTimeout(15 * 60 * 1000);
+  tenant = await TestTenant.start();
+  worker = await ManageWorker.start(new URL(baseURL!).origin, {
+    LEARNER_SHARING: 'off',
+    GUARDIAN_SIGN_UP: 'on',
+    AUTH0_ISSUER: tenant.issuer,
+    AUTH0_AUDIENCE: AUDIENCE,
+  });
+});
+
+test.afterAll(async () => {
+  await worker?.stop();
+  tenant?.stop();
+  worker = undefined;
+  tenant = undefined;
+});
+
+/**
+ * Plays Auth0 for the synthetic adult `name` and sends every call for the
+ * Worker to the local one, from the United States (the one country
+ * ../../authz/consent.toml opens). Returns the Authorization header of
+ * every call to the Worker.
+ */
+async function connect(page: Page, name: string): Promise<(string | undefined)[]> {
+  const token = tenant!.token(name, AUDIENCE);
+  const cors = {
+    'access-control-allow-origin': ORIGIN,
+    'access-control-allow-headers': 'authorization, content-type',
+    'access-control-allow-methods': 'GET, POST',
+  };
+  await page.route(`${AUTH0}/authorize**`, async (route) => {
+    const url = new URL(route.request().url());
+    const back = new URL(url.searchParams.get('redirect_uri') ?? '/');
+    back.searchParams.set('code', 'code-1');
+    back.searchParams.set('state', url.searchParams.get('state') ?? '');
+    await route.fulfill({ status: 302, headers: { location: back.toString() } });
+  });
+  await page.route(`${AUTH0}/oauth/token`, async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    await route.fulfill({
+      status: 200,
+      headers: { ...cors, 'content-type': 'application/json' },
+      body: JSON.stringify({ access_token: token, token_type: 'Bearer', expires_in: 3600 }),
+    });
+  });
+  const auth: (string | undefined)[] = [];
+  await page.route(`${API_ORIGIN}/**`, async (route) => {
+    const request = route.request();
+    if (request.method() !== 'OPTIONS') auth.push(request.headers()['authorization']);
+    const url = new URL(request.url());
+    const response = await route.fetch({
+      url: `${worker!.origin}${url.pathname}${url.search}`,
+      headers: { ...request.headers(), 'cf-ipcountry': 'US' },
+    });
+    await route.fulfill({ response });
+  });
+  return auth;
+}
+
+/** Signs in from the left bar's Sign in, which opens Start a session. */
+async function signIn(page: Page) {
+  await page.goto('/');
+  await goToView(page, /Sign in/);
+  await page.getByRole('button', { name: 'Guardian sign-in' }).click();
+  return page.getByRole('region', { name: 'Start a session' });
+}
+
+test('a new guardian adds a learner and starts their session, and the Worker keeps just that', async ({ page }) => {
+  const auth = await connect(page, 'guardian');
+  const start = await signIn(page);
+  // An adult with no learners yet gets an empty picker, not an error.
+  await expect(start).toContainText('Add them under My learners');
+
+  await goToView(page, /My learners/);
+  const view = page.getByRole('region', { name: 'My learners' });
+  await expect(view).toContainText('Before you start');
+  await view.getByLabel('What year were you born?').fill('1980');
+  await view.getByRole('button', { name: 'Continue' }).click();
+  await view.getByLabel('Nickname').fill('Robin');
+  await view.getByLabel(/Otter/).check();
+  await view.getByRole('button', { name: 'Add learner' }).click();
+  await expect(view.getByRole('img', { name: 'Otter' })).toBeVisible();
+
+  const adults = worker!.query("SELECT guardian, blocked FROM blue_eel_adults WHERE sub = 'test|guardian'");
+  expect(adults).toEqual([{ guardian: 1, blocked: 0 }]);
+  const learners = worker!.query(
+    "SELECT l.learner_id, l.nickname, l.avatar, l.consent_level FROM blue_eel_learners l JOIN blue_eel_guardians g USING (learner_id) WHERE g.guardian_sub = 'test|guardian'",
+  );
+  expect(learners).toHaveLength(1);
+  expect(learners[0]).toMatchObject({ nickname: 'Robin', avatar: 'otter', consent_level: 0 });
+  const learner = learners[0].learner_id as string;
+
+  await goToView(page, /Start a session/);
+  await start.getByRole('radio', { name: 'Robin', exact: true }).check();
+  await start.getByRole('radio', { name: '15 minutes' }).check();
+  await start.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(start).toBeHidden();
+  await expect(page.locator('.actor-chip')).toContainText('Robin');
+  await expect(page.getByRole('region', { name: 'Learner session' })).toContainText('15 minutes left');
+  // Guardian features are locked while the learner practices.
+  await expect(page.locator('a[href="/settings"]')).toHaveCount(0);
+
+  const started = worker!.query(
+    `SELECT actor, detail FROM blue_eel_learner_history WHERE learner_id = '${learner}' AND event = 'learner_session_started'`,
+  );
+  expect(started).toHaveLength(1);
+  expect(started[0].actor).toBe('test|guardian');
+
+  // Every call carried the guardian's token, which never reached storage.
+  expect(auth.length).toBeGreaterThan(0);
+  expect(auth.every((a) => a?.startsWith('Bearer ey'))).toBe(true);
+  const token = auth[0]!.slice('Bearer '.length);
+  const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+  expect(stored).not.toContain(token);
+});
+
+test('someone who answers as a child adds no learner and stays out', async ({ page }) => {
+  await connect(page, 'young');
+  await signIn(page);
+  await goToView(page, /My learners/);
+  const view = page.getByRole('region', { name: 'My learners' });
+  const thisYear = new Date().getUTCFullYear();
+  await view.getByLabel('What year were you born?').fill(String(thisYear - 10));
+  await view.getByRole('button', { name: 'Continue' }).click();
+  await expect(view.getByLabel('Nickname')).toHaveCount(0);
+
+  expect(worker!.query("SELECT blocked FROM blue_eel_adults WHERE sub = 'test|young'")).toEqual([{ blocked: 1 }]);
+  expect(worker!.query("SELECT learner_id FROM blue_eel_guardians WHERE guardian_sub = 'test|young'")).toEqual([]);
+});

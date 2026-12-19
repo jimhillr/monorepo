@@ -268,6 +268,17 @@ management origin there instead. It needs `wrangler` and `worker-build`,
 which this project's `mise.toml` installs; without them it fails in CI and
 is skipped anywhere else.
 
+`e2e/guardian-worker.spec.ts` does the same for a guardian (sparkhill
+decision 0006): the Worker runs with `GUARDIAN_SIGN_UP` on and checks real
+RS256 tokens from auth_sdk's stand-in tenant (`e2e/test-tenant.ts`), so a
+new adult signs in, adds a learner and starts their session, and someone
+who answers as a child is kept out, with the Worker's D1 checked each time.
+
+Every test runs under the Content Security Policy the live site sends
+(`../blue_eel_cloudflare/_headers`): `e2e/csp.ts` adds it to each page
+`dx serve` answers and fails the test on any violation report, so specs
+import `test` and `expect` from `./csp`, not `@playwright/test`.
+
 The tests tagged `@smoke` (Begin, tracing, every level, saved progress,
 privacy and install) also run against the live site after every deploy, and
 their report feeds the `cd` evals in `../evals.toml`. With `BASE_URL` set,

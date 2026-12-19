@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 import { labPage, openLab, signInAsExpert } from './expert';
 import { goToView, openLeftBar, openSettings, settingsPage } from './settings-panel';
 
