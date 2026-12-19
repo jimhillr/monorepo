@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './csp';
 import { saveSettings } from './settings-panel';
 import { trace } from './trace';
 

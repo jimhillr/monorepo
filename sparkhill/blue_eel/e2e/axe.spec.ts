@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { openLeftBar, openSettings, settingsPage } from './settings-panel';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 
 /**
  * axe finds no serious or critical accessibility problem on any screen

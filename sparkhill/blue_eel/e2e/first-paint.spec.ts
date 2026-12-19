@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp';
 
 /**
  * WEB-201, WEB-306: release prerenders the header and each route's page

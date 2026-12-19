@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 import { EXPERT_EMAIL, ManageWorker, missingTools } from './manage-worker';
 import { goToView, openSettings, saveSettings } from './settings-panel';
 import { trace } from './trace';
