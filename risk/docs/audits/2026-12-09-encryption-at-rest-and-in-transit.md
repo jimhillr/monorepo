@@ -15,7 +15,7 @@ below.
 
 1. The Cloudflare account, read-only: one D1 database
    (`jimhillr-tofu-state`), no KV namespaces, no zones; R2 is not turned on
-   ([turn-on-r2.md](../../../issues/human/turn-on-r2.md)).
+   ([turn-on-r2.md](../../../standards/docs/runbooks/turn-on-r2.md)).
 2. Every `wrangler.toml` in the repo for D1, Durable Objects, KV, R2 and
    Analytics Engine bindings, and the threat models for what each holds.
 3. The [vendor register](../../../reliability/docs/vendors.md) for every
@@ -56,7 +56,7 @@ key exchange from Cloudflare; our own Rust clients don't yet.
 
 | Gap | Where it went |
 | --- | --- |
-| No backups are live yet | [backups phase 0](../../../reliability/docs/issues/backups-phase-0-key-and-bucket.md) and the human task [turn-on-r2.md](../../../issues/human/turn-on-r2.md) |
+| No backups are live yet | [backups phase 0](../../../reliability/docs/issues/backups-phase-0-key-and-bucket.md) and the runbook [turn-on-r2.md](../../../standards/docs/runbooks/turn-on-r2.md) |
 | Backups and originals share one Cloudflare account | [backups-second-seat.md](../../../reliability/docs/issues/backups-second-seat.md); decision 0004's amendment of 2026-12-09 says how any S3-compatible store joins |
 | User data in vendor stores is readable by anyone with our account | New: [encrypt-user-fields-with-our-key.md](../../issues/encrypt-user-fields-with-our-key.md), triggered by the first product that stores user data beyond an opaque ID |
 | Rust HTTPS clients use classical TLS (`ring`) | [rustls-off-ring.md](../issues/rustls-off-ring.md) |
