@@ -138,12 +138,12 @@ pub fn NoticeList(items: Vec<NoticeItem>) -> Element {
         .map(|i| i.says.clone())
         .collect();
     rsx! {
-        h4 { style: "margin: 0;", "What we keep when you add a learner" }
+        h3 { style: "margin: 0; font-size: 1rem;", "What we keep when you add a learner" }
         ul { style: "margin: 0;",
             for (i, says) in now.into_iter().enumerate() { li { key: "{i}", "{says}" } }
         }
         if !sharing.is_empty() {
-            h4 { style: "margin: 0;", "Only if you later share a learner's practice" }
+            h3 { style: "margin: 0; font-size: 1rem;", "Only if you later share a learner's practice" }
             ul { style: "margin: 0;",
                 for (i, says) in sharing.into_iter().enumerate() { li { key: "{i}", "{says}" } }
             }
@@ -167,7 +167,7 @@ fn AdultQuestion(
     let educator = adult.is_some_and(|a| a.educator);
     rsx! {
         section { style: CARD, "aria-labelledby": "notice-title",
-            h4 { id: "notice-title", style: "margin: 0;", "Before you start" }
+            h2 { id: "notice-title", style: "margin: 0; font-size: 1rem;", "Before you start" }
             if educator {
                 p { style: "margin: 0;", "You confirmed you are an educator. To add learners of your own, confirm you are their parent or legal guardian too." }
             }
@@ -252,7 +252,7 @@ fn LearnerCard(
     let invite_id = learner.id.clone();
     rsx! {
         article { style: CARD,
-            h4 { style: "margin: 0; font-size: 1.1rem;",
+            h2 { style: "margin: 0; font-size: 1.1rem;",
                 span { role: "img", "aria-label": "{label}", style: "font-size: 1.6rem;", "{emoji}" }
                 " {learner.nickname}"
             }
@@ -283,7 +283,7 @@ fn AddLearner(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
                 on_action.call(GuardianAction::AddLearner { nickname: nickname().trim().to_owned(), avatar: picked().to_owned() });
                 nickname.set(String::new());
             },
-            h4 { style: "margin: 0;", "Add a learner" }
+            h2 { style: "margin: 0; font-size: 1rem;", "Add a learner" }
             label { style: FIELD,
                 "Nickname"
                 input {
@@ -331,7 +331,7 @@ fn JoinAsGuardian(busy: bool, on_action: EventHandler<GuardianAction>) -> Elemen
                 on_action.call(GuardianAction::AcceptInvite { code: code().trim().to_owned() });
                 code.set(String::new());
             },
-            h4 { style: "margin: 0;", "Join as a second guardian" }
+            h2 { style: "margin: 0; font-size: 1rem;", "Join as a second guardian" }
             label { style: FIELD,
                 "The invite code another guardian gave you"
                 input {
@@ -355,7 +355,7 @@ fn CodeCard(code: Code) -> Element {
     let spaced = guardian_mode::spaced(&code.code);
     rsx! {
         section { style: CARD, "aria-label": "Invite code",
-            h4 { style: "margin: 0;", "Invite code" }
+            h2 { style: "margin: 0; font-size: 1rem;", "Invite code" }
             p { style: "margin: 0; font-size: 1.4rem; font-weight: 700; letter-spacing: 0.1em;", "{spaced}" }
             p { style: "margin: 0;", "Give this code to the other guardian. They sign in to Blue Eel with their own jimhillr account, open My learners and type it under Join as a second guardian. It works once, for 14 days." }
         }

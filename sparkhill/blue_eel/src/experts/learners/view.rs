@@ -62,18 +62,24 @@ pub fn LearnersView(token: String) -> Element {
         });
     });
     let loaded = after_hide().map(Ok).or_else(|| page.read().clone());
+    // The heading stays while the list loads or fails, so the view always
+    // has its one h1, named as the left bar names it.
     rsx! {
-        match loaded {
-            None => rsx! { p { class: "learners-quiet", role: "status", "Loading the learners…" } },
-            Some(Err(error)) => rsx! { p { class: "learners-failed", role: "alert", "{error}" } },
-            Some(Ok(page)) => rsx! {
-                LearnersList { page, drawings: drawings(), hide_error: hide_error(), on_show, on_hide }
-            },
+        section { class: "learners", "aria-labelledby": "learners-title",
+            h1 { id: "learners-title", "Learners shared with me" }
+            match loaded {
+                None => rsx! { p { class: "learners-quiet", role: "status", "Loading the learners…" } },
+                Some(Err(error)) => rsx! { p { class: "learners-failed", role: "alert", "{error}" } },
+                Some(Ok(page)) => rsx! {
+                    LearnersList { page, drawings: drawings(), hide_error: hide_error(), on_show, on_hide }
+                },
+            }
         }
     }
 }
 
-/// The learners in `page`, and the drawings of the one the expert opened.
+/// The learners in `page`, under [`LearnersView`]'s heading, and the
+/// drawings of the one the expert opened.
 /// `hide_error` says why the last hide failed.
 #[component]
 pub fn LearnersList(
@@ -84,27 +90,24 @@ pub fn LearnersList(
     on_hide: EventHandler<String>,
 ) -> Element {
     rsx! {
-        section { class: "learners", "aria-labelledby": "learners-title",
-            h1 { id: "learners-title", "Learners" }
-            p { class: "manage-lead",
-                "Learners whose parent, guardian or teacher shared their practice with you. Each is a code, never a name. They chose to share from Blue Eel's settings, under Share with an expert, by typing the email you sign in with, and they can stop at any time."
+        p { class: "manage-lead",
+            "Learners whose parent, guardian or teacher shared their practice with you. Each is a code, never a name. They chose to share from Blue Eel's settings, under Share with an expert, by typing the email you sign in with, and they can stop at any time."
+        }
+        if let Some(error) = hide_error {
+            p { class: "learners-failed", role: "alert", "{error}" }
+        }
+        if page.learners.is_empty() {
+            p { class: "learners-quiet",
+                "No learner shares with you yet. Ask the learner's grown-up to open Blue Eel's settings, choose Share with an expert and type the email you sign in with."
             }
-            if let Some(error) = hide_error {
-                p { class: "learners-failed", role: "alert", "{error}" }
-            }
-            if page.learners.is_empty() {
-                p { class: "learners-quiet",
-                    "No learner shares with you yet. Ask the learner's grown-up to open Blue Eel's settings, choose Share with an expert and type the email you sign in with."
-                }
-            }
-            for learner in page.learners {
-                LearnerCard {
-                    key: "{learner.id}",
-                    open: drawings.clone().filter(|d| d.as_ref().map_or(true, |p| p.learner == learner.id)),
-                    learner,
-                    on_show,
-                    on_hide,
-                }
+        }
+        for learner in page.learners {
+            LearnerCard {
+                key: "{learner.id}",
+                open: drawings.clone().filter(|d| d.as_ref().map_or(true, |p| p.learner == learner.id)),
+                learner,
+                on_show,
+                on_hide,
             }
         }
     }

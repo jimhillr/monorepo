@@ -63,7 +63,7 @@ pub fn TracingsView(token: String) -> Element {
     };
     rsx! {
         section { class: "tracings", "aria-labelledby": "tracings-title",
-            h2 { id: "tracings-title", "Tracings" }
+            h1 { id: "tracings-title", "Tracings" }
             UploadForm { busy: busy(), on_pick }
             if let Some(error) = failed() {
                 p { class: "feedback-notice feedback-failed", role: "alert", "{error}" }
