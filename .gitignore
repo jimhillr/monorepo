@@ -25,3 +25,5 @@ coverage/
 logs
 # Review deck builds (standards/scripts/review-decks.sh)
 /build/
+# The deploy copy of a wrangler.toml, without [build] (standards/tasks/cloudflare-worker.toml).
+.wrangler.deploy.toml

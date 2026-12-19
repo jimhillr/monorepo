@@ -14,6 +14,8 @@ This directory contains development standards and guidelines for the monorepo.
 - [Cost](./cost.md) - Each project's cost analysis (`docs/cost.toml`), the cost check and how an expense is approved
 - [Evals](./evals.md) - Product requirements (`docs/requirements.md`) and the evals that check them (`evals.toml`)
 - [Money](./money.md) - The financial ledger's monthly statements and the runway, written by `cost money`
+- [Container images](./containers.md) - One static Rust binary on distroless static, built in a separate stage, pinned by digest, non-root (IMG rules)
+- [Formal verification](./formal-verification.md) - Kani proofs over risk-critical code (FV rules): which crates, the 5% floor that only rises, and how to write a harness
 - [Free Tiers](./free-tiers.md) - Free tier limits of every service we use, and the guards that keep us inside them
 - [Glossary](./glossary.md) - Terms with a specific meaning in this repo (risk, forge, gate, domain, planes and more), for agents to read before writing
 - [Git hooks](./git-hooks.md) - lefthook hooks that run the CI checks before every commit and push

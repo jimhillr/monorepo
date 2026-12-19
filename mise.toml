@@ -38,6 +38,7 @@ config_roots = [
   "cookbook/manage_worker",
   "cookbook/web",
   "cost",
+  "cued",
   "deploy",
   "design_system",
   "design_system/preview",

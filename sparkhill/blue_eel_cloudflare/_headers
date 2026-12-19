@@ -1,21 +1,28 @@
 # Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
 # release (mise.toml) copies it into ../blue_eel/dist/public, the Pages build
 # output, and adds a year of caching for each hashed bundle file to it.
+# Every Blue Eel end-to-end test runs under this policy and fails on any
+# report of the page breaking it (../blue_eel/e2e/csp.ts, SPK-T15).
 # script-src allows no inline script: Dioxus 0.7 starts the app from a
 # script file, and index.html's first paint runs from
 # /assets/first-paint.js (tests/config.rs checks both). It needs
-# 'unsafe-eval': Dioxus's document::eval, which the practice canvas and the
-# saved progress use (../blue_eel/src/components/practice.rs,
-# ../blue_eel/src/components/settings_panel.rs), runs its JavaScript with
-# new Function(). connect-src adds Blue Eel's API Worker (api.blue-eel), which an
-# adult's "Share with an expert" calls (sparkhill decision 0005,
+# 'unsafe-eval': Dioxus's document::eval, which the practice canvas, the
+# modes and the saved progress use, runs its JavaScript with
+# new Function() (sparkhill/issues/blue-eel-csp-without-eval.md removes it).
+# style-src allows style sheet files only, no <style> element: index.html's
+# styles are /assets/app.css and the design system look links its sheets
+# (../blue_eel/src/look.rs). style-src-attr still allows the style=""
+# attributes Dioxus components set. No image comes from a data: URL, no
+# form is ever posted (forms are handled in the app), and there are no
+# workers, plugins or <base>. connect-src adds Blue Eel's API Worker
+# (api.blue-eel), which an adult's "Share with an expert", a guardian's
+# learners and an expert's pages call (sparkhill decisions 0005 to 0007,
 # ../blue_eel/src/share.rs). It also adds the jimhillr Auth0 tenant, where a
-# guardian's sign-in code is swapped for a token when they start a timed
-# learner session (sparkhill decision 0006 item 4,
-# ../blue_eel/src/learner_session.rs; off until progress is kept per learner).
+# guardian's or expert's sign-in code is swapped for a token (sparkhill
+# decision 0006 item 4, ../blue_eel/src/learner_session.rs).
 # Everything else is same-origin only.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self' https://api.blue-eel.jimhillr.com https://account.jimhillr.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self' https://api.blue-eel.jimhillr.com https://account.jimhillr.com; img-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -113,6 +120,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/first-paint.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/app.css
   Cache-Control: public, max-age=0, must-revalidate
 
 # Same names, new contents when a lettering version changes the font, so a

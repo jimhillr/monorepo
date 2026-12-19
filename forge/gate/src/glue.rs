@@ -149,6 +149,10 @@ impl Gate {
         })
     }
 
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "calls the GitLab API with the gate's token"
+    )]
     async fn call(&self, method: Method, url: &str, body: Option<&Value>) -> Result<(u16, Value)> {
         let headers = Headers::new();
         headers.set("PRIVATE-TOKEN", &self.token)?;

@@ -2,3 +2,79 @@ allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-panic-in-tests = true
 doc-valid-idents = ["SQLite", ".."]
+
+# effects:begin
+# The effect list, copied from standards/effects/clippy.toml by
+# `chores effects --sync`. Edit that file, not this block.
+disallowed-methods = [
+  # Files.
+  { path = "std::fs::canonicalize", reason = "effect: reads the filesystem" },
+  { path = "std::fs::copy", reason = "effect: writes a file" },
+  { path = "std::fs::create_dir", reason = "effect: writes the filesystem" },
+  { path = "std::fs::create_dir_all", reason = "effect: writes the filesystem" },
+  { path = "std::fs::hard_link", reason = "effect: writes the filesystem" },
+  { path = "std::fs::metadata", reason = "effect: reads the filesystem" },
+  { path = "std::fs::read", reason = "effect: reads a file" },
+  { path = "std::fs::read_dir", reason = "effect: reads the filesystem" },
+  { path = "std::fs::read_link", reason = "effect: reads the filesystem" },
+  { path = "std::fs::read_to_string", reason = "effect: reads a file" },
+  { path = "std::fs::remove_dir", reason = "effect: deletes from the filesystem" },
+  { path = "std::fs::remove_dir_all", reason = "effect: deletes from the filesystem" },
+  { path = "std::fs::remove_file", reason = "effect: deletes a file" },
+  { path = "std::fs::rename", reason = "effect: writes the filesystem" },
+  { path = "std::fs::set_permissions", reason = "effect: writes the filesystem" },
+  { path = "std::fs::symlink_metadata", reason = "effect: reads the filesystem" },
+  { path = "std::fs::write", reason = "effect: writes a file" },
+  { path = "std::path::Path::canonicalize", reason = "effect: reads the filesystem" },
+  { path = "std::path::Path::metadata", reason = "effect: reads the filesystem" },
+  { path = "std::path::Path::read_dir", reason = "effect: reads the filesystem" },
+  { path = "std::path::Path::read_link", reason = "effect: reads the filesystem" },
+  # Environment: secrets live there while CI holds a token.
+  { path = "std::env::remove_var", reason = "effect: writes the environment" },
+  { path = "std::env::set_current_dir", reason = "effect: changes the working directory" },
+  { path = "std::env::set_var", reason = "effect: writes the environment" },
+  { path = "std::env::var", reason = "effect: reads the environment, where secrets live" },
+  { path = "std::env::var_os", reason = "effect: reads the environment, where secrets live" },
+  { path = "std::env::vars", reason = "effect: reads the environment, where secrets live" },
+  { path = "std::env::vars_os", reason = "effect: reads the environment, where secrets live" },
+  # Network in a Worker or a browser.
+  { path = "worker::Fetch::send", reason = "effect: outbound network", allow-invalid = true },
+  { path = "worker::Request::new_with_init", reason = "effect: builds an outbound request", allow-invalid = true },
+  { path = "web_sys::Window::fetch_with_str", reason = "effect: outbound network", allow-invalid = true },
+  { path = "web_sys::Window::fetch_with_request", reason = "effect: outbound network", allow-invalid = true },
+  { path = "web_sys::Window::fetch_with_str_and_init", reason = "effect: outbound network", allow-invalid = true },
+  { path = "web_sys::Window::fetch_with_request_and_init", reason = "effect: outbound network", allow-invalid = true },
+  { path = "gloo_net::http::Request::get", reason = "effect: outbound network", allow-invalid = true },
+  { path = "gloo_net::http::Request::post", reason = "effect: outbound network", allow-invalid = true },
+  # JavaScript escape hatches: each can reach `fetch` without naming it.
+  { path = "js_sys::eval", reason = "effect: runs any JavaScript", allow-invalid = true },
+  { path = "js_sys::Function::new_no_args", reason = "effect: runs any JavaScript", allow-invalid = true },
+  { path = "js_sys::Function::new_with_args", reason = "effect: runs any JavaScript", allow-invalid = true },
+  { path = "js_sys::Reflect::get", reason = "effect: reaches any JavaScript object", allow-invalid = true },
+  { path = "js_sys::Reflect::set", reason = "effect: changes any JavaScript object", allow-invalid = true },
+  { path = "js_sys::global", reason = "effect: reaches the JavaScript global object", allow-invalid = true },
+  # HTTP clients for native code.
+  { path = "ureq::get", reason = "effect: outbound network", allow-invalid = true },
+  { path = "ureq::post", reason = "effect: outbound network", allow-invalid = true },
+  { path = "ureq::put", reason = "effect: outbound network", allow-invalid = true },
+  { path = "ureq::delete", reason = "effect: outbound network", allow-invalid = true },
+  { path = "ureq::patch", reason = "effect: outbound network", allow-invalid = true },
+  { path = "ureq::head", reason = "effect: outbound network", allow-invalid = true },
+  { path = "ureq::request", reason = "effect: outbound network", allow-invalid = true },
+  { path = "reqwest::get", reason = "effect: outbound network", allow-invalid = true },
+]
+
+disallowed-types = [
+  { path = "std::fs::File", reason = "effect: opens a file" },
+  { path = "std::fs::OpenOptions", reason = "effect: opens a file" },
+  { path = "std::process::Command", reason = "effect: starts a process" },
+  { path = "std::net::TcpListener", reason = "effect: inbound network" },
+  { path = "std::net::TcpStream", reason = "effect: outbound network" },
+  { path = "std::net::UdpSocket", reason = "effect: network" },
+  { path = "std::os::unix::net::UnixStream", reason = "effect: local socket", allow-invalid = true },
+  { path = "worker::Fetch", reason = "effect: outbound network", allow-invalid = true },
+  { path = "ureq::Agent", reason = "effect: outbound network", allow-invalid = true },
+  { path = "reqwest::Client", reason = "effect: outbound network", allow-invalid = true },
+  { path = "reqwest::blocking::Client", reason = "effect: outbound network", allow-invalid = true },
+]
+# effects:end

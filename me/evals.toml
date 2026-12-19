@@ -88,3 +88,33 @@ kind = "http"
 path = "/"
 header = "content-security-policy: default-src 'none'"
 body_contains = "Jim Hill"
+
+# ME-006: The site answers at me.jimhillr.com
+
+[[eval]]
+id = "live-me-host"
+requirement = "ME-006"
+stages = ["cd"]
+kind = "http"
+url = "https://me.jimhillr.com/"
+body_contains = "<link rel=\"canonical\" href=\"https://me.jimhillr.com/\">"
+description = "me.jimhillr.com serves the site over HTTPS with a certificate the client accepts."
+
+[[eval]]
+id = "live-app-redirects-to-me"
+requirement = "ME-006"
+stages = ["cd"]
+kind = "http"
+url = "https://app.jimhillr.com/resume"
+status = 301
+header = "location: https://me.jimhillr.com/resume"
+description = "The old app address answers a 301 to the same path on me.jimhillr.com."
+
+[[eval]]
+id = "live-old-address-canonical"
+requirement = "ME-006"
+stages = ["cd"]
+kind = "http"
+url = "https://jimhillr-me.pages.dev/resume"
+body_contains = "<link rel=\"canonical\" href=\"https://me.jimhillr.com/resume\">"
+description = "The pages.dev address still serves the site and names me.jimhillr.com as canonical, so it isn't indexed as a second site."

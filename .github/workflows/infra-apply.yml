@@ -35,6 +35,9 @@ concurrency:
 jobs:
   stacks:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read  # find the last Infra Apply that finished
     outputs:
       stacks: ${{ steps.list.outputs.stacks }}
     steps:
@@ -45,10 +48,17 @@ jobs:
       - id: list
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           all=$(ls infra/out | jq -R . | jq -cs .)
-          if [ "$EVENT_NAME" != "push" ] || [ -z "$BEFORE" ] || [[ "$BEFORE" =~ ^0+$ ]]; then
+          # Diff from the last run that succeeded, not from the push's
+          # `before`: a pending run is cancelled by the next push, so its
+          # stacks would never be planned again (2026-12-19).
+          BEFORE=$(gh api "repos/$REPO/actions/workflows/infra-apply.yml/runs?branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty' 2>/dev/null || true)
+          if [ "$EVENT_NAME" != "push" ] || [ -z "$BEFORE" ] ||
+            ! git merge-base --is-ancestor "$BEFORE" HEAD 2>/dev/null; then
             echo "stacks=$all" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -157,16 +167,19 @@ jobs:
       - id: route
         run: |
           apply=() credentials=()
-          for dir in plans/plan-*/; do
-            [ -f "$dir/result" ] || continue
-            stack=$(basename "$dir"); stack=${stack#plan-}
-            grep -q '^changes=yes' "$dir/result" || continue
-            if grep -q '^credential_change=yes' "$dir/result"; then
+          # One plan-* artifact downloads straight into plans/, several into
+          # plans/plan-<stack>/, so find every result and read its stack
+          # line (a run that planned one stack applied nothing, 2026-12-19).
+          while IFS= read -r result; do
+            stack=$(sed -n 's/^stack=//p' "$result")
+            [ -n "$stack" ] || { echo "::error::$result names no stack"; exit 1; }
+            grep -q '^changes=yes' "$result" || continue
+            if grep -q '^credential_change=yes' "$result"; then
               credentials+=("$stack")
             else
               apply+=("$stack")
             fi
-          done
+          done < <(find plans -name result -type f)
           echo "apply=$(printf '%s\n' "${apply[@]}" | jq -R 'select(length > 0)' | jq -cs .)" >> "$GITHUB_OUTPUT"
           echo "credentials=$(printf '%s\n' "${credentials[@]}" | jq -R 'select(length > 0)' | jq -cs .)" >> "$GITHUB_OUTPUT"
 

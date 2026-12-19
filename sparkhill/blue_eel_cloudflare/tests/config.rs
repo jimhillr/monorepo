@@ -126,6 +126,61 @@ fn scripts_come_only_from_files() {
     }
 }
 
+/// The policy's directives, by name, from `_headers`' `/*` rule.
+fn policy() -> Vec<(String, String)> {
+    let headers = read("_headers");
+    let csp = headers
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("Content-Security-Policy:"))
+        .unwrap_or_else(|| panic!("_headers has no Content-Security-Policy"));
+    csp.split(';')
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let (name, value) = part.split_once(' ').unwrap_or((part, ""));
+            (name.to_owned(), value.to_owned())
+        })
+        .collect()
+}
+
+#[test]
+fn styles_come_only_from_files_and_nothing_else_is_allowed() {
+    // SPK-T15: no <style> element (style-src-elem falls back to style-src),
+    // no data: images, no form posts, workers, plugins or <base>. The
+    // e2e tests run under the same policy (../blue_eel/e2e/csp.ts).
+    let policy = policy();
+    let get = |name: &str| {
+        policy
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.as_str())
+            .unwrap_or_else(|| panic!("the policy has no {name}"))
+    };
+    assert_eq!(get("default-src"), "'none'");
+    assert_eq!(get("style-src"), "'self'");
+    assert!(
+        !policy.iter().any(|(n, _)| n == "style-src-elem"),
+        "style-src-elem would override style-src for <style> elements"
+    );
+    assert_eq!(get("style-src-attr"), "'unsafe-inline'");
+    assert_eq!(get("img-src"), "'self'");
+    for name in [
+        "worker-src",
+        "object-src",
+        "base-uri",
+        "form-action",
+        "frame-ancestors",
+    ] {
+        assert_eq!(get(name), "'none'", "{name}");
+    }
+    let index = read("../blue_eel/index.html");
+    assert!(
+        !index.contains("<style"),
+        "index.html has an inline <style>"
+    );
+    assert!(index.contains(r#"<link rel="stylesheet" href="/assets/app.css">"#));
+}
+
 #[test]
 fn every_route_loads_and_other_addresses_are_404() {
     // WEB-106: with 404.html in the bundle Pages answers unknown addresses
@@ -208,6 +263,7 @@ fn pages_and_bundle_are_cached_by_web_305() {
         "/version.json",
         "/assets/manifest.webmanifest",
         "/assets/first-paint.js",
+        "/assets/app.css",
     ]
     .map(String::from)
     .to_vec();

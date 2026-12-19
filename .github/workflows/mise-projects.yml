@@ -373,6 +373,21 @@ jobs:
           retention-days: 7  # read by evals-store.yml in the same run (RES-003)
           if-no-files-found: ignore
 
+      # Build what deploy uploads here, with no secrets in the environment:
+      # `mise run deploy` builds nothing (no cargo, no worker-build, and
+      # `wrangler deploy` from a copy of wrangler.toml without [build]), so no dependency's build script or
+      # proc macro ever runs while the Cloudflare token or a product key is
+      # set (SEC-008, risk/docs/plans/2026-12-side-effect-guards.md, layer
+      # 3). Only projects with a wrangler.toml deploy anything.
+      - name: mise run release
+        if: inputs.deploy
+        run: |
+          if [ -f wrangler.toml ]; then
+            mise run release
+          else
+            echo "release: no wrangler.toml, so nothing for deploy to upload"
+          fi
+
       - name: mise run deploy
         id: deploy
         if: inputs.deploy

@@ -13,6 +13,7 @@ mod creds_session;
 mod deploy_envs;
 mod deploy_ref;
 mod diagrams;
+mod effects;
 mod favicons;
 mod forge;
 mod gate;
@@ -34,10 +35,12 @@ mod priorities;
 mod private_ready;
 mod quality;
 mod repo_health;
+mod repo_root;
 mod retire;
 mod retire_approved;
 mod schedules;
 mod screenshots;
+mod secret_builds;
 mod shell_scripts;
 mod skills;
 mod spelling;
@@ -49,7 +52,7 @@ mod wrapped_checks;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -59,7 +62,7 @@ use clap::{Parser, Subcommand};
 )]
 struct Cli {
     /// Repo root. Defaults to the nearest directory above the current one
-    /// that holds AGENTS.md and issues/README.md.
+    /// that holds AGENTS.md, issues/README.md and standards/docs/.
     #[arg(long, global = true)]
     root: Option<PathBuf>,
     #[command(subcommand)]
@@ -438,6 +441,17 @@ enum Command {
     /// native-tls) over every tracked Cargo.lock. Warnings only; see
     /// risk/docs/rust-post-quantum.md. Run by `mise run //:audit`.
     PqcDeps(pqc_deps::Args),
+    /// SEC-008 and SEC-009: no deploy task or workflow step builds while
+    /// it holds a secret (risk/docs/plans/2026-12-side-effect-guards.md,
+    /// layer 3). Known steps are in standards/secret-builds.toml, which
+    /// only shrinks. Run by `mise run //:audit`.
+    SecretBuilds(secret_builds::Args),
+    /// SEC-010 and SEC-011: every side effect in our Rust code is declared
+    /// (risk/docs/plans/2026-12-side-effect-guards.md, layer 1). Checks that
+    /// each project carries standards/effects/clippy.toml and declares effects
+    /// with `#[expect]`; `--sync` copies the list, `--base` lists the effect
+    /// sites a branch adds for the Security summary. Run by `mise run //:audit`.
+    Effects(effects::Args),
     /// LIC-001 to LIC-006: the license audit (standards/docs/licenses.md).
     /// Every crate and npm package in a tracked lockfile, and every vendored
     /// asset, carries a license standards/licenses.toml allows; prints what
@@ -746,7 +760,7 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
     let root = || -> Result<PathBuf> {
         match &root {
             Some(r) => Ok(r.clone()),
-            None => find_root(&std::env::current_dir()?),
+            None => repo_root::find(&std::env::current_dir()?),
         }
     };
     match action {
@@ -792,18 +806,6 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
-fn find_root(start: &Path) -> Result<PathBuf> {
-    for dir in start.ancestors() {
-        if dir.join("AGENTS.md").is_file() && dir.join("issues/README.md").is_file() {
-            return Ok(dir.to_path_buf());
-        }
-    }
-    bail!(
-        "no repo root (a folder with AGENTS.md and issues/README.md) above {}; pass --root",
-        start.display()
-    )
-}
-
 fn main() -> ExitCode {
     match run() {
         Ok(code) => code,
@@ -823,7 +825,7 @@ fn run() -> Result<ExitCode> {
     }
     let root = match cli.root {
         Some(r) => r,
-        None => find_root(&std::env::current_dir()?)?,
+        None => repo_root::find(&std::env::current_dir()?)?,
     };
     match cli.command {
         Command::Creds { action } => return run_creds(action, Some(root)),
@@ -1149,6 +1151,16 @@ fn run() -> Result<ExitCode> {
         }
         Command::PqcDeps(args) => {
             if !pqc_deps::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::SecretBuilds(args) => {
+            if !secret_builds::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Effects(args) => {
+            if !effects::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
             }
         }

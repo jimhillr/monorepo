@@ -35,10 +35,8 @@
 use crate::synth::Synth;
 use crate::tfschema::auth0::{
     BuildConnection, BuildConnection_Options, BuildConnection_Options_AuthenticationMethods,
-    BuildConnection_Options_AuthenticationMethods_EmailOtp,
     BuildConnection_Options_AuthenticationMethods_Passkey,
-    BuildConnection_Options_AuthenticationMethods_Password,
-    BuildConnection_Options_AuthenticationMethods_PhoneOtp, BuildConnection_Options_Mfa,
+    BuildConnection_Options_AuthenticationMethods_Password, BuildConnection_Options_Mfa,
     BuildConnection_Options_PasskeyOptions, BuildDataConnection, BuildPrompt,
 };
 use terrars::Referable;
@@ -113,19 +111,10 @@ fn options() -> crate::tfschema::auth0::Connection_Options {
                     BuildConnection_Options_AuthenticationMethods_Passkey {}
                         .build()
                         .set_enabled(PASSKEYS_ON),
-                ])
-                // Codes by text cost money per message; codes by email are
-                // not wanted while passwords and passkeys cover sign-in.
-                .set_phone_otp(vec![
-                    BuildConnection_Options_AuthenticationMethods_PhoneOtp {}
-                        .build()
-                        .set_enabled(false),
-                ])
-                .set_email_otp(vec![
-                    BuildConnection_Options_AuthenticationMethods_EmailOtp {}
-                        .build()
-                        .set_enabled(false),
                 ]),
+            // No `phone_otp` or `email_otp`: Auth0 refuses both on this
+            // connection (400 "email_otp is not allowed", Infra Apply run
+            // 50465058218), and texts cost money (IAC-003 fails phone_otp).
         ])
         .set_passkey_options(vec![
             BuildConnection_Options_PasskeyOptions {}
@@ -156,8 +145,8 @@ mod tests {
         let methods = &c["options"][0]["authentication_methods"][0];
         assert_eq!(methods["passkey"][0]["enabled"], true);
         assert_eq!(methods["password"][0]["enabled"], true);
-        assert_eq!(methods["phone_otp"][0]["enabled"], false);
-        assert_eq!(methods["email_otp"][0]["enabled"], false);
+        assert!(methods.get("phone_otp").is_none());
+        assert!(methods.get("email_otp").is_none());
         assert_eq!(c["lifecycle"]["prevent_destroy"], true);
         Ok(())
     }

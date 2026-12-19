@@ -8,6 +8,10 @@ use serde::Deserialize;
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Rooting {
     pub generated_at: String,
+    /// The inputs key (decision 0019 point 1): two guides with the same key
+    /// have the same odds. Missing in older files.
+    #[serde(default)]
+    pub inputs: Option<String>,
     pub season: u16,
     pub week: Option<u8>,
     /// The playoff round this week is (`wild_card`, `divisional`,

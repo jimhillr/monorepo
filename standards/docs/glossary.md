@@ -682,6 +682,21 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Risk means risk to end
   users"), [issue](../../issues/risk-term-code-names.md).
 
+## Risk-critical
+
+- **Means:** code where a wrong answer harms an end user: it decides who
+  someone is, what they may do, moves or counts their money, seals or
+  hands out secrets, or keeps tenants' data apart. Each project lists its
+  risk-critical crates in `docs/verification.toml`, and they keep a share
+  of their functions under Kani proofs. A **risk-critical flow** is one
+  such decision end to end (the access check, the token check, a
+  checkout).
+- **Not:** code that is merely important to us (CI, the gate, reports).
+  Their failures are hazards, not risk.
+- **Source:** Jim, 2026-12-16 ("Start with risk critical libraries and
+  flows"); [formal-verification.md](formal-verification.md),
+  [decision 0049](decisions/0049-formal-verification-with-kani.md).
+
 ## Runbook
 
 - **Means:** step-by-step instructions for a human task (steps,

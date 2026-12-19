@@ -15,7 +15,7 @@ node = "24"
 [env]
 # Production URL. CI shows it on the GitHub deployment and checks its
 # /version.json after each deploy from main.
-DEPLOY_URL = "https://jimhillr-me.pages.dev"
+DEPLOY_URL = "https://me.jimhillr.com"
 
 [task_config]
 includes = ["../standards/tasks/cloudflare-pages.toml"]

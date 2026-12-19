@@ -4,8 +4,8 @@ Jim Hill's personal site: who Jim is, what he cares about and builds, and
 his resume. It replaces the old Netlify site at `jimhillr.com` (and `www`,
 `me` and `app`), which this project rebuilds in the monorepo.
 
-- Live: <https://jimhillr-me.pages.dev> (moves to `jimhillr.com` with the
-  DNS move, [issue](issues/serve-jimhillr-com.md))
+- Live: <https://me.jimhillr.com> (`app.jimhillr.com` redirects there;
+  <https://jimhillr-me.pages.dev> serves the same site)
 - User guide: [docs/user/README.md](docs/user/README.md)
 - How the content files are written: [docs/content-format.md](docs/content-format.md)
 

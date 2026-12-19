@@ -107,8 +107,8 @@ mitigation = "PKCE, state and nonce checks in auth_sdk, and Auth0 callbacks limi
 [[threat]]
 id = "COOK-T4"
 stride = "information-disclosure"
-what = "Session replay (PostHog, decision 0001) records something a visitor typed, or a sign-in code from the address bar."
-mitigation = "public/posthog.js loads only on the production host and not for Do Not Track, Global Privacy Control or automation; it masks every input, records no request headers or bodies, drops code and state from captured URLs, and the home page has a privacy note. The phc_ project key is public and ingest-only; no PostHog secret is in the site."
+what = "Session replay (PostHog, decision 0001) records something a visitor typed, a signed-in reader's name or email, or a sign-in code from the address bar."
+mitigation = "public/posthog.js loads only on the production host and not for Do Not Track, Global Privacy Control or automation; it masks every input, records no request headers or bodies, drops code and state from captured URLs, leaves the signed-in account menu (the reader's name or email) out of every recording through the design_system ph-no-capture class, and the home page has a privacy note. The phc_ project key is public and ingest-only; no PostHog secret is in the site."
 surface = "site"
 
 [[threat]]

@@ -1,10 +1,11 @@
-//! The site pass .and_then(|f| f.dyn_into::<Function>())or live scores (cost decision 0005): on
+//! The site pass for live scores and the odds API (cost decision 0005): on
 //! bear-down.jimhillr.com the page runs Cloudflare Turnstile's invisible
 //! widget (action `api-pass`), trades its token for a 15-minute pass at the
 //! live Worker's `POST /v1/pass`, keeps the pass in memory only, and sends
-//! it as `Authorization: Bearer` when it reads the scores. No cookie and no
-//! storage. Turnstile's script loads only when the page first reads live
-//! scores. The rules (who uses a pass, when to renew) are in `live.rs`.
+//! it as `Authorization: Bearer` when it reads the scores or the odds
+//! (`odds.rs`). No cookie and no storage. Turnstile's script loads only when
+//! the page first reads either. The rules (who uses a pass, when to renew)
+//! are in `live.rs`.
 
 use std::cell::RefCell;
 

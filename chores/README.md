@@ -161,6 +161,23 @@ c conflict-markers
 c pqc-deps
 c pqc-deps --strict cookbook/Cargo.lock
 
+# SEC-008, SEC-009: no deploy task (standards/tasks/*.toml, mise.toml) and
+# no workflow step that holds a stored secret runs cargo, worker-build, dx,
+# a non-deploy `mise run` or a `wrangler deploy` that would run [build]. Known
+# steps are in standards/secret-builds.toml (only shrinks). --json.
+# Rules: standards/docs/security.md#checks.
+c secret-builds
+
+# SEC-010, SEC-011: every Rust project not in standards/effects/baseline.toml
+# carries the effect list (standards/effects/clippy.toml) in its clippy.toml
+# and declares each side effect with #[expect(clippy::disallowed_methods,
+# reason = "...")]. --sync copies the list; --base lists the effect sites a
+# branch adds (the PR Security summary labels it needs-human).
+# Rules: standards/docs/security.md#checks.
+c effects
+c effects --sync
+c effects --base origin/main --labels /tmp/labels
+
 # LIC-001 to LIC-006: every crate and npm package in a tracked lockfile, and
 # every vendored font, against standards/licenses.toml; says what we owe
 # for what we ship. Crates need crates.io (cargo metadata), so the audit runs
@@ -278,6 +295,8 @@ project with no baseline yet, saying how to write one.
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
 | `pqc-deps` | `mise run //:audit` (any skill's hooks) | The Rust Foundation's `cargo tree \| grep` one-liners, which need every crate downloaded and a person to run them |
+| `secret-builds` | `mise run //:audit` (any skill's hooks) | Nothing: every Worker deploy compiled its dependencies with the Cloudflare token set until 2026-12-19 |
+| `effects` | `mise run //:audit` and the Security summary in PR CI | Nothing: a PR could add a call home, a file write or a read of a secret that only a reviewer reading every line would catch |
 | `licenses` | `mise run //:audit` (`--offline`) and All Licenses (PR, push and weekly) | Nothing: dependency licenses were never checked, and cargo-deny's license check failed on our own unlicensed crates |
 | `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |

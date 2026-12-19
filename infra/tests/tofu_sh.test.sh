@@ -128,6 +128,7 @@ grep -q -- "init .*-backend-config=address=https://state.example.com/states/auth
 [ -f "$work/plan/plan.tfplan" ] && [ -f "$work/plan/plan.sha256" ] && [ -f "$work/plan/report.json" ] && ok "plan writes the plan, its hash and the report" || fail "plan outputs"
 [ ! -e "$work/plan/plan.json" ] && ok "the JSON plan isn't kept" || fail "plan.json left behind"
 grep -q "changes=yes" "$work/plan/result" && grep -q "credential_change=no" "$work/plan/result" && ok "result records changes" || fail "result: $(cat "$work/plan/result")"
+grep -q "^stack=auth0$" "$work/plan/result" && ok "result names its stack" || fail "no stack line: $(cat "$work/plan/result")"
 grep -q "Plan SHA-256" "$work/summary.md" && ok "summary has the plan hash" || fail "summary"
 # A read scope declared but not yet granted by Infra Mint: the PR plan leaves
 # those resources out instead of failing (infra/issues/mint-scope-deadlock.md).
@@ -290,7 +291,7 @@ grep -q "::add-mask::a0-mgmt-token" "$work/a0.log" &&
 
 : >"$work/tofu.log"
 : >"$work/curl.log"
-full_scopes='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","read:flows","create:flows","update:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections","read:connections","update:connections","update:connections_options","read:prompts","update:prompts"]'
+full_scopes='["read:clients","update:clients","create:clients","delete:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","read:flows","create:flows","update:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections","read:connections","update:connections","update:connections_options","read:prompts","update:prompts"]'
 base_env AUTH0_INFRA_CREDENTIALS_DOMAIN=a0.example AUTH0_INFRA_CREDENTIALS_CLIENT_ID=cred-id \
   AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET=cred-secret \
   STUB_A0_GRANTS="[{\"id\":\"cgr-1\",\"scope\":$full_scopes}]" \

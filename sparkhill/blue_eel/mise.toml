@@ -1,10 +1,14 @@
 # sparkhill/blue_eel: dioxus-web project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
-# The design system look (src/look.rs) compiles in its tokens and base CSS.
+# The design system look (src/look.rs) links its tokens and base CSS.
 # affected-by: ../../design_system
-# The sharing test (e2e/sharing.spec.ts) runs the API Worker under
+# The sharing and guardian tests (e2e/sharing.spec.ts,
+# e2e/guardian-worker.spec.ts) run the API Worker under
 # wrangler dev, so a change to it runs this project's Playwright tests.
 # affected-by: ../blue_eel_manage_worker
+# The guardian test (e2e/guardian-worker.spec.ts) signs its tokens with
+# auth_sdk's test-tenant.
+# affected-by: ../../auth_sdk/token_check
 # The privacy page (src/pages/privacy.rs) compiles in the learner notice.
 # affected-by: ../docs/privacy
 

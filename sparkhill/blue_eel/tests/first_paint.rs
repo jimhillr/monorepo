@@ -47,9 +47,12 @@ fn index_html_leaves_room_for_the_prerendered_page() {
 fn the_first_paint_goes_once_the_app_draws() {
     let html = read("index.html");
     // Shown only while the app's root is empty, so it goes in the frame
-    // the app draws its first page, with no script.
-    assert!(html.contains("#first-paint { display: none; }"));
-    assert!(html.contains("#main:empty + #first-paint { display: block; }"));
+    // the app draws its first page, with no script. The rules are in the
+    // page's linked stylesheet, which loads before anything is drawn.
+    assert!(html.contains("<link rel=\"stylesheet\" href=\"/assets/app.css\">"));
+    let css = read("public/assets/app.css");
+    assert!(css.contains("#first-paint { display: none; }"));
+    assert!(css.contains("#main:empty + #first-paint { display: block; }"));
     // Its script is a file, so the Content Security Policy allows no
     // inline script, and it runs before the app's.
     assert!(html.contains("<script src=\"/assets/first-paint.js\"></script>"));

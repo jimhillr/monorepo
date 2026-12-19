@@ -28,6 +28,10 @@ fn js(e: JsValue) -> worker::Error {
     err(format!("{e:?}"))
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "looks up a WebCrypto function by name on the global crypto.subtle"
+)]
 async fn subtle(name: &str, args: &[JsValue]) -> Result<JsValue> {
     let crypto = Reflect::get(&js_sys::global(), &"crypto".into()).map_err(js)?;
     let subtle = Reflect::get(&crypto, &"subtle".into()).map_err(js)?;
@@ -44,6 +48,10 @@ async fn subtle(name: &str, args: &[JsValue]) -> Result<JsValue> {
 }
 
 /// Signs the App's RS256 JWT using WebCrypto (`crypto.subtle`).
+#[expect(
+    clippy::disallowed_methods,
+    reason = "sets fields on an object it just made, for WebCrypto"
+)]
 async fn app_jwt(app_id: u64, pem: &str) -> Result<String> {
     let der = app::pkcs8_der(pem).map_err(err)?;
     let alg = Object::new();
@@ -146,6 +154,10 @@ impl GitHubClient {
         MAX_CALLS.saturating_sub(self.calls)
     }
 
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "calls the GitHub API with the reviewer App's token"
+    )]
     async fn send_raw(
         &mut self,
         method: Method,

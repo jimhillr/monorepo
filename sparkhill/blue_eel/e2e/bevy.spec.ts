@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Page, type Request } from './csp';
 import { saveSettings } from './settings-panel';
 import { trace } from './trace';
 

@@ -337,11 +337,6 @@
                   "password": null,
                   "phone_otp": null
                 },
-                "email_otp": [
-                  {
-                    "enabled": false
-                  }
-                ],
                 "passkey": [
                   {
                     "enabled": true
@@ -350,11 +345,6 @@
                 "password": [
                   {
                     "enabled": true
-                  }
-                ],
-                "phone_otp": [
-                  {
-                    "enabled": false
                   }
                 ]
               }

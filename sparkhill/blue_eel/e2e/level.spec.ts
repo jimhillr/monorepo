@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 
 /**
  * Drives the practice levels in a browser: Begin, the demonstration, tracing

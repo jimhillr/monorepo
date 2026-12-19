@@ -58,7 +58,7 @@ pub struct Resource {
 
 /// The known shared live resources. Keep this in step with the table in
 /// standards/docs/project-isolation.md (a test checks every id is there).
-pub const SHARED: [Resource; 5] = [
+pub const SHARED: [Resource; 6] = [
     Resource {
         id: "cloudflare-account",
         name: "the one Cloudflare account, its workers.dev and pages.dev names and the deploy token",
@@ -97,6 +97,13 @@ pub const SHARED: [Resource; 5] = [
         name: "the jimhillr-flags Worker and its D1 database (decision 0018)",
         owner: None,
         patterns: &["jimhillr-flags"],
+        files: &[],
+    },
+    Resource {
+        id: "jimhillr-com-zone",
+        name: "the jimhillr.com zone: its DNS records, custom domains, redirect rules and settings",
+        owner: Some("infra"),
+        patterns: &[".jimhillr.com"],
         files: &[],
     },
 ];

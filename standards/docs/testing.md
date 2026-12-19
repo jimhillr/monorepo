@@ -16,6 +16,7 @@ All code changes must include unit tests.
 - Tests should verify component behavior, logic, and edge cases
 - Run tests with `cargo test` in the project directory
 - Consider using property-based testing with `proptest` or `quickcheck` for complex logic
+- Risk-critical crates also keep a share of their functions under Kani proofs ([formal-verification.md](formal-verification.md), FV rules)
 
 **Example:**
 

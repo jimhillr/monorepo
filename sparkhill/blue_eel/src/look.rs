@@ -20,6 +20,8 @@
 //! paints again when the look is switched or the scheme changes. The
 //! classic look keeps the canvas's own light colors.
 
+use dioxus::prelude::{Asset, asset, manganis};
+
 use crate::progress::js_string;
 
 /// The look mode's declaration, shown with the other experts' modes. It
@@ -30,17 +32,15 @@ pub use sparkhill_tracing::modes::LOOK;
 /// The design system's theme name for Blue Eel (`design/theme.toml`).
 pub const THEME: &str = "blueeel";
 
-/// The design system's tokens, with every theme, and its reset and element
-/// defaults (generated, in `design_system/dist/`). They are compiled in
-/// (about 13 KB once compressed) until the look becomes the default and
-/// moves to linked files (`issues/blue-eel-design-system-default.md`).
-/// Added as `<style>` elements, which the Content Security Policy allows
-/// (`style-src 'unsafe-inline'`).
-const DESIGN_SYSTEM_CSS: [&str; 2] = [
-    include_str!("../../../design_system/dist/tokens.css"),
-    include_str!("../../../design_system/dist/base.css"),
-];
-/// Blue Eel's theme, generated from `design/theme.toml`.
+/// Blue Eel's theme, generated from `design/theme.toml`, bundled by `dx`
+/// under a hashed name. Like the design system's tokens and base sheets
+/// (`design_system_dioxus::sheet_urls`), it is linked as a file, so the
+/// Content Security Policy allows no inline `<style>` element
+/// (`style-src 'self'`, SPK-T15). The browser fetches them only when the
+/// look is on.
+const THEME_SHEET: Asset = asset!("/design/theme.css");
+/// The theme's text, which the tests read.
+#[cfg(test)]
 const THEME_CSS: &str = include_str!("../design/theme.css");
 /// Blue Eel's pages on the tokens, served from `public/assets/` as
 /// `/assets/look.css` and fetched only when the look is on.
@@ -51,16 +51,24 @@ pub fn design_system_on(choice: &str) -> bool {
     crate::modes::chosen(&LOOK, choice) == "design-system"
 }
 
-/// JavaScript that turns the design system look on (adding its styles
-/// once, in order: tokens, base, Blue Eel's theme, then `look.css`) or off
-/// (removing them and the attributes), so the page changes without a
-/// reload.
+/// The stylesheets the look links, in order: tokens, base, Blue Eel's
+/// theme, then `look.css`.
+fn sheets() -> Vec<String> {
+    let mut out = design_system_dioxus::sheet_urls().to_vec();
+    out.push(THEME_SHEET.to_string());
+    out.push(LOOK_CSS.to_string());
+    out
+}
+
+/// JavaScript that turns the design system look on (linking its
+/// stylesheets once, in order: tokens, base, Blue Eel's theme, then
+/// `look.css`) or off (removing them and the attributes), so the page
+/// changes without a reload.
 pub fn apply_js(on: bool) -> String {
-    let styles = if on {
-        DESIGN_SYSTEM_CSS
+    let sheets = if on {
+        sheets()
             .iter()
-            .chain(std::iter::once(&THEME_CSS))
-            .map(|css| js_string(css))
+            .map(|href| js_string(href))
             .collect::<Vec<_>>()
             .join(", ")
     } else {
@@ -71,17 +79,13 @@ pub fn apply_js(on: bool) -> String {
 const added = document.querySelectorAll('[data-blueeel-look]');
 if ({on}) {{
   if (added.length === 0) {{
-    for (const css of [{styles}]) {{
-      const style = document.createElement('style');
-      style.textContent = css;
-      style.setAttribute('data-blueeel-look', '');
-      document.head.appendChild(style);
+    for (const href of [{sheets}]) {{
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.setAttribute('data-blueeel-look', '');
+      document.head.appendChild(link);
     }}
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = {look};
-    link.setAttribute('data-blueeel-look', '');
-    document.head.appendChild(link);
   }}
   root.setAttribute('data-theme', {theme});
   root.setAttribute('data-blueeel-look', 'design-system');
@@ -91,7 +95,6 @@ if ({on}) {{
   root.removeAttribute('data-blueeel-look');
 }}
 if (window.eelCanvas && window.eelCanvas.restyle) window.eelCanvas.restyle();",
-        look = js_string(LOOK_CSS),
         theme = js_string(THEME),
     )
 }
@@ -123,14 +126,18 @@ mod tests {
     fn turning_it_on_adds_the_styles_and_names_the_theme() {
         let on = apply_js(true);
         assert!(on.contains("if (true)"));
-        assert!(on.contains("--ds-color-accent"));
-        assert!(on.contains(r#"[data-theme=\"blueeel\"]"#));
-        assert!(on.contains(r#"link.href = "/assets/look.css""#));
+        // Linked files in order, never a <style> element (SPK-T15).
+        let sheets = sheets();
+        assert_eq!(sheets.len(), 4);
+        assert_eq!(sheets[3], LOOK_CSS);
+        let quoted: Vec<String> = sheets.iter().map(|s| js_string(s)).collect();
+        assert!(on.contains(&format!("[{}]", quoted.join(", "))));
+        assert!(!on.contains("createElement('style')"));
         assert!(on.contains(r#"'data-theme', "blueeel""#));
         let off = apply_js(false);
         assert!(off.contains("if (false)"));
-        // Turning it off carries none of the styles.
-        assert!(!off.contains("--ds-color-accent"));
+        // Turning it off links none of the sheets.
+        assert!(!off.contains(LOOK_CSS));
         // Nothing fetched from anywhere else, and nothing sent (SPRK-006).
         for js in [on, off] {
             assert!(!js.contains("fetch(") && !js.contains("XMLHttpRequest"));

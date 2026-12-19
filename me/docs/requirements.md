@@ -52,3 +52,14 @@ Drafted by an agent on 2026-12-07 from the Netlify site it replaces
   never link to GitHub (Jim, 2026-12-05).
 - Accept: no page or Markdown copy contains an email address, a phone
   number or a link to github.com, and the CSP allows no script.
+
+## ME-006: The site answers at me.jimhillr.com
+
+- Priority: should
+- Why: Jim's site moves off Netlify to its own address on the jimhillr.com
+  zone (infra decision 0001; Jim, 2026-12-12: me and app "can point to our
+  new 'me' project").
+- Accept: `https://me.jimhillr.com` serves the site with a valid
+  certificate, `app.jimhillr.com` answers a 301 to the same path on it, and
+  every page served from `jimhillr-me.pages.dev` names `me.jimhillr.com` as
+  its canonical URL.
