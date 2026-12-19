@@ -193,8 +193,9 @@ your team again to check for newer odds. The footer says when the odds
 you see were worked out ("Updated ...").
 
 If the odds service can't be reached, the page keeps the odds it was built
-with and says under the guide how old they are, for example "Couldn't
-check for newer odds. These are from 2026-12-14 13:05 UTC, 3 hours ago."
+with and says at the bottom of the guide, under "Updated ...", how old
+they are, for example "Couldn't check for newer odds. These are from
+2026-12-14 13:05 UTC, 3 hours ago."
 Asking for the odds uses the same invisible check and 15-minute pass as
 live scores (below), with no cookie and no id.
 

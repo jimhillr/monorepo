@@ -183,7 +183,7 @@ fn App() -> Element {
     let body = match showing() {
         None => {
             let shown = rooting.read().clone();
-            // Under the guide, so it never moves what is already on screen.
+            // In the footer, under what is already on screen, so nothing moves.
             let stale = shown
                 .as_ref()
                 .and_then(|s| s.stale_since.as_deref())
@@ -198,12 +198,14 @@ fn App() -> Element {
                     schedule::ScheduleView { prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
                 },
                 Some(Ok(r)) => {
-                    rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, live_feed, clock } }
+                    rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, live_feed, clock, stale: stale.clone() } }
                 }
             };
+            // The week ahead has no footer of its own: the note goes under it.
+            let below = if (prefs.schedule)() { stale } else { None };
             rsx! {
                 {guide}
-                if let Some(note) = stale {
+                if let Some(note) = below {
                     p { class: "status odds-stale", role: "status", "{note}" }
                 }
             }
@@ -658,6 +660,9 @@ fn Guide(
     prefs: schedule::Prefs,
     live_feed: Signal<Option<live::Feed>>,
     clock: Signal<f64>,
+    /// Says how old the guide is when the odds API couldn't be read (`odds.rs`).
+    #[props(default)]
+    stale: Option<String>,
 ) -> Element {
     let mut goal = use_signal(Goal::default);
     let nfc_north = rooting.nfc_north_team();
@@ -870,6 +875,9 @@ fn Guide(
                     "{timestamp(&rooting.generated_at)} from {rooting.simulations} simulated seasons."
                     " "
                     a { href: "#accuracy", "How accurate is this?" }
+                }
+                if let Some(note) = &stale {
+                    p { class: "odds-stale", role: "status", "{note}" }
                 }
                 if let Some(g) = &rooting.latest_game {
                     p {

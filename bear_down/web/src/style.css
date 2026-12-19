@@ -535,6 +535,8 @@ main {
 .calibration thead th { font-weight: var(--ds-weight-strong); vertical-align: bottom; }
 .status { color: var(--ds-color-text-muted); }
 .error { color: var(--ds-color-danger); }
+/* The odds API couldn't be read (odds.rs): in the footer, or under the week ahead in its size. */
+.odds-stale { font-size: var(--ds-text-sm); margin: var(--ds-space-1) 0; }
 footer {
   color: var(--ds-color-text-muted);
   font-size: var(--ds-text-sm);
