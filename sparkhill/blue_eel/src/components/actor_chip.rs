@@ -13,7 +13,7 @@ use dioxus::prelude::*;
 
 const CHIP: &str = "display: flex; align-items: center; gap: 8px; background: #0B5563; border: 2px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 3px 12px 3px 3px; color: white; font: inherit; cursor: pointer; max-width: 60vw;";
 const CIRCLE: &str = "width: 32px; height: 32px; flex: none; border-radius: 50%; background: #F9F7F0; color: #0E7A80; display: grid; place-items: center; font-weight: 700;";
-const MENU_ITEM: &str = "display: block; width: 100%; text-align: left; padding: 10px 14px; background: none; border: none; color: #072A40; font: inherit; font-size: 0.95rem; text-decoration: none; cursor: pointer;";
+const MENU_ITEM: &str = "display: flex; align-items: center; min-height: 44px; box-sizing: border-box; width: 100%; text-align: left; padding: 10px 14px; background: none; border: none; color: #072A40; font: inherit; font-size: 0.95rem; text-decoration: none; cursor: pointer;";
 
 /// The chip for `actor`. `open` lists every role open on this device;
 /// `on_pick` gets the role word of the one picked.

@@ -76,10 +76,10 @@ pub fn Privacy() -> Element {
                 h2 { id: "privacy-help", style: "margin: 0; font-size: 1.2rem;", "Questions" }
                 p { style: "margin: 0;",
                     "To ask about your data, or to have it deleted, use Contact Us on the "
-                    a { href: CONTACT, "Spark Hill website" }
+                    a { href: CONTACT, class: "text-link", "Spark Hill website" }
                     "."
                 }
-                Link { to: Route::Home {}, "Back to Blue Eel" }
+                Link { to: Route::Home {}, class: "text-link", "Back to Blue Eel" }
             }
         }
     }
@@ -120,11 +120,12 @@ mod tests {
 
     #[test]
     fn the_page_links_only_to_blue_eel_and_spark_hill() {
+        // Skip to content (`#content`) stays on the page.
         let page = crate::prerender::markup("/privacy");
         for link in page.split("href=\"").skip(1) {
             let to = link.split('"').next().unwrap_or_default();
             assert!(
-                to.starts_with('/') || to == CONTACT,
+                to.starts_with('/') || to.starts_with('#') || to == CONTACT,
                 "the privacy page links to {to}"
             );
         }
