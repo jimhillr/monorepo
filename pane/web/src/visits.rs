@@ -175,6 +175,7 @@ mod tests {
             id: None,
             low_priority: false,
             blocked: None,
+            on_hold: None,
             title: None,
             text: text.into(),
             file: "issues/human/x.md".into(),

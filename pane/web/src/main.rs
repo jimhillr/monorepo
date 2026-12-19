@@ -451,6 +451,10 @@ fn HumanIssueRow(issue: HumanIssue, commit: String, now: i64) -> Element {
                         " "
                         span { class: "badge status-on-hold", "Blocked" }
                     }
+                    if issue.on_hold.is_some() {
+                        " "
+                        span { class: "badge status-on-hold", "On hold" }
+                    }
                     if let Some(age) = &age {
                         " "
                         span { class: "badge", "{age}" }
@@ -458,6 +462,9 @@ fn HumanIssueRow(issue: HumanIssue, commit: String, now: i64) -> Element {
                 }
                 if let Some(blocked) = &issue.blocked {
                     p { class: "muted blocked", "Blocked: {blocked}" }
+                }
+                if let Some(hold) = &issue.on_hold {
+                    p { class: "muted blocked", "On hold: {hold}" }
                 }
                 p { class: "row-text", "{issue.text}" }
                 div { class: "meta",
