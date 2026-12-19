@@ -15,7 +15,7 @@ pub mod github;
 pub mod rate_limit;
 pub mod zones;
 
-use crate::constructs::{AccessApp, Auth0App, ManagementApi, WebApp};
+use crate::constructs::{AccessApp, Auth0App, ManagementApi, WebApp, legacy_pages_project};
 use crate::synth::Synth;
 
 /// Every web app on Cloudflare Pages, and what it uses. This is the source
@@ -23,6 +23,9 @@ use crate::synth::Synth;
 /// `wrangler.toml` and `DEPLOY_URL` in the repo.
 pub fn web_apps() -> Vec<WebApp> {
     vec![
+        // A new web app names its Pages project by a resource ID (NAM-202):
+        // `WebApp::new("name").pages_project_id("jhr-sv-p1-...")`, with the ID
+        // from `chores resource-id new` as `name` in its `wrangler.toml`.
         // Jim, 2026-12-13: "move everything" to `<name>.jimhillr.com`.
         WebApp::new("bear_down")
             .web_analytics()
@@ -63,6 +66,17 @@ pub fn web_apps() -> Vec<WebApp> {
         // Analytics on for it, as Pages would inject Cloudflare's beacon.
         WebApp::new("blue_eel").at_host("blue-eel.jimhillr.com"),
     ]
+}
+
+/// The Pages project serving `project`'s web app: its resource ID when
+/// [`web_apps`] names it by one (NAM-202), else its old
+/// `jimhillr-{project}` name, as for the `www` project's Pages project,
+/// which a Worker route now sits over.
+pub fn pages_project(project: &str) -> String {
+    web_apps()
+        .into_iter()
+        .find(|app| app.project == project)
+        .map_or_else(|| legacy_pages_project(project), |app| app.pages_project)
 }
 
 /// Every project's management app Auth0 API: a permission and manager role
@@ -309,6 +323,32 @@ mod tests {
         Ok(())
     }
 
+    /// A web app's Pages project is either an `sv` resource ID (NAM-202)
+    /// or, for one made before that rule, `jimhillr-{project}` (NAM-207),
+    /// and every Pages host serves a web app listed here.
+    #[test]
+    fn pages_projects_are_resource_ids_or_old_names() {
+        for app in web_apps() {
+            assert!(
+                crate::constructs::is_resource_id(&app.pages_project, "sv")
+                    || app.pages_project == legacy_pages_project(&app.project),
+                "{} is neither a resource ID nor jimhillr-{}",
+                app.pages_project,
+                app.project
+            );
+        }
+        for zone in zones::zones() {
+            for host in &zone.hosts {
+                if let zones::Target::Pages(project) = host.target {
+                    assert!(
+                        web_apps().iter().any(|a| a.project == project),
+                        "{project} has a Pages host but no web app"
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn web_apps_match_the_pages_projects_in_the_repo() -> anyhow::Result<()> {
         let mut ours: Vec<(String, String)> = web_apps()
@@ -332,7 +372,7 @@ mod tests {
                 zone.hosts.iter().any(|host| {
                     zone.fqdn(host.label) == custom
                         && matches!(host.target, zones::Target::Pages(p)
-                            if format!("jimhillr-{}", p.replace('_', "-")) == app.pages_project)
+                            if pages_project(p) == app.pages_project)
                 })
             });
             assert!(

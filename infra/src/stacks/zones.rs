@@ -24,8 +24,8 @@ use terrars::{Referable, Variable};
 /// What a host does.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Target {
-    /// Serve this Pages project (its name without `jimhillr-`) as a custom
-    /// domain.
+    /// Serve the Pages project of this monorepo project's web app (its
+    /// resource ID, or its old `jimhillr-` name) as a custom domain.
     Pages(&'static str),
     /// Answer every request with a 301 to the same path and query on this
     /// other host of the zone (its label, `@` for the apex).
@@ -275,7 +275,7 @@ impl Zone {
     pub fn cname_target(&self, host: &Host) -> Option<String> {
         match host.target {
             Target::Pages(project) | Target::Routed(project) => {
-                Some(format!("jimhillr-{}.pages.dev", project.replace('_', "-")))
+                Some(format!("{}.pages.dev", super::pages_project(project)))
             }
             Target::Redirect(to) => Some(self.fqdn(to)),
             Target::DnsOnly(to) => Some(to.to_string()),
@@ -353,7 +353,7 @@ fn add_zone(
                 tf_id,
                 account_id: account_id.into(),
                 name: zone.fqdn(host.label).into(),
-                project_name: format!("jimhillr-{}", project.replace('_', "-")).into(),
+                project_name: super::pages_project(project).into(),
             }
             .build(stack)
             .set_prevent_destroy(true);
