@@ -28,7 +28,9 @@ pub enum Food {
     Soy,
     /// Sesame seeds, sesame oil and tahini.
     Sesame,
-    /// Grains with gluten that aren't wheat: barley, rye, malt, beer, oats.
+    /// Grains with gluten that aren't wheat (barley, rye, malt, beer, oats),
+    /// and mixes that often hide wheat (bouillon, taco seasoning): these
+    /// rule out `gluten-free` but aren't listed as an allergen.
     OtherGluten,
     /// Clams, mussels, oysters, scallops and squid: not a major allergen,
     /// but not vegetarian.
@@ -63,7 +65,7 @@ impl Food {
             Food::Fish => (FISH, &[], &["vegan", "vegetarian", "plant-based"]),
             Food::Shellfish => (SHELLFISH, &[], &["vegan", "vegetarian", "plant-based"]),
             Food::TreeNuts => (TREE_NUTS, &["water chestnut"], &["nut-free"]),
-            Food::Peanuts => (&["peanut"], &[], &["nut-free", "peanut-free"]),
+            Food::Peanuts => (PEANUTS, &[], &["nut-free", "peanut-free"]),
             Food::Wheat => (WHEAT, WHEAT_NOT, &["gluten-free", "wheat-free"]),
             Food::Soy => (SOY, &[], &["soy-free"]),
             Food::Sesame => (SESAME, &[], &["sesame-free"]),
@@ -75,7 +77,7 @@ impl Food {
             Food::Mollusks => (MOLLUSKS, &["oyster mushroom"], &["vegan", "vegetarian"]),
             Food::Meat => (MEAT, &["goat cheese", "hamburger bun"], MEAT_SUBSTITUTE),
             Food::Poultry => (POULTRY, &[], MEAT_SUBSTITUTE),
-            Food::Gelatin => (&["gelatin"], &[], &["vegan", "plant-based"]),
+            Food::Gelatin => (GELATIN, &[], &["vegan", "plant-based"]),
             Food::Honey => (&["honey"], &["honeydew"], &["vegan"]),
         }
     }
@@ -87,6 +89,10 @@ impl Food {
         first_term(&normalize(ingredient, exclusions, qualifiers), terms)
     }
 }
+
+const PEANUTS: &[&str] = &["peanut", "groundnut", "satay"];
+
+const GELATIN: &[&str] = &["gelatin", "gelatine", "marshmallow", "jell-o", "jello"];
 
 const MEAT_SUBSTITUTE: &[&str] = &["vegan", "vegetarian", "meatless", "plant-based"];
 
@@ -128,6 +134,16 @@ const MILK: &[&str] = &[
     "manchego",
     "halloumi",
     "dulce de leche",
+    "tzatziki",
+    "raita",
+    "alfredo",
+    "ranch dressing",
+    "blue cheese dressing",
+    "chocolate chip",
+    "milk chocolate",
+    "white chocolate",
+    "cream of mushroom",
+    "cream of chicken",
 ];
 
 const MILK_NOT: &[&str] = &[
@@ -151,7 +167,20 @@ const MILK_NOT: &[&str] = &[
     "cream soda",
 ];
 
-const EGGS: &[&str] = &["egg", "egg yolk", "mayonnaise", "mayo", "meringue", "aioli"];
+const EGGS: &[&str] = &[
+    "egg",
+    "egg yolk",
+    "mayonnaise",
+    "mayo",
+    "meringue",
+    "aioli",
+    "hollandaise",
+    "bearnaise",
+    "caesar dressing",
+    "ranch dressing",
+    "tartar sauce",
+    "remoulade",
+];
 
 const FISH: &[&str] = &[
     "fish",
@@ -181,6 +210,9 @@ const FISH: &[&str] = &[
     "flounder",
     "bottarga",
     "lox",
+    "imitation crab",
+    "surimi",
+    "fish ball",
 ];
 
 const SHELLFISH: &[&str] = &[
@@ -221,6 +253,10 @@ const TREE_NUTS: &[&str] = &[
     "pesto",
     "nutella",
     "frangipane",
+    "nut",
+    "mixed nut",
+    "nougat",
+    "baklava",
 ];
 
 const WHEAT: &[&str] = &[
@@ -306,6 +342,21 @@ const WHEAT: &[&str] = &[
     "acini di pepe",
     "gochujang",
     "oyster sauce",
+    "lo mein",
+    "chow mein",
+    "breading",
+    "stuffing",
+    "dumpling",
+    "pie shell",
+    "tart shell",
+    "cornbread",
+    "baking mix",
+    "biscuit mix",
+    "bisquick",
+    "imitation crab",
+    "surimi",
+    "cream of mushroom",
+    "cream of chicken",
 ];
 
 const WHEAT_NOT: &[&str] = &[
@@ -365,6 +416,12 @@ const OTHER_GLUTEN: &[&str] = &[
     "oat",
     "oatmeal",
     "rolled oat",
+    "granola",
+    "miso",
+    "malt vinegar",
+    "bouillon",
+    "enchilada sauce",
+    "taco seasoning",
 ];
 
 const MEAT: &[&str] = &[
@@ -406,6 +463,17 @@ const MEAT: &[&str] = &[
     "burger",
     "spare rib",
     "baby back rib",
+    "bresaola",
+    "mortadella",
+    "soppressata",
+    "capicola",
+    "pastrami",
+    "jerky",
+    "chicharron",
+    "chicharrón",
+    "tasso",
+    "suet",
+    "beef tallow",
 ];
 
 const POULTRY: &[&str] = &[

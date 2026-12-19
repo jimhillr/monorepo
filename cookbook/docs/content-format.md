@@ -137,7 +137,10 @@ recipe fails CI (COOK-016 in [requirements.md](requirements.md)):
   out a list of foods, and no ingredient line may name one. Both sides of
   an "or" count, so "corn or flour tortillas" isn't gluten-free. Name a
   substitute outright to keep the tag: "gluten-free soy sauce or tamari",
-  "vegetarian Worcestershire sauce".
+  "vegetarian Worcestershire sauce". Mixes and sauces that often hide a
+  ruled-out food count too: miso, bouillon, taco seasoning and enchilada
+  sauce aren't `gluten-free` unless the line says so, marshmallows aren't
+  `vegetarian`, and tzatziki and chocolate chips aren't `dairy-free`.
 - **Raw meat and fish state a safe temperature.** A recipe with raw
   poultry, ground meat or fresh sausage, pork, beef, lamb, veal or fish
   has a `Safe Temperature:` line whose hottest `°F` reaches the USDA
