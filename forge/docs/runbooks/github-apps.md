@@ -69,7 +69,6 @@ Once `jimhillr-forge-reviewer` is deployed (verify `https://jimhillr-forge-revie
 4. Cloudflare dashboard > **Workers & Pages > jimhillr-forge-reviewer > Settings > Variables and Secrets**: add two secrets (each of type **Secret**), then **Deploy**:
    - `GITHUB_APP_KEY`: the `.pem` private key text.
    - `GITHUB_WEBHOOK_SECRET`: the webhook secret from step 1.
-   - *(Optional)* `SWEEP_SECRET`: a separate bearer secret for `POST /v1/sweep` fallback sweeps; when unset, `POST /v1/sweep` accepts `GITHUB_WEBHOOK_SECRET`.
 5. Delete the `.pem` file from your downloads and empty the trash.
 6. Live approvals are active (`DRY_RUN = "0"` in [`forge/reviewer/wrangler.toml`](../../reviewer/wrangler.toml) since 2026-12-05, [#1185](https://github.com/jimhillr/monorepo/pull/1185)). When testing a rebuild or pausing approvals, temporarily set `DRY_RUN = "1"` (Cloudflare Worker logs show `DRY_RUN would approve ...` or `skip (...)` without posting approvals), verify clean webhook deliveries, then flip back to `DRY_RUN = "0"`.
 

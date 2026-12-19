@@ -74,6 +74,10 @@ reading github now".
 
 ## Remove the old sweep secret (one time, 2026-12-08)
 
+Done by Jim on 2026-12-19 (HUM-33XQ): `SWEEP_SECRET` no longer exists on
+either Worker, and no code reads it. Kept here as the record of how it was
+removed.
+
 The first version of the reviewer sweep used a shared secret,
 `SWEEP_SECRET`. The sweep is now an RPC method over a service binding, so
 once that change has deployed, the secret does nothing. Delete it:
