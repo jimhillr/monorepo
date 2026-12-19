@@ -80,7 +80,7 @@ applied, and fails it when:
 
 | ID | Fails when |
 | --- | --- |
-| IAC-001 | it deletes or replaces anything |
+| IAC-001 | it deletes or replaces a resource that holds data, or of a type not in `DELETABLE_TYPES` ([infra 0003](../../infra/docs/decisions/0003-when-iac-may-delete.md)) |
 | IAC-002 | any sensitive attribute would hold a value in state |
 | IAC-003 | it creates anything that can bill, or goes past a free-tier budget in `standards/radar/limits.toml` |
 | IAC-004 | it uses a provider or resource type that isn't allowlisted |
@@ -90,20 +90,44 @@ applied, and fails it when:
 Never weaken a guard to get a plan through. If a guard is wrong, fix it in
 its own PR with a test on a fixture plan in `infra/tests/fixtures/plans/`.
 
-## IaC never destroys
+## When IaC may delete
 
-Every resource has `prevent_destroy`, and IAC-001 fails any delete or
-replace. To stop managing a resource, remove it from the code and add a
-`removed` block (OpenTofu forgets it and leaves it running), and add a
-`[[retired]]` entry to `standards/resources.toml` if it should actually be
-deleted. Deletion then goes through the cleanup plan's safe order, with
-Jim's approval ([resources.md](resources.md)). Removing a URL or setting
-inside a resource is an update, not a delete, and applies normally.
+Jim, 2026-12-12: "It's okay to have IaC delete but we need clear
+standards when it is not okay to delete. If it would result in downtime
+(which can be approved/overriden if downtime is short) or if data will be
+lost." The rules ([infra 0003](../../infra/docs/decisions/0003-when-iac-may-delete.md)):
 
-The reason: a wrong plan that deletes an Auth0 application or a ruleset
-can lock users or agents out, and nothing in a PR review makes that easy
-to spot. Forgetting is always safe; deleting is a separate, deliberate
-step.
+1. **Deleting is allowed** when it loses no data and takes nothing down.
+   Remove the resource from the code and the plan deletes it.
+2. **Never when data would be lost.** IAC-001 fails a delete or replace
+   of any type not in `DELETABLE_TYPES` in `infra/src/guard.rs`: the
+   tenant, roles, the repository, environments, analytics sites and every
+   type not yet checked. Move the data out first, then retire the
+   resource through the cleanup sweep ([resources.md](resources.md)).
+3. **Not when it causes downtime, unless Jim approves.** Downtime is any
+   time a host, route, sign-in, API or access path people or agents use
+   stops answering or starts refusing them. Make before breaking: create
+   the replacement, move every caller, then delete. If downtime can't be
+   avoided, the PR's Attention section says what goes down and for how
+   long, the PR gets `needs-human`, and Jim's approval is the override.
+   Only short downtime (at most 15 minutes, at the quietest time) can be
+   approved; longer needs a make-before-break plan.
+4. **Every delete is visible.** The plan summary lists each delete and
+   replace the guards let through, Infra Plan labels the PR `iac-delete`,
+   and Attention names each one with "no downtime" and why, or its
+   downtime.
+5. **Record the name.** A deleted host, URL or name gets a `[[retired]]`
+   entry in `standards/resources.toml` in the same PR; the sweep marks it
+   `deleted` once the apply has run.
+
+Every resource keeps `prevent_destroy`, which stops an accidental replace
+(an attribute that forces a new resource); a PR that means to replace one
+that holds no data turns it off for that resource. Removing a resource
+from the code drops its lifecycle too, so deletes are governed by the
+guard, not by `prevent_destroy`. To stop managing a resource without
+deleting it, add a `removed` block (OpenTofu forgets it and leaves it
+running). Removing a URL or setting inside a resource is an update and
+applies normally.
 
 ## Credentials
 

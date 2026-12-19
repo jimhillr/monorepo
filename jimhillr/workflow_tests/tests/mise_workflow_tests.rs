@@ -99,8 +99,8 @@ fn test_pull_request_ci_checks_affected_projects() {
 #[test]
 fn test_pull_request_ci_writes_the_cost_summary_and_labels() {
     let (_, parsed) = load("pull-request-ci.yml");
-    let job = &parsed["jobs"]["cost"];
-    assert_eq!(job["name"].as_str(), Some("Cost summary"));
+    let job = &parsed["jobs"]["checks"];
+    assert_eq!(job["name"].as_str(), Some("PR checks"));
     assert_eq!(
         job["permissions"]["pull-requests"].as_str(),
         Some("write"),
@@ -125,8 +125,8 @@ fn test_pull_request_ci_has_one_requirable_result_check() {
         .unwrap_or_else(|| panic!("no jobs"));
     assert_eq!(
         jobs.len(),
-        8,
-        "expected the ci job, the secret scan, the dependency audit, the workflow audit, the cost and security summaries, the resource entries label and the CI result gate"
+        3,
+        "expected the ci job, the unified PR checks job, and the CI result gate"
     );
     let gate = &parsed["jobs"]["ci-result"];
     assert_eq!(
@@ -142,27 +142,27 @@ fn test_pull_request_ci_has_one_requirable_result_check() {
         .collect();
     assert_eq!(
         needs,
-        ["ci", "secrets"],
-        "the gate waits for CI and the scan"
+        ["ci", "checks"],
+        "the gate waits for CI and the PR checks"
     );
-    assert_eq!(
-        gate["if"].as_str(),
-        Some("always()"),
-        "the gate must report even when a project fails"
+    let cond = gate["if"].as_str().unwrap_or_default();
+    assert!(
+        cond.starts_with("always()") && cond.contains("draft == false"),
+        "the gate must report even when a project fails, while skipping draft PRs: {cond}"
     );
     let steps = serde_yaml::to_string(&gate["steps"]).unwrap_or_default();
     assert!(
         steps.contains("needs.ci.result")
-            && steps.contains("needs.secrets.result")
+            && steps.contains("needs.checks.result")
             && steps.contains("= success"),
-        "the gate should fail unless the ci job and the secret scan succeeded"
+        "the gate should fail unless the ci job and PR checks succeeded"
     );
 }
 
 #[test]
 fn test_pull_request_ci_scans_the_pr_commits_for_secrets() {
     let (_, parsed) = load("pull-request-ci.yml");
-    let job = &parsed["jobs"]["secrets"];
+    let job = &parsed["jobs"]["checks"];
     let steps = serde_yaml::to_string(&job["steps"]).unwrap_or_default();
     assert!(
         steps.contains("fetch-depth: 0"),
@@ -388,6 +388,63 @@ fn test_deploys_use_the_production_environment_with_its_url() {
 }
 
 #[test]
+fn test_each_project_deploys_from_its_own_token_environment() {
+    // iam decision 0002: the job's environment, so the only Cloudflare
+    // token it holds, comes from `chores deploy-envs` over
+    // infra/docs/secrets.toml, never from the project's own files.
+    let (_, parsed) = load("mise-projects.yml");
+    let name = parsed["jobs"]["project"]["environment"]["name"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(
+        name.contains("fromJSON(needs.envs.outputs.deploy_envs)[matrix.project]"),
+        "the project job should take its environment from the envs job, got {name:?}"
+    );
+    let job = &parsed["jobs"]["envs"];
+    assert!(
+        job["outputs"]["deploy_envs"]
+            .as_str()
+            .is_some_and(|v| v.contains("steps.envs.outputs.deploy_envs")),
+        "the envs job should output deploy_envs"
+    );
+    // Code it runs must never reach a cache main reads, and it reads the
+    // run's own commit, never a rollback `ref`.
+    let job_text = serde_yaml::to_string(job).unwrap_or_default();
+    assert!(
+        !job_text.contains("inputs.ref"),
+        "the envs job checks out the run's commit"
+    );
+    assert!(
+        job_text.contains("save-if: false"),
+        "the envs job only restores the cache"
+    );
+    let steps = job["steps"].as_sequence().cloned().unwrap_or_default();
+    let envs = steps
+        .iter()
+        .find(|s| s["id"].as_str() == Some("envs"))
+        .unwrap_or_else(|| panic!("the plan job should have a step with id envs"));
+    let run = envs["run"].as_str().unwrap_or_default();
+    assert!(
+        run.contains("chores/Cargo.toml") && run.contains("deploy-envs"),
+        "deploy_envs should come from `chores deploy-envs`, got {run:?}"
+    );
+    assert!(
+        !run.contains("mise run"),
+        "the mapping must not run a project's own tasks"
+    );
+    // The token reaches the deploy step only as the environment's own
+    // CLOUDFLARE_API_TOKEN, never by a name the workflow picks.
+    let deploy = mise_projects_steps("project")
+        .into_iter()
+        .find(|s| s["id"].as_str() == Some("deploy"))
+        .unwrap_or_else(|| panic!("the project job should have a deploy step"));
+    assert_eq!(
+        deploy["env"]["CLOUDFLARE_API_TOKEN"].as_str(),
+        Some("${{ secrets.CLOUDFLARE_API_TOKEN }}")
+    );
+}
+
+#[test]
 fn test_deploy_writes_the_url_to_the_job_summary() {
     let (_, parsed) = load("mise-projects.yml");
     let steps = parsed["jobs"]["project"]["steps"]
@@ -494,7 +551,9 @@ fn test_evals_run_after_ci_and_publish_their_results() {
     assert_eq!(step["env"]["EVALS_STAGE"].as_str(), Some("ci"));
     assert_eq!(
         step["if"].as_str(),
-        Some("${{ !cancelled() && !contains(fromJSON(inputs.verified), matrix.project) }}"),
+        Some(
+            "${{ !cancelled() && !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' }}"
+        ),
         "evals should run after a failed ci, so failing evals show, unless ci was skipped"
     );
     assert_eq!(
@@ -625,9 +684,10 @@ fn test_push_main_deploys_every_push_projects() {
     let pane = fs::read_to_string(get_repo_root().join("pane/cloudflare/mise.toml"))
         .unwrap_or_else(|e| panic!("read pane/cloudflare/mise.toml: {e}"));
     assert!(
-        pane.lines()
+        !pane
+            .lines()
             .any(|l| l.starts_with("# deploy-on-every-push")),
-        "pane's snapshot reads the whole repo, so it deploys on every push"
+        "pane should not redeploy on every push to main (forge decision 0009)"
     );
 }
 
@@ -859,7 +919,9 @@ fn test_push_main_is_deploy_only_after_one_landing() {
     let ci = &steps[step_index(&steps, "mise run ci")];
     assert_eq!(
         ci["if"].as_str(),
-        Some("${{ !contains(fromJSON(inputs.verified), matrix.project) }}")
+        Some(
+            "${{ !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' }}"
+        )
     );
     let deploy = &steps[step_index(&steps, "mise run deploy")];
     assert_eq!(

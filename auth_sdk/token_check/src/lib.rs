@@ -12,6 +12,9 @@
 
 pub mod token;
 
+#[cfg(feature = "test-identities")]
+pub mod test_identities;
+
 #[cfg(target_arch = "wasm32")]
 pub mod webcrypto;
 

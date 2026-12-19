@@ -88,14 +88,15 @@ pub fn jwt(signing_input: &str, signature: &[u8]) -> String {
 }
 
 /// The body of `POST /app/installations/{id}/access_tokens` for the agent:
-/// one repository, and only the permissions in plan section 2.1. No
-/// Administration, Workflows, Secrets or Environments, so a leaked token
-/// can't change settings or CI.
+/// one repository, with `workflows: write` enabled so agents can open GitHub
+/// PRs touching `.github/workflows/` (protected by Jim's required review).
+/// Still no Administration, Secrets or Environments.
 pub fn agent_token_request() -> serde_json::Value {
     serde_json::json!({
         "repositories": [REPO],
         "permissions": {
             "contents": "write",
+            "workflows": "write",
             "pull_requests": "write",
             "issues": "write",
             "checks": "read",
@@ -176,9 +177,10 @@ mod tests {
         let r = agent_token_request();
         assert_eq!(r["repositories"], serde_json::json!(["monorepo"]));
         let p = r["permissions"].as_object().cloned().unwrap_or_default();
-        for banned in ["administration", "workflows", "secrets", "environments"] {
+        for banned in ["administration", "secrets", "environments"] {
             assert!(!p.contains_key(banned), "{banned}");
         }
         assert_eq!(p["contents"], "write");
+        assert_eq!(p["workflows"], "write");
     }
 }

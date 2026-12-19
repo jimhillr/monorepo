@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { saveSettings } from './settings-panel';
+import { openSettings, saveSettings } from './settings-panel';
 
 /**
  * The practice techniques (src/technique.rs), as on the live app: Tracing
@@ -135,12 +135,12 @@ test('Freeform shows no demonstration and still passes a letter written right @r
 
 test('Tracing is the default and the chosen technique is remembered @req:SPRK-009 @eval:techniques-in-the-browser', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   await expect(page.getByLabel('Technique')).toHaveValue('Tracing');
-  await page.keyboard.press('Escape');
+  await page.goBack();
   await saveSettings(page, { technique: 'Freeform' });
   await page.reload();
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   await expect(page.getByLabel('Technique')).toHaveValue('Freeform');
 });
 
@@ -172,7 +172,7 @@ test('"Go" after a level done with Tracing starts it again with Pattern, then Fr
 
   await page.getByRole('button', { name: 'Go' }).click();
   await expect(page).toHaveURL(/\/word$/);
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   await expect(page.getByLabel('Technique')).toHaveValue('Tracing');
 });
 
@@ -187,9 +187,9 @@ test('each learner on a shared tablet keeps their own technique round, and Setti
   expect(await page.evaluate(() => (window as any).eelCanvas.technique())).toBe('Pattern');
 
   // Settings still shows the technique levels start with.
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   await expect(page.getByLabel('Technique')).toHaveValue('Tracing');
-  await page.keyboard.press('Escape');
+  await page.goBack();
 
   // Ada comes back to Pattern after a reload; Bo starts with Tracing.
   await page.reload();

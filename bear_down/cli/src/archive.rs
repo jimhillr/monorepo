@@ -1,13 +1,19 @@
 //! `--archive <dir>`: rebuilds every past week of the latest season into
 //! `<dir>/<season>-week-<nn>.json`, plus `<dir>/index.json`, for the web
 //! app's Past weeks picker (phase 3 of `docs/plans/2026-11-archive.md`).
-//! The formats are in `docs/rooting-json.md`.
+//! With `--teams-dir`, every other team's past weeks go to
+//! `<dir>/teams/<team>/<season>-week-<nn>.json`, from the same simulation
+//! of each week (decision 0011). With `--archive-keep`, a week whose guides
+//! are all in the folder already is kept, not rebuilt: a past week never
+//! changes, so a game-day rebuild only simulates the week a final just
+//! completed (step 2 of `issues/fast-guide-refresh.md`). The formats are in
+//! `docs/rooting-json.md`.
 
 use std::path::Path;
 use std::sync::Mutex;
 
-use anyhow::{Context, anyhow};
-use bear_down_core::Schedule;
+use anyhow::{Context, anyhow, bail};
+use bear_down_core::{Schedule, Team};
 use serde::Serialize;
 
 /// One past week, as `archive/index.json` lists it.
@@ -21,6 +27,17 @@ impl Week {
     /// The week's file name, as in `2026-week-07.json`.
     pub fn file_name(self) -> String {
         format!("{}-week-{:02}.json", self.season, self.week)
+    }
+
+    /// Where `team`'s guide for the week goes under the archive folder:
+    /// the file name itself for the first team (`first`, the Bears on the
+    /// site), `teams/<team>/<file name>` for any other.
+    pub fn path(self, team: Team, first: Team) -> std::path::PathBuf {
+        if team == first {
+            self.file_name().into()
+        } else {
+            Path::new("teams").join(team.abbr()).join(self.file_name())
+        }
     }
 }
 
@@ -52,26 +69,50 @@ pub fn past_weeks(schedule: &Schedule) -> Vec<Week> {
         .collect()
 }
 
-/// Rebuilds every past week's guide into `dir` with `guide`, which turns
-/// the schedule as it stood before a week into that week's JSON, and writes
-/// the index. Weeks are rebuilt on every core at once, since each is a
-/// whole simulation. Returns the weeks written.
+/// Rebuilds every past week's guides for `teams` into `dir` with `guides`,
+/// which turns the schedule as it stood before a week into each team's
+/// JSON for that week, in the order of `teams`, and writes the index. The
+/// first team's guides go in `dir` itself and the others' in
+/// `dir/teams/<team>/` ([`Week::path`]). Weeks are rebuilt on every core at
+/// once, since each is a whole simulation. With `keep`, a week that is
+/// already in `dir` for every team ([`is_written`]) is left as it is.
+/// Returns every past week, as the index lists them.
 pub fn write(
     dir: &Path,
     schedule: &Schedule,
-    guide: impl Fn(&Schedule) -> anyhow::Result<String> + Sync,
+    teams: &[Team],
+    keep: bool,
+    guides: impl Fn(&Schedule) -> anyhow::Result<Vec<String>> + Sync,
 ) -> anyhow::Result<Vec<Week>> {
+    let first = *teams.first().context("the archive needs a team")?;
+    for &team in teams.iter().filter(|&&team| team != first) {
+        let teams_dir = dir.join("teams").join(team.abbr());
+        std::fs::create_dir_all(&teams_dir)
+            .with_context(|| format!("couldn't create {}", teams_dir.display()))?;
+    }
     std::fs::create_dir_all(dir).with_context(|| format!("couldn't create {}", dir.display()))?;
     let weeks = past_weeks(schedule);
-    let queue = Mutex::new(weeks.iter().copied());
+    let todo: Vec<Week> = weeks
+        .iter()
+        .copied()
+        .filter(|&week| !(keep && is_written(dir, week, teams)))
+        .collect();
+    if todo.len() < weeks.len() {
+        eprintln!(
+            "bear_down: kept {} past weeks already in {}",
+            weeks.len() - todo.len(),
+            dir.display()
+        );
+    }
+    let queue = Mutex::new(todo.iter().copied());
     let next = || queue.lock().ok().and_then(|mut queue| queue.next());
     let workers = std::thread::available_parallelism().map_or(1, usize::from);
     let results: Vec<anyhow::Result<()>> = std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..workers.min(weeks.len()))
+        let handles: Vec<_> = (0..workers.min(todo.len()))
             .map(|_| {
                 scope.spawn(|| {
                     while let Some(week) = next() {
-                        write_week(dir, schedule, week, &guide)?;
+                        write_week(dir, schedule, week, teams, &guides)?;
                     }
                     Ok(())
                 })
@@ -97,17 +138,47 @@ pub fn write(
     Ok(weeks)
 }
 
+/// Whether `week`'s guide for every one of `teams` is in `dir`, each a
+/// whole JSON document, so a cut-off file from an earlier run counts as
+/// missing.
+pub fn is_written(dir: &Path, week: Week, teams: &[Team]) -> bool {
+    let Some(&first) = teams.first() else {
+        return false;
+    };
+    teams.iter().all(|&team| {
+        std::fs::read(dir.join(week.path(team, first)))
+            .is_ok_and(|bytes| serde_json::from_slice::<serde::de::IgnoredAny>(&bytes).is_ok())
+    })
+}
+
 fn write_week(
     dir: &Path,
     schedule: &Schedule,
     week: Week,
-    guide: &impl Fn(&Schedule) -> anyhow::Result<String>,
+    teams: &[Team],
+    guides: &impl Fn(&Schedule) -> anyhow::Result<Vec<String>>,
 ) -> anyhow::Result<()> {
     let before = schedule.as_of(week.season, week.week)?;
-    let json = guide(&before).with_context(|| format!("week {}", week.week))?;
-    let path = dir.join(week.file_name());
-    std::fs::write(&path, json).with_context(|| format!("couldn't write {}", path.display()))?;
-    eprintln!("bear_down: wrote {}", path.display());
+    let jsons = guides(&before).with_context(|| format!("week {}", week.week))?;
+    if jsons.len() != teams.len() {
+        bail!(
+            "week {}: {} guides for {} teams",
+            week.week,
+            jsons.len(),
+            teams.len()
+        );
+    }
+    for (&team, json) in teams.iter().zip(jsons) {
+        let path = dir.join(week.path(team, teams[0]));
+        std::fs::write(&path, json)
+            .with_context(|| format!("couldn't write {}", path.display()))?;
+    }
+    eprintln!(
+        "bear_down: wrote week {} of {} for {} teams",
+        week.week,
+        week.season,
+        teams.len()
+    );
     Ok(())
 }
 
@@ -143,16 +214,34 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("bear_down_archive_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let schedule = fixture(2024, 4);
-        let written = write(&dir, &schedule, |before| {
+        let Some(chiefs) = Team::from_abbr("KC") else {
+            panic!("KC is a team")
+        };
+        let teams = [Team::BEARS, chiefs];
+        let written = write(&dir, &schedule, &teams, false, |before| {
             let season = before.latest_season().context("no season")?;
             let week = season.current_week().map_or(0, |week| week.number);
-            Ok(format!("{{\"week\": {week}}}\n"))
+            Ok(teams
+                .iter()
+                .map(|team| format!("{{\"team\": \"{team}\", \"week\": {week}}}\n"))
+                .collect())
         });
         assert_eq!(written.ok(), Some(weeks(2024, 1..=3)));
         let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap_or_default();
         // Each file is that week's guide: the schedule as it stood before it.
-        assert_eq!(read("2024-week-01.json"), "{\"week\": 1}\n");
-        assert_eq!(read("2024-week-03.json"), "{\"week\": 3}\n");
+        // The first team's are at the top, every other team's in its folder.
+        assert_eq!(
+            read("2024-week-01.json"),
+            "{\"team\": \"CHI\", \"week\": 1}\n"
+        );
+        assert_eq!(
+            read("2024-week-03.json"),
+            "{\"team\": \"CHI\", \"week\": 3}\n"
+        );
+        assert_eq!(
+            read("teams/KC/2024-week-03.json"),
+            "{\"team\": \"KC\", \"week\": 3}\n"
+        );
         let index: serde_json::Value = match serde_json::from_str(&read("index.json")) {
             Ok(index) => index,
             Err(error) => panic!("index.json should be JSON: {error}"),
@@ -169,10 +258,83 @@ mod tests {
     }
 
     #[test]
+    fn keep_rebuilds_only_the_weeks_missing_a_guide() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let dir =
+            std::env::temp_dir().join(format!("bear_down_archive_keep_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let schedule = fixture(2024, 5);
+        let Some(chiefs) = Team::from_abbr("KC") else {
+            panic!("KC is a team")
+        };
+        let teams = [Team::BEARS, chiefs];
+        let built = AtomicUsize::new(0);
+        let guides = |before: &Schedule| {
+            built.fetch_add(1, Ordering::Relaxed);
+            let season = before.latest_season().context("no season")?;
+            let week = season.current_week().map_or(0, |week| week.number);
+            Ok(teams
+                .iter()
+                .map(|team| format!("{{\"team\": \"{team}\", \"week\": {week}}}\n"))
+                .collect())
+        };
+        let all = weeks(2024, 1..=4);
+        assert_eq!(
+            write(&dir, &schedule, &teams, false, guides).ok(),
+            Some(all.clone())
+        );
+        assert_eq!(built.swap(0, Ordering::Relaxed), 4);
+        // Week 1 stays as it is; week 2 has lost a team's guide, week 3's
+        // was cut off and week 4's index entry is all that's left of it.
+        let path = |name: &str| dir.join(name);
+        let kept = "{\"kept\": true}\n";
+        let _ = std::fs::write(path("2024-week-01.json"), kept);
+        let _ = std::fs::remove_file(path("teams/KC/2024-week-02.json"));
+        let _ = std::fs::write(path("2024-week-03.json"), "{\"team\": ");
+        let _ = std::fs::remove_file(path("2024-week-04.json"));
+        let _ = std::fs::remove_file(path("teams/KC/2024-week-04.json"));
+        assert!(is_written(
+            &dir,
+            Week {
+                season: 2024,
+                week: 1
+            },
+            &teams
+        ));
+        assert!(!is_written(
+            &dir,
+            Week {
+                season: 2024,
+                week: 3
+            },
+            &teams
+        ));
+        assert_eq!(write(&dir, &schedule, &teams, true, guides).ok(), Some(all));
+        assert_eq!(built.load(Ordering::Relaxed), 3);
+        let read = |name: &str| std::fs::read_to_string(path(name)).unwrap_or_default();
+        assert_eq!(read("2024-week-01.json"), kept);
+        assert_eq!(
+            read("teams/KC/2024-week-02.json"),
+            "{\"team\": \"KC\", \"week\": 2}\n"
+        );
+        assert_eq!(
+            read("2024-week-03.json"),
+            "{\"team\": \"CHI\", \"week\": 3}\n"
+        );
+        assert_eq!(
+            read("2024-week-04.json"),
+            "{\"team\": \"CHI\", \"week\": 4}\n"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn a_failed_week_fails_the_archive() {
         let dir =
             std::env::temp_dir().join(format!("bear_down_archive_err_{}", std::process::id()));
-        let result = write(&dir, &fixture(2024, 3), |_| Err(anyhow!("boom")));
+        let result = write(&dir, &fixture(2024, 3), &[Team::BEARS], false, |_| {
+            Err(anyhow!("boom"))
+        });
         // Either week may fail first, since they run at once.
         assert!(
             result

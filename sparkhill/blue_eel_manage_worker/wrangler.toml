@@ -1,5 +1,6 @@
-# Blue Eel's management app Worker (README.md). Free plan only: no
-# usage_model, no [limits], no logpush (standards/docs/free-tiers.md, FT-005).
+# Blue Eel's API Worker (README.md), which served the management app until
+# its pages moved into Blue Eel. Free plan only: no usage_model, no
+# [limits], no logpush (standards/docs/free-tiers.md, FT-005).
 # Wrangler creates the Worker on its first deploy; the cloudflare stack in
 # infra manages no Worker scripts.
 
@@ -12,25 +13,104 @@ preview_urls = false
 [build]
 command = "worker-build --release"
 
-# The Dioxus build, made by `mise run release` in ../blue_eel_manage. Static
-# asset requests are free and unlimited; only /api/* runs the Worker and
-# counts against the free plan's 100,000 requests a day.
+# The experts' pages moved into Blue Eel (standards decision 0044), so the
+# only static asset is the page that sends people to its /experts page
+# (public/). Static asset requests are free and unlimited; only /api/* runs
+# the Worker and counts against the free plan's 100,000 requests a day.
 [assets]
-directory = "../blue_eel_manage/dist/public"
+directory = "public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+# The status paths (deploy decision 0002, src/status.rs) run the Worker
+# too, so the single-page fallback never answers them with a page.
+run_worker_first = [
+  "/api/*",
+  "/livez",
+  "/livez/*",
+  "/readyz",
+  "/readyz/*",
+  "/startupz",
+  "/startupz/*",
+  "/healthz",
+  "/infoz",
+]
 
 # Public values, not secrets: the Auth0 tenant (as it writes `iss`, with
 # the trailing slash) and the API the experts' tokens must be for. They
-# match AUTH0_DOMAIN and AUDIENCE in ../blue_eel_manage/src/main.rs.
+# match AUTH0_DOMAIN and AUDIENCE in ../blue_eel/src/learner_session.rs.
 #
 # The admin's relationship comes from the AUTHZ_RELATIONSHIPS secret, which
 # the deploy opens from ../authz/grants/ (AUTHZ_PROJECT in mise.toml,
 # standards/docs/runbooks/authz-keys.md). Without it nobody gets in.
 [vars]
-AUTH0_ISSUER = "https://dev-jdadpn4pckxevrv5.us.auth0.com/"
+AUTH0_ISSUER = "https://account.jimhillr.com/"
 AUTH0_AUDIENCE = "https://jimhillr-blue-eel-manage.pages.dev/api"
+# Learners sharing with an expert (sparkhill decision 0005). Off until a
+# verified guardian approves each share (sparkhill decision 0006 phase 3):
+# sharing discloses a learner's practice to someone outside the family,
+# which needs verifiable parental consent (COPPA) that the tick box on
+# the tablet is not. The lawyer review (HUM-EQXE) is pending, not
+# blocking, and sets which consent method phase 3 uses. While off, Blue
+# Eel's calls answer 503 and nothing about a learner is kept.
+# LEARNER_ORIGINS are the only sites whose browsers may call this Worker:
+# the learner routes, sessions, guardian mode (sparkhill decision 0006
+# item 13) and the experts' pages (standards decision 0044). Blue Eel's
+# two hosts.
+LEARNER_SHARING = "off"
+LEARNER_ORIGINS = "https://blue-eel.jimhillr.com https://jimhillr-blue-eel.pages.dev"
+# Guardian accounts and learner profiles (sparkhill decision 0006,
+# phase 1). On since Jim, 2026-12-14: "We can deploy without lawyer
+# review." Sign-up also needs the request's country listed in
+# ../authz/consent.toml (the United States), and it opens level 0 only:
+# nothing a learner practices leaves the device until the lawyer review
+# (HUM-EQXE, pending, not blocking) sets the methods for levels 1 and 2.
+# "off" makes every guardian route answer 503; changing it is a
+# needs-human PR.
+GUARDIAN_SIGN_UP = "on"
+
+# Rate limits on Blue Eel's learner routes, which need no account (threat
+# SPK-T9, src/learners/limit.rs). The binding is free on every plan;
+# periods must be 10 or 60 seconds, and counts are per Cloudflare
+# location. Namespaces are per account: telemetry and sponsor hold 1001
+# and 1002.
+# One learner's device: a tracing every two seconds.
+[[ratelimits]]
+name = "LEARNER_KEY_LIMITER"
+namespace_id = "1003"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
+# One IP address, whatever keys it makes up: a classroom of tablets.
+[[ratelimits]]
+name = "LEARNER_IP_LIMITER"
+namespace_id = "1004"
+
+  [ratelimits.simple]
+  limit = 300
+  period = 60
+
+# One IP address on the routes that need a signed-in adult, before the
+# token is read (threat SPK-T16, src/guard.rs): the experts' and admin's
+# pages, guardian mode and learner sessions.
+[[ratelimits]]
+name = "ADULT_IP_LIMITER"
+namespace_id = "1005"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
+# One IP address on the status paths, which need no sign-in and read D1
+# (deploy decision 0002 point 8).
+[[ratelimits]]
+name = "STATUS_IP_LIMITER"
+namespace_id = "1006"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
 
 # The domain experts the admin appoints, with their requests and the
 # history: Blue Eel's own D1 database (one database per product, Jim

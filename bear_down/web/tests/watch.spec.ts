@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './app';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,7 +7,8 @@ import { join } from 'node:path';
  * The full schedule and streaming guide (BEAR-013): its own view
  * (`?view=schedule`), linked from the rooting guide, with the in-market or
  * out-of-market choice in the masthead (Jim, 2026-12-06). The fixture is the
- * Bears' `watch` section as the CLI wrote it on 2026-12-06, added to the
+ * Bears' `watch` section as the CLI wrote it on 2026-12-06, with each game's
+ * `source` and `checked` from the season file (2026-12-13), added to the
  * sample guide. The sample week has no Bears game left, so the test also
  * lists the sample's first game in both plans, as the team's own game.
  */
@@ -22,6 +23,8 @@ const teamGame = (watchOn: string) => ({
   home: first.home,
   outlets: ['FOX'],
   watch: watchOn,
+  source: null,
+  checked: null,
 });
 watch.in_market.games.unshift(teamGame('fox-one'));
 watch.out_of_market.games.unshift(teamGame('sunday-ticket-new'));
@@ -104,6 +107,73 @@ test(
   },
 );
 
+test(
+  'each game names where its channel comes from',
+  { tag: ['@req:BEAR-013'] },
+  async ({ page }) => {
+    await serve(page);
+    await page.goto('/?view=schedule');
+    const game = (text: string) => section(page).locator('.watch-games li', { hasText: text });
+    // Listed in the season file: a dated source.
+    const christmas = game('Packers at Bears').locator('.watch-source');
+    await expect(christmas).toHaveText('Checked Sat, Dec 5 (source)');
+    await expect(christmas.locator('a')).toHaveAttribute('href', /^https:\/\/www\.foxsports\.com\//);
+    // Sunday afternoon: the league's rule.
+    await expect(game('Jaguars at Bears').locator('.watch-source')).toHaveText(
+      "Channel set by the league's CBS and FOX rule",
+    );
+    // Week 18 before its slots are set: nothing to cite yet.
+    await expect(game('Bears at Vikings').locator('.watch-source')).toHaveCount(0);
+    for (const href of await section(page)
+      .locator('.watch-source a')
+      .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''))) {
+      expect(href).toMatch(/^https:\/\//);
+      expect(href).not.toContain('github.com');
+    }
+  },
+);
+
+test(
+  'a cheaper plan names the next one within $10, with its steps',
+  { tag: ['@req:BEAR-013'] },
+  async ({ page }) => {
+    // A made-up live TV service, so no real price is guessed.
+    const withRunnerUp = structuredClone(watch);
+    withRunnerUp.in_market.runner_up = {
+      total_cents: 4501,
+      subscriptions: [
+        { offer: 'live-tv', start: '2026-12-06', cancel_by: '2027-01-04', price_cents: 4501, games: [] },
+      ],
+      games: withRunnerUp.in_market.games,
+    };
+    withRunnerUp.offers.push({
+      id: 'live-tv',
+      name: 'A live TV service',
+      price_cents: 4501,
+      period: 'month',
+      source: 'https://example.com/live-tv',
+      vendor_page: true,
+      checked: '2026-12-05',
+      note: '',
+    });
+    await serve(page, { ...sample, watch: withRunnerUp });
+    await page.goto('/?view=schedule');
+    const runnerUp = section(page).locator('details.watch-runner-up');
+    await expect(runnerUp.locator('summary')).toHaveText(
+      'For $7.04 more: A live TV service, 1 subscription instead of 3',
+    );
+    await expect(runnerUp.locator('.runner-up-plan')).toBeHidden();
+    await runnerUp.locator('summary').click();
+    await expect(runnerUp.locator('.runner-up-plan')).toContainText('A live TV service, $45.01: cancel by');
+    await expect(runnerUp.locator('.runner-up-prices a')).toHaveAttribute('href', 'https://example.com/live-tv');
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(axe.violations).toEqual([]);
+    // Out of market has none in this fixture, so no line.
+    await market(page).selectOption('out');
+    await expect(section(page).locator('details.watch-runner-up')).toHaveCount(0);
+  },
+);
+
 // Apps never link to GitHub: no sponsor link until Bear Down's own
 // sponsor page exists (sponsorship portal phase 3).
 test('the masthead and schedule have no sponsor link yet', async ({ page }) => {
@@ -123,3 +193,48 @@ test('an older guide without a watch section shows no links to it', async ({ pag
   await expect(page.locator('a.schedule-link')).toHaveCount(0);
   await expect(page.locator('.watch-on')).toHaveCount(0);
 });
+
+test(
+  'deals sit beside the plan, out of its total, only for services it buys',
+  { tag: ['@req:BEAR-013'] },
+  async ({ page }) => {
+    const deal = (id: string, offers: string[], text: string, ends: string | null = null) => ({
+      id,
+      offers,
+      text,
+      source: `https://example.com/${id}`,
+      vendor_page: true,
+      checked: '2026-12-14',
+      ends,
+    });
+    await serve(page, {
+      ...sample,
+      watch: {
+        ...watch,
+        deals: [
+          deal('walmart-plus-paramount', ['paramount-plus-essential'], 'Walmart+ members get Paramount+ Essential.'),
+          deal('espn-fox-one-bundle', ['espn-unlimited', 'fox-one'], 'Both together are $39.99 a month.'),
+          deal('fox-holiday', ['fox-one'], 'FOX One is $9.99 for a month.', '2026-12-31'),
+        ],
+      },
+    });
+    await page.goto('/?view=schedule');
+    const deals = section(page).locator('.watch-deals li');
+    // The plan buys FOX One and Paramount+, not ESPN: no bundle.
+    await expect(deals).toHaveCount(2);
+    await expect(deals.nth(0)).toContainText('Walmart+ members get Paramount+ Essential.');
+    await expect(deals.nth(1)).toContainText('ends');
+    await expect(section(page)).not.toContainText('$39.99');
+    // Never folded into the total, and no tracking on the links.
+    await expect(section(page).locator('.watch-total')).toContainText('$37.97');
+    await expect(section(page)).toContainText("Deals aren't in the total");
+    for (const href of await deals.locator('a').evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''))) {
+      expect(href).toMatch(/^https:\/\/example\.com\/[a-z-]+$/);
+    }
+    // Out of market the plan has no FOX One, so only the Paramount+ deal.
+    await market(page).selectOption('out');
+    await expect(deals).toHaveCount(1);
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(axe.violations).toEqual([]);
+  },
+);

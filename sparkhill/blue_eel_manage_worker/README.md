@@ -1,11 +1,17 @@
 # sparkhill/blue_eel_manage_worker
 
-`jimhillr-blue-eel-manage`: the Cloudflare Worker behind Blue Eel's
-[management app](../blue_eel_manage/README.md). It serves the app's
-Dioxus build (`../blue_eel_manage/dist/public`) as Workers static assets,
-which are free and unlimited, and `run_worker_first` sends only `/api/*`
-to the Rust code. Wrangler creates the Worker on its first deploy, at
-<https://manage.blue-eel.jimhillr.com>.
+`jimhillr-blue-eel-manage`: Blue Eel's API Worker. Every page that calls
+it is in [Blue Eel](../blue_eel/README.md) (standards decision 0044, one
+app per product): the learners' sharing, guardian mode and learner
+sessions, and the experts' pages at `/experts`. Blue Eel calls it from its
+own origin, which `LEARNER_ORIGINS` allows (CORS); any other site's
+browser gets a `403`. It used to serve the management app; its only
+static asset now is [`public/index.html`](public/index.html), which sends
+the old address's visitors to Blue Eel's `/experts` page. Static assets
+are free and unlimited, and `run_worker_first` sends only `/api/*` to the
+Rust code. It answers at <https://manage.blue-eel.jimhillr.com> until the
+API moves to its own host
+([phase 4](../issues/blue-eel-one-app-4-retire-manage-host.md)).
 
 ## The check on every call
 
@@ -43,10 +49,19 @@ never the token or who asked.
 | `GET /api/me` | `tune` | `{"sub":"<Auth0 user ID>","tune":true,"appoint":<bool>}`, plus `"waiting":<n>` for the admin |
 | `GET`, `POST /api/access` | `appoint` | The Experts page, [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md)'s `server::handle` |
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
+| `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
+| `GET`, `POST /api/learners` | `tune`, and a learner's grant to this expert | The Learners page, [`src/learners.rs`](src/learners.rs): the learners who share with this expert, by code, with their counts; `POST` one learner's drawings, or hides a learner from this expert's list |
+| `GET`, `POST /api/learner/grants` | a learner's key (`Authorization: Learner <key>`), from Blue Eel's origins, while `LEARNER_SHARING` is `on`, within the rate limits | Blue Eel's Share with an expert: who this learner shares with; `POST` grants (an appointed expert's email and the grown-up's agreement), revokes or stops |
+| `POST /api/learner/tracings` | the same, and at least one grant | One finished tracing: counted, and its drawing kept (newest 3 a letter or word) |
+| `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one |
+| `GET`, `POST /api/learner/session` | a guardian's token with a verified email, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on` | A timed learner session, [`src/sessions.rs`](src/sessions.rs): the guardian's learners and the lengths (15, 30, 45 or 60 minutes); `POST` starts one, checks it is still running, or ends it early |
 
-`/api/access/request` gets no email yet, because the token has none
-([issue](../../auth_sdk/issues/access-ui-verified-email.md)), so asking
-answers `400` with "ask the admin directly" and records nothing.
+`/api/access/request` records a request with the email from the token's
+verified email claim (`auth_sdk_token_check::EMAIL_CLAIM`, never from the
+request); a token without one answers `400` with "ask the admin directly"
+and records nothing. `/api/me` also refreshes an appointee's stored email
+from that claim (`server::signed_in`), so the Experts page names people
+as they sign in now.
 
 ## Data
 
@@ -60,11 +75,54 @@ deploy finds or creates the database within the free D1 budget, applies
 ([`cloudflare-worker-assets.toml`](../../standards/tasks/cloudflare-worker-assets.toml)).
 It moves out with the Cloudflare account ([isolation](../docs/isolation.md)).
 
+The experts' notes on the letters are three more tables there, through
+[`product_db`](../../product_db/README.md) (decision 0021): declared in
+[`src/feedback/tables.rs`](src/feedback/tables.rs), queried without raw
+SQL and charged to Blue Eel's daily row budget.
+`migrations/0002_blue_eel_feedback.sql` is their `migration()`, plus the
+triggers that keep `blue_eel_feedback_history` append-only, and a test
+keeps the two equal.
+
+- `blue_eel_feedback`: one note on one letter at one lettering version
+  (the version's key, `v2`, and whether it was aligned), its tags, text,
+  author (Auth0 subject and the display name the app sent), state (`open`,
+  `taken_up`, `done` with `done_in`) and the "don't copy to the repo" box.
+  A version never changes once made and the app bundles every one, so a
+  note keeps no copy of the letter's paths (plan section 3).
+- `blue_eel_feedback_replies`: replies, oldest first.
+- `blue_eel_feedback_history`: every add, reply and state change, with who
+  made it.
+
+The experts' uploaded tracings (management app phase 5,
+[`src/tracings.rs`](src/tracings.rs)) are two more:
+`migrations/0006_blue_eel_tracings.sql` is
+[`src/tracings/tables.rs`](src/tracings/tables.rs)'s `migration()`.
+
+- `blue_eel_tracings`: one tracing an expert uploaded on `/api/tracings`,
+  keyed by the SHA-256 of the file, with its lettering version key and
+  aligned flag, letters, technique, label and reason, the file itself
+  rewritten from its checked fields (one line of
+  `../tracing/tracings/*.jsonl`), the uploader's Auth0 subject, and its
+  state (`new`). Tracings stay here and are never copied to the repo
+  (Jim, 2026-12-15).
+- `blue_eel_tracings_history`: every upload, with
+  who made it.
+
+A file is kept only if it is exactly `sparkhill_tracing`'s labeled
+format, at most 64 KB, with no other field and no text in its recording
+(`src/tracings/check.rs`); an upload takes at most 20 files.
+
+The routes are tested natively in `src/feedback/tests.rs` on SQLite (the
+engine D1 runs) with the same `product_db` statements, and
+`tests/feedback-wire.json` holds the JSON the app's own copy of the types
+must read; `src/tracings/tests.rs` and `tests/tracings-wire.json` do the
+same for the tracings.
+
 ## Development
 
 ```bash
 mise run ci        # fmt, clippy (native and wasm), tests, and tests/e2e.rs
-mise run deploy    # builds ../blue_eel_manage, then wrangler deploy
+mise run deploy    # wrangler deploy, with public/ as the static assets
 ```
 
 `tests/e2e.rs` builds the Worker with worker-build and runs it under
@@ -73,4 +131,100 @@ keys made by `openssl`), the admin's relationship, and a local D1 with
 `migrations/` applied and one appointed expert. It checks that only their
 correctly signed, unexpired tokens for the right API get a `200`, each
 with what they may do, that a signed-in adult nobody appointed gets a
-`403`, and that only the admin opens the Experts page.
+`403`, that only the admin opens the Experts page, and that Blue Eel's
+origin is answered while another site's browser is refused.
+
+## Learners sharing with experts
+
+[sparkhill decision 0005](../docs/decisions/0005-learners-share-with-experts.md):
+a grown-up on a learner's device shares that learner's practice with an
+appointed expert from Blue Eel's settings. The learner is the SHA-256 of
+a random key Blue Eel keeps on the device; the Worker keeps that hash,
+never the key or a name, in four tables of Blue Eel's own database
+([`migrations/0003_blue_eel_learner_sharing.sql`](migrations/0003_blue_eel_learner_sharing.sql)
+from [`src/learners/tables.rs`](src/learners/tables.rs)). `LEARNER_SHARING`
+in [`wrangler.toml`](wrangler.toml) is `off` until a verified guardian approves each share (sparkhill
+decision 0006 phase 3), since a tick box on the tablet is not verifiable
+parental consent; while off, every learner route answers 503. The JSON Blue Eel
+and the Worker exchange is in
+[`tests/learners-wire.json`](tests/learners-wire.json), which every side's
+tests read.
+
+The learner routes need no account, so two Workers rate limiting
+bindings in [`wrangler.toml`](wrangler.toml) hold back a flood before
+anything is read ([`src/learners/limit.rs`](src/learners/limit.rs), threat
+SPK-T9): 30 calls a minute per learner key and 300 per IP address, which
+the limiter sees only as a SHA-256. Past either, Blue Eel gets a 429. An
+expert can also hide a learner from their own list (`POST /api/learners`
+with `hide`): their grant ends with a `hidden` history row, and the
+learner's counts and drawings are deleted when it was the last grant.
+
+## Guardians and their learners
+
+[sparkhill decision 0006](../docs/decisions/0006-guardian-learner-expert-rights.md),
+phase 1 of the
+[plan](../docs/plans/2026-12-guardian-learner-expert-rights.md): learners
+are profiles a guardian owns, never accounts.
+[`src/guardians.rs`](src/guardians.rs) keeps five tables
+([`migrations/0004_blue_eel_guardians.sql`](migrations/0004_blue_eel_guardians.sql),
+then [`0005_blue_eel_no_devices.sql`](migrations/0005_blue_eel_no_devices.sql),
+from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
+
+- **The adult question.** Every adult answers a neutral year-of-birth
+  question before acting as a guardian or educator. Only a year at least
+  19 years back confirms an adult; a year under 18 blocks the account from
+  every adult role for good; the year itself is never kept.
+- **Learners.** A confirmed guardian adds up to 10 learners (a nickname and
+  one of Blue Eel's pictures, nothing else; unknown fields are refused)
+  and invites one more guardian with equal rights by a 14-day code.
+- **No devices.** Nothing is paired, keyed or locked to a tablet
+  (decision 0006 item 4, amended 2026-12-13): a learner practices with
+  their profile only in a timed session a signed-in guardian starts in
+  Blue Eel. Migration 0005 dropped the pairing table PR 1564 made.
+- **Learner sessions.** [`src/sessions.rs`](src/sessions.rs): a guardian
+  signed in to Blue Eel on the tablet picks a length (at most an hour, the
+  token's lifetime) and the learner taps their picture. Starting writes
+  `learner_session_started` (detail `ends <seconds>`) to the history, and
+  ending early writes `learner_session_ended`; nothing else is kept.
+  `sessions::check` is what every later learner call asks first: the
+  caller is one of the learner's guardians and their session has neither
+  ended nor run out of time. A non-guardian gets the same 404 as a
+  learner who doesn't exist, and a call after the end a 403.
+- **History.** Every change goes into `blue_eel_learner_history`, which
+  triggers keep append-only for three years. It holds IDs and event names,
+  never a nickname, an email or a year.
+
+Codes and learner IDs come from the runtime's `crypto.getRandomValues`;
+only codes' SHA-256 are kept. Sign-up needs three things: `GUARDIAN_SIGN_UP`
+`on` in [`wrangler.toml`](wrangler.toml), and in
+[`../authz/consent.toml`](../authz/consent.toml) `reviewed = true` (or
+`open_while_review_pending = true`) and the request's `CF-IPCountry`
+listed. All three hold since Jim, 2026-12-14 ("We can deploy without
+lawyer review"), for the United States and level 0 only: levels 1 and 2
+still need `reviewed` and the methods the lawyer review (HUM-EQXE) names. Every column is named in the learner notice,
+[`../docs/privacy/learner-notice.toml`](../docs/privacy/learner-notice.toml),
+and a test fails when one isn't.
+
+## Status, limits and headers
+
+- **Status paths** ([deploy decision 0002](../../deploy/docs/decisions/0002-status-endpoints.md),
+  [`src/status.rs`](src/status.rs)): `/livez`, `/readyz`, `/startupz`
+  (each with `?verbose` and `/<check>`), `/healthz` in the IETF health
+  format and the cacheable `/infoz` from the deploy's `DEPLOY_*` vars.
+  `/readyz` and `/healthz` check the Auth0 config, that the
+  `AUTHZ_RELATIONSHIPS` secret names an admin and parses, the rate limit
+  bindings and a one-row D1 read (cached 30 seconds). `run_worker_first`
+  lists them so the static assets never answer. `/api/health` stays as
+  the legacy alias of `/livez`.
+- **Rate limits** ([`src/guard.rs`](src/guard.rs), threat SPK-T16): 120
+  calls a minute per IP on every route that needs a signed-in adult,
+  before the token is read, and 30 a minute on the status paths. The
+  learner routes keep their own per-key and per-IP limits (SPK-T9).
+- **Headers:** every answer carries a CSP of `default-src 'none'` with
+  `frame-ancestors 'none'`, `nosniff`, `no-referrer`, `X-Frame-Options:
+  DENY` and HSTS.
+- **API categories:** every endpoint is `site-only` in
+  [`../docs/api.toml`](../docs/api.toml)
+  ([cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)).
+  The move to Blue Eel's API host, `api.blue-eel.jimhillr.com`, is
+  [phase 4](../issues/blue-eel-one-app-4-retire-manage-host.md).

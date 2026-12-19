@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Product Db: stacked drawers, a product's own cabinet</title>
+  <!-- Generated from product_db/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#dcfce7"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#8a6fc4"/>
+    <rect x="7" y="6" width="18" height="20" rx="2.5" fill="#14532d"/>
+    <rect x="9.5" y="8.5" width="13" height="4.5" rx="1" fill="#dcfce7"/>
+    <rect x="9.5" y="14.5" width="13" height="4.5" rx="1" fill="#22c55e"/>
+    <rect x="9.5" y="20.5" width="13" height="3" rx="1" fill="#dcfce7"/>
+    <rect x="14" y="16" width="4" height="1.5" rx="0.75" fill="#14532d"/>
+  </g>
+</svg>

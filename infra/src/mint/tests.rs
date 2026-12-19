@@ -14,18 +14,34 @@ use std::path::Path;
 #[derive(Default)]
 struct Vendors {
     calls: Vec<String>,
+    /// When set, every token reaches every Worker: Cloudflare ignored the
+    /// per-Worker resources.
+    scoping_ignored: bool,
     /// Permission groups as `(id, name, scopes)`.
     groups: Vec<(&'static str, &'static str, Vec<&'static str>)>,
     /// Existing Cloudflare tokens.
     tokens: Vec<Value>,
+    /// Existing Turnstile widgets.
+    widgets: Vec<Value>,
     /// Existing Auth0 apps.
     clients: Vec<Value>,
     /// Existing Auth0 grants by client id.
     grants: BTreeMap<String, Value>,
+    /// Management API calls (not logins) that answer 429 before any other.
+    auth0_limited: u32,
+    /// Existing Auth0 Flows vault connections.
+    vaults: Vec<Value>,
+    /// Auth0's email provider as the API shows it (never the password).
+    email_provider: Option<Value>,
+    /// The SMTP password Auth0 was last given.
+    smtp_pass: Option<String>,
+    /// Auth0 answers 400 to a `Name <address>` From.
+    refuse_sender_name: bool,
 }
 
 const ACCT: &str = "com.cloudflare.api.account";
 const ZONE: &str = "com.cloudflare.api.account.zone";
+const WORKER: &str = "com.cloudflare.edge.worker.script";
 
 fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
     let a = || vec![ACCT];
@@ -51,6 +67,14 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("zsw1", "Zone Settings Write", z()),
         ("rr1", "Dynamic URL Redirects Read", z()),
         ("rw1", "Dynamic URL Redirects Write", z()),
+        ("ts1", "Turnstile Sites Write", a()),
+        ("wrr1", "Workers Routes Read", z()),
+        ("wrw1", "Workers Routes Write", z()),
+        ("wafr1", "Zone WAF Read", z()),
+        ("wafw1", "Zone WAF Write", z()),
+        ("esr1", "Email Sending Read", a()),
+        ("esw1", "Email Sending Write", a()),
+        ("we1", "Workers Editor", vec![ACCT, WORKER]),
     ]
 }
 
@@ -58,6 +82,11 @@ impl Vendors {
     fn new() -> Self {
         let mut grants = BTreeMap::new();
         grants.insert("id-read".to_string(), json!({"id": "g-read", "scope": []}));
+        // The mint's own bootstrap app, as its runbook makes it.
+        grants.insert(
+            "boot-id".to_string(),
+            json!({"id": "g-boot", "scope": ["read:clients"]}),
+        );
         Self {
             groups: groups(),
             tokens: vec![
@@ -65,6 +94,10 @@ impl Vendors {
             ],
             grants,
             clients: vec![json!({"client_id": "id-read", "name": "infra-read"})],
+            // As Infra Apply leaves it: made, but empty.
+            vaults: vec![
+                json!({"id": "ac_verify", "name": "jimhillr-verify-email", "ready": false}),
+            ],
             ..Self::default()
         }
     }
@@ -102,11 +135,33 @@ impl Vendors {
             ("GET", "/tokens") => cf(&Value::Array(self.tokens.clone())),
             ("POST", "/tokens") => {
                 let name = body["name"].as_str().unwrap_or_default().to_string();
-                let token = json!({"id": format!("tok-{name}"), "name": name, "policies": body["policies"]});
+                let id = format!("tok-{name}");
+                let token = json!({"id": id, "name": name, "policies": body["policies"]});
                 self.tokens.push(token);
-                cf(&json!({"value": format!("cf-value-{name}")}))
+                cf(&json!({"id": id, "value": format!("cf-value-{name}")}))
+            }
+            ("DELETE", p) if p.starts_with("/tokens/") => {
+                let id = json!(p.trim_start_matches("/tokens/"));
+                self.tokens.retain(|t| t["id"] != id);
+                cf(&json!({}))
             }
             ("GET", "/workers/subdomain") => cf(&json!({"subdomain": "jim"})),
+            ("DELETE", p) if p.starts_with("/tokens/") => {
+                let id = json!(p.trim_start_matches("/tokens/"));
+                self.tokens.retain(|t| t["id"] != id);
+                cf(&json!({"id": id}))
+            }
+            ("GET", "/challenges/widgets") => cf(&Value::Array(self.widgets.clone())),
+            ("POST", "/challenges/widgets") => {
+                let mut w = body.clone();
+                w["sitekey"] = json!("0x4AAAsitekey");
+                self.widgets.push(w);
+                cf(&json!({"sitekey": "0x4AAAsitekey", "secret": "ts-secret-new"}))
+            }
+            ("POST", p) if p.ends_with("/rotate_secret") => {
+                cf(&json!({"sitekey": "0x4AAAsitekey", "secret": "ts-secret-rolled"}))
+            }
+            ("PUT", p) if p.starts_with("/challenges/widgets/") => cf(&body.clone()),
             ("PUT", p) if p.ends_with("/value") => cf(&json!("cf-rolled-deploy")),
             ("PUT", p) => {
                 let id = json!(p.rsplit('/').next().unwrap_or_default());
@@ -124,6 +179,13 @@ impl Vendors {
             .next()
             .unwrap_or(url)
             .strip_prefix("https://a0.example")?;
+        if self.auth0_limited > 0 && path.starts_with("/api/v2") {
+            self.auth0_limited -= 1;
+            return Some((
+                429,
+                r#"{"error":"Too Many Requests","message":"Global limit has been reached"}"#.into(),
+            ));
+        }
         Some(match (method, path) {
             ("POST", "/oauth/token") => ok(&json!({"access_token": "mgmt-token"})),
             ("GET", "/api/v2/clients") => ok(&Value::Array(self.clients.clone())),
@@ -136,9 +198,20 @@ impl Vendors {
                 ok(&json!({"client_secret": secret}))
             }
             ("POST", "/api/v2/clients") => {
-                self.clients
-                    .push(json!({"client_id": "id-apply", "name": body["name"]}));
-                ok(&json!({"client_id": "id-apply", "client_secret": "new-apply"}))
+                let name = body["name"].as_str().unwrap_or_default();
+                let short = name.trim_start_matches("infra-");
+                let id = format!("id-{short}");
+                self.clients.push(json!({"client_id": id, "name": name}));
+                ok(&json!({"client_id": id, "client_secret": format!("new-{short}")}))
+            }
+            ("GET", "/api/v2/flows/vault/connections") => {
+                ok(&json!({"connections": self.vaults.clone(), "total": self.vaults.len()}))
+            }
+            ("PATCH", p) if p.starts_with("/api/v2/flows/vault/connections/") => {
+                let id = json!(p.rsplit('/').next().unwrap_or_default());
+                let found = self.vaults.iter_mut().filter(|v| v["id"] == id);
+                found.for_each(|v| v["ready"] = json!(true));
+                ok(&json!({}))
             }
             ("GET", "/api/v2/client-grants") => {
                 let query = url.split("client_id=").nth(1).unwrap_or_default();
@@ -151,6 +224,37 @@ impl Vendors {
                 self.patch_grant("id-read", &body["scope"]);
                 ok(&json!({}))
             }
+            ("PATCH", "/api/v2/client-grants/g-boot") => {
+                self.patch_grant("boot-id", &body["scope"]);
+                ok(&json!({}))
+            }
+            ("GET", "/api/v2/emails/provider") => match &self.email_provider {
+                Some(p) => ok(p),
+                None => (
+                    404,
+                    r#"{"error":"Not Found","message":"There is no email provider"}"#.into(),
+                ),
+            },
+            ("POST" | "PATCH", "/api/v2/emails/provider")
+                if self.refuse_sender_name
+                    && body["default_from_address"]
+                        .as_str()
+                        .is_some_and(|f| f.contains('<')) =>
+            {
+                (
+                    400,
+                    r#"{"error":"Bad Request","message":"Payload validation error"}"#.into(),
+                )
+            }
+            ("POST" | "PATCH", "/api/v2/emails/provider") => {
+                let mut shown = body.clone();
+                self.smtp_pass = shown["credentials"]["smtp_pass"].as_str().map(String::from);
+                if let Some(c) = shown["credentials"].as_object_mut() {
+                    c.remove("smtp_pass");
+                }
+                self.email_provider = Some(shown.clone());
+                ok(&shown)
+            }
             ("POST", "/api/v2/client-grants") => {
                 let client = body["client_id"].as_str().unwrap_or_default().to_string();
                 let grant = json!({"id": format!("g-{client}"), "scope": body["scope"]});
@@ -162,16 +266,43 @@ impl Vendors {
     }
 }
 
+impl Vendors {
+    /// What a minted token (by its value) may read: a Worker's settings
+    /// when a policy names that Worker, a Pages project with Pages Write.
+    fn probe(&self, bearer: &str, path: &str) -> Option<(u16, String)> {
+        let name = bearer.strip_prefix("cf-value-")?;
+        let token = self.tokens.iter().find(|t| t["name"] == json!(name))?;
+        let policies = token["policies"].to_string();
+        let path = path.strip_prefix("https://cf/accounts/acct")?;
+        let allowed = if let Some(rest) = path.strip_prefix("/workers/scripts/") {
+            let worker = rest.trim_end_matches("/settings");
+            self.scoping_ignored || policies.contains(&format!("{WORKER}.acct_{worker}\""))
+        } else if path.starts_with("/pages/projects/") {
+            policies.contains("\"p1\"")
+        } else {
+            return None;
+        };
+        Some(if allowed {
+            cf(&json!({}))
+        } else {
+            (403, "{}".into())
+        })
+    }
+}
+
 impl Http for Vendors {
     fn call(
         &mut self,
         method: &str,
         url: &str,
-        _bearer: Option<&str>,
+        bearer: Option<&str>,
         body: Option<&str>,
     ) -> anyhow::Result<(u16, String)> {
         self.calls
             .push(format!("{method} {url} {}", body.unwrap_or_default()));
+        if let Some(answer) = bearer.and_then(|b| self.probe(b, url)) {
+            return Ok(answer);
+        }
         let body: Value = body
             .and_then(|b| serde_json::from_str(b).ok())
             .unwrap_or(Value::Null);
@@ -187,6 +318,9 @@ impl Http for Vendors {
 /// without values.
 #[derive(Default)]
 struct GitHub {
+    /// Environments the `github` stack hasn't made yet; every other
+    /// declared place exists.
+    absent: Vec<String>,
     secrets: BTreeMap<(String, String), String>,
     variables: BTreeMap<String, String>,
     calls: Vec<String>,
@@ -204,6 +338,10 @@ impl GitHub {
 }
 
 impl Store for GitHub {
+    fn environments(&mut self) -> anyhow::Result<Vec<String>> {
+        let all = declared().all_targets().into_iter();
+        Ok(all.filter(|t| !self.absent.contains(t)).collect())
+    }
     fn list_secrets(&mut self, target: &str) -> anyhow::Result<Vec<String>> {
         Ok(self
             .secrets
@@ -264,8 +402,10 @@ fn mint(
     remake: &[&str],
 ) -> anyhow::Result<(Outcome, String)> {
     let mut log = Vec::new();
-    let outcome = Minter::new(vendors, github, &mut FakeKeytool, &mut log, settings())
-        .run(declared, remake.iter().map(ToString::to_string).collect())?;
+    let mut keytool = FakeKeytool;
+    let mut minter = Minter::new(vendors, github, &mut keytool, &mut log, settings());
+    minter.backoff = std::time::Duration::ZERO;
+    let outcome = minter.run(declared, remake.iter().map(ToString::to_string).collect())?;
     Ok((outcome, String::from_utf8_lossy(&log).into_owned()))
 }
 
@@ -368,16 +508,16 @@ fn a_first_run_gives_each_cloudflare_token_its_declared_groups() -> anyhow::Resu
     assert_eq!(
         policy_ids(&read),
         vec![
-            vec!["r1", "acct-access-read", "pr1", "wr1"],
-            vec!["z1", "dr1", "zsr1", "rr1"]
+            vec!["r1", "acct-access-read", "pr1", "wr1", "esr1"],
+            vec!["z1", "dr1", "zsr1", "rr1", "wrr1", "wafr1"]
         ]
     );
     assert!(read.contains(r#""com.cloudflare.api.account.zone.*":"*""#));
     assert_eq!(
         policy_ids(&ids(&calls, "jimhillr-infra-apply")),
         vec![
-            vec!["e1", "acct-access-write", "p1", "w1"],
-            vec!["z1", "dw1", "zsw1", "rw1"]
+            vec!["e1", "acct-access-write", "p1", "w1", "esw1"],
+            vec!["z1", "dw1", "zsw1", "rw1", "wrw1", "wafw1"]
         ]
     );
     assert_eq!(
@@ -443,7 +583,7 @@ fn a_first_run_makes_the_auth0_apps_with_exactly_their_scopes() -> anyhow::Resul
         Some("a0.example")
     );
     assert_eq!(gh.get("repo", "AUTH0_INFRA_APPLY_CLIENT_SECRET"), None);
-    assert!(calls.contains(r#"PATCH https://a0.example/api/v2/client-grants/g-read {"scope":["read:clients","read:resource_servers","read:roles","read:actions","read:branding","read:custom_domains","read:tenant_settings","read:guardian_factors","read:mfa_policies"]}"#));
+    assert!(calls.contains(r#"PATCH https://a0.example/api/v2/client-grants/g-read {"scope":["read:clients","read:resource_servers","read:roles","read:actions","read:branding","read:custom_domains","read:tenant_settings","read:guardian_factors","read:mfa_policies","read:forms","read:flows","read:flows_vault_connections","read:connections","read:prompts"]}"#));
     assert!(calls.contains(r#""scope":["read:clients","update:clients"]"#));
     Ok(())
 }
@@ -547,7 +687,7 @@ fn a_declared_scope_change_updates_the_live_token_in_place() -> anyhow::Result<(
         .unwrap_or_default();
     assert_eq!(
         policy_ids(put)[0],
-        vec!["r1", "acct-access-read", "pr1", "wr1"]
+        vec!["r1", "acct-access-read", "pr1", "wr1", "esr1"]
     );
     assert!(!calls.contains("/value"), "the token isn't rolled");
     assert!(calls.contains("PATCH https://a0.example/api/v2/client-grants/g-read"));
@@ -770,6 +910,110 @@ fn a_first_run_makes_each_authz_key_and_shows_only_its_recipient() -> anyhow::Re
 }
 
 #[test]
+fn each_project_deploy_token_reaches_only_its_own_workers() -> anyhow::Result<()> {
+    let FirstRun { gh, calls, .. } = first_run()?;
+    assert_eq!(
+        gh.get("deploy-cookbook", "CLOUDFLARE_API_TOKEN"),
+        Some("cf-value-jimhillr-deploy-cookbook")
+    );
+    let cookbook = ids(&calls, "jimhillr-deploy-cookbook");
+    assert_eq!(policy_ids(&cookbook), vec![vec!["p1"], vec!["we1"]]);
+    assert!(cookbook.contains(&format!("\"{WORKER}.acct_jimhillr-cookbook-manage\":\"*\"")));
+    assert!(
+        !cookbook.contains("\"w1\""),
+        "never the legacy Workers Scripts group"
+    );
+    let forge = ids(&calls, "jimhillr-deploy-forge");
+    assert_eq!(policy_ids(&forge), vec![vec!["we1"], vec!["we1"]]);
+    assert!(
+        !forge.contains(&format!("\"{ACCT}.acct\":\"*\"")),
+        "nothing account-wide"
+    );
+    assert_eq!(
+        gh.get("production", "CLOUDFLARE_API_TOKEN"),
+        Some("cf-rolled-deploy")
+    );
+    assert!(
+        calls.contains(
+            "GET https://cf/accounts/acct/workers/scripts/jimhillr-forge-merger/settings"
+        ),
+        "the mint checks each token reaches its own Workers"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_token_that_reaches_other_workers_is_deleted_not_stored() {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    v.scoping_ignored = true;
+    let err = match mint(&mut v, &mut gh, &declared(), &[]) {
+        Ok(_) => String::new(),
+        Err(e) => format!("{e:#}"),
+    };
+    assert!(err.contains("a Worker another project deploys"), "{err}");
+    assert!(
+        v.log()
+            .contains("DELETE https://cf/accounts/acct/tokens/tok-jimhillr-deploy-")
+    );
+    let stored = gh.secrets.keys().any(|(t, _)| t.starts_with("deploy-"));
+    assert!(!stored, "no project token stored");
+}
+
+#[test]
+fn a_worker_scope_cloudflare_does_not_offer_skips_only_those_tokens() -> anyhow::Result<()> {
+    // Cloudflare's token API in December 2026: Workers Editor has only the
+    // account scope, so no token can name one Worker.
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    for g in &mut v.groups {
+        if g.1 == "Workers Editor" {
+            g.2 = vec![ACCT];
+        }
+    }
+    let (outcome, log) = mint(&mut v, &mut gh, &declared(), &[])?;
+    assert!(log.contains(
+        "skipped cloudflare-deploy-cookbook: Cloudflare can't grant 'Workers Editor' on one Worker"
+    ));
+    assert!(
+        !v.log().contains("jimhillr-deploy-cookbook"),
+        "never widened"
+    );
+    assert!(!v.log().contains("jimhillr-deploy-forge"));
+    assert_eq!(
+        gh.get("production", "CLOUDFLARE_API_TOKEN"),
+        Some("cf-rolled-deploy"),
+        "every other credential is still made"
+    );
+    assert!(
+        gh.get("deploy-me", "CLOUDFLARE_API_TOKEN").is_some(),
+        "a Pages-only project token is still made"
+    );
+    assert!(
+        outcome
+            .rows
+            .iter()
+            .any(|(id, row)| id == "cloudflare-deploy-cookbook" && row.starts_with("skipped"))
+    );
+    Ok(())
+}
+
+#[test]
+fn a_deploy_environment_not_made_yet_is_skipped() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    gh.absent = vec!["deploy-pane".into()];
+    let (outcome, log) = mint(&mut v, &mut gh, &declared(), &[])?;
+    assert!(log.contains("skipped cloudflare-deploy-pane: no environment deploy-pane yet"));
+    assert!(!v.log().contains("jimhillr-deploy-pane"));
+    assert!(
+        outcome
+            .rows
+            .iter()
+            .any(|(n, _)| n == "cloudflare-deploy-pane")
+    );
+    assert!(gh.get("deploy-sponsor", "CLOUDFLARE_API_TOKEN").is_some());
+    Ok(())
+}
+
+#[test]
 fn an_authz_key_is_never_remade_by_a_raised_generation() {
     let old = declared();
     let mut new = old.clone();
@@ -782,4 +1026,279 @@ fn an_authz_key_is_never_remade_by_a_raised_generation() {
         .err()
         .map(|e| e.to_string());
     assert!(err.is_some_and(|e| e.contains("sparkhill-authz-key")));
+}
+
+#[test]
+fn a_first_run_makes_the_turnstile_widget_with_a_token_it_then_deletes() -> anyhow::Result<()> {
+    let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+    let (outcome, log) = mint(&mut vendors, &mut gh, &declared(), &[])?;
+    assert_eq!(
+        gh.get("production", "BEAR_DOWN_TURNSTILE_SECRET_KEY"),
+        Some("ts-secret-new")
+    );
+    assert_eq!(gh.get("repo", "BEAR_DOWN_TURNSTILE_SECRET_KEY"), None);
+    // The short-lived token holds only Turnstile Sites Write, and is gone.
+    let line = ids(&vendors.log(), "jimhillr-bear-down-mint");
+    assert_eq!(policy_ids(&line), vec![vec!["ts1".to_string()]]);
+    assert!(
+        vendors
+            .log()
+            .contains("DELETE https://cf/accounts/acct/tokens/tok-jimhillr-bear-down-mint")
+    );
+    assert!(
+        !vendors
+            .tokens
+            .iter()
+            .any(|t| t["name"] == "jimhillr-bear-down-mint")
+    );
+    // Invisible, for the site's host, no ephemeral ids.
+    let w = &vendors.widgets[0];
+    assert_eq!(w["name"], "jimhillr-bear-down");
+    assert_eq!(w["domains"], json!(["bear-down.jimhillr.com"]));
+    assert_eq!(w["mode"], "invisible");
+    assert_eq!(w["ephemeral_id"], false);
+    // The sitekey is public and in the summary; the secret is not.
+    let summary = summary(&outcome);
+    assert!(summary.contains("0x4AAAsitekey"));
+    assert!(!summary.contains("ts-secret-new"));
+    assert!(log.contains("::add-mask::ts-secret-new"));
+    assert!(log.contains("::add-mask::cf-value-jimhillr-bear-down-mint"));
+    assert_eq!(
+        outcome.redeploy_projects,
+        vec!["bear_down/live".to_string()]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_raised_generation_rolls_the_turnstile_secret_in_place() -> anyhow::Result<()> {
+    let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+    mint(&mut vendors, &mut gh, &declared(), &[])?;
+    let old = declared();
+    let mut new = old.clone();
+    for c in &mut new.credential {
+        if c.id == "bear-down-turnstile" {
+            c.generation += 1;
+        }
+    }
+    let remake = to_remake(&new, Some(&old), false)?;
+    let remake: Vec<&str> = remake.iter().map(String::as_str).collect();
+    assert_eq!(remake, vec!["bear-down-turnstile"]);
+    mint(&mut vendors, &mut gh, &new, &remake)?;
+    assert_eq!(vendors.widgets.len(), 1, "updated, not duplicated");
+    assert_eq!(
+        gh.get("production", "BEAR_DOWN_TURNSTILE_SECRET_KEY"),
+        Some("ts-secret-rolled")
+    );
+    assert!(vendors.log().contains("\"invalidate_immediately\":false"));
+    Ok(())
+}
+
+fn vault_fills(calls: &str) -> Vec<&str> {
+    calls
+        .lines()
+        .filter(|l| l.starts_with("PATCH https://a0.example/api/v2/flows/vault/connections/"))
+        .collect()
+}
+
+#[test]
+fn a_first_run_fills_the_verify_email_vault_connection_and_no_github_secret() -> anyhow::Result<()>
+{
+    let run = first_run()?;
+    let fills = vault_fills(&run.calls);
+    assert_eq!(fills.len(), 1, "{fills:?}");
+    assert!(
+        fills[0].starts_with("PATCH https://a0.example/api/v2/flows/vault/connections/ac_verify ")
+    );
+    for part in [
+        r#""type":"OAUTH_APP""#,
+        r#""client_id":"id-jimhillr-verify-email""#,
+        r#""client_secret":"new-jimhillr-verify-email""#,
+        r#""domain":"a0.example""#,
+    ] {
+        assert!(fills[0].contains(part), "{part} missing from {}", fills[0]);
+    }
+    assert!(
+        run.calls
+            .contains(r#""client_id":"id-jimhillr-verify-email","scope":["update:users"]"#)
+    );
+    assert!(run.log.contains("::add-mask::new-jimhillr-verify-email"));
+    assert!(
+        !run.log
+            .replace("::add-mask::new-jimhillr-verify-email", "")
+            .contains("new-jimhillr-verify-email")
+    );
+    assert!(
+        !run.gh
+            .secrets
+            .values()
+            .any(|v| v == "new-jimhillr-verify-email"),
+        "the vault secret reached GitHub"
+    );
+    Ok(())
+}
+
+#[test]
+fn the_verify_email_app_waits_for_its_vault_connection() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    v.vaults.clear();
+    let (outcome, _) = mint(&mut v, &mut gh, &declared(), &[])?;
+    assert!(vault_fills(&v.log()).is_empty());
+    assert!(
+        !v.clients
+            .iter()
+            .any(|c| c["name"] == "jimhillr-verify-email")
+    );
+    let row = outcome.rows.iter().find(|(n, _)| n == "auth0-verify-email");
+    assert!(row.is_some_and(|(_, r)| r.contains("run Infra Mint again after Infra Apply")));
+    Ok(())
+}
+
+#[test]
+fn a_remade_verify_email_app_rotates_its_secret_into_the_vault() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let d = declared();
+    mint(&mut v, &mut gh, &d, &[])?;
+    v.calls.clear();
+    gh.calls.clear();
+    let (outcome, _) = mint(&mut v, &mut gh, &d, &["auth0-verify-email"])?;
+    let log = v.log();
+    assert!(
+        log.contains(
+            "POST https://a0.example/api/v2/clients/id-jimhillr-verify-email/rotate-secret"
+        )
+    );
+    let fills = vault_fills(&log);
+    assert_eq!(fills.len(), 1, "{fills:?}");
+    assert!(fills[0].contains(r#""client_secret":"rotated-other""#));
+    assert_eq!(gh.sets(), 0, "{:?}", gh.calls);
+    assert_eq!(outcome.rows.len(), 1, "{:?}", outcome.rows);
+    Ok(())
+}
+
+#[test]
+fn the_shared_token_in_production_is_not_pruned_as_a_project_copy() -> anyhow::Result<()> {
+    let FirstRun { gh, .. } = first_run()?;
+    assert!(
+        !gh.calls.iter().any(|c| c.starts_with("delete ")),
+        "{:?}",
+        gh.calls
+    );
+    Ok(())
+}
+
+#[test]
+fn an_auth0_rate_limit_is_waited_out() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    v.auth0_limited = 3;
+    mint(&mut v, &mut gh, &declared(), &[])?;
+    assert_eq!(v.auth0_limited, 0, "every 429 was retried");
+    Ok(())
+}
+
+/// Jim, 2026-12-15: Auth0 sends sign-in email through Cloudflare Email
+/// Service. The first run makes a token holding only Email Sending Write
+/// and hands it to Auth0 as the SMTP password, never to GitHub.
+#[test]
+fn a_first_run_sets_auth0_email_to_cloudflare_smtp_and_no_github_secret() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let (outcome, log) = mint(&mut v, &mut gh, &declared(), &[])?;
+    let provider = v.email_provider.clone().unwrap_or_default();
+    assert_eq!(provider["name"], "smtp");
+    assert_eq!(provider["enabled"], true);
+    assert_eq!(
+        provider["default_from_address"],
+        "jimhillr account <sign-in@jimhillr.com>"
+    );
+    assert_eq!(
+        provider["credentials"]["smtp_host"],
+        "smtp.mx.cloudflare.net"
+    );
+    assert_eq!(provider["credentials"]["smtp_port"], 465);
+    assert_eq!(provider["credentials"]["smtp_user"], "api_token");
+    assert_eq!(
+        v.smtp_pass.as_deref(),
+        Some("cf-value-jimhillr-auth0-email")
+    );
+    // The token holds Email Sending Write on the account and nothing else.
+    let token = v
+        .tokens
+        .iter()
+        .find(|t| t["name"] == "jimhillr-auth0-email")
+        .cloned()
+        .unwrap_or_default();
+    let line = format!(
+        "POST https://cf/accounts/acct/tokens {}",
+        json!({"policies": token["policies"]})
+    );
+    assert_eq!(policy_ids(&line), vec![vec!["esw1"]]);
+    // The mint's own app got the email provider scopes first.
+    let boot = v.grants.get("boot-id").cloned().unwrap_or_default();
+    for s in [
+        "read:email_provider",
+        "create:email_provider",
+        "update:email_provider",
+    ] {
+        assert!(
+            boot["scope"]
+                .as_array()
+                .is_some_and(|a| a.contains(&json!(s))),
+            "{s}"
+        );
+    }
+    assert!(
+        gh.secrets
+            .values()
+            .all(|value| !value.contains("jimhillr-auth0-email"))
+    );
+    assert!(log.contains("::add-mask::cf-value-jimhillr-auth0-email"));
+    assert!(outcome.rows.iter().any(|(id, _)| id == "auth0-email-smtp"));
+    Ok(())
+}
+
+/// A provider someone changed by hand (or Auth0's built-in) is put back,
+/// with a new token value, without waiting for the quarterly run.
+#[test]
+fn a_changed_email_provider_is_put_back_with_a_rolled_token() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let d = declared();
+    mint(&mut v, &mut gh, &d, &[])?;
+    v.email_provider = Some(json!({"name": "sendgrid", "enabled": true}));
+    v.smtp_pass = None;
+    mint(&mut v, &mut gh, &d, &[])?;
+    let provider = v.email_provider.clone().unwrap_or_default();
+    assert_eq!(provider["name"], "smtp");
+    assert_eq!(v.smtp_pass.as_deref(), Some("cf-rolled-deploy"));
+    assert!(
+        v.calls
+            .iter()
+            .any(|c| c.starts_with("PATCH https://a0.example/api/v2/emails/provider"))
+    );
+    Ok(())
+}
+
+/// Auth0 documents only a bare From address on the provider. If it
+/// refuses the sender name, mail still goes out from the bare address,
+/// and the next run counts that as ours instead of rolling the token.
+#[test]
+fn a_refused_sender_name_falls_back_to_the_bare_address() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    v.refuse_sender_name = true;
+    let d = declared();
+    let (_, log) = mint(&mut v, &mut gh, &d, &[])?;
+    let provider = v.email_provider.clone().unwrap_or_default();
+    assert_eq!(provider["default_from_address"], "sign-in@jimhillr.com");
+    assert!(log.contains("refused the sender name"), "{log}");
+    let first = v.smtp_pass.clone();
+    v.calls.clear();
+    mint(&mut v, &mut gh, &d, &[])?;
+    assert_eq!(v.smtp_pass, first, "an unchanged provider keeps its token");
+    assert!(
+        !v.calls
+            .iter()
+            .any(|c| c.contains("/api/v2/emails/provider") && !c.starts_with("GET")),
+        "{:?}",
+        v.calls
+    );
+    Ok(())
 }

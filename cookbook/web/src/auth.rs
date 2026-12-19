@@ -13,7 +13,7 @@ use auth_sdk::web::WebAuthProvider;
 /// Auth0 tenant. `ProviderConfig::auth0` builds the issuer (with the trailing
 /// slash OIDC discovery needs), authorize and token URLs from it.
 #[cfg(any(target_arch = "wasm32", test))]
-pub const AUTH0_DOMAIN: &str = "dev-jdadpn4pckxevrv5.us.auth0.com";
+pub const AUTH0_DOMAIN: &str = "account.jimhillr.com";
 #[cfg(target_arch = "wasm32")]
 pub const CLIENT_ID: &str = "savzmZnyHcvewGkQX8aaInwPFonC9k2x";
 

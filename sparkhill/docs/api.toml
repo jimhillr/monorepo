@@ -1,0 +1,80 @@
+# Blue Eel's API endpoints, each with exactly one access category (cost
+# decision 0005, cost/docs/api.md). Checked by `cost api-check` in the
+# audit (API-001 to API-009). The Worker is
+# sparkhill/blue_eel_manage_worker.
+#
+# Every endpoint is site-only: it serves learners', guardians' and
+# experts' own data to Blue Eel's own pages, never to anyone else, and
+# nothing here can be bought. Each one already checks a caller the site
+# alone has: an adult's Auth0 token for Blue Eel's API (the sign-in pass,
+# point 10) or a learner's key, and the browser's origin against
+# LEARNER_ORIGINS. The learner routes take the Turnstile site pass once
+# sharing is switched on (sparkhill/issues/blue-eel-api-site-pass.md).
+#
+# The Worker answers at manage.blue-eel.jimhillr.com until it moves to
+# the host below as jimhillr-blue-eel-api
+# (sparkhill/issues/blue-eel-one-app-4-retire-manage-host.md).
+# Not listed, like the status paths: /api/health, the legacy alias of
+# /livez (deploy decision 0002 phase 2), which serves no data.
+host = "api.blue-eel.jimhillr.com"
+site = "blue-eel.jimhillr.com"
+
+[[endpoint]]
+path = "/api/me"
+access = "site-only"
+sources = []
+notes = "Sign-in pass: who the adult is and what they may do in the experts' pages."
+
+[[endpoint]]
+path = "/api/access"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, the admin only: the Experts page."
+
+[[endpoint]]
+path = "/api/access/request"
+access = "site-only"
+sources = []
+notes = "Sign-in pass: asking the admin for access."
+
+[[endpoint]]
+path = "/api/feedback"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, appointed experts and the admin: notes on the letters."
+
+[[endpoint]]
+path = "/api/tracings"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, appointed experts and the admin: their uploaded tracings."
+
+[[endpoint]]
+path = "/api/learners"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, appointed experts: the learners sharing with them."
+
+[[endpoint]]
+path = "/api/guardian"
+access = "site-only"
+sources = []
+notes = "Sign-in pass with a verified email: a guardian's learners and invites."
+
+[[endpoint]]
+path = "/api/learner/session"
+access = "site-only"
+sources = []
+notes = "Sign-in pass with a verified email: a guardian's timed learner session."
+
+[[endpoint]]
+path = "/api/learner/grants"
+access = "site-only"
+sources = []
+notes = "A learner's key from Blue Eel's origins, while LEARNER_SHARING is on (off today); the site pass comes with sharing."
+
+[[endpoint]]
+path = "/api/learner/tracings"
+access = "site-only"
+sources = []
+notes = "A learner's key from Blue Eel's origins, while LEARNER_SHARING is on (off today); the site pass comes with sharing."

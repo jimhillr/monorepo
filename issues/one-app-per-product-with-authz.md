@@ -5,4 +5,13 @@ tags: [agent-generated]
 added: 2026-12-12
 ---
 
-Revisit whether each product needs a separate management app. Jim, 2026-12-12: "At some point we may want to revisit just having one app and handling it all through strong authZ." Today every product has a management app on its own host ([decision 0018](../standards/docs/decisions/0018-feature-flags.md) item 4; Blue Eel's at `manage.blue-eel.jimhillr.com`, [sparkhill decision 0003](../sparkhill/docs/decisions/0003-management-app-host.md)), so management pages never ship to every user and the product's origin keeps a stricter policy. The alternative is one app per product whose pages and API calls are gated by the shared authorization pattern ([auth_sdk decision 0002](../auth_sdk/docs/decisions/0002-one-admin-appoints-access-levels.md) and the sealed grants). Write it up as a standards decision weighing: bundle size and what an unauthorized user can download, a single Content Security Policy for both, the Auth0 sign-in a product like Blue Eel (children, signed out, SPRK-006) must never gain, one deploy instead of two, and cost at scale. Blue Eel likely stays split whatever the answer, because its learners' app must stay sign-in free.
+Move each product to one app, with its management, guardian and expert features inside it and gated by our authorization. Jim, 2026-12-12: "At some point we may want to revisit just having one app and handling it all through strong authZ." Jim, 2026-12-14: "I suppose if we have the guardian stuff in the app why not everything. I'm increasingly certain we can likely only have one app with all the functionality guarded by our authz."
+
+The rule is [standards decision 0044](../standards/docs/decisions/0044-one-app-per-product.md) (accepted 2026-12-14): one app per product, the Worker authorizes every call, tokens in memory only, one Content Security Policy, a bundle budget for the adults' pages, and the management Worker kept as the product's API Worker. Blue Eel went first: [sparkhill decision 0006](../sparkhill/docs/decisions/0006-guardian-learner-expert-rights.md) item 13 puts My learners, approvals and data rights in Blue Eel's guardian mode, and My learners is built there behind the guardian sign-in.
+
+What is left is one issue file per step, in the projects that own them:
+
+- Blue Eel: `sparkhill/issues/blue-eel-one-app-2-guardian-mode-on.md` and `blue-eel-one-app-4-retire-manage-host.md` (the experts' and admin's pages moved into Blue Eel on 2026-12-15).
+- Cookbook: `cookbook/issues/one-app-with-authz.md`.
+
+Close this file once decision 0044 is accepted and those files are the only record of the work.

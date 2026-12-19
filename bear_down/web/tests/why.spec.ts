@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './app';
 
 /**
  * The collapsed "Why it matters" on lower games still looks like something

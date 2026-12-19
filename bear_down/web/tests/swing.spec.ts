@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './app';
 
 /**
  * The Super Bowl list also shows each pick's playoff swing. It is signed

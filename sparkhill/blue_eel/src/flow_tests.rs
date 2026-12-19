@@ -3,7 +3,7 @@
 //! keeps on the device.
 
 use crate::components::practice::{CHECK_STARTED_JS, Practice};
-use crate::components::settings_panel::SettingsPanel;
+use crate::components::settings_form::SettingsForm;
 use crate::look::LOOK;
 use crate::modes::{self, ALIGNED, LETTER_SET, LETTERS_FONT, LIVE_FEEDBACK, TRACING_CHECK};
 use crate::place::{self, Place};
@@ -182,23 +182,45 @@ fn an_expert_comparing_checks_sees_both_and_saves_the_tracing() {
     assert!(screen.ran_containing("download"));
 }
 
-/// The settings panel, open until it closes, and how often it saved.
+/// The Practice settings form, shown until it saves, and how often it saved.
 #[component]
 fn OpenSettings() -> Element {
     let saves = use_context_provider(|| SettingsSaved(Signal::new(0))).0;
     let mut open = use_signal(|| true);
     rsx! {
         if open() {
-            SettingsPanel { on_close: move |()| open.set(false) }
+            SettingsForm { on_saved: move |()| open.set(false) }
         }
         p { id: "saves", "saved {saves} times" }
     }
 }
 
+/// The expert's Practice lab, with the save count to read.
+#[component]
+fn OpenLab() -> Element {
+    let saves = use_context_provider(|| SettingsSaved(Signal::new(0))).0;
+    rsx! {
+        crate::experts::lab::LabPage {}
+        p { id: "saves", "saved {saves} times" }
+    }
+}
+
 #[test]
-fn the_settings_panel_shows_what_was_saved_for_the_learner() {
+fn practice_settings_show_what_was_saved_for_the_learner() {
+    let screen = Screen::new(OpenSettings, (), &[ada("Pattern")]);
+    assert_has(
+        &screen.html(),
+        &[
+            "name=\"student\" autocomplete=\"off\" maxlength=40 placeholder=\"Your name\" value=\"Ada\"",
+            "<option value=\"Pattern\" selected=true>",
+        ],
+    );
+}
+
+#[test]
+fn the_practice_lab_shows_the_modes_saved_for_the_learner() {
     let screen = Screen::new(
-        OpenSettings,
+        OpenLab,
         (),
         &[
             ada("Pattern"),
@@ -213,8 +235,7 @@ fn the_settings_panel_shows_what_was_saved_for_the_learner() {
     assert_has(
         &screen.html(),
         &[
-            "name=\"student\" autocomplete=\"off\" maxlength=40 placeholder=\"Your name\" value=\"Ada\"",
-            "<option value=\"Pattern\" selected=true>",
+            "kept on this device for Ada",
             "<option value=\"curves\" selected=true>",
             "<option value=\"letters\" selected=true>",
             "<option value=\"v2\" selected=true>",
@@ -232,11 +253,11 @@ fn saving_a_new_technique_keeps_every_choice_and_starts_the_round_again() {
         &[ada("Pattern"), ada_chose(&TRACING_CHECK, "curves")],
     );
     screen.submit("Student");
-    // Saved as loaded: the settings, and each mode for Ada.
+    // Saved as loaded: the settings. The modes are the Practice lab's, so
+    // Practice settings leaves Ada's alone.
     let kept = settings::Settings::parse(&ada("Pattern").1);
     assert!(screen.ran(&kept.save_js()));
-    assert!(screen.ran(&modes::save_choice_js(&TRACING_CHECK, "Ada", "curves")));
-    assert!(screen.ran(&modes::save_choice_js(&LIVE_FEEDBACK, "Ada", "off")));
+    assert!(!screen.ran_containing("blueeel.mode."));
     // The technique didn't change, so Ada's round stays.
     assert!(!screen.ran(&place::reset_round_js(&place::key("Ada"))));
     // It saved once, and closed.
@@ -270,6 +291,7 @@ fn the_menu_opens_each_level_and_says_which_version_this_is() {
             "<a href=\"/word\" class=\"menu-item\"",
             "<a href=\"/capital\" class=\"menu-item\"",
             ">Practice writing capital letters</span>",
+            "<a href=\"/privacy\" class=\"menu-item menu-privacy\"",
             &format!("<span>v{}</span>", crate::VERSION),
         ],
     );
@@ -287,28 +309,19 @@ fn the_menu_opens_each_level_and_says_which_version_this_is() {
 }
 
 #[test]
-fn saving_settings_starts_the_open_level_again() {
+fn saving_settings_goes_back_and_starts_the_open_level_again() {
     let mut screen = app_at("/letter", &[]);
     screen.click("Start");
     assert_has(&screen.html(), &["<b>b</b>"]);
-    screen.click("Settings");
+    screen.click("Practice settings");
     assert_has(
         &screen.html(),
-        &[
-            "aria-label=\"Settings\" aria-expanded=\"true\"",
-            "role=\"dialog\"",
-        ],
+        &[">Practice settings</h1>", "name=\"student\""],
     );
     screen.submit("Student");
     let html = screen.html();
-    assert_has(
-        &html,
-        &[
-            "<span>Welcome!</span>",
-            "aria-label=\"Settings\" aria-expanded=\"false\"",
-        ],
-    );
-    assert!(screen.ran("window.eelCanvas && window.eelCanvas.clear();"));
+    assert_has(&html, &["<span>Welcome!</span>"]);
+    assert!(!html.contains(">Practice settings</h1>"), "{html}");
 }
 
 #[test]
@@ -349,13 +362,42 @@ fn begin_opens_the_level_a_learner_reached() {
 }
 
 #[test]
-fn picking_a_look_applies_and_keeps_it_at_once() {
-    let mut screen = Screen::new(OpenSettings, (), &[ada("Tracing")]);
+fn the_practice_lab_saves_each_mode_for_the_learner() {
+    let mut screen = Screen::new(
+        OpenLab,
+        (),
+        &[ada("Tracing"), ada_chose(&TRACING_CHECK, "curves")],
+    );
     screen.pick("look", "design-system");
-    assert!(screen.ran(&modes::save_choice_js(&LOOK, "Ada", "design-system")));
-    assert!(screen.ran(&look::apply_js(true)));
+    screen.pick("live-feedback", "on");
     assert_has(
         &screen.html(),
-        &["<option value=\"design-system\" selected=true>"],
+        &[
+            "<option value=\"design-system\" selected=true>",
+            "saved 0 times",
+        ],
+    );
+    screen.click("Save");
+    assert!(screen.ran(&modes::save_choice_js(&LOOK, "Ada", "design-system")));
+    assert!(screen.ran(&modes::save_choice_js(&LIVE_FEEDBACK, "Ada", "on")));
+    // Kept as loaded.
+    assert!(screen.ran(&modes::save_choice_js(&TRACING_CHECK, "Ada", "curves")));
+    assert_has(&screen.html(), &["Saved on this device.", "saved 1 times"]);
+}
+
+#[test]
+fn the_menu_opens_the_privacy_page() {
+    let mut screen = app_at("/letter", &[]);
+    screen.click("Menu");
+    screen.click("Privacy");
+    let html = screen.html();
+    assert!(!html.contains("role=\"dialog\""), "{html}");
+    assert_has(
+        &html,
+        &[
+            ">Privacy</h1>",
+            "What we keep when you add a learner",
+            "Only if you later share a learner",
+        ],
     );
 }

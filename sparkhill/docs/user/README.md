@@ -8,8 +8,8 @@ with both; each has its own page with the details.
 - [Using Blue Eel](blue-eel.md): for learners, parents and teachers.
 - [Using the Spark Hill website](website.md): for families looking for a
   reading tutor.
-- [Blue Eel management app](management-app.md): for Blue Eel's domain
-  experts, who review the letters.
+- [Blue Eel's experts' pages](experts.md): for Blue Eel's domain
+  experts, who review the letters, at blue-eel.jimhillr.com/experts.
 
 ## Who it's for
 
@@ -17,7 +17,8 @@ with both; each has its own page with the details.
   dyslexia, who are learning to write, and for the parents and teachers
   who sit with them. It shows how each letter is written, then checks the
   learner's own tracing. There is no account and nothing a learner types
-  or draws leaves the device.
+  or draws leaves the device, unless a grown-up chooses to share a
+  learner's practice with one of Blue Eel's experts.
 - **The website** is for families and adults who want to know what Spark
   Hill does, who runs it and how to get in touch.
 
@@ -36,8 +37,11 @@ with both; each has its own page with the details.
 - [How to set up a learner and choose what to practice](blue-eel.md#how-to-set-up-a-learner)
 - [How to move through the levels](blue-eel.md#how-to-move-through-the-levels)
 - [How domain experts compare the two tracing checks](blue-eel.md#how-to-compare-the-two-checks)
+- [How to share a learner's practice with an expert](blue-eel.md#how-to-share-a-learners-practice-with-an-expert)
+- [How a guardian starts a learner session](blue-eel.md#how-a-guardian-starts-a-learner-session)
 - [How to find something on the website and contact Spark Hill](website.md#how-to-find-something-on-the-website)
-- [How domain experts review the letters in the management app](management-app.md#how-to-review-the-letters)
+- [How domain experts review the letters](experts.md#how-to-review-the-letters)
+- [How experts see the learners who shared with them](experts.md#how-to-see-learners-who-shared-with-you)
 
 ## Getting help
 

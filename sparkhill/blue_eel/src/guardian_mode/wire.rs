@@ -1,0 +1,111 @@
+//! The JSON guardian mode and the management Worker exchange on
+//! [`GUARDIAN_PATH`] (sparkhill decision 0006 items 1 to 3 and 13): Blue
+//! Eel's own copy of the guardian's half of
+//! `../../blue_eel_manage_worker/src/guardians/wire.rs`, so no crate builds
+//! another. The tests read the Worker's `tests/guardians-wire.json`, as
+//! the Worker's own do, so the copies can't drift apart.
+use serde::{Deserialize, Serialize};
+
+/// The Worker's route, with the adult's Auth0 token and a
+/// verified email: `GET` their [`GuardianPage`], `POST` a
+/// [`GuardianAction`].
+pub const GUARDIAN_PATH: &str = "/api/guardian";
+
+/// The most learners one guardian adds.
+pub const MAX_LEARNERS: usize = 10;
+
+/// The most guardians one learner has: the one who added them and one
+/// they invite.
+pub const MAX_GUARDIANS: usize = 2;
+
+/// An adult role someone confirms on first use (decision 0006 item 2).
+/// Experts confirm through the expert agreement instead.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    /// A learner's parent or legal guardian.
+    Guardian,
+    /// Someone who teaches.
+    Educator,
+}
+
+/// What a signed-in adult asks for. Unknown fields are refused, so a
+/// birthday or a full name sent by mistake is never kept.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
+pub enum GuardianAction {
+    /// The neutral adult question: their year of birth (never kept), the
+    /// role they confirm, and the notice version they were shown.
+    ConfirmAdult {
+        role: Role,
+        birth_year: u16,
+        notice: u32,
+    },
+    /// Add a learner the guardian looks after.
+    AddLearner { nickname: String, avatar: String },
+    /// An invite code for a second guardian.
+    InviteGuardian { learner: String },
+    /// Become a learner's second guardian with an invite code.
+    AcceptInvite { code: String },
+}
+
+/// What the Guardian page shows.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GuardianPage {
+    /// Whether sign-up is open where the adult is (`consent.toml`).
+    pub open: bool,
+    /// The learner notice version the app must show before the adult
+    /// question.
+    pub notice: u32,
+    /// That notice's items, from `docs/privacy/learner-notice.toml`, so
+    /// the app shows the very words the Worker holds the adult to.
+    #[serde(default)]
+    pub notice_items: Vec<NoticeItem>,
+    /// `None` until they answer the adult question.
+    pub adult: Option<Adult>,
+    pub learners: Vec<LearnerProfile>,
+    /// An invite code just made by [`GuardianAction::InviteGuardian`],
+    /// shown once.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<Code>,
+}
+
+/// What the adult confirmed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Adult {
+    pub guardian: bool,
+    pub educator: bool,
+    /// Seconds since the Unix epoch.
+    pub confirmed_at: u64,
+}
+
+/// One learner the guardian looks after.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LearnerProfile {
+    pub id: String,
+    pub nickname: String,
+    pub avatar: String,
+    pub consent_level: u8,
+    /// How many guardians they have, this one included.
+    pub guardians: u8,
+}
+
+/// A one-time code.
+#[allow(clippy::struct_field_names)] // `code` is the wire's name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Code {
+    /// `invite`.
+    pub kind: String,
+    /// Ten letters and digits, without look-alikes.
+    pub code: String,
+    pub expires_at: u64,
+}
+
+/// One item of the learner notice, as the app shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NoticeItem {
+    /// The consent level it is kept at: 0 for guardians' own records, 2
+    /// only while a learner shares.
+    pub level: u8,
+    pub says: String,
+}

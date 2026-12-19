@@ -85,7 +85,7 @@ jobs:
             git show "$BEFORE:infra/docs/secrets.toml" >"$RUNNER_TEMP/before.toml" 2>/dev/null || : >"$RUNNER_TEMP/before.toml"
           fi
 
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           working_directory: infra
 
@@ -157,3 +157,16 @@ jobs:
         run: |
           gh workflow run infra-apply.yml --ref main --repo "$GITHUB_REPOSITORY"
           echo "Queued **Infra Apply** to plan and apply with the new scopes." >> "$GITHUB_STEP_SUMMARY"
+
+      # A Worker secret minted here (a Turnstile secret) reaches its Worker
+      # only through that project's deploy, so queue it now.
+      - name: Redeploy the projects that install a new value
+        if: steps.mint.outputs.projects != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECTS: ${{ steps.mint.outputs.projects }}
+        run: |
+          for p in $PROJECTS; do
+            gh workflow run push-main.yml --ref main --repo "$GITHUB_REPOSITORY" -f project="$p"
+            echo "Queued **Push Main CI/CD** for \`$p\` to install its new secret." >> "$GITHUB_STEP_SUMMARY"
+          done

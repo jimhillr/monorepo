@@ -1,28 +1,81 @@
 //! Which answer a request asks for. Plain Rust, so the routing is tested.
 
+use bear_down_core::Team;
+
 /// A route the Worker answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Route {
-    /// `GET /live/scoreboard.json`, the `bear-down-live/1` file.
+pub enum Route<'a> {
+    /// `GET /live/scoreboard.json`, the `bear-down-live/1` file, open only
+    /// while `LEGACY_OPEN` is `true` (the move to the site pass).
     Scoreboard,
+    /// `GET /v1/live/scoreboard.json`: the same file, for a valid site pass
+    /// only (cost decision 0005).
+    PassedScoreboard,
+    /// `GET /v1/odds/<team>.json`: the current computation's rooting guide for
+    /// `team`, for a valid site pass only (`bear_down` decision 0019 point 4).
+    OddsCurrent {
+        team: Team,
+    },
+    /// `GET /v1/odds/<team>/<inputs>.json`: a past computation's rooting guide
+    /// for `team`, for a valid site pass only (`bear_down` decision 0019 point 4).
+    OddsAt {
+        team: Team,
+        inputs: &'a str,
+    },
+    /// `POST /v1/pass`: a Turnstile token in, a 15-minute site pass out.
+    Pass,
     /// `/livez`, `/readyz`, `/healthz`, `/startupz`.
     Health,
-    /// `/infoz`: what the Worker is and which seat it polls; cacheable.
+    /// `/infoz`: what the Worker is, which seat it polls and the current odds key; cacheable.
     Info,
     /// `/version.json` (deploy/AGENTS.md).
     Version,
-    /// A CORS preflight for the scoreboard.
+    /// A CORS preflight for the scoreboard, odds or pass routes.
     Preflight,
     MethodNotAllowed,
     NotFound,
 }
 
+/// Parses `/v1/odds/<team>.json` or `/v1/odds/<team>/<inputs>.json`.
+fn parse_odds_path(path: &str) -> Option<Route<'_>> {
+    let rest = path.strip_prefix("/v1/odds/")?;
+    if let Some(team_str) = rest.strip_suffix(".json")
+        && !team_str.contains('/')
+    {
+        return Team::from_abbr(team_str).map(|team| Route::OddsCurrent { team });
+    }
+    let (team_str, tail) = rest.split_once('/')?;
+    if tail.contains('/') {
+        return None;
+    }
+    let inputs = tail.strip_suffix(".json")?;
+    if !is_valid_inputs_key(inputs) {
+        return None;
+    }
+    Team::from_abbr(team_str).map(|team| Route::OddsAt { team, inputs })
+}
+
+/// An inputs key is 32 lowercase hex digits in production; accept short
+/// ASCII alphanumeric keys in tests while refusing empty or huge strings.
+fn is_valid_inputs_key(inputs: &str) -> bool {
+    !inputs.is_empty() && inputs.len() <= 64 && inputs.bytes().all(|b| b.is_ascii_alphanumeric())
+}
+
 /// Picks the route for a method and path. `HEAD` reads like `GET`.
 #[must_use]
-pub fn route(method: &str, path: &str) -> Route {
+pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
+    if let Some(odds_route) = parse_odds_path(path) {
+        return match method {
+            "GET" | "HEAD" => odds_route,
+            "OPTIONS" => Route::Preflight,
+            _ => Route::MethodNotAllowed,
+        };
+    }
     let known = matches!(
         path,
         "/live/scoreboard.json"
+            | "/v1/live/scoreboard.json"
+            | "/v1/pass"
             | "/livez"
             | "/readyz"
             | "/healthz"
@@ -31,7 +84,11 @@ pub fn route(method: &str, path: &str) -> Route {
             | "/version.json"
     );
     match (method, path) {
-        ("OPTIONS", "/live/scoreboard.json") => Route::Preflight,
+        ("OPTIONS", "/live/scoreboard.json" | "/v1/live/scoreboard.json" | "/v1/pass") => {
+            Route::Preflight
+        }
+        ("GET" | "HEAD", "/v1/live/scoreboard.json") => Route::PassedScoreboard,
+        ("POST", "/v1/pass") => Route::Pass,
         ("GET" | "HEAD", "/live/scoreboard.json") => Route::Scoreboard,
         ("GET" | "HEAD", "/livez" | "/readyz" | "/healthz" | "/startupz") => Route::Health,
         ("GET" | "HEAD", "/infoz") => Route::Info,
@@ -79,8 +136,60 @@ mod tests {
         }
         assert_eq!(route("GET", "/infoz"), Route::Info);
         assert_eq!(route("GET", "/version.json"), Route::Version);
+        assert_eq!(
+            route("GET", "/v1/live/scoreboard.json"),
+            Route::PassedScoreboard
+        );
+        assert_eq!(route("POST", "/v1/pass"), Route::Pass);
+        assert_eq!(route("GET", "/v1/pass"), Route::MethodNotAllowed);
+        assert_eq!(route("OPTIONS", "/v1/pass"), Route::Preflight);
+        // The record is never served: the site's build reads it from D1.
+        assert_eq!(route("GET", "/v1/record/entries.jsonl"), Route::NotFound);
         assert_eq!(route("GET", "/"), Route::NotFound);
         assert_eq!(route("GET", "/live/scoreboard.json/x"), Route::NotFound);
+    }
+
+    #[test]
+    fn odds_routes() {
+        assert_eq!(
+            route("GET", "/v1/odds/CHI.json"),
+            Route::OddsCurrent { team: Team::BEARS }
+        );
+        assert_eq!(
+            route("HEAD", "/v1/odds/CHI.json"),
+            Route::OddsCurrent { team: Team::BEARS }
+        );
+        assert_eq!(route("OPTIONS", "/v1/odds/CHI.json"), Route::Preflight);
+        assert_eq!(route("POST", "/v1/odds/CHI.json"), Route::MethodNotAllowed);
+        let inputs = "aaaa0000aaaa0000";
+        assert_eq!(
+            route("GET", &format!("/v1/odds/CHI/{inputs}.json")),
+            Route::OddsAt {
+                team: Team::BEARS,
+                inputs,
+            }
+        );
+        assert_eq!(
+            route("HEAD", &format!("/v1/odds/CHI/{inputs}.json")),
+            Route::OddsAt {
+                team: Team::BEARS,
+                inputs,
+            }
+        );
+        assert_eq!(
+            route("OPTIONS", &format!("/v1/odds/CHI/{inputs}.json")),
+            Route::Preflight
+        );
+        assert_eq!(
+            route("DELETE", &format!("/v1/odds/CHI/{inputs}.json")),
+            Route::MethodNotAllowed
+        );
+        // Unknown teams, bad keys and extra segments are 404.
+        assert_eq!(route("GET", "/v1/odds/NOPE.json"), Route::NotFound);
+        assert_eq!(route("GET", "/v1/odds/CHI/.json"), Route::NotFound);
+        assert_eq!(route("GET", "/v1/odds/CHI/bad key.json"), Route::NotFound);
+        assert_eq!(route("GET", "/v1/odds/CHI/a/b.json"), Route::NotFound);
+        assert_eq!(route("GET", "/v1/odds/CHI"), Route::NotFound);
     }
 
     #[test]

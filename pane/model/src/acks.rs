@@ -25,9 +25,7 @@ pub const MAX_PAGES: usize = 5;
 /// `page` (from 1).
 #[must_use]
 pub fn merged_search_url(since: &str, page: usize) -> String {
-    format!(
-        "https://api.github.com/search/issues?q=repo%3Ajimhillr%2Fmonorepo+is%3Apr+is%3Amerged+merged%3A%3E%3D{since}&per_page={PER_PAGE}&page={page}"
-    )
+    format!("/api/github/merged?since={since}&page={page}")
 }
 
 /// What the browser keeps: the first day it lists PRs from, and the PRs
@@ -247,7 +245,6 @@ mod tests {
     #[test]
     fn the_search_url_filters_by_merge_date() {
         let url = merged_search_url("2026-11-27", 2);
-        assert!(url.contains("is%3Amerged+merged%3A%3E%3D2026-11-27"));
-        assert!(url.ends_with("&per_page=100&page=2"));
+        assert_eq!(url, "/api/github/merged?since=2026-11-27&page=2");
     }
 }

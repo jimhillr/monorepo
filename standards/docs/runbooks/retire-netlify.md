@@ -18,8 +18,8 @@ Pages), nothing uses Netlify. This deletes what's left there.
 ## Why a person
 
 Deleting a site, a DNS zone and an account in a vendor dashboard is a
-deletion in Jim's own account. IaC never deletes (decision 0007), and
-agents hold no Netlify credential.
+deletion in Jim's own account. Netlify isn't in IaC, and agents hold
+no Netlify credential.
 
 ## Before you start
 

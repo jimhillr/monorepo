@@ -40,7 +40,10 @@ check() { # name, files, checks JSON, reviews JSON, expected prefix
 }
 
 pr false jimhillr-agt '[]' 40
-check "green agent PR is approved" "pane/web/src/main.rs" "$green" '[]' "approve: jimhillr-reviewer rules v3"
+check "green agent PR is approved" "pane/web/src/main.rs" "$green" '[]' "approve: jimhillr-reviewer rules v4"
+pr false 'jimhillr-agt-app[bot]' '[]' 40
+check "green agt-app bot PR is approved" "pane/web/src/main.rs" "$green" '[]' "approve: jimhillr-reviewer rules v4"
+pr false jimhillr-agt '[]' 40
 check "a second run doesn't approve again" "pane/web/src/main.rs" "$green" \
   '[{"user":{"login":"jimhillr-reviewer"},"state":"APPROVED","commit_id":"abcdef1234"}]' "skip: already approved"
 check "an approval of an older commit doesn't count" "pane/web/src/main.rs" "$green" \
@@ -90,12 +93,28 @@ pr false jimhillr-agt '[{"name":"human-review"}]' 40
 check "held for a human" "pane/web/src/main.rs" "$green" '[]' "skip: labelled human-review"
 pr true jimhillr-agt '[]' 40
 check "draft" "pane/web/src/main.rs" "$green" '[]' "skip: draft"
-pr false dependabot[bot] '[]' 40
-check "not an agent PR" "pane/web/src/main.rs" "$green" '[]' "skip: author dependabot[bot]"
+pr false someone-else '[]' 40
+check "unknown author is skipped" "pane/web/src/main.rs" "$green" '[]' "skip: author someone-else is not allowed"
 pr false jimhillr-agt '[]' 2000
 check "too big" "pane/web/src/main.rs" "$green" '[]' "skip: 2003 changed lines"
 pr false jimhillr-agt '[]' 40 claude/other
 check "stacked" "pane/web/src/main.rs" "$green" '[]' "skip: based on claude/other"
+
+# Dependabot PRs: no Attention section or PR summary required, lockfiles may be
+# large, but must only touch dependency files outside protected paths and pass
+# all checks (including CI result and License audit).
+dep_green='{"check_runs":[{"name":"CI result","status":"completed","conclusion":"success"},
+  {"name":"License audit","status":"completed","conclusion":"success"}],
+  "statuses":[]}'
+pr false 'dependabot[bot]' '[{"name":"dependencies"},{"name":"rust"}]' 2500 main "Bumps serde."
+check "green dependabot lockfile PR is approved" $'product_db/Cargo.toml\nproduct_db/Cargo.lock' "$dep_green" '[]' "approve: jimhillr-reviewer rules v4"
+check "dependabot touching non-dependency file is skipped" "product_db/src/lib.rs" "$dep_green" '[]' "skip: dependabot touches non-dependency file product_db/src/lib.rs"
+check "dependabot touching protected path is skipped" "auth_sdk/Cargo.lock" "$dep_green" '[]' "skip: touches auth_sdk/Cargo.lock"
+check "dependabot with failing License audit is skipped" "product_db/Cargo.lock" \
+  '{"check_runs":[{"name":"CI result","status":"completed","conclusion":"success"},{"name":"License audit","status":"completed","conclusion":"failure"}],"statuses":[]}' \
+  '[]' "skip: check License audit is failure"
+pr false 'dependabot[bot]' '[{"name":"dependencies"},{"name":"security"}]' 10 main "Bumps action."
+check "dependabot with security label is skipped" "product_db/Cargo.lock" "$dep_green" '[]' "skip: labelled security"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures auto-review test(s) failed"

@@ -5,8 +5,11 @@ Bear Down's live scoreboard: phase 2 of the
 [decision 0015](../docs/decisions/0015-live-data-apart-from-the-simulation.md).
 A Rust Worker (workers-rs) with one SQLite-backed Durable Object.
 
-**Not deployed yet.** The deploy (with its load eval, isolation guide and
-the API key) is the next step; `mise run deploy` only says so for now. The remaining steps are in
+**Deployed** by Push Main CI/CD as `jimhillr-bear-down-live`; the page
+reads it on <https://bear-down-live.jimhillr.com> (a Workers custom domain
+from infra's `zones.rs`). Live scores start once Jim adds the BALLDONTLIE
+key ([runbook](../../standards/docs/runbooks/add-balldontlie-key.md));
+until then the file says `no_source`. What's left is in
 [issues/live-scores-service.md](../issues/live-scores-service.md).
 
 ## What it does
@@ -19,9 +22,12 @@ the API key) is the next step; `mise run deploy` only says so for now. The remai
   [`bear-down-live/1`](../docs/live-format.md) file, so the page never sees
   a vendor's format and swapping sources changes one adapter
   (`src/source.rs`).
-- **`GET /live/scoreboard.json`** serves that file with when it was
-  fetched, from which source, and `next_poll_seconds`. Only the page's
-  origin (`ALLOWED_ORIGIN`) may read it from a browser.
+- **`GET /v1/live/scoreboard.json`** serves that file with when it was
+  fetched, from which source, and `next_poll_seconds`, to Bear Down's own
+  page only (see [Who may read it](#who-may-read-it)).
+- **`GET /live/scoreboard.json`**, the old open address, is closed: it
+  answers `403 site_only` like any call without a pass (`LEGACY_OPEN` is
+  `false`, and stays so: BALLDONTLIE's terms forbid an open feed).
 - **Finals are cross-checked.** With a `SECOND_SOURCE` set, a final is
   asked of the second source (at most once a minute) and marked
   `confirmed` or `disputed` (`src/crosscheck.rs`).
@@ -30,9 +36,59 @@ the API key) is the next step; `mise run deploy` only says so for now. The remai
   keeps its kickoff clock (`src/budget.rs`). Past 80% of the cap every
   page is told to ask once a minute instead of every 15 seconds.
 - **Nothing about fans.** No cookies, no identifiers, Workers Logs off,
-  and the Worker logs only a source's own failures.
-- `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` and
-  `/version.json`.
+  and the Worker logs only a source's own failures and the record's (the site or the database not answering).
+- **The published record** (BEAR-016,
+  [decision 0016](../docs/decisions/0016-track-record-in-bear-downs-own-database.md)).
+  The `Recorder` Durable Object looks at the site every 15 minutes and,
+  when it shows a new build, keeps all 32 guides' odds as one row in Bear
+  Down's own D1 database (`jimhillr-bear-down`, binding `DB`), which
+  triggers keep append-only. The Worker never serves the rows: the site's
+  deploy reads them from D1 with its own token and scores them into
+  `record.json`, and `/version.json`, which the deploy reads after it
+  ships, wakes the recorder ([format](../docs/rooting-json.md#the-record)).
+  The table is `src/record.rs`, and `migrations/0001_bear_down_record.sql`
+  is its migration, which a test keeps equal and the deploy applies.
+- **The odds API** (decision 0019 points 3 to 5): the site's release step
+  appends every computation's 32 guides to `bear_down_odds` and names the
+  current one in `bear_down_odds_current`, with the SQL in
+  `bear_down_core::odds` and its own token. The tables and read queries are
+  in `src/odds.rs` (`migrations/0002_bear_down_odds.sql`; tests run them on
+  SQLite and check `EXPLAIN QUERY PLAN`). `GET /v1/odds/<team>.json` serves
+  the current key's guide (`Cache-Control: private, max-age=30`) and
+  `GET /v1/odds/<team>/<inputs>.json` serves a past key
+  (`Cache-Control: private, max-age=86400, immutable`), both with `ETag`
+  set to the key (`If-None-Match` -> `304`), gated by a valid site pass
+  (verified via the `Scoreboard` Durable Object's `/check` without spending
+  the scoreboard's daily budget), and never answering a `provisional` row.
+- `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
+  `odds_inputs`, read by the game-day workflow's `bear_down stale --current`)
+  and `/version.json`.
+
+## Who may read it
+
+BALLDONTLIE's [terms](https://www.balldontlie.io/terms) (section 6) forbid
+turning their data into a feed others can call, paid or free, so the scores
+are for Bear Down's page only, never sold by 402
+([cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)):
+
+1. The page runs an invisible Cloudflare Turnstile widget (action
+   `api-pass`) and posts its token to **`POST /v1/pass`**.
+2. The Worker checks `Origin` (a first filter only), asks Turnstile's
+   `siteverify` with the `TURNSTILE_SECRET_KEY` Worker secret and no IP
+   address, and requires the site's hostname and the action.
+3. The Durable Object mints a **site pass** (`pay_gate`): `v1.<payload>.<tag>`,
+   HMAC-SHA-256 over `{v, aud, scope, exp, id}`, 15 minutes, with a key it
+   made itself and keeps (a new one daily, the old one kept a day), so the
+   keys are no credential anyone holds.
+4. The page sends the pass as `Authorization: Bearer`; the object checks
+   it in constant time and allows 12 calls a minute per pass. Anything else
+   gets `403 {"error":"site_only"}` and costs no budget.
+
+Without the Turnstile secret, `/v1/pass` answers `503 pass_unavailable`
+and the page shows kickoff times without live scores.
+The steps left (widget, page, closing the old address, the
+`api.bear-down.jimhillr.com` host) are the "Live scores site pass" issues
+in [../issues/](../issues/).
 
 ## Sources
 

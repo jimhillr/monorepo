@@ -57,6 +57,7 @@ fn pr_plan_labels_from_a_job_that_runs_no_pr_code() {
         "the job with write permissions must not check out the PR"
     );
     assert!(label.contains("credential-change"));
+    assert!(label.contains("iac-delete"));
     assert_eq!(wf["permissions"]["contents"].as_str(), Some("read"));
     assert!(wf["jobs"]["plan"].get("permissions").is_none());
 }
@@ -337,7 +338,14 @@ fn parse_mint_where() -> BTreeMap<String, Vec<String>> {
     };
     let mut map = BTreeMap::new();
     for c in doc["credential"].as_array().expect("[[credential]]") {
-        if c.get("mint").and_then(toml::Value::as_str) == Some("github-app") {
+        // A GitHub App key is made by hand; an Auth0 Flows connection keeps
+        // its secret only in Auth0's vault, and Auth0's SMTP token only in
+        // Auth0's email provider, never in a GitHub secret.
+        let mint = c.get("mint").and_then(toml::Value::as_str);
+        if matches!(
+            mint,
+            Some("github-app" | "auth0-flow-connection" | "auth0-email-provider")
+        ) {
             continue;
         }
         let targets = strings(c.get("targets"));
@@ -346,7 +354,11 @@ fn parse_mint_where() -> BTreeMap<String, Vec<String>> {
             .into_iter()
             .chain(strings(c.get("plain")))
         {
-            map.insert(name, targets.clone());
+            // A name may live in several places for different credentials:
+            // each project's deploy token is CLOUDFLARE_API_TOKEN in its own
+            // deploy-<project> environment (iam decision 0002).
+            let places: &mut Vec<String> = map.entry(name).or_default();
+            places.extend(targets.iter().cloned());
         }
     }
     assert!(
@@ -488,10 +500,17 @@ fn every_infra_job_secret_is_provisioned_in_its_environment() {
 #[test]
 fn the_deploy_token_is_read_only_in_main_only_environments() {
     let minted = parse_mint_where();
-    assert_eq!(
-        minted.get("CLOUDFLARE_API_TOKEN"),
-        Some(&vec!["production".to_string(), "infra".to_string()]),
-        "infra/docs/secrets.toml should put the deploy token in production and infra only"
+    let places = minted
+        .get("CLOUDFLARE_API_TOKEN")
+        .cloned()
+        .unwrap_or_default();
+    assert!(
+        places.starts_with(&["production".to_string(), "infra".to_string()]),
+        "infra/docs/secrets.toml should put the shared deploy token in production and infra, got {places:?}"
+    );
+    assert!(
+        places[2..].iter().all(|p| p.starts_with("deploy-")),
+        "every other deploy token lives in its project's own deploy-<project> environment, got {places:?}"
     );
     let dir = get_repo_root().join(".github/workflows");
     let mut readers = 0;
@@ -523,7 +542,8 @@ fn the_deploy_token_is_read_only_in_main_only_environments() {
             }
             let env = job_environment(job);
             assert!(
-                matches!(env, Some("production" | "infra")),
+                matches!(env, Some("production" | "infra"))
+                    || env.is_some_and(|e| e.starts_with("deploy-")),
                 "{name} job {job_id:?} reads the deploy token outside production or infra \
                  (environment: {env:?})"
             );

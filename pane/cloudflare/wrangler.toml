@@ -14,15 +14,17 @@ keep_vars = true
 [build]
 command = "worker-build --release"
 
-# The Dioxus build, made by `mise run release` in ../web. Static asset
-# requests are free and unlimited; only /api/* runs the Worker and counts
-# against the free plan's 100,000 requests a day.
+# The Dioxus build, made by `mise run release` in ../web. Every request except
+# GET/HEAD `/version.json` runs the Worker first (`run_worker_first = true`)
+# for fail-closed Cloudflare Access verification before serving static assets
+# or `/api/*`, staying well within 1% of the free plan's 100,000 requests/day
+# limit.
 [assets]
 directory = "../web/dist/public"
 binding = "ASSETS"
 # Dioxus routes such as /projects/pane are client side: serve index.html.
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = true
 
 # Workers Logs, inside the free plan's daily log allowance.
 [observability]
@@ -36,3 +38,8 @@ enabled = true
 #   jimhillr-pane.
 # - ACCESS_ALLOWED_EMAILS (optional): comma-separated allowlist of emails
 #   (case-insensitive) for defense-in-depth on top of the Access policy.
+#
+# Read-only GitHub App credentials for `/api/github/*` (private GitHub Phase 6):
+# - GITHUB_APP_ID: read-only GitHub App ID (var or secret)
+# - GITHUB_APP_KEY: GitHub App private key (.pem text, Worker secret)
+# - GITHUB_REPO (optional): defaults to "jimhillr/monorepo"

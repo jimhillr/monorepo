@@ -5,7 +5,7 @@
 
 use crate::SettingsSaved;
 use crate::components::practice::{ComparePanel, ComparePanelProps};
-use crate::components::settings_panel::SettingsPanel;
+use crate::components::settings_form::SettingsForm;
 use crate::technique::Technique;
 use crate::test_device::{Screen, app_at, assert_has};
 use crate::tracing_check::{Measure, Reason, Verdict};
@@ -16,12 +16,12 @@ fn page(path: &str) -> String {
     app_at(path, &[]).html()
 }
 
-/// The settings panel, as the header's Settings button opens it.
+/// The Practice settings form, as its page shows it.
 fn settings_panel() -> String {
     #[component]
     fn Open() -> Element {
         use_context_provider(|| SettingsSaved(Signal::new(0)));
-        rsx! { SettingsPanel { on_close: move |()| {} } }
+        rsx! { SettingsForm { on_saved: move |()| {} } }
     }
     Screen::new(Open, (), &[]).html()
 }
@@ -46,7 +46,8 @@ fn every_page_has_the_header_with_both_drawers_closed() {
             &html,
             &[
                 "aria-label=\"Menu\" aria-expanded=\"false\"",
-                "aria-label=\"Settings\" aria-expanded=\"false\"",
+                ">This device</span>",
+                "<a href=\"/settings\" class=\"menu-item\"",
                 "<a href=\"/\" class=\"brand\"",
                 // A new learner reads the device's own font.
                 "font-family: system-ui, -apple-system, sans-serif",
@@ -70,7 +71,9 @@ fn home_greets_a_new_learner_and_begins_with_letters() {
     );
     // The brand marks the page it is on.
     assert!(html.contains("class=\"brand\" aria-current=\"page\""));
-    assert!(!page("/letter").contains("aria-current"));
+    let letter = page("/letter");
+    assert!(!letter.contains("class=\"brand\" aria-current"));
+    assert!(letter.contains("<a href=\"/letter\" class=\"menu-item\" aria-current=\"page\""));
 }
 
 #[test]
@@ -121,12 +124,11 @@ fn a_wrong_address_says_so_and_goes_back_home() {
 }
 
 #[test]
-fn the_settings_panel_starts_empty_on_tracing_with_todays_checks() {
+fn practice_settings_start_empty_on_tracing_with_todays_checks() {
     let html = settings_panel();
     assert_has(
         &html,
         &[
-            "role=\"dialog\" aria-modal=\"true\" aria-label=\"Settings\" data-trap=\"settings\"",
             "name=\"student\"",
             "maxlength=40 placeholder=\"Your name\" value=\"\"",
             "name=\"sequence\"",
@@ -145,14 +147,41 @@ fn the_settings_panel_starts_empty_on_tracing_with_todays_checks() {
     );
 }
 
+/// The expert's Practice lab (`experts/lab.rs`, sparkhill decision 0007
+/// item 3).
+fn practice_lab() -> String {
+    #[component]
+    fn Open() -> Element {
+        use_context_provider(|| SettingsSaved(Signal::new(0)));
+        rsx! { crate::experts::lab::LabPage {} }
+    }
+    Screen::new(Open, (), &[]).html()
+}
+
+#[test]
+fn practice_settings_no_longer_show_the_experts_modes() {
+    let html = settings_panel();
+    assert!(!html.contains("For domain experts"), "{html}");
+    for key in [
+        "tracing-check",
+        "live-feedback",
+        "letters",
+        "look",
+        "practice-screen",
+    ] {
+        assert!(!html.contains(&format!("name=\"{key}\"")), "{key}");
+    }
+}
+
 #[test]
 fn the_experts_settings_show_each_mode_on_todays_choice() {
-    let html = settings_panel();
+    let html = practice_lab();
     assert_has(
         &html,
         &[
-            ">For domain experts</legend>",
-            // Check, While drawing, Letters, Aligned letters, Font, Look.
+            "<legend>For domain experts</legend>",
+            // Check, While drawing, Letters, Aligned letters, Font, Look,
+            // Practice screen.
             "<select name=\"tracing-check\"",
             "<option value=\"points\" selected=true>points</option>",
             "<option value=\"compare\">compare</option>",
@@ -165,11 +194,14 @@ fn the_experts_settings_show_each_mode_on_todays_choice() {
             "<option value=\"system\" selected=true>system</option>",
             "<select name=\"look\"",
             "<option value=\"classic\" selected=true>classic</option>",
+            "<select name=\"practice-screen\"",
+            "<option value=\"canvas\" selected=true>canvas</option>",
+            "<option value=\"bevy\">bevy</option>",
             // The version to quote in feedback about the shapes.
             "Lettering version v0 (traced). Please name it",
         ],
     );
-    assert_eq!(html.matches("as today.").count(), 5, "{html}");
+    assert_eq!(html.matches("as today.").count(), 6, "{html}");
 }
 
 #[test]
@@ -232,4 +264,33 @@ fn the_compare_panel_gives_both_verdicts_and_saves_with_a_label() {
     );
     // Nothing is saved until the expert presses Save.
     assert!(!html.contains("role=\"status\""), "{html}");
+}
+
+#[test]
+fn the_share_panel_says_what_is_shared_before_anything_is() {
+    use crate::components::share_panel::{SharePanel, SharePanelProps};
+    let html = Screen::new(
+        SharePanel,
+        SharePanelProps {
+            learner: "Ada".into(),
+            name: None,
+        },
+        &[],
+    )
+    .html();
+    assert_has(
+        &html,
+        &[
+            "Share with an expert",
+            "Nothing is shared until you do",
+            "What is shared",
+            "Never shared",
+            "the drawing",
+            "parent, guardian or teacher, and I agree",
+            "type=\"email\"",
+        ],
+    );
+    // Share waits for the box to be ticked; no list before sharing.
+    assert!(html.contains(">Share</button>") && html.contains("disabled=true>Share"));
+    assert!(!html.contains(">Remove</button>"));
 }

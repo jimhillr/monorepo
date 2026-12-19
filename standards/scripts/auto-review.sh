@@ -20,9 +20,10 @@
 # Rules version, written into every approval.
 set -euo pipefail
 
-RULES=v3
+RULES=v4
 REVIEWER=jimhillr-reviewer
-AUTHOR=jimhillr-agt
+AGENT_AUTHORS='jimhillr-agt jimhillr-agt-app[bot]'
+DEPENDABOT_AUTHOR='dependabot[bot]'
 MAX_LINES=1500
 MAX_FILES=100
 # Labels with a red or orange attention badge (pane_model::queue).
@@ -48,7 +49,7 @@ BLOCK_PATHS='^\.github/
 ^mise\.toml$
 ^infra/
 ^tofu_state/
-^threat/
+^risk/
 ^auth_sdk/
 ^jimhillr/
 ^genai/priorities\.toml$
@@ -62,15 +63,26 @@ BLOCK_PATHS='^\.github/
 (^|/)wrangler\.jsonc?$
 (^|/)_headers$
 (^|/)\.env'
+# Files a dependabot[bot] PR is allowed to change for auto-approval.
+DEPENDABOT_ALLOWED_PATH='(^|/)(Cargo\.(toml|lock)|package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$'
 # The checks that must have run and passed, on top of "every check passed".
-REQUIRED_CHECKS='CI result
+AGENT_REQUIRED_CHECKS='CI result
 PR summary'
+DEPENDABOT_REQUIRED_CHECKS='CI result'
 # This workflow's own job, ignored when reading the head's checks.
 SELF_CHECK='Auto review'
 
+is_agent_author() {
+  local author=$1 a
+  for a in $AGENT_AUTHORS; do
+    [ "$author" = "$a" ] && return 0
+  done
+  return 1
+}
+
 decide() {
   local pr=$1 files=$2 checks=$3 reviews=$4
-  local number draft base author sha adds dels nfiles
+  local number draft base author sha adds dels nfiles is_dependabot=false
   number=$(jq -r '.number' "$pr")
   draft=$(jq -r '.draft' "$pr")
   base=$(jq -r '.base.ref' "$pr")
@@ -82,7 +94,12 @@ decide() {
 
   [ "$draft" = false ] || { echo "skip: draft"; return; }
   [ "$base" = main ] || { echo "skip: based on $base, not main"; return; }
-  [ "$author" = "$AUTHOR" ] || { echo "skip: author $author is not $AUTHOR"; return; }
+  if [ "$author" = "$DEPENDABOT_AUTHOR" ]; then
+    is_dependabot=true
+  elif ! is_agent_author "$author"; then
+    echo "skip: author $author is not allowed"
+    return
+  fi
 
   local label
   for label in $BLOCK_LABELS; do
@@ -92,26 +109,34 @@ decide() {
     fi
   done
 
-  # The tags on the description's Attention section bullets, one per line.
-  local tags tag
-  tags=$(jq -r '.body // ""' "$pr" | tr -d '\r' | awk '
-    /^#+[ \t]/ { h = $0; sub(/^#+[ \t]+/, "", h); on = (tolower(h) ~ /^attention[ \t]*$/); if (on) seen = 1; next }
-    on && /^[ \t]*- / { for (i = 2; i <= NF; i++) if ($i ~ /[A-Za-z0-9]/) { t = $i; sub(/:$/, "", t); gsub(/`/, "", t); print t; break } }
-    END { if (!seen) print "<none>" }')
-  if [ "$tags" = "<none>" ]; then
-    echo "skip: no Attention section in the description"
-    return
-  fi
-  for tag in $BLOCK_TAGS; do
-    if grep -qx -- "$tag" <<<"$tags"; then
-      echo "skip: attention tag $tag needs a human"
+  if [ "$is_dependabot" = false ]; then
+    # The tags on the description's Attention section bullets, one per line.
+    local tags tag
+    tags=$(jq -r '.body // ""' "$pr" | tr -d '\r' | awk '
+      /^#+[ \t]/ { h = $0; sub(/^#+[ \t]+/, "", h); on = (tolower(h) ~ /^attention[ \t]*$/); if (on) seen = 1; next }
+      on && /^[ \t]*- / { for (i = 2; i <= NF; i++) if ($i ~ /[A-Za-z0-9]/) { t = $i; sub(/:$/, "", t); gsub(/`/, "", t); print t; break } }
+      END { if (!seen) print "<none>" }')
+    if [ "$tags" = "<none>" ]; then
+      echo "skip: no Attention section in the description"
       return
     fi
-  done
+    for tag in $BLOCK_TAGS; do
+      if grep -qx -- "$tag" <<<"$tags"; then
+        echo "skip: attention tag $tag needs a human"
+        return
+      fi
+    done
+  fi
 
   [ "$nfiles" -gt 0 ] || { echo "skip: no changed files listed"; return; }
   [ "$nfiles" -le "$MAX_FILES" ] || { echo "skip: $nfiles files, over $MAX_FILES"; return; }
-  [ $((adds + dels)) -le "$MAX_LINES" ] || { echo "skip: $((adds + dels)) changed lines, over $MAX_LINES"; return; }
+  if [ "$is_dependabot" = false ]; then
+    [ $((adds + dels)) -le "$MAX_LINES" ] || { echo "skip: $((adds + dels)) changed lines, over $MAX_LINES"; return; }
+  else
+    local non_dep
+    non_dep=$(grep -Ev "$DEPENDABOT_ALLOWED_PATH" "$files" | head -n1 || true)
+    [ -z "$non_dep" ] || { echo "skip: dependabot touches non-dependency file $non_dep"; return; }
+  fi
 
   local blocked
   blocked=$(grep -E -f <(printf '%s\n' "$BLOCK_PATHS") "$files" | head -n1 || true)
@@ -130,6 +155,10 @@ decide() {
      (.statuses[]? | select(.state != "success") | "\(.context) is \(.state)")]
     | first // empty' "$checks")
   [ -z "$bad" ] || { echo "skip: check $bad"; return; }
+  local req_checks="$AGENT_REQUIRED_CHECKS"
+  if [ "$is_dependabot" = true ]; then
+    req_checks="$DEPENDABOT_REQUIRED_CHECKS"
+  fi
   local need
   while IFS= read -r need; do
     if ! jq -e --arg n "$need" 'any(.check_runs[]?; .name == $n and .conclusion == "success")
@@ -137,7 +166,7 @@ decide() {
       echo "skip: check $need has not passed"
       return
     fi
-  done <<<"$REQUIRED_CHECKS"
+  done <<<"$req_checks"
 
   if jq -e 'any(.[]?; .state == "CHANGES_REQUESTED")' "$reviews" >/dev/null; then
     echo "skip: changes requested"
@@ -161,7 +190,7 @@ run() {
   printf '| PR | Decision |\n| --- | --- |\n' >>"$summary"
   local n
   for n in $(gh api "repos/$GH_REPO/pulls?state=open&per_page=100" --paginate \
-    --jq ".[] | select(.draft == false and .user.login == \"$AUTHOR\") | .number"); do
+    --jq '.[] | select(.draft == false and (.user.login | IN("jimhillr-agt", "jimhillr-agt-app[bot]", "dependabot[bot]"))) | .number'); do
     gh api "repos/$GH_REPO/pulls/$n" >"$tmp/pr.json"
     gh api "repos/$GH_REPO/pulls/$n/files" --paginate --jq '.[].filename' >"$tmp/files.txt"
     local sha

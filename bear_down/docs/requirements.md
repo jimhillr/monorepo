@@ -169,7 +169,12 @@ net is, including when the net is close to zero.
   shows the expected extra cost of games the league may flex to another
   outlet, from a model fitted on past seasons' flexes, and names each
   game with a real chance of moving to an outlet the plan lacks (Jim,
-  2026-12-05).
+  2026-12-05). Deals on the services a plan buys (bundles, memberships
+  that include one, dated promotions) are shown beside it, each with a
+  source, the date checked and its end date when it has one, never folded
+  into the total and with no affiliate links or tracking (Jim, 2026-12-06:
+  "see if streaming services have promotional deals that would reduce the
+  cost and highlight that somehow").
 
 ## BEAR-014: A fan can look back at past weeks
 
@@ -177,9 +182,153 @@ net is, including when the net is close to zero.
 - Why: a fan wants to check what the page said about a week that's been
   played, and how the picks look with today's model
   ([archive plan](plans/2026-11-archive.md)).
-- Accept: the Bears' guide offers **Past weeks**, listing every played
+- Accept: every team's guide offers **Past weeks** (the Bears' only until
+  2026-12-13, [decision 0011](decisions/0011-any-team.md)), listing every played
   regular-season week of the current season, newest first. Picking one
   shows that week's guide, rebuilt from the results known before it,
   with a note that says so and a way back to this week; a past week sends
   no votes or telemetry. The deployed site serves `/archive/index.json`
-  naming those weeks and a guide file for each.
+  naming those weeks and a guide file for each week and team.
+
+## BEAR-015: Live scores say how old they are
+
+- Priority: should
+- Why: on game day a fan wants the score without leaving the page, and an
+  old score shown as current is worse than none
+  ([real-time plan](plans/2026-12-real-time.md), "Trust";
+  [decision 0015](decisions/0015-live-data-apart-from-the-simulation.md)).
+- Accept: while a game is on, its card shows the score, quarter and clock
+  from the live Worker's [`bear-down-live/1`](live-format.md) file, and
+  the page says "Live scores updated N seconds ago, from <source>". Past
+  30 seconds it says **Delayed**; past 2 minutes it takes live scores down
+  and the card goes back to "In progress". A game is final only when the
+  source says so, and "Final, being checked" when the second source
+  disagrees. When the Worker is paused or has no source the page says so
+  or shows only the kickoff clock. The page asks only while the tab is
+  visible and the fan is online, at the interval the file names, with no
+  cookies or identifiers.
+
+## BEAR-016: The odds are calibrated and the record is shown
+
+- Priority: should
+- Why: the page asks fans to trust its odds, and trust depends on the
+  model being good and on anyone being able to check it. Before this, the
+  only trust signal was "from 100,000 simulated seasons", and past weeks
+  were rebuilt with today's model, so nobody could check what was
+  actually published
+  ([prediction model plan](plans/2026-12-prediction-model.md), finding 5).
+- Accept: every build the live site publishes during a season is kept as
+  published (every team's playoff and Super Bowl odds and each game's win
+  chance, with the model version) in Bear Down's own database, one entry
+  per build that can't be changed afterward
+  ([decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md)). The page's
+  **How accurate is this?** section shows that record scored against
+  what happened (each game on the last chance shown before it, season
+  odds on the first build of each week; a Brier score beside always
+  saying how often it happens, and "when we said 60 to 70%, it happened
+  N%" by range), says when there are too few results to judge, shows the
+  same scores for 2005 to 2025 from the backtest, and says in plain words
+  what the model uses (the betting line, then Elo ratings from results)
+  and can't see (injuries, rest and weather beyond the line), and why a
+  70% call still misses three times in ten. The footer's simulated-seasons
+  line links to it. The odds stay calibrated: the backtest's calibration
+  slope for playoff odds stays between 0.85 and 1.15 and its Brier score
+  under 0.131 and the base rate's (`season_odds_do_not_get_worse`).
+
+## BEAR-017: A pick that rests on an assumption says so
+
+- Priority: should
+- Why: a pick is clear when its swing beats the simulation's noise, which
+  says nothing about whether the model is right, and a firm "root for"
+  that flips under a reasonable change of assumptions costs trust
+  ([prediction model plan](plans/2026-12-prediction-model.md), finding 4;
+  [decision 0017](decisions/0017-second-opinions-on-each-pick.md)).
+- Accept: every guide measures each game again under the second opinions
+  in decision 0017 and writes, for every swing clear of noise, the ones it
+  doesn't hold under (`flips_under` in [rooting.json](rooting-json.md)).
+  A pick is firm only when that list is empty; otherwise the page shows
+  "Probably the <team>" instead of "Root for the <team>", and its first
+  reason names the assumption it depends on. A game whose direction
+  differs between settings is never labeled firm.
+
+## BEAR-018: The week ahead in one place
+
+- Priority: should
+- Why: Jim, 2026-12-06: "a fan needing no other site than ours to be a
+  fan"; he chose all four sections of
+  [decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)
+  on 2026-12-13, the week ahead among them.
+- Accept: the schedule view (`?view=schedule`) opens with every game of
+  the guide's week in kickoff order and grouped by day. A finished game
+  shows its final score and whether the result was good or bad for the
+  fan's team by our verdict before the week began, collapsed, opening
+  onto that verdict in the past tense (Jim, 2026-12-14). A game still to
+  come shows its kickoff time, the betting line when nflverse has one,
+  our win chance, who shows it (with where that comes from: the date we
+  checked it and a link, or the Sunday afternoon rule), and how much it
+  matters to the fan's team on the Super Bowl goal, the team's own game
+  marked. The section names its sources and build time and says when the
+  guide is more than 26 hours old. It reads only `rooting.json`, so the
+  guide's first paint doesn't grow.
+
+## BEAR-019: The full standings in one place
+
+- Priority: should
+- Why: a fan checks the standings every week, and needing another site for
+  them is what decision 0018 closes ("a fan needing no other site than ours
+  to be a fan", Jim, 2026-12-06).
+- Accept: the site serves `/standings`, a static page written at build
+  time and linked from the guide, with all eight divisions and both
+  conferences' playoff seeding from `bear_down_core::standings`, a
+  sentence for each tie naming the tiebreaker that decided it, and a
+  mark beside every team: clinched division, clinched playoff spot, in the
+  hunt or eliminated, each only when it is certain on wins and losses
+  (`bear_down_core::race`). It names its source and when it was built and
+  the next kickoff it should include, never fails the build when the
+  games file can't be read (it says so instead), links nothing off the
+  site and needs no script, and adds nothing to the guide's first paint
+  ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)).
+
+## BEAR-020: This week's injury reports in one place
+
+- Priority: should
+- Why: who is hurt is the other thing a fan checks every week, and needing
+  another site for it is what decision 0018 closes ("a fan needing no
+  other site than ours to be a fan", Jim, 2026-12-06).
+- Accept: the site serves `/injuries`, a static page written at build
+  time from nflverse's `injuries` release, and `/injuries.json`, the small
+  file of our own it is written from
+  ([injuries-json.md](injuries-json.md)). The page has one section per
+  game of the current week with both teams' reports (player, position,
+  injury, last practice and game status), and the guide links to it
+  opened on the chosen team's game. Before a week's first report it shows
+  the previous week's and says so. It names nflverse and its license,
+  when nflverse last updated the file and when the page was built, says
+  that pregame inactives aren't in it, and says "Not updated since" when
+  the file is more than three days old in season. It never fails the
+  build when a file can't be read (it says so instead), keeps no player
+  ids or headshot links, links nothing off the site, needs no script and
+  adds only a link to the guide's first paint
+  ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)).
+
+## BEAR-021: Team and player stats without another site
+
+- Priority: should
+- Why: how the team and its players are doing is part of a fan's week,
+  and needing another site for it is what decision 0018 closes ("a fan
+  needing no other site than ours to be a fan", Jim, 2026-12-06).
+- Accept: the site serves `/stats` (the league's leaders and every team)
+  and `/stats/<team>` for every team, static pages written at build time
+  from the nflverse `stats_team` and `stats_player` releases, with
+  `stats.json` (`bear-down-stats/1`, [docs/stats-json.md](stats-json.md))
+  beside them. A team's page shows its season against the league with a
+  rank for each stat, its last game beside its opponent's, and its leaders
+  in passing, rushing, receiving, tackles, sacks and interceptions. The
+  guide links to its team's page. The pages name nflverse and its license,
+  when the file was updated and the site built, and say when nflverse is
+  two or more days behind a played game; stat corrections reach the next
+  build. A missing file never fails the build (every page says so
+  instead), no headshot link or fantasy column is kept, the pages link
+  nothing off the site and need no script, and the guide's first paint
+  doesn't grow
+  ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)).

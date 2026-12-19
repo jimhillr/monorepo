@@ -40,6 +40,7 @@
 //! update would silently turn it off); once `Main` is live Jim retires it by
 //! hand (`forge/docs/issues/human/github-gate-ruleset.md`).
 
+use crate::declared::{DEFAULT_PATH, Declarations};
 use crate::guard::{DOORS, Door};
 use crate::synth::Synth;
 use crate::tfschema::github::{
@@ -54,6 +55,7 @@ use crate::tfschema::github::{
     BuildRepositoryRuleset_Rules_RequiredStatusChecks_RequiredCheck,
     BuildRepositoryVulnerabilityAlerts, RepositoryRuleset_BypassActors, RepositoryRuleset_Rules,
 };
+use std::path::Path;
 use terrars::{BuildStack, PrimField, Referable};
 
 /// The stack's name, which is also its directory under `out/`.
@@ -142,7 +144,7 @@ pub fn synth() -> anyhow::Result<Synth> {
     .set_security_and_analysis(vec![security])
     // If anything ever tried to destroy it, archive instead of deleting.
     .set_archive_on_destroy(true)
-    // IaC never destroys (decision 0007, item 8).
+    // Holds history and issues: never deleted by IaC (infra decision 0003).
     .set_prevent_destroy(true);
     synth.import(repository.extract_ref(), REPOSITORY);
     synth.moved(
@@ -176,6 +178,10 @@ pub fn synth() -> anyhow::Result<Synth> {
 
     main_rulesets(&mut stack);
     production_environment(&mut stack, &mut synth);
+    let declared = Declarations::load(Path::new(DEFAULT_PATH))?;
+    for c in declared.project_deploys() {
+        deploy_environment(&mut stack, &c.targets[0]);
+    }
 
     synth.finish(&stack)
 }
@@ -220,6 +226,38 @@ fn production_environment(stack: &mut terrars::Stack, synth: &mut Synth) {
     .set_prevent_destroy(true);
 }
 
+/// A project's own deploy environment (`deploy-<project>`, iam decision
+/// 0002), which holds only that project's Cloudflare deploy token and,
+/// like `production`, only `main` may use. GitHub hands a job just the
+/// secrets of the environment it names, so one project's build never
+/// holds another's token. New, so made here rather than imported.
+fn deploy_environment(stack: &mut terrars::Stack, name: &str) {
+    let tf_id = name.replace('-', "_");
+    let environment = BuildRepositoryEnvironment {
+        tf_id: tf_id.clone(),
+        environment: name.into(),
+        repository: REPOSITORY.into(),
+    }
+    .build(stack)
+    .set_can_admins_bypass(false)
+    .set_prevent_self_review(false)
+    .set_wait_timer(0.0)
+    .set_deployment_branch_policy(vec![
+        BuildRepositoryEnvironment_DeploymentBranchPolicy {
+            custom_branch_policies: true.into(),
+            protected_branches: false.into(),
+        }
+        .build(),
+    ]);
+    BuildRepositoryEnvironmentDeploymentPolicy {
+        tf_id: format!("{tf_id}_{PRODUCTION_BRANCH}"),
+        environment: environment.environment().into(),
+        repository: REPOSITORY.into(),
+    }
+    .build(stack)
+    .set_branch_pattern(PRODUCTION_BRANCH);
+}
+
 /// The bypass list every ruleset that can stop a push to `main` carries:
 /// exactly [`DOORS`], nobody else (infra decision 0002).
 fn doors() -> Vec<RepositoryRuleset_BypassActors> {
@@ -245,7 +283,8 @@ fn doors() -> Vec<RepositoryRuleset_BypassActors> {
 
 /// One active ruleset on the default branch with `rules` and exactly
 /// `bypass` as its bypass list. Nothing is ignored: a bypass added by hand
-/// is taken off by the next apply. IaC never destroys it.
+/// is taken off by the next apply. `prevent_destroy` stops an accidental
+/// replace (infra decision 0003).
 fn main_ruleset(
     stack: &mut terrars::Stack,
     tf_id: &str,
@@ -535,7 +574,6 @@ mod tests {
         );
         assert_eq!(env["lifecycle"]["prevent_destroy"], true);
         let policies = &synth.json["resource"]["github_repository_environment_deployment_policy"];
-        assert_eq!(policies.as_object().map(serde_json::Map::len), Some(1));
         let main = &policies["production_main"];
         assert_eq!(main["branch_pattern"], "main");
         assert_eq!(
@@ -550,12 +588,40 @@ mod tests {
     }
 
     #[test]
+    fn each_project_deploy_token_has_its_own_main_only_environment() -> anyhow::Result<()> {
+        let synth = synth()?;
+        let declared = Declarations::load(Path::new(DEFAULT_PATH))?;
+        let envs = &synth.json["resource"]["github_repository_environment"];
+        let policies = &synth.json["resource"]["github_repository_environment_deployment_policy"];
+        let mut count = 0;
+        for c in declared.project_deploys() {
+            let name = &c.targets[0];
+            let id = name.replace('-', "_");
+            assert_eq!(envs[&id]["environment"], json!(name), "{name}");
+            assert_eq!(
+                policies[format!("{id}_main")]["branch_pattern"],
+                "main",
+                "{name}"
+            );
+            count += 1;
+        }
+        assert!(count > 0, "the declarations have project deploy tokens");
+        Ok(())
+    }
+
+    #[test]
     fn the_infra_credentials_environment_is_not_managed() -> anyhow::Result<()> {
         let synth = synth()?;
         let environments = synth.json["resource"]["github_repository_environment"]
             .as_object()
             .map(|m| m.keys().cloned().collect::<Vec<_>>());
-        assert_eq!(environments, Some(vec!["production".to_string()]));
+        assert!(
+            !environments
+                .iter()
+                .flatten()
+                .any(|e| e == "infra-credentials")
+        );
+        assert!(environments.iter().flatten().any(|e| e == "production"));
         assert!(!synth.contents()?.contains("infra-credentials"));
         Ok(())
     }

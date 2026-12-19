@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Decided by: Jim (approved and merged PR 915, 2026-11-28)
+- Amended: 2026-12-13 by Jim: one D1 database per product instead of the
+  shared `jimhillr-products` (see [Amendment](#amendment-2026-12-13-one-database-per-product)).
 - Date: 2026-11-28
 - Asked by: Jim (project thread, 2026-11-28)
 - Plan: [2026-11-user-feedback.md](../plans/2026-11-user-feedback.md#data-where-product-data-lives)
@@ -93,3 +95,43 @@ used (`tofu_state`, `jimhillr-flags`).
   guard it, and the threat model lists it.
 - Cost: $0, one D1 database, a few rows a day per product; about one agent
   PR to build `tenant_store` and the database.
+
+## Amendment (2026-12-13): one database per product
+
+Jim, 2026-12-13, on the first `tenant_store` PR: "We only need to do table
+level isolation. No product should ever share a table." Then: "D1 doesn't
+have the concept of separate databases within one shared instance?" and
+"If the cost is the same, let's do one DB per product."
+
+The cost is the same today: D1 bills by rows and storage, not by
+database, and the account had one D1 database (`jimhillr-tofu-state`) of
+the free plan's 10 on 2026-12-13. So items 1 to 3 and 5 change:
+
+1. **Each product has its own D1 database**, `jimhillr-<product>` (Blue
+   Eel's is `jimhillr-blue-eel`), bound as `DB` in its Worker only. The
+   shared `cloudflare-worker-assets` deploy finds or creates it and
+   applies the Worker's migrations. There is no `jimhillr-products`.
+2. **No tenant column.** A product's tables are its own; nothing in them
+   names a tenant.
+3. **The binding is the isolation boundary**, not a library. Products
+   still write no raw SQL: the `product_db` library (renamed from
+   `tenant_store`) builds every query against declared tables with bound
+   values, and refuses anything but one plain statement on one table.
+4. **Budgets stay** (item 4): D1's 100,000 rows written a day are counted
+   over the whole account, so `product_db` holds each product to
+   `d1_product_rows_written_per_day` in `standards/radar/limits.toml`.
+5. **Moving out** needs no export: the database is already the product's.
+   It moves with the product to another account by `wrangler d1 export`
+   and import.
+
+### Cost at scale
+
+| Projects | Money a month | Tightest free limit | Claude Code effort |
+| --- | --- | --- | --- |
+| Now (about 5 products with runtime data) | $0 | 10 D1 databases on Workers Free: 6 used | No change: one library PR |
+| 5x | $5 (Workers Paid, needed past 10 databases; 50,000 databases, 25 billion rows read and 50 million written a month included) | Workers Paid included usage | Jim approves the plan before the tenth database |
+| 100x | $5 plus usage past the included amounts, likely still $5 | 50,000 databases | None more |
+
+Past about nine product databases this needs Workers Paid. That is a
+billed vendor, so it needs Jim's budget approval under cost decision 0002
+before the database that would pass the free plan's ten.

@@ -6,8 +6,13 @@
 pub mod auth0;
 pub mod auth0_branding;
 pub mod auth0_mfa;
+pub mod auth0_passkeys;
+pub mod auth0_verify_email;
+pub mod billing_alert;
 pub mod cloudflare;
+pub mod email_sending;
 pub mod github;
+pub mod rate_limit;
 pub mod zones;
 
 use crate::constructs::{AccessApp, Auth0App, ManagementApi, WebApp};
@@ -44,10 +49,9 @@ pub fn web_apps() -> Vec<WebApp> {
         WebApp::new("design_system").web_analytics(),
         // Jim's personal site collects nothing: no Web Analytics (me/docs/threat.toml).
         WebApp::new("me"),
-        // The public jimhillr site (jimhillr/www): no sign-in, no Web
-        // Analytics, so it adds no resources; listed so every Pages project in
-        // the repo is accounted for.
-        WebApp::new("www"),
+        // The public jimhillr site (jimhillr/www) is not here: the
+        // jimhillr-www Worker serves it on www.jimhillr.com (zones.rs,
+        // `Target::Routed`), and its old Pages project is retired.
         // pane is not here: it is a Worker with static assets on
         // workers.dev (pane/cloudflare), where Web Analytics can't be
         // auto-installed, and it sits behind Cloudflare Access for one person.
@@ -71,14 +75,26 @@ pub fn management_apis() -> Vec<ManagementApi> {
             "Curate recipes, plans and cooking logs in the cookbook management app",
             "App manager (curator) for the cookbook management app (decision 0018)",
         ),
-        // sparkhill/blue_eel_manage, served by the Worker in
-        // sparkhill/blue_eel_manage_worker. Who may do what is in
-        // sparkhill/authz/schema.zed (sparkhill decision 0002), never Auth0.
+        // Blue Eel's API, the Worker in sparkhill/blue_eel_manage_worker
+        // (the experts' pages are in Blue Eel, standards decision 0044, and
+        // the API moves to its own host in
+        // sparkhill/issues/blue-eel-one-app-4-retire-manage-host.md). Who may
+        // do what is in sparkhill/authz/schema.zed (sparkhill decision 0002), never Auth0.
         // Canonical host first (sparkhill decision 0003); workers.dev stays
         // until the app's holders move (infra/docs/plans/2026-12-workers-dev-off.md).
         ManagementApi::audience_only("blue_eel")
             .served_at("https://manage.blue-eel.jimhillr.com")
-            .served_at("https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"),
+            .served_at("https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev")
+            // Blue Eel itself, where a guardian signs in to start a timed
+            // learner session (sparkhill decision 0006 item 4). The app ships
+            // it switched off until the lawyer review (HUM-EQXE).
+            .product_app(
+                "Blue Eel",
+                &[
+                    "https://blue-eel.jimhillr.com",
+                    "https://jimhillr-blue-eel.pages.dev",
+                ],
+            ),
     ]
 }
 
@@ -120,6 +136,17 @@ pub fn access_apps() -> Vec<AccessApp> {
         .also_at("forge-merger.jimhillr.com")
         .protect_path("/v1/coordinator")
         .protect_path("/v1/parity"),
+        // The jimhillr site's preview sign-in (jimhillr/www_worker): a
+        // previewer signs in here, and the edge Worker shows them flagged
+        // parts in `preview` on every page (standards decision 0018,
+        // amendment of 2026-12-12). The rest of the site stays public.
+        AccessApp::new(
+            "www_preview",
+            "jimhillr-www preview",
+            "www.jimhillr.com",
+            "jimhillr",
+        )
+        .protect_path("/preview"),
     ]
 }
 
@@ -210,7 +237,7 @@ mod tests {
             .collect();
         for zone in zones::zones() {
             for host in &zone.hosts {
-                if let zones::Target::Worker(name) = host.target {
+                if let zones::Target::Worker(name) | zones::Target::Routed(name) = host.target {
                     let service = format!("jimhillr-{name}");
                     assert!(
                         workers.contains(&service),
@@ -219,6 +246,27 @@ mod tests {
                 }
             }
         }
+        Ok(())
+    }
+
+    /// The sign-in domain's record is DNS-only, as Auth0's managed
+    /// certificates need, and every other `CNAME` stays proxied.
+    #[test]
+    fn only_the_sign_in_record_is_dns_only() -> anyhow::Result<()> {
+        let cloudflare = cloudflare::synth(&web_apps(), &access_apps())?;
+        let records = cloudflare.json["resource"]["cloudflare_dns_record"]
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
+        for (id, record) in &records {
+            let dns_only = record["name"] == auth0_branding::SIGN_IN_DOMAIN;
+            assert_eq!(record["proxied"], !dns_only, "{id}");
+            if dns_only {
+                assert_eq!(record["content"], zones::SIGN_IN_ORIGIN);
+                assert_eq!(record["type"], "CNAME");
+            }
+        }
+        assert!(records.contains_key("jimhillr_com_account"));
         Ok(())
     }
 
@@ -307,6 +355,34 @@ mod tests {
         let cloudflare = cloudflare::synth(&web_apps(), &access_apps())?;
         let sites = &cloudflare.json["resource"]["cloudflare_web_analytics_site"];
         assert!(sites.get("blue_eel").is_none());
+        Ok(())
+    }
+
+    /// The jimhillr site's Worker takes www.jimhillr.com with a route that
+    /// waits for the /preview Access application, whose domain is the one
+    /// the Worker's deploy looks the AUD up by.
+    #[test]
+    fn www_route_waits_for_its_preview_sign_in() -> anyhow::Result<()> {
+        let cloudflare = cloudflare::synth(&web_apps(), &access_apps())?;
+        let route = &cloudflare.json["resource"]["cloudflare_workers_route"]["jimhillr_com_www"];
+        assert_eq!(route["pattern"], "www.jimhillr.com/*");
+        assert_eq!(route["script"], "jimhillr-www");
+        assert_eq!(
+            route["depends_on"],
+            serde_json::json!(["cloudflare_zero_trust_access_application.www_preview"])
+        );
+        let app =
+            &cloudflare.json["resource"]["cloudflare_zero_trust_access_application"]["www_preview"];
+        let mise = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../jimhillr/www_worker/mise.toml"),
+        )?;
+        let access_domain = mise
+            .lines()
+            .find_map(|l| l.trim().strip_prefix("ACCESS_DOMAIN = \""))
+            .and_then(|l| l.strip_suffix('"'))
+            .unwrap_or_default();
+        assert_eq!(app["domain"], access_domain);
+        assert_eq!(access_domain, "www.jimhillr.com/preview");
         Ok(())
     }
 

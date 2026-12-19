@@ -86,7 +86,7 @@ Sources: [Zitadel pricing](https://zitadel.com/pricing),
 5. **Before we need it** (each is an issue file, none urgent):
    - put sign-in on our own name, `account.jimhillr.com`, before turning
      passkeys on, so a move keeps the same address
-     ([own-sign-in-domain](../../issues/own-sign-in-domain.md));
+     (done 2026-12-15);
    - build the export as a workflow
      ([auth0-export-workflow](../../issues/auth0-export-workflow.md));
    - stop depending on any vendor's `sub`
@@ -172,7 +172,7 @@ below, so the backup costs nothing while it is off.
 
 ## Follow-up
 
-- [own-sign-in-domain](../../issues/own-sign-in-domain.md)
+- own-sign-in-domain (done 2026-12-15)
 - [auth0-export-workflow](../../issues/auth0-export-workflow.md)
 - [own-user-id](../../issues/own-user-id.md)
 - [self-hosted-sign-in-selection](../../issues/self-hosted-sign-in-selection.md)

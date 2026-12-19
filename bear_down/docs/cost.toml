@@ -1,7 +1,7 @@
 # bear_down: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-12"
-summary = "Static site on Cloudflare Pages, built from public nflverse data at build time. $0 a month."
-notes = "The schedule comes from raw.githubusercontent.com (nflverse) when the site is built; nothing runs at request time."
+reviewed = "2026-12-15"
+summary = "Static site on Cloudflare Pages, built from public nflverse data at build time, plus the live scoreboard and odds API Worker on D1. $0 a month."
+notes = "The schedule comes from raw.githubusercontent.com (nflverse) when the site is built; the API Worker serves live scores and precomputed odds from D1. Per-user traffic for the odds API (cost decision 0004, bear_down decision 0019): about 32 Worker requests per MAU a month (~4,800 on a Sunday at 1,000 MAU); declare under [traffic] once cost/issues/per-user-estimates-phase-1-profiles-and-prices.md adds that table."
 
 [[service]]
 blip = "Cloudflare Pages"
@@ -13,10 +13,10 @@ pages_projects = 1
 [[service]]
 blip = "Cloudflare Workers"
 plan = "free"
-why = "The live scoreboard Worker and its one SQLite-backed Durable Object (bear_down/live, decision 0015), built but not deployed until a score source is signed off. Once live it serves at most 30,000 requests a UTC day, its own hard cap, of the account's 100,000; the Durable Object's alarms come to about 4,000 a game day."
+why = "The live scoreboard and odds API Worker with its Durable Objects (bear_down/live, decisions 0015 and 0019). Live scores cap at 30,000 requests a UTC day (alarms ~4,000 a game day), and the odds API adds about 4,800 requests on a Sunday at 1,000 MAU (~32 requests per MAU a month, cost decision 0004)."
 [service.usage]
 workers = 1
-workers_requests_per_day = 30000
+workers_requests_per_day = 35000
 
 [[service]]
 blip = "BALLDONTLIE"
@@ -24,3 +24,23 @@ plan = "free"
 why = "Live NFL scores for the live scoreboard Worker (decision 0015, signed off by Jim 2026-12-12): one poller every 15 seconds in game windows, whatever the number of fans. No card on file; the key is a Worker secret, set once the Worker is deployed."
 [service.usage]
 balldontlie_requests_per_minute = 4
+
+[[service]]
+blip = "Cloudflare D1"
+plan = "free"
+why = "Bear Down's own database, jimhillr-bear-down: the published record (decision 0016), one row of about 4 KB per build of the live site, appended by the live Worker's Recorder and read once by each deploy of the site; and the odds (decision 0019), 32 rows of 15 to 30 KB per computation, appended by the site's release step only when the inputs key changed (about once a day, more on game days) and served by the API Worker (primary-key lookups, 1 to 2 rows read per request). Storage: up to about 200 MB a season of D1 Free's 5 GB. One of the account's 10 free databases; the deploy creates it within the free D1 budget if it is missing."
+[service.usage]
+d1_databases = 1
+# Each deploy of the site reads every record row, plus ~4,800 Sunday odds API
+# lookups (at most 2 primary-key rows each) at 1,000 MAU: ~20,000 of 5,000,000.
+d1_rows_read_per_day = 20000
+# The record: a row and the budget charge per build, a few builds a day.
+# The odds: 32 rows and their key index, plus the current key, per new
+# inputs key; up to about 15 new keys on a game day (a final each, a
+# rebuild every 10 minutes at most), so about 1,000 of D1 Free's 100,000.
+d1_rows_written_per_day = 1000
+
+[[service]]
+blip = "Cloudflare Turnstile"
+plan = "free"
+why = "The invisible `jimhillr-bear-down` widget the page runs before it reads live scores, so only this site gets a site pass (cost decision 0005). Free plan: unlimited checks, 20 widgets an account; this uses one."

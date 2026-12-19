@@ -96,15 +96,36 @@ fn cloudflare_needs(kind: &str, resource: &Value) -> Option<Need> {
             &[Account("Workers Scripts Read")],
             &[Account("Workers Scripts Write")],
         ),
+        "cloudflare_workers_route" => need(
+            &[Zone("Workers Routes Read")],
+            &[Zone("Workers Routes Write")],
+        ),
         "cloudflare_zero_trust_access_application" | "cloudflare_zero_trust_access_policy" => need(
             &[Account("Access: Apps and Policies Read")],
             &[Account("Access: Apps and Policies Write")],
+        ),
+        // Sign-in email (email_sending.rs): the sending domain and the DNS
+        // records Cloudflare makes for it. Cloudflare offers the Email Sending
+        // groups at account scope only, though the API path names a zone.
+        "cloudflare_email_sending_subdomain" => need(
+            &[Account("Email Sending Read")],
+            &[Account("Email Sending Write")],
+        ),
+        // The billing alert (billing_alert.rs) and the members it mails:
+        // Account Settings covers both.
+        "cloudflare_notification_policy" | "cloudflare_account_members" => need(
+            &[Account("Account Settings Read")],
+            &[Account("Account Settings Write")],
         ),
         // A ruleset's permission depends on its phase.
         "cloudflare_ruleset" if resource["phase"] == "http_request_dynamic_redirect" => need(
             &[Zone("Dynamic URL Redirects Read")],
             &[Zone("Dynamic URL Redirects Write")],
         ),
+        // Rate limiting rules are WAF rules to the API.
+        "cloudflare_ruleset" if resource["phase"] == "http_ratelimit" => {
+            need(&[Zone("Zone WAF Read")], &[Zone("Zone WAF Write")])
+        }
         _ => return None,
     })
 }
@@ -124,6 +145,23 @@ fn auth0_needs(kind: &str) -> Option<Need> {
         ),
         "auth0_custom_domain" => (&["read:custom_domains"], &["update:custom_domains"]),
         "auth0_tenant" => (&["read:tenant_settings"], &["update:tenant_settings"]),
+        // The email-verify form, its Flows and their vault connection.
+        "auth0_form" => (&["read:forms"], &["create:forms", "update:forms"]),
+        "auth0_flow" => (&["read:flows"], &["create:flows", "update:flows"]),
+        "auth0_flow_vault_connection" => (
+            &["read:flows_vault_connections"],
+            &[
+                "create:flows_vault_connections",
+                "update:flows_vault_connections",
+            ],
+        ),
+        // The database connection (passkeys) and the sign-in prompt settings.
+        // Auth0 asks for a separate scope to change a connection's options.
+        "auth0_connection" => (
+            &["read:connections"],
+            &["update:connections", "update:connections_options"],
+        ),
+        "auth0_prompt" => (&["read:prompts"], &["update:prompts"]),
         // The second factors and the tenant-wide MFA policy.
         "auth0_guardian" => (
             &["read:guardian_factors", "read:mfa_policies"],

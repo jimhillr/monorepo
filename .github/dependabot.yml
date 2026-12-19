@@ -99,6 +99,34 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
+    directory: "/auth_sdk/edge_flags"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
+    directory: "/jimhillr/www_worker"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
     directory: "/pay"
     schedule:
       interval: "weekly"
@@ -330,7 +358,7 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
-    directory: "/threat"
+    directory: "/risk"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -383,6 +411,20 @@ updates:
 
   - package-ecosystem: "cargo"
     directory: "/telemetry"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
+    directory: "/product_db"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -526,6 +568,20 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
+    directory: "/operate/job_engine"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
     directory: "/pane"
     schedule:
       interval: "weekly"
@@ -613,21 +669,7 @@ updates:
       - "dependencies"
       - "rust"
 
-  - package-ecosystem: "cargo"
-    directory: "/sparkhill/blue_eel_manage"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 5
-    groups:
-      rust-dependencies:
-        patterns:
-          - "*"
-    labels:
-      - "dependencies"
-      - "rust"
-
-  # The management app's Worker is its own Cargo workspace.
+  # Blue Eel's API Worker is its own Cargo workspace.
   - package-ecosystem: "cargo"
     directory: "/sparkhill/blue_eel_manage_worker"
     schedule:

@@ -8,7 +8,7 @@ import { pageReady } from './nav';
  * header in every theme and scheme (WCAG 1.4.3 and 1.4.11, COOK-005), so a
  * header's own button styles can't paint a background behind them.
  */
-const AUTH0 = 'https://dev-jdadpn4pckxevrv5.us.auth0.com/**';
+const AUTH0 = 'https://account.jimhillr.com/**';
 
 test.describe('Account button error state', { tag: '@req:COOK-005' }, () => {
   for (const scheme of ['light', 'dark'] as const) {

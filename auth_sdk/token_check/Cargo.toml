@@ -15,6 +15,19 @@ expect_used = "warn"
 [lints.rust]
 unsafe_code = "forbid"
 
+# `test-identities` is the test token signer of decision 0007 item 8: a
+# stand-in tenant for `wrangler dev`, the persona flow and the
+# `test-tenant` binary. Host-only and test-only: it refuses to build for
+# wasm32, so a Worker can name it only under [dev-dependencies].
+[features]
+default = []
+test-identities = []
+
+[[bin]]
+name = "test-tenant"
+path = "src/bin/test_tenant.rs"
+required-features = ["test-identities"]
+
 [dependencies]
 base64 = "0.23"
 serde = { version = "1", features = ["derive"] }

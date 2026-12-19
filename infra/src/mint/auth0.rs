@@ -9,23 +9,55 @@ use anyhow::{Context, bail};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-fn call(m: &mut Minter, method: &str, path: &str, body: Option<&Value>) -> anyhow::Result<Value> {
+/// Retries after a rate limit: with the 2 s first wait, up to about a minute.
+const RETRIES: u32 = 5;
+
+/// One Management API call: its status and body, after retrying rate
+/// limits.
+pub(super) fn request(
+    m: &mut Minter,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+) -> anyhow::Result<(u16, Value)> {
     let token = login(m)?;
     let url = format!(
         "{}://{}/api/v2{path}",
         m.settings.auth0_scheme, m.settings.auth0_domain
     );
     let body = body.map(Value::to_string);
-    let (status, text) = m.http.call(method, &url, Some(&token), body.as_deref())?;
-    let what = path.split('?').next().unwrap_or(path);
+    // Auth0's Management API has a tenant-wide rate limit (HTTP 429,
+    // "Global limit has been reached"): wait and retry, doubling each time.
+    let mut wait = m.backoff;
+    let mut answer = m.http.call(method, &url, Some(&token), body.as_deref())?;
+    for _ in 0..RETRIES {
+        if answer.0 != 429 {
+            break;
+        }
+        std::thread::sleep(wait);
+        wait *= 2;
+        answer = m.http.call(method, &url, Some(&token), body.as_deref())?;
+    }
+    let (status, text) = answer;
+    Ok((status, serde_json::from_str(&text).unwrap_or(Value::Null)))
+}
+
+/// A Management API call that must succeed: its body.
+pub(super) fn call(
+    m: &mut Minter,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+) -> anyhow::Result<Value> {
+    let (status, detail) = request(m, method, path, body)?;
     if !(200..300).contains(&status) {
-        let detail: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+        let what = path.split('?').next().unwrap_or(path);
         bail!(
             "auth0 {method} {what}: HTTP {status} {}",
             json!({"error": detail["error"], "message": detail["message"]})
         );
     }
-    Ok(serde_json::from_str(&text).unwrap_or(Value::Null))
+    Ok(detail)
 }
 
 /// A Management API token for the bootstrap app, made once per run.
@@ -55,11 +87,11 @@ fn login(m: &mut Minter) -> anyhow::Result<String> {
     Ok(token)
 }
 
-fn audience(m: &Minter) -> String {
+pub(super) fn audience(m: &Minter) -> String {
     format!("https://{}/api/v2/", m.settings.auth0_domain)
 }
 
-fn grant(m: &mut Minter, client: &str) -> anyhow::Result<Option<Value>> {
+pub(super) fn grant(m: &mut Minter, client: &str) -> anyhow::Result<Option<Value>> {
     let path = format!(
         "/client-grants?client_id={}&audience={}",
         query(client),
@@ -161,4 +193,71 @@ pub fn app(m: &mut Minter, c: &Credential) -> anyhow::Result<()> {
         m.put(c, &plain, value)?;
     }
     m.put(c, &c.secrets[0].clone(), &secret)
+}
+
+/// The Auth0 Flows vault connection named `name`: its id, and whether it
+/// holds a working setup.
+fn vault_connection(m: &mut Minter, name: &str) -> anyhow::Result<Option<(String, bool)>> {
+    let answer = call(m, "GET", "/flows/vault/connections?per_page=100", None)?;
+    let list = answer.get("connections").unwrap_or(&answer);
+    Ok(list
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|v| v["name"] == json!(name))
+        .map(|v| (text(v, "id"), v["ready"] == json!(true))))
+}
+
+/// Fill the Flows vault connection named the credential's `vendor_name`
+/// with an app of that name holding only the declared scopes: made, or its
+/// secret rotated, when it is due or the connection isn't ready. The
+/// secret goes from Auth0's answer straight back into Auth0's vault.
+pub fn flow_connection(m: &mut Minter, c: &Credential) -> anyhow::Result<()> {
+    let name = c.vendor_name().to_string();
+    let Some((connection, ready)) = vault_connection(m, &name)? else {
+        m.say(&format!(
+            "no Flows vault connection {name} yet: Infra Apply makes it; run Infra Mint again after it"
+        ))?;
+        let row = format!(
+            "vault connection `{name}` not made yet: run Infra Mint again after Infra Apply"
+        );
+        m.outcome.rows.push((c.id.clone(), row));
+        return Ok(());
+    };
+    let found = find(m, &name)?;
+    if ready
+        && !m.wanted(c)
+        && let Some(id) = found
+    {
+        if set_grant(m, &id, &c.scopes.auth0)? {
+            m.say(&format!(
+                "set the grant of Auth0 app {name} to its declared scopes"
+            ))?;
+            let row = format!("`{name}` grant set to the declared scopes");
+            m.outcome.rows.push((c.id.clone(), row));
+        }
+        return Ok(());
+    }
+    let (id, secret) = new_secret(m, &name, found)?;
+    if secret.is_empty() {
+        bail!("auth0 gave no secret for {name}; not filling the vault connection");
+    }
+    m.mask(&secret)?;
+    set_grant(m, &id, &c.scopes.auth0)?;
+    let body = json!({"setup": {
+        "type": "OAUTH_APP",
+        "client_id": id,
+        "client_secret": secret,
+        "domain": m.settings.auth0_domain,
+    }});
+    call(
+        m,
+        "PATCH",
+        &format!("/flows/vault/connections/{}", query(&connection)),
+        Some(&body),
+    )?;
+    m.say(&format!("filled the Flows vault connection {name}"))?;
+    let row = format!("Auth0 Flows vault connection `{name}` (only in Auth0)");
+    m.outcome.rows.push((c.id.clone(), row));
+    Ok(())
 }

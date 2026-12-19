@@ -29,15 +29,13 @@ pub const MAX_RULE_READS: usize = 10;
 /// (from 1).
 #[must_use]
 pub fn main_commits_url(since: &str, page: usize) -> String {
-    format!(
-        "https://api.github.com/repos/jimhillr/monorepo/commits?sha=main&since={since}T00%3A00%3A00Z&per_page={PER_PAGE}&page={page}"
-    )
+    format!("/api/github/commits?since={since}&page={page}")
 }
 
 /// The reviews on PR `number`.
 #[must_use]
 pub fn reviews_url(number: u64) -> String {
-    format!("https://api.github.com/repos/jimhillr/monorepo/pulls/{number}/reviews?per_page=100")
+    format!("/api/github/reviews/{number}")
 }
 
 /// Whether a forge login is a machine (the reviewer, an agent, the gate or
@@ -269,10 +267,10 @@ mod tests {
 
     #[test]
     fn urls() {
-        assert!(
-            main_commits_url("2026-12-05", 2).contains("sha=main&since=2026-12-05T00%3A00%3A00Z")
+        assert_eq!(
+            main_commits_url("2026-12-05", 2),
+            "/api/github/commits?since=2026-12-05&page=2"
         );
-        assert!(main_commits_url("2026-12-05", 2).ends_with("&page=2"));
-        assert!(reviews_url(7).ends_with("/pulls/7/reviews?per_page=100"));
+        assert_eq!(reviews_url(7), "/api/github/reviews/7");
     }
 }

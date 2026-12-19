@@ -52,6 +52,16 @@ Actions minutes for a public repo.
 Pages gains one JSON file of about 50 KB per week, far inside the free
 plan's 20,000 files per site. Nothing new to sign up for.
 
+Update, 2026-12-13: the archive covers every team
+([decision 0011](../decisions/0011-any-team.md)'s update). Each week is
+simulated once for all 32 teams, which took the archive's 13 past weeks
+from 2 min 30 s (the Bears only) to 5 min 48 s on 4 cores: a close game
+gets more simulations when any team's swing is near the line, so most
+weeks pay for the extra runs. About 17 weeks at the end of the regular
+season adds about 7 minutes, still on free minutes. Rebuilding only the
+week a new final completes ([fast guide refresh](../../issues/fast-guide-refresh.md),
+step 2) takes most of it away.
+
 ## Phases
 
 Each is one PR.

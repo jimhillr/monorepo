@@ -4,22 +4,27 @@
 //! the `cli`) and ranks the week's games by their swing on the selected goal
 //! (decisions 0002, 0007 and 0011).
 
+mod accuracy;
 mod cries;
 mod data;
 mod feedback;
 mod gameday;
-mod kickoff;
+use bear_down_core::kickoff;
+mod live;
 mod schedule;
+mod sitepass;
 mod teams;
 mod watch;
+mod week_ahead;
+mod week_final;
 
 use data::{
-    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, signed_percent,
-    swing_for, swing_percent, timestamp,
+    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, pick_label,
+    signed_percent, swing_for, swing_percent, timestamp,
 };
 use design_system_dioxus::{
-    Choice, FooterLink, FundingBanner, Runway, SiteFooter, Stylesheets, Support, SupportNote,
-    set_theme, use_theme,
+    Choice, FooterLink, FundingBanner, Icon, IconName, Runway, SchemeToggle, SiteFooter,
+    Stylesheets, Support, SupportNote, set_theme, use_theme,
 };
 use dioxus::prelude::*;
 use feedback::{
@@ -28,10 +33,17 @@ use feedback::{
 };
 
 /// The page's own styles, linked as a file so the CSP needs no
-/// `'unsafe-inline'` styles.
-const STYLE: Asset = asset!("/src/style.css");
-/// The generated "bears" theme and its team variants (`design_system_cli render`).
-const THEME_CSS: Asset = asset!("/design/theme.css");
+/// `'unsafe-inline'` styles. `dx bundle` also links it from `index.html`'s
+/// head (static head), so the prerendered guide is styled at first paint;
+/// `bear_down page` puts those links in the order the running app ends up
+/// with, so the cascade is the same before and after it starts.
+const STYLE: Asset = asset!("/src/style.css", AssetOptions::css().with_static_head(true));
+/// The generated "bears" theme and its team variants (`design_system_cli render`),
+/// in the head at first paint like [`STYLE`].
+const THEME_CSS: Asset = asset!(
+    "/design/theme.css",
+    AssetOptions::css().with_static_head(true)
+);
 
 /// bear_down's own theme, the only one it shows.
 fn bears() -> Option<(String, String)> {
@@ -94,9 +106,6 @@ fn main() {
 fn App() -> Element {
     let choice = use_theme();
     use_hook(move || reset_retired_choices(choice));
-    // The guide the deploy wrote into index.html for before the app runs
-    // (`bear_down page`, WEB-201): the app shows the live one instead.
-    use_effect(remove_prerender);
     let team = use_signal(initial_team);
     let prefs = schedule::Prefs {
         in_market: use_signal(watch::saved_in_market),
@@ -106,14 +115,32 @@ fn App() -> Element {
     use_effect(move || set_team_colors(&team()));
     use_effect(move || set_title(&cries::title(&team())));
     let rooting = use_resource(move || load(team()));
+    // The guide the deploy wrote into index.html for before the app runs
+    // (`bear_down page`, WEB-201) stays, and hides the app (style.css),
+    // until the app has its own guide, then goes in the same frame the
+    // app's page appears, so nothing flashes blank or unstyled.
+    use_effect(move || {
+        if rooting.read().is_some() {
+            remove_prerender();
+        }
+    });
+    // Live scores from the live Worker (BEAR-015), polled at the interval
+    // the file names, only while the tab is visible and the fan is online.
+    let live_feed = use_signal(|| None::<live::Feed>);
+    let clock = use_signal(js_sys::Date::now);
+    use_future(move || poll_live(live_feed));
+    use_future(move || tick_clock(live_feed, clock));
     let archive = use_resource(load_archive);
     // The past week being shown, or `None` for this week's guide.
     let mut showing = use_signal(|| None::<ArchiveWeek>);
+    // The picked team's guide for that week. Picking a team goes back to
+    // this week (`TeamPicker`), so the two always match.
     let past = use_resource(move || async move {
+        let team = team();
         match showing() {
             Some(week) => Some((
                 week,
-                fetch_text(&week.path())
+                fetch_text(&week.path(&team))
                     .await
                     .and_then(|t| Rooting::parse(&t)),
             )),
@@ -125,12 +152,12 @@ fn App() -> Element {
         .as_ref()
         .and_then(|r| r.as_ref().ok())
         .and_then(Rooting::archive_week);
-    // The archive holds only the Bears' past guides (decision 0011).
+    // Every team's past guides are in the archive, for the same weeks
+    // (decision 0011).
     let weeks = archive
         .read()
         .as_ref()
         .and_then(|index| index.as_ref().ok())
-        .filter(|_| team() == bear_down_core::BEARS)
         .map(|index| index.newest_first(current))
         .unwrap_or_default();
     let fans = teams::nickname(&team()).to_string();
@@ -153,17 +180,18 @@ fn App() -> Element {
                 p { class: "status error", "Couldn't load this week's rooting guide. {e}" }
             },
             Some(Ok(r)) if (prefs.schedule)() => rsx! {
-                schedule::ScheduleView { key: "{r.team}", prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
+                week_ahead::WeekAhead { key: "{r.team}", rooting: r.clone(), line: current_arm().line() }
+                schedule::ScheduleView { prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
             },
             Some(Ok(r)) => {
-                rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs } }
+                rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, live_feed, clock } }
             }
         },
         Some(week) => {
             let label = week.label();
             let guide = match &*past.read() {
                 Some(Some((loaded, Ok(r)))) if *loaded == week => {
-                    rsx! { Guide { rooting: r.clone(), archived: true, prefs } }
+                    rsx! { Guide { key: "{r.team}-{label}", rooting: r.clone(), archived: true, prefs, live_feed, clock } }
                 }
                 Some(Some((loaded, Err(e)))) if *loaded == week => rsx! {
                     p { class: "status error", "Couldn't load the guide for {label}. {e}" }
@@ -210,7 +238,11 @@ fn App() -> Element {
                 div { class: "masthead-controls",
                     TeamPicker { team, showing }
                     schedule::MarketPicker { prefs, market, team: team() }
-                    SchemeToggle {}
+                }
+                // On a phone these sit beside the brand, so the masthead keeps to
+                // two rows (style.css).
+                div { class: "masthead-actions",
+                    SchemeToggle { default_theme: "bears" }
                     if let Some(url) = SPONSOR_URL {
                         a {
                             class: "sponsor-link",
@@ -218,7 +250,7 @@ fn App() -> Element {
                             rel: "noopener",
                             title: "Bear Down is free. Sponsoring pays only for the app.",
                             aria_label: "Sponsor Bear Down",
-                            span { aria_hidden: "true", "\u{2665}" }
+                            Icon { name: IconName::Heart }
                             span { class: "sponsor-text", aria_hidden: "true", " Sponsor" }
                         }
                     }
@@ -235,60 +267,12 @@ fn App() -> Element {
             if !weeks.is_empty() {
                 WeekPicker { weeks, showing }
             }
+            accuracy::Accuracy {}
             SiteFooter { app: "Bear Down", links: footer_links(),
                 SupportNote { support: support() }
             }
         }
     }
-}
-
-/// One-tap light/dark toggle in the masthead. Without a saved choice the page
-/// follows `prefers-color-scheme`; tapping flips to the opposite scheme.
-#[component]
-fn SchemeToggle() -> Element {
-    let choice = use_theme();
-    let current = choice.read().clone().unwrap_or(Choice {
-        theme: "bears".into(),
-        scheme: "system".into(),
-        a11y: "system".into(),
-    });
-    let effective_dark = match current.scheme.as_str() {
-        "dark" => true,
-        "light" => false,
-        _ => system_prefers_dark(),
-    };
-    let next = if effective_dark { "light" } else { "dark" };
-    let label = if effective_dark {
-        "Switch to light mode"
-    } else {
-        "Switch to dark mode"
-    };
-    let caption = if effective_dark { "Light" } else { "Dark" };
-    rsx! {
-        button {
-            r#type: "button",
-            class: "scheme-toggle",
-            aria_label: "{label}",
-            onclick: move |_| {
-                set_theme(
-                    choice,
-                    Choice {
-                        scheme: next.into(),
-                        ..current.clone()
-                    },
-                );
-            },
-            span { aria_hidden: "true", if effective_dark { "☀" } else { "☾" } }
-            "{caption}"
-        }
-    }
-}
-
-fn system_prefers_dark() -> bool {
-    web_sys::window()
-        .and_then(|w| w.match_media("(prefers-color-scheme: dark)").ok().flatten())
-        .map(|m| m.matches())
-        .unwrap_or(false)
 }
 
 /// Sets the tab's title, as `Dioxus.toml` does for the Bears (decision 0014).
@@ -505,6 +489,141 @@ async fn fetch_text(path: &str) -> Result<String, String> {
         .ok_or_else(|| format!("{path} is not text"))
 }
 
+/// Fetches the live Worker's file forever, waiting what the file says
+/// between asks (15 seconds while a game is on, up to an hour when none
+/// is). A hidden tab or an offline browser asks nothing and checks again
+/// in 15 seconds. A failed fetch keeps the last file, which ages out by
+/// the trust rules.
+async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
+    loop {
+        let wait = if page_visible_and_online() {
+            match fetch_live().await {
+                Ok(f) => {
+                    let wait = f.next_poll_seconds();
+                    feed.set(Some(f));
+                    wait
+                }
+                Err(_) => 60,
+            }
+        } else {
+            15
+        };
+        sleep_ms(wait.saturating_mul(1000)).await;
+    }
+}
+
+/// Moves the page's clock every 5 seconds while a game is on, so the
+/// scores' age and the Delayed and taken-down rules keep up between
+/// fetches.
+async fn tick_clock(feed: Signal<Option<live::Feed>>, mut clock: Signal<f64>) {
+    loop {
+        sleep_ms(5000).await;
+        if feed.read().as_ref().is_some_and(live::Feed::any_on) {
+            clock.set(js_sys::Date::now());
+        }
+    }
+}
+
+fn page_visible_and_online() -> bool {
+    let Some(window) = web_sys::window() else {
+        return false;
+    };
+    let visible = window.document().is_some_and(|d| !d.hidden());
+    visible && window.navigator().on_line()
+}
+
+/// Reads the live scores. On the Bear Down site itself the page first gets
+/// a site pass (Turnstile, `sitepass.rs`) and sends it; the Worker answers
+/// nothing without one (cost decision 0005), so with no pass the cards keep
+/// their kickoff times. After a 403 the pass is dropped and the next read
+/// gets a new one. No cookies or credentials: nothing about the fan goes to
+/// the live Worker.
+async fn fetch_live() -> Result<live::Feed, String> {
+    let host = web_sys::window()
+        .and_then(|w| w.location().hostname().ok())
+        .unwrap_or_default();
+    let pass = if live::uses_pass(&host) {
+        Some(sitepass::pass().await?)
+    } else {
+        None
+    };
+    let read = read_live(live::LIVE_URL, pass.as_deref()).await;
+    if matches!(read, Err(LiveError::Refused)) {
+        sitepass::forget();
+    }
+    read.map_err(LiveError::text)
+}
+
+/// Why a read of the live scores failed.
+enum LiveError {
+    /// The Worker refused the pass (403).
+    Refused,
+    Other(String),
+}
+
+impl LiveError {
+    fn text(self) -> String {
+        match self {
+            Self::Refused => "The live scores refused the site pass.".to_string(),
+            Self::Other(e) => e,
+        }
+    }
+}
+
+/// One read of the live scores at `url`, with the pass when there is one.
+async fn read_live(url: &str, pass: Option<&str>) -> Result<live::Feed, LiveError> {
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen_futures::JsFuture;
+
+    let js = |e: wasm_bindgen::JsValue| LiveError::Other(format!("{e:?}"));
+    let window = web_sys::window().ok_or(LiveError::Other("no browser window".into()))?;
+    let init = web_sys::RequestInit::new();
+    init.set_cache(web_sys::RequestCache::NoStore);
+    init.set_mode(web_sys::RequestMode::Cors);
+    init.set_credentials(web_sys::RequestCredentials::Omit);
+    if let Some(pass) = pass {
+        let headers = js_sys::Object::new();
+        js_sys::Reflect::set(
+            &headers,
+            &"Authorization".into(),
+            &format!("Bearer {pass}").into(),
+        )
+        .map_err(js)?;
+        init.set_headers(&headers);
+    }
+    let response: web_sys::Response = JsFuture::from(window.fetch_with_str_and_init(url, &init))
+        .await
+        .map_err(js)?
+        .dyn_into()
+        .map_err(js)?;
+    if pass.is_some() && response.status() == 403 {
+        return Err(LiveError::Refused);
+    }
+    if !response.ok() {
+        return Err(LiveError::Other(format!(
+            "The live scores answered {}.",
+            response.status()
+        )));
+    }
+    let text = JsFuture::from(response.text().map_err(js)?)
+        .await
+        .map_err(js)?
+        .as_string()
+        .ok_or(LiveError::Other("live scores are not text".into()))?;
+    live::Feed::parse(&text).map_err(LiveError::Other)
+}
+
+/// Waits `ms` milliseconds on the browser's timer.
+async fn sleep_ms(ms: u32) {
+    let ms = i32::try_from(ms).unwrap_or(i32::MAX);
+    let promise = js_sys::Promise::new(&mut |resolve, _| {
+        if let Some(window) = web_sys::window() {
+            let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms);
+        }
+    });
+    let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+}
+
 /// A week's guide. `archived` is a past week from the archive: it has no
 /// banner and takes no feedback, and reports no exposures, since feedback on
 /// old weeks would mix into the A/B test's results. Feedback and exposures
@@ -512,7 +631,13 @@ async fn fetch_text(path: &str) -> Result<String, String> {
 /// whose guide showed, so each team's results stay apart (decision 0011). The
 /// NFC North goal is only for an NFC North team.
 #[component]
-fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
+fn Guide(
+    rooting: Rooting,
+    archived: bool,
+    prefs: schedule::Prefs,
+    live_feed: Signal<Option<live::Feed>>,
+    clock: Signal<f64>,
+) -> Element {
     let mut goal = use_signal(Goal::default);
     let nfc_north = rooting.nfc_north_team();
     let goal_now = match goal() {
@@ -520,6 +645,8 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
         goal => goal,
     };
     let nick = teams::nickname(&rooting.team).to_string();
+    // The team's stats page, written at build time (decision 0018).
+    let stats_href = format!("/stats/{}", rooting.team);
     let arm = use_hook(current_arm);
     // One exposure per arm, week and tab in each visit.
     let season = rooting.season;
@@ -536,6 +663,8 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
             }
         }
     });
+    // The injuries page opens on this team's game (`bear_down injuries`).
+    let injuries_href = format!("/injuries#{}", rooting.team.to_lowercase());
     let odds = &rooting.focus.odds;
     let week = rooting.when();
     let goals = rooting.goals();
@@ -554,6 +683,21 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
     let header = (!archived)
         .then(|| gameday::header(&rooting, js_sys::Date::now()))
         .flatten();
+    // Live scores only on this week's guide, never on a past week's.
+    let now = clock();
+    let feed = live_feed.read().clone().filter(|_| !archived);
+    let live_status = feed.as_ref().and_then(|f| f.status(now));
+    let scores: Vec<Option<live::Score>> = games
+        .iter()
+        .map(|g| feed.as_ref().and_then(|f| f.score(&g.id, now)))
+        .collect();
+    // The team's own game in the header, while it is on or just final.
+    let own_score = rooting
+        .games
+        .iter()
+        .find(|g| g.away == rooting.team || g.home == rooting.team)
+        .and_then(|g| feed.as_ref().and_then(|f| f.score(&g.id, now)))
+        .filter(|_| header.is_some());
     let max_swing = games
         .iter()
         .map(|g| goal_now.swing(g).swing.abs())
@@ -569,6 +713,14 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
                             p { class: "banner-headline", "{header.headline}" }
                             for line in &header.lines {
                                 p { class: "banner-line", "{line}" }
+                            }
+                            if let Some(score) = &own_score {
+                                p { class: "banner-live ds-num",
+                                    "{score.line} · {score.detail}"
+                                    if score.delayed {
+                                        " · Delayed"
+                                    }
+                                }
                             }
                             if let Some(cry) = &header.cry {
                                 p { class: "banner-cry", "{cry}" }
@@ -599,6 +751,19 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
                 if let Some(text) = teaser {
                     schedule::ScheduleLink { prefs, text }
                 }
+                // The full standings are their own static page, written at
+                // build time (decision 0018, `bear_down standings`).
+                p { class: "standings-link",
+                    a { href: "/standings", "Full NFL standings and playoff seeding" }
+                }
+                // This week's injury reports, also a static page (decision
+                // 0018, `bear_down injuries`), opened on this team's game.
+                p { class: "injuries-link",
+                    a { href: "{injuries_href}", "This week's injury reports" }
+                }
+                p { class: "stats-link",
+                    a { href: "{stats_href}", "{nick} team and player stats" }
+                }
 
                 div { class: "games-head",
                     div { class: "ds-segmented toggle", role: "group", aria_label: "Rank games by",
@@ -613,7 +778,9 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
                                 class: if goal_now == Goal::Playoffs { "active" },
                                 aria_pressed: goal_now == Goal::Playoffs,
                                 onclick: move |_| goal.set(Goal::Playoffs),
-                                "Make the playoffs"
+                                // A phone shows "Playoffs"; its name stays in full (style.css).
+                                span { class: "goal-full", "Make the playoffs" }
+                                span { class: "goal-short", aria_hidden: "true", "Playoffs" }
                             }
                         }
                         if goals.contains(&Goal::NfcNorth) {
@@ -640,8 +807,17 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
                 } else if games.is_empty() {
                     p { class: "status", "No games this week." }
                 } else {
+                    if let Some(status) = live_status {
+                        p { class: "live-status", role: "status",
+                            if status.delayed {
+                                span { class: "ds-pill delayed", "Delayed" }
+                                " "
+                            }
+                            "{status.text}"
+                        }
+                    }
                     ol {
-                        for (idx, game) in games.into_iter().enumerate() {
+                        for (idx, (game, score)) in games.into_iter().zip(scores).enumerate() {
                             GameRow {
                                 key: "{goal_now.tab()}-{game.id}",
                                 rank: idx + 1,
@@ -653,6 +829,7 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
                                 arm,
                                 team: rooting.team.clone(),
                                 live: !archived,
+                                score,
                                 watch_on: live_watch.and_then(|watch| watch::guide_line(watch, &game.id, inside)),
                                 prefs,
                             }
@@ -670,6 +847,8 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
                 p {
                     if archived { "Rebuilt " } else { "Updated " }
                     "{timestamp(&rooting.generated_at)} from {rooting.simulations} simulated seasons."
+                    " "
+                    a { href: "#accuracy", "How accurate is this?" }
                 }
                 if let Some(g) = &rooting.latest_game {
                     p {
@@ -707,6 +886,9 @@ fn GameRow(
     /// This week's guide, not a past week's: says whether a game has
     /// kicked off.
     live: bool,
+    /// The live score, quarter and clock, when the live Worker has a fresh
+    /// one (BEAR-015).
+    score: Option<live::Score>,
     /// For the team's own game: its channel and the service that shows it,
     /// for the fan's market (BEAR-013).
     watch_on: Option<String>,
@@ -730,17 +912,25 @@ fn GameRow(
     let (root, tier) = goal.verdict(&game, arm.line());
     // The published explanation was written for the 0.05-point line; when
     // this arm's line turns the game into a pick, say why instead.
+    // A pick whose direction didn't hold under every second opinion is a
+    // lean (`docs/rooting-json.md`); the CLI already put the reason first in
+    // a published pick's `why`.
+    let lean = root.as_ref().and_then(|_| s.lean());
     let why = match root.as_deref() {
-        Some(team) if s.root_for.as_deref() != Some(team) => {
-            vec![small_edge(team, s.swing, s.std_error, goal, arm)]
-        }
+        Some(team) if s.root_for.as_deref() != Some(team) => lean
+            .clone()
+            .into_iter()
+            .chain([small_edge(team, s.swing, s.std_error, goal, arm)])
+            .collect(),
         _ => s.why.clone(),
     };
-    let pick = root.as_deref().map(teams::name);
+    let pick = root
+        .as_deref()
+        .map(|team| pick_label(teams::name(team), lean.is_some()));
     // Offered whatever Do Not Track or Global Privacy Control say: nothing
     // is sent until the fan writes a reason and taps Send.
-    let shown = match pick {
-        Some(name) => format!("Root for the {name}"),
+    let shown = match &pick {
+        Some(label) => label.clone(),
         None => no_pick_label(tier).to_string(),
     };
     let assessment = week.map(|week| Assessment {
@@ -789,8 +979,17 @@ fn GameRow(
                     span { class: "teams",
                         span { class: "ds-num ds-eyebrow rank-badge", "#{rank}" }
                         "{away} at {home}"
-                        if status == kickoff::Status::InProgress {
+                        if score.is_none() && status == kickoff::Status::InProgress {
                             span { class: "ds-pill live", "In progress" }
+                        }
+                    }
+                    if let Some(score) = &score {
+                        span { class: if score.on { "ds-num live-score on" } else { "ds-num live-score" },
+                            "{score.line} · {score.detail}"
+                            if score.delayed {
+                                " "
+                                span { class: "ds-pill delayed", "Delayed" }
+                            }
                         }
                     }
                     span { class: "ds-num meta", "{when} · {chance}" }
@@ -803,8 +1002,8 @@ fn GameRow(
                 }
                 div { class: "pick",
                     match pick.filter(|_| !played) {
-                        Some(team) => rsx! {
-                            span { class: "ds-pill root", "data-tone": "accent", "Root for the {team}" }
+                        Some(label) => rsx! {
+                            span { class: if lean.is_some() { "ds-pill root lean" } else { "ds-pill root" }, "data-tone": "accent", "{label}" }
                             span { class: "ds-num impact", "{impact}" }
                             if let Some(p) = playoffs {
                                 span { class: "ds-num impact secondary", "{p}" }
@@ -1112,8 +1311,8 @@ mod tests {
     }
 }
 
-/// Removes the plain-HTML guide that `bear_down page` writes into
-/// `index.html`, once the app has drawn its own.
+/// Removes the guide that `bear_down page` writes into `index.html`, once
+/// the app has its own to show.
 fn remove_prerender() {
     if let Some(prerender) = web_sys::window()
         .and_then(|w| w.document())

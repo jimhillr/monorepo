@@ -1,4 +1,11 @@
 {
+  "data": {
+    "cloudflare_account_members": {
+      "account": {
+        "account_id": "${var.cloudflare_account_id}"
+      }
+    }
+  },
   "import": [
     {
       "id": "accounts/${var.cloudflare_account_id}/755c94fb-a4aa-4c63-8f01-5b3249ff2271",
@@ -43,6 +50,12 @@
     },
     "secrets_admin_access_team": {
       "value": "jimhillr"
+    },
+    "www_preview_access_aud": {
+      "value": "${cloudflare_zero_trust_access_application.www_preview.aud}"
+    },
+    "www_preview_access_team": {
+      "value": "jimhillr"
     }
   },
   "provider": {
@@ -52,6 +65,20 @@
   },
   "resource": {
     "cloudflare_dns_record": {
+      "jimhillr_com_account": {
+        "comment": "Managed by infra (cloudflare stack)",
+        "content": "dev-jdadpn4pckxevrv5-cd-qogdzwuqul50llxk.edge.tenants.us.auth0.com",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "account.jimhillr.com",
+        "proxied": false,
+        "ttl": 1.0,
+        "type": "CNAME",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_apex": {
         "comment": "Managed by infra (cloudflare stack)",
         "content": "www.jimhillr.com",
@@ -193,6 +220,38 @@
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       }
     },
+    "cloudflare_email_sending_subdomain": {
+      "jimhillr_com": {
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr.com",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      }
+    },
+    "cloudflare_notification_policy": {
+      "billing_budget": {
+        "account_id": "${var.cloudflare_account_id}",
+        "alert_type": "billing_budget_alert",
+        "description": "Jim, 2026-12-15: budget $10 a month, alert past $5 (cost/budgets/cloudflare.toml)",
+        "enabled": true,
+        "filters": {
+          "total_spend_dollars": [
+            "5"
+          ]
+        },
+        "mechanisms": {
+          "email": [
+            {
+              "id": "${sensitive([for m in data.cloudflare_account_members.account.result : m.email if m.status == \"accepted\"][0])}"
+            }
+          ]
+        },
+        "name": "jimhillr: Cloudflare usage charges reached $5"
+      }
+    },
     "cloudflare_pages_domain": {
       "jimhillr_com_bear_down": {
         "account_id": "${var.cloudflare_account_id}",
@@ -276,6 +335,36 @@
       }
     },
     "cloudflare_ruleset": {
+      "jimhillr_com_rate_limit": {
+        "description": "Rate limiting, managed by infra (cloudflare stack)",
+        "kind": "zone",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr.com rate limits",
+        "phase": "http_ratelimit",
+        "rules": [
+          {
+            "action": "block",
+            "description": "Block an IP for 10s after 20 requests in 10s to bear-down-live",
+            "enabled": true,
+            "expression": "(http.host in {\"bear-down-live.jimhillr.com\"})",
+            "ratelimit": {
+              "characteristics": [
+                "cf.colo.id",
+                "ip.src"
+              ],
+              "mitigation_timeout": 10.0,
+              "period": 10.0,
+              "requests_per_period": 20.0
+            },
+            "ref": "rate_limit_per_ip"
+          }
+        ],
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_redirects": {
         "description": "Single Redirects, managed by infra (cloudflare stack)",
         "kind": "zone",
@@ -397,6 +486,17 @@
       }
     },
     "cloudflare_workers_custom_domain": {
+      "jimhillr_com_bear_down_live": {
+        "account_id": "${var.cloudflare_account_id}",
+        "hostname": "bear-down-live.jimhillr.com",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "service": "jimhillr-bear-down-live",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_blue_eel_manage": {
         "account_id": "${var.cloudflare_account_id}",
         "hostname": "blue-eel-manage.jimhillr.com",
@@ -514,6 +614,21 @@
           "replace_triggered_by": []
         },
         "service": "jimhillr-tofu-state",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      }
+    },
+    "cloudflare_workers_route": {
+      "jimhillr_com_www": {
+        "depends_on": [
+          "cloudflare_zero_trust_access_application.www_preview"
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "pattern": "www.jimhillr.com/*",
+        "script": "jimhillr-www",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       }
     },
@@ -649,6 +764,34 @@
         "same_site_cookie_attribute": "lax",
         "session_duration": "24h",
         "type": "self_hosted"
+      },
+      "www_preview": {
+        "account_id": "${var.cloudflare_account_id}",
+        "app_launcher_visible": true,
+        "destinations": [
+          {
+            "type": "public",
+            "uri": "www.jimhillr.com/preview"
+          }
+        ],
+        "domain": "www.jimhillr.com/preview",
+        "enable_binding_cookie": true,
+        "http_only_cookie_attribute": true,
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-www preview",
+        "policies": [
+          {
+            "id": "${cloudflare_zero_trust_access_policy.www_preview_allow.id}",
+            "precedence": 1.0
+          }
+        ],
+        "same_site_cookie_attribute": "lax",
+        "session_duration": "24h",
+        "type": "self_hosted"
       }
     },
     "cloudflare_zero_trust_access_policy": {
@@ -717,6 +860,23 @@
           "replace_triggered_by": []
         },
         "name": "jimhillr-secrets admin allow account members"
+      },
+      "www_preview_allow": {
+        "account_id": "${var.cloudflare_account_id}",
+        "decision": "allow",
+        "include": [
+          {
+            "cloudflare_account_member": {
+              "account_id": "${var.cloudflare_account_id}"
+            }
+          }
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-www preview allow account members"
       }
     },
     "cloudflare_zone_setting": {
@@ -809,7 +969,7 @@
     "required_providers": {
       "cloudflare": {
         "source": "cloudflare/cloudflare",
-        "version": "5.29.0"
+        "version": "5.30.0"
       }
     }
   },

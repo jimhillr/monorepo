@@ -84,7 +84,7 @@ period = "month"
 source = "https://howply.com/blog/streaming-subscription-prices-2026/"
 vendor_page = false
 checked = "2026-12-05"
-note = "Standalone, with ads. Included with Amazon Prime ($14.99 a month)."
+note = "Standalone, with ads."
 
 [[offer]]
 id = "netflix-ads"

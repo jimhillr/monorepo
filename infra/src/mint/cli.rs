@@ -45,12 +45,14 @@ fn env(name: &str) -> Option<String> {
 }
 
 /// The declarations at `path`, or none when it is missing or empty (the
-/// first commit that adds the file).
+/// first commit that adds the file). Today's rules aren't applied: the
+/// old file only supplies generations, and a commit that changes a rule
+/// changes the file with it (run 49565104980 failed on that).
 fn before(path: Option<&Path>) -> anyhow::Result<Option<Declarations>> {
     let Some(path) = path else { return Ok(None) };
     match std::fs::read_to_string(path) {
         Ok(text) if text.trim().is_empty() => Ok(None),
-        Ok(text) => Declarations::parse(&text)
+        Ok(text) => Declarations::parse_unchecked(&text)
             .map(Some)
             .with_context(|| format!("in {}", path.display())),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -139,9 +141,36 @@ fn mint(secrets: &Path, old: Option<&Path>, scheduled: bool) -> anyhow::Result<i
     append(
         "GITHUB_OUTPUT",
         &format!(
-            "deploy={}\nrerun_infra={}\n",
-            outcome.redeploy_state, outcome.rerun_infra
+            "deploy={}\nrerun_infra={}\nprojects={}\n",
+            outcome.redeploy_state,
+            outcome.rerun_infra,
+            outcome.redeploy_projects.join(" ")
         ),
     )?;
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::before;
+    use std::io::Write;
+
+    /// The file before PR 1656 held Email Sending at zone scope, which
+    /// today's rules refuse; `--before` still reads its generations.
+    #[test]
+    fn an_older_file_that_breaks_a_newer_rule_still_loads() -> anyhow::Result<()> {
+        let now = std::fs::read_to_string(crate::declared::DEFAULT_PATH)?;
+        let old = now.replacen(
+            "account = [\"Email Sending Write\"]\n",
+            "zone = [\"Email Sending Write\"]\n",
+            1,
+        );
+        assert_ne!(old, now);
+        assert!(crate::declared::Declarations::parse(&old).is_err());
+        let mut file = tempfile::NamedTempFile::new()?;
+        file.write_all(old.as_bytes())?;
+        let loaded = before(Some(file.path()))?;
+        assert!(loaded.is_some_and(|d| d.get("auth0-email-smtp").is_some()));
+        Ok(())
+    }
 }

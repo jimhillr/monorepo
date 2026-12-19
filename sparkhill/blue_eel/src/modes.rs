@@ -1,14 +1,17 @@
 //! Modes: switches a domain expert sets for one learner, with no git
-//! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares six,
+//! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares seven,
 //! all listed in `sparkhill_tracing::modes::DECLARED`: `tracing-check` and
 //! `live-feedback` from the tracing accuracy plan
 //! (`docs/plans/2026-12-tracing-accuracy.md`, design section 4), `font`,
 //! `letters` (the lettering version, `v0`, `v1` or `v2`), `aligned` (the
-//! letters stretched onto the guide lines) and `look` (`look.rs`).
+//! letters stretched onto the guide lines), `look` (`look.rs`) and
+//! `practice-screen` (the canvas or the Bevy screen, `bevy_js.rs`).
 //!
-//! Learners never sign in, so a mode is set on the device: the settings
-//! panel shows every mode under "For domain experts", and a setup link from
-//! the management app sets them too (`setup.rs`, sparkhill decision 0004).
+//! Learners never sign in, so a mode is set on the device: an expert's
+//! Practice lab shows every mode under "For domain experts"
+//! (`experts/lab.rs`, sparkhill decision 0007 item 3), and a setup link
+//! from the experts' pages sets them for a learner (`setup.rs`, sparkhill
+//! decision 0004).
 //! Either way the choice is kept in this browser's `localStorage` under
 //! the learner's name ([`key_for`]). Nothing is sent anywhere (SPRK-006).
 
@@ -16,7 +19,7 @@ use crate::progress::js_string;
 
 pub use sparkhill_tracing::check_mode::{CheckMode, ModeDeclaration, TRACING_CHECK};
 pub use sparkhill_tracing::letters::{ALIGNED, LETTER_SET, LetterSet, Letters};
-pub use sparkhill_tracing::modes::{LETTERS_FONT, LIVE_FEEDBACK};
+pub use sparkhill_tracing::modes::{LETTERS_FONT, LIVE_FEEDBACK, PRACTICE_SCREEN};
 
 /// The letters font's family name for `set`, as `index.html`'s
 /// `@font-face` rules name them.
@@ -95,11 +98,6 @@ pub fn save_choice_js(mode: &ModeDeclaration, learner: &str, choice: &str) -> St
     }
 }
 
-/// JavaScript that saves the check mode `mode` for `learner`.
-pub fn save_js(learner: &str, mode: CheckMode) -> String {
-    save_choice_js(&TRACING_CHECK, learner, mode.as_str())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,6 +147,10 @@ mod tests {
             letters_font_family(LetterSet::Traced),
             letters_font_family(LetterSet::Rigid)
         );
+    }
+
+    fn save_js(learner: &str, mode: CheckMode) -> String {
+        save_choice_js(&TRACING_CHECK, learner, mode.as_str())
     }
 
     #[test]

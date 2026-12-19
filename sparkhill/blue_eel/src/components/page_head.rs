@@ -32,6 +32,62 @@ pub const CONGRATULATIONS: Head = Head {
     title: "Congratulations · Blue Eel",
     description: "You have finished every Blue Eel level, from letters to words to capitals. Start over any time to practice writing again.",
 };
+pub const EXPERTS: Head = Head {
+    title: "Experts · Blue Eel",
+    description: "Where Blue Eel's domain experts sign in to review the letters at each lettering version, leave feedback and upload tracings.",
+};
+pub const PRIVACY: Head = Head {
+    title: "Privacy · Blue Eel",
+    description: "What Blue Eel keeps about learners and the adults around them, where it is kept, for how long, and what sharing with an expert sends.",
+};
+pub const SETTINGS: Head = Head {
+    title: "Practice settings · Blue Eel",
+    description: "Choose who is practicing on this device, which letters or words they practice and the technique, kept on this device only.",
+};
+pub const SIGN_IN: Head = Head {
+    title: "Sign in · Blue Eel",
+    description: "Sign in as a guardian to start a timed practice session for your learner, or as one of Blue Eel's domain experts.",
+};
+pub const START_SESSION: Head = Head {
+    title: "Start a session · Blue Eel",
+    description: "A guardian picks the learner, what to practice, the technique and the length, then hands over a practice-only session.",
+};
+pub const MY_LEARNERS: Head = Head {
+    title: "My learners · Blue Eel",
+    description: "A guardian's learners: add a learner with a nickname and a picture to tap, and invite a second guardian.",
+};
+pub const SHARING: Head = Head {
+    title: "Sharing · Blue Eel",
+    description: "Share one learner's practice with one of Blue Eel's experts by email, and stop sharing at any time.",
+};
+pub const SHARED_LEARNERS: Head = Head {
+    title: "Learners shared with me · Blue Eel",
+    description: "For a Blue Eel expert: the practice and drawings that learners' guardians chose to share with you, by learner code.",
+};
+pub const TRACINGS: Head = Head {
+    title: "Tracings · Blue Eel experts",
+    description: "For a Blue Eel expert: upload labeled tracings that the tracing check is scored against, and see the ones already sent.",
+};
+pub const FEEDBACK: Head = Head {
+    title: "Feedback · Blue Eel experts",
+    description: "For a Blue Eel expert: every note the experts left on every letter, by lettering version, with replies and what was done.",
+};
+pub const LETTERING: Head = Head {
+    title: "Letters · Blue Eel experts",
+    description: "For a Blue Eel expert: each letter's shape and strokes at every lettering version, with the notes left on it and the change log.",
+};
+pub const CONTACT_SHEETS: Head = Head {
+    title: "Contact sheets · Blue Eel experts",
+    description: "For a Blue Eel expert: every letter of one lettering version on a single sheet, to compare side by side or print.",
+};
+pub const SETUP_LINKS: Head = Head {
+    title: "Setup links · Blue Eel experts",
+    description: "For a Blue Eel expert: pick how Blue Eel checks and shows letters, then share a link and QR code that sets it for a learner.",
+};
+pub const PRACTICE_LAB: Head = Head {
+    title: "Practice lab · Blue Eel experts",
+    description: "For a Blue Eel expert: try the tracing check, live feedback, lettering versions and other modes on this device.",
+};
 pub const NOT_FOUND: Head = Head {
     title: "Page not found · Blue Eel",
     description: "This page isn't part of Blue Eel. Go back to the start to practice writing letters, words and capitals by tracing them.",
@@ -56,7 +112,28 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 6] = [HOME, LETTER, WORD, CAPITAL, CONGRATULATIONS, NOT_FOUND];
+    const ALL: [Head; 20] = [
+        SHARED_LEARNERS,
+        TRACINGS,
+        FEEDBACK,
+        LETTERING,
+        CONTACT_SHEETS,
+        SETUP_LINKS,
+        PRACTICE_LAB,
+        SETTINGS,
+        SIGN_IN,
+        START_SESSION,
+        MY_LEARNERS,
+        SHARING,
+        HOME,
+        LETTER,
+        WORD,
+        CAPITAL,
+        CONGRATULATIONS,
+        EXPERTS,
+        PRIVACY,
+        NOT_FOUND,
+    ];
 
     #[test]
     fn every_page_has_its_own_title_and_description() {

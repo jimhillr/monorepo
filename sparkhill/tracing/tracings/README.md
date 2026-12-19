@@ -19,8 +19,13 @@ over on purpose.
    Settings, and after each tracing picks a label and presses **Save this
    tracing** ([user guide](../../docs/user/blue-eel.md#how-to-compare-the-two-checks)).
    Each press downloads one `blue-eel-<letters>-<label>-<time>.json` file.
-2. The expert gives the files to Jim, who hands them to an agent in the
-   project (the runbook is
+2. The expert uploads the files on the experts' **Tracings**
+   page, which keeps only files in exactly this format, with no other
+   field ([user guide](../../docs/user/experts.md#how-to-upload-labeled-tracings)).
+   Uploaded tracings stay in Blue Eel's database and are not copied here
+   (Jim, 2026-12-15: "I don't think we need the tracing data in the
+   repo"). For this folder, the expert gives the files to Jim, who
+   hands them to an agent in the project (the runbook is
    [label-blue-eel-tracings](../../../standards/docs/runbooks/label-blue-eel-tracings.md)).
 3. The agent checks each file holds no name and joins them into one new
    file here, `<yyyy-mm-dd>-<expert's initials or "batch">.jsonl`, one

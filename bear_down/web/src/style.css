@@ -7,6 +7,11 @@ body { margin: 0; }
  * desktop (see "Wide screens" at the end). Masthead and main share it. */
 :root { --page-width: 820px; }
 
+/* The guide `bear_down page` writes into index.html (WEB-201) shows until
+ * the app has its own guide; until then the app stays hidden, and main.rs
+ * removes #prerender in the frame the app appears, so nothing flashes. */
+#prerender ~ #main { display: none; }
+
 /* Sticky broadcast masthead (.ds-masthead gives the frosted bar). */
 .masthead-inner {
   align-items: center;
@@ -44,6 +49,15 @@ body { margin: 0; }
   align-items: center;
   display: flex;
   flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  margin-left: auto;
+}
+/* The scheme toggle (and the sponsor link, once there is one) close the
+ * row; on a phone they sit beside the brand. */
+.masthead-actions {
+  align-items: center;
+  display: flex;
+  flex: none;
   gap: var(--ds-space-2);
 }
 .team-picker {
@@ -96,22 +110,6 @@ body { margin: 0; }
   border-color: var(--ds-color-accent);
   color: var(--ds-color-on-accent);
 }
-.scheme-toggle {
-  align-items: center;
-  background: var(--ds-color-surface);
-  border: var(--ds-border-width) solid var(--ds-color-border-strong);
-  border-radius: var(--ds-radius-pill);
-  color: var(--ds-color-text);
-  cursor: pointer;
-  display: inline-flex;
-  font-size: var(--ds-text-sm);
-  font-weight: var(--ds-weight-strong);
-  gap: var(--ds-space-1);
-  min-height: max(var(--ds-target-min), 40px);
-  padding: 0 var(--ds-space-3);
-  transition: border-color var(--ds-motion-fast) var(--ds-ease);
-}
-.scheme-toggle:hover { border-color: var(--ds-color-accent); }
 
 main {
   margin: 0 auto;
@@ -295,6 +293,26 @@ main {
   margin-left: var(--ds-space-2);
   vertical-align: middle;
 }
+/* Live scores (live.rs, BEAR-016): the score, quarter and clock, with a
+   Delayed pill once they are over 30 seconds old. */
+.live-score {
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-strong);
+  display: block;
+}
+.delayed {
+  font-size: var(--ds-text-xs);
+}
+.live-status {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+  margin-bottom: var(--ds-space-2);
+}
+.banner-live {
+  font-size: var(--ds-text-lg);
+  font-weight: var(--ds-weight-strong);
+  margin-top: var(--ds-space-1) !important;
+}
 .teams {
   font-family: var(--ds-font-heading);
   font-size: var(--ds-text-lg);
@@ -313,6 +331,14 @@ main {
   text-align: right;
 }
 .root { text-transform: uppercase; letter-spacing: 0.03em; }
+/* A lean: the pick didn't hold under every second opinion, so it reads as
+   an outline rather than a filled pill. */
+.root.lean,
+.ds-pill.root.lean[data-tone="accent"] {
+  background: transparent;
+  border: var(--ds-border-width) dashed currentColor;
+  color: var(--ds-color-accent);
+}
 .played .root,
 .neutral .root {
   background: var(--ds-color-surface-raised);
@@ -340,6 +366,28 @@ main {
   display: block;
   height: 100%;
 }
+/* The prerendered guide's meters (bear_down page), in steps of 5: the app
+ * sets each width exactly from script, which the CSP allows. */
+.meter-fill.pct-5 { width: 5%; }
+.meter-fill.pct-10 { width: 10%; }
+.meter-fill.pct-15 { width: 15%; }
+.meter-fill.pct-20 { width: 20%; }
+.meter-fill.pct-25 { width: 25%; }
+.meter-fill.pct-30 { width: 30%; }
+.meter-fill.pct-35 { width: 35%; }
+.meter-fill.pct-40 { width: 40%; }
+.meter-fill.pct-45 { width: 45%; }
+.meter-fill.pct-50 { width: 50%; }
+.meter-fill.pct-55 { width: 55%; }
+.meter-fill.pct-60 { width: 60%; }
+.meter-fill.pct-65 { width: 65%; }
+.meter-fill.pct-70 { width: 70%; }
+.meter-fill.pct-75 { width: 75%; }
+.meter-fill.pct-80 { width: 80%; }
+.meter-fill.pct-85 { width: 85%; }
+.meter-fill.pct-90 { width: 90%; }
+.meter-fill.pct-95 { width: 95%; }
+.meter-fill.pct-100 { width: 100%; }
 
 /* Collapsible "why" channel breakdown. */
 .why-disclosure {
@@ -471,6 +519,20 @@ main {
   min-height: max(var(--ds-target-min), 40px);
   padding: 0 var(--ds-space-4);
 }
+/* "How accurate is this?" (BEAR-016). */
+.accuracy { margin-top: var(--ds-space-6); }
+.accuracy h2 { font-size: var(--ds-text-lg); margin: 0 0 var(--ds-space-2); }
+.accuracy h3 { font-size: var(--ds-text-md); margin: var(--ds-space-5) 0 var(--ds-space-2); }
+.accuracy p, .accuracy li { max-width: 68ch; }
+.accuracy ul { list-style: disc; margin: 0; padding-left: 1.25em; }
+.accuracy li + li { margin-top: var(--ds-space-1); }
+.accuracy .brier, .accuracy .model-version { color: var(--ds-color-text-muted); font-size: var(--ds-text-sm); }
+.calibration-wrap { margin: var(--ds-space-3) 0; max-width: 100%; overflow-x: auto; }
+.calibration { border-collapse: collapse; font-size: var(--ds-text-sm); font-variant-numeric: tabular-nums; }
+.calibration caption { caption-side: top; color: var(--ds-color-text-muted); padding-bottom: var(--ds-space-2); text-align: left; }
+.calibration th, .calibration td { border-bottom: var(--ds-border-width) solid var(--ds-color-border); padding: var(--ds-space-1) var(--ds-space-3); text-align: right; }
+.calibration th:first-child { text-align: left; }
+.calibration thead th { font-weight: var(--ds-weight-strong); vertical-align: bottom; }
 .status { color: var(--ds-color-text-muted); }
 .error { color: var(--ds-color-danger); }
 footer {
@@ -499,9 +561,11 @@ footer p { margin: var(--ds-space-1) 0; }
 .watch .market { font-size: var(--ds-text-sm); margin: var(--ds-space-3) 0; }
 .watch-total { margin: var(--ds-space-3) 0; }
 .watch-total .ds-stat { color: var(--ds-color-accent); margin-right: var(--ds-space-1); }
-.watch-plan, .watch-prices { margin: 0; padding-left: var(--ds-space-5); }
-.watch-plan li, .watch-prices li { margin: var(--ds-space-1) 0; }
+.watch-plan, .watch-prices, .watch-deals { margin: 0; padding-left: var(--ds-space-5); }
+.watch-plan li, .watch-prices li, .watch-deals li { margin: var(--ds-space-1) 0; }
 .watch-prices { font-size: var(--ds-text-sm); }
+.watch-deals { font-size: var(--ds-text-sm); }
+.watch-deals-title { margin: var(--ds-space-3) 0 var(--ds-space-1); font-size: var(--ds-text-sm); }
 .watch-games {
   display: flex;
   flex-direction: column;
@@ -518,6 +582,10 @@ footer p { margin: var(--ds-space-1) 0; }
 }
 .watch-games .teams { font-size: var(--ds-text-base); }
 .watch-when { color: var(--ds-color-text-muted); font-size: var(--ds-text-xs); }
+.watch-source { color: var(--ds-color-text-muted); font-size: var(--ds-text-xs); }
+.watch-runner-up { font-size: var(--ds-text-sm); margin: 0 0 var(--ds-space-3); }
+.watch-runner-up summary { cursor: pointer; }
+.watch-runner-up .watch-plan { margin-top: var(--ds-space-2); }
 .watch .status { font-size: var(--ds-text-sm); }
 .sponsor-link {
   align-items: center;
@@ -586,6 +654,15 @@ footer p { margin: var(--ds-space-1) 0; }
 }
 .watch-on { font-size: var(--ds-text-sm); }
 .watch-on .schedule-link { font-weight: normal; margin: 0; }
+/* The links to the static standings, injuries and stats pages (decision 0018). */
+.standings-link,
+.injuries-link,
+.stats-link {
+  font-weight: var(--ds-weight-strong);
+  margin: 0 0 var(--ds-space-4);
+}
+.standings-link,
+.injuries-link { margin-bottom: var(--ds-space-2); }
 .watch-head {
   align-items: center;
   display: flex;
@@ -621,11 +698,73 @@ li.game, .watch-games li { max-width: none; }
   }
 }
 .watch-head h2 { font-size: var(--ds-text-xl); }
-/* On a phone the masthead keeps to two rows: the sponsor link shows only
- * its heart (its name stays in aria-label), and the TV label goes. */
-@media (max-width: 560px) {
-  .sponsor-link { justify-content: center; min-width: max(var(--ds-target-min), 40px); padding: 0; }
+/* "Playoffs", the goal toggle's short label, shows only on a phone. */
+.goal-short { display: none; }
+/* On a phone the masthead keeps to two rows: the brand with the scheme
+ * toggle (and the sponsor heart) beside it, then the team, star, TV market
+ * and help. To fit, the toggle and the sponsor link show only their icons
+ * (their names stay in aria-label), the TV label goes, and the team picker
+ * shows the team's monogram over its select. */
+@media (max-width: 699px) {
+  .brand { flex: 1 1 0; min-width: 0; }
+  .masthead-controls { flex: 1 1 100%; margin-left: 0; order: 1; }
+  .masthead-actions .ds-scheme-toggle, .masthead-actions .sponsor-link {
+    font-size: 0;
+    gap: 0;
+    justify-content: center;
+    min-width: max(var(--ds-target-min), 40px);
+    padding: 0;
+  }
+  .ds-scheme-toggle .ds-icon, .sponsor-link .ds-icon { --ds-icon-size: 1.25rem; }
   .sponsor-text, .market-picker-label { display: none; }
+  /* The TV choice is as wide as the one shown (where browsers can). */
+  .market-picker select { field-sizing: content; }
+  /* The label stays the select's name for screen readers. */
+  .team-picker-label, .goal-full {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+  /* The whole pill opens the (invisible) select; a caret says it does. */
+  .team-picker { position: relative; }
+  .team-picker select { cursor: pointer; inset: 0; opacity: 0; position: absolute; width: 100%; }
+  .team-picker::after {
+    border-bottom: 2px solid currentColor;
+    border-right: 2px solid currentColor;
+    content: "";
+    height: 0.4em;
+    margin: 0 var(--ds-space-1) 0.2em;
+    transform: rotate(45deg);
+    width: 0.4em;
+  }
+  .team-picker:has(select:focus-visible) {
+    outline: var(--ds-focus-width) solid var(--ds-color-focus);
+    outline-offset: var(--ds-focus-offset);
+  }
+  /* The goal toggle stays on one line: smaller type, tighter buttons and
+   * "Playoffs" for "Make the playoffs" (its name stays in full); if it
+   * still doesn't fit, it scrolls sideways inside itself. */
+  .games-head .toggle {
+    flex-wrap: nowrap;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .games-head .toggle > * {
+    flex: 1 1 auto;
+    font-size: var(--ds-text-sm);
+    padding-left: var(--ds-space-2);
+    padding-right: var(--ds-space-2);
+    white-space: nowrap;
+  }
+  .goal-short { display: inline; }
+}
+/* The narrowest phones (320px) close up the masthead controls to fit. */
+@media (max-width: 359px) {
+  .masthead-controls { gap: var(--ds-space-1); }
 }
 
 /* Wide screens (Jim, 2026-12-06: "use more of the total real estate").

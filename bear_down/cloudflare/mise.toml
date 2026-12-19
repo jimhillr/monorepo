@@ -15,22 +15,123 @@ DEPLOY_URL = "https://bear-down.jimhillr.com"
 # The deploy job runs this Playwright project's @smoke tests against
 # DEPLOY_URL (standards/scripts/evals.sh smoke).
 SMOKE_DIR = "../web"
+# The release cache (mise-projects.yml): a game-day run starts from the last
+# release of the same code, the bundled app with its past weeks.
+RELEASE_CACHE = "../web/dist"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-pages.toml"]
 
-# Simulate the season (the CLI downloads nflverse games.csv itself) for the
-# Bears into rooting.json and for every other team into teams/<team>.json
-# (decision 0011), rebuild every past week into archive/ (the archive plan's
-# phase 3), write the Bears' guide into index.html as plain HTML with
-# robots.txt, sitemap.xml, llms.txt and the /money page (`bear_down page`,
-# WEB-201), then
-# bundle the web app, which serves them from public/.
+# Bundle the web app, then write today's data into the bundle: simulate the
+# season (the CLI downloads nflverse games.csv itself) for the Bears into
+# rooting.json and for every other team into teams/<team>.json (decision
+# 0011), rebuild every past week for every team into archive/ (the archive
+# plan's phase 3, decision 0011), write what in the watch data is out of
+# date into watch-freshness.json (`bear_down freshness`), and write the
+# Bears' guide into the
+# bundled index.html as plain HTML with robots.txt, sitemap.xml, llms.txt and
+# the /money page (`bear_down page`, WEB-201), and score the published
+# record into record.json (`bear_down record score`, BEAR-016), and keep
+# the guides' odds in D1 under their inputs key (`bear_down odds`,
+# decision 0019).
+# `bear_down page` also puts the stylesheet links dx writes into the head
+# in cascade order, so the prerendered guide is styled at first paint.
+#
+# A game-day run reuses the last release of the same code (RELEASE_CACHE
+# above; RELEASE_REUSED=1 from mise-projects.yml): it skips the bundle and
+# keeps the past weeks already in it (`--archive-keep`), so only the guides
+# and a week a final just completed are simulated
+# (issues/fast-guide-refresh.md step 2).
 [tasks.release]
-description = "Run the simulation and build the web app this project deploys"
+description = "Build the web app this project deploys and the guides it serves"
 dir = "{{config_root}}/.."
-run = [
-  "cargo run --release -p bear_down_cli -- --out web/public/rooting.json --teams-dir web/public/teams --archive web/public/archive",
-  "cargo run --release -p bear_down_cli -- page --guide web/public/rooting.json --index web/index.html --site web/public",
-  "cd web && mise run release",
-]
+shell = "bash -c"
+run = """
+set -euo pipefail
+site=web/dist/public
+keep=()
+if [ -n "${RELEASE_REUSED:-}" ] && [ -f "$site/index.html" ]; then
+  echo "release: reusing the bundled app in $site"
+  keep=(--archive-keep)
+else
+  (cd web && mise run release)
+fi
+mkdir -p target
+# Reuse unchanged odds from D1 (decision 0019 points 1 and 6): when D1's
+# current key matches what games.csv, the model and the simulator make now,
+# build the static copy from D1's current rows and copy unchanged past weeks
+# instead of running the simulation, then deploy as usual so Nightly CD still
+# proves the deploy path and secrets (decision 0009). Falls back to simulating
+# when no token is set (PR CI, local builds) or if D1/archive copy fails.
+reused_odds=0
+rm -f target/odds-current-d1.json target/odds-guides-d1.json
+if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] \\
+  && wrangler d1 execute jimhillr-bear-down --remote --json \\
+       --command "SELECT inputs FROM bear_down_odds_current WHERE slot = 1" \\
+       > target/odds-current-d1.json \\
+  && grep -qx "rebuild=false" < <(cargo run --release -p bear_down_cli -- stale --current target/odds-current-d1.json); then
+  if wrangler d1 execute jimhillr-bear-down --remote --json \\
+       --command "SELECT team, guide FROM bear_down_odds WHERE inputs = (SELECT inputs FROM bear_down_odds_current WHERE slot = 1)" \\
+       > target/odds-guides-d1.json \\
+    && cargo run --release -p bear_down_cli -- odds export --answer target/odds-guides-d1.json --out "$site/rooting.json" --teams-dir "$site/teams" \\
+    && cargo run --release -p bear_down_cli -- odds copy-archive --from "${DEPLOY_URL:-https://bear-down.jimhillr.com}" --archive "$site/archive"; then
+    echo "release: reused unchanged odds from D1 (skipped simulation)"
+    reused_odds=1
+  else
+    echo "release: couldn't reuse odds from D1; falling back to simulation" >&2
+  fi
+fi
+if [ "$reused_odds" -eq 0 ]; then
+  cargo run --release -p bear_down_cli -- --out "$site/rooting.json" --teams-dir "$site/teams" --archive "$site/archive" "${keep[@]}"
+fi
+cargo run --release -p bear_down_cli -- freshness --out "$site/watch-freshness.json"
+cargo run --release -p bear_down_cli -- page --guide "$site/rooting.json" --index "$site/index.html" --site "$site"
+# The standings page (decision 0018): it links the pages.css `page` just
+# wrote, and writes a page that says so when nflverse doesn't answer.
+cargo run --release -p bear_down_cli -- standings --out "$site/standings.html"
+# The injuries page and injuries.json (decision 0018, BEAR-020): this
+# week's injury reports from nflverse, a page that says so when they can't
+# be read.
+cargo run --release -p bear_down_cli -- injuries --out "$site/injuries.html" --json "$site/injuries.json"
+# The team and player stats (decision 0018, BEAR-021): nflverse stats_team
+# and stats_player into stats.json and the /stats pages, which also say so
+# when nflverse doesn't answer.
+cargo run --release -p bear_down_cli -- stats --site "$site"
+# The published record (BEAR-016, decision 0016): every build the site
+# showed, which the live Worker keeps in Bear Down's own D1 database, read
+# with the deploy's own Cloudflare token (never served to anyone) and scored
+# into record.json for "How accurate is this?". Without the token (a PR's
+# ci, a local build) or when D1 doesn't answer, record.json says so and the
+# build goes on.
+mkdir -p target
+rm -f target/record-d1.json
+if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
+  wrangler d1 execute jimhillr-bear-down --remote --json \\
+    --command "SELECT entry FROM bear_down_record ORDER BY published_at" \\
+    > target/record-d1.json || { echo "release: the record database didn't answer" >&2; rm -f target/record-d1.json; }
+fi
+cargo run --release -p bear_down_cli -- record score --entries target/record-d1.json --out "$site/record.json"
+# The odds in D1 (decision 0019 points 3 and 7, live/src/odds.rs): this
+# build's 32 guides as rows under their inputs key, appended with INSERT OR
+# IGNORE (a retry or an unchanged key adds nothing), then the key made
+# current only once every team's row is there, so a failed batch leaves the
+# old key current and the next run (a game-day run included) finishes it.
+# Written with the deploy's own token, as the record is read; without it (a
+# PR's ci, a local build) the step is skipped and says so. A failed write
+# warns and the deploy goes on: the site's static copy doesn't need D1.
+rm -f target/odds-rows.sql target/odds-current.sql target/odds-current-d1.json
+if [ "$reused_odds" -eq 1 ]; then
+  echo "release: D1 already holds these odds, skipping write"
+elif [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+  echo "release: no Cloudflare token, so the odds aren't written to D1"
+elif cargo run --release -p bear_down_cli -- odds sql --guide "$site/rooting.json" --teams-dir "$site/teams" \
+    --rows target/odds-rows.sql --current target/odds-current.sql \
+  && wrangler d1 execute jimhillr-bear-down --remote --yes --file target/odds-rows.sql \
+  && wrangler d1 execute jimhillr-bear-down --remote --json --command "$(cat target/odds-current.sql)" \
+    > target/odds-current-d1.json \
+  && cargo run --release -p bear_down_cli -- odds check --guide "$site/rooting.json" --answer target/odds-current-d1.json; then
+  echo "release: the odds are in D1"
+else
+  echo "::warning title=Bear Down odds::the odds weren't written to D1; the old key stays current and the next run retries"
+fi
+"""

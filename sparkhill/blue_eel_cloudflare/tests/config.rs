@@ -37,6 +37,30 @@ fn blue_eel_needs_no_outside_host() {
 }
 
 #[test]
+fn connects_only_to_itself_the_experts_worker_and_auth0() {
+    // SPRK-006 and sparkhill decision 0005: the page may call its own
+    // site, and the management app's Worker only when an adult shares a
+    // learner with an expert (../blue_eel/src/share.rs). Nothing else.
+    let headers = read("_headers");
+    assert!(
+        headers.contains(
+            "connect-src 'self' https://manage.blue-eel.jimhillr.com https://account.jimhillr.com;"
+        ),
+        "connect-src should name only self, the management app and the Auth0 tenant"
+    );
+    // The tenant, only for a guardian's sign-in (sparkhill decision 0006
+    // item 4), the same one the learner session signs in at.
+    assert!(
+        read("../blue_eel/src/learner_session.rs")
+            .contains(r#"AUTH0_DOMAIN: &str = "https://account.jimhillr.com/""#)
+    );
+    assert!(
+        read("../blue_eel/src/share.rs")
+            .contains(r#"MANAGE_ORIGIN: &str = "https://manage.blue-eel.jimhillr.com""#)
+    );
+}
+
+#[test]
 fn free_plan_settings_only() {
     // Pages Functions would count against the Workers free quota; this
     // site is static. Paid-only settings are also refused by FT-005.
@@ -130,6 +154,24 @@ fn every_route_loads_and_other_addresses_are_404() {
         copies, routes,
         "release's copies should match the app's routes"
     );
+    // Then the app prerenders each copy, 404.html and index.html: the
+    // route's own title, description and page (../blue_eel/src/prerender.rs).
+    let release = read("mise.toml");
+    let site_files = release.find("--bin site_files").unwrap_or(usize::MAX);
+    let prerender = release
+        .find("\"cargo run --quiet -- prerender dist/public\"")
+        .unwrap_or_else(|| panic!("release should prerender the pages"));
+    assert!(
+        site_files < prerender,
+        "prerender runs on site_files' copies"
+    );
+    let pages = read("../blue_eel/src/prerender.rs");
+    for page in copies.iter().copied().chain(["index", "404"]) {
+        assert!(
+            pages.contains(&format!("\"{page}.html\"")),
+            "../blue_eel/src/prerender.rs should prerender {page}.html"
+        );
+    }
 }
 
 /// Every value `_headers` sets for `name` in the rule for exactly `path`.
@@ -178,6 +220,11 @@ fn pages_and_bundle_are_cached_by_web_305() {
             "{page} should revalidate"
         );
     }
+    assert_eq!(
+        rule_headers(&headers, "/bevy/*", "Cache-Control"),
+        [REVALIDATE],
+        "the Bevy build keeps its names across builds"
+    );
     for folder in ["/assets/fonts/*", "/assets/icons/*"] {
         assert_eq!(
             rule_headers(&headers, folder, "Cache-Control"),
@@ -228,4 +275,20 @@ fn the_share_card_is_a_1200_by_630_png() {
     assert!(card.starts_with(b"\x89PNG\r\n\x1a\n"));
     let size = |at: usize| u32::from_be_bytes([card[at], card[at + 1], card[at + 2], card[at + 3]]);
     assert_eq!((size(16), size(20)), (1200, 630));
+}
+
+#[test]
+fn the_bevy_screen_ships_under_bevy_from_its_own_build() {
+    // ../blue_eel/src/bevy_js.rs fetches /bevy/game.js, which fetches
+    // /bevy/game_bg.wasm beside it.
+    let mise = read("mise.toml");
+    assert!(mise.contains("cd ../blue_eel_bevy && mise run release:web"));
+    assert!(
+        mise.contains("dist/web/game.js ../blue_eel_bevy/dist/web/game_bg.wasm dist/public/bevy/")
+    );
+    assert!(read("../blue_eel/src/bevy_js.rs").contains("pub const BEVY_DIR: &str = \"/bevy/\";"));
+    assert!(
+        read("../../standards/scripts/bevy-release.sh").contains("--out-name game"),
+        "the Bevy build names its files game.js and game_bg.wasm"
+    );
 }

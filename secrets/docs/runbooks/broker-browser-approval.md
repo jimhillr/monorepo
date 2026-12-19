@@ -21,7 +21,7 @@ Creating the first Cloudflare Zero Trust Access application and selecting Jim's 
 
 ## Steps
 
-1. The Access application is code: the `secrets_admin` AccessApp in [infra/src/stacks/mod.rs](../../../infra/src/stacks/mod.rs) (security rule 8; adopted on 2026-12-12 from the one first made here by hand). It protects the path `/admin` on `jimhillr-secrets.jim-hill-r.workers.dev` (Access prefix-matches `/admin/*`, leaving `/device/*`, `/mint`, `/stop`, `/health` and `/version.json` untouched) and allows members of the Cloudflare account. Don't make or edit it in the dashboard; change it by PR and approve the infra apply.
+1. The Access application is code: the `secrets_admin` AccessApp in [infra/src/stacks/mod.rs](../../../infra/src/stacks/mod.rs) (security rule 8; adopted on 2026-12-12 from the one first made here by hand). It protects the path `/admin` on `secrets.jimhillr.com` (and `jimhillr-secrets.jim-hill-r.workers.dev` during the transition; Access prefix-matches `/admin/*`, leaving `/device/*`, `/mint`, `/stop`, `/health` and `/version.json` untouched) and allows members of the Cloudflare account. Don't make or edit it in the dashboard; change it by PR and approve the infra apply.
 2. After the apply, copy:
    - **Application Audience (AUD) Tag** from the application's **Overview / Basic Information** panel (**Access > Applications > `<app>` > Configure**).
    - Your Zero Trust **team name** (`<team>` from `<team>.cloudflareaccess.com`, shown under Zero Trust > **Settings > Custom Pages** or **Settings > General**).
@@ -36,10 +36,10 @@ None. `ACCESS_TEAM`, `ACCESS_AUD`, and `ACCESS_EMAIL` are non-secret configurati
 
 ## Verify
 
-1. Open `https://jimhillr-secrets.jim-hill-r.workers.dev/admin/sessions` in a browser: Cloudflare Access prompts for Jim's login, then the broker renders the sessions table.
-2. In an Antigravity session (with `jimhillr-secrets.jim-hill-r.workers.dev` allow-listed), run `chores creds login --label antigravity`, open the printed `/admin/approve?code=...` URL, tap **Approve session**, and verify `chores creds token github.com` mints a `jimhillr-agt` token without printing it (`chores creds token github.com >/dev/null && echo ok`).
+1. Open `https://secrets.jimhillr.com/admin/sessions` in a browser: Cloudflare Access prompts for Jim's login, then the broker renders the sessions table.
+2. In an Antigravity session (with `secrets.jimhillr.com` allow-listed), run `chores creds login --label antigravity`, open the printed `https://secrets.jimhillr.com/admin/approve?code=...` URL, tap **Approve session**, and verify `chores creds token github.com` mints a `jimhillr-agt` token without printing it (`chores creds token github.com >/dev/null && echo ok`).
 
 ## Undo or rotate
 
-- To revoke one session immediately: open `https://jimhillr-secrets.jim-hill-r.workers.dev/admin/sessions` and tap **Revoke**.
+- To revoke one session immediately: open `https://secrets.jimhillr.com/admin/sessions` and tap **Revoke**.
 - To disable browser-approved sessions entirely: remove `ACCESS_TEAM` and `ACCESS_AUD` from `jimhillr-secrets` (fails closed with `503`) and delete the Access application.

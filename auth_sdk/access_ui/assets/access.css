@@ -125,3 +125,39 @@
 .access-none .access-ask {
   justify-self: start;
 }
+
+/* Flags and Personas pages (src/ui/flags.rs). */
+.access-flag {
+  border-block-start: var(--ds-border-width) solid var(--ds-color-border);
+  display: grid;
+  gap: var(--ds-space-2);
+  padding-block-start: var(--ds-space-3);
+}
+
+.access-field {
+  display: grid;
+  gap: var(--ds-space-1);
+}
+
+.access-field input {
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-color-text);
+  font: inherit;
+  min-height: 2.5rem;
+  padding: var(--ds-space-1) var(--ds-space-2);
+}
+
+.access-field input[aria-invalid="true"] {
+  border-color: var(--ds-color-danger);
+}
+
+.access-switcher {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  max-width: none;
+  padding: 0;
+}

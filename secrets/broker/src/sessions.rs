@@ -197,6 +197,25 @@ pub fn sanitize_label(label: Option<&str>) -> String {
     }
 }
 
+/// The custom domain browsers use to approve and manage broker sessions
+/// (avoids Safe Browsing false positives on `*.workers.dev`).
+pub const PUBLIC_ORIGIN: &str = "https://secrets.jimhillr.com";
+
+/// Build the browser approval URL returned by `POST /device/start`.
+///
+/// Always uses [`PUBLIC_ORIGIN`] unless a non-empty `PUBLIC_ORIGIN` override
+/// is configured, so callers still reaching the broker on `*.workers.dev`
+/// hand the user a `secrets.jimhillr.com` approval link.
+#[must_use]
+pub fn approval_url(public_origin: Option<&str>, user_code: &str) -> String {
+    let origin = public_origin
+        .map(str::trim)
+        .filter(|s| s.starts_with("https://") || s.starts_with("http://localhost"))
+        .unwrap_or(PUBLIC_ORIGIN)
+        .trim_end_matches('/');
+    format!("{origin}/admin/approve?code={user_code}")
+}
+
 /// Drop expired pending/unclaimed records and cap total stored history.
 pub fn prune(store: &mut SessionStore, now: u64) {
     store.records.retain(|r| match &r.state {
@@ -733,6 +752,31 @@ mod tests {
             listed
                 .iter()
                 .any(|s| s.id == "s0" && s.status.contains("revoked"))
+        );
+    }
+
+    #[test]
+    fn approval_url_uses_custom_domain_by_default() {
+        assert_eq!(
+            approval_url(None, "W7SB-SHZL"),
+            "https://secrets.jimhillr.com/admin/approve?code=W7SB-SHZL"
+        );
+        assert_eq!(
+            approval_url(Some(""), "W7SB-SHZL"),
+            "https://secrets.jimhillr.com/admin/approve?code=W7SB-SHZL"
+        );
+        assert_eq!(
+            approval_url(Some("https://secrets.jimhillr.com/"), "W7SB-SHZL"),
+            "https://secrets.jimhillr.com/admin/approve?code=W7SB-SHZL"
+        );
+        assert_eq!(
+            approval_url(Some("http://localhost:8787"), "W7SB-SHZL"),
+            "http://localhost:8787/admin/approve?code=W7SB-SHZL"
+        );
+        // Non-https remote origins fall back to PUBLIC_ORIGIN.
+        assert_eq!(
+            approval_url(Some("http://evil.example"), "W7SB-SHZL"),
+            "https://secrets.jimhillr.com/admin/approve?code=W7SB-SHZL"
         );
     }
 }

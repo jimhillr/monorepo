@@ -53,16 +53,17 @@ See [cost/docs/plans/2026-11-cost-check.md](../cost/docs/plans/2026-11-cost-chec
 
 ## Threat check
 
-See [threat/docs/plans/2026-11-threat-check.md](../threat/docs/plans/2026-11-threat-check.md)
+See [risk/docs/plans/2026-11-threat-check.md](../risk/docs/plans/2026-11-threat-check.md)
 (approved by Jim, 2026-11-26). One group per phase.
 
 ## Risk rename
 
 Jim, 2026-12-12: "Our domain is formally defined as risk, so we can drop
 threat anywhere in our monorepo." The attention tags and `risk-reviewer`
-were renamed first; the phases rename the `threat/` project, the
+were renamed first, then phase 1 moved the `threat/` project into `risk/`
+(`risk check`); the other phases rename the
 `docs/threat.toml` files, the THR rule IDs and the prose, then add a
-guard. Start phase 1 only once no open PR touches a threat file. See
+guard. See
 **Threat** in [the glossary](../standards/docs/glossary.md).
 
 ## User feedback
@@ -131,3 +132,12 @@ See [standards/docs/name-check.md](../standards/docs/name-check.md) (Jim,
 2026-12-06). Phase 0 backfills records for names already live, by hand;
 phase 1 adds the `chores name-check` helper; phase 2 makes the audit check
 the records. Phases 1 and 2 don't wait on phase 0.
+
+## Deterministic reviews
+
+Project reviews become a deterministic weekly facts report per project,
+run by the job engine, with an AI check only when Jim asks, from a
+copyable prompt in pane (Jim, 2026-12-15,
+[standards decision 0045](../standards/docs/decisions/0045-deterministic-project-reviews.md)).
+Phase 1 is the `chores review-facts` command; phase 2 waits for the
+job engine Worker; phase 3 needs phase 1.

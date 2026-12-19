@@ -17,7 +17,8 @@ What this sets up or checks, and what breaks or stays blocked without it.
 Why no workflow or agent can do it: the vendor has no API for it, it needs
 a signed-in account, it creates the first credential that automation would
 need, it is a sign-off an agent may not give itself, or it deletes
-something (IaC never deletes, decision 0007).
+something IaC doesn't manage, or that holds data or would cause downtime
+([infra 0003](../../../infra/docs/decisions/0003-when-iac-may-delete.md)).
 
 ## Before you start
 

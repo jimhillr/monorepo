@@ -1,0 +1,112 @@
+import { expect, test, type Page } from '@playwright/test';
+import { labPage, openLab, signInAsExpert } from './expert';
+import { goToView, openLeftBar, openSettings, settingsPage } from './settings-panel';
+
+/**
+ * An expert's and the admin's views (sparkhill decision 0007, phase 3):
+ * each experts' page is a view in the left bar with its own address, and
+ * the experts' modes moved from Practice settings to the expert's Practice
+ * lab, where an expert tries them and makes a setup link.
+ */
+
+const EXPERT_VIEWS = [
+  'Learners shared with me',
+  'Tracings',
+  'Feedback',
+  'Letters',
+  'Contact sheets',
+  'Setup links',
+  'Practice lab',
+];
+
+/** The names of the views in the left bar, in order; a phone's drawer closes again after. */
+async function viewNames(page: Page): Promise<string[]> {
+  await openLeftBar(page);
+  const names = await page.getByRole('navigation', { name: 'Views' }).locator('.menu-item-name').allTextContents();
+  const drawer = page.getByRole('dialog', { name: 'Menu' });
+  if (await drawer.isVisible()) {
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+  }
+  return names;
+}
+
+test('an expert gets their own views and starts on the learners shared with them', async ({ page }) => {
+  await page.goto('/');
+  await signInAsExpert(page);
+  await expect(page).toHaveURL(/\/shared-learners$/);
+  await expect(page.locator('.actor-name')).toHaveText('Ana');
+  expect(await viewNames(page)).toEqual([...EXPERT_VIEWS, 'Privacy', 'Sign out']);
+
+  // Each view has its own address, so Back works.
+  await goToView(page, /Contact sheets/);
+  await expect(page).toHaveURL(/\/contact-sheets$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Contact sheets' })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/shared-learners$/);
+});
+
+test('the admin gets Experts above every expert view', async ({ page }) => {
+  await page.goto('/');
+  await signInAsExpert(page, { admin: true });
+  await expect(page).toHaveURL(/\/experts$/);
+  await expect(page.getByRole('heading', { name: 'People and access' })).toBeVisible();
+  expect(await viewNames(page)).toEqual(['Experts', ...EXPERT_VIEWS, 'Privacy', 'Sign out']);
+});
+
+test('a guest no longer sees the experts\' modes, and an expert finds them in the Practice lab @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
+  await page.goto('/letter');
+  const panel = await openSettings(page);
+  await expect(panel.getByLabel('Technique')).toBeVisible();
+  await expect(panel.getByRole('group', { name: 'For domain experts' })).toHaveCount(0);
+  await expect(panel.locator('select[name="tracing-check"]')).toHaveCount(0);
+  // A guest keeps sharing with an expert here (phase 2).
+  await expect(panel.getByRole('region', { name: 'Share with an expert' })).toBeVisible();
+
+  await signInAsExpert(page);
+  const lab = await openLab(page);
+  const experts = lab.getByRole('group', { name: 'For domain experts' });
+  await expect(experts.getByLabel('Check')).toHaveValue('points');
+  await expect(experts.getByLabel('While drawing')).toHaveValue('off');
+  await expect(experts.getByLabel('Font')).toHaveValue('system');
+  await expect(experts.locator('select[name="practice-screen"]')).toHaveValue('canvas');
+});
+
+test('an expert tries a mode from the lab on the practice page', async ({ page }) => {
+  await page.goto('/');
+  await signInAsExpert(page);
+  const lab = await openLab(page);
+  await lab.getByLabel('Check').selectOption('compare');
+  await lab.getByRole('button', { name: 'Save and try it' }).click();
+  await expect(page).toHaveURL(/\/letter$/);
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('region', { name: 'Both checks' })).toBeVisible();
+
+  // Kept on the device for the learner practicing here.
+  await openLab(page);
+  await expect(labPage(page).getByLabel('Check')).toHaveValue('compare');
+});
+
+test('the lab makes a setup link with the modes it shows', async ({ page }) => {
+  await page.goto('/');
+  await signInAsExpert(page);
+  const lab = await openLab(page);
+  await lab.getByLabel('Check').selectOption('curves');
+  await lab.locator('select[name="letters"]').selectOption('v1');
+  await lab.getByRole('button', { name: 'Make a setup link with these' }).click();
+  await expect(page).toHaveURL(/\/setup-links$/);
+  const link = page.locator('.setup-link-text');
+  await expect(link).toContainText('tracing-check=curves');
+  await expect(link).toContainText('letters=v1');
+  await expect(page.getByRole('img', { name: 'QR code of the setup link' })).toBeVisible();
+  // Nothing was saved on this device: only Save does that.
+  await goToView(page, /Practice lab/);
+  await expect(labPage(page).getByLabel('Check')).toHaveValue('points');
+});
+
+test('an expert\'s view opened while signed out asks them to sign in', async ({ page }) => {
+  await page.goto('/practice-lab');
+  await expect(page.getByRole('button', { name: 'Sign in with jimhillr' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'For domain experts' })).toHaveCount(0);
+  await expect(settingsPage(page)).toHaveCount(0);
+});

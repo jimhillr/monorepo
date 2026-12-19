@@ -5,37 +5,55 @@
 //! `bear_down backtest` scores the model against past seasons instead; see
 //! `backtest.rs`. `bear_down page` writes a guide into `index.html` as plain
 //! HTML; see `page.rs`. `bear_down stale` says whether the live guide is
-//! out of date; see `stale.rs`.
+//! out of date; see `stale.rs`. `bear_down freshness` writes what in
+//! the watch data is out of date; see `freshness.rs`. `bear_down record`
+//! keeps and scores the record of what the site published; see
+//! `record/mod.rs`. `bear_down standings` writes the `/standings` page; see
+//! `standings.rs`. `bear_down injuries` writes the `/injuries` page and
+//! `injuries.json`; see `injuries.rs`. `bear_down odds` writes the SQL that
+//! keeps a computation's odds in D1 and checks the current key; see
+//! `odds.rs`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
 //! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
-//! [--archive <dir>]`. `--week` rebuilds a past week's guide from the results
+//! [--archive <dir> [--archive-keep]]`. `--week` rebuilds a past week's guide from the results
 //! before it, and `--archive` rebuilds every past week of the season into a
 //! folder, for the archive (`docs/plans/2026-11-archive.md`). `--team` writes
 //! the guide for another team than the Bears, and `--teams-dir` also writes every other
 //! team's guide to `<dir>/<team>.json`, for the team picker
-//! (`docs/decisions/0011-any-team.md`).
+//! (`docs/decisions/0011-any-team.md`); with `--archive` too, their past
+//! weeks go to `<archive>/teams/<team>/`. `--archive-keep` leaves the past
+//! weeks already in the archive folder and rebuilds only the missing ones.
 
 use std::path::Path;
 use std::process::ExitCode;
-use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, bail};
 
-use bear_down_core::{
-    EloParams, Ratings, Schedule, SimConfig, Simulation, Standings, Team, TeamOdds, simulate,
-};
+use bear_down_core::{Schedule, Team};
 
 mod archive;
 mod backtest;
 mod banner;
+mod freshness;
+mod guides;
+mod injuries;
+mod injuries_page;
+mod inputs;
 mod money;
+mod odds;
 mod page;
+mod prerender;
+mod record;
 mod rooting;
 mod scorecard;
 mod stale;
+mod standings;
+mod stats;
+mod stats_page;
 mod watch;
+mod week_ahead;
 mod why;
 
 /// Where nflverse publishes `games.csv` (decision 0006).
@@ -62,6 +80,8 @@ struct Args {
     teams_dir: Option<String>,
     /// Also rebuild every past week into this folder, with `index.json`.
     archive: Option<String>,
+    /// Keep the past weeks already in `archive`, rebuilding only the others.
+    archive_keep: bool,
 }
 
 fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
@@ -74,6 +94,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
         team: Team::BEARS,
         teams_dir: None,
         archive: None,
+        archive_keep: false,
     };
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
@@ -114,6 +135,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
             }
             "--teams-dir" => parsed.teams_dir = Some(value()?),
             "--archive" => parsed.archive = Some(value()?),
+            "--archive-keep" => parsed.archive_keep = true,
             "--help" | "-h" => bail!(usage()),
             other => bail!("unknown argument {other:?}\n{}", usage()),
         }
@@ -124,11 +146,14 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
     if parsed.archive.is_some() && parsed.week.is_some() {
         bail!("--archive rebuilds every past week, so it can't take --week");
     }
+    if parsed.archive_keep && parsed.archive.is_none() {
+        bail!("--archive-keep needs --archive");
+    }
     Ok(parsed)
 }
 
 fn usage() -> String {
-    "usage: bear_down [--games <path or URL>] [--out <path>] [--simulations <n>] [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>] [--archive <dir>]"
+    "usage: bear_down [--games <path or URL>] [--out <path>] [--simulations <n>] [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>] [--archive <dir> [--archive-keep]]"
         .to_string()
 }
 
@@ -140,6 +165,18 @@ fn main() -> ExitCode {
         }
         Some("page") => page::parse_args(args.skip(1)).and_then(|args| page::run(&args)),
         Some("stale") => stale::parse_args(args.skip(1)).and_then(|args| stale::run(&args)),
+        Some("standings") => {
+            standings::parse_args(args.skip(1)).and_then(|args| standings::run(&args))
+        }
+        Some("injuries") => {
+            injuries::parse_args(args.skip(1)).and_then(|args| injuries::run(&args))
+        }
+        Some("freshness") => {
+            freshness::parse_args(args.skip(1)).and_then(|args| freshness::run(&args))
+        }
+        Some("odds") => odds::parse_args(args.skip(1)).and_then(|args| odds::run(&args)),
+        Some("record") => record::parse_args(args.skip(1)).and_then(|args| record::run(&args)),
+        Some("stats") => stats::parse_args(args.skip(1)).and_then(|args| stats::run(&args)),
         _ => parse_args(args).and_then(|args| run(&args)),
     };
     match result {
@@ -160,37 +197,46 @@ fn run(args: &Args) -> anyhow::Result<()> {
         None => schedule,
     };
     let generated_at = rfc3339(SystemTime::now());
-    write_guide(
-        &schedule,
-        args.simulations,
-        &generated_at,
-        args.team,
-        &args.out,
-    )?;
+    // The guide at `out` first, then every other team's into `teams_dir`,
+    // all from one simulation.
+    let mut teams = vec![args.team];
+    if args.teams_dir.is_some() {
+        teams.extend(Team::all().filter(|&team| team != args.team));
+    }
+    let guides = guides::build_each(&schedule, args.simulations, &generated_at, &teams)?;
     if let Some(dir) = &args.teams_dir {
         std::fs::create_dir_all(dir).with_context(|| format!("couldn't create {dir}"))?;
-        let others: Vec<Team> = Team::all().filter(|&team| team != args.team).collect();
-        for_each_in_parallel(&others, |team| {
-            let out = Path::new(dir).join(format!("{}.json", team.abbr()));
-            write_guide(
-                &schedule,
-                args.simulations,
-                &generated_at,
-                team,
-                &out.to_string_lossy(),
-            )
-        })?;
+    }
+    for (&team, guide) in teams.iter().zip(guides) {
+        let out = match &args.teams_dir {
+            Some(dir) if team != args.team => Path::new(dir)
+                .join(format!("{}.json", team.abbr()))
+                .to_string_lossy()
+                .into_owned(),
+            _ => args.out.clone(),
+        };
+        write_guide(&schedule, guide, team, &out)?;
     }
     if let Some(dir) = &args.archive {
-        let weeks = archive::write(Path::new(dir), &schedule, |before| {
-            to_json(&build(
-                before,
-                args.simulations,
-                generated_at.clone(),
-                args.team,
-            )?)
-        })?;
-        eprintln!("bear_down: wrote {} past weeks to {dir}", weeks.len());
+        // Every team's past weeks with `--teams-dir`, each week simulated
+        // once for all of them.
+        let weeks = archive::write(
+            Path::new(dir),
+            &schedule,
+            &teams,
+            args.archive_keep,
+            |before| {
+                guides::build_each(before, args.simulations, &generated_at, &teams)?
+                    .iter()
+                    .map(to_json)
+                    .collect()
+            },
+        )?;
+        eprintln!(
+            "bear_down: {} past weeks for {} teams to {dir}",
+            weeks.len(),
+            teams.len()
+        );
     }
     Ok(())
 }
@@ -200,17 +246,16 @@ fn to_json(guide: &rooting::Guide) -> anyhow::Result<String> {
     Ok(serde_json::to_string_pretty(guide)? + "\n")
 }
 
-/// Builds `team`'s guide from `schedule` and writes it to `out`.
+/// Adds `team`'s watch section to its `guide` and writes it to `out`.
 fn write_guide(
     schedule: &Schedule,
-    simulations: Option<u32>,
-    generated_at: &str,
+    mut guide: rooting::Guide,
     team: Team,
     out: &str,
 ) -> anyhow::Result<()> {
-    let mut guide = build(schedule, simulations, generated_at.to_string(), team)?;
     if let Some(season) = schedule.latest_season() {
-        guide.watch = watch::section(&season, team)?;
+        guide.watch = watch::section(&season, team, freshness::today())?;
+        week_ahead::fill(&mut guide, &season)?;
     }
     let json = to_json(&guide)?;
     std::fs::write(out, json).with_context(|| format!("couldn't write {out}"))?;
@@ -224,37 +269,6 @@ fn write_guide(
         guide.simulations
     );
     Ok(())
-}
-
-/// Runs `job` for every team, on as many threads as the machine has cores,
-/// and returns the first error.
-fn for_each_in_parallel(
-    teams: &[Team],
-    job: impl Fn(Team) -> anyhow::Result<()> + Sync,
-) -> anyhow::Result<()> {
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    let queue = Mutex::new(teams.iter().copied());
-    let errors = Mutex::new(Vec::new());
-    std::thread::scope(|scope| {
-        for _ in 0..threads.min(teams.len()) {
-            scope.spawn(|| {
-                loop {
-                    let next = queue.lock().map_or(None, |mut teams| teams.next());
-                    let Some(team) = next else { break };
-                    if let Err(error) = job(team)
-                        && let Ok(mut errors) = errors.lock()
-                    {
-                        errors.push(error.context(team.to_string()));
-                    }
-                }
-            });
-        }
-    });
-    let errors = errors.into_inner().unwrap_or_default();
-    match errors.into_iter().next() {
-        Some(error) => Err(error),
-        None => Ok(()),
-    }
 }
 
 fn read_games(source: &str) -> anyhow::Result<String> {
@@ -285,65 +299,16 @@ fn as_of(schedule: &Schedule, season: Option<u16>, week: u8) -> anyhow::Result<S
 }
 
 /// Simulates the schedule's latest season and builds `team`'s guide.
+#[cfg(test)]
 fn build(
     schedule: &Schedule,
     simulations: Option<u32>,
     generated_at: String,
     team: Team,
 ) -> anyhow::Result<rooting::Guide> {
-    let season = schedule.latest_season().context("games.csv has no games")?;
-    let simulation = run_simulation(schedule, simulations, team)?;
-    let standings = Standings::from_season(&season)?;
-    let banner = banner::banner(&banner::Context {
-        season: &season,
-        standings: &standings,
-        focus: simulation.focus,
-        odds: simulation.odds(simulation.focus),
-        odds_before: odds_before(schedule, simulations, team),
-    });
-    Ok(rooting::Guide::new(
-        &simulation,
-        &standings,
-        season.latest_played(),
-        banner,
-        generated_at,
-    ))
-}
-
-/// Simulates the rest of the schedule's latest season, measuring each
-/// game's swing on `team`.
-fn run_simulation(
-    schedule: &Schedule,
-    simulations: Option<u32>,
-    team: Team,
-) -> anyhow::Result<Simulation> {
-    let season = schedule.latest_season().context("games.csv has no games")?;
-    let ratings = Ratings::from_schedule(schedule, EloParams::default());
-    let week = season.current_week().map_or(0, |week| week.number);
-    let mut config = SimConfig::weekly(season.year, week);
-    config.focus = team;
-    if let Some(simulations) = simulations {
-        config.simulations = simulations;
-    }
-    Ok(simulate(&season, &ratings, &config)?)
-}
-
-/// `team`'s odds just before the week of its latest regular-season game,
-/// for the banner's "odds up from" line: a second simulation of the
-/// schedule as it stood then. `None` when there is no such game, it was a
-/// playoff game or it wasn't a win (the banner only follows a win).
-fn odds_before(schedule: &Schedule, simulations: Option<u32>, team: Team) -> Option<TeamOdds> {
-    let season = schedule.latest_season()?;
-    let game = banner::latest_game(&season, team)?;
-    if game.winner() != Some(team.abbr()) {
-        return None;
-    }
-    if game.game_type.is_playoff() {
-        return None;
-    }
-    let before = schedule.as_of(season.year, game.week).ok()?;
-    let simulation = run_simulation(&before, simulations, team).ok()?;
-    Some(simulation.odds(simulation.focus))
+    guides::build_each(schedule, simulations, &generated_at, &[team])?
+        .pop()
+        .context("no guide was built")
 }
 
 /// Formats `time` as an RFC 3339 UTC timestamp to the second.
@@ -398,6 +363,7 @@ mod tests {
                 team: Team::BEARS,
                 teams_dir: None,
                 archive: None,
+                archive_keep: false,
             })
         );
     }
@@ -422,6 +388,7 @@ mod tests {
                 team: Team::BEARS,
                 teams_dir: None,
                 archive: None,
+                archive_keep: false,
             })
         );
         assert_eq!(
@@ -431,6 +398,10 @@ mod tests {
         assert_eq!(
             args(&["--archive", "web/public/archive"]).map(|a| a.archive),
             Ok(Some("web/public/archive".to_string()))
+        );
+        assert_eq!(
+            args(&["--archive", "a", "--archive-keep"]).map(|a| a.archive_keep),
+            Ok(true)
         );
     }
 
@@ -446,6 +417,7 @@ mod tests {
         assert!(args(&["--week", "3", "--season", "last"]).is_err());
         assert!(args(&["--archive"]).is_err());
         assert!(args(&["--archive", "a", "--week", "3"]).is_err());
+        assert!(args(&["--archive-keep"]).is_err());
     }
 
     #[test]
@@ -583,6 +555,7 @@ mod tests {
         };
         for key in [
             "generated_at",
+            "inputs",
             "season",
             "week",
             "simulations",
@@ -636,6 +609,106 @@ mod tests {
         assert_eq!(json["focus"]["division_rival"], "GB");
         // Their latest game, week 17 at the 49ers, was a 42-38 loss.
         assert!(json["banner"].is_null());
+    }
+
+    #[test]
+    fn finished_games_of_the_week_carry_their_score_and_earlier_verdict() {
+        // 2025 week 18 with its first three games played.
+        let full = include_str!("../../core/fixtures/seasons.csv");
+        let mut csv = String::new();
+        let mut played = 0;
+        for (index, line) in full.lines().enumerate() {
+            let mut cols: Vec<&str> = line.split(',').collect();
+            if index > 0
+                && (cols[1].parse::<u16>().is_ok_and(|season| season > 2025)
+                    || (cols[1] == "2025" && cols[2] != "REG"))
+            {
+                continue;
+            }
+            if line.starts_with("2025_18_") {
+                played += 1;
+                if played > 3 {
+                    cols[6] = "";
+                    cols[8] = "";
+                    cols[10] = "";
+                }
+            }
+            csv.push_str(&cols.join(","));
+            csv.push('\n');
+        }
+        let schedule = match Schedule::parse(&csv) {
+            Ok(schedule) => schedule,
+            Err(error) => panic!("fixture should parse: {error}"),
+        };
+        let guide = match build(
+            &schedule,
+            Some(500),
+            "2026-01-01T00:00:00Z".into(),
+            Team::BEARS,
+        ) {
+            Ok(guide) => guide,
+            Err(error) => panic!("build should succeed: {error}"),
+        };
+        assert_eq!(guide.week, Some(18));
+        assert_eq!(guide.played.len(), 3);
+        assert_eq!(guide.games.len() + guide.played.len(), 16);
+        for game in &guide.played {
+            assert!(game.away_score + game.home_score > 0, "{}", game.id);
+            assert!(guide.games.iter().all(|other| other.id != game.id));
+            assert!(matches!(game.odds_source.as_str(), "line" | "elo"));
+            if let Some(team) = &game.champion.root_for {
+                assert!(team == &game.home || team == &game.away);
+            }
+        }
+        let json = match serde_json::to_value(&guide) {
+            Ok(json) => json,
+            Err(error) => panic!("guide should serialize: {error}"),
+        };
+        assert!(json["played"][0]["champion"].get("tier").is_some());
+        // A week with nothing finished writes no `played`.
+        let fresh = match build(
+            &before_week_18(),
+            Some(500),
+            "2026-01-01T00:00:00Z".into(),
+            Team::BEARS,
+        ) {
+            Ok(guide) => guide,
+            Err(error) => panic!("build should succeed: {error}"),
+        };
+        assert!(fresh.played.is_empty());
+    }
+
+    #[test]
+    fn the_week_ahead_adds_each_games_line_and_no_tv_without_a_broadcast_file() {
+        let schedule = before_week_18();
+        let mut guide = match build(
+            &schedule,
+            Some(500),
+            "2026-01-01T00:00:00Z".into(),
+            Team::BEARS,
+        ) {
+            Ok(guide) => guide,
+            Err(error) => panic!("build should succeed: {error}"),
+        };
+        let Some(season) = schedule.latest_season() else {
+            panic!("the fixture has a season");
+        };
+        if let Err(error) = week_ahead::fill(&mut guide, &season) {
+            panic!("fill should succeed: {error}");
+        }
+        let lined = guide
+            .games
+            .iter()
+            .filter(|game| game.spread_line.is_some())
+            .count();
+        assert!(lined > 0, "2025 week 18 has betting lines");
+        // No broadcast file covers 2025, so no game says who shows it.
+        assert!(guide.games.iter().all(|game| game.tv.is_none()));
+        let json = match serde_json::to_value(&guide) {
+            Ok(json) => json,
+            Err(error) => panic!("guide should serialize: {error}"),
+        };
+        assert!(json["games"][0].get("tv").is_none());
     }
 
     #[test]
@@ -706,12 +779,79 @@ mod tests {
         assert!(as_of(&full, Some(2024), 40).is_err());
     }
 
+    /// Step 5 of the prediction model plan: a game whose direction differs
+    /// under a second opinion is never labeled firm, and one that agrees is.
+    #[test]
+    fn a_pick_that_flips_under_a_second_opinion_is_never_firm() {
+        use bear_down_core::{EloParams, Ratings, Setting, SimConfig, Standings, simulate};
+        let schedule = before_week(2025, 10);
+        let Some(season) = schedule.latest_season() else {
+            panic!("the fixture has seasons");
+        };
+        let ratings = Ratings::from_schedule(&schedule, EloParams::default());
+        let config = SimConfig {
+            simulations: 2_000,
+            ..SimConfig::weekly(2025, 10)
+        };
+        let simulation = match simulate(&season, &ratings, &config) {
+            Ok(simulation) => simulation,
+            Err(error) => panic!("simulation should succeed: {error}"),
+        };
+        let Ok(standings) = Standings::from_season(&season) else {
+            panic!("standings");
+        };
+        // The same week with every swing turned around.
+        let mut flipped = simulation.clone();
+        for game in &mut flipped.games {
+            for swing in [&mut game.champion, &mut game.playoffs, &mut game.nfc_north] {
+                std::mem::swap(&mut swing.if_home_wins, &mut swing.if_away_wins);
+            }
+        }
+        let guide = |other: &bear_down_core::Simulation| {
+            rooting::Guide::new(
+                &simulation,
+                &[(Setting::EloOnly, other)],
+                &standings,
+                None,
+                None,
+                String::new(),
+            )
+        };
+        let (agrees, flips) = (guide(&simulation), guide(&flipped));
+        let mut picks = 0;
+        for (same, other) in agrees.games.iter().zip(&flips.games) {
+            for (same, other) in [
+                (&same.champion, &other.champion),
+                (&same.playoffs, &other.playoffs),
+                (&same.nfc_north, &other.nfc_north),
+            ] {
+                assert_eq!(same.root_for, other.root_for, "{}", other.why[0]);
+                if other.root_for.is_some() {
+                    picks += 1;
+                    assert!(same.firm && same.flips_under.is_empty());
+                    assert!(!other.firm, "{}", other.why[0]);
+                    assert_eq!(other.flips_under, ["elo_only"]);
+                    assert!(other.why[0].starts_with(
+                        "A lean, not a firm pick: the answer changes if the betting lines are off"
+                    ));
+                } else {
+                    assert!(!same.firm && !other.firm);
+                }
+            }
+        }
+        assert!(picks >= 3, "only {picks} picks to check");
+    }
+
     #[test]
     fn every_game_is_explained_from_what_was_measured() {
         let guide = match build(&before_week_18(), Some(2_000), String::new(), Team::BEARS) {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
         };
+        assert_eq!(
+            guide.second_opinion_simulations,
+            2_000 / bear_down_core::SECOND_OPINION_DIVISOR
+        );
         let mut negligible = Vec::new();
         for game in &guide.games {
             for (goal, swing) in [("champion", &game.champion), ("playoffs", &game.playoffs)] {
@@ -762,6 +902,24 @@ mod tests {
                 for channel in &swing.channels {
                     assert!(channel.share > 2.0 * channel.std_error);
                     assert!(channel.favors == game.home || channel.favors == game.away);
+                }
+            }
+            // Step 5 of the prediction model plan: a pick is firm only when
+            // its direction held under every second opinion, and a lean
+            // says so first.
+            for swing in [&game.champion, &game.playoffs, &game.nfc_north] {
+                assert_eq!(
+                    swing.firm,
+                    swing.root_for.is_some() && swing.flips_under.is_empty(),
+                    "{}",
+                    game.id
+                );
+                if swing.root_for.is_some() && !swing.flips_under.is_empty() {
+                    assert!(
+                        swing.why[0].starts_with("A lean, not a firm pick"),
+                        "{}",
+                        game.id
+                    );
                 }
             }
             assert!(game.champion.channels.len() <= game.champion.why.len() + 20);

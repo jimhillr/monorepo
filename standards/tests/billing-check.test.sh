@@ -128,11 +128,20 @@ run "${creds[@]}" && grep -q 'allowed: billed vendor' "$work/summary" && grep -q
 grep -q 'billing/history' "$work/curl.log" && ok "billed mode reads the billing history" || fail "no history read"
 clean; billed_budgets 5
 echo '{"success":true,"result":[{"amount":4.5,"occurred_at":"'"$month"'-02T00:00:00Z"}]}' >"$work/resp/cf-history"
-run "${creds[@]}" && grep -q 'Yellow' "$work/summary" && grep -q '::warning::.*80%' "$work/out" &&
+run "${creds[@]}" && grep -q 'Yellow' "$work/summary" && grep -q '::warning::.*past its \$4 alert line' "$work/out" &&
   ok "80% of a budget is yellow" || fail "yellow: $(cat "$work/out")"
 clean; billed_budgets 5
 echo '{"success":true,"result":[{"amount":6,"occurred_at":"'"$month"'-02T00:00:00Z"}]}' >"$work/resp/cf-history"
 expect_problem "billed over budget" "over its \$5 a month budget"
+clean; billed_budgets 10; echo 'alert_usd = 5' >>"$work/budgets/cloudflare.toml"
+echo '{"success":true,"result":[{"amount":5,"occurred_at":"'"$month"'-02T00:00:00Z"}]}' >"$work/resp/cf-history"
+run "${creds[@]}" && ! grep -q 'Yellow' "$work/summary" &&
+  ok "spend at alert_usd stays green" || fail "at alert_usd: $(cat "$work/out")"
+clean; billed_budgets 10; echo 'alert_usd = 5' >>"$work/budgets/cloudflare.toml"
+echo '{"success":true,"result":[{"amount":5.5,"occurred_at":"'"$month"'-02T00:00:00Z"}]}' >"$work/resp/cf-history"
+run "${creds[@]}" && grep -q 'Yellow' "$work/summary" && grep -q '::warning::.*past its \$5 alert line' "$work/out" &&
+  ok "spend past alert_usd is yellow" || fail "past alert_usd: $(cat "$work/out")"
+clean; echo '{"success":true,"result":[{"type":"card","last_four":"4242"}]}' >"$work/resp/cf-pm"
 billed_budgets 5
 echo '{"success":true,"result":[{"rate_plan":{"id":"workers_paid"},"price":5,"frequency":"monthly"}]}' >"$work/resp/cf-subs"
 run "${creds[@]}" && ok "Workers Paid at its budget passes when billed" || fail "billed workers paid: $(cat "$work/out")"

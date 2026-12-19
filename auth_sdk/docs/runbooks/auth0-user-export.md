@@ -88,8 +88,8 @@ move**. Two rules keep the loss small:
    pointed at the new vendor after a move. A passkey made for
    `account.jimhillr.com` keeps working after the move only if the new
    vendor can also import the public keys, which neither candidate does
-   today, so plan for re-enrollment anyway. The issue:
-   [own-sign-in-domain](../../issues/own-sign-in-domain.md).
+   today, so plan for re-enrollment anyway. Every app signs in through
+   `account.jimhillr.com` since 2026-12-15.
 2. **Re-enroll on first sign-in.** After the move the user signs in with
    email (code or reset) and is offered "Add a passkey" right away. No
    one is locked out, because email is always a way back in.

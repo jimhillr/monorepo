@@ -106,6 +106,11 @@ animations, responsive behavior, accessibility attributes) has a
 and after, at phone and desktop sizes. A PR whose UI files change nothing
 visible (a rename, a refactor) says `None.` and why.
 
+Jim, 2026-12-17: whenever a PR changes network traffic patterns or adds,
+removes, or changes a system or vendor dependency, update the matching
+[system diagram](system-diagrams.md) in the same PR and include a
+screenshot of the diagram changes in `## Screenshots`.
+
 PR-001 warns when the PR adds or edits a UI file and the section is
 missing, empty or the template's placeholder. A UI file is a style,
 markup or front-end component file anywhere, or code, an image or a font
@@ -420,7 +425,7 @@ judged by.
    `risk-changed` (rules v2, Jim, 2026-11-27).
 5. No protected path: `.github/`, `.agents/`, `.claude/`, `AGENTS.md`,
    `CLAUDE.md`, `SECURITY.md`, gitleaks settings, `lefthook.yml`, the root
-   `mise.toml`, `infra/`, `tofu_state/`, `threat/`, `auth_sdk/`,
+   `mise.toml`, `infra/`, `tofu_state/`, `risk/`, `auth_sdk/`,
    `jimhillr/`, `standards/` (its own rules included),
    `genai/priorities.toml` (Jim's work priorities, rules v3), and in any project
    `docs/threat.toml`, `docs/requirements.md`, `docs/cost.toml`,

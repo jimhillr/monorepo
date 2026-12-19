@@ -32,3 +32,10 @@ Rules for agents working on incidents or in `operate/`. The root
   amended by decision 0001 point 7. A new production site or Worker adds
   its watchdog check in the same PR. The watchdog's `incident` forge
   issues are pages, not work; work stays in issue files.
+- **Deterministic scheduled work runs on the job engine (Jim,
+  2026-12-14).** "I don't want this kind of thing running in agents or in
+  forges. We need a job engine somewhere in our design standards." A
+  scheduled check, sync, report or rebuild is a job file run by the job
+  engine ([operate decision 0003](docs/decisions/0003-job-engine.md)),
+  never a Claude scheduled task or a forge's scheduled pipeline. Agents
+  only do judgment work on a schedule.

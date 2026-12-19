@@ -27,12 +27,14 @@ How it works:
 | Stack | Manages | Credentials |
 | --- | --- | --- |
 | `auth0` | The cookbook and cahokia Auth0 applications (callback, web origin and logout URLs for production, Pages previews `https://*.<pages project>.pages.dev` and localhost, Single Page Application type), plus each management app's API (`auth0_resource_server`; only a token audience for apps on the shared access pattern, such as Blue Eel), its own single-page application when `served_at` names its origin (production only, created rather than imported), the permission (`auth0_resource_server_scope`) and manager role (`auth0_role`, `auth0_role_permission`) for apps still on decision 0018 item 6, and the Post-Login Action (`auth0_action`, `auth0_trigger_action`) requiring MFA for every management API audience and manager role | `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` from the environment |
-| `cloudflare` | Web Analytics on each production Pages site (`cloudflare_web_analytics_site`, not auto-installed: Cloudflare allows that only on proxied zone hostnames, so each app adds the beacon script with its site token); and Cloudflare Zero Trust Access self-hosted applications and policies (`cloudflare_zero_trust_access_application`, `cloudflare_zero_trust_access_policy`) protecting `jimhillr-pane.jim-hill-r.workers.dev` for Cloudflare account members with a public Bypass app for `/version.json`; and each zone in `src/stacks/zones.rs` (jimhillr.com): its proxied `CNAME` records (`cloudflare_dns_record`, the hand-made ones imported), the Pages custom domains they serve (`cloudflare_pages_domain`), a 301 Single Redirect per redirecting host (`cloudflare_ruleset`, phase `http_request_dynamic_redirect`) and its TLS settings (`cloudflare_zone_setting`). During `apply credentials (cloudflare)`, `scripts/tofu.sh` mints a short-lived ephemeral token from `CLOUDFLARE_INFRA_CREDENTIALS_TOKEN` (deleted on exit), applies the plan, and syncs the non-secret `pane_access_team` and `pane_access_aud` outputs straight to the `jimhillr-pane` Worker's plain-text vars (`keep_vars = true`); wrangler still creates and deploys Pages projects and Workers | `CLOUDFLARE_API_TOKEN` and `TF_VAR_cloudflare_account_id` from the environment |
+| `cloudflare` | Web Analytics on each production Pages site (`cloudflare_web_analytics_site`, not auto-installed: Cloudflare allows that only on proxied zone hostnames, so each app adds the beacon script with its site token); and Cloudflare Zero Trust Access self-hosted applications and policies (`cloudflare_zero_trust_access_application`, `cloudflare_zero_trust_access_policy`) protecting `jimhillr-pane.jim-hill-r.workers.dev` for Cloudflare account members with a public Bypass app for `/version.json`; and each zone in `src/stacks/zones.rs` (jimhillr.com): its proxied `CNAME` records (`cloudflare_dns_record`, the hand-made ones imported), the Pages custom domains they serve (`cloudflare_pages_domain`), a 301 Single Redirect per redirecting host (`cloudflare_ruleset`, phase `http_request_dynamic_redirect`) and its TLS settings (`cloudflare_zone_setting`); the sending domain `jimhillr.com` for Cloudflare Email Service (`cloudflare_email_sending_subdomain`, which makes and locks its own SPF, DKIM, bounce and DMARC records; sign-in email, `src/stacks/email_sending.rs`); and Cloudflare's billing alert at $5 of usage charges (`cloudflare_notification_policy`, mailed to the account's members read with the `cloudflare_account_members` data source, so no address is in git). During `apply credentials (cloudflare)`, `scripts/tofu.sh` mints a short-lived ephemeral token from `CLOUDFLARE_INFRA_CREDENTIALS_TOKEN` (deleted on exit), applies the plan, and syncs the non-secret `pane_access_team` and `pane_access_aud` outputs straight to the `jimhillr-pane` Worker's plain-text vars (`keep_vars = true`); wrangler still creates and deploys Pages projects and Workers | `CLOUDFLARE_API_TOKEN` and `TF_VAR_cloudflare_account_id` from the environment |
 | `github` | This repository (imported, with every setting written out), secret scanning and push protection, Dependabot alerts and security updates, and a `CI` ruleset that requires `CI result` from GitHub Actions on `main`. Never the `Default` ruleset (provider 6.13.0 can't express its unattributed-changes rule, so an update would drop it), any bypass list or the `infra-credentials` environment | `GITHUB_TOKEN` from the environment: a token minted per run from the read-only infra GitHub App for plans, and from the infra GitHub App for applies |
 
 Every resource that already exists is brought in with an `import` block, and
-every resource has `prevent_destroy`: IaC never deletes anything (decision
-0007, item 8).
+every resource has `prevent_destroy`, which stops an accidental replace.
+A plan may delete a resource that holds no data; one that would lose data
+fails IAC-001, and downtime needs Jim's approval
+([decision 0003](docs/decisions/0003-when-iac-may-delete.md)).
 
 ## Plan guards
 
@@ -42,7 +44,7 @@ workflows run it on every plan before it is shown or applied.
 
 | ID | Fails when |
 | --- | --- |
-| IAC-001 | the plan deletes or replaces anything (forget it with a `removed` block instead, which the guard allows) |
+| IAC-001 | the plan deletes or replaces a resource that holds data, or of a type not in `DELETABLE_TYPES` (other deletes pass, are listed in the plan summary and label the PR `iac-delete`) |
 | IAC-002 | any attribute the provider marks sensitive would hold a value in state, whether we set it or the vendor generates it (secrets never go in git or state, even encrypted); write-only attributes pass |
 | IAC-003 | a resource type that can bill (R2, subscriptions and the like), or more Pages projects, Workers or Cron Trigger schedules than the budgets in `standards/radar/limits.toml` |
 | IAC-004 | a provider or resource type not allowlisted in `src/guard.rs` |
@@ -138,6 +140,17 @@ passwords or the deploy token change, it queues **Deploy tofu_state**. A
 person makes only the bootstrap credentials:
 `standards/docs/runbooks/infra-credentials-environment.md`. Run by hand,
 it makes only what is missing and fixes scopes.
+
+**Project deploy tokens** ([iam decision 0002](../iam/docs/decisions/0002-deploy-token-per-project.md)).
+A credential with a `project` is that project's own Cloudflare deploy
+token, stored as `CLOUDFLARE_API_TOKEN` in its `deploy-<project>`
+environment, which the `github` stack makes (main only). Its
+`scopes.worker` roles are granted on each of its named `workers` and no
+other. The mint skips one whose environment doesn't exist yet, and checks
+each new one before storing it: its own Workers and Pages projects must
+answer, another project's Worker must refuse it, or the token is deleted
+and the run fails. `chores deploy-envs` sends a project's deploy job to
+its environment once the token is `active`.
 
 **Scope gaps fail the PR.** `cargo run -- scopes --check`, part of
 `mise run ci`, maps each resource type in `out/<stack>/main.tf.json` to

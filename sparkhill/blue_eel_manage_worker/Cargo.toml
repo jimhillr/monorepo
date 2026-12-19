@@ -29,7 +29,20 @@ auth_sdk_token_check = { path = "../../auth_sdk/token_check" }
 auth_sdk_authz = { path = "../../auth_sdk/authz", features = ["levels", "d1"] }
 # The Experts page's routes, shared by every management app.
 auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["server"] }
+# The experts' notes, in Blue Eel's own D1 database (decision 0021): typed
+# queries and the daily write budget. `d1` builds nothing extra natively.
+product_db = { path = "../../product_db", features = ["d1"] }
+# The labelled tracing format the experts' uploads must be exactly
+# (../tracing/src/labelled.rs) and the lettering versions they name.
+sparkhill_tracing = { path = "../tracing" }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# A learner is the SHA-256 of the random key on their device (sparkhill
+# decision 0005): the Worker never keeps the key itself.
+sha2 = "0.11"
+# Blue Eel's consent rules and learner notice (../authz/consent.toml,
+# ../docs/privacy/learner-notice.toml), compiled in (sparkhill decision 0006).
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 
 # The Worker glue only builds for wasm, so `cargo test` checks the routes
 # natively without it.
@@ -39,6 +52,9 @@ worker = "0.9"
 # tests/e2e.rs signs its own tokens.
 [dev-dependencies]
 base64 = "0.23"
+# The feedback tests run product_db's statements in SQLite, the engine D1
+# runs, as product_db's own tests do.
+rusqlite = { version = "0.44", features = ["bundled"] }
 
 [profile.release]
 opt-level = "s"

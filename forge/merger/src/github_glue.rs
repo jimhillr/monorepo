@@ -288,6 +288,16 @@ impl Hub {
         Ok(v)
     }
 
+    /// DELETE `repos/<repo>/<path>`, treating 404 as already removed.
+    pub async fn delete_ignore_404(&mut self, path: &str) -> Result<()> {
+        let url = format!("{}/repos/{}/{path}", self.api, self.repo);
+        let token = self.token.clone();
+        match self.send(Method::Delete, &url, &token, None).await? {
+            (200..300 | 404, _) => Ok(()),
+            (status, _) => Err(err(format!("DELETE {path}: HTTP {status}"))),
+        }
+    }
+
     /// Every page of a list, up to `max` pages of 100.
     pub async fn pages(&mut self, path: &str, max: u32) -> Result<Vec<Value>> {
         let sep = if path.contains('?') { '&' } else { '?' };
@@ -338,4 +348,44 @@ impl Hub {
     pub fn calls(&self) -> u32 {
         self.calls
     }
+}
+
+/// Layer 3 of "Guarding main without rulesets" (`forge/docs/plans/2026-12-private-github.md`):
+/// preserves an unlanded `stray_sha` on `refs/heads/stray/<short>` and resets
+/// `refs/heads/main` back to `ledger_main` using the `jimhillr-gate` GitHub App.
+pub async fn restore_stray_main(env: &Env, plan: &crate::coord::StrayRestore) -> Result<String> {
+    let mut hub = Hub::sign_in_with(env, json!({"contents": "write", "metadata": "read"})).await?;
+    let create_url = format!("{}/repos/{}/git/refs", hub.api, hub.repo);
+    let create_body = json!({
+        "ref": format!("refs/heads/{}", plan.backup_branch),
+        "sha": plan.stray_sha,
+    });
+    let tok = hub.token.clone();
+    let (create_status, _) = hub
+        .send(Method::Post, &create_url, &tok, Some(&create_body))
+        .await?;
+    if !(200..300).contains(&create_status) && create_status != 422 {
+        return Err(err(format!(
+            "creating {} failed: HTTP {create_status}",
+            plan.backup_branch
+        )));
+    }
+    let reset_url = format!("{}/repos/{}/git/refs/heads/main", hub.api, hub.repo);
+    let reset_body = json!({
+        "sha": plan.ledger_main,
+        "force": true,
+    });
+    let (reset_status, _) = hub
+        .send(Method::Patch, &reset_url, &tok, Some(&reset_body))
+        .await?;
+    if !(200..300).contains(&reset_status) {
+        return Err(err(format!(
+            "resetting main to {} failed: HTTP {reset_status}",
+            plan.ledger_main
+        )));
+    }
+    Ok(format!(
+        "saved stray {} to {} and restored github main to {}",
+        plan.stray_sha, plan.backup_branch, plan.ledger_main
+    ))
 }

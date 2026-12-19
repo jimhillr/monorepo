@@ -20,8 +20,14 @@ use crate::wire::{
 };
 
 mod client;
+mod flags;
 #[cfg(test)]
 mod tests;
+
+pub use flags::{
+    FlagsAdmin, FlagsView, PersonaSwitcher, PersonaSwitcherView, PersonasAdmin, PersonasView,
+    stop_persona,
+};
 
 /// The page's stylesheet, in the design system's tokens. Linked as a file
 /// so an app's Content Security Policy needs no inline styles.
@@ -362,8 +368,8 @@ pub fn NoAccessView(
     rsx! {
         document::Link { rel: "stylesheet", href: ACCESS_CSS }
         section { class: "access access-none", aria_busy: if busy { "true" } else { "false" },
-            h1 { "You don't have access to this app" }
-            p { "This account hasn't been given access to {app}'s management app." }
+            h1 { "You don't have access to these pages" }
+            p { "This account hasn't been given access to {app}'s admin pages." }
             match state {
                 RequestState::Asked(at) => rsx! {
                     p { class: "access-notice access-done", role: "status",

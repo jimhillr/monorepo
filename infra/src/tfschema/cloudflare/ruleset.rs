@@ -603,6 +603,117 @@ impl Ruleset_Rules_ActionParametersRef {
 }
 
 #[derive(Serialize)]
+pub struct Ruleset_Rules_Ratelimit {
+    characteristics: terrars::ListField<terrars::PrimField<std::string::String>>,
+    #[serde(skip_serializing_if = "std::option::Option::is_none")]
+    mitigation_timeout: std::option::Option<terrars::PrimField<f64>>,
+    period: terrars::PrimField<f64>,
+    #[serde(skip_serializing_if = "std::option::Option::is_none")]
+    requests_per_period: std::option::Option<terrars::PrimField<f64>>,
+}
+
+impl Ruleset_Rules_Ratelimit {
+    #[doc = "Set the field `mitigation_timeout`.\nPeriod of time in seconds after which the action will be disabled following its first execution."]
+    pub fn set_mitigation_timeout(
+        mut self,
+        v: impl std::convert::Into<terrars::PrimField<f64>>,
+    ) -> Self {
+        self.mitigation_timeout = std::option::Option::Some(v.into());
+        self
+    }
+
+    #[doc = "Set the field `requests_per_period`.\nThe threshold of requests per period after which the action will be executed for the first time."]
+    pub fn set_requests_per_period(
+        mut self,
+        v: impl std::convert::Into<terrars::PrimField<f64>>,
+    ) -> Self {
+        self.requests_per_period = std::option::Option::Some(v.into());
+        self
+    }
+}
+
+impl terrars::ToListMappable for Ruleset_Rules_Ratelimit {
+    type O = terrars::BlockAssignable<Ruleset_Rules_Ratelimit>;
+
+    fn do_map(self, base: std::string::String) -> Self::O {
+        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
+            for_each: format!("${{{}}}", base),
+            iterator: "each".into(),
+            content: self,
+        })
+    }
+}
+
+pub struct BuildRuleset_Rules_Ratelimit {
+    #[doc = "Characteristics of the request on which the rate limit counter will be incremented."]
+    pub characteristics: terrars::ListField<terrars::PrimField<std::string::String>>,
+    #[doc = "Period in seconds over which the counter is being incremented."]
+    pub period: terrars::PrimField<f64>,
+}
+
+impl BuildRuleset_Rules_Ratelimit {
+    pub fn build(self) -> Ruleset_Rules_Ratelimit {
+        Ruleset_Rules_Ratelimit {
+            characteristics: self.characteristics,
+            mitigation_timeout: core::default::Default::default(),
+            period: self.period,
+            requests_per_period: core::default::Default::default(),
+        }
+    }
+}
+
+#[allow(dead_code)]
+pub struct Ruleset_Rules_RatelimitRef {
+    shared: terrars::StackShared,
+    base: std::string::String,
+}
+
+impl terrars::Ref for Ruleset_Rules_RatelimitRef {
+    fn new(shared: terrars::StackShared, base: std::string::String) -> Ruleset_Rules_RatelimitRef {
+        Ruleset_Rules_RatelimitRef {
+            shared: shared,
+            base: base.to_string(),
+        }
+    }
+}
+
+impl Ruleset_Rules_RatelimitRef {
+    #[allow(dead_code)]
+    fn shared(&self) -> &terrars::StackShared {
+        &self.shared
+    }
+
+    #[doc = "Get a reference to the value of field `characteristics` after provisioning.\nCharacteristics of the request on which the rate limit counter will be incremented."]
+    pub fn characteristics(&self) -> terrars::ListRef<terrars::PrimExpr<std::string::String>> {
+        terrars::ListRef::new(
+            self.shared().clone(),
+            format!("{}.characteristics", self.base),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `mitigation_timeout` after provisioning.\nPeriod of time in seconds after which the action will be disabled following its first execution."]
+    pub fn mitigation_timeout(&self) -> terrars::PrimExpr<f64> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.mitigation_timeout", self.base),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `period` after provisioning.\nPeriod in seconds over which the counter is being incremented."]
+    pub fn period(&self) -> terrars::PrimExpr<f64> {
+        terrars::PrimExpr::new(self.shared().clone(), format!("{}.period", self.base))
+    }
+
+    #[doc = "Get a reference to the value of field `requests_per_period` after provisioning.\nThe threshold of requests per period after which the action will be executed for the first time."]
+    pub fn requests_per_period(&self) -> terrars::PrimExpr<f64> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.requests_per_period", self.base),
+        )
+    }
+}
+
+#[derive(Serialize)]
 pub struct Ruleset_Rules {
     action: terrars::PrimField<std::string::String>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
@@ -612,6 +723,8 @@ pub struct Ruleset_Rules {
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     enabled: std::option::Option<terrars::PrimField<bool>>,
     expression: terrars::PrimField<std::string::String>,
+    #[serde(skip_serializing_if = "std::option::Option::is_none")]
+    ratelimit: std::option::Option<Ruleset_Rules_Ratelimit>,
     #[serde(rename = "ref", skip_serializing_if = "std::option::Option::is_none")]
     ref_: std::option::Option<terrars::PrimField<std::string::String>>,
 }
@@ -638,6 +751,12 @@ impl Ruleset_Rules {
     #[doc = "Set the field `enabled`.\nWhether the rule should be executed."]
     pub fn set_enabled(mut self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
         self.enabled = std::option::Option::Some(v.into());
+        self
+    }
+
+    #[doc = "Set the field `ratelimit`.\nAn object configuring the rule's rate limit behavior."]
+    pub fn set_ratelimit(mut self, v: impl std::convert::Into<Ruleset_Rules_Ratelimit>) -> Self {
+        self.ratelimit = std::option::Option::Some(v.into());
         self
     }
 
@@ -678,6 +797,7 @@ impl BuildRuleset_Rules {
             description: core::default::Default::default(),
             enabled: core::default::Default::default(),
             expression: self.expression,
+            ratelimit: core::default::Default::default(),
             ref_: core::default::Default::default(),
         }
     }
@@ -730,6 +850,11 @@ impl Ruleset_RulesRef {
     #[doc = "Get a reference to the value of field `expression` after provisioning.\nThe expression defining which traffic will match the rule."]
     pub fn expression(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(self.shared().clone(), format!("{}.expression", self.base))
+    }
+
+    #[doc = "Get a reference to the value of field `ratelimit` after provisioning.\nAn object configuring the rule's rate limit behavior."]
+    pub fn ratelimit(&self) -> Ruleset_Rules_RatelimitRef {
+        Ruleset_Rules_RatelimitRef::new(self.shared().clone(), format!("{}.ratelimit", self.base))
     }
 
     #[doc = "Get a reference to the value of field `ref_` after provisioning.\nThe reference of the rule (the rule's ID by default)."]

@@ -13,12 +13,15 @@
 //!   (deploy decision 0002) and outputs for `ACCESS_TEAM` and `ACCESS_AUD`.
 //! - Each zone's DNS records, Pages and Workers custom domains, redirect
 //!   rules and TLS settings, listed in `zones.rs`.
+//! - The domains that send mail through Cloudflare Email Service
+//!   (`email_sending.rs`) and Cloudflare's own billing alert
+//!   (`billing_alert.rs`).
 //!
 //! The account ID comes from the `cloudflare_account_id` variable
 //! (`TF_VAR_cloudflare_account_id`, from the `CLOUDFLARE_ACCOUNT_ID` secret)
 //! and the token from `CLOUDFLARE_API_TOKEN`, never from this code.
 
-use super::zones;
+use super::{billing_alert, email_sending, zones};
 use crate::constructs::{AccessApp, WebApp};
 use crate::synth::Synth;
 use crate::tfschema::cloudflare::{
@@ -56,7 +59,7 @@ pub fn synth(apps: &[WebApp], access_apps: &[AccessApp]) -> anyhow::Result<Synth
         // `auto_install` (`autoInstallInvalid`) for a bare `*.pages.dev`
         // host. Each app loads the beacon with its site token instead.
         .set_auto_install(false)
-        // IaC never destroys (decision 0007, item 8).
+        // Holds analytics history: never deleted by IaC (infra decision 0003).
         .set_prevent_destroy(true);
     }
 
@@ -76,6 +79,8 @@ pub fn synth(apps: &[WebApp], access_apps: &[AccessApp]) -> anyhow::Result<Synth
     }
 
     zones::add_all(&mut stack, &mut synth, &account_id, &guards);
+    email_sending::add_all(&mut stack);
+    billing_alert::add(&mut stack, &account_id);
 
     synth.finish(&stack)
 }

@@ -10,10 +10,13 @@ mod claims;
 mod conflict_markers;
 mod creds;
 mod creds_session;
+mod deploy_envs;
 mod deploy_ref;
+mod diagrams;
 mod favicons;
 mod forge;
 mod gate;
+mod hooks;
 mod human_id;
 mod isolation;
 mod issues;
@@ -23,10 +26,12 @@ mod memory;
 mod mr_budget;
 mod new_issue;
 mod next_task;
+mod personas;
 mod plans;
 mod pqc_deps;
 mod pr_body;
 mod priorities;
+mod private_ready;
 mod quality;
 mod repo_health;
 mod retire;
@@ -34,6 +39,7 @@ mod retire_approved;
 mod schedules;
 mod screenshots;
 mod shell_scripts;
+mod skills;
 mod spelling;
 mod sweep;
 mod tiers;
@@ -183,6 +189,11 @@ enum Command {
     /// any other unless it is an approved break-glass. Prints the record for
     /// the job summary; exits 1 when it refuses.
     DeployRef(deploy_ref::Args),
+    /// The GitHub environment each project's deploy job runs in: its own
+    /// `deploy-<project>` once its deploy token is active in
+    /// infra/docs/secrets.toml, otherwise `production` (iam decision 0002).
+    /// Prints a JSON object, project folder to environment.
+    DeployEnvs(deploy_envs::Args),
     /// Stake a claim on a project on the `claims` data branch (genai decision
     /// 0003): claim, renew, release, list.
     Claims(claims::Args),
@@ -193,6 +204,11 @@ enum Command {
     /// audit (AUZ-001 to AUZ-008), `seal` a subject from stdin, `open` every
     /// grant for a deploy.
     Authz(authz::Args),
+    /// Per-user flags and personas (auth_sdk decision 0007): PER-001 to
+    /// PER-005 over every `*/authz/flags.toml` and `personas.toml`, and
+    /// PER-006 (each persona has a `@persona:<key>` end-to-end test), in
+    /// the audit. Exits 1 on any finding.
+    Personas(personas::Args),
     /// Jim's work priorities from genai/priorities.toml (genai decision
     /// 0002): a table per half with each project's usage target, actual
     /// share, outstanding work and weeks to finish; `--check` for the audit.
@@ -258,6 +274,26 @@ enum Command {
         /// Print JSON instead of text.
         #[arg(long)]
         json: bool,
+    },
+    /// Check Markdown Mermaid diagrams and doc SVGs against standards/docs/diagrams.md
+    /// (DIA-102, DIA-103, DIA-201, DIA-202, DIA-205, DIA-301, DIA-302). Run by `mise run //:audit`.
+    Diagrams {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+        /// Write current findings to standards/diagrams-baseline.toml.
+        #[arg(long)]
+        write_baseline: bool,
+    },
+    /// Check deployed app code for public-GitHub dependencies (PRV-001, PRV-002)
+    /// that break when the repo goes private (forge Phase 6). Run by `mise run //:audit`.
+    PrivateReady {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+        /// Write current findings to standards/private-ready-baseline.toml.
+        #[arg(long)]
+        write_baseline: bool,
     },
     /// Which `[[retired]]` entries in standards/resources.toml are due for
     /// deletion and pass every guard (not claimed on `main`, no production
@@ -387,13 +423,13 @@ enum Command {
         #[arg(long)]
         lift: Option<String>,
     },
-    /// The threat check (THR-*, standards/docs/security.md): run the threat
-    /// project's `threat check` with these arguments (such as `--projects
+    /// The threat check (THR-*, standards/docs/security.md): run the risk
+    /// project's `risk check` with these arguments (such as `--projects
     /// a,b`); without any, THREAT_PROJECTS or else COST_PROJECTS becomes
     /// `--projects` when set. Warnings only, so it always exits 0. Run by
     /// `mise run //:audit`.
     ThreatCheck {
-        /// Arguments for `threat check`.
+        /// Arguments for `risk check`.
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
@@ -502,6 +538,12 @@ enum Command {
         #[command(subcommand)]
         command: forge::Command,
     },
+    /// Unified check runner for lefthook (`pre-commit`, `pre-push`) and CI (`ci`)
+    /// so local hooks and every forge run the exact same checks from one binary.
+    Hooks(hooks::Args),
+    /// Validate `.agents/skills/*/SKILL.md` against the Agent Skills spec and
+    /// check that `.claude/skills` points to `../.agents/skills`.
+    Skills,
     /// Write a task only a person can do, issues/human/<slug>.md, with the
     /// three sections the audit needs, and start its runbook from
     /// standards/docs/runbooks/TEMPLATE.md unless --runbook names one that
@@ -919,12 +961,18 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::Personas(args) => {
+            if !personas::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
         Command::Priorities(args) => priorities::run(&root, &args)?,
         Command::DeployRef(args) => {
             if !deploy_ref::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::DeployEnvs(args) => deploy_envs::run(&root, &args)?,
         Command::MainDeploy(args) => main_deploy::run(&root, &args)?,
         Command::RetireTemporary { live, json, today } => {
             let plan = retire::run(&live, today.as_deref(), json.as_deref())?;
@@ -939,6 +987,46 @@ fn run() -> Result<ExitCode> {
             }
             if !findings.is_empty() {
                 return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Diagrams {
+            json,
+            write_baseline,
+        } => {
+            if write_baseline {
+                let toml = diagrams::generate_baseline_toml(&root)?;
+                std::fs::write(root.join("standards/diagrams-baseline.toml"), toml)?;
+                println!("wrote standards/diagrams-baseline.toml");
+            } else {
+                let report = diagrams::check(&root)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                } else {
+                    print!("{}", diagrams::render(&report));
+                }
+                if !report.errors.is_empty() {
+                    return Ok(ExitCode::FAILURE);
+                }
+            }
+        }
+        Command::PrivateReady {
+            json,
+            write_baseline,
+        } => {
+            if write_baseline {
+                let toml = private_ready::generate_baseline_toml(&root)?;
+                std::fs::write(root.join("standards/private-ready-baseline.toml"), toml)?;
+                println!("wrote standards/private-ready-baseline.toml");
+            } else {
+                let report = private_ready::check(&root)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                } else {
+                    print!("{}", private_ready::render(&report));
+                }
+                if !report.errors.is_empty() {
+                    return Ok(ExitCode::FAILURE);
+                }
             }
         }
         Command::RetireApproved {
@@ -1066,6 +1154,16 @@ fn run() -> Result<ExitCode> {
         }
         Command::Licenses(args) => {
             if !licenses::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Hooks(args) => {
+            if !hooks::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Skills => {
+            if !skills::run(&root)? {
                 return Ok(ExitCode::FAILURE);
             }
         }

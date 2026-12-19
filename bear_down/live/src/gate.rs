@@ -1,0 +1,158 @@
+//! Who may read the scoreboard ([cost decision 0005](../../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)).
+//! BALLDONTLIE's terms forbid a substitute data feed, paid or free, so the
+//! scores are for Bear Down's own page only (`site-only`, never 402): the page
+//! proves it is a browser on the site with Turnstile, gets a 15-minute site
+//! pass from `POST /v1/pass`, and sends it as `Authorization: Bearer` on
+//! `GET /v1/live/scoreboard.json`. Plain Rust, so the rules are tested.
+//!
+//! The pass keys are made and kept by the `Scoreboard` Durable Object
+//! itself ([`Keys`]): the Worker that signs is the only one that checks, so
+//! no one, no workflow and no secret store ever holds them. A new key is
+//! made each day and the old one kept a day, so a pass never fails at the
+//! switch.
+
+use std::collections::HashMap;
+
+use pay_gate::pass::Key;
+use serde::{Deserialize, Serialize};
+
+/// A new pass key after this many seconds.
+pub const KEY_EVERY: u64 = 86_400;
+/// Calls one pass may make in [`WINDOW`] seconds. The page asks every 15
+/// seconds at most; this leaves room for a reload or two.
+pub const CALLS_PER_WINDOW: u32 = 12;
+/// The rate-limit window, in seconds.
+pub const WINDOW: u64 = 60;
+
+/// Whether the old open address, `/live/scoreboard.json`, still answers
+/// without a pass: the `LEGACY_OPEN` var is exactly `true`. Anything else
+/// closes it, so a typo fails closed.
+#[must_use]
+pub fn legacy_open(var: &str) -> bool {
+    var == "true"
+}
+
+/// The pass keys, as the Durable Object stores them (base64url text).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Keys {
+    pub current: String,
+    #[serde(default)]
+    pub previous: String,
+    /// When `current` was made, seconds since 1970.
+    pub made_at: u64,
+}
+
+impl Keys {
+    /// Whether a new key is due at `now` (or there is none).
+    #[must_use]
+    pub fn due(&self, now: u64) -> bool {
+        Key::from_text(&self.current).is_none() || now >= self.made_at + KEY_EVERY
+    }
+
+    /// Makes `fresh` the current key and keeps the current one as previous.
+    #[must_use]
+    pub fn rotate(&self, fresh: &Key, now: u64) -> Self {
+        Self {
+            current: fresh.to_text(),
+            previous: self.current.clone(),
+            made_at: now,
+        }
+    }
+
+    /// The keys a pass may be checked against, current first.
+    #[must_use]
+    pub fn usable(&self) -> Vec<Key> {
+        [&self.current, &self.previous]
+            .into_iter()
+            .filter_map(|t| Key::from_text(t))
+            .collect()
+    }
+
+    /// The key that signs new passes.
+    #[must_use]
+    pub fn signing(&self) -> Option<Key> {
+        Key::from_text(&self.current)
+    }
+}
+
+/// A per-pass call counter, kept in the Durable Object's memory only (never
+/// stored, never logged). A pass id is random and lives 15 minutes, so the
+/// map holds nothing about anyone.
+#[derive(Debug, Default)]
+pub struct Limiter {
+    seen: HashMap<String, (u64, u32)>,
+}
+
+impl Limiter {
+    /// Counts one call by pass `id` at `now`; `false` once it has made
+    /// [`CALLS_PER_WINDOW`] calls in the current window.
+    pub fn allow(&mut self, id: &str, now: u64) -> bool {
+        let window = now / WINDOW;
+        if self.seen.len() > 10_000 {
+            self.seen.retain(|_, (w, _)| *w == window);
+        }
+        let entry = self.seen.entry(id.to_string()).or_insert((window, 0));
+        if entry.0 != window {
+            *entry = (window, 0);
+        }
+        entry.1 += 1;
+        entry.1 <= CALLS_PER_WINDOW
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn key(n: u8) -> Key {
+        Key::from_bytes(&[n; 32]).unwrap_or_else(|| unreachable!())
+    }
+
+    #[test]
+    fn only_exactly_true_keeps_the_old_address_open() {
+        assert!(legacy_open("true"));
+        for v in ["", "false", "TRUE", "yes", "true "] {
+            assert!(!legacy_open(v), "{v}");
+        }
+    }
+
+    #[test]
+    fn keys_rotate_daily_and_keep_the_previous_one() {
+        let none = Keys::default();
+        assert!(none.due(0));
+        assert_eq!(none.usable(), Vec::<Key>::new());
+        let first = none.rotate(&key(1), 100);
+        assert!(!first.due(100 + KEY_EVERY - 1));
+        assert!(first.due(100 + KEY_EVERY));
+        assert_eq!(first.usable(), vec![key(1)]);
+        let second = first.rotate(&key(2), 100 + KEY_EVERY);
+        assert_eq!(second.usable(), vec![key(2), key(1)]);
+        assert_eq!(second.signing(), Some(key(2)));
+        let third = second.rotate(&key(3), 100 + 2 * KEY_EVERY);
+        assert_eq!(third.usable(), vec![key(3), key(2)]);
+    }
+
+    #[test]
+    fn a_pass_made_with_yesterdays_key_still_checks_after_the_switch() {
+        let keys = Keys::default().rotate(&key(1), 0);
+        let (token, _) = pay_gate::pass::mint(
+            &keys.signing().unwrap_or_else(|| unreachable!()),
+            "a",
+            KEY_EVERY - 10,
+            [3; 16],
+        );
+        let keys = keys.rotate(&key(2), KEY_EVERY);
+        assert!(pay_gate::pass::check(&token, &keys.usable(), "a", KEY_EVERY + 60).is_ok());
+    }
+
+    #[test]
+    fn each_pass_gets_a_dozen_calls_a_minute() {
+        let mut l = Limiter::default();
+        for _ in 0..CALLS_PER_WINDOW {
+            assert!(l.allow("a", 120));
+        }
+        assert!(!l.allow("a", 130));
+        assert!(l.allow("b", 130), "another pass has its own count");
+        assert!(l.allow("a", 180), "a new minute starts again");
+    }
+}

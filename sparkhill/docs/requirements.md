@@ -83,17 +83,21 @@ load it since 2026-11-27; the gaps that turned up are in
   sequence (SPRK-008) keeps its own progress, apart from the whole
   level's.
 
-## SPRK-006: Nothing a learner types or draws leaves their device
+## SPRK-006: Nothing a learner types or draws leaves their device unless a grown-up shares it
 
 - Priority: must
 - Why: The learners are children. Blue Eel needs no account and sends
-  nothing anywhere, so it has no personal data to protect or lose.
-- Accept: using the app makes no request to any other site, and none to
-  its own site carrying a name or a tracing; the site's security headers
-  let the page connect only to its own origin; there is no sign-in,
+  nothing anywhere, so it has no personal data to protect or lose. The
+  one exception is a grown-up choosing to share a learner's practice
+  with one of Blue Eel's experts (SPRK-017; Jim, 2026-12-13).
+- Accept: until a grown-up shares (SPRK-017), using the app makes no
+  request to any other site, and none to its own site carrying a name or
+  a tracing; the site's security headers let the page connect only to
+  its own origin and the management app's Worker; there is no sign-in,
   cookie or third-party script; and there are no analytics, not even
   Cloudflare Web Analytics, which Pages would add as a beacon script
   (Jim: Blue Eel stays analytics-free; the `infra` stack leaves it off).
+  The learner's name never leaves the device, shared or not.
 
 ## SPRK-007: Blue Eel works and installs like an app on a phone or tablet
 
@@ -179,9 +183,10 @@ load it since 2026-11-27; the gaps that turned up are in
   slowdown, 1.6 Mbps and 150 ms round trips), the first page's content
   paints within 2.5 s of opening it (largest contentful paint, WEB-303);
   a first visit downloads at most 600 KB of JavaScript and wasm,
-  compressed; and a tracing is answered within 150 ms of tapping ✓ (300 ms
-  on the slow phone). New budgets warn for a week before they fail
-  (PERF-603).
+  compressed; a tracing is answered within 150 ms of tapping ✓ (300 ms
+  on the slow phone); and with live feedback on (SPRK-012), the slow
+  phone judges 95% of pen moves on a long word within 4 ms. New budgets
+  warn for a week before they fail (PERF-603).
 
 ## SPRK-014: A wrong address and the version are shown as on the live app
 
@@ -223,3 +228,39 @@ load it since 2026-11-27; the gaps that turned up are in
   its number, start dot and end arrow, beside the same letter in the other
   versions; it names the version on every page, lists every version with
   its date and what changed, and shows each version's contact sheet.
+
+## SPRK-017: A grown-up chooses which expert sees a learner's practice
+
+- Priority: must
+- Why: Jim, 2026-12-13: "every user gives experts permission to see
+  their data explicitly in settings somewhere in the main app ... the
+  user puts in the expert's email and it gives her access." He chose
+  progress and drawings. Learners are children without accounts, so the
+  choice is a grown-up's, stated plainly and easy to undo (sparkhill
+  decision 0002 item 11, decision 0005).
+- Accept: no expert sees anything about a learner until a grown-up, in
+  Blue Eel's settings under "Share with an expert", reads the plain list
+  of what is shared, ticks that they are the learner's parent, guardian
+  or teacher and agree, and types the email an appointed domain expert
+  signs in with; any other email is refused. From then on that expert,
+  and only while still appointed, sees the learner by a code, never a
+  name: tries and passes for each letter and word, and the newest 3
+  drawings of each. Removing the expert ends their access at once;
+  removing the last one, or "Stop sharing", deletes everything shared.
+  Every grant and removal is in an append-only history. Sharing stays
+  off until a verified guardian approves each share (decision 0006
+  phase 3); the lawyer review (HUM-EQXE) is pending, not blocking.
+
+## SPRK-018: Search engines and agents can read every page
+
+- Priority: should
+- Why: Parents and teachers find Blue Eel by searching, and more of them
+  ask an agent; a page whose words appear only after its 1 MB wasm runs
+  reads as blank to many crawlers (WEB-201). Jim, 2026-12-05: user-facing
+  pages are prerendered at build time.
+- Accept: the HTML each address answers, before any script runs, holds
+  that page's own title and description and its words: the header, and
+  the home page's heading and Begin link, a practice page's Welcome card,
+  or the wrong-page screen; the deployed site answers `robots.txt`
+  (training crawlers blocked, the sitemap named), `sitemap.xml` and
+  `llms.txt` with 200 (WEB-105, WEB-202, WEB-206).

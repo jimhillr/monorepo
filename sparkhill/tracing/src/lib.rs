@@ -5,6 +5,7 @@
 //! verdicts, the experts' labelled tracings and the scorecard. The web app
 //! (`../blue_eel`) uses it, and so can the Bevy experiment.
 
+pub mod avatars;
 pub mod check_mode;
 pub mod labelled;
 pub mod letters;

@@ -1,12 +1,16 @@
 {
   "provider": "cloudflare/cloudflare",
-  "version": "5.29.0",
+  "version": "5.30.0",
   "include": [
+    "data_account_members",
     "dns_record",
+    "email_sending_subdomain",
+    "notification_policy",
     "pages_domain",
     "ruleset",
     "web_analytics_site",
     "workers_custom_domain",
+    "workers_route",
     "zero_trust_access_application",
     "zero_trust_access_policy",
     "zone_setting"
@@ -66,6 +70,10 @@
       "rules.enabled",
       "rules.expression",
       "rules.ref",
+      "rules.ratelimit.characteristics",
+      "rules.ratelimit.mitigation_timeout",
+      "rules.ratelimit.period",
+      "rules.ratelimit.requests_per_period",
       "rules.action_parameters.from_value.preserve_query_string",
       "rules.action_parameters.from_value.status_code",
       "rules.action_parameters.from_value.target_url.expression"
@@ -80,6 +88,31 @@
       "hostname",
       "service",
       "zone_id"
+    ],
+    "workers_route": [
+      "pattern",
+      "script",
+      "zone_id"
+    ],
+    "data_account_members": [
+      "account_id",
+      "result.email",
+      "result.status"
+    ],
+    "email_sending_subdomain": [
+      "name",
+      "zone_id",
+      "dkim_selector",
+      "return_path_domain"
+    ],
+    "notification_policy": [
+      "account_id",
+      "alert_type",
+      "description",
+      "enabled",
+      "name",
+      "filters.total_spend_dollars",
+      "mechanisms.email"
     ]
   }
 }

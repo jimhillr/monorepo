@@ -46,3 +46,19 @@ Judge each change by the scorecard that issue 10 adds. Tracings never
 leave the device (SPRK-006), and the live app's uploaded practice files
 are never read. Phases that reword SPRK-002 or SPRK-003 need Jim's
 approval.
+
+## Blue Eel learner rights
+
+Goal: guardians own learner profiles, approve every expert and educator
+grant, and see, export and delete everything, as
+[decision 0006](../docs/decisions/0006-guardian-learner-expert-rights.md)
+says. The phases and their order are in the
+[plan](../docs/plans/2026-12-guardian-learner-expert-rights.md). Every
+phase ships off. The lawyer review
+([HUM-EQXE](../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md))
+is pending, not blocking (Jim, 2026-12-14: "We can deploy without
+lawyer review"): guardian sign-up is on at level 0 in the United
+States, but anything that keeps or shares a learner's practice (levels 1
+and 2) still needs the consent methods the review names, because COPPA
+requires verifiable parental consent for them. Run the phases one at a
+time: they all touch the management Worker.

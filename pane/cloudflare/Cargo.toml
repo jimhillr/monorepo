@@ -1,6 +1,6 @@
 [package]
 name = "pane_cloudflare"
-description = "pane's Cloudflare Worker: serves the Dioxus build as static assets and runs only for /api/*"
+description = "pane's Cloudflare Worker: gates static assets and /api/* behind Cloudflare Access"
 version = "0.1.0"
 edition = "2024"
 publish = false
@@ -20,7 +20,7 @@ expect_used = "warn"
 unsafe_code = "forbid"
 
 [dependencies]
-base64 = "0.23"
+auth_sdk_edge_flags = { path = "../../auth_sdk/edge_flags", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
@@ -30,6 +30,9 @@ toml = "1.2"
 # The Worker glue only builds for wasm, so `cargo test` checks the routes
 # natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
 worker = "0.9"
 
 [profile.release]

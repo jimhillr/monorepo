@@ -1,6 +1,11 @@
 # 0003. Blue Eel's management app is served at `manage.blue-eel.jimhillr.com`
 
 - Status: Accepted (Jim, 2026-12-12 22:10 UTC: "Lets do nested hosts")
+- Amended: 2026-12-14 by
+  [standards decision 0044](../../../standards/docs/decisions/0044-one-app-per-product.md)
+  (accepted): item 3 no longer holds, since a guardian signs in to Blue
+  Eel itself (decision 0006 items 4 and 13), and this host retires once
+  every role's pages are in Blue Eel
 - Decided by: Jim
 - Date: 2026-12-12
 - Asked by: Jim, 2026-12-12 19:09 UTC: "Do we have a routing plan for

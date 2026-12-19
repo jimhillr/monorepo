@@ -19,6 +19,7 @@ cargo run --quiet --manifest-path chores/Cargo.toml -- schedules
 | `agent:<runner>` | one doc per task in this folder, with front matter |
 | `github-actions` | the `schedule:` `cron:` lines of `.github/workflows/*.yml` |
 | `cloudflare-cron` | `[triggers] crons` in each Worker's `wrangler.toml` |
+| `cloudflare-alarm` | `[[alarm]]` entries in the `alarms.toml` beside a Worker's `wrangler.toml`, one per Durable Object that sets alarms (an alarm is set in code, so its schedule is written in words) |
 | `dependabot` | each `updates` entry's `schedule` in `.github/dependabot.yml`, one row per ecosystem and schedule |
 
 A new kind of scheduled process (a GitLab pipeline schedule, another
@@ -26,7 +27,14 @@ agent vendor, a self-hosted cron) adds its reader to `chores schedules`
 in the same PR that adds the first one, so it shows up in the inventory.
 `chores schedules --check` fails (SCH-004) on a file that defines a
 schedule it can't read yet: a Worker cron in `wrangler.json` or
-`wrangler.jsonc`, or a GitLab CI job for a pipeline schedule.
+`wrangler.jsonc`, a GitLab CI job for a pipeline schedule, or a Worker whose
+code sets Durable Object alarms (`set_alarm`, `setAlarm`) with no
+`alarms.toml` beside its `wrangler.toml`.
+
+Deterministic scheduled work (a check, sync, report or rebuild) does not
+belong here or in a forge's scheduler: it runs on the job engine
+([operate decision 0003](../../../operate/docs/decisions/0003-job-engine.md)).
+Agent scheduled tasks are for judgment work only.
 
 ## Rules
 

@@ -1,0 +1,374 @@
+//! The experts' frame: sign-in and sign-out for someone who isn't an
+//! expert yet, the states someone who can't use the pages sees, and the
+//! one page an expert opened from the left bar (sparkhill decision 0007
+//! item 2). The pages only render what they are given, so the SSR tests
+//! below check them natively.
+
+use auth_sdk_access_ui::ui::{NoAccess, PeopleAndAccess, WaitingNotice};
+use auth_sdk_access_ui::wire;
+use dioxus::prelude::*;
+use sparkhill_tracing::letters::{LetterSet, Letters};
+
+#[cfg(test)]
+use crate::actor::View;
+use crate::components::page_head::{self, Head};
+use crate::experts::access::{Access, Token};
+use crate::experts::agreement::ExpertAgreement;
+use crate::experts::feedback::{NotesPage, use_notes};
+use crate::experts::lab::LabPage;
+use crate::experts::learners::LearnersView;
+use crate::experts::letters::LettersPage;
+use crate::experts::setup::SetupPage;
+use crate::experts::sheets::SheetsPage;
+use crate::experts::tracings::TracingsView;
+
+/// The experts' pages, one per left-bar view, and the admin's Experts
+/// page.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Page {
+    /// Who may use the pages: the admin only (`appoint`).
+    Experts,
+    /// The learners who shared their practice with this expert.
+    Learners,
+    /// The experts' uploaded tracings, for the scorecard.
+    Tracings,
+    /// Every note on every letter.
+    Feedback,
+    Letters,
+    Sheets,
+    Setup,
+    /// The experts' modes, tried on this device (decision 0007 item 3).
+    Lab,
+}
+
+impl Page {
+    #[cfg(test)]
+    pub const ALL: [Page; 8] = [
+        Page::Experts,
+        Page::Learners,
+        Page::Tracings,
+        Page::Feedback,
+        Page::Letters,
+        Page::Sheets,
+        Page::Setup,
+        Page::Lab,
+    ];
+
+    /// The left-bar view that opens this page.
+    #[cfg(test)]
+    #[must_use]
+    pub fn view(self) -> View {
+        match self {
+            Page::Experts => View::Experts,
+            Page::Learners => View::SharedLearners,
+            Page::Tracings => View::Tracings,
+            Page::Feedback => View::Feedback,
+            Page::Letters => View::Lettering,
+            Page::Sheets => View::ContactSheets,
+            Page::Setup => View::SetupLinks,
+            Page::Lab => View::PracticeLab,
+        }
+    }
+
+    /// The page's title and description (WEB-101).
+    #[must_use]
+    pub fn head(self) -> Head {
+        match self {
+            Page::Experts => page_head::EXPERTS,
+            Page::Learners => page_head::SHARED_LEARNERS,
+            Page::Tracings => page_head::TRACINGS,
+            Page::Feedback => page_head::FEEDBACK,
+            Page::Letters => page_head::LETTERING,
+            Page::Sheets => page_head::CONTACT_SHEETS,
+            Page::Setup => page_head::SETUP_LINKS,
+            Page::Lab => page_head::PRACTICE_LAB,
+        }
+    }
+
+    /// What an expert gets at this address: the Experts page is the
+    /// admin's, so an expert who opens it sees the learners shared with
+    /// them (the server refuses them the appointments anyway).
+    #[must_use]
+    pub fn for_role(self, admin: bool) -> Page {
+        if self == Page::Experts && !admin {
+            Page::Learners
+        } else {
+            self
+        }
+    }
+}
+
+/// The whole page for where the app stands with this person, at `page`.
+#[component]
+pub fn Shell(
+    access: Access,
+    page: Page,
+    on_sign_in: EventHandler<()>,
+    on_sign_out: EventHandler<()>,
+) -> Element {
+    let signed_in = access.signed_in();
+    match access {
+        // An expert's chip and left bar name them and sign them out
+        // (decision 0007 items 1 and 2).
+        Access::Expert {
+            name,
+            admin,
+            waiting,
+            token,
+        } => rsx! { Workspace { name, admin, waiting, token, page: page.for_role(admin) } },
+        Access::SignedOut => rsx! {
+            Header { signed_in, on_sign_out }
+            main { class: "manage-main", SignIn { on_sign_in } }
+        },
+        // Signed in but not an expert: they may be on the wrong account,
+        // so Sign out stays in reach.
+        Access::NotAppointed { email, token } => rsx! {
+            Header { signed_in, on_sign_out }
+            NotAppointed { email, token }
+        },
+        Access::Unavailable(words) => rsx! {
+            Header { signed_in, on_sign_out }
+            main { class: "manage-main", Notice { title: "Something went wrong", words } }
+        },
+    }
+}
+
+/// The title over the sign-in and the states before an expert's pages.
+#[component]
+fn Header(signed_in: bool, on_sign_out: EventHandler<()>) -> Element {
+    rsx! {
+        header { class: "manage-header",
+            p { class: "manage-title", "Experts" }
+            p { class: "manage-subtitle", "For Blue Eel's domain experts" }
+            if signed_in {
+                button {
+                    class: "manage-button manage-sign-out",
+                    onclick: move |_| on_sign_out.call(()),
+                    "Sign out"
+                }
+            }
+        }
+    }
+}
+
+/// What an expert or the admin sees on `page`. `waiting` is how many
+/// people are asking the admin for access, and `name` what their notes are
+/// signed with.
+#[component]
+pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: Page) -> Element {
+    // Shared by the Letters and Contact sheets pages, so the version an
+    // expert picked stays picked as they move between them.
+    let own = use_signal(|| Letters::of(LetterSet::LATEST));
+    let letters = try_use_context::<crate::experts::ExpertState>().map_or(own, |s| s.letters);
+    rsx! {
+        main { class: "manage-main",
+            if admin && page != Page::Experts {
+                WaitingNotice { waiting }
+            }
+            match page {
+                Page::Letters => rsx! { WithNotes { token: token.0.clone(), name, LettersPage { letters } } },
+                Page::Feedback => rsx! { WithNotes { token: token.0.clone(), name, NotesPage {} } },
+                Page::Tracings => rsx! { TracingsView { token: token.0.clone() } },
+                Page::Sheets => rsx! { SheetsPage { letters } },
+                Page::Setup => rsx! { SetupPage {} },
+                Page::Lab => rsx! { LabPage {} },
+                Page::Learners => rsx! { LearnersView { token: token.0.clone() } },
+                Page::Experts => rsx! {
+                    PeopleAndAccess { url: crate::experts::api_url(wire::PATH), token: token.0.clone() }
+                },
+            }
+        }
+    }
+}
+
+/// Loads the notes for the pages that show them (Letters and Feedback).
+#[component]
+fn WithNotes(token: String, name: String, children: Element) -> Element {
+    use_notes(token, name);
+    rsx! { {children} }
+}
+
+/// Someone signed in whom nobody appointed: the "no access" page, where
+/// they can ask the admin for access. Guardians have their own pages in
+/// guardian mode (`crate::guardian_mode`).
+#[component]
+fn NotAppointed(email: Option<String>, token: Token) -> Element {
+    rsx! {
+        main { class: "manage-main",
+            ExpertAgreement {}
+            NoAccess {
+                app: "Blue Eel",
+                email,
+                url: crate::experts::api_url(wire::REQUEST_PATH),
+                token: token.0,
+            }
+        }
+    }
+}
+
+#[component]
+fn SignIn(on_sign_in: EventHandler<()>) -> Element {
+    rsx! {
+        section { class: "manage-card",
+            h1 { "Sign in" }
+            p { "This is where Blue Eel's domain experts review the letters, version by version, and where the admin appoints them. Learners and guardians don't need it." }
+            button { class: "manage-button", onclick: move |_| on_sign_in.call(()), "Sign in with jimhillr" }
+        }
+    }
+}
+
+#[component]
+fn Notice(title: String, words: String) -> Element {
+    rsx! {
+        section { class: "manage-card",
+            h1 { "{title}" }
+            p { "{words}" }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::experts::access::tests::token;
+
+    #[component]
+    fn Harness(access: Access, page: Page) -> Element {
+        rsx! { Shell { access, page, on_sign_in: |()| {}, on_sign_out: |()| {} } }
+    }
+
+    fn render_at(access: Access, page: Page) -> String {
+        let mut dom = VirtualDom::new_with_props(Harness, HarnessProps { access, page });
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom).replace("&#39;", "'")
+    }
+
+    fn render(access: Access) -> String {
+        render_at(access, Page::Letters)
+    }
+
+    fn expert(admin: bool, waiting: usize) -> Access {
+        Access::Expert {
+            name: "Ana".into(),
+            admin,
+            waiting,
+            token: token(),
+        }
+    }
+
+    fn stranger() -> Access {
+        Access::NotAppointed {
+            email: Some("pat@example.com".into()),
+            token: token(),
+        }
+    }
+
+    #[test]
+    fn an_expert_sees_the_latest_letters_and_the_change_log() {
+        let html = render(expert(false, 0));
+        assert!(html.contains(&format!(
+            "Lettering version {}",
+            LetterSet::LATEST.version()
+        )));
+        assert!(html.contains("aria-label=\"small a\""));
+        assert!(html.contains("aria-label=\"capital Z\""));
+        assert!(html.contains("Lettering versions"));
+        for set in LetterSet::ALL {
+            assert!(html.contains(&set.label()), "{set:?} in the picker");
+        }
+    }
+
+    #[test]
+    fn the_pages_have_no_tabs_of_their_own() {
+        // The left bar is the navigation now (decision 0007 item 2).
+        for page in Page::ALL {
+            let html = render_at(expert(true, 0), page);
+            assert!(!html.contains("manage-nav"), "{page:?}");
+            assert!(!html.contains("manage-tab"), "{page:?}");
+        }
+    }
+
+    #[test]
+    fn each_page_opens_its_own_view() {
+        let contains = |page: Page, words: &str| {
+            let html = render_at(expert(true, 0), page);
+            assert!(html.contains(words), "{page:?} should say {words}");
+        };
+        contains(Page::Experts, "People and access");
+        contains(Page::Sheets, "<h1>Contact sheets</h1>");
+        contains(Page::Setup, "<h1>Setup links</h1>");
+        contains(Page::Lab, "Practice lab");
+        contains(Page::Feedback, "<h1>Feedback</h1>");
+        let views: Vec<View> = Page::ALL.map(Page::view).to_vec();
+        let mut unique = views.clone();
+        unique.dedup();
+        assert_eq!(unique, views, "one view per page");
+    }
+
+    #[test]
+    fn only_the_admin_gets_the_experts_page() {
+        assert_eq!(Page::Experts.for_role(false), Page::Learners);
+        assert_eq!(Page::Experts.for_role(true), Page::Experts);
+        assert_eq!(Page::Lab.for_role(false), Page::Lab);
+        assert!(!render_at(expert(false, 0), Page::Experts).contains("People and access"));
+        assert!(!render(expert(true, 0)).contains("asking for access"));
+    }
+
+    #[test]
+    fn the_admin_is_told_when_people_are_asking() {
+        let html = render(expert(true, 2));
+        assert!(html.contains("2 people are asking for access"));
+        // An expert never sees a count, even if one slipped through.
+        assert!(!render(expert(false, 2)).contains("asking for access"));
+    }
+
+    #[test]
+    fn nobody_else_sees_any_letters() {
+        for access in [
+            Access::SignedOut,
+            stranger(),
+            Access::Unavailable("down".into()),
+        ] {
+            for page in Page::ALL {
+                let html = render_at(access.clone(), page);
+                assert!(!html.contains("Lettering version"), "{access:?} {page:?}");
+                assert!(!html.contains("<svg"), "{access:?} {page:?}");
+                assert!(!html.contains("For domain experts"), "{access:?} {page:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn each_state_says_what_it_is() {
+        assert!(render(Access::SignedOut).contains("Sign in with jimhillr"));
+        let stranger = render(stranger());
+        assert!(stranger.contains("You don't have access to these pages"));
+        assert!(stranger.contains("Blue Eel's admin pages"));
+        assert!(stranger.contains(">Request access</button>") || stranger.contains("Sending"));
+        assert!(stranger.contains("pat@example.com"));
+        assert!(
+            !stranger.contains("auth0|"),
+            "no account ID to copy any more"
+        );
+    }
+
+    #[test]
+    fn someone_not_yet_an_expert_can_sign_out_here() {
+        // An expert signs out from the chip and the left bar.
+        assert!(render(stranger()).contains(">Sign out</button>"));
+        for access in [Access::SignedOut, Access::Unavailable("down".into())] {
+            assert!(!render(access.clone()).contains("Sign out"), "{access:?}");
+        }
+    }
+
+    #[test]
+    fn no_page_links_to_a_forge() {
+        for access in [expert(true, 1), Access::SignedOut, stranger()] {
+            for page in Page::ALL {
+                let html = render_at(access.clone(), page);
+                assert!(!html.contains("github"));
+                assert!(!html.contains("gitlab"));
+            }
+        }
+    }
+}

@@ -46,10 +46,12 @@ Words used here:
    `standards/resources.toml` and dated history (plans, decisions, reviews,
    changelogs) may mention a retired `name` or `url` (RES-002).
 5. **Nothing is deleted just because it is unclaimed.** An orphan gets a
-   retirement PR for Jim, never a deletion. Only the cleanup workflow
-   deletes, only `[[retired]]` entries past their `delete_after` date, in
-   the safe order below. Infrastructure as code never deletes
-   ([decision 0007](decisions/0007-infrastructure-as-code.md)).
+   retirement PR for Jim, never a deletion. Infrastructure as code may
+   delete a resource it manages, never one that holds data and, without
+   Jim's approval, never one whose loss causes downtime ([infra 0003](../../infra/docs/decisions/0003-when-iac-may-delete.md)); its
+   `[[retired]]` entry comes in the same PR. Anything else is deleted only
+   by the cleanup workflow, only for `[[retired]]` entries past their
+   `delete_after` date, in the safe order below.
 6. **A kept resource is looked at again.** Every `[[keep]]` entry has a
    `review` date, and the sweep fails once it has passed, so "keep" never
    means "forever without a look".

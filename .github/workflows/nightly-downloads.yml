@@ -11,16 +11,9 @@ name: Nightly downloads
 
 'on':
   schedule:
-    # 2:30 AM Pacific Time (10:30 AM UTC), with Nightly CD
-    - cron: '30 10 * * *'
+    # Weekly Sunday 2:30 AM Pacific Time (10:30 AM UTC) to limit 10x macOS billing
+    - cron: '30 10 * * 0'
   workflow_dispatch:
-  pull_request:
-    paths:
-      - controlled_chaos/**
-      - standards/scripts/bevy-release.sh
-      - standards/scripts/downloads.sh
-      - standards/tasks/bevy-game.toml
-      - .github/workflows/nightly-downloads.yml
 
 permissions:
   contents: read
@@ -40,7 +33,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0  # affected.sh diffs against the PR base
 
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install: false
 
@@ -79,7 +72,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           working_directory: ${{ matrix.game.project }}
 
@@ -109,7 +102,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           working_directory: ${{ matrix.game.project }}
 

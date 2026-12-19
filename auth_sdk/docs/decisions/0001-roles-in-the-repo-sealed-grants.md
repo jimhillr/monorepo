@@ -1,6 +1,12 @@
 # 0001. Authorization: public role schemas, sealed grants in the repo
 
 - Status: Proposed (Jim's direction in the project thread, 2026-12-07; accepted when he approves its PR)
+- Amended by: [decision 0006](0006-admin-is-an-in-app-role.md) (accepted 2026-12-14), which moves the admin into the app and retires sealed grants
+- Amended: 2026-12-15, item 1: Auth0 Free includes no MFA factor, so the
+  MFA Action asks for none (`infra/src/stacks/auth0_mfa.rs`). Sign-in is
+  protected instead by a passkey, which is free (Jim, 2026-12-15: "It
+  appears passkeys are free"), or the password plus the 60-minute token
+  cap until someone has made a passkey (`infra/src/stacks/auth0_passkeys.rs`)
 - Decided by: Jim
 - Date: 2026-12-07
 - Builds on: [decision 0018](../../../standards/docs/decisions/0018-feature-flags.md)

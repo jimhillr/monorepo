@@ -1,16 +1,16 @@
 ---
 # Runs `mise run ci` in every project a pull request changes (affected.sh
 # --changed-only: shared scripts and root config don't fan out to every
-# project), scans the PR's commits for secrets (SEC-001), audits changed
-# lockfiles and workflows (SEC-003 to SEC-005), and writes the PR's cost and
-# security summaries and labels (standards/docs/cost.md,
-# standards/docs/security.md). See mise-projects.yml and
-# standards/docs/mise.md.
+# project), plus one `PR checks` job that scans the PR's commits for secrets
+# (SEC-001), audits changed lockfiles and workflows (SEC-003 to SEC-005), and
+# writes the PR's cost, security, and resource summaries/labels
+# (standards/docs/cost.md, standards/docs/security.md). Skips draft PRs
+# (forge decision 0009). See mise-projects.yml and standards/docs/mise.md.
 name: Pull Request CI
 
 'on':
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, ready_for_review, synchronize, reopened]
   workflow_dispatch: # Runs every project on the chosen branch
 
 permissions:
@@ -22,28 +22,52 @@ concurrency:
 
 jobs:
   ci:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     uses: ./.github/workflows/mise-projects.yml
     with:
       base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
       changed_only: true
 
-  # SEC-001: gitleaks over the PR's commits (the whole history when run by
-  # hand). Fails on any secret; see standards/docs/security.md.
-  secrets:
-    name: Secret scan
+  # One runner for all lightweight PR checks (forge decision 0009,
+  # ci-minutes-pr-checks-one-job): eliminates 5 separate 1-minute-rounded jobs.
+  # Only Secret scan (SEC-001) fails the job; the informational audits,
+  # summaries, and labelers use continue-on-error: true so they never block
+  # CI result or fail on fork tokens.
+  checks:
+    name: PR checks
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write         # create the labels the first time
+      pull-requests: write  # set labels on the PR
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install: false
 
-      - name: gitleaks
+      # The admin CLIs' build that main saves (the audit cache in
+      # mise-projects.yml); the workspaces must match it to restore.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: github.event_name == 'pull_request'
+        with:
+          workspaces: |
+            evals
+            cost
+            chores
+            risk
+          shared-key: audit
+          save-if: false
+
+      # SEC-001: gitleaks over the PR's commits (the whole history when run by
+      # hand). Fails on any secret; see standards/docs/security.md.
+      - name: Secret scan (gitleaks)
         env:
           BASE_REF: ${{ github.base_ref }}
           GITHUB_TOKEN: ${{ github.token }}  # mise's gitleaks download
@@ -55,24 +79,10 @@ jobs:
             bash standards/scripts/secrets-check.sh history
           fi
 
-  # SEC-003, SEC-004: cargo-deny and npm audit for the lockfiles the PR
-  # changes. Warnings only for now, so CI result doesn't wait for it.
-  deps:
-    name: Dependency audit
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          install: false
-
-      - name: cargo-deny and npm audit
+      # SEC-003, SEC-004: cargo-deny and npm audit for changed lockfiles (warnings only).
+      - name: Dependency audit
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
         env:
           BASE_REF: ${{ github.base_ref }}
           GITHUB_TOKEN: ${{ github.token }}  # mise's cargo-deny download
@@ -81,24 +91,10 @@ jobs:
           git diff --name-only "origin/$BASE_REF...HEAD" \
             | bash standards/scripts/deps-check.sh --files
 
-  # SEC-005: zizmor over the workflows the PR changes. Warnings only for
-  # now (annotations on the lines), so CI result doesn't wait for it.
-  workflows:
-    name: Workflow audit
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          install: false
-
-      - name: zizmor
+      # SEC-005: zizmor over changed workflows (warnings only).
+      - name: Workflow audit
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
         env:
           BASE_REF: ${{ github.base_ref }}
           GITHUB_TOKEN: ${{ github.token }}  # mise's zizmor download
@@ -107,160 +103,65 @@ jobs:
           git diff --name-only "origin/$BASE_REF...HEAD" \
             | bash standards/scripts/workflows-check.sh --files
 
-  # The PR's security summary (`threat summary`, standards/docs/security.md):
-  # security files changed, what moved in threat models, workflows and
-  # exceptions, in the job summary. Labels the PR `security` when a security
-  # file changed, and `needs-human` when the change weakens security, so PR
-  # triage waits for Jim. Informational, so CI result doesn't wait for it.
-  security:
-    name: Security summary
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      issues: write         # create the labels the first time
-      pull-requests: write  # set them on the PR
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      # The admin CLIs' build that main saves (the audit cache in
-      # mise-projects.yml); the workspaces must match it to restore.
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: |
-            evals
-            cost
-            chores
-            threat
-          shared-key: audit
-          save-if: false
-
-      - name: Summarize
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- \
-            summary --base "origin/$BASE_REF" --labels "$RUNNER_TEMP/security-labels" \
-            | tee -a "$GITHUB_STEP_SUMMARY"
-
-      # Adds `security` and `needs-human` as the summary says, and takes
-      # `security` off when no security file changes any more. Never removes
-      # `needs-human`: a person or another check may have set it.
-      - name: Label
-        # A fork's token can't label; the summary is still there.
+      # Security summary (`risk summary`) and `security` / `needs-human` labels.
+      - name: Security summary
+        if: github.event_name == 'pull_request'
         continue-on-error: true
         env:
+          BASE_REF: ${{ github.base_ref }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HAS_SECURITY: ${{ contains(github.event.pull_request.labels.*.name, 'security') }}
         run: |
+          cargo run --quiet --manifest-path risk/Cargo.toml -p risk_cli -- \
+            summary --base "origin/$BASE_REF" --labels "$RUNNER_TEMP/security-labels" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
           want=$(cat "$RUNNER_TEMP/security-labels")
           gh api "repos/$GH_REPO/labels" -f name=security -f color=5319E7 \
             -f description="Changes a security file (security summary)" >/dev/null 2>&1 || true
           gh api "repos/$GH_REPO/labels" -f name=needs-human -f color=D93F0B \
             -f description="Needs a person (Jim's sign-off, a manual step)" >/dev/null 2>&1 || true
           for label in $want; do
-            gh api "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=$label" >/dev/null
+            gh api "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=$label" >/dev/null || true
             echo "Labelled $label"
           done
           if [ "$HAS_SECURITY" = true ] && ! grep -qx security <<<"$want"; then
-            gh api -X DELETE "repos/$GH_REPO/issues/$PR/labels/security" >/dev/null
+            gh api -X DELETE "repos/$GH_REPO/issues/$PR/labels/security" >/dev/null || true
             echo "Removed security"
           fi
 
-  # The PR's cost summary (`cost summary`, standards/docs/cost.md): cost
-  # files changed, and services, usage, money and budgets that moved, in the
-  # job summary. Labels the PR `cost` when anything moved, and `needs-human`
-  # when it adds a vendor or money or raises a budget, which only Jim does.
-  # Informational, so CI result doesn't wait for it.
-  cost:
-    name: Cost summary
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      issues: write         # create the labels the first time
-      pull-requests: write  # set them on the PR
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      # The admin CLIs' build that main saves (the audit cache in
-      # mise-projects.yml); the workspaces must match it to restore.
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: |
-            evals
-            cost
-            chores
-            threat
-          shared-key: audit
-          save-if: false
-
-      - name: Summarize
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli -- \
-            summary --base "origin/$BASE_REF" --json "$RUNNER_TEMP/cost.json" \
-            | tee -a "$GITHUB_STEP_SUMMARY"
-
-      # Adds `cost` and `needs-human` as the summary says, and takes `cost`
-      # off when nothing moves any more. Never removes `needs-human`: a
-      # person or PR triage may have set it for another reason.
-      - name: Label
-        # A fork's token can't label; the summary is still there.
+      # Cost summary (`cost summary`) and `cost` / `needs-human` labels.
+      - name: Cost summary
+        if: github.event_name == 'pull_request'
         continue-on-error: true
         env:
+          BASE_REF: ${{ github.base_ref }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HAS_COST: ${{ contains(github.event.pull_request.labels.*.name, 'cost') }}
         run: |
+          cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli -- \
+            summary --base "origin/$BASE_REF" --json "$RUNNER_TEMP/cost.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
           want=$(jq -r '.labels[]' "$RUNNER_TEMP/cost.json")
-          # Make the labels the first time; an existing label is left as is.
           gh api "repos/$GH_REPO/labels" -f name=cost -f color=FBCA04 \
             -f description="Changes what the repo costs or uses (cost summary)" >/dev/null 2>&1 || true
           gh api "repos/$GH_REPO/labels" -f name=needs-human -f color=D93F0B \
             -f description="Needs a person (Jim's sign-off, a manual step)" >/dev/null 2>&1 || true
           for label in $want; do
-            gh api "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=$label" >/dev/null
+            gh api "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=$label" >/dev/null || true
             echo "Labelled $label"
           done
           if [ "$HAS_COST" = true ] && ! grep -qx cost <<<"$want"; then
-            gh api -X DELETE "repos/$GH_REPO/issues/$PR/labels/cost" >/dev/null
+            gh api -X DELETE "repos/$GH_REPO/issues/$PR/labels/cost" >/dev/null || true
             echo "Removed cost"
           fi
 
-  # Retiring or keeping a resource is Jim's call (standards/docs/resources.md):
-  # a PR that adds a [[retired]] or [[keep]] entry to standards/resources.toml
-  # gets `needs-human`, and his approval of it is the approval to delete.
-  # RES-001 itself runs in the audit. Never removes the label.
-  resources:
-    name: Resource entries
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      issues: write         # create the label the first time
-      pull-requests: write  # set it on the PR
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Label new retirements and keeps
-        # A fork's token can't label; the entries are still in the summary.
+      # Resource entries (`resources.sh new-entries`) and `needs-human` label.
+      - name: Resource entries
+        if: github.event_name == 'pull_request'
         continue-on-error: true
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -282,22 +183,21 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
           gh api "repos/$GH_REPO/labels" -f name=needs-human -f color=D93F0B \
             -f description="Needs a person (Jim's sign-off, a manual step)" >/dev/null 2>&1 || true
-          gh api "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=needs-human" >/dev/null
+          gh api "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=needs-human" >/dev/null || true
           echo "Labelled needs-human"
 
-  # One check that always runs and passes only when every project passed, so
-  # the ruleset on main can require it and GitHub auto-merge waits for green
-  # CI. Project jobs have per-PR names, so they can't be required directly.
+  # One check that always runs and passes only when every project passed and
+  # no secret was found, so the ruleset on main can require it.
   ci-result:
     name: CI result
-    needs: [ci, secrets]
-    if: always()
+    needs: [ci, checks]
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ubuntu-24.04
     steps:
       - name: Fail unless every project passed and no secret was found
         env:
           RESULT: ${{ needs.ci.result }}
-          SECRETS: ${{ needs.secrets.result }}
+          CHECKS: ${{ needs.checks.result }}
         run: |
-          echo "Pull Request CI: $RESULT, secret scan: $SECRETS"
-          test "$RESULT" = success && test "$SECRETS" = success
+          echo "Pull Request CI: $RESULT, PR checks: $CHECKS"
+          test "$RESULT" = success && test "$CHECKS" = success

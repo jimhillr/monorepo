@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { saveSettings } from './settings-panel';
+import { goToView, openSettings, saveSettings } from './settings-panel';
 
 /**
- * The left practice menu and the settings panel, as on the live app
- * (src/main.rs, src/components/settings_panel.rs, src/settings.rs).
+ * The left bar and the Practice settings page (sparkhill decision 0007;
+ * src/components/left_bar.rs, src/components/settings_form.rs,
+ * src/settings.rs).
  */
 
 type Point = { x: number; y: number; type?: string };
@@ -28,35 +29,47 @@ async function traceRight(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Done' }).click();
 }
 
-test('the menu opens Letter Practice and Word Practice @smoke @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
+test('the left bar opens Letter Practice and Word Practice, and names who is using Blue Eel @smoke @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Menu' }).click();
-  const menu = page.getByRole('navigation', { name: 'Practice' });
-  await expect(menu.getByRole('link', { name: /Capital Practice/ })).toBeVisible();
-  await menu.getByRole('link', { name: /Word Practice/ }).click();
+  // Nobody signed in: the header's chip says so (decision 0007 item 1).
+  await expect(page.getByRole('button', { name: /This device\s*Guest/ })).toBeVisible();
+  await goToView(page, /Word Practice/);
   await expect(page).toHaveURL(/\/word$/);
-  await expect(menu).toBeHidden();
   await start(page);
   await expect(page.locator('main b')).toHaveText('hi');
 
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await menu.getByRole('link', { name: /Letter Practice/ }).click();
+  await goToView(page, /Letter Practice/);
   await expect(page).toHaveURL(/\/letter$/);
+  // The left bar marks where you are (in the rail, or the drawer once open).
+  await expect(page.locator('a.menu-item[href="/letter"][aria-current="page"]')).not.toHaveCount(0);
   await start(page);
   await expect(page.locator('main b')).toHaveText('b');
 });
 
-test('the settings panel has Student, Sequence and Technique, and no upload switch @smoke @req:SPRK-010 @req:SPRK-006 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
+test('a wide screen shows the left bar as a rail and no menu button @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/letter');
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
+  await expect(page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: /Practice settings/ })).toBeVisible();
+  await page.setViewportSize({ width: 600, height: 800 });
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Views' })).toBeHidden();
+});
+
+test('Practice settings has Student, Sequence and Technique, and no upload switch @smoke @req:SPRK-010 @req:SPRK-006 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const panel = page.getByRole('dialog', { name: 'Settings' });
+  const panel = await openSettings(page);
+  await expect(page).toHaveURL(/\/settings$/);
   await expect(panel.getByLabel('Student')).toBeVisible();
   await expect(panel.getByLabel('Sequence')).toBeVisible();
   await expect(panel.getByLabel('Technique')).toHaveValue('Tracing');
   await expect(panel.getByText(/upload/i)).toHaveCount(0);
-  await expect(panel.getByRole('checkbox')).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
+  // The only checkbox is the grown-up's agreement to share with an expert
+  // (sparkhill decision 0005), unticked, and Share waits for it.
+  const share = panel.getByRole('region', { name: 'Share with an expert' });
+  await expect(panel.getByRole('checkbox')).toHaveCount(1);
+  await expect(share.getByRole('checkbox')).not.toBeChecked();
+  await expect(share.getByRole('button', { name: 'Share' })).toBeDisabled();
 });
 
 test('a sequence practices only its letters, and its words on the word level @smoke @req:SPRK-008 @eval:sequence-in-the-browser', async ({ page }) => {
@@ -111,11 +124,12 @@ test('a sequence keeps its own progress, apart from the whole level @req:SPRK-00
   await expect(page.locator('main b')).toHaveText('f');
 });
 
-test('Escape or a tap outside closes the menu and the settings panel, and focus goes back to its button @smoke @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
+test('Escape or a tap outside closes the menu drawer, and focus goes back to its button @smoke @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
+  // The drawer is the left bar on a narrow screen (decision 0007 item 2).
+  await page.setViewportSize({ width: 600, height: 800 });
   await page.goto('/');
   const drawers = [
-    { button: page.getByRole('button', { name: 'Menu' }), drawer: page.getByRole('navigation', { name: 'Practice' }) },
-    { button: page.getByRole('button', { name: 'Settings' }), drawer: page.getByRole('dialog', { name: 'Settings' }) },
+    { button: page.getByRole('button', { name: 'Menu' }), drawer: page.getByRole('dialog', { name: 'Menu' }) },
   ];
   for (const { button, drawer } of drawers) {
     await button.click();
@@ -139,11 +153,11 @@ test('Escape or a tap outside closes the menu and the settings panel, and focus 
   }
 });
 
-test('Tab stays inside the open menu or settings panel, and Escape still closes it @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
+test('Tab stays inside the open menu drawer, and Escape still closes it @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 800 });
   await page.goto('/');
   const drawers = [
     { button: page.getByRole('button', { name: 'Menu' }), drawer: page.getByRole('dialog', { name: 'Menu' }) },
-    { button: page.getByRole('button', { name: 'Settings' }), drawer: page.getByRole('dialog', { name: 'Settings' }) },
   ];
   for (const { button, drawer } of drawers) {
     await button.click();

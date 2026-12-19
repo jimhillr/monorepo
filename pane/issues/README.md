@@ -9,6 +9,17 @@ and one scorecard per domain, with drill-down into projects (Jim,
 read from `standards/repo-health.toml`, is done. Work the phases in order;
 it reuses the Review dashboard epic's signals rather than adding pages.
 
+## Scorecards
+
+Every standard we monitor becomes a scorecard file (name, rule, metric)
+whose value a job engine run reports, and pane shows it behind Access;
+the README carries a generated snapshot without risk scores instead of
+GitHub workflow badges (Jim, 2026-12-14,
+[decision 0002](../docs/decisions/0002-scorecards.md)). Phase 2 needs the
+job engine Worker (operate 0003 phase 2) first; phase 3 moves one row per
+PR as each job moves onto the engine. The domain scorecards in Simple
+dashboard phase 3 roll up from these.
+
 ## Review dashboard epic
 
 Pane becomes one place for Jim to review the monorepo: deliverables and
@@ -77,3 +88,12 @@ under paths declared in `standards/reviewers.toml`. Phase 1 gives pane its
 own App and a schema test in CI; phase 2 has pane open batched generated
 PRs and declares its generator. Short-lived claims stay on their data
 branch instead.
+
+## Deterministic reviews
+
+Project reviews become a deterministic weekly facts report per project,
+run by the job engine, with an AI check only when Jim asks, from a
+copyable prompt in pane (Jim, 2026-12-15,
+[standards decision 0045](../../standards/docs/decisions/0045-deterministic-project-reviews.md)).
+Phase 1 is the `chores review-facts` command; phase 2 waits for the
+job engine Worker; phase 3 needs phase 1.

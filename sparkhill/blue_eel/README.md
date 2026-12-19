@@ -163,8 +163,54 @@ approves it: `classic` keeps today's look, `design-system` puts
 base CSS (compiled in, about 13 KB compressed), Blue Eel's theme
 (`design/theme.toml`, teal on top of airy; regenerate `design/theme.css`
 with `mise run render` in `design_system`) and `public/assets/look.css`, which
-restyles the pages with `--ds-` tokens only. It is light only for now,
-since the canvas draws dark ink on light paper.
+restyles the pages with `--ds-` tokens only. It follows the device's dark
+mode: the tracing canvas reads its paper and ink from the same tokens.
+
+### Learner sessions (off)
+
+`src/learner_session.rs` and `src/components/learner_session.rs` are a
+guardian's timed learner session (sparkhill decision 0006 item 4): Guardian
+sign-in in the settings panel, Auth0 authorization code with PKCE in a few
+lines of JavaScript (no OIDC library, so the download stays small; the
+access token is the only thing used, and the management Worker checks it),
+`prompt=login` and `max_age=0` on every sign-in, the learner picker, the
+locked bar under the header, and sign-out at Auth0 when the time is up. The
+lock is kept in `localStorage` (`blueeel.learner_session`) so a reload stays
+locked; the token only in memory. It ships off (`ON` is `false` and
+`CLIENT_ID` is empty until the `infra` auth0 stack makes the Blue Eel
+application). Debug builds turn it on with
+`localStorage.setItem("blueeel.dev.guardian", "on")`, which
+`e2e/learner-session.spec.ts` does with Auth0 and the Worker mocked.
+
+### Guardian mode
+
+`src/guardian_mode.rs` and `src/components/my_learners.rs` are guardian
+mode (sparkhill decision 0006 item 13, standards decision 0044): once a
+guardian signs in, **My learners** in the learner picker opens the notice,
+the adult question, adding learners and second-guardian invites, calling
+the management Worker's `/api/guardian` with the in-memory token. It is
+the old management app's My learners page moved into Blue Eel, with its own
+copy of the JSON checked against
+`../blue_eel_manage_worker/tests/guardians-wire.json`. It is reached only
+through the guardian sign-in, so it is off while `ON` is.
+
+### The experts' pages
+
+`src/experts.rs` and `src/experts/` are the experts' and the admin's
+pages (standards decision 0044, `auth_sdk` decision 0006, sparkhill
+decision 0007 item 2), each a left-bar view at its own address
+(`src/experts/routes.rs`): Learners shared with me (`/shared-learners`),
+Tracings, Feedback, Letters (`/lettering`), Contact sheets, Setup links,
+the Practice lab (`/practice-lab`, `src/experts/lab.rs`, the experts'
+modes that Practice settings used to show everyone) and, for the admin,
+Experts (`/experts`, who may use them). They were the separate
+management app. An expert signs in from `/experts` (**Expert sign-in**
+on the Sign in view) with the same PKCE sign-in as a guardian, but asking for their
+name and email too (`Purpose::Expert` in `src/learner_session.rs`); the
+token stays in memory, and the management Worker checks it and Blue
+Eel's access schema on every call. The pages are on the design system,
+with `public/assets/experts.css` linked only there. They never open while
+a learner session runs, and an expert's sign-in never unlocks one.
 
 ## Technology
 
@@ -213,6 +259,15 @@ npm test
 
 `mise run test` runs the Rust tests and then these.
 
+`e2e/sharing.spec.ts` shares a learner with an expert end to end (sparkhill
+decision 0005, SPRK-017) against the real management Worker: it builds
+`../blue_eel_manage_worker` and runs it under `wrangler dev` with
+`LEARNER_SHARING` on and a local D1 holding one appointed expert
+(`e2e/manage-worker.ts`), and sends Blue Eel's calls to the live
+management origin there instead. It needs `wrangler` and `worker-build`,
+which this project's `mise.toml` installs; without them it fails in CI and
+is skipped anywhere else.
+
 The tests tagged `@smoke` (Begin, tracing, every level, saved progress,
 privacy and install) also run against the live site after every deploy, and
 their report feeds the `cd` evals in `../evals.toml`. With `BASE_URL` set,
@@ -243,15 +298,29 @@ one. The icons come from the jimhillr favicon system: `[[extra]]` `blue_eel` in
 [`../docs/favicon.toml`](../docs/favicon.toml) (run `mise run favicons` in
 `design_system` after changing it).
 
-`index.html` also paints the page before the 1 MB wasm has downloaded and
-run (WEB-306): a static copy of the header and of the first page (the
-home page, or a practice page's Welcome card and Start button), with the
-app's own inline styles, so nothing moves when the app takes over. It
-shows only while `#main` is empty and is removed once the app draws. On a
-throttled phone the largest paint of `/` and `/letter` fell from about
-5.9 s to 0.26 s. When you change the header, the home page or the
-practice card, change the copy too: `tests/first_paint.rs` fails until
-they match, and `e2e/first-paint.spec.ts` checks it shows and goes.
+Release prerenders every page (WEB-101, WEB-201, WEB-306,
+SPRK-018): `cargo run -- prerender dist/public` (`src/prerender.rs`)
+renders the header and each route's page from the app's own components
+with `dioxus-ssr`, the renderer Dioxus 0.7's static generation uses, into
+`index.html`'s empty `#first-paint`, and sets the route's own title,
+description and Open Graph title and description. Search engines and
+agents read each page's words with no script, and a learner sees the page
+before the 1 MB wasm has downloaded and run (on a throttled phone the
+largest paint of `/` and `/letter` fell from about 5.9 s to 0.26 s with
+the hand copy this replaced). Its buttons are disabled and it has no
+element ids; it shows only while `#main` is empty and
+`public/assets/first-paint.js` removes it once the app draws. It runs
+only on the build machine, so `dioxus-ssr` is not in the wasm. `dx serve`
+leaves it empty, so `e2e/first-paint.spec.ts` runs against a built site
+(`BASE_URL`), and `src/prerender.rs`'s tests check the markup in CI. To
+try it, run `mise run release` in `../blue_eel_cloudflare` and serve
+`dist/public`.
+
+Why not Dioxus's own static generation (`dx bundle --ssg`): it needs the
+fullstack server build and hydration, which would change how the app
+starts and add a server feature to a client-only app; rendering the same
+components with `dioxus-ssr` at release gives the same HTML with none of
+that.
 
 SPRK-013 holds Blue Eel's speed: `e2e/speed.spec.ts` times the first
 paint on a throttled phone, the first visit's download, and a tracing's

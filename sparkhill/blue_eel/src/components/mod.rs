@@ -1,7 +1,11 @@
+pub mod actor_chip;
 pub mod focus_trap;
 pub mod icon;
-pub mod look_select;
+pub mod learner_session;
+pub mod left_bar;
+pub mod my_learners;
 pub mod page_head;
 pub mod practice;
-pub mod settings_panel;
+pub mod settings_form;
 pub mod setup_prompt;
+pub mod share_panel;

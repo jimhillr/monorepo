@@ -7,7 +7,7 @@ import { test, expect, type Page } from '@playwright/test';
  * client or CSP fails CI instead of showing up on the live site.
  */
 
-const AUTH0_AUTHORIZE = 'https://dev-jdadpn4pckxevrv5.us.auth0.com/authorize**';
+const AUTH0_AUTHORIZE = 'https://account.jimhillr.com/authorize**';
 
 const SIGN_IN = 'Sign in with jimhillr';
 

@@ -1,4 +1,11 @@
 {
+  "data": {
+    "auth0_connection": {
+      "username_password": {
+        "name": "Username-Password-Authentication"
+      }
+    }
+  },
   "import": [
     {
       "id": "6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E",
@@ -7,8 +14,17 @@
     {
       "id": "savzmZnyHcvewGkQX8aaInwPFonC9k2x",
       "to": "auth0_client.cookbook"
+    },
+    {
+      "id": "${data.auth0_connection.username_password.id}",
+      "to": "auth0_connection.username_password"
     }
   ],
+  "output": {
+    "sign_in_origin": {
+      "value": "${try(auth0_custom_domain.sign_in.verification[0].methods[0].record, \"\")}"
+    }
+  },
   "provider": {
     "auth0": [
       {}
@@ -17,7 +33,7 @@
   "resource": {
     "auth0_action": {
       "require_mfa_for_managers": {
-        "code": "// Require multi-factor sign-in for any sign-in that asks for a management app's API\n// (auth_sdk decision 0001, item 1), and for anyone holding an app manager role (decision 0018).\nconst MANAGEMENT_AUDIENCES = [\"https://jimhillr-cookbook-manage.pages.dev/api\",\"https://jimhillr-blue-eel-manage.pages.dev/api\"];\nconst MANAGER_ROLES = [\"cookbook-manager\"];\n\nexports.onExecutePostLogin = async (event, api) => {\n  const audience = (event.resource_server && event.resource_server.identifier) || \"\";\n  const roles = (event.authorization && event.authorization.roles) || [];\n  if (MANAGEMENT_AUDIENCES.includes(audience) || roles.some((role) => MANAGER_ROLES.includes(role))) {\n    api.multifactor.enable(\"any\", { allowRememberBrowser: false });\n  }\n};\n",
+        "code": "// Require multi-factor sign-in for any sign-in that asks for a management app's API\n// (auth_sdk decision 0001, item 1), and for anyone holding an app manager role (decision 0018).\nconst MANAGEMENT_AUDIENCES = [\"https://jimhillr-cookbook-manage.pages.dev/api\",\"https://jimhillr-blue-eel-manage.pages.dev/api\"];\nconst MANAGER_ROLES = [\"cookbook-manager\"];\n// Off while the tenant's Auth0 plan includes no MFA factor (infra/src/stacks/auth0_mfa.rs).\nconst MFA_ON = false;\n\nexports.onExecutePostLogin = async (event, api) => {\n  if (!MFA_ON) return;\n  const audience = (event.resource_server && event.resource_server.identifier) || \"\";\n  const roles = (event.authorization && event.authorization.roles) || [];\n  if (MANAGEMENT_AUDIENCES.includes(audience) || roles.some((role) => MANAGER_ROLES.includes(role))) {\n    api.multifactor.enable(\"any\", { allowRememberBrowser: false });\n  }\n};\n",
         "deploy": true,
         "dynamic": {
           "supported_triggers": null
@@ -37,7 +53,7 @@
         ]
       },
       "verified_email_for_managers": {
-        "code": "// Put the user's verified email in a management app's access token, so its Worker\n// can tell the admin who is asking for access (auth_sdk decision 0002, item 5).\n// An unverified email is never sent: anyone can type one.\nconst MANAGEMENT_AUDIENCES = [\"https://jimhillr-cookbook-manage.pages.dev/api\",\"https://jimhillr-blue-eel-manage.pages.dev/api\"];\nconst EMAIL_CLAIM = \"https://jimhillr.com/email\";\n\nexports.onExecutePostLogin = async (event, api) => {\n  const audience = (event.resource_server && event.resource_server.identifier) || \"\";\n  const user = event.user || {};\n  if (MANAGEMENT_AUDIENCES.includes(audience) && user.email_verified === true && typeof user.email === \"string\" && user.email) {\n    api.accessToken.setCustomClaim(EMAIL_CLAIM, user.email);\n  }\n};\n",
+        "code": "// Put the user's verified email in a management app's access token, so its Worker\n// can tell the admin who is asking for access (auth_sdk decision 0002, item 5).\n// An unverified email is never sent: anyone can type one. Auth0 itself sends and\n// checks the verification email; an unverified sign-in ends here with a plain\n// message, so it reads as a sign-in step, not an app error (Jim, 2026-12-15).\nconst MANAGEMENT_AUDIENCES = [\"https://jimhillr-cookbook-manage.pages.dev/api\",\"https://jimhillr-blue-eel-manage.pages.dev/api\"];\nconst EMAIL_CLAIM = \"https://jimhillr.com/email\";\nconst NOT_YET_VERIFIED = \"Your jimhillr account's email isn't verified yet. Open the verification email we sent you (check spam), then sign in again.\";\n\nfunction audienceOf(event) {\n  return (event.resource_server && event.resource_server.identifier) || \"\";\n}\n\nexports.onExecutePostLogin = async (event, api) => {\n  if (!MANAGEMENT_AUDIENCES.includes(audienceOf(event))) return;\n  const user = event.user || {};\n  if (typeof user.email !== \"string\" || !user.email) return;\n  if (user.email_verified === true) {\n    api.accessToken.setCustomClaim(EMAIL_CLAIM, user.email);\n  } else {\n    api.access.deny(NOT_YET_VERIFIED);\n  }\n};\n",
         "deploy": true,
         "dynamic": {
           "supported_triggers": null
@@ -223,6 +239,31 @@
           "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
         ]
       },
+      "blue_eel_product": {
+        "allowed_logout_urls": [
+          "https://blue-eel.jimhillr.com",
+          "https://jimhillr-blue-eel.pages.dev"
+        ],
+        "app_type": "spa",
+        "callbacks": [
+          "https://blue-eel.jimhillr.com/",
+          "https://jimhillr-blue-eel.pages.dev/"
+        ],
+        "grant_types": [
+          "authorization_code"
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "Blue Eel",
+        "oidc_conformant": true,
+        "web_origins": [
+          "https://blue-eel.jimhillr.com",
+          "https://jimhillr-blue-eel.pages.dev"
+        ]
+      },
       "cahokia": {
         "allowed_logout_urls": [
           "https://cahokia.jimhillr.com",
@@ -278,6 +319,98 @@
         ]
       }
     },
+    "auth0_connection": {
+      "username_password": {
+        "dynamic": {
+          "options": null
+        },
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "Username-Password-Authentication",
+        "options": [
+          {
+            "authentication_methods": [
+              {
+                "dynamic": {
+                  "email_otp": null,
+                  "passkey": null,
+                  "password": null,
+                  "phone_otp": null
+                },
+                "email_otp": [
+                  {
+                    "enabled": false
+                  }
+                ],
+                "passkey": [
+                  {
+                    "enabled": true
+                  }
+                ],
+                "password": [
+                  {
+                    "enabled": true
+                  }
+                ],
+                "phone_otp": [
+                  {
+                    "enabled": false
+                  }
+                ]
+              }
+            ],
+            "brute_force_protection": true,
+            "disable_self_service_change_password": false,
+            "disable_signup": false,
+            "dynamic": {
+              "authentication_methods": null,
+              "mfa": null,
+              "passkey_options": null,
+              "password_complexity_options": null,
+              "password_dictionary": null,
+              "password_history": null,
+              "password_no_personal_info": null
+            },
+            "import_mode": false,
+            "mfa": [
+              {
+                "active": true,
+                "return_enroll_settings": true
+              }
+            ],
+            "passkey_options": [
+              {
+                "challenge_ui": "both",
+                "local_enrollment_enabled": true,
+                "progressive_enrollment_enabled": true
+              }
+            ],
+            "password_complexity_options": [
+              {
+                "min_length": 8.0
+              }
+            ],
+            "password_dictionary": [
+              {
+                "enable": true
+              }
+            ],
+            "password_no_personal_info": [
+              {
+                "enable": true
+              }
+            ],
+            "password_policy": "good",
+            "requires_username": false,
+            "strategy_version": 2.0
+          }
+        ],
+        "strategy": "auth0"
+      }
+    },
     "auth0_custom_domain": {
       "sign_in": {
         "domain": "account.jimhillr.com",
@@ -288,6 +421,39 @@
         },
         "tls_policy": "recommended",
         "type": "auth0_managed_certs"
+      }
+    },
+    "auth0_flow": {
+      "verify_email_check": {
+        "actions": "[]",
+        "name": "jimhillr verify email: retired"
+      },
+      "verify_email_send": {
+        "actions": "${replace(\"[{\\\"action\\\":\\\"SEND_REQUEST\\\",\\\"alias\\\":\\\"Email Auth0's verification link\\\",\\\"allow_failure\\\":false,\\\"id\\\":\\\"send_link\\\",\\\"mask_output\\\":true,\\\"params\\\":{\\\"connection_id\\\":\\\"__VAULT_CONNECTION_ID__\\\",\\\"method\\\":\\\"POST\\\",\\\"pathname\\\":\\\"/api/v2/jobs/verification-email\\\",\\\"payload\\\":{\\\"user_id\\\":\\\"{{context.user.user_id}}\\\"}},\\\"type\\\":\\\"AUTH0\\\"}]\", \"__VAULT_CONNECTION_ID__\", auth0_flow_vault_connection.verify_email.id)}",
+        "name": "jimhillr verify email: send the link"
+      }
+    },
+    "auth0_flow_vault_connection": {
+      "verify_email": {
+        "app_id": "AUTH0",
+        "name": "jimhillr-verify-email"
+      }
+    },
+    "auth0_form": {
+      "verify_email": {
+        "dynamic": {
+          "languages": null
+        },
+        "ending": "{\"coordinates\":{\"x\":900,\"y\":0},\"resume_flow\":true}",
+        "languages": [
+          {
+            "default": "en",
+            "primary": "en"
+          }
+        ],
+        "name": "jimhillr verify email",
+        "nodes": "${replace(\"[{\\\"alias\\\":\\\"Send the link\\\",\\\"config\\\":{\\\"flow_id\\\":\\\"__SEND_FLOW_ID__\\\",\\\"next_node\\\":\\\"open_link\\\"},\\\"coordinates\\\":{\\\"x\\\":300,\\\"y\\\":0},\\\"id\\\":\\\"send\\\",\\\"type\\\":\\\"FLOW\\\"},{\\\"alias\\\":\\\"Open the link\\\",\\\"config\\\":{\\\"components\\\":[{\\\"category\\\":\\\"BLOCK\\\",\\\"config\\\":{\\\"content\\\":\\\"<h2>Verify your email</h2><p>Your jimhillr account's email isn't verified yet, so this sign-in needs one more step. We just emailed a link to <b>{{context.user.email}}</b>.</p><p>Open that link, then come back here and press <b>Continue</b>.</p><p>No email after a few minutes? Check your spam folder, or close this page and sign in again to get a new link.</p>\\\"},\\\"id\\\":\\\"why\\\",\\\"type\\\":\\\"RICH_TEXT\\\"},{\\\"category\\\":\\\"BLOCK\\\",\\\"config\\\":{\\\"text\\\":\\\"Continue\\\"},\\\"id\\\":\\\"continue\\\",\\\"type\\\":\\\"NEXT_BUTTON\\\"}],\\\"next_node\\\":\\\"$ending\\\"},\\\"coordinates\\\":{\\\"x\\\":600,\\\"y\\\":0},\\\"id\\\":\\\"open_link\\\",\\\"type\\\":\\\"STEP\\\"}]\", \"__SEND_FLOW_ID__\", auth0_flow.verify_email_send.id)}",
+        "start": "{\"coordinates\":{\"x\":0,\"y\":0},\"next_node\":\"send\"}"
       }
     },
     "auth0_guardian": {
@@ -301,20 +467,26 @@
           "prevent_destroy": true,
           "replace_triggered_by": []
         },
-        "otp": true,
+        "otp": false,
         "policy": "never",
-        "recovery_code": true,
+        "recovery_code": false,
         "webauthn_platform": [
           {
-            "enabled": true
+            "enabled": false
           }
         ],
         "webauthn_roaming": [
           {
-            "enabled": true,
+            "enabled": false,
             "user_verification": "required"
           }
         ]
+      }
+    },
+    "auth0_prompt": {
+      "jimhillr": {
+        "identifier_first": true,
+        "universal_login_experience": "new"
       }
     },
     "auth0_resource_server": {

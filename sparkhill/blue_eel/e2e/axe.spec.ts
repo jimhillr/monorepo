@@ -1,10 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
+import { openLeftBar, openSettings, settingsPage } from './settings-panel';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
  * axe finds no serious or critical accessibility problem on any screen
  * (WEB-204 in standards/docs/web.md): home, each practice level before and
- * after Start, the menu, the settings panel, congratulations and the wrong
+ * after Start, the menu, the settings panel, congratulations, privacy and the wrong
  * page.
  */
 
@@ -25,15 +26,18 @@ test('no serious accessibility problem on any screen @smoke @req:SPRK-007 @eval:
   await page.goto('/');
   await expectAccessible(page, 'home');
 
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await expect(page.getByRole('navigation', { name: 'Practice' })).toBeVisible();
-  await expectAccessible(page, 'menu');
-  await page.keyboard.press('Escape');
+  // The left bar: a drawer behind the menu button on a phone, a rail on a
+  // wide screen (sparkhill decision 0007).
+  await openLeftBar(page);
+  await expectAccessible(page, 'left bar');
+  if (await page.getByRole('dialog', { name: 'Menu' }).isVisible()) await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
-  await expectAccessible(page, 'settings panel');
-  await page.keyboard.press('Escape');
+  await openSettings(page);
+  await expect(settingsPage(page)).toBeVisible();
+  await expectAccessible(page, 'practice settings');
+
+  await page.getByRole('button', { name: /This device\s*Guest/ }).click();
+  await expectAccessible(page, 'actor menu');
 
   for (const level of ['letter', 'word', 'capital']) {
     await page.goto(`/${level}`);
@@ -45,6 +49,8 @@ test('no serious accessibility problem on any screen @smoke @req:SPRK-007 @eval:
 
   await page.goto('/congratulations');
   await expectAccessible(page, 'congratulations');
+  await page.goto('/privacy');
+  await expectAccessible(page, 'privacy');
   await page.goto('/no-such-page');
   await expectAccessible(page, 'wrong page');
 });

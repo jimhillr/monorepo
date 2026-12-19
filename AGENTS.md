@@ -42,8 +42,9 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
 - **Tasks only a person can do** (dashboards, accounts, secrets, billing,
   sign-offs) go in the root `issues/human/`, one file each, never in a
   project's `issues/` and never only in a chat thread. Agents don't work
-  them. A weekly Claude scheduled task, "Weekly human issues digest", reports
-  them to Jim with the `human-issues-digest` skill (decision 0002).
+  them. Pane's Human issues page shows them to Jim; the weekly Claude
+  digest was retired (Jim, 2026-12-15: "we have pane doing that now"),
+  and the `human-issues-digest` skill runs only on request.
 - **Every human task has a runbook (Jim, 2026-11-27).** "Whenever asking
   for human help, document the requirement, why it can't be automated and
   create a run book. Link the run book in the task." Each
@@ -56,11 +57,19 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   their tasks, so every human task in the architecture, one-time ones
   included, stays documented. The audit enforces it (ISS-004); the format
   is under "Human issues" in `standards/docs/issue-management.md`.
+- **Never ask for a manual task IaC can do (Jim, 2026-12-15).** "NEVER
+  ask for manual tasks if it can be done with IaC. ALWAYS fix the IaC."
+  When IaC is broken or missing a setting, fix it in a PR rather than
+  asking Jim to click through a dashboard. A human task is only for a
+  step IaC truly can't do (a root credential, a signup, billing, a
+  sign-off), and its `## Why it can't be automated` section, and the PR
+  that asks, says why. If IaC needs a permission it lacks, ask for that
+  one grant to the IaC identity, never for the change itself by hand.
 - **Settings made by hand** (connectors, secrets, Auth0, Cloudflare tokens,
   billing) are listed in `standards/settings.toml`, never with a secret's
-  value. A change that makes or needs one adds its entry in the same PR; the
-  weekly digest asks Jim to re-check each one on its schedule ("Human
-  checks" in `standards/docs/evals.md`).
+  value. A change that makes or needs one adds its entry in the same PR;
+  pane is to show each one when its re-check is due ("Human checks" in
+  `standards/docs/evals.md`; pane issue `settings-checks-due`).
 - **Dashboard settings go into `infra` (decision 0007).** A vendor
   dashboard setting goes into the `infra` project when an OpenTofu
   provider covers it: [infra/AGENTS.md](infra/AGENTS.md).
@@ -437,8 +446,8 @@ repo, rather than in any one agent tool's settings.
 - **Drop "threat" (Jim, 2026-12-12).** "Our domain is formally defined
   as risk, so we can drop threat anywhere in our monorepo." Say risk
   (risk model, risk check, `risk-changed`, `risk-reviewer`) and use no
-  new name with "threat" in it. Names that still say threat (the
-  `threat/` project, `docs/threat.toml`, THR rule IDs) are renamed in
+  new name with "threat" in it. Names that still say threat
+  (`docs/threat.toml`, THR rule IDs) are renamed in
   phases (the `risk-rename-*` issue files in `issues/`); see **Threat**
   in the [glossary](standards/docs/glossary.md).
 - **Retire what you rename (Jim, 2026-11-26).** Renaming or removing a
@@ -482,6 +491,11 @@ repo, rather than in any one agent tool's settings.
   continue. A thread with nothing running is either resolved as done or
   asks Jim a question that says why it can't close, so it shows as waiting
   on him. A checklist update alone doesn't count.
+- **A job engine, not agents or forges, for scheduled jobs (Jim,
+  2026-12-14).** "I don't want this kind of thing running in agents or
+  in forges. We need a job engine somewhere in our design standards."
+  Deterministic scheduled work runs on the job engine: rules in
+  [operate/AGENTS.md](operate/AGENTS.md).
 - **No hidden crons (Jim, 2026-12-01).** Every scheduled process is
   visible to Jim and documented in the repo, whatever vendor runs it.
   Workflow and Worker crons are in the repo already; each agent
@@ -607,7 +621,7 @@ artifacts) are in [standards/docs/mise.md](standards/docs/mise.md). CI runs
 | `open-pull-request` | Branch, commit, open a draft PR, and mark it ready when it is. |
 | `write-issue` | Write an issue file or a human task with its runbook through the `chores` command. |
 | `eval-triage` | On demand, for the eval calls the daily triage workflow can't make: rollback advice for a deploy that failed its evals, and an eval Jim disputes. |
-| `deep-project-review` | Review the next project in the rotation in depth and deliver a Marp slide deck in `docs/reviews/` for Jim. Run weekly by the "Weekly deep project review" scheduled task. |
+| `deep-project-review` | Review the next project in the rotation in depth and deliver a Marp slide deck in `docs/reviews/` for Jim. On request only (decision 0045); the weekly part is a deterministic facts report. |
 | `run-an-actor` | Run one agent actor's read-only audit (no MR of its own) into the audit inbox, or harvest the inbox into the day's one audits MR. |
 | `start-antigravity-orchestrator` | Turn a Gemini/Antigravity conversation into an isolated multi-worker orchestration thread following `genai/AGENTS.md`. |
 | `memory-harvest` | Move Claude memory into the repo docs in one PR a day and prune what the repo covers. Run daily by the "Memory harvest" scheduled task. |

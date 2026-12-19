@@ -61,24 +61,31 @@ plan has the measurements and the full list.
    Workflows. That makes switching seats a switch, not a rewrite. The
    cutover to private waits until the minutes come down (Jim,
    2026-12-06).
-7. **Runner seats** (Jim, 2026-12-06: "implement the cloudflare containers
-   option as our second vendor, but not turn it on. We will use GitHub
-   until we have cash flow to support containers."): forge-hosted runners
-   are the active seat; Cloudflare Containers is built, tested locally and
-   switched off in pane, with no Workers Paid spend until Jim turns it on;
-   a self-hosted box on Flux is designed and off. The repository stays
-   public until the Containers seat is on, because trimmed CI still needs
-   more than 2,000 private minutes a month. Approving this decision spends
-   nothing.
+7. **Runner seats and private-repo cap** (Jim, 2026-12-06: "implement the
+   cloudflare containers option as our second vendor, but not turn it on.
+   We will use GitHub until we have cash flow to support containers.";
+   amended Jim, 2026-12-15: "Capping ready-PR volume to <= ~13 PRs/day at
+   5 min/PR (and never running CI on draft PRs) should be the plan. We
+   should ensure our left hook validations are doing all that same checks
+   as CI such that CI fails incredibly rarely."): forge-hosted runners stay
+   the active seat, with Cloudflare Containers built, tested locally and
+   switched off in pane (\$0 spend until Jim turns it on), and a
+   self-hosted Flux box designed and off. Once non-CI workflows move to
+   Cloudflare Workers / Job Engine (phases 1, 3, 5) and PR CI runs only on
+   ready PRs at <= 5 min/PR (phase 2), capping ready-PR volume at
+   `prs_per_day = 13` (~390 PRs/month × 5 min = ~1,950 min/month) with
+   full lefthook/CI parity keeps private GitHub inside GitHub Free's 2,000
+   minutes/month at \$0/month — no Containers spend is required before
+   flipping to private.
 
 ## Options
 
 | Option | Money a month now | Private allowance used | Verdict |
 | --- | --- | --- | --- |
-| A. Move compute off forge runners, then flip (recommended) | $0 for phases 1 to 3, 5, 6; Containers about $40 to $60 once Jim turns it on | About 0 on a normal day | Fits every rule: forge only, two forges, Cloudflare first, hard cap |
-| B. Trim Actions CI only and flip | $0, or overage | 2,000 a month can't hold about 30 changes a day at even 5 minutes each (about 4,500) | Stalls CI within days each month |
-| C. Pay GitHub (Pro for rulesets, Team, or extra minutes) | $4 a month (Pro) or $4 a user (Team), plus about $0.008 a minute, about $1,400 at today's pace | Billed, no hard cap | Rejected by Jim, 2026-12-06: less GitHub, not an upgrade |
-| D. Stay public | $0 | n/a | Leaves Jim's goal undone; still worth phases 1 to 3 for GitLab's minutes |
+| A. Move non-CI off forge runners, cap ready PRs <= 13/day at <= 5 min/PR (no draft CI, full lefthook parity), Containers built & off (Jim's choice, 2026-12-15) | \$0 (\$40 to \$60 later if/when Jim turns Containers on) | <= 1,950 of 2,000 free min/mo | Fits every rule at \$0/mo: forge only, two forges, Cloudflare first, hard cap |
+| B. Trim Actions CI without capping PR volume | \$0, or overage | 2,000 a month can't hold about 30 changes a day at 5 minutes each (about 4,500) | Stalls CI within days each month |
+| C. Pay GitHub (Pro for rulesets, Team, or extra minutes) | \$4 a month (Pro) or \$4 a user (Team), plus about \$0.008 a minute, about \$1,400 at today's pace | Billed, no hard cap | Rejected by Jim, 2026-12-06: less GitHub, not an upgrade |
+| D. Stay public | \$0 | n/a | Leaves Jim's goal undone; still worth phases 1 to 3 for GitLab's minutes |
 
 ## Cost at scale
 

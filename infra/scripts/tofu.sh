@@ -34,7 +34,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 die() { echo "tofu.sh: $*" >&2; exit 1; }
 CF_API=${CF_API:-https://api.cloudflare.com/client/v4}
 AUTH0_SCHEME=${AUTH0_SCHEME:-https}
-AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies"]'
+AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","read:flows","create:flows","update:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections","read:connections","update:connections","update:connections_options","read:prompts","update:prompts"]'
 cf_ephemeral_token_id=""
 cf_cleanup() {
   if [ -n "$cf_ephemeral_token_id" ] && [ -n "${CLOUDFLARE_INFRA_CREDENTIALS_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
@@ -119,8 +119,9 @@ cf_mint_ephemeral_token() {
   done
   # The same zone groups as jimhillr-infra-apply (infra/docs/secrets.toml), on every zone in
   # the account, so a credentials-tier apply of the cloudflare stack can
-  # also change its DNS records, zone settings and redirect rules.
-  for name in "Zone Read" "DNS Write" "Zone Settings Write" "Dynamic URL Redirects Write"; do
+  # also change its DNS records, zone settings, redirect rules, Workers
+  # routes and rate limiting rules.
+  for name in "Zone Read" "DNS Write" "Zone Settings Write" "Dynamic URL Redirects Write" "Workers Routes Write" "Zone WAF Write"; do
     id=$(jq -r --arg n "$name" \
       '[.result[] | select(.name == $n and ((.scopes // []) | index("com.cloudflare.api.account.zone") != null))][0].id // empty' \
       <<<"$groups")
@@ -212,6 +213,52 @@ auth0_ensure_credentials_grant() {
   fi
 }
 
+# The Management API read scope each Auth0 resource type needs. A scope
+# declared for infra-read in infra/docs/secrets.toml reaches it only when
+# Infra Mint runs after the PR lands, so a PR plan leaves out the resources
+# its read credential can't read yet instead of failing with a 403 (Jim,
+# 2026-12-15: "NEVER ask for manual tasks if it can be done with IaC";
+# infra/issues/mint-scope-deadlock.md). The apply on main plans them all.
+auth0_read_scope() {
+  case "$1" in
+    auth0_client) echo read:clients ;;
+    auth0_resource_server | auth0_resource_server_scope) echo read:resource_servers ;;
+    auth0_role | auth0_role_permission) echo read:roles ;;
+    auth0_action | auth0_trigger_action) echo read:actions ;;
+    auth0_branding | auth0_branding_theme) echo read:branding ;;
+    auth0_custom_domain) echo read:custom_domains ;;
+    auth0_tenant) echo read:tenant_settings ;;
+    auth0_guardian) echo read:guardian_factors ;;
+    auth0_form) echo read:forms ;;
+    auth0_flow) echo read:flows ;;
+    auth0_flow_vault_connection) echo read:flows_vault_connections ;;
+    auth0_connection) echo read:connections ;;
+    auth0_prompt) echo read:prompts ;;
+  esac
+}
+
+# `-exclude=` arguments for the auth0 resources the read credential can't
+# read yet, one per line. Says nothing when the granted scopes can't be read.
+auth0_unreadable_excludes() {
+  local d=$AUTH0_INFRA_READ_DOMAIN out granted type name need
+  out=$(A0_SECRET=$AUTH0_INFRA_READ_CLIENT_SECRET jq -cn \
+    --arg id "$AUTH0_INFRA_READ_CLIENT_ID" \
+    --arg aud "https://$d/api/v2/" \
+    '{grant_type: "client_credentials", client_id: $id, client_secret: env.A0_SECRET, audience: $aud}' |
+    curl -sS --fail -X POST -H "Content-Type: application/json" --data-binary @- \
+      "$AUTH0_SCHEME://$d/oauth/token" 2>/dev/null) || return 0
+  granted=$(jq -r '.scope // empty' <<<"$out" 2>/dev/null) || return 0
+  [ -n "$granted" ] || return 0
+  # Data sources too: the passkeys import finds the connection with one.
+  while read -r prefix type name; do
+    need=$(auth0_read_scope "$type")
+    [ -n "$need" ] || continue
+    [[ " $granted " == *" $need "* ]] || echo "-exclude=${prefix#-}$type.$name"
+  done < <(jq -r '(.resource // {} | to_entries[] | .key as $t | .value | keys[] | "- \($t) \(.)"),
+    (.data // {} | to_entries[] | .key as $t | .value | keys[] | "data. \($t) \(.)")' \
+    "$here/out/auth0/main.tf.json")
+}
+
 # Map the role's secrets to the provider's own variable names.
 credentials() {
   local r
@@ -272,8 +319,22 @@ plan() {
   mkdir -p "$out"
   out=$(cd "$out" && pwd)
   init "$1"
-  (cd "$here/out/$1" && tofu plan -no-color -lock="$lock" -detailed-exitcode -out="$out/plan.tfplan") \
+  local skip=()
+  if [ "$1" = auth0 ] && [ "$2" = read ]; then
+    mapfile -t skip < <(auth0_unreadable_excludes)
+  fi
+  (cd "$here/out/$1" && tofu plan -no-color -lock="$lock" -detailed-exitcode "${skip[@]}" -out="$out/plan.tfplan") \
     >"$out/plan.log" 2>&1 || code=$?
+  if [ "${#skip[@]}" -gt 0 ]; then
+    {
+      echo "### Not planned: $1"
+      echo
+      echo "The read credential doesn't hold these resources' read scopes yet. Infra Mint grants the scopes declared in \`infra/docs/secrets.toml\` after this lands, and the apply on main plans every resource."
+      echo
+      printf -- '- `%s`\n' "${skip[@]#-exclude=}"
+      echo
+    } | summary
+  fi
   if [ "$code" -eq 1 ]; then
     cat "$out/plan.log" >&2
     die "plan failed for $1"
@@ -285,19 +346,28 @@ plan() {
   # The JSON plan is only for the guards; it isn't kept or uploaded.
   rm -f "$out/plan.json"
   (cd "$out" && sha256sum plan.tfplan >plan.sha256)
-  local changes=no credential=no
+  local changes=no credential=no delete=no
   [ "$code" -eq 2 ] && changes=yes
   jq -e '.credential_change == true' "$out/report.json" >/dev/null 2>&1 && credential=yes
+  jq -e '.delete == true' "$out/report.json" >/dev/null 2>&1 && delete=yes
   echo "changes=$changes" >"$out/result"
   echo "credential_change=$credential" >>"$out/result"
+  echo "delete=$delete" >>"$out/result"
   {
     echo "### Plan: $1"
     echo
     [ "$credential" = yes ] && echo "**Credential change**: applies only after Jim approves it in \`infra-credentials\` (decision 0010)." && echo
+    if [ "$delete" = yes ]; then
+      echo "**Deletes** (infra decision 0003): the PR's Attention section must say what each takes down and for how long; any downtime needs Jim's approval."
+      echo
+      jq -r '.deletes[] | "- \(.verb) `\(.address)`"' "$out/report.json"
+      echo
+    fi
     echo "| | |"
     echo "| --- | --- |"
     echo "| Changes | $changes |"
     echo "| Credential change | $credential |"
+    echo "| Deletes | $delete |"
     echo "| Guards | $([ "$guard" -eq 0 ] && echo pass || echo FAIL) |"
     echo "| Plan SHA-256 | \`$(cut -d' ' -f1 "$out/plan.sha256")\` |"
     echo

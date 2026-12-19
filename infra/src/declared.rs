@@ -14,6 +14,21 @@ pub const DEFAULT_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/docs/secret
 /// GitHub environments.
 pub const TARGETS: &[&str] = &["repo", "production", "infra", "infra-credentials"];
 
+/// The prefix of a project's own deploy environment: `deploy-<project>`,
+/// one per project with a deploy token (iam decision 0002). The `github`
+/// stack makes each one, limited to `main`.
+pub const DEPLOY_ENVIRONMENT_PREFIX: &str = "deploy-";
+
+/// The secret a project's deploy token is stored as, in its own
+/// environment, so `wrangler` finds it without the workflow naming it.
+pub const DEPLOY_SECRET: &str = "CLOUDFLARE_API_TOKEN";
+
+/// The deploy environment of a top-level project folder, such as
+/// `deploy-bear-down` for `bear_down`.
+pub fn deploy_environment(project: &str) -> String {
+    format!("{DEPLOY_ENVIRONMENT_PREFIX}{}", project.replace('_', "-"))
+}
+
 /// Name endings that mean secret (secrets decision 0003, point 2).
 const SECRET_SUFFIXES: &[&str] = &["_SECRET", "_TOKEN", "_PASSWORD", "_PASSPHRASE", "_KEY"];
 
@@ -40,6 +55,21 @@ pub enum Mint {
     /// A product's authz key pair (`auth_sdk` decision 0001 item 5): the
     /// opening key as a secret, the public recipient in the job summary.
     AuthzKey,
+    /// A Cloudflare Turnstile widget (cost decision 0005):
+    /// its secret key as the one secret, its public sitekey in the job
+    /// summary to commit. Made with a short-lived token holding only
+    /// `scopes.account`, deleted after use.
+    TurnstileWidget,
+    /// An Auth0 Machine to Machine app whose id and secret go only into
+    /// the Auth0 Flows vault connection named its `vendor_name`, for a
+    /// Flow to call the Management API (the verify-email Flows in the
+    /// `auth0` stack). No GitHub secret: nothing outside Auth0 holds it.
+    Auth0FlowConnection,
+    /// A Cloudflare token holding only Email Sending, written straight into
+    /// Auth0's email provider as its SMTP password (`mint/auth0_email.rs`):
+    /// Auth0 sends sign-in email through Cloudflare Email Service. No
+    /// GitHub secret: nothing outside Auth0 and Cloudflare holds it.
+    Auth0EmailProvider,
     /// A GitHub App key made by hand; infra mint never makes it.
     GithubApp,
 }
@@ -83,6 +113,10 @@ pub struct Scopes {
     /// GitHub App permissions, such as `administration:read`.
     #[serde(default)]
     pub github: Vec<String>,
+    /// Cloudflare permission groups on each Worker in the credential's
+    /// `workers`, and on no other (Workers roles such as "Workers Editor").
+    #[serde(default)]
+    pub worker: Vec<String>,
 }
 
 /// One credential.
@@ -115,9 +149,28 @@ pub struct Credential {
     pub scopes: Scopes,
     pub runbook: String,
     /// The top-level project folder an authz key opens grants for, such
-    /// as `sparkhill`.
+    /// as `sparkhill`, or a project deploy token deploys (iam decision
+    /// 0002), whose one target is that project's `deploy-<project>`.
     #[serde(default)]
     pub project: Option<String>,
+    /// The hostnames a Turnstile widget answers for, such as
+    /// `bear-down.jimhillr.com`.
+    #[serde(default)]
+    pub domains: Vec<String>,
+    /// The Workers `scopes.worker` applies to, by name.
+    #[serde(default)]
+    pub workers: Vec<String>,
+    /// The Pages projects it deploys, by name. Cloudflare can't scope Pages
+    /// permissions to one project yet, so `Pages Write` stays account-wide;
+    /// the list says what the token is for, and the mint's check reads them.
+    #[serde(default)]
+    pub pages: Vec<String>,
+    /// Whether the project's deploy job uses this token yet. A new one
+    /// starts `false`, so the deploy keeps the shared token while Infra
+    /// Apply makes the environment and Infra Mint makes and checks the
+    /// token; a later PR sets it `true` (iam decision 0002).
+    #[serde(default)]
+    pub active: bool,
 }
 
 impl Credential {
@@ -140,6 +193,13 @@ impl Declarations {
         Ok(declarations)
     }
 
+    /// Parse declarations without today's rules: for an older copy, such
+    /// as Infra Mint's `--before`, which only compares generations and may
+    /// predate a rule that changed in the same commit.
+    pub fn parse_unchecked(text: &str) -> anyhow::Result<Self> {
+        Ok(toml::from_str(text)?)
+    }
+
     /// Read and validate the declarations file.
     pub fn load(path: &Path) -> anyhow::Result<Self> {
         let text =
@@ -150,6 +210,25 @@ impl Declarations {
     /// The credential with this id.
     pub fn get(&self, id: &str) -> Option<&Credential> {
         self.credential.iter().find(|c| c.id == id)
+    }
+
+    /// Every place a declared value lives: the fixed targets, then each
+    /// project's deploy environment.
+    pub fn all_targets(&self) -> Vec<String> {
+        let mut out: Vec<String> = TARGETS.iter().map(|t| (*t).to_string()).collect();
+        for c in &self.credential {
+            for t in &c.targets {
+                if !out.contains(t) {
+                    out.push(t.clone());
+                }
+            }
+        }
+        out
+    }
+
+    /// The project deploy tokens, in file order.
+    pub fn project_deploys(&self) -> impl Iterator<Item = &Credential> {
+        self.credential.iter().filter(|c| c.is_project_deploy())
     }
 
     /// The read or apply credential that serves a stack.
@@ -173,11 +252,15 @@ impl Declarations {
             if !ids.insert(c.id.as_str()) {
                 problems.push(format!("{}: the id is declared twice", c.id));
             }
-            let twice = c
-                .stored_names()
-                .chain(c.variables.iter())
-                .filter(|name| !names.insert(name.as_str()));
-            problems.extend(twice.map(|name| format!("{}: {name} is declared twice", c.id)));
+            // A name may repeat in different places (each project's deploy
+            // environment holds its own CLOUDFLARE_API_TOKEN), never in one.
+            for name in c.stored_names().chain(c.variables.iter()) {
+                for target in &c.targets {
+                    if !names.insert((target.as_str(), name.as_str())) {
+                        problems.push(format!("{}: {name} is declared twice in {target}", c.id));
+                    }
+                }
+            }
             if let (Level::Read, Some(stack)) = (c.level, &c.stack)
                 && !read_stacks.insert(stack.as_str())
             {
@@ -225,9 +308,12 @@ impl Credential {
     fn general_problems(&self) -> Vec<String> {
         let rules: [(bool, &str); 8] = [
             (!is_kebab(&self.id), "the id must be kebab-case"),
-            (self.targets.is_empty(), "no targets"),
             (
-                self.secrets.is_empty() && self.variables.is_empty(),
+                self.targets.is_empty() && !self.lives_at_vendor(),
+                "no targets",
+            ),
+            (
+                self.secrets.is_empty() && self.variables.is_empty() && !self.lives_at_vendor(),
                 "writes nothing: list its secrets or variables",
             ),
             (
@@ -244,8 +330,19 @@ impl Credential {
                 "a read or apply credential names the one stack it serves",
             ),
             (
-                self.redeploys.as_deref().is_some_and(|r| r != "tofu_state"),
-                "redeploys: only tofu_state is known",
+                self.redeploys.as_deref().is_some_and(|r| {
+                    r != "tofu_state"
+                        && r.strip_prefix("project:").is_none_or(|p| {
+                            p.is_empty()
+                                || !p.chars().all(|c| {
+                                    c.is_ascii_lowercase()
+                                        || c.is_ascii_digit()
+                                        || c == '_'
+                                        || c == '/'
+                                })
+                        })
+                }),
+                "redeploys: tofu_state, or project:<path> (a project Push Main CI/CD deploys, such as bear_down/live)",
             ),
         ];
         let mut out: Vec<String> = rules
@@ -256,10 +353,95 @@ impl Credential {
         out.extend(
             self.targets
                 .iter()
-                .filter(|t| !TARGETS.contains(&t.as_str()))
-                .map(|t| format!("unknown target {t:?} (one of {TARGETS:?})")),
+                .filter(|t| !TARGETS.contains(&t.as_str()) && !self.is_own_deploy_target(t))
+                .map(|t| {
+                    format!(
+                        "unknown target {t:?} (one of {TARGETS:?}, or a project deploy token's own deploy-<project>)"
+                    )
+                }),
         );
+        out.extend(self.project_problems().into_iter().map(String::from));
         out
+    }
+
+    fn is_own_deploy_target(&self, target: &str) -> bool {
+        self.is_project_deploy()
+            && self
+                .project
+                .as_deref()
+                .is_some_and(|p| target == deploy_environment(p))
+    }
+
+    /// A project's own deploy token: a Cloudflare token at level deploy
+    /// that names its project (iam decision 0002).
+    pub fn is_project_deploy(&self) -> bool {
+        self.mint == Mint::CloudflareToken && self.level == Level::Deploy && self.project.is_some()
+    }
+
+    /// A project deploy token: one Cloudflare token, in exactly its
+    /// project's own environment, as `CLOUDFLARE_API_TOKEN`, scoped to
+    /// what it deploys.
+    fn project_problems(&self) -> Vec<&'static str> {
+        let project = self
+            .project
+            .as_deref()
+            .filter(|_| self.mint == Mint::CloudflareToken);
+        let Some(project) = project else {
+            return if self.workers.is_empty() && self.pages.is_empty() && !self.active {
+                vec![]
+            } else {
+                vec!["workers, pages and active belong to a project deploy token"]
+            };
+        };
+        let own = [deploy_environment(project)];
+        let rules = [
+            (
+                !project
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+                    || project.is_empty(),
+                "project is a top-level folder name, such as bear_down",
+            ),
+            (
+                self.level != Level::Deploy,
+                "a Cloudflare token with a project is a project deploy token, at level deploy",
+            ),
+            (
+                self.targets != own,
+                "a project deploy token's one target is its own deploy-<project> environment",
+            ),
+            (
+                self.secrets != [DEPLOY_SECRET],
+                "a project deploy token is stored as CLOUDFLARE_API_TOKEN",
+            ),
+            (
+                self.workers.is_empty() && self.pages.is_empty(),
+                "a project deploy token names the Workers or Pages projects it deploys",
+            ),
+            (
+                self.workers.is_empty() != self.scopes.worker.is_empty(),
+                "named workers need scopes.worker, and scopes.worker needs named workers",
+            ),
+            (
+                !self.pages.is_empty() && !self.scopes.account.iter().any(|g| g == "Pages Write"),
+                "named pages projects need Pages Write in scopes.account",
+            ),
+            (
+                self.scopes
+                    .account
+                    .iter()
+                    .any(|g| g.starts_with("Workers Scripts")),
+                "a project deploy token uses Workers roles on its named Workers, not the legacy account-wide Workers Scripts groups",
+            ),
+            (
+                !self.scopes.zone.is_empty(),
+                "a project deploy token has no zone permissions",
+            ),
+        ];
+        rules
+            .into_iter()
+            .filter_map(|(bad, why)| bad.then_some(why))
+            .collect()
     }
 
     fn name_problems(&self) -> Vec<String> {
@@ -314,17 +496,57 @@ impl Credential {
                 "the state origin is exactly one variable",
             )],
             Mint::AuthzKey => self.authz_rules(one_secret),
+            Mint::TurnstileWidget => self.turnstile_rules(one_secret),
+            Mint::Auth0FlowConnection => self.flow_connection_rules(),
+            Mint::Auth0EmailProvider => self.email_provider_rules(),
         };
         let vendor = matches!(
             self.mint,
-            Mint::CloudflareToken | Mint::Auth0App | Mint::GithubApp
+            Mint::CloudflareToken
+                | Mint::Auth0App
+                | Mint::Auth0FlowConnection
+                | Mint::Auth0EmailProvider
+                | Mint::GithubApp
+                | Mint::TurnstileWidget
         );
         let scoped = self.scopes != Scopes::default();
+        let domained = self.mint != Mint::TurnstileWidget && !self.domains.is_empty();
         rules
             .into_iter()
             .chain([(!vendor && scoped, "only vendor tokens have scopes")])
+            .chain([(domained, "only a Turnstile widget has domains")])
             .filter_map(|(bad, why)| bad.then_some(why))
             .collect()
+    }
+
+    fn turnstile_rules(&self, one_secret: bool) -> Vec<(bool, &'static str)> {
+        let s = &self.scopes;
+        vec![
+            (
+                self.vendor_name.is_none(),
+                "a Turnstile widget needs its vendor_name, the widget's name",
+            ),
+            (
+                !one_secret || !self.secrets[0].ends_with("_TURNSTILE_SECRET_KEY"),
+                "a Turnstile widget is exactly one secret, <PRODUCT>_TURNSTILE_SECRET_KEY",
+            ),
+            (
+                self.domains.is_empty()
+                    || self.domains.iter().any(|d| d.is_empty() || d.contains('/')),
+                "a Turnstile widget lists its domains, bare hostnames",
+            ),
+            (
+                s.account != ["Turnstile Sites Write"]
+                    || !s.zone.is_empty()
+                    || !s.auth0.is_empty()
+                    || !s.github.is_empty(),
+                "a Turnstile widget's scopes are exactly account = [\"Turnstile Sites Write\"], for the short-lived token that makes it",
+            ),
+            (
+                self.targets.iter().any(|t| t == "repo"),
+                "a Turnstile secret never goes in a repository secret, which every branch can read",
+            ),
+        ]
     }
 
     fn authz_rules(&self, one_secret: bool) -> Vec<(bool, &'static str)> {
@@ -364,12 +586,12 @@ impl Credential {
                 "a Cloudflare token needs its vendor_name",
             ),
             (
-                s.account.is_empty(),
-                "a Cloudflare token needs scopes.account",
+                s.account.is_empty() && s.worker.is_empty(),
+                "a Cloudflare token needs scopes.account or scopes.worker",
             ),
             (
                 !s.auth0.is_empty() || !s.github.is_empty(),
-                "a Cloudflare token has only account and zone scopes",
+                "a Cloudflare token has only account, zone and worker scopes",
             ),
             (
                 self.lifetime_days.is_none_or(|d| d == 0 || d > 366),
@@ -384,7 +606,10 @@ impl Credential {
 
     fn auth0_rules(&self) -> Vec<(bool, &'static str)> {
         let s = &self.scopes;
-        let others = !s.account.is_empty() || !s.zone.is_empty() || !s.github.is_empty();
+        let others = !s.account.is_empty()
+            || !s.zone.is_empty()
+            || !s.github.is_empty()
+            || !s.worker.is_empty();
         vec![
             (
                 self.vendor_name.is_none(),
@@ -399,6 +624,58 @@ impl Credential {
                 "an Auth0 app writes one *_CLIENT_SECRET and plain *_DOMAIN and *_CLIENT_ID",
             ),
         ]
+    }
+
+    fn flow_connection_rules(&self) -> Vec<(bool, &'static str)> {
+        let s = &self.scopes;
+        let others = !s.account.is_empty() || !s.zone.is_empty() || !s.github.is_empty();
+        vec![
+            (
+                self.vendor_name.is_none(),
+                "an Auth0 Flows connection needs its vendor_name, the vault connection and app name",
+            ),
+            (
+                s.auth0.is_empty() || others,
+                "an Auth0 Flows connection has only scopes.auth0",
+            ),
+            (
+                !self.targets.is_empty()
+                    || self.stored_names().next().is_some()
+                    || !self.variables.is_empty(),
+                "an Auth0 Flows connection's secret lives only in Auth0's vault: no targets, secrets, plain or variables",
+            ),
+        ]
+    }
+
+    fn email_provider_rules(&self) -> Vec<(bool, &'static str)> {
+        let s = &self.scopes;
+        vec![
+            (
+                self.vendor_name.is_none(),
+                "Auth0's email provider needs its vendor_name, the Cloudflare token's name",
+            ),
+            (
+                s.account != ["Email Sending Write"]
+                    || !s.zone.is_empty()
+                    || !s.auth0.is_empty()
+                    || !s.github.is_empty(),
+                "Auth0's email provider token holds exactly account = [\"Email Sending Write\"]",
+            ),
+            (
+                !self.targets.is_empty()
+                    || self.stored_names().next().is_some()
+                    || !self.variables.is_empty(),
+                "Auth0's SMTP password lives only in Auth0: no targets, secrets, plain or variables",
+            ),
+        ]
+    }
+
+    /// Whether the value lives only at a vendor, never in a GitHub secret.
+    fn lives_at_vendor(&self) -> bool {
+        matches!(
+            self.mint,
+            Mint::Auth0FlowConnection | Mint::Auth0EmailProvider
+        )
     }
 
     fn auth0_names_ok(&self) -> bool {

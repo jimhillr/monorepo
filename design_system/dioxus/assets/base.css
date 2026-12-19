@@ -447,6 +447,32 @@ textarea {
   padding: 0 var(--ds-space-3);
 }
 
+/* Persona banner (persona.rs): whose view this is, with Stop. Stays until
+ * the persona stops (auth_sdk decision 0007 item 5). */
+.ds-persona {
+  align-items: center;
+  background: var(--ds-color-accent-soft);
+  border: var(--ds-border-width) solid var(--ds-color-accent);
+  border-radius: var(--ds-radius-sm);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--ds-text-sm);
+  gap: var(--ds-space-2) var(--ds-space-4);
+  margin: var(--ds-space-3) 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+}
+.ds-persona p { flex: 1 1 20ch; margin: 0; }
+.ds-persona-stop {
+  background: var(--ds-color-accent);
+  border: var(--ds-border-width) solid var(--ds-color-accent);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-on-accent);
+  cursor: pointer;
+  font: inherit;
+  min-height: max(var(--ds-target-min), 24px);
+  padding: 0 var(--ds-space-3);
+}
+
 /* Consumer display primitives: classes for public-facing apps (built for the
  * stadium theme, but they read only --ds- tokens, so they work in every
  * theme). See README "Display primitives". */

@@ -1,0 +1,133 @@
+//! Blue Eel's privacy page (sparkhill decision 0006 items 6 and 13): what
+//! stays on the device, then the learner notice item by item, as guardian
+//! mode's My learners shows it, then decision 0005's plain list of what
+//! sharing with an expert sends. The notice is compiled in from
+//! `../docs/privacy/learner-notice.toml` (`build.rs`), and release
+//! prerenders the page (`src/prerender.rs`), so it reads the same with no
+//! script and links nowhere off Blue Eel's origin but the Spark Hill
+//! website's contact page.
+
+use crate::Route;
+use crate::components::my_learners::NoticeList;
+use crate::components::page_head::{self, PageHead};
+use crate::guardian_mode::wire::NoticeItem;
+use crate::share::WHAT_IS_SHARED;
+use dioxus::prelude::*;
+
+include!(concat!(env!("OUT_DIR"), "/notice.rs"));
+
+/// Where Spark Hill takes questions about Blue Eel.
+pub const CONTACT: &str = "https://sparkhill.jimhillr.com";
+
+const SECTION: &str = "background: white; border: 2px solid #178CA4; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;";
+
+/// The notice's items, as the Worker sends them to My learners.
+#[must_use]
+pub fn notice_items() -> Vec<NoticeItem> {
+    NOTICE
+        .iter()
+        .map(|&(level, says)| NoticeItem {
+            level,
+            says: says.to_owned(),
+        })
+        .collect()
+}
+
+#[component]
+pub fn Privacy() -> Element {
+    rsx! {
+        PageHead { head: page_head::PRIVACY }
+        article {
+            class: "page privacy",
+            style: "max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; color: #072A40; line-height: 1.5;",
+            h1 { style: "margin: 0; color: #0E7A80;", "Privacy" }
+            p { style: "margin: 0;",
+                "Blue Eel is free, shows no ads and has no analytics. This page says what it keeps, where, and for how long."
+            }
+            section { style: SECTION, "aria-labelledby": "privacy-device",
+                h2 { id: "privacy-device", style: "margin: 0; font-size: 1.2rem;", "On this device" }
+                p { style: "margin: 0;",
+                    "A learner's name, settings, progress and tracings stay in this browser on this device. Blue Eel sends none of it anywhere unless a guardian shares a learner's practice with an expert (below). Clearing the browser's site data for Blue Eel deletes it."
+                }
+            }
+            section { style: SECTION, "aria-labelledby": "privacy-guardians",
+                h2 { id: "privacy-guardians", style: "margin: 0; font-size: 1.2rem;", "If a guardian signs in" }
+                p { style: "margin: 0;",
+                    "A parent or legal guardian can sign in with a jimhillr account to add learners and start timed learner sessions. Only adults sign in; learners never have an account. Blue Eel then keeps:"
+                }
+                NoticeList { items: notice_items() }
+                p { style: "margin: 0; font-size: 0.9rem; color: #3D5A6C;",
+                    "Notice version {NOTICE_VERSION}. When it changes, guardians are asked again before anything new is kept. This wording is a draft until our legal review approves it."
+                }
+            }
+            section { style: SECTION, "aria-labelledby": "privacy-sharing",
+                h2 { id: "privacy-sharing", style: "margin: 0; font-size: 1.2rem;", "Sharing practice with an expert" }
+                p { style: "margin: 0;",
+                    "Sharing is off unless an adult turns it on for one learner. When they do:"
+                }
+                dl { style: "margin: 0;",
+                    for (title, words) in WHAT_IS_SHARED {
+                        dt { key: "{title}", style: "font-weight: 600; margin-top: 6px;", "{title}" }
+                        dd { style: "margin: 0 0 0 16px;", "{words}" }
+                    }
+                }
+            }
+            section { style: SECTION, "aria-labelledby": "privacy-help",
+                h2 { id: "privacy-help", style: "margin: 0; font-size: 1.2rem;", "Questions" }
+                p { style: "margin: 0;",
+                    "To ask about your data, or to have it deleted, use Contact Us on the "
+                    a { href: CONTACT, "Spark Hill website" }
+                    "."
+                }
+                Link { to: Route::Home {}, "Back to Blue Eel" }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The page's words as a reader sees them.
+    fn text(html: &str) -> String {
+        html.replace("&#39;", "'")
+            .replace("&quot;", "\"")
+            .replace("&amp;", "&")
+    }
+
+    #[test]
+    fn the_page_says_every_notice_item_and_what_sharing_sends() {
+        let page = text(&crate::prerender::markup("/privacy"));
+        assert_eq!(NOTICE.len(), notice_items().len());
+        assert!(NOTICE.iter().any(|&(level, _)| level == 0));
+        assert!(NOTICE.iter().any(|&(level, _)| level == 2));
+        for (_, says) in NOTICE {
+            assert!(page.contains(says), "missing notice item: {says}");
+        }
+        for (title, words) in WHAT_IS_SHARED {
+            assert!(page.contains(title) && page.contains(words), "{title}");
+        }
+        assert!(page.contains(&format!("Notice version {NOTICE_VERSION}.")));
+    }
+
+    #[test]
+    fn the_notice_is_the_one_the_worker_compiles_in() {
+        let file = include_str!("../../../docs/privacy/learner-notice.toml");
+        assert!(file.contains(&format!("version = {NOTICE_VERSION}\n")));
+        assert_eq!(file.matches("[[item]]").count(), NOTICE.len());
+    }
+
+    #[test]
+    fn the_page_links_only_to_blue_eel_and_spark_hill() {
+        let page = crate::prerender::markup("/privacy");
+        for link in page.split("href=\"").skip(1) {
+            let to = link.split('"').next().unwrap_or_default();
+            assert!(
+                to.starts_with('/') || to == CONTACT,
+                "the privacy page links to {to}"
+            );
+        }
+        assert!(!page.to_lowercase().contains("github"));
+    }
+}

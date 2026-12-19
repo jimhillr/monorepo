@@ -11,7 +11,8 @@ domain expert"). The plan is design section 6 of
 [the tracing accuracy plan](../docs/plans/2026-12-tracing-accuracy.md);
 the steps are in
 [bevy-practice-screen-experiment](../issues/bevy-practice-screen-experiment.md).
-This crate is step 2. It ends with a decision record, and is deleted if
+This crate is step 2; step 3 puts it in the web app behind the
+`practice-screen` mode. It ends with a decision record, and is deleted if
 the answer is to keep the canvas.
 
 ## What it does
@@ -38,6 +39,21 @@ argument on the desktop), else **b**:
 It draws nothing while the screen is still: frames run only while the
 demonstration or the reward moves, and otherwise only on input.
 
+## Inside the web app
+
+A learner whose `practice-screen` mode is `bevy` gets this screen in
+Blue Eel's practice page in place of the canvas
+([`bevy_js.rs`](../blue_eel/src/bevy_js.rs)). The page drives it with the
+same calls it makes of the canvas, `window.eelCanvas`'s `drawLetter`,
+`clear`, `showMarks`, `startRecording`, `setLive` and `stopRecording`:
+the web build exports them (`src/web.rs`), they wait in `src/embed.rs`
+until the next frame, and the page judges the recording itself, as
+before. There the screen draws no button and takes no Enter key, since
+the page has its own buttons and words, and it plays no reward. The
+build finds the page's canvas by its `data-eel-bevy` attribute; with
+none it is the standalone screen above. The web app's Cloudflare release
+serves the build from `/bevy/` on its own site.
+
 ## Measures so far
 
 | What | Now |
@@ -61,6 +77,8 @@ for it (step 3). Step 4 measures it properly on a throttled phone.
 | `src/ink.rs` | Tapered ribbons, dots and bars as triangles |
 | `src/shapes.rs` | What each layer shows |
 | `src/screen.rs` | The Bevy plugin: one mesh per layer, rebuilt on change |
+| `src/embed.rs` | The web page's calls, waiting for the next frame, and what it reads back |
+| `src/web.rs` | The web build's exports for those calls, and its events to the page |
 | `web/_headers` | The web build's headers: connections to its own origin only |
 
 How to build, test and run it is in [CONTRIBUTING.md](CONTRIBUTING.md).

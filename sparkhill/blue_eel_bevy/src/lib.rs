@@ -6,6 +6,7 @@
 //! (SPRK-006): it makes no requests at all.
 
 pub mod corridor;
+pub mod embed;
 pub mod ink;
 pub mod lesson;
 pub mod num;
@@ -13,12 +14,20 @@ pub mod practice;
 pub mod screen;
 pub mod shapes;
 pub mod stage;
+#[cfg(target_arch = "wasm32")]
+pub mod web;
 
 use bevy::prelude::*;
 use bevy::winit::{UpdateMode, WinitSettings};
 use practice::Practice;
 use sparkhill_tracing::letters::Letters;
 use std::time::Duration;
+
+/// The canvas the web build draws into inside Blue Eel's web page, which
+/// the page puts there before it starts the build
+/// (`blue_eel/src/bevy_js.rs`). Without one the build is the standalone
+/// screen, in the `#bevy` canvas of its own page.
+pub const EMBEDDED_CANVAS: &str = "canvas[data-eel-bevy]";
 
 /// The letter practised when the address names none, as the web app's
 /// letter level starts.
@@ -56,33 +65,61 @@ fn query() -> String {
     }
 }
 
-/// Builds the app and runs the practice screen until the window closes.
+/// Whether the web build runs inside Blue Eel's page ([`EMBEDDED_CANVAS`]).
+fn embedded() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    {
+        web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.query_selector(EMBEDDED_CANVAS).ok().flatten())
+            .is_some()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        false
+    }
+}
+
+/// Builds the app and runs the practice screen until the window closes:
+/// on its own, the letter or word the address names; inside Blue Eel's
+/// page, whatever the page asks for (`embed.rs`).
 pub fn main() -> AppExit {
-    let word = word_from_query(&query());
-    let Some(practice) = Practice::new(Letters::default(), &word) else {
-        return AppExit::from_code(1);
+    let embedded = embedded();
+    let practice = if embedded {
+        Practice::blank()
+    } else {
+        let word = word_from_query(&query());
+        match Practice::new(Letters::default(), &word) {
+            Some(practice) => practice,
+            None => return AppExit::from_code(1),
+        }
     };
-    App::new()
-        .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window {
-                title: String::from("Blue Eel"),
-                // The web build draws into <canvas id="bevy"> and fills
-                // the page; desktop ignores both.
-                canvas: Some(String::from("#bevy")),
-                fit_canvas_to_parent: true,
-                ..default()
-            }),
+    let canvas = if embedded { EMBEDDED_CANVAS } else { "#bevy" };
+    let mut app = App::new();
+    app.add_plugins(DefaultPlugins.set(WindowPlugin {
+        primary_window: Some(Window {
+            title: String::from("Blue Eel"),
+            // The web build draws into its canvas and fills the canvas's
+            // parent; desktop ignores both.
+            canvas: Some(String::from(canvas)),
+            fit_canvas_to_parent: true,
             ..default()
-        }))
-        // Draw on change only: a frame for each input, and none while the
-        // screen is still. The demonstration and the reward ask for their
-        // own frames.
-        .insert_resource(WinitSettings {
-            focused_mode: UpdateMode::reactive_low_power(Duration::from_secs(5)),
-            unfocused_mode: UpdateMode::reactive_low_power(Duration::from_secs(60)),
-        })
-        .add_plugins(screen::PracticeScreen { practice })
-        .run()
+        }),
+        ..default()
+    }))
+    // Draw on change only: a frame for each input, and none while the
+    // screen is still. The demonstration and the reward ask for their
+    // own frames.
+    .insert_resource(WinitSettings {
+        focused_mode: UpdateMode::reactive_low_power(Duration::from_secs(5)),
+        unfocused_mode: UpdateMode::reactive_low_power(Duration::from_secs(60)),
+    })
+    .add_plugins(screen::PracticeScreen { practice, embedded });
+    #[cfg(target_arch = "wasm32")]
+    if embedded {
+        app.add_plugins(web::WebPlugin);
+    }
+    app.run()
 }
 
 #[cfg(test)]

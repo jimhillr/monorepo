@@ -143,7 +143,7 @@ id = "cloudflare-billing"
 vendor = "Cloudflare"
 where = "jimhillr/monorepo > Actions > All Free Tier Usage > the latest run's summary (dash.cloudflare.com > Manage Account > Billing if it says not checked)"
 expect = "The Billing check shows Cloudflare's charges this month and its subscriptions within the budget in cost/budgets/cloudflare.toml; if it says not checked, the billing page shows this month's charges within that budget and no paid add-on beyond it."
-why = "Cloudflare is a billed vendor (its card is for R2 backups) held to a budget (cost decision 0002). The daily Billing check proves it with CLOUDFLARE_BILLING_READ_TOKEN, so this is a yearly backstop."
+why = "Cloudflare is a billed vendor (its card is for R2 backups and Workers Paid) held to a budget (cost decision 0002). The daily Billing check proves it with CLOUDFLARE_BILLING_READ_TOKEN, so this is a yearly backstop."
 every = "365d"
 
 [[setting]]
@@ -166,7 +166,7 @@ every = "90d"
 id = "cloudflare-infra-token-scopes"
 vendor = "Cloudflare"
 where = "dash.cloudflare.com > Manage Account > Account API Tokens, and jimhillr/monorepo > Settings > Secrets and variables > Actions"
-expect = "jimhillr-infra-read (CLOUDFLARE_INFRA_READ_TOKEN, a repository secret) has only Account Settings Read, Access: Apps and Policies Read, Pages Read and Workers Scripts Read on the account, plus Zone Read, DNS Read, Zone Settings Read and Dynamic URL Redirects Read on the account's zones; jimhillr-infra-apply (CLOUDFLARE_INFRA_APPLY_TOKEN, only in the infra environment) has only Account Settings Write, Access: Apps and Policies Write, Pages Write and Workers Scripts Write on the account, plus Zone Read, DNS Write, Zone Settings Write and Dynamic URL Redirects Write on the account's zones; jimhillr-billing-read (CLOUDFLARE_BILLING_READ_TOKEN, only in the infra environment) has only Billing Read, never Billing Edit. All three are minted by the Infra Mint workflow, limited to this account, and have no API Tokens permission."
+expect = "jimhillr-infra-read (CLOUDFLARE_INFRA_READ_TOKEN, a repository secret) has only Account Settings Read, Access: Apps and Policies Read, Pages Read and Workers Scripts Read on the account, plus Zone Read, DNS Read, Zone Settings Read, Dynamic URL Redirects Read, Workers Routes Read and Zone WAF Read on the account's zones; jimhillr-infra-apply (CLOUDFLARE_INFRA_APPLY_TOKEN, only in the infra environment) has only Account Settings Write, Access: Apps and Policies Write, Pages Write and Workers Scripts Write on the account, plus Zone Read, DNS Write, Zone Settings Write, Dynamic URL Redirects Write, Workers Routes Write and Zone WAF Write on the account's zones; jimhillr-billing-read (CLOUDFLARE_BILLING_READ_TOKEN, only in the infra environment) has only Billing Read, never Billing Edit. All three are minted by the Infra Mint workflow, limited to this account, and have no API Tokens permission."
 why = "PR plans must not be able to change anything, and OpenTofu must never be able to mint or change tokens, so no secret ever reaches state (AGENTS.md, IAC-002)."
 every = "90d"
 
@@ -494,6 +494,14 @@ vendor = "Stripe"
 where = "dashboard.stripe.com > Developers > API keys > Restricted keys"
 expect = "Once made (standards/docs/runbooks/make-stripe-restricted-keys.md): only the restricted keys made so far from that runbook (jimhillr-portal, Checkout Sessions write only; later jimhillr-ledger-read and jimhillr-infra-read and -apply), no leftover jimhillr-portal-test once live, each rolled within the last 365 days with the new value where its job holds it, and no standard secret key in use."
 why = "The portal and the money run hold these keys; neither may refund or pay out, and a key nobody rolls stays valid forever."
+every = "365d"
+
+[[setting]]
+id = "balldontlie-api-key"
+vendor = "BALLDONTLIE"
+where = "app.balldontlie.io > API key, and dash.cloudflare.com > Workers & Pages > jimhillr-bear-down-live > Settings > Variables and Secrets"
+expect = "Once made (standards/docs/runbooks/add-balldontlie-key.md): one key on the free plan, held only as the Secret BALLDONTLIE_API_KEY on jimhillr-bear-down-live, made or rolled within the last 365 days, and no paid plan or card on the account."
+why = "Bear Down's live scores read it; a key nobody rolls stays valid forever, and a paid plan would break the free-with-no-card rule (cost decision 0002)."
 every = "365d"
 
 # Backups and disaster recovery (reliability decision 0003).

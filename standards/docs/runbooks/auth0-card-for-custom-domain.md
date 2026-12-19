@@ -53,8 +53,9 @@ or OpenTofu state.
 - **Settings > Subscription** still shows the **Free** plan, with the card
   as payment method and no invoice.
 - After the apply, **Branding > Custom Domains** lists
-  `account.jimhillr.com` as pending verification (the DNS record follows in
-  [the next issue](../../../infra/issues/sign-in-domain-dns-and-template.md)).
+  `account.jimhillr.com` as pending verification (its DNS-only CNAME is `account` in
+  [the zone code](../../../infra/src/stacks/zones.rs), and verification is
+  `auth0_custom_domain_verification` in the auth0 stack).
 - The quarterly `auth0-billing` settings check in
   [standards/settings.toml](../../settings.toml) keeps confirming the plan
   and that nothing was billed.
@@ -62,9 +63,9 @@ or OpenTofu state.
 ## Undo or rotate
 
 Remove the card in **Settings > Subscription > Payment method**. First
-remove the custom domain from the auth0 stack (a `needs-human` PR, since
-IaC never deletes) and delete it in **Branding > Custom Domains**, and
 move products back to the tenant's own domain, or sign-in on
-`account.jimhillr.com` stops working. Set
-[cost/budgets/auth0.toml](../../../cost/budgets/auth0.toml) back to
+`account.jimhillr.com` stops working. Then remove the custom domain from
+the auth0 stack, and its apply deletes it (a `needs-human` PR that says
+in Attention whether anything still signs in there, infra decision 0003).
+Set [cost/budgets/auth0.toml](../../../cost/budgets/auth0.toml) back to
 `mode = "free"` in the same PR.

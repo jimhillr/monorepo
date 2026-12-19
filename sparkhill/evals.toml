@@ -391,7 +391,9 @@ stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_cloudflare"
 path = "/"
-header = "content-security-policy: connect-src 'self';"
+# The Auth0 tenant is where a guardian's sign-in code becomes a token
+# (sparkhill decision 0006 item 4, ../blue_eel/src/learner_session.rs).
+header = "content-security-policy: connect-src 'self' https://manage.blue-eel.jimhillr.com https://account.jimhillr.com;"
 
 # SPRK-007: Blue Eel works and installs like an app on a phone or tablet
 
@@ -448,7 +450,7 @@ requirement = "SPRK-007"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:no-serious-axe-findings"
-description = "axe finds no serious or critical problem on home, the menu, the settings panel, each level before and after Start, congratulations and the wrong page."
+description = "axe finds no serious or critical problem on home, the menu, the settings panel, each level before and after Start, congratulations, privacy and the wrong page."
 
 [[eval]]
 id = "begin-opens-the-learners-level"
@@ -616,10 +618,10 @@ description = "With live feedback on, a stroke drawn far below an o is marked as
 [[eval]]
 id = "first-paint-in-time"
 requirement = "SPRK-013"
-stages = ["ci", "cd"]
+stages = ["cd"]
 kind = "playwright"
 grep = "@eval:first-paint-in-time"
-description = "On a throttled phone (4x CPU, 1.6 Mbps, 150 ms), the home page and the letter page show their content within 2.5 s (largest contentful paint). Warns until 2026-12-15, then fails (PERF-603)."
+description = "On a throttled phone (4x CPU, 1.6 Mbps, 150 ms), the home page and the letter page show their content within 2.5 s (largest contentful paint). Only release prerenders the page (src/prerender.rs), so CI, on the dev server, skips it; the prerender tests check the markup there. Warns until 2026-12-15, then fails (PERF-603)."
 
 [[eval]]
 id = "first-load-weight"
@@ -636,6 +638,14 @@ stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:tracing-answered-in-time"
 description = "A letter (b) and a word (have) traced right are answered within 150 ms of tapping ✓, and 300 ms with 4x CPU slowdown, timed by the app's own performance marks. Held on the deployed build only (CI's dev build is unoptimized, so CI only checks the marks); warns until 2026-12-15, then fails (PERF-603)."
+
+[[eval]]
+id = "live-feedback-keeps-up"
+requirement = "SPRK-013"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:live-feedback-keeps-up"
+description = "With live feedback on and 4x CPU slowdown, tracing the long word \"handwriting\" judges 95% of pen moves within 4 ms (half a frame at 120 Hz), timed by the canvas itself. It is plain JavaScript, so CI's dev build times it as learners get it. Warns until 2026-12-22, then fails (PERF-603)."
 
 # SPRK-014: A wrong address and the version are shown as on the live app
 
@@ -663,7 +673,7 @@ grep = "@eval:menu-shows-the-version"
 description = "The practice menu's foot shows v and three numbers, and © 2020."
 
 # SPRK-015: Only Blue Eel's admin and its domain experts can use the
-# management app (blue_eel_manage and blue_eel_manage_worker).
+# experts' pages (blue_eel/src/experts.rs and blue_eel_manage_worker).
 
 [[eval]]
 id = "manage-only-experts-see-letters"
@@ -739,7 +749,141 @@ id = "manage-live-bundle-carries-the-letters"
 requirement = "SPRK-016"
 stages = ["cd"]
 kind = "http"
-deploy = "blue_eel_manage_worker"
-path = "/"
+deploy = "blue_eel_cloudflare"
+path = "/experts"
 asset_contains = "fnv1a64:930e79340e08aec1"
-description = "The live management app's bundle carries v2 (ideal)'s lettering.json, so the deployed app has the letters it names."
+description = "The live Blue Eel bundle, which serves the experts' pages at /experts since the management app moved in, carries v2 (ideal)'s lettering.json, so the deployed pages have the letters they name."
+
+# SPRK-017: A grown-up chooses which expert sees a learner's practice
+
+[[eval]]
+id = "sharing-nothing-until-a-grown-up-shares"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "nothing_is_shared_and_nothing_kept_until_an_adult_shares"
+description = "Before a grown-up shares, the Worker keeps no tracing or count and no expert sees the learner."
+
+[[eval]]
+id = "sharing-only-appointed-experts-with-agreement"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "sharing_needs_the_adults_agreement_and_an_appointed_experts_email"
+description = "A grant needs the grown-up's ticked agreement and an appointed domain expert's email; anything else is refused and nothing is recorded."
+
+[[eval]]
+id = "sharing-nobody-else-sees-a-learner"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "nobody_else_sees_a_learner"
+description = "The admin and other adults never see a learner shared with another expert, nor their drawings."
+
+[[eval]]
+id = "sharing-removal-deletes"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "removing_the_last_expert_deletes_what_was_shared"
+description = "Removing the last expert ends access at once and deletes the learner's counts and drawings."
+
+[[eval]]
+id = "sharing-plain-list-before-share"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_share_panel_says_what_is_shared_before_anything_is"
+description = "Blue Eel's settings show the plain list of what is shared, and Share waits for the grown-up's agreement."
+
+[[eval]]
+id = "sharing-sends-no-name"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_tracing_sends_only_the_lines_and_the_points"
+description = "A shared tracing carries only the letter, the verdict and the drawing's lines and points, never the learner's name."
+
+[[eval]]
+id = "sharing-end-to-end"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:sharing-end-to-end"
+description = "Blue Eel shares a learner with an appointed expert through the real Worker under wrangler dev: the Worker keeps the count and drawing under the learner's hashed key, no request carries the learner's name, and Stop sharing deletes it all."
+
+[[eval]]
+id = "sharing-live-learners-refuses-strangers"
+requirement = "SPRK-017"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/api/learners"
+status = 401
+description = "The live Learners route answers 401 without an expert's token, so nobody unsigned sees a learner."
+
+# SPRK-018: Search engines and agents can read every page
+
+[[eval]]
+id = "pages-prerendered-in-ci"
+requirement = "SPRK-018"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_route_and_the_wrong_page_is_prerendered"
+description = "Each route and the wrong page render from the app's own components with the header, their own words and one h1."
+
+[[eval]]
+id = "page-heads-prerendered"
+requirement = "SPRK-018"
+stages = ["ci"]
+kind = "cargo"
+filter = "each_page_gets_its_own_head_and_body"
+description = "Each page of the bundle gets its own title, description and Open Graph title and description, and its prerendered page."
+
+[[eval]]
+id = "pages-prerendered"
+requirement = "SPRK-018"
+stages = ["cd"]
+kind = "playwright"
+grep = "@eval:pages-prerendered"
+description = "The HTML each live address answers holds its own title, one h1 and its words, before any script runs."
+
+[[eval]]
+id = "letter-page-prerendered-live"
+requirement = "SPRK-018"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_cloudflare"
+path = "/letter"
+body_contains = "<title>Letter practice · Blue Eel</title>"
+description = "The live letter page carries its own title in its HTML, so release prerendered it."
+
+[[eval]]
+id = "robots-txt-live"
+requirement = "SPRK-018"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_cloudflare"
+path = "/robots.txt"
+body_contains = "Sitemap: https://blue-eel.jimhillr.com/sitemap.xml"
+description = "The live robots.txt answers 200 and names the sitemap."
+
+[[eval]]
+id = "sitemap-xml-live"
+requirement = "SPRK-018"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_cloudflare"
+path = "/sitemap.xml"
+body_contains = "<loc>https://blue-eel.jimhillr.com/letter</loc>"
+description = "The live sitemap.xml answers 200 and lists the practice pages."
+
+[[eval]]
+id = "llms-txt-live"
+requirement = "SPRK-018"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_cloudflare"
+path = "/llms.txt"
+body_contains = "# Blue Eel"
+description = "The live llms.txt answers 200 with Blue Eel's summary."

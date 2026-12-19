@@ -1,0 +1,21 @@
+{
+  "format_version": "1.2",
+  "planned_values": {"root_module": {"resources": [
+    {"address": "auth0_role.manager", "mode": "managed", "type": "auth0_role", "name": "manager", "provider_name": "registry.opentofu.org/auth0/auth0",
+     "values": {"name": "manager"}, "sensitive_values": {}}
+  ]}},
+  "resource_changes": [
+    {"address": "github_repository.monorepo", "mode": "managed", "type": "github_repository", "name": "monorepo", "provider_name": "registry.opentofu.org/integrations/github",
+     "change": {"actions": ["delete"], "before": {"name": "monorepo"}, "after": null,
+       "after_unknown": {}, "before_sensitive": {}, "after_sensitive": false},
+     "action_reason": "delete_because_no_resource_config"},
+    {"address": "auth0_role.manager", "mode": "managed", "type": "auth0_role", "name": "manager", "provider_name": "registry.opentofu.org/auth0/auth0",
+     "change": {"actions": ["delete", "create"], "before": {"name": "manager"}, "after": {"name": "manager"},
+       "after_unknown": {"id": true}, "before_sensitive": {}, "after_sensitive": {}},
+     "action_reason": "replace_because_cannot_update"}
+  ],
+  "configuration": {"root_module": {"resources": [
+    {"address": "auth0_role.manager", "mode": "managed", "type": "auth0_role", "name": "manager",
+     "expressions": {"name": {"constant_value": "manager"}}}
+  ]}}
+}

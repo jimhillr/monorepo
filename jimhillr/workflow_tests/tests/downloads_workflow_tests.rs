@@ -20,17 +20,17 @@ fn script(name: &str) -> PathBuf {
 }
 
 #[test]
-fn test_runs_nightly_by_hand_and_on_pull_requests() {
+fn test_runs_weekly_and_by_hand_not_on_pull_requests() {
     let (_, parsed) = load();
     assert_eq!(parsed["name"].as_str(), Some("Nightly downloads"));
     let cron = parsed["on"]["schedule"][0]["cron"]
         .as_str()
         .unwrap_or_default();
-    assert_eq!(cron, "30 10 * * *", "2:30 AM Pacific, with Nightly CD");
+    assert_eq!(cron, "30 10 * * 0", "weekly Sunday 2:30 AM Pacific");
     assert!(parsed["on"].get("workflow_dispatch").is_some());
     assert!(
-        !parsed["on"]["pull_request"]["paths"].is_null(),
-        "pull requests build only when the build changes"
+        parsed["on"].get("pull_request").is_none(),
+        "macOS (10x billed) and Android builds stay off pull requests (decision 0009)"
     );
 }
 

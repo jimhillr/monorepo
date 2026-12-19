@@ -1,5 +1,6 @@
 //! Checks pane's Worker configuration: it serves the Dioxus build as static
-//! assets, runs only for /api/*, and stays on the free plan.
+//! assets, runs the Worker first for Cloudflare Access enforcement, and stays
+//! on the free plan.
 use std::fs;
 use std::path::Path;
 
@@ -50,7 +51,7 @@ fn test_is_a_worker_not_a_pages_project() -> Result {
 }
 
 #[test]
-fn test_assets_serve_the_web_build_and_only_api_runs_the_worker() -> Result {
+fn test_assets_serve_the_web_build_and_run_worker_first() -> Result {
     let config = wrangler()?;
     let assets = config["assets"].as_table().ok_or("[assets] table")?;
     assert_eq!(assets["directory"].as_str(), Some("../web/dist/public"));
@@ -60,13 +61,11 @@ fn test_assets_serve_the_web_build_and_only_api_runs_the_worker() -> Result {
         Some("single-page-application"),
         "Dioxus routes are client side, so unknown paths get index.html"
     );
-    let first: Vec<&str> = assets["run_worker_first"]
-        .as_array()
-        .ok_or("run_worker_first is a list")?
-        .iter()
-        .filter_map(|v| v.as_str())
-        .collect();
-    assert_eq!(first, ["/api/*"], "only API calls count as Worker requests");
+    assert_eq!(
+        assets["run_worker_first"].as_bool(),
+        Some(true),
+        "all requests run through the Worker first for Access verification"
+    );
     Ok(())
 }
 
@@ -103,10 +102,10 @@ fn test_mise_toml_uses_worker_assets_tasks_and_builds_the_web_app() -> Result {
         .ok_or("release:assets task")?;
     assert_eq!(release["run"].as_str(), Some("mise run release"));
     assert!(
-        content
+        !content
             .lines()
             .any(|l| l.starts_with("# deploy-on-every-push")),
-        "pane's snapshot reads the whole repo, so it deploys on every push"
+        "pane should not redeploy on every push to main (forge decision 0009)"
     );
     Ok(())
 }

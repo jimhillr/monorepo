@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './app';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -126,17 +126,35 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     expect(fetched).toEqual([]);
   });
 
-  test('the past-weeks picker is for the Bears only', async ({ page }) => {
+  test('every team has past weeks, each its own', { tag: '@req:BEAR-014' }, async ({ page }) => {
     await stubTelemetry(page);
     await stubTeams(page);
     await page.route('**/archive/index.json', (route) =>
       route.fulfill({ json: { weeks: [{ season: 2026, week: 11 }] } }),
     );
+    // The Bears' past weeks stay at the top of archive/, every other
+    // team's are in archive/teams/<team>/ (decision 0011).
+    const pastFetched: string[] = [];
+    await page.route(/\/archive\/(?:teams\/([A-Z]+)\/)?2026-week-11\.json$/, (route) => {
+      const team = /\/archive\/(?:teams\/([A-Z]+)\/)?2026-week-11\.json$/.exec(route.request().url())?.[1] ?? 'CHI';
+      pastFetched.push(team);
+      return route.fulfill({ json: { ...guideFor(team), week: 11, round: null } });
+    });
     await page.goto('/');
-    await expect(page.getByLabel('See what the guide says about an earlier week')).toBeVisible();
     await picker(page).selectOption({ label: 'Green Bay Packers' });
     await expect(page.locator('.bears h2')).toContainText('Green Bay Packers');
-    await expect(page.getByLabel('See what the guide says about an earlier week')).toHaveCount(0);
+    const weeks = page.getByLabel('See what the guide says about an earlier week');
+    await weeks.selectOption({ label: 'Week 11, 2026 season' });
+    await expect(page.getByRole('note')).toContainText("You're looking at Week 11, 2026 season");
+    await expect(page.locator('.bears h2')).toContainText('Green Bay Packers');
+    await expect(page.locator('.bears .week')).toHaveText('Week 11, 2026 season');
+    // Picking a team goes back to this week; the Bears' past week is theirs.
+    await picker(page).selectOption({ label: 'Chicago Bears' });
+    await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
+    await expect(page.getByRole('note')).toHaveCount(0);
+    await weeks.selectOption({ label: 'Week 11, 2026 season' });
+    await expect(page.locator('.bears .week')).toHaveText('Week 11, 2026 season');
+    expect(pastFetched).toEqual(['GB', 'CHI']);
   });
 });
 

@@ -1,0 +1,336 @@
+//! The stats pages, written from `stats.json` (`stats.rs`): `/stats`, the
+//! league leaders with a link to every team, and `/stats/<team>`, that
+//! team's season against the league, its last game and its leaders.
+//!
+//! Static HTML in the standings page's style: it reads with JavaScript
+//! off (WEB-201), adds nothing to the guide's first paint (decision 0018,
+//! rule 3) and links nothing off the site.
+
+use std::fmt::Write as _;
+
+use bear_down_core::names::{self, name, nickname};
+use bear_down_core::stats::{Category, Line, PlayerSeason};
+
+use crate::prerender::escape;
+use crate::standings::{shell, utc};
+use crate::stats::{LastGame, Stats, TeamStats};
+
+const DESCRIPTION: &str = "Every NFL team's season stats against the league, its last game and its leaders in passing, rushing, receiving and defense.";
+
+/// `/stats`: the league leaders and every team.
+pub fn league(stats: &Stats) -> String {
+    let title = format!("{} NFL stats", stats.season);
+    let mut body = format!("<h1>{title}</h1>\n{}", source(stats));
+    if stats.unavailable.is_none() {
+        body += "<h2>League leaders</h2>\n";
+        for category in Category::ALL {
+            body += &board(stats.league_leaders.get(key(category)), category, true);
+        }
+    }
+    body += "<h2>Pick a team</h2>\n<ul class=\"team-links\">\n";
+    for team in names::ALL {
+        let _ = writeln!(
+            body,
+            "<li><a href=\"{}/{team}\">{}</a></li>",
+            crate::stats::PATH,
+            escape(name(team))
+        );
+    }
+    body += "</ul>\n";
+    body += &footer(None);
+    shell(&title, DESCRIPTION, &body)
+}
+
+/// `/stats/<team>`: one team's section.
+pub fn team(stats: &Stats, team: &str) -> String {
+    let full = escape(name(team));
+    let title = format!("{full} stats, {}", stats.season);
+    let mut body = format!("<h1>{title}</h1>\n{}", source(stats));
+    match stats.teams.get(team) {
+        Some(numbers) => body += &team_sections(numbers, team),
+        None if stats.unavailable.is_none() => {
+            body += "<p>The stats file has no games for this team yet.</p>\n";
+        }
+        None => {}
+    }
+    body += &footer(Some(team));
+    shell(
+        &title,
+        &format!(
+            "The {} season so far against the league, their last game and their leaders.",
+            escape(nickname(team))
+        ),
+        &body,
+    )
+}
+
+fn team_sections(numbers: &TeamStats, team: &str) -> String {
+    let nick = escape(nickname(team));
+    let mut html = format!(
+        "<h2>Season</h2>\n<p>After {} regular-season {}. Rank is out of the league's teams, 1st is best.</p>\n<div class=\"table-wrap\"><table>\n<thead><tr><th scope=\"col\">Stat</th><th scope=\"col\">{nick}</th><th scope=\"col\">League rank</th></tr></thead>\n<tbody>\n",
+        numbers.games,
+        if numbers.games == 1 { "game" } else { "games" },
+    );
+    for row in &numbers.season {
+        let value = if row.stat.ends_with("a game") {
+            format!("{:.1}", row.value)
+        } else {
+            signed_count(row.value, row.stat == "Turnover margin")
+        };
+        let _ = writeln!(
+            html,
+            "<tr><th scope=\"row\">{}</th><td class=\"ds-num\">{value}</td><td>{} of {}</td></tr>",
+            row.stat,
+            ordinal(row.rank),
+            row.of
+        );
+    }
+    html += "</tbody>\n</table></div>\n";
+    if let Some(game) = &numbers.last_game {
+        html += &last_game(game, team);
+    }
+    html += "<h2>Leaders</h2>\n";
+    for category in Category::ALL {
+        html += &board(numbers.leaders.get(key(category)), category, false);
+    }
+    html
+}
+
+/// How one side of the last game reads in one row.
+type Cell = fn(&Line) -> String;
+
+fn last_game(game: &LastGame, team: &str) -> String {
+    let nick = escape(nickname(team));
+    let them = escape(nickname(&game.opponent));
+    let when = if game.season_type == "POST" {
+        "Playoffs".to_string()
+    } else {
+        format!("Week {}", game.week)
+    };
+    let result = game
+        .result
+        .as_ref()
+        .map_or_else(String::new, |result| format!(", {result}"));
+    let mut html = format!(
+        "<h2>Last game</h2>\n<p>{when} against the {}{result}.</p>\n<div class=\"table-wrap\"><table>\n<thead><tr><th scope=\"col\">Stat</th><th scope=\"col\">{nick}</th><th scope=\"col\">{them}</th></tr></thead>\n<tbody>\n",
+        escape(name(&game.opponent))
+    );
+    let rows: [(&str, Cell); 7] = [
+        ("Total yards", |l| count(l.yards())),
+        ("Passing", |l| {
+            format!(
+                "{}-{}, {} yards",
+                count(l.completions),
+                count(l.attempts),
+                count(l.passing_yards)
+            )
+        }),
+        ("Rushing", |l| {
+            format!(
+                "{} carries, {} yards",
+                count(l.carries),
+                count(l.rushing_yards)
+            )
+        }),
+        ("Turnovers", |l| count(l.giveaways())),
+        ("Sacks", |l| count(l.sacks)),
+        ("Penalties", |l| {
+            format!(
+                "{} for {} yards",
+                count(l.penalties),
+                count(l.penalty_yards)
+            )
+        }),
+        ("Field goals", |l| {
+            format!(
+                "{} of {}",
+                count(l.field_goals_made),
+                count(l.field_goals_tried)
+            )
+        }),
+    ];
+    for (label, cell) in rows {
+        let other = game
+            .opponent_line
+            .as_ref()
+            .map_or_else(|| "Not in the file".to_string(), cell);
+        let _ = writeln!(
+            html,
+            "<tr><th scope=\"row\">{label}</th><td>{}</td><td>{other}</td></tr>",
+            cell(&game.own)
+        );
+    }
+    html += "</tbody>\n</table></div>\n";
+    html
+}
+
+/// One leader board as a table; `league` adds the team column.
+fn board(players: Option<&Vec<PlayerSeason>>, category: Category, league: bool) -> String {
+    let mut html = format!("<h3>{}</h3>\n", category.name());
+    let players = players.map_or(&[][..], Vec::as_slice);
+    if players.is_empty() {
+        html += "<p>Nobody yet.</p>\n";
+        return html;
+    }
+    let columns: &[&str] = match category {
+        Category::Passing => &["Comp-Att", "Yards", "TD", "INT"],
+        Category::Rushing => &["Carries", "Yards", "Avg", "TD"],
+        Category::Receiving => &["Catches", "Yards", "TD"],
+        Category::Tackles => &["Tackles"],
+        Category::Sacks => &["Sacks"],
+        Category::Interceptions => &["INT"],
+    };
+    html += "<div class=\"table-wrap\"><table>\n<thead><tr><th scope=\"col\">Player</th>";
+    if league {
+        html += "<th scope=\"col\">Team</th>";
+    }
+    for column in columns {
+        let _ = write!(html, "<th scope=\"col\">{column}</th>");
+    }
+    html += "</tr></thead>\n<tbody>\n";
+    for player in players {
+        let _ = write!(
+            html,
+            "<tr><th scope=\"row\">{} <span class=\"position\">{}</span></th>",
+            escape(&player.name),
+            escape(&player.position)
+        );
+        if league {
+            let _ = write!(html, "<td>{}</td>", escape(nickname(&player.team)));
+        }
+        let cells = match category {
+            Category::Passing => vec![
+                format!("{}-{}", count(player.completions), count(player.attempts)),
+                count(player.passing_yards),
+                count(player.passing_tds),
+                count(player.interceptions_thrown),
+            ],
+            Category::Rushing => vec![
+                count(player.carries),
+                count(player.rushing_yards),
+                if player.carries > 0.0 {
+                    format!("{:.1}", player.rushing_yards / player.carries)
+                } else {
+                    "0.0".to_string()
+                },
+                count(player.rushing_tds),
+            ],
+            Category::Receiving => vec![
+                count(player.receptions),
+                count(player.receiving_yards),
+                count(player.receiving_tds),
+            ],
+            Category::Tackles => vec![count(player.tackles)],
+            Category::Sacks => vec![count(player.sacks)],
+            Category::Interceptions => vec![count(player.interceptions)],
+        };
+        for cell in cells {
+            let _ = write!(html, "<td class=\"ds-num\">{cell}</td>");
+        }
+        html += "</tr>\n";
+    }
+    html += "</tbody>\n</table></div>\n";
+    html
+}
+
+/// Where the numbers come from and how fresh they are (rule 1).
+fn source(stats: &Stats) -> String {
+    let built = utc(&stats.built_at);
+    if stats.unavailable.is_some() {
+        return format!(
+            "<p class=\"source\">We couldn't read this season's stats from nflverse when the site was last built ({built}), so they aren't here right now. They come back with the next build.</p>\n"
+        );
+    }
+    let mut text = String::from("<p class=\"source\">");
+    if let Some(week) = stats.source.through_week {
+        let _ = write!(text, "Through week {week}. ");
+    }
+    text += "Stats from nflverse (CC-BY-4.0)";
+    if let Some(updated) = &stats.source.updated {
+        let _ = write!(text, ", updated {}", utc(updated));
+    }
+    let _ = write!(
+        text,
+        ", built {built}. nflverse adds games overnight after game days and the league's stat corrections by Thursday; each build picks them up."
+    );
+    if let Some(behind) = &stats.behind {
+        let _ = write!(text, " <strong>{}</strong>", escape(behind));
+    }
+    text += "</p>\n";
+    text
+}
+
+fn footer(team: Option<&str>) -> String {
+    let mut html = String::from("<p class=\"back\">");
+    if let Some(team) = team {
+        let _ = write!(
+            html,
+            "<a href=\"{}\">League leaders and every team</a> · ",
+            crate::stats::PATH
+        );
+        let _ = write!(
+            html,
+            "<a href=\"/?team={team}\">The {} rooting guide</a>",
+            escape(nickname(team))
+        );
+    } else {
+        html += "<a href=\"/\">Back to this week's rooting guide</a>";
+    }
+    html += " · <a href=\"/standings\">Standings</a></p>\n";
+    html
+}
+
+/// The port's name for a category: "passing".
+fn key(category: Category) -> &'static str {
+    match category {
+        Category::Passing => "passing",
+        Category::Rushing => "rushing",
+        Category::Receiving => "receiving",
+        Category::Tackles => "tackles",
+        Category::Sacks => "sacks",
+        Category::Interceptions => "interceptions",
+    }
+}
+
+/// A count as a fan reads it: "3,012", "11.5" for half sacks.
+pub fn count(value: f64) -> String {
+    signed_count(value, false)
+}
+
+fn signed_count(value: f64, signed: bool) -> String {
+    let sign = if value < 0.0 {
+        "-"
+    } else if signed && value > 0.0 {
+        "+"
+    } else {
+        ""
+    };
+    let magnitude = value.abs();
+    let whole = magnitude.trunc();
+    let mut digits = format!("{whole:.0}");
+    let mut grouped = String::new();
+    while digits.len() > 3 {
+        let tail = digits.split_off(digits.len() - 3);
+        grouped = format!(",{tail}{grouped}");
+    }
+    let fraction = if (magnitude - whole).abs() > 1e-9 {
+        format!("{:.1}", magnitude - whole)
+            .trim_start_matches('0')
+            .to_string()
+    } else {
+        String::new()
+    };
+    format!("{sign}{digits}{grouped}{fraction}")
+}
+
+/// "1st", "2nd", "11th", "23rd".
+pub fn ordinal(rank: usize) -> String {
+    let suffix = match (rank % 10, rank % 100) {
+        (_, 11..=13) => "th",
+        (1, _) => "st",
+        (2, _) => "nd",
+        (3, _) => "rd",
+        _ => "th",
+    };
+    format!("{rank}{suffix}")
+}

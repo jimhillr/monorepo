@@ -23,3 +23,8 @@ The initial set was agreed with Jim on 2026-11-25 while planning the project.
 | [0013](0013-uncertain-team-strength.md) | Team strength is uncertain inside a simulated season | Accepted |
 | [0014](0014-team-rallying-cries.md) | Each team's own rallying cry as the page title | Accepted |
 | [0015](0015-live-data-apart-from-the-simulation.md) | Live data apart from the simulation | Proposed |
+| [0016](0016-track-record-in-bear-downs-own-database.md) | The track record lives in Bear Down's own database | Proposed |
+| [0017](0017-second-opinions-on-each-pick.md) | A pick is firm only when second opinions agree | Proposed |
+| [0018](0018-what-a-fan-needs-beyond-the-guide.md) | What a fan needs beyond the guide, and where it comes from | Proposed |
+| [0019](0019-odds-computed-on-events-served-by-the-api.md) | Odds are computed when their inputs change, kept in D1 and served by the API | Proposed |
+| [0020](0020-ratings-learn-from-the-betting-lines.md) | Ratings learn from this week's and next week's betting lines | Proposed |

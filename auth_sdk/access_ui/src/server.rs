@@ -31,14 +31,14 @@ pub struct Reply {
 }
 
 impl Reply {
-    fn json<T: serde::Serialize>(status: u16, value: &T) -> Self {
+    pub(crate) fn json<T: serde::Serialize>(status: u16, value: &T) -> Self {
         match serde_json::to_string(value) {
             Ok(body) => Self { status, body },
             Err(_) => Self::error(500, "the answer couldn't be written"),
         }
     }
 
-    fn error(status: u16, message: &str) -> Self {
+    pub(crate) fn error(status: u16, message: &str) -> Self {
         let body = ErrorBody {
             error: message.to_owned(),
         };
@@ -221,7 +221,7 @@ async fn page<S: AccessStore>(
 
     let levels: Vec<LevelView> = access
         .levels()
-        .levels()
+        .appointable()
         .iter()
         .map(|l| LevelView {
             relation: l.relation.clone(),
@@ -282,6 +282,9 @@ async fn page<S: AccessStore>(
         levels,
     })
 }
+
+mod flags;
+pub use flags::{PICK_FROM_LIST, active_persona, handle_flags, handle_personas};
 
 #[cfg(test)]
 mod tests;

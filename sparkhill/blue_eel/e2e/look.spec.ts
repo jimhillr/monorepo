@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { saveSettings } from './settings-panel';
 
 /**
  * The look mode (src/look.rs): a domain expert can switch Blue Eel's pages
@@ -19,18 +20,9 @@ const look = (page: Page) =>
     };
   });
 
-/** Picks a look in the settings panel; it applies at once, then Save closes it. */
+/** Sets a look for the student, with an expert's setup link (the Practice lab's modes). */
 async function pickLook(page: Page, choice: string, student = 'Expert'): Promise<void> {
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const panel = page.getByRole('dialog', { name: 'Settings' });
-  await expect(panel).toBeVisible();
-  await panel.getByLabel('Student').fill(student);
-  await panel.getByRole('button', { name: 'Save' }).click();
-  await expect(panel).toBeHidden();
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await panel.locator('select[name="look"]').selectOption(choice);
-  await panel.getByRole('button', { name: 'Save' }).click();
-  await expect(panel).toBeHidden();
+  await saveSettings(page, { student, look: choice });
 }
 
 test('the classic look stays unless an expert picks the design system', async ({ page }) => {
@@ -66,4 +58,36 @@ test('the design system look applies, stays for the student and switches back', 
   const off = await look(page);
   expect(off.theme).toBeNull();
   expect(off.header).toBe('rgb(23, 140, 164)');
+});
+
+/** The canvas's paper and the color of its top guide line at its left end, clear of the letter. */
+const canvasColors = (page: Page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector('canvas.practice-canvas') as HTMLCanvasElement | null;
+    if (!canvas) return { paper: '', line: '' };
+    const ctx = canvas.getContext('2d');
+    const dpr = canvas.width / canvas.clientWidth;
+    const y = Math.round(canvas.clientHeight * (5 / 85) * dpr);
+    const px = ctx ? ctx.getImageData(Math.round(4 * dpr), y, 1, 1).data : [0, 0, 0];
+    return { paper: canvas.style.background, line: `rgb(${px[0]}, ${px[1]}, ${px[2]})` };
+  });
+
+test('the design system look follows dark mode, canvas included', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/letter');
+  // The canvas is painted from Start on.
+  await page.getByRole('button', { name: 'Start' }).click();
+  // The classic look stays light, whatever the device.
+  await expect.poll(async () => (await canvasColors(page)).paper).toBe('rgb(249, 247, 240)');
+
+  await pickLook(page, 'design-system');
+  await expect.poll(async () => (await look(page)).look).toBe('design-system');
+  // The dark theme's surface, #16212c, and text, #e8f1f7, for the guide lines.
+  await expect.poll(async () => (await canvasColors(page)).paper).toBe('rgb(22, 33, 44)');
+  await expect.poll(async () => (await canvasColors(page)).line).toBe('rgb(232, 241, 247)');
+
+  // Back to light when the device is.
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect.poll(async () => (await canvasColors(page)).paper).toBe('rgb(249, 247, 240)');
+  await expect.poll(async () => (await canvasColors(page)).line).toBe('rgb(7, 42, 64)');
 });

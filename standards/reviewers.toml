@@ -34,8 +34,9 @@ gitlab = "jim.hill.r"
 # the 150 an hour, and stops on any rate-limit response.
 [budgets]
 threads = 5
-# Per host. Jim, 2026-11-29: GitLab raised to 30.
-prs_per_day = 20
+# Per host. Jim, 2026-12-15: cap ready PRs to <= 13/day at <= 5 min/PR so
+# private GitHub fits within 2,000 free Actions minutes/month (forge 0009).
+prs_per_day = 13
 gitlab_prs_per_day = 30
 writes_per_hour = 150
 gate_writes_per_hour = 20
@@ -72,7 +73,7 @@ paths = ["**/cost.toml", "**/royalty.toml", "**/detectors.toml",
 # Jim, 2026-11-28: "risk" is the end-user protection domain; threat is an
 # item inside it (risk-reviewer; threat-reviewer until 2026-12-12).
 [domains.risk]
-paths = ["risk/**", "threat/**", "**/threat.toml", "auth_sdk/**", "SECURITY.md"]
+paths = ["risk/**", "**/threat.toml", "auth_sdk/**", "SECURITY.md"]
 
 [domains.quality]
 paths = ["**/quality.toml"]

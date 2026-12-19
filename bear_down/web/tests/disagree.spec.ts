@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './app';
 
 /**
  * BEAR-010: a fan who disagrees with a verdict can say why. The telemetry

@@ -1,0 +1,24 @@
+# product_db: rust library. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+
+[task_config]
+includes = ["../standards/tasks/rust.toml"]
+
+# Product Workers run it, so the last steps lint and build it for wasm32
+# too, with and without `d1` (whose D1 store only builds for wasm32), so it
+# can't stop compiling there unnoticed.
+[tasks.ci]
+description = "Everything CI checks, plus clippy and builds for wasm32"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy --all-targets --all-features -- -D warnings",
+  "cargo build --all-features",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test --all-features",
+  "cargo clippy --target wasm32-unknown-unknown -- -D warnings",
+  "cargo clippy --target wasm32-unknown-unknown --features d1 -- -D warnings",
+  "cargo build --target wasm32-unknown-unknown --features d1",
+]

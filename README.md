@@ -49,20 +49,11 @@ Code scanning, dependency advisories, leaked secrets, live threats and free-tier
 
 | Area | Status | Runs | Checks |
 | --- | --- | --- | --- |
-| Threats: CodeQL | [![CodeQL](https://github.com/jimhillr/monorepo/actions/workflows/all-codeql.yml/badge.svg?branch=main)](https://github.com/jimhillr/monorepo/actions/workflows/all-codeql.yml?query=branch%3Amain) | Push to `main`, weekly | CodeQL for JavaScript/TypeScript and Actions, plus the weekly Rust scan (decision 0008) |
 | Threats: advisories | [![Dependency audit](https://github.com/jimhillr/monorepo/actions/workflows/all-dependency-audit.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-dependency-audit.yml) | Daily | cargo-deny and `npm audit` over every lockfile (SEC-003, SEC-004). Warnings only for now, so read the log for advisories |
 | Threats: Dependabot | [![Dependabot](https://github.com/jimhillr/monorepo/actions/workflows/dynamic/dependabot/dependabot-updates/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/dynamic/dependabot/dependabot-updates) | Dependabot's schedule | Dependabot's update runs (a red run means a manifest it can't update) |
 | Free tiers | [![Free tier usage](https://github.com/jimhillr/monorepo/actions/workflows/all-free-tier-usage.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-free-tier-usage.yml) | Daily | Live usage against every free-tier limit an API shows, red at our budget (or 80% of a free limit with no budget) or when an overrun switch is on, and the billing check |
 | Secrets and live threats | [![Security scans](https://github.com/jimhillr/monorepo/actions/workflows/all-security-scans.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-security-scans.yml) | Weekly | gitleaks over the full git history (SEC-001), GitHub security settings, the live threat check, and the resource sweep |
 | Threats: public surfaces | [![Public surfaces](https://github.com/jimhillr/monorepo/actions/workflows/all-public-surfaces.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-public-surfaces.yml) | Weekly, and on a push to `main` that changes what is exposed | The public surfaces inventory (`threat surfaces`): every host the IaC makes public, the threat model surface and endpoints that claim it, and the Cloudflare account against it (THR-012, THR-013, [Public surfaces](standards/docs/security.md#public-surfaces)) |
-
-### Review
-
-Whether agent pull requests are being reviewed and merged.
-
-| Area | Status | Runs | Checks |
-| --- | --- | --- | --- |
-| PR approvals | [![All Auto Review](https://github.com/jimhillr/monorepo/actions/workflows/all-auto-review.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-auto-review.yml) | Every 15 minutes | `jimhillr-reviewer` approves the green agent PRs its rules allow (PR-003, decision 0014) |
 
 ### Infrastructure
 

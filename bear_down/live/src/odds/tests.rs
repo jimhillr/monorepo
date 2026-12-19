@@ -1,0 +1,326 @@
+//! The odds tables on `SQLite`, the engine D1 runs, with the SQL the
+//! computing job sends (`bear_down_core::odds`).
+
+use rusqlite::Connection;
+
+use bear_down_core::Team;
+use bear_down_core::odds::{Computation, READ_CURRENT_SQL, Row, insert_rows, set_current};
+
+use super::*;
+
+const MIGRATION: &str = include_str!("../../migrations/0002_bear_down_odds.sql");
+
+fn database() -> Connection {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch(include_str!("../../migrations/0001_bear_down_record.sql"))
+        .unwrap();
+    db.execute_batch(MIGRATION).unwrap();
+    db
+}
+
+fn guide(team: &str, key: &str) -> String {
+    serde_json::json!({
+        "generated_at": "2026-12-14T04:27:37Z",
+        "season": 2026,
+        "week": 15,
+        "model": "2026-12-14",
+        "inputs": key,
+        "team": team,
+        "games": [{ "id": "2026_15_CHI_GB", "why": "Green Bay's loss" }]
+    })
+    .to_string()
+}
+
+fn computation(key: &str) -> Computation {
+    let rows = Team::all()
+        .map(|team| Row::from_guide(&guide(team.abbr(), key)).unwrap())
+        .collect();
+    Computation::new(rows).unwrap()
+}
+
+fn current(db: &Connection) -> Option<String> {
+    db.query_row(READ_CURRENT_SQL, [], |row| row.get(0)).ok()
+}
+
+fn count(db: &Connection) -> i64 {
+    db.query_row("SELECT COUNT(*) FROM bear_down_odds", [], |row| row.get(0))
+        .unwrap()
+}
+
+/// What the job sends: the rows, then the current key.
+fn publish(db: &Connection, computation: &Computation) {
+    db.execute_batch(&insert_rows(computation).unwrap())
+        .unwrap();
+    db.execute_batch(&set_current(computation.key(), "2026-12-14T05:00:00Z"))
+        .unwrap();
+}
+
+#[test]
+fn the_migration_is_the_tables() {
+    assert_eq!(
+        MIGRATION,
+        migration().unwrap(),
+        "regenerate migrations/0002_bear_down_odds.sql from odds::migration()"
+    );
+}
+
+#[test]
+fn the_migration_runs_twice() {
+    let db = database();
+    db.execute_batch(MIGRATION).unwrap();
+}
+
+#[test]
+fn a_whole_computation_becomes_current() {
+    let db = database();
+    assert_eq!(current(&db), None);
+    publish(&db, &computation("aaa"));
+    assert_eq!(count(&db), 32);
+    assert_eq!(current(&db).as_deref(), Some("aaa"));
+    let guide: String = db
+        .query_row(
+            "SELECT guide FROM bear_down_odds WHERE inputs = 'aaa' AND team = 'CHI'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(guide.contains("Green Bay's loss"));
+    // A new key keeps the old rows and moves the pointer.
+    publish(&db, &computation("bbb"));
+    assert_eq!(count(&db), 64);
+    assert_eq!(current(&db).as_deref(), Some("bbb"));
+}
+
+#[test]
+fn the_same_key_again_writes_nothing() {
+    let db = database();
+    publish(&db, &computation("aaa"));
+    let set_at = |db: &Connection| -> String {
+        db.query_row("SELECT set_at FROM bear_down_odds_current", [], |row| {
+            row.get(0)
+        })
+        .unwrap()
+    };
+    let first = set_at(&db);
+    db.execute_batch(&insert_rows(&computation("aaa")).unwrap())
+        .unwrap();
+    db.execute_batch(&set_current("aaa", "2026-12-14T09:00:00Z"))
+        .unwrap();
+    assert_eq!(count(&db), 32);
+    assert_eq!(set_at(&db), first);
+}
+
+#[test]
+fn a_partial_batch_leaves_the_old_key_current_and_a_retry_finishes_it() {
+    let db = database();
+    publish(&db, &computation("aaa"));
+    // Only the first half of the new computation's rows arrive.
+    let rows = insert_rows(&computation("bbb")).unwrap();
+    let half: String = rows.lines().take(17).collect::<Vec<_>>().join("\n");
+    db.execute_batch(&half).unwrap();
+    db.execute_batch(&set_current("bbb", "2026-12-14T05:00:00Z"))
+        .unwrap();
+    assert_eq!(current(&db).as_deref(), Some("aaa"));
+    // The retry adds only the missing rows, then the key moves.
+    publish(&db, &computation("bbb"));
+    assert_eq!(count(&db), 64);
+    assert_eq!(current(&db).as_deref(), Some("bbb"));
+}
+
+#[test]
+fn odds_cant_be_changed_or_removed() {
+    let db = database();
+    publish(&db, &computation("aaa"));
+    let update = db.execute("UPDATE bear_down_odds SET guide = '{}'", []);
+    assert!(update.unwrap_err().to_string().contains("append-only"));
+    let delete = db.execute("DELETE FROM bear_down_odds", []);
+    assert!(delete.unwrap_err().to_string().contains("append-only"));
+    let gone = db.execute("DELETE FROM bear_down_odds_current", []);
+    assert!(gone.unwrap_err().to_string().contains("only ever replaced"));
+    assert_eq!(count(&db), 32);
+}
+
+#[test]
+fn the_current_key_cant_name_half_a_computation() {
+    let db = database();
+    publish(&db, &computation("aaa"));
+    let by_hand = db.execute(
+        "UPDATE bear_down_odds_current SET inputs = 'nope' WHERE slot = 1",
+        [],
+    );
+    assert!(
+        by_hand
+            .unwrap_err()
+            .to_string()
+            .contains("whole computation")
+    );
+    let second = db.execute(
+        "INSERT INTO bear_down_odds_current (slot, inputs, set_at) VALUES (2, 'aaa', 'x')",
+        [],
+    );
+    assert!(second.is_err());
+    assert_eq!(current(&db).as_deref(), Some("aaa"));
+}
+
+#[test]
+fn the_triggers_count_every_team() {
+    assert_eq!(Team::all().count(), 32, "the triggers in GUARDS say 32");
+}
+
+#[test]
+fn read_current_guides_sql_returns_all_teams_using_index() {
+    let db = database();
+    publish(&db, &computation("aaa"));
+    publish(&db, &computation("bbb"));
+
+    let mut stmt = db
+        .prepare(bear_down_core::odds::READ_CURRENT_GUIDES_SQL)
+        .unwrap();
+    let rows: Vec<(String, String)> = stmt
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(rows.len(), 32);
+    assert!(rows.iter().all(|(_, g)| g.contains("\"inputs\":\"bbb\"")));
+
+    let plan_sql = format!(
+        "EXPLAIN QUERY PLAN {}",
+        bear_down_core::odds::READ_CURRENT_GUIDES_SQL
+    );
+    let mut plan_stmt = db.prepare(&plan_sql).unwrap();
+    let plans: Vec<String> = plan_stmt
+        .query_map([], |row| row.get(3))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    for plan in plans {
+        assert!(
+            !plan.contains("SCAN"),
+            "READ_CURRENT_GUIDES_SQL did a SCAN: {plan}"
+        );
+    }
+}
+
+/// Runs a `product_db::Select` against SQLite the way `ProductDb` runs it on D1.
+fn to_rusqlite(value: &product_db::Value) -> rusqlite::types::Value {
+    match value {
+        product_db::Value::Text(s) => rusqlite::types::Value::Text(s.clone()),
+        product_db::Value::Int(n) => rusqlite::types::Value::Integer(*n),
+        product_db::Value::Real(n) => rusqlite::types::Value::Real(*n),
+        product_db::Value::Null => rusqlite::types::Value::Null,
+    }
+}
+
+fn query_current(db: &Connection) -> Option<String> {
+    let stmt = product_db::Statement::select(&current_key()).unwrap();
+    product_db::check_statement(&stmt).unwrap();
+    let params: Vec<_> = stmt.values().iter().map(to_rusqlite).collect();
+    let mut prepared = db.prepare(stmt.sql()).unwrap();
+    let mut rows = prepared.query(rusqlite::params_from_iter(params)).unwrap();
+    rows.next().unwrap().map(|r| r.get(0).unwrap())
+}
+
+fn query_guide(db: &Connection, inputs: &str, team: Team) -> Option<GuideRow> {
+    let stmt = product_db::Statement::select(&guide_query(inputs, team)).unwrap();
+    product_db::check_statement(&stmt).unwrap();
+    let params: Vec<_> = stmt.values().iter().map(to_rusqlite).collect();
+    let mut prepared = db.prepare(stmt.sql()).unwrap();
+    let mut rows = prepared.query(rusqlite::params_from_iter(params)).unwrap();
+    rows.next().unwrap().map(|r| GuideRow {
+        inputs: r.get(0).unwrap(),
+        provisional: r.get(1).unwrap(),
+        guide: r.get(2).unwrap(),
+    })
+}
+
+fn explain(db: &Connection, select: &product_db::Select) -> Vec<String> {
+    let stmt = product_db::Statement::select(select).unwrap();
+    let params: Vec<_> = stmt.values().iter().map(to_rusqlite).collect();
+    let sql = format!("EXPLAIN QUERY PLAN {}", stmt.sql());
+    let mut prepared = db.prepare(&sql).unwrap();
+    prepared
+        .query_map(rusqlite::params_from_iter(params), |r| {
+            r.get::<_, String>(3)
+        })
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
+}
+
+#[test]
+fn api_queries_read_current_and_past_guides() {
+    let db = database();
+    assert_eq!(query_current(&db), None);
+    publish(&db, &computation("aaa"));
+    publish(&db, &computation("bbb"));
+
+    assert_eq!(query_current(&db).as_deref(), Some("bbb"));
+    let current_bears = query_guide(&db, "bbb", Team::BEARS).unwrap();
+    assert_eq!(current_bears.inputs, "bbb");
+    assert_eq!(current_bears.provisional, 0);
+    assert!(current_bears.guide.contains("\"inputs\":\"bbb\""));
+
+    // Past computation stays readable by its key.
+    let past_bears = query_guide(&db, "aaa", Team::BEARS).unwrap();
+    assert_eq!(past_bears.inputs, "aaa");
+    assert!(past_bears.guide.contains("\"inputs\":\"aaa\""));
+
+    // Missing key returns None.
+    assert_eq!(query_guide(&db, "missing", Team::BEARS), None);
+}
+
+#[test]
+fn provisional_rows_are_never_served() {
+    let db = database();
+    let mut rows = computation("prov1").rows().to_vec();
+    for row in &mut rows {
+        row.provisional = true;
+    }
+    let prov = Computation::new(rows).unwrap();
+    publish(&db, &prov);
+
+    // Even when current points at a provisional computation, guide_query
+    // refuses to return it (decision 0019 point 5).
+    assert_eq!(query_current(&db).as_deref(), Some("prov1"));
+    assert_eq!(query_guide(&db, "prov1", Team::BEARS), None);
+    assert_eq!(
+        non_provisional(GuideRow {
+            inputs: "prov1".into(),
+            provisional: 1,
+            guide: "{}".into(),
+        }),
+        None
+    );
+    assert!(
+        non_provisional(GuideRow {
+            inputs: "aaa".into(),
+            provisional: 0,
+            guide: "{}".into(),
+        })
+        .is_some()
+    );
+}
+
+#[test]
+fn queries_use_indexes_never_full_table_scan() {
+    let db = database();
+    for plan in explain(&db, &current_key()) {
+        assert!(!plan.contains("SCAN"), "current_key did a SCAN: {plan}");
+    }
+    for plan in explain(&db, &guide_query("aaa", Team::BEARS)) {
+        assert!(!plan.contains("SCAN"), "guide_query did a SCAN: {plan}");
+    }
+}
+
+#[test]
+fn etag_formatting_and_matching() {
+    assert_eq!(etag("abc123"), "\"abc123\"");
+    assert!(etag_matches(Some("\"abc123\""), "abc123"));
+    assert!(etag_matches(Some("W/\"abc123\""), "abc123"));
+    assert!(etag_matches(Some("\"other\", \"abc123\""), "abc123"));
+    assert!(etag_matches(Some("*"), "abc123"));
+    assert!(!etag_matches(Some("\"other\""), "abc123"));
+    assert!(!etag_matches(Some("abc123"), "abc123"));
+    assert!(!etag_matches(None, "abc123"));
+}

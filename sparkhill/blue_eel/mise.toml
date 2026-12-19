@@ -2,12 +2,20 @@
 # Run with: mise run <task>
 # The design system look (src/look.rs) compiles in its tokens and base CSS.
 # affected-by: ../../design_system
+# The sharing test (e2e/sharing.spec.ts) runs the management Worker under
+# wrangler dev, so a change to it runs this project's Playwright tests.
+# affected-by: ../blue_eel_manage_worker
+# The privacy page (src/pages/privacy.rs) compiles in the learner notice.
+# affected-by: ../docs/privacy
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
 cargo-binstall = "latest"
 node = "24"
 "cargo:dioxus-cli" = "0.7.10"  # must match dioxus in Cargo.lock
+# The management Worker for e2e/sharing.spec.ts (as in ../blue_eel_manage_worker).
+"npm:wrangler" = "4"
+"cargo:worker-build" = "0.9.0"
 
 [env]
 # Install only the browser the Playwright projects use (standards/tasks/dioxus-web.toml).
@@ -15,3 +23,13 @@ PLAYWRIGHT_BROWSERS = "chromium"
 
 [task_config]
 includes = ["../../standards/tasks/dioxus-web.toml"]
+
+# The practice-screen mode's Bevy screen (src/bevy_js.rs) for `mise run dev`
+# and the Playwright tests: its web build in public/bevy, which git ignores.
+# The deployed site gets it from ../blue_eel_cloudflare's release.
+[tasks.bevy]
+description = "Put the Bevy practice screen's web build in public/bevy"
+run = [
+  "cd ../blue_eel_bevy && mise run release:web",
+  "mkdir -p public/bevy && cp ../blue_eel_bevy/dist/web/game.js ../blue_eel_bevy/dist/web/game_bg.wasm public/bevy/",
+]

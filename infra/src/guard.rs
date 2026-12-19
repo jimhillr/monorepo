@@ -1,8 +1,9 @@
 //! Plan guards (decision 0007, item 6): `infra guard <plan.json>` reads the
 //! JSON of a saved plan (`tofu show -json plan.tfplan`) and fails it when:
 //!
-//! - IAC-001: it deletes or replaces anything. IaC never destroys; retire a
-//!   resource with a `removed` block instead (decision 0007, item 8).
+//! - IAC-001: it deletes or replaces a resource that holds data, or one of a
+//!   type not in [`DELETABLE_TYPES`] (infra decision 0003). Other deletes
+//!   pass, and [`deletes`] reports them so the PR states their downtime.
 //! - IAC-002: any value the provider marks sensitive would be in state,
 //!   whoever set it. Secrets never go in git or state, even encrypted.
 //! - IAC-003: it would leave more resources than a free-tier budget allows
@@ -42,8 +43,18 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_branding",
     "auth0_branding_theme",
     "auth0_client",
+    // Free: the database connection, its passkeys included (sign-in
+    // methods, not MFA factors). Its paid methods fail IAC-003.
+    "auth0_connection",
     "auth0_custom_domain",
+    // Free: Forms and Flows are on every Auth0 plan, the free one included;
+    // the email-verify form sends through the tenant's email provider.
+    "auth0_flow",
+    "auth0_flow_vault_connection",
+    "auth0_form",
     "auth0_guardian",
+    // Free: the Universal Login prompt settings (identifier first).
+    "auth0_prompt",
     "auth0_resource_server",
     "auth0_resource_server_scope",
     "auth0_role",
@@ -51,16 +62,64 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_tenant",
     "auth0_trigger_action",
     "cloudflare_dns_record",
+    // Bills per email only on Workers Paid (3,000 a month included, then
+    // $0.35 per 1,000), held by cost/budgets/cloudflare.toml and the
+    // billing alert; on Workers Free it sends only to verified addresses
+    // and can't bill.
+    "cloudflare_email_sending_subdomain",
+    // Free: an alert definition.
+    "cloudflare_notification_policy",
     "cloudflare_pages_domain",
     "cloudflare_ruleset",
     "cloudflare_web_analytics_site",
     "cloudflare_workers_custom_domain",
+    // Free: a route only sends a host's requests to a Worker, whose
+    // requests count against the Workers budget either way.
+    "cloudflare_workers_route",
     "cloudflare_zero_trust_access_application",
     "cloudflare_zero_trust_access_policy",
     "cloudflare_zone_setting",
     "github_repository",
     "github_repository_dependabot_security_updates",
     "github_repository_environment",
+    "github_repository_environment_deployment_policy",
+    "github_repository_ruleset",
+    "github_repository_vulnerability_alerts",
+];
+
+/// Allowlisted types that hold no data, so the plan may delete or replace them
+/// (infra decision 0003). Every other type is treated as holding data and
+/// IAC-001 fails its delete: deny by default, so a newly allowlisted type
+/// is protected until someone checks it and adds it here.
+///
+/// Left out on purpose, because they hold something the code can't bring
+/// back: `auth0_tenant` (users, logs, keys), `auth0_role` (who holds it
+/// lives only in Auth0), `github_repository` (history, issues, releases),
+/// `github_repository_environment` (its secrets and deployment history) and
+/// `cloudflare_web_analytics_site` (its analytics history).
+pub const DELETABLE_TYPES: &[&str] = &[
+    "auth0_action",
+    "auth0_branding",
+    "auth0_branding_theme",
+    "auth0_client",
+    "auth0_custom_domain",
+    // Definitions only; the vault connection is left out, as it holds the
+    // key Infra Mint put in it.
+    "auth0_flow",
+    "auth0_form",
+    "auth0_resource_server",
+    "auth0_resource_server_scope",
+    "auth0_role_permission",
+    "auth0_trigger_action",
+    "cloudflare_dns_record",
+    "cloudflare_notification_policy",
+    "cloudflare_pages_domain",
+    "cloudflare_ruleset",
+    "cloudflare_workers_custom_domain",
+    "cloudflare_zero_trust_access_application",
+    "cloudflare_zero_trust_access_policy",
+    "cloudflare_zone_setting",
+    "github_repository_dependabot_security_updates",
     "github_repository_environment_deployment_policy",
     "github_repository_ruleset",
     "github_repository_vulnerability_alerts",
@@ -80,6 +139,21 @@ pub const BUDGETED_TYPES: &[(&str, &str)] = &[
     ("cloudflare_pages_domain", "pages_custom_domains"),
     ("cloudflare_ruleset", "single_redirect_rules"),
 ];
+
+/// The budget a ruleset of another phase counts against instead of
+/// `single_redirect_rules`.
+pub const RULESET_PHASE_BUDGETS: &[(&str, &str)] = &[("http_ratelimit", "rate_limiting_rules")];
+
+fn ruleset_budget(resource: &Value) -> Option<&'static str> {
+    if str_field(resource, "type") != "cloudflare_ruleset" {
+        return None;
+    }
+    let phase = resource.pointer("/values/phase").and_then(Value::as_str)?;
+    RULESET_PHASE_BUDGETS
+        .iter()
+        .find(|(p, _)| *p == phase)
+        .map(|(_, key)| *key)
+}
 
 /// Resource type prefixes that can bill, so IaC never creates them, even if
 /// someone allowlists one by mistake.
@@ -148,7 +222,7 @@ fn parse_budgets(text: &str) -> anyhow::Result<Budgets> {
 /// Every check, over one plan.
 pub fn check(plan: &Value, budgets: &Budgets) -> Vec<Finding> {
     let mut findings = Vec::new();
-    findings.extend(no_destroy(plan));
+    findings.extend(no_data_lost(plan));
     findings.extend(no_sensitive_values(plan));
     findings.extend(within_budgets(plan, budgets));
     findings.extend(allowlisted(plan));
@@ -177,23 +251,57 @@ fn actions(change: &Value) -> Vec<&str> {
         .collect()
 }
 
-/// IAC-001: no `delete` action, alone or as half of a replace.
-fn no_destroy(plan: &Value) -> Vec<Finding> {
+/// Every managed resource the plan deletes, alone or as half of a replace.
+fn deleted(plan: &Value) -> impl Iterator<Item = &Value> {
     resource_changes(plan)
-        .filter(|change| actions(change).contains(&"delete"))
+        .filter(|change| str_field(change, "mode") != "data" && actions(change).contains(&"delete"))
+}
+
+fn delete_verb(change: &Value) -> &'static str {
+    if actions(change).contains(&"create") {
+        "replaces"
+    } else {
+        "deletes"
+    }
+}
+
+/// IAC-001: no delete or replace of a resource that holds data (infra
+/// decision 0003). A type not in [`DELETABLE_TYPES`] counts as holding data.
+fn no_data_lost(plan: &Value) -> Vec<Finding> {
+    deleted(plan)
+        .filter(|change| !DELETABLE_TYPES.contains(&str_field(change, "type")))
         .map(|change| {
-            let what = if actions(change).contains(&"create") {
-                "replaces"
-            } else {
-                "deletes"
-            };
             finding(
                 "IAC-001",
                 format!(
-                    "the plan {what} {}; IaC never destroys: forget it with a `removed` block and retire it through the cleanup plan",
+                    "the plan {} {}, which holds data (or isn't in DELETABLE_TYPES): move its data out and retire it through the cleanup plan, or keep it (infra decision 0003)",
+                    delete_verb(change),
                     str_field(change, "address")
                 ),
             )
+        })
+        .collect()
+}
+
+/// One resource a plan deletes or replaces that holds no data. The guard
+/// passes it; the workflows label the PR `iac-delete` and its description
+/// says what goes down and for how long (infra decision 0003).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Delete {
+    pub address: String,
+    pub kind: String,
+    /// `deletes` or `replaces`.
+    pub verb: String,
+}
+
+/// Every delete or replace in the plan that IAC-001 lets through.
+pub fn deletes(plan: &Value) -> Vec<Delete> {
+    deleted(plan)
+        .filter(|change| DELETABLE_TYPES.contains(&str_field(change, "type")))
+        .map(|change| Delete {
+            address: str_field(change, "address").to_string(),
+            kind: str_field(change, "type").to_string(),
+            verb: delete_verb(change).to_string(),
         })
         .collect()
 }
@@ -220,11 +328,18 @@ fn sensitive_attributes(sensitive: &Value) -> Vec<&str> {
 
 /// Attributes a provider marks sensitive that hold no secret, so they may
 /// be in state. Each needs a reason.
-pub const NOT_SECRET: &[(&str, &str, &str)] = &[(
-    "auth0_client",
-    "signing_keys",
-    "the tenant's public signing certificates (`cert`, `pkcs7`); the Management API never returns the private key",
-)];
+pub const NOT_SECRET: &[(&str, &str, &str)] = &[
+    (
+        "auth0_client",
+        "signing_keys",
+        "the tenant's public signing certificates (`cert`, `pkcs7`); the Management API never returns the private key",
+    ),
+    (
+        "cloudflare_notification_policy",
+        "mechanisms",
+        "who gets the billing alert: an account member's email address, private but no credential; `sensitive()` in billing_alert.rs only keeps it out of public plan logs",
+    ),
+];
 
 fn is_set(value: Option<&Value>) -> bool {
     match value {
@@ -340,6 +455,61 @@ fn planned_resources(plan: &Value) -> Vec<&Value> {
     out
 }
 
+/// Whether the Auth0 plan includes MFA factors. Auth0 Free includes none:
+/// WebAuthn and email or SMS codes are metered as Enterprise MFA and
+/// authenticator-app codes as Pro MFA (Jim, 2026-12-15, after the tenant
+/// showed both as "not included in your subscription"). Turn it on only
+/// with the plan change that pays for them.
+pub const AUTH0_PLAN_INCLUDES_MFA: bool = false;
+
+/// The paid sign-in settings an `auth0_connection` or `auth0_prompt`
+/// turns on: codes by text (billed per message through an SMS provider)
+/// and the biometrics-first page, which needs a paid MFA factor. Passkeys
+/// and passwords are free on every plan.
+fn paid_auth0_sign_in(resource: &Value) -> Vec<&'static str> {
+    let v = resource.get("values").unwrap_or(&Value::Null);
+    let mut paid = Vec::new();
+    let sms = v
+        .pointer("/options/0/authentication_methods/0/phone_otp/0/enabled")
+        .is_some_and(|e| e == &Value::Bool(true));
+    if sms {
+        paid.push("phone_otp");
+    }
+    if v.get("webauthn_platform_first_factor") == Some(&Value::Bool(true)) {
+        paid.push("webauthn_platform_first_factor");
+    }
+    paid
+}
+
+/// The paid second factors an `auth0_guardian` resource turns on.
+fn paid_auth0_factors(resource: &Value) -> Vec<&'static str> {
+    const FLAGS: &[&str] = &["otp", "recovery_code", "email"];
+    const BLOCKS: &[&str] = &[
+        "webauthn_roaming",
+        "webauthn_platform",
+        "phone",
+        "push",
+        "duo",
+    ];
+    let v = resource.get("values").unwrap_or(&Value::Null);
+    let flag_on = |key: &&&str| v.get(**key) == Some(&Value::Bool(true));
+    let block_on = |key: &&&str| {
+        v.get(**key)
+            .and_then(Value::as_array)
+            .is_some_and(|blocks| {
+                blocks
+                    .iter()
+                    .any(|b| b.get("enabled").is_none_or(|e| e == &Value::Bool(true)))
+            })
+    };
+    FLAGS
+        .iter()
+        .filter(flag_on)
+        .chain(BLOCKS.iter().filter(block_on))
+        .copied()
+        .collect()
+}
+
 /// IAC-003: nothing that can bill, and budgeted types within their budget
 /// once the plan is applied. The budgets are account-wide, so this counts
 /// only what IaC manages; `free-tiers.sh` still counts what wrangler creates.
@@ -349,6 +519,32 @@ fn within_budgets(plan: &Value, budgets: &Budgets) -> Vec<Finding> {
     let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
     for resource in &resources {
         let kind = str_field(resource, "type");
+        if matches!(kind, "auth0_connection" | "auth0_prompt") && !AUTH0_PLAN_INCLUDES_MFA {
+            let paid = paid_auth0_sign_in(resource);
+            if !paid.is_empty() {
+                findings.push(finding(
+                    "IAC-003",
+                    format!(
+                        "{} turns on {}: paid sign-in the Auth0 plan doesn't include (infra/src/stacks/auth0_passkeys.rs)",
+                        str_field(resource, "address"),
+                        paid.join(", ")
+                    ),
+                ));
+            }
+        }
+        if kind == "auth0_guardian" && !AUTH0_PLAN_INCLUDES_MFA {
+            let factors = paid_auth0_factors(resource);
+            if !factors.is_empty() {
+                findings.push(finding(
+                    "IAC-003",
+                    format!(
+                        "{} turns on {}: paid MFA factors the Auth0 plan doesn't include (infra/src/stacks/auth0_mfa.rs)",
+                        str_field(resource, "address"),
+                        factors.join(", ")
+                    ),
+                ));
+            }
+        }
         if BILLABLE_TYPE_PREFIXES.iter().any(|p| kind.starts_with(p)) {
             findings.push(finding(
                 "IAC-003",
@@ -359,6 +555,7 @@ fn within_budgets(plan: &Value, budgets: &Budgets) -> Vec<Finding> {
             ));
         }
         if let Some((_, key)) = BUDGETED_TYPES.iter().find(|(t, _)| *t == kind) {
+            let key = ruleset_budget(resource).unwrap_or(key);
             let list = match kind {
                 "cloudflare_workers_cron_trigger" => Some("/values/schedules"),
                 "cloudflare_ruleset" => Some("/values/rules"),
@@ -431,8 +628,15 @@ pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
     "auth0_resource_server",
     "auth0_connection",
     "auth0_custom_domain",
+    // The email-verify form on the sign-in page, its Flows and the vault
+    // connection holding the key that marks an email verified (the prefix
+    // covers auth0_flow_vault_connection too).
+    "auth0_flow",
+    "auth0_form",
     // How people prove who they are: the second factors and the MFA policy.
     "auth0_guardian",
+    // The sign-in page's flow (identifier first, which passkeys need).
+    "auth0_prompt",
     "auth0_role",
     // The tenant's settings hold session lifetimes and sign-in flags.
     "auth0_tenant",
@@ -442,6 +646,10 @@ pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
     "cloudflare_api_token",
     "cloudflare_account_token",
     "cloudflare_account_member",
+    // Not `cloudflare_email_sending_`: a sending domain holds no secret,
+    // and the everyday apply token already holds Email Sending Write, so
+    // the second approval would protect nothing (and the bootstrap token
+    // has no Email Sending grant: Infra Apply run 49568928980).
     "cloudflare_zero_trust_access_",
     "cloudflare_access_",
     "github_",
@@ -740,27 +948,57 @@ mod tests {
     }
 
     #[test]
-    fn deleting_fails() -> anyhow::Result<()> {
-        let findings = check(&plan("delete.json")?, &budgets()?);
-        assert_eq!(ids(&findings), ["IAC-001"]);
-        assert!(
-            findings[0]
-                .message
-                .contains("deletes auth0_client.cookbook")
-        );
+    fn deleting_a_resource_without_data_passes_and_is_reported() -> anyhow::Result<()> {
+        let json = plan("delete.json")?;
+        let findings = check(&json, &budgets()?);
+        assert!(findings.is_empty(), "{findings:?}");
+        let found = deletes(&json);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].address, "auth0_client.cookbook");
+        assert_eq!(found[0].verb, "deletes");
         Ok(())
     }
 
     #[test]
-    fn replacing_fails() -> anyhow::Result<()> {
-        let findings = check(&plan("replace.json")?, &budgets()?);
-        assert_eq!(ids(&findings), ["IAC-001"]);
+    fn replacing_a_resource_without_data_passes_and_is_reported() -> anyhow::Result<()> {
+        let json = plan("replace.json")?;
+        let findings = check(&json, &budgets()?);
+        assert!(findings.is_empty(), "{findings:?}");
+        let found = deletes(&json);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].verb, "replaces");
+        Ok(())
+    }
+
+    #[test]
+    fn deleting_or_replacing_a_resource_with_data_fails() -> anyhow::Result<()> {
+        let json = plan("delete-data.json")?;
+        let findings = check(&json, &budgets()?);
+        assert_eq!(ids(&findings), ["IAC-001", "IAC-001"]);
         assert!(
             findings[0]
                 .message
-                .contains("replaces auth0_client.cookbook")
+                .contains("deletes github_repository.monorepo")
         );
+        assert!(findings[1].message.contains("replaces auth0_role.manager"));
+        assert_eq!(deletes(&json), Vec::<Delete>::new());
         Ok(())
+    }
+
+    #[test]
+    fn deletable_types_are_allowlisted_and_keep_data_types_out() {
+        for kind in DELETABLE_TYPES {
+            assert!(ALLOWED_RESOURCE_TYPES.contains(kind), "{kind}");
+        }
+        for kind in [
+            "auth0_tenant",
+            "auth0_role",
+            "github_repository",
+            "github_repository_environment",
+            "cloudflare_web_analytics_site",
+        ] {
+            assert!(!DELETABLE_TYPES.contains(&kind), "{kind}");
+        }
     }
 
     #[test]
@@ -869,6 +1107,97 @@ mod tests {
     }
 
     #[test]
+    fn rate_limiting_rules_count_against_their_own_budget() -> anyhow::Result<()> {
+        let ruleset = |phase: &str, rules: usize| {
+            serde_json::json!({
+                "address": format!("cloudflare_ruleset.{phase}"),
+                "type": "cloudflare_ruleset",
+                "values": {"phase": phase, "rules": vec![serde_json::json!({}); rules]},
+            })
+        };
+        let plan = serde_json::json!({"planned_values": {"root_module": {"resources": [
+            ruleset("http_request_dynamic_redirect", 2),
+            ruleset("http_ratelimit", 2),
+        ]}}});
+        let findings = within_budgets(&plan, &budgets()?);
+        assert_eq!(ids(&findings), ["IAC-003"], "{findings:?}");
+        assert!(
+            findings[0]
+                .message
+                .contains("leaves 2 rate_limiting_rules; the budget is 1")
+        );
+        Ok(())
+    }
+
+    fn guardian(values: Value) -> Value {
+        serde_json::json!({"planned_values": {"root_module": {"resources": [{
+            "address": "auth0_guardian.jimhillr",
+            "type": "auth0_guardian",
+            "values": values,
+        }]}}})
+    }
+
+    #[test]
+    fn paid_auth0_mfa_factors_fail_while_the_plan_includes_none() -> anyhow::Result<()> {
+        let budgets = budgets()?;
+        let on = guardian(serde_json::json!({
+            "policy": "never", "otp": true, "recovery_code": false,
+            "webauthn_roaming": [{"enabled": true}],
+            "webauthn_platform": [{"enabled": false}],
+        }));
+        let findings = within_budgets(&on, &budgets);
+        assert_eq!(ids(&findings), ["IAC-003"]);
+        assert!(
+            findings[0].message.contains("otp, webauthn_roaming"),
+            "{findings:?}"
+        );
+        let off = guardian(serde_json::json!({
+            "policy": "never", "otp": false, "recovery_code": false,
+            "webauthn_roaming": [{"enabled": false}],
+            "webauthn_platform": [{"enabled": false}],
+        }));
+        assert!(within_budgets(&off, &budgets).is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn the_committed_auth0_stack_turns_on_no_paid_factor() -> anyhow::Result<()> {
+        let synth = crate::stacks::auth0::synth(&[], &[])?;
+        let values = synth.json["resource"]["auth0_guardian"]["jimhillr"].clone();
+        assert!(paid_auth0_factors(&serde_json::json!({"values": values})).is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn passkeys_pass_but_paid_sign_in_fails() -> anyhow::Result<()> {
+        let budgets = budgets()?;
+        let synth = crate::stacks::auth0::synth(&[], &[])?;
+        let resource = |kind: &str, values: Value| {
+            serde_json::json!({"planned_values": {"root_module": {"resources": [{
+                "address": format!("{kind}.x"), "type": kind, "values": values,
+            }]}}})
+        };
+        let committed = synth.json["resource"]["auth0_connection"]["username_password"].clone();
+        assert!(
+            within_budgets(&resource("auth0_connection", committed.clone()), &budgets).is_empty()
+        );
+        let prompt = synth.json["resource"]["auth0_prompt"]["jimhillr"].clone();
+        assert!(within_budgets(&resource("auth0_prompt", prompt), &budgets).is_empty());
+
+        let mut sms = committed;
+        sms["options"][0]["authentication_methods"][0]["phone_otp"][0]["enabled"] = true.into();
+        let findings = within_budgets(&resource("auth0_connection", sms), &budgets);
+        assert_eq!(ids(&findings), ["IAC-003"]);
+        assert!(findings[0].message.contains("phone_otp"), "{findings:?}");
+        let first = resource(
+            "auth0_prompt",
+            serde_json::json!({"webauthn_platform_first_factor": true}),
+        );
+        assert_eq!(ids(&within_budgets(&first, &budgets)), ["IAC-003"]);
+        Ok(())
+    }
+
+    #[test]
     fn billable_types_fail_and_are_not_allowlisted() -> anyhow::Result<()> {
         let findings = check(&plan("r2.json")?, &budgets()?);
         assert_eq!(ids(&findings), ["IAC-003", "IAC-004"]);
@@ -907,7 +1236,7 @@ mod tests {
     #[test]
     fn budgets_come_from_limits_toml() -> anyhow::Result<()> {
         let budgets = budgets()?;
-        for (_, key) in BUDGETED_TYPES {
+        for (_, key) in BUDGETED_TYPES.iter().chain(RULESET_PHASE_BUDGETS) {
             assert!(budgets.contains_key(*key), "no budget for {key}");
         }
         Ok(())
@@ -983,6 +1312,16 @@ mod tests {
         // The Pages project in the same plan is not a credential.
         assert!(credential_changes(&plan("cloudflare.json")?).is_empty());
         Ok(())
+    }
+
+    #[test]
+    fn a_sending_domain_is_an_everyday_change() {
+        let plan = serde_json::json!({"resource_changes": [{
+            "address": "cloudflare_email_sending_subdomain.jimhillr_com",
+            "type": "cloudflare_email_sending_subdomain",
+            "change": {"actions": ["create"], "before": null, "after": {}},
+        }]});
+        assert!(credential_changes(&plan).is_empty());
     }
 
     #[test]

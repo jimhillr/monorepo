@@ -212,7 +212,8 @@ Option A. Each item is a default, so Jim can answer "yes to all".
    group, which is the lock.
 6. **Plan guards in Rust** read `tofu show -json` of every plan and fail it
    when:
-   - IAC-001: it deletes or replaces anything (see 8);
+   - IAC-001: it deletes or replaces anything (see 8; since infra 0003,
+     only a resource that holds data);
    - IAC-002: any value marked sensitive is set (secrets stay out of state);
    - IAC-003: it would create resources past a free-tier budget (Pages
      projects, Workers, Cron Triggers, from the same budgets as
@@ -228,7 +229,10 @@ Option A. Each item is a default, so Jim can answer "yes to all".
    HTTP backend on a small Cloudflare Worker with KV (private and still free,
    but one more thing to build and secure, and it can't manage itself), or
    HCP Terraform (new vendor).
-8. **IaC never destroys.** Removing a resource from the code adds a
+8. **IaC never destroys.** *Amended 2026-12-12 by
+   [infra 0003](../../../infra/docs/decisions/0003-when-iac-may-delete.md):
+   IaC may delete a resource that holds no data, and downtime needs Jim's
+   approval.* Removing a resource from the code adds a
    `removed` block (forget it, don't destroy it) and a `[[retired]]` entry
    in `standards/resources.toml`, so deletion stays with the cleanup plan's
    `all-retire-resources.yml`, in its safe order and with Jim's approval.

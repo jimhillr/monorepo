@@ -35,6 +35,10 @@ c priorities
 c priorities --working bear_down,repo --json   # for pane
 c priorities --check          # the per-half caps (PRI-001), run by the audit
 
+# Per-user flags and personas (auth_sdk decision 0007): every authz/flags.toml
+# and personas.toml against the app's levels (PER-001 to PER-005), run by the audit.
+c personas
+
 # Claim a project so parallel agents don't collide (genai decision 0003).
 # One TOML file per holder on the `claims` data branch; no database.
 c claims claim cookbook --item cookbook/issues/x.md --label "claude: <thread title>" --link <thread url>
@@ -260,12 +264,14 @@ project with no baseline yet, saying how to write one.
 | `gate` | none (the `Human review` workflow) | Judging by hand whether a PR's red or cost tags let anyone but a human approve or auto-merge it |
 | `deploy-ref` | none (the `guard` job in Push Main CI/CD) | Trusting whoever runs a deploy by hand to pick a commit on main; #1095 and #1131 went live from PR branches |
 | `main-deploy` | none (the `decide` job in Push Main CI/CD) | Running the full `ci` again on main for every project a landed PR already checked, about 6,900 billed minutes a week |
+| `deploy-envs` | none (the `plan` job of `mise-projects.yml`) | Every deploy job holding the one account-wide Cloudflare token (iam decision 0002) |
 | `retire-temporary` | none (the `All Retire Resources` workflow) | Deciding by hand which previews and branches are old enough to delete |
 | `retire-approved` | none (the `All Retire Resources` workflow) | A person deleting each retired Pages project in the dashboard by following a runbook |
 | `user-docs` | `mise run //:audit` (any skill's hooks) | A bash check, and a reviewer noticing a project has no user guide |
 | `plans-check` | `mise run //:audit` (any skill's hooks) | A reviewer noticing a plan in `standards/` that belongs to one project |
 | `favicons` | `mise run //:audit` (any skill's hooks) | A new project shipping with no icon, or one that drifts from the shared look |
 | `isolation` | `mise run //:audit` (any skill's hooks) | Someone remembering which projects share the Cloudflare account, Auth0 tenant or telemetry Worker |
+| `personas` | `mise run //:audit` (any skill's hooks) | Nothing: a persona naming a flag, level or sample set the app doesn't declare would only fail when the app's Worker loads it |
 | `repo-health` | `mise run //:audit` (any skill's hooks) | Editing the README's badge table by hand and pane showing different checks |
 | `sweep` | none (`resources.sh sweep` in All Free Tier Usage) | Sorting a live inventory against the claims by hand, or a longer embedded script |
 | `quality` | `open-pull-request` (the ratchet line of its checklist) | Counting clippy findings by hand, and nothing holding a project's quality from getting worse |

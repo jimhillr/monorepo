@@ -96,6 +96,12 @@ wrangler = "analytics_engine_datasets"
 # Vendor SDKs, hosts and keys.
 
 [[detector]]
+id = "cloudflare-turnstile"
+blip = "Cloudflare Turnstile"
+why = "loads Turnstile from challenges.cloudflare.com (cost decision 0005)"
+hosts = ["challenges.cloudflare.com"]
+
+[[detector]]
 id = "posthog-host"
 blip = "PostHog"
 why = "calls PostHog"
@@ -230,6 +236,14 @@ host = "workers.dev"
 why = "Our own Workers; the Worker detector counts them."
 
 [[allow]]
+host = "jimhillr.com"
+why = "Our own domain: its hosts are our Pages projects and Workers, which their detectors count; the domain is in infra's registrar costs."
+
+[[allow]]
+host = "cloudflareaccess.com"
+why = "Cloudflare Access sign-in and team signing keys, free for up to 50 users (Zero Trust Free)."
+
+[[allow]]
 host = "api.cloudflare.com"
 why = "Cloudflare's API, for the free-tier guards and deploys."
 
@@ -341,9 +355,9 @@ detector = "cors-any-origin"
 why = "Playwright tests stub the telemetry Worker's CORS reply; telemetry's threat model covers the real one."
 
 [[exempt]]
-path = "threat/"
+path = "risk/"
 detector = "*"
-why = "The threat check's own tests use detector fixtures."
+why = "The risk check's own tests use detector fixtures."
 
 [[exempt]]
 path = "pane/web/src/markdown.rs"

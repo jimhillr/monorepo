@@ -14,9 +14,9 @@ to a different goal: getting all four NFC North teams into the divisional
 round.
 
 There is no backend. A Rust simulator runs at build time, the site is rebuilt
-and redeployed every night, and every hour while games finish on game days
-([real-time plan](docs/plans/2026-12-real-time.md)), and Cloudflare serves
-the result as static files.
+and redeployed every night, and checked every 10 minutes while games finish
+on game days ([real-time plan](docs/plans/2026-12-real-time.md)), and
+Cloudflare serves the result as static files.
 
 The name comes from "Bear Down, Chicago Bears", the team's fight song.
 
@@ -29,8 +29,9 @@ Early development. `core` parses the nflverse schedule and results
 probabilities from them (`bear_down_core::Ratings`), with parameters
 tuned against past seasons ([docs/elo-tuning.md](docs/elo-tuning.md)).
 `bear_down stale --live <rooting.json>` says whether a guide is out of date
-(a game it lists has a final score), which the game-day workflow asks before
-each rebuild. `bear_down backtest` scores the whole model against 2005 to 2025 and writes
+(its inputs key, a hash of the schedule, the model and the simulator's
+source, differs from the key they make now; decision 0019), which the
+game-day workflow asks before each rebuild. `bear_down backtest` scores the whole model against 2005 to 2025 and writes
 [docs/model-scorecard.md](docs/model-scorecard.md). It also computes
 standings, division winners and playoff seeds with the NFL tiebreakers from
 decision 0005 (`bear_down_core::Standings`), checked against every real
@@ -41,14 +42,19 @@ odds, plus each of this week's games' swing on the Bears' playoff and Super
 Bowl odds and on the NFC North divisional-round goal. The `bear_down` CLI downloads
 the nflverse schedule, runs the simulation and writes `rooting.json`
 ([format](docs/rooting-json.md)), and with `--teams-dir` every other
-team's guide as `teams/<team>.json` for the page's team picker.
+team's guide as `teams/<team>.json` for the page's team picker, all 32 from
+one simulation (`bear_down_core::simulate_each`: the seasons are shared and
+only what is read from them differs by team).
 In a playoff week it measures that round's games instead, on the team's
 Super Bowl odds and, in the wild card round, the NFC North goal.
 `bear_down --week <n> [--season <year>]` rebuilds a past week's guide from
 the results before it, and `--archive <dir>` rebuilds every past week of the
 season into `<dir>` with its `index.json`, for the
-[archive](docs/plans/2026-11-archive.md). The deploy builds it into
-`web/public/archive/`.
+[archive](docs/plans/2026-11-archive.md); with `--teams-dir` it also writes
+every other team's past weeks into `<dir>/teams/<team>/`, from the same
+simulation of each week, and `--archive-keep` keeps the weeks already in
+`<dir>` and rebuilds only the missing ones. The deploy builds it into the
+bundled site's `archive/` (`web/dist/public/archive/`).
 The decisions are recorded in [docs/decisions](docs/decisions/README.md) and
 the remaining work to build v1 is listed in [issues/](issues/).
 

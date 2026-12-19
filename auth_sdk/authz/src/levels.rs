@@ -29,6 +29,23 @@ pub const ADMIN: &str = "admin";
 /// The permission that lets someone appoint, change and remove levels.
 pub const APPOINT: &str = "appoint";
 
+/// The level every app has beside the admin, added by the library and
+/// never written in `levels.toml` ([decision 0007](../../docs/decisions/0007-per-user-flags-and-personas.md)
+/// item 5): a tester may turn personas on for their own account and
+/// nothing else. It gives no relation in the schema, so it passes no
+/// permission check.
+pub const TESTER: &str = "tester";
+
+/// What the People and access page says about [`TESTER`].
+#[must_use]
+pub fn tester() -> Level {
+    Level {
+        relation: TESTER.to_owned(),
+        name: "Tester".to_owned(),
+        description: "Can turn a persona on for their own account, to see the app as someone else would. Gives no other access.".to_owned(),
+    }
+}
+
 /// One level a person can be given, in plain words for the management
 /// app's People and access page.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -85,6 +102,12 @@ impl Levels {
                     "`admin` is never a level: the admin is a sealed grant in the repo",
                 ));
             }
+            if relation == TESTER {
+                return Err(fail(
+                    "AUZ-007",
+                    "`tester` is never in levels.toml: every app has it, from the library",
+                ));
+            }
             match definition.members.get(relation) {
                 Some(Member::Relation(types)) if types == &[SUBJECT_TYPE] => {}
                 Some(Member::Relation(_)) => {
@@ -129,6 +152,21 @@ impl Levels {
     #[must_use]
     pub fn levels(&self) -> &[Level] {
         &self.levels
+    }
+
+    /// Every level the admin can give: the file's, then [`TESTER`].
+    #[must_use]
+    pub fn appointable(&self) -> Vec<Level> {
+        let mut all = self.levels.clone();
+        all.push(tester());
+        all
+    }
+
+    /// Whether the admin can give `relation`: a level in the file, or
+    /// [`TESTER`].
+    #[must_use]
+    pub fn can_give(&self, relation: &str) -> bool {
+        relation == TESTER || self.get(relation).is_some()
     }
 
     /// The level that gives `relation`, if it is one.
@@ -235,6 +273,14 @@ mod tests {
         assert_eq!(levels.levels().len(), 1);
         assert_eq!(levels.get("domain_expert").unwrap().name, "Domain expert");
         assert!(levels.get("admin").is_none());
+        assert!(
+            levels.get(TESTER).is_none(),
+            "the tester isn't a file level"
+        );
+        assert!(levels.can_give(TESTER) && levels.can_give("domain_expert"));
+        assert!(!levels.can_give("admin"));
+        let names: Vec<String> = levels.appointable().into_iter().map(|l| l.name).collect();
+        assert_eq!(names, ["Domain expert", "Tester"]);
     }
 
     #[test]
@@ -264,6 +310,7 @@ mod tests {
         for levels in [
             "",
             "[[level]]\nrelation = \"admin\"\nname = \"Admin\"\ndescription = \"All of it.\"",
+            "[[level]]\nrelation = \"tester\"\nname = \"Tester\"\ndescription = \"Ours.\"",
             "[[level]]\nrelation = \"tune\"\nname = \"Tuner\"\ndescription = \"A permission.\"",
             "[[level]]\nrelation = \"owner\"\nname = \"Owner\"\ndescription = \"Another type.\"",
             "[[level]]\nrelation = \"domain_expert\"\nname = \"\"\ndescription = \"No name.\"",

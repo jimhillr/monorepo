@@ -72,6 +72,7 @@ itself.
 | --- | --- | --- | --- | --- | --- |
 | DNS records per zone (`dns_records_per_zone`) | 200 records (per Free zone created on or after 2024-09-01 (1,000 before)) | 50 records | per account | Creating a record fails | [developers.cloudflare.com](https://developers.cloudflare.com/dns/manage-dns-records/#dns-records-quota) |
 | Single Redirect rules per zone (`single_redirect_rules`) | 10 rules (per Free zone) | 5 rules | per account | Adding a rule fails | [developers.cloudflare.com](https://developers.cloudflare.com/rules/url-forwarding/#availability) |
+| Rate limiting rules per zone (`rate_limiting_rules`) | 1 rules (per Free zone; counted per IP over 10 seconds, with a 10-second block) | 1 rules | per account | Adding a rule fails | [developers.cloudflare.com](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability) |
 
 #### Cloudflare Pages
 
@@ -106,6 +107,7 @@ itself.
 | D1 storage (`d1_storage_bytes`) | 5 GB | - | per account | Writes fail | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
 | D1 rows read (`d1_rows_read_per_day`) | 5,000,000 rows a day | - | per account | Operation errors | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
 | D1 rows written (`d1_rows_written_per_day`) | 100,000 rows a day | - | per account | Operation errors | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
+| Rows written by one product's own database (`d1_product_rows_written_per_day`) | 100,000 rows a day (for the whole account) | 10,000 rows a day (per product; product_db refuses writes past it until midnight UTC) | per project | Operation errors | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
 
 #### Cloudflare R2
 
@@ -130,6 +132,7 @@ itself.
 | Monthly active users (`auth0_mau`) | 25,000 users | - | per account | Free tenants are not upgraded automatically | [auth0.com](https://auth0.com/pricing) |
 | Tenants (`auth0_tenants`) | 1 tenants | - | per account | Creation fails | [auth0.com](https://auth0.com/pricing) |
 | Custom domains (`auth0_custom_domains`) | 1 domains | 0 domains (adding one asks for a card, so don't) | per account | Needs a card | [auth0.com](https://auth0.com/pricing) |
+| MFA factors (Pro and Enterprise MFA) (`auth0_mfa_factors`) | 0 factors | 0 factors (Jim, 2026-12-15: Free includes none; infra guard IAC-003 fails a plan that turns one on) | per account | Shown as not included in your subscription | [auth0.com](https://auth0.com/pricing) |
 | Machine-to-machine tokens (`auth0_m2m_tokens_per_month`) | 1,000 tokens a month | 60 tokens a month (Jim, 2026-11-27: $0 in money. Infra plans, applies, drift and Infra Mint runs; CI uses mocks) | per account | Token requests fail | [auth0.com](https://auth0.com/pricing) |
 
 #### RapidAPI (Zillow data)
@@ -164,10 +167,24 @@ Settings that need Workers Paid (`usage_model`, `[limits]` above the free
 CPU time, `logpush = true`) are rejected by the repo check. The account has
 a card on file so R2 can hold encrypted backups
 ([HUM-67BQ](../../issues/human/turn-on-r2.md)), which makes Cloudflare a
-`billed` vendor with a $5 a month budget
-([cost/budgets/cloudflare.toml](../../cost/budgets/cloudflare.toml)). R2
-bills past its free allowance, so the Billing check holds what Cloudflare
-actually bills to that budget, and R2 storage stays well inside 10 GB.
+`billed` vendor with a $10 a month budget and a $5 alert line
+([cost/budgets/cloudflare.toml](../../cost/budgets/cloudflare.toml), Jim,
+2026-12-15). R2 bills past its free allowance, so the Billing check holds
+what Cloudflare actually bills to that budget, and R2 storage stays well
+inside 10 GB.
+
+Workers Paid ($5 a month) is approved for one reason: Cloudflare Email
+Service, which sends sign-in email from `jimhillr.com`
+([HUM task](../../issues/human/turn-on-workers-paid.md),
+`infra/src/stacks/email_sending.rs`). It includes 3,000 emails a month,
+then $0.35 per 1,000. On Workers Paid a Worker past its free limits bills
+instead of failing, so the free-plan budgets in `standards/radar/limits.toml`
+and the repo check above stay as they are: the usage check still flags a
+Worker long before it would bill. Cloudflare offers no hard spending cap.
+What holds the $10 is the daily Billing check (yellow past $5, red past
+$10), Cloudflare's own billing alert from the `cloudflare` stack at $5 of
+usage charges, and an automatic brake still to build
+([issue](../../cost/issues/cloudflare-spend-brake.md)).
 
 ### PostHog (session replay, decision 0001)
 

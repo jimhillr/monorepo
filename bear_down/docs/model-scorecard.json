@@ -1,0 +1,140 @@
+{
+  "from": 2005,
+  "to": 2025,
+  "games": {
+    "scored": 5698,
+    "pending": 0,
+    "brier": 0.21,
+    "base_rate_brier": 0.2216,
+    "bins": [
+      {
+        "low": 0.5,
+        "high": 0.6,
+        "count": 1205,
+        "said": 0.5588,
+        "happened": 0.5361
+      },
+      {
+        "low": 0.6,
+        "high": 0.7,
+        "count": 2501,
+        "said": 0.6345,
+        "happened": 0.6261
+      },
+      {
+        "low": 0.7,
+        "high": 0.8,
+        "count": 1252,
+        "said": 0.7443,
+        "happened": 0.76
+      },
+      {
+        "low": 0.8,
+        "high": 0.9,
+        "count": 657,
+        "said": 0.8431,
+        "happened": 0.8455
+      },
+      {
+        "low": 0.9,
+        "high": 1.0,
+        "count": 83,
+        "said": 0.9266,
+        "happened": 0.9639
+      }
+    ]
+  },
+  "playoffs": {
+    "scored": 11584,
+    "pending": 0,
+    "brier": 0.1248,
+    "base_rate_brier": 0.2387,
+    "bins": [
+      {
+        "low": 0.0,
+        "high": 0.1,
+        "count": 3505,
+        "said": 0.0219,
+        "happened": 0.0257
+      },
+      {
+        "low": 0.1,
+        "high": 0.3,
+        "count": 2080,
+        "said": 0.1949,
+        "happened": 0.2216
+      },
+      {
+        "low": 0.3,
+        "high": 0.5,
+        "count": 1737,
+        "said": 0.3975,
+        "happened": 0.3909
+      },
+      {
+        "low": 0.5,
+        "high": 0.7,
+        "count": 1439,
+        "said": 0.5962,
+        "happened": 0.574
+      },
+      {
+        "low": 0.7,
+        "high": 0.9,
+        "count": 1274,
+        "said": 0.798,
+        "happened": 0.7779
+      },
+      {
+        "low": 0.9,
+        "high": 1.0,
+        "count": 1549,
+        "said": 0.9754,
+        "happened": 0.9755
+      }
+    ]
+  },
+  "champion": {
+    "scored": 11584,
+    "pending": 0,
+    "brier": 0.0284,
+    "base_rate_brier": 0.0303,
+    "bins": [
+      {
+        "low": 0.0,
+        "high": 0.02,
+        "count": 7122,
+        "said": 0.0046,
+        "happened": 0.0037
+      },
+      {
+        "low": 0.02,
+        "high": 0.05,
+        "count": 2068,
+        "said": 0.0323,
+        "happened": 0.0319
+      },
+      {
+        "low": 0.05,
+        "high": 0.1,
+        "count": 1337,
+        "said": 0.0716,
+        "happened": 0.0853
+      },
+      {
+        "low": 0.1,
+        "high": 0.2,
+        "count": 864,
+        "said": 0.1373,
+        "happened": 0.1354
+      },
+      {
+        "low": 0.2,
+        "high": 1.0,
+        "count": 193,
+        "said": 0.2502,
+        "happened": 0.2021
+      }
+    ]
+  }
+}

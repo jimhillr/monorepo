@@ -16,7 +16,7 @@ use crate::tfschema::cloudflare::{
     BuildDnsRecord, BuildPagesDomain, BuildRuleset, BuildRuleset_Rules,
     BuildRuleset_Rules_ActionParameters, BuildRuleset_Rules_ActionParameters_FromValue,
     BuildRuleset_Rules_ActionParameters_FromValue_TargetUrl, BuildWebAnalyticsSite,
-    BuildWorkersCustomDomain, BuildZoneSetting,
+    BuildWorkersCustomDomain, BuildWorkersRoute, BuildZoneSetting,
 };
 use serde_json::json;
 use terrars::{Referable, Variable};
@@ -34,6 +34,19 @@ pub enum Target {
     /// domain. Its `workers.dev` address keeps working until the Worker
     /// turns it off.
     Worker(&'static str),
+    /// Keep the host's proxied `CNAME` to the Pages project of this name
+    /// (and its Pages custom domain), and send every request to the
+    /// Worker of the same name with a Workers route on `<host>/*`. The
+    /// Worker takes the host over with no downtime and nothing deleted,
+    /// since a custom domain can't be made while the record exists and IaC
+    /// never deletes; the record and Pages project retire later (Jim,
+    /// 2026-12-12, jimhillr/www's edge flags Worker).
+    Routed(&'static str),
+    /// A DNS-only (not proxied) `CNAME` to a name outside the zone, for a
+    /// vendor that serves the host with its own certificate and must see
+    /// the record itself, such as Auth0's managed certificates for the
+    /// sign-in domain.
+    DnsOnly(&'static str),
 }
 
 /// An Access application that covers a host, so a Worker host waits for
@@ -103,10 +116,12 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Redirect("www"),
                 existing_record: Some("43f0eb8feeb231e16fa10d231c391161"),
             },
-            // The public jimhillr site (jimhillr/www).
+            // The public jimhillr site: jimhillr/www prerenders it and the
+            // jimhillr-www Worker (jimhillr/www_worker) serves it, with
+            // edge flags (standards decision 0018, amendment of 2026-12-12).
             Host {
                 label: "www",
-                target: Target::Pages("www"),
+                target: Target::Routed("www"),
                 existing_record: Some("dedbc63219a10e115255fd375e7a7e67"),
             },
             // Jim, 2026-12-12: me and app "can point to our new 'me'
@@ -172,6 +187,10 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Pages("bear_down"),
                 existing_record: None,
             },
+            // Bear Down's live scoreboard Worker (bear_down/live, decision
+            // 0015), which the page reads; added with its first deploy
+            // (bear_down/issues/live-scores-service.md).
+            worker_host("bear-down-live"),
             // Controlled Chaos (SUB-001), Jim 2026-12-13: "move everything"
             // off pages.dev. jimhillr-controlled-chaos.pages.dev keeps
             // answering too.
@@ -180,9 +199,25 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Pages("controlled_chaos"),
                 existing_record: None,
             },
+            // Where people sign in to every jimhillr app (Auth0 custom domain,
+            // auth0 decision 0005). DNS-only: Auth0 issues the certificate and
+            // must see its own origin, which the auth0 stack prints as
+            // `sign_in_origin` (Jim, 2026-12-15: "Can't you update the DNS?").
+            Host {
+                label: "account",
+                target: Target::DnsOnly(SIGN_IN_ORIGIN),
+                existing_record: None,
+            },
         ],
     }]
 }
+
+/// The host Auth0 serves `account.jimhillr.com` from, as the auth0 stack's
+/// `sign_in_origin` output prints it. Auth0 picked it when it made the
+/// custom domain (`cd_qogDZwUQUL50LlXK`); if that output changes, this
+/// must follow it.
+pub const SIGN_IN_ORIGIN: &str =
+    "dev-jdadpn4pckxevrv5-cd-qogdzwuqul50llxk.edge.tenants.us.auth0.com";
 
 /// A host named after the Worker it serves (SUB-002): `pane` serves
 /// `jimhillr-pane`.
@@ -238,10 +273,11 @@ impl Zone {
     /// custom domain makes its own record.
     pub fn cname_target(&self, host: &Host) -> Option<String> {
         match host.target {
-            Target::Pages(project) => {
+            Target::Pages(project) | Target::Routed(project) => {
                 Some(format!("jimhillr-{}.pages.dev", project.replace('_', "-")))
             }
             Target::Redirect(to) => Some(self.fqdn(to)),
+            Target::DnsOnly(to) => Some(to.to_string()),
             Target::Worker(_) => None,
         }
     }
@@ -258,9 +294,9 @@ fn label_id(label: &str) -> String {
     }
 }
 
-/// Add every zone's records, Pages and Workers domains, redirects and TLS
-/// settings. A Worker host depends on each Access application in `guards`
-/// that covers it.
+/// Add every zone's records, Pages and Workers domains, redirects, rate
+/// limits and TLS settings. A Worker host depends on each Access
+/// application in `guards` that covers it.
 pub fn add_all(
     stack: &mut terrars::Stack,
     synth: &mut Synth,
@@ -291,14 +327,15 @@ fn add_zone(
         BuildDnsRecord {
             tf_id: tf_id.clone(),
             name: zone.fqdn(host.label).into(),
-            // 1 is "automatic", the only TTL a proxied record has.
+            // 1 is "automatic", the only TTL a proxied record has, and a
+            // fine one for a DNS-only record.
             ttl: 1.0.into(),
             type_: "CNAME".into(),
             zone_id: zone.id.into(),
         }
         .build(stack)
         .set_content(content)
-        .set_proxied(true)
+        .set_proxied(!matches!(host.target, Target::DnsOnly(_)))
         .set_comment("Managed by infra (cloudflare stack)")
         .set_prevent_destroy(true);
         if let Some(record) = host.existing_record {
@@ -307,7 +344,10 @@ fn add_zone(
                 &format!("{}/{record}", zone.id),
             );
         }
-        if let Target::Pages(project) = host.target {
+        if let Target::Routed(name) = host.target {
+            add_worker_route(stack, zone, host, name, &tf_id, guards);
+        }
+        if let Target::Pages(project) | Target::Routed(project) = host.target {
             BuildPagesDomain {
                 tf_id,
                 account_id: account_id.into(),
@@ -319,6 +359,7 @@ fn add_zone(
         }
     }
     add_redirects(stack, zone);
+    super::rate_limit::add(stack, zone);
     add_web_analytics_off(stack, synth, account_id, zone);
     for (setting, value) in TLS_SETTINGS {
         BuildZoneSetting {
@@ -355,6 +396,31 @@ fn add_worker_domain(
     .set_prevent_destroy(true);
     for guard in guards.iter().filter(|g| g.host == hostname) {
         domain = domain.depends_on(guard);
+    }
+}
+
+/// A Workers route sending every request for the host to the Worker
+/// `jimhillr-<name>`. It waits for every Access application covering the
+/// host, so the Worker never answers before Access guards its paths.
+fn add_worker_route(
+    stack: &mut terrars::Stack,
+    zone: &Zone,
+    host: &Host,
+    name: &str,
+    tf_id: &str,
+    guards: &[Guard],
+) {
+    let hostname = zone.fqdn(host.label);
+    let mut route = BuildWorkersRoute {
+        tf_id: tf_id.to_string(),
+        pattern: format!("{hostname}/*").into(),
+        zone_id: zone.id.into(),
+    }
+    .build(stack)
+    .set_script(format!("jimhillr-{name}"))
+    .set_prevent_destroy(true);
+    for guard in guards.iter().filter(|g| g.host == hostname) {
+        route = route.depends_on(guard);
     }
 }
 
@@ -398,7 +464,7 @@ fn add_redirects(stack: &mut terrars::Stack, zone: &Zone) {
         .iter()
         .filter_map(|host| match host.target {
             Target::Redirect(to) => Some((host, to)),
-            Target::Pages(_) | Target::Worker(_) => None,
+            Target::Pages(_) | Target::Worker(_) | Target::Routed(_) | Target::DnsOnly(_) => None,
         })
         .map(|(host, to)| {
             let from = zone.fqdn(host.label);
@@ -516,7 +582,7 @@ mod tests {
                     !NOT_A_PROJECT.contains(&label),
                     "{label} is reserved (SUB-004)"
                 );
-                if let Target::Pages(project) = host.target {
+                if let Target::Pages(project) | Target::Routed(project) = host.target {
                     assert_eq!(
                         label,
                         project.replace('_', "-"),
@@ -593,6 +659,21 @@ mod tests {
     }
 
     #[test]
+    fn the_sign_in_domain_is_a_dns_only_cname_to_auth0() -> anyhow::Result<()> {
+        let zones = zones();
+        let zone = zones.first().ok_or_else(|| anyhow::anyhow!("no zone"))?;
+        let host = zone
+            .hosts
+            .iter()
+            .find(|h| zone.fqdn(h.label) == super::super::auth0_branding::SIGN_IN_DOMAIN)
+            .ok_or_else(|| anyhow::anyhow!("account.jimhillr.com is not a host"))?;
+        assert_eq!(host.target, Target::DnsOnly(SIGN_IN_ORIGIN));
+        assert_eq!(zone.cname_target(host).as_deref(), Some(SIGN_IN_ORIGIN));
+        assert!(SIGN_IN_ORIGIN.ends_with(".edge.tenants.us.auth0.com"));
+        Ok(())
+    }
+
+    #[test]
     fn jimhillr_com_hosts_follow_jims_choices() {
         let zone = &zones()[0];
         let target = |label| {
@@ -602,7 +683,7 @@ mod tests {
                 .map(|h| h.target.clone())
         };
         assert_eq!(target("@"), Some(Target::Redirect("www")));
-        assert_eq!(target("www"), Some(Target::Pages("www")));
+        assert_eq!(target("www"), Some(Target::Routed("www")));
         assert_eq!(target("me"), Some(Target::Pages("me")));
         assert_eq!(target("app"), Some(Target::Redirect("me")));
         assert_eq!(target("cookbook"), Some(Target::Pages("cookbook")));

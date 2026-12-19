@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './app';
 
 /**
  * The masthead's one-tap scheme button is the page's only color control
@@ -12,7 +12,7 @@ test('the masthead button flips light and dark and is remembered', async ({ page
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/?arm=a');
   await expect(page.locator('li.game').first()).toBeVisible();
-  const toggle = page.locator('button.scheme-toggle');
+  const toggle = page.locator('button.ds-scheme-toggle');
   await expect(toggle).toContainText('Dark');
 
   await toggle.click();

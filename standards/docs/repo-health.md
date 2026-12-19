@@ -48,18 +48,11 @@ table differs from the file, so edit the TOML, never the tables.
 
 | Area | Runs | Red means |
 | --- | --- | --- |
-| Threats: CodeQL | Push to `main`, weekly | the scan itself failed; alerts show in the Security tab, not on the badge |
 | Threats: advisories | Daily | the audit itself failed. Advisories are warnings for now, so read the log even when it is green |
 | Threats: Dependabot | Dependabot's schedule | Dependabot couldn't update a manifest |
 | Free tiers | Daily | a free allowance went red on the ladder (at our budget, or 80% of a free limit with no budget), an overrun switch is on (the repo went private, an R2 bucket), or the billing check found a payment method, paid plan or charge. Yellow items are warnings in the run summary |
 | Secrets and live threats | Weekly | gitleaks found a secret in history, private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model |
 | Threats: public surfaces | Weekly, and on a push to `main` that changes what is exposed | a public host no threat model claims, a Worker that leaves workers.dev or preview URLs to Cloudflare's open defaults, or a live Worker, Pages domain or Access application the IaC doesn't define. The run summary has the inventory |
-
-### Review
-
-| Area | Runs | Red means |
-| --- | --- | --- |
-| PR approvals | Every 15 minutes | the auto-review run failed, so green agent PRs its rules allow aren't being approved |
 
 ### Infrastructure
 

@@ -326,6 +326,20 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** Jim, 2026-12-02; [genai/AGENTS.md](../../genai/AGENTS.md),
   [genai/docs/orchestration.md](../../genai/docs/orchestration.md).
 
+## Graceful degradation
+
+- **Means:** an app slowing its optional parts, then rate-limiting, as
+  its capacity level on the [runway bar](#runway-bar) falls (not its
+  money level), so it never meets a free
+  limit or budget cap first, while its essentials (sign-in, data
+  deletion and export, privacy, safety, the money page, saving your own
+  work) never stop. The same for everyone: never keyed on sponsorship or
+  IP address.
+- **Not:** blocking people who don't pay, or an outage.
+- **Source:** Jim, 2026-12-13,
+  [design_system 0004](../../design_system/docs/decisions/0004-runway-bar-and-graceful-degradation.md),
+  rules in [degradation.md](../../design_system/docs/degradation.md).
+
 ## Human review
 
 - **Means:** a PR with a red attention tag or a cost change waits, labelled
@@ -397,6 +411,15 @@ source holds the full rule. Terms are in alphabetical order.
   still call the repository a monorepo.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Name things jimhillr"),
   [naming.md](naming.md).
+
+## Job engine
+
+- **Means:** the dev-plane service in `operate` that runs deterministic
+  scheduled jobs (checks, syncs, reports, rebuilds), each defined as a
+  file in the repo and leaving a record of every run.
+- **Not:** an agent scheduled task, or a forge's scheduled pipeline or
+  workflow; neither may run deterministic scheduled work.
+- **Source:** Jim, 2026-12-14, [operate decision 0003](../../operate/docs/decisions/0003-job-engine.md).
 
 ## Just-in-time access
 
@@ -502,6 +525,20 @@ source holds the full rule. Terms are in alphabetical order.
   "Yes"), [performance decision 0001](../../performance/docs/decisions/0001-performance-domain.md).
   Jim's earlier question, 2026-11-28: "How are we handling performance
   testing?" ([decision 0002](../../performance/docs/decisions/0002-performance-testing.md)).
+
+## Persona
+
+- **Means:** a named kind of user an app declares in code (new fan,
+  guardian, learner, expert, sponsor): the flag choices, the level to
+  view as and the sample data that make the app look as it does for
+  them. An admin or tester turns one on for their own account to see the
+  app as that person would, and the tests run the app as each one.
+- **Not:** signing in as another real person, and never a way to gain
+  a right: a persona only narrows, and works on sample data for roles
+  you don't hold.
+- **Source:** Jim, 2026-12-14 ("turn on a persona for my account such
+  that I don't need a slew of accounts"),
+  [auth_sdk decision 0007](../../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md).
 
 ## Phase
 
@@ -654,6 +691,18 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** a plan or an agent skill.
 - **Source:** [runbooks/README.md](runbooks/README.md).
 
+## Runway bar
+
+- **Means:** the thin strip at the top of every app header showing the
+  app's health level (`good` green, `watch` yellow, `critical` red), the
+  worse of the suite's money runway and the app's own capacity, which
+  opens an explainer linking to the app's money page and the sponsor
+  portal. It tracks no one.
+- **Not:** the financial ledger's `runway.json` alone, which is only the
+  money half.
+- **Source:** Jim, 2026-12-13,
+  [design_system 0004](../../design_system/docs/decisions/0004-runway-bar-and-graceful-degradation.md).
+
 ## Seat
 
 - **Means:** a place for one vendor behind a port. Every vendor
@@ -733,8 +782,9 @@ source holds the full rule. Terms are in alphabetical order.
   Use "threat" only in a quote of Jim, an outside source's name (such as
   STRIDE threat categories) or a name not yet renamed.
 - **Not:** a domain of its own, or a word for new names. Names that still
-  say threat (the `threat/` project and CLI, `docs/threat.toml`, THR rule
-  IDs, threat-model issue files and workflows) are renamed in phases,
+  say threat (`docs/threat.toml`, THR rule
+  IDs, threat-model issue files and workflows; the `threat/` project
+  became `risk/model` and `risk/cli` on 2026-12-14) are renamed in phases,
   tracked in the issue files named `risk-rename-*` in `issues/`.
 - **Source:** Jim, 2026-11-28 (decision card: "Threat is one item in
   risk"), Jim, 2026-12-12 (above), [security.md](security.md).

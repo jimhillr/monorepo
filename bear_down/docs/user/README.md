@@ -11,8 +11,8 @@ other NFL team can pick theirs and get the same guide for their team.
 It works this out by playing the rest of the season and the playoffs
 100,000 times on a computer, once with each result of each game, and
 comparing how often the Bears win it all. The site is rebuilt every night,
-and every hour while games finish on game days, so the odds include the
-latest final scores.
+and every 10 minutes while games finish on game days, so the odds include
+the latest final scores.
 
 ## Getting started
 
@@ -35,7 +35,8 @@ team" below.
 
 ## How to pick your team
 
-At the top of the page, **Your team** lists all 32 NFL teams. Choose yours
+At the top of the page, **Your team** lists all 32 NFL teams (on a phone it
+shows just your team's short name, such as CHI; tap it). Choose yours
 and the page shows that team's guide: its record and odds, and which games
 to root for to help that team win the Super Bowl or make the playoffs,
 with every explanation written for that team.
@@ -56,7 +57,7 @@ with every explanation written for that team.
   different, tell us (see "Getting help").
 - The **NFC North** button and the "all four NFC North teams" odds appear
   only for the Bears, Lions, Packers and Vikings.
-- **Past weeks** is on the Bears' guide only for now; the "I disagree" button is on every team's.
+- **Past weeks** and the "I disagree" button are on every team's guide.
 
 ## How to read this week's rooting list
 
@@ -69,8 +70,8 @@ Each game in the list shows:
   past results otherwise ("Elo estimate, no betting line yet"). A game that
   has kicked off says **In progress**; about four hours after kickoff it
   says **Played: the guide updates soon** instead of a pick, because
-  rooting for a finished game no longer helps. The next rebuild (within
-  about an hour or two on a game day, overnight otherwise) then drops it.
+  rooting for a finished game no longer helps. The next rebuild (often within
+  an hour on a game day, overnight otherwise) then drops it.
 - **The verdict:** "Root for the Packers", for example, with how much that
   result helps, such as "+0.19% Super Bowl odds". That number is the
   difference in the Bears' chance between the two results of the game, so
@@ -80,6 +81,13 @@ Each game in the list shows:
   to feel. Now and then the two goals disagree: a pick that helps the Super
   Bowl chance can cost playoff odds, and then that number has a minus sign,
   such as "−1.4% playoff odds".
+- **Probably the Packers** instead of "Root for the Packers" marks a lean:
+  the pick holds with the model as it is, but turns the other way under a
+  reasonable change to its assumptions, such as the betting line being off
+  or teams being further from their ratings than we think. The first
+  reason under it says which. Treat a lean as a gentle nudge, not a sure
+  thing. Every pick is checked this way, so one that still says "Root for"
+  held up under all of them.
 - **Why it matters**, open on the top two games and one tap away on the rest: how the game reaches the Bears (a division
   rival, the wild-card race, a tiebreaker such as strength of victory, or
   who the Bears might meet in the Super Bowl), which way each effect pulls
@@ -107,9 +115,9 @@ The one that's highlighted is in use:
 - **Bears Super Bowl** (the default; it carries your team's name when you
   pick another team): ranks games by how much they move the Bears' chance
   of winning the Super Bowl.
-- **Make the playoffs:** ranks games by how much they move the Bears'
-  chance of making the playoffs at all. Use it when you just want to get
-  in.
+- **Make the playoffs** (**Playoffs** on a phone): ranks games by how much
+  they move the Bears' chance of making the playoffs at all. Use it when
+  you just want to get in.
 - **NFC North** (for NFC North teams only): ranks games by how much they
   move the chance that the Bears, Lions, Packers and Vikings all reach the
   divisional round. It's a long shot for division pride, so many games show
@@ -172,12 +180,38 @@ on purpose, the button is there even when your browser has Do Not Track or
 Global Privacy Control on. Every team's guide has it, and each message says
 which team's guide it was on, so each team's feedback is counted apart.
 
+## How to follow a game live
+
+While a game is on, its card shows the score, the quarter and the clock,
+for example "Lions 17, Vikings 14 · Q3 4:12", and above the games the page
+says how old the scores are and where they come from: "Live scores updated
+8 seconds ago, from BALLDONTLIE". Keep the page open; it checks about every
+15 seconds while a game is on, and not at all while the tab is hidden or
+you are offline.
+
+- **Delayed** means the scores are more than 30 seconds old.
+- Past 2 minutes the page hides them and the card says "In progress"
+  again, because an old score shown as current is worse than none.
+- A game says **Final** only when the score source says so, and "Final,
+  being checked" when two sources disagree.
+- "Live scores are paused until midnight UTC" means the day's limit of
+  requests is spent; the cards go back to kickoff times until then.
+
+Live scores don't change the picks: those still come from the simulated
+seasons and update after games finish. Getting the scores sends no cookie
+and no id. On bear-down.jimhillr.com the page first runs Cloudflare
+Turnstile, an invisible check that the request comes from a real browser on
+our site, and gets a 15-minute pass that it keeps in memory only; the page
+stores nothing on your device for it. If the check can't run, the cards
+show kickoff times without live scores.
+
 ## How to look back at a past week
 
 Under the list, **Past weeks** lets you pick an earlier week of the season
 (it appears once the site has some to show). Choose one and the page shows
 that week's guide in the same layout, from the results known before that
-week: the Bears' odds then and which games to root for. A note at the top
+week: your team's odds then and which games to root for. Picking another
+team goes back to this week, with that team's past weeks in the picker. A note at the top
 says which week you're looking at, and **Back to this week** (or **This
 week** in the picker) returns to the current guide.
 
@@ -206,18 +240,159 @@ regular-season games at home, without an antenna.
    last day to cancel before it renews). A monthly plan runs 30 days from
    the day you subscribe; NFL Sunday Ticket is paid once for the rest of
    the season. Week 18's channels are set only after week 17, so its game
-   is counted once they are.
+   is counted once they are. Under each game, Bear Down says where its
+   channel comes from: the date we checked it and a link to where we found
+   it, or, for a Sunday afternoon game, the league's rule that puts it on
+   CBS or FOX.
+   When another plan costs at most $10 more (fewer subscriptions, say),
+   a line under the total names it, such as "For $7.04 more: FOX One and
+   YouTube TV, 3 subscriptions instead of 7". Tap it to see its steps.
 4. **Prices** lists each price with the date we last checked it and a link
    to where we found it. Prices are before tax, with ads, and without
    trials or deals, and they change often, so check before you buy. Bear
    Down earns nothing from these services.
+   Under them, **Deals that may lower this** lists deals on the services
+   your plan buys, such as a bundle of two of them or a membership you may
+   already have that includes one, each with the date we checked it, its
+   last day when it has one, and a link to where we found it. Whether you
+   get a deal depends on you (a new subscriber, a member somewhere), so it
+   is never taken off the total. The links are plain links: no affiliate
+   codes and no tracking.
 5. **Back to the rooting guide** returns to this week's games. The full
    schedule has its own link (`?view=schedule`), so you can share it.
+
+## How to see the week ahead
+
+The full schedule (see above, or add `?view=schedule` to the address)
+opens with **The week ahead**: every game this week, in kickoff order
+under each day, so you don't need another site to follow your week.
+
+- A finished game shows **Final**, the score and whether the result was
+  good or bad for your team. Tap it to see what we said before it: who
+  we rooted for, the line, our win chance and where it was on.
+
+- Each game shows its kickoff time (US Eastern), the betting line, such
+  as "Line: Chiefs by 3.5", and our chance for the favorite to win.
+- **TV** names who shows it. "In some markets" means a Sunday afternoon
+  CBS or FOX game that only some areas get. Beside it, Bear Down says
+  where that comes from: the date we checked it and a link, or the
+  league's Sunday afternoon rule. Week 18 and playoff channels say
+  "Channel not set yet" until the league sets them.
+- The pill says what the game means for your team's Super Bowl odds:
+  who to root for and by how much, or that it doesn't matter. Your
+  team's own game has a colored edge.
+- The small print names the sources (nflverse for the schedule and
+  lines; the win chances and picks are ours) and when the page was
+  built. If it hasn't been rebuilt for more than a day, it says so,
+  since kickoff times and channels can change.
+
+## How to see the standings
+
+Under the team card, **Full NFL standings and playoff seeding** opens
+the standings page:
+
+- **Playoff seeding** for the AFC and the NFC: the seven teams that would
+  make the playoffs if the season ended today, in seed order, then
+  everyone else in line.
+- **Every division**, with each team's record, division record and
+  conference record.
+- **Ties explained.** Under each table, one line per tie says which
+  tiebreaker decided it, such as "Tied at 10-6: Steelers ahead of Ravens
+  on head-to-head."
+- **Marks** beside every team: **Clinched division**, **Clinched playoff
+  spot**, **In the hunt** or **Eliminated**. A mark only appears once it
+  is certain from wins and losses, so a team that is in or out only on a
+  tiebreaker shows **In the hunt** until its games are done.
+
+The top of the page says which day's games it includes, when it was
+built and when the next game kicks off. It is rebuilt within about an
+hour of each final on game days; if a game that has ended isn't there
+an hour later, the page is behind. Bear Down works the standings out
+itself from the nflverse results, and the NFL's own tiebreakers after
+strength of schedule (which use points) aren't counted.
+
+## How to see who is hurt
+
+Under the team card, **This week's injury reports** opens the injuries
+page on your team's game, with your team and its opponent together:
+
+- **One section per game** of the week, in kickoff order, with both
+  teams' reports.
+- **Each player listed**: position, injury, how much they practiced at
+  the week's last practice (**Did not practice**, **Limited** or
+  **Full**) and their game status (**Out**, **Doubtful** or
+  **Questionable**). **None** means the player is expected to
+  play; game statuses come with the final report, the day before the
+  game.
+- **Teams on a bye** are listed at the bottom.
+
+The top of the page says whose week the reports are from, when nflverse
+last updated them and when the page was built. Before a week's first
+reports (Wednesday for Sunday games) it shows the week before's and
+says so. The reports come from nflverse, which republishes the league's
+reports and updates them every day in season; if nflverse hasn't updated
+for more than three days during the season, the page says **Not updated
+since** with the date. Players ruled inactive about 90 minutes before
+kickoff aren't on it, since teams announce those after the last report.
+
+## How to check how accurate the odds are
+
+Under the list, **How accurate is this?** (also linked from the line at
+the bottom of the guide that says how many seasons were simulated) shows
+how the odds have done:
+
+- **What we've said this season.** Since the record started, every build
+  of the page is saved exactly as it was published, never rebuilt. Each
+  game is scored on the last win chance we showed before it was played:
+  the table shows, for example, how often the favorite won when we gave
+  it 60 to 70%. Playoff odds are scored once the playoff field is set and
+  Super Bowl odds once it has been played. While there are only a few
+  results it says they are too few to judge by.
+- **Tested on 2005 to 2025.** The same model run on every past season
+  from what was known before each week, with the same tables.
+- **What the model uses and what it can't see.** A game's win chance
+  comes from the betting line when one is posted (this week's games and
+  usually next week's), and after that from Elo team ratings built from
+  results and moved three quarters of the way toward what those lines say about
+  each team, so a quarterback injury the line has priced in still counts
+  a month later. It can't see injuries, rest or weather except as far as the
+  betting line already counts them.
+
+Every number is a chance, not a promise: a team we give 70% should still
+lose about three times in ten. The odds are good when, over many games,
+our 70% calls come true about 70% of the time, and that is what the
+tables let you check.
+
+## How to see team and player stats
+
+Under the team card, **Bears team and player stats** (with your team's
+name) opens that team's stats page:
+
+- **Season**: points, yards, passing and rushing for and against,
+  turnover margin, sacks, sacks allowed and penalty yards, each with the
+  team's rank in the league, where 1st is best.
+- **Last game**: the score and the two teams side by side: yards,
+  passing, rushing, turnovers, sacks, penalties and field goals.
+- **Leaders**: the team's top three in passing, rushing, receiving,
+  tackles, sacks and interceptions.
+
+**League leaders and every team** at the bottom opens the league's top
+five in each and a link to every team's page.
+
+The numbers come from nflverse, a free public NFL data project, which
+adds each game overnight after game days and the league's stat
+corrections by Thursday. The top of the page says which week it goes
+through, when nflverse last updated it and when the page was built, and
+says so in bold when nflverse is two or more days behind a game that has
+been played. A player traded during the season shows all of their
+numbers under their latest team. If the stats couldn't be read, the page
+says so and they come back with the next build.
 
 ## How to change the colors
 
 In the top bar, **Dark** / **Light** switches between the night-stadium
-and daylight looks in one tap. Without a choice, the page matches your
+and daylight looks in one tap (on a phone it is the moon or sun button
+beside the name). Without a choice, the page matches your
 device, and your browser remembers the one you pick.
 
 Accessible mode (larger, easier-to-read type and stronger contrast) follows
@@ -232,7 +407,14 @@ itself: a team you starred, Dark or Light if you picked one, a random id
 that keeps you on the same version of the page. What feedback sends, where
 it goes and how long it's kept are under
 [How to tell us a verdict is wrong](#how-to-tell-us-a-verdict-is-wrong). Cloudflare Web
-Analytics counts visits without cookies or a personal id.
+Analytics counts visits without cookies or a personal id. Live scores come
+from our own scoreboard service: no cookie, no id, and it keeps no log of
+who asked. To keep the scores to this site, the page runs Cloudflare
+Turnstile once when it first reads them. Turnstile looks at signals from
+your browser to tell it from a script. Our service doesn't pass your IP
+address on when it checks the answer, and the pass holds only a random
+number for rate limits, nothing about you, and lives in the page's memory
+for 15 minutes.
 
 ## How to support Bear Down
 
@@ -249,11 +431,13 @@ page with every dollar in and out is coming soon.
 - **"Loading this week's gamesâ¦" never goes away, or the page says it
   couldn't load the rooting guide.** Reload the page. bear_down needs a
   recent Chrome, Edge, Firefox or Safari with JavaScript turned on.
-- **The odds don't include a game that just ended.** The site rebuilds
-  every hour while games finish on game days (Sunday, and Thursday,
-  Saturday and Monday nights) and every night, from a public results file
-  that can itself run a little behind. So a final score usually shows
-  within an hour or two, and by the next morning at the latest. The footer
+- **The odds don't include a game that just ended.** The site checks for
+  new final scores every 10 minutes while games finish on game days
+  (Sunday, and Thursday, Saturday and Monday nights) and rebuilds every
+  night, from a public results file that can itself run a little behind.
+  The service that starts those checks sometimes starts them late, so a
+  final score often shows within an hour, and by the next day at the
+  latest. The footer
   says which game is the latest one included and when the guide was built.
 - **"No games this week."** There are no games left to play in the week
   the page is showing, such as between the end of the regular season and

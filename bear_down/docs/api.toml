@@ -1,0 +1,46 @@
+# Bear Down's API endpoints, each with exactly one access category
+# (cost decision 0005, cost/docs/api.md). Checked by `cost api-check` in
+# the audit (API-001 to API-009).
+#
+# The Worker still answers at bear-down-live.jimhillr.com until
+# issues/live-scores-api-host.md moves it to the host below.
+host = "api.bear-down.jimhillr.com"
+site = "bear-down.jimhillr.com"
+
+[[source]]
+name = "balldontlie"
+terms = "https://www.balldontlie.io/terms"
+terms_updated = "2026-10-20"
+read = "2026-12-13"
+api_resale = false
+notes = "Section 6: no substitute sports-data API or feed, whether paid or free. Every endpoint carrying it stays site-only unless Jim signs a written agreement with them."
+
+[[source]]
+name = "nflverse"
+license = "CC-BY-4.0"
+read = "2026-12-15"
+api_resale = true
+notes = "nflverse-data games.csv is CC-BY-4.0; our odds are computed from it and may be served to third parties once the monetized gates hold (bear_down decision 0019)."
+
+[[endpoint]]
+path = "/v1/live/scoreboard.json"
+access = "site-only"
+sources = ["balldontlie"]
+
+[[endpoint]]
+path = "/live/scoreboard.json"
+access = "site-only"
+sources = ["balldontlie"]
+notes = "Legacy path, closed: answers 403 site_only like the /v1 path to any call without a pass (LEGACY_OPEN false)."
+
+[[endpoint]]
+path = "/v1/odds/{team}.json"
+access = "site-only"
+sources = ["nflverse"]
+notes = "Current computation's rooting guide for one team from bear_down_odds / bear_down_odds_current (bear_down decision 0019 point 4); site-only until x402 is ready, never serves provisional rows."
+
+[[endpoint]]
+path = "/v1/odds/{team}/{inputs}.json"
+access = "site-only"
+sources = ["nflverse"]
+notes = "Past computation's rooting guide for one team by inputs key, append-only and immutable (bear_down decision 0019 point 4); site-only until x402 is ready, never serves provisional rows."

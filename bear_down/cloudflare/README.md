@@ -3,9 +3,12 @@
 Deploys the bear_down site to Cloudflare Pages at
 <https://bear-down.jimhillr.com>.
 
-- `mise run release` runs the season simulation (`bear_down_cli`, which
-  downloads nflverse `games.csv`) into `../web/public/rooting.json`, then
-  bundles the web app into `../web/dist/public`.
+- `mise run release` bundles the web app into `../web/dist/public`, then
+  runs the season simulation (`bear_down_cli`, which downloads nflverse
+  `games.csv`) into the bundle: `rooting.json`, every team's guide, every
+  past week and the prerendered `index.html`. With `RELEASE_REUSED=1` it
+  starts from a bundle already there and keeps its past weeks
+  (`--archive-keep`).
 - `mise run deploy` runs `release`, creates the Pages project within the free
   tier budget (`standards/scripts/free-tiers.sh pages-project`) and uploads
   the site with `wrangler pages deploy`. It needs `CLOUDFLARE_API_TOKEN` and
@@ -17,6 +20,16 @@ so it downloads the latest results, reruns the simulation (a second, same
 sized one gives the banner's "odds up from" line) and recomputes the
 banner. See
 [decision 0009](../docs/decisions/0009-cloudflare-pages-nightly-cd.md).
+
+On NFL game days,
+[bear-down-gameday.yml](../../.github/workflows/bear-down-gameday.yml)
+redeploys it once a game the live guide lists has gone final. Each deploy
+from `main` that passes its `cd` evals saves `../web/dist` in the Actions
+cache (`RELEASE_CACHE` in [mise.toml](mise.toml)); a game-day run restores
+the latest one when no commit since it affects bear_down, skips CI and the
+app bundle, and simulates only the guides and any past week a final just
+completed: about 20 seconds of data on 4 cores, 40 when a week completes,
+instead of 6 minutes. It is still a deploy of the same `main` commit.
 
 ## Smoke tests after deploy
 

@@ -1,6 +1,7 @@
 # sparkhill/blue_eel_cloudflare: cloudflare-pages project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
 # affected-by: ../blue_eel
+# affected-by: ../blue_eel_bevy
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }
@@ -25,13 +26,22 @@ dir = "{{config_root}}/../blue_eel"
 # routes, so it loads with 200, with the route's own canonical link and
 # og:url (WEB-103, WEB-108). Its 404.html, the same page with no canonical
 # link, makes Pages answer any other address with a real 404 (WEB-106); the
-# app itself then shows its wrong-page screen. tests/config.rs checks the
-# route list matches the app's routes.
+# app itself then shows its wrong-page screen. The app then prerenders each
+# of them. tests/config.rs checks the route list matches the app's routes.
 run = [
   "mise run release",
   "cp \"{{config_root}}/_headers\" dist/public/_headers",
   # WEB-305: a year, immutable, for each file dx named with its content hash
   # (dx 0.7 names them like blue_eel-dxh70d39c1cf548031.js).
   "for file in dist/public/assets/*-dxh*.js dist/public/assets/*-dxh*.wasm; do [ -e \"$file\" ] || { echo \"no hashed bundle file like $file\"; exit 1; }; printf '\\n/assets/%s\\n  Cache-Control: public, max-age=31536000, immutable\\n' \"${file##*/}\" >> dist/public/_headers; done",
+  # The practice-screen mode's Bevy screen (../blue_eel/src/bevy_js.rs),
+  # fetched from /bevy/ only by a learner on that mode. Its own mise.toml
+  # brings the wasm-bindgen its build needs.
+  "cd ../blue_eel_bevy && mise run release:web",
+  "rm -rf dist/public/bevy && mkdir -p dist/public/bevy && cp ../blue_eel_bevy/dist/web/game.js ../blue_eel_bevy/dist/web/game_bg.wasm dist/public/bevy/",
   "cargo run --quiet --manifest-path \"{{config_root}}/Cargo.toml\" --bin site_files -- dist/public \"$(git log -1 --format=%cs)\"",
+  # Then the app prerenders each of those pages from its own components:
+  # the route's title, description and page in its HTML (WEB-101,
+  # WEB-201, WEB-306; ../blue_eel/src/prerender.rs). Native, not wasm.
+  "cargo run --quiet -- prerender dist/public",
 ]

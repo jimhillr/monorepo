@@ -7,9 +7,15 @@
 # 'unsafe-eval': Dioxus's document::eval, which the practice canvas and the
 # saved progress use (../blue_eel/src/components/practice.rs,
 # ../blue_eel/src/components/settings_panel.rs), runs its JavaScript with
-# new Function(). Everything else is same-origin only.
+# new Function(). connect-src adds the management app's Worker, which an
+# adult's "Share with an expert" calls (sparkhill decision 0005,
+# ../blue_eel/src/share.rs). It also adds the jimhillr Auth0 tenant, where a
+# guardian's sign-in code is swapped for a token when they start a timed
+# learner session (sparkhill decision 0006 item 4,
+# ../blue_eel/src/learner_session.rs; off until progress is kept per learner).
+# Everything else is same-origin only.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self' https://manage.blue-eel.jimhillr.com https://account.jimhillr.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -39,6 +45,67 @@
 /congratulations
   Cache-Control: public, max-age=0, must-revalidate
 
+# The experts' pages (../blue_eel/src/experts.rs): kept out of search, as
+# the management app was.
+/experts
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+# An expert's views (sparkhill decision 0007 item 2), out of search too.
+/shared-learners
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/tracings
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/feedback
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/lettering
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/contact-sheets
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/setup-links
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/practice-lab
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+# Practice settings (sparkhill decision 0007): a form, not content.
+/settings
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+# Sign in and a guardian's views (sparkhill decision 0007): forms for a
+# signed-in adult, not content.
+/sign-in
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/session
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/learners
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/sharing
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/privacy
+  Cache-Control: public, max-age=0, must-revalidate
+
 /version.json
   Cache-Control: public, max-age=0, must-revalidate
 
@@ -55,3 +122,9 @@
 
 /assets/icons/*
   Cache-Control: public, max-age=86400
+
+# The practice-screen mode's Bevy build (../blue_eel/src/bevy_js.rs): its
+# names stay the same across builds, and its JavaScript and wasm must match
+# each other, so checked on every load like the pages.
+/bevy/*
+  Cache-Control: public, max-age=0, must-revalidate

@@ -19,7 +19,7 @@ progress is kept under their own name.
    **Begin** button. Press **Begin** to start on the letters, beginning
    with **b**. A learner who has moved on to the words or capitals goes
    straight back to their level.
-3. Optional: press the **Settings** button (three dots) at the top right and type the learner's name as
+3. Optional: open **Practice settings** in the left bar (on a phone, open it with the menu button at the top left), type the learner's name as
    **Student**, then **Save**, so their progress is kept under their name
    (see [How to set up a learner](#how-to-set-up-a-learner)).
 
@@ -61,11 +61,25 @@ wobbly. It must have every stroke, start and end in the right places and
 sit on the right lines, so a letter drawn backwards, too small, or as a
 different letter doesn't pass.
 
+## Who you are using Blue Eel as
+
+The round button at the top right always says who is using Blue Eel and
+as what: **This device, Guest** when nobody is signed in, or a grown-up's
+role (**Guardian**, **Expert** or **Admin**), or the learner's name under
+**Learner** while a learner session runs. The left bar (a rail beside the
+page on a tablet or computer, the menu at the top left on a phone) lists
+only that role's pages: a guest sees the practice levels, **Practice
+settings** and **Sign in**; a guardian sees **Start a session**, **My
+learners** and **Sharing**. A grown-up with more than one role picks one
+from that button's menu, which also has **Sign out**, and Blue Eel opens
+as that role next time on the same device. A learner has no left bar at
+all.
+
 ## How to set up a learner
 
-Press the **Settings** button (three dots) at the top right to open **Settings**:
+Open **Practice settings** in the left bar (on a phone, open it with the menu button at the top left). **Save** takes you back to practice with the new settings.
 
-![The Settings panel on a phone, with Student, Sequence and Technique](blue-eel-settings-phone.png)
+![Practice settings on a phone, with Student, Sequence and Technique](blue-eel-settings-phone.png)
 
 - **Student:** the learner's name. Each name has its own progress on this
   device; with no name the progress is kept under "Standard". A new name
@@ -127,10 +141,15 @@ order of the strokes and the way each one is drawn, and forgives a letter
 written a little off the lines, a little small or a little wobbly. Learners
 still get today's check. To try the new one on your own device:
 
-1. Open <https://blue-eel.jimhillr.com/letter>. The
-   experts' settings are in Settings, under **For domain experts**.
-2. Press the **Settings** button (three dots) at the top right to open **Settings**. Under **Student**, type a name of your
-   own, so your practice is kept apart from any learner's.
+1. Open <https://blue-eel.jimhillr.com/settings> (**Practice settings**
+   in the left bar; on a phone, open it with the menu button at the top
+   left). Under **Student**, type a name of your own, so your practice is
+   kept apart from any learner's, and press **Save**.
+2. Sign in as an expert (**Sign in** in the left bar, then **Expert
+   sign-in**) and open **Practice lab** in the left bar. The experts'
+   modes are there, under **For domain experts**, and nowhere else: the
+   [experts' guide](experts.md#how-to-try-the-experts-modes-the-practice-lab)
+   explains the lab.
 3. Under **Check** (and **While drawing**, below), choose:
    - **points**: today's check, which looks at where the ink is.
    - **curves**: the new check decides, and after a miss it says what to
@@ -141,7 +160,7 @@ still get today's check. To try the new one on your own device:
      and why (for example "stroke 2 is drawn backwards"), with the
      numbers behind it. A miss also says what to change, by the new
      check.
-4. Press **Save**, then **Start**, and practice as a learner would. Try
+4. Press **Save and try it**, then **Start**, and practice as a learner would. Try
    letters drawn well, drawn badly and drawn the way children often do.
    Under **Letters**, choose a lettering version: **v0 (traced)** for the
    letters as traced by hand, small wobbles and all, **v1 (rigid)** for the
@@ -163,14 +182,22 @@ still get today's check. To try the new one on your own device:
    Under **Font**, choose **letters** to see all of Blue Eel's words in
    its own letters, the same shapes the demonstration draws.
    Under **Look**, choose **design-system** to see Blue Eel in the new
-   jimhillr look: the same teal, with new type, spacing and buttons. It
-   changes as soon as you pick it, and **classic** brings the old look
-   back. Tell us whether you would like it to become the look for
+   jimhillr look: the same teal, with new type, spacing and buttons, on
+   the practice pages once you save it, and **classic** brings the old
+   look back. Tell us whether you would like it to become the look for
    everyone.
    Under **While drawing**, choose **on** to see ink that leaves the
    letter turn orange and thin, and ink going the wrong way along the
    letter turn purple and dashed, as it is drawn; tell us whether it
    helps a young learner or gets in the way.
+   Under **Practice screen**, choose **bevy** to draw on the same screen
+   built with a game engine instead of the web page's canvas: smoother
+   ink that tapers like a pen, and the letter lighting up where you have
+   traced it. The buttons and words around it stay the same. It is a
+   larger download the first time you press **Start** (a few seconds on
+   a slow connection), and if the device can't run it the usual screen
+   appears instead. Tell us which one feels better to write on, and on
+   which device.
    Tell us whether the words a miss shows are the right ones for a
    young learner.
 
@@ -196,8 +223,86 @@ picks these choices for one learner. Open it on the learner's tablet
 sets and asks **Which learner?**: pick the learner's name, or
 **Someone new** and type it, then press **Save for** their name. Press
 **Not now** to leave everything as it was. The choices are kept for that
-learner on that tablet only; the link sends nothing anywhere. You can
-see or change them later in Settings, under **For domain experts**.
+learner on that tablet only; the link sends nothing anywhere. To change
+them, ask the expert for a new link.
+
+## How to share a learner's practice with an expert
+
+Blue Eel keeps everything on your device. If one of Blue Eel's experts
+asks to see a learner's practice, a grown-up can choose to share it:
+
+1. A guardian signed in: open **Sharing** in the left bar and pick the
+   learner. Without signing in: open **Practice settings** (in the left
+   bar) on the learner's device, with the learner's name under
+   **Student** saved.
+2. Under **Share with an expert**, read what is shared: from now on,
+   each letter and word the learner finishes, whether Blue Eel's check
+   passed it, and the drawing (the newest 3 of each are kept). The
+   learner's name, anything typed and anything from before are never
+   shared.
+3. Type the email the expert signs in with, tick that you are the
+   learner's parent, guardian or teacher and agree, and press **Share**.
+   Only Blue Eel's own experts can be added; any other email is refused.
+4. The expert sees the learner as a code (shown in the panel), never a
+   name.
+
+To stop, press **Remove** beside the expert. When the last expert is
+removed, or you press **Stop sharing and delete what was shared**,
+everything shared is deleted. Sharing is not open yet: until it is, Share
+says so and nothing is sent.
+
+## How a guardian starts a learner session
+
+A parent or guardian can add their learners and let one of them
+practice for a set time, all in Blue Eel:
+
+1. Open **Sign in** in the left bar (the round button at the top right
+   offers it too), press **Guardian sign-in** and sign in with your
+   jimhillr account. Blue Eel asks you to sign in (with your passkey, or
+   your password) every time, even if you signed in a minute ago. A
+   passkey is faster and safer: see
+   [How to sign in with a passkey](../../auth_sdk/docs/user/README.md#how-to-sign-in-with-a-passkey).
+2. The first time, open **My learners** in the left bar: read what Blue
+   Eel keeps, answer the one question about you, and add each learner
+   with a nickname and a picture. You can also invite a second guardian
+   there, or join a learner with a code another guardian gave you.
+3. Open **Start a session** (Blue Eel opens it once you sign in) and set
+   it up: the **Learner** (their picture), **What to practice**
+   (Letters, Words or Capitals), the **Sequence**, the **Technique** and
+   **How long?** (15, 30, 45 or 60 minutes). The form says which expert
+   setup, if any, the learner's practice already has. Press **Start**.
+4. Hand the tablet to your learner. Their practice is already open.
+
+While the session runs, the learner sees only practice: the header shows
+their picture and name under **Learner**, and the minutes left. There is
+no left bar, no settings, no setup links and no sharing, and they stay
+hidden if the page is reloaded. Each learner's progress is kept under
+them, so two learners sharing a tablet never mix.
+
+- **To change something mid-session**, press **Grown-up** and sign in
+  again. Your features come back; press **Lock and hand back** to lock
+  them again, or **End session now** to stop early.
+- **When the time is up**, Blue Eel ends the session and signs you out by
+  itself. Sign in again to start another.
+
+Blue Eel never keeps your password. It keeps only the session itself
+(which learner and when it ends) on the tablet, and Blue Eel's server
+records when you started and ended it, as the learner notice says.
+
+## How to see what Blue Eel keeps
+
+Open the **Menu** (three lines) and press **Privacy**, or go to
+<https://blue-eel.jimhillr.com/privacy>. The page says what stays on the
+device, what Blue Eel keeps once a guardian signs in (the same notice
+guardians read under **My learners**, item by item), and what sharing a
+learner's practice with an expert sends. The **Sign in** page links to
+it too.
+
+## Where Blue Eel's experts sign in
+
+Blue Eel's domain experts and its admin have their own pages in the app,
+at <https://blue-eel.jimhillr.com/experts> (also **Expert sign-in** on **Sign in** in the left bar). Learners and guardians never need them; the
+[experts' guide](experts.md) explains them.
 
 ## Getting help
 
@@ -209,12 +314,12 @@ see or change them later in Settings, under **For domain experts**.
   sits between the dashed line and the base line). Switch **Technique** to
   **Tracing** to see the strokes again.
 - **The learner is back at the beginning.** Check the **Student** name in
-  **Settings** (three dots) is spelled the same as before. Progress is kept in this
+  **Practice settings** is spelled the same as before. Progress is kept in this
   browser on this device only, so another device, another browser, a
   private window or clearing the browser's site data starts afresh.
 - **The same level started again.** That's expected: each level is done
   with Tracing, then Pattern, then Freeform before the next one opens.
-- **Only a few letters come up.** A **Sequence** is set in Settings, or the
+- **Only a few letters come up.** A **Sequence** is set in Practice settings, or the
   link has `?practice=` in it. Empty the Sequence and Save, or open the
   plain address.
 - **The page won't zoom.** That's on purpose, so a finger draws instead of

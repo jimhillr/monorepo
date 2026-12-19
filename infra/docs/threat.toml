@@ -9,6 +9,17 @@ access = "none"
 data = "private"
 notes = "Nothing is served. The risk is what the workflows can change: infra-plan (PRs, read-only), infra-apply (main, infra and infra-credentials environments), infra-drift (weekly, read-only) and infra-mint (infra-credentials, Jim approves each run)."
 
+[[surface]]
+name = "account.jimhillr.com"
+kind = "api"
+url = "https://account.jimhillr.com"
+access = "auth0"
+data = "personal"
+notes = "The sign-in page for every jimhillr app: Auth0 Universal Login on our own name (auth0 decision 0005). A DNS-only CNAME in the cloudflare stack (zones.rs, SIGN_IN_ORIGIN) points it at Auth0's edge, which holds the certificate (auth0_managed_certs, TLS 1.2+) and serves every path; nothing of ours runs there, so Auth0 sets the headers. Not proxied, so Cloudflare's zone settings and rate limits don't apply; Auth0's own attack protection does."
+[[surface.endpoint]]
+path = "/*"
+notes = "Auth0's sign-in, sign-up, password reset and OAuth endpoints for the tenant."
+
 [[secret]]
 name = "TOFU_STATE_READ_PASSWORD"
 where = "github"
@@ -34,21 +45,21 @@ setting = "github-secrets-tofu-state"
 name = "AUTH0_INFRA_READ_DOMAIN"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, read:tenant_settings, read:guardian_factors and read:mfa_policies only"
+scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, read:tenant_settings, read:guardian_factors, read:mfa_policies, read:forms, read:flows, read:flows_vault_connections, read:connections and read:prompts only"
 setting = "auth0-infra-apps"
 
 [[secret]]
 name = "AUTH0_INFRA_READ_CLIENT_ID"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, read:tenant_settings, read:guardian_factors and read:mfa_policies only"
+scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, read:tenant_settings, read:guardian_factors, read:mfa_policies, read:forms, read:flows, read:flows_vault_connections, read:connections and read:prompts only"
 setting = "auth0-infra-apps"
 
 [[secret]]
 name = "AUTH0_INFRA_READ_CLIENT_SECRET"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, read:tenant_settings, read:guardian_factors and read:mfa_policies only"
+scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, read:tenant_settings, read:guardian_factors, read:mfa_policies, read:forms, read:flows, read:flows_vault_connections, read:connections and read:prompts only"
 setting = "auth0-infra-apps"
 
 [[secret]]
@@ -97,14 +108,14 @@ setting = "rotate-auth0-infra-credentials"
 name = "CLOUDFLARE_INFRA_READ_TOKEN"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "jimhillr-infra-read: Account Settings Read, Access: Apps and Policies Read and Pages Read; on the account's zones Zone Read, DNS Read, Zone Settings Read and Dynamic URL Redirects Read; nothing else"
+scope = "jimhillr-infra-read: Account Settings Read, Access: Apps and Policies Read, Pages Read and Workers Scripts Read; on the account's zones Zone Read, DNS Read, Zone Settings Read, Dynamic URL Redirects Read, Workers Routes Read and Zone WAF Read; nothing else"
 setting = "cloudflare-infra-token-scopes"
 
 [[secret]]
 name = "CLOUDFLARE_INFRA_APPLY_TOKEN"
 where = "github"
 used_by = ["infra-apply.yml"]
-scope = "jimhillr-infra-apply: Account Settings Write, Access: Apps and Policies Write and Pages Write; on the account's zones Zone Read, DNS Write, Zone Settings Write and Dynamic URL Redirects Write; infra environment only"
+scope = "jimhillr-infra-apply: Account Settings Write, Access: Apps and Policies Write and Pages Write; on the account's zones Zone Read, DNS Write, Zone Settings Write, Dynamic URL Redirects Write, Workers Routes Write and Zone WAF Write; infra environment only"
 setting = "cloudflare-infra-token-scopes"
 
 [[secret]]
@@ -146,7 +157,7 @@ setting = "github-app-infra-read"
 id = "INFRA-T1"
 stride = "elevation-of-privilege"
 what = "A pull request uses the plan's credentials to change settings."
-mitigation = "infra-plan gets only read-only credentials (read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, read:tenant_settings, read:guardian_factors, read:mfa_policies, Account Settings Read, Access: Apps and Policies Read, Pages Read and the zone read groups (Zone, DNS, Zone Settings, Dynamic URL Redirects), the read-only GitHub App, the state read password), and only for PRs from this repo, never forks. Every write credential is in the infra or infra-credentials environment, which run only on main."
+mitigation = "infra-plan gets only read-only credentials (read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, read:tenant_settings, read:guardian_factors, read:mfa_policies, read:forms, read:flows, read:flows_vault_connections, read:connections, read:prompts, Account Settings Read, Access: Apps and Policies Read, Pages Read and the zone read groups (Zone, DNS, Zone Settings, Dynamic URL Redirects), the read-only GitHub App, the state read password), and only for PRs from this repo, never forks. Every write credential is in the infra or infra-credentials environment, which run only on main."
 
 [[threat]]
 id = "INFRA-T2"
@@ -171,3 +182,10 @@ id = "INFRA-T5"
 stride = "information-disclosure"
 what = "The verified-email-for-managers Post-Login Action (auth0 stack) puts people's emails in tokens for apps that don't need them, or puts an unverified email in a token so someone asks a management app for access under another person's address."
 mitigation = "The Action sets the namespaced claim only for a management API's audience and only when Auth0 says email_verified is true, and never in the ID token; tests in infra/src/stacks/auth0.rs pin all three. auth_sdk_token_check reads only that claim from a token whose signature it checked, ignores a plain email claim, and a Worker never takes an email from a request body. Changing an Action is a credential change, so every apply needs Jim's second approval in infra-credentials (decision 0010)."
+
+[[threat]]
+id = "INFRA-T6"
+stride = "spoofing"
+surface = "account.jimhillr.com"
+what = "The account CNAME is pointed somewhere other than Auth0, or left dangling after the custom domain is removed, so someone else serves a sign-in page on our name."
+mitigation = "The record is IaC only (prevent_destroy, reviewed in the PR plan), its target is the origin the auth0 stack prints as sign_in_origin, a test pins it to Auth0's edge, and Auth0 only issues a certificate for the custom domain on our tenant. Removing the custom domain means removing this host in the same PR."

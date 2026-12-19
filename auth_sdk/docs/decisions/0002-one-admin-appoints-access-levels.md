@@ -1,6 +1,7 @@
 # 0002. One access pattern for every app: a sealed admin appoints access levels in the management app
 
 - Status: Accepted (Jim chose "Approve as written" in the project thread, 2026-12-09)
+- Amended by: [decision 0006](0006-admin-is-an-in-app-role.md) (accepted 2026-12-14): the admin is an in-app level, bootstrapped once, never fewer than one, and no longer a sealed grant
 - Decided by: Jim
 - Date: 2026-12-09
 - Builds on: [decision 0001](0001-roles-in-the-repo-sealed-grants.md)

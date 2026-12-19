@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './app';
+import { guideWithAPick, live, TEAMS, type Guide } from './guides';
 
 /**
  * Checks that read the guides the site really serves, not stubs. The
@@ -6,18 +7,10 @@ import { test, expect, type Page } from '@playwright/test';
  * site (BASE_URL, the smoke run after each deploy), where the nightly job
  * has written every team's guide and the archive. They only fetch (32 small
  * GETs at most): production is probed, never loaded (PERF-201).
+ *
+ * The numbers test checks the Bears guide, or on a live run whose Bears
+ * guide has no pick left this week, another team's (see guides.ts).
  */
-const live = !!process.env.BASE_URL;
-
-const TEAMS = [
-  'ARI', 'ATL', 'BAL', 'BUF', 'CAR', 'CHI', 'CIN', 'CLE', 'DAL', 'DEN', 'DET', 'GB', 'HOU', 'IND', 'JAX', 'KC',
-  'LV', 'LAC', 'LA', 'MIA', 'MIN', 'NE', 'NO', 'NYG', 'NYJ', 'PHI', 'PIT', 'SF', 'SEA', 'TB', 'TEN', 'WAS',
-];
-
-type SwingObject = { swing: number; root_for: string | null };
-type GuideGame = { id: string; home: string; champion: SwingObject; playoffs: SwingObject };
-type Guide = { generated_at: string; team: string; games: GuideGame[] };
-
 async function stubTelemetry(page: Page): Promise<void> {
   await page.route('**/jimhillr-telemetry.*/event', (route) =>
     route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
@@ -39,11 +32,11 @@ function expectClose(actual: number, expected: number, what: string): void {
 }
 
 test('every pick shows the guide\'s own numbers, with the playoff swing signed for the team picked', { tag: ['@req:BEAR-002', '@smoke'] }, async ({ page, request }) => {
-  const guide: Guide = await (await request.get('/rooting.json')).json();
+  const { guide, path, picks } = await guideWithAPick(request);
   await stubTelemetry(page);
   // When the guide was built, so no game has kicked off yet.
   await page.clock.setFixedTime(new Date(guide.generated_at));
-  await page.goto('/?arm=a');
+  await page.goto(path);
   await expect(page.locator('li.game').first()).toBeVisible();
 
   let checked = 0;
@@ -62,7 +55,12 @@ test('every pick shows the guide\'s own numbers, with the playoff swing signed f
     }
     checked += 1;
   }
-  expect(checked, 'at least one pick to check').toBeGreaterThan(0);
+  if (picks) {
+    expect(checked, 'at least one pick to check').toBeGreaterThan(0);
+  } else {
+    // Every card rendered with no pick, as the guide says; nothing more to compare.
+    test.info().annotations.push({ type: 'no-picks', description: 'no team\'s live guide has a pick left this week' });
+  }
 });
 
 test.describe('Generated files on the deployed site', () => {
@@ -104,5 +102,15 @@ test.describe('Generated files on the deployed site', () => {
     await picker.selectOption({ index: 1 });
     await expect(page.getByRole('note')).toContainText("You're looking at");
     await expect(page.locator('li.game')).toHaveCount(week.games.length);
+
+    // Every other team has the same weeks in archive/teams/<team>/.
+    for (const team of TEAMS.filter((t) => t !== 'CHI')) {
+      const path = `/archive/teams/${team}/${newest.season}-week-${String(newest.week).padStart(2, '0')}.json`;
+      const response = await request.get(path);
+      expect(response.ok(), path).toBe(true);
+      const guide: Guide = await response.json();
+      expect(guide.team, path).toBe(team);
+      expect(guide.week, path).toBe(newest.week);
+    }
   });
 });

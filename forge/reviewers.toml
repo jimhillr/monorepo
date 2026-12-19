@@ -78,7 +78,7 @@ paths = ["**/cost.toml", "**/royalty.toml", "money/**", "cost/**"]
 
 [[rule]]
 role = "risk-reviewer"
-paths = ["risk/**", "threat/**", "**/threat.toml"]
+paths = ["risk/**", "**/threat.toml"]
 
 [[rule]]
 role = "technical-platform-reviewer"

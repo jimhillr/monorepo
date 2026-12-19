@@ -1,25 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { labPage, openLab, signInAsExpert } from './expert';
 import { saveSettings } from './settings-panel';
 import { trace } from './trace';
 
 /**
  * The tracing-check mode (src/modes.rs): a domain expert picks a check in
- * Settings, under "For domain experts", and in `compare` sees both checks'
- * verdicts under the canvas. Every mode shows with no special link (Jim,
- * 2026-12-06), and the default check stays today's.
+ * their Practice lab (sparkhill decision 0007 item 3; experts.spec.ts) or
+ * sets it with a setup link, and in `compare` sees both checks' verdicts
+ * under the canvas. The default check stays today's.
  */
-
-test('Settings shows the experts\' settings with no special link @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
-  await page.goto('/letter');
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const panel = page.getByRole('dialog', { name: 'Settings' });
-  await expect(panel.getByLabel('Technique')).toBeVisible();
-  const experts = panel.getByRole('group', { name: 'For domain experts' });
-  await expect(experts.getByLabel('Check')).toHaveValue('points');
-  await expect(experts.getByLabel('While drawing')).toHaveValue('off');
-  await expect(experts.getByLabel('Font')).toHaveValue('system');
-});
 
 test('compare shows both checks\' verdicts and today\'s check decides @req:SPRK-003 @eval:compare-shows-both-checks', async ({ page }) => {
   await page.goto('/letter');
@@ -42,8 +32,9 @@ test('the choice is kept for the student', async ({ page }) => {
   await page.goto('/letter');
   await saveSettings(page, { student: 'Expert', check: 'curves' });
   await page.goto('/letter');
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByRole('dialog', { name: 'Settings' }).getByLabel('Check')).toHaveValue('curves');
+  await signInAsExpert(page);
+  await openLab(page);
+  await expect(labPage(page).getByLabel('Check')).toHaveValue('curves');
 });
 
 test('curves asks for the strokes the right way round, and says so @req:SPRK-012 @eval:miss-says-what-to-change-in-the-browser', async ({ page }) => {

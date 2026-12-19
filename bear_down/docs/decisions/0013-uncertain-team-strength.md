@@ -70,11 +70,11 @@ result tells us", and the channels of
   slope between 0.85 and 1.15.
 - Not fixed here: late-season Super Bowl odds are still too sure (slope
   about 0.8 in weeks 13 to 18), which
-  [playoff-game-win-chances](../../issues/playoff-game-win-chances.md)
-  covers, and one number for all weeks is blunt (early weeks want a
+  [super-bowl-odds-late-season](../../issues/super-bowl-odds-late-season.md)
+  covers (a bye rest bonus, 2026-12-14, did not fix it), and one number for all weeks is blunt (early weeks want a
   little more, late weeks less), which
-  [elo-tuned-for-its-horizon](../../issues/elo-tuned-for-its-horizon.md)
-  can refine.
+  the 2026-12-13 retune (amendment below) improved: weeks 1 to 4 went
+  from slope 0.87 to 0.99.
 
 ## Cost at scale
 
@@ -93,3 +93,12 @@ result tells us", and the channels of
   simulated season 5-0 is not treated as better than its drawn strength.
   The draw already makes strong and weak versions of each team, which is
   why the scores match the hot simulator's.
+
+## Amendments
+
+- 2026-12-13: with the season regression at one half
+  ([0004](0004-elo-win-probabilities.md)), the spread was tuned again the
+  same way and is now **90 Elo points**: it ties 80 to 110 on Brier on
+  2005 to 2014 with the best log loss, and on 2015 to 2025 scores 0.1285
+  with a slope of 0.92, against 0.1301 and 0.88 before
+  ([elo-tuning.md](../elo-tuning.md#how-unsure-the-ratings-are)).

@@ -32,7 +32,8 @@
 //! ([`levels`]) and keeps the people its admin appoints ([`access`]), the
 //! access pattern of
 //! [decision 0002](../../docs/decisions/0002-one-admin-appoints-access-levels.md);
-//! `d1` adds their store on Cloudflare D1.
+//! `d1` adds their store on Cloudflare D1. With `flags` it keeps the
+//! app's per-user flags and personas ([`flags`], decision 0007).
 //!
 //! Without features it has no dependencies, and the check never
 //! does I/O, so Workers, `chores` and pane's
@@ -43,6 +44,8 @@ pub mod access;
 mod check;
 mod error;
 pub mod examples;
+#[cfg(feature = "flags")]
+pub mod flags;
 pub mod grants;
 #[cfg(feature = "levels")]
 pub mod levels;

@@ -4,7 +4,9 @@
 # password, without locking, run the plan guards (IAC-001 to IAC-006), and
 # write the plan, its hash and any credential change to the job summary. A
 # credential change gets the `credential-change` label, so Jim knows its
-# apply will wait for his second approval.
+# apply will wait for his second approval, and a delete or replace the
+# guards let through gets `iac-delete`, so he reads its downtime (infra
+# decision 0003).
 #
 # Until the Infra Mint workflow has made the secrets (it needs
 # standards/docs/runbooks/infra-credentials-environment.md first) a stack is skipped
@@ -13,8 +15,11 @@ name: Infra Plan
 
 'on':
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - 'infra/**'
+      - 'infra/out/**'
+      - 'infra/scripts/**'
+      - 'infra/mise.toml'
       - '.github/workflows/infra-plan.yml'
 
 permissions:
@@ -25,6 +30,7 @@ permissions:
 
 jobs:
   stacks:
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     outputs:
       stacks: ${{ steps.list.outputs.stacks }}
@@ -32,11 +38,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - id: list
-        run: echo "stacks=$(ls infra/out | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          all=$(ls infra/out | jq -R . | jq -cs .)
+          if [ -z "$BASE" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            echo "stacks=$all" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "$BASE"...HEAD)
+          if printf '%s\n' "$changed" | grep -qE '^(infra/scripts/|infra/mise\.toml|\.github/workflows/infra-plan\.yml)'; then
+            echo "stacks=$all" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          stacks=$(printf '%s\n' "$changed" \
+            | sed -n 's|^infra/out/\([^/]*\)/.*|\1|p' \
+            | sort -u \
+            | while IFS= read -r s; do [ -d "infra/out/$s" ] && printf '%s\n' "$s"; done \
+            | jq -R 'select(length > 0)' | jq -cs .)
+          echo "stacks=$stacks" >> "$GITHUB_OUTPUT"
 
   plan:
     needs: stacks
+    if: needs.stacks.outputs.stacks != '[]'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -85,7 +111,7 @@ jobs:
             echo "::notice::${{ matrix.stack }} is not set up yet, so no plan ran (see issues/human/)"
           fi
 
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         if: steps.ready.outputs.ready == 'true'
         with:
           working_directory: infra
@@ -113,7 +139,7 @@ jobs:
   # A separate job, so the token that can label never runs the PR's code.
   label:
     needs: plan
-    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ !cancelled() && needs.plan.result != 'skipped' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-24.04
     permissions:
       pull-requests: write
@@ -123,7 +149,7 @@ jobs:
         with:
           pattern: result-*
           path: results
-      - name: Label credential changes
+      - name: Label credential changes and deletes
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -133,4 +159,11 @@ jobs:
             gh label create credential-change --repo "$REPO" --color B60205 \
               --description "Applies only after Jim's second approval (decision 0010)" 2>/dev/null || true
             gh pr edit "$PR" --repo "$REPO" --add-label credential-change
+          fi
+          # A delete of a resource that holds no data passes the guards; the
+          # label tells Jim to read the downtime in Attention (infra decision 0003).
+          if grep -qs '^delete=yes' results/*/result; then
+            gh label create iac-delete --repo "$REPO" --color D93F0B \
+              --description "The infra plan deletes or replaces a resource (infra decision 0003)" 2>/dev/null || true
+            gh pr edit "$PR" --repo "$REPO" --add-label iac-delete
           fi

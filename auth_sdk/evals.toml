@@ -38,3 +38,21 @@ id = "admin-told-of-requests"
 requirement = "AUTH-005"
 stages = ["ci"]
 kind = "cargo"
+
+[[eval]]
+id = "flags-page-plain-words"
+requirement = "AUTH-006"
+stages = ["ci"]
+kind = "cargo"
+
+[[eval]]
+id = "flags-only-for-the-admin"
+requirement = "AUTH-007"
+stages = ["ci"]
+kind = "cargo"
+
+[[eval]]
+id = "personas-only-for-yourself"
+requirement = "AUTH-008"
+stages = ["ci"]
+kind = "cargo"

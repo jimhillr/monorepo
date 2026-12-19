@@ -1,4 +1,4 @@
-# jimhillr/www: the public jimhillr site, a cloudflare-pages project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# jimhillr/www: the public jimhillr site's prerender, a rust project; ../www_worker serves and deploys it. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
 # The site reads every product's docs/public.toml, docs/project.toml and
 # icon at build time, and the sponsor portal's app list. A product's card
@@ -15,20 +15,14 @@
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }
-node = "24"
-"npm:wrangler" = "4"
-
-[env]
-# Production URL. CI shows it on the GitHub deployment and checks its
-# /version.json after each deploy from main.
-DEPLOY_URL = "https://jimhillr-www.pages.dev"
 
 [task_config]
-includes = ["../../standards/tasks/cloudflare-pages.toml"]
+includes = ["../../standards/tasks/rust.toml"]
 
 # Prerender the site with Dioxus into dist/, with the status files
-# (/livez, /readyz, /startupz, /healthz, /infoz) and _headers. The shared
-# deploy task then adds version.json and uploads dist/.
+# (/livez, /readyz, /startupz, /healthz, /infoz) and _headers. The edge
+# Worker (../www_worker) builds it with this task, adds version.json and
+# deploys dist/ as its static assets; this project deploys nothing itself.
 [tasks.release]
 description = "Prerender the site into dist/"
 run = '''
@@ -37,8 +31,5 @@ cargo run --release --locked -- --out dist --commit "$(git rev-parse HEAD)" --de
 '''
 
 [tasks.dev]
-description = "Build the site and serve dist/ on port 8080"
-run = [
-  "cargo run --locked -- --out dist",
-  "npx --yes wrangler pages dev dist --port 8080",
-]
+description = "Build the site into dist/; serve it through the edge Worker with `mise run release dev` in ../www_worker"
+run = "cargo run --locked -- --out dist"

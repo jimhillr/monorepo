@@ -1,0 +1,7 @@
+# The job engine's Durable Object alarm, read by `chores schedules`
+# (standards/docs/scheduled-tasks/README.md, SCH-004).
+
+[[alarm]]
+object = "Scheduler"
+schedule = "set to the earliest next_run_ms across all live job-engine definitions; re-arms after each tick"
+code = "src/glue.rs"

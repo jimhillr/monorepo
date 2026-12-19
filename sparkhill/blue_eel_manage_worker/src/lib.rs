@@ -1,7 +1,10 @@
-//! `jimhillr-blue-eel-manage`: Blue Eel's management app Worker. Workers
-//! static assets serve the Dioxus build (`../blue_eel_manage/dist/public`)
-//! for free, and `run_worker_first` in `wrangler.toml` sends only `/api/*`
-//! here. Every route but health checks two things, in order:
+//! `jimhillr-blue-eel-manage`: Blue Eel's API Worker. Its pages, the
+//! experts' included, are all in Blue Eel now (standards decision 0044),
+//! which calls it from its own origin (`LEARNER_ORIGINS`); Workers static
+//! assets serve only the page that sends the old management app's
+//! visitors there (`public/`), and `run_worker_first` in `wrangler.toml`
+//! sends only `/api/*` here. Every route but health checks two things, in
+//! order:
 //!
 //! 1. **Who:** the adult's Auth0 access token, with the shared
 //!    `auth_sdk_token_check` crate: its RS256 signature against the
@@ -19,24 +22,63 @@
 
 pub mod access;
 pub mod api;
+pub mod feedback;
+pub mod guard;
+pub mod guardians;
+pub mod learners;
+pub mod sessions;
+pub mod status;
+pub mod tracings;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
-    use crate::{access, api};
+    use crate::guardians::{consent::Consent, route as guardian};
+    use crate::{access, api, guard, learners, sessions, status};
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
+    use product_db::ProductDb;
     use worker::{Context, Env, Headers, Request, Response, Result, event};
 
     #[event(fetch)]
     async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         let path = req.path();
+        let method = req.method().to_string();
+        let ip = req.headers().get("cf-connecting-ip").ok().flatten();
+        let query = req.url().ok().and_then(|u| u.query().map(str::to_owned));
+        if let Some(ask) = status::ask(&method, &path, query.as_deref().unwrap_or_default()) {
+            return status_call(&env, &ask, ip.as_deref()).await;
+        }
         if !api::is_api(&path) {
             // Only reached if run_worker_first changes: hand the request to
             // the static assets as Cloudflare would.
             return env.assets("ASSETS")?.fetch_request(req).await;
         }
-        let method = req.method().to_string();
         let route = api::route(&method, &path);
+        // Before any token is read (threat SPK-T16).
+        if guard::signed_in(route) {
+            let limiter = Binding(env.rate_limiter(guard::ADULT_LIMITER).ok());
+            if let Some(refused) = guard::limit(&limiter, ip.as_deref(), false).await {
+                worker::console_log!("refused a signed-in call: {}", refused.status);
+                return respond(refused, &Headers::new());
+            }
+        }
+        if route == api::Route::Guardian {
+            return guardian_call(req, &env, route, &method).await;
+        }
+        if route == api::Route::LearnerSession {
+            return session_call(req, &env, route, &method).await;
+        }
+        if route.is_learners() {
+            return learner_call(req, &env, route, &method).await;
+        }
+        // The experts' pages are in Blue Eel (standards decision 0044):
+        // its origin gets the CORS headers, any other site's browser a 403.
+        let headers = Headers::new();
+        if !same_origin(&req)
+            && let Some(refused) = cors(&req, &env, &headers)?
+        {
+            return Ok(refused);
+        }
         let user = if route.needs_user() {
             check(&req, &env).await
         } else {
@@ -48,26 +90,378 @@ mod worker_glue {
             // The reason only, never the token.
             worker::console_log!("refused {path}: {}", rejection.reason());
         }
-        // Read only for the admin's page, and only once the token passed.
+        // Read only for the routes that write, and only once the token passed.
         let body = if route.takes_body() && user.is_ok() {
             req.text().await.unwrap_or_default()
         } else {
             String::new()
         };
         let access = if route.needs_user() { load(&env) } else { None };
+        // Blue Eel's own database, through product_db.
+        let db = if route.uses_db() && user.is_ok() {
+            open_db(&env)
+        } else {
+            None
+        };
         let call = api::Call {
             route,
             method: &method,
             body: &body,
             now: worker::Date::now().as_millis() / 1000,
         };
-        let answer = api::answer(call, user, access.as_ref()).await;
+        let answer = api::answer(call, user, access.as_ref(), db.as_ref()).await;
+        respond(answer, &headers)
+    }
+
+    /// The CORS headers for Blue Eel's origin, or the 403 for any other
+    /// site's browser. A request with no `Origin` gets neither.
+    fn cors(req: &Request, env: &Env, headers: &Headers) -> Result<Option<Response>> {
+        let origin = req.headers().get("origin").ok().flatten();
+        let allowed = env.var("LEARNER_ORIGINS").map_or_default(|v| v.to_string());
+        match origin.as_deref() {
+            Some(origin) if allowed.split_whitespace().any(|a| a == origin) => {
+                headers.set("access-control-allow-origin", origin)?;
+                headers.set("vary", "origin")?;
+                headers.set("access-control-allow-methods", "GET, POST")?;
+                headers.set(
+                    "access-control-allow-headers",
+                    "authorization, content-type",
+                )?;
+                headers.set("access-control-max-age", "600")?;
+                Ok(None)
+            }
+            // A browser on any other site: refused, and no CORS headers.
+            Some(_) => respond(
+                api::ApiResponse {
+                    status: 403,
+                    body: r#"{"error":"only Blue Eel may call this"}"#.into(),
+                },
+                headers,
+            )
+            .map(Some),
+            None => Ok(None),
+        }
+    }
+
+    /// Blue Eel starting, checking or ending a timed learner session
+    /// (sparkhill decision 0006 item 4): from Blue Eel's origin, with a
+    /// guardian's Auth0 token, while `GUARDIAN_SIGN_UP` is `on`.
+    async fn session_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
         let headers = Headers::new();
+        if let Some(refused) = cors(&req, env, &headers)? {
+            return Ok(refused);
+        }
+        let on = switch(env, "GUARDIAN_SIGN_UP");
+        let user = if on {
+            check(&req, env).await
+        } else {
+            Err(Rejection::NoToken)
+        };
+        if let Err(rejection) = &user
+            && on
+        {
+            worker::console_log!("refused a learner session call: {}", rejection.reason());
+        }
+        let ready = on && user.is_ok();
+        let body = if ready && method == "POST" {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let db = if ready { open_db(env) } else { None };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let answer = sessions::route::answer_session(call, user, db.as_ref(), on).await;
+        respond(answer, &headers)
+    }
+
+    /// One of Blue Eel's calls (sparkhill decision 0005): from Blue Eel's
+    /// origin, with a learner's key, while `LEARNER_SHARING` is `on`.
+    async fn learner_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
+        let headers = Headers::new();
+        if let Some(refused) = cors(&req, env, &headers)? {
+            return Ok(refused);
+        }
+        let sharing_on = env
+            .var("LEARNER_SHARING")
+            .is_ok_and(|v| v.to_string() == "on");
+        let authorization = req.headers().get("authorization").ok().flatten();
+        let learner = learners::check::learner_id(authorization.as_deref());
+        if sharing_on && route != api::Route::LearnerPreflight {
+            // Before anything is read (threat SPK-T9).
+            let ip = req.headers().get("cf-connecting-ip").ok().flatten();
+            let by_key = Binding(env.rate_limiter(learners::limit::KEY_LIMITER).ok());
+            let by_ip = Binding(env.rate_limiter(learners::limit::IP_LIMITER).ok());
+            if let Some(refused) =
+                learners::limit::check(&by_key, &by_ip, learner.as_deref(), ip.as_deref()).await
+            {
+                worker::console_log!("refused a learner call: {}", refused.status);
+                return respond(refused, &headers);
+            }
+        }
+        let ready = sharing_on && learner.is_some();
+        let body = if ready && route.takes_body() {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let access = if ready && route == api::Route::LearnerGrants {
+            load(env)
+        } else {
+            None
+        };
+        let db = if ready { open_db(env) } else { None };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let answer = api::answer_learner(
+            call,
+            learner.as_deref(),
+            sharing_on,
+            access.as_ref(),
+            db.as_ref(),
+        )
+        .await;
+        respond(answer, &headers)
+    }
+
+    /// A Workers rate limiting binding, `None` when it is missing.
+    struct Binding(Option<worker::RateLimiter>);
+
+    impl learners::limit::Limiter for Binding {
+        async fn allow(&self, key: &str) -> Option<bool> {
+            let limiter = self.0.as_ref()?;
+            limiter.limit(key.to_owned()).await.ok().map(|o| o.success)
+        }
+    }
+
+    /// A guardian's call (sparkhill decision 0006): their Auth0 token,
+    /// while `GUARDIAN_SIGN_UP` is `on`. From this app's own pages, or from
+    /// Blue Eel's guardian mode (item 13) with the CORS headers.
+    async fn guardian_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(&req)
+            && let Some(refused) = cors(&req, env, &headers)?
+        {
+            return Ok(refused);
+        }
+        let on = switch(env, "GUARDIAN_SIGN_UP");
+        let user = if on {
+            check(&req, env).await
+        } else {
+            Err(Rejection::NoToken)
+        };
+        if let Err(rejection) = &user
+            && on
+        {
+            worker::console_log!("refused the guardian route: {}", rejection.reason());
+        }
+        let ready = on && user.is_ok();
+        let body = if ready && method == "POST" {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let country = req.headers().get("cf-ipcountry").ok().flatten();
+        let db = if ready { open_db(env) } else { None };
+        let consent = Consent::committed()
+            .inspect_err(|e| worker::console_log!("consent.toml: {e}"))
+            .ok();
+        // Codes and learner IDs come only from the runtime's randomness:
+        // without it, nothing is made.
+        let Some(random) = random() else {
+            return respond(
+                api::ApiResponse::error(503, "try again in a minute"),
+                &headers,
+            );
+        };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let context = guardian::Context {
+            on,
+            country: country.as_deref(),
+            random: &random,
+        };
+        let answer =
+            guardian::answer_guardian(call, user, consent.as_ref(), db.as_ref(), context).await;
+        respond(answer, &headers)
+    }
+
+    /// Whether the request comes from this Worker's own pages (the
+    /// management app), whose browser sends its own origin on a `POST`.
+    fn same_origin(req: &Request) -> bool {
+        let origin = req.headers().get("origin").ok().flatten();
+        let own = req.url().ok().map(|u| u.origin().ascii_serialization());
+        origin.is_none() || origin == own
+    }
+
+    /// Whether the `[vars]` switch `name` is `on`.
+    fn switch(env: &Env, name: &str) -> bool {
+        env.var(name).is_ok_and(|v| v.to_string() == "on")
+    }
+
+    /// 32 bytes from the runtime's `crypto.getRandomValues`, or `None` if
+    /// it has none (Workers always do).
+    fn random() -> Option<[u8; 32]> {
+        use worker::js_sys::{Function, Reflect, Uint8Array};
+        use worker::wasm_bindgen::JsCast;
+        let mut out = [0u8; 32];
+        let bytes = Uint8Array::new_with_length(32);
+        let filled = Reflect::get(&worker::js_sys::global(), &"crypto".into())
+            .ok()
+            .and_then(|crypto| {
+                let get = Reflect::get(&crypto, &"getRandomValues".into()).ok()?;
+                let get: Function = get.dyn_into().ok()?;
+                get.call1(&crypto, &bytes).ok()
+            })
+            .is_some();
+        if !filled {
+            worker::console_log!("crypto.getRandomValues is missing");
+            return None;
+        }
+        bytes.copy_to(&mut out);
+        Some(out)
+    }
+
+    fn open_db(env: &Env) -> Option<ProductDb> {
+        ProductDb::open(env)
+            .inspect_err(|e| worker::console_log!("product_db: {e}"))
+            .ok()
+    }
+
+    fn respond(answer: api::ApiResponse, headers: &Headers) -> Result<Response> {
         headers.set("content-type", "application/json; charset=utf-8")?;
         headers.set("cache-control", "no-store")?;
+        secure(headers)?;
+        Ok(Response::ok(answer.body)?
+            .with_status(answer.status)
+            .with_headers(headers.clone()))
+    }
+
+    /// The security headers every answer carries (security rule 3).
+    fn secure(headers: &Headers) -> Result<()> {
+        for (name, value) in guard::SECURITY_HEADERS {
+            headers.set(name, value)?;
+        }
+        Ok(())
+    }
+
+    /// A status path (deploy decision 0002), within its own per-IP limit.
+    async fn status_call(env: &Env, ask: &status::Ask, ip: Option<&str>) -> Result<Response> {
+        let limiter = Binding(env.rate_limiter(guard::STATUS_LIMITER).ok());
+        if let Some(refused) = guard::limit(&limiter, ip, true).await {
+            return respond(refused, &Headers::new());
+        }
+        // `/livez` and `/infoz` look at nothing.
+        let checks = if matches!(ask.probe, status::Probe::Live | status::Probe::Info) {
+            Vec::new()
+        } else {
+            checks(env).await
+        };
+        let deploy = status::Deploy {
+            project: text_var(env, "DEPLOY_PROJECT"),
+            commit: text_var(env, "DEPLOY_COMMIT"),
+            time: text_var(env, "DEPLOY_TIME"),
+            run: text_var(env, "DEPLOY_RUN"),
+        };
+        let now = worker::Date::now().to_string();
+        let answer = status::answer(ask, &checks, &deploy, &now);
+        let headers = Headers::new();
+        headers.set("content-type", answer.content_type)?;
+        headers.set("cache-control", answer.cache)?;
+        secure(&headers)?;
         Ok(Response::ok(answer.body)?
             .with_status(answer.status)
             .with_headers(headers))
+    }
+
+    fn text_var(env: &Env, name: &str) -> String {
+        env.var(name).map_or_default(|v| v.to_string())
+    }
+
+    /// What `/readyz` and `/healthz` look at: present, never their values.
+    async fn checks(env: &Env) -> Vec<status::Check> {
+        let check = |name, component, ok| status::Check {
+            name,
+            component,
+            ok,
+        };
+        let relationships = env
+            .secret("AUTHZ_RELATIONSHIPS")
+            .map_or_default(|s| s.to_string());
+        vec![
+            check("config:auth0", "config", policy(env).is_some()),
+            check(
+                "secret:AUTHZ_RELATIONSHIPS",
+                "config",
+                access::parses(&relationships),
+            ),
+            check(
+                "binding:rate_limits",
+                "system",
+                [
+                    guard::ADULT_LIMITER,
+                    guard::STATUS_LIMITER,
+                    learners::limit::KEY_LIMITER,
+                    learners::limit::IP_LIMITER,
+                ]
+                .iter()
+                .all(|b| env.rate_limiter(b).is_ok()),
+            ),
+            check("d1:read", "datastore", d1_reads(env).await),
+        ]
+    }
+
+    thread_local! {
+        /// The last D1 read's result and when, in seconds: read at most once
+        /// every 30 seconds per isolate (deploy decision 0002 point 1).
+        static D1_SEEN: std::cell::Cell<Option<(u64, bool)>> = const { std::cell::Cell::new(None) };
+    }
+
+    /// Whether Blue Eel's database answers a one-row read.
+    async fn d1_reads(env: &Env) -> bool {
+        let now = worker::Date::now().as_millis() / 1000;
+        if let Some((at, ok)) = D1_SEEN.get()
+            && now.saturating_sub(at) < 30
+        {
+            return ok;
+        }
+        let ok = match env.d1("DB") {
+            Ok(db) => db
+                .prepare("SELECT 1")
+                .first::<serde_json::Value>(None)
+                .await
+                .is_ok(),
+            Err(_) => false,
+        };
+        D1_SEEN.set(Some((now, ok)));
+        ok
     }
 
     /// The tenant and API from `[vars]` in `wrangler.toml`. No permission:

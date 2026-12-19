@@ -55,6 +55,14 @@ name: mise projects
         description: Git ref to check out. Empty checks out the triggering commit.
         type: string
         default: ''
+      reuse_release:
+        description: >-
+          Reuse a deploying project's last release build from main when no
+          commit since it affects the project: skip `mise run ci` and let
+          the release task refresh only its data. Bear Down's game-day runs
+          use it (bear_down/issues/fast-guide-refresh.md).
+        type: boolean
+        default: false
     # CLOUDFLARE_API_TOKEN is a secret of the `production` environment only.
     # A reusable workflow sees a secret only if it is declared here and the
     # caller passes it (2026-12-12: without that the deploy steps got an
@@ -69,6 +77,10 @@ name: mise projects
       # secret of `production` that Infra Mint makes; empty from the caller
       # like the token. Only sparkhill's deploy steps get it.
       SPARKHILL_AUTHZ_OPEN_KEY:
+        required: false
+      # Bear Down's Turnstile secret (cost decision 0005), a secret of
+      # `production` that Infra Mint makes; only bear_down/live's deploy gets it.
+      BEAR_DOWN_TURNSTILE_SECRET_KEY:
         required: false
 
 permissions:
@@ -91,12 +103,12 @@ jobs:
           fetch-depth: 0
           ref: ${{ inputs.ref }}
 
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install: false
 
       # The audit builds the admin CLIs: chores, the evals CLI (`evals
-      # check`), the cost CLI (`cost check`) and the threat CLI (`threat
+      # check`), the cost CLI (`cost check`) and the risk CLI (`risk
       # check`). Cache those builds, saved from main only. The PR summary
       # jobs and the Human review workflow restore the same cache (same
       # shared-key and workspaces), so none of them builds from cold.
@@ -107,7 +119,7 @@ jobs:
             evals
             cost
             chores
-            threat
+            risk
           shared-key: audit
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
@@ -177,9 +189,49 @@ jobs:
                   out.write(f"projects={json.dumps(sorted(urls))}\n")
           print("Deploy URLs:", urls)
 
-  project:
+  # Each project deploys from the environment that holds its own
+  # Cloudflare token (`deploy-<project>`, limited to main), so one
+  # project's build never holds another's token (iam decision 0002). The
+  # mapping comes from infra/docs/secrets.toml, which only Jim approves
+  # changes to; a project without an active token of its own still uses
+  # `production`'s shared token. Its own job, on the run's own commit (never
+  # `inputs.ref`), and the audit's Rust cache is only restored here, never
+  # saved, so nothing this job runs can reach a cache main reads.
+  envs:
     needs: plan
-    if: needs.plan.outputs.projects != '[]'
+    if: inputs.deploy && needs.plan.outputs.projects != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      deploy_envs: ${{ steps.envs.outputs.deploy_envs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: chores
+          shared-key: audit
+          save-if: false
+
+      - name: Read deploy environments
+        id: envs
+        env:
+          PROJECTS: ${{ needs.plan.outputs.projects }}
+        run: |
+          envs=$(cargo run --quiet --manifest-path chores/Cargo.toml -- --root "$GITHUB_WORKSPACE" \
+            deploy-envs --projects "$PROJECTS")
+          echo "deploy_envs=$envs" >> "$GITHUB_OUTPUT"
+          echo "Deploy environments: $envs"
+
+  project:
+    needs: [plan, envs]
+    # `envs` runs only for a deploy; a skipped one is fine.
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success'
+      && needs.plan.outputs.projects != '[]'
+      && (needs.envs.result == 'success' || needs.envs.result == 'skipped') }}
     runs-on: ubuntu-24.04  # Playwright 1.57 has no browser builds for 26.04 yet
     # A project job takes 2 to 17 minutes. On 2026-12-08 a slow apt mirror
     # stretched Playwright installs to 30 to 80 minutes (Blue Eel PR 1301,
@@ -191,14 +243,18 @@ jobs:
       matrix:
         project: ${{ fromJSON(needs.plan.outputs.projects) }}
     name: ci (${{ matrix.project }})
-    # Every deploy runs in `production`, the only place the Cloudflare deploy
-    # token is, and only main may use it, so a run from another branch can't
-    # deploy (standards/docs/runbooks/move-deploy-token-to-production.md). A project
+    # Every deploy runs in the environment that holds its Cloudflare deploy
+    # token: the project's own `deploy-<project>` (iam decision 0002), or
+    # `production` until it has one. Only main may use either, so a run
+    # from another branch can't deploy
+    # (standards/docs/runbooks/move-deploy-token-to-production.md). A project
     # with DEPLOY_URL shows as a deployment with its URL; one without uses
     # the environment for the token only. No deploy (PR CI, nightly CI)
     # means no environment and no token.
     environment:
-      name: ${{ inputs.deploy && 'production' || '' }}
+      name: >-
+        ${{ inputs.deploy && (fromJSON(needs.envs.outputs.deploy_envs)[matrix.project]
+        || 'production') || '' }}
       url: >-
         ${{ inputs.deploy && fromJSON(needs.plan.outputs.deploy_urls)[matrix.project]
         || '' }}
@@ -214,7 +270,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.ref }}
 
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           working_directory: ${{ matrix.project }}
 
@@ -227,10 +283,67 @@ jobs:
           key: ${{ matrix.project }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      # The release cache. A project opts in with RELEASE_CACHE in its
+      # mise.toml [env], the build folder (relative to the project) its
+      # release task can start from. Every deploy from main that passes its
+      # cd evals saves that folder under the deployed commit. A
+      # `reuse_release` run restores the latest one and, when no commit
+      # since it affects the project (affected.sh, as for any other run),
+      # skips `mise run ci`, which that build's run passed on the same
+      # inputs, and sets RELEASE_REUSED=1 for the release task. A rollback
+      # (ref given) never touches it.
+      - name: Find the release cache
+        id: release
+        if: ${{ inputs.deploy && inputs.ref == '' && github.ref == 'refs/heads/main' }}
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          dir=$(mise exec -- bash -c 'printf %s "${RELEASE_CACHE:-}"')
+          [ -n "$dir" ] || exit 0
+          echo "path=$(realpath -m --relative-to="$GITHUB_WORKSPACE" "$dir")" >> "$GITHUB_OUTPUT"
+          echo "prefix=release-${PROJECT//\//-}-" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the last release
+        id: restore
+        if: ${{ inputs.reuse_release && steps.release.outputs.path }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.release.outputs.path }}
+          key: ${{ steps.release.outputs.prefix }}${{ github.sha }}
+          restore-keys: ${{ steps.release.outputs.prefix }}
+
+      - name: Check the restored release
+        id: reuse
+        if: ${{ steps.restore.outputs.cache-matched-key }}
+        working-directory: .
+        env:
+          PROJECT: ${{ matrix.project }}
+          CACHED: ${{ steps.release.outputs.path }}
+          MATCHED: ${{ steps.restore.outputs.cache-matched-key }}
+          PREFIX: ${{ steps.release.outputs.prefix }}
+        run: |
+          built=${MATCHED#"$PREFIX"}
+          head=$(git rev-parse HEAD)
+          if [ "$built" = "$head" ] || {
+            git fetch --quiet --no-tags --depth=1 origin "$built" &&
+              changed=$(git diff --name-only "$built" "$head") &&
+              affected=$(printf '%s\n' "$changed" | bash standards/scripts/affected.sh --files) &&
+              jq -e --arg p "$PROJECT" 'index($p) == null' <<<"$affected" >/dev/null
+          }; then
+            echo "Reusing the release built for $built"
+            echo "RELEASE_REUSED=1" >> "$GITHUB_ENV"
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+            echo "### Reused the release built for \`$built\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::notice::a commit since $built affects $PROJECT, or it couldn't be checked: building it whole"
+            rm -rf "$CACHED"
+          fi
+
       # Skipped for a project whose landed PR's ci passed on the same
-      # inputs (deploy-only pushes to main, `chores main-deploy`).
+      # inputs (deploy-only pushes to main, `chores main-deploy`), or whose
+      # release is reused (above).
       - name: mise run ci
-        if: ${{ !contains(fromJSON(inputs.verified), matrix.project) }}
+        if: ${{ !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' }}
         run: mise run ci
 
       # Turn the test reports `ci` saved into one result per eval (stage ci)
@@ -240,7 +353,7 @@ jobs:
       # settled, a bug in it must not block a PR.
       - name: mise run evals
         id: evals
-        if: ${{ !cancelled() && !contains(fromJSON(inputs.verified), matrix.project) }}
+        if: ${{ !cancelled() && !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' }}
         continue-on-error: true
         env:
           EVALS_STAGE: ci
@@ -272,6 +385,8 @@ jobs:
           # sparkhill deploys from `deploy-sparkhill` (iam decision 0002)
           # the key moves there and this becomes secrets.AUTHZ_OPEN_KEY.
           AUTHZ_OPEN_KEY: ${{ startsWith(matrix.project, 'sparkhill/') && secrets.SPARKHILL_AUTHZ_OPEN_KEY || '' }}
+          # bear_down/live's deploy puts it into its TURNSTILE_SECRET_KEY.
+          TURNSTILE_SECRET_KEY: ${{ matrix.project == 'bear_down/live' && secrets.BEAR_DOWN_TURNSTILE_SECRET_KEY || '' }}
           PROJECT: ${{ matrix.project }}
           DEPLOY_URL: ${{ fromJSON(needs.plan.outputs.deploy_urls)[matrix.project] }}
           ROLLBACK_REF: ${{ inputs.ref }}
@@ -387,6 +502,16 @@ jobs:
           path: ${{ runner.temp }}/cd/evals-results.jsonl
           retention-days: 7  # read by evals-store.yml in the same run (RES-003)
           if-no-files-found: ignore
+
+      # Keep this release for the next `reuse_release` run (the release
+      # cache, above): only a deploy from main whose cd evals passed, and
+      # not again under a commit it was already saved for.
+      - name: Save the release
+        if: ${{ !cancelled() && steps.release.outputs.path && steps.cd-evals.outcome == 'success' && steps.restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.release.outputs.path }}
+          key: ${{ steps.release.outputs.prefix }}${{ github.sha }}
 
       # The smoke run's JSON report, and each test's video, screenshot and
       # trace (open a trace at https://trace.playwright.dev), kept only when a

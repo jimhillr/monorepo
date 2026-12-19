@@ -1,6 +1,6 @@
 # pane: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-03"
-summary = "Jim's dashboard of the repo, a Worker (jimhillr-pane) serving static assets and /api/* behind Cloudflare Access (managed in infra IaC), with /version.json bypassed for deploy verification and every /api/* route verifying Cf-Access-Jwt-Assertion (RS256 JWKS) fail-closed."
+reviewed = "2026-12-13"
+summary = "Jim's dashboard of the repo, a Worker (jimhillr-pane) with run_worker_first = true enforcing fail-closed Cloudflare Access across static assets and /api/* (RS256 JWKS, Cf-Access-Jwt-Assertion header or CF_Authorization cookie) with only GET/HEAD /version.json bypassed for deploy verification."
 
 [[surface]]
 name = "site"
@@ -9,7 +9,7 @@ url = "https://jimhillr-pane.jim-hill-r.workers.dev"
 access = "cloudflare-access"
 data = "private"
 headers = "pane/web/public/_headers"
-notes = "Protected by Cloudflare Access (managed in infra IaC, allowing only Jim, with /version.json bypassed per deploy decision 0002). The Worker sets preview_urls = false and keep_vars = true; every /api/* route verifies Cf-Access-Jwt-Assertion against the team's JWKS and fails closed."
+notes = "Protected by Cloudflare Access (managed in infra IaC, allowing only Jim, with /version.json bypassed per deploy decision 0002) plus Worker-enforced run_worker_first = true across every page, /data/snapshot.json, and /api/*. The Worker sets preview_urls = false and keep_vars = true, verifies Cf-Access-Jwt-Assertion or CF_Authorization against the team's JWKS fail-closed, serves authenticated static assets with Cache-Control: private, no-store, and bypasses Access only for GET/HEAD /version.json."
 [[surface.endpoint]]
 path = "/*"
 methods = ["GET", "HEAD"]
@@ -18,6 +18,10 @@ notes = "The app's static files, /data/snapshot.json included, behind Access."
 path = "/api/health"
 methods = ["GET", "HEAD"]
 notes = "Verifies the Access JWT itself too."
+[[surface.endpoint]]
+path = "/api/github/*"
+methods = ["GET"]
+notes = "Strict 5-route read-only allowlist (pulls, ready, merged, commits, reviews) authenticated via Pane's read-only GitHub App (GITHUB_APP_ID / GITHUB_APP_KEY) after Cloudflare Access verification."
 [[surface.endpoint]]
 path = "/version.json"
 methods = ["GET"]
@@ -75,7 +79,7 @@ covers = ["raw-html"]
 id = "PANE-T3"
 stride = "information-disclosure"
 what = "Someone reaches private pane data or an /api/* route without a valid Cloudflare Access session."
-mitigation = "Cloudflare Access (managed in infra IaC, allowing only Jim, with only /version.json bypassed) gates the hostname, preview_urls = false disables unauthenticated previews, and every /api/* route verifies Cf-Access-Jwt-Assertion (RS256 against the Access team's JWKS, checking iss, aud, exp, nbf, and optional email allowlist) and fails closed (503/401/403/502)."
+mitigation = "Cloudflare Access (managed in infra IaC, allowing only Jim, with only /version.json bypassed) gates the hostname, preview_urls = false disables unauthenticated previews, and run_worker_first = true enforces Worker Access verification (RS256 against the Access team's JWKS, checking iss, aud, exp, nbf, and optional email allowlist via Cf-Access-Jwt-Assertion or CF_Authorization) across every page, /data/snapshot.json, and /api/* with Cache-Control: private, no-store and only GET/HEAD /version.json bypassed, failing closed (503 unconfigured, 302 Access login redirect on GET/HEAD assets, 401/403/502)."
 surface = "site"
 
 [[threat]]
@@ -89,5 +93,5 @@ surface = "site"
 id = "PANE-T5"
 stride = "information-disclosure"
 what = "pane.jimhillr.com serves pane's static files, which Access hides on workers.dev, to anyone before Access covers the new host."
-mitigation = "The pane Access application lists pane.jimhillr.com beside the workers.dev host, and infra's Worker custom domain depends_on it, so the host is made only after Access guards it; infra's access_guards_every_host_of_its_worker test fails a Worker host its Access application misses. /api/* still verifies the Access JWT itself and fails closed."
+mitigation = "The pane Access application lists pane.jimhillr.com beside the workers.dev host, and infra's Worker custom domain depends_on it, so the host is made only after Access guards it; infra's access_guards_every_host_of_its_worker test fails a Worker host its Access application misses. The Worker (run_worker_first = true) still verifies the Access JWT itself across static assets and /api/* and fails closed."
 surface = "pane.jimhillr.com"

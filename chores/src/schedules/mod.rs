@@ -14,13 +14,17 @@
 //!            matches the `wrangler.toml` crons: a cron with no definition
 //!            is an error, a defined cron that doesn't run is shown `off`.
 //!   SCH-004  No file defines a schedule this command can't read (a
-//!            `wrangler.json(c)` cron, a GitLab pipeline schedule job).
+//!            `wrangler.json(c)` cron, a GitLab pipeline schedule job),
+//!            or a Worker whose code sets Durable Object alarms with no
+//!            `alarms.toml` beside its `wrangler.toml`.
 //!
 //! The rules and the doc format are in
 //! `standards/docs/scheduled-tasks/README.md`.
 
+mod alarms;
 mod dependabot;
 mod guard;
+mod jobs;
 mod live;
 mod sources;
 mod workers;
@@ -40,11 +44,12 @@ pub const DOCS_DIR: &str = "standards/docs/scheduled-tasks";
 /// One scheduled process.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Entry {
-    /// What runs it: `agent:<runner>`, `github-actions`, `cloudflare-cron`
-    /// or `dependabot`.
+    /// What runs it: `agent:<runner>`, `github-actions`, `cloudflare-cron`,
+    /// `cloudflare-alarm`, `job-engine` or `dependabot`.
     pub kind: String,
     pub name: String,
-    /// The cron expression (for `dependabot`, its interval, day and time).
+    /// The cron expression (for `dependabot`, its interval, day and time;
+    /// for `cloudflare-alarm`, in words).
     pub schedule: String,
     pub timezone: String,
     /// `live` or `off` (workflows and Worker crons on main are `live`).
@@ -71,6 +76,12 @@ pub fn inventory(root: &Path) -> Result<Inventory> {
     }
     inv.entries.extend(sources::workflows(root)?);
     inv.entries.extend(sources::worker_crons(root)?);
+    let (alarms, problems) = alarms::entries(root, &sources::wrangler_files(root)?)?;
+    inv.entries.extend(alarms);
+    inv.problems.extend(problems);
+    let (job_entries, job_problems) = jobs::entries(root)?;
+    inv.entries.extend(job_entries);
+    inv.problems.extend(job_problems);
     inv.entries.extend(dependabot::entries(root)?);
     inv.problems.extend(guard::unread(root)?);
     Ok(inv)

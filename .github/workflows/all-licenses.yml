@@ -21,20 +21,7 @@ name: All Licenses
 # a week. Read-only, no secrets.
 'on':
   pull_request:
-    paths:
-      - '**/Cargo.lock'
-      - '**/Cargo.toml'
-      - '**/package-lock.json'
-      - '**/docs/licenses.toml'
-      - '**/*.woff'
-      - '**/*.woff2'
-      - '**/*.ttf'
-      - '**/*.otf'
-      - 'standards/licenses.toml'
-      - 'chores/src/licenses/**'
-      - '.github/workflows/all-licenses.yml'
-  push:
-    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '**/Cargo.lock'
       - '**/Cargo.toml'
@@ -63,6 +50,7 @@ concurrency:
 jobs:
   licenses:
     name: License audit
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

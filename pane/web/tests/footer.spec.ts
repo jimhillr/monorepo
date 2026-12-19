@@ -5,13 +5,14 @@ import { expect, test } from '@playwright/test';
 // convert pane to use our design system?").
 
 test.beforeEach(async ({ page }) => {
-  // Today reads GitHub's public API; answer with empty lists so these tests
-  // never depend on GitHub.
-  await page.route('https://api.github.com/**', (route) =>
-    route.fulfill({
-      json: route.request().url().includes('/search/') ? { total_count: 0, items: [] } : [],
-    }),
-  );
+  // Today reads GitHub through pane's Worker; answer with empty lists so these
+  // tests never depend on GitHub.
+  await page.route('**/api/github/**', (route) => {
+    const url = route.request().url();
+    return route.fulfill({
+      json: url.includes('/ready') || url.includes('/merged') ? { total_count: 0, items: [] } : [],
+    });
+  });
 });
 
 test('the footer has About, Privacy, Help and Source, and no Appearance picker', async ({ page }) => {

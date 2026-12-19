@@ -6,6 +6,14 @@ pub mod dns_record;
 
 pub use dns_record::*;
 
+pub mod email_sending_subdomain;
+
+pub use email_sending_subdomain::*;
+
+pub mod notification_policy;
+
+pub use notification_policy::*;
+
 pub mod pages_domain;
 
 pub use pages_domain::*;
@@ -22,6 +30,10 @@ pub mod workers_custom_domain;
 
 pub use workers_custom_domain::*;
 
+pub mod workers_route;
+
+pub use workers_route::*;
+
 pub mod zero_trust_access_application;
 
 pub use zero_trust_access_application::*;
@@ -33,3 +45,7 @@ pub use zero_trust_access_policy::*;
 pub mod zone_setting;
 
 pub use zone_setting::*;
+
+pub mod data_account_members;
+
+pub use data_account_members::*;

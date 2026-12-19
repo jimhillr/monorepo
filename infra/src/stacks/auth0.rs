@@ -41,6 +41,10 @@ const MFA_ACTION_NAME: &str = "require-mfa-for-managers";
 /// management API's access token (auth_sdk decision 0002, item 5).
 const EMAIL_ACTION_NAME: &str = "verified-email-for-managers";
 
+/// What the sign-in page says to a management sign-in whose email Auth0
+/// hasn't verified: a sign-in step, not an app error (Jim, 2026-12-15).
+const NOT_YET_VERIFIED: &str = "Your jimhillr account's email isn't verified yet. Open the verification email we sent you (check spam), then sign in again.";
+
 /// The access-token claim holding the verified email. Namespaced with a
 /// domain we own, as Auth0 asks of custom claims; `auth_sdk_token_check`
 /// reads the same name (`EMAIL_CLAIM`).
@@ -55,18 +59,35 @@ fn email_action_code(audiences: &[&str]) -> anyhow::Result<String> {
     let audiences_json = serde_json::to_string(audiences)?;
     let claim_json = serde_json::to_string(EMAIL_CLAIM)?;
     let lines = [
-        "// Put the user's verified email in a management app's access token, so its Worker".to_string(),
-        "// can tell the admin who is asking for access (auth_sdk decision 0002, item 5).".to_string(),
-        "// An unverified email is never sent: anyone can type one.".to_string(),
+        "// Put the user's verified email in a management app's access token, so its Worker"
+            .to_string(),
+        "// can tell the admin who is asking for access (auth_sdk decision 0002, item 5)."
+            .to_string(),
+        "// An unverified email is never sent: anyone can type one. Auth0 itself sends and"
+            .to_string(),
+        "// checks the verification email; an unverified sign-in ends here with a plain"
+            .to_string(),
+        "// message, so it reads as a sign-in step, not an app error (Jim, 2026-12-15)."
+            .to_string(),
         format!("const MANAGEMENT_AUDIENCES = {audiences_json};"),
         format!("const EMAIL_CLAIM = {claim_json};"),
+        format!(
+            "const NOT_YET_VERIFIED = {};",
+            serde_json::to_string(NOT_YET_VERIFIED)?
+        ),
+        String::new(),
+        "function audienceOf(event) {".to_string(),
+        "  return (event.resource_server && event.resource_server.identifier) || \"\";".to_string(),
+        "}".to_string(),
         String::new(),
         "exports.onExecutePostLogin = async (event, api) => {".to_string(),
-        "  const audience = (event.resource_server && event.resource_server.identifier) || \"\";"
-            .to_string(),
+        "  if (!MANAGEMENT_AUDIENCES.includes(audienceOf(event))) return;".to_string(),
         "  const user = event.user || {};".to_string(),
-        "  if (MANAGEMENT_AUDIENCES.includes(audience) && user.email_verified === true && typeof user.email === \"string\" && user.email) {".to_string(),
+        "  if (typeof user.email !== \"string\" || !user.email) return;".to_string(),
+        "  if (user.email_verified === true) {".to_string(),
         "    api.accessToken.setCustomClaim(EMAIL_CLAIM, user.email);".to_string(),
+        "  } else {".to_string(),
+        "    api.access.deny(NOT_YET_VERIFIED);".to_string(),
         "  }".to_string(),
         "};".to_string(),
     ];
@@ -81,6 +102,7 @@ fn strings(values: Vec<String>) -> Vec<PrimField<String>> {
 /// for any sign-in asking for one of `audiences` (auth_sdk decision 0001,
 /// item 1) and for anyone holding one of `manager_roles` (decision 0018).
 fn mfa_action_code(audiences: &[&str], manager_roles: &[&str]) -> anyhow::Result<String> {
+    let mfa_on = crate::stacks::auth0_mfa::MFA_ON;
     let audiences_json = serde_json::to_string(audiences)?;
     let roles_json = serde_json::to_string(manager_roles)?;
     let lines = [
@@ -90,8 +112,12 @@ fn mfa_action_code(audiences: &[&str], manager_roles: &[&str]) -> anyhow::Result
             .to_string(),
         format!("const MANAGEMENT_AUDIENCES = {audiences_json};"),
         format!("const MANAGER_ROLES = {roles_json};"),
+        "// Off while the tenant's Auth0 plan includes no MFA factor (infra/src/stacks/auth0_mfa.rs)."
+            .to_string(),
+        format!("const MFA_ON = {mfa_on};"),
         String::new(),
         "exports.onExecutePostLogin = async (event, api) => {".to_string(),
+        "  if (!MFA_ON) return;".to_string(),
         "  const audience = (event.resource_server && event.resource_server.identifier) || \"\";"
             .to_string(),
         "  const roles = (event.authorization && event.authorization.roles) || [];".to_string(),
@@ -124,7 +150,8 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
         .set_callbacks(strings(app.callback_urls()))
         .set_web_origins(strings(app.origins()))
         .set_allowed_logout_urls(strings(app.origins()))
-        // IaC never destroys (decision 0007, item 8).
+        // Stops an accidental replace, which would change the client ID
+        // and break sign-in (infra decision 0003).
         .set_prevent_destroy(true);
         synth.import(client.extract_ref(), &auth0.client_id);
     }
@@ -135,6 +162,9 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
 
     if !management_apis.is_empty() {
         add_mfa_action(&mut stack, management_apis)?;
+        // Retired 2026-12-15, kept unused through the 7-day grace
+        // (infra/issues/delete-verify-email-check-flow.md).
+        crate::stacks::auth0_verify_email::add(&mut stack);
         add_email_action(&mut stack, management_apis)?;
     }
 
@@ -142,6 +172,9 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
 
     // The second factors the MFA Action can ask for.
     crate::stacks::auth0_mfa::add(&mut stack);
+
+    // Passkeys on the database connection, free on every plan.
+    crate::stacks::auth0_passkeys::add(&mut stack, &mut synth);
 
     // The tenant's sign-in page: one look and one address for every app.
     crate::stacks::auth0_branding::add(&mut stack);
@@ -235,6 +268,27 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
         .set_allowed_logout_urls(strings(only_here))
         .set_prevent_destroy(true);
     }
+
+    if let Some(app) = &api.product_app {
+        // The product app's own sign-in for this API (sparkhill decision
+        // 0006 item 4: a guardian on the tablet). Production origins only,
+        // no refresh tokens, and every sign-in it starts asks for the
+        // password again (`prompt=login`). Created, not imported, so applying
+        // it is a credential change (decision 0010).
+        let callbacks = app.origins.iter().map(|o| format!("{o}/")).collect();
+        BuildClient {
+            tf_id: format!("{}_product", api.project),
+            name: app.name.as_str().into(),
+        }
+        .build(stack)
+        .set_app_type("spa")
+        .set_oidc_conformant(true)
+        .set_grant_types(strings(vec!["authorization_code".to_string()]))
+        .set_callbacks(strings(callbacks))
+        .set_web_origins(strings(app.origins.clone()))
+        .set_allowed_logout_urls(strings(app.origins.clone()))
+        .set_prevent_destroy(true);
+    }
 }
 
 /// The shared Post-Login Action requiring multi-factor sign-in for every
@@ -290,11 +344,10 @@ fn add_email_action(
         .iter()
         .map(|a| a.identifier.as_str())
         .collect();
-    let code = email_action_code(&audiences)?;
     let action = BuildAction {
         tf_id: "verified_email_for_managers".into(),
         name: EMAIL_ACTION_NAME.into(),
-        code: code.into(),
+        code: email_action_code(&audiences)?.into(),
     }
     .build(stack)
     .set_runtime("node22")
@@ -546,6 +599,29 @@ mod tests {
         Ok(())
     }
 
+    /// Blue Eel signs a guardian in on the tablet (sparkhill decision 0006
+    /// item 4) with its own production-only client.
+    #[test]
+    fn a_product_app_gets_its_own_production_only_client() -> anyhow::Result<()> {
+        let api = blue_eel_manage().product_app("Blue Eel", &["https://blue-eel.example.dev/"]);
+        let synth = synth(&[], &[api])?;
+        let client = &synth.json["resource"]["auth0_client"]["blue_eel_product"];
+        assert_eq!(client["name"], "Blue Eel");
+        assert_eq!(client["app_type"], "spa");
+        assert_eq!(client["grant_types"], json!(["authorization_code"]));
+        assert_eq!(
+            client["callbacks"],
+            json!(["https://blue-eel.example.dev/"])
+        );
+        let origin = json!(["https://blue-eel.example.dev"]);
+        assert_eq!(client["web_origins"], origin);
+        assert_eq!(client["allowed_logout_urls"], origin);
+        assert_eq!(client["lifecycle"]["prevent_destroy"], true);
+        // The management app keeps its own client.
+        assert!(synth.json["resource"]["auth0_client"]["blue_eel_manage"].is_object());
+        Ok(())
+    }
+
     #[test]
     fn an_unserved_management_app_has_no_client() -> anyhow::Result<()> {
         let synth = synth(&[], &[cookbook_manage()])?;
@@ -588,7 +664,21 @@ mod tests {
         assert!(code.contains("api.accessToken.setCustomClaim(EMAIL_CLAIM, user.email)"));
         // Never in the ID token, and never for another app's audience.
         assert!(!code.contains("idToken"));
-        assert!(code.contains("MANAGEMENT_AUDIENCES.includes(audience) &&"));
+        assert!(code.contains("if (!MANAGEMENT_AUDIENCES.includes(audienceOf(event))) return;"));
+        // Auth0-native (Jim, 2026-12-15): an unverified email ends the
+        // sign-in with a plain message; no form of ours, no Flow.
+        assert!(code.contains("api.access.deny(NOT_YET_VERIFIED)"));
+        assert!(code.contains("Your jimhillr account's email isn't verified yet."));
+        assert!(!code.contains("api.prompt.render"));
+        assert!(!code.contains("onContinuePostLogin"));
+        // The retired form, Flows and vault connection stay unused through
+        // the 7-day grace.
+        assert!(resources["auth0_form"]["verify_email"].is_object());
+        assert!(
+            resources["auth0_flow_vault_connection"]["verify_email"]
+                .get("setup")
+                .is_none()
+        );
 
         let trigger = &resources["auth0_trigger_action"]["post_login_verified_email_for_managers"];
         assert_eq!(trigger["trigger"], "post-login");

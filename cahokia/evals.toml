@@ -142,7 +142,7 @@ stages = ["cd"]
 kind = "http"
 path = "/"
 # auth_sdk builds the /authorize URL at runtime, so match the tenant.
-asset_contains = "dev-jdadpn4pckxevrv5.us.auth0.com"
+asset_contains = "account.jimhillr.com"
 description = "The app shell loads, and the bundle it ships signs in with cahokia's Auth0 tenant."
 
 [[eval]]
@@ -359,6 +359,6 @@ requirement = "CAHO-013"
 stages = ["cd"]
 kind = "http"
 path = "/family-tree"
-header = "content-security-policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; connect-src 'self' https://dev-jdadpn4pckxevrv5.us.auth0.com https://cloudflareinsights.com;"
+header = "content-security-policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; connect-src 'self' https://account.jimhillr.com https://cloudflareinsights.com;"
 body_contains = "id=\"main\""
 description = "The live tree page lets the browser send data only to the site, Auth0 and Cloudflare's own analytics host; a new host breaks it."
