@@ -103,7 +103,10 @@ their name, "Signed in with your jimhillr account" and "Sign out". Loading
 grays the avatar; a sign-in error turns it red, with the message as its
 tooltip and read out as a status. It takes an `AccountState` and two
 callbacks, so it works with `auth_sdk` or any other provider
-([plan](../standards/docs/plans/2026-11-jimhillr-account.md)).
+([plan](../standards/docs/plans/2026-11-jimhillr-account.md)). The
+signed-in menu carries the `ph-no-capture` class (`NO_RECORD_CLASS`), so
+session replay never records the person's initial or name, which is often
+an email address.
 
 `PersonaBanner` is what every page shows while an admin or tester has a
 persona on ([auth_sdk decision 0007](../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md)
