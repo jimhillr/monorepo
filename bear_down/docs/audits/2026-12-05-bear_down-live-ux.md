@@ -58,16 +58,16 @@ Still open with no PR: [web-standard-public-page](../../issues/web-standard-publ
    root for the 49ers: a Seahawks win costs the Bears 1.4 points of
    playoff odds. It is the one game this week where the goals disagree,
    and the most-read card on the page. Issue:
-   [playoff-swing-says-which-way](../../issues/playoff-swing-says-which-way.md).
+   `playoff-swing-says-which-way` (done, closed 2026-12-19).
 2. **Two light/dark controls that disagree.** The masthead ☾ Dark button
    and the footer's **Colors** select change the same thing but don't
    read each other: after ☾ Dark the footer still says "Match system", and
    after Colors: Light the masthead still offers "☀ Light". Issue:
-   [one-color-scheme-control](../../issues/one-color-scheme-control.md).
+   `one-color-scheme-control` (done, closed 2026-12-19).
 3. **"Why it matters" no longer looks tappable.** The reskin's
    `display: inline-flex` on `<summary>` removed its arrow, so on games 3
    to 14 it reads as a heading, and it counts "channels". Issue:
-   [why-it-matters-looks-tappable](../../issues/why-it-matters-looks-tappable.md).
+   `why-it-matters-looks-tappable` (done, closed 2026-12-19).
 
 ## Smaller notes
 

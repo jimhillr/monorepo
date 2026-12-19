@@ -140,9 +140,8 @@ for.
 
 ## How to tell us a verdict is wrong
 
-Under each game is a button, **I disagree with your assessment and would
-like to say why**. Nothing is sent by looking at the page or by tapping
-it:
+Under each game is a button, **Disagree? Tell us why**. Nothing is sent
+by looking at the page or by tapping it:
 
 1. Tap the button. A short form opens that names the game and the verdict
    you disagree with, such as "Root for the Eagles" or "Doesn't matter".
@@ -447,7 +446,7 @@ page with every dollar in and out is coming soon.
 
 ## Getting help
 
-- **"Loading this week's gamesâ¦" never goes away, or the page says it
+- **"Loading this week's games…" never goes away, or the page says it
   couldn't load the rooting guide.** Reload the page. bear_down needs a
   recent Chrome, Edge, Firefox or Safari with JavaScript turned on.
 - **The odds don't include a game that just ended.** The site checks for
