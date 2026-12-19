@@ -61,7 +61,7 @@ is the prerendered page.
 2. **Grown-ups are asked about "Standard's practice"** (fix, priority).
    With no student name, the share panel shows the internal learner key
    `DEFAULT_LEARNER`. Screen `phone-settings.png`.
-   [blue-eel-share-panel-learner-name.md](../../issues/blue-eel-share-panel-learner-name.md)
+   `blue-eel-share-panel-learner-name.md` (done: `shown_name` in `blue_eel/src/components/share_panel.rs`)
 3. **`llms.txt` describes the app before sign-in and sharing** (fix): "needs
    no sign-in", "nothing is sent anywhere", "the settings panel (the menu
    at the top right)". None is true since decisions 0005 to 0007; agents

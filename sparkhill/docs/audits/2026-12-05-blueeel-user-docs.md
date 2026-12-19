@@ -49,13 +49,13 @@ learner, the case a family meets on day two.
    Begin, as the guide says, is back at b with Tracing. The same happens
    after finishing a level and closing the page before Go. The guide
    promises "carries on where that learner left off". Issue:
-   [blue-eel-begin-opens-current-level](../../issues/blue-eel-begin-opens-current-level.md).
+   `blue-eel-begin-opens-current-level` (done: `blue_eel/src/place.rs`).
 2. **One technique for the whole tablet.** The technique is saved per
    device, and Go overwrites it on each round. On a tablet shared by
    several learners, which the guide invites, learner B gets the round
    learner A reached, and a teacher's choice in Settings is replaced
    without a word. Issue:
-   [blue-eel-technique-per-learner](../../issues/blue-eel-technique-per-learner.md).
+   `blue-eel-technique-per-learner` (done: `blue_eel/src/place.rs`).
 3. **Edges the guide doesn't mention.** A Sequence covers only the levels
    it names, so the rest run the whole course; Pattern or Freeform chosen
    in Settings shortens the round; a `?practice=` session goes on to the
