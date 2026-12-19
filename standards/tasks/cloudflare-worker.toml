@@ -1,7 +1,13 @@
 # Shared mise tasks for Rust Cloudflare Workers (workers-rs).
 #
-# The project holds wrangler.toml, whose [build] command runs worker-build.
-# Keep the Worker's logic in modules that build natively, so `cargo test`
+# The project holds wrangler.toml, whose [build] command runs worker-build
+# for `wrangler dev`. deploy never builds: run `mise run release` first, in a
+# step with no secrets, and deploy uploads that bundle with
+# `wrangler deploy -c .wrangler.deploy.toml`, a copy of wrangler.toml
+# without [build] (wrangler 4 runs [build] whatever flags it gets), so no
+# build script or proc macro runs while
+# the Cloudflare token is in the environment (SEC-008,
+# risk/docs/plans/2026-12-side-effect-guards.md, layer 3). Keep the Worker's logic in modules that build natively, so `cargo test`
 # checks it, and gate the workers-rs glue behind cfg(target_arch = "wasm32").
 # Set the production URL as DEPLOY_URL in the project's [env]. deploy needs
 # CLOUDFLARE_API_TOKEN (Infra Mint's jimhillr-deploy token) and
@@ -61,6 +67,8 @@ description = "Deploy the Worker, creating it only within the free tier Workers 
 # The D1 block uses bash arrays and here-strings; mise runs inline scripts with sh.
 shell = "bash -c"
 run = '''
+main=$(sed -n 's/^main *= *"\(.*\)"/\1/p' wrangler.toml)
+[ -f "$main" ] || { echo "deploy: no Worker bundle at $main; run \`mise run release\` first (deploy builds nothing, SEC-008)"; exit 1; }
 bash "$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh" worker
 # version.json: what is live, for agents debugging it (deploy/AGENTS.md).
 root=$(git rev-parse --show-toplevel)
@@ -69,22 +77,24 @@ commit=$(git rev-parse HEAD)
 deployed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}
 # The Worker answers GET /version.json from these vars.
-# A Worker with a D1 database (one [[d1_databases]] entry, placeholder ID):
-# find or create it within the free D1 budget, write its ID into a copy of
-# wrangler.toml beside it (so relative paths still hold), apply the
-# project's migrations, then deploy with that copy, as
-# cloudflare-worker-assets.toml does.
-config=()
+# wrangler deploy runs wrangler.toml's [build] command whatever flags it
+# gets, so deploy from a copy without [build], written beside it so
+# relative paths still hold (deploy builds nothing, SEC-008). A Worker with
+# a D1 database (one [[d1_databases]] entry, placeholder ID) gets that
+# database's ID in the copy: find or create it within the free D1 budget
+# and apply the project's migrations first, as cloudflare-worker-assets.toml
+# does.
+sed '/^\[build\]/,/^\[/{/^\[build\]/d;/^\[/!d;}' wrangler.toml > .wrangler.deploy.toml
+! grep -q '^\[build' .wrangler.deploy.toml || { echo "deploy: couldn't leave [build] out of .wrangler.deploy.toml"; exit 1; }
 d1_names=$(sed -n 's/^database_name *= *"\(.*\)"/\1/p' wrangler.toml)
 if [ -n "$d1_names" ]; then
   [ "$(grep -c . <<<"$d1_names")" -eq 1 ] || { echo "deploy: one D1 database per Worker, found: $d1_names"; exit 1; }
   d1_id=$(bash "$root/standards/scripts/free-tiers.sh" d1-database "$d1_names") || exit 1
-  sed "s/^database_id = .*/database_id = \"$d1_id\"/" wrangler.toml > .wrangler.deploy.toml
-  config=(-c .wrangler.deploy.toml)
+  sed -i "s/^database_id = .*/database_id = \"$d1_id\"/" .wrangler.deploy.toml
   d1_binding=$(sed -n 's/^binding *= *"\(.*\)"/\1/p' wrangler.toml | head -n 1)
-  wrangler d1 migrations apply "$d1_binding" --remote "${config[@]}" || exit 1
+  wrangler d1 migrations apply "$d1_binding" --remote -c .wrangler.deploy.toml || exit 1
 fi
-wrangler deploy "${config[@]}" --var "DEPLOY_PROJECT:$project" --var "DEPLOY_COMMIT:$commit" --var "DEPLOY_TIME:$deployed_at" --var "DEPLOY_RUN:$run"
+wrangler deploy -c .wrangler.deploy.toml --var "DEPLOY_PROJECT:$project" --var "DEPLOY_COMMIT:$commit" --var "DEPLOY_TIME:$deployed_at" --var "DEPLOY_RUN:$run"
 # A Turnstile secret Infra Mint made (cost decision 0005), which the deploy
 # step hands only to the Worker whose product it is: straight into the
 # Worker secret on stdin, never a log. Unset, the Worker keeps what it has.

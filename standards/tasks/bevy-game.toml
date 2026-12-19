@@ -71,7 +71,10 @@ run = [
 run = "cargo run"
 
 [release]
-run = "cargo build --release"
+description = "The web build (release:web) for a game with a wrangler.toml, which deploy uploads; otherwise the native release build"
+# deploy builds nothing (SEC-008), so a game that deploys builds its web
+# build here, in a step with no secrets.
+run = "if [ -f wrangler.toml ]; then mise run release:web; else cargo build --release; fi"
 
 ["release:web"]
 description = "WebAssembly build for the browser, in dist/web"
@@ -92,7 +95,7 @@ if [ ! -f wrangler.toml ]; then
   echo "deploy: no wrangler.toml, so this game has no web build to deploy"
   exit 0
 fi
-mise run release:web
+# Deploys the web build `mise run release` made; builds nothing (SEC-008).
 bash "$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh" pages-project
 # version.json: what is live, for agents debugging it (deploy/AGENTS.md).
 root=$(git rev-parse --show-toplevel)
@@ -101,7 +104,7 @@ commit=$(git rev-parse HEAD)
 deployed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}
 dir=$(sed -n 's/^pages_build_output_dir *= *"\(.*\)"/\1/p' wrangler.toml)
-[ -d "$dir" ] || { echo "deploy: pages_build_output_dir $dir from wrangler.toml is not a folder"; exit 1; }
+[ -d "$dir" ] || { echo "deploy: pages_build_output_dir $dir from wrangler.toml is not a folder; run \`mise run release\` first"; exit 1; }
 printf '{"project":"%s","commit":"%s","deployed_at":"%s","run":"%s"}\n' "$project" "$commit" "$deployed_at" "$run" > "$dir/version.json"
 wrangler pages deploy
 '''

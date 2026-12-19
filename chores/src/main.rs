@@ -38,6 +38,7 @@ mod retire;
 mod retire_approved;
 mod schedules;
 mod screenshots;
+mod secret_builds;
 mod shell_scripts;
 mod skills;
 mod spelling;
@@ -438,6 +439,11 @@ enum Command {
     /// native-tls) over every tracked Cargo.lock. Warnings only; see
     /// risk/docs/rust-post-quantum.md. Run by `mise run //:audit`.
     PqcDeps(pqc_deps::Args),
+    /// SEC-008 and SEC-009: no deploy task or workflow step builds while
+    /// it holds a secret (risk/docs/plans/2026-12-side-effect-guards.md,
+    /// layer 3). Known steps are in standards/secret-builds.toml, which
+    /// only shrinks. Run by `mise run //:audit`.
+    SecretBuilds(secret_builds::Args),
     /// LIC-001 to LIC-006: the license audit (standards/docs/licenses.md).
     /// Every crate and npm package in a tracked lockfile, and every vendored
     /// asset, carries a license standards/licenses.toml allows; prints what
@@ -1149,6 +1155,11 @@ fn run() -> Result<ExitCode> {
         }
         Command::PqcDeps(args) => {
             if !pqc_deps::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::SecretBuilds(args) => {
+            if !secret_builds::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
             }
         }
