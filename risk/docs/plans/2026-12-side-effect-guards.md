@@ -140,6 +140,21 @@ the hooks and PR CI today; layer 4 is a small library.
   count as an effect site too, since they can reach any browser or
   Worker API.
 
+Started on 2026-12-19: the list, `chores effects` (the SEC-010 and
+SEC-011 audit checks, `--sync`, and `--base` in the Security summary) and
+security rule 10. "Warnings first" is per project: the 9 projects that
+carry the list now (`secrets/broker`, `forge/gate`, `forge/reviewer`,
+`sponsor`, `bear_down/live`, `auth_sdk/token_check`,
+`auth_sdk/edge_flags`, `auth_sdk/authz`, `product_db`) fail clippy on an
+undeclared effect, and the other 42 are in
+`standards/effects/baseline.toml`, where `--base` only warns about lines
+that name an effectful API. Left:
+[the other projects](../../issues/side-effects-declare-everywhere.md) and
+[chores](../../issues/side-effects-declare-chores.md). Clippy only sees
+calls by name, so the list grows as we find escape hatches (for example
+`js_sys::Function::apply` on a function found some other way than
+`Reflect::get`).
+
 ### Layer 2: each dependency may use only what it used before (Cackle)
 
 - A committed `cackle.toml` beside each `Cargo.lock` (51 today), started

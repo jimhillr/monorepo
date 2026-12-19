@@ -13,6 +13,7 @@ mod creds_session;
 mod deploy_envs;
 mod deploy_ref;
 mod diagrams;
+mod effects;
 mod favicons;
 mod forge;
 mod gate;
@@ -445,6 +446,12 @@ enum Command {
     /// layer 3). Known steps are in standards/secret-builds.toml, which
     /// only shrinks. Run by `mise run //:audit`.
     SecretBuilds(secret_builds::Args),
+    /// SEC-010 and SEC-011: every side effect in our Rust code is declared
+    /// (risk/docs/plans/2026-12-side-effect-guards.md, layer 1). Checks that
+    /// each project carries standards/effects/clippy.toml and declares effects
+    /// with `#[expect]`; `--sync` copies the list, `--base` lists the effect
+    /// sites a branch adds for the Security summary. Run by `mise run //:audit`.
+    Effects(effects::Args),
     /// LIC-001 to LIC-006: the license audit (standards/docs/licenses.md).
     /// Every crate and npm package in a tracked lockfile, and every vendored
     /// asset, carries a license standards/licenses.toml allows; prints what
@@ -1149,6 +1156,11 @@ fn run() -> Result<ExitCode> {
         }
         Command::SecretBuilds(args) => {
             if !secret_builds::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Effects(args) => {
+            if !effects::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
             }
         }

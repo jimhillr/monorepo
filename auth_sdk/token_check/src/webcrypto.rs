@@ -24,6 +24,10 @@ fn now_ms() -> u64 {
     worker::Date::now().as_millis()
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "fetches the tenant's signing keys from the policy's JWKS URL"
+)]
 async fn fetch_jwks(policy: &Policy) -> Result<String, Rejection> {
     let mut response = worker::Fetch::Url(
         policy
@@ -59,11 +63,19 @@ pub async fn key(policy: &Policy, kid: &str) -> Result<Jwk, Rejection> {
     key
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "reaches WebCrypto through the Worker global scope"
+)]
 fn subtle() -> Option<SubtleCrypto> {
     let scope: WorkerGlobalScope = js_sys::global().unchecked_into();
     scope.crypto().ok().map(|crypto| crypto.subtle())
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "sets fields on an object it just made, for WebCrypto"
+)]
 fn object(pairs: &[(&str, JsValue)]) -> Option<Object> {
     let object = Object::new();
     for (key, value) in pairs {

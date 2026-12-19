@@ -86,6 +86,10 @@ fn test_days_are_utc_days() {
 
 /// The budget matches `standards/radar/limits.toml`, where Jim sets it.
 #[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "reads standards/radar/limits.toml to compare the budget"
+)]
 fn test_budget_matches_limits_toml() {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),

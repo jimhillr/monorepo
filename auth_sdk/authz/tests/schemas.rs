@@ -15,6 +15,10 @@ const SKIP: [&str; 4] = [".git", "target", "node_modules", "dist"];
 /// (`sparkhill/blue_eel_manage_worker/authz` is three).
 const MAX_DEPTH: usize = 3;
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "walks the repo for authz folders to test"
+)]
 fn authz_folders(dir: &Path, depth: usize, found: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
@@ -33,6 +37,7 @@ fn authz_folders(dir: &Path, depth: usize, found: &mut Vec<PathBuf>) {
     }
 }
 
+#[expect(clippy::disallowed_methods, reason = "reads a schema and its examples")]
 fn run_folder(folder: &Path) -> Result<usize, String> {
     let read = |name: &str| {
         fs::read_to_string(folder.join(name))
@@ -43,6 +48,7 @@ fn run_folder(folder: &Path) -> Result<usize, String> {
 }
 
 #[test]
+#[expect(clippy::disallowed_methods, reason = "lists the repo's authz folders")]
 fn every_schema_in_the_repo_passes_its_examples() {
     let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut folders = Vec::new();

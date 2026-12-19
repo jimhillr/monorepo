@@ -1,0 +1,59 @@
+# Rust projects (folders with a tracked Cargo.lock) whose clippy.toml
+# doesn't carry the effect list yet, so clippy doesn't make them declare
+# their side effects (SEC-010, standards/docs/security.md#checks). This
+# list only shrinks: a new project is checked from its first commit.
+#
+# To take a project off: delete its line, run `chores effects --sync`, then
+# `mise run ci` in the project and put
+# `#[expect(clippy::disallowed_methods, reason = "...")]` (or
+# `disallowed_types`) on each item clippy names. The work is
+# risk/issues/side-effects-declare-everywhere.md; chores, with about 400
+# sites, is risk/issues/side-effects-declare-chores.md.
+#
+# While a project is here, `chores effects --base` lists the lines a PR
+# adds that name an effectful API, as warnings.
+
+projects = [
+  "athenaeum/learning/computer_science/algorithms/neet_code_150",
+  "auth_sdk",
+  "auth_sdk/access_ui",
+  "auth_sdk/spikes/cedar_worker",
+  "bear_down",
+  "bogan",
+  "cahokia",
+  "chores",
+  "controlled_chaos",
+  "cookbook",
+  "cookbook/manage_worker",
+  "cost",
+  "design_system",
+  "evals",
+  "forge",
+  "forge/ci/gate",
+  "forge/commit",
+  "forge/merger",
+  "genai",
+  "homer",
+  "infra",
+  "jimhillr",
+  "jimhillr/workflow_tests",
+  "jimhillr/www",
+  "jimhillr/www_worker",
+  "luggage",
+  "me",
+  "my_lang",
+  "operate/job_engine",
+  "pane",
+  "pane/cloudflare",
+  "pay",
+  "risk",
+  "royalty",
+  "sparkhill/blue_eel",
+  "sparkhill/blue_eel_bevy",
+  "sparkhill/blue_eel_manage_worker",
+  "sparkhill/tracing",
+  "sparkhill/website",
+  "starcraft",
+  "telemetry",
+  "tofu_state",
+]

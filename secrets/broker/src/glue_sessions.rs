@@ -31,6 +31,10 @@ fn html_response(status: u16, body: String) -> Result<Response> {
     Ok(r)
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "draws random bytes from WebCrypto getRandomValues"
+)]
 fn random_bytes(len: u32) -> std::result::Result<Vec<u8>, String> {
     let run = || -> std::result::Result<Vec<u8>, JsValue> {
         let crypto = Reflect::get(&js_sys::global(), &"crypto".into())?;
@@ -47,6 +51,7 @@ fn random_token(byte_len: u32) -> std::result::Result<String, String> {
     Ok(URL_SAFE_NO_PAD.encode(random_bytes(byte_len)?))
 }
 
+#[expect(clippy::disallowed_methods, reason = "hashes with WebCrypto digest")]
 async fn sha256_b64(input: &str) -> std::result::Result<String, String> {
     let run = async {
         let crypto = Reflect::get(&js_sys::global(), &"crypto".into())?;
@@ -74,6 +79,10 @@ async fn mint_token_pair() -> std::result::Result<TokenPair, String> {
     })
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "verifies a signature with WebCrypto"
+)]
 async fn verify_rs256_jwk(
     jwk: &serde_json::Value,
     signing_input: &str,
@@ -172,6 +181,10 @@ fn verify_same_origin(req: &Request) -> std::result::Result<(), (u16, String)> {
     access::check_same_origin(site.as_deref(), origin.as_deref(), &expected).map_err(|e| (403, e))
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "fetches the team's Cloudflare Access signing keys"
+)]
 async fn fetch_jwks(url: &str) -> std::result::Result<serde_json::Value, String> {
     let run = async {
         let h = Headers::new();
@@ -191,6 +204,10 @@ async fn fetch_jwks(url: &str) -> std::result::Result<serde_json::Value, String>
         .ok_or_else(|| "Cloudflare Access certs endpoint refused request".to_string())
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "builds a request to the sessions Durable Object (no network)"
+)]
 async fn session_do_call(
     env: &Env,
     op: &str,

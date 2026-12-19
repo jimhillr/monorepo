@@ -37,6 +37,10 @@ pub async fn wake(env: &Env) {
 }
 
 /// A file from the site, or why not.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "reads a published file from the Bear Down site"
+)]
 async fn site_text(url: &str) -> std::result::Result<String, String> {
     let fail = |e: worker::Error| format!("{url}: {e}");
     let h = Headers::new();

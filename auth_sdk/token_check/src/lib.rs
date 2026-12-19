@@ -13,6 +13,11 @@
 pub mod token;
 
 #[cfg(feature = "test-identities")]
+#[expect(
+    clippy::disallowed_methods,
+    clippy::disallowed_types,
+    reason = "test-only stand-in tenant (never in a release build): makes a key with openssl in a temp folder and serves its JWKS on 127.0.0.1"
+)]
 pub mod test_identities;
 
 #[cfg(target_arch = "wasm32")]

@@ -141,6 +141,10 @@ async fn stop(body: serde_json::Value, env: &Env) -> Result<Response> {
     Response::from_json(&b)
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "builds a request to the budget Durable Object (no network)"
+)]
 async fn budget_call(
     env: &Env,
     host: &str,
@@ -230,6 +234,10 @@ async fn gitlab_token(env: &Env) -> std::result::Result<Minted, String> {
 }
 
 /// GET from the GitLab API with `PRIVATE-TOKEN`. Errors carry no token.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "calls the GitLab API with the token it checks"
+)]
 async fn gitlab_get(
     api: &str,
     path: &str,
@@ -255,6 +263,10 @@ async fn gitlab_get(
 
 /// RS256 with the runtime's WebCrypto (`crypto.subtle`): import the PKCS#8
 /// key, not extractable, and sign. Errors carry no key material.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "signs with WebCrypto, looked up on the global crypto.subtle"
+)]
 async fn sign_rs256(pkcs8: &[u8], data: &[u8]) -> std::result::Result<Vec<u8>, JsValue> {
     let crypto = Reflect::get(&js_sys::global(), &"crypto".into())?;
     let subtle = Reflect::get(&crypto, &"subtle".into())?;
@@ -277,6 +289,10 @@ async fn sign_rs256(pkcs8: &[u8], data: &[u8]) -> std::result::Result<Vec<u8>, J
     Ok(Uint8Array::new(&sig).to_vec())
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "calls the GitHub API with the App's JWT or installation token"
+)]
 async fn call(
     api: &str,
     method: Method,

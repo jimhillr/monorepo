@@ -103,7 +103,8 @@ jobs:
           git diff --name-only "origin/$BASE_REF...HEAD" \
             | bash standards/scripts/workflows-check.sh --files
 
-      # Security summary (`risk summary`) and `security` / `needs-human` labels.
+      # Security summary (`risk summary`, `chores effects`) and `security` /
+      # `needs-human` labels.
       - name: Security summary
         if: github.event_name == 'pull_request'
         continue-on-error: true
@@ -116,6 +117,10 @@ jobs:
         run: |
           cargo run --quiet --manifest-path risk/Cargo.toml -p risk_cli -- \
             summary --base "origin/$BASE_REF" --labels "$RUNNER_TEMP/security-labels" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          # SEC-010, SEC-011: effect sites the PR adds (`chores effects`).
+          cargo run --quiet --manifest-path chores/Cargo.toml -- \
+            effects --base "origin/$BASE_REF" --labels "$RUNNER_TEMP/security-labels" \
             | tee -a "$GITHUB_STEP_SUMMARY"
           want=$(cat "$RUNNER_TEMP/security-labels")
           gh api "repos/$GH_REPO/labels" -f name=security -f color=5319E7 \
