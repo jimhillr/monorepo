@@ -1,17 +1,20 @@
 # sparkhill/blue_eel_manage_worker
 
-`jimhillr-blue-eel-manage`: Blue Eel's API Worker. Every page that calls
-it is in [Blue Eel](../blue_eel/README.md) (standards decision 0044, one
-app per product): the learners' sharing, guardian mode and learner
-sessions, and the experts' pages at `/experts`. Blue Eel calls it from its
-own origin, which `LEARNER_ORIGINS` allows (CORS); any other site's
-browser gets a `403`. It used to serve the management app; its only
-static asset now is [`public/index.html`](public/index.html), which sends
-the old address's visitors to Blue Eel's `/experts` page. Static assets
-are free and unlimited, and `run_worker_first` sends only `/api/*` to the
-Rust code. It answers at <https://manage.blue-eel.jimhillr.com> until the
-API moves to its own host
-([phase 4](../issues/blue-eel-one-app-4-retire-manage-host.md)).
+`jimhillr-blue-eel-api`: Blue Eel's API Worker, at
+<https://api.blue-eel.jimhillr.com> (SUB-002,
+[cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)),
+with no `workers.dev` address. Every page that calls it is in
+[Blue Eel](../blue_eel/README.md) (standards decision 0044, one app per
+product): the learners' sharing, guardian mode and learner sessions, and
+the experts' pages. Blue Eel calls it from its own origin, which
+`LEARNER_ORIGINS` allows (CORS); any other site's browser gets a `403`.
+It used to be the management app's Worker, under another name and
+host, both retired on 2026-12-19
+([resources](../../standards/resources.toml)); the folder keeps its old
+name. Its only static asset is [`public/index.html`](public/index.html),
+which sends a visitor to Blue Eel's experts' pages. Static assets are
+free and unlimited, and `run_worker_first` sends only `/api/*` to the
+Rust code.
 
 ## The check on every call
 
@@ -226,5 +229,4 @@ and a test fails when one isn't.
 - **API categories:** every endpoint is `site-only` in
   [`../docs/api.toml`](../docs/api.toml)
   ([cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)).
-  The move to Blue Eel's API host, `api.blue-eel.jimhillr.com`, is
-  [phase 4](../issues/blue-eel-one-app-4-retire-manage-host.md).
+  It answers on Blue Eel's API host, `api.blue-eel.jimhillr.com`.

@@ -7,9 +7,8 @@ verdict: clear
 ---
 
 The name the domain experts see on Blue Eel's management app (its page
-title and header), and its address
-`jimhillr-blue-eel-manage.jim-hill-r.workers.dev` (Worker
-`jimhillr-blue-eel-manage`). It is Blue Eel's own name, already checked in
+title and header), and its workers.dev address (both retired on
+2026-12-19, when its pages moved into Blue Eel). It is Blue Eel's own name, already checked in
 [jimhillr-blue-eel](jimhillr-blue-eel.md), plus the plain words
 "management app" and "manage"; the `jimhillr-` prefix is ours.
 

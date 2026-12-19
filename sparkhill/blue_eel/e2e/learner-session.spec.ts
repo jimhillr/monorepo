@@ -4,7 +4,7 @@ import { trace } from './trace';
 
 /**
  * A guardian's timed learner session (src/learner_session.rs, sparkhill
- * decision 0006 item 4) with Auth0 and the management Worker mocked: the
+ * decision 0006 item 4) with Auth0 and the API Worker mocked: the
  * guardian signs in, the learner taps their picture, guardian features stay
  * locked (even across a reload) until the guardian signs in again, and the
  * whole session signs out on time.
@@ -14,7 +14,7 @@ import { trace } from './trace';
  */
 
 const AUTH0 = 'https://account.jimhillr.com';
-const WORKER = 'https://manage.blue-eel.jimhillr.com/api/learner/session';
+const WORKER = 'https://api.blue-eel.jimhillr.com/api/learner/session';
 const START = new Date('2026-12-14T16:00:00Z');
 /** The mocks answer only this page's own origin, as Auth0 and the Worker do. */
 const ORIGIN = new URL(process.env.BASE_URL ?? 'http://localhost:8080').origin;

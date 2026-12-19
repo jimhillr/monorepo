@@ -1,17 +1,19 @@
 ---
 name: jimhillr-com-hosts
 kind: domain
-checked: 2026-12-13
+checked: 2026-12-19
 checked_by: claude
 verdict: clear
 ---
 
-The three `jimhillr.com` hosts sparkhill took on 2026-12-13 (Jim: "move
-everything", Blue Eel first): `blue-eel.jimhillr.com` (Blue Eel),
-`manage.blue-eel.jimhillr.com` (its management app,
-[decision 0003](../decisions/0003-management-app-host.md)) and
-`sparkhill.jimhillr.com` (the Sparkhill website). `jimhillr` is ours, and
-"manage" is a plain word that needs no check.
+The `jimhillr.com` hosts sparkhill took on 2026-12-13 (Jim: "move
+everything", Blue Eel first): `blue-eel.jimhillr.com` (Blue Eel) and
+`sparkhill.jimhillr.com` (the Sparkhill website), and on 2026-12-19
+`api.blue-eel.jimhillr.com` (Blue Eel's API,
+[cost decision 0005](../../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)),
+which replaced its management app's host
+([decision 0003](../decisions/0003-management-app-host.md)). `jimhillr` is
+ours, and "api" is a plain technical word that needs no check.
 
 ## Trademark
 
@@ -33,6 +35,6 @@ None: no Olympic, Red Cross, intergovernmental or regulated word.
 
 ## Language
 
-"Blue Eel" was checked on 2026-12-06. "Sparkhill" and "manage" are plain
+"Blue Eel" was checked on 2026-12-06. "Sparkhill" and "api" are plain
 English; no slur or offensive meaning in English, Spanish, French,
 German, Portuguese, Hindi or Mandarin (in Pinyin) was found.

@@ -1,6 +1,6 @@
 [package]
 name = "blue_eel_manage_worker"
-description = "Blue Eel's management app Worker: serves the app as static assets and, on every /api call, checks the Auth0 token and the app's own access schema"
+description = "Blue Eel's API Worker: on every /api call, checks the Auth0 token and Blue Eel's own access schema"
 version = "0.1.0"
 edition = "2024"
 publish = false

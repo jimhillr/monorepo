@@ -10,7 +10,7 @@ import { goToView } from './settings-panel';
  */
 
 const AUTH0 = 'https://account.jimhillr.com';
-const API = 'https://manage.blue-eel.jimhillr.com/api';
+const API = 'https://api.blue-eel.jimhillr.com/api';
 const ORIGIN = new URL(process.env.BASE_URL ?? 'http://localhost:8080').origin;
 const CORS = {
   'access-control-allow-origin': ORIGIN,

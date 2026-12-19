@@ -291,7 +291,7 @@ if ref:
 HISTORY = re.compile(
     r"^(standards/resources\.toml"
     r"|standards/docs/plans/.*"
-    r"|standards/docs/decisions/.*"
+    r"|(.*/)?docs/decisions/.*"
     r"|(.*/)?docs/reviews/.*"
     r"|(.*/)?docs/(retros|plans)/.*"
     r"|(.*/)?issues/.*"

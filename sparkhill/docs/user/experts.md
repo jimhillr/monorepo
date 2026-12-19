@@ -11,8 +11,7 @@ and Blue Eel stays free, with no account.
 ## Getting started
 
 1. Open <https://blue-eel.jimhillr.com/experts> on a computer or tablet.
-   A bigger screen shows the letters best. (The old address,
-   manage.blue-eel.jimhillr.com, sends you there.)
+   A bigger screen shows the letters best.
 2. Select **Sign in with jimhillr** and sign in with your jimhillr
    account. Blue Eel asks for your password every time, so a shared
    computer never signs you in by itself.

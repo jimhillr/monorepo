@@ -8,7 +8,7 @@
 //!
 //! An expert signs in the same way a guardian does
 //! ([`crate::learner_session::sign_in_js`] with [`Purpose::Expert`]), and
-//! the token stays in the app's memory. The management Worker decides
+//! the token stays in the app's memory. The API Worker decides
 //! everything: it checks the token and Blue Eel's access schema on every
 //! call, from Blue Eel's origin (`LEARNER_ORIGINS`), so these pages only
 //! show what it answered.
@@ -70,11 +70,11 @@ impl Default for ExpertState {
     }
 }
 
-/// The full address of `path` on the management Worker, which answers
+/// The full address of `path` on the API Worker, which answers
 /// Blue Eel's origin.
 #[must_use]
 pub fn api_url(path: &str) -> String {
-    format!("{}{path}", crate::share::MANAGE_ORIGIN)
+    format!("{}{path}", crate::share::API_ORIGIN)
 }
 
 /// `GET /api/me` with the expert's token: what they may do here.

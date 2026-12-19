@@ -13,7 +13,7 @@ pages_projects = 2
 [[service]]
 blip = "Cloudflare Workers"
 plan = "free"
-why = "The Worker `jimhillr-blue-eel-manage` serves Blue Eel's management app as Workers static assets (free and unlimited) and runs only for /api/* (run_worker_first), deployed with `wrangler deploy`."
+why = "The Worker `jimhillr-blue-eel-api` is Blue Eel's API on api.blue-eel.jimhillr.com; it runs only for /api/* and the status paths (run_worker_first; its one static page is free and unlimited), deployed with `wrangler deploy`."
 [service.usage]
 workers = 1
 # One admin and one domain expert for now: a few dozen API calls a day,
