@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-18T07:06:19.600280723Z",
+  "generated_at": "2026-12-19T08:21:56.081110226Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.5,
-    "musts_percent": 26.3,
-    "judged_percent": 12.2,
+    "percent": 11.2,
+    "musts_percent": 24.2,
+    "judged_percent": 11.7,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1674,10 +1674,10 @@
       "musts_in_production": 9,
       "coverage": {
         "requirements": 17,
-        "met": 11,
-        "percent": 64.7,
-        "musts_met": 5,
-        "musts_percent": 55.6,
+        "met": 9,
+        "percent": 52.9,
+        "musts_met": 3,
+        "musts_percent": 33.3,
         "warning": true
       },
       "requirements": [
@@ -1768,7 +1768,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-17 16:57:54.251927477 UTC"
+            "first-load-weight failed in cd at 2026-12-19 08:21:06.295422188 UTC"
           ]
         },
         {
@@ -1781,7 +1781,10 @@
           "requirement": "SPRK-015",
           "title": "Only Blue Eel's admin and its domain experts can use the management app",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "not-met",
+          "reasons": [
+            "manage-api-live-refuses-strangers failed in cd at 2026-12-19 08:17:13.874128215 UTC"
+          ]
         },
         {
           "requirement": "SPRK-016",
@@ -1793,7 +1796,10 @@
           "requirement": "SPRK-017",
           "title": "A grown-up chooses which expert sees a learner's practice",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "not-met",
+          "reasons": [
+            "sharing-live-learners-refuses-strangers failed in cd at 2026-12-19 08:17:13.874128215 UTC"
+          ]
         },
         {
           "requirement": "SPRK-018",
