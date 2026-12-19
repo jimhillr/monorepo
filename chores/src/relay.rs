@@ -58,6 +58,9 @@ fn git_push(root: &Path, branch: &str, delete: bool, named: bool) -> Result<bool
     let mut cmd = Command::new("git");
     cmd.current_dir(root)
         .args(push_args(&url, branch, delete, named));
+    // The relay doesn't serve Git LFS yet (secrets/issues/relay-lfs.md), and
+    // the objects already on main are on both forges.
+    cmd.env("GIT_LFS_SKIP_PUSH", "1");
     if let Some(key) = broker_key()? {
         // GIT_CONFIG_* keeps the key off argv, where `ps` could see it.
         cmd.env("GIT_CONFIG_COUNT", "1")
