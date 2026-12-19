@@ -83,8 +83,10 @@ Each game in the list shows:
   such as "−1.4% playoff odds".
 - **Probably the Packers** instead of "Root for the Packers" marks a lean:
   the pick holds with the model as it is, but turns the other way under a
-  reasonable change to its assumptions, such as the betting line being off
-  or teams being further from their ratings than we think. The first
+  reasonable change to its assumptions, such as the betting line being off,
+  teams being further from their ratings than we think, or the game's
+  result also saying how good the two teams really are (a big upset can
+  mean a team is better than its rating, not just luckier). The first
   reason under it says which. Treat a lean as a gentle nudge, not a sure
   thing. Every pick is checked this way, so one that still says "Root for"
   held up under all of them.
