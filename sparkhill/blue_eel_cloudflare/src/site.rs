@@ -87,27 +87,59 @@ pub fn sitemap(lastmod: &str) -> String {
     out
 }
 
+/// The views a guest's left bar lists (sparkhill decision 0007 item 2), in
+/// its order, each as its name, route and what it is for. `llms.txt` lists
+/// them all; tests/config.rs checks they match `../blue_eel/src/actor.rs`.
+pub const GUEST_VIEWS: [(&str, &str, &str); 6] = [
+    ("Letter Practice", "letter", "trace lowercase letters"),
+    ("Word Practice", "word", "trace short words"),
+    ("Capital Practice", "capital", "trace capital letters"),
+    (
+        "Practice settings",
+        "settings",
+        "who is practicing, the letters or words to practice, and the technique: Tracing, Pattern (dots) or Freeform",
+    ),
+    (
+        "Sign in",
+        "sign-in",
+        "for a guardian or one of Blue Eel's experts; learners never sign in",
+    ),
+    (
+        "Privacy",
+        "privacy",
+        "what Blue Eel keeps about learners and guardians, and what sharing with an expert sends",
+    ),
+];
+
 /// `llms.txt` in the llmstxt.org shape: a title, a one-paragraph summary,
-/// then the pages an agent needs.
+/// then the pages an agent needs: the home page and each view a guest's
+/// left bar lists (WEB-202).
 #[must_use]
 pub fn llms() -> String {
-    format!(
+    let mut out = String::from(
         "# Blue Eel\n\n\
          > Blue Eel helps children learn to write letters and words by tracing them on a \
-         phone, tablet or computer. It is free, needs no sign-in, shows no ads, and keeps \
-         every tracing and all progress on the device: nothing is sent anywhere.\n\n\
+         phone, tablet or computer. It is free, shows no ads and has no analytics. Learners \
+         never sign in: a learner's name, settings, progress and tracings stay on the device, \
+         and nothing leaves it unless a guardian shares that learner's practice with an \
+         expert.\n\n\
          A learner starts on the home page and moves through three levels: lowercase \
          letters, then short words, then capital letters. Each traces a shape over a \
-         demonstration and is told \"Great job!\" or \"Try again!\". The settings panel (the \
-         menu at the top right) sets the learner's name, the letters or words to practice, \
-         and the technique: Tracing, Pattern (dots) or Freeform.\n\n\
-         ## Pages\n\n\
-         - [Home]({ORIGIN}/): what Blue Eel is, and Begin, which opens the learner's level\n\
-         - [Letters]({ORIGIN}/letter): trace lowercase letters\n\
-         - [Words]({ORIGIN}/word): trace short words\n\
-         - [Capitals]({ORIGIN}/capital): trace capital letters\n\
-         - [Privacy]({ORIGIN}/privacy): what Blue Eel keeps about learners and guardians, and what sharing with an expert sends\n"
-    )
+         demonstration and is told \"Great job!\" or \"Try again!\". The left bar (the menu \
+         button on a phone) lists the views. Practice settings sets the learner's name, the \
+         letters or words to practice, and the technique. Grown-ups sign in: a guardian to \
+         add learners, start timed sessions and share a learner's practice with an expert, \
+         and Blue Eel's experts to review what is shared with them.\n\n\
+         ## Pages\n\n",
+    );
+    let _ = writeln!(
+        out,
+        "- [Home]({ORIGIN}/): what Blue Eel is, and Begin, which opens the learner's level"
+    );
+    for (name, route, what) in GUEST_VIEWS {
+        let _ = writeln!(out, "- [{name}]({ORIGIN}/{route}): {what}");
+    }
+    out
 }
 
 /// The canonical link and `og:url` as `index.html` writes them, for the
@@ -210,8 +242,36 @@ mod tests {
         assert_eq!(lines.next(), Some("# Blue Eel"));
         assert!(llms.contains("\n> Blue Eel helps children"));
         assert!(llms.contains("\n## Pages\n"));
-        assert!(llms.contains("- [Letters](https://blue-eel.jimhillr.com/letter): "));
+        assert!(llms.contains("- [Letter Practice](https://blue-eel.jimhillr.com/letter): "));
         assert!(!llms.contains("github"), "apps never link to GitHub");
+    }
+
+    #[test]
+    fn llms_says_what_is_true_today() {
+        // Sparkhill decisions 0005 to 0007: grown-ups sign in, a guardian can
+        // share with an expert, and settings are a view in the left bar.
+        let llms = llms();
+        for stale in [
+            "needs no sign-in",
+            "nothing is sent anywhere",
+            "settings panel",
+            "top right",
+        ] {
+            assert!(!llms.contains(stale), "llms.txt still says {stale}");
+        }
+        assert!(llms.contains("Learners never sign in"));
+        assert!(llms.contains("unless a guardian shares"));
+        assert!(llms.contains("- [Privacy](https://blue-eel.jimhillr.com/privacy): "));
+        for (name, route, _) in GUEST_VIEWS {
+            assert!(
+                llms.contains(&format!("- [{name}]({ORIGIN}/{route}): ")),
+                "llms.txt should link {name}"
+            );
+            assert!(
+                ROUTES.iter().any(|(r, _)| *r == route),
+                "{route} should be one of the app's routes"
+            );
+        }
     }
 
     #[test]

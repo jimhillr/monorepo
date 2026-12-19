@@ -66,7 +66,7 @@ is the prerendered page.
    no sign-in", "nothing is sent anywhere", "the settings panel (the menu
    at the top right)". None is true since decisions 0005 to 0007; agents
    repeat it to parents.
-   [blue-eel-llms-txt-current.md](../../issues/blue-eel-llms-txt-current.md)
+   `blue-eel-llms-txt-current.md` (done: `GUEST_VIEWS` and `llms` in `blue_eel_cloudflare/src/site.rs`)
 4. **Expert views have two `main` landmarks and missing headings** (fix):
    nested `main.manage-main` on all eight views, no `h1` on Tracings or on
    Learners shared with me while loading or failed, heading-order jumps on
