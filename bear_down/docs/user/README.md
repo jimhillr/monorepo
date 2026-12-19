@@ -172,9 +172,10 @@ Here is exactly what the page sends and where it goes:
 - **Page views:** Cloudflare Web Analytics, which hosts the site, counts
   visits without cookies or a personal id.
 
-There are no cookies and no sign-in. For this, your browser keeps only
-a random id that keeps you on the same version of the page each
-visit (only the version, A or B, is ever sent). Because you send feedback
+There are no cookies and no sign-in. For this, your browser keeps a
+random id that keeps you on the same version of the page each visit
+(only the version, A or B, is ever sent) and a mark that you opened a
+ranking this visit; [Privacy](#privacy) lists everything it keeps. Because you send feedback
 on purpose, the button is there even when your browser has Do Not Track or
 Global Privacy Control on. Every team's guide has it, and each message says
 which team's guide it was on, so each team's feedback is counted apart.
@@ -421,8 +422,27 @@ Reduced motion follows your device's setting too.
 ## Privacy
 
 There are no cookies and no sign-in. Your browser keeps a few things for
-itself: a team you starred, Dark or Light if you picked one, a random id
-that keeps you on the same version of the page. What feedback sends, where
+itself, on this device only; none of them is sent anywhere:
+
+- **The team you starred**, so the page opens on it (`bear_down.star` in
+  `localStorage`). Unstar it to remove it.
+- **Dark or Light**, if you picked one (`ds-theme` in `localStorage`).
+- **In market or Out of market**, if you picked one under
+  [How to find the cheapest way to watch](#how-to-find-the-cheapest-way-to-watch)
+  (`bear_down.watch_market` in `localStorage`).
+- **A random id** that keeps you on the same version of the page, A or B
+  (`bear_down.ab_id` in `localStorage`). Only the version is ever sent,
+  never the id.
+- **A mark that you opened a ranking this visit**, so the page tells our
+  telemetry service at most once per visit (`bear_down.seen.…` in
+  `sessionStorage`, which your browser clears when you close the tab). It
+  isn't made when Do Not Track or Global Privacy Control is on.
+
+An older version of the page kept every team you picked under
+`bear_down.team`; the page now deletes it. You can clear all of these at
+any time in your browser's settings for this site.
+
+What feedback sends, where
 it goes and how long it's kept are under
 [How to tell us a verdict is wrong](#how-to-tell-us-a-verdict-is-wrong). Cloudflare Web
 Analytics counts visits without cookies or a personal id. Live scores and

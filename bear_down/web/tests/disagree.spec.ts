@@ -37,6 +37,12 @@ test.describe('Disagree and say why', { tag: '@req:BEAR-010' }, () => {
       'IP address only to limit how fast events arrive and never stores it',
       'kept about 90 days; only counts are published',
       'Cloudflare Web Analytics',
+      // Every key the page keeps in the browser (user guide, Privacy).
+      'bear_down.star',
+      'ds-theme',
+      'bear_down.watch_market',
+      'bear_down.ab_id',
+      'bear_down.seen.',
     ]) {
       await expect(privacy).toContainText(fact);
     }

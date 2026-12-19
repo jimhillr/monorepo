@@ -15,6 +15,7 @@ mod live;
 mod odds;
 mod schedule;
 mod sitepass;
+mod stored;
 mod teams;
 mod watch;
 mod week_ahead;
@@ -867,7 +868,8 @@ fn Guide(
             footer {
                 if week_now.is_some() {
                     p { class: "privacy",
-                        "Feedback is sent only when you tap Send under \u{201c}Disagree? Tell us why\u{201d}: the game, the verdict shown, the team whose guide you are reading, the ranking and what you write go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev. Unless your browser sends Do Not Track or Global Privacy Control, opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. What you write stays private and is kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in."
+                        "Feedback is sent only when you tap Send under \u{201c}Disagree? Tell us why\u{201d}: the game, the verdict shown, the team whose guide you are reading, the ranking and what you write go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev. Unless your browser sends Do Not Track or Global Privacy Control, opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. What you write stays private and is kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in. "
+                        {stored::NOTE}
                     }
                 }
                 p {
