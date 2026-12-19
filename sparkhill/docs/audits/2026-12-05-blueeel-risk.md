@@ -36,7 +36,7 @@ from tracked lockfiles, so nothing ever audits the Rust that ships to
 children's devices. A scan of today's resolution is clean (`cargo audit`:
 no advisories), which is luck rather than control. `blueeel/` ignores its
 lockfile too.
-Issues: [webapp/commit-cargo-lock](../../webapp/issues/commit-cargo-lock.md) (priority),
+Issues: `webapp/commit-cargo-lock` (priority; closed 2026-12-19, `blue_eel` tracks its `Cargo.lock`),
 [audit-deployable-crates-have-lockfiles](../../../issues/audit-deployable-crates-have-lockfiles.md).
 
 ### 2. The CSP allows eval because the app runs on it
@@ -48,7 +48,7 @@ cover it (`keys_are_quoted_safely_in_javascript`; the settings test that
 saves a name containing `'); alert(1); ('`). URL input is filtered to known
 letters and words (`known_expressions`) before it reaches eval. So no
 injection today, but the CSP gives no second line of defence.
-Issue: [webapp/drop-unsafe-eval](../../webapp/issues/drop-unsafe-eval.md).
+Issue: [blue-eel-csp-without-eval](../../issues/blue-eel-csp-without-eval.md) (was `webapp/drop-unsafe-eval`).
 
 ### 3. A learner's name and progress can not be removed
 
@@ -56,7 +56,7 @@ Names typed as **Student** and each name's progress stay in `localStorage`
 for good; the only way out is clearing site data. On shared classroom
 tablets that keeps children's names on the device, and typing another
 child's name opens their progress.
-Issue: [webapp/forget-a-learner](../../webapp/issues/forget-a-learner.md).
+Issue: [blue-eel-forget-a-learner-on-device](../../issues/blue-eel-forget-a-learner-on-device.md) (was `webapp/forget-a-learner`).
 
 ### 4. The threat model is out of date
 
