@@ -37,6 +37,7 @@ config_roots = [
   "cookbook/manage",
   "cookbook/manage_worker",
   "cookbook/web",
+  "couch_pact",
   "cost",
   "deploy",
   "design_system",
