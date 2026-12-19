@@ -1,8 +1,9 @@
 //! The bear_down web page: which NFL games a Bears fan, or a fan of any
 //! team they pick, should root for this week. It fetches the team's guide
 //! (`/rooting.json` for the Bears, `/teams/<team>.json` otherwise, written by
-//! the `cli`) and ranks the week's games by their swing on the selected goal
-//! (decisions 0002, 0007 and 0011).
+//! the `cli`), then the newer one from the odds API when there is one
+//! (decision 0019, `odds.rs`), and ranks the week's games by their swing on
+//! the selected goal (decisions 0002, 0007 and 0011).
 
 mod accuracy;
 mod cries;
@@ -11,6 +12,7 @@ mod feedback;
 mod gameday;
 use bear_down_core::kickoff;
 mod live;
+mod odds;
 mod schedule;
 mod sitepass;
 mod teams;
@@ -115,7 +117,11 @@ fn App() -> Element {
     // The picked team's colors (decision 0012) and rallying cry (decision 0014).
     use_effect(move || set_team_colors(&team()));
     use_effect(move || set_title(&cries::title(&team())));
-    let rooting = use_resource(move || load(team()));
+    // The build's copy at first paint, then the odds API's guide when its
+    // key is newer (decision 0019 point 6, `odds.rs`).
+    let copy = use_resource(move || load(team()));
+    let api = use_resource(move || odds::fetch(team()));
+    let rooting = use_memo(move || odds::choose(copy.read().as_ref(), api.read().as_ref()));
     // The guide the deploy wrote into index.html for before the app runs
     // (`bear_down page`, WEB-201) stays, and hides the app (style.css),
     // until the app has its own guide, then goes in the same frame the
@@ -151,7 +157,7 @@ fn App() -> Element {
     let current = rooting
         .read()
         .as_ref()
-        .and_then(|r| r.as_ref().ok())
+        .and_then(|s| s.guide.as_ref().ok())
         .and_then(Rooting::archive_week);
     // Every team's past guides are in the archive, for the same weeks
     // (decision 0011).
@@ -165,7 +171,7 @@ fn App() -> Element {
     let market = rooting
         .read()
         .as_ref()
-        .and_then(|r| r.as_ref().ok())
+        .and_then(|s| s.guide.as_ref().ok())
         .and_then(|r| r.watch.as_ref().map(|w| w.market.clone()));
     let cry = cries::words(&team());
     // A long cry gets a smaller size on a phone (style.css).
@@ -175,19 +181,35 @@ fn App() -> Element {
         "ds-display brand-wordmark"
     };
     let body = match showing() {
-        None => match &*rooting.read() {
-            None => rsx! { p { class: "status", "Loading this week's games…" } },
-            Some(Err(e)) => rsx! {
-                p { class: "status error", "Couldn't load this week's rooting guide. {e}" }
-            },
-            Some(Ok(r)) if (prefs.schedule)() => rsx! {
-                week_ahead::WeekAhead { key: "{r.team}", rooting: r.clone(), line: current_arm().line() }
-                schedule::ScheduleView { prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
-            },
-            Some(Ok(r)) => {
-                rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, live_feed, clock } }
+        None => {
+            let shown = rooting.read().clone();
+            // In the footer, under what is already on screen, so nothing moves.
+            let stale = shown
+                .as_ref()
+                .and_then(|s| s.stale_since.as_deref())
+                .map(|at| odds::stale_note(at, js_sys::Date::now()));
+            let guide = match shown.map(|s| s.guide) {
+                None => rsx! { p { class: "status", "Loading this week's games…" } },
+                Some(Err(e)) => rsx! {
+                    p { class: "status error", "Couldn't load this week's rooting guide. {e}" }
+                },
+                Some(Ok(r)) if (prefs.schedule)() => rsx! {
+                    week_ahead::WeekAhead { key: "{r.team}", rooting: r.clone(), line: current_arm().line() }
+                    schedule::ScheduleView { prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
+                },
+                Some(Ok(r)) => {
+                    rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, live_feed, clock, stale: stale.clone() } }
+                }
+            };
+            // The week ahead has no footer of its own: the note goes under it.
+            let below = if (prefs.schedule)() { stale } else { None };
+            rsx! {
+                {guide}
+                if let Some(note) = below {
+                    p { class: "status odds-stale", role: "status", "{note}" }
+                }
             }
-        },
+        }
         Some(week) => {
             let label = week.label();
             let guide = match &*past.read() {
@@ -638,6 +660,9 @@ fn Guide(
     prefs: schedule::Prefs,
     live_feed: Signal<Option<live::Feed>>,
     clock: Signal<f64>,
+    /// Says how old the guide is when the odds API couldn't be read (`odds.rs`).
+    #[props(default)]
+    stale: Option<String>,
 ) -> Element {
     let mut goal = use_signal(Goal::default);
     let nfc_north = rooting.nfc_north_team();
@@ -850,6 +875,9 @@ fn Guide(
                     "{timestamp(&rooting.generated_at)} from {rooting.simulations} simulated seasons."
                     " "
                     a { href: "#accuracy", "How accurate is this?" }
+                }
+                if let Some(note) = &stale {
+                    p { class: "odds-stale", role: "status", "{note}" }
                 }
                 if let Some(g) = &rooting.latest_game {
                     p {
