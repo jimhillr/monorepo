@@ -64,6 +64,16 @@ build scripts that could leave something behind for the deploy step to
 run. Phase 3 fixes this whatever else Jim decides; it is the cheapest,
 highest-value change in this plan.
 
+Done on 2026-12-19: deploy tasks build nothing; `mise run release` builds
+the bundles and binaries first, in a step with no secrets. wrangler 4 has
+no `--no-build` flag and always runs `[build]`, so a Worker deploys from
+`.wrangler.deploy.toml`, a copy of wrangler.toml without it. SEC-008 and
+SEC-009 (`chores secret-builds`,
+[security.md](../../../standards/docs/security.md#checks)) keep it so. Left:
+[other workflows that build with a secret](../../issues/side-effects-secret-steps-build.md)
+and [the deploy in its own job](../../issues/side-effects-deploy-own-job.md),
+so a build step can't leave something behind for it.
+
 ## Tools we looked at
 
 Versions and dates from crates.io on 2026-12-19.

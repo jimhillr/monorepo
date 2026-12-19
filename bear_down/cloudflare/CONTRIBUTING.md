@@ -23,7 +23,11 @@ deploys (the CLI downloads the nflverse schedule, so it needs the network):
 
 ```bash
 mise run release
+mise run deploy:data
 ```
+
+`release` builds the app and the CLI; `deploy:data` runs the CLI to write
+the data, and reads and writes D1 only when `CLOUDFLARE_API_TOKEN` is set.
 
 Deploys run in CI on pushes to `main` (`mise run deploy`, which needs the
 repo's Cloudflare secrets), so there is no need to deploy by hand.

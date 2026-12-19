@@ -31,14 +31,17 @@ Called by the three workflows below.
 2. **ci (&lt;project&gt;)** runs once per project: installs the project's tools
    with `jdx/mise-action`, restores the Rust cache, runs `mise run ci`, and
    then `mise run evals` (stage `ci` eval results in the job summary and a
-   14-day artifact), and `mise run deploy` when the `deploy` input is true.
+   14-day artifact), and, when the `deploy` input is true, `mise run
+   release` in a step with no secrets, then `mise run deploy`, which only
+   uploads what release built (SEC-008: nothing compiles while the
+   Cloudflare token is set).
    A deploying project can set `RELEASE_CACHE` in its mise.toml `[env]`:
    each deploy from `main` that passes its `cd` evals then saves that build
    folder in the Actions cache, and a run with the `reuse_release` input
    restores the latest one. When no commit since it affects the project
    (`affected.sh`), that run skips `mise run ci` and its evals, and the
-   release task sees `RELEASE_REUSED=1` and refreshes only its data
-   (Bear Down's game-day runs).
+   release task sees `RELEASE_REUSED=1` and keeps the bundle, so deploy
+   refreshes only its data (Bear Down's game-day runs).
 
 ### evals-store.yml (reusable)
 

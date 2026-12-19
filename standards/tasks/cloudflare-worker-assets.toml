@@ -4,7 +4,14 @@
 # serves from Workers static assets the same way.
 #
 # The project holds wrangler.toml with an [assets] directory pointing at the
-# web app's release output and a [build] command that runs worker-build.
+# web app's release output and a [build] command that runs worker-build for
+# `wrangler dev`. deploy never builds: run `mise run release` first, in a
+# step with no secrets, and deploy uploads that bundle with
+# `wrangler deploy -c .wrangler.deploy.toml`, a copy of wrangler.toml
+# without [build] (wrangler 4 runs [build] whatever flags it gets), and runs
+# only binaries release built, so no
+# build script or proc macro runs while a token is in the environment
+# (SEC-008, risk/docs/plans/2026-12-side-effect-guards.md, layer 3).
 # Override [tasks."release:assets"] in the project's mise.toml to build that
 # web app, and set the production URL as DEPLOY_URL in its [env] (CI links it
 # from the GitHub deployment). Keep the Worker's logic in modules that build
@@ -61,10 +68,12 @@ description = "Build the web app the Worker serves; override in mise.toml"
 run = "echo 'release:assets: override in mise.toml to build the web app this Worker serves'"
 
 [release]
-description = "Build the web app's assets, then the Worker bundle wrangler deploys"
+description = "Build the web app's assets, then the Worker bundle wrangler deploys (and chores, when deploy opens sealed grants)"
 run = [
   "mise run release:assets",
   "worker-build --release",
+  # deploy runs this chores binary with the product's AUTHZ_OPEN_KEY set, so it is built here, with no secrets.
+  "[ -z \"${AUTHZ_PROJECT:-}\" ] || cargo build --quiet --manifest-path \"$(git rev-parse --show-toplevel)/chores/Cargo.toml\"",
 ]
 
 [dev]
@@ -73,10 +82,12 @@ run = "wrangler dev"
 
 [deploy]
 description = "Deploy the Worker and its assets, creating the Worker only within the free tier Workers budget"
-depends = ["release"]
+# No depends on release: deploy builds nothing (SEC-008). Run `mise run release` first.
 # The script uses bash arrays and here-strings; mise runs inline scripts with sh.
 shell = "bash -c"
 run = '''
+main=$(sed -n 's/^main *= *"\(.*\)"/\1/p' wrangler.toml)
+[ -f "$main" ] || { echo "deploy: no Worker bundle at $main; run \`mise run release\` first (deploy builds nothing, SEC-008)"; exit 1; }
 bash "$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh" worker
 # version.json: what is live, for agents debugging it (deploy/AGENTS.md).
 root=$(git rev-parse --show-toplevel)
@@ -96,21 +107,23 @@ fi
 if [ -n "${ACCESS_TEAM:-}" ] && [ -n "${ACCESS_AUD:-}" ]; then
   vars+=(--var "ACCESS_TEAM:$ACCESS_TEAM" --var "ACCESS_AUD:$ACCESS_AUD")
 fi
-# A Worker with a D1 database (one [[d1_databases]] entry, placeholder ID):
-# find or create it within the free D1 budget, write its ID into a copy of
-# wrangler.toml beside it (so relative paths still hold), apply the
-# project's migrations, then deploy with that copy (as tofu_state does).
-config=()
+# wrangler deploy runs wrangler.toml's [build] command whatever flags it
+# gets, so deploy from a copy without [build], written beside it so
+# relative paths still hold (deploy builds nothing, SEC-008). A Worker with
+# a D1 database (one [[d1_databases]] entry, placeholder ID) gets that
+# database's ID in the copy: find or create it within the free D1 budget
+# and apply the project's migrations first (as tofu_state does).
+sed '/^\[build\]/,/^\[/{/^\[build\]/d;/^\[/!d;}' wrangler.toml > .wrangler.deploy.toml
+! grep -q '^\[build' .wrangler.deploy.toml || { echo "deploy: couldn't leave [build] out of .wrangler.deploy.toml"; exit 1; }
 d1_names=$(sed -n 's/^database_name *= *"\(.*\)"/\1/p' wrangler.toml)
 if [ -n "$d1_names" ]; then
   [ "$(grep -c . <<<"$d1_names")" -eq 1 ] || { echo "deploy: one D1 database per Worker, found: $d1_names"; exit 1; }
   d1_id=$(bash "$root/standards/scripts/free-tiers.sh" d1-database "$d1_names") || exit 1
-  sed "s/^database_id = .*/database_id = \"$d1_id\"/" wrangler.toml > .wrangler.deploy.toml
-  config=(-c .wrangler.deploy.toml)
+  sed -i "s/^database_id = .*/database_id = \"$d1_id\"/" .wrangler.deploy.toml
   d1_binding=$(sed -n 's/^binding *= *"\(.*\)"/\1/p' wrangler.toml | grep -vx ASSETS | head -n 1)
-  wrangler d1 migrations apply "$d1_binding" --remote "${config[@]}" || exit 1
+  wrangler d1 migrations apply "$d1_binding" --remote -c .wrangler.deploy.toml || exit 1
 fi
-wrangler deploy "${config[@]}" "${vars[@]}"
+wrangler deploy -c .wrangler.deploy.toml "${vars[@]}"
 # A Worker that checks sealed grants (auth_sdk decision 0001 item 6) sets
 # AUTHZ_PROJECT in its mise.toml [env]: open every grant with the product's
 # AUTHZ_OPEN_KEY straight into the AUTHZ_RELATIONSHIPS secret, never a log.
@@ -125,7 +138,10 @@ if [ -n "${AUTHZ_PROJECT:-}" ]; then
     exit 1
   else
     set -o pipefail
-    cargo run --quiet --manifest-path "$root/chores/Cargo.toml" -- --root "$root" \
+    # The chores binary release built: nothing compiles while the key is set (SEC-008).
+    chores="${CARGO_TARGET_DIR:-$root/chores/target}/debug/chores"
+    [ -x "$chores" ] || { echo "deploy: no chores binary at $chores; run \`mise run release\` first (deploy builds nothing, SEC-008)"; exit 1; }
+    "$chores" --root "$root" \
       authz open --project "$AUTHZ_PROJECT" | wrangler secret put AUTHZ_RELATIONSHIPS || exit 1
   fi
 fi
