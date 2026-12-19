@@ -330,6 +330,11 @@
 .setup-mode {
   display: grid;
   gap: var(--ds-space-1);
+  /* A select is as wide as its longest option, and a grid's auto column
+     and item grow to fit it, so the page ran past a phone's edge: hold
+     both to the width there is, and the select's max-width holds. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
 }
 
 .setup-mode-name {
@@ -344,6 +349,7 @@
 .setup-mode select {
   min-height: var(--ds-target-min);
   max-width: 100%;
+  font: inherit;
 }
 
 .setup-link {
@@ -706,6 +712,8 @@
 }
 
 .lab-modes {
+  /* A fieldset is at least as wide as its contents unless told otherwise. */
+  min-inline-size: 0;
   display: grid;
   gap: var(--ds-space-4);
   margin: var(--ds-space-5) 0;
@@ -722,6 +730,9 @@
 .lab-mode {
   display: grid;
   gap: var(--ds-space-1);
+  /* As .setup-mode: hold the column to the width there is. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   font-weight: var(--ds-weight-strong);
 }
 

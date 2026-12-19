@@ -110,3 +110,35 @@ test('an expert\'s view opened while signed out asks them to sign in', async ({ 
   await expect(page.getByRole('group', { name: 'For domain experts' })).toHaveCount(0);
   await expect(settingsPage(page)).toHaveCount(0);
 });
+
+// A 390 px phone (an iPhone 13) and a 1280 px desktop, where the Setup
+// links page once ran 839 px and 209 px past the right edge.
+for (const width of [390, 1280]) {
+  test.describe(`${width} px wide`, () => {
+    test.use({ viewport: { width, height: 844 } });
+
+    test('every expert view fits the screen, and its selects are big enough to tap', async ({ page }) => {
+      await page.goto('/');
+      await signInAsExpert(page, { admin: true });
+      for (const view of ['Experts', ...EXPERT_VIEWS]) {
+        await goToView(page, new RegExp(`^${view}`));
+        // The view draws its heading, or says the (mocked, empty) server failed.
+        const main = page.getByRole('main').first();
+        await expect(main.getByRole('heading').or(main.getByRole('alert')).first()).toBeVisible();
+        // A select grows to its longest option; nothing may push the page past the edge.
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow, `${view} runs past the right edge`).toBeLessThanOrEqual(0);
+        const target = await page.evaluate(() =>
+          parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ds-target-min')),
+        );
+        for (const select of await page.locator('main select').all()) {
+          const box = await select.boundingBox();
+          expect(box?.height ?? 0, `a select in ${view} is too short to tap`).toBeGreaterThanOrEqual(target);
+          expect((box?.x ?? 0) + (box?.width ?? 0), `a select in ${view} runs past the edge`).toBeLessThanOrEqual(width);
+        }
+      }
+    });
+  });
+}
