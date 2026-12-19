@@ -59,6 +59,9 @@
     capture_performance: { network_timing: true, web_vitals: false },
     session_recording: {
       maskAllInputs: true,
+      // Replay also leaves out any element with the ph-no-capture class,
+      // which design_system puts on the signed-in account menu so a
+      // reader's name or email is never recorded.
       maskTextSelector: "[data-ph-mask]",
       recordHeaders: false,
       recordBody: false,
