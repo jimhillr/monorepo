@@ -30,8 +30,12 @@ without a new plan.
 
 ## Design
 
+The diagram shows one final, from the live feed to new odds in D1.
+
 ```mermaid
 sequenceDiagram
+    accTitle: Odds computed when a game goes final
+    accDescr: The Scoreboard Durable Object hands a final to the Oddsmaker Durable Object, which starts the Container, gets back the guides computed from nflverse games.csv, checks them and writes them to D1 through its binding.
     participant S as Scoreboard DO<br/>(polls live scores)
     participant O as Oddsmaker DO<br/>(new, one instance)
     participant C as Container<br/>bear_down compute serve
