@@ -1,0 +1,10 @@
+# cued: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-19"
+summary = "Placeholder; no code, nothing deployed and no secrets. The watchlist files hold only public titles. Redo this before the app stores anyone's list, account or partner link: what two people watch and read is personal."
+
+[[surface]]
+name = "docs"
+kind = "library"
+access = "none"
+data = "public"
+notes = "Files in the repo only: docs and the starter watchlist of public movie and show titles."

@@ -1,0 +1,226 @@
+# The James Bond films, the second group on the list (Jim, 2026-12-18).
+# The 25 Eon Productions films in release order, then the two made outside
+# the series. Format: README.md in this folder. Checked 2026-12-19: no 26th
+# Eon film is out yet.
+
+[group]
+name = "James Bond movies"
+added_by = "Jim"
+added = "2026-12-18"
+checked = "2026-12-19"
+
+[[title]]
+name = "Dr. No"
+kind = "movie"
+year = 1962
+note = "1. Sean Connery."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "From Russia with Love"
+kind = "movie"
+year = 1963
+note = "2. Sean Connery."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Goldfinger"
+kind = "movie"
+year = 1964
+note = "3. Sean Connery."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Thunderball"
+kind = "movie"
+year = 1965
+note = "4. Sean Connery."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "You Only Live Twice"
+kind = "movie"
+year = 1967
+note = "5. Sean Connery."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "On Her Majesty's Secret Service"
+kind = "movie"
+year = 1969
+note = "6. George Lazenby."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Diamonds Are Forever"
+kind = "movie"
+year = 1971
+note = "7. Sean Connery."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Live and Let Die"
+kind = "movie"
+year = 1973
+note = "8. Roger Moore."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "The Man with the Golden Gun"
+kind = "movie"
+year = 1974
+note = "9. Roger Moore."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "The Spy Who Loved Me"
+kind = "movie"
+year = 1977
+note = "10. Roger Moore."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Moonraker"
+kind = "movie"
+year = 1979
+note = "11. Roger Moore."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "For Your Eyes Only"
+kind = "movie"
+year = 1981
+note = "12. Roger Moore."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Octopussy"
+kind = "movie"
+year = 1983
+note = "13. Roger Moore."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "A View to a Kill"
+kind = "movie"
+year = 1985
+note = "14. Roger Moore."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "The Living Daylights"
+kind = "movie"
+year = 1987
+note = "15. Timothy Dalton."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Licence to Kill"
+kind = "movie"
+year = 1989
+note = "16. Timothy Dalton."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "GoldenEye"
+kind = "movie"
+year = 1995
+note = "17. Pierce Brosnan."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Tomorrow Never Dies"
+kind = "movie"
+year = 1997
+note = "18. Pierce Brosnan."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "The World Is Not Enough"
+kind = "movie"
+year = 1999
+note = "19. Pierce Brosnan."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Die Another Day"
+kind = "movie"
+year = 2002
+note = "20. Pierce Brosnan."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Casino Royale"
+kind = "movie"
+year = 2006
+note = "21. Daniel Craig."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Quantum of Solace"
+kind = "movie"
+year = 2008
+note = "22. Daniel Craig."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Skyfall"
+kind = "movie"
+year = 2012
+note = "23. Daniel Craig."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Spectre"
+kind = "movie"
+year = 2015
+note = "24. Daniel Craig."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "No Time to Die"
+kind = "movie"
+year = 2021
+note = "25. Daniel Craig."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Casino Royale"
+kind = "movie"
+year = 1967
+note = "Outside the Eon series: a spoof with David Niven."
+for_us = "proposed"
+watched = false
+
+[[title]]
+name = "Never Say Never Again"
+kind = "movie"
+year = 1983
+note = "Outside the Eon series: Sean Connery's return, a Thunderball remake."
+for_us = "proposed"
+watched = false

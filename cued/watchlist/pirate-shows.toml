@@ -1,0 +1,57 @@
+# Pirate TV shows, the first group on the list (Jim, 2026-12-18).
+# Format: README.md in this folder. Season counts checked 2026-12-19.
+
+[group]
+name = "Pirate shows"
+added_by = "Jim"
+added = "2026-12-18"
+checked = "2026-12-19"
+
+[[title]]
+name = "Black Sails"
+kind = "show"
+year = 2014
+ended = 2017
+seasons = 4
+note = "Starz drama set twenty years before Treasure Island, with Captain Flint."
+for_us = "proposed"
+seasons_watched = []
+
+[[title]]
+name = "Our Flag Means Death"
+kind = "show"
+year = 2022
+ended = 2023
+seasons = 2
+note = "Comedy about the 'gentleman pirate' Stede Bonnet and Blackbeard."
+for_us = "proposed"
+seasons_watched = []
+
+[[title]]
+name = "One Piece"
+kind = "show"
+year = 2023
+seasons = 2
+note = "Netflix's live-action series from the manga; season 2, 'Into the Grand Line', came out March 10, 2026."
+for_us = "proposed"
+seasons_watched = []
+
+[[title]]
+name = "Crossbones"
+kind = "show"
+year = 2014
+ended = 2014
+seasons = 1
+note = "NBC drama with John Malkovich as Blackbeard."
+for_us = "proposed"
+seasons_watched = []
+
+[[title]]
+name = "Pirates: Behind the Legends"
+kind = "show"
+year = 2021
+ended = 2021
+seasons = 1
+note = "Netflix documentary series on real pirates of the Golden Age."
+for_us = "proposed"
+seasons_watched = []
