@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T18:57:56.628702424Z",
+  "generated_at": "2026-12-19T20:26:08.402864885Z",
   "coverage": {
     "projects": 40,
     "projects_with_requirements": 16,
@@ -204,7 +204,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-19 16:16:17.443249620 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-19 20:24:44.536681468 UTC"
           ]
         },
         {
@@ -213,7 +213,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-19 16:16:17.443249620 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-19 20:24:44.536681468 UTC"
           ]
         },
         {
@@ -222,7 +222,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-19 16:16:17.443249620 UTC"
+            "live-archive-index failed in cd at 2026-12-19 20:24:44.536681468 UTC"
           ]
         },
         {
@@ -611,7 +611,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "nightly-downloads-are-fresh failed 3 of its last 7 cd runs"
+            "nightly-downloads-are-fresh failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1787,7 +1787,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-19 18:39:23.151664091 UTC"
+            "first-load-weight failed in cd at 2026-12-19 20:17:44.952352456 UTC"
           ]
         },
         {
