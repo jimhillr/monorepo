@@ -13,8 +13,10 @@ pub const DEV_PORT: u16 = 8080;
 pub struct WebApp {
     /// The monorepo project, such as `cookbook`. Used for resource names.
     pub project: String,
-    /// The Cloudflare Pages project name, `jimhillr-{project}`, which is
-    /// also its `pages.dev` subdomain (AGENTS.md, FT-006).
+    /// The Cloudflare Pages project name, which is also its `pages.dev`
+    /// subdomain: a resource ID such as `jhr-sv-p1-k7m2x9qa` for a new
+    /// project (NAM-202), or `jimhillr-{project}` for one made before that
+    /// rule (NAM-207, FT-006).
     pub pages_project: String,
     /// The Auth0 application it signs in with, if any.
     pub sign_in: Option<Auth0App>,
@@ -27,15 +29,35 @@ pub struct WebApp {
 }
 
 impl WebApp {
-    /// A web app whose Pages project follows the `jimhillr-{project}` rule.
+    /// A web app whose Pages project has the old `jimhillr-{project}` name
+    /// (NAM-207). A new one names its Pages project by a resource ID with
+    /// [`WebApp::pages_project_id`].
     pub fn new(project: &str) -> Self {
         Self {
             project: project.to_string(),
-            pages_project: format!("jimhillr-{}", project.replace('_', "-")),
+            pages_project: legacy_pages_project(project),
             sign_in: None,
             web_analytics: false,
             custom_host: None,
         }
+    }
+
+    /// Name the Pages project by its resource ID (NAM-202), such as
+    /// `jhr-sv-p1-k7m2x9qa` from `chores resource-id new --type sv`. The
+    /// same ID is the `name` in the project's `wrangler.toml`, the one
+    /// config line NAM-204 allows it in, and its `pages.dev` host, origins
+    /// and Auth0 callback URLs follow it. A test checks it is a well-formed
+    /// `sv` resource ID.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "no web app has a resource-ID Pages project yet; the first new one (NAM-202) uses it"
+        )
+    )]
+    pub fn pages_project_id(mut self, id: &str) -> Self {
+        self.pages_project = id.to_string();
+        self
     }
 
     /// Turn on Cloudflare Web Analytics for the production site.
@@ -109,6 +131,31 @@ impl WebApp {
             .map(|o| format!("{o}/"))
             .collect()
     }
+}
+
+/// The Pages project name a project got before resource IDs (NAM-207):
+/// `jimhillr-{project}` with `_` as `-`, such as `jimhillr-bear-down`.
+pub fn legacy_pages_project(project: &str) -> String {
+    format!("jimhillr-{}", project.replace('_', "-"))
+}
+
+/// Whether `name` is a resource ID of the two-letter `kind` (NAM-202):
+/// `jhr-<kind>-<lifecycle>-<id>`, with a lifecycle code from NAM-209 and 8
+/// characters of lowercase Crockford base32 (no `i`, `l`, `o` or `u`).
+#[cfg(test)]
+pub fn is_resource_id(name: &str, kind: &str) -> bool {
+    const LIFECYCLES: [&str; 5] = ["p1", "p2", "s", "d", "l"];
+    let parts: Vec<&str> = name.split('-').collect();
+    let [jhr, k, lifecycle, id] = parts.as_slice() else {
+        return false;
+    };
+    *jhr == "jhr"
+        && *k == kind
+        && LIFECYCLES.contains(lifecycle)
+        && id.len() == 8
+        && id
+            .chars()
+            .all(|c| c.is_ascii_digit() || (c.is_ascii_lowercase() && !"ilou".contains(c)))
 }
 
 /// An Auth0 application that already exists and is imported by client ID.
@@ -377,6 +424,43 @@ mod tests {
     fn pages_project_follows_the_naming_rule() {
         assert_eq!(WebApp::new("cookbook").pages_project, "jimhillr-cookbook");
         assert_eq!(WebApp::new("bear_down").pages_project, "jimhillr-bear-down");
+    }
+
+    #[test]
+    fn a_resource_id_names_the_pages_project_and_its_hosts() {
+        let app = WebApp::new("cued").pages_project_id("jhr-sv-p1-k7m2x9qa");
+        assert_eq!(app.project, "cued");
+        assert_eq!(app.pages_host(), "jhr-sv-p1-k7m2x9qa.pages.dev");
+        assert_eq!(
+            app.callback_urls(),
+            vec![
+                "https://jhr-sv-p1-k7m2x9qa.pages.dev/",
+                "https://*.jhr-sv-p1-k7m2x9qa.pages.dev/",
+                "http://localhost:8080/",
+            ]
+        );
+        let moved = app.at_host("cued.jimhillr.com");
+        assert_eq!(
+            moved.origins(),
+            vec![
+                "https://cued.jimhillr.com",
+                "https://jhr-sv-p1-k7m2x9qa.pages.dev",
+                "https://*.jhr-sv-p1-k7m2x9qa.pages.dev",
+                "http://localhost:8080",
+            ]
+        );
+    }
+
+    #[test]
+    fn resource_ids_follow_nam_202() {
+        assert!(is_resource_id("jhr-sv-p1-k7m2x9qa", "sv"));
+        assert!(is_resource_id("jhr-sv-s-0123abcd", "sv"));
+        assert!(!is_resource_id("jhr-db-p1-k7m2x9qa", "sv"));
+        assert!(!is_resource_id("jhr-sv-p3-k7m2x9qa", "sv"));
+        assert!(!is_resource_id("jhr-sv-p1-k7m2x9q", "sv"));
+        assert!(!is_resource_id("jhr-sv-p1-k7m2x9qo", "sv"));
+        assert!(!is_resource_id("jhr-sv-p1-K7M2X9QA", "sv"));
+        assert!(!is_resource_id("jimhillr-cookbook", "sv"));
     }
 
     #[test]
