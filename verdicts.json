@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-19T16:17:36.054914905Z",
+  "generated_at": "2026-12-19T18:40:04.794882346Z",
   "coverage": {
-    "projects": 39,
+    "projects": 40,
     "projects_with_requirements": 16,
-    "percent": 11.5,
+    "percent": 11.2,
     "musts_percent": 26.3,
-    "judged_percent": 12.2,
+    "judged_percent": 11.9,
     "warn_below": 80.0,
     "warning": true
   },
@@ -750,6 +750,19 @@
     },
     {
       "project": "cost",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
+    },
+    {
+      "project": "cued",
       "musts": 0,
       "musts_in_production": 0,
       "coverage": {
@@ -1768,7 +1781,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-19 16:15:10.138305426 UTC"
+            "first-load-weight failed in cd at 2026-12-19 18:39:23.151664091 UTC"
           ]
         },
         {
