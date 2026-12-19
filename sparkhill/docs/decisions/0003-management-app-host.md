@@ -102,7 +102,7 @@ Pages, or a nested redirect, would need one of these first.
    forgetting the two first-level hosts needs a `removed` block, which
    the synth can't write yet (IaC never destroys). The holder moves
    (Blue Eel, done 2026-12-13 in [#1507](https://github.com/jimhillr/monorepo/pull/1507) and its follow-up,
-   [Cookbook](../../../cookbook/issues/workers-dev-off-cookbook-manage-host.md))
+   Cookbook's retires instead, [one-app-with-authz](../../../cookbook/issues/one-app-with-authz.md))
    now name the nested hosts.
 
 ## Options considered

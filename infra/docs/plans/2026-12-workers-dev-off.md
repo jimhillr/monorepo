@@ -65,7 +65,7 @@ when the URL changes:
 | `jimhillr-telemetry` ([telemetry](../../../telemetry/wrangler.toml)) | `telemetry.jimhillr.com` | `TELEMETRY_URL` and the privacy text in [bear_down/web](../../../bear_down/web/src/feedback.rs), `ENDPOINT` and the CSP `connect-src` in [controlled_chaos](../../../controlled_chaos/src/telemetry.rs) ([_headers](../../../controlled_chaos/web/_headers)), both apps' evals | None |
 | `jimhillr-sponsor` ([sponsor](../../../sponsor/wrangler.toml)) | `sponsor.jimhillr.com` ([name check](../../../sponsor/docs/names/sponsor-jimhillr-com.md)) | `PORTAL_ORIGIN` (Stripe's return URLs), `SPONSOR_URL` in [me](../../../me/src/lib.rs) and [jimhillr/www](../../../jimhillr/www/src/lib.rs) | None |
 | `jimhillr-blue-eel-api` ([sparkhill](../../../sparkhill/blue_eel_manage_worker/wrangler.toml)) | `api.blue-eel.jimhillr.com` (cost decision 0005; renamed from the management Worker on 2026-12-19, `workers_dev = false`) | `API_ORIGIN` and the CSP `connect-src` in [Blue Eel](../../../sparkhill/blue_eel/src/share.rs) | Done 2026-12-19 |
-| `jimhillr-cookbook-manage` ([cookbook](../../../cookbook/manage_worker/wrangler.toml)) | `manage.cookbook.jimhillr.com` (sparkhill decision 0003) | Evals and threat model only; its sign-in isn't set up yet ([issue](../../../cookbook/issues/manage-auth0-spa-client.md)) | None |
+| `jimhillr-cookbook-manage` ([cookbook](../../../cookbook/manage_worker/wrangler.toml)) | `manage.cookbook.jimhillr.com` (sparkhill decision 0003) | Evals and threat model only; it folds into Cookbook and retires instead ([issue](../../../cookbook/issues/one-app-with-authz.md)) | None |
 
 Planned Workers (`jimhillr-obs`, `jimhillr-deploy`) start on their
 `jimhillr.com` host instead and never get a `workers.dev` URL into a doc.
@@ -107,7 +107,7 @@ Each phase is issue files with the `Workers off workers.dev` epic.
    [sponsor](../../../sponsor/issues/workers-dev-off-sponsor-host.md),
    [pane](../../../pane/issues/workers-dev-off-pane-host.md),
    Blue Eel manage (done 2026-12-13),
-   [cookbook manage](../../../cookbook/issues/workers-dev-off-cookbook-manage-host.md),
+   [cookbook manage](../../../cookbook/issues/one-app-with-authz.md) (retired, not moved),
    [tofu_state](../../../tofu_state/issues/workers-dev-off-tofu-state-host.md),
    [merger and reviewer](../../../forge/issues/workers-dev-off-gate-hosts.md)
    and the [broker](../../../secrets/issues/workers-dev-off-broker-host.md).

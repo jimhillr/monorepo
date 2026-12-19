@@ -292,28 +292,6 @@
           "https://*.jimhillr-cookbook.pages.dev",
           "http://localhost:8080"
         ]
-      },
-      "cookbook_manage": {
-        "allowed_logout_urls": [
-          "https://jimhillr-cookbook-manage.jim-hill-r.workers.dev"
-        ],
-        "app_type": "spa",
-        "callbacks": [
-          "https://jimhillr-cookbook-manage.jim-hill-r.workers.dev/"
-        ],
-        "grant_types": [
-          "authorization_code"
-        ],
-        "lifecycle": {
-          "create_before_destroy": false,
-          "prevent_destroy": true,
-          "replace_triggered_by": []
-        },
-        "name": "cookbook-manage",
-        "oidc_conformant": true,
-        "web_origins": [
-          "https://jimhillr-cookbook-manage.jim-hill-r.workers.dev"
-        ]
       }
     },
     "auth0_connection": {

@@ -144,7 +144,7 @@ reader who signed in on a site that offers nothing signed in, and findings
 - No `Permissions-Policy` or COOP header:
   [permissions-policy-and-coop-headers](../../issues/permissions-policy-and-coop-headers.md).
 - The management Worker answering on workers.dev too:
-  [workers-dev-off-cookbook-manage-host](../../issues/workers-dev-off-cookbook-manage-host.md).
+  retired with the app when it folds into Cookbook ([one-app-with-authz](../../issues/one-app-with-authz.md)).
 - A free second factor for managers:
   [second-factor-on-auth0-free](../../../auth_sdk/issues/second-factor-on-auth0-free.md).
 - Advisories: rsa 0.9.10 (RUSTSEC-2023-0071, through `openidconnect`),

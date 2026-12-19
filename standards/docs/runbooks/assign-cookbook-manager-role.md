@@ -39,7 +39,6 @@ Grants Jim and his wife — the cookbook's curators — the `cookbook-manager` A
    - Permission `manage:cookbook` on `cookbook-manage`
    - Role `cookbook-manager` with permission `manage:cookbook`
    - Post-Login Action `require-mfa-for-managers` bound to the `post-login` trigger
-   - Application `cookbook-manage` (Single Page Application, sign-in only from `https://jimhillr-cookbook-manage.jim-hill-r.workers.dev`), added 2026-12-19 after the run above, so approve the Infra Apply run on `main` that follows the PR adding it. Its client ID is public: an agent thread reads it from that run's log and puts it in `CLIENT_ID` in `cookbook/manage/src/main.rs`.
 
 5. **Confirm the MFA factors are on.** They are IaC now (`infra/src/stacks/auth0_mfa.rs`): One-time Password, WebAuthn with security keys and with device biometrics, and recovery codes, with **Require Multi-factor Auth: Never** so only the `require-mfa-for-managers` Post-Login Action asks. Only look in `manage.auth0.com` > **Security > Multi-factor Auth** to confirm them; never change them there.
 

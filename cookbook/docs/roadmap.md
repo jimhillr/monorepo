@@ -71,9 +71,9 @@ The management app (epic "Management app"). Phase 1 (who can sign in) is
 defined in the `infra` `auth0` stack, waiting for Jim's second approval and
 [the role-assignment runbook](../../standards/docs/runbooks/assign-cookbook-manager-role.md);
 phases 2 (the app shell, `cookbook/manage`) and 3 (the server check,
-`cookbook/manage_worker`) are built; the app's own Auth0 application is
-[manage-auth0-spa-client](../issues/manage-auth0-spa-client.md), and the
-next phase is [saving as content PRs](../issues/manage-content-prs.md).
+`cookbook/manage_worker`) are built. Jim, 2026-12-19: no separate management app, so it folds
+into Cookbook behind authorization ([one-app-with-authz](../issues/one-app-with-authz.md))
+rather than getting its own Auth0 application; the next phase after that is [saving as content PRs](../issues/manage-content-prs.md).
 
 A separate Dioxus app at `cookbook/manage`, served as Workers static assets
 by the Worker `jimhillr-cookbook-manage` (`cookbook/manage_worker`, the

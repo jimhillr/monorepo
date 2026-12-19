@@ -26,10 +26,9 @@ const THEME: &str = "earthy";
 pub const AUTH0_DOMAIN: &str = "https://account.jimhillr.com/";
 
 /// The management app's own Auth0 application (a single-page app, so the ID
-/// is public, not a secret): `auth0_client.cookbook_manage` in the `infra`
-/// auth0 stack. Empty until Jim approves the apply that creates it
-/// (`cookbook/issues/manage-auth0-spa-client.md`); until then the app says
-/// sign-in isn't set up.
+/// is public, not a secret). There is none: this app folds into Cookbook
+/// (`cookbook/issues/one-app-with-authz.md`), so it stays empty and the app
+/// says sign-in isn't set up.
 pub const CLIENT_ID: &str = "";
 
 /// The Auth0 API the access token is for, exactly as the `infra` auth0

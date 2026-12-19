@@ -110,8 +110,8 @@ move. Never a link to GitHub from any page in it.
   Someone without the role sees "You can't use this app" and their
   account ID to send Jim, as in Cookbook.
 - The app needs its own Auth0 application (a single-page app client).
-  Cookbook's is still open
-  ([manage-auth0-spa-client](../../../cookbook/issues/manage-auth0-spa-client.md));
+  Cookbook's was dropped (Jim, 2026-12-19): its management app folds
+  into Cookbook ([one-app-with-authz](../../../cookbook/issues/one-app-with-authz.md));
   Blue Eel's comes in the same infra change.
 
 ### 3. Lettering versions are the key for everything
