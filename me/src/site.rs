@@ -187,7 +187,10 @@ pub fn llms(content: &Content) -> String {
         content.home.description()
     );
     if content.features.sponsor {
-        out.push_str(&format!("- [Sponsor my apps]({SPONSOR_URL}/?from=other): every app is free; sponsors pay for the whole suite\n"));
+        let _ = writeln!(
+            out,
+            "- [Sponsor my apps]({SPONSOR_URL}/?from=other): every app is free; sponsors pay for the whole suite"
+        );
     }
     out
 }

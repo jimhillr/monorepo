@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp';
 
 /**
  * On a dense screen (an iPhone's devicePixelRatio is 3) the canvas bitmap

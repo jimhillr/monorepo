@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp';
 
 /**
  * The app installs to a phone's home screen like blue.eel.education: the

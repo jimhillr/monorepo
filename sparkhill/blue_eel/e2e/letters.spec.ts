@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 import { openLab, signInAsExpert } from './expert';
 import { saveSettings } from './settings-panel';
 import { trace } from './trace';

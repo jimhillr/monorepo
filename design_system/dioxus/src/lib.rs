@@ -158,6 +158,30 @@ impl Delivery {
     }
 }
 
+#[cfg(not(feature = "static-head"))]
+const TOKENS: Asset = asset!("/assets/tokens.css");
+#[cfg(not(feature = "static-head"))]
+const BASE: Asset = asset!("/assets/base.css");
+#[cfg(feature = "static-head")]
+const TOKENS: Asset = asset!(
+    "/assets/tokens.css",
+    AssetOptions::css().with_static_head(true)
+);
+#[cfg(feature = "static-head")]
+const BASE: Asset = asset!(
+    "/assets/base.css",
+    AssetOptions::css().with_static_head(true)
+);
+
+/// The bundled addresses of the tokens sheet and the base sheet, in the
+/// order they load, for an app that links them itself instead of through
+/// [`Stylesheets`] (Blue Eel's look mode adds and removes them at run
+/// time). Linked files keep the app's Content Security Policy free of
+/// `'unsafe-inline'` for `<style>` elements.
+pub fn sheet_urls() -> [String; 2] {
+    [TOKENS.to_string(), BASE.to_string()]
+}
+
 /// One element [`Stylesheets`] puts in the head, in order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Sheet {
@@ -193,20 +217,6 @@ fn sheets(
         }
         Delivery::Files => {
             const FONTS_DIR: Asset = asset!("/assets/design-system-fonts", AssetOptions::folder());
-            #[cfg(not(feature = "static-head"))]
-            const TOKENS: Asset = asset!("/assets/tokens.css");
-            #[cfg(not(feature = "static-head"))]
-            const BASE: Asset = asset!("/assets/base.css");
-            #[cfg(feature = "static-head")]
-            const TOKENS: Asset = asset!(
-                "/assets/tokens.css",
-                AssetOptions::css().with_static_head(true)
-            );
-            #[cfg(feature = "static-head")]
-            const BASE: Asset = asset!(
-                "/assets/base.css",
-                AssetOptions::css().with_static_head(true)
-            );
             let mut out = vec![
                 Sheet::Link(format!("{FONTS_DIR}/fonts.css")),
                 Sheet::Link(TOKENS.to_string()),

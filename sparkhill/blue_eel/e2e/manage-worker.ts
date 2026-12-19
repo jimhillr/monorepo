@@ -1,12 +1,12 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 /**
- * Blue Eel's management app Worker (../blue_eel_manage_worker) under
- * `wrangler dev`, for the end-to-end sharing test. Set up the way its own
+ * Blue Eel's API Worker (../blue_eel_manage_worker) under `wrangler dev`,
+ * for the end-to-end sharing and guardian tests. Set up the way its own
  * tests/e2e.rs does: built with worker-build, a stand-in assets folder, the
  * admin's relationship, and a local D1 with `migrations/` applied and one
  * appointed domain expert. Learner sharing (sparkhill decision 0005) is
@@ -48,6 +48,30 @@ function run(command: string, args: string[]): void {
   }
 }
 
+/**
+ * Runs `worker-build` with the Worker's folder to itself: the sharing and
+ * guardian tests run in parallel workers, and two builds writing the same
+ * `build/` folder at once could leave it half written.
+ */
+async function build(): Promise<void> {
+  const lock = join(tmpdir(), 'blue-eel-api-worker-build.lock');
+  const deadline = Date.now() + 15 * 60 * 1000;
+  for (;;) {
+    try {
+      closeSync(openSync(lock, 'wx'));
+      break;
+    } catch {
+      if (Date.now() > deadline) throw new Error(`${lock} was held for 15 minutes`);
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+  try {
+    run('worker-build', ['--release']);
+  } finally {
+    rmSync(lock, { force: true });
+  }
+}
+
 /** A running Worker: its origin, its local D1 and how to stop it. */
 export class ManageWorker {
   private constructor(
@@ -56,8 +80,11 @@ export class ManageWorker {
     private readonly child: ChildProcess,
   ) {}
 
-  /** Builds and starts the Worker with sharing on for `learnerOrigin`. */
-  static async start(learnerOrigin: string): Promise<ManageWorker> {
+  /**
+   * Builds and starts the Worker for `learnerOrigin`, with `vars` set on
+   * top of `wrangler.toml`'s (learner sharing on, unless they say otherwise).
+   */
+  static async start(learnerOrigin: string, vars: Record<string, string> = {}): Promise<ManageWorker> {
     const dir = mkdtempSync(join(tmpdir(), 'blue-eel-sharing-e2e-'));
     const assets = join(dir, 'assets');
     mkdirSync(assets);
@@ -67,7 +94,7 @@ export class ManageWorker {
     writeFileSync(envFile, `AUTHZ_RELATIONSHIPS="${RELATIONSHIPS}"\n`);
     const state = join(dir, 'state');
 
-    run('worker-build', ['--release']);
+    await build();
     run('wrangler', ['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', state]);
     run('wrangler', ['d1', 'execute', 'DB', '--local', '--persist-to', state, '--command', EXPERT]);
 
@@ -84,8 +111,7 @@ export class ManageWorker {
         '--persist-to', state,
         '--assets', assets,
         '--env-file', envFile,
-        '--var', 'LEARNER_SHARING:on',
-        '--var', `LEARNER_ORIGINS:${learnerOrigin}`,
+        ...Object.entries({ LEARNER_SHARING: 'on', ...vars, LEARNER_ORIGINS: learnerOrigin }).flatMap(([name, value]) => ['--var', `${name}:${value}`]),
       ],
       { cwd: WORKER_DIR, stdio: 'ignore', env: { ...process.env, LOG: log } },
     );

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp';
 
 /**
  * The practice page fits the screen at phone, tablet and desktop sizes in
