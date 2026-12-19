@@ -37,6 +37,11 @@ pub const ACCOUNT_HINT: &str = "One jimhillr account works in every jimhillr app
 pub const SIGN_OUT_LABEL: &str = "Sign out";
 /// The line under the name in the signed-in menu, and the avatar's tooltip.
 pub const SIGNED_IN_TITLE: &str = "Signed in with your jimhillr account";
+/// The class session replay tools leave out of a recording. PostHog drops an
+/// element with it, and everything inside, from replays and autocapture, so
+/// the signed-in menu (initial, name, and the name in its accessible label)
+/// is never recorded. The name is often an email address.
+pub const NO_RECORD_CLASS: &str = "ph-no-capture";
 
 /// Where the person's sign-in stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -106,7 +111,7 @@ pub fn AccountButton(
                     }
                 },
                 AccountState::SignedIn(name) => rsx! {
-                    details { class: "ds-account-menu",
+                    details { class: "ds-account-menu {NO_RECORD_CLASS}",
                         summary { class: "ds-account-avatar-button", aria_label: "Account: {name}", title: SIGNED_IN_TITLE,
                             match initial(&name) {
                                 Some(letter) => rsx! { span { class: "ds-avatar ds-avatar-in", aria_hidden: "true", "{letter}" } },
@@ -210,6 +215,21 @@ mod tests {
         assert!(html.contains(">J<"), "{html}");
         assert!(html.contains(SIGN_OUT_LABEL), "{html}");
         assert!(!html.contains("ds-account-cue"), "{html}");
+    }
+
+    #[test]
+    fn session_replay_never_records_the_signed_in_name() {
+        let html = render(AccountState::SignedIn("jim@example.com".into()));
+        assert!(
+            html.contains(r#"class="ds-account-menu ph-no-capture""#),
+            "{html}"
+        );
+        let menu = html.find("ds-account-menu");
+        let first_name = html.find("jim@example.com");
+        assert!(
+            menu.is_some() && first_name > menu,
+            "the name only appears inside the menu: {html}"
+        );
     }
 
     #[test]
