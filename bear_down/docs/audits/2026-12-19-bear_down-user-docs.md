@@ -45,12 +45,12 @@ put garbled text on the page fans see at `/help`.
    double-encoded `…`), added in
    #1676. The app's own string (`web/src/main.rs:179`) is correct, so the
    guide no longer matches what fans see.
-   [user-guide-garbled-ellipsis](../../issues/user-guide-garbled-ellipsis.md)
+   `user-guide-garbled-ellipsis` (done, closed 2026-12-19)
 2. **Wrong button name.** "How to tell us a verdict is wrong" tells fans to
    tap "I disagree with your assessment and would like to say why"; the
    button is `disagree::BUTTON`, "Disagree? Tell us why", which the same
    guide uses in Getting help.
-   [user-guide-disagree-button-label](../../issues/user-guide-disagree-button-label.md)
+   `user-guide-disagree-button-label` (done, closed 2026-12-19)
 3. **No way to reach us (PH-306).** Bear Down is `live`, but Getting help
    sends anything other than a verdict to "the person who shared bear_down
    with you". Support requests are still a repo-wide backlog item.

@@ -38,7 +38,7 @@ season 2026, week 13, 13 games, ...)` and then `Copying asset (10/56):
 pipeline minifying JSON (`"team":"KC"`); the `rooting.json` evals pass
 because they only look for bare keys. Not confirmed against the live file:
 pages.dev is blocked from this sandbox.
-Issue: [live-team-guide-eval-expects-pretty-json](../../issues/live-team-guide-eval-expects-pretty-json.md) (priority).
+Issue: `live-team-guide-eval-expects-pretty-json` (done, closed 2026-12-19) (priority).
 
 ### 2. Production checks never load a real team guide or past week
 
@@ -49,7 +49,7 @@ of 32 teams' guides is finding 1's failing string match, and none of the
 archive. The `rooting.json` http evals pass on keys alone (`"root_for"`,
 `"swing"`, `"why"`, `"tier"`), which a guide with every verdict empty
 would also pass.
-Issue: [smoke-tests-load-the-real-generated-files](../../issues/smoke-tests-load-the-real-generated-files.md).
+Issue: `smoke-tests-load-the-real-generated-files` (done, closed 2026-12-19).
 
 ### 3. BEAR-002 is met while the page shows the wrong sign
 
@@ -57,8 +57,8 @@ Today's live-ux audit found every swing printed with `+`, so the #1 pick's
 playoff number points the wrong way. BEAR-002's evals are the CLI's sort
 (`ranks_by_absolute_swing_for_the_goal`) and the key `"swing"` in the live
 JSON; no test reads the numbers the page shows.
-Issue: [page-shows-the-guides-numbers](../../issues/page-shows-the-guides-numbers.md)
-(the bug itself: [playoff-swing-says-which-way](../../issues/playoff-swing-says-which-way.md)).
+Issue: `page-shows-the-guides-numbers` (done, closed 2026-12-19)
+(the bug itself: `playoff-swing-says-which-way` (done, closed 2026-12-19)).
 
 ### 4. BEAR-009 is shipped with no eval
 
@@ -100,7 +100,7 @@ Issue: [banner-requirement](../../issues/banner-requirement.md).
 
 - Past weeks need a requirement: [archive-requirement](../../issues/archive-requirement.md).
 - BEAR-007's "the page says which" isn't shipped: [show-odds-source](../../issues/show-odds-source.md) (open PR #1141).
-- The playoff swing sign: [playoff-swing-says-which-way](../../issues/playoff-swing-says-which-way.md).
+- The playoff swing sign: `playoff-swing-says-which-way` (done, closed 2026-12-19).
 - `metric` evals not collected: [evals/issues/metric-eval-kind](../../../evals/issues/metric-eval-kind.md).
 
 ## Not checked

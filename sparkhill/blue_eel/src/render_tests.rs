@@ -319,3 +319,19 @@ fn the_sign_in_and_privacy_links_are_tall_text_links() {
     let privacy = page("/privacy");
     assert_eq!(privacy.matches("class=\"text-link\"").count(), 2);
 }
+
+#[test]
+fn the_share_panel_never_names_the_default_learner() {
+    use crate::components::share_panel::{SharePanel, SharePanelProps};
+    let html = Screen::new(
+        SharePanel,
+        SharePanelProps {
+            learner: crate::progress::DEFAULT_LEARNER.into(),
+            name: None,
+        },
+        &[],
+    )
+    .html();
+    assert_has(&html, &["asks to see this learner&#39;s practice"]);
+    assert!(!html.contains(crate::progress::DEFAULT_LEARNER), "{html}");
+}
