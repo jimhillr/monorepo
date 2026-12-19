@@ -173,8 +173,8 @@ approved in pane under iam decision 0001, and stays that way.
 | Scale | Apps with management access | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- | --- |
 | Now | 2 (Blue Eel live, Cookbook moving); about 37 projects | $0 | None near: one more D1 read per management call that already reads an appointment; D1 free is 5 million reads a day | About 3 sessions: the library and page (1), Blue Eel's move and the sealed-grant teardown (1), the review and report (1) |
-| 5x | About 10 apps | $0, and less work than today: no authz key, forge secret, deploy step or yearly rotation per app | Same | One bootstrap card per new app for Jim, and no per-app key work |
-| 100x | About 200 apps | $0 | Jim's attention: 200 bootstrap cards once and 90-day reviews, which by then each product's own admins answer, not Jim | Same per app; the review report is generated |
+| 5x | About 10 apps | $0, and less work than today: no authz key, forge secret, deploy step or yearly rotation per app | Same | No bootstrap card per new app (amendment 2026-12-19), and no per-app key work |
+| 100x | About 200 apps | $0 | Jim's attention: 90-day reviews (no bootstrap cards, amendment 2026-12-19), which by then each product's own admins answer, not Jim | Same per app; the review report is generated |
 
 ## Downsides
 
@@ -205,3 +205,27 @@ Issue files, one per phase (epic "Admin in the app"):
 
 Cookbook's move ([phase 4 of decision 0002](../../../cookbook/issues/authz-phase-4-cookbook-grants.md))
 now bootstraps Jim as in item 4 instead of sealing a grant.
+
+## Amendments
+
+- 2026-12-19, item 4 (Jim: "For initial bootstrap, we can just always
+  have me be the first admin. Then when I log in, I can add admins.
+  After that, any admin can delete any other admin as long as one admin
+  remains."). **Jim is always the first admin of every app, with no
+  per-app step.** His verified email is written **once**, through the
+  pane approval (the `infra-credentials` job until the broker ships),
+  as one bootstrap secret for every product, never in git, state or a
+  log. The shared deploy task gives it to each app with management
+  access as `AUTHZ_BOOTSTRAP_ADMIN`, so a new app needs no card: Jim
+  signs in and is its admin. The rest of item 4 stands: it is honored
+  only while the app has zero admins, only for that verified email
+  through the management audience (multi-factor), and is written with a
+  history row reason `bootstrap`; once an admin exists the app ignores
+  it, so it is no longer deleted on the next deploy. Items 2 and 3
+  already give the rest of the rule: any admin can make admins, and
+  remove or demote any other admin, as long as one remains. Changing who
+  bootstraps (when products become separate companies) is a new write
+  of that one secret, approved in pane. Cost at scale: still $0 Now, at
+  5x and at 100x; Jim's attention drops from one bootstrap card per new
+  app (200 at 100x) to none, and the Claude Code effort of phase 1 is
+  unchanged.

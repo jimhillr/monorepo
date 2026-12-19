@@ -126,7 +126,7 @@ pub fn ExpertsAt(page: Page) -> Element {
         document::Link { rel: "stylesheet", href: EXPERTS_CSS }
         div { class: "experts",
             if locked {
-                main { class: "manage-main",
+                div { class: "manage-main",
                     section { class: "manage-card",
                         h1 { "A learner is practicing" }
                         p { "The experts' pages open once the learner session on this device ends." }

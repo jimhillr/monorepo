@@ -161,8 +161,10 @@ pub(crate) fn post_raw(url: &str, key: Option<&str>, body: &str) -> Result<(Stri
     Ok(split_status(&String::from_utf8_lossy(&out.stdout)))
 }
 
-/// POST to the broker through curl, with the config on stdin.
-fn broker_post(path: &str, body: &str) -> Result<(String, u16)> {
+/// The key to send the broker, if the session holds one: an agent key
+/// variable, then a browser-approved session token, else none, so the cloud
+/// environment's network secret adds `X-Jimhillr-Agent-Key` on the way out.
+pub(crate) fn broker_key() -> Result<Option<String>> {
     // Prefer an explicit agent key env var, then a browser-approved session
     // token (24h access, 5-day rotating refresh), else send no auth header so
     // the cloud environment's network secret proxy adds X-Jimhillr-Agent-Key.
@@ -175,6 +177,12 @@ fn broker_post(path: &str, body: &str) -> Result<(String, u16)> {
         Some(k) => Some(k),
         None => crate::creds_session::bearer_for_broker()?,
     };
+    Ok(key)
+}
+
+/// POST to the broker through curl, with the config on stdin.
+fn broker_post(path: &str, body: &str) -> Result<(String, u16)> {
+    let key = broker_key()?;
     post_raw(&format!("{}{path}", broker_url()), key.as_deref(), body)
 }
 
@@ -305,8 +313,13 @@ pub fn setup(root: &Path) -> Result<()> {
             git(root, &["remote", "add", name, url])?;
         }
     }
+    // Fetches through the broker come from whichever forge is up (forge
+    // decision 0014); pushes go to /git/push/<branch>.git by `chores creds push`.
+    let relay = crate::relay::fetch_url(&broker_url());
+    let _ = git(root, &["remote", "remove", "relay"]);
+    git(root, &["remote", "add", "relay", &relay])?;
     println!(
-        "creds: git uses chores creds for {GITHUB} and {GITLAB}; remotes github and gitlab set"
+        "creds: git uses chores creds for {GITHUB} and {GITLAB}; remotes github, gitlab and relay set"
     );
     Ok(())
 }

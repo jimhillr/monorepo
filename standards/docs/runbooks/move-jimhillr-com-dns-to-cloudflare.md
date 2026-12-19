@@ -102,7 +102,7 @@ later by the Infra Mint workflow (plan phase 3).
 
 ## Undo or rotate
 
-Put Netlify's nameservers back at AWS (Netlify > Domains > jimhillr.com
-lists them). Netlify's zone keeps its records until it is deleted, so
-switching back works until Netlify is retired. Removing the zone from
+No longer possible: Netlify was retired on 2026-12-19 and its zone deleted
+([retire Netlify](retire-netlify.md)), so the zone stays on Cloudflare.
+Before then, the undo was to put Netlify's nameservers back at AWS. Removing the zone from
 Cloudflare is a deletion, so only a person does it.

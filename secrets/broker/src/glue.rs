@@ -4,12 +4,17 @@
 use crate::github::{self, Minted};
 use crate::policy::{self, Budget, MintRequest, Verdict};
 use serde::Deserialize;
+#[expect(
+    clippy::disallowed_types,
+    reason = "this module calls the forges and vendors; each call site has its own expect"
+)]
+use worker::Fetch;
 use worker::js_sys::{self, Array, Function, Object, Promise, Reflect, Uint8Array};
 use worker::wasm_bindgen::{JsCast, JsValue};
 use worker::wasm_bindgen_futures::JsFuture;
 use worker::{
-    Context, Date, DurableObject, Env, Fetch, Headers, Method, Request, RequestInit, Response,
-    Result, State, console_log, durable_object, event,
+    Context, Date, DurableObject, Env, Headers, Method, Request, RequestInit, Response, Result,
+    State, console_log, durable_object, event,
 };
 
 /// Overridable by the `GITHUB_API` var, for a local test against a fake.
@@ -18,11 +23,11 @@ const UA: &str = "jimhillr-secrets";
 /// Overridable by the `GITLAB_API` var, like `GITHUB_API`.
 const GITLAB_API: &str = "https://gitlab.com/api/v4";
 
-fn now_secs() -> u64 {
+pub(crate) fn now_secs() -> u64 {
     Date::now().as_millis() / 1000
 }
 
-fn json_err(status: u16, msg: &str) -> Result<Response> {
+pub(crate) fn json_err(status: u16, msg: &str) -> Result<Response> {
     Ok(Response::from_json(&serde_json::json!({ "error": msg }))?.with_status(status))
 }
 
@@ -65,7 +70,39 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
                 stop(body, &env).await
             }
         }
+        (_, p) if p == "/changes" || p.starts_with("/changes/") => {
+            let Some(caller) = authorize_agent(&req, &env).await? else {
+                return json_err(401, "agent key or session token missing or invalid");
+            };
+            console_log!("{path} authorized for {caller}");
+            crate::glue_relay::handle_changes(req, &env).await
+        }
+        (m, p) if p.starts_with("/git/") => {
+            let query = req.url()?.query().map(str::to_string);
+            let Some(route) = crate::git_relay::route(m.as_ref(), p, query.as_deref()) else {
+                return json_err(
+                    404,
+                    "not a relay route: fetch from /git/monorepo.git, push claude/* branches to /git/push/<branch>.git",
+                );
+            };
+            let Some(caller) = authorize_agent(&req, &env).await? else {
+                return json_err(401, "agent key or session token missing or invalid");
+            };
+            console_log!("git relay authorized for {caller}");
+            crate::glue_relay::handle_git(req, &env, route).await
+        }
         _ => json_err(404, "not found"),
+    }
+}
+
+/// A token for one forge, for the relay. It never leaves the Worker.
+pub(crate) async fn forge_token(
+    env: &Env,
+    forge: crate::routing::Forge,
+) -> std::result::Result<String, String> {
+    match forge {
+        crate::routing::Forge::GitHub => mint_github(env).await.map(|m| m.token),
+        crate::routing::Forge::GitLab => gitlab_token(env).await.map(|m| m.token),
     }
 }
 
@@ -145,7 +182,7 @@ async fn stop(body: serde_json::Value, env: &Env) -> Result<Response> {
     clippy::disallowed_methods,
     reason = "builds a request to the budget Durable Object (no network)"
 )]
-async fn budget_call(
+pub(crate) async fn budget_call(
     env: &Env,
     host: &str,
     op: &str,
@@ -346,7 +383,33 @@ impl DurableObject for BudgetObject {
         if path.starts_with("/sessions/") {
             return crate::glue_sessions::handle_do_request(&storage, &path, body, now).await;
         }
+        if let Some(op) = path.strip_prefix("/route/") {
+            return route_op(&storage, op, &body).await;
+        }
         let b: Budget = storage.get("budget").await?.unwrap_or_default();
+        if path == "/status" {
+            return Response::from_json(&b);
+        }
+        if path == "/writes" {
+            // The relay's write budget, kept apart from mints so a push
+            // never eats a session's mint allowance.
+            let max = self
+                .env
+                .var("RELAY_WRITES_PER_HOUR")
+                .ok()
+                .and_then(|v| v.to_string().parse().ok())
+                .unwrap_or(150);
+            let want = MintRequest {
+                host: body["host"].as_str().unwrap_or_default().to_string(),
+                identity: policy::AGENT.to_string(),
+            };
+            let (verdict, b) = policy::decide(&want, b, now, max);
+            storage.put("budget", &b).await?;
+            return Response::from_json(&match verdict {
+                Verdict::Mint => serde_json::json!({ "ok": true }),
+                Verdict::Refuse(why) => serde_json::json!({ "refuse": why }),
+            });
+        }
         if path == "/stop" {
             let reason = body["reason"].as_str().unwrap_or("rate limit");
             let b = policy::stop(b, now, reason);
@@ -370,4 +433,33 @@ impl DurableObject for BudgetObject {
             Verdict::Refuse(why) => Response::from_json(&serde_json::json!({ "refuse": why })),
         }
     }
+}
+
+/// The relay's branch-to-forge records, in the object named `routes`:
+/// `get` reads one, `set` writes it only if absent and answers with the
+/// forge that is recorded (one change, one forge; forge decision 0014).
+async fn route_op(
+    storage: &worker::Storage,
+    op: &str,
+    body: &serde_json::Value,
+) -> Result<Response> {
+    let branch = body["branch"].as_str().unwrap_or_default();
+    if !crate::git_relay::branch_allowed(branch) {
+        return json_err(400, "not a claude/* branch");
+    }
+    let key = format!("route:{branch}");
+    let known: Option<String> = storage.get(&key).await?;
+    let forge = match (op, known) {
+        (_, Some(f)) => Some(f),
+        ("set", None) => {
+            let f = body["forge"].as_str().unwrap_or_default().to_string();
+            if crate::routing::Forge::parse(&f).is_none() {
+                return json_err(400, "unknown forge");
+            }
+            storage.put(&key, &f).await?;
+            Some(f)
+        }
+        _ => None,
+    };
+    Response::from_json(&serde_json::json!({ "forge": forge }))
 }

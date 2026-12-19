@@ -4,12 +4,15 @@
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+#[expect(
+    clippy::disallowed_types,
+    reason = "this module calls the forges and vendors; each call site has its own expect"
+)]
+use worker::Fetch;
 use worker::js_sys::{self, Array, Function, JSON, Object, Promise, Reflect, Uint8Array};
 use worker::wasm_bindgen::{JsCast, JsValue};
 use worker::wasm_bindgen_futures::JsFuture;
-use worker::{
-    Env, Fetch, Headers, Method, Request, RequestInit, Response, Result, Storage, console_log,
-};
+use worker::{Env, Headers, Method, Request, RequestInit, Response, Result, Storage, console_log};
 
 use crate::access::{self, AccessPolicy};
 use crate::log_format;

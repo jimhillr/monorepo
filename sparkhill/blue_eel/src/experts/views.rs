@@ -118,7 +118,7 @@ pub fn Shell(
         } => rsx! { Workspace { name, admin, waiting, token, page: page.for_role(admin) } },
         Access::SignedOut => rsx! {
             Header { signed_in, on_sign_out }
-            main { class: "manage-main", SignIn { on_sign_in } }
+            div { class: "manage-main", SignIn { on_sign_in } }
         },
         // Signed in but not an expert: they may be on the wrong account,
         // so Sign out stays in reach.
@@ -128,7 +128,7 @@ pub fn Shell(
         },
         Access::Unavailable(words) => rsx! {
             Header { signed_in, on_sign_out }
-            main { class: "manage-main", Notice { title: "Something went wrong", words } }
+            div { class: "manage-main", Notice { title: "Something went wrong", words } }
         },
     }
 }
@@ -161,7 +161,7 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
     let own = use_signal(|| Letters::of(LetterSet::LATEST));
     let letters = try_use_context::<crate::experts::ExpertState>().map_or(own, |s| s.letters);
     rsx! {
-        main { class: "manage-main",
+        div { class: "manage-main",
             if admin && page != Page::Experts {
                 WaitingNotice { waiting }
             }
@@ -194,7 +194,7 @@ fn WithNotes(token: String, name: String, children: Element) -> Element {
 #[component]
 fn NotAppointed(email: Option<String>, token: Token) -> Element {
     rsx! {
-        main { class: "manage-main",
+        div { class: "manage-main",
             ExpertAgreement {}
             NoAccess {
                 app: "Blue Eel",
@@ -299,10 +299,37 @@ mod tests {
         contains(Page::Setup, "<h1>Setup links</h1>");
         contains(Page::Lab, "Practice lab");
         contains(Page::Feedback, "<h1>Feedback</h1>");
+        contains(Page::Tracings, ">Tracings</h1>");
+        // Named as the left bar names the view, while it loads too.
+        contains(Page::Learners, ">Learners shared with me</h1>");
         let views: Vec<View> = Page::ALL.map(Page::view).to_vec();
         let mut unique = views.clone();
         unique.dedup();
         assert_eq!(unique, views, "one view per page");
+    }
+
+    #[test]
+    fn every_state_has_one_h1_and_no_main_of_its_own() {
+        // The app's shell (`main.rs`) holds the one main landmark, so a
+        // page inside it never opens a second one (axe
+        // landmark-no-duplicate-main, landmark-main-is-top-level).
+        for access in [
+            expert(true, 1),
+            expert(false, 0),
+            Access::SignedOut,
+            stranger(),
+            Access::Unavailable("down".into()),
+        ] {
+            for page in Page::ALL {
+                let html = render_at(access.clone(), page);
+                assert!(!html.contains("<main"), "{access:?} {page:?}");
+                assert_eq!(
+                    html.matches("<h1").count(),
+                    1,
+                    "{access:?} {page:?}: {html}"
+                );
+            }
+        }
     }
 
     #[test]

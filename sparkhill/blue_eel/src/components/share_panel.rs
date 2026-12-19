@@ -91,7 +91,7 @@ pub fn SharePanel(learner: String, #[props(default)] name: Option<String>) -> El
             class: "share-panel",
             "aria-label": "Share with an expert",
             style: "border: 2px solid #0E7A80; border-radius: 8px; padding: 10px 12px 12px; margin-top: 18px; display: flex; flex-direction: column; gap: 12px; color: #072A40;",
-            h3 { style: "margin: 0; color: #0E7A80; font-size: 1.1rem;", "Share with an expert" }
+            h2 { style: "margin: 0; color: #0E7A80; font-size: 1.1rem;", "Share with an expert" }
             p { style: "margin: 0; font-size: 0.9rem;",
                 "For a grown-up: if one of Blue Eel's experts asks to see {shown}'s practice, type the email they sign in with. Nothing is shared until you do."
             }
