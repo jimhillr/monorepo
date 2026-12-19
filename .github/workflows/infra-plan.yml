@@ -155,14 +155,14 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: |
-          if grep -qs 'credential_change=yes' results/*/result; then
+          if grep -qs 'credential_change=yes' -r --include=result results; then
             gh label create credential-change --repo "$REPO" --color B60205 \
               --description "Applies only after Jim's second approval (decision 0010)" 2>/dev/null || true
             gh pr edit "$PR" --repo "$REPO" --add-label credential-change
           fi
           # A delete of a resource that holds no data passes the guards; the
           # label tells Jim to read the downtime in Attention (infra decision 0003).
-          if grep -qs '^delete=yes' results/*/result; then
+          if grep -qs '^delete=yes' -r --include=result results; then
             gh label create iac-delete --repo "$REPO" --color D93F0B \
               --description "The infra plan deletes or replaces a resource (infra decision 0003)" 2>/dev/null || true
             gh pr edit "$PR" --repo "$REPO" --add-label iac-delete
