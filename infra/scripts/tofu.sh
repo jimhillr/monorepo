@@ -353,6 +353,7 @@ plan() {
   echo "changes=$changes" >"$out/result"
   echo "credential_change=$credential" >>"$out/result"
   echo "delete=$delete" >>"$out/result"
+  echo "stack=$1" >>"$out/result"
   {
     echo "### Plan: $1"
     echo

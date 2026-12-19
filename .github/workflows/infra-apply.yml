@@ -157,16 +157,19 @@ jobs:
       - id: route
         run: |
           apply=() credentials=()
-          for dir in plans/plan-*/; do
-            [ -f "$dir/result" ] || continue
-            stack=$(basename "$dir"); stack=${stack#plan-}
-            grep -q '^changes=yes' "$dir/result" || continue
-            if grep -q '^credential_change=yes' "$dir/result"; then
+          # One plan-* artifact downloads straight into plans/, several into
+          # plans/plan-<stack>/, so find every result and read its stack
+          # line (a run that planned one stack applied nothing, 2026-12-19).
+          while IFS= read -r result; do
+            stack=$(sed -n 's/^stack=//p' "$result")
+            [ -n "$stack" ] || { echo "::error::$result names no stack"; exit 1; }
+            grep -q '^changes=yes' "$result" || continue
+            if grep -q '^credential_change=yes' "$result"; then
               credentials+=("$stack")
             else
               apply+=("$stack")
             fi
-          done
+          done < <(find plans -name result -type f)
           echo "apply=$(printf '%s\n' "${apply[@]}" | jq -R 'select(length > 0)' | jq -cs .)" >> "$GITHUB_OUTPUT"
           echo "credentials=$(printf '%s\n' "${credentials[@]}" | jq -R 'select(length > 0)' | jq -cs .)" >> "$GITHUB_OUTPUT"
 

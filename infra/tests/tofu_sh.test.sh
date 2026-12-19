@@ -128,6 +128,7 @@ grep -q -- "init .*-backend-config=address=https://state.example.com/states/auth
 [ -f "$work/plan/plan.tfplan" ] && [ -f "$work/plan/plan.sha256" ] && [ -f "$work/plan/report.json" ] && ok "plan writes the plan, its hash and the report" || fail "plan outputs"
 [ ! -e "$work/plan/plan.json" ] && ok "the JSON plan isn't kept" || fail "plan.json left behind"
 grep -q "changes=yes" "$work/plan/result" && grep -q "credential_change=no" "$work/plan/result" && ok "result records changes" || fail "result: $(cat "$work/plan/result")"
+grep -q "^stack=auth0$" "$work/plan/result" && ok "result names its stack" || fail "no stack line: $(cat "$work/plan/result")"
 grep -q "Plan SHA-256" "$work/summary.md" && ok "summary has the plan hash" || fail "summary"
 # A read scope declared but not yet granted by Infra Mint: the PR plan leaves
 # those resources out instead of failing (infra/issues/mint-scope-deadlock.md).
