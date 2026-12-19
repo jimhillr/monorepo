@@ -1203,7 +1203,8 @@ mod tests {
         assert!(within_budgets(&resource("auth0_prompt", prompt), &budgets).is_empty());
 
         let mut sms = committed;
-        sms["options"][0]["authentication_methods"][0]["phone_otp"][0]["enabled"] = true.into();
+        sms["options"][0]["authentication_methods"][0]["phone_otp"] =
+            serde_json::json!([{"enabled": true}]);
         let findings = within_budgets(&resource("auth0_connection", sms), &budgets);
         assert_eq!(ids(&findings), ["IAC-003"]);
         assert!(findings[0].message.contains("phone_otp"), "{findings:?}");
