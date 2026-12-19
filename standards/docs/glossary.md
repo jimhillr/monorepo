@@ -257,6 +257,16 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [money.md](money.md), [cost.md](cost.md) ("Accounting
   rules"), [decision 0016](decisions/0016-holding-and-handling-money.md).
 
+## Fixed name
+
+- **Means:** a name the vendor won't let us change in place once the
+  thing exists, such as a D1 database, an R2 bucket or a Pages project.
+  A fixed-name resource is named by a **resource ID**.
+- **Not:** any name we choose; a binding, secret or repository name can
+  be changed and is not a fixed name.
+- **Source:** Jim, 2026-12-19,
+  [name-mutability.md](name-mutability.md) (NAM-201).
+
 ## Focus (project)
 
 - **Means:** a project Jim gave a usage target in
@@ -666,6 +676,17 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** a "tier" (never use that word), a plane or a kind.
 - **Source:** [reliability/docs/uptime.md](../../reliability/docs/uptime.md)
   (REL-201).
+
+## Resource ID
+
+- **Means:** the name of a fixed-name resource, `jimhillr-<kind>-<id>`
+  with 8 random base32 characters, which says nothing about what the
+  resource is for; its resource record
+  (`<project>/docs/resources/<id>.toml`) says that.
+- **Not:** a project or deploy name such as `jimhillr-bear-down`, and not
+  the vendor's own internal ID (a D1 `database_id`).
+- **Source:** Jim, 2026-12-19,
+  [name-mutability.md](name-mutability.md) (NAM-202, NAM-203).
 
 ## Risk
 
