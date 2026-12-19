@@ -12,7 +12,20 @@ A name people see (a product, a feature, a slogan, a domain, a published
 package) also needs a trademark and language check before it ships:
 [name-check.md](name-check.md) (NAM-101 to NAM-106).
 
+Every name must be changeable (Jim, 2026-12-19): a resource whose vendor
+won't rename it, such as a D1 database, is named by a random resource ID
+with a record of what it is for, and a project renames in one PR:
+[name-mutability.md](name-mutability.md) (NAM-201 to NAM-212).
+
 ## Cloudflare Pages projects
+
+A Pages project's name is fixed once it exists, so a new one is named by
+a resource ID (`jhr-sv-p1-<id>`, NAM-202 in
+[name-mutability.md](name-mutability.md)). FT-006 fails that form until the
+audit learns it ([issue](../../issues/name-mutability-audit.md)), so until
+then don't create a new Pages project; a Worker with static assets can
+take an ID now. The existing projects keep the
+`jimhillr-<project>` rule below until they move (NAM-207).
 
 Every Cloudflare Pages project MUST be named `jimhillr-<project>` (Jim,
 2026-11-26), where `<project>` is the top-level project directory in

@@ -257,6 +257,16 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [money.md](money.md), [cost.md](cost.md) ("Accounting
   rules"), [decision 0016](decisions/0016-holding-and-handling-money.md).
 
+## Fixed name
+
+- **Means:** a name the vendor won't let us change in place once the
+  thing exists, such as a D1 database, an R2 bucket or a Pages project.
+  A fixed-name resource is named by a **resource ID**.
+- **Not:** any name we choose; a binding, secret or repository name can
+  be changed and is not a fixed name.
+- **Source:** Jim, 2026-12-19,
+  [name-mutability.md](name-mutability.md) (NAM-201).
+
 ## Focus (project)
 
 - **Means:** a project Jim gave a usage target in
@@ -407,6 +417,8 @@ source holds the full rule. Terms are in alphabetical order.
 - **Means:** the name for our own identifiers: headers, user agents,
   resource names, crates and folders (`x-jimhillr-synthetic`,
   `jimhillr-<project>` Pages projects). Also the repo-tooling project.
+  Resource IDs shorten it to `jhr` ([name-mutability.md](name-mutability.md)
+  NAM-208; Jim, 2026-12-19).
 - **Not:** `monorepo`, which is never used in implementations. Prose may
   still call the repository a monorepo.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Name things jimhillr"),
@@ -457,6 +469,18 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** Jim, 2026-12-08 ("For any internationalization we should try
   to use the standard language abbreviations");
   [spelling.md](spelling.md).
+
+## Lifecycle (resource)
+
+- **Means:** the environment a resource serves, as a code: `p`
+  production, `s` staging, `d` dev or `l` local, plus a rank where lower
+  is more critical (`p1` primary production, `p2` a canary or A/B arm).
+  It is part of a **resource ID**.
+- **Not:** an SDLC **phase** (`building`, `live` and so on), which belongs
+  to a project, not a resource.
+- **Source:** Jim, 2026-12-19,
+  [name-mutability.md](name-mutability.md#lifecycles) (NAM-209 to
+  NAM-212).
 
 ## Live system
 
@@ -666,6 +690,18 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** a "tier" (never use that word), a plane or a kind.
 - **Source:** [reliability/docs/uptime.md](../../reliability/docs/uptime.md)
   (REL-201).
+
+## Resource ID
+
+- **Means:** the name of a fixed-name resource, `jhr-<type>-<lifecycle>-<id>`:
+  `jhr` (short for `jimhillr`), a two-letter resource type (`db`, `os`,
+  `sv`...), a **lifecycle** code and 8 random base32 characters. It says
+  nothing about what the resource is for; its resource record
+  (`<project>/docs/resources/<id>.toml`) says that.
+- **Not:** a project or deploy name such as `jimhillr-bear-down`, and not
+  the vendor's own internal ID (a D1 `database_id`).
+- **Source:** Jim, 2026-12-19,
+  [name-mutability.md](name-mutability.md) (NAM-202, NAM-203).
 
 ## Risk
 
