@@ -271,6 +271,42 @@ mod tests {
     }
 
     #[test]
+    fn flags_foods_that_hide_what_a_tag_rules_out() {
+        let cases: [(&str, &str); 12] = [
+            ("nut-free", "1/2 cup mixed nuts, chopped"),
+            ("nut-free", "2 tablespoons satay sauce"),
+            ("vegetarian", "1 cup mini marshmallows"),
+            ("vegetarian", "2 oz mortadella"),
+            ("egg-free", "1/2 cup hollandaise"),
+            ("dairy-free", "1 cup tzatziki"),
+            ("dairy-free", "1/2 cup chocolate chips"),
+            ("gluten-free", "1 lb lo mein noodles or rice noodles"),
+            ("gluten-free", "1 cup granola"),
+            ("gluten-free", "3 tablespoons white miso"),
+            ("gluten-free", "1 can red enchilada sauce"),
+            ("gluten-free", "1 packet taco seasoning"),
+        ];
+        for (tag, line) in cases {
+            assert_eq!(problems(&recipe(&[tag], &[line])).len(), 1, "{tag}: {line}");
+        }
+        let ok = recipe(
+            &["gluten-free", "nut-free"],
+            &[
+                "3 tablespoons gluten-free white miso",
+                "1/2 teaspoon ground nutmeg",
+                "1 cup peanut-free sunflower seeds",
+            ],
+        );
+        assert!(problems(&ok).is_empty());
+    }
+
+    #[test]
+    fn hidden_gluten_mixes_are_not_listed_as_wheat() {
+        let r = recipe(&[], &["1 packet taco seasoning", "1 chicken bouillon cube"]);
+        assert_eq!(allergen_line(&r), None);
+    }
+
+    #[test]
     fn asks_for_the_hottest_temperature_any_meat_needs() {
         let mut r = recipe(&[], &["1 lb chicken thighs", "4 pork chops"]);
         assert_eq!(safe_minimum_f(&r), Some(165));
