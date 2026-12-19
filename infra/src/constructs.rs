@@ -229,13 +229,6 @@ impl ManagementApi {
     /// Serve the management app from `origin` (no trailing slash), which
     /// gives it its own Auth0 application. Call it again for each more
     /// origin the app answers on, canonical first.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "no management app signs in today; cookbook/issues/manage-auth0-spa-client.md adds the next"
-        )
-    )]
     pub fn served_at(mut self, origin: &str) -> Self {
         self.app_origins
             .push(origin.trim_end_matches('/').to_string());

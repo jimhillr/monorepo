@@ -74,7 +74,11 @@ pub fn management_apis() -> Vec<ManagementApi> {
             "cookbook",
             "Curate recipes, plans and cooking logs in the cookbook management app",
             "App manager (curator) for the cookbook management app (decision 0018)",
-        ),
+        )
+        // The management app, the Worker in cookbook/manage_worker on
+        // workers.dev only (`preview_urls = false`), so production is its one
+        // sign-in origin.
+        .served_at("https://jimhillr-cookbook-manage.jim-hill-r.workers.dev"),
         // Blue Eel's API, the Worker in sparkhill/blue_eel_manage_worker at
         // api.blue-eel.jimhillr.com (cost decision 0005). Who may do what is
         // in sparkhill/authz/schema.zed (sparkhill decision 0002), never
