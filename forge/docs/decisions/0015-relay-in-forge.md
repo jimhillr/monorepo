@@ -155,3 +155,23 @@ half a thread day, phase 2 about a thread day, phase 3 under half a day.
 - Better: the relay host never sees the agent key; it gets one-hour
   tokens only good for the relay.
 - Same: what an agent can do through the relay (decision 0014's rules).
+
+## Addendum (Jim, 2026-12-19 22:48 UTC): pick the forge by CI minutes left
+
+Jim: "Now that we have 2 forges and an api in front of them, I think we
+can do something smart like use gitlab always if there are ci minutes,
+only then use github until it's minutes are up and then use cloudflare
+containers after that."
+
+This replaces decision 0014's default ("new PRs go to GitHub") for the
+relay's routing rules, once built. On a branch's first push the relay
+picks, in order: GitLab while its CI minutes for the month last, then
+GitHub while its minutes last, then the forge whose CI runs on the
+Cloudflare Containers seat. A stopped forge is still skipped, and a
+branch keeps the forge it got (one change, one forge). Minutes come from
+the same numbers `chores forge minutes` reads
+([ci-budgets.toml](../../ci-budgets.toml)). The Containers seat doesn't
+exist yet ([issue](../../issues/private-github-containers-seat.md)), so
+until it does the last step falls back to GitHub. Built in the relay
+([issue](../../issues/relay-route-by-ci-minutes.md)); today's
+`FORGE_DEFAULT` and `GITLAB_MINUTES_LOW` knobs stay until then.
