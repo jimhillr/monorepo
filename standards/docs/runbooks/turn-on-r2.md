@@ -1,8 +1,8 @@
 # Turn on R2 for backups
 
 - **Kind:** one-time
-- **Status:** open (issues/human/turn-on-r2.md)
-- **Time:** about 10 minutes
+- **Status:** done 2026-12-19 (HUM-67BQ, Jim turned on R2); kept for the record and the undo steps
+- **Time:** about 5 minutes
 - **Cost:** $0 a month expected: backups use well under 1% of R2's free 10 GB-month ([reliability decision 0004](../../../reliability/docs/decisions/0004-backups-in-r2-with-a-key-nobody-holds.md), "Cost at scale"). The card is charged only past the free allowance.
 
 ## What it's for
@@ -20,9 +20,9 @@ key" task.
 Only a signed-in account owner can add a payment method and accept the R2
 subscription, and adding one is Jim's call alone
 ([cost/AGENTS.md](../../../cost/AGENTS.md)). Everything after it (the
-bucket, its lock and lifecycle rules, the key, the tokens) is made by the
-`infra` stack and Infra Mint, and each credential run waits for your
-Approve tap.
+usage notification, the bucket, its lock and lifecycle rules, the key, the
+tokens) is made by the `infra` stack and Infra Mint, and each credential
+run waits for your Approve tap.
 
 ## Before you start
 
@@ -40,10 +40,15 @@ Approve tap.
 2. Left menu > **R2 Object Storage** > **Purchase R2** (or **Get
    started**): accept the R2 plan. It shows $0 and the free allowance.
    Don't create a bucket; the `infra` stack makes `jimhillr-backups`.
-3. **Notifications** > **Add** > **Usage Based Billing**: product R2,
-   storage, threshold 1 GB, delivered to your email. That is the R2
-   budget in [free-tiers.md](../free-tiers.md), a tenth of the free
-   allowance, so you hear long before anything bills.
+3. Don't add a notification by hand. The `infra` `cloudflare` stack
+   makes Cloudflare's usage notifications and mails them to the
+   account's members (`infra/src/stacks/billing_alert.rs`; Jim,
+   2026-12-19: "Can we do that through IaC instead?"): one at a tenth of
+   R2's free Class A operations, next to the account-wide alert at $5.
+   R2 storage gets its own once Cloudflare's product value for it is
+   known ([infra issue](../../../infra/issues/r2-storage-usage-alert.md));
+   until then the $5 alert and the Billing check's daily R2 storage
+   budget in [free-tiers.md](../free-tiers.md) cover it.
 4. Tell any thread "done". An agent then opens backups phase 0, which
    asks you to approve one Infra Mint run (the key and the put-only R2
    token).

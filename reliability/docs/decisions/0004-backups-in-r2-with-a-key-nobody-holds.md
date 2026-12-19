@@ -85,7 +85,8 @@ anything.
 8. **Turning on R2 needs a payment method on the Cloudflare account.**
    That is the one thing Jim does, once, with no secret involved: add the
    card, turn on R2, and set a usage notification at 1 GB of R2 storage
-   ([turn-on-r2.md](../../../standards/docs/runbooks/turn-on-r2.md)). The free
+   ([turn-on-r2.md](../../../standards/docs/runbooks/turn-on-r2.md); since
+   2026-12-19 the `infra` stack makes the usage notifications instead). The free
    allowance (10 GB-month, 1M writes, 10M reads, no egress fees) covers
    us; the R2 budget in [free-tiers.md](../../../standards/docs/free-tiers.md) becomes 1 GB,
    and the billing check accepts R2 with a payment method instead of
@@ -171,7 +172,7 @@ that way. To keep it true:
 ## Consequences
 
 - The human task "Make the backup encryption key" and its runbook are
-  gone. The one human task left is [turn-on-r2.md](../../../issues/human/turn-on-r2.md).
+  gone. The one human task left was [Turn on R2](../../../standards/docs/runbooks/turn-on-r2.md) (HUM-67BQ), done 2026-12-19.
 - New resources, each in IaC: the `jimhillr-backups` bucket, the
   `jimhillr-backups` Worker (one of the 25-Worker budget), the
   `jimhillr-backup-drill` D1 database (2 of 10), and the account's

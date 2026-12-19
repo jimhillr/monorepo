@@ -24,7 +24,7 @@
 Since 2026-11-26 every service had to stay on its free plan with no
 payment method, and the daily Billing check failed on any card. On
 2026-12-08 Jim was asked to add a card to Cloudflare to turn on R2 for
-encrypted backups ([HUM-67BQ](../../../issues/human/turn-on-r2.md)), as
+encrypted backups ([HUM-67BQ](../../../standards/docs/runbooks/turn-on-r2.md)), as
 Cloudflare only enables R2 once a card is on file. The check has failed
 every day since with "Cloudflare: 1 payment method(s) on file", although
 the account's only subscriptions (`beta_analytics_engine_api`,

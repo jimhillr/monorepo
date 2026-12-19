@@ -29,6 +29,37 @@ fn deploys_the_blue_eel_release_bundle() {
 }
 
 #[test]
+fn release_builds_only_from_the_tracked_lockfiles() {
+    // The app and the Bevy screen ship to children's devices, so the
+    // release checks their Cargo.lock files with `--locked` before it
+    // builds, and neither project's .gitignore may hide its lockfile.
+    let mise = read("mise.toml");
+    let release = mise.find("\"mise run release\"").unwrap_or(usize::MAX);
+    for check in [
+        "\"cargo metadata --locked --format-version 1 > /dev/null\"",
+        "\"cargo metadata --locked --format-version 1 --manifest-path ../blue_eel_bevy/Cargo.toml > /dev/null\"",
+    ] {
+        let at = mise
+            .find(check)
+            .unwrap_or_else(|| panic!("release should run {check}"));
+        assert!(at < release, "{check} runs before the build");
+    }
+    for project in ["../blue_eel", "../blue_eel_bevy"] {
+        assert!(
+            fs::metadata(format!("{project}/Cargo.lock")).is_ok(),
+            "{project} should have a Cargo.lock"
+        );
+        let ignored = read(&format!("{project}/.gitignore"));
+        assert!(
+            !ignored
+                .lines()
+                .any(|line| line.trim().ends_with("Cargo.lock")),
+            "{project}/.gitignore must not ignore Cargo.lock"
+        );
+    }
+}
+
+#[test]
 fn blue_eel_needs_no_outside_host() {
     // The letter patterns are bundled, so the static site is all it needs.
     let source = read("../tracing/src/patterns.rs");
@@ -216,7 +247,7 @@ fn every_route_loads_and_other_addresses_are_404() {
     let release = read("mise.toml");
     let site_files = release.find("--bin site_files").unwrap_or(usize::MAX);
     let prerender = release
-        .find("\"cargo run --quiet -- prerender dist/public\"")
+        .find("\"cargo run --quiet --locked -- prerender dist/public\"")
         .unwrap_or_else(|| panic!("release should prerender the pages"));
     assert!(
         site_files < prerender,

@@ -382,11 +382,33 @@ impl NotificationPolicyRef {
 #[derive(Serialize)]
 pub struct NotificationPolicy_Filters {
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
+    limit: std::option::Option<terrars::ListField<terrars::PrimField<std::string::String>>>,
+    #[serde(skip_serializing_if = "std::option::Option::is_none")]
+    product: std::option::Option<terrars::ListField<terrars::PrimField<std::string::String>>>,
+    #[serde(skip_serializing_if = "std::option::Option::is_none")]
     total_spend_dollars:
         std::option::Option<terrars::ListField<terrars::PrimField<std::string::String>>>,
 }
 
 impl NotificationPolicy_Filters {
+    #[doc = "Set the field `limit`.\nUsed for configuring billing_usage_alert"]
+    pub fn set_limit(
+        mut self,
+        v: impl std::convert::Into<terrars::ListField<terrars::PrimField<std::string::String>>>,
+    ) -> Self {
+        self.limit = std::option::Option::Some(v.into());
+        self
+    }
+
+    #[doc = "Set the field `product`.\nUsed for configuring billing_usage_alert"]
+    pub fn set_product(
+        mut self,
+        v: impl std::convert::Into<terrars::ListField<terrars::PrimField<std::string::String>>>,
+    ) -> Self {
+        self.product = std::option::Option::Some(v.into());
+        self
+    }
+
     #[doc = "Set the field `total_spend_dollars`.\nUsed for configuring billing_budget_alert. Takes exactly one value, the budget threshold in US dollars, as a string greater than zero."]
     pub fn set_total_spend_dollars(
         mut self,
@@ -414,6 +436,8 @@ pub struct BuildNotificationPolicy_Filters {}
 impl BuildNotificationPolicy_Filters {
     pub fn build(self) -> NotificationPolicy_Filters {
         NotificationPolicy_Filters {
+            limit: core::default::Default::default(),
+            product: core::default::Default::default(),
             total_spend_dollars: core::default::Default::default(),
         }
     }
@@ -441,6 +465,16 @@ impl NotificationPolicy_FiltersRef {
     #[allow(dead_code)]
     fn shared(&self) -> &terrars::StackShared {
         &self.shared
+    }
+
+    #[doc = "Get a reference to the value of field `limit` after provisioning.\nUsed for configuring billing_usage_alert"]
+    pub fn limit(&self) -> terrars::ListRef<terrars::PrimExpr<std::string::String>> {
+        terrars::ListRef::new(self.shared().clone(), format!("{}.limit", self.base))
+    }
+
+    #[doc = "Get a reference to the value of field `product` after provisioning.\nUsed for configuring billing_usage_alert"]
+    pub fn product(&self) -> terrars::ListRef<terrars::PrimExpr<std::string::String>> {
+        terrars::ListRef::new(self.shared().clone(), format!("{}.product", self.base))
     }
 
     #[doc = "Get a reference to the value of field `total_spend_dollars` after provisioning.\nUsed for configuring billing_budget_alert. Takes exactly one value, the budget threshold in US dollars, as a string greater than zero."]
