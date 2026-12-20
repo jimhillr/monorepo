@@ -235,7 +235,7 @@ async fn send_git(
     }
     let url = format!("{}{}", forge.git_url(), route.upstream_suffix());
     let up = Request::new_with_init(&url, &init)?;
-    let r = Fetch::Request(up).send().await?;
+    let mut r = Fetch::Request(up).send().await?;
     let status = r.status_code();
     let hdr = |n: &str| r.headers().get(n).ok().flatten();
     let remaining = hdr("x-ratelimit-remaining");
@@ -251,21 +251,28 @@ async fn send_git(
             hdr("x-ratelimit-reset").as_deref(),
             now_secs(),
         );
-        // GitHub's own words on why, for the log (no token in them).
-        console_log!(
-            "relay: {} rate limit on git: retry-after {:?}, remaining {:?}, reset {:?}, request {:?}",
-            forge.host(),
-            hdr("retry-after"),
-            remaining,
-            hdr("x-ratelimit-reset"),
-            hdr("x-github-request-id")
-        );
-        let why = format!("{status} on a relayed git request");
+        let headers: Vec<(&str, Option<String>)> = [
+            "retry-after",
+            "x-ratelimit-remaining",
+            "x-ratelimit-reset",
+            "x-ratelimit-resource",
+            "x-github-request-id",
+            "server",
+            "cf-ray",
+        ]
+        .into_iter()
+        .map(|n| (n, hdr(n)))
+        .collect();
+        let body = r.text().await.unwrap_or_default();
+        // The forge's own words on why (no token in them), kept in the stop
+        // so a session reading `/mint` sees the cause.
+        let why = crate::git_relay::rate_limit_detail(status, &headers, &body);
+        console_log!("relay: {} rate limit: {why}", forge.host());
         stop_forge(env, forge, &why, secs).await;
         return json_err(
             429,
             &format!(
-                "{} rate limited the relay ({status}); writes to it stop for {secs} s",
+                "{} rate limited the relay ({why}); writes to it stop for {secs} s",
                 forge.host()
             ),
         );
