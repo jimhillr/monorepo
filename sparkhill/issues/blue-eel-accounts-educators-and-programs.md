@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: priority
 tags: [agent-generated]
 epic: "Blue Eel accounts and roles"
 order: 20

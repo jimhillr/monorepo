@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: priority
 tags: [agent-generated]
 epic: "Blue Eel learner rights / Phase 1: adults and learners"
 order: 30
