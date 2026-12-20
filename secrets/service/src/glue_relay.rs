@@ -32,6 +32,17 @@ fn default_forge(env: &Env) -> Forge {
         .unwrap_or(Forge::GitHub)
 }
 
+/// The forge that serves plain clones and fetches. `FORGE_FETCH` (default
+/// GitLab) keeps the heavy read traffic off GitHub, whose git endpoint rate
+/// limited the relay three times on Dec 19 and 20 while threads cloned
+/// through it; main is identical on both forges.
+fn fetch_preferred(env: &Env) -> Forge {
+    env.var("FORGE_FETCH")
+        .ok()
+        .and_then(|v| Forge::parse(&v.to_string()))
+        .unwrap_or(Forge::GitLab)
+}
+
 /// Forges whose writes are stopped: by a rate-limit stop in the budget
 /// object, or by Jim's `FORGE_STOPPED` var during an outage.
 async fn stopped_forges(env: &Env) -> Result<Vec<Forge>> {
@@ -81,13 +92,13 @@ async fn stop_forge(env: &Env, forge: Forge, reason: &str, secs: u64) {
 pub async fn handle_git(req: Request, env: &Env, route: GitRoute) -> Result<Response> {
     let stopped = stopped_forges(env).await?;
     let forge = match route.branch() {
-        None => routing::fetch_forge(&stopped, default_forge(env)),
+        None => routing::fetch_forge(&stopped, fetch_preferred(env)),
         // A fetch on a push URL (push negotiation) reads the branch's forge
         // if it has one, and records nothing.
         Some(branch) if route.service() == Service::UploadPack => {
             match recorded_forge(env, branch).await? {
                 Some(f) => f,
-                None => routing::fetch_forge(&stopped, default_forge(env)),
+                None => routing::fetch_forge(&stopped, fetch_preferred(env)),
             }
         }
         Some(branch) => {

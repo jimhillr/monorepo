@@ -17,7 +17,7 @@ Sessions call it through `chores creds`, never by hand.
 | `POST /device/refresh` `{"refresh_token":"..."}` | caller holding `refresh_token` | Rotates refresh token and issues a new 24h `access_token` (clamped to 5-day cap) |
 | `GET`/`POST /admin/approve` | Cloudflare Access JWT | Browser approval UI for pending device codes (fails closed unless `ACCESS_TEAM` and `ACCESS_AUD` are set) |
 | `GET /admin/sessions`, `POST /admin/sessions/revoke` | Cloudflare Access JWT | Lists sessions and revokes individual sessions immediately |
-| `/git/monorepo.git/...` (`git-upload-pack`) | agent key or session token | Clone and fetch, from whichever forge is up ([relay](#relay)) |
+| `/git/monorepo.git/...` (`git-upload-pack`) | agent key or session token | Clone and fetch, from `FORGE_FETCH` (GitLab) unless it is stopped ([relay](#relay)) |
 | `/git/push/<branch>.git/...` (`git-receive-pack`) | agent key or session token | Push one `claude/*` branch to the forge secret management picked for it |
 | `/changes`, `/changes/<branch>[/comments|/checks]` | agent key or session token | Open, read, edit, close and comment on the branch's PR or MR |
 | `GET /health`, `GET /version.json` | anyone | Liveness and the deployed commit |
