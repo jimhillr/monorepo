@@ -200,6 +200,14 @@ repo, rather than in any one agent tool's settings.
   7 to 9 in
   [standards/docs/security.md](standards/docs/security.md#rules),
   [risk decision 0003](risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
+- **Never redirect to sign-in on its own (Jim, 2026-12-20).** "Every app
+  should have a landing page with a login button if not already auth'ed."
+  An app's `/` answers `200` on our host with a landing page and a Sign in
+  button; sign-in starts only from a click, never a redirect to Auth0 or
+  Cloudflare Access. Behind Access, protect the app's paths, not the whole
+  host: rule 11 in
+  [standards/docs/security.md](standards/docs/security.md#rules),
+  [decision 0051](standards/docs/decisions/0051-no-automatic-sign-in-redirect.md).
 - **Evals are continuous improvement (Jim, 2026-11-27).** Evals stay
   green; anything not met becomes an issue file in its project, and work
   on a project adds or fixes its evals as it goes:
