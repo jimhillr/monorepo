@@ -43,6 +43,21 @@ fn calls() -> u32 {
     CALLS.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+/// A forge that rate limited this run's git, with its `Retry-After`: the
+/// run stops and the coordinator holds leases (see [`crate::coord::State::git_wait`]).
+static RATE_LIMITED: std::sync::Mutex<Option<(String, Option<String>)>> =
+    std::sync::Mutex::new(None);
+
+fn rate_limited() -> Option<(String, Option<String>)> {
+    RATE_LIMITED.lock().ok().and_then(|g| g.clone())
+}
+
+fn set_rate_limited(v: Option<(String, Option<String>)>) {
+    if let Ok(mut g) = RATE_LIMITED.lock() {
+        *g = v;
+    }
+}
+
 fn err(e: impl std::fmt::Display) -> worker::Error {
     worker::Error::RustError(e.to_string())
 }
@@ -73,8 +88,10 @@ impl Remote {
         count();
         let mut r = Fetch::Request(req).send().await?;
         let code = r.status_code();
+        let retry_after = r.headers().get("retry-after").ok().flatten();
         let out = r.bytes().await?;
         if code == 429 {
+            set_rate_limited(Some((self.forge.clone(), retry_after)));
             return Err(err(format!(
                 "{} rate-limited the push or fetch",
                 self.forge
@@ -268,6 +285,7 @@ impl Coord<'_> {
 /// nothing, so the lease runs out and a later run tries again.
 pub async fn run(coord: &Coord<'_>) -> Result<()> {
     CALLS.store(0, std::sync::atomic::Ordering::Relaxed);
+    set_rate_limited(None);
     let mut remotes: Option<Vec<Remote>> = None;
     let mut done = 0;
     while another(done, calls()) {
@@ -275,9 +293,20 @@ pub async fn run(coord: &Coord<'_>) -> Result<()> {
             break;
         };
         done += 1;
-        if !ran {
+        if !ran || rate_limited().is_some() {
             break;
         }
+    }
+    // A forge rate limited our git: no lease until it says, instead of
+    // the next cron trying again in 2 minutes and re-arming the limit.
+    if let Some((forge, retry_after)) = rate_limited() {
+        let wait = crate::coord::git_wait_ms(retry_after.as_deref());
+        let until = worker::Date::now().as_millis() as i64 + wait;
+        let why = format!("{forge} rate limited the gate's git");
+        console_log!("land: {why}; no leases for {} s", wait / 1000);
+        coord
+            .call("/git-wait", &json!({ "until_ms": until, "why": why }))
+            .await?;
     }
     Ok(())
 }

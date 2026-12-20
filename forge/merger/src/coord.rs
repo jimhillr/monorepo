@@ -54,6 +54,20 @@ pub const REFUSED_MAIN: &str = " refused main: ";
 /// How long after a refused landing the gate retries one refused change.
 pub const REFUSED_RETRY_MS: i64 = 5 * 60 * 1000;
 
+/// How long landing waits after a forge rate limits its git, when the
+/// forge doesn't say (`Retry-After`): 15 minutes. Between a minute and
+/// an hour either way.
+pub const GIT_WAIT_DEFAULT_MS: i64 = 15 * 60 * 1000;
+
+/// How long to wait after a git rate limit, from the `Retry-After` header.
+#[must_use]
+pub fn git_wait_ms(retry_after: Option<&str>) -> i64 {
+    retry_after
+        .and_then(|s| s.trim().parse::<i64>().ok())
+        .map_or(GIT_WAIT_DEFAULT_MS, |s| s.saturating_mul(1000))
+        .clamp(60_000, 3_600_000)
+}
+
 /// Whether a block is a forge refusing main rather than the change itself.
 #[must_use]
 pub fn forge_refused(blocked: &str) -> bool {
@@ -396,6 +410,12 @@ pub struct State {
     /// the forge, not the change, so it is retried, one change at a time.
     #[serde(default)]
     pub refused_retry_after: Option<i64>,
+    /// No lease before this time (ms), and why: a forge rate limited the
+    /// coordinator's own git fetch or push. Each lease used to run again
+    /// from the every-2-minutes cron, re-arming GitHub's limit on
+    /// Cloudflare's shared IPs (operate/docs/incidents/2026-12-20-github-push-rate-limit.md).
+    #[serde(default)]
+    pub git_wait: Option<(i64, String)>,
     /// Pull requests and MRs told about the current stop (see
     /// [`State::to_alert`]); emptied when merges start again.
     #[serde(default)]
@@ -953,10 +973,24 @@ impl State {
         if self.follow {
             return Err("dry run: the coordinator follows main and hands out no leases".into());
         }
+        if let Some((until, why)) = &self.git_wait {
+            if now < *until {
+                return Err(format!("{why}; no leases for {} s", (until - now) / 1000));
+            }
+            self.git_wait = None;
+        }
         match self.next(now) {
             Next::Dispatch(l) if l.runner == runner => self.take(*l),
             Next::Dispatch(l) => Err(format!("lease {} goes to {}", l.lease_id, l.runner)),
             Next::Wait(why) | Next::Stopped(why) => Err(why),
+        }
+    }
+
+    /// A forge rate limited the coordinator's git: hand out no lease
+    /// until `until` (ms). A later wait already set is kept.
+    pub fn wait_for_git(&mut self, until: i64, why: &str) {
+        if self.git_wait.as_ref().is_none_or(|(u, _)| *u < until) {
+            self.git_wait = Some((until, why.chars().take(200).collect()));
         }
     }
 
@@ -1361,6 +1395,25 @@ pub fn pick<T: Clone>(items: &[T], first: impl Fn(&T) -> bool, turn: usize, n: u
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_git_rate_limit_holds_leases_until_it_ends() {
+        let mut st = State::default();
+        st.wait_for_git(10_000, "github.com rate limited git");
+        st.wait_for_git(5_000, "earlier");
+        let held = st.hand_out(SELF_RUNNER, 4_000);
+        assert!(
+            held.is_err_and(|e| e.starts_with("github.com rate limited git; no leases for 6 s"))
+        );
+        // Once it ends, leases follow the usual rules again.
+        let after = st.hand_out(SELF_RUNNER, 10_001);
+        assert!(after.is_err_and(|e| !e.contains("rate limited")));
+        assert_eq!(st.git_wait, None);
+        assert_eq!(git_wait_ms(Some("300")), 300_000);
+        assert_eq!(git_wait_ms(Some("1")), 60_000);
+        assert_eq!(git_wait_ms(Some("99999")), 3_600_000);
+        assert_eq!(git_wait_ms(None), GIT_WAIT_DEFAULT_MS);
+    }
 
     const T0: i64 = 1_795_978_000_000;
 

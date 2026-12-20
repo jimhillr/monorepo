@@ -183,6 +183,11 @@ impl Coordinator {
                 out["stacked"] = serde_json::to_value(st.to_tell_stacked()).map_err(err)?;
                 out["stopped"] = st.stopped.clone().into();
             }
+            (Method::Post, "/git-wait") => {
+                let until = v["until_ms"].as_i64().unwrap_or(now);
+                st.wait_for_git(until, s(&v, "why"));
+                notes.push(format!("git rate limited: no leases until {until} ms"));
+            }
             (Method::Post, "/closed") => st.closed(s(&v, "forge"), s(&v, "reference")),
             (Method::Post, "/refused") => {
                 st.refused(s(&v, "forge"), s(&v, "reference"), s(&v, "login"));

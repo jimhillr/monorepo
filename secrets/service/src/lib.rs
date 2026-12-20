@@ -18,7 +18,9 @@ pub mod change_feed;
 pub mod changes;
 pub mod git_relay;
 pub mod github;
+pub mod github_push;
 pub mod log_format;
+pub mod pack;
 pub mod policy;
 pub mod routing;
 pub mod sessions;
@@ -50,6 +52,8 @@ mod tests {
 mod glue;
 #[cfg(target_arch = "wasm32")]
 mod glue_feed;
+#[cfg(target_arch = "wasm32")]
+mod glue_github_push;
 #[cfg(target_arch = "wasm32")]
 mod glue_relay;
 #[cfg(target_arch = "wasm32")]

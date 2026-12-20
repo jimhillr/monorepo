@@ -119,6 +119,33 @@ pub fn decide(req: &MintRequest, mut b: Budget, now: u64, max_per_hour: u32) -> 
     (Verdict::Mint, b)
 }
 
+/// Spend `n` units of an hourly allowance (the relay's GitHub content
+/// budget: GitHub's secondary limits allow about 500 content-creating calls
+/// an hour). A stop refuses like a mint's; `n` over what is left refuses
+/// without spending.
+pub fn spend(mut b: Budget, now: u64, n: u32, max_per_hour: u32) -> (Verdict, Budget) {
+    if now < b.stopped_until {
+        let why = format!("stopped until {} ({})", b.stopped_until, b.reason);
+        return (Verdict::Refuse(why), b);
+    }
+    let window = now - now % WINDOW_SECS;
+    if b.window != window {
+        b.window = window;
+        b.mints = 0;
+    }
+    if b.mints.saturating_add(n) > max_per_hour {
+        let left = max_per_hour.saturating_sub(b.mints);
+        return (
+            Verdict::Refuse(format!(
+                "{n} GitHub API objects asked, {left} left this hour"
+            )),
+            b,
+        );
+    }
+    b.mints += n;
+    (Verdict::Mint, b)
+}
+
 /// Record a stop that a caller reported after a rate-limit answer.
 pub fn stop(b: Budget, now: u64, reason: &str) -> Budget {
     stop_for(b, now, reason, STOP_SECS)
@@ -224,6 +251,19 @@ mod tests {
         let (v, nb) = decide(&gh(), b, 10_800, 3);
         assert_eq!(v, Verdict::Mint);
         assert_eq!(nb.mints, 1);
+    }
+
+    #[test]
+    fn spends_many_units_until_the_hour_is_used() {
+        let (v, b) = spend(Budget::default(), 3600, 300, 400);
+        assert_eq!(v, Verdict::Mint);
+        let (v, b) = spend(b, 3700, 101, 400);
+        assert!(matches!(v, Verdict::Refuse(_)));
+        assert_eq!(b.mints, 300);
+        let (v, b) = spend(b, 7200, 400, 400);
+        assert_eq!((v, b.mints), (Verdict::Mint, 400));
+        let stopped = stop(Budget::default(), 0, "429");
+        assert!(matches!(spend(stopped, 10, 1, 400).0, Verdict::Refuse(_)));
     }
 
     #[test]

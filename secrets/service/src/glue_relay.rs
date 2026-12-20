@@ -67,7 +67,10 @@ async fn recorded_forge(env: &Env, branch: &str) -> Result<Option<Forge>> {
 }
 
 /// Count one write against the forge's relay budget; `Err` says why not.
-async fn spend_write(env: &Env, forge: Forge) -> Result<std::result::Result<(), String>> {
+pub(crate) async fn spend_write(
+    env: &Env,
+    forge: Forge,
+) -> Result<std::result::Result<(), String>> {
     let body = json!({ "host": forge.host() });
     let v = budget_call(env, &format!("relay:{}", forge.host()), "writes", body).await?;
     Ok(match v["refuse"].as_str() {
@@ -78,7 +81,7 @@ async fn spend_write(env: &Env, forge: Forge) -> Result<std::result::Result<(), 
 
 /// Stop writes to a forge for as long as it asked (Jim, 2026-11-28: stop
 /// on any rate-limit answer).
-async fn stop_forge(env: &Env, forge: Forge, reason: &str, secs: u64) {
+pub(crate) async fn stop_forge(env: &Env, forge: Forge, reason: &str, secs: u64) {
     let body = json!({ "host": forge.host(), "reason": reason, "secs": secs });
     if budget_call(env, forge.host(), "stop-for", body)
         .await
@@ -90,7 +93,11 @@ async fn stop_forge(env: &Env, forge: Forge, reason: &str, secs: u64) {
 
 /// `/git/...`: forward a smart-HTTP request to the branch's forge (pushes)
 /// or a healthy forge (fetches), with a token the session never sees.
-pub async fn handle_git(req: Request, env: &Env, route: GitRoute) -> Result<Response> {
+pub async fn handle_git(mut req: Request, env: &Env, route: GitRoute) -> Result<Response> {
+    let body = match req.method() {
+        Method::Post => Some(req.bytes().await?),
+        _ => None,
+    };
     let stopped = stopped_forges(env).await?;
     let forge = match route.branch() {
         None => routing::fetch_forge(&stopped, fetch_preferred(env)),
@@ -118,10 +125,23 @@ pub async fn handle_git(req: Request, env: &Env, route: GitRoute) -> Result<Resp
                     .is_ok_and(|v| v.to_string() == "true"),
                 default: default_forge(env),
             };
-            let (forge, why) = match routing::choose(&s) {
+            let (mut forge, mut why) = match routing::choose(&s) {
                 Ok(c) => c,
                 Err(e) => return json_err(503, &e),
             };
+            // A new branch whose push is too big for GitHub's API path goes
+            // to GitLab (main is identical there, so a thin pack's bases are
+            // too). A branch already on GitHub is told why in its report.
+            if forge == Forge::GitHub
+                && recorded.is_none()
+                && s.existing.is_empty()
+                && crate::glue_github_push::enabled(env)
+                && !s.stopped.contains(&Forge::GitLab)
+                && body.as_deref().is_some_and(too_big_for_github)
+            {
+                forge = Forge::GitLab;
+                why = "the push is too big for GitHub's API path";
+            }
             // Record the forge only when a push is sent, not on the ref
             // lookup before it, so a lookup alone never claims a forge.
             let pushing = matches!(route, GitRoute::Rpc { .. });
@@ -138,7 +158,18 @@ pub async fn handle_git(req: Request, env: &Env, route: GitRoute) -> Result<Resp
             }
         }
     };
-    forward_git(req, env, route, forge).await
+    forward_git(req, env, route, forge, body).await
+}
+
+/// Whether a receive-pack body is over the GitHub API path's caps.
+fn too_big_for_github(body: &[u8]) -> bool {
+    use crate::github_push as gp;
+    match gp::split_push(body) {
+        Ok((_, pack)) => {
+            gp::too_big(pack.len()).is_some() || gp::pack_count(pack) > gp::MAX_OBJECTS
+        }
+        Err(_) => false,
+    }
 }
 
 /// Set-if-absent: the object answers with the forge that won.
@@ -172,15 +203,27 @@ async fn existing_forges(env: &Env, branch: &str) -> Vec<Forge> {
 }
 
 async fn forward_git(
-    mut req: Request,
+    req: Request,
     env: &Env,
     route: GitRoute,
     forge: Forge,
+    body: Option<Vec<u8>>,
 ) -> Result<Response> {
-    let body = match req.method() {
-        Method::Post => Some(req.bytes().await?),
-        _ => None,
-    };
+    // GitHub pushes go through its REST API, not git smart HTTP from
+    // Cloudflare's shared IPs (secrets/issues/relay-github-429-cause.md).
+    if forge == Forge::GitHub
+        && route.service() == Service::ReceivePack
+        && crate::glue_github_push::enabled(env)
+        && let Some(branch) = route.branch()
+    {
+        return match &route {
+            GitRoute::Advertise { .. } => crate::glue_github_push::advertise(env, branch).await,
+            GitRoute::Rpc { .. } => {
+                crate::glue_github_push::push(env, branch, body.as_deref().unwrap_or_default())
+                    .await
+            }
+        };
+    }
     if let (
         Some(b),
         GitRoute::Rpc {

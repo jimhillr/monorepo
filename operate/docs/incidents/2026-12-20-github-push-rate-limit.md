@@ -64,6 +64,7 @@ None needed from Jim.
 
 | Issue | Owner project | Status |
 | --- | --- | --- |
-| [relay-github-push-off-shared-ips](../../secrets/issues/relay-github-push-off-shared-ips.md) | secrets | open |
+| Relay pushes to GitHub through its REST API ([`github_push.rs`](../../../secrets/service/src/github_push.rs)); the gate holds leases after a git 429 instead of retrying every 2 minutes | secrets, forge | in review |
 | [relay-github-429-cause](../../secrets/issues/relay-github-429-cause.md) | secrets | open, updated |
-| Fetches on a push URL respect a stop (this change) | secrets | in review |
+| Fetches on a push URL respect a stop (PR 1792) | secrets | done |
+| [merger-github-git-over-api](../../../forge/issues/merger-github-git-over-api.md) | forge | open |

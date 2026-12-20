@@ -476,6 +476,23 @@ impl DurableObject for BudgetObject {
                 Verdict::Refuse(why) => serde_json::json!({ "refuse": why }),
             });
         }
+        if path == "/content" {
+            // GitHub content the relay makes through the API (blobs, trees,
+            // commits): GitHub's secondary limits allow about 500 an hour.
+            let max = self
+                .env
+                .var("GITHUB_CONTENT_PER_HOUR")
+                .ok()
+                .and_then(|v| v.to_string().parse().ok())
+                .unwrap_or(400);
+            let n = u32::try_from(body["n"].as_u64().unwrap_or(1)).unwrap_or(u32::MAX);
+            let (verdict, b) = policy::spend(b, now, n, max);
+            storage.put("budget", &b).await?;
+            return Response::from_json(&match verdict {
+                Verdict::Mint => serde_json::json!({ "ok": true }),
+                Verdict::Refuse(why) => serde_json::json!({ "refuse": why }),
+            });
+        }
         if path == "/stop" {
             let reason = body["reason"].as_str().unwrap_or("rate limit");
             let b = policy::stop(b, now, reason);
