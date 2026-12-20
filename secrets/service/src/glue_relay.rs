@@ -32,6 +32,17 @@ fn default_forge(env: &Env) -> Forge {
         .unwrap_or(Forge::GitHub)
 }
 
+/// The forge that serves plain clones and fetches. `FORGE_FETCH` (default
+/// GitLab) keeps the heavy read traffic off GitHub, whose git endpoint rate
+/// limited the relay three times on Dec 19 and 20 while threads cloned
+/// through it; main is identical on both forges.
+fn fetch_preferred(env: &Env) -> Forge {
+    env.var("FORGE_FETCH")
+        .ok()
+        .and_then(|v| Forge::parse(&v.to_string()))
+        .unwrap_or(Forge::GitLab)
+}
+
 /// Forges whose writes are stopped: by a rate-limit stop in the budget
 /// object, or by Jim's `FORGE_STOPPED` var during an outage.
 async fn stopped_forges(env: &Env) -> Result<Vec<Forge>> {
@@ -64,9 +75,14 @@ async fn spend_write(env: &Env, forge: Forge) -> Result<std::result::Result<(), 
     })
 }
 
-async fn stop_forge(env: &Env, forge: Forge, reason: &str) {
-    let body = json!({ "host": forge.host(), "reason": reason });
-    if budget_call(env, forge.host(), "stop", body).await.is_err() {
+/// Stop writes to a forge for as long as it asked (Jim, 2026-11-28: stop
+/// on any rate-limit answer).
+async fn stop_forge(env: &Env, forge: Forge, reason: &str, secs: u64) {
+    let body = json!({ "host": forge.host(), "reason": reason, "secs": secs });
+    if budget_call(env, forge.host(), "stop-for", body)
+        .await
+        .is_err()
+    {
         console_log!("relay: recording the stop for {} failed", forge.host());
     }
 }
@@ -76,19 +92,24 @@ async fn stop_forge(env: &Env, forge: Forge, reason: &str) {
 pub async fn handle_git(req: Request, env: &Env, route: GitRoute) -> Result<Response> {
     let stopped = stopped_forges(env).await?;
     let forge = match route.branch() {
-        None => routing::fetch_forge(&stopped, default_forge(env)),
+        None => routing::fetch_forge(&stopped, fetch_preferred(env)),
         // A fetch on a push URL (push negotiation) reads the branch's forge
         // if it has one, and records nothing.
         Some(branch) if route.service() == Service::UploadPack => {
             match recorded_forge(env, branch).await? {
                 Some(f) => f,
-                None => routing::fetch_forge(&stopped, default_forge(env)),
+                None => routing::fetch_forge(&stopped, fetch_preferred(env)),
             }
         }
         Some(branch) => {
             let recorded = recorded_forge(env, branch).await?;
+            let existing = match recorded {
+                Some(_) => Vec::new(),
+                None => existing_forges(env, branch).await,
+            };
             let s = Signals {
                 recorded,
+                existing,
                 stopped,
                 gitlab_minutes_low: env
                     .var("GITLAB_MINUTES_LOW")
@@ -99,26 +120,53 @@ pub async fn handle_git(req: Request, env: &Env, route: GitRoute) -> Result<Resp
                 Ok(c) => c,
                 Err(e) => return json_err(503, &e),
             };
-            if recorded.is_none() {
-                // Set-if-absent: the object answers with the forge that won.
-                let v = budget_call(
-                    env,
-                    ROUTES,
-                    "route/set",
-                    json!({ "branch": branch, "forge": forge }),
-                )
-                .await?;
-                let Some(won) = v["forge"].as_str().and_then(Forge::parse) else {
-                    return json_err(500, "could not record the branch's forge");
-                };
-                console_log!("relay: {branch} goes to {} ({why})", won.host());
-                won
+            // Record the forge only when a push is sent, not on the ref
+            // lookup before it, so a lookup alone never claims a forge.
+            let pushing = matches!(route, GitRoute::Rpc { .. });
+            if recorded.is_none() && pushing {
+                match record(env, branch, forge).await? {
+                    Some(won) => {
+                        console_log!("relay: {branch} goes to {} ({why})", won.host());
+                        won
+                    }
+                    None => return json_err(500, "could not record the branch's forge"),
+                }
             } else {
                 forge
             }
         }
     };
     forward_git(req, env, route, forge).await
+}
+
+/// Set-if-absent: the object answers with the forge that won.
+async fn record(env: &Env, branch: &str, forge: Forge) -> Result<Option<Forge>> {
+    let v = budget_call(
+        env,
+        ROUTES,
+        "route/set",
+        json!({ "branch": branch, "forge": forge }),
+    )
+    .await?;
+    Ok(v["forge"].as_str().and_then(Forge::parse))
+}
+
+/// The forges where `branch` already exists (pushed before the relay knew
+/// it). A forge that can't be asked counts as not having it.
+async fn existing_forges(env: &Env, branch: &str) -> Vec<Forge> {
+    let mut out = Vec::new();
+    for f in Forge::ALL {
+        let Ok(token) = forge_token(env, f).await else {
+            continue;
+        };
+        if send(env, f, &token, &changes::branch_call(f, branch))
+            .await
+            .is_ok()
+        {
+            out.push(f);
+        }
+    }
+    out
 }
 
 async fn forward_git(
@@ -187,16 +235,47 @@ async fn send_git(
     }
     let url = format!("{}{}", forge.git_url(), route.upstream_suffix());
     let up = Request::new_with_init(&url, &init)?;
-    let r = Fetch::Request(up).send().await?;
+    let mut r = Fetch::Request(up).send().await?;
     let status = r.status_code();
+    let hdr = |n: &str| r.headers().get(n).ok().flatten();
+    let remaining = hdr("x-ratelimit-remaining");
     console_log!(
         "relay: {} {} on {} answered {status}",
         route.service().name(),
         route.branch().unwrap_or("fetch"),
         forge.host()
     );
-    if status == 429 {
-        stop_forge(env, forge, "429 on a relayed git request").await;
+    if changes::is_rate_limit(status, remaining.as_deref(), "") {
+        let secs = crate::policy::wait_secs(
+            hdr("retry-after").as_deref(),
+            hdr("x-ratelimit-reset").as_deref(),
+            now_secs(),
+        );
+        let headers: Vec<(&str, Option<String>)> = [
+            "retry-after",
+            "x-ratelimit-remaining",
+            "x-ratelimit-reset",
+            "x-ratelimit-resource",
+            "x-github-request-id",
+            "server",
+            "cf-ray",
+        ]
+        .into_iter()
+        .map(|n| (n, hdr(n)))
+        .collect();
+        let body = r.text().await.unwrap_or_default();
+        // The forge's own words on why (no token in them), kept in the stop
+        // so a session reading `/mint` sees the cause.
+        let why = crate::git_relay::rate_limit_detail(status, &headers, &body);
+        console_log!("relay: {} rate limit: {why}", forge.host());
+        stop_forge(env, forge, &why, secs).await;
+        return json_err(
+            429,
+            &format!(
+                "{} rate limited the relay ({why}); writes to it stop for {secs} s",
+                forge.host()
+            ),
+        );
     }
     if status == 401 || status == 403 {
         // Never let git ask the session for a password.
@@ -221,11 +300,30 @@ pub async fn handle_changes(mut req: Request, env: &Env) -> Result<Response> {
         Ok(p) => p,
         Err(e) => return json_err(400, &e),
     };
-    let Some(forge) = recorded_forge(env, &branch).await? else {
-        return json_err(
-            409,
-            &format!("{branch} has no forge yet: push it through /git/push/{branch}.git first"),
-        );
+    let forge = match recorded_forge(env, &branch).await? {
+        Some(f) => f,
+        // A branch pushed before the relay knew it: adopt the one forge
+        // that has it (on both, the default), and record that.
+        None => {
+            let existing = existing_forges(env, &branch).await;
+            let pick = if existing.contains(&default_forge(env)) {
+                Some(default_forge(env))
+            } else {
+                existing.first().copied()
+            };
+            let Some(f) = pick else {
+                return json_err(
+                    409,
+                    &format!(
+                        "{branch} is on no forge yet: push it through /git/push/{branch}.git first"
+                    ),
+                );
+            };
+            match record(env, &branch, f).await? {
+                Some(won) => won,
+                None => return json_err(500, "could not record the branch's forge"),
+            }
+        }
     };
     let token = match forge_token(env, forge).await {
         Ok(t) => t,
@@ -345,12 +443,22 @@ async fn send(
             .await?;
         let status = r.status_code();
         let remaining = r.headers().get("x-ratelimit-remaining")?;
+        let secs = crate::policy::wait_secs(
+            r.headers().get("retry-after")?.as_deref(),
+            r.headers().get("x-ratelimit-reset")?.as_deref(),
+            now_secs(),
+        );
         let text = r.text().await.unwrap_or_default();
-        Ok::<_, worker::Error>((status, remaining, text))
+        Ok::<_, worker::Error>((status, remaining, secs, text))
     };
-    let (status, remaining, text) = run.await.map_err(|e| format!("{}: {e}", forge.host()))?;
+    let (status, remaining, secs, text) =
+        run.await.map_err(|e| format!("{}: {e}", forge.host()))?;
     if changes::is_rate_limit(status, remaining.as_deref(), &text) {
-        stop_forge(env, forge, "rate limit on a relayed API call").await;
+        console_log!(
+            "relay: {} rate limit on the API ({status}), stopping {secs} s",
+            forge.host()
+        );
+        stop_forge(env, forge, "rate limit on a relayed API call", secs).await;
         return Err(format!(
             "{} rate limit; writes stop for an hour",
             forge.host()

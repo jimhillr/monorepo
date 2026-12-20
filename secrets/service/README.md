@@ -17,7 +17,7 @@ Sessions call it through `chores creds`, never by hand.
 | `POST /device/refresh` `{"refresh_token":"..."}` | caller holding `refresh_token` | Rotates refresh token and issues a new 24h `access_token` (clamped to 5-day cap) |
 | `GET`/`POST /admin/approve` | Cloudflare Access JWT | Browser approval UI for pending device codes (fails closed unless `ACCESS_TEAM` and `ACCESS_AUD` are set) |
 | `GET /admin/sessions`, `POST /admin/sessions/revoke` | Cloudflare Access JWT | Lists sessions and revokes individual sessions immediately |
-| `/git/monorepo.git/...` (`git-upload-pack`) | agent key or session token | Clone and fetch, from whichever forge is up ([relay](#relay)) |
+| `/git/monorepo.git/...` (`git-upload-pack`) | agent key or session token | Clone and fetch, from `FORGE_FETCH` (GitLab) unless it is stopped ([relay](#relay)) |
 | `/git/push/<branch>.git/...` (`git-receive-pack`) | agent key or session token | Push one `claude/*` branch to the forge secret management picked for it |
 | `/changes`, `/changes/<branch>[/comments|/checks]` | agent key or session token | Open, read, edit, close and comment on the branch's PR or MR |
 | `GET /health`, `GET /version.json` | anyone | Liveness and the deployed commit |
@@ -31,9 +31,9 @@ until then it runs here.
 [Forge decision 0014](../../forge/docs/decisions/0014-app-only-push-through-broker.md): agent sessions push and open changes through secret management, which holds every forge token, so none enters a session. Use it through `chores creds push`, `chores creds pr` and `chores creds change`.
 
 - **Pushes** go to `/git/push/<branch>.git`, and only to `claude/*` branches. Secret management reads the ref commands at the start of the push and refuses it unless every ref is that branch (deleting it is allowed). Main, tags and other branches are refused before anything reaches a forge. Pushes over 48 MB are refused.
-- **Secret management picks the forge** on a branch's first push and records it, so every later push and change call for that branch goes to the same forge (one change, one forge). Rules in [`src/routing.rs`](src/routing.rs); knobs `FORGE_DEFAULT`, `FORGE_STOPPED`, `GITLAB_MINUTES_LOW` in `wrangler.toml`.
+- **Secret management picks the forge** on a branch's first push and records it, so every later push and change call for that branch goes to the same forge (one change, one forge). A branch that already exists on a forge (pushed before the relay knew it) stays on that forge, and the forge is recorded only when a push is actually sent. Rules in [`src/routing.rs`](src/routing.rs); knobs `FORGE_DEFAULT`, `FORGE_STOPPED`, `GITLAB_MINUTES_LOW` in `wrangler.toml`.
 - **`/changes`** allows only: open (draft by default), read, edit title, description or draft state, close, comment, and read checks. No reviews, approvals, merges, labels or settings ([`src/changes.rs`](src/changes.rs)).
-- Pushes and change edits count against `RELAY_WRITES_PER_HOUR` (150) per forge; a rate-limit answer stops that forge for an hour, for mints too.
+- Pushes and change edits count against `RELAY_WRITES_PER_HOUR` (150) per forge; a rate-limit answer stops that forge for as long as its `Retry-After` asks (one minute to one hour), for mints too, and the rate-limit headers go to the Worker log.
 
 ## Safety
 
