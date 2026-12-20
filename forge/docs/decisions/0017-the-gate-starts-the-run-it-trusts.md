@@ -196,6 +196,13 @@ it catches. A fake pass then reaches main every time and users never.
 Option 1 (0016 as written) pays for re-checks on top and still lets 9
 fakes in 10 reach main.
 
+Jim, 2026-12-20 07:02 UTC: "I think that's good enough for now. This is
+all around minimize cost and time for CI. So it's possible if we hyper
+optimize our CI such that it has nearly no overhead and runs in 1-2
+minutes, it might be a moot point." So making CI itself fast and cheap
+comes first. A 1 to 2 minute run shrinks this wait to match, and the
+to-dos here stay in the backlog behind that work.
+
 A later tuning can win some time back: when the line is empty, start the
 gate run as soon as a change has a full green hint, before Jim approves,
 and land on approval if the run is done. It spends a run on changes that
