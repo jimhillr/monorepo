@@ -106,14 +106,15 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
     const original = await copy(page, base);
     await routeSite(page, base);
     await stubWorker(page, { status: 503 });
-    await page.goto(`${SITE}/`);
+    // One arm for both loads: without consent it is picked per load.
+    await page.goto(`${SITE}/?arm=a`);
     await expect(page.locator('.odds-stale')).toBeVisible();
     const fromCopy = await guideText(page);
 
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await routeSite(page, base);
     await stubWorker(page, { guide: { ...original, inputs: NEW_KEY, generated_at: '2099-01-01T12:00:00Z' } });
-    await page.goto(`${SITE}/`);
+    await page.goto(`${SITE}/?arm=a`);
     await expect(updated(page)).toContainText('2099-01-01 12:00 UTC');
     expect(await guideText(page)).toBe(fromCopy);
   });

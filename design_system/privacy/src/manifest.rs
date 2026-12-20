@@ -172,3 +172,76 @@ impl Manifest {
         toml::from_str(text)
     }
 }
+
+impl Manifest {
+    /// A short fingerprint of the entries that ask first, which the consent
+    /// answer (`jimhillr.consent.v1`) keeps, so adding or changing one asks
+    /// the visitor again (decision 0001, point 5). It is FNV-1a 64 over
+    /// `purpose key` lines for stored entries and `purpose what` lines for
+    /// sent ones, sorted, as 16 hex digits. Wording elsewhere in the manifest
+    /// doesn't change it.
+    pub fn consent_hash(&self) -> String {
+        let mut lines: Vec<String> = self
+            .stored
+            .iter()
+            .filter(|entry| entry.asks_first())
+            .map(|entry| format!("stored {:?} {}", entry.purpose, entry.key))
+            .chain(
+                self.sent
+                    .iter()
+                    .filter(|entry| entry.asks_first())
+                    .map(|entry| format!("sent {:?} {}", entry.purpose, entry.what)),
+            )
+            .collect();
+        lines.sort();
+        let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+        for byte in lines.join("\n").bytes() {
+            hash ^= u64::from(byte);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        format!("{hash:016x}")
+    }
+}
+
+#[cfg(test)]
+mod consent_hash_tests {
+    use super::Manifest;
+
+    const BASE: &str = r#"
+app = "Test"
+last_changed = "2026-12-20"
+
+[[stored]]
+key = "t.pref"
+kind = "local_storage"
+purpose = "preference"
+lifetime = "forever"
+why = "A choice."
+
+[[stored]]
+key = "t.ab"
+kind = "local_storage"
+purpose = "experiment"
+lifetime = "forever"
+why = "An arm."
+"#;
+
+    fn hash(text: &str) -> String {
+        Manifest::parse(text)
+            .unwrap_or_else(|err| panic!("invalid manifest: {err}"))
+            .consent_hash()
+    }
+
+    #[test]
+    fn only_entries_that_ask_first_change_it() {
+        let base = hash(BASE);
+        assert_eq!(base.len(), 16);
+        assert_eq!(base, hash(&BASE.replace("A choice.", "Another choice.")));
+        assert_eq!(base, hash(&BASE.replace("t.pref", "t.other")));
+        assert_ne!(base, hash(&BASE.replace("t.ab", "t.arm")));
+        assert_ne!(
+            base,
+            hash(&BASE.replace("purpose = \"experiment\"", "purpose = \"measurement\""))
+        );
+    }
+}

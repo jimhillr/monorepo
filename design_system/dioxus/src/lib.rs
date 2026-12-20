@@ -20,6 +20,10 @@ use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
 mod account;
+mod consent;
+pub use consent::{
+    CONSENT_KEY, CONSENT_LIFETIME_MS, ConsentPurpose, consent_allows, consent_given,
+};
 mod footer;
 mod icons;
 mod scheme;

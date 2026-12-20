@@ -17,7 +17,9 @@ design_system_icons = { workspace = true }
 # In the browser the theme is applied with web-sys rather than an inline
 # script or eval, so it works under a strict Content Security Policy.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-web-sys = { version = "0.3", features = ["Document", "Element", "MediaQueryList", "Storage", "Window"] }
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = ["Document", "Element", "MediaQueryList", "Navigator", "Storage", "Window"] }
 
 [dev-dependencies]
 dioxus-ssr = "0.7"

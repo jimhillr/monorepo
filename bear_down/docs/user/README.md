@@ -162,9 +162,9 @@ Here is exactly what the page sends and where it goes:
   address from the page, run on Cloudflare. Nothing else, and no id.
 - **Opening a ranking** (Bears Super Bowl, Make the playoffs or NFC North)
   also sends which ranking and which version of the page (A or B) you saw,
-  once per visit. It carries no id, so views can't be tied to you or to
-  each other. If your browser has Do Not Track or Global Privacy Control
-  turned on, this is not sent.
+  once per visit, but only if you have agreed to measurement. It carries
+  no id, so views can't be tied to you or to each other. If your browser
+  has Do Not Track or Global Privacy Control turned on, it is never sent.
 - **Your IP address** is read by the telemetry service only to stop one
   device from sending too many events at once. It is never stored.
 - **Where it ends up:** events are kept in Cloudflare Analytics Engine for
@@ -174,10 +174,11 @@ Here is exactly what the page sends and where it goes:
 - **Page views:** Cloudflare Web Analytics, which hosts the site, counts
   visits without cookies or a personal id.
 
-There are no cookies and no sign-in. For this, your browser keeps a
-random id that keeps you on the same version of the page each visit
-(only the version, A or B, is ever sent) and a mark that you opened a
-ranking this visit; [Privacy](#privacy) lists everything it keeps. Because you send feedback
+There are no cookies and no sign-in. Only if you have agreed to them,
+your browser keeps a random id that keeps you on the same version of the
+page each visit (only the version, A or B, is ever sent) and a mark that
+you opened a ranking this visit; [Privacy](#privacy) lists everything it
+keeps. Because you send feedback
 on purpose, the button is there even when your browser has Do Not Track or
 Global Privacy Control on. Every team's guide has it, and each message says
 which team's guide it was on, so each team's feedback is counted apart.
@@ -432,13 +433,15 @@ itself, on this device only; none of them is sent anywhere:
 - **In market or Out of market**, if you picked one under
   [How to find the cheapest way to watch](#how-to-find-the-cheapest-way-to-watch)
   (`bear_down.watch_market` in `localStorage`).
-- **A random id** that keeps you on the same version of the page, A or B
-  (`bear_down.ab_id` in `localStorage`). Only the version is ever sent,
-  never the id.
-- **A mark that you opened a ranking this visit**, so the page tells our
-  telemetry service at most once per visit (`bear_down.seen.…` in
+- **A random id**, only if you have agreed to experiments, that keeps you
+  on the same version of the page, A or B (`bear_down.ab_id` in
+  `localStorage`). Without it the page picks a version each time it loads
+  and keeps nothing. Only the version is ever sent, never the id.
+- **A mark that you opened a ranking this visit**, only if you have agreed
+  to measurement, so the page tells our telemetry service at most once per
+  visit (`bear_down.seen.…` in
   `sessionStorage`, which your browser clears when you close the tab). It
-  isn't made when Do Not Track or Global Privacy Control is on.
+  is never made when Do Not Track or Global Privacy Control is on.
 
 An older version of the page kept every team you picked under
 `bear_down.team`; the page now deletes it. You can clear all of these at
