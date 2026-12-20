@@ -236,9 +236,52 @@ pub fn check_push(branch: &str, body: &[u8]) -> Result<Vec<RefUpdate>, String> {
     Ok(updates)
 }
 
+/// What a forge said when it rate limited a relayed git request, kept in
+/// the stop record so any session reading `/mint` sees the cause without
+/// Worker logs (secrets/issues/relay-github-429-cause.md). The body is
+/// cut to one short line; it never holds the token, which only went out
+/// in a header.
+pub fn rate_limit_detail(status: u16, headers: &[(&str, Option<String>)], body: &str) -> String {
+    let mut out = format!("{status} on a relayed git request");
+    for (name, value) in headers {
+        if let Some(v) = value {
+            out.push_str(&format!("; {name} {v}"));
+        }
+    }
+    let line: String = body
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(200)
+        .collect();
+    if !line.is_empty() {
+        out.push_str(&format!("; said \"{line}\""));
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rate_limit_detail_names_headers_and_a_short_body() {
+        let d = rate_limit_detail(
+            429,
+            &[
+                ("retry-after", Some("60".into())),
+                ("x-github-request-id", None),
+            ],
+            "Too many\n requests ",
+        );
+        assert_eq!(
+            d,
+            "429 on a relayed git request; retry-after 60; said \"Too many requests\""
+        );
+        let long = "x".repeat(500);
+        assert!(rate_limit_detail(429, &[], &long).len() < 260);
+    }
 
     const Z: &str = "0000000000000000000000000000000000000000";
     const A: &str = "1111111111111111111111111111111111111111";
