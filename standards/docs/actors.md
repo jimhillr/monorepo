@@ -22,9 +22,13 @@ cap PR work below what the credits allow (decision
 The actors are listed in [`standards/actors.toml`](../actors.toml), each
 with its lens, scope, the audits it runs (from the
 [catalog](audits.md#catalog)), its charter and the standards it holds
-projects to. Today there are 21: seven product actors (one per active
+projects to. Today there are 22: seven product actors (one per active
 product, the smaller products sharing one), ten domain actors, one plane
-actor and three kind actors. Add, merge or retire an actor by MR to that
+actor, three kind actors and one visitor actor. The visitor actor,
+`anonymous_visitor`, walks every app as someone who has never signed in
+(Jim, 2026-12-20: "Every app should have a good user experience for an
+anonymous visitor"); it holds apps to the landing page rule
+([security.md](security.md#rules) rule 11). Add, merge or retire an actor by MR to that
 file.
 
 ## A run

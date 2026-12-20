@@ -17,7 +17,7 @@ source holds the full rule. Terms are in alphabetical order.
 ## Agent actor
 
 - **Means:** a standing agent role with one lens (a product, a domain,
-  the planes or a kind), listed in `standards/actors.toml`, that keeps
+  the planes, a kind or a kind of visitor), listed in `standards/actors.toml`, that keeps
   auditing the projects in its scope and files what would improve them.
   Each run is a fresh thread; its reports are its memory.
 - **Not:** a standing thread or session, a reviewer role

@@ -1,6 +1,6 @@
 ---
 name: run-an-actor
-description: Run one agent actor (a standing lens on a domain, plane, kind or product, listed in standards/actors.toml) - pick its next target, run a read-only audit from standards/docs/audits.md, and leave the findings in the audit inbox with no MR of its own; or harvest the inbox into the day's one audits MR. Use when asked to run an actor or an audit, when credits are idle but the MR budget is spent, or for the daily harvest.
+description: Run one agent actor (a standing lens on a domain, plane, kind, product or kind of visitor, listed in standards/actors.toml) - pick its next target, run a read-only audit from standards/docs/audits.md, and leave the findings in the audit inbox with no MR of its own; or harvest the inbox into the day's one audits MR. Use when asked to run an actor or an audit, when credits are idle but the MR budget is spent, or for the daily harvest.
 ---
 
 # Run an actor
