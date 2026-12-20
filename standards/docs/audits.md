@@ -63,6 +63,7 @@ the product share (decision 0013).
 | `requirements-reality` | one product | Each requirement in its `evals.toml` and docs against what production and the code actually do: requirements with no eval, evals that pass without checking real content, features shipped with no requirement. |
 | `user-docs` | one product | The user guide (`docs/user/README.md`) against the app: steps that don't work, missing features, words users wouldn't use. |
 | `risk` | one product | End-user risk ([glossary](glossary.md)): what personal data it keeps and where, sign-in and session handling, headers and CSP, dependency CVEs (`cargo audit`, `npm audit`, read-only), and its threat model against the code. |
+| `anonymous-visit` | one deployed app (product or internal tool) | Visit it as someone who has never signed in: a fresh browser profile with no cookies, phone and desktop viewports, starting from its home page, a deep link and a search-style link. [Security rule 11](security.md#rules): `/` answers `200` on our host with a landing page and a Sign in button, nothing redirects to a sign-in page on its own, and a deep link shows the landing page or an in-page sign-in prompt on our host. Then the experience: does the page say what the app is and who it is for, what can a visitor do or read without an account, are empty states and calls to action clear, does anything dead-end at "sign in" with no reason given, is the consent prompt honest, and does nothing from behind sign-in show. Counts as product work when the target is a product. |
 
 ### Cross-cutting audits
 

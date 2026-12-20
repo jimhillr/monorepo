@@ -11,7 +11,7 @@
 # standards/docs/audits.md, and leaves its findings in the audit inbox.
 #
 # Fields:
-#   lens    - "domain", "plane", "kind" or "product"
+#   lens    - "domain", "plane", "kind", "product" or "visitor"
 #   product - true when its runs count as product work (decision 0013)
 #   scope   - "products", "all", a plane, a kind, or a list of projects
 #   audits  - catalog ids it runs, in the order it prefers
@@ -149,6 +149,19 @@ scope = "all"
 audits = ["decision-drift", "issue-backlog"]
 charter = "Reconcile design flaws: decisions that were never built, built differently, or contradict each other, and a backlog that is true."
 rules = ["standards/docs/decisions/README.md", "standards/docs/issue-management.md"]
+
+# Visitor actors: walk an app as a kind of person, not through a domain.
+
+# Jim, 2026-12-20: "I think it's worth adding a new actor for all apps for
+# an anonymous visitor. Every app should have a good user experience for an
+# anonymous visitor." Scope is every project with a web app, products and
+# internal tools alike; a run picks one that has one.
+[actor.anonymous_visitor]
+lens = "visitor"
+scope = "all"
+audits = ["anonymous-visit", "live-ux"]
+charter = "Make every app good for someone who has never signed in: they land on our own page, learn what it is, can do what is free to do, and choose when to sign in."
+rules = ["standards/docs/security.md", "standards/docs/user-trust.md", "standards/docs/web.md"]
 
 # Plane actors.
 
