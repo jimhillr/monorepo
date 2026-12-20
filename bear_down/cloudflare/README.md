@@ -20,8 +20,8 @@ Deploys the bear_down site to Cloudflare Pages at
   [security.md](../../standards/docs/security.md#checks)).
 
 
-CI deploys on every push to `main` that touches bear_down, and Nightly CD
-rebuilds it every night so the odds stay fresh: each deploy runs `release` and
+CI deploys on every push to `main` that touches bear_down, and Weekly CD
+rebuilds it every week so the odds stay fresh: each deploy runs `release` and
 `deploy:data`, so it downloads the latest results, reruns the simulation (a second, same
 sized one gives the banner's "odds up from" line) and recomputes the
 banner. See

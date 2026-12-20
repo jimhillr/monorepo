@@ -251,7 +251,7 @@ A wrong answer costs a fan real money, so:
   season, or when a game on the schedule has no outlet. A failing eval
   becomes an issue an agent works: no hidden scheduled job.
   Both are in `/watch-freshness.json`, which every build writes and two
-  `cd` evals read, so Nightly CD checks them daily
+  `cd` evals read, so Weekly CD checks them weekly
   ([format](../watch-freshness-json.md)).
 - The ESPN cross-check (Jim, 2026-12-05: "Yes, as a cross-check only")
   was dropped on 2026-12-12 with ESPN itself, because Disney's terms forbid

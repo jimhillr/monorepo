@@ -1,13 +1,13 @@
 ---
-# Each night: rebuild and republish every project that deploys (those with
+# Each week (Sunday 2:30 AM Pacific): rebuild and republish every project that deploys (those with
 # DEPLOY_URL in their mise.toml), even when nothing changed, so expired
-# secrets and broken deploys show up within a day (Jim, 2026-11-26; decision
-# 0001). Each job runs `mise run ci` first and deploys only if it passed, and
+# secrets and broken deploys show up within a week (Jim, 2026-11-26; decision
+# 0001; weekly since forge decision 0009). Each job runs `mise run ci` first and deploys only if it passed, and
 # deploy-check.sh skips the deploy when a newer commit on main changes the
 # project, so only the latest passing version of main is deployed. Direct
 # uploads use no Pages builds, and standard runners are free on this public
 # repo.
-name: Nightly CD
+name: Weekly CD
 
 'on':
   schedule:

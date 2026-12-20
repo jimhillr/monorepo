@@ -25,7 +25,7 @@ is the slowest one we own.
 - **One path for everything.** A score reaches the page only through a
   full build: download nflverse `games.csv`, simulate, bundle the app,
   run CI and deploy. That ran once a night
-  ([Nightly CD](../../../.github/workflows/nightly-cd.yml)).
+  ([Weekly CD](../../../.github/workflows/weekly-cd.yml)).
 - **The build takes about 20 minutes.** The last nightly Bear Down job ran
   from 18:52 to 19:12 UTC on 2026-12-05. One team's guide takes 82 seconds
   on one core (100,000 seasons, replayed with each result of each of the

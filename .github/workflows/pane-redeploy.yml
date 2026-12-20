@@ -2,7 +2,7 @@
 # Redeploy pane after each eval run, so its Requirements section and light
 # show the results just stored on the evals-results branch: pane's snapshot
 # reads them at build time (pane/snapshot/README.md). Push Main CI/CD,
-# Nightly CI and Nightly CD store their results after their own jobs ran,
+# Nightly CI and Weekly CD store their results after their own jobs ran,
 # so a pane deploy inside them would show the run before. This deploys
 # pane/cloudflare (which builds pane/web) from the latest main once a
 # storing run finishes, whatever its result, since failing evals are stored
@@ -13,7 +13,7 @@ name: Pane redeploy
   workflow_run:
     workflows:
       - Nightly CI
-      - Nightly CD
+      - Weekly CD
     types:
       - completed
     branches:

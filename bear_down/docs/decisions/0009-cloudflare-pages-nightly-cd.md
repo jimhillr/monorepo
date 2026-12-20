@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-26
 - Supersedes: the hosting and schedule parts of [0001](0001-static-site-rebuilt-weekly.md)
+- Amended 2026-12-20: the repo-wide redeploy runs weekly now (Sundays 10:30 UTC, [forge decision 0009](../../../forge/docs/decisions/0009-private-github.md)) and is named Weekly CD (`.github/workflows/weekly-cd.yml`); "Nightly CD" below means that workflow.
 
 ## Context
 

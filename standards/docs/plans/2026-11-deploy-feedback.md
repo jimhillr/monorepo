@@ -186,7 +186,7 @@ Every project runs full CI and CD every night, even with no changes (Jim,
 latest version of main that passed CI is deployed.
 
 - Done: `nightly-ci.yml` runs `ci` for every project at 2 AM Pacific, and
-  `nightly-cd.yml` runs `ci` then `deploy` for every deploying project at
+  `weekly-cd.yml` runs `ci` then `deploy` for every deploying project at
   2:30 AM, both through `mise-projects.yml`, with a README badge each. Each deploy first runs
   `standards/scripts/deploy-check.sh`, which skips it when a newer commit on
   main changes the project.

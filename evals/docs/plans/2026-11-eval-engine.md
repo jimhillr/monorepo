@@ -57,7 +57,7 @@ production stages, and the verdict.
 | --- | --- |
 | Product requirements | None written down. Intent lives in READMEs, issue epics, plans and the review decks' Goals slide. |
 | CI | `mise run ci` per project on every PR (`pull-request-ci.yml`), on push to main, and nightly at 2 AM Pacific (`nightly-ci.yml`). |
-| CD | `push-main.yml` deploys affected projects; `nightly-cd.yml` redeploys the latest green main of every deploying project at 2:30 AM Pacific (PR #583, #595). `DEPLOY_URL` per project. |
+| CD | `push-main.yml` deploys affected projects; `weekly-cd.yml` redeploys the latest green main of every deploying project on Sundays at 2:30 AM Pacific (PR #583, #595). `DEPLOY_URL` per project. |
 | UAT | Planned: Playwright `@smoke` against previews and production, `trycmd` for CLIs, scripted Bevy runs ([deploy feedback](../../../standards/docs/plans/2026-11-deploy-feedback.md), phases 2 and 3). |
 | Observability | Planned: `telemetry` Worker with Analytics Engine, Cloudflare Web Analytics, PostHog replay (deploy feedback, phases 4 and 5; decision 0001). |
 | Human review | Planned: pane ([plan](../../../pane/docs/plans/2026-11-review-dashboard.md), PR #606), with a traffic-light Health page and `pane-edit` PRs for writes. |
@@ -178,7 +178,7 @@ first and becomes an error in Phase 4.
 | Stage | When | Runs against | Gates |
 | --- | --- | --- | --- |
 | `ci` | Every PR, push to main, nightly CI (2:00 AM Pacific) | The build in the runner; the PR preview once previews exist | The PR: a failing `must` eval fails the check, like any test |
-| `cd` | Right after each production deploy (push to main and nightly CD, 2:30 AM) | `DEPLOY_URL`, the released binary | Nothing automatically (see Decision 4); a failure files a `FIX` and offers a rollback |
+| `cd` | Right after each production deploy (push to main and weekly CD, Sundays 2:30 AM) | `DEPLOY_URL`, the released binary | Nothing automatically (see Decision 4); a failure files a `FIX` and offers a rollback |
 | `chaos` | Nightly, 3:30 AM Pacific, only after that night's `cd` evals passed | Production, with faults injected (see below) | Nothing; files a `FIX` |
 | `observe` | Daily at 4:00 AM Pacific over the trailing window, and 1 hour after each deploy | Analytics Engine, Web Analytics, PostHog, GitHub | Nothing; files a `FIX` |
 | `judge` | Weekly, Claude scheduled task | Production plus the latest UAT report | Advisory only |

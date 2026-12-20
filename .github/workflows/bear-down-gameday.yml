@@ -3,7 +3,7 @@
 # within minutes instead of the next morning (Jim, 2026-12-06: "While a game
 # is going on, we should be doing re-deploys with score updates as rapidly
 # as possible"). Phase 1 of bear_down/docs/plans/2026-12-real-time.md
-# (bear_down decision 0015). It is Nightly CD's job for one project, run
+# (bear_down decision 0015). It is Weekly CD's job for one project, run
 # more often: the same CI, the same deploy from main, no new service. Each
 # run first checks, in about a minute, whether the live guide's inputs key
 # (a hash of games.csv, the model and the simulator's source, bear_down

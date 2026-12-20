@@ -5,7 +5,7 @@
 # (docs/public.toml), its showcase flag (docs/project.toml) or icon
 # (docs/favicon.svg) runs this project's CI, so
 # a broken card fails the PR that makes it; other product changes don't,
-# and Nightly CD redeploys the site within a day.
+# and Weekly CD redeploys the site within a week.
 # affected-by: ../../sponsor
 # affected-by: ../../*/docs/public.toml
 # affected-by: ../../*/docs/project.toml

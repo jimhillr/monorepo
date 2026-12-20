@@ -37,15 +37,15 @@ image = "https://github.com/jimhillr/monorepo/actions/workflows/nightly-ci.yml/b
 link = "https://github.com/jimhillr/monorepo/actions/workflows/nightly-ci.yml"
 
 [[domain.row]]
-area = "Nightly CD"
-runs = "Daily"
+area = "Weekly CD"
+runs = "Weekly"
 checks = "CI and deploy of every site, so expired secrets and broken deploys show"
 red = "a site's CI or deploy failed, often an expired secret"
 pane = "/deliverables"
 [[domain.row.badge]]
-alt = "Nightly CD"
-image = "https://github.com/jimhillr/monorepo/actions/workflows/nightly-cd.yml/badge.svg"
-link = "https://github.com/jimhillr/monorepo/actions/workflows/nightly-cd.yml"
+alt = "Weekly CD"
+image = "https://github.com/jimhillr/monorepo/actions/workflows/weekly-cd.yml/badge.svg"
+link = "https://github.com/jimhillr/monorepo/actions/workflows/weekly-cd.yml"
 
 [[domain.row]]
 area = "Nightly downloads"

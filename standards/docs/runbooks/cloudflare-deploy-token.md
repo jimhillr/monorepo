@@ -9,7 +9,7 @@
 ## What it's for
 
 `CLOUDFLARE_API_TOKEN` is the token every Cloudflare deploy in
-`push-main.yml`, `nightly-cd.yml` and `tofu-state-deploy.yml` uses. Today
+`push-main.yml`, `weekly-cd.yml` and `tofu-state-deploy.yml` uses. Today
 it has Cloudflare Pages: Edit. The `tofu_state` Worker deploy needs Workers
 Scripts: Edit and D1: Edit (Edit also lets the weekly free-tier usage run
 count Workers), and the telemetry review needs Account Analytics: Read to

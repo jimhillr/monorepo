@@ -12,14 +12,14 @@ notes = "Each workflow sets permissions; secrets go only to deploy and scheduled
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
 where = "github"
-used_by = ["push-main.yml", "nightly-cd.yml", "mise-projects.yml deploy step", "all-free-tier-usage.yml (usage job, only reads)", "all-security-scans.yml (threat-live job, only reads)"]
+used_by = ["push-main.yml", "weekly-cd.yml", "mise-projects.yml deploy step", "all-free-tier-usage.yml (usage job, only reads)", "all-security-scans.yml (threat-live job, only reads)"]
 scope = "jimhillr-deploy: Pages, Workers Scripts and D1 Write, Account Analytics Read, this account only"
 setting = "cloudflare-api-token-scopes"
 
 [[secret]]
 name = "SPARKHILL_AUTHZ_OPEN_KEY"
 where = "github"
-used_by = ["mise-projects.yml deploy step, sparkhill projects only (as AUTHZ_OPEN_KEY)", "push-main.yml", "nightly-cd.yml"]
+used_by = ["mise-projects.yml deploy step, sparkhill projects only (as AUTHZ_OPEN_KEY)", "push-main.yml", "weekly-cd.yml"]
 scope = "Opens Blue Eel's sealed grants and nothing else; production environment only, minted by Infra Mint (standards/docs/runbooks/authz-keys.md)"
 setting = "authz-open-keys"
 
@@ -33,7 +33,7 @@ setting = "authz-open-keys"
 [[secret]]
 name = "CLOUDFLARE_ACCOUNT_ID"
 where = "github"
-used_by = ["push-main.yml", "nightly-cd.yml", "all-free-tier-usage.yml", "all-security-scans.yml"]
+used_by = ["push-main.yml", "weekly-cd.yml", "all-free-tier-usage.yml", "all-security-scans.yml"]
 scope = "An identifier, not a credential; kept as a secret so logs never show it"
 setting = "github-secret-cloudflare-account-id"
 

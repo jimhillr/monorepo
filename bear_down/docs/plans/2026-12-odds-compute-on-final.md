@@ -152,7 +152,7 @@ nflverse takes on a real Sunday and tunes the steps.
 - The gameday workflow keeps its schedule. Its `stale` check finds the
   Container's key current and does nothing, so the two never compute the
   same key twice.
-- Nightly CD still redeploys the static copy (decision 0019 point 6).
+- Weekly CD still redeploys the static copy (decision 0019 point 6).
 - A `ODDS_SEAT` variable in the live Worker's `wrangler.toml`
   (`"container"` or `"off"`) switches the seat by PR, the same way
   `SOURCE` switches the live score seat, so pane can turn it off like any

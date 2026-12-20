@@ -10,7 +10,7 @@
 Cloudflare hosts every site (Pages, `jimhillr-<project>.pages.dev`),
 Workers such as `jimhillr-tofu-state` and `jimhillr-telemetry`, Workers
 Analytics Engine (the `telemetry` dataset) and Web Analytics. Deploys in
-`push-main.yml`, `nightly-cd.yml` and `tofu-state-deploy.yml` use one
+`push-main.yml`, `weekly-cd.yml` and `tofu-state-deploy.yml` use one
 deploy token.
 
 ## Why a person

@@ -53,7 +53,7 @@ change pane makes is a pull request.
 | Plans and decisions | `standards/docs/plans/`, `standards/docs/decisions/`, `<project>/docs/decisions/` | On main |
 | Retros | Nowhere yet | No convention; this plan adds one |
 | Standards | `mise run //:audit` (`standards/scripts/audit.sh`), `code-review` skill findings as issue files | On main |
-| CI and deploys | `nightly-ci.yml`, `nightly-cd.yml`, `push-main.yml` runs; GitHub deployments to `production` | On main |
+| CI and deploys | `nightly-ci.yml`, `weekly-cd.yml`, `push-main.yml` runs; GitHub deployments to `production` | On main |
 | UAT evidence | `uat-reports` Pages project, smoke tests | Planned in [deploy feedback](../../../standards/docs/plans/2026-11-deploy-feedback.md) |
 | Observability | `telemetry` Worker and Analytics Engine, Cloudflare Web Analytics, PostHog replay | Planned in deploy feedback, phases 4 and 5 |
 | Free-tier usage | `standards/docs/free-tiers.md`, weekly `all-free-tier-usage.yml` | [PR #582](https://github.com/jimhillr/monorepo/pull/582), open |
@@ -224,7 +224,7 @@ is shown in coverage, and the review rotation already fixes it.
 
 | System | Source | Amber | Red |
 | --- | --- | --- | --- |
-| Nightly CI and CD | Latest `nightly-ci.yml`, `nightly-cd.yml` runs | Didn't run last night | Failed |
+| Nightly CI and CD | Latest `nightly-ci.yml`, `weekly-cd.yml` runs | Didn't run last night | Failed |
 | Push to main | Latest `push-main.yml` runs | - | Latest run failed |
 | Free tiers | Latest `all-free-tier-usage.yml` run (PR #582) | Over our budget | Over a vendor limit |
 | PR queue | Open PRs | Oldest open more than 7 days, or more than 15 open | Any open more than 30 days |

@@ -19,7 +19,7 @@ Worker (`live`). A copy of this folder needs:
    `design_system_privacy` by path (`../../design_system/...`). Copy those
    crates alongside, or depend on a published or git-pinned version.
 3. **Workflows.** CI and deploys run from the shared
-   `.github/workflows/pull-request-ci.yml`, `push-main.yml` and Nightly CD,
+   `.github/workflows/pull-request-ci.yml`, `push-main.yml` and Weekly CD,
    so a new repo needs one workflow that runs `mise run ci` on pull requests
    and `mise run deploy` on `main` for each of `bear_down`, `web`,
    `cloudflare` and `live`, plus a nightly deploy of `cloudflare` (the guide

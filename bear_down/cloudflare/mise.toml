@@ -85,7 +85,7 @@ mkdir -p target
 # Reuse unchanged odds from D1 (decision 0019 points 1 and 6): when D1's
 # current key matches what games.csv, the model and the simulator make now,
 # build the static copy from D1's current rows and copy unchanged past weeks
-# instead of running the simulation, then deploy as usual so Nightly CD still
+# instead of running the simulation, then deploy as usual so Weekly CD still
 # proves the deploy path and secrets (decision 0009). Falls back to simulating
 # when no token is set (PR CI, local builds) or if D1/archive copy fails.
 reused_odds=0

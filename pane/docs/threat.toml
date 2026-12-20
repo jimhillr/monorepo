@@ -29,7 +29,7 @@ access = "public"
 data = "public"
 notes = "The Access bypass application (deploy decision 0002)."
 
-# Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
+# Every Pages deploy (push-main.yml, weekly-cd.yml through mise-projects.yml).
 # jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
 # a Workers custom domain (infra/docs/plans/2026-12-workers-dev-off.md).
 # Both hosts answer until the workers.dev address is turned off.

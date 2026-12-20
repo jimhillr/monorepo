@@ -8,7 +8,7 @@ This document describes the organization and structure of this monorepo to help 
 /
 ├── .agents/skills/       # Agent Skills (agentskills.io) for AI agents; .claude/skills links here
 ├── .github/              # GitHub Actions workflows and repo configuration
-│   ├── workflows/        # CI/CD and maintenance workflows (pull-request-ci.yml, push-main.yml, nightly-ci.yml, nightly-cd.yml, ...)
+│   ├── workflows/        # CI/CD and maintenance workflows (pull-request-ci.yml, push-main.yml, nightly-ci.yml, weekly-cd.yml, ...)
 │   └── dependabot.yml    # Dependency update configuration
 ├── jimhillr/            # Code about the repository itself (workflow tests) and the public site (www/)
 │   └── workflow_tests/  # Tests for GitHub Actions workflows
@@ -54,7 +54,7 @@ Contains GitHub Actions workflows, including:
 - `pull-request-ci.yml` - Runs `mise run ci` for projects changed in a pull request
 - `push-main.yml` - CI and deploy for projects changed on main
 - `nightly-ci.yml` - Runs `mise run ci` in every project each night
-- `nightly-cd.yml` - Runs `mise run ci` then `mise run deploy` in every deploying project each night
+- `weekly-cd.yml` - Runs `mise run ci` then `mise run deploy` in every deploying project each Sunday
 - `mise-projects.yml` - The reusable workflow the three above call
 - `all-delete-branches.yml` - Deletes branches (manual trigger, dry run by default; also called by all-retire-resources.yml)
 - `all-retire-resources.yml` - Weekly: deletes old Pages deployments and branches of closed PRs

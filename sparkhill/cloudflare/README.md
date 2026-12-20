@@ -20,8 +20,8 @@ after where it deploys to: Cloudflare, for the Spark Hill website.
   export-only.
 
 CI deploys on every push to `main` that touches this project or the
-website (`# affected-by: ../website` in `mise.toml`), and Nightly CD
-rebuilds it every night, like the other `cloudflare` projects.
+website (`# affected-by: ../website` in `mise.toml`), and Weekly CD
+rebuilds it every week, like the other `cloudflare` projects.
 
 The Blue Eel web app (`../blue_eel`) deploys separately, from
 `../blue_eel_cloudflare`, to <https://blue-eel.jimhillr.com>.

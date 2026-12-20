@@ -20,7 +20,7 @@ name: evals store
         default: ''
       pattern:
         description: >-
-          Artifacts to store. Nightly CD stores only its cd results
+          Artifacts to store. Weekly CD stores only its cd results
           (evals-results-cd-*), since Nightly CI already stores that night's ci ones.
         type: string
         default: evals-results-*

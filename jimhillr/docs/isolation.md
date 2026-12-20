@@ -19,7 +19,7 @@ can move on its own. A copy of `www/` needs:
    inline its tasks) and `standards/scripts/free-tiers.sh`, which
    `mise run deploy` runs first, or drop that step.
 3. **Workflows.** CI and deploys run from the shared `pull-request-ci.yml`,
-   `push-main.yml` and `nightly-cd.yml`; a new repo needs one workflow that
+   `push-main.yml` and `weekly-cd.yml`; a new repo needs one workflow that
    runs `mise run ci` on pull requests and `mise run deploy` on `main`.
 4. **Secrets.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (see the
    Cloudflare account below).

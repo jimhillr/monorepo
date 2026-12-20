@@ -56,7 +56,7 @@ deletion that a person approves.
 
 ### C. A site or Worker is broken or deleted
 
-1. Run nightly CD by hand (`nightly-cd.yml`, workflow dispatch) or the
+1. Run weekly CD by hand (`weekly-cd.yml`, workflow dispatch) or the
    project's deploy workflow. For config: `infra-apply`.
 
 ### D. A secret is lost or leaked

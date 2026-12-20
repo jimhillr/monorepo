@@ -1,7 +1,7 @@
 # pane/cloudflare: cloudflare-worker-assets project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
 # affected-by: ../web
-# Deploys when pane/ changes, on weekly Nightly CD / pane-redeploy, or via workflow_dispatch (decision 0009).
+# Deploys when pane/ changes, on Weekly CD / pane-redeploy, or via workflow_dispatch (decision 0009).
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

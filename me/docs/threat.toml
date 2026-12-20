@@ -45,7 +45,7 @@ methods = []
 notes = "301 to https://me.jimhillr.com, same path and query."
 
 
-# Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
+# Every Pages deploy (push-main.yml, weekly-cd.yml through mise-projects.yml).
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
 where = "github"

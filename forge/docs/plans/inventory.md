@@ -77,7 +77,7 @@ Rows that rely on those PRs say "after #921". Re-check them when GitHub is back,
 | `infra-apply.yml` (Infra Apply) | On `infra/**`: plan in `infra`, then route, then apply in `infra`, then apply credentials in **`infra-credentials`** (Jim approves) | Environments with required reviewers, `env-gate.sh` (checks the environment through the API), GitHub App tokens | Primary only. The credential tier stays on GitHub until phase 4 (question 2). | 10 | 3 to 4 |
 | `tofu-state-deploy.yml` (Deploy tofu_state) | Deploys the state Worker and smoke-tests it | The `infra` environment | `mise run deploy:worker` in `tofu_state`, primary only | 10 | 3 |
 | `all-codeql.yml` | CodeQL on push, PR and weekly | CodeQL itself, and `security-events: write` | Semgrep job in `//:pr-ci`. CodeQL stays on where it's free, but nothing relies on it. | 6 | 1 |
-| `pane-redeploy.yml` | `workflow_run` after Push Main, Nightly CI or Nightly CD finish, so pane's health page refreshes | `workflow_run` has no direct GitLab equivalent | A last job in the rendered main and nightly pipelines | – | 1 |
+| `pane-redeploy.yml` | `workflow_run` after Push Main, Nightly CI or Weekly CD finish, so pane's health page refreshes | `workflow_run` has no direct GitLab equivalent | A last job in the rendered main and nightly pipelines | – | 1 |
 
 ### 1.3 Scheduled (12)
 
@@ -87,7 +87,7 @@ Times are UTC, from the crons.
 | --- | --- | --- | --- | --- | --- | --- |
 | `all-auto-review.yml` | every 15 min | `auto-review.sh` with `REVIEWER_TOKEN` (`reviewer` env) | Reviews API. jimhillr-reviewer never existed. | **Retire.** The gate Worker replaces it. | 4, 5 | 2 |
 | `nightly-ci.yml` | 10:00 daily | mise-projects (all), evals-store | reusable workflow | `mise run ci` for every project | 3 | 1 |
-| `nightly-cd.yml` | 10:30 daily | mise-projects deploy (all), evals-store | Cloudflare secrets | `mise run deploy`, primary only | 10 | 3 |
+| `weekly-cd.yml` | Sun 10:30 | mise-projects deploy (all), evals-store | Cloudflare secrets | `mise run deploy`, primary only | 10 | 3 |
 | `nightly-downloads.yml` | 10:30 daily, and on PR paths | `mise run //:downloads`, `release:<platform>`, `downloads.sh publish` | **GitHub Releases** (`gh release create/edit/upload`), Android keystore secrets | Binaries to R2 or Cloudflare (question 4). GitHub Releases becomes one mirror. | – | 3 |
 | `nightly-coverage.yml` | 11:30 daily | `coverage.sh run/store` | Results branch `coverage-results`, `GITHUB_RUN_ID/SHA` | `coverage.sh`. The results branch is written by the gate, since CI never pushes. | – | 1 |
 | `all-dependency-audit.yml` | 10:30 daily | `deps-check.sh --all`, `workflows-check.sh --all` | none | Same, plus osv-scanner | 7 | 1 |

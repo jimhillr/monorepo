@@ -33,7 +33,7 @@ checks:
 | Verdict thresholds | [`evals/verdicts.toml`](../verdicts.toml) |
 | Each project's promises and checks | `<project>/docs/requirements.md` and `<project>/evals.toml` (12 projects on 2026-11-28) |
 | The format and rules | [`standards/docs/evals.md`](../../standards/docs/evals.md) |
-| CI and deploy wiring | `.github/workflows/mise-projects.yml`, `push-main.yml`, `nightly-ci.yml`, `nightly-cd.yml`, and `standards/scripts/evals.sh` and `chores evals-check` |
+| CI and deploy wiring | `.github/workflows/mise-projects.yml`, `push-main.yml`, `nightly-ci.yml`, `weekly-cd.yml`, and `standards/scripts/evals.sh` and `chores evals-check` |
 | Storing results, triage and the fire drill | `.github/workflows/evals-store.yml`, `evals-triage.yml`, `evals-fire-drill.yml` |
 | Results and verdicts | the `evals-results` branch (`results/*.jsonl`, `verdicts.json`, `badges/`) |
 | Issues the verdicts raise | `<project>/issues/eval-<id>-*.md`, written by triage |

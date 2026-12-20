@@ -1,5 +1,5 @@
 ---
-# Each day, after Nightly CI and Nightly CD have stored their eval results:
+# Each day, after Nightly CI and Weekly CD have stored their eval results:
 # file the work the verdicts call for. For every requirement that is not
 # met, at risk, or a `must` with no production evidence, and that no open
 # issue file names, `evals triage` writes a FIX or TODO issue file
@@ -16,7 +16,7 @@ name: Evals Triage
 'on':
   schedule:
     # 4:30 AM Pacific Time (12:30 UTC), after Nightly CI (10:00) and
-    # Nightly CD (10:30) have stored their results.
+    # Weekly CD (10:30) have stored their results.
     - cron: '30 12 * * *'
   workflow_dispatch:
     inputs:

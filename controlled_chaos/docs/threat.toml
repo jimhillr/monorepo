@@ -32,7 +32,7 @@ access = "public"
 data = "public"
 notes = "macOS zip (not notarized) and an Android APK signed with the release keystore, from nightly-downloads.yml."
 
-# Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
+# Every Pages deploy (push-main.yml, weekly-cd.yml through mise-projects.yml).
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
 where = "github"

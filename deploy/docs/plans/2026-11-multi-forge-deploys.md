@@ -26,7 +26,7 @@
 | What | Trigger | Serialized by | Source |
 | --- | --- | --- | --- |
 | App deploys (Pages, Workers, game web builds) | `push-main.yml` on every push to main, for affected projects | Nothing. It has no concurrency group, on purpose, because GitHub cancelled pending runs. `deploy-check.sh` skips a run whose commit is no longer the newest for that project. | `mise run deploy` → `wrangler pages deploy` or `wrangler deploy` |
-| Nightly redeploy of every deploying project | `nightly-cd.yml`, 10:30 UTC | `deploy-check.sh` | same |
+| Nightly redeploy of every deploying project | `weekly-cd.yml`, 10:30 UTC | `deploy-check.sh` | same |
 | Rollback | `push-main.yml` run by hand with `project` and `ref` | Nothing | same |
 | Infra (Cloudflare, Auth0, GitHub stacks) | `infra-apply.yml` on `infra/**` | GitHub concurrency group `infra`, plus the OpenTofu lock in `tofu_state` | `infra/scripts/tofu.sh` |
 | Credential-tier infra | `infra-apply.yml` apply-credentials, `infra-mint.yml` | `infra` group plus Jim's `infra-credentials` environment approval | same |
@@ -41,8 +41,8 @@ The good news: **the most dangerous part is already outside any forge.** OpenTof
 These exist on GitHub today and get worse with more hosts:
 
 1. **Check-then-act in `deploy-check.sh`.** Two back-to-back merges, A then B, both touching cookbook. A's run checks first ("A is the tip"), B lands, B's run checks and deploys, then A's run, which passed its check a minute earlier, finishes its `wrangler pages deploy` last. A is now live, and B isn't. The check and the deploy aren't atomic.
-2. **Nightly CD versus a push.** Nightly CD deploys main's tip at 10:30. A push at 10:31 deploys the newer tip. Whichever upload finishes last wins.
-3. **Hand rollbacks aren't sticky.** A rollback through `workflow_dispatch` lasts until the next push or the next nightly CD quietly rolls forward to the commit we rolled back from.
+2. **Weekly CD versus a push.** Weekly CD deploys main's tip at 10:30. A push at 10:31 deploys the newer tip. Whichever upload finishes last wins.
+3. **Hand rollbacks aren't sticky.** A rollback through `workflow_dispatch` lasts until the next push or the next weekly CD quietly rolls forward to the commit we rolled back from.
 4. **Stuck state locks don't expire.** `tofu_state` locks have no lease time. A runner killed mid-apply leaves the lock until someone runs `tofu force-unlock`.
 5. **Infra and app order isn't enforced.** A commit that adds a D1 binding in `infra/` and a Worker that uses it runs `infra-apply` and `push-main` at the same time. The Worker can go live before its binding exists.
 
@@ -138,7 +138,7 @@ A slow runner whose lease expired fails its `check` and never switches. That clo
 Agreed with the forge CI redesign thread (2026-11-28, `/mnt/project-files/forge/ci-design/`):
 
 - **Forge CI owns the merge checks**: audit, ci and evals per project, gitleaks, SAST, osv-scanner, the PR summary, Lighthouse and e2e against a local build, and the gate job.
-- **Deploy owns everything after merge**: push-main deploys, nightly CD, `tofu-state-deploy`, infra apply, drift and mint, downloads publishing, pane's redeploy, and post-deploy smoke tests against the live URL.
+- **Deploy owns everything after merge**: push-main deploys, weekly CD, `tofu-state-deploy`, infra apply, drift and mint, downloads publishing, pane's redeploy, and post-deploy smoke tests against the live URL.
 - **Deploy also owns infra plans on MRs.** On `mr-updated` for a change touching `infra/**`, CD dispatches a plan job to that forge's runner, in a protected job that never runs the MR's own CI config, with the read tokens and state read password as today. The result comes back through the gate as `jimhillr/infra-plan`, plus the credential-change flag, and the gate requires it. If state encryption moves into `tofu_state` (secrets plan section 5), the plan needs only a short-lived read token.
 - **The interface** is two events the gate signs and sends to the deploy Worker over a service binding (both run on the same Cloudflare account), the same from every forge. The deploy Worker stores each one in a Durable Object before it acknowledges it, so nothing is lost if a step fails:
   - `merged`: `seq`, commit SHA, tree SHA, MR reference, affected projects, check results, and artifact hashes if CI built them;
@@ -169,7 +169,7 @@ Keying by tree SHA, not commit SHA, matters: the gate's squash fast-forward make
 
 No R2 bucket is needed. R2 needs a payment method on the account, so it has no hard cap. Rollback doesn't need stored artifacts either, because Cloudflare keeps the history: Workers keep their recent versions, and Pages keeps every deployment. If a forge has deleted an old artifact by the time it's needed, CD re-runs the merge-check build for that tree on the forge's runner.
 
-Nightly CD stops redeploying blindly. It deploys only if live doesn't match desired (5.9), and Nightly CI still rebuilds everything to catch rot and expired secrets, as Jim wanted.
+Weekly CD stops redeploying blindly. It deploys only if live doesn't match desired (5.9), and Nightly CI still rebuilds everything to catch rot and expired secrets, as Jim wanted.
 
 ### 5.7 Infra: OpenTofu under the lease
 
@@ -196,7 +196,7 @@ What changes:
 
 The service keeps, per target, `desired_seq` (the latest landed commit that changed it and passed CI), `live_seq`, `live_version_id`, and `pinned`.
 
-Nightly CD becomes reconcile. It rebuilds every deploying project to catch rot, compares with live, and deploys only where `live_seq < desired_seq` and the target isn't pinned. It's a no-op on a healthy night. The rebuild runs on deploy compute, so it no longer spends any forge's CI minutes (GitLab Free has 400 a month).
+Weekly CD becomes reconcile. It rebuilds every deploying project to catch rot, compares with live, and deploys only where `live_seq < desired_seq` and the target isn't pinned. It's a no-op on a healthy night. The rebuild runs on deploy compute, so it no longer spends any forge's CI minutes (GitLab Free has 400 a month).
 
 pane's health page reads this table instead of GitHub's Deployments list. It's the "what's live where" view for every host.
 

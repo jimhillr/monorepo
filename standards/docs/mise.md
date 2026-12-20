@@ -46,7 +46,7 @@ artifact ([evals.md](evals.md#in-ci)).
 | `pull-request-ci.yml` | changed since the PR base | `ci` |
 | `push-main.yml` | changed by the push; after one gate landing, only those with `DEPLOY_URL` | `ci`, then `deploy`; after one gate landing, `deploy` alone where the PR's `ci` covers it |
 | `nightly-ci.yml` | all | `ci` |
-| `nightly-cd.yml` | those with `DEPLOY_URL` | `ci`, then `deploy` |
+| `weekly-cd.yml` | those with `DEPLOY_URL` | `ci`, then `deploy` |
 
 `standards/scripts/affected.sh` decides what a change touches: the deepest
 project holding a changed file; every project including a changed
@@ -201,7 +201,7 @@ build the game for players, through `standards/scripts/bevy-release.sh`:
   Pages like any other site: it sets `DEPLOY_URL`, its `mise run release` builds
   `dist/web`, and `mise run deploy` uploads it with `wrangler pages deploy`
   (deploy builds nothing, SEC-008), so `push-main.yml` and
-  Nightly CD publish it. A game without one deploys nothing.
+  Weekly CD publish it. A game without one deploys nothing.
 - **macOS and Android.** A game with `RELEASE_TAG` in its `[env]` gets
   both built every night by `nightly-downloads.yml` (after `mise run ci`
   passes) and published to that GitHub Release, a prerelease whose tag is

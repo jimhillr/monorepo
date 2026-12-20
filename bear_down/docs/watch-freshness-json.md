@@ -3,9 +3,9 @@
 What in the "cheapest way to watch" data (BEAR-013) is out of date on the
 day the site was built. `bear_down freshness` writes it into the site at
 `/watch-freshness.json` in every release build, and three `cd` evals in
-[evals.toml](../evals.toml) fail while any list is not empty. Nightly CD
-rebuilds the site every day with that day's nflverse schedule, so a price
-nobody rechecked or a game nobody gave an outlet shows up within a day,
+[evals.toml](../evals.toml) fail while any list is not empty. Weekly CD
+rebuilds the site every week with that day's nflverse schedule, so a price
+nobody rechecked or a game nobody gave an outlet shows up within a week,
 and the eval triage turns it into an issue file
 ([plan](plans/2026-12-cheapest-way-to-watch.md#keeping-it-right)). The
 code is [cli/src/freshness.rs](../cli/src/freshness.rs) and

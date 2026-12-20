@@ -56,7 +56,7 @@ Landed:
 Planned elsewhere, which this plan follows rather than repeats:
 
 - Deploys: the deploy domain's phases (`deploy/docs/issues/deploy-phase-*`;
-  the nightly reconcile retires nightly-cd and pane-redeploy) and forge
+  the nightly reconcile retires weekly-cd and pane-redeploy) and forge
   [phase 5](../../../forge/issues/private-github-phase-5-deploys-off-runners.md).
 - OpenTofu: [deploy phase 3 tofu dispatch](../../../deploy/docs/issues/deploy-phase-3-tofu-dispatch.md)
   sent plans and applies to a forge runner. With Jim's Container choice
@@ -99,7 +99,7 @@ Planned elsewhere, which this plan follows rather than repeats:
 | infra-drift | Mon 15:30 | Job, needs OpenTofu | Job engine Linux step | [jobs-infra-drift](../../issues/jobs-infra-drift.md) |
 | bear-down-gameday | every 10 min on game days | Product compute | Bear Down odds container | [odds-compute-container-seat](../../../bear_down/issues/odds-compute-container-seat.md) |
 | push-main (deploy jobs) | push to main | Deploy | Deploy Worker | [phase 5](../../../forge/issues/private-github-phase-5-deploys-off-runners.md) |
-| nightly-cd | Sun 10:30 | Deploy | Deploy Worker | phase 5 |
+| weekly-cd | Sun 10:30 | Deploy | Deploy Worker | phase 5 |
 | pane-redeploy | after other runs | Deploy | Deploy Worker | phase 5 |
 | tofu-state-deploy | push | Deploy | Deploy Worker | phase 5 |
 | tools-chores | push | Release of the chores binary | Deploy Worker (R2 by tree hash) | phase 5 |

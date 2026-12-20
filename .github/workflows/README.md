@@ -57,7 +57,7 @@ for write fails to start when a caller (pull requests) grants only read.
 
 ### evals-triage.yml
 
-Daily at 4:30 AM Pacific, after Nightly CI and Nightly CD. Runs
+Daily at 4:30 AM Pacific, after Nightly CI and Weekly CD. Runs
 `standards/scripts/evals.sh triage`, which writes a `FIX` or `TODO` issue
 file for each requirement that is not green and has no open issue, and
 force-pushes them as one commit to the `evals-triage` branch; PR triage
@@ -151,13 +151,13 @@ the commit. `workflow_dispatch` with no inputs checks and deploys every
 project; with `project` and `ref` it redeploys that one project at that ref,
 which is how to roll back (see `standards/docs/mise.md`).
 
-### nightly-ci.yml and nightly-cd.yml
+### nightly-ci.yml and weekly-cd.yml
 
 **Nightly CI** runs `mise run ci` in every project at 2 AM Pacific, so new
 toolchain or dependency releases show up within a day, even in quiet
-projects. **Nightly CD** runs at 2:30 AM in every project that deploys (has
+projects. **Weekly CD** runs Sundays at 2:30 AM Pacific in every project that deploys (has
 `DEPLOY_URL`), running `mise run ci` then `mise run deploy`, so expired
-secrets and broken deploys show up within a day too. It needs the same
+secrets and broken deploys show up within a week. It needs the same
 Cloudflare secrets as `push-main.yml`. They are two workflows so the README
 has a separate badge for each.
 
@@ -171,7 +171,7 @@ Tests: `jimhillr/workflow_tests/tests/mise_workflow_tests.rs` and
 
 ### nightly-downloads.yml
 
-**Nightly downloads** runs at 2:30 AM Pacific, with Nightly CD, for every
+**Nightly downloads** runs at 2:30 AM Pacific, with Weekly CD, for every
 game with `RELEASE_TAG` in its `mise.toml` (`mise run //:downloads`). It runs
 `mise run ci`, then `mise run release:macos` on a `macos-15` runner and
 `mise run release:android` on Ubuntu, and publishes both to the game's
@@ -203,7 +203,7 @@ and `tofu_state_deploy_tests.rs`.
 
 ## pane-redeploy.yml (Pane redeploy)
 
-Runs when Push Main CI/CD, Nightly CI or Nightly CD finishes on `main` (and
+Runs when Push Main CI/CD, Nightly CI or Weekly CD finishes on `main` (and
 on `workflow_dispatch`), and deploys `pane/cloudflare` from the latest
 `main` through `mise-projects.yml`. Those runs store their eval results on
 the `evals-results` branch after their own jobs, so this redeploy is what

@@ -614,11 +614,11 @@ pub fn pull_requests(prs: &[PullRequest], t: &PullRequestThresholds) -> Signal {
     }
 }
 
-/// **Nightly CI and CD**: the latest `nightly-ci.yml` and `nightly-cd.yml`
+/// **Nightly CI and CD**: the latest `nightly-ci.yml` and `weekly-cd.yml`
 /// runs. The worse of the two wins.
 pub fn nightly(ci: Option<Run>, cd: Option<Run>, t: &NightlyThresholds) -> Signal {
     const NAME: &str = "Nightly CI and CD";
-    let runs = [("nightly CI", ci), ("nightly CD", cd)];
+    let runs = [("nightly CI", ci), ("weekly CD", cd)];
     if runs.iter().all(|(_, r)| r.is_none()) {
         return signal(NAME, Health::Grey, "No nightly runs found");
     }
@@ -1152,7 +1152,7 @@ mod tests {
         assert_eq!(nightly(passed(0), failed(0), t).health, Health::Red);
         assert_eq!(
             nightly(passed(0), failed(0), t).reason,
-            "Latest nightly CD failed"
+            "Latest weekly CD failed"
         );
         assert_eq!(nightly(failed(5), passed(5), t).health, Health::Red);
     }

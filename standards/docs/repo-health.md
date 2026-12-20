@@ -28,7 +28,7 @@ table differs from the file, so edit the TOML, never the tables.
 | --- | --- | --- |
 | Main CI/CD | Every push to `main` | `mise run //:audit` failed (standards, issue files, human-task runbooks ISS-004, cost check, eval check, security rules), or CI, evals or a deploy failed in a project the push changed |
 | Nightly CI | Daily | the audit, CI or evals failed in some project, often after a toolchain or dependency release |
-| Nightly CD | Daily | a site's CI or deploy failed, often an expired secret |
+| Weekly CD | Weekly | a site's CI or deploy failed, often an expired secret |
 | Nightly downloads | Daily | a game's macOS or Android build or publish failed |
 | tofu_state | Push to `main` | the state Worker didn't deploy |
 | Pane redeploy | After each eval run on `main` | pane wasn't redeployed after an eval run, so its Requirements section shows older results |

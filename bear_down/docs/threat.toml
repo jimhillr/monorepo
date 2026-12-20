@@ -82,7 +82,7 @@ access = "none"
 data = "public"
 notes = "The live Worker's old workers.dev address, turned off (workers_dev = false) on 2026-12-14 so nothing gets around the zone's rate limiting rule. Kept, unreachable, because the live risk check ties a deployed Worker to its model by its workers.dev name (threat/model/src/live.rs)."
 
-# Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
+# Every Pages deploy (push-main.yml, weekly-cd.yml through mise-projects.yml).
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
 where = "github"

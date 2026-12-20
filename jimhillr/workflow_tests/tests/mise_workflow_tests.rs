@@ -1,5 +1,5 @@
 //! Tests for the mise-based CI/CD workflows: pull-request-ci.yml,
-//! push-main.yml, nightly-ci.yml and nightly-cd.yml, which all call
+//! push-main.yml, nightly-ci.yml and weekly-cd.yml, which all call
 //! mise-projects.yml, and evals-store.yml, which stores their eval results.
 
 use std::fs;
@@ -215,14 +215,14 @@ fn test_nightly_ci_checks_every_project() {
     );
     assert!(
         job["with"]["deploy"].is_null(),
-        "deploys belong to nightly-cd.yml"
+        "deploys belong to weekly-cd.yml"
     );
 }
 
 #[test]
-fn test_nightly_cd_redeploys_every_deploying_project() {
-    let (_, parsed) = load("nightly-cd.yml");
-    assert_eq!(parsed["name"].as_str(), Some("Nightly CD"));
+fn test_weekly_cd_redeploys_every_deploying_project() {
+    let (_, parsed) = load("weekly-cd.yml");
+    assert_eq!(parsed["name"].as_str(), Some("Weekly CD"));
     assert!(!parsed["on"]["schedule"].is_null());
     let job = calls_mise_projects(&parsed);
     assert_eq!(job["with"]["base"].as_str(), Some(""));
@@ -262,7 +262,7 @@ fn test_readme_has_nightly_ci_and_cd_badges() {
         .unwrap_or_else(|e| panic!("read README.md: {e}"));
     for (label, file) in [
         ("Nightly CI", "nightly-ci.yml"),
-        ("Nightly CD", "nightly-cd.yml"),
+        ("Weekly CD", "weekly-cd.yml"),
     ] {
         let badge = format!(
             "[![{label}](https://github.com/jimhillr/monorepo/actions/workflows/{file}/badge.svg)]"
@@ -724,12 +724,12 @@ fn stores_evals(name: &str, mise_job: &str) {
 fn test_push_main_and_nightly_ci_store_eval_results() {
     stores_evals("push-main.yml", "ci-cd");
     stores_evals("nightly-ci.yml", "ci");
-    stores_evals("nightly-cd.yml", "cd");
-    let (_, parsed) = load("nightly-cd.yml");
+    stores_evals("weekly-cd.yml", "cd");
+    let (_, parsed) = load("weekly-cd.yml");
     assert_eq!(
         parsed["jobs"]["store-evals"]["with"]["pattern"].as_str(),
         Some("evals-results-cd-*"),
-        "Nightly CD stores only its cd results; Nightly CI stores the ci ones"
+        "Weekly CD stores only its cd results; Nightly CI stores the ci ones"
     );
     let (_, parsed) = load("evals-store.yml");
     assert_eq!(
@@ -796,7 +796,7 @@ fn test_cd_evals_run_right_after_a_deploy() {
     );
     assert!(
         run.contains("evals-results-cd-"),
-        "cd results get their own artifact, so Nightly CD can store only them"
+        "cd results get their own artifact, so Weekly CD can store only them"
     );
 
     let script = fs::read_to_string(get_repo_root().join("standards/scripts/evals.sh"))

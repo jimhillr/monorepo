@@ -1,7 +1,7 @@
 ---
 # Reusable workflow: list the projects to check, then run mise tasks in each
 # one, one job per project. Called by pull-request-ci.yml, push-main.yml and
-# nightly-ci.yml and nightly-cd.yml. Every project is a directory with a mise.toml that includes
+# nightly-ci.yml and weekly-cd.yml. Every project is a directory with a mise.toml that includes
 # one standards/tasks/<type>.toml, so every project has the same tasks.
 name: mise projects
 

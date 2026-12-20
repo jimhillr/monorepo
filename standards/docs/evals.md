@@ -273,7 +273,7 @@ from a project directory.
 ## After deploy
 
 Stage `cd` runs in the same job, right after `mise run deploy` publishes a
-project that has a `DEPLOY_URL` (pushes to `main`, Nightly CD and manual
+project that has a `DEPLOY_URL` (pushes to `main`, Weekly CD and manual
 redeploys; never pull requests, and not when `deploy-check.sh` skipped the
 deploy). The `cd evals` step first runs `evals.sh smoke`, then
 `evals.sh run` with `EVALS_STAGE=cd`:
@@ -311,7 +311,7 @@ deploy). The `cd evals` step first runs `evals.sh smoke`, then
    bug in the engine (exit status 2), only warns.
 5. The results go in the job summary and a 14-day
    `evals-results-cd-<project>` artifact, and `store-evals` commits them to
-   the `evals-results` branch with the `ci` ones (Nightly CD stores only its
+   the `evals-results` branch with the `ci` ones (Weekly CD stores only its
    `cd` results, since Nightly CI stores that night's `ci` ones).
 
 Run the same checks by hand from a deploying project's directory:
@@ -540,7 +540,7 @@ files them, not a Claude session, so a quiet day costs nothing (Jim,
 [executive review](../../docs/reviews/2026-11-27-evals/review.md)).
 
 `evals-triage.yml` runs daily at 4:30 AM Pacific, after Nightly CI and
-Nightly CD have stored their results, and runs
+Weekly CD have stored their results, and runs
 `bash standards/scripts/evals.sh triage`. That computes every verdict
 again from the `evals-results` branch and `main` (`evals triage`) and, in a
 worktree of `main`, writes one issue file in `<project>/issues/` for each
