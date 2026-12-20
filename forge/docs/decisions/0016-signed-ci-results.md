@@ -7,8 +7,6 @@
   that can be called with results so that any runner can supply results
   for any commit sha and the gate will honor it."
 - Plan: [Run CI once](../plans/2026-12-run-ci-once.md)
-- Number: 0015 is taken by the open PR that moves the relay into forge;
-  renumber this one if that changes.
 - Related: forge [0004](0004-ci-changes-through-domain-review.md),
   [0006](0006-prebuilt-ci-tools.md), [0009](0009-private-github.md),
   [0010](0010-generated-changes.md); standards
