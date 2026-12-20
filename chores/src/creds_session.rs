@@ -1,4 +1,4 @@
-//! Browser-approved broker session cache (`~/.cache/jimhillr/creds/session.json`),
+//! Browser-approved secrets session cache (`~/.cache/jimhillr/creds/session.json`),
 //! device-code login (`chores creds login`), and automatic rotating refresh
 //! (24-hour access token, 5-day absolute maximum lifetime).
 
@@ -9,7 +9,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
-use crate::creds::{broker_url, post_raw};
+use crate::creds::{post_raw, secrets_url};
 
 /// Refresh a 24-hour session access token when under 10 minutes remain.
 pub const REFRESH_MARGIN_SECS: u64 = 10 * 60;
@@ -24,7 +24,7 @@ pub struct SessionCreds {
     pub hard_expires_at: u64,
 }
 
-/// Decision for how to authenticate the next broker request from cached creds.
+/// Decision for how to authenticate the next secrets request from cached creds.
 #[derive(Debug, PartialEq, Eq)]
 pub enum SessionAuth<'a> {
     Usable(&'a str),
@@ -87,7 +87,7 @@ pub(crate) fn erase_session() {
     }
 }
 
-/// Parse a broker response from `/device/poll` or `/device/refresh`.
+/// Parse a secret management service response from `/device/poll` or `/device/refresh`.
 pub fn parse_issued(v: &serde_json::Value) -> Result<SessionCreds> {
     let session_id = v["session_id"].as_str().unwrap_or_default().to_string();
     let access_token = v["access_token"].as_str().unwrap_or_default().to_string();
@@ -95,7 +95,7 @@ pub fn parse_issued(v: &serde_json::Value) -> Result<SessionCreds> {
     let access_expires_at = v["access_expires_at"].as_u64().unwrap_or(0);
     let hard_expires_at = v["hard_expires_at"].as_u64().unwrap_or(0);
     if session_id.is_empty() || access_token.is_empty() || refresh_token.is_empty() {
-        bail!("broker answered with incomplete session credentials");
+        bail!("secret management answered with incomplete session credentials");
     }
     Ok(SessionCreds {
         session_id,
@@ -106,9 +106,9 @@ pub fn parse_issued(v: &serde_json::Value) -> Result<SessionCreds> {
     })
 }
 
-/// Resolve a cached broker session bearer token, refreshing automatically when
+/// Resolve a cached secrets session bearer token, refreshing automatically when
 /// the 24-hour access token nears expiry (within the 5-day hard cap).
-pub fn bearer_for_broker() -> Result<Option<String>> {
+pub fn bearer_for_secrets() -> Result<Option<String>> {
     let Some(creds) = read_session() else {
         return Ok(None);
     };
@@ -116,18 +116,19 @@ pub fn bearer_for_broker() -> Result<Option<String>> {
         SessionAuth::Usable(tok) => Ok(Some(tok.to_string())),
         SessionAuth::Expired => {
             erase_session();
-            bail!("broker session reached its 5-day maximum lifetime; run `chores creds login`");
+            bail!("secrets session reached its 5-day maximum lifetime; run `chores creds login`");
         }
         SessionAuth::NeedsRefresh(rt) => {
             let body = serde_json::json!({ "refresh_token": rt }).to_string();
-            let (out, status) = post_raw(&format!("{}/device/refresh", broker_url()), None, &body)?;
+            let (out, status) =
+                post_raw(&format!("{}/device/refresh", secrets_url()), None, &body)?;
             let v: serde_json::Value = serde_json::from_str(&out).unwrap_or_default();
             if status != 200 {
                 let why = v["error"].as_str().unwrap_or("refresh refused");
                 if status == 401 || status == 403 {
                     erase_session();
                 }
-                bail!("broker session refresh failed ({status}): {why}; run `chores creds login`");
+                bail!("secrets session refresh failed ({status}): {why}; run `chores creds login`");
             }
             let next = parse_issued(&v)?;
             write_session(&next)?;
@@ -139,7 +140,7 @@ pub fn bearer_for_broker() -> Result<Option<String>> {
 /// Interactive device-code login: prints the Cloudflare Access approval URL
 /// and polls until approved, saving the 24h/5d session pair to `session.json`.
 pub fn login(label: Option<&str>, timeout_secs: u64) -> Result<()> {
-    let base = broker_url();
+    let base = secrets_url();
     let start_body = serde_json::json!({
         "label": label.unwrap_or("agent-session"),
     })
@@ -148,14 +149,14 @@ pub fn login(label: Option<&str>, timeout_secs: u64) -> Result<()> {
     let v: serde_json::Value = serde_json::from_str(&out).unwrap_or_default();
     if status != 200 {
         let why = v["error"].as_str().unwrap_or("no answer");
-        bail!("broker refused session start ({status}): {why}");
+        bail!("secret management refused session start ({status}): {why}");
     }
     let device_code = v["device_code"].as_str().unwrap_or_default();
     let user_code = v["user_code"].as_str().unwrap_or_default();
     let url = v["verification_url"].as_str().unwrap_or_default();
     let interval = v["interval"].as_u64().unwrap_or(3).clamp(1, 15);
     if device_code.is_empty() || user_code.is_empty() || url.is_empty() {
-        bail!("broker answered with incomplete device authorization data");
+        bail!("secret management answered with incomplete device authorization data");
     }
 
     eprintln!("Approve this session in your browser:");

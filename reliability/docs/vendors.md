@@ -23,14 +23,14 @@ How to read it:
 | 8 | Product analytics and session replay | each product | C | An event call in our own code | PostHog (US): `on` for Cookbook | Cloudflare Web Analytics and our telemetry Worker: `named` | Self-hosted analytics: `named` | All serve |
 | 9 | Logs, metrics and uptime probes | operate | B | OTLP for telemetry, HTTP probes of `/livez` and `/readyz` | Cloudflare (Workers logs, Analytics Engine, the watchdog Worker): `on` | Probes run from forge CI schedules: `named` | A probe and log service on FluxCloud: `named` | All serve |
 | 10 | Paging | operate | B | A "page Jim" call with a message | See operate (its decision isn't in this repo yet) | none | A self-hosted push server: `named` | All serve |
-| 11 | Secret storage and the broker | secrets | B | Names and scopes in `secrets.toml`, values minted by Infra Mint | GitHub secrets and Cloudflare secrets: `on` | GitLab CI variables: `on` | A secrets server on our own hardware only: `named` | All serve (each host holds its own copy) |
+| 11 | Secret storage and secret management | secrets | B | Names and scopes in `secrets.toml`, values minted by Infra Mint | GitHub secrets and Cloudflare secrets: `on` | GitLab CI variables: `on` | A secrets server on our own hardware only: `named` | All serve (each host holds its own copy) |
 | 12 | OpenTofu state | infra | B | OpenTofu's HTTP backend | `tofu_state` on Cloudflare Workers and D1: `on` | GitLab-managed OpenTofu state: `named` | `tofu_state` as a container: `named` | One decides, all carry |
 | 13 | Backup storage | reliability (backups) | A | The S3 API, with age-encrypted objects | Cloudflare R2 with a bucket lock, key only in Secrets Store: `designed` (decided 2026-11-28, [decision 0004](decisions/0004-backups-in-r2-with-a-key-nobody-holds.md), not yet on) | A second object store with object lock and its own key: `named`, must be on before any product writes user data to D1 ([issue](issues/backups-second-seat.md)) | An S3-compatible store on FluxCloud: `named` | All serve |
 | 14 | AI coding agents | standards | B | `AGENTS.md`, Agent Skills and `chores` | Claude Code: `on` | A second coding agent: `named` | Open-weight models: `named` | Accept any |
 | 15 | Housing data for homer | homer | C | Homer's own fetch trait | RapidAPI (Zillow data), free plan: `on` | Exception: every alternative costs money | Exception: the data is the vendor's | Exception |
 | 16 | Payments | cost | A once live | The `pay_core` `Seat` port (hosted checkout with attribution, settled receipts) and HTTP 402 | Stripe: `designed` (cost decision 0001, accepted 2026-12-06; `on` once the portal takes its first payment) | Polar: `named` | BTCPay Server on FluxCloud: `named` | Accept any |
 | 17 | Rented compute for self-hosted seats | reliability | Follows what runs on it | A container image and a tunnel | FluxCloud: `designed` (approved 2026-11-28) | A plain VPS host: `named` | Our own FluxNodes, then Oxide: `named` | All serve |
-| 18 | Just-in-time access to live systems | risk (secrets builds it) | B, and A for anything that guards users' data | A signed, short-lived identity token (OIDC/JWT) checked by `secrets_access` | Cloudflare Access: `on` for pane and the broker's admin pages | Tailscale or Pomerium Zero: `named` | Pomerium Core on FluxCloud: `named` | Accept any |
+| 18 | Just-in-time access to live systems | risk (secrets builds it) | B, and A for anything that guards users' data | A signed, short-lived identity token (OIDC/JWT) checked by `secrets_access` | Cloudflare Access: `on` for pane and secret management's admin pages | Tailscale or Pomerium Zero: `named` | Pomerium Core on FluxCloud: `named` | Accept any |
 | 19 | Authorization (who may do what in an app) | `auth_sdk` | A | A SpiceDB schema and relationships, and `check(subject, permission, resource)` in `auth_sdk_authz` | AuthZed Cloud (managed SpiceDB): `named` | Permit.io: `named` | Our `auth_sdk_authz` engine in each product's Worker: `designed` (auth_sdk decisions 0001 and 0002); SpiceDB on FluxCloud: `named` | One decides, all carry |
 | 20 | Live NFL scores for Bear Down | bear_down | A while games are on | The `Source` trait and the `bear-down-live/1` file ([bear_down/live](../../bear_down/live/README.md)) | BALLDONTLIE, free plan: `designed` (signed off by Jim 2026-12-12; [bear_down decision 0015](../../bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md)) | TheSportsDB Small Business, $20 a month: `named` | Finals from nflverse in the build and the kickoff clock in the page: `on` | One shown, the page falls back |
 | 21 | Browser check before a product API gives a site pass | each product with an API ([cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)) | A while scores are shown | `siteverify` in `pay_gate::turnstile`: a token in, a yes for the site and action out | Cloudflare Turnstile, free: `designed` for Bear Down (widget by Infra Mint) | hCaptcha or Friendly Captcha free plans: `named` (unverified) | A sign-in pass (`auth_sdk` token) for products with sign-in: `named`; for an anonymous page, the page shows no live data | One decides, the page falls back |
@@ -56,12 +56,12 @@ The easiest win and the next one to build. A site is a folder of files built onc
 
 ### 3. Compute for our services
 
-The hardest row, and the one where a Cloudflare account problem would hurt most: pane's API, the telemetry Worker, `tofu_state`, the merger and gate coordinator, the secrets broker and the feature flags service all run on Workers.
+The hardest row, and the one where a Cloudflare account problem would hurt most: pane's API, the telemetry Worker, `tofu_state`, the merger and gate coordinator, secret management and the feature flags service all run on Workers.
 
 - **Port:** write each service as a plain Rust HTTP service (a request in, a response out, with storage and time passed in), and keep the Workers bindings in a thin adapter. The same core then builds for Workers, for another Wasm host and as a native container.
 - **SaaS B candidates:** Fastly Compute, which runs Rust compiled to Wasm, or a container host that runs the same image as the self-hosted seat. Free plans unverified. Any of them is a new vendor.
 - **Self-hosted:** the native build in a container on Flux, behind a tunnel. About $1 to $2 a month for each small service on FluxCloud now.
-- **Limits:** a service that holds secrets (the broker, the gate) can't run on shared FluxCloud nodes (REL-110). The gate coordinator is a serializer, so only one copy may decide at a time. Its second seat is a standby that takes over by a switch, and until then merges fail closed, which the forge plan already accepts.
+- **Limits:** a service that holds secrets (secret management, the gate) can't run on shared FluxCloud nodes (REL-110). The gate coordinator is a serializer, so only one copy may decide at a time. Its second seat is a standby that takes over by a switch, and until then merges fail closed, which the forge plan already accepts.
 
 ### 4. Service data
 
@@ -104,9 +104,9 @@ The watcher must not fail with what it watches (REL-203). Today the watchdog is 
 
 Operate owns it, and its paging choice is [operate decision 0002](../../operate/docs/decisions/0002-observability.md). The row is here so the register is complete; operate fills in the seats.
 
-### 11. Secret storage and the broker
+### 11. Secret storage and secret management
 
-Each forge already holds its own copy of each secret, minted by Infra Mint, so two seats are on. The broker itself runs only on Cloudflare (row 3). A self-hosted secrets server is only ever for hardware we own.
+Each forge already holds its own copy of each secret, minted by Infra Mint, so two seats are on. Secret management itself runs only on Cloudflare (row 3). A self-hosted secrets server is only ever for hardware we own.
 
 ### 12. OpenTofu state
 

@@ -17,6 +17,6 @@ Start the odds computation when a game goes final, from Bear Down itself, instea
 
 **Jim approved (2026-12-19)** Workers Paid for this Container ("Yes, use the Container", then "Lets just go container" over a plain Worker).
 
-**If Jim declines,** the fallback: a dev-plane Cloudflare Worker cron (free plan, $0 now, at 5x and at 100x; the free plan allows 5 cron triggers per account, the tightest limit) that, every 10 minutes in the game windows, calls GitHub's `workflow_dispatch` for bear-down-gameday.yml with `actions: write` on this one repository, a token minted per call from the broker (never stored), declared and approved in pane. Ruled out there: the live scores Worker dispatching GitHub on a final (product plane calling a dev-plane service), GitLab pipeline schedules (about 570 CI minutes a month against a 400-minute budget).
+**If Jim declines,** the fallback: a dev-plane Cloudflare Worker cron (free plan, $0 now, at 5x and at 100x; the free plan allows 5 cron triggers per account, the tightest limit) that, every 10 minutes in the game windows, calls GitHub's `workflow_dispatch` for bear-down-gameday.yml with `actions: write` on this one repository, a token minted per call from secret management (never stored), declared and approved in pane. Ruled out there: the live scores Worker dispatching GitHub on a final (product plane calling a dev-plane service), GitLab pipeline schedules (about 570 CI minutes a month against a 400-minute budget).
 
 When either lands, keep the workflow's own schedule as the fallback, and update the user guide's timing.

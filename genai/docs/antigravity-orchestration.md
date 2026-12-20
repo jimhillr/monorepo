@@ -16,7 +16,7 @@ Before spawning any worker, verify on the VM (automated by `genai bootstrap --fe
 
 1. **Repository checkout:** the primary checkout (for example `~/jimhillr/monorepo`) is clean on `main` and fetched from `origin/main` (`git fetch origin main`). The orchestrator never edits files directly in the primary checkout while workers are running.
 2. **Agent git identity:** `~/.gitconfig` sets author and committer to `jimhillr-agt <agt@jimhillr.com>` (never Jim's personal name or email).
-3. **Forge credentials session:** `chores creds setup` has been run and a broker session is active via `chores creds login --label antigravity` (see [standards/docs/runbooks/gemini-setup.md](../../standards/docs/runbooks/gemini-setup.md), [chores/README.md](../../chores/README.md), and [secrets/AGENTS.md](../../secrets/AGENTS.md)). When `genai bootstrap` reports `status = "needs_login"`, launch `chores creds login --label antigravity` in the background and show Jim the one-tap approval URL.
+3. **Forge credentials session:** `chores creds setup` has been run and a secrets session is active via `chores creds login --label antigravity` (see [standards/docs/runbooks/gemini-setup.md](../../standards/docs/runbooks/gemini-setup.md), [chores/README.md](../../chores/README.md), and [secrets/AGENTS.md](../../secrets/AGENTS.md)). When `genai bootstrap` reports `status = "needs_login"`, launch `chores creds login --label antigravity` in the background and show Jim the one-tap approval URL.
 4. **Tooling & skills available:** `cargo`, `chores`, `genai`, and the `~/.agents/skills` symlink are configured by `/home/antigravity/env-setup.sh` so workers can run Rust checks, `chores quality --check`, and `bash standards/scripts/audit.sh`.
 
 ## Step 1: Define the `monorepo-worker` subagent

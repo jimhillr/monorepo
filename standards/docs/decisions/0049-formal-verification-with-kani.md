@@ -96,7 +96,7 @@ it from phase 1):
 | `auth_sdk/token_check` | 70 | 0 | 0% |
 | `pay/gate`, `pay/stripe` | 37 | 0 | 0% |
 | `sponsor` | 39 | 0 | 0% |
-| `secrets/broker` | 84 | 0 | 0% |
+| `secrets/service` | 84 | 0 | 0% |
 | `product_db` | 74 | 0 | 0% |
 | All | 683 | 4 | 0.6% |
 

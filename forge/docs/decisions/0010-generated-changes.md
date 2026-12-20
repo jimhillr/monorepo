@@ -88,7 +88,7 @@ services can make (points 3 to 6).
      its own service credential (its Cloudflare Access service token,
      per the zero-trust rule in [secrets/AGENTS.md](../../../secrets/AGENTS.md)).
    - The broker checks the service may sign for that generator, from an
-     allow list in `secrets/broker/` (the `secrets` folder is protected,
+     allow list in `secrets/service/` (the `secrets` folder is protected,
      so only Jim widens it), and returns an **SSH user certificate**
      (principal `generator:<name>`, valid 15 minutes, key id = a serial
      it logs) and a matching **ML-DSA certificate** (our small format:
@@ -179,7 +179,7 @@ Each later phase is an issue file:
 
 1. This PR: the decision, path rules and fail-closed signature step.
 2. secrets: CA keys by Infra Mint, `[signing_ca]`, `POST /sign-cert` and
-   its allow list ([issue](../../../secrets/issues/broker-generator-signing-certs.md)).
+   its allow list ([issue](../../../secrets/issues/generator-signing-certs.md)).
 3. forge: the gate signs its landing commits, and `main` readers refuse
    unsigned ones ([issue](../../issues/gate-signs-main-commits.md)).
 4. forge: the signature verifier in `ci_gate::generated`, used by the

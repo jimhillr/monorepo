@@ -8,7 +8,7 @@
 
 ## What it's for
 
-Sessions stop holding secrets in environment variables. The only secret the environment keeps is the agent key, as a network secret: the proxy adds it to requests to the broker, so no command in a session can read it. The broker then hands out the `jimhillr-agt` token for each forge (a one-hour GitHub App token, and the GitLab service account token). The project moves from the Default environment to its own `jimhillr` environment, so other repositories never see the key.
+Sessions stop holding secrets in environment variables. The only secret the environment keeps is the agent key, as a network secret: the proxy adds it to requests to secret management, so no command in a session can read it. Secret management then hands out the `jimhillr-agt` token for each forge (a one-hour GitHub App token, and the GitLab service account token). The project moves from the Default environment to its own `jimhillr` environment, so other repositories never see the key.
 
 ## Why a person
 
@@ -16,8 +16,8 @@ Only you can enter a secret value and pick the project's environment, and agents
 
 ## Before you start
 
-- `GITLAB_AGT_TOKEN` is set on the broker ([gitlab-service-accounts.md](gitlab-service-accounts.md), steps 1 to 5).
-- The agent key is in your password manager, named "jimhillr agent key" (the broker's `AGENT_KEY`).
+- `GITLAB_AGT_TOKEN` is set on secret management ([gitlab-service-accounts.md](gitlab-service-accounts.md), steps 1 to 5).
+- The agent key is in your password manager, named "jimhillr agent key" (secret management's `AGENT_KEY`).
 
 ## Steps
 
@@ -28,7 +28,7 @@ Only you can enter a secret value and pick the project's environment, and agents
 
 ## Where secrets go
 
-- The agent key: only the broker's Worker secret `AGENT_KEY` and the jimhillr environment's network secret.
+- The agent key: only secret management's Worker secret `AGENT_KEY` and the jimhillr environment's network secret.
 - No forge token in any environment variable.
 
 ## Verify

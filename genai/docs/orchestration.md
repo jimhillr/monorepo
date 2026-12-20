@@ -123,7 +123,7 @@ Each agent vendor implements the same protocol through its profile in `genai/age
 | **Spawn workers** | Coordinator starts project threads with `start-a-new-task` or `run-an-actor` | Orchestrator defines `monorepo-worker` (`define_subagent`) and spawns via `invoke_subagent` with worktree path & branch |
 | **Monitoring & handoff** | `list_threads` and `message_coordinator`; threads message Jim or resolve | Reactive wakeups via `send_message` from workers back to the orchestrator conversation |
 | **Close / teardown** | Worker resolves its own thread (`set_thread_resolved`); sandbox is ephemeral | Orchestrator terminates finished workers (`manage_subagents` `kill`) and removes worktrees (`git worktree remove --force ~/worktrees/<slug>`) |
-| **Credentials & identity** | Claude GitHub App + `chores creds` acting as `jimhillr-agt` | `chores creds setup` + `chores creds login --label antigravity` (broker session), git identity `jimhillr-agt <agt@jimhillr.com>` |
+| **Credentials & identity** | Claude GitHub App + `chores creds` acting as `jimhillr-agt` | `chores creds setup` + `chores creds login --label antigravity` (secrets session), git identity `jimhillr-agt <agt@jimhillr.com>` |
 
 ### Adding a future vendor adapter
 

@@ -11,7 +11,7 @@ Living architecture maps of every deployed workload, its vendor and infrastructu
 
 ## Dev plane — As Implemented
 
-What runs live today: Cloudflare Workers handle bots, gating, secrets brokering, and dashboards, while GitHub Actions (and GitLab CI as backup) still handle PR CI, deploys, OpenTofu applies, and weekly schedules.
+What runs live today: Cloudflare Workers handle bots, gating, secret management, and dashboards, while GitHub Actions (and GitLab CI as backup) still handle PR CI, deploys, OpenTofu applies, and weekly schedules.
 
 ```mermaid
 flowchart TB
@@ -35,7 +35,7 @@ flowchart TB
       pane["jimhillr-pane (pane/cloudflare + pane/web)"]
       merger["jimhillr-forge-merger (forge/merger Worker + DO)"]
       reviewer["jimhillr-forge-reviewer (forge/reviewer Worker)"]
-      broker["jimhillr-secrets (secrets/broker Worker + DO)"]
+      secrets["jimhillr-secrets (secrets/service Worker + DO)"]
       jobs["jimhillr-operate-jobs (operate/job_engine Worker + DO, dry-run)"]
       tofu_w["jimhillr-tofu-state (tofu_state Worker)"]
       ds_prev["jimhillr-design-system-preview (Worker)"]
@@ -71,13 +71,13 @@ flowchart TB
   human -->|"HTTPS + Access login"| cf_access
   cf_access -->|"verified Access JWT"| pane
   cf_access -->|"verified Access JWT"| merger
-  cf_access -->|"browser session approval"| broker
+  cf_access -->|"browser session approval"| secrets
 
-  agent -->|"request short-lived token"| broker
+  agent -->|"request short-lived token"| secrets
   agent -->|"push branches, open PRs"| gh_repo
   agent -->|"mirror branches"| gl_repo
 
-  broker -->|"mint agt-app installation token"| gh_apps
+  secrets -->|"mint agt-app installation token"| gh_apps
   pane -->|"read-only pane App JWT (/api/github/*)"| gh_repo
 
   gh_repo -->|"PR / check / review webhooks"| merger
@@ -123,7 +123,7 @@ flowchart TB
       pane["jimhillr-pane (read-only pane App, zero github.com links)"]
       merger["jimhillr-forge-merger (ledger + stray-commit main guard)"]
       reviewer["jimhillr-forge-reviewer (auto-review Worker)"]
-      broker["jimhillr-secrets (push-guard proxy refusing main)"]
+      secrets["jimhillr-secrets (push-guard proxy refusing main)"]
       jobs["jimhillr-operate-jobs (live alarm job engine)"]
       deploy_w["jimhillr-deploy (artifact release Worker)"]
       tofu_w["jimhillr-tofu-state (tofu_state Worker)"]
@@ -170,11 +170,11 @@ flowchart TB
   human -->|"HTTPS + Access login"| cf_access
   cf_access -->|"verified Access JWT"| pane
   cf_access -->|"verified Access JWT"| merger
-  cf_access -->|"browser session approval"| broker
+  cf_access -->|"browser session approval"| secrets
 
-  agent -->|"smart-HTTP push (main refused)"| broker
-  broker -->|"verified branch pushes via agt-app"| gh_repo
-  broker -->|"verified branch pushes"| gl_repo
+  agent -->|"smart-HTTP push (main refused)"| secrets
+  secrets -->|"verified branch pushes via agt-app"| gh_repo
+  secrets -->|"verified branch pushes"| gl_repo
   pane -->|"read-only pane App JWT (/api/github/*)"| gh_repo
 
   gh_repo -->|"webhooks"| merger

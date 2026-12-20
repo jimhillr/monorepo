@@ -96,7 +96,7 @@ Accepted by Jim on 2026-12-02:
 ### Option A (Accepted): Cloudflare Worker (`forge/reviewer`, or route inside `forge`) on Workers Free
 
 A Rust Cloudflare Worker holding App 3's `GITHUB_APP_KEY` secret (and later
-GitLab / Forgejo reviewer tokens, until `secrets/broker` Secrets Store takes
+GitLab / Forgejo reviewer tokens, until `secrets/service` Secrets Store takes
 over). It evaluates open PRs against the shared Rust rules (reusing
 [`forge/ci/gate`](../../ci/README.md) plane/domain logic and
 [`standards/reviewers.toml`](../../../standards/reviewers.toml)) and posts an
@@ -111,7 +111,7 @@ over). It evaluates open PRs against the shared Rust rules (reusing
   - **Workers:** 6 Workers currently exist in the repo (`pane`, `tofu_state`,
     [`forge/merger`](../../merger/wrangler.toml),
     [`forge/gate`](../../gate/wrangler.toml) [phase 0 local-only],
-    `telemetry`, `secrets/broker`) vs **25 budgeted** and **100 free**.
+    `telemetry`, `secrets/service`) vs **25 budgeted** and **100 free**.
     Adding `forge/reviewer` uses 7 of 25 (28%).
   - **Cron Triggers:** **3 triggers** are currently declared across the repo
     (2 in [`forge/merger/wrangler.toml`](../../merger/wrangler.toml):
@@ -277,7 +277,7 @@ requests/month).
   - Our repo-wide `cron_triggers` budget (3) is already full, so a dedicated
     cron trigger would require Jim to raise the budget to 4 (of 5 free) unless
     we stay webhook-driven or retire `forge/merger`'s redundant `*/2` cron.
-  - App 3's private key lives as a Worker secret until `secrets/broker`
+  - App 3's private key lives as a Worker secret until `secrets/service`
     Secrets Store is live (same interim posture as App 2 on `forge/merger`).
 - **Option B (GitHub Actions cron):**
   - Directly incompatible with returning GitHub to a private repo on GitHub

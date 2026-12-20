@@ -101,7 +101,7 @@ Each row is an issue file in its owner's `issues/` folder, added by this PR.
 
 - `gate-land.yml` runs every 5 minutes. With a lease in hand it downloads `chores-x86_64-linux` from the GitHub Release tagged `chores-<tree>` and runs it with the token that pushes `main` and `GITLAB_GATE_PUSH_TOKEN`.
 - Its only check is a `.sha256` file **from the same release**.
-- Every agent thread can mint a token with `contents: write` (`secrets/broker/src/github.rs`), and on GitHub that permission covers creating releases and deleting and uploading their assets.
+- Every agent thread can mint a token with `contents: write` (`secrets/service/src/github.rs`), and on GitHub that permission covers creating releases and deleting and uploading their assets.
 - Live: the last five `chores-*` releases all report `immutable: false`, and all three rulesets target branches. Nothing guards tags or assets.
 
 So a misled thread swaps the asset and its checksum, and the next landing runs its code as the gate: any commit on `main`, on both forges, with trailers saying Jim approved it. Forge decision 0006 promised "an MR can't swap a tool" by keeping tools in a separate repository. That is not what was built.
@@ -153,7 +153,7 @@ The mint-in-pane and `iam` plans put passkey approvals in the broker and pane. B
 
 1. **In `deploy`: the job that holds a token runs no project code.** Build in a job with no secrets and upload the bundle. A second job downloads it and runs only a pinned `wrangler` on that bundle, with no `[build]` command, from `main`'s own task files. Same for the Android keystore: sign in a job that runs only the signer.
 2. **In `iam`: one deploy token per plane, named Workers only.** A product project's deploy can write its own Pages project or Worker and nothing else. The `iam` plan's phase 4 already lists "Workers roles on named Workers"; move it to the front and scope it by plane.
-3. **Dev-plane Workers deploy from their own environment** with Jim as a required reviewer, or from a second Cloudflare account. The existing issue [broker-changes-are-minting-changes](../../../secrets/docs/issues/broker-changes-are-minting-changes.md) asks this for the broker alone; it has been open since 2026-11-29.
+3. **Dev-plane Workers deploy from their own environment** with Jim as a required reviewer, or from a second Cloudflare account. The existing issue [broker-changes-are-minting-changes](../../../secrets/docs/issues/service-changes-are-minting-changes.md) asks this for the broker alone; it has been open since 2026-11-29.
 
 Cost: $0. More tokens to mint and rotate (Infra Mint does both).
 
@@ -301,7 +301,7 @@ Cost: $0.
 
 # AR-13 and AR-14. Smaller holes
 
-**AR-13. Any session can stop minting.** `POST /stop` on the broker takes any `host` string from any caller with the agent key and refuses mints for that host for an hour (`secrets/broker/src/glue.rs`). One thread in a loop keeps every thread off both forges, and each new `host` string creates a Durable Object. It was built for honest rate-limit reports.
+**AR-13. Any session can stop minting.** `POST /stop` on the broker takes any `host` string from any caller with the agent key and refuses mints for that host for an hour (`secrets/service/src/glue.rs`). One thread in a loop keeps every thread off both forges, and each new `host` string creates a Durable Object. It was built for honest rate-limit reports.
 
 *Do:* accept only the two known hosts, record which session asked, and let Jim clear a stop from the broker's admin page.
 
@@ -320,8 +320,8 @@ These have issue files. I am not filing them again; I am saying they are worse t
 | Existing issue | What I can add |
 | --- | --- |
 | [cloudflare-connector-standing-access](../../../secrets/issues/cloudflare-connector-standing-access.md) | This thread's connector read every Worker's settings and binding names. Its tool description documents uploading a Worker. I did not test a write. If it can write, it is AR-02 without needing a PR. |
-| [broker-changes-are-minting-changes](../../../secrets/docs/issues/broker-changes-are-minting-changes.md) | Open 13 days. `secrets/**` is still in no credential or minting path, and AR-03 shows the bot does approve dev-plane bumps. |
-| [broker-agent-key-rotation](../../../secrets/docs/issues/broker-agent-key-rotation.md) and zero-trust phases 2 and 3 | The static `AGENT_KEY` is added to every request from every thread to the broker. All three paths in this deck start from it. |
+| [broker-changes-are-minting-changes](../../../secrets/docs/issues/service-changes-are-minting-changes.md) | Open 13 days. `secrets/**` is still in no credential or minting path, and AR-03 shows the bot does approve dev-plane bumps. |
+| [broker-agent-key-rotation](../../../secrets/docs/issues/service-agent-key-rotation.md) and zero-trust phases 2 and 3 | The static `AGENT_KEY` is added to every request from every thread to the broker. All three paths in this deck start from it. |
 | [sync-acknowledgements-across-devices](../../../pane/issues/sync-acknowledgements-across-devices.md) | AR-09: syncing is not the point, enforcing is. |
 | [forge-phase-1-downloads-to-r2](../../../forge/docs/issues/forge-phase-1-downloads-to-r2.md) | AR-06: moving the files does not make them verifiable. |
 
@@ -410,7 +410,7 @@ Worth saying, because it is most of what I read:
 | 13 | Decks can't run scripts on pane's origin | `pane/issues/decks-run-scripts-on-pane-origin.md` |
 | 14 | A private channel for our own findings | `risk/issues/private-channel-for-unfixed-findings.md` |
 | 15 | Harvest and shared files take only what was reviewed | `genai/issues/shared-thread-state-is-unreviewed.md` |
-| 16 | Broker `/stop` limited and attributed | `secrets/issues/broker-stop-open-to-any-session.md` |
+| 16 | Broker `/stop` limited and attributed | `secrets/issues/stop-open-to-any-session.md` |
 | 17 | Telemetry: signed deploy events, capped votes | `telemetry/issues/forged-votes-and-deploy-events.md` |
 | 18 | Measure and budget Jim's approvals | `standards/issues/approval-load-budget.md` |
 | 19 | A budget on dev-plane services | `standards/issues/dev-plane-service-budget.md` |

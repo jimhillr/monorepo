@@ -61,16 +61,24 @@ Rules the `secrets` domain owns. They apply to every project, not only to work i
   [docs/vault/](docs/vault/README.md) with its `last_rotated` date, never
   its value; a PR that adds or drops such an account adds or deletes its
   file.
-- **The broker only issues tokens (Jim, 2026-12-07).** "Why would the
+- **Secret management only issues tokens (Jim, 2026-12-07).** "Why would the
   broker be involved in this at all other than issuing tokens?" The
-  secrets broker (`jimhillr-secrets`) mints, hands out, verifies and
+  secret management service (`jimhillr-secrets`, in `service/`) mints, hands out, verifies and
   revokes credentials, and nothing else: no application features, no
   application data, and no proxying of another service's requests. A
   feature that needs sessions to reach a service behind Cloudflare Access
-  gets an Access service token from the broker and calls the service
+  gets an Access service token from secret management and calls the service
   itself (Jim said so while designing [claims](../genai/docs/decisions/0003-claims-in-the-repo.md)).
-  One exception (Jim, 2026-12-19): agent sessions' forge writes go
-  through the broker's git and `/changes` relay, so no forge token ever
-  leaves it ([forge decision 0014](../forge/docs/decisions/0014-app-only-push-through-broker.md)).
-  The relay forwards only `claude/*` pushes, clones and an allowlist of
-  PR calls; nothing else is proxied.
+  Jim, 2026-12-19: "Secret management should only ever be worried about secrets
+  and secret management." The git and `/changes` relay that agent sessions
+  push through ([forge decision 0014](../forge/docs/decisions/0014-app-only-push-through-broker.md))
+  runs here only until it moves into a forge Worker
+  ([forge decision 0015](../forge/docs/decisions/0015-relay-in-forge.md)).
+  After that, secret management issues the relay's callers a short-lived
+  token and hands the relay its forge tokens, and proxies nothing.
+- **Say "secrets" and "secret management", never "broker" (Jim,
+  2026-12-19).** "Maybe we just call it secrets and refer to everything it
+  does as secrets or secret management." The domain and project are
+  `secrets`, the Worker in `service/` is the secret management service, and
+  what it does is secret management. Decisions, audits and reviews written
+  before the rename keep the old word.

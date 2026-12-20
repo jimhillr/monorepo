@@ -37,7 +37,7 @@ it and when it was last rotated (`last_rotated` in its front matter).
 ## Older runbooks that still say "password manager"
 
 Before rule 15 (2026-12-07), some runbooks told Jim to keep a key in his
-password manager: the broker's agent key, the gate and reviewer webhook
+password manager: secret management's agent key, the gate and reviewer webhook
 secrets, and the Android release keystore. Those don't belong in Bitwarden.
 Fixing those runbooks, and telling Jim which items to delete, is
 [an issue](../../issues/password-manager-keys-out.md).

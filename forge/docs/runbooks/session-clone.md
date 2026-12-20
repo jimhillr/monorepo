@@ -1,6 +1,6 @@
 # Give every thread a current clone (environment setup script)
 
-- **Kind:** one-time setting in the Claude `jimhillr` cloud environment; re-check when the broker URL changes
+- **Kind:** one-time setting in the Claude `jimhillr` cloud environment; re-check when secret management URL changes
 - **Time:** about 3 minutes, desktop browser
 - **Cost:** $0
 - **Design:** [forge decision 0014](../decisions/0014-app-only-push-through-broker.md), addendum 2
@@ -9,7 +9,7 @@
 
 With no GitHub repository attached to the project, Claude doesn't clone for threads. This setup script gives every thread container a blobless clone of the repo at `/home/user/jimhillr`, fetches `main` at the start of every session, and points Claude at `AGENTS.md`, since a session starts outside the clone and wouldn't load it.
 
-It clones through the broker relay (`/git/monorepo.git`), which picks whichever forge is up, so the script holds no token: the environment's network secret adds the agent key. Until the relay is deployed, it falls back to a shallow clone of GitLab with a broker-minted token (a blobless clone would need that token again for every later blob fetch).
+It clones through the relay (in secret management until forge decision 0015 moves it) (`/git/monorepo.git`), which picks whichever forge is up, so the script holds no token: the environment's network secret adds the agent key. Until the relay is deployed, it falls back to a shallow clone of GitLab with a secrets-minted token (a blobless clone would need that token again for every later blob fetch).
 
 ## Why a person
 
@@ -22,11 +22,11 @@ The environment's setup script is a claude.ai setting that no API or IaC we have
 ```bash
 set -u
 DIR=/home/user/jimhillr
-BROKER=https://jimhillr-secrets.jim-hill-r.workers.dev
+SECRETS=https://jimhillr-secrets.jim-hill-r.workers.dev
 if [ ! -d "$DIR/.git" ]; then
-  git clone -q --filter=blob:none "$BROKER/git/monorepo.git" "$DIR" || {
+  git clone -q --filter=blob:none "$SECRETS/git/monorepo.git" "$DIR" || {
     rm -rf "$DIR"
-    TOK=$(curl -fsS -X POST "$BROKER/mint" -H 'content-type: application/json' -d '{"host":"gitlab.com"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
+    TOK=$(curl -fsS -X POST "$SECRETS/mint" -H 'content-type: application/json' -d '{"host":"gitlab.com"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
     git -c http.extraHeader="Authorization: Basic $(printf 'oauth2:%s' "$TOK" | base64 -w0)" \
       clone -q --depth 50 https://gitlab.com/jim.hill.r/monorepo.git "$DIR"
     unset TOK

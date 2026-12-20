@@ -9,4 +9,4 @@ Dates are targets. Hard cost cap: $0, on Workers Free and forges' free minutes. 
 | 1. Stopgaps and contract | Dec 2026 | `targets.toml`. A per-project `concurrency` group on `push-main` on the current primary. The gate sends signed `merged` and `mr-updated` events (forge). | Events received by a local deploy Worker |
 | 2. App deploys live | Jan 2027 | `jimhillr-deploy` on Workers Free, holding the app deploy token. Forge stops rendering app deploy jobs. pane reads deploy records. Auto-rollback with pins. | Jim approves the deploy and the token move (decision 0010) |
 | 3. Infra under CD | Jan to Feb 2027 | CD dispatches infra plans on MRs and applies on main to the primary forge's runner, under the lease. `tofu_state` accepts writes only from the lease holder. Nightly reconcile. Gradual Workers deploys. | Cases 8 to 11 green |
-| 4. Credential tier | Spring 2027 | The credential tier and Infra Mint leave GitHub, with the forge OIDC broker | Jim approves (decision 0010) |
+| 4. Credential tier | Spring 2027 | The credential tier and Infra Mint leave GitHub, with the forge OIDC token exchange | Jim approves (decision 0010) |

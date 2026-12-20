@@ -123,7 +123,7 @@ KB, and well-formed JSON. Anything else is dropped and counted.
 | How the compute could write D1 | Credential | Why not |
 | --- | --- | --- |
 | **The Durable Object writes the Container's answer through the `DB` binding (chosen)** | None new. A binding is not a token and reaches one database | |
-| The Container calls D1's REST API with a token the broker mints per run | A D1 Write token inside an internet-facing Container, short-lived | Cloudflare's D1 permission groups are account-wide, so the token could write every product's database (against [decision 0021](../../../standards/docs/decisions/0021-tenant-scoped-product-data.md)); and a product service would call the shared-plane broker on every final |
+| The Container calls D1's REST API with a token secret management mints per run | A D1 Write token inside an internet-facing Container, short-lived | Cloudflare's D1 permission groups are account-wide, so the token could write every product's database (against [decision 0021](../../../standards/docs/decisions/0021-tenant-scoped-product-data.md)); and a product service would call the shared-plane secret management service on every final |
 | A standing D1 token as a Container secret | Standing | Breaks just-in-time access ([security rules 7 to 9](../../../standards/docs/security.md#rules)) |
 
 The only new permission is for deploying, not running: the token that

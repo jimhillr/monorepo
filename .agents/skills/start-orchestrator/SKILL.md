@@ -35,7 +35,7 @@ If `identity_ok` is `false` or the primary checkout is dirty, fix those before s
 
 If `genai bootstrap` outputs `status = "needs_login"`:
 
-- **On `broker_device_login` vendors (Antigravity):**
+- **On `secrets_device_login` vendors (Antigravity):**
   1. Launch `chores creds login --label <agent_id>` in the background (so it keeps polling while waiting for approval).
   2. Read the printed `https://secrets.jimhillr.com/admin/approve?code=XXXX-XXXX` URL and 8-character code and immediately present a **one-tap clickable link / URL card** to Jim so he can approve with one tap (Cloudflare Access).
   3. Wait reactively for the background `chores creds login` command to exit `0` (`session active`).

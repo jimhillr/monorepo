@@ -33,7 +33,7 @@ pub enum WorkspaceIsolation {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AuthMethod {
-    BrokerDeviceLogin,
+    SecretsDeviceLogin,
     GithubAppAndCreds,
 }
 
@@ -41,7 +41,7 @@ impl AuthMethod {
     /// Return the `snake_case` name of this auth method.
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::BrokerDeviceLogin => "broker_device_login",
+            Self::SecretsDeviceLogin => "secrets_device_login",
             Self::GithubAppAndCreds => "github_app_and_creds",
         }
     }
