@@ -1,5 +1,10 @@
 # Merged, not closed: how gate-landed changes can show as merged (2026-12-05)
 
+> 2026-12-20: option A, for both forges and turned on, is proposed in
+> [forge decision 0018](../decisions/0018-gate-landed-changes-show-merged.md).
+> It also adds the GitLab MR branch and the CI skips this note left for
+> later. The trial is [show-merged-trial](../../issues/show-merged-trial.md).
+
 Jim asked that pull requests the gate lands show **Merged** instead of
 **Closed** on both GitHub and GitLab. Today the gate
 ([forge decision 0007](../decisions/0007-gate-pushes-to-both-forges.md),

@@ -231,13 +231,32 @@ pub fn same_repo_branch(pull: &Value) -> String {
     }
 }
 
-/// Whether a pull request, as `GET pulls/{n}` gives it, is already merged:
-/// the gate's push of its head to main made GitHub mark it so
-/// (`SHOW_MERGED`), and it must not be closed on top of that.
+/// A merge request's source branch, from GitLab's MR detail, when it lives
+/// in the same project as its target: the gate can push to it then. Empty
+/// for a fork or when GitLab didn't say. GitLab's twin of
+/// [`same_repo_branch`] (forge decision 0018).
+#[must_use]
+pub fn same_project_branch(mr: &Value) -> String {
+    let id = |k: &str| mr.get(k).and_then(Value::as_u64);
+    match (
+        id("source_project_id"),
+        id("target_project_id"),
+        mr.get("source_branch").and_then(Value::as_str),
+    ) {
+        (Some(s), Some(t), Some(name)) if s == t && !name.is_empty() => name.to_string(),
+        _ => String::new(),
+    }
+}
+
+/// Whether a pull request (`GET pulls/{n}`) or a merge request (`GET
+/// merge_requests/{iid}`) is already merged: the gate's landing push moved
+/// its branch onto main, so the forge marked it so (`SHOW_MERGED`, forge
+/// decision 0018), and it must not be closed on top of that.
 #[must_use]
 pub fn is_merged(pull: &Value) -> bool {
     pull.get("merged").and_then(Value::as_bool).unwrap_or(false)
         || pull.get("merged_at").is_some_and(|v| !v.is_null())
+        || pull.get("state").and_then(Value::as_str) == Some("merged")
 }
 
 #[cfg(test)]
@@ -266,6 +285,17 @@ mod tests {
         assert!(is_merged(&json!({"merged_at": "2026-12-05T08:00:00Z"})));
         assert!(!is_merged(&json!({"merged": false, "merged_at": null})));
         assert!(!is_merged(&json!({"message": "Not Found"})));
+        // GitLab says it with the MR's state.
+        assert!(is_merged(&json!({"state": "merged", "merged_at": null})));
+        assert!(!is_merged(&json!({"state": "opened", "merged_at": null})));
+    }
+
+    #[test]
+    fn only_an_mr_branch_in_this_project_can_be_moved() {
+        let mr = |source: u64| json!({"source_project_id": source, "target_project_id": 7, "source_branch": "claude/x"});
+        assert_eq!(same_project_branch(&mr(7)), "claude/x");
+        assert_eq!(same_project_branch(&mr(9)), "", "a fork");
+        assert_eq!(same_project_branch(&json!({"message": "Not Found"})), "");
     }
 
     #[test]

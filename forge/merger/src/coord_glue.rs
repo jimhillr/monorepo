@@ -23,7 +23,8 @@ use crate::decide::{GateInputs, Note, gate_rules, standing_approvals};
 use crate::front;
 use crate::github_glue::Hub;
 use crate::hub::{
-    counted_approvals, has_candidate_approval, human_approvals, is_merged, same_repo_branch,
+    counted_approvals, has_candidate_approval, human_approvals, is_merged, same_project_branch,
+    same_repo_branch,
 };
 
 /// Changes read closely per run on each forge; the rest wait for a later
@@ -651,9 +652,9 @@ async fn gitlab_change(
         checks_ok,
         verdict,
         co_authors: coord::co_authors(s(&commit, "message")),
-        // MRs keep closing for now: moving a GitLab branch starts a
-        // branch pipeline (forge/docs/research/2026-12-merged-not-closed.md).
-        branch: String::new(),
+        // The MR pipeline that moving the branch would start skips a
+        // gate-built head (.gitlab-ci.yml, forge decision 0018).
+        branch: same_project_branch(&detail),
         front: None,
         front_refused: None,
     };
@@ -1259,7 +1260,10 @@ pub async fn close_landed(env: &Env) -> Result<bool> {
                 Some(&json!({ "body": note })),
             )
             .await?;
-            if close {
+            // With SHOW_MERGED the landing push moved the branch too, so
+            // GitLab already shows the MR merged: note it, don't close it.
+            let merged = close && is_merged(&gl.get(&format!("merge_requests/{iid}")).await?);
+            if close && !merged {
                 gl.write(
                     Method::Put,
                     &format!("merge_requests/{iid}"),

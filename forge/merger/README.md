@@ -154,15 +154,17 @@ again. A landing queues its PR and MR to close at once, and the next even
 minute with anything to close spends its run on that instead of the GitLab
 read: a note naming the main commit and a close, at most 3 a run.
 
-**Merged, not closed** (`SHOW_MERGED = "1"`, off until trialled): the
-landing push to GitHub also moves the pull request's branch (same
+**Merged, not closed** (`SHOW_MERGED = "1"`, forge decision
+[0018](../docs/decisions/0018-gate-landed-changes-show-merged.md)): the
+landing push to the change's own forge also moves its branch (same
 repository only, not a fork) from the approved head to the landing commit,
-atomically with main. GitHub then finds the head on main and marks the pull
-request merged, so it shows as Merged and pane's Acknowledge page lists it.
-The closing minute still posts the note, reads the pull request first, and
-skips the close when it is already merged. If GitHub refuses the two-ref
-push, main is pushed alone as before and the pull request is closed. GitLab
-MRs keep closing for now. Design and trial:
+atomically with main. The forge then finds the head on main and marks the
+pull request or MR merged, so it shows as Merged and pane's Acknowledge
+page lists it. Main's SHA is the same on both forges as before, and there
+is no second CI wait. The closing minute still posts the note, reads the
+change first, and skips the close when it is already merged. If a forge
+refuses the two-ref push, main is pushed alone as before and the change is
+closed. Pull Request CI and MR pipelines skip the moved head. Design:
 [merged, not closed](../docs/research/2026-12-merged-not-closed.md).
 
 **When merges stop**, the same closing minutes comment once on each
