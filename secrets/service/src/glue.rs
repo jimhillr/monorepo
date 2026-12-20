@@ -449,6 +449,9 @@ impl DurableObject for BudgetObject {
         if let Some(op) = path.strip_prefix("/route/") {
             return route_op(&storage, op, &body).await;
         }
+        if let Some(op) = path.strip_prefix("/change/") {
+            return crate::glue_feed::change_op(&storage, op, &body).await;
+        }
         let b: Budget = storage.get("budget").await?.unwrap_or_default();
         if path == "/status" {
             return Response::from_json(&b);

@@ -14,6 +14,7 @@
 //! approver PII.
 
 pub mod access;
+pub mod change_feed;
 pub mod changes;
 pub mod git_relay;
 pub mod github;
@@ -47,6 +48,8 @@ mod tests {
 
 #[cfg(target_arch = "wasm32")]
 mod glue;
+#[cfg(target_arch = "wasm32")]
+mod glue_feed;
 #[cfg(target_arch = "wasm32")]
 mod glue_relay;
 #[cfg(target_arch = "wasm32")]

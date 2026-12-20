@@ -63,9 +63,11 @@ Next, as to-dos (one file each):
 - [relay-conditional-reads](../../issues/relay-conditional-reads.md):
   `If-None-Match` with cached ETags on `/changes` reads; a 304 doesn't count
   against the primary limit.
-- [relay-change-status-from-webhooks](../../issues/relay-change-status-from-webhooks.md):
-  keep each branch's PR number, head and checks from webhooks, so a thread
-  watching CI reads the broker, not GitHub.
+- relay-change-status-from-webhooks (done 2026-12-20): the relay keeps each
+  branch's PR number, head and checks from the merger's webhooks, so a
+  thread watching CI reads the relay, not GitHub
+  ([`change_feed.rs`](../../../secrets/service/src/change_feed.rs); GitLab
+  still to do: [issue](../../issues/relay-gitlab-status-from-webhooks.md)).
 - [relay-per-caller-budgets](../../issues/relay-per-caller-budgets.md):
   per-session budgets and a burst cap for relayed git and `/changes`, so one
   looping thread can't stop everyone.
