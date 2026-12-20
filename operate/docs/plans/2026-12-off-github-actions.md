@@ -33,6 +33,43 @@
 5. **Workers Paid is on since 2026-12-15**, so the job engine is no longer
    held to 10 ms of CPU per step. Steps can stay simple.
 
+## Already done or already planned (reviewed 2026-12-20)
+
+Jim, 2026-12-20 00:36 UTC: "A bunch of work was already done on my
+migrating off GHA ... We want to use workers whenever possible and only
+containers if an OS is needed." So every job below is a Worker step unless
+it needs an operating system (a shell, git, OpenTofu, gitleaks or cargo).
+
+Landed:
+
+- Retired workflows: All Auto Review, All CodeQL, Human review and PR
+  summary (GitLab !129), closed-PR cleanup and agent skills (GitLab !130),
+  Gate Land (#1489).
+- Moved to Workers: closed-PR Actions cache deletion on the merger's
+  webhook (#1685); the reviewer (forge decision 0008).
+- Cut: pane's every-push deploy and draft-PR runs (#1697), throttled
+  pane-redeploy and downloads (!130), daily cache pruning (#1459).
+- Job engine: decision 0003 (#1618), the Worker (#1690), live GitHub
+  cleanup jobs (#1694), then those moved back to Actions as GitHub-only
+  housekeeping (#1701).
+
+Planned elsewhere, which this plan follows rather than repeats:
+
+- Deploys: the deploy domain's phases (`deploy/docs/issues/deploy-phase-*`;
+  the nightly reconcile retires nightly-cd and pane-redeploy) and forge
+  [phase 5](../../../forge/issues/private-github-phase-5-deploys-off-runners.md).
+- OpenTofu: [deploy phase 3 tofu dispatch](../../../deploy/docs/issues/deploy-phase-3-tofu-dispatch.md)
+  sent plans and applies to a forge runner. With Jim's Container choice
+  they go to a job engine Container step instead; drift moves with
+  [jobs-infra-drift](../../issues/jobs-infra-drift.md).
+- Prebuilt tools: [prebuilt-binaries-off-github](../../../forge/issues/prebuilt-binaries-off-github.md)
+  (R2 plus a hash pin). Its build waited for an OS seat; it can use the
+  same Container step.
+- Billing: [vendor-billing-automation-in-pane](../../../cost/issues/vendor-billing-automation-in-pane.md)
+  is the Rust collector the free-tier usage job runs.
+- Open GitLab MRs on 2026-12-20: !133 (run-once CI), !134 (Playwright
+  cache) and !135 (human-task holds). None moves a non-CI workflow.
+
 ## Inventory (28 workflows, 2026-12-19)
 
 | Workflow | Trigger | Kind | Destination | To-do |
