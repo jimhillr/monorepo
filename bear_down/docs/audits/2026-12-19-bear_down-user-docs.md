@@ -72,7 +72,8 @@ put garbled text on the page fans see at `/help`.
    repository" (forge decision 0009 would make it private, and apps never
    link to GitHub), and a stale FAQ about the Yes / No / Confusing buttons
    retired on 2026-12-05.
-   [user-guide-plain-words](../../issues/user-guide-plain-words.md)
+   Fixed: the guide says Bear Down and our feedback service, links the
+   schedule and watch views, and drops the retired buttons item.
 7. **One 457-line page, no screenshots.** Sixteen sections served whole at
    `/help`, no contents, no pictures; a phone user scrolls past the watch
    guide and stats to reach Getting help.

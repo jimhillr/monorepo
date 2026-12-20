@@ -1,8 +1,8 @@
-# bear_down user guide
+# Bear Down user guide
 
 ## Who it's for
 
-bear_down is for Chicago Bears fans who watch the rest of the NFL on a
+Bear Down is for Chicago Bears fans who watch the rest of the NFL on a
 Sunday and wonder whom to cheer for. For every game on this week's slate it
 tells you which team to root for to give the Bears the best chance of
 winning the Super Bowl, and how much that game really matters. Fans of any
@@ -164,7 +164,7 @@ What you write helps us find verdicts that are wrong or badly explained.
 Here is exactly what the page sends and where it goes:
 
 - **Send** sends the game, the verdict shown, the team whose guide you are
-  reading, the ranking you are on and what you wrote to our telemetry
+  reading, the ranking you are on and what you wrote to our feedback
   service at `jimhillr-telemetry.jim-hill-r.workers.dev`, a separate
   address from the page, run on Cloudflare. Nothing else, and no id.
 - **Opening a ranking** (Bears Super Bowl, Make the playoffs or NFC North)
@@ -172,12 +172,13 @@ Here is exactly what the page sends and where it goes:
   once per visit, but only if you have agreed to measurement. It carries
   no id, so views can't be tied to you or to each other. If your browser
   has Do Not Track or Global Privacy Control turned on, it is never sent.
-- **Your IP address** is read by the telemetry service only to stop one
+- **Your IP address** is read by our feedback service only to stop one
   device from sending too many events at once. It is never stored.
-- **Where it ends up:** events are kept in Cloudflare Analytics Engine for
-  about 90 days. Each week the counts (how many fans disagreed with which
-  verdicts, and views per version) are published in this project's public
-  repository; what you wrote never is, and stays private until it expires.
+- **Where it ends up:** our feedback service keeps what it gets for about
+  90 days, then deletes it. Each week we count how many fans disagreed
+  with which verdicts, and how many views each version got, to decide what
+  to fix. Only those counts are kept longer. What you wrote is never
+  shared with anyone and is deleted when the 90 days are up.
 - **Page views:** Cloudflare Web Analytics, which hosts the site, counts
   visits without cookies or a personal id.
 
@@ -318,11 +319,13 @@ regular-season games at home, without an antenna.
    codes and no tracking.
 5. **Picks** in the menu returns to this week's games, and so does your
    browser's Back button. The watch plan has its own link
-   (`?view=watch`), so you can share it.
+   ([bear-down.jimhillr.com/?view=watch](https://bear-down.jimhillr.com/?view=watch)),
+   so you can share it.
 
 ## How to see the week ahead
 
-**Schedule** in the menu (or `?view=schedule` in the address) opens
+**Schedule** in the menu (or
+[bear-down.jimhillr.com/?view=schedule](https://bear-down.jimhillr.com/?view=schedule)) opens
 **The week ahead**: every game this week, in kickoff order under each
 day, so you don't need another site to follow your week.
 
@@ -475,7 +478,7 @@ itself, on this device only; none of them is sent anywhere:
   `localStorage`). Without it the page picks a version each time it loads
   and keeps nothing. Only the version is ever sent, never the id.
 - **A mark that you opened a ranking this visit**, only if you have agreed
-  to measurement, so the page tells our telemetry service at most once per
+  to measurement, so the page tells our feedback service at most once per
   visit (`bear_down.seen.…` in
   `sessionStorage`, which your browser clears when you close the tab). It
   is never made when Do Not Track or Global Privacy Control is on.
@@ -509,7 +512,7 @@ page with every dollar in and out is coming soon.
 ## Getting help
 
 - **"Loading this week's games…" never goes away, or the page says it
-  couldn't load the rooting guide.** Reload the page. bear_down needs a
+  couldn't load the rooting guide.** Reload the page. Bear Down needs a
   recent Chrome, Edge, Firefox or Safari with JavaScript turned on.
 - **The odds don't include a game that just ended.** A final usually
   shows within an hour on game days, but the checks only run in set
@@ -522,8 +525,6 @@ page with every dollar in and out is coming soon.
 - **"No games this week."** There are no games left to play in the week
   the page is showing, such as between the end of the regular season and
   the next update. Check back after the next update.
-- **Where did the Yes / No / Confusing buttons go?** We replaced them with
-  **Disagree? Tell us why**, so you can tell us what is wrong, and only when you choose to.
 - **The page shows a different team than I expected.** It opens on the
   team in the link, or else the team you starred, or else the Bears.
   Choose yours from the team list at the top left and tap the star at the
@@ -534,5 +535,5 @@ page with every dollar in and out is coming soon.
 
 To report a problem or a verdict you disagree with, tap **Disagree? Tell us
 why** on that game and say why. For
-anything else, tell the person who shared bear_down with you, with what you
+anything else, tell the person who shared Bear Down with you, with what you
 saw and on which device.
