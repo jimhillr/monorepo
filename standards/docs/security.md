@@ -59,7 +59,7 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
    trust." Nobody, person or machine, holds standing access to a live
    system (a deployed service, its data, DNS, a vendor account or a
    forge's settings or `main`). Machines get a credential minted per job
-   that expires within hours (forge OIDC or the secrets broker); people
+   that expires within hours (forge OIDC or secret management); people
    reach operator pages through Cloudflare Access with short sessions,
    and a page that changes a live system asks for an approval that
    expires. No new long-lived token is added; existing ones are issue
@@ -78,12 +78,12 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
 9. **Credentials are minted, short-lived and easy to rotate (Jim,
    2026-12-07).** "Secrets and credentials are excluded from the IaC
    rule, but we should state that we should minimize the number of human
-   processes to build root credentials and use IaC and broker designs to
+   processes to build root credentials and use IaC and secret management designs to
    mint new credentials as much as possible making credential lifetimes
    as short as possible and rotation as simple as possible." People make
    only the bootstrap root credentials no automation can, and that count
    only goes down; every other credential is minted by Infra Mint or the
-   secrets broker, never pasted in by hand; lifetimes are per job or
+   secret management, never pasted in by hand; lifetimes are per job or
    session where the vendor allows, else the shortest it offers; and
    rotating one is re-running its mint. Rule 3 of
    [risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md).

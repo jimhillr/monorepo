@@ -94,7 +94,7 @@ resource = "worker"
 name = "jimhillr-pane"
 
 [[names]]
-file = "secrets/broker/wrangler.toml"
+file = "secrets/service/wrangler.toml"
 resource = "worker"
 name = "jimhillr-secrets"
 

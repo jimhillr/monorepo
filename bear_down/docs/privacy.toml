@@ -1,0 +1,113 @@
+# What Bear Down keeps in your browser, what it sends and where
+# (design_system decision 0001, point 3). The standard privacy page is built
+# from this file once the app serves /privacy; until then the user guide's
+# Privacy section says the same in prose. web/tests/stored_choices.rs fails
+# when the page writes a storage key this file or the guide leaves out.
+
+app = "Bear Down"
+last_changed = "2026-12-19"
+
+[[stored]]
+key = "bear_down.star"
+kind = "local_storage"
+purpose = "preference"
+lifetime = "Until you unstar the team or clear site data"
+why = "The team you starred, so the page opens on it."
+
+[[stored]]
+key = "ds-theme"
+kind = "local_storage"
+purpose = "preference"
+lifetime = "Until you pick again or clear site data"
+why = "Dark or Light, if you picked one."
+
+[[stored]]
+key = "bear_down.watch_market"
+kind = "local_storage"
+purpose = "preference"
+lifetime = "Until you pick again or clear site data"
+why = "In market or Out of market, if you picked one, for the cheapest way to watch."
+
+[[stored]]
+key = "bear_down.team"
+kind = "local_storage"
+purpose = "preference"
+lifetime = "Deleted on your next visit"
+why = "An older version of the page kept every team you picked here. The page now deletes it and never writes it."
+
+[[stored]]
+key = "bear_down.ab_id"
+kind = "local_storage"
+purpose = "experiment"
+lifetime = "Until you clear site data"
+why = "A random id that keeps you on the same version of the page, A or B. Only the version is ever sent, never the id."
+
+[[stored]]
+key = "bear_down.seen"
+kind = "session_storage"
+purpose = "measurement"
+lifetime = "Until you close the tab"
+why = "A mark that you opened a ranking this visit (bear_down.seen.…), so the page reports it at most once. Not made when Do Not Track or Global Privacy Control is on."
+
+[[stored]]
+key = "static.cloudflareinsights.com"
+kind = "script"
+set_by = "Cloudflare"
+purpose = "measurement"
+lifetime = "Keeps nothing in your browser"
+leaves_device = true
+why = "Cloudflare Web Analytics counts page views without cookies or a personal id."
+exempt = "aggregate"
+
+[[stored]]
+key = "challenges.cloudflare.com"
+kind = "script"
+set_by = "Cloudflare"
+purpose = "necessary"
+lifetime = "The pass lives in the page's memory for 15 minutes"
+leaves_device = true
+why = "Cloudflare Turnstile runs once when the page first reads live scores and odds, to keep them to this site. It looks at signals from your browser to tell it from a script."
+
+[[sent]]
+what = "Feedback, only when you tap Send under Disagree? Tell us why: the game, the verdict shown, the team whose guide you are reading, the ranking you are on and what you wrote. No id."
+to = "Our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev, on Cloudflare"
+why = "To find verdicts that are wrong or badly explained. Sent only because you chose to, so it is offered under Do Not Track and Global Privacy Control too."
+kept = "About 90 days. What you wrote stays private and is never published."
+purpose = "necessary"
+counts_only = true
+
+[[sent]]
+what = "Which ranking and which version of the page (A or B) you opened, once per visit, with no id. Not sent under Do Not Track or Global Privacy Control."
+to = "Our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev, on Cloudflare"
+why = "To count views of each version of the page."
+kept = "About 90 days"
+purpose = "measurement"
+counts_only = true
+
+[[sent]]
+what = "Your IP address, which every request carries."
+to = "Our telemetry service and our scoreboard service"
+why = "Only to stop one device from sending too many requests at once. It is never stored, and the scoreboard service doesn't pass it on when it checks Turnstile's answer."
+kept = "Never stored"
+purpose = "necessary"
+
+[[sent]]
+what = "A request for live scores and the latest odds, with no cookie and no id."
+to = "Our scoreboard service, bear-down-live.jimhillr.com, on Cloudflare"
+why = "To show live scores and odds."
+kept = "No log of who asked is kept"
+purpose = "necessary"
+
+[[sent]]
+what = "Page views, without cookies or a personal id."
+to = "Cloudflare Web Analytics"
+why = "To count visits."
+kept = "As Cloudflare keeps Web Analytics data"
+purpose = "measurement"
+counts_only = true
+exempt = "aggregate"
+
+[[vendor]]
+name = "Cloudflare"
+role = "Hosts the site, runs our telemetry and scoreboard services, Web Analytics and Turnstile"
+location = "Cloudflare's global network (United States company)"

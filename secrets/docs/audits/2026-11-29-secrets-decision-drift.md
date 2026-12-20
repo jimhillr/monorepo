@@ -18,7 +18,7 @@ decision that set it up.
 - Secrets decision 0001, the vision plan, `stance.md`, the roadmap,
   `project.toml`, the README, the user guide and every issue in
   `secrets/docs/issues/`.
-- The broker: `secrets/broker/src/{policy,github,glue,lib}.rs`,
+- The broker: `secrets/service/src/{policy,github,glue,lib}.rs`,
   `wrangler.toml`, `mise.toml` and its README, and `chores/src/creds.rs`.
 - The sources stance.md cites, checked against the repo: repo decisions
   0010 and 0011, `standards/docs/secret-rotation.md`,
@@ -52,17 +52,17 @@ says leaked into a session log on 2026-11-28 (it gives the old expiry as
 Plan 4.7 (row 1: "Deploying the broker needs the credential root") and
 decision 0001's downsides ("Changes to it are `minting` changes under
 decision 0010") say no routine merge can change the broker. Today one can:
-`secrets/broker/**` and `chores/src/creds.rs` match no `credential` or
+`secrets/service/**` and `chores/src/creds.rs` match no `credential` or
 `minting` path in `standards/reviewers.toml` (only `infra/**`,
 `tofu_state/**`, `**/secrets.toml`, `mint.sh`, `infra-mint.yml` and
 `reviewers.toml` do), they aren't in `BLOCK_PATHS` in `auto-review.sh`, and
 `push-main.yml` runs `mise run deploy` (`wrangler deploy`) for
-`secrets/broker` with the routine `jimhillr-deploy` token. A change to
+`secrets/service` with the routine `jimhillr-deploy` token. A change to
 `agent_token_request()` in `github.rs` that widened the App token's
 permissions would deploy on merge. Jim approves every dev-plane change
 today, so the gap is in the rules rather than open in practice. The
 decision is right; the paths should change.
-Issue: [broker-changes-are-minting-changes.md](../issues/broker-changes-are-minting-changes.md).
+Issue: [service-changes-are-minting-changes.md](../issues/service-changes-are-minting-changes.md).
 
 ### 2. The rotation table misses live secrets
 
@@ -90,7 +90,7 @@ with `env.secret(...)`, which are plain Worker secrets: the plan's
 fallback, option C. The rotation table's "Where" says Secrets Store. The
 built version is fine for a first slice. The decision should say so, or
 the code should bind from Secrets Store.
-Issue: [broker-roots-not-in-secrets-store.md](../issues/broker-roots-not-in-secrets-store.md).
+Issue: [service-roots-not-in-secrets-store.md](../issues/service-roots-not-in-secrets-store.md).
 
 ### 4. The broker has no audit log or alerts
 
@@ -102,7 +102,7 @@ every session, and no alerts. All sessions share one `AGENT_KEY`, so a
 mint can't be traced to a session, and anyone holding the key can `/stop`
 minting for an hour. `/stop` also accepts any host string. That's a
 reasonable first slice, but the plan should say which controls wait.
-Issue: [broker-audit-log-and-alerts.md](../issues/broker-audit-log-and-alerts.md).
+Issue: [service-audit-log-and-alerts.md](../issues/service-audit-log-and-alerts.md).
 
 ### 5. Tokens on command lines
 
@@ -145,7 +145,7 @@ part of phase 2's agent-session work shipped first, in MR !61. Neither
 phase 0 nor 1 has started. `project.toml` still says `status =
 "phase-0"`, the README says the broker "will be" a service, and
 `secrets-phase-2-agent-sessions.md` reads as unstarted.
-Issue: [roadmap-records-broker-slice.md](../issues/roadmap-records-broker-slice.md).
+Issue: [roadmap-records-service-slice.md](../issues/roadmap-records-service-slice.md).
 
 ## Smaller notes
 
@@ -158,7 +158,7 @@ Issue: [roadmap-records-broker-slice.md](../issues/roadmap-records-broker-slice.
 - No token is put in a git remote URL anywhere in the repo (rule 13).
 - A pattern search of the tree for GitLab, GitHub, AWS, Slack and
   private-key formats found only test fixtures
-  (`royalty/model/src/secrets.rs`, `secrets/broker/src/github.rs`).
+  (`royalty/model/src/secrets.rs`, `secrets/service/src/github.rs`).
 - The cloud environment holds `AGENT_KEY` but `chores creds` reads
   `JIMHILLR_AGENT_KEY`, so in this session `chores creds` would fail.
   MR !72 reads both.
@@ -170,7 +170,7 @@ Issue: [roadmap-records-broker-slice.md](../issues/roadmap-records-broker-slice.
 - The App token the broker mints has `contents: write` on every branch.
   Only the ruleset stops a push to `main` (decision 0005 point 5).
   Conformance case 14 in forge's identities phase 4 issue covers it.
-- `secrets/broker/wrangler.toml` and the shared Worker tasks
+- `secrets/service/wrangler.toml` and the shared Worker tasks
   `cargo install worker-build` at deploy, which goes against "no Rust
   builds in CI". That's the deploy domain's call, not this one's.
 

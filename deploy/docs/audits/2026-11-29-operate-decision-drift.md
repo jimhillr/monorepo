@@ -30,7 +30,7 @@ Worker, preview deploys).
   `infra-drift.yml`, `infra-mint.yml`, `tofu-state-deploy.yml`,
   `pane-redeploy.yml`; `standards/scripts/deploy-check.sh`;
   `forge/ci/gitlab/*.yml`; `tofu_state/src/backend.rs`, `README.md`,
-  `mise.toml`; `secrets/broker/wrangler.toml`, `forge/merger/wrangler.toml`
+  `mise.toml`; `secrets/service/wrangler.toml`, `forge/merger/wrangler.toml`
   and every `DEPLOY_URL`; `infra/src/stacks/*.rs` (`prevent_destroy`);
   `chores/src/` (for the `chores deploy` commands); standards decision
   0001, `standards/docs/mise.md`, `planes.md`, `glossary.md`, `cost.md`,
@@ -102,10 +102,10 @@ Worker, preview deploys).
    `nightly-cd.yml` still cites "decision 0001", which is now ambiguous.
    Issue: [mark-standards-0001-amended](../../issues/mark-standards-0001-amended.md).
 8. **The targets list misses the secrets broker, and the gate deploys
-   itself.** `secrets/broker` (with a SQLite Durable Object) and
+   itself.** `secrets/service` (with a SQLite Durable Object) and
    `forge/merger` both have `DEPLOY_URL` and deploy through Push Main
    with the app token. Plan 5.12 still says only `tofu_state` has state.
-   Issue: [targets-miss-broker-and-gate](../../issues/targets-miss-broker-and-gate.md).
+   Issue: [targets-miss-broker-and-gate](../../issues/targets-miss-secrets-and-gate.md).
 9. **Project files.** `docs/project.toml` has `tier` and no
    `plane`/`kind`; no `docs/cost.toml` for a design built on a $0 cap;
    issues in `docs/issues/` instead of `issues/`; CONTRIBUTING points

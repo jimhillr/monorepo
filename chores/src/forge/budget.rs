@@ -4,7 +4,7 @@
 //! response. The numbers come from `[budgets]` in `standards/reviewers.toml`.
 //!
 //! This is the local guard: a JSON file in the user's state folder, shared
-//! by every `chores` run on this machine. The broker's `chores creds stop`
+//! by every `chores` run on this machine. Secret management's `chores creds stop`
 //! carries a stop to every session.
 
 use std::path::{Path, PathBuf};

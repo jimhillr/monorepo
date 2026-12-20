@@ -1,4 +1,4 @@
-# Plan: move minting, secret writes and their approvals off GitHub, into the broker and pane
+# Plan: move minting, secret writes and their approvals off GitHub, into secret management and pane
 
 - Status: Proposed (Jim approves it by approving its PR)
 - Date: 2026-12-12
@@ -7,10 +7,10 @@
   GitHub only a forge, can we make a plan to migrate our infra minting and
   secrets management off of GitHub. I think I'd rather do approvals in pane
   with much clearer information about what I'm approving. We can track
-  these changes in some change log as a part of our broker service I
+  these changes in some change log as a part of our secret management service I
   think?" Then: "As a part of the secret approval redesign I think every
   single secret that is ever written by any user need to go through an
-  approval flow in broker/pane and we should be able to track it. That
+  approval flow in secret management/pane and we should be able to track it. That
   includes root credentials."
 - Decision: [secrets 0004](../decisions/0004-mint-and-approve-in-pane.md)
 - Builds on: [the secrets vision](2026-11-secrets-vision.md) (sections 4.4
@@ -41,12 +41,12 @@ environment history, which say little and expire). GitHub's rule since
    lifetime and rotation. A merged change to it becomes one change request
    automatically. Nobody types workflow inputs again.
 2. **Every secret write needs an approval in pane and is tracked in the
-   broker's change log.** That covers minted tokens, rotations, scope
+   secret management's change log.** That covers minted tokens, rotations, scope
    changes, credential applies, and every value a person writes by hand,
    **root credentials included** (Jim, 2026-12-12). Jim approves with a
    passkey tap on a page that says in plain words what he is granting.
-3. **The broker (`jimhillr-secrets`) runs the mint and keeps the log.**
-   Roots move into Cloudflare Secrets Store, bound only to the broker. The
+3. **Secret management (`jimhillr-secrets`) runs the mint and keeps the log.**
+   Roots move into Cloudflare Secrets Store, bound only to secret management. The
    Infra Mint workflow, `mint.sh` and the `infra-credentials` environment
    retire. GitHub keeps hosting git, review and CI.
 4. **A full inventory of every secret** that exists, when it was last
@@ -99,20 +99,20 @@ environment history, which say little and expire). GitHub's rule since
 sequenceDiagram
     participant PR as PR on a forge
     participant Gate as Gate (only writer of main)
-    participant Broker as Broker (jimhillr-secrets)
+    participant Secret management as Secret management (jimhillr-secrets)
     participant Pane as pane (behind Access)
     participant Jim as Jim (passkey)
     participant Target as Target secret (Secrets Store, Worker secret, forge CI secret)
     PR->>Gate: change to infra/docs/secrets.toml or infra/src lands on main
-    Gate->>Broker: change request: commit, diff of declarations, plan hash
-    Broker->>Broker: classify (scopes added and removed, targets, level), log "requested"
-    Broker->>Pane: pending request with its summary
+    Gate->>Secret management: change request: commit, diff of declarations, plan hash
+    Secret management->>Secret management: classify (scopes added and removed, targets, level), log "requested"
+    Secret management->>Pane: pending request with its summary
     Jim->>Pane: reads summary, taps passkey
-    Pane->>Broker: signed approval record (request hash, nonce, 30 min expiry)
-    Broker->>Broker: verify signature, log "approved"
-    Broker->>Target: mint at the vendor and write the value (never logged)
-    Broker->>Broker: log "written" with value fingerprint and expiry
-    Broker->>Pane: done, or failed with the vendor's error in plain words
+    Pane->>Secret management: signed approval record (request hash, nonce, 30 min expiry)
+    Secret management->>Secret management: verify signature, log "approved"
+    Secret management->>Target: mint at the vendor and write the value (never logged)
+    Secret management->>Secret management: log "written" with value fingerprint and expiry
+    Secret management->>Pane: done, or failed with the vendor's error in plain words
 ```
 
 The same request, approve, write and log steps apply to a value a person
@@ -123,7 +123,7 @@ credential (section 8). Only the first step differs.
 
 One card per change request, newest first, on pane's **Approvals** page.
 It replaces the GitHub environment review. Everything on it comes from the
-broker, which computed it from the declarations and the plan, not from text
+secret management, which computed it from the declarations and the plan, not from text
 an agent wrote.
 
 1. **One line in plain words.** "Give `CLOUDFLARE_INFRA_READ_TOKEN` DNS
@@ -133,7 +133,7 @@ an agent wrote.
    a hand-written value, the reason the writer typed.
 3. **Scopes, as a diff.** Per credential: added in green, removed in red,
    unchanged folded. Permission group names as the vendor spells them,
-   each with a one-line explanation from a table the broker keeps ("DNS
+   each with a one-line explanation from a table secret management keeps ("DNS
    Write: can add, change or delete DNS records on the zone").
 4. **Where the value goes and for how long.** Each target (Secrets Store,
    a Worker's secret, a forge CI secret), its credential level (`read`,
@@ -163,10 +163,10 @@ four mint runs would have been one or two taps.
 
 ## 6. Every secret write goes through pane (Jim, 2026-12-12)
 
-### 6.1 Writes the broker makes
+### 6.1 Writes secret management makes
 
 Mints, rotations and scope changes from the declarations (section 4). The
-broker writes each value straight from the vendor's response into its
+secret management writes each value straight from the vendor's response into its
 targets, as `mint.sh` does today, and the value is never logged, stored in
 the change log or shown to anyone.
 
@@ -181,10 +181,10 @@ this plan he writes them in pane instead:
    he picks a **declared** name and target from `docs/secrets.toml`. A
    name that isn't declared can't be written; declaring it is a PR.
 2. He pastes the value. pane encrypts it in the browser before it leaves
-   the page: ML-KEM-768 to the broker's public key, then AES-256-GCM (the
+   the page: ML-KEM-768 to secret management's public key, then AES-256-GCM (the
    RustCrypto `ml-kem` and `aes-gcm` crates in pane's WebAssembly). The
    connection is also hybrid post-quantum TLS at Cloudflare's edge.
-3. The broker holds the ciphertext for at most 30 minutes, in the request,
+3. Secret management holds the ciphertext for at most 30 minutes, in the request,
    and makes the approval card (section 5): who wrote it, the target, the
    reason, and whether it replaces a value (and so should be rotated at
    the vendor too).
@@ -193,7 +193,7 @@ this plan he writes them in pane instead:
    reviewing the summary, so a wrongly picked target is caught. Once a second
    person holds a role, a `root` level write needs an approver who isn't
    the writer.
-5. The broker decrypts, writes to the target, discards the plaintext and
+5. Secret management decrypts, writes to the target, discards the plaintext and
    the ciphertext, and logs a fingerprint (section 9).
 
 This keeps the "key lives only in its target secret" rule: the value goes
@@ -203,8 +203,8 @@ and nowhere else keeps it.
 ### 6.3 Roots
 
 Roots (the token-making Cloudflare token, the GitHub App keys, Auth0
-management credentials, the broker's own signing keys) are `root` level.
-They live in Secrets Store, bound only to the broker
+management credentials, secret management's own signing keys) are `root` level.
+They live in Secrets Store, bound only to secret management
 ([vision 4.5](2026-11-secrets-vision.md#45-where-roots-live)). Writing or
 rotating one is a request like any other, with the strictest card:
 always Jim, never batched, and the card names every credential the root
@@ -221,9 +221,9 @@ can). So:
   also reads each target's last-updated time and compares it with the
   change log. A value changed with no `written` entry is an **unapproved
   write**: it opens a FIX whose runbook treats it as leaked (rotate
-  through pane), and the broker alerts Jim.
-- **Break-glass.** The first root (the token that lets the broker write
-  to Secrets Store) can't come through the broker, and a broker outage
+  through pane), and secret management alerts Jim.
+- **Break-glass.** The first root (the token that lets secret management write
+  to Secrets Store) can't come through secret management, and a secrets outage
   could need a dashboard write. Each is done from a runbook, then
   recorded in pane as a `break-glass` request that Jim approves after the
   fact, so it is still in the log. The audit closes its FIX once that
@@ -248,15 +248,15 @@ can). So:
    doesn't declare them. The PR then adds the scope in the same change,
    and the mint lands right after merge.
 5. **One read credential per stack.** So a scope change for one stack
-   never breaks another stack's plans. The broker's per-job read tokens
+   never breaks another stack's plans. Secret management's per-job read tokens
    (secrets phase 2) make this free later; until then it's a few more
    declared tokens.
 
 ## 8. Applies
 
 Infra Apply's credential runs wait today for Jim in the `infra-credentials`
-environment. In phase 3 the apply job asks the broker for its apply token,
-sending the saved plan and the guard report. The broker classifies the
+environment. In phase 3 the apply job asks secret management for its apply token,
+sending the saved plan and the guard report. Secret management classifies the
 plan ([vision 4.7](2026-11-secrets-vision.md#47-keeping-jim-in-control-of-routine-minting)):
 when every touched cell of the run matrix is `auto`, it mints a 15-minute
 token bound to the plan hash; otherwise it opens an approval card
@@ -268,8 +268,8 @@ decision 0009), nothing waits on a forge runner at all.
 
 ## 9. The change log
 
-Part of the broker, as Jim suggested, because the broker is the only thing
-that sees every request, approval and write; it stays within "the broker
+Part of secret management, as Jim suggested, because secret management is the only thing
+that sees every request, approval and write; it stays within "secret management
 only issues tokens" because it records only its own actions.
 
 - **Entries.** One per event: `requested`, `approved`, `declined`,
@@ -278,24 +278,24 @@ only issues tokens" because it records only its own actions.
   code). Each has the time, request id, credential name, target, level, scopes before and after (names only), who asked (PR, commit, or
   person), who approved and with which passkey id, the plan or request
   hash, expiry, and a **fingerprint** of the value: HMAC-SHA-384 under a
-  broker key in Secrets Store, so we can tell which value is live without
+  secret management key in Secrets Store, so we can tell which value is live without
   storing anything that reveals it. Never a value.
 - **Tamper-evident.** Entries are hash-chained (SHA-384 of the previous
-  entry), and the broker signs each day's head with ML-DSA-65 (the
+  entry), and secret management signs each day's head with ML-DSA-65 (the
   RustCrypto `ml-dsa` crate, built for wasm). A verifier in `chores`
   checks the chain and signatures.
-- **Where it lives.** In the broker's SQLite-backed Durable Object, which
+- **Where it lives.** In secret management's SQLite-backed Durable Object, which
   it already uses for sessions: runtime writes faster than the gate lands
   PRs are why files can't be the primary here (AGENTS.md "Files before
   databases"; decision 0004 says so). A copy goes to the repo every day,
   as JSON Lines on a `secrets-log` data branch on both forges (like the
-  `claims` branch), so agents and pane read it as files and a broker loss
-  loses at most a day. That export is a Worker cron in the broker's
+  `claims` branch), so agents and pane read it as files and a secret management service loss
+  loses at most a day. That export is a Worker cron in secret management's
   `wrangler.toml`, listed by `chores schedules` (no hidden crons).
 - **Retention.** 400 days in the Durable Object; forever in git.
 - **Shown in pane** as a **Changes** page: filter by credential, target,
   person or PR.
-- **Alerts** (closing [broker-audit-log-and-alerts](../issues/broker-audit-log-and-alerts.md)):
+- **Alerts** (closing [service-audit-log-and-alerts](../issues/service-audit-log-and-alerts.md)):
   an unapproved write, a refused `credential` or `root` request, a request
   from a caller the policy doesn't name, or a chain that fails to verify
   emails Jim through the observability domain's paging.
@@ -363,10 +363,10 @@ review dates.
 | Piece | Seat 1 (SaaS) | Seat 2 (SaaS) | Seat 3 (self-hosted) |
 | --- | --- | --- | --- |
 | Root store | Cloudflare Secrets Store: `on` from phase 4 | Bitwarden Secrets Manager free plan (3 machine accounts, 3 projects): `named`, a candidate until Jim signs it off | OpenBao on our own nodes: `named` ([vision 7](2026-11-secrets-vision.md#7-later)) |
-| Change log | Broker Durable Object: `on` from phase 1 | The `secrets-log` data branch on GitHub and GitLab (both forges hold it): `on` from phase 1 | The same branch on Forgejo once it is our third forge: `named` |
-| Approval UI and broker | pane and the broker on Cloudflare Workers: `on` | none: approvals are passkey-signed records any copy of the broker can verify, so a second host only needs to run the same code | The broker on our own nodes ([roadmap phase 5](../roadmap.md)): `named` |
+| Change log | Secret management Durable Object: `on` from phase 1 | The `secrets-log` data branch on GitHub and GitLab (both forges hold it): `on` from phase 1 | The same branch on Forgejo once it is our third forge: `named` |
+| Approval UI and secret management | pane and secret management on Cloudflare Workers: `on` | none: approvals are passkey-signed records any copy of secret management can verify, so a second host only needs to run the same code | Secret management on our own nodes ([roadmap phase 5](../roadmap.md)): `named` |
 
-Phase 5 fills in the root store and broker rows of the
+Phase 5 fills in the root store and secret management rows of the
 [vendor register](../../../reliability/docs/vendors.md) (row 11 today says
 "values minted by Infra Mint" into GitHub and Cloudflare secrets).
 
@@ -386,9 +386,9 @@ Phase 5 fills in the root store and broker rows of the
 Git hosting, review and CI runners (until forge decision 0009 moves CI),
 like GitLab. While GitHub CI still runs jobs that read a stored secret,
 that secret's target may be a GitHub environment or repository secret, and
-the broker writes it there through the infra GitHub App; that's using
+secret management writes it there through the infra GitHub App; that's using
 GitHub as a forge's CI, not as a secrets manager, and those targets go as
-jobs move to broker-minted per-job tokens (secrets phase 2 and 3).
+jobs move to secrets-minted per-job tokens (secrets phase 2 and 3).
 
 ## 13. Phases
 
@@ -400,16 +400,16 @@ under decision 0010.
 | Phase | Outcome | Gate to leave it | Issue |
 | --- | --- | --- | --- |
 | 0. Declare and check | `infra/docs/secrets.toml` drives minting; `infra mint` in Rust replaces `mint.sh`; Infra Mint mints what the merged diff changed with no typed inputs; `infra scopes --check` fails a PR whose stacks read beyond their read credential; one read credential per stack | A scope change lands and mints with one approval and no typed input; a PR with a scope gap fails CI | [mint-in-pane-0-declarations-and-scope-check.md](../../issues/mint-in-pane-0-declarations-and-scope-check.md) |
-| 1. Change log | Broker change log (hash chain, ML-DSA daily signatures, fingerprints), Infra Mint and the broker's own mints write to it over OIDC, daily export to `secrets-log`, alerts; pane **Changes** page read-only; the inventory (section 9.1) as `inventory.json` and pane's **Inventory** page, with every existing secret starting as `before-the-log` | Every mint since the phase landed is in the log and the chain verifies in `chores` | [mint-in-pane-1-change-log.md](../../issues/mint-in-pane-1-change-log.md) |
-| 2. Approve in pane | Approval cards (section 5) and passkey approval records; the env gate in Infra Mint and Infra Apply accepts a broker record and the GitHub environment review is dropped; Jim registers his passkey (human task with runbook) | Two weeks of mints and credential applies approved only in pane | [mint-in-pane-2-approvals.md](../../issues/mint-in-pane-2-approvals.md), with the UI in [pane's passkey page issue](../../../pane/issues/broker-passkey-approval-page.md) |
+| 1. Change log | Secret management change log (hash chain, ML-DSA daily signatures, fingerprints), Infra Mint and secret management's own mints write to it over OIDC, daily export to `secrets-log`, alerts; pane **Changes** page read-only; the inventory (section 9.1) as `inventory.json` and pane's **Inventory** page, with every existing secret starting as `before-the-log` | Every mint since the phase landed is in the log and the chain verifies in `chores` | [mint-in-pane-1-change-log.md](../../issues/mint-in-pane-1-change-log.md) |
+| 2. Approve in pane | Approval cards (section 5) and passkey approval records; the env gate in Infra Mint and Infra Apply accepts a secrets record and the GitHub environment review is dropped; Jim registers his passkey (human task with runbook) | Two weeks of mints and credential applies approved only in pane | [mint-in-pane-2-approvals.md](../../issues/mint-in-pane-2-approvals.md), with the UI in [pane's passkey page issue](../../../pane/issues/secrets-passkey-approval-page.md) |
 | 3. Every write through pane | **Write a secret** page with in-browser ML-KEM encryption; every hand write (Stripe, GitLab, App keys) moves to it; the live audit flags unapproved writes; break-glass runbook | A month with no unapproved write left open, and every inventory row past `before-the-log` within one rotation cycle | [mint-in-pane-3-every-write-through-pane.md](../../issues/mint-in-pane-3-every-write-through-pane.md) |
-| 4. Broker mints, roots in Secrets Store | Roots in Secrets Store bound only to the broker; the broker runs the mint; Infra Apply's credential runs get plan-bound tokens from it; Infra Mint, `infra mint`'s GitHub writer for roots and the `infra-credentials` environment retire; decision 0011 superseded | No root in any GitHub secret; Infra Mint deleted | [mint-in-pane-4-broker-mints-roots.md](../../issues/mint-in-pane-4-broker-mints-roots.md) |
+| 4. Secret management mints, roots in Secrets Store | Roots in Secrets Store bound only to secret management; secret management runs the mint; Infra Apply's credential runs get plan-bound tokens from it; Infra Mint, `infra mint`'s GitHub writer for roots and the `infra-credentials` environment retire; decision 0011 superseded | No root in any GitHub secret; Infra Mint deleted | [mint-in-pane-4-service-mints-roots.md](../../issues/mint-in-pane-4-service-mints-roots.md) |
 | 5. Other seats | Root store seat 2 and 3 designed and off, vendor register row 11 updated, the triggers that would turn them on | Register row reviewed by the reliability actor | [mint-in-pane-5-other-seats.md](../../issues/mint-in-pane-5-other-seats.md) |
 
 Phase 0 is independent and fixes today's pain; it can start at once.
 Phases 1 and 2 overlap with
-[broker-audit-log-and-alerts](../issues/broker-audit-log-and-alerts.md),
-[broker-roots-not-in-secrets-store](../issues/broker-roots-not-in-secrets-store.md)
+[service-audit-log-and-alerts](../issues/service-audit-log-and-alerts.md),
+[service-roots-not-in-secrets-store](../issues/service-roots-not-in-secrets-store.md)
 and [secrets phase 3](../issues/secrets-phase-3-write-and-credential-levels.md),
 which now point here.
 
@@ -431,15 +431,15 @@ stay off, so $0.
 
 ## 15. Downsides
 
-- **The broker becomes the only way to write a secret.** If it's down,
+- **Secret management becomes the only way to write a secret.** If it's down,
   no rotation or hand write happens; running products are unaffected,
   since none calls it. Break-glass (section 6.4) covers an emergency, at
   the price of an after-the-fact entry.
 - **pane becomes a credential surface.** Its approval and write pages
   must stay behind Access with short sessions (zero-trust phase 4), and a
-  pane bug could show a misleading summary. The broker computes every
+  pane bug could show a misleading summary. Secret management computes every
   summary, signs the request hash the passkey signs, and a change to the
-  broker or to the summary code is a `minting` change.
+  secret management or to the summary code is a `minting` change.
 - **Passkeys are classical crypto** (section 11), and losing Jim's passkey
   means a dashboard recovery. The runbook keeps a second passkey on a
   separate device.

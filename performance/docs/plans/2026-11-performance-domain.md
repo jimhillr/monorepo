@@ -13,7 +13,7 @@
   Core Web Vitals `metric` evals from Cloudflare Web Analytics.
 - **Workers.** Twelve `wrangler.toml` files (cahokia, cookbook, pane,
   bear_down, controlled_chaos, sparkhill twice, design_system's preview,
-  telemetry, tofu_state, the forge merger and the secrets broker). None has
+  telemetry, tofu_state, the forge merger and secret management). None has
   a CPU, latency, startup or size budget, and nothing reads how close any
   of them is to Workers Free's 10 ms CPU per request or 3 MB bundle. Past
   those, requests fail or deploys are refused.

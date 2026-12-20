@@ -26,7 +26,7 @@
 #   the job log.
 # - Deploys, cd evals and smoke tests (level 3, case 10).
 # - Nightly, cron and credential workflows (credential jobs stay GitHub-only
-#   until the phase 4 broker).
+#   until the phase 4 OIDC token exchange).
 #
 # Images are pinned by digest; mise is pinned by version.
 

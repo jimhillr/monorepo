@@ -15,7 +15,6 @@ mod live;
 mod odds;
 mod schedule;
 mod sitepass;
-mod stored;
 mod teams;
 mod watch;
 mod week_ahead;
@@ -59,6 +58,19 @@ fn bears() -> Option<(String, String)> {
 /// 0001). Apps never link to the repository (forge decision 0009).
 const GUIDE: &str = "/help";
 
+/// Where every Privacy link goes: the guide's Privacy section until the
+/// app serves the standard page at `/privacy` from `docs/privacy.toml`
+/// (design_system decision 0001, point 9), then `/privacy`.
+fn privacy_href() -> String {
+    format!("{GUIDE}#privacy")
+}
+
+/// The one line under the games, where feedback is collected, before its
+/// Privacy link. Everything else the page keeps or sends is in
+/// `docs/privacy.toml` and on the Privacy page.
+const PRIVACY_LINE: &str =
+    "Feedback is sent only when you tap Send, with no id, and what you write stays private.";
+
 /// Bear Down's sponsor page on its own sponsorship portal, once that
 /// exists (cost/docs/plans/2026-12-sponsorship-portal.md, phase 3). `None`
 /// for now: apps never link to GitHub, so the GitHub Sponsors link came
@@ -77,7 +89,7 @@ fn support() -> Support {
 fn footer_links() -> Vec<FooterLink> {
     vec![
         FooterLink::about(),
-        FooterLink::privacy(format!("{GUIDE}#privacy")),
+        FooterLink::privacy(privacy_href()),
         FooterLink::help(format!("{GUIDE}#getting-help")),
     ]
 }
@@ -867,9 +879,12 @@ fn Guide(
 
             footer {
                 if week_now.is_some() {
+                    // One short line where data is collected; the facts live in
+                    // docs/privacy.toml and the guide (design_system decision
+                    // 0001, point 9).
                     p { class: "privacy",
-                        "Feedback is sent only when you tap Send under \u{201c}Disagree? Tell us why\u{201d}: the game, the verdict shown, the team whose guide you are reading, the ranking and what you write go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev. Unless your browser sends Do Not Track or Global Privacy Control, opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. What you write stays private and is kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in. "
-                        {stored::NOTE}
+                        "{PRIVACY_LINE} "
+                        a { href: privacy_href(), "Privacy" }
                     }
                 }
                 p {

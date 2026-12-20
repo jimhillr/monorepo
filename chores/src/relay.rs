@@ -1,10 +1,10 @@
-//! The broker relay's client (forge decision 0014). Agent sessions push
+//! Secret management relay's client (forge decision 0014). Agent sessions push
 //! `claude/*` branches and open, edit, comment on and read their changes
-//! through the broker, which holds every forge token and picks the forge
+//! through secret management, which holds every forge token and picks the forge
 //! for each branch. The session needs no token: in the cloud environment
-//! the network secret adds the agent key to every request to the broker.
+//! the network secret adds the agent key to every request to secret management.
 //!
-//! - `chores creds push`: `git push <broker>/git/push/<branch>.git`.
+//! - `chores creds push`: `git push <secret management>/git/push/<branch>.git`.
 //! - `chores creds delete`: the same URL with a delete refspec.
 //! - `chores creds pr`: `POST /changes`.
 //! - `chores creds change status|checks|update|comment`: `/changes/<branch>`.
@@ -16,19 +16,19 @@ use std::process::{Command, Stdio};
 use anyhow::{Context, Result, bail};
 use clap::Subcommand;
 
-use crate::creds::{broker_key, broker_url, split_status};
+use crate::creds::{secrets_key, secrets_url, split_status};
 
-/// The URL a branch is pushed to, through the broker.
-pub fn push_url(broker: &str, branch: &str) -> String {
-    format!("{}/git/push/{branch}.git", broker.trim_end_matches('/'))
+/// The URL a branch is pushed to, through secret management.
+pub fn push_url(base: &str, branch: &str) -> String {
+    format!("{}/git/push/{branch}.git", base.trim_end_matches('/'))
 }
 
 /// The URL a clone or fetch goes through, from whichever forge is up.
-pub fn fetch_url(broker: &str) -> String {
-    format!("{}/git/monorepo.git", broker.trim_end_matches('/'))
+pub fn fetch_url(base: &str) -> String {
+    format!("{}/git/monorepo.git", base.trim_end_matches('/'))
 }
 
-/// Only `claude/*` branches go through the relay; the broker refuses the rest.
+/// Only `claude/*` branches go through the relay; secret management refuses the rest.
 pub fn check_branch(branch: &str) -> Result<()> {
     if !branch.starts_with("claude/") || branch.len() <= "claude/".len() {
         bail!("the relay pushes only claude/* branches, not {branch:?}");
@@ -54,14 +54,14 @@ pub fn push_args(url: &str, branch: &str, delete: bool, named: bool) -> Vec<Stri
 
 fn git_push(root: &Path, branch: &str, delete: bool, named: bool) -> Result<bool> {
     check_branch(branch)?;
-    let url = push_url(&broker_url(), branch);
+    let url = push_url(&secrets_url(), branch);
     let mut cmd = Command::new("git");
     cmd.current_dir(root)
         .args(push_args(&url, branch, delete, named));
     // The relay doesn't serve Git LFS yet (secrets/issues/relay-lfs.md), and
     // the objects already on main are on both forges.
     cmd.env("GIT_LFS_SKIP_PUSH", "1");
-    if let Some(key) = broker_key()? {
+    if let Some(key) = secrets_key()? {
         // GIT_CONFIG_* keeps the key off argv, where `ps` could see it.
         cmd.env("GIT_CONFIG_COUNT", "1")
             .env("GIT_CONFIG_KEY_0", "http.extraHeader")
@@ -70,7 +70,7 @@ fn git_push(root: &Path, branch: &str, delete: bool, named: bool) -> Result<bool
     Ok(cmd.status().context("running git push")?.success())
 }
 
-/// Push a branch through the relay. The broker sends it to the forge it
+/// Push a branch through the relay. Secret management sends it to the forge it
 /// chose for the branch on its first push.
 pub fn push(root: &Path, branch: &str, named: bool) -> Result<bool> {
     let ok = git_push(root, branch, false, named)?;
@@ -110,7 +110,7 @@ pub fn change_path(branch: &str, suffix: &str) -> String {
 }
 
 fn call(method: &str, path: &str, body: Option<&serde_json::Value>) -> Result<serde_json::Value> {
-    let url = format!("{}{path}", broker_url());
+    let url = format!("{}{path}", secrets_url());
     let body = body.map(serde_json::Value::to_string);
     let mut child = Command::new("curl")
         .args(["-K", "-"])
@@ -120,7 +120,7 @@ fn call(method: &str, path: &str, body: Option<&serde_json::Value>) -> Result<se
         .spawn()
         .context("running curl")?;
     if let Some(mut stdin) = child.stdin.take() {
-        let key = broker_key()?;
+        let key = secrets_key()?;
         stdin.write_all(curl_config(method, &url, key.as_deref(), body.as_deref()).as_bytes())?;
     }
     let out = child.wait_with_output()?;
@@ -128,7 +128,7 @@ fn call(method: &str, path: &str, body: Option<&serde_json::Value>) -> Result<se
     let v: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
     if !(200..300).contains(&status) {
         let why = v["error"].as_str().unwrap_or("no answer");
-        bail!("broker answered {status}: {why}");
+        bail!("secret management answered {status}: {why}");
     }
     Ok(v)
 }

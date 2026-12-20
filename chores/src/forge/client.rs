@@ -95,7 +95,7 @@ impl Repo {
     }
 }
 
-/// Where the token comes from: `chores creds token <host>` (the broker, via
+/// Where the token comes from: `chores creds token <host>` (secret management, via
 /// the identities work) first, then the environment.
 pub fn token_for(host: &str) -> Result<String> {
     if let Some(t) = creds_token(host) {
@@ -135,7 +135,7 @@ fn creds_token(host: &str) -> Option<String> {
     (out.status.success() && !token.is_empty()).then_some(token)
 }
 
-/// Tells the broker to stop minting for `host`, so every session stops.
+/// Tells secret management to stop minting for `host`, so every session stops.
 pub fn creds_stop(host: &str) {
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::process::Command::new(exe)
@@ -152,7 +152,7 @@ pub struct Client<'a> {
     token: String,
     transport: &'a dyn Transport,
     budget: Budget,
-    /// Called with the host after a rate-limit answer, to tell the broker.
+    /// Called with the host after a rate-limit answer, to tell secret management.
     on_stop: fn(&str),
 }
 

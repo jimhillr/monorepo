@@ -21,7 +21,7 @@ runbook: forge/docs/runbooks/cloud-environment-tokens.md
 
 ## Why it can't be automated
 
-Agents must never see, enter or make token values, and only the account owner can make project tokens or change cloud environment settings. The secrets domain's broker (secrets plan section 4.8) is designed to remove this task: agent sessions would get short-lived tokens instead of a long-lived one pasted into an environment variable.
+Agents must never see, enter or make token values, and only the account owner can make project tokens or change cloud environment settings. The secrets domain's secret management (secrets plan section 4.8) is designed to remove this task: agent sessions would get short-lived tokens instead of a long-lived one pasted into an environment variable.
 
 ## Runbook
 

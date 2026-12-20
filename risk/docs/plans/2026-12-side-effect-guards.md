@@ -35,7 +35,7 @@ it", which is the gap review leaves.
 
 | Effect | Where it matters most | Today |
 | --- | --- | --- |
-| Outbound network (`net`, Worker `fetch`) | Workers holding tokens or personal data; CLIs in CI | Not checked. 9 crates call `worker::Fetch` (forge merger, reviewer and gate, secrets broker, pane, sponsor, bear_down live, auth_sdk token_check and edge_flags) |
+| Outbound network (`net`, Worker `fetch`) | Workers holding tokens or personal data; CLIs in CI | Not checked. 9 crates call `worker::Fetch` (forge merger, reviewer and gate, secret management, pane, sponsor, bear_down live, auth_sdk token_check and edge_flags) |
 | Filesystem (`fs`) | CLIs and build scripts in CI | Not checked (412 `std::fs::` uses, nearly all in `chores` and admin CLIs) |
 | Processes (`process`) | CLIs and build scripts in CI | Not checked (52 `std::process::Command` uses) |
 | Environment and secrets (`env`) | Anything that runs while a token is in the environment | Not checked (49 `std::env::var` uses) |
@@ -143,7 +143,7 @@ the hooks and PR CI today; layer 4 is a small library.
 Started on 2026-12-19: the list, `chores effects` (the SEC-010 and
 SEC-011 audit checks, `--sync`, and `--base` in the Security summary) and
 security rule 10. "Warnings first" is per project: the 9 projects that
-carry the list now (`secrets/broker`, `forge/gate`, `forge/reviewer`,
+carry the list now (`secrets/service`, `forge/gate`, `forge/reviewer`,
 `sponsor`, `bear_down/live`, `auth_sdk/token_check`,
 `auth_sdk/edge_flags`, `auth_sdk/authz`, `product_db`) fail clippy on an
 undeclared effect, and the other 42 are in
@@ -196,7 +196,7 @@ calls by name, so the list grows as we find escape hatches (for example
 ### Later: audited dependencies (cargo-vet)
 
 Once layers 1 to 3 run, trial cargo-vet on the two projects that hold
-the most power, `secrets/broker` and `forge` (the gate, merger and
+the most power, `secrets/service` and `forge` (the gate, merger and
 reviewer). Import the public audit sets, record our 1,254 unique crates
 as exemptions, and let the exemptions list only shrink (the same
 ratchet as the quality and post-quantum checks). New or updated crates
@@ -213,7 +213,7 @@ small.
 | 2 | Layer 2: Cackle pinned in `mise.toml`, `cackle.toml` per lockfile, PR CI and nightly runs, as warnings for two weeks, then errors | A code PR | $0 |
 | 3 | Layer 3: deploy builds with no token (`--no-build`); Cackle's sandbox on in CI (bubblewrap on the runner) | A code PR in `standards/tasks` and the workflows | $0 |
 | 4 | Layer 4: `[[egress]]` in the risk model, the egress wrapper, the drift rule; the 9 crates that fetch move onto it | A design PR, then one PR per Worker | $0 |
-| 5 | cargo-vet trial on `secrets/broker` and `forge` | A code PR; Jim decides whether to widen | $0 |
+| 5 | cargo-vet trial on `secrets/service` and `forge` | A code PR; Jim decides whether to widen | $0 |
 
 ## Cost at scale
 

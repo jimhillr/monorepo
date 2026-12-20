@@ -1,7 +1,7 @@
 # Make the pane GitHub App
 
 - **Kind:** one-time, then a key rotation every 365 days
-- **Status:** open ([task](../../../issues/human/make-pane-github-app.md)), once pane's `/api/priorities` route is deployed
+- **Status:** done 2026-12-19 (HUM-058Y): App ID **6303902**, set as `PANE_APP_ID` in [`pane/cloudflare/wrangler.toml`](../../../pane/cloudflare/wrangler.toml). Rotate the key every 365 days (the `pane-github-app` check in `standards/settings.toml`)
 - **Time:** about 5 minutes, desktop browser
 - **Cost:** $0 (GitHub Apps are free; the key is a Worker secret on Workers Free)
 

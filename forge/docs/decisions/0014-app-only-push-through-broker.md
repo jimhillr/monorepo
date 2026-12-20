@@ -224,7 +224,7 @@ Without a repo attached to the project, Claude no longer clones for us, so:
 
 ## As built (2026-12-19)
 
-Code in [secrets/broker](../../../secrets/broker/README.md#relay):
+Code in [secrets/service](../../../secrets/service/README.md#relay):
 `git_relay.rs` (URLs and the push check), `routing.rs` (the forge rules),
 `changes.rs` (the allowlisted calls), `glue_relay.rs` (wasm glue). Client:
 `chores creds push|delete|pr|change` ([chores/src/relay.rs](../../../chores/src/relay.rs)).

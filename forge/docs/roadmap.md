@@ -10,7 +10,7 @@ Dates are targets, and phase gates are checkable (decision 0001).
 | 1. CI defined once | Dec 2026 to Jan 2027 | All CI logic lives in `mise` and `chores`. Generated GitHub, GitLab and third-host YAML. Scanning runs as CI jobs (gitleaks, Semgrep, osv-scanner, Renovate). | Drift check green, and CI identical on two hosts |
 | 2. Gate deployed | Jan 2027 | `jimhillr/gate` Worker with D1: signed approvals, write budgets, merge trains, mirroring, and MR import from any host. Replaces auto-review, the jimhillr-reviewer account and the human-review label. Three machine identities, `jimhillr-agt`, `jimhillr-reviewer` and `jimhillr-gate`, the same on every host (decision 0005). | Jim approves the gate deploy as a credential change (decision 0010) |
 | 3. Three hosts live | Feb 2027 | Product on the third host (about 150 PRs a day), tech platform on GitLab, dev platform on GitHub (20 a day each). Weekly conformance. Pane light showing which hosts are eligible to be primary. R2 locked backups. | All hosts pass conformance 3 weeks in a row |
-| 4. Hardening | Spring 2027 | OIDC secret broker. Break-glass runbook. Restore and failover drills every quarter. | First quarterly drill passes |
+| 4. Hardening | Spring 2027 | OIDC token exchange. Break-glass runbook. Restore and failover drills every quarter. | First quarterly drill passes |
 
 ## Product-work unblock levels on GitLab, while GitHub is blocked
 
@@ -88,7 +88,7 @@ limits. Returning to private requires every prerequisite below to hold first:
 
 1. **No anonymous clone or public-API dependencies.** Agent sessions (Claude
    and Antigravity) already clone and push over authenticated HTTPS through
-   `chores creds` and `secrets/broker` ([decision 0005](decisions/0005-machine-identities.md));
+   `chores creds` and `secrets/service` ([decision 0005](decisions/0005-machine-identities.md));
    any remaining unauthenticated reads (such as pane's public GitHub REST
    calls or raw-URL fetches) move behind authenticated Worker routes or
    App tokens first.

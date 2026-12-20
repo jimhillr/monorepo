@@ -75,7 +75,7 @@ config_roots = [
   "royalty",
   "forge/gate",
   "secrets",
-  "secrets/broker",
+  "secrets/service",
   "sparkhill",
   "sparkhill/cloudflare",
   "sparkhill/tracing",

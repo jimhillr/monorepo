@@ -271,7 +271,7 @@ fn needs_login_report(profile: AgentProfile, repo_check: RepoCheck) -> Bootstrap
             authenticated: false,
             login_command: login_cmd.clone(),
             note: format!(
-                "No active github.com token. Run `{login_cmd}` and approve the broker URL before spawning workers."
+                "No active github.com token. Run `{login_cmd}` and approve the secret management URL before spawning workers."
             ),
         },
         agent: profile,

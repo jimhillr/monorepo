@@ -62,4 +62,4 @@ eval account turning the persona on.
 
 Remove the eval account's `tester` level on each app's People and access
 page (it stops working on its next request), then delete the account in
-`infra`. To rotate, re-mint its password through the broker.
+`infra`. To rotate, re-mint its password through secret management.

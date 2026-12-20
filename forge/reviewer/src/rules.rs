@@ -425,7 +425,7 @@ fn evaluate_dependabot(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
 
 /// A generated change (forge decision 0010): the shared
 /// [`ci_gate::generated::check`] the gate also runs, every commit by the
-/// generator itself and signed with a broker-issued certificate (refused
+/// generator itself and signed with a secrets-issued certificate (refused
 /// until the verifier lands), then green CI. No `## Attention` or `PR summary`: the
 /// generator writes a fixed description and the diff is data only.
 fn evaluate_generated(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {

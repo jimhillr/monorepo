@@ -9,7 +9,7 @@
 ## What it's for
 
 Today one account-wide token, `jimhillr-deploy`, deploys every project,
-so any project's build could replace the secrets broker, the merger or
+so any project's build could replace secret management, the merger or
 another product's Worker, and read their secrets (adversarial review
 finding AR-02). [iam decision 0002](../../../iam/docs/decisions/0002-deploy-token-per-project.md)
 gives each project its own token, `jimhillr-deploy-<project>`, that
