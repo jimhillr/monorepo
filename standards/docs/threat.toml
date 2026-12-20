@@ -52,13 +52,6 @@ scope = "Fine-grained token: Plan read and public repositories read-only; infra 
 setting = "rotate-github-billing-read-token"
 
 [[secret]]
-name = "REVIEWER_TOKEN"
-where = "github"
-used_by = ["retired (replaced by forge/reviewer Worker)"]
-scope = "jimhillr-reviewer's fine-grained token, this repo only: Pull requests read and write, Contents, Checks and Commit statuses read; reviewer environment, main only"
-setting = "rotate-reviewer-token"
-
-[[secret]]
 name = "POSTHOG_BILLING_READ_KEY"
 where = "github"
 used_by = ["all-free-tier-usage.yml billing check"]
@@ -86,5 +79,5 @@ mitigation = "gitleaks in the hooks, PR CI and a weekly full-history scan (SEC-0
 [[threat]]
 id = "STD-T4"
 stride = "elevation-of-privilege"
-what = "An agent PR gets itself approved by jimhillr-reviewer: it loosens the reviewer's rules, hides a risky change from them, or reaches REVIEWER_TOKEN (decision 0014)."
-mitigation = "All Auto Review runs main's own script on a schedule and never checks out PR code; REVIEWER_TOKEN lives only in the reviewer environment, which deploys from main; the rules refuse any PR touching .github/, standards/ (the rules themselves), infra, threat models, requirements, evals, auth or deploy settings, any red or orange label, and any diff over 1,500 lines; approvals pin the head commit and the ruleset dismisses them on a push; the token can't push or merge; Jim reads every merged PR on pane's Acknowledge page."
+what = "An agent PR gets itself approved by the reviewer App (jimhillr-reviewer-app): it loosens the reviewer's rules, hides a risky change from them, or reaches the App's private key (decision 0014, forge decision 0008)."
+mitigation = "The forge/reviewer Worker reads its rules from main's standards/reviewers.toml and never checks out PR code; the App key and webhook secret are only Worker secrets; it refuses any PR touching .github/, standards/, infra, risk models, requirements, cost, credentials or minting, any red or orange label, and any agent diff over 1,500 lines; approvals pin the head commit and a push dismisses them; the App can't push or merge; Jim reads every merged PR on pane's Acknowledge page."

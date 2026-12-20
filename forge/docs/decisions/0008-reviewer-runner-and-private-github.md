@@ -16,7 +16,7 @@
   [decision 0019](../../../standards/docs/decisions/0019-review-roles.md),
   [reviewers.toml](../../../standards/reviewers.toml),
   [limits.toml](../../../standards/radar/limits.toml),
-  [jimhillr-reviewer-account.md](../../../standards/docs/runbooks/jimhillr-reviewer-account.md) (superseded Gen-1 runbook)
+  `jimhillr-reviewer-account.md` (deleted 2026-12-19) (superseded Gen-1 runbook)
 
 ## Context
 
@@ -31,9 +31,9 @@
    introduced a third GitHub **user** account (`jimhillr-reviewer`,
    formerly tracked in `issues/human/jimhillr-reviewer-account.md`, with its
    superseded runbook preserved at
-   [jimhillr-reviewer-account.md](../../../standards/docs/runbooks/jimhillr-reviewer-account.md))
+   `jimhillr-reviewer-account.md` (deleted 2026-12-19))
    driving [`.github/workflows/all-auto-review.yml`](../../../.github/workflows/all-auto-review.yml)
-   and [`standards/scripts/auto-review.sh`](../../../standards/scripts/auto-review.sh)
+   and `standards/scripts/auto-review.sh` (deleted 2026-12-19)
    on a 15-minute GitHub Actions cron (`*/15 * * * *`). That workflow was never
    activated because `REVIEWER_TOKEN` was never created, and
    [forge decision 0005](0005-machine-identities.md) replaced machine user
@@ -88,7 +88,7 @@ Accepted by Jim on 2026-12-02:
    supersedes the legacy Gen-1 user-account human task
    (`issues/human/jimhillr-reviewer-account.md`, deleted in this PR). The
    legacy runbook at
-   [standards/docs/runbooks/jimhillr-reviewer-account.md](../../../standards/docs/runbooks/jimhillr-reviewer-account.md)
+   `standards/docs/runbooks/jimhillr-reviewer-account.md` (deleted 2026-12-19)
    is retained and marked superseded.
 
 ## Options
@@ -138,7 +138,7 @@ over). It evaluates open PRs against the shared Rust rules (reusing
 
 ### Option B: GitHub Actions workflow (`All Auto Review`, Rust `chores` command + App 3 token)
 
-Replace [`standards/scripts/auto-review.sh`](../../../standards/scripts/auto-review.sh)
+Replace `standards/scripts/auto-review.sh` (deleted 2026-12-19)
 with a Rust `chores` subcommand invoked by
 [`.github/workflows/all-auto-review.yml`](../../../.github/workflows/all-auto-review.yml),
 minting a short-lived App 3 installation token from a GitHub environment
@@ -240,7 +240,7 @@ requests/month).
    `forge/reviewer`. App 3 supersedes the Gen-1 user-account human task
    (`issues/human/jimhillr-reviewer-account.md`, deleted in this PR; runbook
    marked superseded at
-   [standards/docs/runbooks/jimhillr-reviewer-account.md](../../../standards/docs/runbooks/jimhillr-reviewer-account.md)).
+   `standards/docs/runbooks/jimhillr-reviewer-account.md` (deleted 2026-12-19)).
 2. **Wire the `auto-reviewer` role into the gate and `reviewers.toml`.** Add
    the narrow `auto-reviewer` grant to
    [`standards/reviewers.toml`](../../../standards/reviewers.toml) and update
@@ -258,12 +258,12 @@ requests/month).
    turning on live approvals.
 4. **Retire legacy Gen-1 auto-review workflow and checks.** Remove
    [`.github/workflows/all-auto-review.yml`](../../../.github/workflows/all-auto-review.yml),
-   [`standards/scripts/auto-review.sh`](../../../standards/scripts/auto-review.sh),
+   `standards/scripts/auto-review.sh` (deleted 2026-12-19),
    and the retired `github-reviewer-account` / `rotate-reviewer-token` entries
    in [`standards/settings.toml`](../../../standards/settings.toml) once
    `forge/reviewer` is live (`issues/human/jimhillr-reviewer-account.md` is
    already deleted and
-   [`standards/docs/runbooks/jimhillr-reviewer-account.md`](../../../standards/docs/runbooks/jimhillr-reviewer-account.md)
+   `standards/docs/runbooks/jimhillr-reviewer-account.md` (deleted 2026-12-19)
    is already marked superseded).
 
 ## Downsides
@@ -300,5 +300,5 @@ All open questions were decided by Jim on 2026-12-02:
    existing cron** (0 new Cron Triggers; stays at 3 of 3 budgeted / 5 free).
 3. **Gen-1 human task:** **Superseded by GitHub App 3 (`jimhillr-reviewer`)**;
    `issues/human/jimhillr-reviewer-account.md` deleted in this PR and
-   [`standards/docs/runbooks/jimhillr-reviewer-account.md`](../../../standards/docs/runbooks/jimhillr-reviewer-account.md)
+   `standards/docs/runbooks/jimhillr-reviewer-account.md` (deleted 2026-12-19)
    marked superseded.

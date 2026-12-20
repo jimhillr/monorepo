@@ -274,28 +274,12 @@ every = "90d"
 # (standards/docs/free-tiers.md#billing-checks).
 
 [[setting]]
-id = "github-reviewer-account"
-vendor = "GitHub"
-where = "jimhillr/monorepo > Settings > Collaborators and teams, and > Environments > reviewer"
-expect = "jimhillr-reviewer has the Write role (not Maintain or Admin) and two-factor sign-in on; the reviewer environment deploys from main only, has no other secrets than REVIEWER_TOKEN, and the Default ruleset still asks for one approval (standards/docs/runbooks/jimhillr-reviewer-account.md)."
-why = "jimhillr-reviewer's approvals merge agent PRs without Jim; more access, or the token usable from a PR branch, would let a PR approve itself (decision 0014)."
-every = "90d"
-
-[[setting]]
 id = "github-email-notifications-off"
 vendor = "GitHub"
-where = "github.com/settings/notifications and github.com/settings/emails, signed in as each of jimhillr, jimhillr-agt and jimhillr-reviewer"
-expect = "No Email box is ticked under Watching, Participating, Actions or Dependabot alerts, the Dependabot email digest is off, and Email preferences is set to only account related emails, on all three accounts; web and GitHub Mobile notifications are still on (standards/docs/runbooks/github-email-notifications-off.md)."
+where = "github.com/settings/notifications and github.com/settings/emails, signed in as each of jimhillr and jimhillr-agt"
+expect = "No Email box is ticked under Watching, Participating, Actions or Dependabot alerts, the Dependabot email digest is off, and Email preferences is set to only account related emails, on both accounts; web and GitHub Mobile notifications are still on (standards/docs/runbooks/github-email-notifications-off.md)."
 why = "Agent PRs, reviews and Actions runs send a flood of GitHub email that Jim asked to stop (2026-11-28); GitHub sometimes adds new email types turned on."
 every = "180d"
-
-[[setting]]
-id = "rotate-reviewer-token"
-vendor = "GitHub"
-where = "github.com/settings/personal-access-tokens (signed in as jimhillr-reviewer) > jimhillr-reviewer-approve"
-expect = "The fine-grained token jimhillr-reviewer-approve was regenerated within the last 365 days, is limited to jimhillr/monorepo with Pull requests read and write and Contents, Checks and Commit statuses read only, and the reviewer environment secret REVIEWER_TOKEN has the new value."
-why = "All Auto Review approves with it; when it expires, every agent PR waits for Jim again."
-every = "365d"
 
 [[setting]]
 id = "rotate-github-billing-read-token"

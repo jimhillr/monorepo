@@ -36,7 +36,6 @@ There are 25 secret names and 4 non-secret variables ([forge inventory section 3
 | GitHub `production` environment | `CLOUDFLARE_API_TOKEN` for deploys | Jobs in `production`, on main only |
 | GitHub `infra` environment | Apply tokens, billing read tokens, state write password, `CLOUDFLARE_API_TOKEN` for the state Worker's deploy | Jobs in `infra`, on main |
 | GitHub `infra-credentials` environment | The three bootstrap credentials | Runs Jim approves, on main |
-| GitHub `reviewer` environment | `REVIEWER_TOKEN` | Being retired with the gate |
 | Worker secrets | `tofu_state` passwords, each app's own runtime secrets | The Worker at runtime |
 | Claude cloud environment | Git-host tokens such as `GITLAB_MONOREPO_TOKEN` | Agent sessions, as env vars |
 | Jim's shell | `RAPIDAPI_KEY` (homer) | Jim |

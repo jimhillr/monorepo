@@ -16,7 +16,7 @@ use ci_gate::generated::{GeneratedPr, check, check_commits, check_signatures, ge
 /// Rules version written into every approval review body.
 pub const RULES_VERSION: &str = "v5-decision-0010";
 
-/// Size caps for Agent PRs, matching `standards/scripts/auto-review.sh`.
+/// Size caps for Agent PRs (the old `auto-review.sh` limits, kept).
 pub const MAX_AGENT_FILES: usize = 100;
 pub const MAX_AGENT_LINES: u64 = 1500;
 
@@ -469,7 +469,7 @@ fn evaluate_generated(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
     }
 }
 
-/// Defense-in-depth protected path check matching `standards/scripts/auto-review.sh`.
+/// Defense-in-depth protected path check (the old `auto-review.sh` list, kept).
 fn is_protected_path(path: &str) -> bool {
     let base = path.rsplit('/').next().unwrap_or(path);
     path.starts_with(".github/")

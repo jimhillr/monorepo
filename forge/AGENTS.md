@@ -104,14 +104,14 @@ them provider-agnostic over time.
   `standards/docs/pull-requests.md`.
 - **The reviewer account (Jim, 2026-11-27).** "A third GitHub account to
   do approvals so we can be explicit about what is being auto-approved and
-  establish a process for that approver." `jimhillr-reviewer` approves
-  only the green, unlabeled, low-impact agent PRs its written rules allow
-  (the `All Auto Review` workflow, "The reviewer account" in
-  `standards/docs/pull-requests.md`, decision 0014); Jim approves the
-  rest, and reads every merged PR afterwards on pane's Acknowledge page.
-  Agents never hold or ask for its token, never remove a red or orange
-  label to get a PR approved, and never split a change to dodge its
-  protected paths or size limit.
+  establish a process for that approver." The reviewer App
+  (`jimhillr-reviewer-app`, the `forge/reviewer` Worker) approves only the
+  green, unlabeled, low-impact PRs its written rules allow ("The reviewer
+  account" in `standards/docs/pull-requests.md`, decision 0014); Jim
+  approves the rest, and reads every merged PR afterwards on pane's
+  Acknowledge page. Agents never hold or ask for its key, never remove
+  a red or orange label to get a PR approved, and never split a change to
+  dodge its protected paths or size limit.
 - **PR lifecycle.** Every PR, from any author, is driven to closure (merged
   or closed). The policy is in `standards/docs/pull-requests.md`. A scheduled
   agent task, "PR triage", runs three times a day as `jimhillr-agt` on

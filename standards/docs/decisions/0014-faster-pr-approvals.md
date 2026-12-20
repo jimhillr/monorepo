@@ -140,7 +140,7 @@ that approver. Lets call it jimhillr-reviewer".
   environment, which deploys from `main` alone. It is never in git or
   OpenTofu state, and no Claude session holds it. It can approve but not
   push or merge. Making the account and token is a human task
-  ([runbook](../runbooks/jimhillr-reviewer-account.md)); Infra Mint can't
+  (runbook `jimhillr-reviewer-account.md`, deleted 2026-12-19); Infra Mint can't
   make a token for another account.
 - **Why it's safe enough.** The workflow runs `main`'s script on a
   schedule and never checks out PR code, so a PR can't change its rules,

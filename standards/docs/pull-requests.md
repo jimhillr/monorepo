@@ -395,57 +395,24 @@ form.
 
 ## The reviewer account
 
-`jimhillr-reviewer` is a GitHub account whose only job is approving the
-agent PRs its rules allow, so Jim doesn't have to (Jim, 2026-11-27: "a
-third GitHub account to do approvals so we can be explicit about what is
-being auto-approved and establish a process for that approver"; decision
-[0014](decisions/0014-faster-pr-approvals.md)). It isn't an agent: no
-Claude session holds its token, and it never writes code, comments or
-merges. Its approval counts toward the Default ruleset's one approval like
-anyone's.
-
-**How it runs.** The `All Auto Review` workflow
-(`.github/workflows/all-auto-review.yml`) runs every 15 minutes on `main`
-with `REVIEWER_TOKEN` from the `reviewer` environment, and calls
-`standards/scripts/auto-review.sh run`. It reads every open PR through the
-API and never checks out PR code, so a PR can't change the rules it is
-judged by.
-
-**What it may approve.** A PR only when every one of these holds (PR-003):
-
-1. Opened by `jimhillr-agt`, out of draft, based on `main` (a stack is
-   approved as its retargeted top PR).
-2. Every check run on the head commit finished and passed (skipped and
-   neutral count), every commit status is success, and `CI result` and `PR
-   summary` both passed. Nothing pending.
-3. No red or orange attention label: `needs-human`, `human-review`,
-   `credential-change`, `security` or `cost`.
-4. A `## Attention` section in the description with no red or orange
-   tag: no `must-requirement-changed`, `cost-changed` or
-   `risk-changed` (rules v2, Jim, 2026-11-27).
-5. No protected path: `.github/`, `.agents/`, `.claude/`, `AGENTS.md`,
-   `CLAUDE.md`, `SECURITY.md`, gitleaks settings, `lefthook.yml`, the root
-   `mise.toml`, `infra/`, `tofu_state/`, `risk/`, `auth_sdk/`,
-   `jimhillr/`, `standards/` (its own rules included),
-   `genai/priorities.toml` (Jim's work priorities, rules v3), and in any project
-   `docs/threat.toml`, `docs/requirements.md`, `docs/cost.toml`,
-   `evals.toml`, `royalty.toml`, `wrangler.toml`, `wrangler.json`,
-   `wrangler.jsonc`, `_headers` and `.env*`.
-6. At most 100 files and 1,500 changed lines.
-7. No outstanding "changes requested", and no approval of its own on this
-   head commit yet.
-
+The reviewer is the GitHub App `jimhillr-reviewer-app`: its only job is
+approving the PRs its written rules allow, so Jim doesn't have to (Jim,
+2026-11-27: "a third GitHub account to do approvals so we can be explicit
+about what is being auto-approved and establish a process for that
+approver"; decision [0014](decisions/0014-faster-pr-approvals.md)). It
+runs as the `forge/reviewer` Worker
+([forge decision 0008](../../forge/docs/decisions/0008-reviewer-runner-and-private-github.md)), reads its
+rules from `main`'s [`standards/reviewers.toml`](../reviewers.toml) and
+never checks out PR code, so a PR can't change the rules it is judged by.
+It isn't an agent: no Claude session holds its key, and it never writes
+code, comments or merges. What it may approve, and what each approval
+records, is in [forge/reviewer/README.md](../../forge/reviewer/README.md).
 Anything else waits for Jim, who approves it from pane's Approve page.
 
-**What it records.** Each approval is a review on the head commit (so a
-push dismisses it) whose text names the rules version and what passed:
-"jimhillr-reviewer rules v3 (decision 0014): checks green on `<sha>`, no
-red or orange label or attention tag, no protected path, N files, +a/-d." Each run's summary
-lists every open agent PR with "approve" or "skip" and the reason.
-
-**Changing the rules.** Edit `standards/scripts/auto-review.sh` (bump
-`RULES`), its tests in `standards/tests/auto-review.test.sh` and this
-section in one PR. It touches `standards/`, so only Jim can approve it.
+The `jimhillr-reviewer` GitHub user, its `REVIEWER_TOKEN` and the `All Auto
+Review` workflow that came before the App are gone; Jim deleted the user on
+2026-12-19. The App takes the `jimhillr-reviewer` name once GitHub's
+90-day hold on it ends (HUM-VW5V).
 
 ## Post-merge review
 

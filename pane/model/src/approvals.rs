@@ -170,7 +170,7 @@ pub fn parse_rule(json: &str) -> Result<Option<String>, String> {
 
 /// The rule named in a reviewer's approval body: `` rule: `name` `` from the
 /// reviewer App (forge/reviewer), `rules vN` from the reviewer account's
-/// script (standards/scripts/auto-review.sh), else `"no rule given"`.
+/// script (the old auto-review.sh, deleted 2026-12-19), else `"no rule given"`.
 #[must_use]
 pub fn rule_of(body: &str) -> String {
     if let Some(name) = body

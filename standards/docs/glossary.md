@@ -662,8 +662,11 @@ source holds the full rule. Terms are in alphabetical order.
 
 ## `jimhillr-reviewer`
 
-- **Means:** the machine account that approves only the green, unlabelled,
-  low-impact agent PRs its written rules allow.
+- **Means:** the reviewer: the GitHub App `jimhillr-reviewer-app` (the
+  `forge/reviewer` Worker), which approves only the green, unlabeled,
+  low-impact PRs its written rules allow. The `jimhillr-reviewer` user that
+  came first was deleted on 2026-12-19; the App takes the name once
+  GitHub's 90-day hold ends (HUM-VW5V).
 - **Not:** a human reviewer: it never satisfies human review, and agents
   never hold its token.
 - **Source:** [decision 0014](decisions/0014-faster-pr-approvals.md),
