@@ -283,6 +283,31 @@ jobs:
           key: ${{ matrix.project }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      # Playwright's browsers, for a project with Playwright tests. The e2e
+      # task (standards/tasks/dioxus-web.toml) downloaded them on every run,
+      # with their system packages from the Ubuntu mirror, which took up to
+      # 47 minutes when the mirror was slow (run 48099660937). The cache is
+      # keyed on the Playwright version and the project's
+      # PLAYWRIGHT_BROWSERS, so projects on the same ones share an entry.
+      # Only main saves it, so a PR can't change what main restores; old
+      # versions go when idle (all-prune-actions-storage.yml).
+      - name: Find the Playwright cache
+        id: pw
+        run: |
+          [ -f package-lock.json ] || exit 0
+          version=$(jq -r '.packages["node_modules/playwright-core"].version // empty' package-lock.json)
+          [ -n "$version" ] || exit 0
+          browsers=$(mise exec -- bash -c 'printf %s "${PLAYWRIGHT_BROWSERS:-all}"')
+          echo "key=playwright-${ImageOS:-linux}-$version-${browsers// /-}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright's browsers
+        id: pw-restore
+        if: ${{ steps.pw.outputs.key }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.pw.outputs.key }}
+
       # The release cache. A project opts in with RELEASE_CACHE in its
       # mise.toml [env], the build folder (relative to the project) its
       # release task can start from. Every deploy from main that passes its
@@ -345,6 +370,25 @@ jobs:
       - name: mise run ci
         if: ${{ !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' }}
         run: mise run ci
+
+      # Save the browsers when main installed them (a skipped ci installs
+      # none; cache/save fails on a missing path).
+      - name: Check for Playwright's browsers to save
+        id: pw-check
+        if: >-
+          ${{ !cancelled() && steps.pw.outputs.key && github.ref == 'refs/heads/main'
+          && steps.pw-restore.outputs.cache-hit != 'true' }}
+        run: |
+          if [ -d ~/.cache/ms-playwright ]; then
+            echo "save=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save Playwright's browsers
+        if: ${{ !cancelled() && steps.pw-check.outputs.save == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.pw.outputs.key }}
 
       # Turn the test reports `ci` saved into one result per eval (stage ci)
       # and add the table to the job summary (standards/docs/evals.md). Runs

@@ -557,7 +557,7 @@ pub fn owning_project<'a>(path: &str, roots: &'a [String]) -> Option<&'a str> {
 
 /// One human task file (`issues/human/<slug>.md`): the front matter's
 /// `id` (its `HUM-XXXX` ID), `priority` (`backlog` is low priority),
-/// `blocked` (what it waits on),
+/// `blocked` (what it waits on), `hold` (why Jim put it on hold),
 /// `added` (a `YYYY-MM-DD` date), `unblocks` and `runbook` give its age,
 /// what it unblocks and its runbook. The text is the body's
 /// `## Requirement` section, and `why` its `## Why it can't be automated`
@@ -571,6 +571,7 @@ pub fn human_issue_file(file: &str, contents: &str) -> Option<HumanIssue> {
         id: field(&fields, "id").map(str::to_owned),
         low_priority: field(&fields, "priority") == Some("backlog"),
         blocked: field(&fields, "blocked").map(str::to_owned),
+        on_hold: field(&fields, "hold").map(str::to_owned),
         text,
         file: file.to_owned(),
         line,
@@ -989,11 +990,12 @@ mod tests {
 
     #[test]
     fn reads_a_human_issue_with_its_runbook() -> Result<(), String> {
-        let contents = "---\nid: HUM-7K3Q\npriority: backlog\nblocked: a lawyer\nadded: 2026-11-27\nrunbook: standards/docs/runbooks/x.md\n---\n\n## Requirement\n\nMake the\ntoken.\n\n## Why it can't be automated\n\nNo API.\n\n## Runbook\n\n[Make the token](../../standards/docs/runbooks/x.md)\n";
+        let contents = "---\nid: HUM-7K3Q\npriority: backlog\nblocked: a lawyer\nhold: not yet\nadded: 2026-11-27\nrunbook: standards/docs/runbooks/x.md\n---\n\n## Requirement\n\nMake the\ntoken.\n\n## Why it can't be automated\n\nNo API.\n\n## Runbook\n\n[Make the token](../../standards/docs/runbooks/x.md)\n";
         let issue = human_issue_file("issues/human/x.md", contents).ok_or("no issue")?;
         assert_eq!(issue.id.as_deref(), Some("HUM-7K3Q"));
         assert!(issue.low_priority);
         assert_eq!(issue.blocked.as_deref(), Some("a lawyer"));
+        assert_eq!(issue.on_hold.as_deref(), Some("not yet"));
         assert_eq!(issue.text, "Make the token.");
         assert_eq!(issue.why.as_deref(), Some("No API."));
         assert_eq!(issue.title.as_deref(), Some("Make the token"));

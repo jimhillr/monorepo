@@ -237,9 +237,14 @@ they must reach Jim rather than sit in a project's issues or a chat thread
   Front matter: `id` (required) is the task's short ID, `added` (required)
   says when, `runbook` (required) is the runbook's path from the repo root,
   `unblocks` what it unblocks, `priority: backlog` (optional) marks a
-  low-priority task, listed after the rest, and `blocked: "<what it waits
-  on>"` (optional) marks a task Jim can't do yet, listed last. `kind`
-  isn't used here.
+  low-priority task, listed after the rest, `blocked: "<what it waits
+  on>"` (optional) marks a task Jim can't do yet, listed after those, and
+  `hold: "<why>"` (optional) marks a task Jim has chosen to put off, such as
+  one that costs money he isn't spending yet, listed last. A task on hold
+  stays in `issues/human/` and in pane, but the digest doesn't ask Jim to
+  do it; remove the `hold` line when he picks it back up (Jim, 2026-12-19:
+  "I don't want to spend the money to transfer just yet, but I also want
+  to keep the human task out there"). `kind` isn't used here.
 
   **IDs** (Jim, 2026-12-08: "we need to put IDs on each human task so I
   can reference them when reporting back"): `HUM-` and four Crockford
@@ -256,7 +261,7 @@ they must reach Jim rather than sit in a project's issues or a chat thread
   human task lacks one of the three sections or its `runbook` field, or
   the runbook file doesn't exist, and (ISS-005) if its `id` is missing,
   malformed or used by another task, its `priority` isn't `priority` or
-  `backlog`, or its `blocked` is empty.
+  `backlog`, or its `blocked` or `hold` is empty.
 - **PRs that need a person** get the `needs-human` label instead (see
   [pull-requests.md](pull-requests.md)). They are not copied into a file;
   the digest reads the label.
