@@ -71,11 +71,12 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     // Every team's guide takes feedback; its views and feedback name the team, so
     // each team's results stay apart from the Bears' A/B test.
     await expect(page.locator('li.game').first()).toBeVisible();
+    await page.locator('li.game').first().locator('details.why-disclosure > summary').click();
     await expect(feedback(page).first()).toBeVisible();
-    await expect(page.locator('.privacy')).toBeVisible();
     await expect.poll(() => events.length).toBe(2);
     expect(events[1]).toMatchObject({ kind: 'exposure', tab: 'super_bowl', team: 'KC' });
     await feedback(page).first().getByRole('button', { name: /^Disagree\?/ }).click();
+    await expect(page.locator('.privacy')).toBeVisible();
     await page.getByLabel('Why? What did we get wrong?').fill('Too low');
     await page.getByRole('button', { name: 'Send' }).click();
     await expect.poll(() => events.length).toBe(3);
@@ -104,7 +105,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('html')).not.toHaveAttribute('data-variant', /.*/);
-    await expect(feedback(page).first()).toBeVisible();
+    await expect(page.locator('li.game .disagree[role="group"]').first()).toBeAttached();
     await expect(page.getByRole('button', { name: 'Bears Super Bowl' })).toBeVisible();
   });
 

@@ -170,7 +170,7 @@ there, in its one place.
 | Step | What | State |
 | --- | --- | --- |
 | 1 | The menu on every page; Schedule, Watch and How it works as their own places; the in-market choice on Watch; the footer on static pages | The pull request that adds this record |
-| 2 | Quieter game cards and a one-line footer (part 3) | [to-do](../../issues/redesign-2-quiet-game-cards.md) |
+| 2 | Quieter game cards and a one-line footer (part 3) | Done: each card's why and feedback behind one row, the games that don't matter and the played ones folded, the footer one line, Past weeks beside the week's name. On a 390 px phone on a game-day morning the guide is 1,682 px and 232 words (from 5,427 and 796), and the top two picks show without scrolling |
 | 3 | The static pages in the app's look; Injuries opens on the fan's game (parts 3 and 5) | [to-do](../../issues/redesign-3-static-pages-in-the-site-look.md) |
 | 4 | The words, page by page (part 4) | [to-do](../../issues/redesign-4-fewer-plainer-words.md) |
 | 5 | Each place a page of its own in the HTML (`/schedule`, `/watch`, `/how-it-works`), so it reads before the app runs | [to-do](../../issues/redesign-5-each-place-its-own-page.md) |

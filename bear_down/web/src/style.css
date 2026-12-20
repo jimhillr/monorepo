@@ -207,6 +207,33 @@ main {
   margin: 0;
   opacity: 0.85;
 }
+/* The week's name and the Past weeks picker beside it (decision 0021,
+ * part 3). The row is as tall with or without the picker, so the archive
+ * arriving after the guide moves nothing. */
+.week-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1) var(--ds-space-3);
+  min-height: max(var(--ds-target-min), 36px);
+}
+.past-weeks {
+  appearance: auto;
+  background: color-mix(in srgb, var(--ds-color-on-hero) 10%, transparent);
+  border: var(--ds-border-width) solid color-mix(in srgb, var(--ds-color-on-hero) 30%, transparent);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-on-hero);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-strong);
+  min-height: max(var(--ds-target-min), 36px);
+  padding: 0 var(--ds-space-2);
+  /* The week's name is beside it, so a long past week can be cut short. */
+  text-overflow: ellipsis;
+  width: 7.5rem;
+}
+.past-weeks option { background: var(--ds-color-surface-raised); color: var(--ds-color-text); }
 .bears h2 {
   color: var(--ds-color-on-hero);
   font-family: var(--ds-font-display);
@@ -417,7 +444,25 @@ main {
 .meter-fill.pct-95 { width: 95%; }
 .meter-fill.pct-100 { width: 100%; }
 
-/* Collapsible "why" channel breakdown. */
+/* The games that don't matter, and the played ones, each fold into one
+ * line under the picks (decision 0021, part 3). */
+.fold { margin-top: var(--ds-space-3); }
+.fold > ol { margin-top: var(--ds-space-2); }
+.fold > summary {
+  align-items: center;
+  border: var(--ds-border-width) dashed var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-lg);
+  color: var(--ds-color-text-muted);
+  cursor: pointer;
+  display: flex;
+  font-weight: var(--ds-weight-strong);
+  gap: var(--ds-space-1);
+  min-height: var(--ds-target-min);
+  padding: var(--ds-space-2) var(--ds-space-4);
+}
+.fold > summary:hover { color: var(--ds-color-text); }
+
+/* Why, and the disagree form, behind one row of each card. */
 .why-disclosure {
   border-top: var(--ds-border-width) solid var(--ds-color-border);
   margin-top: var(--ds-space-3);
@@ -436,8 +481,12 @@ main {
 }
 /* inline-flex drops the summary's own marker, so draw a chevron that turns
    when the explanation is open, and it still reads as something to tap. */
-.why-disclosure summary::-webkit-details-marker { display: none; }
-.why-disclosure summary::before {
+.why-disclosure summary::-webkit-details-marker,
+.fold > summary::-webkit-details-marker,
+.footer-more summary::-webkit-details-marker { display: none; }
+.why-disclosure summary::before,
+.fold > summary::before,
+.footer-more summary::before {
   border-bottom: 2px solid currentColor;
   border-right: 2px solid currentColor;
   content: "";
@@ -448,9 +497,13 @@ main {
   transition: transform 0.15s ease;
   width: 0.45em;
 }
-.why-disclosure[open] summary::before { transform: rotate(45deg); }
+.why-disclosure[open] summary::before,
+.fold[open] > summary::before,
+.footer-more[open] summary::before { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) {
-  .why-disclosure summary::before { transition: none; }
+  .why-disclosure summary::before,
+  .fold > summary::before,
+  .footer-more summary::before { transition: none; }
 }
 .why-disclosure summary:hover { color: var(--ds-color-text); }
 .why {
@@ -509,7 +562,7 @@ main {
 .disagree-thanks { color: var(--ds-color-text); font-weight: var(--ds-weight-strong); }
 
 /* Archive note, past-weeks card and footers. */
-.archived, .past-weeks {
+.archived {
   background: var(--ds-color-surface);
   border: var(--ds-border-width) solid var(--ds-color-border);
   border-radius: var(--ds-radius-lg);
@@ -526,17 +579,7 @@ main {
   justify-content: space-between;
 }
 .archived p { flex: 1 1 280px; margin: 0; }
-.past-weeks { margin-top: var(--ds-space-5); }
-.past-weeks h2 { font-size: var(--ds-text-lg); margin: 0 0 var(--ds-space-2); }
-.past-weeks label {
-  align-items: center;
-  color: var(--ds-color-text-muted);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: var(--ds-text-sm);
-  gap: var(--ds-space-2);
-}
-.back, .past-weeks select {
+.back {
   background: var(--ds-color-surface-raised);
   border: var(--ds-border-width) solid var(--ds-color-border-strong);
   border-radius: var(--ds-radius-pill);
@@ -571,11 +614,55 @@ footer {
 }
 footer p { margin: var(--ds-space-1) 0; }
 .privacy { font-size: var(--ds-text-xs); }
+/* The guide's footer is one line: when it was updated, then How it works;
+ * what it was computed from opens from the time. */
+.footer-line {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ds-space-3);
+}
+.footer-more summary {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  gap: var(--ds-space-1);
+  min-height: var(--ds-target-min);
+}
+.footer-more[open] { flex-basis: 100%; order: 1; }
 
 @media (max-width: 560px) {
   .hero-body { padding: var(--ds-space-4); }
-  .game { padding: var(--ds-space-4); }
-  .pick { align-items: flex-start; text-align: left; }
+  .hero-head { margin-bottom: var(--ds-space-3); }
+  /* A phone shows the two games that matter most without scrolling: a
+   * tighter scoreboard, and each card's pick, its size and the meter in
+   * two short rows. */
+  .bears { margin-bottom: var(--ds-space-3); }
+  .odds { gap: var(--ds-space-2); }
+  .stat { padding: var(--ds-space-2) var(--ds-space-3); }
+  .stat dd.ds-stat { font-size: var(--ds-text-xl); }
+  .games-head { margin-bottom: var(--ds-space-2); }
+  .explain { margin-bottom: var(--ds-space-3); }
+  .game { padding: var(--ds-space-3) var(--ds-space-4); }
+  .game-main { row-gap: var(--ds-space-2); }
+  .game { padding-bottom: var(--ds-space-1); }
+  /* The pill on a line of its own, then the swing and the playoff swing
+   * side by side when they fit, then the meter. The ::after is the line
+   * break. */
+  .pick {
+    align-items: baseline;
+    column-gap: var(--ds-space-3);
+    flex-direction: row;
+    flex-wrap: wrap;
+    text-align: left;
+  }
+  .pick .root { order: 1; }
+  .pick::after { content: ""; flex-basis: 100%; height: 0; order: 2; }
+  .pick .impact { order: 3; }
+  .pick .meter { flex-basis: 100%; order: 4; }
+  .impact { font-size: var(--ds-text-md); }
+  .impact.secondary { font-size: var(--ds-text-sm); }
+  .why-disclosure { margin-top: var(--ds-space-2); padding-top: 0; }
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   .bears { background-image: none; }

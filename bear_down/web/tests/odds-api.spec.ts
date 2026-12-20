@@ -80,14 +80,14 @@ async function copy(page: Page, baseURL: string): Promise<Record<string, unknown
 /** The guide's text without the line that says when it was computed. */
 async function guideText(page: Page): Promise<string> {
   const text = await page.locator('main').innerText();
-  return text.replace(/Updated [^\n]* simulated seasons\./, '').replace(/Couldn't check for newer odds[^\n]*/, '').replace(/\n\s*\n/g, '\n').trim();
+  return text.replace(/Updated \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/, '').replace(/Couldn't check for newer odds[^\n]*/, '').replace(/\n\s*\n/g, '\n').trim();
 }
 
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-const updated = (page: Page) => page.locator('footer p', { hasText: 'simulated seasons' });
+const updated = (page: Page) => page.locator('.footer-more');
 
 test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
   test('the site swaps in a newer computation from the API with its pass', async ({ page, baseURL }) => {
@@ -96,7 +96,8 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
     await routeSite(page, base);
     const passed = await stubWorker(page, { guide });
     await page.goto(`${SITE}/`);
-    await expect(updated(page)).toContainText('Updated 2099-01-01 12:00 UTC from 123456 simulated seasons.');
+    await expect(updated(page).locator('summary')).toHaveText('Updated 2099-01-01 12:00 UTC');
+    await expect(updated(page)).toContainText('From 123456 simulated seasons.');
     expect(passed[0]).toBe(`Bearer ${PASS}`);
     await expect(page.locator('.odds-stale')).toHaveCount(0);
   });
@@ -139,7 +140,7 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
     await page.goto(`${SITE}/`);
     await expect.poll(() => passed.length).toBeGreaterThan(0);
     await page.waitForTimeout(500);
-    await expect(updated(page)).not.toContainText('from 7 simulated');
+    await expect(updated(page)).not.toContainText('From 7 simulated');
     await expect(page.locator('.odds-stale')).toHaveCount(0);
   });
 

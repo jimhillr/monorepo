@@ -29,7 +29,11 @@ for (const arm of ['a', 'b']) {
       await page.goto(`/?arm=${arm}`);
       await expect(page.locator('li.game').first()).toBeVisible();
       await expect(page.locator('li.game .root').first()).toBeVisible();
-      await expect(page.getByText(/^Updated \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC from \d+ simulated seasons\./)).toBeVisible();
+      // The footer's one line; what it was computed from opens from the time.
+      const updated = page.locator('.footer-more > summary');
+      await expect(updated).toHaveText(/^Updated \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/);
+      await updated.click();
+      await expect(page.getByText(/^From \d+ simulated seasons\.$/)).toBeVisible();
       await expect(
         page.getByText(/^(Latest game included: .+ \(\d{4}-\d{2}-\d{2}\)\.|No games of this season are included yet\.)$/),
       ).toBeVisible();

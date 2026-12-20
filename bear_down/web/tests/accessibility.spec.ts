@@ -79,9 +79,9 @@ test.describe('Page head and accessibility', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Bear Down' })).toBeVisible();
     await expect(page.locator('header.ds-masthead')).toBeVisible();
 
-    // Top two games keep their channel list open; lower games collapse it behind one tap.
-    await expect(page.locator('li.game').nth(0).locator('details.why-disclosure')).toHaveJSProperty('open', true);
-    await expect(page.locator('li.game').nth(2).locator('details.why-disclosure')).toHaveJSProperty('open', false);
+    // Every card is quiet: why and feedback wait behind one tap (decision 0021, part 3).
+    await expect(page.locator('li.game').nth(0).locator('details.why-disclosure')).toHaveJSProperty('open', false);
+    await expect(page.locator('details.fold-quiet')).toHaveJSProperty('open', false);
 
     // 1-tap masthead scheme toggle writes data-scheme.
     await page.locator('button.ds-scheme-toggle').click();

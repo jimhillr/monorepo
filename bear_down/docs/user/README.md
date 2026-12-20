@@ -76,7 +76,8 @@ Each game in the list shows:
   game has one ("from the betting line") and from team ratings built from
   past results otherwise ("Elo estimate, no betting line yet"). A game that
   has kicked off says **In progress**; about four hours after kickoff it
-  says **Played: the guide updates soon** instead of a pick, because
+  says **Played: the guide updates soon** instead of a pick and moves
+  into the **games played** line under the list, because
   rooting for a finished game no longer helps. The next rebuild (usually
   within an hour on a game day) then drops it.
 - **The verdict:** "Root for the Packers", for example, with how much that
@@ -97,13 +98,15 @@ Each game in the list shows:
   reason under it says which. Treat a lean as a gentle nudge, not a sure
   thing. Every pick is checked this way, so one that still says "Root for"
   held up under all of them.
-- **Why it matters**, open on the top two games and one tap away on the rest: how the game reaches the Bears (a division
+- **Why it matters**, one tap away on every game: how the game reaches the Bears (a division
   rival, the wild-card race, a tiebreaker such as strength of victory, or
   who the Bears might meet in the Super Bowl), which way each effect pulls
   and how big it is, and the net when they pull opposite ways.
 
 Games are sorted by the size of the swing, so the ones at the top are the
-ones to really care about. A game with no pick says one of:
+ones to really care about. The games with no pick fold into one line
+under them ("9 games that don't matter to the Bears"); tap it to see them.
+A game with no pick says one of:
 
 - **Doesn't matter:** the result changes the Bears' odds by less than about
   0.05 points either way. Enjoy the game.
@@ -113,8 +116,8 @@ ones to really care about. A game with no pick says one of:
   season.
 
 If the Bears have been eliminated, the page says so instead of listing
-games. The footer says when the page was last updated, how many seasons it
-simulated, and the latest game it includes.
+games. The footer says when the page was last updated; tap the time to see
+how many seasons it simulated and the latest game it includes.
 
 ## How to change what the games are ranked by
 
@@ -149,7 +152,7 @@ for.
 
 ## How to tell us a verdict is wrong
 
-Under each game is a button, **Disagree? Tell us why**. Nothing is sent
+Under **Why it matters** on each game is a button, **Disagree? Tell us why**. Nothing is sent
 by looking at the page or by tapping it:
 
 1. Tap the button. A short form opens that names the game and the verdict
@@ -267,7 +270,8 @@ show kickoff times without live scores.
 
 ## How to look back at a past week
 
-Under the list, **Past weeks** lets you pick an earlier week of the season
+Beside the week's name at the top, the week picker (it says **This week**)
+lets you pick an earlier week of the season
 (it appears once the site has some to show). Choose one and the page shows
 that week's guide in the same layout, from the results known before that
 week: your team's odds then and which games to root for. Picking another
@@ -400,7 +404,7 @@ kickoff aren't on it, since teams announce those after the last report.
 ## How to check how accurate the odds are
 
 **How it works** in the menu (also linked from the line at the bottom of
-the guide that says how many seasons were simulated) says what the model
+the guide that says when it was updated) says what the model
 uses and what it can't see, then shows how the odds have done:
 
 - **What we've said this season.** Since the record started, every build

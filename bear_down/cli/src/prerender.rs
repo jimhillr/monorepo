@@ -134,7 +134,7 @@ fn scoreboard(guide: &Guide, now: f64) -> String {
     };
     let _ = writeln!(
         html,
-        "<div class=\"hero-body\"><div class=\"hero-head\"><div><p class=\"ds-eyebrow week\">{}</p><h2>{} <span class=\"ds-num record\">{record}</span></h2></div></div>",
+        "<div class=\"hero-body\"><div class=\"hero-head\"><div><div class=\"week-row\"><p class=\"ds-eyebrow week\">{}</p></div><h2>{} <span class=\"ds-num record\">{record}</span></h2></div></div>",
         escape(&when(guide)),
         escape(name(&guide.team)),
     );
@@ -246,16 +246,59 @@ fn games(guide: &Guide, now: f64) -> String {
     } else if guide.games.is_empty() {
         html += "<p class=\"status\">No games this week.</p>\n";
     } else {
-        html += "<ol>\n";
         let ranked = ranked(&guide.games);
         let max_swing = ranked
             .iter()
             .map(|g| g.champion.swing.abs())
             .fold(0.0_f64, f64::max);
-        for (i, game) in ranked.into_iter().enumerate() {
-            html += &card(guide, game, i + 1, max_swing, now);
+        // The picks, then the rest folded into one closed line each, as
+        // the app's `Guide` does (decision 0021, part 3).
+        // Each list ranks its own games, biggest swing first.
+        let (mut picks, mut quiet, mut played) = (Vec::new(), Vec::new(), Vec::new());
+        for game in ranked {
+            let list = if is_played(game, now) {
+                &mut played
+            } else if game.champion.root_for.is_some() {
+                &mut picks
+            } else {
+                &mut quiet
+            };
+            list.push(game);
         }
-        html += "</ol>\n";
+        let cards = |list: &[&GameEntry]| {
+            list.iter()
+                .enumerate()
+                .map(|(i, game)| card(guide, game, i + 1, max_swing, now))
+                .collect::<String>()
+        };
+        let (quiet, quiet_cards) = (quiet.len(), cards(&quiet));
+        let (played, played_cards) = (played.len(), cards(&played));
+        // Once every game has been played, they are the page, so they open.
+        let played_open = if picks.is_empty() { " open" } else { "" };
+        let picks = cards(&picks);
+        if !picks.is_empty() {
+            let _ = writeln!(html, "<ol class=\"picks\">\n{picks}</ol>");
+        }
+        if quiet > 0 {
+            let label = match quiet {
+                1 => format!("1 game that doesn't matter to the {}", escape(nick)),
+                n => format!("{n} games that don't matter to the {}", escape(nick)),
+            };
+            let _ = writeln!(
+                html,
+                "<details class=\"fold fold-quiet\"><summary>{label}</summary><ol>\n{quiet_cards}</ol></details>"
+            );
+        }
+        if played > 0 {
+            let label = match played {
+                1 => "1 game played".to_string(),
+                n => format!("{n} games played"),
+            };
+            let _ = writeln!(
+                html,
+                "<details class=\"fold fold-played\"{played_open}><summary>{label}</summary><ol>\n{played_cards}</ol></details>"
+            );
+        }
     }
     html += "</section>\n";
     html
@@ -266,6 +309,11 @@ pub fn ranked(games: &[GameEntry]) -> Vec<&GameEntry> {
     let mut ranked: Vec<&GameEntry> = games.iter().collect();
     ranked.sort_by(|a, b| b.champion.swing.abs().total_cmp(&a.champion.swing.abs()));
     ranked
+}
+
+/// Whether `game` kicked off long enough before `now` to count as played.
+fn is_played(game: &GameEntry, now: f64) -> bool {
+    kickoff::status(&game.gameday, game.gametime.as_deref(), now) == kickoff::Status::Played
 }
 
 /// One game's card, as `GameRow` draws it for the Super Bowl goal.
@@ -314,30 +362,30 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) 
     html += "</div><div class=\"pick\">";
     html += &verdict(game, s, pick, played, max_swing);
     html += "</div></div>";
-    html += &why_and_feedback(guide, game, rank, played);
+    html += &why_and_feedback(guide, game);
     html += "</li>\n";
     html
 }
 
-/// The card's "Why it matters" (open on the top two) and its feedback
-/// button.
-fn why_and_feedback(guide: &Guide, game: &GameEntry, rank: usize, played: bool) -> String {
+/// The card's one row that opens: "Why it matters" and, on this week's
+/// guide, its feedback button. Closed, as the app draws it.
+fn why_and_feedback(guide: &Guide, game: &GameEntry) -> String {
     let s = &game.champion;
-    let mut html = String::new();
+    if s.why.is_empty() && guide.week.is_none() {
+        return String::new();
+    }
+    let summary = match s.why.len() {
+        0 => "Tell us what you think".to_string(),
+        1 => "Why it matters: 1 reason".to_string(),
+        n => format!("Why it matters: {n} reasons"),
+    };
+    let mut html = format!("<details class=\"why-disclosure\"><summary>{summary}</summary>");
     if !s.why.is_empty() {
-        let summary = match s.why.len() {
-            1 => "Why it matters: 1 reason".to_string(),
-            n => format!("Why it matters: {n} reasons"),
-        };
-        let open = if rank <= 2 && !played { " open" } else { "" };
-        let _ = write!(
-            html,
-            "<details class=\"why-disclosure\"{open}><summary>{summary}</summary><ul class=\"why\">"
-        );
+        html += "<ul class=\"why\">";
         for reason in &s.why {
             let _ = write!(html, "<li>{}</li>", escape(reason));
         }
-        html += "</ul></details>";
+        html += "</ul>";
     }
     if guide.week.is_some() {
         let _ = write!(
@@ -347,6 +395,7 @@ fn why_and_feedback(guide: &Guide, game: &GameEntry, rank: usize, played: bool) 
             escape(nickname(&game.home))
         );
     }
+    html += "</details>";
     html
 }
 
@@ -446,13 +495,13 @@ fn watch_line(guide: &Guide, id: &str) -> Option<String> {
     Some(format!("{} \u{b7} {offer}", outlets.join(", ")))
 }
 
-/// When the guide was built and the latest game in it.
+/// The footer's one line: when the guide was built, with what it was
+/// computed from behind it, then How it works.
 fn footer(guide: &Guide) -> String {
     let mut html = format!(
-        "<footer><p>Updated {} from {} simulated seasons. <a href=\"{}\">How it works</a></p>",
+        "<footer><div class=\"footer-line\"><details class=\"footer-more\"><summary>Updated {}</summary><p>From {} simulated seasons.</p>",
         escape(&timestamp(&guide.generated_at)),
         guide.simulations,
-        Place::How.href(Some(&guide.team))
     );
     match &guide.latest_game {
         Some(g) => {
@@ -468,7 +517,11 @@ fn footer(guide: &Guide) -> String {
         }
         None => html += "<p>No games of this season are included yet.</p>",
     }
-    html += "</footer>\n";
+    let _ = writeln!(
+        html,
+        "</details><a href=\"{}\">How it works</a></div></footer>",
+        Place::How.href(Some(&guide.team))
+    );
     html
 }
 
@@ -551,7 +604,7 @@ mod tests {
     }
 
     #[test]
-    fn ranks_by_the_super_bowl_swing_and_opens_the_top_two() {
+    fn ranks_by_the_super_bowl_swing_with_every_card_closed() {
         let guide = sample();
         let html = render(&guide);
         let biggest = ranked(&guide.games)[0];
@@ -575,10 +628,47 @@ mod tests {
             "{first}"
         );
         assert_eq!(
-            html.matches("<details class=\"why-disclosure\" open>")
+            html.matches("<details class=\"why-disclosure\" open")
                 .count(),
-            2
+            0
         );
+        assert_eq!(
+            html.matches("<details class=\"why-disclosure\">").count(),
+            guide.games.len()
+        );
+    }
+
+    #[test]
+    fn folds_the_games_that_dont_matter_and_puts_feedback_behind_why() {
+        let guide = sample();
+        let html = render(&guide);
+        let quiet = guide
+            .games
+            .iter()
+            .filter(|g| g.champion.root_for.is_none())
+            .count();
+        assert!(
+            html.contains(&format!(
+                "<details class=\"fold fold-quiet\"><summary>{quiet} games that don't matter to the Bears</summary>"
+            )),
+            "{html}"
+        );
+        let picks = html
+            .split("<ol class=\"picks\">")
+            .nth(1)
+            .unwrap_or_default();
+        let picks = picks.split("</ol>").next().unwrap_or_default();
+        assert_eq!(
+            picks.matches("<li class=\"game").count(),
+            guide.games.len() - quiet
+        );
+        // Feedback opens from the same row as why.
+        assert!(html.contains("</ul><div class=\"disagree\" role=\"group\""));
+        // The footer is one line, what it was computed from behind the time.
+        assert!(html.contains(
+            "<footer><div class=\"footer-line\"><details class=\"footer-more\"><summary>Updated "
+        ));
+        assert!(html.contains("<p class=\"ds-eyebrow week\">Week 12, 2026 season</p></div>"));
     }
 
     #[test]

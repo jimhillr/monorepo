@@ -275,7 +275,8 @@ mod tests {
         let index = format!("<body>\n{START}\nold\n{END}\n<div id=\"main\"></div></body>");
         let once = fill(&index, &sample()).unwrap_or_default();
         assert_eq!(fill(&once, &sample()).unwrap_or_default(), once);
-        assert!(!once.contains("old"));
+        // "fold" is a class in the guide, so look for the old line itself.
+        assert!(!once.contains("\nold\n"));
         assert!(fill("<body></body>", &sample()).is_err());
     }
 

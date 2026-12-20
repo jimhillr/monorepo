@@ -67,8 +67,8 @@ fn privacy_href() -> String {
     format!("{GUIDE}#privacy")
 }
 
-/// The one line under the games, where feedback is collected, before its
-/// Privacy link. Everything else the page keeps or sends is in
+/// The one line in the disagree form, where feedback is collected, before
+/// its Privacy link. Everything else the page keeps or sends is in
 /// `docs/privacy.toml` and on the Privacy page.
 const PRIVACY_LINE: &str =
     "Feedback is sent only when you tap Send, with no id, and what you write stays private.";
@@ -213,7 +213,7 @@ fn App() -> Element {
                     watch_view::WatchView { key: "{r.team}", prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
                 },
                 Some(Ok(r)) => {
-                    rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, live_feed, clock, stale: stale.clone() } }
+                    rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, live_feed, clock, weeks: weeks.clone(), showing, stale: stale.clone() } }
                 }
             };
             // Only the rooting guide has a footer for the note: elsewhere
@@ -230,7 +230,7 @@ fn App() -> Element {
             let label = week.label();
             let guide = match &*past.read() {
                 Some(Some((loaded, Ok(r)))) if *loaded == week => {
-                    rsx! { Guide { key: "{r.team}-{label}", rooting: r.clone(), archived: true, prefs, live_feed, clock } }
+                    rsx! { Guide { key: "{r.team}-{label}", rooting: r.clone(), archived: true, prefs, live_feed, clock, weeks: weeks.clone(), showing } }
                 }
                 Some(Some((loaded, Err(e)))) if *loaded == week => rsx! {
                     p { class: "status error", "Couldn't load the guide for {label}. {e}" }
@@ -287,9 +287,6 @@ fn App() -> Element {
             // Shows nothing until the build ships the ledger's runway (revenue phase 2).
             FundingBanner { support: support(), runway: Runway::Unknown }
             {body}
-            if place == Place::Picks && !weeks.is_empty() {
-                WeekPicker { weeks, showing }
-            }
             SiteFooter { app: "Bear Down", links: footer_links(),
                 SupportNote { support: support() }
             }
@@ -449,33 +446,31 @@ fn set_address(team: &str) {
     }
 }
 
-/// "Past weeks": a picker of the archive's weeks under the guide. Choosing
-/// one shows its guide in place of this week's, from the top of the page.
+/// "Past weeks": a picker of the archive's weeks beside the week's name in
+/// the scoreboard, where a fan looks for them (decision 0021, part 3).
+/// Choosing one shows its guide in place of this week's, from the top of
+/// the page.
 #[component]
 fn WeekPicker(weeks: Vec<ArchiveWeek>, showing: Signal<Option<ArchiveWeek>>) -> Element {
     let selected = showing().map(ArchiveWeek::value).unwrap_or_default();
     rsx! {
-        section { class: "past-weeks",
-            h2 { "Past weeks" }
-            label {
-                "See what the guide says about an earlier week "
-                select {
-                    value: "{selected}",
-                    onchange: move |event| {
-                        showing.set(ArchiveWeek::from_value(&event.value()));
-                        if let Some(window) = web_sys::window() {
-                            window.scroll_to_with_x_and_y(0.0, 0.0);
-                        }
-                    },
-                    option { value: "", selected: selected.is_empty(), "This week" }
-                    for week in weeks {
-                        option {
-                            key: "{week.value()}",
-                            value: "{week.value()}",
-                            selected: selected == week.value(),
-                            "{week.label()}"
-                        }
-                    }
+        select {
+            class: "past-weeks",
+            aria_label: "See what the guide says about an earlier week",
+            value: "{selected}",
+            onchange: move |event| {
+                showing.set(ArchiveWeek::from_value(&event.value()));
+                if let Some(window) = web_sys::window() {
+                    window.scroll_to_with_x_and_y(0.0, 0.0);
+                }
+            },
+            option { value: "", selected: selected.is_empty(), "This week" }
+            for week in weeks {
+                option {
+                    key: "{week.value()}",
+                    value: "{week.value()}",
+                    selected: selected == week.value(),
+                    "{week.label()}"
                 }
             }
         }
@@ -666,6 +661,11 @@ fn Guide(
     prefs: watch_view::Prefs,
     live_feed: Signal<Option<live::Feed>>,
     clock: Signal<f64>,
+    /// The archive's past weeks, newest first, for the picker beside the
+    /// week's name; empty without an archive.
+    weeks: Vec<ArchiveWeek>,
+    /// The past week being shown, or `None` for this week's guide.
+    showing: Signal<Option<ArchiveWeek>>,
     /// Says how old the guide is when the odds API couldn't be read (`odds.rs`).
     #[props(default)]
     stale: Option<String>,
@@ -727,6 +727,54 @@ fn Guide(
         .iter()
         .map(|g| goal_now.swing(g).swing.abs())
         .fold(0.0_f64, f64::max);
+    let no_games = games.is_empty();
+    // The games that matter, then the rest folded into one closed line
+    // each: those with no pick and those already played (decision 0021,
+    // part 3). Each list ranks its own games, biggest swing first.
+    let mut picks = Vec::new();
+    let mut quiet = Vec::new();
+    let mut played = Vec::new();
+    for (game, score) in games.into_iter().zip(scores) {
+        let list = match fold_of(game, goal_now, arm, !archived, now) {
+            Fold::Pick => &mut picks,
+            Fold::Quiet => &mut quiet,
+            Fold::Played => &mut played,
+        };
+        list.push((list.len() + 1, game, score));
+    }
+    let quiet_label = match (quiet.len(), goal_now) {
+        (1, Goal::NfcNorth) => "1 game that doesn't matter to the NFC North".to_string(),
+        (n, Goal::NfcNorth) => format!("{n} games that don't matter to the NFC North"),
+        (1, _) => format!("1 game that doesn't matter to the {nick}"),
+        (n, _) => format!("{n} games that don't matter to the {nick}"),
+    };
+    let played_label = match played.len() {
+        1 => "1 game played".to_string(),
+        n => format!("{n} games played"),
+    };
+    // Once every game left has been played, the played ones are the page,
+    // so they open.
+    let played_open = picks.is_empty();
+    let row = |(rank, game, score): (usize, &Game, Option<live::Score>)| {
+        let watch_on = live_watch.and_then(|watch| watch::guide_line(watch, &game.id, inside));
+        rsx! {
+            GameRow {
+                key: "{goal_now.tab()}-{game.id}",
+                rank,
+                game: game.clone(),
+                goal: goal_now,
+                max_swing,
+                season: rooting.season,
+                week: week_now,
+                arm,
+                team: rooting.team.clone(),
+                live: !archived,
+                score,
+                watch_on,
+                prefs,
+            }
+        }
+    };
 
     rsx! {
         div { class: "guide",
@@ -755,7 +803,12 @@ fn Guide(
                     div { class: "hero-body",
                         div { class: "hero-head",
                             div {
-                                p { class: "ds-eyebrow week", "{week}" }
+                                div { class: "week-row",
+                                    p { class: "ds-eyebrow week", "{week}" }
+                                    if !weeks.is_empty() {
+                                        WeekPicker { weeks: weeks.clone(), showing }
+                                    }
+                                }
                                 h2 {
                                     "{name} "
                                     span { class: "ds-num record", "{record}" }
@@ -814,7 +867,7 @@ fn Guide(
             section { class: "games",
                 if rooting.eliminated() {
                     p { class: "status", "The {nick} have been eliminated from the playoffs, so there is nothing left to root for this season." }
-                } else if games.is_empty() {
+                } else if no_games {
                     p { class: "status", "No games this week." }
                 } else {
                     if let Some(status) = live_status {
@@ -826,42 +879,48 @@ fn Guide(
                             "{status.text}"
                         }
                     }
-                    ol {
-                        for (idx, (game, score)) in games.into_iter().zip(scores).enumerate() {
-                            GameRow {
-                                key: "{goal_now.tab()}-{game.id}",
-                                rank: idx + 1,
-                                game: game.clone(),
-                                goal: goal_now,
-                                max_swing,
-                                season: rooting.season,
-                                week: week_now,
-                                arm,
-                                team: rooting.team.clone(),
-                                live: !archived,
-                                score,
-                                watch_on: live_watch.and_then(|watch| watch::guide_line(watch, &game.id, inside)),
-                                prefs,
+                    if !picks.is_empty() {
+                        ol { class: "picks",
+                            {picks.into_iter().map(&row)}
+                        }
+                    }
+                    if !quiet.is_empty() {
+                        details { class: "fold fold-quiet",
+                            summary { "{quiet_label}" }
+                            ol {
+                                {quiet.into_iter().map(&row)}
+                            }
+                        }
+                    }
+                    if !played.is_empty() {
+                        details { class: "fold fold-played", open: played_open,
+                            summary { "{played_label}" }
+                            ol {
+                                {played.into_iter().map(&row)}
                             }
                         }
                     }
                 }
             }
 
+            // One line: when, then How it works. What it was computed from
+            // sits behind the time (decision 0021, part 3).
             footer {
-                if week_now.is_some() {
-                    // One short line where data is collected; the facts live in
-                    // docs/privacy.toml and the guide (design_system decision
-                    // 0001, point 9).
-                    p { class: "privacy",
-                        "{PRIVACY_LINE} "
-                        a { href: privacy_href(), "Privacy" }
+                div { class: "footer-line",
+                    details { class: "footer-more",
+                        summary {
+                            if archived { "Rebuilt " } else { "Updated " }
+                            "{timestamp(&rooting.generated_at)}"
+                        }
+                        p { "From {rooting.simulations} simulated seasons." }
+                        if let Some(g) = &rooting.latest_game {
+                            p {
+                                "Latest game included: {teams::nickname(&g.away)} {g.away_score} at {teams::nickname(&g.home)} {g.home_score} ({g.gameday})."
+                            }
+                        } else {
+                            p { "No games of this season are included yet." }
+                        }
                     }
-                }
-                p {
-                    if archived { "Rebuilt " } else { "Updated " }
-                    "{timestamp(&rooting.generated_at)} from {rooting.simulations} simulated seasons."
-                    " "
                     a {
                         href: "{view::href(Place::How)}",
                         onclick: move |event: MouseEvent| {
@@ -874,15 +933,37 @@ fn Guide(
                 if let Some(note) = &stale {
                     p { class: "odds-stale", role: "status", "{note}" }
                 }
-                if let Some(g) = &rooting.latest_game {
-                    p {
-                        "Latest game included: {teams::nickname(&g.away)} {g.away_score} at {teams::nickname(&g.home)} {g.home_score} ({g.gameday})."
-                    }
-                } else {
-                    p { "No games of this season are included yet." }
-                }
             }
         }
+    }
+}
+
+/// Where a game's card goes on the guide.
+#[derive(Clone, Copy, PartialEq)]
+enum Fold {
+    /// A pick: in the list, open.
+    Pick,
+    /// No pick for this goal: folded under "N games that don't matter".
+    Quiet,
+    /// Kicked off more than four hours ago: folded under "N games played".
+    Played,
+}
+
+/// Which list `game` goes in, as its card decides (`GameRow`): played on
+/// this week's guide once it is over, otherwise by whether this arm's line
+/// makes it a pick.
+fn fold_of(game: &Game, goal: Goal, arm: Arm, live: bool, now: f64) -> Fold {
+    let status = if live {
+        kickoff::status(&game.gameday, game.gametime.as_deref(), now)
+    } else {
+        kickoff::Status::Upcoming
+    };
+    if status == kickoff::Status::Played {
+        Fold::Played
+    } else if goal.verdict(game, arm.line()).0.is_some() {
+        Fold::Pick
+    } else {
+        Fold::Quiet
     }
 }
 
@@ -990,10 +1071,10 @@ fn GameRow(
         (true, true) => "game top-pick",
         (true, false) => "game",
     };
-    let why_summary = if why.len() == 1 {
-        "Why it matters: 1 reason".to_string()
-    } else {
-        format!("Why it matters: {} reasons", why.len())
+    let why_summary = match why.len() {
+        0 => "Tell us what you think".to_string(),
+        1 => "Why it matters: 1 reason".to_string(),
+        n => format!("Why it matters: {n} reasons"),
     };
 
     rsx! {
@@ -1041,18 +1122,23 @@ fn GameRow(
                     }
                 }
             }
-            if !why.is_empty() {
-                details { class: "why-disclosure", open: rank <= 2 && !played,
+            // Why, and "Disagree? Tell us why", open from one row, closed
+            // at first so a card is the matchup, when and the pick
+            // (decision 0021, part 3).
+            if !why.is_empty() || assessment.is_some() {
+                details { class: "why-disclosure",
                     summary { "{why_summary}" }
-                    ul { class: "why",
-                        for reason in why.iter() {
-                            li { "{reason}" }
+                    if !why.is_empty() {
+                        ul { class: "why",
+                            for reason in why.iter() {
+                                li { "{reason}" }
+                            }
                         }
                     }
+                    if let Some(assessment) = assessment {
+                        DisagreeBox { assessment, matchup: matchup_label, shown }
+                    }
                 }
-            }
-            if let Some(assessment) = assessment {
-                DisagreeBox { assessment, matchup: matchup_label, shown }
             }
         }
     }
@@ -1204,6 +1290,12 @@ fn DisagreeBox(assessment: Assessment, matchup: String, shown: String) -> Elemen
                     }
                 }
                 p { class: "disagree-sent", "{sent_text}" }
+                // The one privacy line, beside the form it is about
+                // (design_system decision 0001, point 9).
+                p { class: "privacy",
+                    "{PRIVACY_LINE} "
+                    a { href: privacy_href(), "Privacy" }
+                }
                 div { class: "disagree-actions",
                     button {
                         r#type: "submit",
