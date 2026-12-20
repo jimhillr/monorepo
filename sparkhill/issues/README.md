@@ -1,5 +1,68 @@
 # Epic notes
 
+## Work order: each actor's features before cleanup
+
+Jim (2026-12-20): "I want to get all the functionality for each actor
+in before cleanup or chores work." He approved this order the same day.
+The to-dos in step 1 and step 2 have `priority: priority`. Everything else
+stays `backlog`.
+
+Jim (2026-12-20): "Lets not put a hard block on lawyers but rather put
+things behind feature flags that experts can enable." Learner sharing
+(rights phase 3) and schools are built and shipped behind per-user flags
+that Blue Eel's experts can turn on. The lawyer review
+([HUM-EQXE](../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md))
+informs when they go on for everyone. Those flags need
+[flags and personas](flags-personas-4-blue-eel.md), so it is
+`priority` too.
+
+1. Ready now. Work these one at a time, because each one changes the API Worker:
+   1. Expert: [one sign-in step](blue-eel-one-expert-sign-in.md).
+   2. Guardian: [rights phase 1](blue-eel-rights-1-adults-and-learners.md),
+      the invite-code rate limit and the Worker e2e.
+   3. Guardian: [rights phase 2](blue-eel-rights-2-data-rights.md), data
+      rights.
+   4. Guardian, expert and learner sharing: [rights phase 3](blue-eel-rights-3-grants.md),
+      with the [site pass](blue-eel-api-site-pass.md) before
+      `LEARNER_SHARING` turns on.
+   5. Guardian: [rights phase 4](blue-eel-rights-4-retention.md),
+      retention and guardian emails.
+   6. Educator: [educators and programs](blue-eel-accounts-educators-and-programs.md).
+   7. Educator: [schools](blue-eel-accounts-schools.md), built behind a
+      per-user flag.
+2. Can run in parallel with step 1, because they share no files with it:
+   - Learner: [drawn learner pictures](blue-eel-learner-avatars-drawn.md).
+   - Expert tools: [aligned letters in the font](aligned-letters-in-the-font.md),
+     and the [Bevy practice screen](bevy-practice-screen-experiment.md)
+     mode.
+3. Admin, after auth_sdk is ready:
+   - [Admin in the app](admin-in-app-2-blue-eel.md), after auth_sdk's
+     `admin-in-app-1`.
+   - [Flags and personas](flags-personas-4-blue-eel.md), after auth_sdk
+     phases 1b to 3.
+4. Waiting on people or on other projects. No agent can start these yet:
+   - Waiting on the domain experts:
+     [letter shapes](letter-shapes-expert-review.md),
+     [ideal](ideal-letters-scorecard-misses.md) and
+     [rigid](rigid-letters-scorecard-misses.md) scorecard misses,
+     [curves as default](tracing-default-becomes-curves.md),
+     [feedback hints](tracing-feedback-says-what-to-fix.md), and the
+     design-system look ([default](blue-eel-design-system-default.md),
+     [Dioxus 0.7 styles](webapp-dioxus-0-7-for-design-system.md)).
+   - Waiting on the retirement date and the DNS move:
+     [redirect blue.eel.education](redirect-blue-eel-education.md).
+   - Waiting on another project: the [runway bar](runway-bar-adopt.md)
+     (design_system phases 3 and 4),
+     [feedback in the app](user-feedback-phase-6-blue-eel.md)
+     (user feedback phases 4 and 5), and Cedar (`auth_sdk/issues/cedar-3-blue-eel.md`).
+5. Cleanup and chores, last:
+   [API folder name](blue-eel-api-folder-name.md),
+   [CSP without eval](blue-eel-csp-without-eval.md),
+   [experts' lazy bundle](blue-eel-experts-lazy-bundle.md), and the Spark
+   Hill website's [requirements](website-requirements.md),
+   [evals](website-requirements-and-evals.md) and
+   [agent files](website-web-standard-agent-files.md).
+
 ## Blue Eel parity
 
 Jim (2026-11-27): Blue Eel, the web app in `../blue_eel`, is top priority:
