@@ -1,6 +1,8 @@
 # forge decision 0017: main moves only on a run the gate started; an author's result is a hint
 
-- Status: Proposed (waiting on Jim)
+- Status: Accepted (Jim, 2026-12-20 07:00 UTC, chose "Before main moves
+  (0017)" on a decision card over landing first with an automatic
+  revert, and over 0016 as written)
 - Date: 2026-12-20
 - Deciders: Jim
 - Asked by: Jim, 2026-12-20 00:40 UTC: "I really believe it is possible
@@ -178,7 +180,7 @@ Not guaranteed by this or any design:
   attestation would narrow that, and none of the three offers it to us
   for these runners (thin for Cloudflare: searches only).
 
-## The cost Jim should weigh
+## The cost Jim accepted
 
 **Landing is no longer seconds after approval.** It is the length of one
 gate run, about 5 to 10 minutes (Push Main's median was 7 minutes on

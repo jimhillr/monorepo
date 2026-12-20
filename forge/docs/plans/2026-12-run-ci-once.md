@@ -141,8 +141,8 @@ a rogue agent is still beholden to a guaranteed ci run"): the
 reported checksum can close this gap, and that a run the gate starts
 itself can.
 [Decision 0017](../decisions/0017-the-gate-starts-the-run-it-trusts.md)
-(Proposed) would make author results hints and replace phase 3 below
-with gate-started runs on the landing commit.
+(accepted by Jim, 2026-12-20) makes author results hints and replaces
+phase 3 below with gate-started runs on the landing commit.
 
 The results API countersigns every record it accepts (Ed25519 and
 ML-DSA-65), so the stored results can be checked later and moved to
