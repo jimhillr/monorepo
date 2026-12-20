@@ -47,8 +47,29 @@ command -v dx >/dev/null 2>&1 || skip "dx (dioxus-cli) is not installed"
 # system packages (webkit and firefox media libraries), and on a slow Ubuntu
 # mirror that took over 45 minutes (Blue Eel PR 1301, 2026-12-08). Unset
 # installs them all.
-# shellcheck disable=SC2086 # a space-separated list of browsers
-if ! npx playwright install --with-deps ${PLAYWRIGHT_BROWSERS:-}; then
+# The system packages come from the mirror only when a browser is missing a
+# library: CI's runner image already has what Chromium needs, and CI restores
+# the browsers themselves from its cache (.github/workflows/mise-projects.yml).
+# The check is ldd on each browser file, as Playwright's own launch check
+# does, with the file's folder on the library path for its bundled libraries.
+libs_missing() {
+  dir=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}
+  [ -d "$dir" ] || { echo "no browsers in $dir"; return 0; }
+  missing=$(find "$dir" -type f \\( -perm -u+x -o -name '*.so' -o -name '*.so.*' \\) \
+    -exec sh -c 'for f; do LD_LIBRARY_PATH="${f%/*}" ldd "$f" 2>/dev/null; done' sh {} + \
+    | grep 'not found' | sort -u)
+  [ -n "$missing" ] && printf '%s\n' "$missing"
+}
+install_browsers() {
+  # shellcheck disable=SC2086 # a space-separated list of browsers
+  npx playwright install ${PLAYWRIGHT_BROWSERS:-} || return 1
+  missing=$(libs_missing) || return 0
+  echo "e2e: installing Playwright's system packages, for:" >&2
+  printf '%s\n' "$missing" >&2
+  # shellcheck disable=SC2086
+  npx playwright install-deps ${PLAYWRIGHT_BROWSERS:-}
+}
+if ! install_browsers; then
   # Outside CI, fall back to a Chromium the machine already has: the one in
   # PLAYWRIGHT_CHROMIUM_PATH, else a Claude Code cloud sandbox's own, for an
   # app whose playwright.config.ts launches PLAYWRIGHT_CHROMIUM_PATH.

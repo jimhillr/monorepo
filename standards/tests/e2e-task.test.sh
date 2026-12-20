@@ -75,6 +75,28 @@ run_case all-tools 0 "$work/stubs" && expect all-tools "npm test" "$calls" \
   && refuse all-tools "@network" "$calls" \
   && expect all-tools "dx build --platform web" "$calls"
 
+# Browsers whose libraries are all on the machine: no system packages.
+mkdir -p "$work/browsers/chromium-1"
+printf '#!/bin/sh\n' >"$work/browsers/chromium-1/chrome" && chmod +x "$work/browsers/chromium-1/chrome"
+run_case libs-present 0 "$work/stubs" PLAYWRIGHT_BROWSERS_PATH="$work/browsers" \
+  && expect libs-present "npx playwright install" "$calls" \
+  && refuse libs-present "install-deps" "$calls" \
+  && expect libs-present "npm test" "$calls"
+
+# A browser missing a library, or no browsers found: install the system
+# packages for the browsers asked for.
+mkdir -p "$work/stubs-ldd"
+cp "$work/stubs/"* "$work/stubs-ldd/"
+printf '#!/bin/sh\necho "\tlibgtk-4.so.1 => not found"\n' >"$work/stubs-ldd/ldd"
+chmod +x "$work/stubs-ldd/ldd"
+run_case libs-missing 0 "$work/stubs-ldd" PLAYWRIGHT_BROWSERS_PATH="$work/browsers" \
+  PLAYWRIGHT_BROWSERS=chromium \
+  && expect libs-missing "npx playwright install-deps chromium" "$calls" \
+  && expect libs-missing "libgtk-4.so.1 => not found" "$out" \
+  && expect libs-missing "npm test" "$calls"
+run_case no-browsers-dir 0 "$work/stubs" PLAYWRIGHT_BROWSERS_PATH="$work/no-such-dir" \
+  && expect no-browsers-dir "npx playwright install-deps" "$calls"
+
 # The app is built before the tests; a build that fails fails the task, in
 # CI or not, and no test runs against a half-built app.
 run_case build-fails 1 "$work/stubs" FAIL_dx=build \
