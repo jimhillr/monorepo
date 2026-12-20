@@ -120,6 +120,7 @@ pub struct Synth {
     pub json: Value,
     imports: Vec<Value>,
     moves: Vec<Value>,
+    data: Vec<(String, String, Value)>,
 }
 
 impl Synth {
@@ -129,6 +130,7 @@ impl Synth {
             json: Value::Null,
             imports: Vec::new(),
             moves: Vec::new(),
+            data: Vec::new(),
         }
     }
 
@@ -140,6 +142,13 @@ impl Synth {
     /// (infra/upstream/terrars-import-blocks.patch) is released.
     pub fn import(&mut self, to: String, id: &str) {
         self.imports.push(json!({ "to": to, "id": id }));
+    }
+
+    /// Add a data source the generated bindings don't cover, such as
+    /// `cloudflare_dns_records`, which finds a record to import. `kind` is
+    /// its type, `name` its label and `body` its arguments.
+    pub fn data(&mut self, kind: &str, name: &str, body: Value) {
+        self.data.push((kind.to_string(), name.to_string(), body));
     }
 
     /// Rename a resource's address from `from` to `to`, such as
@@ -183,6 +192,18 @@ impl Synth {
             OLD_PASSPHRASE_VARIABLE.into(),
             json!({ "type": "string", "sensitive": true, "nullable": false, "default": "" }),
         );
+        for (kind, name, body) in std::mem::take(&mut self.data) {
+            object
+                .entry("data")
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .context("the data block is an object")?
+                .entry(kind)
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .context("a data type block is an object")?
+                .insert(name, body);
+        }
         if !self.imports.is_empty() {
             object.insert(
                 "import".into(),

@@ -261,7 +261,7 @@ mod tests {
     }
 
     /// The sign-in domain's record is DNS-only, as Auth0's managed
-    /// certificates need, and every other `CNAME` stays proxied.
+    /// certificates need, and every other `CNAME` stays proxied (a `TXT` record never is).
     #[test]
     fn only_the_sign_in_record_is_dns_only() -> anyhow::Result<()> {
         let cloudflare = cloudflare::synth(&web_apps(), &access_apps())?;
@@ -269,7 +269,7 @@ mod tests {
             .as_object()
             .cloned()
             .unwrap_or_default();
-        for (id, record) in &records {
+        for (id, record) in records.iter().filter(|(_, r)| r["type"] == "CNAME") {
             let dns_only = record["name"] == auth0_branding::SIGN_IN_DOMAIN;
             assert_eq!(record["proxied"], !dns_only, "{id}");
             if dns_only {
