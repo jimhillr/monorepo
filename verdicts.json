@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-20T07:29:09.103709552Z",
+  "generated_at": "2026-12-20T15:45:59.477508293Z",
   "coverage": {
     "projects": 40,
     "projects_with_requirements": 16,
-    "percent": 11.2,
-    "musts_percent": 26.3,
-    "judged_percent": 11.9,
+    "percent": 11.0,
+    "musts_percent": 25.3,
+    "judged_percent": 11.7,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1693,10 +1693,10 @@
       "musts_in_production": 9,
       "coverage": {
         "requirements": 17,
-        "met": 11,
-        "percent": 64.7,
-        "musts_met": 5,
-        "musts_percent": 55.6,
+        "met": 10,
+        "percent": 58.8,
+        "musts_met": 4,
+        "musts_percent": 44.4,
         "warning": true
       },
       "requirements": [
@@ -1746,7 +1746,11 @@
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device unless a grown-up shares it",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "forget-a-learner-in-the-browser has no ci results yet",
+            "forget-a-learner-stops-sharing-first has no ci results yet"
+          ]
         },
         {
           "requirement": "SPRK-007",
@@ -1787,7 +1791,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-20 07:15:26.258530910 UTC"
+            "first-load-weight failed in cd at 2026-12-20 15:44:34.443126920 UTC"
           ]
         },
         {
