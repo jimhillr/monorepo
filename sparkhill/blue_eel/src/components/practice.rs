@@ -319,14 +319,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             ));
         } else if let Some(next) = next_expr {
             dots_hidden.set(false);
-            feedback.set(
-                if success {
-                    "Great job!"
-                } else {
-                    "Let's try another one."
-                }
-                .to_string(),
-            );
+            feedback.set(next_letter_message(success, &expr, &next).to_string());
             phase.set(PracticePhase::Watching);
             eval(&format!(
                 "window.eelCanvas.clear(); {}",
@@ -549,6 +542,20 @@ fn measures(verdict: &Verdict) -> String {
 }
 
 /// Where "Go" leads once `level` is done.
+/// What the learner is told as the next letter is shown: "Great job!" after
+/// a pass, and after the last miss either "Let's try another one." or, when
+/// the same letter comes back (a Sequence or link of one letter), "Let's
+/// watch it again." (SPRK-003).
+fn next_letter_message(success: bool, missed: &str, next: &str) -> &'static str {
+    if success {
+        "Great job!"
+    } else if missed == next {
+        "Let's watch it again."
+    } else {
+        "Let's try another one."
+    }
+}
+
 fn next_route(level: &str) -> Route {
     match next_level(level) {
         Some("word") => Route::Word {},

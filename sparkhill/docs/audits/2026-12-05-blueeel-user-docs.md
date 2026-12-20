@@ -62,7 +62,8 @@ learner, the case a family meets on day two.
    whole next level and saves it, against "never changes the learner's
    saved progress"; and a single-letter practice says "Let's try another
    one." and shows the same letter. Issue:
-   [blue-eel-guide-course-edges](../../issues/blue-eel-guide-course-edges.md).
+   `blue-eel-guide-course-edges` (done: the guide says each one, and a
+   single letter now says "Let's watch it again.").
 
 ## Smaller notes
 
