@@ -222,24 +222,25 @@ Built with:
 
 ## Building
 
-To build the application:
+Install the tools this project's `mise.toml` names (Rust with the wasm
+target, dioxus-cli 0.7.10, Node 24, wrangler and worker-build) with
+`mise install`, then run the standard tasks (`../../standards/tasks/dioxus-web.toml`):
 
 ```bash
-cargo build
+mise run dev      # dx serve on port 8080 with hot reload (the port Playwright expects)
+mise run build    # cargo build
+mise run release  # dx bundle --release into dist/
 ```
 
-To run the development server:
-
-```bash
-dx serve
-```
+`mise run bevy` puts the Bevy practice screen's web build in
+`public/bevy` for the practice-screen mode; the deployed site gets it
+from `../blue_eel_cloudflare`'s release.
 
 ## Testing
 
-To run Rust unit tests:
-
 ```bash
-cargo test
+mise run test   # cargo test, then the Playwright tests (mise run e2e)
+mise run e2e    # only the Playwright tests
 ```
 
 The Playwright tests in `e2e/` drive the app in a browser: Begin, tracing a
@@ -249,15 +250,13 @@ techniques (`e2e/technique.spec.ts`, which reads the canvas's pixels, and
 the word level and on to the congratulations page. They keep each level short
 with `?practice=`, and trace a letter by following the demonstration's own
 path, which the canvas hands out as `window.eelCanvas.demonstrationPath()`.
-They start `mise run dev` (dx serve on port 8080) themselves:
-
-```bash
-npm ci
-npx playwright install --with-deps
-npm test
-```
-
-`mise run test` runs the Rust tests and then these.
+`mise run e2e` runs `npm ci`, installs Playwright's Chromium (the
+`PLAYWRIGHT_BROWSERS` in `mise.toml`), builds the app with `dx build`, and
+runs `npm test`, which starts `mise run dev` (dx serve on port 8080) itself
+or reuses one already running. It saves a JSON report in
+`target/evals-reports/` for the evals. Outside CI, a tool it can't install
+skips the tests with a note, and without Playwright's own browser it uses
+the machine's Chromium and leaves `@network` tests to PR CI.
 
 `e2e/sharing.spec.ts` shares a learner with an expert end to end (sparkhill
 decision 0005, SPRK-017) against the real API Worker: it builds
@@ -279,8 +278,10 @@ Every test runs under the Content Security Policy the live site sends
 `dx serve` answers and fails the test on any violation report, so specs
 import `test` and `expect` from `./csp`, not `@playwright/test`.
 
-The tests tagged `@smoke` (Begin, tracing, every level, saved progress,
-privacy and install) also run against the live site after every deploy, and
+The tests tagged `@smoke` (Begin, tracing, every level, the techniques,
+the menu, settings and sequence, saved progress, privacy, install,
+accessibility, page titles, the wrong page, first paint, speed, word fit
+and turning the phone) also run against the live site after every deploy, and
 their report feeds the `cd` evals in `../evals.toml`. With `BASE_URL` set,
 the tests start no dev server and record a video, screenshot and trace of
 each test. To run them against production by hand:
@@ -289,7 +290,8 @@ each test. To run them against production by hand:
 BASE_URL=https://blue-eel.jimhillr.com npx playwright test --grep @smoke --project chromium
 ```
 
-To run all CI checks (formatting, linting, build, and tests):
+To run all CI checks (formatting, linting, build, the Rust tests with
+their evals report, and `mise run e2e`):
 
 ```bash
 mise run ci

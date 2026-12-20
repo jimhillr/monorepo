@@ -73,7 +73,7 @@ and `wrangler.toml`; the AGENTS.md pin on `sycamore` 0.8 holds
    incomplete `@smoke` list and bare `cargo build` / `dx serve` in the
    webapp README; no Node and no mention that `test` and `ci` run
    Playwright in the website CONTRIBUTING.
-   [dev-docs-match-mise-tasks.md](../../issues/dev-docs-match-mise-tasks.md)
+   `dev-docs-match-mise-tasks.md` (done)
 
 The patch also rewrites two existing issues so they are true:
 [website-web-standard-agent-files.md](../../issues/website-web-standard-agent-files.md)
