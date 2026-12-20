@@ -152,7 +152,7 @@ first. The Rust types are in `cli/src/watch.rs`.
 
 ## The week ahead
 
-The schedule view opens with the week ahead ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)):
+The menu's Schedule is the week ahead ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)):
 every game in `games` in kickoff order, grouped by day, with its time,
 betting line, win chance, where to watch and how much it matters to the
 guide's team on the Super Bowl goal. Two optional fields on each game

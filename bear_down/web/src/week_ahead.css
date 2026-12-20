@@ -1,5 +1,5 @@
 /*
- * The week ahead (decision 0018), at the top of the schedule view. Its own
+ * The week ahead (decision 0018), the menu's Schedule. Its own
  * file, loaded only with that view, so the guide's first paint doesn't
  * grow. Every value comes from the design system's --ds- tokens.
  */

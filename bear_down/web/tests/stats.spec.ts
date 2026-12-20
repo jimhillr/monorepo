@@ -6,9 +6,9 @@ import { expect, test } from '@playwright/test';
 // server doesn't build those pages, so they are checked on the live site
 // after each deploy (@smoke) and by the CLI's own tests.
 test.describe('team stats', () => {
-  test('the guide links to its team stats on their own page', async ({ page }) => {
+  test('the menu links to its team stats on their own page', async ({ page }) => {
     await page.goto('/');
-    const link = page.getByRole('link', { name: 'Bears team and player stats' });
+    const link = page.getByRole('navigation', { name: 'Site menu' }).getByRole('link', { name: 'Stats' });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('href', '/stats/CHI');
     // Nothing of the stats rides along with the guide.

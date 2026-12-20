@@ -58,7 +58,11 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ds-color-accent').trim());
     await expect.poll(accent).not.toBe('#c83803');
     expect(fetched).toEqual(['KC']);
-    await expect(page.locator('.tagline')).toHaveText('Which NFL games to root for this week, for Chiefs fans.');
+    // The menu follows the team (decision 0021).
+    const menu = page.getByRole('navigation', { name: 'Site menu' });
+    await expect(menu.getByRole('link', { name: 'Stats' })).toHaveAttribute('href', '/stats/KC');
+    await expect(menu.getByRole('link', { name: 'Injuries' })).toHaveAttribute('href', '/injuries#kc');
+    await expect(menu.getByRole('link', { name: 'Schedule' })).toHaveAttribute('href', '/?arm=a&team=KC&view=schedule');
     await expect(page.getByRole('button', { name: 'Chiefs Super Bowl' })).toBeVisible();
     await expect(page.locator('.explain')).toContainText("move the Chiefs' chance of winning the Super Bowl");
     // The NFC North goal is for NFC North teams only.

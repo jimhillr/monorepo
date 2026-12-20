@@ -9,10 +9,11 @@
 use std::fmt::Write as _;
 
 use bear_down_core::names::{self, name, nickname};
+use bear_down_core::nav::Place;
 use bear_down_core::stats::{Category, Line, PlayerSeason};
 
 use crate::prerender::escape;
-use crate::standings::{shell, utc};
+use crate::standings::utc;
 use crate::stats::{LastGame, Stats, TeamStats};
 
 const DESCRIPTION: &str = "Every NFL team's season stats against the league, its last game and its leaders in passing, rushing, receiving and defense.";
@@ -37,8 +38,7 @@ pub fn league(stats: &Stats) -> String {
         );
     }
     body += "</ul>\n";
-    body += &footer(None);
-    shell(&title, DESCRIPTION, &body)
+    crate::chrome::page(Some(Place::Stats), None, &title, DESCRIPTION, &body)
 }
 
 /// `/stats/<team>`: one team's section.
@@ -53,8 +53,14 @@ pub fn team(stats: &Stats, team: &str) -> String {
         }
         None => {}
     }
-    body += &footer(Some(team));
-    shell(
+    let _ = writeln!(
+        body,
+        "<p><a href=\"{}\">League leaders and every team</a></p>",
+        crate::stats::PATH
+    );
+    crate::chrome::page(
+        Some(Place::Stats),
+        Some(team),
         &title,
         &format!(
             "The {} season so far against the league, their last game and their leaders.",
@@ -258,26 +264,6 @@ fn source(stats: &Stats) -> String {
     }
     text += "</p>\n";
     text
-}
-
-fn footer(team: Option<&str>) -> String {
-    let mut html = String::from("<p class=\"back\">");
-    if let Some(team) = team {
-        let _ = write!(
-            html,
-            "<a href=\"{}\">League leaders and every team</a> · ",
-            crate::stats::PATH
-        );
-        let _ = write!(
-            html,
-            "<a href=\"/?team={team}\">The {} rooting guide</a>",
-            escape(nickname(team))
-        );
-    } else {
-        html += "<a href=\"/\">Back to this week's rooting guide</a>";
-    }
-    html += " · <a href=\"/standings\">Standings</a></p>\n";
-    html
 }
 
 /// The port's name for a category: "passing".

@@ -56,7 +56,7 @@ async function fontsLoaded(page: Page) {
 
 /** Where the masthead, the scoreboard and the first cards are on the page. */
 async function layout(page: Page) {
-  const selectors = ['.brand', '.masthead-inner', '.tagline', '.ds-hero', '.games-head', '.games ol > li:nth-child(1)', '.games ol > li:nth-child(2)', '.games ol > li:nth-child(3)'];
+  const selectors = ['.brand', '.masthead-inner', '.site-nav', '.site-nav li:nth-child(7)', '.ds-hero', '.games-head', '.games ol > li:nth-child(1)', '.games ol > li:nth-child(2)', '.games ol > li:nth-child(3)'];
   return page.evaluate(
     (selectors) =>
       selectors.map((selector) => {

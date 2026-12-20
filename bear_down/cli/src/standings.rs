@@ -21,6 +21,7 @@ use std::fmt::Write as _;
 use std::time::SystemTime;
 
 use anyhow::{Context, bail};
+use bear_down_core::nav::Place;
 use bear_down_core::standings::wild_cards;
 use bear_down_core::{
     Conference, Date, Game, Kickoff, Procedure, Race, Schedule, Season, Standings, Status, Team,
@@ -101,7 +102,6 @@ pub fn page(season: &Season<'_>, built_at: &str) -> anyhow::Result<String> {
         body += &conference_section(season.year, conference, &standings, &race, finished);
     }
     body += LEGEND;
-    body += "<p class=\"back\"><a href=\"/\">Back to this week's rooting guide</a></p>\n";
     Ok(shell(
         &title,
         "Every NFL division and both conferences' playoff seeding, with the tiebreaker that decides each tie and who is in the hunt, clinched or eliminated.",
@@ -115,7 +115,7 @@ pub fn unavailable(built_at: &str) -> String {
         "NFL standings",
         "Every NFL division and both conferences' playoff seeding.",
         &format!(
-            "<h1>NFL standings</h1>\n<p>We couldn't read this season's results when the site was last built ({}), so the standings aren't here right now. They come back with the next build, within about an hour of the next final on game days.</p>\n<p class=\"back\"><a href=\"/\">Back to this week's rooting guide</a></p>\n",
+            "<h1>NFL standings</h1>\n<p>We couldn't read this season's results when the site was last built ({}), so the standings aren't here right now. They come back with the next build, within about an hour of the next final on game days.</p>\n",
             utc(built_at)
         ),
     )
@@ -323,28 +323,9 @@ pub(crate) fn kickoff_name(date: Date, time: Option<Kickoff>) -> String {
     }
 }
 
-/// The page around `body`, in the style of the money page.
-pub(crate) fn shell(title: &str, description: &str, body: &str) -> String {
-    format!(
-        "<!DOCTYPE html>
-<html lang=\"en-US\">
-<head>
-<meta charset=\"utf-8\">
-<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
-<title>{title} · Bear Down</title>
-<meta name=\"description\" content=\"{description}\">
-<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">
-<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">
-<link rel=\"stylesheet\" href=\"{}\">
-</head>
-<body>
-<main>
-{body}</main>
-</body>
-</html>
-",
-        crate::money::STYLESHEET_PATH
-    )
+/// The standings page around `body`, with the site's menu (`chrome.rs`).
+fn shell(title: &str, description: &str, body: &str) -> String {
+    crate::chrome::page(Some(Place::Standings), None, title, description, body)
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
-//! "How accurate is this?" (BEAR-016): the published record of past
-//! predictions scored against what happened, the 2005 to 2025 backtest
-//! beside it, and a plain account of what the model uses and can't see.
+//! "How it works" (BEAR-016, decision 0021): a plain account of what the
+//! model uses and can't see, then the published record of past predictions
+//! scored against what happened and the 2005 to 2025 backtest beside it.
 //! The deploy writes `record.json` (`bear_down record score`); its format is
 //! in `docs/rooting-json.md`, "The record".
 
@@ -138,7 +138,9 @@ async fn load() -> Result<Report, String> {
     Report::parse(&crate::fetch_text("/record.json").await?)
 }
 
-/// The "How accurate is this?" section under the guide.
+/// "How it works" (decision 0021): what the model uses and can't see, then
+/// how its numbers have done. It was a section under every view until the
+/// menu gave it a place of its own.
 #[component]
 pub fn Accuracy() -> Element {
     let report = use_resource(load);
@@ -149,17 +151,9 @@ pub fn Accuracy() -> Element {
         .cloned();
     rsx! {
         section { class: "accuracy", id: "accuracy", aria_labelledby: "accuracy-title",
-            h2 { id: "accuracy-title", "How accurate is this?" }
+            h2 { id: "accuracy-title", "How it works" }
             p {
-                "Every number on this page is a chance, not a promise. A team we give 70% should still lose about three times in ten. What you can check is whether our 70% calls come true about 70% of the time, so here is how they have done."
-            }
-            if let Some(report) = loaded {
-                Record { report: report.clone() }
-                if let Some(backtest) = report.backtest.clone() {
-                    PastSeasons { backtest }
-                }
-            } else if let Some(Err(e)) = &*report.read() {
-                p { class: "status", "The record of past predictions couldn't be loaded. {e}" }
+                "We play out the rest of the season 100,000 times, once with each result of each game, and see which result helps your team more."
             }
             h3 { "What the model uses" }
             ul {
@@ -180,8 +174,17 @@ pub fn Accuracy() -> Element {
                     "Teams changing late in a season, like resting starters once a seed is settled."
                 }
             }
+            h3 { id: "how-accurate", "How accurate is it?" }
             p {
-                "So a 70% call still misses three times in ten, and odds for games weeks away are less sure than this week's."
+                "Every number is a chance, not a promise: a team we give 70% should still lose about three times in ten. What you can check is whether our 70% calls come true about 70% of the time."
+            }
+            if let Some(report) = loaded {
+                Record { report: report.clone() }
+                if let Some(backtest) = report.backtest.clone() {
+                    PastSeasons { backtest }
+                }
+            } else if let Some(Err(e)) = &*report.read() {
+                p { class: "status", "The record of past predictions couldn't be loaded. {e}" }
             }
             if let Some(Ok(report)) = &*report.read() {
                 p { class: "model-version", "Model version {report.model}." }

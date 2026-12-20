@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * "How accurate is this?" (BEAR-016): the published record scored, the
- * 2005 to 2025 backtest and what the model uses and can't see. The deploy
+ * "How it works" (BEAR-016, decision 0021): what the model uses and can't
+ * see, the published record scored and the 2005 to 2025 backtest, on its
+ * own place in the menu (`?view=how`). The deploy
  * writes record.json from the live Worker's record; the committed one is
  * a sample, and these tests stub it for the empty and broken cases.
  */
@@ -14,10 +15,12 @@ const section = (page: import('@playwright/test').Page) => page.locator('section
 
 test.describe('How accurate is this @req:BEAR-016', () => {
   test('shows the record, the past seasons and the model\'s limits', { tag: '@smoke' }, async ({ page }) => {
-    await page.goto('/?arm=a');
-    await expect(page.locator('li.game').first()).toBeVisible();
+    await page.goto('/?arm=a&view=how');
+    // Its own place in the menu (decision 0021), not under the games.
+    await expect(page.locator('li.game')).toHaveCount(0);
     const accuracy = section(page);
-    await expect(accuracy.getByRole('heading', { name: 'How accurate is this?' })).toBeVisible();
+    await expect(accuracy.getByRole('heading', { name: 'How it works' })).toBeVisible();
+    await expect(accuracy.getByRole('heading', { name: 'How accurate is it?' })).toBeVisible();
     await expect(accuracy).toContainText('a chance, not a promise');
     await expect(accuracy.getByRole('heading', { name: 'What the model uses' })).toBeVisible();
     await expect(accuracy.getByRole('heading', { name: "What it can't see" })).toBeVisible();
@@ -28,14 +31,25 @@ test.describe('How accurate is this @req:BEAR-016', () => {
     await expect(playoffs.getByRole('columnheader', { name: 'Made it' })).toBeVisible();
     expect(await playoffs.locator('tbody tr').count()).toBeGreaterThanOrEqual(5);
     await expect(accuracy.locator('.model-version')).toContainText(/Model version \d{4}-\d\d-\d\d\./);
-    // The footer's simulated-seasons line links to the section.
-    const link = page.locator('main footer').getByRole('link', { name: 'How accurate is this?' }).first();
-    await expect(link).toHaveAttribute('href', '#accuracy');
+  });
+
+  test('the guide\'s simulated-seasons line and the menu both open it', async ({ page }) => {
+    await page.goto('/?arm=a');
+    await expect(page.locator('section#accuracy')).toHaveCount(0);
+    const link = page.locator('main footer').getByRole('link', { name: 'How it works' }).first();
+    await expect(link).toHaveAttribute('href', '/?arm=a&view=how');
+    await link.click();
+    await expect(page).toHaveURL(/view=how/);
+    await expect(section(page).getByRole('heading', { name: 'How it works' })).toBeVisible();
+    // Back goes to the games again.
+    await page.goBack();
+    await expect(page.locator('li.game').first()).toBeVisible();
+    await expect(page.locator('section#accuracy')).toHaveCount(0);
   });
 
   test('scores this season\'s record and says when it is too small to judge', async ({ page }) => {
     await page.route('**/record.json', (route) => route.fulfill({ json: sample }));
-    await page.goto('/?arm=a');
+    await page.goto('/?arm=a&view=how');
     const accuracy = section(page);
     await expect(accuracy).toContainText('Since December 13, 2026, every build of this page has been saved exactly as published');
     const games = accuracy.getByRole('table', { name: /^Our game picks: 12 played, 4 still to play\.$/ });
@@ -55,7 +69,7 @@ test.describe('How accurate is this @req:BEAR-016', () => {
       champion: { scored: 0, pending: 0, brier: null, base_rate_brier: null, bins: [] },
     };
     await page.route('**/record.json', (route) => route.fulfill({ json: empty }));
-    await page.goto('/?arm=a');
+    await page.goto('/?arm=a&view=how');
     const accuracy = section(page);
     await expect(accuracy).toContainText('starting now');
     await expect(accuracy.getByRole('table', { name: /^Our game picks/ })).toHaveCount(0);
@@ -64,7 +78,7 @@ test.describe('How accurate is this @req:BEAR-016', () => {
 
   test('says so when the record can\'t be loaded, and still explains the model', async ({ page }) => {
     await page.route('**/record.json', (route) => route.fulfill({ status: 404, body: '' }));
-    await page.goto('/?arm=a');
+    await page.goto('/?arm=a&view=how');
     const accuracy = section(page);
     await expect(accuracy).toContainText("The record of past predictions couldn't be loaded.");
     await expect(accuracy.getByRole('heading', { name: 'What the model uses' })).toBeVisible();

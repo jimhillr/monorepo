@@ -36,6 +36,7 @@ use bear_down_core::{Schedule, Team};
 mod archive;
 mod backtest;
 mod banner;
+mod chrome;
 mod freshness;
 mod guides;
 mod help;

@@ -469,7 +469,7 @@ requirement = "BEAR-016"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "How accurate is this"
-description = "The page's How accurate is this? section shows the record, the 2005 to 2025 tables and what the model uses and can't see, and the footer links to it."
+description = "How it works shows what the model uses and can't see, the record and the 2005 to 2025 tables, and the guide's footer and the menu link to it."
 
 [[eval]]
 id = "live-record-json"
@@ -530,7 +530,7 @@ requirement = "BEAR-018"
 stages = ["ci"]
 kind = "playwright"
 grep = "the week ahead lists every game in kickoff order"
-description = "The schedule view opens with the week's games in kickoff order, each with its time, line, win chance, channel and source, and what it means for the fan's team."
+description = "The menu's Schedule shows the week's games in kickoff order, each with its time, line, win chance, channel and source, and what it means for the fan's team."
 
 [[eval]]
 id = "live-guide-has-channels"
@@ -580,7 +580,7 @@ requirement = "BEAR-019"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "standings"
-description = "The guide links to /standings, and the live page shows every division, both seedings, its source and the marks."
+description = "The menu links to /standings, and the live page shows every division, both seedings, its source and the marks."
 
 [[eval]]
 id = "live-standings-page"
@@ -622,7 +622,7 @@ requirement = "BEAR-020"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "injuries"
-description = "The guide links to /injuries on the chosen team's game, and the live page names its source and date and links nothing off the site."
+description = "The menu links to /injuries on the chosen team's game, and the live page names its source and date and links nothing off the site."
 
 [[eval]]
 id = "live-injuries-fresh"
@@ -663,7 +663,7 @@ requirement = "BEAR-021"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "team stats"
-description = "The guide links to its team's /stats page, and the live pages show the season ranks, the leaders and their source."
+description = "The menu links to its team's /stats page, and the live pages show the season ranks, the leaders and their source."
 
 [[eval]]
 id = "live-stats-are-fresh"
@@ -674,3 +674,28 @@ path = "/stats.json"
 deploy = "cloudflare"
 body_contains = "\"unavailable\":null"
 description = "The deployed stats were read from nflverse this build. On a miss, the build log says why (`bear_down: stats not built`); check the nflverse stats_team release for this season."
+
+# BEAR-022: One menu on every page
+[[eval]]
+id = "menu-places-and-links"
+requirement = "BEAR-022"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_menu_lists_every_place_once_and_marks_the_current_one"
+description = "The menu lists the seven places once each, in order, and marks the page being read."
+
+[[eval]]
+id = "menu-on-static-pages"
+requirement = "BEAR-022"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_page_has_the_name_the_menu_and_the_footer"
+description = "Every static page carries the site's name, the menu and the footer links, with no script and nothing off the site."
+
+[[eval]]
+id = "menu-in-the-app"
+requirement = "BEAR-022"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "one menu on every page"
+description = "The app shows the menu once, changes place without reloading, keeps each place in the address and follows Back, fits a phone, and the live static pages carry the same menu."

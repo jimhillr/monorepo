@@ -14,6 +14,7 @@ use std::fmt::Write as _;
 
 use bear_down_core::gameday::{self, Fixture, Header, Schedule};
 use bear_down_core::names::{name, nickname};
+use bear_down_core::nav::{self, Place};
 use bear_down_core::{Setting, cries, kickoff, lean_line};
 use design_system_icons::{IconName, svg};
 
@@ -28,34 +29,8 @@ pub fn render(guide: &Guide) -> String {
     let mut html = String::from("<div id=\"prerender\" class=\"prerender\">\n");
     html += &masthead(guide);
     html += "<main>\n";
-    let _ = writeln!(
-        html,
-        "<p class=\"tagline\">Which NFL games to root for this week, for {} fans.</p>",
-        escape(nickname(&guide.team))
-    );
     html += "<div class=\"guide\">\n<div class=\"guide-side\">\n";
     html += &scoreboard(guide, now);
-    if let Some(watch) = &guide.watch {
-        let _ = writeln!(
-            html,
-            "<a class=\"schedule-link\" href=\"?view=schedule\">Full schedule and streaming guide: {} to watch every remaining game in market</a>",
-            dollars(watch.in_market.total_cents)
-        );
-    }
-    // The full standings are their own static page (decision 0018).
-    html += "<p class=\"standings-link\"><a href=\"/standings\">Full NFL standings and playoff seeding</a></p>\n";
-    let _ = writeln!(
-        html,
-        "<p class=\"injuries-link\"><a href=\"/injuries#{}\">This week's injury reports</a></p>",
-        escape(&guide.team.to_lowercase())
-    );
-    // So are the team's stats (`bear_down stats`).
-    let _ = writeln!(
-        html,
-        "<p class=\"stats-link\"><a href=\"/stats/{}\">{} team and player stats</a></p>",
-        escape(&guide.team),
-        escape(nickname(&guide.team))
-    );
     html += &goal_toggle(guide);
     let _ = writeln!(
         html,
@@ -109,15 +84,13 @@ fn masthead(guide: &Guide) -> String {
 <div class=\"masthead-controls\">\
 <label class=\"team-picker\"><span class=\"team-monogram\" aria-hidden=\"true\">{abbr}</span><span class=\"team-picker-label\">Your team </span><select disabled>{options}</select></label>\
 <button type=\"button\" class=\"team-star\" aria-pressed=\"false\" aria-label=\"Always open on the {nick}\" disabled>\u{2606}</button>\
-<label class=\"market-picker\"><span class=\"market-picker-label\">TV </span><select aria-label=\"Are you in the {nick}' home TV market?\" disabled><option selected>In market</option><option>Out of market</option></select></label>\
-<details class=\"market-help\"><summary aria-label=\"Am I in market?\">{help}</summary><div class=\"market-help-body\"><p>You're in market if your local CBS and FOX stations are the {nick}' home stations, so their Sunday afternoon games are on your local channels. Anywhere else in the US, you're out of market.</p></div></details>\
 </div><div class=\"masthead-actions\"><button type=\"button\" class=\"ds-scheme-toggle\" disabled>{moon}Dark</button>\
-</div>\n</div></header>\n",
+</div>\n</div>{menu}</header>\n",
         cry = escape(cry),
         abbr = escape(team),
         options = team_options(team),
-        help = svg(IconName::Help, None),
         moon = svg(IconName::Moon, None),
+        menu = nav::html(Some(Place::Picks), Some(team)),
     )
 }
 
@@ -335,8 +308,9 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) 
     if let Some(line) = watch_line(guide, &game.id) {
         let _ = write!(
             html,
-            "<span class=\"watch-on\">Watch: {} \u{b7} <a class=\"schedule-link\" href=\"?view=schedule\">Full schedule and streaming guide</a></span>",
-            escape(&line)
+            "<span class=\"watch-on\">Watch: {} \u{b7} <a class=\"watch-link\" href=\"{}\">Watch plan</a></span>",
+            escape(&line),
+            Place::Watch.href(Some(&guide.team))
         );
     }
     html += "</div><div class=\"pick\">";
@@ -477,9 +451,10 @@ fn watch_line(guide: &Guide, id: &str) -> Option<String> {
 /// When the guide was built and the latest game in it.
 fn footer(guide: &Guide) -> String {
     let mut html = format!(
-        "<footer><p>Updated {} from {} simulated seasons. <a href=\"#accuracy\">How accurate is this?</a></p>",
+        "<footer><p>Updated {} from {} simulated seasons. <a href=\"{}\">How it works</a></p>",
         escape(&timestamp(&guide.generated_at)),
-        guide.simulations
+        guide.simulations,
+        Place::How.href(Some(&guide.team))
     );
     match &guide.latest_game {
         Some(g) => {
@@ -521,11 +496,6 @@ pub fn percent(p: f64) -> String {
     }
 }
 
-/// Cents as dollars: "$37.97".
-pub fn dollars(cents: u64) -> String {
-    format!("${}.{:02}", cents / 100, cents % 100)
-}
-
 /// "2026-11-24T13:05:00Z" as "2026-11-24 13:05 UTC"; anything else as given.
 pub fn timestamp(rfc3339: &str) -> String {
     match (rfc3339.get(..10), rfc3339.get(11..16)) {
@@ -565,7 +535,11 @@ mod tests {
         assert!(html.contains("<span class=\"ds-display brand-wordmark\">Bear Down</span>"));
         assert!(html.contains("<option value=\"CHI\" selected>Chicago Bears</option>"));
         assert_eq!(html.matches("<option value=").count(), 32);
-        assert!(html.contains("for Bears fans."));
+        // The site's menu, as on every page (decision 0021).
+        assert!(html.contains("<a href=\"/\" aria-current=\"page\">Picks</a>"));
+        assert!(html.contains("<a href=\"/stats/CHI\">Stats</a>"));
+        assert!(html.contains("<a href=\"/injuries#chi\">Injuries</a>"));
+        assert!(html.contains("<a href=\"/?view=how\">How it works</a>"));
         assert!(html.contains("<p class=\"ds-eyebrow week\">Week 12, 2026 season</p>"));
         assert!(html.contains("<h2>Chicago Bears <span class=\"ds-num record\">9-2</span></h2>"));
         assert!(html.contains("<dt>Make the playoffs</dt><dd class=\"ds-num ds-stat\">97%</dd>"));
@@ -651,19 +625,18 @@ mod tests {
     }
 
     #[test]
-    fn renders_the_cheapest_way_to_watch() -> anyhow::Result<()> {
+    fn the_watch_plan_is_in_the_menu_not_above_the_games() -> anyhow::Result<()> {
         let mut guide = sample();
-        assert!(!render(&guide).contains("schedule-link"));
+        assert!(!render(&guide).contains("watch-link"));
         guide.watch = Some(serde_json::from_str(include_str!(
             "../../web/tests/fixtures/watch-chi.json"
         ))?);
         let html = render(&guide);
         assert!(
-            html.contains(
-                "Full schedule and streaming guide: $37.97 to watch every remaining game in market"
-            ),
+            html.contains("<a href=\"/?view=watch\">Watch</a>"),
             "{html}"
         );
+        assert!(!html.contains("streaming guide"), "{html}");
         Ok(())
     }
 
@@ -683,7 +656,7 @@ mod tests {
         assert_eq!(percent(0.015), "1.5%");
         assert_eq!(percent(0.00044), "0.044%");
         assert_eq!(percent(0.0), "0%");
-        assert_eq!(dollars(3797), "$37.97");
+
         assert_eq!(timestamp("2026-11-26T23:32:47Z"), "2026-11-26 23:32 UTC");
         assert_eq!(timestamp("soon"), "soon");
         assert!(now_ms(&sample()).is_finite());

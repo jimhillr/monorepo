@@ -116,10 +116,38 @@ main {
   max-width: var(--page-width);
   padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-8);
 }
-.tagline {
+/* The site's one menu (decision 0021), a second row of the masthead on
+ * every page. On a phone it scrolls sideways inside itself. */
+.site-nav { border-top: var(--ds-border-width) solid var(--ds-color-border); }
+.site-nav ul {
+  display: flex;
+  gap: var(--ds-space-1);
+  list-style: none;
+  margin: 0 auto;
+  max-width: var(--page-width);
+  overflow-x: auto;
+  padding: 0 var(--ds-space-2);
+  scrollbar-width: none;
+}
+.site-nav li { flex: none; margin: 0; max-width: none; }
+.site-nav a {
+  align-items: center;
+  border-bottom: 3px solid transparent;
+  border-top: 3px solid transparent;
   color: var(--ds-color-text-muted);
+  display: inline-flex;
   font-size: var(--ds-text-sm);
-  margin: 0 0 var(--ds-space-3);
+  font-weight: var(--ds-weight-strong);
+  min-height: max(var(--ds-target-min), 44px);
+  padding: 0 var(--ds-space-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.site-nav a:hover { color: var(--ds-color-text); }
+.site-nav a:focus-visible { outline-offset: calc(-1 * var(--ds-focus-width)); }
+.site-nav a[aria-current="page"] {
+  border-bottom-color: var(--ds-color-accent);
+  color: var(--ds-color-text);
 }
 
 /* Game-day hero scoreboard (.ds-hero sets the deep navy band, radius-xl and shadow). */
@@ -519,9 +547,8 @@ main {
   min-height: max(var(--ds-target-min), 40px);
   padding: 0 var(--ds-space-4);
 }
-/* "How accurate is this?" (BEAR-016). */
-.accuracy { margin-top: var(--ds-space-6); }
-.accuracy h2 { font-size: var(--ds-text-lg); margin: 0 0 var(--ds-space-2); }
+/* "How it works" (BEAR-016, decision 0021). */
+.accuracy h2 { font-size: var(--ds-text-xl); margin: 0 0 var(--ds-space-2); }
 .accuracy h3 { font-size: var(--ds-text-md); margin: var(--ds-space-5) 0 var(--ds-space-2); }
 .accuracy p, .accuracy li { max-width: 68ch; }
 .accuracy ul { list-style: disc; margin: 0; padding-left: 1.25em; }
@@ -649,22 +676,9 @@ footer p { margin: var(--ds-space-1) 0; }
   z-index: 10;
 }
 .market-help-body p { margin: 0 0 var(--ds-space-2); }
-.schedule-link {
-  display: inline-block;
-  font-weight: var(--ds-weight-strong);
-  margin: 0 0 var(--ds-space-4);
-}
 .watch-on { font-size: var(--ds-text-sm); }
-.watch-on .schedule-link { font-weight: normal; margin: 0; }
-/* The links to the static standings, injuries and stats pages (decision 0018). */
-.standings-link,
-.injuries-link,
-.stats-link {
-  font-weight: var(--ds-weight-strong);
-  margin: 0 0 var(--ds-space-4);
-}
-.standings-link,
-.injuries-link { margin-bottom: var(--ds-space-2); }
+/* In market or out of market, at the top of the watch plan. */
+.watch-market { align-items: center; display: flex; gap: var(--ds-space-2); }
 .watch-head {
   align-items: center;
   display: flex;
@@ -687,9 +701,10 @@ footer p { margin: var(--ds-space-1) 0; }
 li.game, .watch-games li { max-width: none; }
 .watch-head { margin-bottom: var(--ds-space-3); }
 .watch-head h2 { margin: 0; }
-/* On a phone the help opens in the page flow, under the masthead controls,
- * instead of as a popover that would run off the screen. */
+/* On a phone the help opens in the page flow, under the choice, instead of
+ * as a popover that would run off the screen. */
 @media (max-width: 699px) {
+  .watch-market { flex-wrap: wrap; }
   .market-help[open] { flex-basis: 100%; }
   .market-help-body {
     box-shadow: none;
@@ -702,11 +717,11 @@ li.game, .watch-games li { max-width: none; }
 .watch-head h2 { font-size: var(--ds-text-xl); }
 /* "Playoffs", the goal toggle's short label, shows only on a phone. */
 .goal-short { display: none; }
-/* On a phone the masthead keeps to two rows: the brand with the scheme
- * toggle (and the sponsor heart) beside it, then the team, star, TV market
- * and help. To fit, the toggle and the sponsor link show only their icons
- * (their names stay in aria-label), the TV label goes, and the team picker
- * shows the team's monogram over its select. */
+/* On a phone the masthead keeps to two rows above the menu: the brand with
+ * the scheme toggle (and the sponsor heart) beside it, then the team and
+ * its star. To fit, the toggle and the sponsor link show only their icons
+ * (their names stay in aria-label) and the team picker shows the team's
+ * monogram over its select. */
 @media (max-width: 699px) {
   .brand { flex: 1 1 0; min-width: 0; }
   .masthead-controls { flex: 1 1 100%; margin-left: 0; order: 1; }
@@ -718,9 +733,7 @@ li.game, .watch-games li { max-width: none; }
     padding: 0;
   }
   .ds-scheme-toggle .ds-icon, .sponsor-link .ds-icon { --ds-icon-size: 1.25rem; }
-  .sponsor-text, .market-picker-label { display: none; }
-  /* The TV choice is as wide as the one shown (where browsers can). */
-  .market-picker select { field-sizing: content; }
+  .sponsor-text { display: none; }
   /* The label stays the select's name for screen readers. */
   .team-picker-label, .goal-full {
     clip-path: inset(50%);
@@ -785,6 +798,7 @@ li.game, .watch-games li { max-width: none; }
 @media (min-width: 1024px) {
   :root { --page-width: 1280px; }
   .masthead-inner, main { padding-left: var(--ds-space-6); padding-right: var(--ds-space-6); }
+  .site-nav ul { padding-left: var(--ds-space-4); padding-right: var(--ds-space-4); }
   /* The masthead keeps its controls on one line beside the brand. */
   .masthead-inner, .masthead-controls { flex-wrap: nowrap; }
   .guide {
@@ -814,7 +828,7 @@ li.game, .watch-games li { max-width: none; }
 /* The side column stays in view while the games scroll, when the window is
  * tall enough to show all of it under the sticky masthead. */
 @media (min-width: 1024px) and (min-height: 860px) {
-  .guide-side { position: sticky; top: calc(var(--ds-space-8) + var(--ds-space-6) + var(--ds-space-2)); }
+  .guide-side { position: sticky; top: calc(var(--ds-space-8) + var(--ds-space-6) + var(--ds-space-2) + 46px); }
 }
 @media (min-width: 1280px) {
   /* Wide enough for the schedule's three parts side by side. */

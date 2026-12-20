@@ -96,7 +96,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
             ("llms.txt", llms()),
             ("money.html", crate::money::page()),
             ("help.html", crate::help::page()),
-            ("pages.css", crate::money::STYLESHEET.to_string()),
+            ("pages.css", crate::money::stylesheet()),
         ] {
             let path = Path::new(dir).join(name);
             std::fs::write(&path, text)

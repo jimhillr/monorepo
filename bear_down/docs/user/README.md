@@ -32,6 +32,10 @@ says when the checks run).
    the win moved their Super Bowl odds, a winning streak or the next
    playoff round. Other days it shows your team's next game.
 3. Below that is this week's list of games, the most important first.
+4. The menu under the name is the same on every page: **Picks** (this
+   week's games to root for), **Schedule**, **Watch**, **Standings**,
+   **Injuries**, **Stats** and **How it works**. On a phone, swipe it
+   sideways to reach the last ones.
 
 The page opens on the Bears. To follow another team, see "How to pick your
 team" below.
@@ -280,16 +284,15 @@ button and no celebration banner.
 Bear Down works out the cheapest way to watch your team's remaining
 regular-season games at home, without an antenna.
 
-1. At the top of the page, beside your team, pick **In market** if your
+1. Open **Watch** in the menu. At its top, pick **In market** if your
    local CBS and FOX stations are your team's, or **Out of market** if you
    live anywhere else in the US. Tap **?** beside it for help, with your
    team's home TV area described. That is all it asks: never your address
    or location. Your browser remembers the answer, like the star.
 2. In the rooting list, your team's game says which channel shows it and
-   which service you'd watch it on. Tap **Full schedule and streaming
-   guide** there, or the line above the list with the total, to open the
-   full schedule.
-3. The full schedule shows the total, then **Game by game** (each game's
+   which service you'd watch it on. **Watch plan** there opens the same
+   page.
+3. The watch plan shows the total, then **Game by game** (each game's
    channel or stream and which of your subscriptions shows it) and
    **Subscribe and cancel** (the day to sign up for each service and the
    last day to cancel before it renews). A monthly plan runs 30 days from
@@ -313,14 +316,15 @@ regular-season games at home, without an antenna.
    get a deal depends on you (a new subscriber, a member somewhere), so it
    is never taken off the total. The links are plain links: no affiliate
    codes and no tracking.
-5. **Back to the rooting guide** returns to this week's games. The full
-   schedule has its own link (`?view=schedule`), so you can share it.
+5. **Picks** in the menu returns to this week's games, and so does your
+   browser's Back button. The watch plan has its own link
+   (`?view=watch`), so you can share it.
 
 ## How to see the week ahead
 
-The full schedule (see above, or add `?view=schedule` to the address)
-opens with **The week ahead**: every game this week, in kickoff order
-under each day, so you don't need another site to follow your week.
+**Schedule** in the menu (or `?view=schedule` in the address) opens
+**The week ahead**: every game this week, in kickoff order under each
+day, so you don't need another site to follow your week.
 
 - A finished game shows **Final**, the score and whether the result was
   good or bad for your team. Tap it to see what we said before it: who
@@ -343,8 +347,7 @@ under each day, so you don't need another site to follow your week.
 
 ## How to see the standings
 
-Under the team card, **Full NFL standings and playoff seeding** opens
-the standings page:
+**Standings** in the menu opens the standings page:
 
 - **Playoff seeding** for the AFC and the NFC: the seven teams that would
   make the playoffs if the season ended today, in seed order, then
@@ -369,8 +372,8 @@ strength of schedule (which use points) aren't counted.
 
 ## How to see who is hurt
 
-Under the team card, **This week's injury reports** opens the injuries
-page on your team's game, with your team and its opponent together:
+**Injuries** in the menu opens the injuries page on your team's game,
+with your team and its opponent together:
 
 - **One section per game** of the week, in kickoff order, with both
   teams' reports.
@@ -393,9 +396,9 @@ kickoff aren't on it, since teams announce those after the last report.
 
 ## How to check how accurate the odds are
 
-Under the list, **How accurate is this?** (also linked from the line at
-the bottom of the guide that says how many seasons were simulated) shows
-how the odds have done:
+**How it works** in the menu (also linked from the line at the bottom of
+the guide that says how many seasons were simulated) says what the model
+uses and what it can't see, then shows how the odds have done:
 
 - **What we've said this season.** Since the record started, every build
   of the page is saved exactly as it was published, never rebuilt. Each
@@ -406,7 +409,7 @@ how the odds have done:
   results it says they are too few to judge by.
 - **Tested on 2005 to 2025.** The same model run on every past season
   from what was known before each week, with the same tables.
-- **What the model uses and what it can't see.** A game's win chance
+- **What the model uses and what it can't see**, at the top. A game's win chance
   comes from the betting line when one is posted (this week's games and
   usually next week's), and after that from Elo team ratings built from
   results and moved three quarters of the way toward what those lines say about
@@ -421,8 +424,7 @@ tables let you check.
 
 ## How to see team and player stats
 
-Under the team card, **Bears team and player stats** (with your team's
-name) opens that team's stats page:
+**Stats** in the menu opens your team's stats page:
 
 - **Season**: points, yards, passing and rushing for and against,
   turnover margin, sacks, sacks allowed and penalty yards, each with the
@@ -433,7 +435,8 @@ name) opens that team's stats page:
   tackles, sacks and interceptions.
 
 **League leaders and every team** at the bottom opens the league's top
-five in each and a link to every team's page.
+five in each and a link to every team's page. The standings, injuries and
+stats pages carry the same menu as the rest of the site.
 
 The numbers come from nflverse, a free public NFL data project, which
 adds each game overnight after game days and the league's stat

@@ -6,9 +6,9 @@ import { expect, test } from '@playwright/test';
 // doesn't build that page, so the page itself is checked on the live site
 // after each deploy (@smoke) and by the CLI's own tests.
 test.describe('injuries', () => {
-  test('the guide links to the injury reports on the chosen team', async ({ page }) => {
+  test('the menu links to the injury reports on the chosen team', async ({ page }) => {
     await page.goto('/');
-    const link = page.getByRole('link', { name: "This week's injury reports" });
+    const link = page.getByRole('navigation', { name: 'Site menu' }).getByRole('link', { name: 'Injuries' });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('href', '/injuries#chi');
     // Nothing of the reports rides along with the guide.
@@ -32,6 +32,6 @@ test.describe('injuries', () => {
     }
     await expect(page.locator('a[href^="http"]')).toHaveCount(0);
     await expect(page.locator('img')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: "Back to this week's rooting guide" })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('navigation', { name: 'Site menu' }).getByRole('link', { name: 'Picks' })).toHaveAttribute('href', '/');
   });
 });

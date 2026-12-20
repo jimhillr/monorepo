@@ -55,27 +55,12 @@ fn render(markdown: &str) -> String {
 
 /// The whole page.
 pub fn page() -> String {
-    format!(
-        "<!DOCTYPE html>
-<html lang=\"en\">
-<head>
-<meta charset=\"utf-8\">
-<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
-<title>Help · Bear Down</title>
-<meta name=\"description\" content=\"How to use Bear Down's weekly NFL rooting guide, what it stores and sends, and how to get help.\">
-<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">
-<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">
-<link rel=\"stylesheet\" href=\"{}\">
-</head>
-<body>
-<main>
-{}<p class=\"back\"><a href=\"/\">Back to this week's rooting guide</a></p>
-</main>
-</body>
-</html>
-",
-        crate::money::STYLESHEET_PATH,
-        render(GUIDE)
+    crate::chrome::page(
+        None,
+        None,
+        "Help",
+        "How to use Bear Down's weekly NFL rooting guide, what it stores and sends, and how to get help.",
+        &render(GUIDE),
     )
 }
 

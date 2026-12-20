@@ -321,44 +321,6 @@ pub fn guide_line(watch: &Watch, game_id: &str, in_market: bool) -> Option<Strin
     Some(game_line(game, in_market, &watch.offers))
 }
 
-/// The teaser above the rooting list: "$37.97 to watch every game in
-/// market".
-pub fn teaser(watch: &Watch, in_market: bool) -> String {
-    let total = dollars(plan(watch, in_market).total_cents);
-    let place = if in_market {
-        "in market"
-    } else {
-        "out of market"
-    };
-    format!("{total} to watch every remaining game {place}")
-}
-
-/// Whether the address asks for the schedule view (`?view=schedule`).
-pub fn schedule_in_query(search: &str) -> bool {
-    search
-        .trim_start_matches('?')
-        .split('&')
-        .any(|pair| pair == "view=schedule")
-}
-
-/// `search` with `view=schedule` added or taken out, keeping every other
-/// parameter.
-pub fn with_schedule(search: &str, on: bool) -> String {
-    let mut params: Vec<&str> = search
-        .trim_start_matches('?')
-        .split('&')
-        .filter(|pair| !pair.is_empty() && !pair.starts_with("view="))
-        .collect();
-    if on {
-        params.push("view=schedule");
-    }
-    if params.is_empty() {
-        String::new()
-    } else {
-        format!("?{}", params.join("&"))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -617,18 +579,5 @@ mod tests {
             Some("FOX · NFL Sunday Ticket")
         );
         assert_eq!(guide_line(&watch, "2026_16_KC_DEN", true), None);
-        assert_eq!(
-            teaser(&watch, false),
-            "$125.98 to watch every remaining game out of market"
-        );
-    }
-
-    #[test]
-    fn the_schedule_view_lives_in_the_address() {
-        assert!(schedule_in_query("?team=KC&view=schedule"));
-        assert!(!schedule_in_query("?team=KC"));
-        assert_eq!(with_schedule("?team=KC", true), "?team=KC&view=schedule");
-        assert_eq!(with_schedule("?view=schedule&arm=b", false), "?arm=b");
-        assert_eq!(with_schedule("", false), "");
     }
 }

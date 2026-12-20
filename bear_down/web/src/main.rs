@@ -13,10 +13,11 @@ mod gameday;
 use bear_down_core::kickoff;
 mod live;
 mod odds;
-mod schedule;
 mod sitepass;
 mod teams;
+mod view;
 mod watch;
+mod watch_view;
 mod week_ahead;
 mod week_final;
 
@@ -33,6 +34,7 @@ use feedback::{
     ARM_ID_KEY, Arm, Assessment, CONSENT_HASH, MAX_NOTE, TELEMETRY_URL, exposure, exposure_key,
     verdict, what_is_sent,
 };
+use view::Place;
 
 /// The page's own styles, linked as a file so the CSP needs no
 /// `'unsafe-inline'` styles. `dx bundle` also links it from `index.html`'s
@@ -123,10 +125,12 @@ fn App() -> Element {
     let choice = use_theme();
     use_hook(move || reset_retired_choices(choice));
     let team = use_signal(initial_team);
-    let prefs = schedule::Prefs {
+    let prefs = watch_view::Prefs {
         in_market: use_signal(watch::saved_in_market),
-        schedule: use_signal(schedule::initial_schedule),
+        view: use_signal(view::initial),
     };
+    use_hook(move || view::follow_history(prefs.view));
+    let place = (prefs.view)();
     // The picked team's colors (decision 0012) and rallying cry (decision 0014).
     use_effect(move || set_team_colors(&team()));
     use_effect(move || set_title(&cries::title(&team())));
@@ -180,12 +184,6 @@ fn App() -> Element {
         .and_then(|index| index.as_ref().ok())
         .map(|index| index.newest_first(current))
         .unwrap_or_default();
-    let fans = teams::nickname(&team()).to_string();
-    let market = rooting
-        .read()
-        .as_ref()
-        .and_then(|s| s.guide.as_ref().ok())
-        .and_then(|r| r.watch.as_ref().map(|w| w.market.clone()));
     let cry = cries::words(&team());
     // A long cry gets a smaller size on a phone (style.css).
     let wordmark = if cry.chars().count() > 16 {
@@ -193,7 +191,9 @@ fn App() -> Element {
     } else {
         "ds-display brand-wordmark"
     };
-    let body = match showing() {
+    let body = match showing().filter(|_| place == Place::Picks) {
+        // How it works needs no guide: it reads the record itself.
+        None if place == Place::How => rsx! { accuracy::Accuracy {} },
         None => {
             let shown = rooting.read().clone();
             // In the footer, under what is already on screen, so nothing moves.
@@ -206,16 +206,19 @@ fn App() -> Element {
                 Some(Err(e)) => rsx! {
                     p { class: "status error", "Couldn't load this week's rooting guide. {e}" }
                 },
-                Some(Ok(r)) if (prefs.schedule)() => rsx! {
+                Some(Ok(r)) if place == Place::Schedule => rsx! {
                     week_ahead::WeekAhead { key: "{r.team}", rooting: r.clone(), line: current_arm().line() }
-                    schedule::ScheduleView { prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
+                },
+                Some(Ok(r)) if place == Place::Watch => rsx! {
+                    watch_view::WatchView { key: "{r.team}", prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
                 },
                 Some(Ok(r)) => {
                     rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, live_feed, clock, stale: stale.clone() } }
                 }
             };
-            // The week ahead has no footer of its own: the note goes under it.
-            let below = if (prefs.schedule)() { stale } else { None };
+            // Only the rooting guide has a footer for the note: elsewhere
+            // it goes under the view.
+            let below = if place == Place::Picks { None } else { stale };
             rsx! {
                 {guide}
                 if let Some(note) = below {
@@ -273,7 +276,6 @@ fn App() -> Element {
                 }
                 div { class: "masthead-controls",
                     TeamPicker { team, showing }
-                    schedule::MarketPicker { prefs, market, team: team() }
                 }
                 // On a phone these sit beside the brand, so the masthead keeps to
                 // two rows (style.css).
@@ -292,18 +294,16 @@ fn App() -> Element {
                     }
                 }
             }
+            // The one menu, the same on every page (decision 0021).
+            view::SiteNav { view: prefs.view, team: team(), showing }
         }
         main {
             // Shows nothing until the build ships the ledger's runway (revenue phase 2).
             FundingBanner { support: support(), runway: Runway::Unknown }
-            if !(prefs.schedule)() {
-                p { class: "tagline", "Which NFL games to root for this week, for {fans} fans." }
-            }
             {body}
-            if !weeks.is_empty() {
+            if place == Place::Picks && !weeks.is_empty() {
                 WeekPicker { weeks, showing }
             }
-            accuracy::Accuracy {}
             SiteFooter { app: "Bear Down", links: footer_links(),
                 SupportNote { support: support() }
             }
@@ -670,7 +670,7 @@ async fn sleep_ms(ms: u32) {
 fn Guide(
     rooting: Rooting,
     archived: bool,
-    prefs: schedule::Prefs,
+    prefs: watch_view::Prefs,
     live_feed: Signal<Option<live::Feed>>,
     clock: Signal<f64>,
     /// Says how old the guide is when the odds API couldn't be read (`odds.rs`).
@@ -684,8 +684,6 @@ fn Guide(
         goal => goal,
     };
     let nick = teams::nickname(&rooting.team).to_string();
-    // The team's stats page, written at build time (decision 0018).
-    let stats_href = format!("/stats/{}", rooting.team);
     let arm = use_hook(current_arm);
     // One exposure per arm, week and tab in each visit.
     let season = rooting.season;
@@ -705,8 +703,6 @@ fn Guide(
             }
         }
     });
-    // The injuries page opens on this team's game (`bear_down injuries`).
-    let injuries_href = format!("/injuries#{}", rooting.team.to_lowercase());
     let odds = &rooting.focus.odds;
     let week = rooting.when();
     let goals = rooting.goals();
@@ -715,12 +711,6 @@ fn Guide(
     let games = rooting.ranked(goal_now);
     let inside = (prefs.in_market)();
     let live_watch = rooting.watch.as_ref().filter(|_| !archived);
-    let teaser = live_watch.map(|watch| {
-        format!(
-            "Full schedule and streaming guide: {}",
-            watch::teaser(watch, inside)
-        )
-    });
     // Gameday hype, a recent win or the next game; none on a past week.
     let header = (!archived)
         .then(|| gameday::header(&rooting, js_sys::Date::now()))
@@ -790,23 +780,8 @@ fn Guide(
                     }
                 }
 
-                if let Some(text) = teaser {
-                    schedule::ScheduleLink { prefs, text }
-                }
-                // The full standings are their own static page, written at
-                // build time (decision 0018, `bear_down standings`).
-                p { class: "standings-link",
-                    a { href: "/standings", "Full NFL standings and playoff seeding" }
-                }
-                // This week's injury reports, also a static page (decision
-                // 0018, `bear_down injuries`), opened on this team's game.
-                p { class: "injuries-link",
-                    a { href: "{injuries_href}", "This week's injury reports" }
-                }
-                p { class: "stats-link",
-                    a { href: "{stats_href}", "{nick} team and player stats" }
-                }
-
+                // The schedule, watch plan, standings, injuries and stats
+                // are in the menu (decision 0021), not linked from here.
                 div { class: "games-head",
                     div { class: "ds-segmented toggle", role: "group", aria_label: "Rank games by",
                         button {
@@ -894,7 +869,14 @@ fn Guide(
                     if archived { "Rebuilt " } else { "Updated " }
                     "{timestamp(&rooting.generated_at)} from {rooting.simulations} simulated seasons."
                     " "
-                    a { href: "#accuracy", "How accurate is this?" }
+                    a {
+                        href: "{view::href(Place::How)}",
+                        onclick: move |event: MouseEvent| {
+                            event.prevent_default();
+                            view::show(prefs.view, Place::How);
+                        },
+                        "How it works"
+                    }
                 }
                 if let Some(note) = &stale {
                     p { class: "odds-stale", role: "status", "{note}" }
@@ -941,7 +923,7 @@ fn GameRow(
     /// For the team's own game: its channel and the service that shows it,
     /// for the fan's market (BEAR-013).
     watch_on: Option<String>,
-    prefs: schedule::Prefs,
+    prefs: watch_view::Prefs,
 ) -> Element {
     let s = goal.swing(&game);
     let when = kickoff::label(&game.gameday, game.gametime.as_deref());
@@ -1045,7 +1027,7 @@ fn GameRow(
                     if let Some(line) = watch_on {
                         span { class: "watch-on",
                             "Watch: {line} · "
-                            schedule::ScheduleLink { prefs, text: "Full schedule and streaming guide".to_string() }
+                            watch_view::WatchLink { prefs, text: "Watch plan".to_string() }
                         }
                     }
                 }

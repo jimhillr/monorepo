@@ -83,8 +83,11 @@ test(
     // Sources and build time, and no stale warning for a fresh build.
     await expect(section(page).locator('.week-source')).toContainText('from nflverse');
     await expect(section(page).locator('.week-stale')).toHaveCount(0);
-    // The streaming guide still follows.
-    await expect(page.locator('section.watch')).toBeVisible();
+    // The watch plan has its own place in the menu (decision 0021).
+    await expect(page.locator('section.watch')).toHaveCount(0);
+    await expect(
+      page.getByRole('navigation', { name: 'Site menu' }).getByRole('link', { name: 'Schedule' }),
+    ).toHaveAttribute('aria-current', 'page');
   },
 );
 

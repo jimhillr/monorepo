@@ -1,58 +1,28 @@
-//! The full schedule and streaming guide (BEAR-013): its own view of the
-//! page (`?view=schedule`), the in-market or out-of-market choice in the
-//! masthead, and the link to it from the rooting guide (Jim, 2026-12-06:
-//! "make a second view for the full schedule and link to it from the
-//! rooting guide").
+//! The watch plan (BEAR-013): its own place in the menu (`?view=watch`,
+//! decision 0021), with the in-market or out-of-market choice at its top,
+//! and the link to it from the team's own game in the rooting guide.
 
 use design_system_dioxus::{Icon, IconName};
 use dioxus::prelude::*;
 
 use crate::kickoff;
 use crate::teams;
+use crate::view::{self, Place};
 use crate::watch::{
     ChannelSource, Market, Offer, Watch, channel_source, dollars, game_line, plan, plan_deals,
-    price, runner_up_line, save_in_market, schedule_in_query, step, with_schedule,
+    price, runner_up_line, save_in_market, step,
 };
 
-/// The page-wide choices the schedule needs, shared from `App`.
+/// The page-wide choices the views share, from `App`.
 #[derive(Clone, Copy, PartialEq)]
 pub struct Prefs {
     /// Whether the fan is in the team's home market, kept in this browser.
     pub in_market: Signal<bool>,
-    /// Whether the schedule view is showing instead of the rooting guide.
-    pub schedule: Signal<bool>,
+    /// Which of the app's places is showing.
+    pub view: Signal<Place>,
 }
 
-/// Whether the page opens on the schedule view.
-pub fn initial_schedule() -> bool {
-    schedule_in_query(&search())
-}
-
-fn search() -> String {
-    web_sys::window()
-        .and_then(|window| window.location().search().ok())
-        .unwrap_or_default()
-}
-
-/// Shows or leaves the schedule view, keeping it in the address so the link
-/// can be shared, and goes to the top of the page.
-pub fn show_schedule(mut schedule: Signal<bool>, on: bool) {
-    schedule.set(on);
-    let Some(window) = web_sys::window() else {
-        return;
-    };
-    let path = window
-        .location()
-        .pathname()
-        .unwrap_or_else(|_| "/".to_string());
-    if let Ok(history) = window.history() {
-        let url = format!("{path}{}", with_schedule(&search(), on));
-        let _ = history.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&url));
-    }
-    window.scroll_to_with_x_and_y(0.0, 0.0);
-}
-
-/// "In market" or "Out of market" in the masthead, beside the team, with a
+/// "In market" or "Out of market" at the top of the watch plan, with a
 /// short help on which one you are. Remembered like the star.
 #[component]
 pub fn MarketPicker(prefs: Prefs, market: Option<Market>, team: String) -> Element {
@@ -91,25 +61,25 @@ pub fn MarketPicker(prefs: Prefs, market: Option<Market>, team: String) -> Eleme
     }
 }
 
-/// The teaser and link above the rooting list.
+/// The link to the watch plan from the team's own game.
 #[component]
-pub fn ScheduleLink(prefs: Prefs, text: String) -> Element {
+pub fn WatchLink(prefs: Prefs, text: String) -> Element {
     rsx! {
         a {
-            class: "schedule-link",
-            href: "{with_schedule(&search(), true)}",
+            class: "watch-link",
+            href: "{view::href(Place::Watch)}",
             onclick: move |event: MouseEvent| {
                 event.prevent_default();
-                show_schedule(prefs.schedule, true);
+                view::show(prefs.view, Place::Watch);
             },
             "{text}"
         }
     }
 }
 
-/// The full schedule and streaming guide for the fan's answer.
+/// The watch plan for the fan's answer.
 #[component]
-pub fn ScheduleView(
+pub fn WatchView(
     prefs: Prefs,
     watch: Option<Watch>,
     team: String,
@@ -117,21 +87,18 @@ pub fn ScheduleView(
     sponsor: Option<String>,
 ) -> Element {
     let inside = (prefs.in_market)();
-    let name = teams::name(&team).to_string();
     let nick = teams::nickname(&team).to_string();
-    let back = rsx! {
-        button {
-            class: "back",
-            onclick: move |_| show_schedule(prefs.schedule, false),
-            "Back to the rooting guide"
+    let market = watch.as_ref().map(|watch| watch.market.clone());
+    let picker = rsx! {
+        div { class: "watch-market",
+            MarketPicker { prefs, market, team: team.clone() }
         }
     };
     let Some(watch) = watch else {
         return rsx! {
             section { class: "watch", id: "watch",
-                h2 { "{name}: full schedule and streaming guide" }
-                p { class: "status", "The streaming guide isn't ready for this season yet." }
-                {back}
+                h2 { "Watch the {nick}" }
+                p { class: "status", "The watch plan isn't ready for this season yet." }
             }
         };
     };
@@ -175,11 +142,11 @@ pub fn ScheduleView(
     rsx! {
         section { class: "watch", id: "watch", aria_labelledby: "watch-title",
             div { class: "watch-head",
-                h2 { id: "watch-title", "{name}: full schedule and streaming guide" }
-                {back}
+                h2 { id: "watch-title", "Watch the {nick}" }
+                {picker}
             }
             p { class: "explain",
-                "The cheapest way to watch the {nick}' remaining regular-season games at home with no antenna, for a fan {place}. Change in market or out of market at the top of the page."
+                "The cheapest way to watch every remaining regular-season game at home, with no antenna, {place}."
             }
             if plan.games.is_empty() {
                 p { class: "status", "No regular-season games left." }

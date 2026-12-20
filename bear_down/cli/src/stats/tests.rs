@@ -108,7 +108,8 @@ fn pages_name_their_source_and_link_nothing_off_the_site() {
     ));
     // Player names are escaped.
     assert!(team.contains("Quarter &lt;Back&gt;"));
-    assert!(team.contains("<a href=\"/?team=CHI\">The Bears rooting guide</a>"));
+    assert!(team.contains("<a href=\"/stats/CHI\" aria-current=\"page\">Stats</a>"));
+    assert!(team.contains("<a href=\"/stats\">League leaders and every team</a>"));
     let league = stats_page::league(&stats);
     assert!(league.contains("<h2>League leaders</h2>"));
     for team in bear_down_core::names::ALL {

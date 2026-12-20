@@ -40,3 +40,12 @@ phases 1 and 2. Phase 7 starts the computation on a final from Bear
 Down's own live Worker (it folds in the old game-day trigger, Jim
 2026-12-14), needs phases 1 and 2, and waits for Jim's call on Workers
 Paid. Selling the odds is the "Paid live API" epic.
+
+## Redesign
+
+Goal (Jim, 2026-12-20): a much cleaner, more refined site that is easy
+to find things in, with nothing removed
+([decision 0021](../docs/decisions/0021-one-menu-and-a-place-for-everything.md)).
+Step 1 (one menu on every page, and a place of its own for Schedule,
+Watch and How it works) shipped with the decision. Steps 2 to 5 are the
+`redesign-*` issues, in order; step 2 is the one a fan will notice most.

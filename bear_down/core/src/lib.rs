@@ -13,6 +13,7 @@ pub mod games;
 pub mod kickoff;
 pub mod market;
 pub mod names;
+pub mod nav;
 pub mod odds;
 pub mod race;
 pub mod record;

@@ -222,7 +222,7 @@ net is, including when the net is close to zero.
   chance, with the model version) in Bear Down's own database, one entry
   per build that can't be changed afterward
   ([decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md)). The page's
-  **How accurate is this?** section shows that record scored against
+  **How it works** page shows that record scored against
   what happened (each game on the last chance shown before it, season
   odds on the first build of each week; a Brier score beside always
   saying how often it happens, and "when we said 60 to 70%, it happened
@@ -258,7 +258,7 @@ net is, including when the net is close to zero.
   fan"; he chose all four sections of
   [decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)
   on 2026-12-13, the week ahead among them.
-- Accept: the schedule view (`?view=schedule`) opens with every game of
+- Accept: the menu's Schedule (`?view=schedule`) shows every game of
   the guide's week in kickoff order and grouped by day. A finished game
   shows its final score and whether the result was good or bad for the
   fan's team by our verdict before the week began, collapsed, opening
@@ -332,3 +332,26 @@ net is, including when the net is close to zero.
   nothing off the site and need no script, and the guide's first paint
   doesn't grow
   ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)).
+
+## BEAR-022: One menu on every page
+
+- Priority: must
+- Why: Jim, 2026-12-20: "The bear down page is getting really busy and
+  confusing. We have 5 different pages linked without a menu and our
+  algorithm knowledge just smacked at the bottom of the first page. It's
+  hard to find things"
+  ([decision 0021](decisions/0021-one-menu-and-a-place-for-everything.md)).
+- Accept: every page of the site carries the same menu, with the same
+  seven places in the same order and words (Picks, Schedule, Watch,
+  Standings, Injuries, Stats, How it works), and marks the one being
+  read. Picks, Schedule, Watch and How it works change in place inside
+  the app, each with its own address (`?view=`) that can be shared and
+  that the browser's Back button follows; the standings, injuries and
+  stats pages, the help page and the money page are static pages that
+  carry the same menu and need no script. The menu keeps the fan's team
+  (its Stats and Injuries open on that team). Nothing the menu reaches
+  is also linked from the rooting guide, the in-market choice sits on
+  the watch plan instead of the masthead, and what the model uses, what
+  it can't see and its record are on How it works, not under the games.
+  On a phone the menu stays on one line and scrolls inside itself, each
+  link at least 44 px tall, and the page never scrolls sideways.

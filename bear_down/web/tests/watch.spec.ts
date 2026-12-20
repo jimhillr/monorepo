@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * The full schedule and streaming guide (BEAR-013): its own view
- * (`?view=schedule`), linked from the rooting guide, with the in-market or
- * out-of-market choice in the masthead (Jim, 2026-12-06). The fixture is the
+ * The watch plan (BEAR-013): its own place in the menu (`?view=watch`,
+ * decision 0021), linked from the team's own game in the rooting guide,
+ * with the in-market or out-of-market choice at its top. The fixture is the
  * Bears' `watch` section as the CLI wrote it on 2026-12-06, with each game's
  * `source` and `checked` from the season file (2026-12-13), added to the
  * sample guide. The sample week has no Bears game left, so the test also
@@ -42,7 +42,7 @@ const section = (page: Page) => page.locator('section.watch');
 const market = (page: Page) => page.getByLabel(/home TV market/);
 
 test(
-  'the rooting guide names the channel and links to the full schedule',
+  'the rooting guide names the channel and links to the watch plan',
   { tag: ['@req:BEAR-013'] },
   async ({ page }) => {
     await serve(page);
@@ -50,27 +50,29 @@ test(
     await expect(page.locator(`li.game[data-game="${first.id}"] .watch-on`)).toContainText(
       'Watch: FOX · FOX One',
     );
-    await expect(page.locator('a.schedule-link').first()).toHaveText(
-      'Full schedule and streaming guide: $37.97 to watch every remaining game in market',
-    );
+    await expect(page.locator('a.watch-link')).toHaveText('Watch plan');
     await expect(section(page)).toHaveCount(0);
-    await page.locator('a.schedule-link').first().click();
-    await expect(page).toHaveURL(/view=schedule/);
-    await expect(section(page).getByRole('heading', { level: 2 })).toHaveText(
-      'Chicago Bears: full schedule and streaming guide',
-    );
-    await page.getByRole('button', { name: 'Back to the rooting guide' }).click();
-    await expect(page).not.toHaveURL(/view=schedule/);
+    await page.locator('a.watch-link').click();
+    await expect(page).toHaveURL(/view=watch/);
+    await expect(section(page).getByRole('heading', { level: 2 })).toHaveText('Watch the Bears');
+    await expect(section(page).locator('.watch-total')).toContainText('$37.97');
+    const menu = page.getByRole('navigation', { name: 'Site menu' });
+    await expect(menu.getByRole('link', { name: 'Watch' })).toHaveAttribute('aria-current', 'page');
+    // The menu goes back to the games, and so does the browser's Back button.
+    await menu.getByRole('link', { name: 'Picks' }).click();
+    await expect(page).not.toHaveURL(/view=/);
     await expect(page.locator('li.game').first()).toBeVisible();
+    await page.goBack();
+    await expect(section(page).locator('.watch-total')).toBeVisible();
   },
 );
 
 test(
-  'the masthead choice picks the plan, explains itself and is remembered',
+  'the market choice picks the plan, explains itself and is remembered',
   { tag: ['@req:BEAR-013'] },
   async ({ page }, info) => {
     await serve(page);
-    await page.goto('/?view=schedule');
+    await page.goto('/?view=watch');
     await expect(market(page)).toHaveValue('in');
     await expect(section(page).locator('.watch-total')).toContainText('$37.97');
     await expect(section(page).locator('.watch-plan')).toContainText('FOX One, $19.99: cancel by');
@@ -98,9 +100,12 @@ test(
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(axe.violations).toEqual([]);
     await info.attach('schedule-out-of-market', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
-    // Remembered across a reload, and in the guide's links too.
-    await page.goto('/');
+    // Remembered across a reload, and in the guide's own game too. The
+    // choice is on the watch plan only, not in the masthead (decision 0021).
+    await page.reload();
     await expect(market(page)).toHaveValue('out');
+    await page.goto('/');
+    await expect(market(page)).toHaveCount(0);
     await expect(page.locator(`li.game[data-game="${first.id}"] .watch-on`)).toContainText(
       'Watch: FOX · NFL Sunday Ticket',
     );
@@ -112,7 +117,7 @@ test(
   { tag: ['@req:BEAR-013'] },
   async ({ page }) => {
     await serve(page);
-    await page.goto('/?view=schedule');
+    await page.goto('/?view=watch');
     const game = (text: string) => section(page).locator('.watch-games li', { hasText: text });
     // Listed in the season file: a dated source.
     const christmas = game('Packers at Bears').locator('.watch-source');
@@ -157,7 +162,7 @@ test(
       note: '',
     });
     await serve(page, { ...sample, watch: withRunnerUp });
-    await page.goto('/?view=schedule');
+    await page.goto('/?view=watch');
     const runnerUp = section(page).locator('details.watch-runner-up');
     await expect(runnerUp.locator('summary')).toHaveText(
       'For $7.04 more: A live TV service, 1 subscription instead of 3',
@@ -176,12 +181,12 @@ test(
 
 // Apps never link to GitHub: no sponsor link until Bear Down's own
 // sponsor page exists (sponsorship portal phase 3).
-test('the masthead and schedule have no sponsor link yet', async ({ page }) => {
+test('the masthead and watch plan have no sponsor link yet', async ({ page }) => {
   await serve(page);
   await page.goto('/');
   await expect(page.locator('header .masthead-controls')).toBeVisible();
   await expect(page.locator('header a.sponsor-link')).toHaveCount(0);
-  await page.goto('/?view=schedule');
+  await page.goto('/?view=watch');
   await expect(section(page).locator('.watch-total')).toBeVisible();
   await expect(page.locator('.sponsor-note')).toHaveCount(0);
 });
@@ -190,7 +195,7 @@ test('an older guide without a watch section shows no links to it', async ({ pag
   await serve(page, sample);
   await page.goto('/');
   await expect(page.locator('li.game').first()).toBeVisible();
-  await expect(page.locator('a.schedule-link')).toHaveCount(0);
+  await expect(page.locator('a.watch-link')).toHaveCount(0);
   await expect(page.locator('.watch-on')).toHaveCount(0);
 });
 
@@ -218,7 +223,7 @@ test(
         ],
       },
     });
-    await page.goto('/?view=schedule');
+    await page.goto('/?view=watch');
     const deals = section(page).locator('.watch-deals li');
     // The plan buys FOX One and Paramount+, not ESPN: no bundle.
     await expect(deals).toHaveCount(2);

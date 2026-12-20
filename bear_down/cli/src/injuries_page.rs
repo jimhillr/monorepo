@@ -6,16 +6,20 @@
 
 use std::fmt::Write as _;
 
+use bear_down_core::nav::Place;
 use bear_down_core::{Date, Team};
 
 use crate::injuries::{Player, Report, ReportGame};
 use crate::prerender::escape;
-use crate::standings::{day_name, kickoff_name, shell, utc};
+use crate::standings::{day_name, kickoff_name, utc};
 use crate::why::nickname;
 
 const DESCRIPTION: &str = "Each NFL team's injury report for this week's games: player, game status, injury and practice.";
 
-const BACK: &str = "<p class=\"back\"><a href=\"/\">Back to this week's rooting guide</a></p>\n";
+/// The injuries page around `body`, with the site's menu (`chrome.rs`).
+fn shell(title: &str, description: &str, body: &str) -> String {
+    crate::chrome::page(Some(Place::Injuries), None, title, description, body)
+}
 
 /// The whole page.
 pub fn page(report: &Report) -> String {
@@ -24,7 +28,7 @@ pub fn page(report: &Report) -> String {
             "NFL injury reports",
             DESCRIPTION,
             &format!(
-                "<h1>NFL injury reports</h1>\n<p>The {} season is over, so there are no injury reports until next season's first week. Built {}.</p>\n{BACK}",
+                "<h1>NFL injury reports</h1>\n<p>The {} season is over, so there are no injury reports until next season's first week. Built {}.</p>\n",
                 report.season,
                 utc(&report.built_at)
             ),
@@ -50,7 +54,6 @@ pub fn page(report: &Report) -> String {
         );
     }
     body += READING;
-    body += BACK;
     shell(&title, DESCRIPTION, &body)
 }
 
@@ -60,7 +63,7 @@ pub fn unavailable(built_at: &str) -> String {
         "NFL injury reports",
         DESCRIPTION,
         &format!(
-            "<h1>NFL injury reports</h1>\n<p>We couldn't read this week's injury reports when the site was last built ({}), so they aren't here right now. They come back with the next build.</p>\n{BACK}",
+            "<h1>NFL injury reports</h1>\n<p>We couldn't read this week's injury reports when the site was last built ({}), so they aren't here right now. They come back with the next build.</p>\n",
             utc(built_at)
         ),
     )
