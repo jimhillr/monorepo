@@ -67,9 +67,10 @@ Make the content model fit a book before building the tools that edit it.
 
 ### Next
 
-The management app (epic "Management app"). Phase 1 (who can sign in) is
-defined in the `infra` `auth0` stack, waiting for Jim's second approval and
-[the role-assignment runbook](../../standards/docs/runbooks/assign-cookbook-manager-role.md);
+The management app (epic "Management app"). Phase 1 (who can sign in) made the
+`cookbook-manage` API and `cookbook-manager` role in the `infra` `auth0` stack,
+but the role is never assigned (HUM-624Z closed 2026-12-19): access becomes an
+in-app level ([authz-phase-4-cookbook-grants](../issues/authz-phase-4-cookbook-grants.md));
 phases 2 (the app shell, `cookbook/manage`) and 3 (the server check,
 `cookbook/manage_worker`) are built. Jim, 2026-12-19: no separate management app, so it folds
 into Cookbook behind authorization ([one-app-with-authz](../issues/one-app-with-authz.md))

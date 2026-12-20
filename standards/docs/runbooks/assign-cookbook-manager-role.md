@@ -1,7 +1,7 @@
 # Assign the cookbook-manager Auth0 role to Jim and his wife
 
-- **Kind:** one-time (and on demand if curators change; confirmed every 90 days by `auth0-cookbook-managers` in `standards/settings.toml`)
-- **Status:** open, steps 5 and 6 only; steps 1 to 4 done 2026-12-06 ([issues/human/assign-cookbook-manager-role.md](../../../issues/human/assign-cookbook-manager-role.md))
+- **Kind:** one-time (never run past step 4)
+- **Status:** closed 2026-12-19 (HUM-624Z) without steps 5 and 6. Cookbook gets no separate management app or Auth0 application (Jim, 2026-12-19), so nobody can sign in with this role: curators will sign in on Cookbook itself, and access is an in-app level with Jim bootstrapped once as admin ([auth_sdk decision 0006](../../../auth_sdk/docs/decisions/0006-admin-is-an-in-app-role.md), [one-app-with-authz](../../../cookbook/issues/one-app-with-authz.md), [authz-phase-4-cookbook-grants](../../../cookbook/issues/authz-phase-4-cookbook-grants.md)). Second-factor sign-in is tracked in [second-factor-on-auth0-free](../../../auth_sdk/issues/second-factor-on-auth0-free.md). The `cookbook-manager` role, API and Action from step 4 stay until phase 4 removes them; the settings check `auth0-cookbook-managers` confirms nobody holds the role until then. Kept to show how the Auth0 resources were made.
 - **Time:** about 10 minutes
 - **Cost:** $0 on the Auth0 Free plan (RBAC roles, permissions, Actions, and One-time Password / WebAuthn MFA are included in the Free plan; each curator counts as 1 of the free 25,000 monthly active users). Never turn on SMS MFA or any paid add-on.
 
@@ -58,7 +58,6 @@ None. Role assignments and MFA settings live only in Auth0. `Infra Mint` updates
 - **Actions > Triggers > post-login** shows `require-mfa-for-managers` deployed and attached.
 - **Security > Multi-factor Auth** shows at least one free factor enabled (One-time Password or WebAuthn) and **Require Multi-factor Auth: Never** at the tenant level.
 - Signing in as a `cookbook-manager` prompts for MFA, and requesting an access token for audience `https://jimhillr-cookbook-manage.pages.dev/api` returns `"permissions": ["manage:cookbook"]`; signing in as any other user does not.
-- Tell any agent thread "done" so it deletes `issues/human/assign-cookbook-manager-role.md` and marks this runbook done. The settings check `auth0-cookbook-managers` in `standards/settings.toml` then asks you to re-confirm the list every 90 days.
 
 ## Undo or rotate
 

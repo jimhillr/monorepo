@@ -1,6 +1,6 @@
 # sparkhill: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-15"
-summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's API Worker, whose /api/* checks an Auth0 token for the guardians' and experts' pages inside Blue Eel (/experts, standards decision 0044), then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email), the experts' notes on the letters and the change histories in Blue Eel's own D1 database, jimhillr-blue-eel."
+reviewed = "2026-12-19"
+summary = "Two static Pages sites and Blue Eel's API Worker. The Perseus website has no sign-in and holds nothing, but it loads Cloudflare Web Analytics (which Pages injects) and links out to Nextdoor and dyslexiaida.org (SPK-T18, SPK-T19). The Blue Eel Dioxus web app has its letter patterns bundled and no analytics; a learner needs no account, and their name and progress stay in the device's localStorage (SPK-T17). Blue Eel talks only to its own API Worker and the jimhillr Auth0 tenant, and only when an adult signs in or shares. The Worker's /api/* checks an Auth0 token for the guardians' and experts' pages inside Blue Eel (/experts, standards decision 0044), then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email), the experts' notes on the letters, guardians and their learners' nicknames, shared learners' drawings and the change histories in Blue Eel's own D1 database, jimhillr-blue-eel."
 
 [[surface]]
 name = "website"
@@ -188,14 +188,14 @@ setting = "github-secret-cloudflare-account-id"
 [[threat]]
 id = "SPK-T1"
 stride = "tampering"
-what = "Someone changes what either site serves."
-mitigation = "Only the deploy step on main, with CLOUDFLARE_API_TOKEN, can publish; main needs a reviewed PR (github-main-ruleset)."
+what = "Someone changes what either site or the API Worker serves: a change that skips review reaches main, a commit that isn't on main is deployed, or an old build stays public after a fix."
+mitigation = "Only the gate writes main, and only after a reviewed PR with green checks (forge/AGENTS.md); no forge's auto-merge, merge button or push mirror may write it, which is how main was force-pushed on 2026-12-05 (the GitLab mirror, since deleted). Only Push Main CI/CD deploys, with CLOUDFLARE_API_TOKEN, a secret of the production environment that only main may use; its guard job refuses a commit that isn't on main, which is how #1095 went live on 2026-12-01, unless Jim approves that exact commit as a break-glass with a reason (reliability/docs/plans/2026-12-break-glass-dr.md and its runbooks; each use is an incident with its record). Every live /version.json names the deployed commit, so anyone can check it is on main. Open: each past Pages deployment stays public at its own hash URL (*.jimhillr-sparkhill.pages.dev and *.jimhillr-blue-eel.pages.dev), so an old build is still reachable after a fix; none holds data, and a rollback only serves a build that was on main (deploy/docs/runbooks/break-glass-deploy.md)."
 
 [[threat]]
 id = "SPK-T2"
 stride = "elevation-of-privilege"
 what = "Script injected into a page (XSS) or a site framed by another (clickjacking)."
-mitigation = "Both send security headers from their _headers files (CSP, nosniff, HSTS, frame-ancestors 'none') and render escaped text."
+mitigation = "Both send security headers from their _headers files (CSP, nosniff, HSTS, frame-ancestors 'none', Permissions-Policy, Cross-Origin-Opener-Policy) and render escaped text. What each CSP still allows is its own threat: Blue Eel's 'unsafe-eval' and style attributes in SPK-T15, the website's inline script in SPK-T18."
 
 [[threat]]
 id = "SPK-T3"
@@ -302,3 +302,24 @@ stride = "denial-of-service"
 what = "Anyone floods the routes that need a signed-in adult (the experts' and admin's pages, guardian mode, learner sessions) or the open status paths with made-up tokens or plain calls, spending the account's 100,000 Worker requests a day, the token check's work and, through /readyz and /healthz, D1 reads."
 mitigation = "Per-IP Workers rate limits before anything is read: 120 calls a minute on the signed-in routes (ADULT_IP_LIMITER), refusing with 503 if the binding is missing, and 30 a minute on the status paths (STATUS_IP_LIMITER). The status D1 read is cached 30 seconds per isolate. The limiter sees a hash of the address, never the address. Cloudflare counts per location, so the limits stop a flood, not a careful attacker; product_db's daily write budget still caps what writes can cost. Tests: blue_eel_manage_worker/src/guard/tests.rs, src/status/tests.rs, tests/e2e.rs."
 surface = "api"
+
+[[threat]]
+id = "SPK-T17"
+stride = "information-disclosure"
+what = "On a shared family or classroom tablet, a learner's name and practice stay on the device for good, and anyone can type another child's name in Practice settings to open their progress; once an adult has shared that learner, the learner's key on the device also lets anyone holding the tablet change who it shares with or stop sharing."
+mitigation = "Blue Eel keeps learner data only in the device's localStorage, keyed by the name typed as Student (blueeel.learner, blueeel.progress.<level>.<name>, blueeel.place.<name>, blueeel.mode.<mode>.<name>, blueeel.share.<name>): no account, and the name never leaves the device. The share key is 32 random bytes and the Worker keeps only its SHA-256, so the server's copy can't act for a learner; only drawings made after an adult shared are sent, and only to experts the adult named (SPK-T8). A guardian's token is kept in memory only, and a learner session's lock survives a reload (SPK-T13). Open: there is no way to remove one learner's data short of clearing the browser's site data (sparkhill/issues/blue-eel-forget-a-learner-on-device.md), and learners on one device aren't kept apart. Tests: blue_eel/src/progress.rs, place.rs, modes.rs and share.rs."
+surface = "Blue Eel"
+
+[[threat]]
+id = "SPK-T18"
+stride = "elevation-of-privilege"
+what = "The website's CSP allows inline script ('unsafe-inline' in script-src, which Perseus needs for the start-up code and page state it writes into every exported page) and Cloudflare's analytics script, so an injected script would run."
+mitigation = "The website is a static export with no sign-in, no form, no cookie and nothing stored, so an injected script has nothing to steal or act on. Every page is built from the repo at release; no page renders text from a link, the URL or a server, so injection needs a change to what main deploys (SPK-T1). The only outside script is Cloudflare Web Analytics, from static.cloudflareinsights.com, which Pages adds (infra web_apps() .web_analytics()); connect-src allows only self and its beacon, and frame-ancestors 'none' stops framing. Blue Eel shares no origin with the website and allows no inline script (SPK-T15)."
+surface = "website"
+
+[[threat]]
+id = "SPK-T19"
+stride = "information-disclosure"
+what = "A website visitor's visit is seen by an outside service: Cloudflare Web Analytics on every page, or Nextdoor and dyslexiaida.org when they follow a link."
+mitigation = "Cloudflare Web Analytics sets no cookie and keeps no personal data; it is on for the website only, never for Blue Eel (SPRK-006: infra's web_apps() leaves blue_eel without .web_analytics(), and a zones.rs test keeps every zone from injecting the beacon). Outside links open with rel=\"noopener noreferrer\" and the site sends Referrer-Policy strict-origin-when-cross-origin, so Nextdoor and dyslexiaida.org learn only that the visitor came from the site, and nothing is sent unless the visitor clicks."
+surface = "website"

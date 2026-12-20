@@ -1,0 +1,370 @@
+//! The relay's workers-rs glue (forge decision 0014), built only for wasm.
+//! The rules live in `git_relay`, `routing` and `changes`, which `cargo
+//! test` checks natively. Forge tokens are made here per request and never
+//! leave the Worker: the session sees only the forge's answer.
+
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
+use serde_json::{Value, json};
+#[expect(
+    clippy::disallowed_types,
+    reason = "this module calls the forges and vendors; each call site has its own expect"
+)]
+use worker::Fetch;
+use worker::js_sys::Uint8Array;
+use worker::{Env, Headers, Method, Request, RequestInit, Response, Result, console_log};
+
+use crate::changes::{self, Call, Change, Op};
+use crate::git_relay::{self, GitRoute, Service};
+use crate::glue::{budget_call, forge_token, json_err, now_secs};
+use crate::routing::{self, Forge, Signals};
+
+const UA: &str = "jimhillr-secrets";
+
+/// The Durable Object (in the `BUDGET` namespace) that records each
+/// branch's forge.
+const ROUTES: &str = "routes";
+
+fn default_forge(env: &Env) -> Forge {
+    env.var("FORGE_DEFAULT")
+        .ok()
+        .and_then(|v| Forge::parse(&v.to_string()))
+        .unwrap_or(Forge::GitHub)
+}
+
+/// Forges whose writes are stopped: by a rate-limit stop in the budget
+/// object, or by Jim's `FORGE_STOPPED` var during an outage.
+async fn stopped_forges(env: &Env) -> Result<Vec<Forge>> {
+    let mut out = env
+        .var("FORGE_STOPPED")
+        .map(|v| routing::forges_in(&v.to_string()))
+        .unwrap_or_default();
+    let now = now_secs();
+    for f in Forge::ALL {
+        let b = budget_call(env, f.host(), "status", json!({})).await?;
+        if b["stopped_until"].as_u64().unwrap_or(0) > now && !out.contains(&f) {
+            out.push(f);
+        }
+    }
+    Ok(out)
+}
+
+async fn recorded_forge(env: &Env, branch: &str) -> Result<Option<Forge>> {
+    let v = budget_call(env, ROUTES, "route/get", json!({ "branch": branch })).await?;
+    Ok(v["forge"].as_str().and_then(Forge::parse))
+}
+
+/// Count one write against the forge's relay budget; `Err` says why not.
+async fn spend_write(env: &Env, forge: Forge) -> Result<std::result::Result<(), String>> {
+    let body = json!({ "host": forge.host() });
+    let v = budget_call(env, &format!("relay:{}", forge.host()), "writes", body).await?;
+    Ok(match v["refuse"].as_str() {
+        Some(why) => Err(why.to_string()),
+        None => Ok(()),
+    })
+}
+
+async fn stop_forge(env: &Env, forge: Forge, reason: &str) {
+    let body = json!({ "host": forge.host(), "reason": reason });
+    if budget_call(env, forge.host(), "stop", body).await.is_err() {
+        console_log!("relay: recording the stop for {} failed", forge.host());
+    }
+}
+
+/// `/git/...`: forward a smart-HTTP request to the branch's forge (pushes)
+/// or a healthy forge (fetches), with a token the session never sees.
+pub async fn handle_git(req: Request, env: &Env, route: GitRoute) -> Result<Response> {
+    let stopped = stopped_forges(env).await?;
+    let forge = match route.branch() {
+        None => routing::fetch_forge(&stopped, default_forge(env)),
+        // A fetch on a push URL (push negotiation) reads the branch's forge
+        // if it has one, and records nothing.
+        Some(branch) if route.service() == Service::UploadPack => {
+            match recorded_forge(env, branch).await? {
+                Some(f) => f,
+                None => routing::fetch_forge(&stopped, default_forge(env)),
+            }
+        }
+        Some(branch) => {
+            let recorded = recorded_forge(env, branch).await?;
+            let s = Signals {
+                recorded,
+                stopped,
+                gitlab_minutes_low: env
+                    .var("GITLAB_MINUTES_LOW")
+                    .is_ok_and(|v| v.to_string() == "true"),
+                default: default_forge(env),
+            };
+            let (forge, why) = match routing::choose(&s) {
+                Ok(c) => c,
+                Err(e) => return json_err(503, &e),
+            };
+            if recorded.is_none() {
+                // Set-if-absent: the object answers with the forge that won.
+                let v = budget_call(
+                    env,
+                    ROUTES,
+                    "route/set",
+                    json!({ "branch": branch, "forge": forge }),
+                )
+                .await?;
+                let Some(won) = v["forge"].as_str().and_then(Forge::parse) else {
+                    return json_err(500, "could not record the branch's forge");
+                };
+                console_log!("relay: {branch} goes to {} ({why})", won.host());
+                won
+            } else {
+                forge
+            }
+        }
+    };
+    forward_git(req, env, route, forge).await
+}
+
+async fn forward_git(
+    mut req: Request,
+    env: &Env,
+    route: GitRoute,
+    forge: Forge,
+) -> Result<Response> {
+    let body = match req.method() {
+        Method::Post => Some(req.bytes().await?),
+        _ => None,
+    };
+    if let (
+        Some(b),
+        GitRoute::Rpc {
+            service: Service::ReceivePack,
+            branch: Some(branch),
+        },
+    ) = (&body, &route)
+        && !git_relay::is_probe(b)
+    {
+        if let Err(why) = git_relay::check_push(branch, b) {
+            console_log!("relay: refused a push to {branch}: {why}");
+            return json_err(403, &why);
+        }
+        if let Err(why) = spend_write(env, forge).await? {
+            return json_err(429, &why);
+        }
+    }
+    send_git(&req, env, &route, forge, body).await
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the relay's job: forward git smart HTTP to the forge"
+)]
+async fn send_git(
+    req: &Request,
+    env: &Env,
+    route: &GitRoute,
+    forge: Forge,
+    body: Option<Vec<u8>>,
+) -> Result<Response> {
+    let token = match forge_token(env, forge).await {
+        Ok(t) => t,
+        Err(e) => return json_err(502, &e),
+    };
+    let h = Headers::new();
+    let basic = STANDARD.encode(format!("{}:{token}", forge.git_user()));
+    h.set("Authorization", &format!("Basic {basic}"))?;
+    for name in ["Content-Type", "Accept", "Git-Protocol", "Content-Encoding"] {
+        if let Some(v) = req.headers().get(name)? {
+            h.set(name, &v)?;
+        }
+    }
+    // GitHub serves smart HTTP to git's user agent.
+    let ua = req
+        .headers()
+        .get("User-Agent")?
+        .unwrap_or_else(|| "git/2".to_string());
+    h.set("User-Agent", &ua)?;
+    let mut init = RequestInit::new();
+    init.with_method(req.method()).with_headers(h);
+    if let Some(b) = &body {
+        init.with_body(Some(Uint8Array::from(b.as_slice()).into()));
+    }
+    let url = format!("{}{}", forge.git_url(), route.upstream_suffix());
+    let up = Request::new_with_init(&url, &init)?;
+    let r = Fetch::Request(up).send().await?;
+    let status = r.status_code();
+    console_log!(
+        "relay: {} {} on {} answered {status}",
+        route.service().name(),
+        route.branch().unwrap_or("fetch"),
+        forge.host()
+    );
+    if status == 429 {
+        stop_forge(env, forge, "429 on a relayed git request").await;
+    }
+    if status == 401 || status == 403 {
+        // Never let git ask the session for a password.
+        return json_err(
+            502,
+            &format!("{} refused the relay's token ({status})", forge.host()),
+        );
+    }
+    Ok(r)
+}
+
+/// `/changes...`: the allowlisted PR and MR calls.
+pub async fn handle_changes(mut req: Request, env: &Env) -> Result<Response> {
+    let method = req.method().to_string();
+    let path = req.path();
+    let bytes = if matches!(req.method(), Method::Post | Method::Patch) {
+        req.bytes().await?
+    } else {
+        Vec::new()
+    };
+    let (branch, op) = match changes::parse(&method, &path, &bytes) {
+        Ok(p) => p,
+        Err(e) => return json_err(400, &e),
+    };
+    let Some(forge) = recorded_forge(env, &branch).await? else {
+        return json_err(
+            409,
+            &format!("{branch} has no forge yet: push it through /git/push/{branch}.git first"),
+        );
+    };
+    let token = match forge_token(env, forge).await {
+        Ok(t) => t,
+        Err(e) => return json_err(502, &e),
+    };
+    let found = match find(env, forge, &token, &branch).await {
+        Ok(f) => f,
+        Err(e) => return json_err(502, &e),
+    };
+    let result = match op {
+        Op::Create(n) => {
+            if let Some(c) = found.filter(|c| c.state == "open") {
+                return Response::from_json(&c);
+            }
+            write(env, forge, &token, &changes::create_call(forge, &n))
+                .await
+                .and_then(|v| changes::read_change(forge, &v).ok_or("unexpected answer".into()))
+                .map(|c| json!(c))
+        }
+        Op::Get => match found {
+            Some(c) => Ok(json!(c)),
+            None => return json_err(404, &format!("{branch} has no change on {}", forge.host())),
+        },
+        Op::Update(e) => {
+            let Some(c) = found else {
+                return json_err(404, "no change to edit");
+            };
+            let mut out = Ok(json!(c));
+            for call in changes::update_calls(&c, &e) {
+                if let Err(err) = write(env, forge, &token, &call).await {
+                    out = Err(err);
+                    break;
+                }
+            }
+            match out {
+                Ok(_) => find(env, forge, &token, &branch).await.map(|c| json!(c)),
+                err => err,
+            }
+        }
+        Op::Comment(body) => {
+            let Some(c) = found else {
+                return json_err(404, "no change to comment on");
+            };
+            write(env, forge, &token, &changes::comment_call(&c, &body))
+                .await
+                .map(|v| json!({ "url": v["html_url"].as_str().or(v["id"].as_u64().map(|_| c.url.as_str())) }))
+        }
+        Op::Checks => {
+            let Some(c) = found else {
+                return json_err(404, "no change");
+            };
+            send(env, forge, &token, &changes::checks_call(&c))
+                .await
+                .map(|v| json!({ "change": c, "checks": changes::read_checks(forge, &v) }))
+        }
+    };
+    match result {
+        Ok(v) => Response::from_json(&v),
+        Err(e) => json_err(502, &e),
+    }
+}
+
+async fn find(
+    env: &Env,
+    forge: Forge,
+    token: &str,
+    branch: &str,
+) -> std::result::Result<Option<Change>, String> {
+    let v = send(env, forge, token, &changes::find_call(forge, branch)).await?;
+    Ok(changes::pick(forge, &v))
+}
+
+async fn write(
+    env: &Env,
+    forge: Forge,
+    token: &str,
+    call: &Call,
+) -> std::result::Result<Value, String> {
+    match spend_write(env, forge).await {
+        Ok(Ok(())) => send(env, forge, token, call).await,
+        Ok(Err(why)) => Err(why),
+        Err(e) => Err(format!("budget: {e}")),
+    }
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the relay's job: one allowlisted call to the forge API"
+)]
+async fn send(
+    env: &Env,
+    forge: Forge,
+    token: &str,
+    call: &Call,
+) -> std::result::Result<Value, String> {
+    let run = async {
+        let h = Headers::new();
+        match forge {
+            Forge::GitHub => {
+                h.set("Authorization", &format!("Bearer {token}"))?;
+                h.set("Accept", "application/vnd.github+json")?;
+                h.set("X-GitHub-Api-Version", "2022-11-28")?;
+            }
+            Forge::GitLab => h.set("PRIVATE-TOKEN", token)?,
+        }
+        h.set("User-Agent", UA)?;
+        let mut init = RequestInit::new();
+        if let Some(b) = &call.body {
+            h.set("Content-Type", "application/json")?;
+            init.with_body(Some(b.to_string().into()));
+        }
+        let method = Method::from(call.method.to_string());
+        init.with_method(method).with_headers(h);
+        let url = format!("{}{}", changes::api_base(forge), call.path);
+        let mut r = Fetch::Request(Request::new_with_init(&url, &init)?)
+            .send()
+            .await?;
+        let status = r.status_code();
+        let remaining = r.headers().get("x-ratelimit-remaining")?;
+        let text = r.text().await.unwrap_or_default();
+        Ok::<_, worker::Error>((status, remaining, text))
+    };
+    let (status, remaining, text) = run.await.map_err(|e| format!("{}: {e}", forge.host()))?;
+    if changes::is_rate_limit(status, remaining.as_deref(), &text) {
+        stop_forge(env, forge, "rate limit on a relayed API call").await;
+        return Err(format!(
+            "{} rate limit; writes stop for an hour",
+            forge.host()
+        ));
+    }
+    let v: Value = serde_json::from_str(&text).unwrap_or_default();
+    if !(200..300).contains(&status) {
+        let why = v["message"].as_str().unwrap_or("no reason given");
+        return Err(format!("{} answered {status}: {why}", forge.host()));
+    }
+    // GraphQL answers 200 with errors.
+    if let Some(errs) = v["errors"].as_array().filter(|e| !e.is_empty()) {
+        let why = errs[0]["message"].as_str().unwrap_or("GraphQL error");
+        return Err(format!("{}: {why}", forge.host()));
+    }
+    Ok(v)
+}

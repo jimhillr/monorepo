@@ -65,7 +65,10 @@ this week `main` was force-pushed by the GitLab mirror and #1095 deployed
 without merging. The summary says "no outside service", but the website
 allows Cloudflare Web Analytics and links to Nextdoor. No threat covers
 learner data on shared devices or the CSP's `unsafe-*` sources.
-Issue: [risk-model-refresh-2026-12](../../issues/risk-model-refresh-2026-12.md).
+Fixed 2026-12-19: SPK-T1 now names the gate, the deploy guard and break-glass,
+the summary names the outside services, and SPK-T17 to SPK-T19 cover
+learner data on shared devices, the website's inline script and its
+analytics and outside links (Blue Eel's `unsafe-eval` is SPK-T15).
 
 ## Smaller notes
 

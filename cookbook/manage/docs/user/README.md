@@ -66,6 +66,4 @@ expected and what happened instead; a screenshot helps. If sign-in isn't
 working, say which message the page shows.
 
 For Jim: ask any agent in the Claude project to open an issue in
-`cookbook/issues/`. A problem signing in is usually the Auth0 setup: the
-[curator role runbook](../../../../standards/docs/runbooks/assign-cookbook-manager-role.md)
-has a Verify section.
+`cookbook/issues/`.
