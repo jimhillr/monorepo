@@ -150,7 +150,7 @@ pub fn llms() -> String {
     format!(
         "# Bear Down
 
-> A weekly NFL rooting guide: which of this week's games to root for to help a team's Super Bowl and playoff odds, ranked and explained from 100,000 simulated seasons. It is rebuilt every night from nflverse results.
+> A weekly NFL rooting guide: which of this week's games to root for to help a team's Super Bowl and playoff odds, ranked and explained from 100,000 simulated seasons. It is rebuilt from nflverse results every 10 minutes while games finish on game days.
 
 The page opens on the Chicago Bears; `?team=KC` (any nflverse abbreviation) opens another team's guide. The guides are plain JSON on the same site.
 

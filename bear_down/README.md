@@ -13,9 +13,9 @@ Bears' Super Bowl odds, with the team to root for and the size of the swing
 to a different goal: getting all four NFC North teams into the divisional
 round.
 
-There is no backend. A Rust simulator runs at build time, the site is rebuilt
-and redeployed every night, and checked every 10 minutes while games finish
-on game days ([real-time plan](docs/plans/2026-12-real-time.md)), and
+There is no backend. A Rust simulator runs at build time, the site is
+redeployed on each change to Bear Down and weekly on Sunday morning, and
+checked every 10 minutes while games finish on game days ([real-time plan](docs/plans/2026-12-real-time.md)), and
 Cloudflare serves the result as static files.
 
 The name comes from "Bear Down, Chicago Bears", the team's fight song.

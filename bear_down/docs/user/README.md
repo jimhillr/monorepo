@@ -10,9 +10,12 @@ other NFL team can pick theirs and get the same guide for their team.
 
 It works this out by playing the rest of the season and the playoffs
 100,000 times on a computer, once with each result of each game, and
-comparing how often the Bears win it all. The site is rebuilt every night,
-and every 10 minutes while games finish on game days, so the odds include
-the latest final scores.
+comparing how often the Bears win it all. While games finish on game days
+the site checks for new final scores every 10 minutes, so a final usually
+reaches the odds within an hour. Those checks can start late, and some
+games end outside them, so a final can take until the next game night to
+show ([how fast the odds update](#how-fast-the-odds-update-after-a-final)
+says when the checks run).
 
 ## Getting started
 
@@ -70,8 +73,8 @@ Each game in the list shows:
   past results otherwise ("Elo estimate, no betting line yet"). A game that
   has kicked off says **In progress**; about four hours after kickoff it
   says **Played: the guide updates soon** instead of a pick, because
-  rooting for a finished game no longer helps. The next rebuild (often within
-  an hour on a game day, overnight otherwise) then drops it.
+  rooting for a finished game no longer helps. The next rebuild (usually
+  within an hour on a game day) then drops it.
 - **The verdict:** "Root for the Packers", for example, with how much that
   result helps, such as "+0.19% Super Bowl odds". That number is the
   difference in the Bears' chance between the two results of the game, so
@@ -190,10 +193,40 @@ new result and keeps the new odds on its own odds service. The page opens
 with the odds the site was built with, so it shows something at once, then
 asks the odds service for newer ones and switches to them in place if
 there are any. Today the odds are worked out again when the site is
-rebuilt, which happens every 10 minutes while games finish on game days,
-so a final usually shows within the hour; open the page again or pick
-your team again to check for newer odds. The footer says when the odds
-you see were worked out ("Updated ...").
+rebuilt, so a final usually shows within the hour on a game day; open the
+page again or pick your team again to check for newer odds. The footer
+says when the odds you see were worked out ("Updated ...").
+
+The site checks for new final scores every 10 minutes during these
+windows, US Eastern time (an hour later from September to early
+November):
+
+| When | Checks run |
+| --- | --- |
+| Thursday night | 10:05 PM to 12:55 AM |
+| Saturday | 7:05 PM to 12:55 AM |
+| Sunday | 3:05 PM to 12:55 AM |
+| Monday night | 10:05 PM to 12:55 AM |
+
+It is also rebuilt whenever Bear Down itself changes, and once a week on
+Sunday morning. What you can count on:
+
+- **Most games:** a final usually shows within an hour of the game
+  ending.
+- **Games that end before a window opens,** such as Saturday afternoon
+  games late in the season or Sunday's early international games: soon
+  after the window opens (7:05 PM Saturday, 3:05 PM Sunday).
+- **Games on other days,** such as Christmas: by the next window.
+- **When the checks start late:** the service that starts them sometimes
+  runs them hours late or skips some (on 13 December 2026 it started 1 of
+  10, eight hours late). Then a final can wait until the next window or
+  the Sunday morning rebuild.
+- **The results file itself** comes from nflverse, a free public NFL data
+  project, which can run a little behind the final whistle.
+
+We're moving these checks onto Bear Down's own service, so each final
+starts a refresh as soon as it is in; this section will change when it
+does.
 
 If the odds service can't be reached, the page keeps the odds it was built
 with and says at the bottom of the guide, under "Updated ...", how old
@@ -237,7 +270,7 @@ team goes back to this week, with that team's past weeks in the picker. A note a
 says which week you're looking at, and **Back to this week** (or **This
 week** in the picker) returns to the current guide.
 
-A past week is rebuilt every night with today's model, so it can differ a
+A past week is rebuilt with today's model each time the site is rebuilt, so it can differ a
 little from what the page said that week, for example after an
 improvement to the odds or the explanations. Past weeks have no "I disagree"
 button and no celebration banner.
@@ -327,9 +360,10 @@ the standings page:
   tiebreaker shows **In the hunt** until its games are done.
 
 The top of the page says which day's games it includes, when it was
-built and when the next game kicks off. It is rebuilt within about an
-hour of each final on game days; if a game that has ended isn't there
-an hour later, the page is behind. Bear Down works the standings out
+built and when the next game kicks off. It is rebuilt with the rest of the
+site, usually within an hour of a final on game days (see [how fast the
+odds update](#how-fast-the-odds-update-after-a-final) for when a final can
+take longer). Bear Down works the standings out
 itself from the nflverse results, and the NFL's own tiebreakers after
 strength of schedule (which use points) aren't counted.
 
@@ -474,14 +508,14 @@ page with every dollar in and out is coming soon.
 - **"Loading this week's games…" never goes away, or the page says it
   couldn't load the rooting guide.** Reload the page. bear_down needs a
   recent Chrome, Edge, Firefox or Safari with JavaScript turned on.
-- **The odds don't include a game that just ended.** The site checks for
-  new final scores every 10 minutes while games finish on game days
-  (Sunday, and Thursday, Saturday and Monday nights) and rebuilds every
-  night, from a public results file that can itself run a little behind.
-  The service that starts those checks sometimes starts them late, so a
-  final score often shows within an hour, and by the next day at the
-  latest. The footer
-  says which game is the latest one included and when the guide was built.
+- **The odds don't include a game that just ended.** A final usually
+  shows within an hour on game days, but the checks only run in set
+  windows (Thursday, Saturday, Sunday and Monday evenings), sometimes
+  start hours late, and read a public results file that can itself run a
+  little behind. So a final can take until the next game night to show.
+  [How fast the odds update](#how-fast-the-odds-update-after-a-final)
+  lists the windows. The footer says which game is the latest one
+  included and when the guide was built.
 - **"No games this week."** There are no games left to play in the week
   the page is showing, such as between the end of the regular season and
   the next update. Check back after the next update.
