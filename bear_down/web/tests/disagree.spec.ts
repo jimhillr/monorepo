@@ -28,24 +28,12 @@ test.describe('Disagree and say why', { tag: '@req:BEAR-010' }, () => {
     await expect(page.getByRole('button', { name: DISAGREE })).toHaveCount(count);
     // The old passive votes are gone.
     await expect(page.getByRole('button', { name: 'Confusing' })).toHaveCount(0);
-    // The note says what really happens to a fan's data (risk audit 2026-11-29, finding 2).
+    // One short line, then a link: the facts live in docs/privacy.toml and the
+    // guide's Privacy section (design_system decision 0001, point 9).
     const privacy = page.locator('.privacy');
-    for (const fact of [
-      'only when you tap Send',
-      'jimhillr-telemetry.jim-hill-r.workers.dev',
-      'which ranking and page version you saw, with no id',
-      'IP address only to limit how fast events arrive and never stores it',
-      'kept about 90 days; only counts are published',
-      'Cloudflare Web Analytics',
-      // Every key the page keeps in the browser (user guide, Privacy).
-      'bear_down.star',
-      'ds-theme',
-      'bear_down.watch_market',
-      'bear_down.ab_id',
-      'bear_down.seen.',
-    ]) {
-      await expect(privacy).toContainText(fact);
-    }
+    await expect(privacy).toHaveText('Feedback is sent only when you tap Send, with no id, and what you write stays private. Privacy');
+    await expect(privacy.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/help#privacy');
+    await expect(privacy).not.toContainText('bear_down.');
     expect(events).toHaveLength(0);
   });
 

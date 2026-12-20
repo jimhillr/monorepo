@@ -317,7 +317,7 @@ Sources: [Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates
   `me` (it replaced `profiles/jimhillr` on 2026-12-07), served from
   Cloudflare Pages (the `jimhillr.com site` epic in `me/issues/`). Then
   Jim retires Netlify
-  ([human task](../../../issues/human/retire-netlify.md)).
+  ([runbook](../../../standards/docs/runbooks/retire-netlify.md); done 2026-12-19).
 - Porkbun becomes an approved vendor (cost/AGENTS.md, the tech radar)
   when this decision is accepted.
 - `standards/settings.toml` gains `porkbun-billing`.

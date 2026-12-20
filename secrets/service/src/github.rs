@@ -109,10 +109,52 @@ pub fn agent_token_request() -> serde_json::Value {
 
 /// What secret management returns: the token and when it expires. The token goes
 /// to the caller only, never to a log.
-#[derive(Debug, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct Minted {
     pub token: String,
     pub expires_at: String,
+}
+
+/// The relay reuses a cached installation token while more than this is
+/// left (GitHub's App guidance: cache tokens, don't mint per request).
+pub const RELAY_MARGIN_SECS: u64 = 600;
+
+/// `/mint` hands a cached token to a session only with more than this
+/// left: `chores creds` keeps a token until ten minutes before it expires,
+/// so a session gets at least twenty minutes of use from it.
+pub const SESSION_MARGIN_SECS: u64 = 1800;
+
+/// Unix seconds for a GitHub `expires_at` such as `2026-12-19T23:59:00Z`.
+/// None for anything else, so an odd answer is never cached.
+pub fn expires_secs(at: &str) -> Option<u64> {
+    let b = at.as_bytes();
+    if b.len() != 20 || b[4] != b'-' || b[7] != b'-' || b[10] != b'T' || b[19] != b'Z' {
+        return None;
+    }
+    let n = |r: std::ops::Range<usize>| at.get(r)?.parse::<u64>().ok();
+    let (y, mo, d) = (n(0..4)?, n(5..7)?, n(8..10)?);
+    let (h, mi, s) = (n(11..13)?, n(14..16)?, n(17..19)?);
+    if !(1..=12).contains(&mo) || !(1..=31).contains(&d) || h > 23 || mi > 59 || s > 60 {
+        return None;
+    }
+    // Days from 1970-01-01 to y-mo-d (Howard Hinnant's civil algorithm).
+    let (y, mo) = if mo <= 2 {
+        (y - 1, mo + 9)
+    } else {
+        (y, mo - 3)
+    };
+    let era = y / 400;
+    let yoe = y - era * 400;
+    let doy = (153 * mo + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = (era * 146_097 + doe).checked_sub(719_468)?;
+    Some(days * 86_400 + h * 3_600 + mi * 60 + s)
+}
+
+/// Whether a token that expires at `expires_at` (Unix seconds) can still
+/// be handed out at `now` with more than `margin` seconds left.
+pub fn reusable(expires_at: u64, now: u64, margin: u64) -> bool {
+    expires_at > now + margin
 }
 
 #[cfg(test)]
@@ -182,5 +224,23 @@ mod tests {
         }
         assert_eq!(p["contents"], "write");
         assert_eq!(p["workflows"], "write");
+    }
+
+    #[test]
+    fn reads_github_expiry_times() {
+        assert_eq!(expires_secs("1970-01-01T00:00:00Z"), Some(0));
+        assert_eq!(expires_secs("2000-03-01T00:00:00Z"), Some(951_868_800));
+        assert_eq!(expires_secs("2026-12-19T23:59:00Z"), Some(1_797_724_740));
+        assert_eq!(expires_secs("2026-12-19T23:59:00+00:00"), None);
+        assert_eq!(expires_secs("2026-13-19T23:59:00Z"), None);
+        assert_eq!(expires_secs(""), None);
+    }
+
+    #[test]
+    fn reuses_a_token_until_the_margin_is_left() {
+        assert!(reusable(10_000, 10_000 - 601, RELAY_MARGIN_SECS));
+        assert!(!reusable(10_000, 10_000 - 600, RELAY_MARGIN_SECS));
+        assert!(!reusable(10_000, 10_000 - 1_000, SESSION_MARGIN_SECS));
+        assert!(!reusable(10_000, 20_000, RELAY_MARGIN_SECS));
     }
 }

@@ -1,7 +1,7 @@
 # Retire Netlify
 
 - **Kind:** one-time
-- **Status:** open (issues/human/retire-netlify.md)
+- **Status:** done 2026-12-19 (Jim deleted every Netlify resource: the site, its DNS zone and the team)
 - **Time:** about 10 minutes
 - **Cost:** $0. Netlify's free plan costs nothing today (unverified: check
   its billing page in step 1); this removes a vendor that isn't approved

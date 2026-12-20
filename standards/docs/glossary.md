@@ -778,7 +778,7 @@ source holds the full rule. Terms are in alphabetical order.
   services' requests: the forge relay is forge's
   ([forge decision 0015](../../forge/docs/decisions/0015-relay-in-forge.md)).
 - **Source:** Jim, 2026-12-19 ("Maybe we just call it secrets and refer to
-  everything it does as secrets or secret management", and "The broker
+  everything it does as secrets or secret management", and "Secret management
   should only ever be worried about secrets and secret management").
 
 ## Service

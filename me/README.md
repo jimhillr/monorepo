@@ -1,8 +1,8 @@
 # me
 
 Jim Hill's personal site: who Jim is, what he cares about and builds, and
-his resume. It replaces the old Netlify site at `jimhillr.com` (and `www`,
-`me` and `app`), which this project rebuilds in the monorepo.
+his resume. It replaced the old Netlify site at `jimhillr.com` (and `www`,
+`me` and `app`), rebuilt here; Netlify was retired on 2026-12-19.
 
 - Live: <https://me.jimhillr.com> (`app.jimhillr.com` redirects there;
   <https://jimhillr-me.pages.dev> serves the same site)

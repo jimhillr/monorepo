@@ -69,7 +69,7 @@ Rules the `secrets` domain owns. They apply to every project, not only to work i
   feature that needs sessions to reach a service behind Cloudflare Access
   gets an Access service token from secret management and calls the service
   itself (Jim said so while designing [claims](../genai/docs/decisions/0003-claims-in-the-repo.md)).
-  Jim, 2026-12-19: "The broker should only ever be worried about secrets
+  Jim, 2026-12-19: "Secret management should only ever be worried about secrets
   and secret management." The git and `/changes` relay that agent sessions
   push through ([forge decision 0014](../forge/docs/decisions/0014-app-only-push-through-broker.md))
   runs here only until it moves into a forge Worker

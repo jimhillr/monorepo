@@ -22,6 +22,8 @@ const API: &str = "https://api.github.com";
 const UA: &str = "jimhillr-secrets";
 /// Overridable by the `GITLAB_API` var, like `GITHUB_API`.
 const GITLAB_API: &str = "https://gitlab.com/api/v4";
+/// Marks a mint error that was a rate limit, so the caller stops github.com.
+const RATE_LIMITED: &str = "rate limited";
 
 pub(crate) fn now_secs() -> u64 {
     Date::now().as_millis() / 1000
@@ -101,7 +103,9 @@ pub(crate) async fn forge_token(
     forge: crate::routing::Forge,
 ) -> std::result::Result<String, String> {
     match forge {
-        crate::routing::Forge::GitHub => mint_github(env).await.map(|m| m.token),
+        crate::routing::Forge::GitHub => mint_github(env, github::RELAY_MARGIN_SECS)
+            .await
+            .map(|m| m.token),
         crate::routing::Forge::GitLab => gitlab_token(env).await.map(|m| m.token),
     }
 }
@@ -143,7 +147,7 @@ async fn mint(body: serde_json::Value, env: &Env) -> Result<Response> {
     let minted = if want.host == policy::GITLAB {
         gitlab_token(env).await
     } else {
-        mint_github(env).await
+        mint_github(env, github::SESSION_MARGIN_SECS).await
     };
     match minted {
         Ok(m) => {
@@ -199,9 +203,56 @@ pub(crate) async fn budget_call(
     stub.fetch_with_request(req).await?.json().await
 }
 
-/// Sign the App JWT, find the installation on jimhillr/monorepo, and make a
-/// token limited to that repo and the agent's permissions.
-async fn mint_github(env: &Env) -> std::result::Result<Minted, String> {
+// The installation id and the last installation token, kept in this
+// isolate only (never in storage or a log). GitHub asks Apps to cache
+// tokens: before this, every relayed git request and every `/changes` call
+// spent two App API calls minting a fresh one.
+thread_local! {
+    static INSTALLATION: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
+    static TOKEN: std::cell::RefCell<Option<(u64, Minted)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The cached agent token while more than `margin` seconds are left, else a
+/// new one. A rate-limit answer while minting stops github.com like any
+/// other.
+async fn mint_github(env: &Env, margin: u64) -> std::result::Result<Minted, String> {
+    let now = now_secs();
+    let cached = TOKEN.with_borrow(|t| {
+        t.as_ref()
+            .filter(|(exp, _)| github::reusable(*exp, now, margin))
+            .map(|(_, m)| m.clone())
+    });
+    if let Some(m) = cached {
+        return Ok(m);
+    }
+    match mint_github_fresh(env).await {
+        Ok(m) => {
+            if let Some(exp) = github::expires_secs(&m.expires_at) {
+                TOKEN.set(Some((exp, m.clone())));
+            }
+            Ok(m)
+        }
+        Err(e) => {
+            // A reinstalled App has a new installation id.
+            INSTALLATION.set(None);
+            if e.contains(RATE_LIMITED) {
+                let body = serde_json::json!({ "host": policy::GITHUB, "reason": "rate limit while minting" });
+                if budget_call(env, policy::GITHUB, "stop", body)
+                    .await
+                    .is_err()
+                {
+                    console_log!("recording the github.com stop failed");
+                }
+            }
+            Err(e)
+        }
+    }
+}
+
+/// Sign the App JWT, find the installation on jimhillr/monorepo (once per
+/// isolate), and make a token limited to that repo and the agent's
+/// permissions.
+async fn mint_github_fresh(env: &Env) -> std::result::Result<Minted, String> {
     // The App ID isn't secret, but Jim sets it beside the key in the
     // dashboard, so no MR is needed between making the App and using it.
     let app_id = env
@@ -224,8 +275,15 @@ async fn mint_github(env: &Env) -> std::result::Result<Minted, String> {
         .var("GITHUB_API")
         .map(|v| v.to_string())
         .unwrap_or_else(|_| API.to_string());
-    let inst: serde_json::Value = call(&api, Method::Get, &path, &jwt, None).await?;
-    let id = inst["id"].as_u64().ok_or("no installation on the repo")?;
+    let id = match INSTALLATION.get() {
+        Some(id) => id,
+        None => {
+            let inst: serde_json::Value = call(&api, Method::Get, &path, &jwt, None).await?;
+            let id = inst["id"].as_u64().ok_or("no installation on the repo")?;
+            INSTALLATION.set(Some(id));
+            id
+        }
+    };
     let path = format!("/app/installations/{id}/access_tokens");
     let body = github::agent_token_request();
     let m: serde_json::Value = call(&api, Method::Post, &path, &jwt, Some(&body)).await?;
@@ -352,12 +410,17 @@ async fn call(
         let req = Request::new_with_init(&format!("{api}{path}"), &init)?;
         let mut r = Fetch::Request(req).send().await?;
         let status = r.status_code();
-        let v: serde_json::Value = r.json().await.unwrap_or_default();
-        Ok::<_, worker::Error>((status, v))
+        let remaining = r.headers().get("x-ratelimit-remaining")?;
+        let text = r.text().await.unwrap_or_default();
+        Ok::<_, worker::Error>((status, remaining, text))
     };
-    let (status, v) = run.await.map_err(|e| format!("{path}: {e}"))?;
+    let (status, remaining, text) = run.await.map_err(|e| format!("{path}: {e}"))?;
+    if crate::changes::is_rate_limit(status, remaining.as_deref(), &text) {
+        console_log!("{path}: GitHub answered {status}, {RATE_LIMITED}");
+        return Err(format!("{path}: GitHub answered {status}, {RATE_LIMITED}"));
+    }
     if (200..300).contains(&status) {
-        Ok(v)
+        Ok(serde_json::from_str(&text).unwrap_or_default())
     } else {
         Err(format!("{path}: GitHub answered {status}"))
     }

@@ -766,6 +766,7 @@ pub fn simulate_each(
     let home_field = ratings.params().home_field;
     let bye_rest = ratings.params().bye_rest;
     let rating_sd = ratings.params().rating_sd;
+    let hot_k = ratings.params().hot_k;
     let playoff_seeds = wild_cards(season.year) + 4;
     let north: Vec<usize> = NFC_NORTH
         .iter()
@@ -779,11 +780,11 @@ pub fn simulate_each(
     // seasons that differ only in the forced game share everything else.
     let play_season = |seed: u64, forced: Option<(Fixed, bool)>| -> Played {
         let mut rng = Rng::new(seed);
-        let rating = drawn_ratings(&rating, rating_sd, seed);
+        let mut rating = drawn_ratings(&rating, rating_sd, seed);
         let mut standings = base.clone();
         for (index, game) in remaining.iter().enumerate() {
             let probability = match game.elo_home_field {
-                Some(home_field) if rating_sd > 0.0 => win_probability(
+                Some(home_field) if rating_sd > 0.0 || hot_k > 0.0 => win_probability(
                     rating[game.home.index()] - rating[game.away.index()] + home_field,
                 ),
                 _ => game.home_win_probability,
@@ -800,6 +801,14 @@ pub fn simulate_each(
                 Outcome::AwayWin
             };
             standings.add_result(game.home, game.away, outcome);
+            if hot_k > 0.0 {
+                // The hot simulator: the result says something about how
+                // good the teams are, so it moves their drawn strengths for
+                // the rest of this season, by K times the surprise.
+                let shift = hot_k * (f64::from(u8::from(home_won)) - probability);
+                rating[game.home.index()] += shift;
+                rating[game.away.index()] -= shift;
+            }
         }
         let mut coin = |tied: usize| rng.below(tied);
         let mut ties = [FocusTies::default(); 32];
@@ -1653,6 +1662,40 @@ mod tests {
         // The best team is less of a lock and the worst less of a write-off.
         assert!(unsure[31] < sure[31] - 0.02, "{} {}", unsure[31], sure[31]);
         assert!(unsure[0] > sure[0] + 0.02, "{} {}", unsure[0], sure[0]);
+    }
+
+    #[test]
+    fn hot_results_pull_season_odds_toward_the_middle() {
+        // Each simulated result moves the teams' strengths, so an early
+        // stumble can sink the best team: the hot simulator spreads
+        // seasons out even with sure ratings.
+        let schedule = schedule(2023, before_week_1);
+        let Some(season) = schedule.season(2023) else {
+            panic!("schedule should have 2023");
+        };
+        let config = SimConfig {
+            swings: false,
+            ..config(1500, "CHI")
+        };
+        let sure = EloParams {
+            rating_sd: 0.0,
+            ..EloParams::default()
+        };
+        let ratings = Ratings::from_schedule(&schedule, sure);
+        let run = |ratings: &Ratings| match simulate(&season, ratings, &config) {
+            Ok(simulation) => {
+                let mut odds: Vec<f64> = Team::all()
+                    .map(|team| simulation.odds(team).playoffs)
+                    .collect();
+                odds.sort_by(f64::total_cmp);
+                odds
+            }
+            Err(error) => panic!("2023 should simulate: {error}"),
+        };
+        let (cold, hot) = (run(&ratings), run(&ratings.with_hot_k(40.0)));
+        close_to(hot.iter().sum::<f64>(), 14.0, 1e-9);
+        assert!(hot[31] < cold[31] - 0.01, "{} {}", hot[31], cold[31]);
+        assert!(hot[0] > cold[0] + 0.01, "{} {}", hot[0], cold[0]);
     }
 
     #[test]

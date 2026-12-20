@@ -1,6 +1,6 @@
 //! The page's privacy lists name every key it keeps in the browser
-//! (user trust, standards/docs/user-trust.md): the in-app note
-//! (`src/stored.rs`) and the user guide's Privacy section, served at
+//! (user trust, standards/docs/user-trust.md): the privacy manifest
+//! (`docs/privacy.toml`) and the user guide's Privacy section, served at
 //! `/help#privacy`. A key the page writes that either one leaves out fails
 //! here, so a new stored choice can't ship without being disclosed.
 
@@ -14,7 +14,7 @@ fn web_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-/// The page's own Rust sources, without `stored.rs`, which only lists them.
+/// The page's own Rust sources.
 fn sources() -> Vec<(String, String)> {
     let dir = web_dir().join("src");
     let mut files: Vec<_> = std::fs::read_dir(&dir)
@@ -22,7 +22,6 @@ fn sources() -> Vec<(String, String)> {
         .filter_map(Result::ok)
         .map(|entry| entry.path())
         .filter(|path| path.extension().is_some_and(|ext| ext == "rs"))
-        .filter(|path| path.file_name().is_some_and(|name| name != "stored.rs"))
         .collect();
     files.sort();
     files
@@ -61,10 +60,6 @@ fn theme_key() -> String {
         .unwrap_or_default()
         .to_string()
 }
-
-/// Keys the page only deletes, never writes: named in the guide, not in the
-/// short in-app note.
-const CLEARED_ONLY: &[&str] = &["bear_down.team"];
 
 fn all_keys() -> Vec<String> {
     let mut keys: Vec<String> = sources()
@@ -129,20 +124,41 @@ fn the_guide_names_every_key() {
     }
 }
 
+/// Bear Down's privacy manifest, `docs/privacy.toml` (design_system
+/// decision 0001, point 3), which the standard privacy page is built from.
+fn manifest() -> design_system_privacy::Manifest {
+    let text = read(&web_dir().join("../docs/privacy.toml"));
+    design_system_privacy::Manifest::parse(&text)
+        .unwrap_or_else(|err| panic!("docs/privacy.toml is not a valid manifest: {err}"))
+}
+
 #[test]
-fn the_in_app_note_names_every_key_it_writes() {
-    let note = read(&web_dir().join("src/stored.rs"));
-    let note = note
-        .split("pub const NOTE")
-        .nth(1)
-        .unwrap_or_else(|| panic!("stored.rs has NOTE"));
-    for key in all_keys()
-        .iter()
-        .filter(|key| !CLEARED_ONLY.contains(&key.as_str()))
-    {
+fn the_privacy_manifest_names_every_key() {
+    let manifest = manifest();
+    assert_eq!(manifest.app, "Bear Down");
+    for key in all_keys() {
         assert!(
-            note.contains(key.as_str()),
-            "the in-app privacy note doesn't name {key}"
+            manifest.stored.iter().any(|stored| stored.key == key),
+            "docs/privacy.toml has no [[stored]] entry for {key}"
         );
+    }
+}
+
+#[test]
+fn the_privacy_manifest_names_every_host_the_page_may_reach() {
+    // Every third-party host the Content Security Policy allows is either a
+    // script the manifest lists or a service it says data is sent to.
+    let manifest = manifest();
+    let headers = read(&web_dir().join("public/_headers"));
+    let hosts: Vec<&str> = headers
+        .split_whitespace()
+        .filter_map(|word| word.trim_end_matches(';').strip_prefix("https://"))
+        .collect();
+    assert!(!hosts.is_empty(), "the CSP names its hosts");
+    for host in hosts {
+        let listed = manifest.stored.iter().any(|stored| stored.key == host)
+            || manifest.sent.iter().any(|sent| sent.to.contains(host))
+            || host == "cloudflareinsights.com";
+        assert!(listed, "docs/privacy.toml doesn't name {host}");
     }
 }

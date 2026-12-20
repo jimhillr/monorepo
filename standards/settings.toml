@@ -239,9 +239,9 @@ every = "90d"
 [[setting]]
 id = "auth0-cookbook-managers"
 vendor = "Auth0"
-where = "manage.auth0.com > User Management > Roles > cookbook-manager > Users, and > Security > Multi-factor Auth"
-expect = "Only Jim and his wife hold the cookbook-manager role, an MFA factor on the Free plan (One-time Password or WebAuthn) is enabled on the tenant, and the require-mfa-for-managers Post-Login Action is active (standards/docs/runbooks/assign-cookbook-manager-role.md)."
-why = "Who holds a manager role names people and never enters git (decision 0018, item 6), so only this periodic check confirms nobody else has manage:cookbook or lost MFA."
+where = "manage.auth0.com > User Management > Roles > cookbook-manager > Users"
+expect = "Nobody holds the cookbook-manager role: it was never assigned (HUM-624Z closed 2026-12-19, runbook standards/docs/runbooks/assign-cookbook-manager-role.md), and Cookbook access moves into the app (cookbook/issues/authz-phase-4-cookbook-grants.md), which retires this check."
+why = "Role holders live only in Auth0, never in git (decision 0018, item 6), so only this periodic check confirms nobody holds manage:cookbook until the role is removed."
 every = "90d"
 
 [[setting]]
@@ -534,7 +534,7 @@ every = "365d"
 id = "pane-github-app"
 vendor = "GitHub"
 where = "github.com/settings/installations > jimhillr-pane-app, and Cloudflare > Workers & Pages > jimhillr-pane > Settings > Variables and Secrets"
-expect = "jimhillr-pane-app is installed on jimhillr/monorepo only with Contents and Pull requests write, and jimhillr-pane has the PANE_APP_KEY secret."
+expect = "jimhillr-pane-app (App ID 6303902) is installed on jimhillr/monorepo only with Contents and Pull requests write, and jimhillr-pane has the PANE_APP_KEY secret."
 why = "Pane's Priorities page opens priority-change PRs with it (standards/docs/runbooks/make-pane-github-app.md)."
 every = "365d"
 

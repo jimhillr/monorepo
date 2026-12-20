@@ -6,7 +6,9 @@
 //! simulation, which measures noise, not whether the model is right. So the
 //! week is simulated again, with fewer seasons, under each [`Setting`]: the
 //! betting lines set aside for Elo alone, and teams' true strength drawn
-//! narrower and wider around their ratings than decision 0013's 90 points.
+//! narrower and wider around their ratings than decision 0013's 90 points,
+//! and the hot simulator, where each simulated result also moves the two
+//! teams' strengths.
 //! A pick whose swing points the other way under any of them is a lean, not a firm pick ([`flips_under`]).
 //! A second opinion only turns a pick around with evidence: pointing the
 //! other way by more than its own standard error ([`turns_around`]).
@@ -30,14 +32,26 @@ pub enum Setting {
     /// Drawn 150 points around them: the ratings are further off than
     /// assumed.
     ShakierTeams,
+    /// The hot simulator (decision 0013): each simulated regular-season
+    /// result moves the two teams' drawn strengths by [`HOT_K`] times its
+    /// surprise. A swing here mixes what the game changes in the standings
+    /// with what its result says about the teams, so it asks whether a pick
+    /// holds if this result also says how good the teams really are.
+    Hot,
 }
+
+/// Elo points times the surprise that one simulated result moves the two
+/// teams' strengths in the [`Setting::Hot`] second opinion: the K the
+/// ratings themselves are updated with (`EloParams::k`).
+pub const HOT_K: f64 = 20.0;
 
 impl Setting {
     /// Every setting, in the order the guide lists them.
-    pub const ALL: [Setting; 3] = [
+    pub const ALL: [Setting; 4] = [
         Setting::EloOnly,
         Setting::SteadierTeams,
         Setting::ShakierTeams,
+        Setting::Hot,
     ];
 
     /// The setting's name in `rooting.json`.
@@ -47,6 +61,7 @@ impl Setting {
             Setting::EloOnly => "elo_only",
             Setting::SteadierTeams => "steadier_teams",
             Setting::ShakierTeams => "shakier_teams",
+            Setting::Hot => "hot",
         }
     }
 
@@ -66,16 +81,18 @@ impl Setting {
             Setting::EloOnly => "if the betting lines are off and team ratings alone are right",
             Setting::SteadierTeams => "if teams are about as good as their ratings say",
             Setting::ShakierTeams => "if teams are further from their ratings than we assume",
+            Setting::Hot => "if this result also says how good the teams really are",
         }
     }
 
-    /// The Elo spread of true strength the setting simulates with, if it
-    /// changes it.
-    fn rating_sd(self) -> Option<f64> {
+    /// The ratings the setting simulates with, or `None` for
+    /// [`Setting::EloOnly`], which also sets the betting lines aside.
+    fn ratings(self, ratings: &Ratings) -> Option<Ratings> {
         match self {
             Setting::EloOnly => None,
-            Setting::SteadierTeams => Some(50.0),
-            Setting::ShakierTeams => Some(150.0),
+            Setting::SteadierTeams => Some(ratings.with_rating_sd(50.0)),
+            Setting::ShakierTeams => Some(ratings.with_rating_sd(150.0)),
+            Setting::Hot => Some(ratings.with_hot_k(HOT_K)),
         }
     }
 }
@@ -124,8 +141,8 @@ pub fn second_opinions(
     Setting::ALL
         .into_iter()
         .map(|setting| {
-            let simulations = match setting.rating_sd() {
-                Some(sd) => simulate_each(season, &ratings.with_rating_sd(sd), &config, teams)?,
+            let simulations = match setting.ratings(ratings) {
+                Some(ratings) => simulate_each(season, &ratings, &config, teams)?,
                 None => {
                     let elo = ratings.without_market();
                     match without_lines.latest_season() {
@@ -202,7 +219,8 @@ mod tests {
             assert_eq!(Setting::from_name(setting.name()), Some(setting));
             assert_ne!(setting.condition(), "");
         }
-        assert_eq!(Setting::from_name("hot"), None);
+        assert_eq!(Setting::from_name("hot"), Some(Setting::Hot));
+        assert_eq!(Setting::from_name("warm"), None);
     }
 
     #[test]
@@ -245,6 +263,12 @@ mod tests {
             lean_line(&[Setting::ShakierTeams]).as_deref(),
             Some(
                 "A lean, not a firm pick: the answer changes if teams are further from their ratings than we assume."
+            )
+        );
+        assert_eq!(
+            lean_line(&[Setting::Hot]).as_deref(),
+            Some(
+                "A lean, not a firm pick: the answer changes if this result also says how good the teams really are."
             )
         );
         let both = lean_line(&[Setting::EloOnly, Setting::SteadierTeams]).unwrap_or_default();
