@@ -211,6 +211,22 @@ without the secret the route answers 404, so the gate simply polls. Other
 events get 204. Turning it on is
 [a runbook for Jim](../../standards/docs/runbooks/gate-webhook.md).
 
+### Relay feed
+
+Every verified webhook about a `claude/*` branch of this repository (a
+`pull_request` or `check_run` event) is also cut down to a small event
+(`src/relay_feed.rs`) and sent to the agent relay's `change_event` Workers
+RPC method over the `RELAY` service binding (`src/relay_feed_glue.rs`). The
+relay keeps each branch's pull request number, head commit, state and checks
+from these, so threads watching their changes with `chores creds change`
+no longer read GitHub each time ([forge decision 0014](../docs/decisions/0014-app-only-push-through-broker.md);
+the rate limits behind it: [research](../docs/research/2026-12-github-app-rate-limit.md)).
+Pull requests from forks and other branches are not sent. The binding points
+at `jimhillr-secrets` until the relay moves to `forge/relay`
+([forge decision 0015](../docs/decisions/0015-relay-in-forge.md), phase 2).
+It runs before the dry-run check, since it writes nothing to a forge, and a
+failed forward is only logged.
+
 ### Reviewer sweep
 
 The reviewer bot ([`forge/reviewer`](../reviewer/README.md)) runs on

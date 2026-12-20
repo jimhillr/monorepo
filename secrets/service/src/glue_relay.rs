@@ -14,6 +14,7 @@ use worker::Fetch;
 use worker::js_sys::Uint8Array;
 use worker::{Env, Headers, Method, Request, RequestInit, Response, Result, console_log};
 
+use crate::change_feed;
 use crate::changes::{self, Call, Change, Op};
 use crate::git_relay::{self, GitRoute, Service};
 use crate::glue::{budget_call, forge_token, json_err, now_secs};
@@ -195,6 +196,9 @@ async fn forward_git(
         if let Err(why) = spend_write(env, forge).await? {
             return json_err(429, &why);
         }
+        // The push moves the branch: reads go to GitHub until the
+        // `synchronize` webhook names the new head.
+        crate::glue_feed::mark_stale(env, branch).await;
     }
     send_git(&req, env, &route, forge, body).await
 }
@@ -300,6 +304,9 @@ pub async fn handle_changes(mut req: Request, env: &Env) -> Result<Response> {
         Ok(p) => p,
         Err(e) => return json_err(400, &e),
     };
+    if let Some(v) = from_record(env, &branch, &op).await {
+        return Response::from_json(&v);
+    }
     let forge = match recorded_forge(env, &branch).await? {
         Some(f) => f,
         // A branch pushed before the relay knew it: adopt the one forge
@@ -338,13 +345,19 @@ pub async fn handle_changes(mut req: Request, env: &Env) -> Result<Response> {
             if let Some(c) = found.filter(|c| c.state == "open") {
                 return Response::from_json(&c);
             }
-            write(env, forge, &token, &changes::create_call(forge, &n))
+            let made = write(env, forge, &token, &changes::create_call(forge, &n))
                 .await
-                .and_then(|v| changes::read_change(forge, &v).ok_or("unexpected answer".into()))
-                .map(|c| json!(c))
+                .and_then(|v| changes::read_change(forge, &v).ok_or("unexpected answer".into()));
+            if let Ok(c) = &made {
+                crate::glue_feed::seed(env, &branch, c, None).await;
+            }
+            made.map(|c| json!(c))
         }
         Op::Get => match found {
-            Some(c) => Ok(json!(c)),
+            Some(c) => {
+                crate::glue_feed::seed(env, &branch, &c, None).await;
+                Ok(json!(c))
+            }
             None => return json_err(404, &format!("{branch} has no change on {}", forge.host())),
         },
         Op::Update(e) => {
@@ -359,7 +372,13 @@ pub async fn handle_changes(mut req: Request, env: &Env) -> Result<Response> {
                 }
             }
             match out {
-                Ok(_) => find(env, forge, &token, &branch).await.map(|c| json!(c)),
+                Ok(_) => match find(env, forge, &token, &branch).await {
+                    Ok(Some(c)) => {
+                        crate::glue_feed::seed(env, &branch, &c, None).await;
+                        Ok(json!(c))
+                    }
+                    other => other.map(|c| json!(c)),
+                },
                 err => err,
             }
         }
@@ -375,15 +394,35 @@ pub async fn handle_changes(mut req: Request, env: &Env) -> Result<Response> {
             let Some(c) = found else {
                 return json_err(404, "no change");
             };
-            send(env, forge, &token, &changes::checks_call(&c))
-                .await
-                .map(|v| json!({ "change": c, "checks": changes::read_checks(forge, &v) }))
+            let read = send(env, forge, &token, &changes::checks_call(&c)).await;
+            if let Ok(v) = &read {
+                crate::glue_feed::seed(env, &branch, &c, Some(v)).await;
+            }
+            read.map(|v| json!({ "change": c, "checks": changes::read_checks(forge, &v) }))
         }
     };
     match result {
         Ok(v) => Response::from_json(&v),
         Err(e) => json_err(502, &e),
     }
+}
+
+/// A `GET` answered from the webhook-fed record (`crate::change_feed`)
+/// while it is fresh, marked `"from": "webhooks"`; `None` reads the forge.
+/// Only GitHub branches have records.
+async fn from_record(env: &Env, branch: &str, op: &Op) -> Option<Value> {
+    if !matches!(op, Op::Get | Op::Checks) {
+        return None;
+    }
+    let rec = crate::glue_feed::cached(env, branch).await?;
+    let now = crate::glue_feed::now_ms();
+    if matches!(op, Op::Get) {
+        let mut v = json!(change_feed::cached_change(Some(&rec), now)?);
+        v["from"] = json!("webhooks");
+        return Some(v);
+    }
+    let (c, checks) = change_feed::cached_checks(Some(&rec), now)?;
+    Some(json!({ "change": c, "checks": checks, "from": "webhooks" }))
 }
 
 async fn find(

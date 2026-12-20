@@ -980,6 +980,10 @@ pub async fn webhook(env: &Env, mut req: Request) -> Result<Response> {
         return Response::error("bad signature", 401);
     }
     let payload: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+    // The relay keeps claude/* PR state and checks from these, so threads
+    // stop reading GitHub for status. Also in dry run: it writes nothing
+    // to a forge.
+    crate::relay_feed_glue::forward(env, &event, &payload).await;
     if !live(env) {
         return Ok(Response::empty()?.with_status(204));
     }

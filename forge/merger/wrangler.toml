@@ -85,3 +85,13 @@ new_sqlite_classes = ["Coordinator"]
 [[services]]
 binding = "REVIEWER"
 service = "jimhillr-forge-reviewer"
+
+# The agent relay (forge decision 0014), which keeps each claude/* branch's
+# pull request state and checks from the webhooks this Worker already gets
+# (src/relay_feed.rs). The `change_event` RPC method is not a route, so
+# only a bound Worker can call it: no shared secret. The relay still runs
+# in secret management until forge decision 0015 phase 2 moves it to
+# forge/relay; this binding moves with it.
+[[services]]
+binding = "RELAY"
+service = "jimhillr-secrets"

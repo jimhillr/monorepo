@@ -30,6 +30,7 @@ pub mod lines;
 pub mod oidc;
 pub mod pr_cleanup;
 pub mod pr_summary;
+pub mod relay_feed;
 pub mod stack;
 pub mod sweep;
 pub mod trees;
@@ -45,6 +46,8 @@ mod github_glue;
 mod land_glue;
 #[cfg(target_arch = "wasm32")]
 mod oidc_glue;
+#[cfg(target_arch = "wasm32")]
+mod relay_feed_glue;
 #[cfg(target_arch = "wasm32")]
 mod sweep_glue;
 

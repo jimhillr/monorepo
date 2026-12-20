@@ -33,6 +33,7 @@ until then it runs here.
 - **Pushes** go to `/git/push/<branch>.git`, and only to `claude/*` branches. Secret management reads the ref commands at the start of the push and refuses it unless every ref is that branch (deleting it is allowed). Main, tags and other branches are refused before anything reaches a forge. Pushes over 48 MB are refused.
 - **Secret management picks the forge** on a branch's first push and records it, so every later push and change call for that branch goes to the same forge (one change, one forge). A branch that already exists on a forge (pushed before the relay knew it) stays on that forge, and the forge is recorded only when a push is actually sent. Rules in [`src/routing.rs`](src/routing.rs); knobs `FORGE_DEFAULT`, `FORGE_STOPPED`, `GITLAB_MINUTES_LOW` in `wrangler.toml`.
 - **`/changes`** allows only: open (draft by default), read, edit title, description or draft state, close, comment, and read checks. No reviews, approvals, merges, labels or settings ([`src/changes.rs`](src/changes.rs)).
+- **Reads come from webhooks first.** `GET /changes/<branch>` and `GET /changes/<branch>/checks` for a GitHub branch answer from a record the forge merger keeps current: it forwards the `jimhillr-gate` App's `pull_request` and `check_run` webhooks for `claude/*` branches to the `change_event` Workers RPC method, which only a bound Worker can call ([`src/change_feed.rs`](src/change_feed.rs), [`src/glue_feed.rs`](src/glue_feed.rs), records in the `BUDGET` object named `changes`). Such an answer carries `"from": "webhooks"`. GitHub is read only when the record is missing, older than 10 minutes, hasn't seen the head commit's checks, or a push through the relay moved the branch; that read is written back. GitLab branches still read GitLab ([issue](../../forge/issues/relay-gitlab-status-from-webhooks.md)).
 - Pushes and change edits count against `RELAY_WRITES_PER_HOUR` (150) per forge; a rate-limit answer stops that forge for as long as its `Retry-After` asks (one minute to one hour), for mints too, and the rate-limit headers go to the Worker log.
 
 ## Safety
@@ -77,9 +78,9 @@ and [browser-approval.md](../docs/runbooks/browser-approval.md).
 [`src/sessions.rs`](src/sessions.rs) (24h/5d session state machine and replay detection),
 [`src/log_format.rs`](src/log_format.rs) (PII-free Worker log formatters and log hygiene tests), and
 [`src/ui.rs`](src/ui.rs) (HTML-escaped approval and revocation pages),
-[`src/git_relay.rs`](src/git_relay.rs), [`src/routing.rs`](src/routing.rs) and [`src/changes.rs`](src/changes.rs) (the relay's rules) are pure and
+[`src/git_relay.rs`](src/git_relay.rs), [`src/routing.rs`](src/routing.rs), [`src/changes.rs`](src/changes.rs) and [`src/change_feed.rs`](src/change_feed.rs) (the relay's rules) are pure and
 tested with `cargo test`. [`src/glue.rs`](src/glue.rs) and
-[`src/glue_sessions.rs`](src/glue_sessions.rs) and [`src/glue_relay.rs`](src/glue_relay.rs) are the workers-rs glue, built
+[`src/glue_sessions.rs`](src/glue_sessions.rs), [`src/glue_relay.rs`](src/glue_relay.rs) and [`src/glue_feed.rs`](src/glue_feed.rs) are the workers-rs glue, built
 only for wasm.
 
 ## Try it locally
