@@ -1,0 +1,13 @@
+# Project metadata (decision 0022). The gate reads `plane` from main to
+# decide who may approve a change here (standards/docs/planes.md).
+name = "gypsy"
+plane = "product"
+kind = "service"
+owner = "jimhillr"
+# Placeholder only: no app is built yet. Not on the public jimhillr site:
+# the name check found an offensive meaning (docs/names/gypsy.md), so it
+# needs Jim's sign-off again before anything public carries it.
+showcase = false
+# SDLC phase (standards/docs/product-lifecycle.md): planned, building, preview,
+# live, promoted, on-hold or retired. It moves only through its phase gate.
+phase = "planned"

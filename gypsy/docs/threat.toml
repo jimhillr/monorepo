@@ -1,0 +1,10 @@
+# gypsy: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-20"
+summary = "Placeholder; no code, nothing deployed and no secrets. Redo this before the app stores anyone's places: where people went, when, and who with is personal, and a home or a child's school on a map is a safety risk."
+
+[[surface]]
+name = "docs"
+kind = "library"
+access = "none"
+data = "public"
+notes = "Files in the repo only: docs and the places file format. No real visits, people or album links are kept here."

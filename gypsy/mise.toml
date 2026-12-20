@@ -1,0 +1,5 @@
+# gypsy: placeholder project, docs and places data only until the
+# app is designed. Standard tasks: ci, fix, build, test, dev, release, deploy.
+
+[task_config]
+includes = ["../standards/tasks/docs.toml"]

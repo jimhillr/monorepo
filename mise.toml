@@ -50,6 +50,7 @@ config_roots = [
   "forge/reviewer",
   "genai",
   "gumby",
+  "gypsy",
   "homer",
   "iam",
   "infra",
