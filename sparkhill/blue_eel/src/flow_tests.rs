@@ -115,6 +115,26 @@ fn practicing_a_link_s_letters_saves_nothing() {
 }
 
 #[test]
+fn a_single_letter_missed_three_times_is_shown_again() {
+    let mut screen = practice(&[(
+        "return window.location.search;".to_string(),
+        "?practice=d".to_string(),
+    )]);
+    screen.click("Start");
+    screen.click("Ready to Try");
+    for _ in 0..crate::state::RETRY_LIMIT {
+        screen.click("Done"); // with nothing drawn
+    }
+    // The only letter comes back, so the learner isn't promised another.
+    let html = screen.html();
+    assert_has(
+        &html,
+        &["<b>d</b>", "<span>Let&#39;s watch it again.</span>"],
+    );
+    assert!(!html.contains("another one"), "{html}");
+}
+
+#[test]
 fn a_learner_who_finished_the_level_is_offered_the_next() {
     let mut screen = practice(&[
         ada("Tracing"),

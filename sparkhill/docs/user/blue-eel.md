@@ -54,7 +54,10 @@ Blue Eel checks the tracing:
   written; press **I'm Ready to Try** again when ready.
 - **"Try again!"** means it wasn't. The learner tries the same letter
   again. After three misses Blue Eel says "Let's try another one." and
-  moves on; the missed letter comes back later.
+  moves on; the missed letter comes back later. When it is the only
+  letter being practiced (a **Sequence** or link with one letter), Blue
+  Eel says "Let's watch it again." and shows that letter being written
+  again.
 
 A tracing can sit anywhere across the writing area and can be a little
 wobbly. It must have every stroke, start and end in the right places and
@@ -87,7 +90,9 @@ Open **Practice settings** in the left bar (on a phone, open it with the menu bu
 - **Sequence:** the letters or words to practice, separated by commas, such
   as `d, f, fun`. Single lowercase letters are practiced on the letter
   level, capitals on the capital level and longer entries on the word
-  level. Leave it empty for the whole course. A sequence's progress is kept
+  level. Leave it empty for the whole course. A level with no entries in
+  the Sequence practices all of that level, so `d, f, fun` practices d
+  and f, then fun, then every capital. A sequence's progress is kept
   apart from the whole course's.
 - **Technique:** how much help the learner gets.
   - **Tracing** shows every stroke being written.
@@ -99,7 +104,9 @@ Open **Practice settings** in the left bar (on a phone, open it with the menu bu
   and Freeform (below), Blue Eel keeps their round under their name, so
   learners sharing a tablet each keep their own and this setting stays as
   the teacher chose it. Picking a new technique here puts the learner on
-  it straight away.
+  it straight away, for the level they are on: Pattern skips that level's
+  Tracing round, and after Freeform **Go** opens the next level at once.
+  Every later level starts with Tracing again.
 
 Press **Save**. Blue Eel remembers these on this device and starts the open
 level again with them. Press outside the panel or Escape to close it
@@ -107,8 +114,12 @@ without saving.
 
 A teacher can also share a link that practices only a few letters, such as
 `https://blue-eel.jimhillr.com/letter?practice=b,d`, or
-`/word?practice=hi` or `/capital?practice=T`. A session from such a link
-never changes the learner's saved progress. Adding `&tech=Pattern` (or
+`/word?practice=hi` or `/capital?practice=T`. Practicing a link's
+letters never changes the learner's saved progress. Once they are done
+with Freeform, though, **Go** leaves the link: it opens the next level as
+ordinary practice for the **Student** saved in Practice
+settings, so that level's progress is saved and **Begin** opens it from
+then on. Adding `&tech=Pattern` (or
 `Tracing` or `Freeform`) to a link picks the technique.
 
 ## How to move through the levels
@@ -123,7 +134,8 @@ Press the **Menu** button (three lines) at the top left to jump straight to **Le
 - When a level is done, Blue Eel says "You are ready for the next level!"
   and shows **Go**. The first time, **Go** starts the same level again with
   Pattern; the next time with Freeform. After Freeform, **Go** opens the
-  next level, back with Tracing.
+  next level, back with Tracing. A level started on Pattern or Freeform
+  (see **Technique** above) skips the rounds before it.
 - After the capitals, the congratulations page appears. **Start Over**
   goes back to the home page.
 
@@ -360,5 +372,6 @@ at <https://blue-eel.jimhillr.com/experts> (also **Expert sign-in** on **Sign in
 
 To ask a question or report a problem, use **Contact Us** on the
 [Spark Hill website](website.md#getting-help) and say which version you
-have: it is at the bottom of the **Menu** (three lines), such as `v0.1.0`. Blue Eel
+have: it is at the foot of the left bar (on a phone, open it with the
+menu button at the top left), beside "© 2020", such as `v0.1.0`. Blue Eel
 itself sends nothing anywhere, so it has no feedback button.
