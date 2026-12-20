@@ -128,6 +128,26 @@ pub fn fetch_forge(stopped: &[Forge], default: Forge) -> Forge {
     }
 }
 
+/// The forge for a fetch on a branch's push URL (push negotiation, or a
+/// thread reading its own branch). A branch that lives on a stopped forge is
+/// refused rather than read there: every request that reaches a forge while
+/// it rate limits us can be answered with another 429, which re-arms the
+/// stop (secrets/issues/relay-github-429-cause.md, Dec 20).
+pub fn branch_fetch_forge(
+    recorded: Option<Forge>,
+    stopped: &[Forge],
+    default: Forge,
+) -> Result<Forge, String> {
+    match recorded {
+        Some(f) if stopped.contains(&f) => Err(format!(
+            "this branch's change is on {} and the relay is stopped there; wait for the stop to end (see /mint), then push once",
+            f.host()
+        )),
+        Some(f) => Ok(f),
+        None => Ok(fetch_forge(stopped, default)),
+    }
+}
+
 /// Forges named in a comma-separated var such as `FORGE_STOPPED`.
 pub fn forges_in(var: &str) -> Vec<Forge> {
     var.split(',').filter_map(Forge::parse).collect()
@@ -230,6 +250,20 @@ mod tests {
     fn fetches_avoid_a_stopped_forge() {
         assert_eq!(fetch_forge(&[], Forge::GitHub), Forge::GitHub);
         assert_eq!(fetch_forge(&[Forge::GitHub], Forge::GitHub), Forge::GitLab);
+    }
+
+    #[test]
+    fn a_branch_on_a_stopped_forge_is_not_read_there() {
+        let gh = Some(Forge::GitHub);
+        assert_eq!(
+            branch_fetch_forge(gh, &[], Forge::GitLab),
+            Ok(Forge::GitHub)
+        );
+        assert!(branch_fetch_forge(gh, &[Forge::GitHub], Forge::GitLab).is_err());
+        assert_eq!(
+            branch_fetch_forge(None, &[Forge::GitHub], Forge::GitHub),
+            Ok(Forge::GitLab)
+        );
     }
 
     #[test]
