@@ -42,7 +42,7 @@ test('a learner\'s name and tracings never leave the device @smoke @req:SPRK-006
 
   await page.goto('/');
   await saveSettings(page, { student: NAME, sequence: 'b, c, hi' });
-  await page.getByRole('link', { name: 'Begin' }).click();
+  await page.getByRole('link', { name: 'Try a letter' }).click();
   await page.getByRole('button', { name: 'Start' }).click();
   await traceRight(page);
   await expect(page.getByText('Great job!')).toBeVisible();

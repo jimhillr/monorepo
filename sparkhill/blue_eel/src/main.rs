@@ -54,9 +54,10 @@ use experts::routes::{
     ContactSheets, Feedback, Lettering, PracticeLab, SetupLinks, SharedLearners, Tracings,
 };
 use pages::{
-    capital::Capital, congratulations::Congratulations, home::Home, letter::Letter,
-    my_learners::MyLearners, not_found::NotFound, practice_settings::PracticeSettings,
-    privacy::Privacy, sharing::Sharing, sign_in::SignIn, start_session::StartSession, word::Word,
+    capital::Capital, congratulations::Congratulations, grown_ups::GrownUps, home::Home,
+    letter::Letter, my_learners::MyLearners, not_found::NotFound,
+    practice_settings::PracticeSettings, privacy::Privacy, sharing::Sharing, sign_in::SignIn,
+    start_session::StartSession, word::Word,
 };
 use settings::Settings;
 use std::rc::Rc;
@@ -132,6 +133,10 @@ mod routes {
         MyLearners {},
         #[route("/sharing")]
         Sharing {},
+        /// What an account adds, for the grown-ups (sparkhill decision
+        /// 0008 items 2 and 9).
+        #[route("/grown-ups")]
+        GrownUps {},
         /// What Blue Eel keeps (sparkhill decision 0006 item 6).
         #[route("/privacy")]
         Privacy {},
@@ -466,6 +471,7 @@ mod tests {
             ("/session", Route::StartSession {}),
             ("/learners", Route::MyLearners {}),
             ("/sharing", Route::Sharing {}),
+            ("/grown-ups", Route::GrownUps {}),
             ("/shared-learners", Route::SharedLearners {}),
             ("/practice-lab", Route::PracticeLab {}),
         ] {

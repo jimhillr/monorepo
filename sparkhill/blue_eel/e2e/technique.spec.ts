@@ -56,7 +56,7 @@ async function traceAndCheck(page: Page, path: Point[]): Promise<void> {
 test('Pattern picked in the settings keeps the start dots while the learner draws @smoke @req:SPRK-009 @eval:techniques-in-the-browser', async ({ page }) => {
   await page.goto('/');
   await saveSettings(page, { technique: 'Pattern' });
-  await page.getByRole('link', { name: 'Begin' }).click();
+  await page.getByRole('link', { name: 'Try a letter' }).click();
   await expect(page).toHaveURL(/\/letter$/);
   await start(page);
   expect(await page.evaluate(() => (window as any).eelCanvas.technique())).toBe('Pattern');
@@ -179,7 +179,7 @@ test('"Go" after a level done with Tracing starts it again with Pattern, then Fr
 test('each learner on a shared tablet keeps their own technique round, and Settings keeps the teacher\'s choice @req:SPRK-009 @req:SPRK-005 @eval:techniques-in-the-browser', async ({ page }) => {
   await page.goto('/');
   await saveSettings(page, { student: 'Ada', sequence: 'b' });
-  await page.getByRole('link', { name: 'Begin' }).click();
+  await page.getByRole('link', { name: 'Try a letter' }).click();
   await start(page);
   await finishWith(page, 'Tracing', 3);
   await page.getByRole('button', { name: 'Go' }).click();

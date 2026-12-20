@@ -4,7 +4,7 @@ asset_dir = "public"
 
 [web.app]
 # The home page's title (src/components/page_head.rs); each route sets its own.
-title = "Blue Eel · Learn to write by tracing"
+title = "Blue Eel · Learn to write by tracing letters"
 
 [web.server]
 port = 8080

@@ -22,7 +22,15 @@ requirement = "SPRK-001"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:begin-opens-the-letter-level"
-description = "Home shows Blue Eel and Writing made simple!; Begin opens the letter level at b. After deploy only Begin runs; that the level starts at b is checked in CI."
+description = "The landing page shows Blue Eel, Writing made simple! and what the app does; Try a letter opens the letter level at b, and what an account adds sits below it. After deploy only the landing page runs; that the level starts at b is checked in CI. (The id keeps the button's old name, Begin, so the eval's history stays one line.)"
+
+[[eval]]
+id = "visitor-journey"
+requirement = "SPRK-001"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "@eval:visitor-journey"
+description = "Decision 0008 item 12: on a phone and a tablet, a new visitor sees what Blue Eel does and what an account adds below Try a letter, then reaches a first Great job! with no account and no request leaving the site."
 
 [[eval]]
 id = "home-page-live"
@@ -49,10 +57,13 @@ requirement = "SPRK-001"
 stages = ["judge"]
 kind = "judge"
 rubric = """
-Open the live app on a phone-sized screen as a new visitor. Pass if, with
-nothing typed, Begin then Start shows a letter being drawn and a
-way to try it, with no sign-in, pop-up or download on the way. Fail on any
-error, blank screen, or a step a young child couldn't follow."""
+Open the live app on a phone-sized screen as a new visitor. Pass if the
+first screen says what Blue Eel does and, with nothing typed, Try a letter
+then Start shows a letter being drawn and a way to try it, with no
+sign-in, pop-up or download on the way; what an account adds for
+grown-ups may be on the first screen but must not stand before the
+letter. Fail on any error, blank screen, or a step a young child couldn't
+follow."""
 
 # SPRK-002: Every letter is shown being written before the learner tries it
 
@@ -473,7 +484,7 @@ requirement = "SPRK-005"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:begin-opens-the-learners-level"
-description = "A learner past the letters who comes back and presses Begin lands on the words; a level finished before Go still shows Go after a reload. After deploy only the returning learner runs; the reload before Go is checked in CI."
+description = "A learner past the letters who comes back and presses Carry on with words on the landing page lands on the words; a level finished before Go still shows Go after a reload. After deploy only the returning learner runs; the reload before Go is checked in CI."
 
 [[eval]]
 id = "place-kept-per-learner"

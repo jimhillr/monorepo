@@ -60,6 +60,9 @@ test('no serious accessibility problem on any screen @smoke @req:SPRK-007 @eval:
   await expectAccessible(page, 'congratulations');
   await page.goto('/privacy');
   await expectAccessible(page, 'privacy');
+  await page.goto('/grown-ups');
+  await expect(page.getByRole('table', { name: 'With and without an account' })).toBeVisible();
+  await expectAccessible(page, 'what an account adds');
   await page.goto('/no-such-page');
   await expectAccessible(page, 'wrong page');
 });

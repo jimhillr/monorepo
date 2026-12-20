@@ -16,7 +16,7 @@ pub const ORIGIN: &str = "https://blue-eel.jimhillr.com";
 /// `<route>.html` (tests/config.rs checks this matches `../blue_eel`'s
 /// router), with whether it belongs in the sitemap. The congratulations
 /// screen is reached only by finishing a level, so it isn't listed.
-pub const ROUTES: [(&str, bool); 18] = [
+pub const ROUTES: [(&str, bool); 19] = [
     ("letter", true),
     ("word", true),
     ("capital", true),
@@ -34,6 +34,7 @@ pub const ROUTES: [(&str, bool); 18] = [
     ("session", false),
     ("learners", false),
     ("sharing", false),
+    ("grown-ups", true),
     ("privacy", true),
 ];
 
@@ -64,7 +65,8 @@ pub fn robots() -> String {
     out
 }
 
-/// `sitemap.xml`: the home page, the practice pages and the privacy page, each with
+/// `sitemap.xml`: the home page, the practice pages, what an account adds
+/// and the privacy page, each with
 /// `lastmod`, the date (`YYYY-MM-DD`) of the commit being deployed.
 #[must_use]
 pub fn sitemap(lastmod: &str) -> String {
@@ -90,7 +92,7 @@ pub fn sitemap(lastmod: &str) -> String {
 /// The views a guest's left bar lists (sparkhill decision 0007 item 2), in
 /// its order, each as its name, route and what it is for. `llms.txt` lists
 /// them all; tests/config.rs checks they match `../blue_eel/src/actor.rs`.
-pub const GUEST_VIEWS: [(&str, &str, &str); 6] = [
+pub const GUEST_VIEWS: [(&str, &str, &str); 7] = [
     ("Letter Practice", "letter", "trace lowercase letters"),
     ("Word Practice", "word", "trace short words"),
     ("Capital Practice", "capital", "trace capital letters"),
@@ -98,6 +100,11 @@ pub const GUEST_VIEWS: [(&str, &str, &str); 6] = [
         "Practice settings",
         "settings",
         "who is practicing, the letters or words to practice, and the technique: Tracing, Pattern (dots) or Freeform",
+    ),
+    (
+        "What an account adds",
+        "grown-ups",
+        "for grown-ups: what a free account adds for parents and guardians, educators and experts; practice needs none",
     ),
     (
         "Sign in",
@@ -123,7 +130,11 @@ pub fn llms() -> String {
          never sign in: a learner's name, settings, progress and tracings stay on the device, \
          and nothing leaves it unless a guardian shares that learner's practice with an \
          expert.\n\n\
-         A learner starts on the home page and moves through three levels: lowercase \
+         The home page is where a visitor starts: Try a letter opens the first letter with \
+         no account, and a device that has practiced shows Carry on instead. A free account \
+         is for the grown-ups: parents and guardians, educators, and Blue Eel's appointed \
+         experts.\n\n\
+         A learner moves through three levels: lowercase \
          letters, then short words, then capital letters. Each traces a shape over a \
          demonstration and is told \"Great job!\" or \"Try again!\". The left bar (the menu \
          button on a phone) lists the views. Practice settings sets the learner's name, the \
@@ -134,7 +145,7 @@ pub fn llms() -> String {
     );
     let _ = writeln!(
         out,
-        "- [Home]({ORIGIN}/): what Blue Eel is, and Begin, which opens the learner's level"
+        "- [Home]({ORIGIN}/): what Blue Eel is, Try a letter (or Carry on, which opens the learner's level), and what an account adds for grown-ups"
     );
     for (name, route, what) in GUEST_VIEWS {
         let _ = writeln!(out, "- [{name}]({ORIGIN}/{route}): {what}");
@@ -224,9 +235,10 @@ mod tests {
     }
 
     #[test]
-    fn sitemap_lists_home_and_practice_pages_only() {
+    fn sitemap_lists_home_practice_and_public_pages_only() {
         let sitemap = sitemap("2026-12-08");
-        assert_eq!(sitemap.matches("<url>").count(), 5);
+        assert_eq!(sitemap.matches("<url>").count(), 6);
+        assert!(sitemap.contains("/grown-ups</loc>"));
         assert!(
             sitemap
                 .contains("<loc>https://blue-eel.jimhillr.com/</loc><lastmod>2026-12-08</lastmod>")

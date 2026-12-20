@@ -488,3 +488,64 @@ fn a_learner_sharing_with_an_expert_stops_sharing_before_being_forgotten() {
         ],
     );
 }
+
+#[test]
+fn the_landing_page_carries_on_where_this_devices_learner_left_off() {
+    // Sparkhill decision 0008 item 1: Carry on, with the level reached.
+    let screen = app_at(
+        "/",
+        &[
+            ada("Tracing"),
+            ada_is_at(&Place::round("word", Technique::Tracing)),
+        ],
+    );
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            "<a href=\"/word\" class=\"btn-begin\"",
+            ">Carry on with words</a>",
+            "Picks up where this device left off.",
+            ">For grown-ups: what an account adds</h2>",
+        ],
+    );
+    assert!(!html.contains("Try a letter"), "{html}");
+}
+
+#[test]
+fn the_landing_page_says_once_that_a_learner_session_ended() {
+    // Decision 0008 item 10: the session's end is noted in this tab.
+    let ended = (crate::learner_session::take_ended_js(), "1".to_string());
+    let screen = app_at("/", &[ended]);
+    assert_has(
+        &screen.html(),
+        &[
+            "role=\"status\"",
+            "This learner session is over. A grown-up can ",
+            "<a href=\"/sign-in\" class=\"text-link\">sign in</a>",
+            ">Try a letter</a>",
+        ],
+    );
+}
+
+#[test]
+fn a_guest_who_finishes_a_level_sees_one_quiet_line_for_grown_ups() {
+    // Decision 0008 item 2: when a level ends, never during a letter.
+    let mut screen = app_at(
+        "/letter",
+        &[
+            ada("Tracing"),
+            ada_is_at(&Place::finished("letter", Technique::Tracing)),
+        ],
+    );
+    assert!(!screen.html().contains("what a free account adds"));
+    screen.click("Start");
+    assert_has(
+        &screen.html(),
+        &[
+            "You are ready for the next level!",
+            "<a href=\"/grown-ups\"",
+            ">For grown-ups: what a free account adds</a>",
+        ],
+    );
+}

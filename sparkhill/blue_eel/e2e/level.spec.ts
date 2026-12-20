@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './csp';
 
 /**
- * Drives the practice levels in a browser: Begin, the demonstration, tracing
+ * Drives the practice levels in a browser: Try a letter, the demonstration, tracing
  * with the mouse, "Try again!", and "Go" from letters to words to capitals to
  * the congratulations page. `?practice=` keeps each level to a few letters or
  * words (src/state.rs), and a letter is traced right by following the
@@ -63,11 +63,11 @@ async function finishLevel(page: Page, traces: number): Promise<void> {
   await expect(page.getByText('You are ready for the next level!')).toBeVisible();
 }
 
-test('Begin on the home page opens the letter level @smoke @req:SPRK-001 @eval:begin-opens-the-letter-level', async ({ page }) => {
+test('Try a letter on the landing page opens the letter level @smoke @req:SPRK-001 @eval:begin-opens-the-letter-level', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Blue Eel', exact: true })).toBeVisible();
   await expect(page.getByText('Writing made simple!')).toBeVisible();
-  await page.getByRole('link', { name: 'Begin' }).click();
+  await page.getByRole('link', { name: 'Try a letter' }).click();
   await expect(page).toHaveURL(/\/letter$/);
   await expect(page.getByText('Welcome!')).toBeVisible();
 });

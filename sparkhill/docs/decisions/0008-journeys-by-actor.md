@@ -291,8 +291,9 @@ The build runs as the `blue-eel-journeys-*` to-dos in
 [`sparkhill/issues/`](../../issues/README.md), in the actor order Jim
 set on 2026-12-20:
 
-1. [The landing page and guest invitations](../../issues/blue-eel-journeys-1-landing.md)
-   (items 1, 2 and 10). No Worker change, so it can run beside the rest.
+1. The landing page and guest invitations (items 1, 2 and 10), built
+   with the visitor's journey test; its to-do is closed. No Worker
+   change, so it ran beside the rest.
 2. [One sign-in and the welcome page](../../issues/blue-eel-journeys-2-one-sign-in.md)
    (items 3, 4, 9 and 10).
 3. [The guardian's first run](../../issues/blue-eel-journeys-3-guardian-first-run.md)

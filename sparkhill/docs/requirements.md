@@ -24,10 +24,16 @@ load it since 2026-11-27; the gaps that turned up are in
 - Priority: must
 - Why: The learner is often a child; the first screen must get them
   tracing with no account, no setup and nothing to read.
-- Accept: the home page shows "Blue Eel", "Writing made simple!" and a
-  Begin button, as on the live app; Begin opens the letter level, whose
-  first letter is b; no sign-in or download is needed. The learner's name
-  is optional, in the settings panel (SPRK-010).
+- Accept: the home page is a landing page
+  ([decision 0008](decisions/0008-journeys-by-actor.md) item 1): it shows
+  "Blue Eel", "Writing made simple!", one sentence on what the app does
+  and a letter on the guide lines, and its first button is **Try a
+  letter**, which opens the letter level, whose first letter is b; on a
+  device whose learner has practiced it is **Carry on** with the level
+  reached instead (SPRK-005). No sign-in or download is needed; what an
+  account adds for grown-ups sits below the button and never stands in
+  the way. The learner's name is optional, in Practice settings
+  (SPRK-010).
 
 ## SPRK-002: Every letter is shown being written before the learner tries it
 
@@ -260,7 +266,7 @@ load it since 2026-11-27; the gaps that turned up are in
   pages are prerendered at build time.
 - Accept: the HTML each address answers, before any script runs, holds
   that page's own title and description and its words: the header, and
-  the home page's heading and Begin link, a practice page's Welcome card,
+  the home page's heading and main button (Try a letter), a practice page's Welcome card,
   or the wrong-page screen; the deployed site answers `robots.txt`
   (training crawlers blocked, the sitemap named), `sitemap.xml` and
   `llms.txt` with 200 (WEB-105, WEB-202, WEB-206).

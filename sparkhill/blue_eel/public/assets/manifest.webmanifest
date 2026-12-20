@@ -1,7 +1,7 @@
 {
   "name": "Blue Eel",
   "short_name": "Blue Eel",
-  "description": "Blue Eel helps children learn to write letters and words by tracing them on a phone, tablet or computer, with no sign-in and nothing sent anywhere.",
+  "description": "Children learn to write by tracing letters and words on a phone, tablet or computer. Try a letter free, no account; grown-ups can add more.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

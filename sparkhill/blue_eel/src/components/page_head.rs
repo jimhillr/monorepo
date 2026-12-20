@@ -13,8 +13,8 @@ pub struct Head {
 }
 
 pub const HOME: Head = Head {
-    title: "Blue Eel · Learn to write by tracing",
-    description: "Blue Eel helps children learn to write letters and words by tracing them on a phone, tablet or computer, with no sign-in and nothing sent anywhere.",
+    title: "Blue Eel · Learn to write by tracing letters",
+    description: "Children learn to write by tracing letters and words on a phone, tablet or computer. Try a letter free, no account; grown-ups can add more.",
 };
 pub const LETTER: Head = Head {
     title: "Letter practice · Blue Eel",
@@ -35,6 +35,10 @@ pub const CONGRATULATIONS: Head = Head {
 pub const EXPERTS: Head = Head {
     title: "Experts · Blue Eel",
     description: "Where Blue Eel's domain experts sign in to review the letters at each lettering version, leave feedback and upload tracings.",
+};
+pub const GROWN_UPS: Head = Head {
+    title: "What an account adds · Blue Eel",
+    description: "Learners practice free with no account. A free account lets parents keep each learner's place, educators make programs and experts review.",
 };
 pub const PRIVACY: Head = Head {
     title: "Privacy · Blue Eel",
@@ -112,7 +116,7 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 20] = [
+    const ALL: [Head; 21] = [
         SHARED_LEARNERS,
         TRACINGS,
         FEEDBACK,
@@ -132,6 +136,7 @@ mod tests {
         CONGRATULATIONS,
         EXPERTS,
         PRIVACY,
+        GROWN_UPS,
         NOT_FOUND,
     ];
 

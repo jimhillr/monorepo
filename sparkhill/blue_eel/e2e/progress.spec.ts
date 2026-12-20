@@ -26,7 +26,7 @@ async function traceRight(page: Page): Promise<void> {
 async function beginAs(page: Page, name: string): Promise<void> {
   await page.goto('/');
   await saveSettings(page, { student: name });
-  await page.getByRole('link', { name: 'Begin' }).click();
+  await page.getByRole('link', { name: /^(Try a letter|Carry on with \w+)$/ }).click();
   await page.getByRole('button', { name: 'Start' }).click();
 }
 

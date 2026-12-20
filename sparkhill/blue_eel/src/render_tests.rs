@@ -65,10 +65,26 @@ fn home_greets_a_new_learner_and_begins_with_letters() {
         &[
             ">Blue Eel</h1>",
             ">Writing made simple!</h2>",
+            "Watch a letter being written, then trace it with a finger.",
+            "aria-label=\"The letter b on the guide lines\"",
             "<a href=\"/letter\" class=\"btn-begin\"",
-            ">Begin</a>",
+            ">Try a letter</a>",
+            "Free. No account needed. Nothing leaves this device.",
+            ">For grown-ups: what an account adds</h2>",
+            ">Parents and guardians</strong>",
+            ">Educators</strong>",
+            ">Reading and handwriting experts</strong>",
+            "<a href=\"/sign-in\" class=\"create-account\"",
+            ">Create a free account</a>",
+            "<a href=\"/privacy\" class=\"text-link\">Privacy</a>",
         ],
     );
+    // The main button comes before the grown-ups' part (decision 0008
+    // item 2), and a first visit says nothing about carrying on or a
+    // session that ended.
+    assert!(html.find(">Try a letter</a>") < html.find(">For grown-ups"));
+    assert!(!html.contains("Carry on"));
+    assert!(!html.contains("This learner session is over"));
     // The brand marks the page it is on.
     assert!(html.contains("class=\"brand\" aria-current=\"page\""));
     let letter = page("/letter");

@@ -1,6 +1,6 @@
 //! Where each learner is in the course, kept in the browser's
-//! `localStorage` beside their progress (`progress.rs`), so **Begin** on the
-//! home page opens the level they reached, and a level they finished but
+//! `localStorage` beside their progress (`progress.rs`), so **Carry on** on
+//! the home page opens the level they reached, and a level they finished but
 //! didn't press **Go** on still says they are ready for the next one.
 //!
 //! The place also holds the technique round the learner is on (Tracing,
@@ -80,9 +80,20 @@ impl Place {
         )
     }
 
-    /// Where **Begin** goes for a learner at this place.
+    /// Where the home page's main button goes for a learner at this place.
     pub fn route(&self) -> Route {
         level_route(&self.level).unwrap_or(Route::Letter {})
+    }
+
+    /// The home page's main button for a learner at this place
+    /// (sparkhill decision 0008 item 1): **Carry on** with the level
+    /// they reached.
+    pub fn carry_on(&self) -> &'static str {
+        match self.level.as_str() {
+            "word" => "Carry on with words",
+            "capital" => "Carry on with capitals",
+            _ => "Carry on with letters",
+        }
     }
 }
 
@@ -92,7 +103,7 @@ pub fn key(learner: &str) -> String {
 }
 
 /// JavaScript that forgets `learner`'s place, once they have graduated, so
-/// **Begin** starts the course again.
+/// the home page offers **Try a letter** again.
 pub fn clear_js(key: &str) -> String {
     format!(
         "try {{ localStorage.removeItem({}); }} catch (e) {{}}",
@@ -125,10 +136,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn begin_opens_the_level_the_learner_reached() {
+    fn carry_on_opens_the_level_the_learner_reached() {
         let saved = serde_json::to_string(&Place::at("word")).unwrap_or_default();
         let place = Place::parse(&saved);
         assert_eq!(place.as_ref().map(Place::route), Some(Route::Word {}));
+        assert_eq!(
+            place.as_ref().map(Place::carry_on),
+            Some("Carry on with words")
+        );
+        assert_eq!(Place::at("letter").carry_on(), "Carry on with letters");
+        assert_eq!(Place::at("capital").carry_on(), "Carry on with capitals");
         assert_eq!(
             Place::finished("capital", Technique::Pattern).route(),
             Route::Capital {}

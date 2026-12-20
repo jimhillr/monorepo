@@ -91,3 +91,13 @@ body { margin: 0; }
   background: #072A40; color: white; /* ds-allow-raw-colour: the classic look's dark text color, as the skip link's background */
 }
 .skip-link:focus { top: 6px; }
+/* The landing page (sparkhill decision 0008 item 1): the letter to try,
+   then what an account adds for grown-ups; side by side on a wide
+   screen (beside the 260 px rail), the grown-ups' part below on a
+   phone or a tablet held upright. */
+.landing { display: flex; flex-direction: column; gap: 32px; max-width: 1100px; margin: 0 auto; padding-block: 8px 24px; }
+.landing-try { display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 1180px) {
+  .landing { flex-direction: row; align-items: flex-start; }
+  .landing-try, .landing-grown-ups { flex: 1; min-width: 0; }
+}

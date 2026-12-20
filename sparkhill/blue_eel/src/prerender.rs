@@ -24,7 +24,7 @@ use std::{fmt, fs};
 /// head. `index.html` and `404.html` are the home and wrong-page screens;
 /// `site_files` writes the rest, one per route
 /// (`../blue_eel_cloudflare/src/site.rs`, `ROUTES`).
-pub const PAGES: [(&str, &str, Head); 20] = [
+pub const PAGES: [(&str, &str, Head); 21] = [
     ("index.html", "/", page_head::HOME),
     ("letter.html", "/letter", page_head::LETTER),
     ("word.html", "/word", page_head::WORD),
@@ -59,6 +59,7 @@ pub const PAGES: [(&str, &str, Head); 20] = [
     ("session.html", "/session", page_head::START_SESSION),
     ("learners.html", "/learners", page_head::MY_LEARNERS),
     ("sharing.html", "/sharing", page_head::SHARING),
+    ("grown-ups.html", "/grown-ups", page_head::GROWN_UPS),
     ("privacy.html", "/privacy", page_head::PRIVACY),
     ("404.html", "/no-such-page", page_head::NOT_FOUND),
 ];
@@ -247,12 +248,14 @@ mod tests {
                 assert!(matches!(route, crate::Route::NotFound { .. }));
             }
         }
-        let words: [&[&str]; 20] = [
+        let words: [&[&str]; 21] = [
             &[
                 ">Blue Eel</h1>",
                 ">Writing made simple!</h2>",
                 "href=\"/letter\"",
-                ">Begin</a>",
+                ">Try a letter</a>",
+                "For grown-ups: what an account adds",
+                ">Create a free account</a>",
             ],
             &[
                 "Welcome!",
@@ -276,6 +279,13 @@ mod tests {
             &[">Start a session</h1>", "Sign in as a guardian"],
             &[">My learners</h1>", "Sign in as a guardian"],
             &[">Sharing</h1>", "Sign in as a guardian"],
+            &[
+                ">What an account adds</h1>",
+                "Parents and guardians",
+                "Educators",
+                "Reading and handwriting experts",
+                ">Create a free account</a>",
+            ],
             &[
                 ">Privacy</h1>",
                 "What we keep when you add a learner",
@@ -361,6 +371,8 @@ mod tests {
         assert_eq!(run(std::slice::from_ref(&arg)), 0);
         let letter = fs::read_to_string(dir.join("letter.html")).unwrap_or_default();
         assert!(letter.contains("<title>Letter practice · Blue Eel</title>"));
+        let home = fs::read_to_string(dir.join("index.html")).unwrap_or_default();
+        assert!(home.contains(">Try a letter</a>"));
         assert!(letter.contains("Welcome!"));
         // Run twice, it finds no placeholder rather than prerendering twice.
         assert_eq!(run(std::slice::from_ref(&arg)), 1);

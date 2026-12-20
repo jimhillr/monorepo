@@ -90,6 +90,22 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     });
 
     let is_complete = state.read().is_complete() && *phase.read() != PracticePhase::Start;
+    // A guest (nobody signed in, no learner session) gets one quiet line
+    // for the grown-ups when a level ends (sparkhill decision 0008 item
+    // 2): never during a letter, and never to a learner (item 11).
+    let session = try_use_context::<crate::components::learner_session::SessionState>();
+    let experts = try_use_context::<crate::experts::ExpertState>();
+    // (Only inside the router, which the app always has and a test of
+    // this component alone may not.)
+    let routed = try_use_context::<dioxus::router::RouterContext>().is_some();
+    let guest = routed
+        && session.is_none_or(|s| (s.phase)() == crate::learner_session::Phase::Off)
+        && experts.is_none_or(|e| {
+            !matches!(
+                (e.access)(),
+                Some(crate::experts::access::Access::Expert { .. })
+            )
+        });
 
     // Start the level: with the query's or saved technique, carrying on
     // from saved progress (`again: None`), or afresh with `again`'s
@@ -378,6 +394,17 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                         span { "Click start when you are ready to begin." }
                     } else if is_complete || *phase.read() == PracticePhase::BatchComplete {
                         span { "Amazing! " }
+                        if guest {
+                            p {
+                                class: "grown-ups-line",
+                                style: "margin: 6px 0 0; font-size: 0.85rem;",
+                                Link {
+                                    to: Route::GrownUps {},
+                                    style: "color: white; text-decoration: underline;",
+                                    "For grown-ups: what a free account adds"
+                                }
+                            }
+                        }
                     } else {
                         span { "{feedback}" }
                     }

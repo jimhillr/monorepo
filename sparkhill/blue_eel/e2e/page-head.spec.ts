@@ -7,11 +7,12 @@ import { expect, test } from './csp';
  */
 
 const PAGES = [
-  { path: '/', title: 'Blue Eel · Learn to write by tracing' },
+  { path: '/', title: 'Blue Eel · Learn to write by tracing letters' },
   { path: '/letter', title: 'Letter practice · Blue Eel' },
   { path: '/word', title: 'Word practice · Blue Eel' },
   { path: '/capital', title: 'Capital practice · Blue Eel' },
   { path: '/congratulations', title: 'Congratulations · Blue Eel' },
+  { path: '/grown-ups', title: 'What an account adds · Blue Eel' },
   { path: '/privacy', title: 'Privacy · Blue Eel' },
   { path: '/no-such-page', title: 'Page not found · Blue Eel' },
 ];

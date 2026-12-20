@@ -75,7 +75,7 @@ test('Practice settings has Student, Sequence and Technique, and no upload switc
 test('a sequence practices only its letters, and its words on the word level @smoke @req:SPRK-008 @eval:sequence-in-the-browser', async ({ page }) => {
   await page.goto('/');
   await saveSettings(page, { sequence: 'd, f, fun' });
-  await page.getByRole('link', { name: 'Begin' }).click();
+  await page.getByRole('link', { name: 'Try a letter' }).click();
   await start(page);
   await expect(page.locator('main b')).toHaveText('d');
   await traceRight(page);

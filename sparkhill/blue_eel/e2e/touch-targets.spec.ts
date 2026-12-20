@@ -13,6 +13,8 @@ const MIN_TARGET = 44;
 
 /** The pages and their controls the audit measured. */
 const PAGES = [
+  { path: '/', what: 'the landing page\'s buttons and links' },
+  { path: '/grown-ups', what: 'What an account adds\' links' },
   { path: '/letter', what: 'the header and Start' },
   { path: '/settings', what: 'the Practice settings form' },
   { path: '/sign-in', what: 'the sign-in page and its privacy link' },

@@ -20,7 +20,7 @@ test('an unknown address shows the wrong-page screen @smoke @req:SPRK-014 @eval:
 
   await page.getByRole('link', { name: 'Go back' }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('link', { name: 'Begin' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Try a letter' })).toBeVisible();
 });
 
 test('the left bar shows the version @smoke @req:SPRK-014 @eval:menu-shows-the-version', async ({ page }) => {

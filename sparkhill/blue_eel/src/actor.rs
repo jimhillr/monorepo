@@ -173,7 +173,7 @@ impl Actor {
                 },
                 Section {
                     title: "Grown-ups",
-                    views: vec![View::SignIn],
+                    views: vec![View::GrownUps, View::SignIn],
                 },
             ],
             Actor::Guardian => vec![Section {
@@ -219,6 +219,8 @@ pub enum View {
     /// The admin's page that appoints the experts (also where an expert
     /// signs in).
     Experts,
+    /// What an account adds (sparkhill decision 0008 item 9).
+    GrownUps,
     SignIn,
     StartSession,
     MyLearners,
@@ -247,12 +249,13 @@ impl View {
 
     /// Every view, for the tests that check each has words and a route.
     #[cfg(test)]
-    pub const ALL: [View; 16] = [
+    pub const ALL: [View; 17] = [
         View::Letter,
         View::Word,
         View::Capital,
         View::Settings,
         View::Experts,
+        View::GrownUps,
         View::SignIn,
         View::StartSession,
         View::MyLearners,
@@ -274,6 +277,7 @@ impl View {
             View::Capital => Route::Capital {},
             View::Settings => Route::PracticeSettings {},
             View::Experts => Route::Experts {},
+            View::GrownUps => Route::GrownUps {},
             View::SignIn => Route::SignIn {},
             View::StartSession => Route::StartSession {},
             View::MyLearners => Route::MyLearners {},
@@ -297,6 +301,7 @@ impl View {
             View::Capital => "Capital Practice",
             View::Settings => "Practice settings",
             View::Experts => "Experts",
+            View::GrownUps => "What an account adds",
             View::SignIn => "Sign in",
             View::StartSession => "Start a session",
             View::MyLearners => "My learners",
@@ -320,6 +325,7 @@ impl View {
             View::Capital => "Practice writing capital letters",
             View::Settings => "Who is practicing, what and how",
             View::Experts => "Appoint Blue Eel's domain experts",
+            View::GrownUps => "For parents, educators and experts",
             View::SignIn => "For a guardian, or one of Blue Eel's experts",
             View::StartSession => "Who practices, what, and for how long",
             View::MyLearners => "Add learners and invite another guardian",
@@ -365,6 +371,12 @@ mod tests {
         assert!(!guest.signed_in());
         assert!(views(&guest).contains(&View::Settings));
         assert!(views(&guest).contains(&View::SignIn));
+        // The grown-ups are invited to what an account adds (decision 0008
+        // item 9), after the practice views.
+        assert_eq!(
+            guest.sections()[1].views,
+            vec![View::GrownUps, View::SignIn]
+        );
     }
 
     #[test]

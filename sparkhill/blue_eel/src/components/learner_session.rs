@@ -70,6 +70,10 @@ pub(crate) async fn finish(mut state: SessionState, early: Option<(String, Strin
     if let Some((token, learner)) = early {
         let _ = call(&token, Some(&session::end_action(&learner))).await;
     }
+    // The landing page says the session is over (decision 0008 item 10).
+    // Noted before the phase changes: that restarts the clock that may
+    // have called this, which drops it at its next wait.
+    let _ = eval(&session::ended_js()).join::<String>().await;
     state.phase.set(Phase::Off);
     let _ = eval(&session::sign_out_js()).join::<String>().await;
 }

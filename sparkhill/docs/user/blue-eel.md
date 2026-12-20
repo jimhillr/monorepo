@@ -14,12 +14,18 @@ progress is kept under their own name.
 ## Getting started
 
 1. Open <https://blue-eel.jimhillr.com> in a browser. Nothing
-   needs installing and there is nothing to sign in to.
-2. The home page says **Blue Eel**, "Writing made simple!" and has a
-   **Begin** button. Press **Begin** to start on the letters, beginning
-   with **b**. A learner who has moved on to the words or capitals goes
-   straight back to their level.
-3. Optional: open **Practice settings** in the left bar (on a phone, open it with the menu button at the top left), type the learner's name as
+   needs installing and learners never sign in.
+2. The home page says **Blue Eel**, "Writing made simple!" and what the
+   app does, shows a letter on the guide lines, and has a **Try a
+   letter** button. Press **Try a letter** to start on the letters,
+   beginning with **b**. On a device where the learner has practiced
+   before, the button says **Carry on** with the level they reached
+   (letters, words or capitals) and goes straight back to it.
+3. Under the button, **For grown-ups** says what a free account adds for
+   parents and guardians, educators and Blue Eel's experts, with
+   **Create a free account**, **Sign in** and **Privacy**. Practice never
+   needs one; see [What an account adds](#what-an-account-adds).
+4. Optional: open **Practice settings** in the left bar (on a phone, open it with the menu button at the top left), type the learner's name as
    **Student**, then **Save**, so their progress is kept under their name
    (see [How to set up a learner](#how-to-set-up-a-learner)).
 
@@ -72,11 +78,31 @@ role (**Guardian**, **Expert** or **Admin**), or the learner's name under
 **Learner** while a learner session runs. The left bar (a rail beside the
 page on a tablet or computer, the menu at the top left on a phone) lists
 only that role's pages: a guest sees the practice levels, **Practice
-settings** and **Sign in**; a guardian sees **Start a session**, **My
+settings**, and under **Grown-ups**, **What an account adds** and **Sign
+in**; a guardian sees **Start a session**, **My
 learners** and **Sharing**. A grown-up with more than one role picks one
 from that button's menu, which also has **Sign out**, and Blue Eel opens
 as that role next time on the same device. A learner has no left bar at
 all.
+
+## What an account adds
+
+Everything a learner does is free with no account: the whole course,
+Practice settings, practice links and setup links. A free account is for
+the grown-ups around them. **What an account adds** in the left bar (or
+**For grown-ups** on the home page) lists it:
+
+- **Parents and guardians** add their learners, keep each one's place,
+  and start a timed session that locks the tablet to practice.
+- **Educators** make a program of letters and words, hand it to a class,
+  and see progress families share with them.
+- **Reading and handwriting experts** review letter shapes and the
+  practice families share with them. Blue Eel appoints its experts.
+
+When a learner practicing as a guest finishes a level, one quiet line
+under "You are ready for the next level!" links the same page for a
+grown-up. Blue Eel never puts it over a letter, never counts down and
+never stops a guest from practicing.
 
 ## How to set up a learner
 
@@ -118,8 +144,8 @@ A teacher can also share a link that practices only a few letters, such as
 letters never changes the learner's saved progress. Once they are done
 with Freeform, though, **Go** leaves the link: it opens the next level as
 ordinary practice for the **Student** saved in Practice
-settings, so that level's progress is saved and **Begin** opens it from
-then on. Adding `&tech=Pattern` (or
+settings, so that level's progress is saved and the home page's
+**Carry on** opens it from then on. Adding `&tech=Pattern` (or
 `Tracing` or `Freeform`) to a link picks the technique.
 
 ## How to move through the levels
@@ -140,10 +166,11 @@ Press the **Menu** button (three lines) at the top left to jump straight to **Le
   goes back to the home page.
 
 Progress is saved after every letter, so closing the page and coming back
-later carries on where that learner left off: **Begin** opens the level
+later carries on where that learner left off: **Carry on** on the home
+page opens the level
 they reached, and a level they finished without pressing **Go** still
-shows **Go**. After the congratulations page, **Begin** starts the course
-again.
+shows **Go**. After the congratulations page, the home page offers **Try
+a letter** again and the course starts over.
 
 ## How to compare the two checks
 
@@ -295,7 +322,8 @@ them, so two learners sharing a tablet never mix.
   again. Your features come back; press **Lock and hand back** to lock
   them again, or **End session now** to stop early.
 - **When the time is up**, Blue Eel ends the session and signs you out by
-  itself. Sign in again to start another.
+  itself, and the home page says the learner session is over. Sign in
+  again to start another.
 
 Blue Eel never keeps your password. It keeps only the session itself
 (which learner and when it ends) on the tablet, and Blue Eel's server

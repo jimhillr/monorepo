@@ -10,7 +10,7 @@ import { expect, test } from './csp';
  * deploy); src/prerender.rs's tests check the markup in CI.
  */
 const PAGES = [
-  { path: '/', title: 'Blue Eel · Learn to write by tracing', words: ['Blue Eel', 'Writing made simple!', 'Begin'] },
+  { path: '/', title: 'Blue Eel · Learn to write by tracing letters', words: ['Blue Eel', 'Writing made simple!', 'Try a letter', 'For grown-ups'] },
   { path: '/letter', title: 'Letter practice · Blue Eel', words: ['Welcome!', 'Click start when you are ready to begin.', 'Start'] },
   { path: '/word', title: 'Word practice · Blue Eel', words: ['Welcome!', 'Start'] },
   { path: '/capital', title: 'Capital practice · Blue Eel', words: ['Welcome!', 'Start'] },

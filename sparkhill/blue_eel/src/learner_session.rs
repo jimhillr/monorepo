@@ -73,6 +73,11 @@ const PENDING_KEY: &str = "blueeel.guardian_sign_in";
 /// The debug builds' switch, in `localStorage`.
 const DEV_KEY: &str = "blueeel.dev.guardian";
 
+/// `sessionStorage` key that says a learner session just ended in this
+/// tab, so the landing page can say so after the sign-out comes back
+/// (sparkhill decision 0008 item 10). A word, no personal data.
+const ENDED_KEY: &str = "blueeel.session_ended";
+
 /// The session as Blue Eel keeps it on the device: no token, no name the
 /// guardian didn't give the learner.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -536,6 +541,26 @@ return 'ok';",
     )
 }
 
+/// JavaScript that notes, for this tab only, that a learner session just
+/// ended, before [`sign_out_js`] leaves for Auth0 and comes back.
+#[must_use]
+pub fn ended_js() -> String {
+    format!(
+        "try {{ sessionStorage.setItem({}, '1'); }} catch (e) {{}} return 'ok';",
+        js_string(ENDED_KEY)
+    )
+}
+
+/// JavaScript that returns "1", once, if a learner session just ended in
+/// this tab, and forgets it, or else "".
+#[must_use]
+pub fn take_ended_js() -> String {
+    format!(
+        "try {{ const k = {}; const v = sessionStorage.getItem(k) || ''; sessionStorage.removeItem(k); return v; }} catch (e) {{ return ''; }}",
+        js_string(ENDED_KEY)
+    )
+}
+
 /// JavaScript that waits `millis` (or until the tab wakes, whichever is
 /// later) and returns the time, in seconds, as a string.
 #[must_use]
@@ -607,6 +632,16 @@ mod tests {
         let js = sign_out_js();
         assert!(js.contains("localStorage.removeItem(\"blueeel.learner_session\")"));
         assert!(js.contains("post_logout_redirect_uri=\" + encodeURIComponent(location.origin)"));
+    }
+
+    #[test]
+    fn an_ended_session_is_noted_for_this_tab_only_and_read_once() {
+        let note = ended_js();
+        assert!(note.contains("sessionStorage.setItem(\"blueeel.session_ended\""));
+        assert!(!note.contains("localStorage"));
+        let take = take_ended_js();
+        assert!(take.contains("sessionStorage.getItem(k)"));
+        assert!(take.contains("sessionStorage.removeItem(k)"));
     }
 
     #[test]

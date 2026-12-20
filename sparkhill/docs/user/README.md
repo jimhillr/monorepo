@@ -25,7 +25,8 @@ with both; each has its own page with the details.
 ## Getting started
 
 - **Blue Eel:** open <https://blue-eel.jimhillr.com> on a
-  tablet, phone or computer and press **Begin**. A tablet with a finger or
+  tablet, phone or computer and press **Try a letter** (or **Carry on**
+  on a device that has practiced). A tablet with a finger or
   stylus works best. You can add it to your home screen to open it like an
   app. [Using Blue Eel](blue-eel.md#getting-started) has the first steps.
 - **The website:** open <https://sparkhill.jimhillr.com>. It is one
