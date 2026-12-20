@@ -803,6 +803,19 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Settings made by hand"),
   [evals.md](evals.md) ("Human checks").
 
+## Site reputation
+
+- **Means:** what browsers and search engines think of one of our
+  registrable domains (`jimhillr.com`): whether Google Safe Browsing or a
+  similar list flags it as phishing or malware, and whether a search
+  engine has taken a manual action against it. It is judged per domain,
+  so one flagged host puts a warning in front of every host on it.
+  Rules: WEB-501 to WEB-506 in [web.md](web.md).
+- **Not:** search ranking or traffic, which is search performance
+  (WEB-509), and not a product's own trust or ratings.
+- **Source:** Jim, 2026-12-20, after Safe Browsing flagged
+  `jimhillr.com` ([decision 0052](decisions/0052-search-presence-and-reputation.md)).
+
 ## Spike
 
 - **Means:** one time-boxed thread of design work, usually on a `low` or

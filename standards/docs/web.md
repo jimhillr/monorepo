@@ -1,7 +1,8 @@
 # Websites: search, agents and performance
 
 What every site we deploy must do so that search engines find it, AI agents
-can read and use it, and people get it fast. The tools that check these
+can read and use it, and people get it fast, and how we watch what search
+engines and browsers think of it once it is live (WEB-5xx). The tools that check these
 rules, and why we chose them, are in
 [decision 0028](decisions/0028-web-checks.md).
 
@@ -16,6 +17,11 @@ and names its **enforcer**:
   by `metric` evals in the `observe` stage ([evals.md](evals.md)). It
   reports; it doesn't block.
 - **Review**: the PR reviewer and the `code-review` rubric.
+- **Search job**: `chores search`, a deterministic job on the
+  [job engine](../../operate/docs/decisions/0003-job-engine.md) that reads
+  the search engines' and reputation services' APIs about our live sites
+  ([WEB-5xx](#web-5xx-search-presence-and-site-reputation),
+  [decision 0052](decisions/0052-search-presence-and-reputation.md)).
 
 Until a check lands (see [Rollout](#rollout)), review enforces its rule.
 Performance after the page has loaded (timed flows, Workers under load,
@@ -73,6 +79,19 @@ cookbook: public recipes, a private management app) lists each part.
 | WEB-403 | A baseline that only shrinks | Site check, CI |
 | WEB-404 | New assertions warn for a week first | CI |
 | WEB-405 | Red results become issue files | Eval triage |
+| WEB-501 | Every domain we own is verified with Google and Bing, by IaC | Search job, review |
+| WEB-502 | Jim owns the properties; jobs read only | Review, `standards/settings.toml` |
+| WEB-503 | Site reputation is checked every day | Search job |
+| WEB-504 | A reputation flag or manual action is an incident | Search job, [runbook](runbooks/search-reputation-flag.md) |
+| WEB-505 | Nothing on our domains looks like phishing | Site check, live check, review |
+| WEB-506 | Know that reputation is shared across a domain | Review, search job |
+| WEB-507 | Tell search engines about changes on deploy | Deploy |
+| WEB-508 | What is indexed matches the sitemap | Search job |
+| WEB-509 | Search performance is tracked every week | Search job, pane |
+| WEB-510 | Rich results stay valid and on Google's supported list | Search job, review |
+| WEB-511 | Moves and removals keep their ranking | Review, site check |
+| WEB-512 | Follow Google's spam policies and every engine's terms | Review |
+| WEB-513 | A monthly `search-health` audit for judgment calls | [Audit](audits.md) |
 
 ## WEB-1xx: search
 
@@ -271,6 +290,161 @@ of page loads.
   `docs/requirements.md` has a requirement that it meets this standard,
   with these evals linked to it.
 
+## WEB-5xx: search presence and site reputation
+
+The WEB-1xx rules make a page right for search engines. These rules make
+sure we can **see** what the search engines and browsers think of our
+sites, and hear about trouble before a user does.
+
+Why (Jim, 2026-12-20): "Based on what we found during the malicious
+website remediation we should add some standards [on] seo and how we
+ensure we audit things to ensure our SEO is top notch. Things like search
+console." On 2026-12-20 Chrome showed Jim a "deceptive site" page on
+`pane.jimhillr.com`. Google Safe Browsing had marked `jimhillr.com` "some
+pages unsafe" since 2026-12-14, and Chrome applied the flag to every
+subdomain, products included. We had no Search Console property, so for
+six days nobody was told, and we could not see which URL was flagged or
+ask for a review. The likely cause is our own Zero Trust hosts, which
+send every visitor straight to a sign-in page on another domain: the
+pattern phishing kits use. The fix for that pattern is security rule 11
+(a landing page with a sign-in button, no automatic redirect), which
+these rules reference rather than repeat.
+
+Which sites: WEB-501 to WEB-506 cover **every** host on every domain we
+own, public or private, because reputation is judged per registrable
+domain. WEB-507 to WEB-513 cover public sites.
+
+- **WEB-501: every domain we own is verified with Google and Bing, by
+  IaC.** Each registrable domain (`jimhillr.com`, `eel.education` and
+  every one after) is a **Domain property** in Google Search Console and
+  a verified site in Bing Webmaster Tools. A Domain property covers every
+  subdomain, `http` and `https`, so a flag on any host reaches us. The
+  verification records are DNS records in the zone's code in
+  [zones.rs](../../infra/src/stacks/zones.rs) (SUB-003), never added by
+  hand; when a vendor's auto-setup adds one through Cloudflare, the same
+  day's PR adopts it into IaC (PR
+  [#1784](https://github.com/jimhillr/monorepo/pull/1784) did this for
+  `jimhillr.com`). A new domain is not used for any site until it is
+  verified with both. Bing may import the site from Search Console, but
+  its own verification record still goes in IaC so it survives the
+  import's removal. The domain list is `standards/web.toml` (WEB-401),
+  and the search job fails a domain that either engine doesn't list as
+  verified.
+- **WEB-502: Jim owns the properties; jobs read only.** Jim's own
+  account is the only Owner in both consoles, and the only one that may
+  request a review, remove a URL or change settings. The search job uses
+  a separate identity with read-only access (a Google Cloud service
+  account added as a **Restricted** user; a Bing API key), minted and
+  approved through secret management like any other credential (secrets
+  decision 0004). Both access grants are entries in
+  `standards/settings.toml`. Owners get the consoles' own emails for
+  security issues and manual actions, so the first alert does not depend
+  on our job.
+- **WEB-503: site reputation is checked every day.** The search job asks
+  two reputation services about the apex and every host of every domain
+  each day, and runs our own check as the third seat:
+  - **SaaS A, Cloudflare URL Scanner** (free on our account): a scan of
+    each host's first page, reading its `malicious` and phishing
+    verdicts.
+  - **SaaS B, Google Web Risk Lookup API** (Google's commercial Safe
+    Browsing, free up to 100,000 lookups a month): whether any host is on
+    a Safe Browsing list. It needs a billing-enabled Google Cloud
+    project, so it stays `designed` until Jim approves that vendor and
+    budget (vendor register row 24).
+  - **Self-hosted, our own check:** the WEB-505 checks against the live
+    hosts.
+  The job never calls an undocumented endpoint (the Transparency Report's
+  status page is for a person checking by hand). Security issues and
+  manual actions have no API in either console, so the consoles' emails
+  to Jim (WEB-502) are the source for those, and the job's result names
+  the date of the last one Jim confirmed reading. Results are records on
+  the data branch and a pane scorecard (pane decision 0002).
+- **WEB-504: a reputation flag or manual action is an incident.** Any
+  flag on any of our hosts, or a manual action, is an operate incident
+  (operate decision 0001) at once, because users are being shown a
+  warning: it pages Jim and follows the
+  [reputation flag runbook](runbooks/search-reputation-flag.md). Fix what
+  the Security issues report names first, then request a review once,
+  with what changed; never request a review before the fix, and never
+  more than once a week for the same issue.
+- **WEB-505: nothing on our domains looks like phishing.** No host sends
+  a visitor straight to a sign-in page on another registrable domain;
+  each shows its own page with a sign-in button (security rule 11,
+  standards decision 0051). No form posts a password or a card number to
+  another origin. A sign-in page names the site it signs in to and uses
+  our own brand, never another company's logo or name (Google's, GitHub's,
+  Cloudflare's). No open redirect: a `redirect`, `next` or `return_to`
+  parameter only goes to our own hosts. No page on our domains hosts a
+  file a user uploaded under our name without a review step. The site
+  check fails a build that breaks one of these where it can see it; the
+  live check (security standard) and the search job probe the live hosts.
+- **WEB-506: know that reputation is shared across a domain.**
+  Safe Browsing and spam judgments land on a whole registrable domain,
+  so a flag on a dev-plane tool puts a warning in front of every product
+  beside it, as it did on 2026-12-20. Private tools stay on
+  `jimhillr.com` for now (Jim, 2026-12-20: "Someday we might move
+  internal tools to some consistent subdomain but I'm not ready to do
+  that yet"), so every private host must meet WEB-505 before it goes
+  live, and the daily check (WEB-503) covers it like a product host. A
+  product that is promoted (decision 0039) takes its own domain, and with
+  it its own reputation.
+- **WEB-507: tell search engines about changes on deploy.** The deploy of
+  a public site submits its `sitemap.xml` to Search Console (sitemaps
+  API) and Bing, and sends the URLs that changed to IndexNow, which Bing
+  and the other IndexNow engines share. The site serves its IndexNow key
+  file. Google ignores IndexNow, so the sitemap's `lastmod` (WEB-105)
+  must be true. Never ask Google to index a URL through the Indexing API,
+  which Google limits to job postings and live videos.
+- **WEB-508: what is indexed matches the sitemap.** Each day the search
+  job compares, per public site, the sitemap with what the engines report:
+  Search Console's URL Inspection API for every sitemap URL (within its
+  2,000 a day per property; larger sites rotate through) and its sitemap
+  status, and Bing's crawl issues. A sitemap URL that is not indexed for
+  14 days, a crawl error, or an indexed URL outside any sitemap (a
+  `pages.dev` or `workers.dev` copy, a preview, a private host, a soft
+  404) becomes an issue file (WEB-405). The canonical that Google chose
+  must be the one we declared (WEB-103).
+- **WEB-509: search performance is tracked every week.** Each week the
+  job keeps clicks, impressions, click-through rate and average position
+  per site and per top page from the Search Analytics API, and Bing's
+  query stats, as records on the data branch, shown on pane. A week that
+  falls more than 30% below the four weeks before it for a site with at
+  least 100 impressions a week becomes an issue file for a person to look
+  at. We never scrape search results or buy a rank tracker that does
+  (WEB-512).
+- **WEB-510: rich results stay valid and on Google's supported list.**
+  Search Console's rich result reports show no errors for our pages, and
+  the job turns a new error into an issue file. The JSON-LD types we use
+  (WEB-205) are checked against Google's
+  [list of supported structured data](https://developers.google.com/search/docs/appearance/structured-data/search-gallery)
+  once a quarter, since Google dropped many types in 2025; a type Google
+  no longer shows may stay for other engines and agents, but nobody adds
+  one to win a rich result Google retired.
+- **WEB-511: moves and removals keep their ranking.** A moved page
+  answers `301` to its new URL, and a site that moves domain (a product
+  promotion) keeps the redirects for at least a year and files Search
+  Console's Change of Address and Bing's Site Move. A removed page answers
+  `404` or `410` and leaves the sitemap in the same deploy. A page that
+  must leave the index uses `noindex`, which the crawler must be allowed
+  to fetch, never only a `robots.txt` `Disallow`. Removing a URL in the
+  consoles is a temporary fix that only Jim does (WEB-502).
+- **WEB-512: follow Google's spam policies and every engine's terms.**
+  No cloaking (a crawler sees what a person sees; the Markdown copy in
+  WEB-203 is a linked alternate, not a different page), no doorway pages,
+  hidden text or keyword stuffing, no sneaky redirects, no pages made
+  only to rank, and no hosting other people's content to borrow our
+  domain's standing (site reputation abuse). Our tools use only the
+  documented APIs within their quotas, never automated searches or
+  scraping of result pages (Jim, 2026-12-12: never break a vendor's
+  terms). Sources: [Google Search Essentials](https://developers.google.com/search/docs/essentials)
+  and its spam policies, [Bing Webmaster Guidelines](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a).
+- **WEB-513: a monthly `search-health` audit for judgment calls.** What
+  a job can't judge (is the title what a person would search for, does
+  the page answer it, do our pages link to each other sensibly, is the
+  content helpful and first-hand) is an [audit](audits.md) an agent runs
+  once a month per public product, reading the job's records. It writes
+  issue files like every audit; it never calls the consoles itself.
+
 ## Lighthouse CI
 
 How the checks in decision 0028 run:
@@ -307,3 +481,7 @@ The checks land in phases, each an issue file:
 4. One issue per public site for its gaps (prerendering, `llms.txt`,
    sitemap, JSON-LD), starting with the cookbook and sparkhill's website.
 5. Field Core Web Vitals once Web Analytics is on (decision 0001).
+6. Search presence and site reputation (WEB-5xx), in the order of the
+   `issues/search-presence-phase-*.md` files: verify every domain by
+   IaC, the daily reputation job, index drift, sitemaps and IndexNow on
+   deploy, then weekly search performance on pane.
