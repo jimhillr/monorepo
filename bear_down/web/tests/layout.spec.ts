@@ -45,19 +45,21 @@ test('a phone shows one column: scoreboard, then toggle, then games', async ({ p
   await noSideScroll(page);
 });
 
-test('a phone keeps the masthead to two rows and the goal toggle to one line', async ({ page }) => {
+test('a phone keeps the masthead to one row above the menu and the goal toggle to one line', async ({ page }) => {
   await open(page, 390, 844);
-  const brand = await box(page, '.brand');
-  const actions = await box(page, '.masthead-actions');
-  const controls = await box(page, '.masthead-controls');
-  // Row one: the brand with the scheme toggle beside it.
-  expect(actions.y).toBeLessThan(brand.y + brand.height);
-  // Row two: every other control on one line under the brand.
-  expect(controls.y).toBeGreaterThanOrEqual(brand.y + brand.height - 1);
-  const tops = await page.locator('.masthead-controls > *').evaluateAll((all) =>
-    all.map((el) => Math.round(el.getBoundingClientRect().top)),
-  );
-  expect(new Set(tops).size).toBe(1);
+  // One row: the team, the cry, then the star with the scheme toggle.
+  const picker = await box(page, '#main .team-picker');
+  const brand = await box(page, '#main .brand');
+  const actions = await box(page, '#main .masthead-actions');
+  expect(picker.x + picker.width).toBeLessThanOrEqual(brand.x);
+  expect(brand.x + brand.width).toBeLessThanOrEqual(actions.x);
+  expect(actions.y).toBeLessThan(picker.y + picker.height);
+  await expect(page.locator('#main .masthead-actions .team-star')).toBeVisible();
+  await expect(page.locator('#main .brand-crest')).toHaveCount(0);
+  // The menu is the only row under it, and the whole masthead stays short.
+  const menu = await box(page, '#main .site-nav');
+  expect(menu.y).toBeGreaterThanOrEqual(picker.y + picker.height - 1);
+  expect((await box(page, '#main .ds-masthead')).height).toBeLessThanOrEqual(110);
   // The short labels keep their full names.
   await expect(page.getByRole('combobox', { name: 'Your team' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Make the playoffs' })).toBeVisible();
@@ -80,10 +82,13 @@ test('a laptop puts the scoreboard and toggle beside the games', async ({ page }
   expect(side.x + side.width).toBeLessThan(game.x);
   expect(toggle.x + toggle.width).toBeLessThan(game.x);
   expect(Math.abs(side.y - game.y)).toBeLessThan(4);
-  // The masthead's brand and controls share one row.
-  const brand = await box(page, '.brand');
-  const controls = await box(page, '.masthead-controls');
-  expect(controls.y).toBeLessThan(brand.y + brand.height);
+  // The masthead is one row: the team, the cry, the menu, the star.
+  const picker = await box(page, '#main .team-picker');
+  const menu = await box(page, '#main .site-nav');
+  const actions = await box(page, '#main .masthead-actions');
+  expect(menu.y).toBeLessThan(picker.y + picker.height);
+  expect(actions.y).toBeLessThan(picker.y + picker.height);
+  expect((await box(page, '#main .ds-masthead')).height).toBeLessThanOrEqual(64);
   await noSideScroll(page);
 });
 

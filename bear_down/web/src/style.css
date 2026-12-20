@@ -23,42 +23,36 @@ body { margin: 0; }
   max-width: var(--page-width);
   padding: var(--ds-space-3) var(--ds-space-4);
 }
+/* The row reads: the team, the rallying cry, then the star and the scheme
+ * toggle (and the sponsor link, once there is one). The menu is a row of
+ * its own below, and joins this row on a wide screen (Jim, 2026-12-20). */
 .brand {
-  align-items: center;
-  display: inline-flex;
-  gap: var(--ds-space-2);
+  flex: 1 1 0;
   margin: 0;
-}
-.brand-crest {
-  align-items: center;
-  background: var(--ds-color-accent);
-  border-radius: var(--ds-radius-sm);
-  color: var(--ds-color-on-accent);
-  display: inline-flex;
-  flex: none;
-  height: var(--ds-space-6);
-  justify-content: center;
-  width: var(--ds-space-6);
+  min-width: 0;
 }
 .brand-wordmark {
   color: var(--ds-color-text);
+  display: block;
   font-size: var(--ds-text-2xl);
+  line-height: 1;
   text-transform: uppercase;
 }
-.masthead-controls {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ds-space-2);
-  margin-left: auto;
-}
-/* The scheme toggle (and the sponsor link, once there is one) close the
- * row; on a phone they sit beside the brand. */
 .masthead-actions {
   align-items: center;
   display: flex;
   flex: none;
   gap: var(--ds-space-2);
+}
+/* "Your team" stays the select's name for screen readers; the pill that
+ * opens the row needs no caption. */
+.team-picker-label {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 .team-picker {
   align-items: center;
@@ -116,15 +110,21 @@ main {
   max-width: var(--page-width);
   padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-8);
 }
-/* The site's one menu (decision 0021), a second row of the masthead on
- * every page. On a phone it scrolls sideways inside itself. */
-.site-nav { border-top: var(--ds-border-width) solid var(--ds-color-border); }
+/* The site's one menu (decision 0021), on every page: the masthead's
+ * second row, edge to edge, and part of its one row from 1100px. On a
+ * phone it scrolls sideways inside itself. */
+.site-nav {
+  border-top: var(--ds-border-width) solid var(--ds-color-border);
+  flex: 1 1 100%;
+  margin: var(--ds-space-1) calc(-1 * var(--ds-space-4)) calc(-1 * var(--ds-space-3));
+  min-width: 0;
+  order: 1;
+}
 .site-nav ul {
   display: flex;
   gap: var(--ds-space-1);
   list-style: none;
-  margin: 0 auto;
-  max-width: var(--page-width);
+  margin: 0;
   overflow-x: auto;
   padding: 0 var(--ds-space-2);
   scrollbar-width: none;
@@ -576,8 +576,6 @@ footer p { margin: var(--ds-space-1) 0; }
   .hero-body { padding: var(--ds-space-4); }
   .game { padding: var(--ds-space-4); }
   .pick { align-items: flex-start; text-align: left; }
-  /* A long rallying cry (decision 0014) stays on one or two short lines. */
-  .brand .brand-wordmark-long { font-size: var(--ds-text-xl); }
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   .bears { background-image: none; }
@@ -717,14 +715,15 @@ li.game, .watch-games li { max-width: none; }
 .watch-head h2 { font-size: var(--ds-text-xl); }
 /* "Playoffs", the goal toggle's short label, shows only on a phone. */
 .goal-short { display: none; }
-/* On a phone the masthead keeps to two rows above the menu: the brand with
- * the scheme toggle (and the sponsor heart) beside it, then the team and
- * its star. To fit, the toggle and the sponsor link show only their icons
- * (their names stay in aria-label) and the team picker shows the team's
- * monogram over its select. */
+/* On a phone the masthead is one row above the menu: the team, the cry,
+ * the star and the scheme toggle (and the sponsor heart). To fit, the
+ * toggle and the sponsor link show only their icons (their names stay in
+ * aria-label), the team picker shows the team's monogram over its select
+ * and the cry is smaller. */
 @media (max-width: 699px) {
-  .brand { flex: 1 1 0; min-width: 0; }
-  .masthead-controls { flex: 1 1 100%; margin-left: 0; order: 1; }
+  .masthead-inner { padding-top: var(--ds-space-2); }
+  .brand .brand-wordmark { font-size: var(--ds-text-xl); }
+  .brand .brand-wordmark-long { font-size: var(--ds-text-base); }
   .masthead-actions .ds-scheme-toggle, .masthead-actions .sponsor-link {
     font-size: 0;
     gap: 0;
@@ -734,8 +733,7 @@ li.game, .watch-games li { max-width: none; }
   }
   .ds-scheme-toggle .ds-icon, .sponsor-link .ds-icon { --ds-icon-size: 1.25rem; }
   .sponsor-text { display: none; }
-  /* The label stays the select's name for screen readers. */
-  .team-picker-label, .goal-full {
+  .goal-full {
     clip-path: inset(50%);
     height: 1px;
     overflow: hidden;
@@ -777,9 +775,11 @@ li.game, .watch-games li { max-width: none; }
   }
   .goal-short { display: inline; }
 }
-/* The narrowest phones (320px) close up the masthead controls to fit. */
+/* The narrowest phones (320px) close up the masthead to fit. */
 @media (max-width: 359px) {
-  .masthead-controls { gap: var(--ds-space-1); }
+  .masthead-inner, .masthead-actions { column-gap: var(--ds-space-1); }
+  .brand .brand-wordmark { font-size: var(--ds-text-base); }
+  .brand .brand-wordmark-long { font-size: var(--ds-text-sm); }
 }
 
 /* Wide screens (Jim, 2026-12-06: "use more of the total real estate").
@@ -798,9 +798,11 @@ li.game, .watch-games li { max-width: none; }
 @media (min-width: 1024px) {
   :root { --page-width: 1280px; }
   .masthead-inner, main { padding-left: var(--ds-space-6); padding-right: var(--ds-space-6); }
+  .site-nav {
+    margin-left: calc(-1 * var(--ds-space-6));
+    margin-right: calc(-1 * var(--ds-space-6));
+  }
   .site-nav ul { padding-left: var(--ds-space-4); padding-right: var(--ds-space-4); }
-  /* The masthead keeps its controls on one line beside the brand. */
-  .masthead-inner, .masthead-controls { flex-wrap: nowrap; }
   .guide {
     align-items: start;
     column-gap: var(--ds-space-6);
@@ -829,6 +831,24 @@ li.game, .watch-games li { max-width: none; }
  * tall enough to show all of it under the sticky masthead. */
 @media (min-width: 1024px) and (min-height: 860px) {
   .guide-side { position: sticky; top: calc(var(--ds-space-8) + var(--ds-space-6) + var(--ds-space-2) + 46px); }
+}
+/* A long cry (decision 0014) is smaller, so the row stays short. */
+@media (min-width: 700px) {
+  .brand .brand-wordmark-long { font-size: var(--ds-text-2xl); }
+}
+/* From 1100px the menu fits in the masthead's one row, between the cry and
+ * the star. A long cry gives way first, then the menu scrolls. */
+@media (min-width: 1100px) {
+  .masthead-inner { flex-wrap: nowrap; padding-bottom: 0; padding-top: 0; }
+  .brand { flex: 0 1 auto; }
+  .brand .brand-wordmark { font-size: var(--ds-text-2xl); }
+  .brand .brand-wordmark-long { font-size: var(--ds-text-base); max-width: 14rem; }
+  .site-nav { border-top: 0; flex: 1 1 auto; margin: 0; order: 0; }
+  .site-nav ul { padding: 0; }
+  .site-nav a { min-height: 56px; }
+}
+@media (min-width: 1100px) and (min-height: 860px) {
+  .guide-side { top: calc(57px + var(--ds-space-4)); }
 }
 @media (min-width: 1280px) {
   /* Wide enough for the schedule's three parts side by side. */

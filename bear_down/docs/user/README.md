@@ -42,8 +42,8 @@ team" below.
 
 ## How to pick your team
 
-At the top of the page, **Your team** lists all 32 NFL teams (on a phone it
-shows just your team's short name, such as CHI; tap it). Choose yours
+The team at the top left of the page opens a list of all 32 NFL teams (on
+a phone it shows just your team's short name, such as CHI; tap it). Choose yours
 and the page shows that team's guide: its record and odds, and which games
 to root for to help that team win the Super Bowl or make the playoffs,
 with every explanation written for that team.
@@ -52,8 +52,8 @@ with every explanation written for that team.
   the Lions), so you can bookmark it or send the link to a friend and it
   opens on that team.
 - Picking a team doesn't stick: next time the page opens on the Bears. To
-  make it open on your team every time, tap the star (☆) beside the
-  picker; it fills in (★) and your browser remembers it. Tap it again
+  make it open on your team every time, tap the star (☆) at the top right,
+  beside the light or dark button; it fills in (★) and your browser remembers it. Tap it again
   to go back to the Bears.
 - The page takes on your team's colors: the scoreboard at the top and the
   buttons and highlights change to match. They are adjusted where needed so
@@ -526,7 +526,8 @@ page with every dollar in and out is coming soon.
   **Disagree? Tell us why**, so you can tell us what is wrong, and only when you choose to.
 - **The page shows a different team than I expected.** It opens on the
   team in the link, or else the team you starred, or else the Bears.
-  Choose yours under **Your team** and tap the star to keep it.
+  Choose yours from the team list at the top left and tap the star at the
+  top right to keep it.
 - **A friend sees a slightly different verdict on a close game.** We're
   testing two "doesn't matter" lines, so some browsers call a few more
   tiny edges than others. The big games are the same for everyone.

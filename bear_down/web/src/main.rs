@@ -257,29 +257,17 @@ fn App() -> Element {
         document::Stylesheet { href: STYLE }
         header { class: "ds-masthead",
             div { class: "masthead-inner",
+                // The team opens the row, where the crest was, and its star
+                // sits with the scheme toggle (Jim, 2026-12-20).
+                TeamPicker { team, showing }
                 h1 { class: "brand",
-                    span { class: "brand-crest", aria_hidden: "true",
-                        svg {
-                            view_box: "0 0 24 24",
-                            width: "16",
-                            height: "16",
-                            fill: "none",
-                            stroke: "currentColor",
-                            stroke_width: "2.2",
-                            stroke_linecap: "round",
-                            stroke_linejoin: "round",
-                            path { d: "M17.5 6.5c2.6 2.6 2.2 7.2-1.1 10.5S8.5 20.7 5.9 18.1 3.7 10.9 7 7.6 14.9 3.9 17.5 6.5Z" }
-                            path { d: "M9.5 14.5l5-5M10.2 11.2l2.6 2.6" }
-                        }
-                    }
                     span { class: "{wordmark}", "{cry}" }
                 }
-                div { class: "masthead-controls",
-                    TeamPicker { team, showing }
-                }
-                // On a phone these sit beside the brand, so the masthead keeps to
-                // two rows (style.css).
+                // The one menu, the same on every page (decision 0021): in
+                // this row on a wide screen, a row of its own below that.
+                view::SiteNav { view: prefs.view, team: team(), showing }
                 div { class: "masthead-actions",
+                    TeamStar { team }
                     SchemeToggle { default_theme: "bears" }
                     if let Some(url) = SPONSOR_URL {
                         a {
@@ -294,8 +282,6 @@ fn App() -> Element {
                     }
                 }
             }
-            // The one menu, the same on every page (decision 0021).
-            view::SiteNav { view: prefs.view, team: team(), showing }
         }
         main {
             // Shows nothing until the build ships the ledger's runway (revenue phase 2).
@@ -371,19 +357,9 @@ fn set_starred_team(team: Option<&str>) {
 
 /// "Your team": a picker of all 32 teams. Choosing one loads its guide and
 /// puts it in the address, so the link opens on that team (decision 0011).
-/// The star beside it makes the page open on that team; without one it
-/// opens on the Bears.
 #[component]
 fn TeamPicker(team: Signal<String>, showing: Signal<Option<ArchiveWeek>>) -> Element {
     let selected = team();
-    let mut starred = use_signal(starred_team);
-    let is_starred = starred().as_deref() == Some(selected.as_str());
-    let nickname = teams::nickname(&selected);
-    let (star, star_label) = if is_starred {
-        ("\u{2605}", format!("Stop opening on the {nickname}"))
-    } else {
-        ("\u{2606}", format!("Always open on the {nickname}"))
-    };
     rsx! {
         label { class: "team-picker",
             span { class: "team-monogram", aria_hidden: "true", "{selected}" }
@@ -406,6 +382,23 @@ fn TeamPicker(team: Signal<String>, showing: Signal<Option<ArchiveWeek>>) -> Ele
                 }
             }
         }
+    }
+}
+
+/// The star for the team showing: it makes the page open on that team;
+/// without one it opens on the Bears.
+#[component]
+fn TeamStar(team: Signal<String>) -> Element {
+    let selected = team();
+    let mut starred = use_signal(starred_team);
+    let is_starred = starred().as_deref() == Some(selected.as_str());
+    let nickname = teams::nickname(&selected);
+    let (star, star_label) = if is_starred {
+        ("\u{2605}", format!("Stop opening on the {nickname}"))
+    } else {
+        ("\u{2606}", format!("Always open on the {nickname}"))
+    };
+    rsx! {
         button {
             r#type: "button",
             class: "team-star",

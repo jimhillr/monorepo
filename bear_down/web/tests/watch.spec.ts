@@ -184,7 +184,7 @@ test(
 test('the masthead and watch plan have no sponsor link yet', async ({ page }) => {
   await serve(page);
   await page.goto('/');
-  await expect(page.locator('header .masthead-controls')).toBeVisible();
+  await expect(page.locator('header .masthead-actions')).toBeVisible();
   await expect(page.locator('header a.sponsor-link')).toHaveCount(0);
   await page.goto('/?view=watch');
   await expect(section(page).locator('.watch-total')).toBeVisible();

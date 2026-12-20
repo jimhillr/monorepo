@@ -20,9 +20,6 @@ use design_system_icons::{IconName, svg};
 
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 
-/// The masthead's crest, as the app draws it.
-const CREST: &str = r#"<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 6.5c2.6 2.6 2.2 7.2-1.1 10.5S8.5 20.7 5.9 18.1 3.7 10.9 7 7.6 14.9 3.9 17.5 6.5Z"></path><path d="M9.5 14.5l5-5M10.2 11.2l2.6 2.6"></path></svg>"#;
-
 /// The guide's page, inside `<div id="prerender">`.
 pub fn render(guide: &Guide) -> String {
     let now = now_ms(guide);
@@ -80,12 +77,13 @@ fn masthead(guide: &Guide) -> String {
     };
     format!(
         "<header class=\"ds-masthead\"><div class=\"masthead-inner\">\n\
-<h1 class=\"brand\"><span class=\"brand-crest\" aria-hidden=\"true\">{CREST}</span><span class=\"{wordmark}\">{cry}</span></h1>\n\
-<div class=\"masthead-controls\">\
-<label class=\"team-picker\"><span class=\"team-monogram\" aria-hidden=\"true\">{abbr}</span><span class=\"team-picker-label\">Your team </span><select disabled>{options}</select></label>\
+<label class=\"team-picker\"><span class=\"team-monogram\" aria-hidden=\"true\">{abbr}</span><span class=\"team-picker-label\">Your team </span><select disabled>{options}</select></label>\n\
+<h1 class=\"brand\"><span class=\"{wordmark}\">{cry}</span></h1>\n\
+{menu}\n\
+<div class=\"masthead-actions\">\
 <button type=\"button\" class=\"team-star\" aria-pressed=\"false\" aria-label=\"Always open on the {nick}\" disabled>\u{2606}</button>\
-</div><div class=\"masthead-actions\"><button type=\"button\" class=\"ds-scheme-toggle\" disabled>{moon}Dark</button>\
-</div>\n</div>{menu}</header>\n",
+<button type=\"button\" class=\"ds-scheme-toggle\" disabled>{moon}Dark</button>\
+</div>\n</div></header>\n",
         cry = escape(cry),
         abbr = escape(team),
         options = team_options(team),

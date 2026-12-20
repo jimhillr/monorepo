@@ -213,6 +213,11 @@ Nothing here is booked in the financial ledger: these are estimates.
 
 - **The masthead is taller by one row** (about 50 px) on every page. On
   a phone it is three rows: the name, the team, the menu.
+  *Changed 2026-12-20 (Jim: "two rows for the header is a poor use of
+  space"):* the crest is gone, the team opens the row where it was and
+  the star sits with light or dark. A phone has one row and the menu
+  (106 px, from 158); from 1100 px wide the menu is in that one row
+  (57 px, from 134).
 - **The last places sit off the edge on a narrow phone** until the fan
   swipes the menu. The cut-off word shows there is more; if fans miss
   it, the fallback is shorter words, not a drawer.
