@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-20T15:58:35.784713968Z",
+  "generated_at": "2026-12-20T16:15:12.627423062Z",
   "coverage": {
     "projects": 40,
     "projects_with_requirements": 16,
-    "percent": 11.2,
+    "percent": 11.5,
     "musts_percent": 26.3,
     "judged_percent": 11.9,
     "warn_below": 80.0,
@@ -204,7 +204,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-20 15:55:47.886111671 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-20 16:13:34.211389851 UTC"
           ]
         },
         {
@@ -213,7 +213,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-20 15:55:47.886111671 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-20 16:13:34.211389851 UTC"
           ]
         },
         {
@@ -222,7 +222,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-20 15:55:47.886111671 UTC"
+            "live-archive-index failed in cd at 2026-12-20 16:13:34.211389851 UTC"
           ]
         },
         {
@@ -538,8 +538,8 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 9,
-        "met": 2,
-        "percent": 22.2,
+        "met": 3,
+        "percent": 33.3,
         "musts_met": 0,
         "musts_percent": 0.0,
         "warning": true
@@ -609,10 +609,7 @@
           "requirement": "CHAOS-008",
           "title": "Desktop and Android builds can be downloaded",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "nightly-downloads-are-fresh failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "CHAOS-009",
@@ -1787,7 +1784,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-20 15:44:34.443126920 UTC"
+            "first-load-weight failed in cd at 2026-12-20 16:03:04.428223636 UTC"
           ]
         },
         {
