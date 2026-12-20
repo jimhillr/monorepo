@@ -15,7 +15,7 @@ mise install
 ### Build
 
 There is nothing to build yet. The docs are Markdown. The checks the
-plan describes are built in the secrets broker, pane and `chores`.
+plan describes are built in secret management, pane and `chores`.
 
 ### Test
 

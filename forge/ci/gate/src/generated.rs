@@ -5,7 +5,7 @@
 //! data file under a path the generator declared in `standards/reviewers.toml`
 //! (read from main, Jim-only), the change is small, and it touches only the
 //! plain `change` domain, and every commit is signed with a 15-minute
-//! certificate the secrets broker issued ([`check_signatures`]). Who opened it
+//! certificate secret management issued ([`check_signatures`]). Who opened it
 //! only picks which rule applies. Because such a change can't touch code, CI on it runs
 //! main's own checks and validators.
 //!
@@ -255,7 +255,7 @@ pub fn check_commits(generator: &Generator, commits: &[serde_json::Value]) -> Re
 }
 
 /// Point 6 of forge decision 0010: every commit carries a hybrid signature
-/// (Ed25519 SSH and ML-DSA-65) from a 15-minute certificate the broker
+/// (Ed25519 SSH and ML-DSA-65) from a 15-minute certificate secret management
 /// issued for `generator:<name>`. The verifier is phase 3 and not built
 /// yet, so this refuses every change: nothing is approved on its paths
 /// alone.

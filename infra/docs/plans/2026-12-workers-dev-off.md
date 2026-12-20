@@ -57,7 +57,7 @@ when the URL changes:
 
 | Worker (project) | New host | Holders that break | Jim's part |
 | --- | --- | --- | --- |
-| `jimhillr-secrets` ([secrets/broker](../../../secrets/broker/wrangler.toml)) | `secrets.jimhillr.com` | `BROKER` in [chores/src/creds.rs](../../../chores/src/creds.rs), the fallback origin in [glue_sessions.rs](../../../secrets/broker/src/glue_sessions.rs), the hand-made Access app `jimhillr-secrets admin` ([issue](../../../secrets/issues/admin-access-app-in-infra.md)), the Claude environment's network secret and allowed host, Antigravity allow-lists | Change the network secret's host ([runbook](../../../forge/docs/runbooks/jimhillr-environment.md)); approve the Access change. **Until then every agent session loses its forge tokens.** |
+| `jimhillr-secrets` ([secrets/service](../../../secrets/service/wrangler.toml)) | `secrets.jimhillr.com` | `SECRETS` in [chores/src/creds.rs](../../../chores/src/creds.rs), the fallback origin in [glue_sessions.rs](../../../secrets/service/src/glue_sessions.rs), the hand-made Access app `jimhillr-secrets admin` ([issue](../../../secrets/issues/admin-access-app-in-infra.md)), the Claude environment's network secret and allowed host, Antigravity allow-lists | Change the network secret's host ([runbook](../../../forge/docs/runbooks/jimhillr-environment.md)); approve the Access change. **Until then every agent session loses its forge tokens.** |
 | `jimhillr-forge-merger` ([forge/merger](../../../forge/merger/wrangler.toml)) | `forge-merger.jimhillr.com` | the `jimhillr-gate` App's webhook URL ([setting](../../../standards/settings.toml), [runbook](../../../standards/docs/runbooks/gate-webhook.md)) | Change the App's webhook URL. **Until then the gate lands nothing.** |
 | `jimhillr-forge-reviewer` ([forge/reviewer](../../../forge/reviewer/wrangler.toml)) | `forge-reviewer.jimhillr.com` | The reviewer App's webhook URL ([runbook](../../../standards/docs/runbooks/reviewer-app-webhook.md)) | Change the App's webhook URL |
 | `jimhillr-tofu-state` ([tofu_state](../../../tofu_state/wrangler.toml)) | `tofu-state.jimhillr.com` | The `TOFU_STATE_ORIGIN` repo variable, which every infra plan and apply reads; [evals](../../../tofu_state/evals.toml), [threat model](../../../tofu_state/docs/threat.toml) | Run Infra Mint, which sets the variable |
@@ -80,7 +80,7 @@ was true on their date, stay as they are.
 | Option | Money | Free limit | Jim's part | Claude Code effort |
 | --- | --- | --- | --- | --- |
 | A. `jimhillr.com` hosts first, then rename | $0 | About 10 more of the zone's 200 DNS records | The steps in the table, one at a time while both URLs work, then the rename (2 minutes) | About 8 small PRs: the Worker target, the hosts, one per project, the cleanup |
-| B. Rename now in one cutover | $0 | None | All the steps in the same hour, while the broker, the gate and Blue Eel manage sign-in are down | One PR |
+| B. Rename now in one cutover | $0 | None | All the steps in the same hour, while secret management, the gate and Blue Eel manage sign-in are down | One PR |
 | **C. `jimhillr.com` hosts first, then `workers_dev = false` everywhere, no rename (chosen)** | $0 | Same as A | The steps in the table, without the rename | Same as A |
 
 A and C both keep the old URL working until nothing uses it, so each
@@ -98,7 +98,7 @@ Each phase is issue files with the `Workers off workers.dev` epic.
    application guarding the Worker. Done 2026-12-12, together with phase 2.
 2. **One host per Worker** in the table, in one infra PR, each claimed in
    its project's threat model (SUB-006), and the Access applications for
-   pane, the broker's `/admin` and the merger's state cover the new hosts
+   pane, secret management's `/admin` and the merger's state cover the new hosts
    too. Both addresses work from here on. Done 2026-12-12 (`bear_down`'s
    live Worker, added that day and not deployed yet, takes its host with
    its first deploy).
@@ -110,8 +110,8 @@ Each phase is issue files with the `Workers off workers.dev` epic.
    [cookbook manage](../../../cookbook/issues/one-app-with-authz.md) (retired, not moved),
    [tofu_state](../../../tofu_state/issues/workers-dev-off-tofu-state-host.md),
    [merger and reviewer](../../../forge/issues/workers-dev-off-gate-hosts.md)
-   and the [broker](../../../secrets/issues/workers-dev-off-broker-host.md).
-   Credential changes (Access, Auth0) list both hosts first. The broker,
+   and the [secret management](../../../secrets/issues/workers-dev-off-secrets-host.md).
+   Credential changes (Access, Auth0) list both hosts first. Secret management,
    merger and reviewer go last and one at a time, each with Jim's setting
    change (a human task) on the same day.
 4. **`workers.dev` off** for every Worker
@@ -123,12 +123,12 @@ Each phase is issue files with the `Workers off workers.dev` epic.
 
 ## Downsides
 
-- **The broker is the riskiest step.** Every agent session reaches it
+- **Secret management is the riskiest step.** Every agent session reaches it
   through a network secret bound to one host. Changing it is Jim's, in
   the environment settings; between the deploy of the new host and his
   change, sessions keep using the old one, so the old URL must stay up
   until he reports it done.
-- **No fallback address.** Once `workers.dev` is off, the broker, gate and
+- **No fallback address.** Once `workers.dev` is off, secret management, gate and
   state Worker answer only on `jimhillr.com`, so a zone outage or a bad
   DNS apply reaches the dev plane. The break-glass runbooks then turn
   `workers.dev` back on for the one Worker (a one-line deploy) rather

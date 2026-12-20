@@ -739,17 +739,17 @@ enum CredsAction {
     /// Make git use `chores creds` for both forges and add the github and
     /// gitlab remotes.
     Setup,
-    /// Start a browser-approved broker session (24h access token, 5-day max
+    /// Start a browser-approved secrets session (24h access token, 5-day max
     /// refresh) for environments without a static JIMHILLR_AGENT_KEY.
     Login {
-        /// Label shown on the broker approval and sessions pages.
+        /// Label shown on the secret management approval and sessions pages.
         #[arg(long)]
         label: Option<String>,
         /// Seconds to wait for browser approval before timing out.
         #[arg(long, default_value_t = 600)]
         timeout: u64,
     },
-    /// Push the current (or named) claude/* branch through the broker relay,
+    /// Push the current (or named) claude/* branch through the relay (in secret management until forge decision 0015 moves it),
     /// which sends it to the forge it picked for the branch (forge decision
     /// 0014). `--direct` pushes to both forges with minted tokens instead.
     Push {

@@ -120,9 +120,9 @@ pub fn access_apps() -> Vec<AccessApp> {
         )
         .also_at("pane.jimhillr.com")
         .bypass_path("/version.json"),
-        // The secrets broker's approval and session pages (secrets/broker,
+        // Secret management's approval and session pages (secrets/service,
         // `/admin/*`). Made by hand on 2026-12-01 and adopted here (security
-        // rule 8); the import keeps its AUD tag, which the broker's
+        // rule 8); the import keeps its AUD tag, which secret management's
         // ACCESS_AUD var checks. Its old email policy is replaced by the
         // account-member policy every AccessApp gets.
         AccessApp::new(

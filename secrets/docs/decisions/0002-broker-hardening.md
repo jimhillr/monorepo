@@ -30,9 +30,9 @@ mint is only a log line, no one is alerted, one key is shared by all
 sessions, anyone with it can `/stop` minting for an hour, wrong-key
 attempts aren't counted, the roots are plain Worker secrets rather than
 Secrets Store, and broker changes skip the `minting` second review. Its
-issues are `broker-audit-log-and-alerts.md`,
-`broker-roots-not-in-secrets-store.md` and
-`broker-changes-are-minting-changes.md`, landing in `docs/issues/` with
+issues are `service-audit-log-and-alerts.md`,
+`service-roots-not-in-secrets-store.md` and
+`service-changes-are-minting-changes.md`, landing in `docs/issues/` with
 the daily audit harvest.
 
 ## Options considered
@@ -56,7 +56,7 @@ Harden in layers, cheapest and most useful first. Each layer is one issue
 in `docs/issues/` under the epic `secrets / Broker hardening`:
 
 1. **Now: Access in front of the broker** (option B,
-   [broker-access-service-token.md](../issues/broker-access-service-token.md)).
+   [service-access-service-token.md](../issues/service-access-service-token.md)).
    The Access application and policy are OpenTofu in `infra` (decision
    0007). The service token's secret is never in state, so it is made by
    API, not by OpenTofu (IAC-002). The broker also checks Access's signed
@@ -65,9 +65,9 @@ in `docs/issues/` under the epic `secrets / Broker hardening`:
 2. **Now: log, alert and lock out** (option D, the audit's issue), plus
    the audit's Secrets Store and `minting` path issues.
 3. **Next: rotate the agent key every 30 days** (option C,
-   [broker-agent-key-rotation.md](../issues/broker-agent-key-rotation.md)).
+   [service-agent-key-rotation.md](../issues/service-agent-key-rotation.md)).
 4. **Later: mTLS or platform identity** (options A and E,
-   [broker-client-certificates.md](../issues/broker-client-certificates.md)),
+   [service-client-certificates.md](../issues/service-client-certificates.md)),
    when Claude cloud sessions can present a client certificate or a
    workload identity token, and the broker has a custom domain under
    decision 0031.

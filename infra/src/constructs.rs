@@ -331,7 +331,7 @@ pub struct AccessApp {
     /// `"/version.json"`).
     pub bypass_paths: Vec<String>,
     /// Paths under `domain` that Access protects, for an app that guards
-    /// only part of a Worker (such as the secrets broker's `/admin`). Empty
+    /// only part of a Worker (such as secret management's `/admin`). Empty
     /// protects the whole host.
     pub protected_paths: Vec<String>,
     /// The ID of an application made by hand before it was code, imported

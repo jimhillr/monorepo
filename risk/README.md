@@ -10,7 +10,7 @@ bug bounty ([glossary](../standards/docs/glossary.md#risk)). Its owner is
 | Where | What |
 | --- | --- |
 | [docs/decisions/](docs/decisions/README.md) | The domain's decisions, starting with the [bug bounty](docs/decisions/0001-bug-bounty-program.md) |
-| [docs/roadmap.md](docs/roadmap.md) | The technical roadmap, including work other domains own for end users, such as hardening the secrets broker |
+| [docs/roadmap.md](docs/roadmap.md) | The technical roadmap, including work other domains own for end users, such as hardening secret management |
 | [docs/plans/](docs/plans/) | Plans, including the [bug bounty plan](docs/plans/2026-11-bug-bounty.md) with the draft policy and the [risk check plan](docs/plans/2026-11-threat-check.md) |
 | [`model/`](model/) and [`cli/`](cli/) | The risk check: each project's risk model (`docs/threat.toml`), held to the rules |
 | [standards/docs/security.md](../standards/docs/security.md) | The repo-wide security rules, which link here |

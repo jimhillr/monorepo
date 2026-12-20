@@ -49,7 +49,7 @@ The next 429 will name its limit.
 
 ## What changes
 
-Done in this PR (secrets/broker):
+Done in this PR (secrets/service):
 
 1. The broker keeps the installation id and the agent installation token in
    the isolate and reuses the token until 10 minutes before it expires

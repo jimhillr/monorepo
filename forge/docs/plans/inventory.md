@@ -197,7 +197,7 @@ These processes have no case in decision 0001. I've sent this list to the confor
 | What we use | GitLab Free | Plan |
 | --- | --- | --- |
 | Required approvals (Default ruleset) | No | `jimhillr/gate` status |
-| Environments with required reviewers (`infra-credentials`) | No | Stays on GitHub until the OIDC broker |
+| Environments with required reviewers (`infra-credentials`) | No | Stays on GitHub until the OIDC token exchange |
 | Push protection | No push rules | gitleaks in hooks and CI (exists) |
 | Dependency scanning and alerts | No | osv-scanner and Renovate |
 | CodeQL | SAST is free (Semgrep-based) | Our own Semgrep job, so every host is the same |
@@ -209,6 +209,6 @@ These processes have no case in decision 0001. I've sent this list to the confor
 ## Jim's answers (2026-11-28)
 
 1. **GitLab import:** none for now. Re-check the PRs merged after #921 when GitHub returns.
-2. **Credential jobs:** yes. `infra-mint` and the credential tier of `infra-apply` stay GitHub-only, behind Jim's `infra-credentials` approval, until the phase 4 secret broker.
+2. **Credential jobs:** yes. `infra-mint` and the credential tier of `infra-apply` stay GitHub-only, behind Jim's `infra-credentials` approval, until the phase 4 secret secret management.
 3. **Vulnerability reporting:** Jim asked for a proposal and a tech selection, then accepted [decision 0003](../decisions/0003-vulnerability-reporting.md). It lands in the risk domain ([issue](../issues/forge-phase-1-risk-domain.md)) and uses `security@jimhillr.com` through Cloudflare Email Routing, `security.txt` on every site, and GitHub PVR kept on.
 4. **Game downloads:** yes. They move from GitHub Releases to R2, with GitHub Releases kept as a mirror. This goes ahead together with the R2 backups approval in decision 0002.

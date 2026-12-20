@@ -24,7 +24,7 @@ Configuring Antigravity's global network allow-list, persisting `/home/antigravi
 ## Before you start
 
 - [Set up the GitHub repository](github-repo-setup.md) done (`jimhillr/monorepo` must be public for anonymous HTTPS cloning).
-- [Enable Cloudflare Access browser approval on `jimhillr-secrets`](../../../secrets/docs/runbooks/broker-browser-approval.md) done (one-time per repo; skip if another owner already enabled it).
+- [Enable Cloudflare Access browser approval on `jimhillr-secrets`](../../../secrets/docs/runbooks/browser-approval.md) done (one-time per repo; skip if another owner already enabled it).
 - Do **not** connect your personal GitHub OAuth plugin in Antigravity Customizations. Connecting it exposes your personal GitHub identity to the VM, which violates the [AGENTS.md](../../../AGENTS.md) rule that every agent commit and PR is authored by `jimhillr-agt`.
 
 ## Steps
@@ -36,14 +36,14 @@ Open Antigravity's global **network access permissions** and set every host belo
 > [!IMPORTANT]
 > Setting hosts to **Ask** does not work for cloud VM shell commands (`git`, `cargo`, `curl`) or non-interactive `/home/antigravity/env-setup.sh` runs — DNS resolution fails with `Could not resolve host` unless each host is set to **Allow**.
 
-**Required for anonymous clone, `chores`, `genai`, Rust builds, broker auth, and dual-forge pushes:**
+**Required for anonymous clone, `chores`, `genai`, Rust builds, secret management auth, and dual-forge pushes:**
 
 | Host | Purpose |
 | --- | --- |
 | `github.com` | Anonymous HTTPS clone/fetch and `jimhillr-agt` pushes |
 | `api.github.com` | GitHub REST API (`chores creds pr`, `chores forge mr`, `genai bootstrap`, CI status checks) |
 | `gitlab.com` | Dual-forge pushes (`chores creds push`, sent with `-o ci.skip`) |
-| `jimhillr-secrets.jim-hill-r.workers.dev` | Secrets broker (`/device/*` session login/refresh and `/mint` 1-hour forge tokens) |
+| `jimhillr-secrets.jim-hill-r.workers.dev` | secret management (`/device/*` session login/refresh and `/mint` 1-hour forge tokens) |
 | `index.crates.io` | Cargo sparse registry index |
 | `static.crates.io` | Cargo crate downloads |
 | `static.rust-lang.org` | Rust toolchain/target downloads if needed |
@@ -133,7 +133,7 @@ fi
 
 ### 3. Authenticate a session with `chores creds login` (per new session or every 5 days)
 
-Each fresh cloud VM starts without a cached broker session. When `/start-orchestrator` (`genai bootstrap --fetch`) reports `status: needs_login` — or when authenticating manually:
+Each fresh cloud VM starts without a cached secrets session. When `/start-orchestrator` (`genai bootstrap --fetch`) reports `status: needs_login` — or when authenticating manually:
 
 1. Run in the VM:
    ```bash
@@ -164,7 +164,7 @@ Each fresh cloud VM starts without a cached broker session. When `/start-orchest
 None in `/home/antigravity/env-setup.sh`, git, or chat transcripts.
 
 - Only per-session credentials live in the VM at `~/.cache/jimhillr/creds/session.json` (`0600`), alongside short-lived 1-hour forge tokens cached in `~/.cache/jimhillr/creds/`.
-- The broker stores only SHA-256 hashes of session and refresh tokens and can revoke any individual session immediately at `https://secrets.jimhillr.com/admin/sessions`.
+- Secret management stores only SHA-256 hashes of session and refresh tokens and can revoke any individual session immediately at `https://secrets.jimhillr.com/admin/sessions`.
 
 ## Common gotchas
 
@@ -192,7 +192,7 @@ readlink "$HOME/.agents/skills"
 # 2. Confirm git identity and credential helpers override /etc/gitconfig
 git -C ~/jimhillr/monorepo config --list --show-origin | grep -E 'user\.|credential\.'
 
-# 3. Confirm broker token minting for both forges (without printing token values)
+# 3. Confirm secret management token minting for both forges (without printing token values)
 chores creds token github.com >/dev/null && echo "github mint ok"
 chores creds token gitlab.com >/dev/null && echo "gitlab mint ok"
 
@@ -210,5 +210,5 @@ Expected results:
 
 ## Undo or rotate
 
-- **Revoke one session immediately:** Open `https://secrets.jimhillr.com/admin/sessions` in a browser and click **Revoke**. The VM's `session.json` is cleared automatically on the next broker call.
+- **Revoke one session immediately:** Open `https://secrets.jimhillr.com/admin/sessions` in a browser and click **Revoke**. The VM's `session.json` is cleared automatically on the next secrets call.
 - **Tear down Gemini/Antigravity access:** Remove `/home/antigravity/env-setup.sh` from the Antigravity project configuration, revoke any active sessions at `/admin/sessions`, and remove the allow-listed hosts in Antigravity's network permissions. No static credentials need rotating because none are stored in Antigravity.

@@ -68,7 +68,7 @@ pub fn parse_job(stem: &str, text: &str) -> std::result::Result<JobFile, String>
     for cred in &job.credentials {
         if cred.trim().is_empty() || cred.contains('=') || cred.contains(' ') {
             return Err(format!(
-                "credential `{cred}` must be a broker credential name, never a secret value"
+                "credential `{cred}` must be a secrets credential name, never a secret value"
             ));
         }
     }

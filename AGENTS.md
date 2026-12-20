@@ -195,7 +195,7 @@ repo, rather than in any one agent tool's settings.
   (vendor API, `wrangler`, connector, dashboard); put the change in a PR
   for `infra` or Push Main CI/CD. Only a break-glass Jim starts is
   exempt. Secrets and credentials are outside the IaC rule but are
-  minted (Infra Mint or the broker), as short-lived as possible and
+  minted (Infra Mint or secret management), as short-lived as possible and
   rotated by re-minting, with as few hand-made roots as possible: rules
   7 to 9 in
   [standards/docs/security.md](standards/docs/security.md#rules),

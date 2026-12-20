@@ -51,7 +51,7 @@ flowchart TD
   HEAD:chores)"`, then `sha256sum -c` against a file from the same release,
   then the "Land" step runs it with the lease's push token and
   `GITLAB_GATE_PUSH_TOKEN`.
-- [secrets/broker/src/github.rs](../../../secrets/broker/src/github.rs),
+- [secrets/service/src/github.rs](../../../secrets/service/src/github.rs),
   `agent_token_request`: `contents: write`. GitHub's Releases API needs
   only that permission to create a release and to delete and upload assets.
 - Live, read with `gh api repos/jimhillr/monorepo/releases`: the five
@@ -140,7 +140,7 @@ defines two priorities.
 - AR-08: `BLOCKING_LABELS` and `check_agent_attention` in
   [forge/reviewer/src/rules.rs](../../../forge/reviewer/src/rules.rs); the
   agent token's `issues: write` and `pull_requests: write` in
-  [secrets/broker/src/github.rs](../../../secrets/broker/src/github.rs).
+  [secrets/service/src/github.rs](../../../secrets/service/src/github.rs).
 - AR-09: [pane/model/src/acks.rs](../../../pane/model/src/acks.rs),
   `STORAGE_KEY`; [decision 0014](../../../standards/docs/decisions/0014-faster-pr-approvals.md).
 - AR-10: `--html` in
@@ -155,7 +155,7 @@ defines two priorities.
 - AR-12: the Harvest section of
   [.agents/skills/run-an-actor/SKILL.md](../../../.agents/skills/run-an-actor/SKILL.md).
 - AR-13: `stop` and `budget_call` in
-  [secrets/broker/src/glue.rs](../../../secrets/broker/src/glue.rs).
+  [secrets/service/src/glue.rs](../../../secrets/service/src/glue.rs).
 - AR-14: [telemetry/src/lib.rs](../../../telemetry/src/lib.rs) and
   [telemetry/src/event.rs](../../../telemetry/src/event.rs).
 

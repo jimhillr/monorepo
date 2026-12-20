@@ -11,4 +11,4 @@ order: 40
 
 - Needs: Jim's approval (decision 0010)
 
-Together with the forge phase 4 OIDC broker. The `infra-credentials` lease requires Jim's approval record from pane. Until then these jobs stay GitHub-only, as Jim decided.
+Together with the forge phase 4 OIDC token exchange. The `infra-credentials` lease requires Jim's approval record from pane. Until then these jobs stay GitHub-only, as Jim decided.

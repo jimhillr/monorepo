@@ -23,7 +23,7 @@ clicks. A key lives only with the one job that uses it: never in git,
 OpenTofu state, a GitHub secret, a chat or a note (stance rule 10, "fewer
 copies"; the same posture as the GitHub App keys in
 [github-apps.md](../../../forge/docs/runbooks/github-apps.md)). When the
-secrets broker's Secrets Store is live, keys move there instead.
+secret management's Secrets Store is live, keys move there instead.
 
 ## Why a person
 

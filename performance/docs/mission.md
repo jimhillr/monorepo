@@ -6,7 +6,7 @@ Every jimhillr service and site stays fast for its users and inside the free pla
 
 Jim, 2026-11-28: "How are we handling performance testing? We need to add a tech solution for that?" Then Jim, 2026-11-29: "Do we have a performance domain?" The coordinator answered that we didn't: web performance sat inside the web standard (WEB-3xx, Lighthouse CI and `chores site-check`), and nothing owned backend performance. Jim: "Yes" to creating one.
 
-Backend speed matters more here than in most places because we run on Workers Free. A Worker that takes more than 10 ms of CPU doesn't get slower, its request fails. A bundle over 3 MB doesn't deploy. Twelve Workers and a dozen sites already run on that plan, and the management apps, the secrets broker and the deploy domain's Worker are all coming. Nobody was watching how close any of them are.
+Backend speed matters more here than in most places because we run on Workers Free. A Worker that takes more than 10 ms of CPU doesn't get slower, its request fails. A bundle over 3 MB doesn't deploy. Twelve Workers and a dozen sites already run on that plan, and the management apps, secret management and the deploy domain's Worker are all coming. Nobody was watching how close any of them are.
 
 ## Vision (10 years)
 

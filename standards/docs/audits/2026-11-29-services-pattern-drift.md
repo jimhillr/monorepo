@@ -31,7 +31,7 @@ no `docs/project.toml` but secrets' says `kind = "service"` yet
 
 | Service | Kind of deploy | `/version.json` | Health route | `preview_urls` | evals after deploy | threat model |
 | --- | --- | --- | --- | --- | --- | --- |
-| `secrets/broker` (`jimhillr-secrets`) | Worker, Durable Object | in code, live but empty | `/health`, text `ok` | unset (on) | none (no `evals.toml`) | none |
+| `secrets/service` (`jimhillr-secrets`) | Worker, Durable Object | in code, live but empty | `/health`, text `ok` | unset (on) | none (no `evals.toml`) | none |
 | `forge/merger` | Worker, cron | in code, no vars on main | `/health`, JSON `{"status":"ok"}` | unset (on) | none (no `evals.toml`) | none (tracked) |
 | `telemetry` | Worker, Analytics Engine | !54 adds a copy | none | unset (on) | `http` evals on `/event` | yes |
 | `tofu_state` | Worker, D1, own workflow | !54 adds a copy | none | `false` | none run (tracked) | yes |
@@ -39,7 +39,7 @@ no `docs/project.toml` but secrets' says `kind = "service"` yet
 | `bear_down`, `cahokia`, `cookbook`, `controlled_chaos`, `design_system`, `sparkhill` website and webapp | Pages | !54 writes a file | none | Pages previews (THR-003) | yes | yes |
 
 Read in full: every `wrangler.toml`; the Worker entry points
-(`secrets/broker/src/{lib,glue}.rs`, `forge/merger/src/lib.rs`,
+(`secrets/service/src/{lib,glue}.rs`, `forge/merger/src/lib.rs`,
 `telemetry/src/lib.rs`, `tofu_state/src/lib.rs`, `pane/cloudflare/src/api.rs`);
 the broker and merger READMEs; the shared deploy tasks in
 `standards/tasks/`; the deploy and plan jobs of
@@ -61,7 +61,7 @@ sandbox. The other hosts were refused by the sandbox's network policy.
 No two Workers report health the same way. The broker answers
 `GET /health` with plain `ok`, the merger answers `{"status":"ok"}`, pane
 answers `/api/health`, and telemetry and tofu_state have none.
-`version_json()` is copied byte for byte in `secrets/broker/src/lib.rs`
+`version_json()` is copied byte for byte in `secrets/service/src/lib.rs`
 and `forge/merger/src/lib.rs`, and !54 adds two more copies in telemetry
 and tofu_state. Only the merger and telemetry's copies send
 `Cache-Control: no-store`.
@@ -148,7 +148,7 @@ responses send none, unlike telemetry's. secrets also has no
 `docs/cost.toml` for the Worker and its Durable Object.
 
 Issues: [merger-evals](../../../forge/docs/issues/merger-evals.md),
-[broker-evals-threat-cost](../../../secrets/docs/issues/broker-evals-threat-cost.md).
+[broker-evals-threat-cost](../../../secrets/docs/issues/service-evals-threat-cost.md).
 The forge threat model is already tracked (see below).
 
 ## Smaller notes
@@ -188,9 +188,9 @@ The forge threat model is already tracked (see below).
 - A threat model for forge (the gate Worker and its tokens): item 4 of
   [forge/docs/issues/forge-phase-1-risk-domain.md](../../../forge/docs/issues/forge-phase-1-risk-domain.md).
 - The broker's mint log and alerts: the secrets actor's
-  `secrets/docs/issues/broker-audit-log-and-alerts.md` (inbox, today).
+  `secrets/docs/issues/service-audit-log-and-alerts.md` (inbox, today).
 - The broker and gate missing from deploy's targets and bootstrap rule:
-  the operate actor's `deploy/issues/targets-miss-broker-and-gate.md`
+  the operate actor's `deploy/issues/targets-miss-secrets-and-gate.md`
   (inbox, today).
 - The watchdog that would read these routes: !65's
   `status-phase-4-watchdog.md` and standards decision 0023.
