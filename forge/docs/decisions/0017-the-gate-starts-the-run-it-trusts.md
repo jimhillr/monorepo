@@ -8,6 +8,11 @@
   if the run attaches a checksum of the actual binary that ran and the
   API could compare checksum to real binaries to ensure that it's all
   good."
+- Reworked after Jim, 2026-12-20 06:47 UTC: "agents are still running it
+  then we are running it again on runners that cost money. The point is
+  to never duplicate work in paying for", and 06:48 UTC: "Can't lefthook
+  prevent a commit from going through? ... in theory every commit is
+  guaranteed to have gone through lefthook right?"
 - Research: [Can a rogue agent be held to a real CI run?](../research/2026-12-guaranteed-ci-runs.md)
 - Amends: [forge decision 0016](0016-signed-ci-results.md) points 3 and 4
   (tier B and revocation) and phase 3 of the
@@ -34,11 +39,44 @@ believed, so no checksum, signature or challenge closes the gap. What
 closes it is taking the verdict away from the session. The session
 supplies a commit; the gate starts the run and reads the result.
 
-That sounds like going back to one forge run per change, which is the
-cost 0016 set out to cut. It isn't, because we already pay for a trusted
-run of every landing, on main, after it lands. Moving that run in front
-of the landing and sharing it across approved changes gives the
-guarantee for about the minutes main uses today.
+That sounds like paying twice: the agent runs CI, then a paid runner
+runs it again. It isn't, once the runs are counted (next section). We
+already pay for one trusted run of every landing, on main, after it
+lands, and no design that protects users can drop it. This decision
+moves that one run in front of the landing and deletes every other paid
+run.
+
+## What we pay for, counted
+
+The agent's sandbox costs no money per minute. Forge runners and
+Cloudflare Containers do. So "run CI once" means one *paid* run.
+Per change, with the trusted run before a deploy kept (standards
+decision 0040, and user trust comes first):
+
+| Design | In the agent's sandbox (no money) | Paid runs |
+| --- | --- | --- |
+| Today | Lefthook runs the affected checks | 1 PR run for each ready change, plus the main run |
+| 0016 as written | The same, and it counts | About 0.37 PR runs for each change (protected paths and re-checks), plus the main run |
+| 0016 with re-checks at 0% | The same, and it counts | The main run only. A bad change is found after main moved |
+| This decision | The same, as a hint | The gate's run only, shared by a batch. It *is* the main run, done before main moves |
+| No trusted run at all | The same, and it is the only run, deploys included | None. A faked pass reaches users. Not offered |
+
+So the fewest paid runs any safe design can have is one per batch of
+landings, and this decision has exactly that. The choice left is where
+that one run sits: before main moves (this decision) or after (0016 with
+re-checks at 0%, plus an automatic revert). The paid minutes are the
+same.
+
+### Why lefthook alone can't be the guarantee
+
+Lefthook stops a commit on a machine that plays along. It is a script on
+the agent's machine, so a session can skip it (`--no-verify`,
+`LEFTHOOK=0`, deleting the hook, or building the commit without `git
+commit`). The relay is different: every agent push goes through it and
+no session controls it. So the relay can make the run impossible to
+*skip*: it refuses a push whose head commit has no complete author
+result. It still can't tell a true result from a typed one, which is
+why one run the agent can't reach has to stay.
 
 ## Options considered
 
@@ -55,15 +93,27 @@ guarantee for about the minutes main uses today.
 4. **The gate starts one run on the commit that will land, shared by
    every change approved by then (chosen).** No session can write a
    verdict. Every commit on main has a trusted run of its own tree.
-   Fewer trusted minutes than option 1. Landing waits for that run.
+   One paid run for each batch, and no other. Landing waits for that run.
+5. **0016 with re-checks at 0%, the main run as the only paid run, and
+   an automatic revert.** The same paid minutes as option 4, and landing
+   in seconds. A faked or wrong pass lands on main, breaks it for every
+   agent that branches next, and is found and reverted afterward.
+5. **0016 with re-checks at 0%, the main run as the only paid run, and
+   an automatic revert.** The same paid minutes as option 4 and landing
+   in seconds. A faked or wrong pass lands on main, breaks it for every
+   agent that branches next, and is found and reverted afterward.
 
 ## Decision
 
-1. **Sessions never write verdicts.** What `chores ci run` posts
-   (0016 tier B) is stored and shown as an **author hint**: unverified,
-   useful for the agent, for Jim's Approve page and for ordering, and
-   never enough to move main. The session's token can post hints and
-   nothing else on the results API.
+1. **Sessions never write verdicts, and can't skip the run.** What
+   `chores ci run` posts (0016 tier B) is stored and shown as an
+   **author hint**: unverified, and never enough to move main. The
+   session's token can post hints and nothing else on the results API.
+   The relay refuses a push to a `claude/*` branch whose head commit has
+   no complete hint (every required check passed, failed or skipped with
+   a reason, clean worktree), so skipping lefthook no longer works. The
+   hint costs no money and is what keeps the paid run green the first
+   time.
 2. **Main moves only on a run the gate started.** For each landing the
    gate builds the landing commit, pushes it to `gate/<sha>` (a branch
    namespace only the gate may write, on a forge ruleset), and a
@@ -86,9 +136,12 @@ guarantee for about the minutes main uses today.
    which projects failed, then in half, until the failing change is
    alone. It goes back to its author with the log, and one retry rules
    out a flaky test first.
-6. **The main run reuses the gate's run.** Same commit id, so a check
-   the gate's run passed is done. The full suite before a deploy
-   (decision 0040) adds only what the gate's run didn't cover.
+6. **The gate's run is the main run, so nothing is paid for twice.** It
+   runs what Push Main would run for that landing. Main then holds the
+   same commit id, so Push Main goes straight to deploying it (the
+   deploy-only path `chores main-deploy` already has) and no paid check
+   repeats. Pull request CI on forge runners is switched off for
+   agent changes.
 7. **Hints keep batches green.** A change with no green hint for every
    required check is run alone, after hinted changes. An author whose
    green hint is followed by a red gate run is counted; at three in a
@@ -134,9 +187,12 @@ roadmap's target is under 2 minutes from approval to landed. Approval to
 *deployed* doesn't get slower, because the deploy already waited for a
 run on main that this one replaces.
 
-If that wait matters more than the guarantee, option 1 (0016 as written)
-is the alternative, with its honest odds: a fake pass reaches main about
-9 times in 10 and reaches users never.
+If that wait matters more than a main that is never broken, option 5 is
+the alternative at the same paid minutes: land in seconds on the
+author's result, let the main run be the one paid run, and revert what
+it catches. A fake pass then reaches main every time and users never.
+Option 1 (0016 as written) pays for re-checks on top and still lets 9
+fakes in 10 reach main.
 
 A later tuning can win some time back: when the line is empty, start the
 gate run as soon as a change has a full green hint, before Jim approves,
@@ -149,7 +205,7 @@ Estimates. Phase 1 of 0016 (shadow) measures the real shares first.
 
 | | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now (~40 changes a day) | \$0 on forge runners: no per-PR run, and the gate run takes the place of most of the main run. On the Containers seat instead, about \$0.03 a run on a 4 vCPU instance for 5 minutes (Cloudflare's listed rates, search results 2026-12-20), so about \$15 for 15 batches a day before the included allowance: over the \$5 Cloudflare alert, so it stays off until Jim says. | Forge minutes: about what main runs use today, plus reruns for red batches (expected under 1 in 20). Zero per-PR minutes, against about 37% of today's under 0016. | About 6 thread days: gate-started run and pulled verdicts (already planned as `land-safety-fresh-ci`), one-batch-at-a-time, reuse on main, hints on the Approve page. Saves about 2 days of 0016 phase 3 (draws, top-ups, revocation). |
+| Now (~40 changes a day) | \$0 on forge runners: no per-PR run, and the gate run is the main run. On the Containers seat instead, about \$0.03 a run on a 4 vCPU instance for 5 minutes (Cloudflare's listed rates, search results 2026-12-20), so about \$15 for 15 batches a day before the included allowance: over the \$5 Cloudflare alert, so it stays off until Jim says. | Forge minutes: about what main runs use today, plus reruns for red batches (expected under 1 in 20). Zero per-PR minutes, against about 37% of today's under 0016. | About 6 thread days: gate-started run and pulled verdicts (already planned as `land-safety-fresh-ci`), one-batch-at-a-time, reuse on main, hints on the Approve page. Saves about 2 days of 0016 phase 3 (draws, top-ups, revocation). |
 | 5x | \$0 on forge runners. Batches get bigger, not more frequent. | One run at a time becomes the limit: about 140 runs a day at 10 minutes each. Lanes by project (roadmap phase 6) lift it. | About 3 more days for lanes. |
 | 100x | Runner cost grows with batches a day, not changes: a Containers bill in the low hundreds of dollars, or our own runner. | Batch size, and red batches costing several reruns. | The window that grows and shrinks (roadmap phase 6). |
 

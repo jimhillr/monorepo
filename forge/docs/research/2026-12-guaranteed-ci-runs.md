@@ -42,6 +42,28 @@ over those pages and are marked where a result was thin.
    didn't attack the runner from inside (true of forge CI today), and
    that the companies operating the runners are honest.
 
+## Paying for one run, and where lefthook fits
+
+Jim, 2026-12-20 06:47 UTC: "agents are still running it then we are
+running it again on runners that cost money. The point is to never
+duplicate work in paying for." And 06:48 UTC: "Can't lefthook prevent a
+commit from going through? ... in theory every commit is guaranteed to
+have gone through lefthook right?"
+
+- **Lefthook guarantees nothing about a session that wants around it.**
+  It is a script on the agent's machine: `--no-verify`, `LEFTHOOK=0`,
+  deleting the hook or building the commit by hand all skip it.
+- **The relay can make it unskippable, not unforgeable.** Every agent
+  push goes through the relay, which no session controls. It can refuse
+  a push whose head commit has no complete author result. That ends
+  skipping. A session can still post a result it typed.
+- **The agent's run costs no money; the trusted run is one we already
+  pay for.** A trusted run before any deploy stays (standards decision
+  0040). The design below makes that run the only paid one: no PR run,
+  no re-check run, and the main run is not repeated because the gate
+  already ran the same commit. The count for each design is in decision
+  0017.
+
 ## Two different attackers
 
 The gap in 0016 mixes two cases that need different answers.
