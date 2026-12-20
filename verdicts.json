@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T16:15:12.627423062Z",
+  "generated_at": "2026-12-20T16:26:10.837244598Z",
   "coverage": {
     "projects": 40,
     "projects_with_requirements": 16,
@@ -204,7 +204,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-20 16:13:34.211389851 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-20 16:24:43.404163553 UTC"
           ]
         },
         {
@@ -213,7 +213,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-20 16:13:34.211389851 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-20 16:24:43.404163553 UTC"
           ]
         },
         {
@@ -222,7 +222,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-20 16:13:34.211389851 UTC"
+            "live-archive-index failed in cd at 2026-12-20 16:24:43.404163553 UTC"
           ]
         },
         {
