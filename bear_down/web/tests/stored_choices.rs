@@ -162,3 +162,18 @@ fn the_privacy_manifest_names_every_host_the_page_may_reach() {
         assert!(listed, "docs/privacy.toml doesn't name {host}");
     }
 }
+
+#[test]
+fn the_consent_hash_matches_the_manifest() {
+    // A saved consent answer counts only while it matches the manifest, so
+    // adding or changing a consent-needing entry asks again.
+    let source = read(&web_dir().join("src/feedback.rs"));
+    let expected = format!(
+        "pub const CONSENT_HASH: &str = \"{}\";",
+        manifest().consent_hash()
+    );
+    assert!(
+        source.contains(&expected),
+        "set CONSENT_HASH in src/feedback.rs: {expected}"
+    );
+}

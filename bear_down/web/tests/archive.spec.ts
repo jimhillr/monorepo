@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './app';
+import { test, expect, consent, type Page } from './app';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -54,6 +54,7 @@ test.describe('Past weeks @req:BEAR-014', () => {
     const entries: ArchiveEntry[] =
       currentWeek !== null ? [past2, past1, { season, week: currentWeek }] : [past2, past1];
 
+    await consent(page, ['experiment', 'measurement']);
     const events = await stubTelemetry(page);
     await stubArchive(page, entries);
     await page.goto('/?arm=a');

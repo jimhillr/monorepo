@@ -5,7 +5,7 @@
 # when the page writes a storage key this file or the guide leaves out.
 
 app = "Bear Down"
-last_changed = "2026-12-19"
+last_changed = "2026-12-20"
 
 [[stored]]
 key = "bear_down.star"
@@ -39,15 +39,15 @@ why = "An older version of the page kept every team you picked here. The page no
 key = "bear_down.ab_id"
 kind = "local_storage"
 purpose = "experiment"
-lifetime = "Until you clear site data"
-why = "A random id that keeps you on the same version of the page, A or B. Only the version is ever sent, never the id."
+lifetime = "Until you clear site data or withdraw consent"
+why = "Only if you agree to experiments: a random id that keeps you on the same version of the page, A or B. Without it the page picks a version each time it loads and keeps nothing. Only the version is ever sent, never the id."
 
 [[stored]]
 key = "bear_down.seen"
 kind = "session_storage"
 purpose = "measurement"
 lifetime = "Until you close the tab"
-why = "A mark that you opened a ranking this visit (bear_down.seen.…), so the page reports it at most once. Not made when Do Not Track or Global Privacy Control is on."
+why = "Only if you agree to measurement: a mark that you opened a ranking this visit (bear_down.seen.…), so the page reports it at most once. Never made when Do Not Track or Global Privacy Control is on."
 
 [[stored]]
 key = "static.cloudflareinsights.com"
@@ -77,7 +77,7 @@ purpose = "necessary"
 counts_only = true
 
 [[sent]]
-what = "Which ranking and which version of the page (A or B) you opened, once per visit, with no id. Not sent under Do Not Track or Global Privacy Control."
+what = "Only if you agree to measurement: which ranking and which version of the page (A or B) you opened, once per visit, with no id. Never sent under Do Not Track or Global Privacy Control."
 to = "Our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev, on Cloudflare"
 why = "To count views of each version of the page."
 kept = "About 90 days"

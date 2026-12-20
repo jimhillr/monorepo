@@ -90,6 +90,12 @@ impl Arm {
 /// The `localStorage` key of this browser's random A/B id.
 pub const ARM_ID_KEY: &str = "bear_down.ab_id";
 
+/// The fingerprint of `docs/privacy.toml`'s consent-needing entries
+/// (`design_system_privacy::Manifest::consent_hash`), which a saved consent
+/// answer must match. `tests/stored_choices.rs` fails when the manifest
+/// changes without it.
+pub const CONSENT_HASH: &str = "a741b64ac0f1a2bb";
+
 /// The `sessionStorage` key that records an exposure, so each visit sends
 /// one per team, arm, week and tab.
 pub fn exposure_key(team: &str, arm: Arm, season: u16, week: u8, goal: Goal) -> String {

@@ -1,4 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * The page's guide is prerendered into index.html in the app's own markup
@@ -37,3 +39,24 @@ export const test = base.extend<{ rawGoto: Page['goto'] }>({
 });
 
 export { expect, type Page };
+
+/**
+ * The fingerprint of `docs/privacy.toml`'s consent-needing entries, as the
+ * page knows it (`CONSENT_HASH` in `src/feedback.rs`).
+ */
+function consentHash(): string {
+  const source = readFileSync(join(__dirname, '../src/feedback.rs'), 'utf8');
+  const hash = /pub const CONSENT_HASH: &str = "([0-9a-f]{16})";/.exec(source)?.[1];
+  if (!hash) throw new Error('CONSENT_HASH not found in src/feedback.rs');
+  return hash;
+}
+
+/**
+ * Saves a consent answer granting `granted` (`experiment`, `measurement`),
+ * as the design system's consent banner will (design_system decision 0001),
+ * before the page loads.
+ */
+export async function consent(page: Page, granted: string[]): Promise<void> {
+  const answer = JSON.stringify({ hash: consentHash(), at: Date.now(), granted });
+  await page.addInitScript((value) => localStorage.setItem('jimhillr.consent.v1', value), answer);
+}

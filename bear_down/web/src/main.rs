@@ -25,13 +25,13 @@ use data::{
     signed_percent, swing_for, swing_percent, timestamp,
 };
 use design_system_dioxus::{
-    Choice, FooterLink, FundingBanner, Icon, IconName, Runway, SchemeToggle, SiteFooter,
-    Stylesheets, Support, SupportNote, set_theme, use_theme,
+    Choice, ConsentPurpose, FooterLink, FundingBanner, Icon, IconName, Runway, SchemeToggle,
+    SiteFooter, Stylesheets, Support, SupportNote, consent_given, set_theme, use_theme,
 };
 use dioxus::prelude::*;
 use feedback::{
-    ARM_ID_KEY, Arm, Assessment, MAX_NOTE, TELEMETRY_URL, exposure, exposure_key, verdict,
-    what_is_sent,
+    ARM_ID_KEY, Arm, Assessment, CONSENT_HASH, MAX_NOTE, TELEMETRY_URL, exposure, exposure_key,
+    verdict, what_is_sent,
 };
 
 /// The page's own styles, linked as a file so the CSP needs no
@@ -695,7 +695,10 @@ fn Guide(
     let team_now = rooting.team.clone();
     use_effect(move || {
         let goal = goal();
-        if let Some(week) = week_now.filter(|_| tracking_allowed()) {
+        // Only with `measurement` consent, which Do Not Track and Global
+        // Privacy Control count as refused (design_system decision 0001).
+        let measured = consent_given(ConsentPurpose::Measurement, CONSENT_HASH);
+        if let Some(week) = week_now.filter(|_| measured) {
             let key = exposure_key(&team_now, arm, season, week, goal);
             if mark_once(session_storage(), &key) {
                 post(exposure(&team_now, arm, season, week, goal));
@@ -1105,23 +1108,43 @@ fn small_edge(team: &str, swing: f64, std_error: Option<f64>, goal: Goal, arm: A
     )
 }
 
-/// This browser's A/B arm: `?arm=a` or `?arm=b` if given, otherwise from a
-/// random id kept in `localStorage`, so the browser stays in one arm all
-/// season. Without storage the page falls back to arm A.
+thread_local! {
+    /// The arm picked for this page load, so every part of the page shows
+    /// the same one.
+    static ARM: std::cell::OnceCell<Arm> = const { std::cell::OnceCell::new() };
+}
+
+/// This browser's A/B arm: `?arm=a` or `?arm=b` if given. Otherwise, with
+/// `experiment` consent, from a random id kept in `localStorage`, so the
+/// browser stays in one arm all season; without it, picked at random for
+/// this page load and nothing is stored (design_system decision 0001). A
+/// kept id is deleted once consent is gone.
 fn current_arm() -> Arm {
+    ARM.with(|arm| *arm.get_or_init(pick_arm))
+}
+
+fn pick_arm() -> Arm {
     let search = web_sys::window()
         .and_then(|window| window.location().search().ok())
         .unwrap_or_default();
     if let Some(arm) = Arm::from_query(&search) {
         return arm;
     }
-    let Some(storage) = local_storage() else {
-        return Arm::A;
+    let random_id = || format!("{:013x}", (js_sys::Math::random() * 2f64.powi(52)) as u64);
+    let storage = local_storage();
+    if !consent_given(ConsentPurpose::Experiment, CONSENT_HASH) {
+        if let Some(storage) = storage {
+            let _ = storage.remove_item(ARM_ID_KEY);
+        }
+        return Arm::for_id(&random_id());
+    }
+    let Some(storage) = storage else {
+        return Arm::for_id(&random_id());
     };
     let id = match storage.get_item(ARM_ID_KEY).ok().flatten() {
         Some(id) => id,
         None => {
-            let id = format!("{:013x}", (js_sys::Math::random() * 2f64.powi(52)) as u64);
+            let id = random_id();
             let _ = storage.set_item(ARM_ID_KEY, &id);
             id
         }
@@ -1228,23 +1251,6 @@ fn DisagreeBox(assessment: Assessment, matchup: String, shown: String) -> Elemen
             }
         },
     }
-}
-
-/// Whether the browser lets the page report which ranking it showed (the
-/// A/B test's exposures): Do Not Track and Global Privacy Control both turn
-/// it off. Feedback a fan sends on purpose doesn't depend on it.
-fn tracking_allowed() -> bool {
-    let Some(window) = web_sys::window() else {
-        return false;
-    };
-    let navigator = window.navigator();
-    let get = |target: &wasm_bindgen::JsValue, name: &str| {
-        js_sys::Reflect::get(target, &name.into()).unwrap_or(wasm_bindgen::JsValue::UNDEFINED)
-    };
-    let dnt = get(&navigator, "doNotTrack").as_string().as_deref() == Some("1")
-        || get(&window, "doNotTrack").as_string().as_deref() == Some("1");
-    let gpc = get(&navigator, "globalPrivacyControl").as_bool() == Some(true);
-    !(dnt || gpc)
 }
 
 fn local_storage() -> Option<web_sys::Storage> {

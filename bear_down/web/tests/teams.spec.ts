@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './app';
+import { test, expect, consent, type Page } from './app';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -38,6 +38,8 @@ const feedback = (page: Page) => page.getByRole('group', { name: /^Feedback on .
 
 test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
   test('picking a team shows its guide and puts it in the link; a plain visit opens on the Bears', { tag: '@smoke' }, async ({ page }, info) => {
+    // Views are counted only with consent (design_system decision 0001).
+    await consent(page, ['experiment', 'measurement']);
     const events = await stubTelemetry(page);
     const fetched = await stubTeams(page);
     await page.goto('/?arm=a');

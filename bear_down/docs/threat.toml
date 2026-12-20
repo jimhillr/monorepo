@@ -12,9 +12,12 @@ TEL-T1 to TEL-T4). The Worker keeps them in Analytics Engine for about 90
 days. Each Tuesday telemetry-feedback-export.yml (standards/scripts/feedback.sh)
 writes per-arm counts and note-free event lines to the public
 `feedback-data` branch; the reason's text never leaves Analytics Engine. In the
-browser, localStorage holds a random A/B id (bear_down.ab_id), and sessionStorage which tabs were reported; none of
-them is sent, only the arm (a or b). Do Not Track and Global Privacy
-Control turn exposures off; feedback is offered regardless, since the fan
+browser, only with the visitor's consent (design_system decision 0001),
+localStorage holds a random A/B id (bear_down.ab_id, `experiment`) and
+sessionStorage which tabs were reported (`measurement`, which exposures
+also need); none of them is sent, only the arm (a or b). Without consent
+the arm is picked per page load. Do Not Track and Global Privacy Control
+count as refusing; feedback is offered regardless, since the fan
 sends it deliberately and it carries no id (Jim, 2026-12-05).
 """
 
