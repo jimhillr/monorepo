@@ -69,6 +69,11 @@ Planned elsewhere, which this plan follows rather than repeats:
   is the Rust collector the free-tier usage job runs.
 - Open GitLab MRs on 2026-12-20: !133 (run-once CI), !134 (Playwright
   cache) and !135 (human-task holds). None moves a non-CI workflow.
+- Open GitHub PRs on 2026-12-20: #1700 gives the job engine a GitHub
+  App login for the cleanup jobs that #1701 then moved back to Actions,
+  so it is superseded; #1702 (merger read route for pane, private GitHub
+  phase 6) is related but moves no workflow. The rest are product,
+  Dependabot or CI changes.
 
 ## Inventory (28 workflows, 2026-12-19)
 
