@@ -12,7 +12,8 @@ const HINT_STYLE: &str = "font-size: 0.85rem; color: #555;";
 
 /// The Practice settings page's form (sparkhill decision 0007 item 3), once
 /// the settings panel behind the top-right button: Student, Sequence and
-/// Technique (`settings.rs`) and sharing for a guest. The experts' modes
+/// Technique (`settings.rs`), sharing for a guest, and
+/// **Forget this learner** (`forget_learner.rs`). The experts' modes
 /// are in the expert's Practice lab (`experts/lab.rs`), and a learner gets
 /// them from a setup link; Guardian sign-in is on the Sign in view. Save
 /// keeps them on this device, and `on_saved` takes the person back to
@@ -30,6 +31,8 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
     // The learner of a guardian's session running on this device, kept
     // with the settings while the guardian has it unlocked.
     let mut running = use_signal(|| None::<String>);
+    // The learner just forgotten, to say so.
+    let mut forgot = use_signal(|| None::<String>);
 
     // Fill in what was saved last time on this device.
     use_future(move || async move {
@@ -129,6 +132,23 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
             // carries on.
             if let Some(learner) = saved_learner() {
                 super::share_panel::SharePanel { key: "{learner}", learner }
+            }
+            // Forgetting the learner as saved (`forget.rs`); a guardian's
+            // session learner is never forgotten here.
+            if let Some(learner) = saved_learner().filter(|_| running().is_none()) {
+                super::forget_learner::ForgetLearner {
+                    key: "forget-{learner}",
+                    learner,
+                    on_forgot: move |name: String| {
+                        student.set(String::new());
+                        saved_learner.set(Some(crate::progress::DEFAULT_LEARNER.to_owned()));
+                        forgot.set(Some(name));
+                        saved += 1;
+                    },
+                }
+            }
+            if let Some(name) = forgot() {
+                p { role: "status", style: "margin: 12px 0 0;", "{name} was forgotten on this device." }
             }
         }
     }

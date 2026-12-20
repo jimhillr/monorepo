@@ -401,3 +401,70 @@ fn the_menu_opens_the_privacy_page() {
         ],
     );
 }
+
+#[test]
+fn forgetting_a_learner_asks_first_then_removes_them_from_the_device() {
+    let mut screen = Screen::new(
+        OpenSettings,
+        (),
+        &[
+            ada("Pattern"),
+            (crate::forget::sharing_js("Ada"), "false".to_string()),
+            (crate::forget::forget_js("Ada"), "4".to_string()),
+        ],
+    );
+    screen.click("Forget Ada");
+    assert_has(
+        &screen.html(),
+        &["Forget Ada on this device? Their practice can&#39;t be brought back."],
+    );
+    // Keep changes nothing.
+    screen.click("Keep Ada");
+    assert!(!screen.ran(&crate::forget::forget_js("Ada")));
+
+    screen.click("Forget Ada");
+    screen.click("Yes, forget Ada");
+    assert!(screen.ran(&crate::forget::forget_js("Ada")));
+    // Not sharing, so the experts' server is never called.
+    assert!(!screen.ran(&crate::share::grants_js("Ada", Some(crate::share::STOP))));
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            "role=\"status\"",
+            "Ada was forgotten on this device.",
+            "placeholder=\"Your name\" value=\"\"",
+            "saved 1 times",
+        ],
+    );
+}
+
+#[test]
+fn a_learner_sharing_with_an_expert_stops_sharing_before_being_forgotten() {
+    let stop = crate::share::grants_js("Ada", Some(crate::share::STOP));
+    let mut screen = Screen::new(
+        OpenSettings,
+        (),
+        &[
+            ada("Pattern"),
+            (crate::forget::sharing_js("Ada"), "true".to_string()),
+            (stop.clone(), r#"{"status":-1,"body":""}"#.to_string()),
+        ],
+    );
+    screen.click("Forget Ada");
+    assert_has(
+        &screen.html(),
+        &["Sharing with experts stops first, and everything shared is deleted."],
+    );
+    screen.click("Yes, forget Ada");
+    assert!(screen.ran(&stop));
+    // The server couldn't be reached: nothing is forgotten, and it says so.
+    assert!(!screen.ran(&crate::forget::forget_js("Ada")));
+    assert_has(
+        &screen.html(),
+        &[
+            "role=\"alert\"",
+            "Sharing couldn&#39;t be stopped, so nothing was forgotten.",
+        ],
+    );
+}

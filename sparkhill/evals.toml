@@ -385,6 +385,21 @@ kind = "cargo"
 filter = "release_adds_the_security_headers"
 
 [[eval]]
+id = "forget-a-learner-in-the-browser"
+requirement = "SPRK-006"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:forget-a-learner-in-the-browser"
+description = "Forget this learner in Practice settings asks first, then removes that learner's progress, place, modes and saved name from the device and keeps every other learner's and the device's settings (SPK-T17)."
+
+[[eval]]
+id = "forget-a-learner-stops-sharing-first"
+requirement = "SPRK-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_learner_sharing_with_an_expert_stops_sharing_before_being_forgotten"
+
+[[eval]]
 id = "connects-only-to-itself-live"
 requirement = "SPRK-006"
 stages = ["cd"]
