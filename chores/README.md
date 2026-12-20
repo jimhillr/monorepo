@@ -168,6 +168,15 @@ c pqc-deps --strict cookbook/Cargo.lock
 # Rules: standards/docs/security.md#checks.
 c secret-builds
 
+# Prebuilt CI tools pinned by sha256 in forge/ci/tools.lock (forge decision
+# 0006). key: the version key from the tool's source trees. build: static musl,
+# reproducible. pin: record a build (refuses different bytes for one key).
+# verify, fetch: run only the build pinned on origin/main; never compile.
+c tools key chores
+c tools build chores
+c tools pin chores target/tools/chores-<key>-x86_64-unknown-linux-musl --built-by github:<run>
+c tools fetch chores --store <url> --out bin/chores
+
 # NAM-202, NAM-203, NAM-207, NAM-209: every fixed name in a wrangler.toml
 # (Worker, Pages project, D1, R2, queue) is a jhr-<type>-<lifecycle>-<id>
 # resource ID with a <project>/docs/resources/<id>.toml record, or is in
@@ -304,6 +313,7 @@ project with no baseline yet, saying how to write one.
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
 | `pqc-deps` | `mise run //:audit` (any skill's hooks) | The Rust Foundation's `cargo tree \| grep` one-liners, which need every crate downloaded and a person to run them |
 | `secret-builds` | `mise run //:audit` (any skill's hooks) | Nothing: every Worker deploy compiled its dependencies with the Cloudflare token set until 2026-12-19 |
+| `tools` | none yet (the tool store's publish job and read-only jobs, forge/docs/issues/ci-speed-phase-1-chores-tools.md) | Compiling every shared CLI on every run, or trusting a GitHub release and its classical attestation |
 | `name-mutability`, `resource-id` | `mise run //:audit` (any skill's hooks) | Nothing: a new D1 database or Pages project could tie a project name to a resource that can't be renamed |
 | `effects` | `mise run //:audit` and the Security summary in PR CI | Nothing: a PR could add a call home, a file write or a read of a secret that only a reviewer reading every line would catch |
 | `licenses` | `mise run //:audit` (`--offline`) and All Licenses (PR, push and weekly) | Nothing: dependency licenses were never checked, and cargo-deny's license check failed on our own unlicensed crates |

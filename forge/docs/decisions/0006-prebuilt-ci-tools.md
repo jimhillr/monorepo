@@ -107,7 +107,7 @@ This design cuts minutes per MR roughly by a factor of four. It doesn't make Git
 ## Rollout
 
 0. **Done in the MR that adds this decision:** a light `plan` job (git and jq only) writes the child pipeline, so project jobs start beside the audit instead of after it. Expected wall time drops from ~4 minutes to ~2.
-1. `chores tools build`, `chores tools fetch` and `chores tools pin`, the `forge/ci/tools.lock` file, plus the GitLab `jimhillr-tools` project made through `infra` (decision 0007) with its protected token minted by Infra Mint (decision 0011).
+1. `chores tools build`, `chores tools fetch` and `chores tools pin`, the `forge/ci/tools.lock` file, plus the GitLab `jimhillr-tools` project made through `infra` (decision 0007) with its protected token minted by Infra Mint (decision 0011). **The commands and the lock file landed 2026-12-20** (`chores tools key/build/pin/verify/fetch`, `chores` the first entry, private GitHub plan phase 2); the store and its publish job are still to do ([issue](../issues/ci-speed-phase-1-chores-tools.md)).
 2. The `jimhillr-ci` image, and `checks.yml` switched to it: no rustup, and tools fetched instead of built.
 3. `Cargo.lock`-keyed caches for the project `ci` jobs, and minutes measured before and after.
 4. The GitHub `jimhillr-tools` repository with the same job, then Forgejo when it arrives. Update `forge/docs/cost.toml` and the radar entries for the registries.

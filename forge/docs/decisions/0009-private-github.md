@@ -1,6 +1,6 @@
 # forge decision 0009: take CI off forge runners, then make GitHub private
 
-- Status: Proposed (waiting on Jim)
+- Status: Accepted (Jim approved PR 1255, which proposed it, on GitHub 2026-12-06 21:54 UTC)
 - Date: 2026-12-06
 - Deciders: Jim
 - Asked by: Jim, 2026-12-06 21:23 UTC: "lets look at long term vision and

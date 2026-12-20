@@ -1,0 +1,9 @@
+# Pinned builds of the shared CI tools (forge decision 0006 point 6).
+# CI runs a tool only when its sha256 matches this file on main; it never
+# falls back to compiling. Written by `chores tools pin`; see
+# chores/src/tools.rs and forge/ci/README.md.
+
+[[tool]]
+name = "chores"
+manifest = "chores/Cargo.toml"
+paths = ["chores", "design_system/favicon", "auth_sdk/authz"]
