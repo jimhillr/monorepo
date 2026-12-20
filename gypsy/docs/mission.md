@@ -15,6 +15,19 @@ One map a family or group of friends shares, of the places they want to go
 and the fun things to do there, that remembers every visit: when, who came,
 and where the photos are.
 
+## Interface
+
+Jim, 2026-12-20: "Gypsy's central interface should be a map interface but
+also have a secondary interface that makes it easy to add places and
+organize places. Maybe a data table."
+
+- **The map** is the main screen: pins for places, told apart by
+  want to go and been there.
+- **The table** is the second view, for adding and organizing: one row per
+  place, sortable and filterable (status, area, last visit, who went),
+  with quick add and edit in place. Both views show the same places, so a
+  row and its pin stay in step.
+
 ## Vision
 
 Guesses for Jim to confirm or cut:

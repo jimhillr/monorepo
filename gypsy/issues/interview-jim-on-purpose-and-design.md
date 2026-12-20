@@ -15,6 +15,7 @@ Interview Jim, one question at a time, and record his answers (quoted, with the 
 - **Visits.** Date only, or times too? Anything else per visit (rating, cost, weather)?
 - **Photos.** Which album service (Google Photos, iCloud, other)? Link only, or show a cover photo?
 - **Cued.** Share code and sign-in with Cued, or keep them separate?
+- **Map and table.** Jim wants the map as the main screen and a table to add and organize places ([interface](../docs/mission.md#interface)). Which columns, filters and bulk edits does the table need? Does the table work on a phone, or is it a desktop view?
 - **Device and look.** Phone web app first? The jimhillr design system?
 - **Priority.** Where it sits against Bear Down, Blue Eel and the other products.
 - **Name.** Confirm Gypsy is for private family use only until the [name check](../docs/names/gypsy.md) conflicts are looked at again.

@@ -20,7 +20,8 @@ nothing is built. The work is tracked as issue files in
 ### Next
 
 - Write `docs/requirements.md` from the answers, with Jim's approval.
-- A first slice: people sign in, share one map, drop a pin, and log a
+- A first slice: people sign in, share one map, drop a pin or add a row
+  in the table view ([interface](mission.md#interface)), and log a
   visit with a date, who went and an album link.
 
 ### Later
