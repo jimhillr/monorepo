@@ -1,6 +1,6 @@
 # Plan: take CI off forge runners and make GitHub private
 
-- Status: Proposed, waiting on Jim
+- Status: Accepted (Jim, 2026-12-06 21:54 UTC, approving PR 1255; [decision 0009](../decisions/0009-private-github.md))
 - Date: 2026-12-06
 - Owner: forge
 - Asked by: Jim, 2026-12-06 21:23 UTC: "With gitlab back on board we can

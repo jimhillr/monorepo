@@ -48,6 +48,7 @@ mod skills;
 mod spelling;
 mod sweep;
 mod tiers;
+mod tools;
 mod user_docs;
 mod wrapped_checks;
 
@@ -458,6 +459,11 @@ enum Command {
     /// Resource IDs for names a vendor won't change
     /// (standards/docs/name-mutability.md): `new` prints a fresh one.
     ResourceId(name_mutability::IdArgs),
+    /// The shared CI tools pinned by sha256 in forge/ci/tools.lock (forge
+    /// decision 0006 points 2 and 5 to 7): `key`, `build`, `pin`, `verify`
+    /// and `fetch`. A job runs a tool only when it is the build pinned on
+    /// main, and never falls back to compiling.
+    Tools(tools::Args),
     /// SEC-010 and SEC-011: every side effect in our Rust code is declared
     /// (risk/docs/plans/2026-12-side-effect-guards.md, layer 1). Checks that
     /// each project carries standards/effects/clippy.toml and declares effects
@@ -1221,6 +1227,11 @@ fn run() -> Result<ExitCode> {
             }
         }
         Command::ResourceId(args) => name_mutability::run_id(&root, &args)?,
+        Command::Tools(args) => {
+            if !tools::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
         Command::Effects(args) => {
             if !effects::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);

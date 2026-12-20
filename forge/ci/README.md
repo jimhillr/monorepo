@@ -9,6 +9,7 @@ Forge decision 0004. Nobody copies CI files by hand any more.
 | `gate/` | The `jimhillr-gate` logic, in Rust: which (domain, project) cells an MR touches, and whether each has an approval from someone holding that domain's role. `jimhillr-gate --github OWNER/REPO SHA` applies the same rule to a GitHub pull request, read only. | change-reviewer for the dev plane |
 | `gate.py` | The old Python gate. Nothing runs it since decision 0012 (the merger Worker runs the Rust gate); deleted by issue `forge-port-ci-python-to-rust.md` (QUAL-408). | change-reviewer for the dev plane |
 | `../../standards/reviewers.toml` | Decision 0019's matrix: what each plane means (each project names its own in `docs/project.toml`), domains by path, grants, and the narrow `[auto_reviewer]` table (forge decision 0008). | change-reviewer for the dev plane, plus minting-reviewer |
+| `tools.lock` | The sha256 pin of every prebuilt CI tool (forge decision 0006 point 6). Jobs read it from main and run a tool only through `chores tools fetch` or `verify`; `chores tools pin` writes it. | change-reviewer for the dev plane |
 
 ## How a CI change lands
 
