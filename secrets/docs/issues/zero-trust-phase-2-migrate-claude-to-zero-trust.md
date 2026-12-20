@@ -1,14 +1,25 @@
 ---
 added: 2026-12-02
 kind: todo
-priority: backlog
+priority: priority
 tags: [agent-generated]
 epic: "secrets / Zero-trust dev plane"
 order: 30
 ---
 
-# Zero-trust Phase 2: migrate Claude interactive and scheduled tasks off AGENT_KEY
+# Zero-trust Phase 2: migrate Claude off the static agent key
 
 - Plan: [2026-12-zero-trust-dev-plane.md](../plans/2026-12-zero-trust-dev-plane.md)
 
-After Jim chooses the unattended scheduled-task option in the plan's Questions for Jim (Option A hybrid Access Service Token JWT vs. Option B connector-only) and Phase 1 lands: switch interactive Claude Code threads onto `chores creds login` (24-hour session / 5-day rotating refresh cap, matching [gemini-setup.md](../../../standards/docs/runbooks/gemini-setup.md) with zero static keys), move deterministic scheduled PR creation (`evals-triage`, due `settings-check-*.md`) to GitHub Actions OIDC where practical, and implement the chosen unattended auth flow (under Option A, mint one Cloudflare Access Service Token via API in `infra mint` (`infra/src/mint/`, declared in `infra/docs/secrets.toml`) — never in OpenTofu state — verify its Access JWT `common_name` in `secrets/service`, and store it only as a Claude Network Secret). Update [claude-setup.md](../../../standards/docs/runbooks/claude-setup.md), [jimhillr-environment.md](../../../forge/docs/runbooks/jimhillr-environment.md), and `chores creds`.
+Jim, 2026-12-20: "Yes let's remove the static key." He approved a browser sign-in (`/device/start`, then `/admin/approve` on his phone) the same day, so the session path works end to end.
+
+Option B in the plan (scheduled tasks use only the Claude GitHub connector) is no longer possible: the `jimhillr-agt` user was deleted on 2026-12-19, and Jim won't connect any GitHub user for agents. Pushes go through the relay ([forge decision 0015](../../../forge/docs/decisions/0015-relay-in-forge.md)).
+
+Nearly every Claude thread is started by the coordinator, often overnight, so most threads can't wait for a tap. The switch is done in four steps so threads never lose access. Each step is its own to-do and its own PR:
+
+1. [zero-trust-2a-accept-access-service-token.md](zero-trust-2a-accept-access-service-token.md): secret management accepts an Access service-token JWT next to `AGENT_KEY`; `infra mint` makes the token.
+2. [zero-trust-2b-service-token-in-claude-env.md](zero-trust-2b-service-token-in-claude-env.md): the token's two headers go into the Claude environment beside the agent key.
+3. [zero-trust-2c-access-in-front-of-secrets.md](zero-trust-2c-access-in-front-of-secrets.md): Cloudflare Access covers the whole secret management origin.
+4. [zero-trust-2d-remove-agent-key.md](zero-trust-2d-remove-agent-key.md): `AGENT_KEY` is removed everywhere.
+
+Jim chose on 2026-12-20 (card in the "Sign Jim in to the broker" thread): **every Claude thread, scheduled or not, uses one Cloudflare Access service token**, revocable and rotatable in Cloudflare, with no taps. Browser-approved sessions stay for Antigravity and for one-off use.
