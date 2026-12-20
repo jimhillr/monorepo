@@ -20,9 +20,13 @@ concurrency:
   group: pull-request-ci-${{ github.ref }}
   cancel-in-progress: true
 
+# A pull request whose head is main's own commit has nothing to check: the
+# gate moved its branch onto main as it landed it, so GitHub shows it Merged
+# (forge decision 0018). Every job skips then, CI result included, so a
+# skip can never read as a pass.
 jobs:
   ci:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.sha != github.event.pull_request.base.sha)
     uses: ./.github/workflows/mise-projects.yml
     with:
       base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
@@ -35,7 +39,7 @@ jobs:
   # CI result or fail on fork tokens.
   checks:
     name: PR checks
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.sha != github.event.pull_request.base.sha)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -196,7 +200,7 @@ jobs:
   ci-result:
     name: CI result
     needs: [ci, checks]
-    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    if: always() && (github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.sha != github.event.pull_request.base.sha))
     runs-on: ubuntu-24.04
     steps:
       - name: Fail unless every project passed and no secret was found

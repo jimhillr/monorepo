@@ -21,6 +21,13 @@ workflow:
     # pushes run nothing (deploys are the deploy domain's).
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DRAFT == "true"
       when: never
+    # A head the gate built (it writes the Approved-by: trailers) is a
+    # landing: the gate moved the MR's branch onto main so GitLab shows it
+    # Merged (forge decision 0018). It was checked before it landed, so it
+    # runs nothing. An author can't use this to skip CI: no pipeline means
+    # no green `checks` bridge, and the gate never lands without one.
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_COMMIT_MESSAGE =~ /\nApproved-by: /
+      when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
 stages: [test]
