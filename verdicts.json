@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-20T16:26:10.837244598Z",
+  "generated_at": "2026-12-20T19:05:52.799101680Z",
   "coverage": {
     "projects": 40,
     "projects_with_requirements": 16,
     "percent": 11.5,
-    "musts_percent": 26.3,
+    "musts_percent": 27.1,
     "judged_percent": 11.9,
     "warn_below": 80.0,
     "warning": true
@@ -112,13 +112,13 @@
     },
     {
       "project": "bear_down",
-      "musts": 6,
-      "musts_in_production": 6,
+      "musts": 7,
+      "musts_in_production": 7,
       "coverage": {
-        "requirements": 21,
-        "met": 15,
-        "percent": 71.4,
-        "musts_met": 6,
+        "requirements": 22,
+        "met": 16,
+        "percent": 72.7,
+        "musts_met": 7,
         "musts_percent": 100.0,
         "warning": false
       },
@@ -204,7 +204,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-20 16:24:43.404163553 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-20 19:04:33.138864596 UTC"
           ]
         },
         {
@@ -213,7 +213,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-20 16:24:43.404163553 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-20 19:04:33.138864596 UTC"
           ]
         },
         {
@@ -222,7 +222,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-20 16:24:43.404163553 UTC"
+            "live-archive-index failed in cd at 2026-12-20 19:04:33.138864596 UTC"
           ]
         },
         {
@@ -265,6 +265,12 @@
           "requirement": "BEAR-021",
           "title": "Team and player stats without another site",
           "priority": "should",
+          "verdict": "met"
+        },
+        {
+          "requirement": "BEAR-022",
+          "title": "One menu on every page",
+          "priority": "must",
           "verdict": "met"
         }
       ]
