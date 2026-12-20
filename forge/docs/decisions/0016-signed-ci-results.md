@@ -7,6 +7,9 @@
   that can be called with results so that any runner can supply results
   for any commit sha and the gate will honor it."
 - Plan: [Run CI once](../plans/2026-12-run-ci-once.md)
+- Amended by: [forge decision 0017](0017-the-gate-starts-the-run-it-trusts.md)
+  (Jim accepted it, 2026-12-20): tier B results in point 3 are hints
+  that never move main, and point 4 (revocation) is dropped.
 - Related: forge [0004](0004-ci-changes-through-domain-review.md),
   [0006](0006-prebuilt-ci-tools.md), [0009](0009-private-github.md),
   [0010](0010-generated-changes.md); standards

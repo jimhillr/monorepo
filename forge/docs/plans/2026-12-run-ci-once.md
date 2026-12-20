@@ -135,10 +135,14 @@ could run a patched binary that reports the pinned digest. That is why
 the protected paths and random re-checks stay. The API countersigns each
 record, so the stored ledger stays verifiable without per-session keys.
 
-Still open (Jim, 2026-12-20: "I really believe it is possible to ensure
-a rogue agent is still beholden to a guaranteed ci run"): a separate
-review looks for stronger guarantees, such as checking the reported
-binary checksum against binaries we built, and may amend this plan.
+Reviewed (Jim, 2026-12-20: "I really believe it is possible to ensure
+a rogue agent is still beholden to a guaranteed ci run"): the
+[research](../research/2026-12-guaranteed-ci-runs.md) found that no
+reported checksum can close this gap, and that a run the gate starts
+itself can.
+[Decision 0017](../decisions/0017-the-gate-starts-the-run-it-trusts.md)
+(accepted by Jim, 2026-12-20) makes author results hints and replaces
+phase 3 below with gate-started runs on the landing commit.
 
 The results API countersigns every record it accepts (Ed25519 and
 ML-DSA-65), so the stored results can be checked later and moved to
