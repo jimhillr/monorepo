@@ -81,7 +81,9 @@ fn needs(kind: &str, resource: &Value) -> Option<Need> {
 
 fn cloudflare_needs(kind: &str, resource: &Value) -> Option<Need> {
     Some(match kind {
-        "cloudflare_dns_record" => need(&[Zone("DNS Read")], &[Zone("DNS Write")]),
+        "cloudflare_dns_record" | "cloudflare_dns_records" => {
+            need(&[Zone("DNS Read")], &[Zone("DNS Write")])
+        }
         "cloudflare_zone_setting" => need(
             &[Zone("Zone Settings Read")],
             &[Zone("Zone Settings Write")],

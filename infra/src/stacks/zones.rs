@@ -97,6 +97,25 @@ pub struct Zone {
     /// an automatic site injects Cloudflare's beacon into every proxied host,
     /// including Blue Eel, which must load no analytics (SPRK-006).
     pub web_analytics_site: Option<&'static str>,
+    /// `TXT` records a vendor checks to prove we own the zone.
+    pub verifications: Vec<Verification>,
+}
+
+/// A `TXT` record that proves we own a name to a vendor, such as Google
+/// Search Console. One made outside IaC is adopted: OpenTofu looks it up
+/// by name, type and a piece of its content, then imports it, so the next
+/// apply neither fails on a duplicate nor deletes it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Verification {
+    /// The label: `@` for the apex.
+    pub label: &'static str,
+    /// The ID of this record in `OpenTofu` addresses.
+    pub id: &'static str,
+    /// The record's whole text, without the quotes DNS adds.
+    pub content: &'static str,
+    /// A piece of `content` that only this record of its name has, to
+    /// find the one made by hand.
+    pub finds_by: &'static str,
 }
 
 /// Every zone the stack owns.
@@ -108,6 +127,17 @@ pub fn zones() -> Vec<Zone> {
         // automatic setup on every host; found on blue-eel.jimhillr.com
         // by its privacy smoke test on 2026-12-13.
         web_analytics_site: Some("757eb553e501446880aa4e889f60d3cc"),
+        // Jim, 2026-12-20: Chrome warned of phishing on pane.jimhillr.com,
+        // and Safe Browsing lists jimhillr.com as having unsafe pages. Search
+        // Console names the pages and takes the review request; Google added
+        // this record through Cloudflare when Jim verified the domain, and
+        // Jim asked for it in IaC.
+        verifications: vec![Verification {
+            label: "@",
+            id: "google_search_console",
+            content: "google-site-verification=QpNywRoACxAzLbt2wsphNlqXReQgjrAys37qtCQ2nwo",
+            finds_by: "google-site-verification=",
+        }],
         hosts: vec![
             // Jim, 2026-12-09: "jimhillr.com should permanently redirect to
             // www.jimhillr.com".
@@ -359,6 +389,7 @@ fn add_zone(
             .set_prevent_destroy(true);
         }
     }
+    add_verifications(stack, synth, zone);
     add_redirects(stack, zone);
     super::rate_limit::add(stack, zone);
     add_web_analytics_off(stack, synth, account_id, zone);
@@ -371,6 +402,47 @@ fn add_zone(
         }
         .build(stack)
         .set_prevent_destroy(true);
+    }
+}
+
+/// Each ownership `TXT` record of the zone, adopted if it was made by hand:
+/// a `cloudflare_dns_records` lookup finds it during the plan, and the
+/// import takes its ID from there.
+fn add_verifications(stack: &mut terrars::Stack, synth: &mut Synth, zone: &Zone) {
+    for record in &zone.verifications {
+        let tf_id = format!("{}_{}", zone.tf_name(), record.id);
+        BuildDnsRecord {
+            tf_id: tf_id.clone(),
+            name: zone.fqdn(record.label).into(),
+            ttl: 1.0.into(),
+            type_: "TXT".into(),
+            zone_id: zone.id.into(),
+        }
+        .build(stack)
+        // Quoted, as Cloudflare keeps a `TXT` record's content.
+        .set_content(format!("\"{}\"", record.content))
+        .set_proxied(false)
+        .set_comment("Managed by infra (cloudflare stack)")
+        // Deleting it would un-verify the domain with the vendor.
+        .set_prevent_destroy(true);
+        synth.data(
+            "cloudflare_dns_records",
+            &tf_id,
+            json!({
+                "zone_id": zone.id,
+                "type": "TXT",
+                "name": { "exact": zone.fqdn(record.label) },
+                "content": { "contains": record.finds_by },
+                "max_items": 1,
+            }),
+        );
+        synth.import(
+            format!("cloudflare_dns_record.{tf_id}"),
+            &format!(
+                "{}/${{data.cloudflare_dns_records.{tf_id}.result[0].id}}",
+                zone.id
+            ),
+        );
     }
 }
 
@@ -666,6 +738,33 @@ mod tests {
                 zone.name
             );
         }
+        Ok(())
+    }
+
+    /// Google Search Console's record (Jim, 2026-12-20) is in IaC and
+    /// adopted by a lookup, so the apply neither duplicates nor deletes it.
+    #[test]
+    fn google_search_console_record_is_adopted() -> anyhow::Result<()> {
+        let synth = crate::stacks::cloudflare::synth(&[], &[])?;
+        let id = "jimhillr_com_google_search_console";
+        let record = &synth.json["resource"]["cloudflare_dns_record"][id];
+        assert_eq!(record["type"], "TXT");
+        assert_eq!(record["name"], "jimhillr.com");
+        assert!(
+            record["content"]
+                .as_str()
+                .is_some_and(|c| c.starts_with("\"google-site-verification="))
+        );
+        let lookup = &synth.json["data"]["cloudflare_dns_records"][id];
+        assert_eq!(lookup["name"]["exact"], "jimhillr.com");
+        assert_eq!(lookup["content"]["contains"], "google-site-verification=");
+        assert!(synth.json["import"].as_array().is_some_and(|imports| imports
+            .iter()
+            .any(|i| i["to"] == format!("cloudflare_dns_record.{id}")
+                && i["id"]
+                    == format!(
+                        "45326438cef725f2b5eb0e816b5504a8/${{data.cloudflare_dns_records.{id}.result[0].id}}"
+                    ))));
         Ok(())
     }
 

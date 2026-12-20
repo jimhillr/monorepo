@@ -4,6 +4,19 @@
       "account": {
         "account_id": "${var.cloudflare_account_id}"
       }
+    },
+    "cloudflare_dns_records": {
+      "jimhillr_com_google_search_console": {
+        "content": {
+          "contains": "google-site-verification="
+        },
+        "max_items": 1,
+        "name": {
+          "exact": "jimhillr.com"
+        },
+        "type": "TXT",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      }
     }
   },
   "import": [
@@ -26,6 +39,10 @@
     {
       "id": "45326438cef725f2b5eb0e816b5504a8/0bc4c3d292bb84179cd5bb696295b81d",
       "to": "cloudflare_dns_record.jimhillr_com_app"
+    },
+    {
+      "id": "45326438cef725f2b5eb0e816b5504a8/${data.cloudflare_dns_records.jimhillr_com_google_search_console.result[0].id}",
+      "to": "cloudflare_dns_record.jimhillr_com_google_search_console"
     },
     {
       "id": "${var.cloudflare_account_id}/757eb553e501446880aa4e889f60d3cc",
@@ -175,6 +192,20 @@
         "proxied": true,
         "ttl": 1.0,
         "type": "CNAME",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
+      "jimhillr_com_google_search_console": {
+        "comment": "Managed by infra (cloudflare stack)",
+        "content": "\"google-site-verification=QpNywRoACxAzLbt2wsphNlqXReQgjrAys37qtCQ2nwo\"",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr.com",
+        "proxied": false,
+        "ttl": 1.0,
+        "type": "TXT",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       },
       "jimhillr_com_me": {
