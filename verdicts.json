@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-20T19:05:52.799101680Z",
+  "generated_at": "2026-12-20T19:11:42.757708373Z",
   "coverage": {
-    "projects": 40,
+    "projects": 41,
     "projects_with_requirements": 16,
-    "percent": 11.5,
+    "percent": 11.2,
     "musts_percent": 27.1,
-    "judged_percent": 11.9,
+    "judged_percent": 11.6,
     "warn_below": 80.0,
     "warning": true
   },
@@ -891,6 +891,19 @@
     },
     {
       "project": "gumby",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
+    },
+    {
+      "project": "gypsy",
       "musts": 0,
       "musts_in_production": 0,
       "coverage": {
