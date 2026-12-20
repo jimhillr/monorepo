@@ -96,13 +96,44 @@ pass review on the forge. We note it as a classical-only use in the
 cryptography inventory and move to git's SHA-256 object format when both
 forges support it.
 
-## Who signs
+## Who may publish results
 
 | Tier | Runner | How it proves who it is |
 | --- | --- | --- |
 | **A, trusted** | GitHub Actions, GitLab CI, the Cloudflare Containers seat | Forge runners send their OIDC token, no stored key: the results API checks issuer, repository, `sha`, `workflow_ref`/`workflow_sha` from main and `runner_environment` ([GitHub OIDC claims](https://docs.github.com/en/actions/concepts/security/openid-connect)), or GitLab's ID token. The Containers seat signs with a certificate as in tier B. |
-| **B, author** | lefthook in an agent sandbox | `chores ci attest` makes a key pair in memory, gets a 15-minute certificate for principal `ci:session:<id>` from secret management (decision 0010's `/sign-cert`, hybrid Ed25519 and ML-DSA-65), signs, posts, and drops the key. |
-| **C, person** | lefthook on Jim's own machine | Same as B with principal `ci:person:jim`, certificate issued only after Cloudflare Access sign-in. Later, optional. |
+| **B, author** | `chores ci run` from lefthook in an agent sandbox | Posts over an authenticated call with the session's short-lived token from secret management (the same token the relay takes), so only known sessions can publish. No signature from the session (Jim, 2026-12-20, below). |
+| **C, person** | `chores ci run` on Jim's own machine | Same as B, with a token issued only after Cloudflare Access sign-in. Later, optional. |
+
+### Jim's refinement: the CI CLI is the runner, and auth replaces the session's signature
+
+Jim, 2026-12-20 00:19 UTC: "if only trusted sources can publish to the
+API via auth and then payload includes what version of the ci cli was
+used and that the code checkout was correct and not dirty then we should
+be good. Like if the cli had a way of verifying what was run and the cli
+sends the payload I think we'd have a ton of confidence."
+
+So tier B has no signing key of its own. One pinned, prebuilt binary,
+`chores ci run` (decision 0006), does the whole run and is the only thing
+that posts:
+
+1. It makes its own clean `git worktree` of the commit from the object
+   store, checks that the worktree's tree id equals the commit's and that
+   `git status --porcelain --ignored` is empty, and records both.
+2. It reads the task list from the CI definition at that tree, runs every
+   check itself (not lefthook's shell), and records each command, exit
+   code, duration and log digest. A check it couldn't run is `skipped`
+   with the reason.
+3. It puts its own version and binary digest, and the environment digest,
+   in the payload, and posts with the session's token. The API refuses a
+   CLI version or digest that isn't on main's pinned list.
+
+Authenticated posting already stops anyone outside our sessions from
+publishing, and the CLI doing the checkout and the runs removes the
+working-tree, skipped-check and dirty-checkout gaps. What it can't
+remove: the CLI runs on the author's machine, so a session that wanted to
+could run a patched binary that reports the pinned digest. That is why
+the protected paths and random re-checks stay. The API countersigns each
+record, so the stored ledger stays verifiable without per-session keys.
 
 The results API countersigns every record it accepts (Ed25519 and
 ML-DSA-65), so the stored results can be checked later and moved to
@@ -178,9 +209,10 @@ Each phase is a to-do in `forge/issues/` (epic "Run CI once").
 1. **Results API in shadow.** A forge Worker with D1 and R2, tier A
    results from forge runners via OIDC, the gate reads them and logs
    whether it would have agreed with `CI result`. Changes nothing.
-2. **Lefthook attests.** Clean worktree runs, environment digest,
-   per-check results, `chores ci attest`. Needs the signing certificates
-   ([secrets to-do](../../../secrets/issues/broker-generator-signing-certs.md)).
+2. **`chores ci run` posts author results.** The CLI makes the clean
+   worktree, runs and records every check, and posts its version, digest
+   and environment with the session's token. Lefthook calls it. No
+   signing certificates needed.
 3. **Gate honors results.** Protected paths, re-check draws, top-ups,
    revocation; the results API posts one `jimhillr/checks` status to both
    forges and the `CI` ruleset requires it (infra).

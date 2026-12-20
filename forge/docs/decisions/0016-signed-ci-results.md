@@ -44,9 +44,11 @@ fresh base) and how to bind a result to the exact code and history.
    environment**, and the gate checks the first four against objects it
    reads itself.
 3. **Tier A** (forge runners by OIDC token, the Containers seat by
-   certificate) is trusted. **Tier B** (lefthook, short-lived hybrid
-   certificate from secret management, decision 0010) counts only when
-   the run was clean and complete, tools match main's pins, the change
+   certificate) is trusted. **Tier B** (`chores ci run` from lefthook: the pinned CLI makes the
+   clean checkout, runs every check and posts its version, digest and
+   environment with the session's short-lived token; no session
+   signature, Jim 2026-12-20) counts only when the run was clean and
+   complete, tools match main's pins, the change
    touches no protected path, it wasn't drawn for a re-check, and the
    signer isn't revoked. Otherwise a tier A runner runs only the missing
    checks.
