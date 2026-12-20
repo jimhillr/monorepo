@@ -9,3 +9,4 @@
 | [0005](0005-learners-share-with-experts.md) | A grown-up shares a learner's practice with an expert by email | Proposed |
 | [0006](0006-guardian-learner-expert-rights.md) | Guardians own learners: consent, grants and data rights | Proposed (Jim approved the recommendations) |
 | [0007](0007-views-by-role.md) | Blue Eel shows one view per role, navigated from the left | Accepted |
+| [0008](0008-journeys-by-actor.md) | Blue Eel starts as a visitor's app, and one account grows into each role | Accepted |

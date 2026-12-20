@@ -1,6 +1,9 @@
 # 0007. Blue Eel shows one view per role, navigated from the left
 
 - Status: Accepted (Jim approved the design as drawn, 2026-12-15)
+- Changed by: [decision 0008](0008-journeys-by-actor.md) (2026-12-20):
+  one sign-in in place of the Sign in view's two buttons, and each
+  role's home and left bar order (its item 9)
 - Decided by: Jim
 - Date: 2026-12-15
 - Builds on: [decision 0006](0006-guardian-learner-expert-rights.md)
