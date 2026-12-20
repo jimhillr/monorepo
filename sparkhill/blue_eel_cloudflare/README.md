@@ -24,6 +24,10 @@ so it needs no Functions, Worker or outside host
   output directory, free-plan settings only and a page copy for every
   route.
 
+Why it's named: it is `blue_eel` plus `_cloudflare`, the project that
+deploys Blue Eel to Cloudflare, so it isn't confused with `../cloudflare`,
+which deploys the Spark Hill website.
+
 The Pages name is `jimhillr-blue-eel`, the app's own name (Jim,
 2026-12-06), rather than `jimhillr-sparkhill`, because that one already
 serves the sparkhill website (`../cloudflare`). The old Pages project it

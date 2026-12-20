@@ -16,6 +16,11 @@ which sends a visitor to Blue Eel's experts' pages. Static assets are
 free and unlimited, and `run_worker_first` sends only `/api/*` to the
 Rust code.
 
+Why it's named: it began as the Worker behind Blue Eel's management app
+(`blue_eel` plus `manage_worker`). The app folded into Blue Eel and the
+Worker and host were renamed, but the folder was not yet
+([blue-eel-api-folder-name](../issues/blue-eel-api-folder-name.md)).
+
 ## The check on every call
 
 Every `/api` route but `/api/health` checks two things

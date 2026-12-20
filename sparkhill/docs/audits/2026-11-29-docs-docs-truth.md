@@ -68,7 +68,8 @@ and `wrangler.toml`; the AGENTS.md pin on `sycamore` 0.8 holds
 5. **No README says why its project is named that**, as documentation.md
    asks, and nothing in sparkhill tells a reader that the top-level
    `blueeel` folder is a different, older stub.
-   [readmes-say-why-named.md](../../issues/readmes-say-why-named.md)
+   Fixed 2026-12-20: each sparkhill README now has a "Why it's named"
+   line, and the folder README points out the `blueeel` stub.
 6. **The webapp and website dev docs drift from their mise tasks**: an
    incomplete `@smoke` list and bare `cargo build` / `dx serve` in the
    webapp README; no Node and no mention that `test` and `ci` run
