@@ -270,13 +270,14 @@ pub fn days_label(days: i64) -> String {
     }
 }
 
-/// Human issues oldest first, then low priority ones, then blocked ones;
+/// Human issues oldest first, then low priority ones, then blocked ones,
+/// then ones on hold;
 /// undated ones last in each, in file order.
 pub fn sorted_human_issues(snapshot: &Snapshot) -> Vec<&HumanIssue> {
     let mut issues: Vec<&HumanIssue> = snapshot.human_issues.iter().collect();
     issues.sort_by(|a, b| {
-        (a.blocked.is_some(), a.low_priority)
-            .cmp(&(b.blocked.is_some(), b.low_priority))
+        (a.on_hold.is_some(), a.blocked.is_some(), a.low_priority)
+            .cmp(&(b.on_hold.is_some(), b.blocked.is_some(), b.low_priority))
             .then_with(|| match (&a.added, &b.added) {
                 (Some(x), Some(y)) => x.cmp(y).then_with(|| a.line.cmp(&b.line)),
                 (Some(_), None) => std::cmp::Ordering::Less,
@@ -856,6 +857,7 @@ mod tests {
             id: None,
             low_priority: false,
             blocked: None,
+            on_hold: None,
             title: Some("Make the token".into()),
             text: "Make a token. Then store it.".into(),
             file: "issues/human/x.md".into(),
@@ -882,6 +884,7 @@ mod tests {
             id: None,
             low_priority: false,
             blocked: None,
+            on_hold: None,
             title: None,
             text: format!("line {line}"),
             file: "issues/human/x.md".into(),
@@ -908,6 +911,9 @@ mod tests {
         s.human_issues[0].blocked = Some("a lawyer".into());
         let order: Vec<_> = sorted_human_issues(&s).iter().map(|i| i.line).collect();
         assert_eq!(order, [4, 5, 3, 2, 1]);
+        s.human_issues[3].on_hold = Some("not yet".into());
+        let order: Vec<_> = sorted_human_issues(&s).iter().map(|i| i.line).collect();
+        assert_eq!(order, [5, 3, 2, 1, 4]);
     }
 
     #[test]

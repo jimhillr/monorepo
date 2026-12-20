@@ -329,6 +329,7 @@ mod tests {
             id: None,
             low_priority: false,
             blocked: None,
+            on_hold: None,
             title: None,
             text: "Make a token.".into(),
             file: "issues/human/token.md".into(),

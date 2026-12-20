@@ -238,6 +238,10 @@ pub struct HumanIssue {
     /// What the task waits on, from the file's `blocked`: listed last.
     #[serde(default)]
     pub blocked: Option<String>,
+    /// Why Jim has put the task on hold, from the file's `hold`: kept on the
+    /// list but not asked for, listed after the blocked ones.
+    #[serde(default)]
+    pub on_hold: Option<String>,
     /// A short title, from the link text in the file's `## Runbook` section.
     #[serde(default)]
     pub title: Option<String>,
@@ -432,6 +436,7 @@ mod tests {
             id: None,
             low_priority: false,
             blocked: None,
+            on_hold: None,
             title: None,
             text: "Create the Access application.".into(),
             file: "issues/human/x.md".into(),

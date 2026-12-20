@@ -20,8 +20,8 @@ dashboard itself, and never deletes a resource.
 1. On the latest `main`, read every task in the root `issues/human/` (one
    file each, not `README.md`): `mise run //:issues -- --human` lists them
    by ID (`HUM-XXXX`), oldest first, then low priority (`priority:
-   backlog`), then blocked (`blocked: <what it waits on>`), with what each
-   unblocks.
+   backlog`), then blocked (`blocked: <what it waits on>`), then on hold
+   (`hold: <why>`), with what each unblocks.
 2. Find the tasks added in the last 7 days: those whose `added` date is
    within the week, or
    `git log --since="7 days ago" --diff-filter=A --name-only -- issues/human/`.
@@ -122,7 +122,9 @@ Post one message. If nothing is open, say so in one line. Otherwise:
 - **New this week**, then **Still open**, oldest first, then **Low
   priority** (tasks with `priority: backlog`, one short line each). Then
   **Blocked** (tasks with `blocked`), one short line each saying what it
-  waits on; don't ask Jim to do them. One line
+  waits on; don't ask Jim to do them. Last, **On hold** (tasks with
+  `hold`), one short line each saying why; Jim put them off himself, so
+  don't ask him to do them or remove them. One line
   each, starting with the task's ID (`HUM-4JJG`) so Jim can name it: the
   task in plain words, where to do it, what it unblocks, and a link to its
   runbook (the file's `runbook` field, as a GitHub link on `main`). PRs as
