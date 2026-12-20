@@ -135,6 +135,11 @@ could run a patched binary that reports the pinned digest. That is why
 the protected paths and random re-checks stay. The API countersigns each
 record, so the stored ledger stays verifiable without per-session keys.
 
+Still open (Jim, 2026-12-20: "I really believe it is possible to ensure
+a rogue agent is still beholden to a guaranteed ci run"): a separate
+review looks for stronger guarantees, such as checking the reported
+binary checksum against binaries we built, and may amend this plan.
+
 The results API countersigns every record it accepts (Ed25519 and
 ML-DSA-65), so the stored results can be checked later and moved to
 another forge or our own host without trusting the database.
@@ -154,7 +159,7 @@ All of these, or the gate asks a tier A runner for the missing checks:
    (`forge/ci-protected-paths.toml`), itself protected.
 3. The change wasn't drawn for a **re-check**. At ready time the results
    API draws with its own secret randomness (so an author can't predict
-   it) and records the draw. Start at 20%.
+   it) and records the draw. Start at 10%, and lower it toward 5% after two clean weeks (Jim, 2026-12-20, 5 to 10%).
 4. The signer isn't revoked.
 
 **On a mismatch** (tier A fails a check tier B passed for the same tree
@@ -194,9 +199,8 @@ pre-merge results to find which tier and signer were wrong.
 A ready change uses about 5 forge minutes today (decision 0009
 amendment), which caps private GitHub at about 13 ready PRs a day. If 70%
 of changes avoid protected paths and pass cleanly in the sandbox, with
-20% re-checked, trusted runs fall to about 44% of today (0.3 + 0.7 x
-0.2): about 2.3 times more PRs for the same minutes, 2.7 times at a 10%
-re-check rate. UI projects whose sandbox can't run Playwright still need
+10% re-checked, trusted runs fall to about 37% of today (0.3 + 0.7 x
+0.1): about 2.7 times more PRs for the same minutes, 3 times at 5%. UI projects whose sandbox can't run Playwright still need
 a top-up run of just that check. A change with a full author result is
 ready to land as soon as Jim approves, instead of waiting for CI.
 These shares are estimates; phase 1 measures the real ones in shadow mode
@@ -251,7 +255,7 @@ GitHub's 2,000 minutes a month).
 - Flaky tests become more costly: each mismatch they cause looks like
   a lie until re-run.
 
-## Questions for Jim (one at a time)
+## Answered by Jim
 
-1. What share of author results should a trusted runner re-check at
-   first? Recommended: 20%, lowered by Jim after two clean weeks.
+1. Re-check rate for author results: 5 to 10% (Jim, 2026-12-20). Start at
+   10%, lower toward 5% after two clean weeks.
