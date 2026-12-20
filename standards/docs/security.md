@@ -99,6 +99,39 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
     a person approves every new effect. Dependencies and build scripts get
     the same treatment in the later layers of the
     [side-effect guards plan](../../risk/docs/plans/2026-12-side-effect-guards.md).
+11. **Never redirect to sign-in on its own; every app has a landing page
+    (Jim, 2026-12-20).** "Based on the phishing results we should add a
+    standard to never automatically redirect. Every app should have a
+    landing page with a login button if not already auth'ed." Chrome
+    flagged jimhillr.com as deceptive on 2026-12-20, most likely because
+    pane, secrets and the merger sent every visitor straight to a login
+    page on another domain (Cloudflare Access), which is how phishing
+    pages behave. So:
+    - Every app's root URL answers `200` on its own host with a landing
+      page: what the app is, who it is for, and a **Sign in** button. A
+      visitor who is already signed in gets the app, not the landing page.
+    - Sign-in starts only from a person's click on that button (or on a
+      sign-in button inside the app). Nothing sends a signed-out browser to
+      a sign-in page on its own: no `3xx` to Auth0 or
+      `*.cloudflareaccess.com`, no `<meta http-equiv="refresh">`, no script
+      that calls `login()` on load.
+    - A signed-out visit to a deep link shows the landing page (or the same
+      sign-in prompt in the page), on our host, and returns to that link
+      after sign-in.
+    - Behind Cloudflare Access, Access protects the app's own paths
+      (`protect_path`, such as `/app` or `/admin`), never the whole host,
+      so `/` stays public and serves the landing page; its Sign in button
+      links to the protected path. Access answers a signed-out request
+      under a protected path before our code runs, so links we hand people
+      (in a thread, an email, an approval card) point at the landing page
+      with the target in a `next` parameter (a path on the same host only,
+      so it is never an open redirect), never straight into the
+      protected path. The landing page shows only public content (rule 1):
+      no names, counts or state from behind sign-in.
+    - APIs are not apps: a signed-out API call answers `401` or `403`,
+      never a redirect.
+
+    Decision [0051](decisions/0051-no-automatic-sign-in-redirect.md).
 
 ## Checks
 
@@ -351,7 +384,11 @@ what the threat models say, through `threat live`:
   following redirects. A `cloudflare-access` surface (or preview) must
   redirect to `*.cloudflareaccess.com`; an `auth0` or `token` API must
   answer `401` or `403`; a `public` one must answer below `400` and not
-  redirect to Access.
+  redirect to Access. Rule 11 changes the first: once
+  [risk/issues/live-check-landing-pages.md](../../risk/issues/live-check-landing-pages.md)
+  is done, a `cloudflare-access` surface's `/` must answer `200` (its
+  landing page), only its protected paths redirect to Access, and any app
+  whose `/` redirects to another host fails.
 - **Headers.** A public surface that answers `2xx` must send every header
   in rule 3.
 
