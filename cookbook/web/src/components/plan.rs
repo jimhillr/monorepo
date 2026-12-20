@@ -131,12 +131,18 @@ fn render_shopping_list(shopping_list: &ShoppingList, placeholders: usize, days:
             if shopping_list.items.is_empty() {
                 p { "{empty}" }
             } else {
-                ul {
-                    class: "shopping-list",
-                    for line in shopping_list.items.iter() {
-                        li {
-                            class: "shopping-item",
-                            "{line}"
+                for (aisle, lines) in shopping_list.by_aisle() {
+                    section {
+                        class: "shopping-aisle",
+                        h3 { "{aisle}" }
+                        ul {
+                            class: "shopping-list",
+                            for line in lines {
+                                li {
+                                    class: "shopping-item",
+                                    "{line}"
+                                }
+                            }
                         }
                     }
                 }

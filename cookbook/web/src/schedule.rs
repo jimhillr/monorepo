@@ -860,6 +860,23 @@ mod tests {
                 .collect();
             let unique: std::collections::HashSet<_> = names.iter().collect();
             assert_eq!(names.len(), unique.len(), "week {week} repeats an item");
+            // "onion" and "onions", or "parsley" and "fresh parsley", are one
+            // line too.
+            let keys: std::collections::HashSet<String> = names
+                .iter()
+                .map(|name| cookbook_core::shopping::item_key(name))
+                .collect();
+            assert_eq!(names.len(), keys.len(), "week {week} names an item twice");
+            let grouped: usize = shopping_list
+                .by_aisle()
+                .iter()
+                .map(|(_, lines)| lines.len())
+                .sum();
+            assert_eq!(
+                grouped,
+                shopping_list.items.len(),
+                "week {week} drops an item"
+            );
         }
     }
 
@@ -886,9 +903,9 @@ mod tests {
             .collect();
         for expected in [
             "1 1/2 teaspoons ground cumin",
-            "4 tablespoons fresh parsley",
+            "4 tablespoons parsley",
             "2 lb beef chuck",
-            "1 lb large shrimp",
+            "1 lb shrimp",
         ] {
             assert!(
                 items.iter().any(|line| line == expected),

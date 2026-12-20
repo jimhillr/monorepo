@@ -112,9 +112,14 @@ list.
    such as oils, salt and pepper, and garlic, with how much the week's
    recipes use in all. Check your cupboard before you shop.
 3. **Shopping List** lists everything else the week's real recipes need,
-   once, with the amounts added up. An ingredient measured two ways has
+   once, with the amounts added up, grouped by where it is in the shop:
+   **Produce**, **Meat and seafood**, **Dairy and eggs**, **Bread and
+   bakery**, **Pantry**, **Spices** and **Frozen**. The same thing in
+   different words is one line, so "2 yellow onions" and "1 large yellow
+   onion" show as "3 yellow onions". An ingredient measured two ways has
    both on its line, such as "1 cup + 2 tablespoons butter", and "(and more
-   to taste)" means a recipe adds some without a measure.
+   to taste)" means a recipe adds some without a measure. Where a recipe
+   gives a range, such as "2 to 4 chiles", the list counts the top of it.
 
 The boxes beside each item are only a guide for your eye: pressing one
 doesn't tick it, and the site doesn't remember what you've bought. To keep

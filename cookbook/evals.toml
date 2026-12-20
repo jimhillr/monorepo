@@ -91,6 +91,14 @@ filter = "test_get_week_shopping_list_adds_up"
 description = "Week 50's oil, garlic and spices are summed and staples kept apart; placeholders are left out."
 
 [[eval]]
+id = "shopping-list-one-line-per-thing"
+requirement = "COOK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_get_week_shopping_list_one_line_per_item"
+description = "In every week, nothing is named twice (\"onion\" and \"onions\" are one line) and every item to buy is under one aisle."
+
+[[eval]]
 id = "shopping-list-page"
 requirement = "COOK-003"
 stages = ["ci"]

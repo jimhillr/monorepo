@@ -35,7 +35,11 @@ they are.
 - Why: A list that drops repeated quantities sends Jim to the shop for the
   wrong amounts.
 - Accept: each ingredient appears once with its quantities summed per unit,
-  and staples (oil, salt and pepper, garlic) are listed separately.
+  even when recipes name it in other words ("onions" and "1 large onion",
+  "parsley" and "chopped fresh parsley"); the items to buy are grouped by
+  aisle (produce, meat and seafood, dairy and eggs, bread and bakery,
+  pantry, spices, frozen) in that order; and staples (oil, salt and
+  pepper, garlic) are listed separately.
 
 ## COOK-004: The cookbook is easy to use on a phone
 

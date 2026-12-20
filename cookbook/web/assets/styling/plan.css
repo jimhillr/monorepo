@@ -73,6 +73,16 @@
     padding-bottom: var(--ds-space-2);
 }
 
+.plan-shopping-list .shopping-aisle {
+    margin-bottom: var(--ds-space-4);
+}
+
+.plan-shopping-list .shopping-aisle h3 {
+    font-size: 1.2rem;
+    margin-bottom: var(--ds-space-2);
+    color: var(--ds-color-text);
+}
+
 .plan-shopping-list .shopping-list {
     list-style: none;
     padding-left: 0;
