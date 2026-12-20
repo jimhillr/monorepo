@@ -173,3 +173,50 @@ test('Tab stays inside the open menu drawer, and Escape still closes it @req:SPR
     await expect(button).toBeFocused();
   }
 });
+
+test('Forget this learner removes their name and practice from the device and keeps everyone else\'s @req:SPRK-006 @eval:forget-a-learner-in-the-browser', async ({ page }) => {
+  await page.goto('/');
+  await saveSettings(page, { student: 'Ada' });
+  // What practice and setup links keep for three learners (src/forget.rs).
+  await page.evaluate(() => {
+    for (const who of ['Ada', 'Ada Lovelace', 'Bo']) {
+      localStorage.setItem(`blueeel.progress.letter.${who}`, '{}');
+      localStorage.setItem(`blueeel.progress.word.${who}#hi`, '{}');
+      localStorage.setItem(`blueeel.place.${who}`, '{}');
+      localStorage.setItem(`blueeel.mode.tracing-check.${who}`, 'curves');
+    }
+  });
+  const keys = () =>
+    page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('blueeel.')).sort());
+  const before = await keys();
+
+  const panel = await openSettings(page);
+  await expect(panel.getByLabel('Student')).toHaveValue('Ada');
+  const forget = panel.getByRole('region', { name: 'Forget this learner' });
+  // It asks first, and Keep changes nothing.
+  await forget.getByRole('button', { name: 'Forget Ada', exact: true }).click();
+  await expect(forget.getByText("Forget Ada on this device? Their practice can't be brought back.")).toBeVisible();
+  await forget.getByRole('button', { name: 'Keep Ada' }).click();
+  expect(await keys()).toEqual(before);
+
+  await forget.getByRole('button', { name: 'Forget Ada', exact: true }).click();
+  await forget.getByRole('button', { name: 'Yes, forget Ada' }).click();
+  await expect(panel.getByText('Ada was forgotten on this device.')).toBeVisible();
+  await expect(panel.getByLabel('Student')).toHaveValue('');
+
+  const after = await keys();
+  expect(after.filter((k) => k.endsWith('.Ada') || k.includes('.Ada#'))).toEqual([]);
+  expect(after).not.toContain('blueeel.learner');
+  for (const who of ['Ada Lovelace', 'Bo']) {
+    expect(after).toEqual(
+      expect.arrayContaining([
+        `blueeel.progress.letter.${who}`,
+        `blueeel.progress.word.${who}#hi`,
+        `blueeel.place.${who}`,
+        `blueeel.mode.tracing-check.${who}`,
+      ]),
+    );
+  }
+  // The device's own settings stay.
+  expect(after).toContain('blueeel.technique');
+});

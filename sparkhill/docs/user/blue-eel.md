@@ -289,6 +289,37 @@ Blue Eel never keeps your password. It keeps only the session itself
 (which learner and when it ends) on the tablet, and Blue Eel's server
 records when you started and ended it, as the learner notice says.
 
+## How to forget a learner on this device
+
+On a shared family or classroom tablet, a learner's name and practice
+stay on it until someone removes them. To remove one learner:
+
+1. Open **Practice settings** with that learner's name saved under
+   **Student**.
+2. Under **Forget this learner**, press **Forget** and the name, then
+   **Yes, forget** and the name. **Keep** leaves everything as it was.
+
+Blue Eel removes that learner's name and everything it keeps for them on
+this device (the list below). If the learner shares with an expert,
+sharing stops first and everything shared is deleted; if Blue Eel can't
+reach its server for that, nothing is forgotten, so try again online.
+Other learners on the device keep their practice. A learner a guardian
+added under **My learners** is kept on Blue Eel's server too: forgetting
+on the device doesn't remove them there.
+
+What Blue Eel keeps on this device, in the browser's storage:
+
+- **For each learner, by name:** their progress in each level (and in
+  each Sequence), their place in the course, any expert's setup from a
+  setup link, and their sharing key once a grown-up shares.
+- **The Student name** saved last, the **Sequence** and the
+  **Technique**.
+- **For the device:** the role last picked from the header's chip, and
+  while a guardian's learner session runs, which learner and when it
+  ends.
+
+Clearing the browser's site data for Blue Eel removes all of it.
+
 ## How to see what Blue Eel keeps
 
 Open the **Menu** (three lines) and press **Privacy**, or go to

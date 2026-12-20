@@ -56,7 +56,7 @@ Names typed as **Student** and each name's progress stay in `localStorage`
 for good; the only way out is clearing site data. On shared classroom
 tablets that keeps children's names on the device, and typing another
 child's name opens their progress.
-Issue: [blue-eel-forget-a-learner-on-device](../../issues/blue-eel-forget-a-learner-on-device.md) (was `webapp/forget-a-learner`).
+Fixed 2026-12-20: **Forget this learner** in Practice settings ([forget.rs](../../blue_eel/src/forget.rs)); was issue `blue-eel-forget-a-learner-on-device` (before that `webapp/forget-a-learner`).
 
 ### 4. The threat model is out of date
 
