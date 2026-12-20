@@ -65,7 +65,7 @@ put garbled text on the page fans see at `/help`.
    while games finish ... Saturday" is stated as fact. The cron has no
    Saturday-afternoon or early international window, and GitHub ran 1 of
    10 runs on 2026-12-13, 8 hours late (the workflow's own comment).
-   [user-guide-refresh-promise](../../issues/user-guide-refresh-promise.md)
+   Fixed: the guide lists the real check windows and what fans can count on.
 6. **Words fans wouldn't use.** The crate name `bear_down` (title, Who
    it's for, three Getting help items), "telemetry service", "Cloudflare
    Analytics Engine", `?view=schedule` as code, "this project's public
