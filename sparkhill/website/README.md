@@ -6,6 +6,9 @@ deployed to Cloudflare Pages by [`../cloudflare`](../cloudflare) at
 only runs at build time
 ([decision 0001](../docs/decisions/0001-static-site-on-cloudflare-pages.md)).
 
+Why it's named: it is Spark Hill's website, the public page for Spark
+Hill's reading tutoring, so the crate is `sparkhill_website`.
+
 - `mise run dev` exports the site and serves the static files, rebuilding on
   changes (`perseus export -s -w`).
 - `mise run release` writes the release export to `dist/exported`, which

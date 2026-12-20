@@ -2,6 +2,10 @@
 
 A Dioxus web app replicating the functionality of the [blue.eel.education](https://blue.eel.education) interactive letter and word tracing practice application.
 
+Why it's named: it keeps the name of the live app it replicates, Blue Eel
+at blue.eel.education, whose source is `jimhillr/BlueSteel` (outside this
+repo). It is not the top-level `blueeel` stub.
+
 ## About
 
 Blue Eel is a letter/word tracing practice tool designed to help learners develop handwriting skills, with particular support for those with dyslexia or other reading difficulties. This Dioxus/Rust implementation replicates the core application:

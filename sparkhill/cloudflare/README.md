@@ -5,6 +5,9 @@ Deploys the sparkhill website (`../website`) to Cloudflare Pages at
 It holds no application code, only the wrangler and mise config. Why the
 site is static: [decision 0001](../docs/decisions/0001-static-site-on-cloudflare-pages.md).
 
+Why it's named: like every project's `cloudflare` folder, it is named
+after where it deploys to: Cloudflare, for the Spark Hill website.
+
 - `mise run release` runs the website's own `release` task,
   `perseus export --release` and then its 404 page, which writes the static
   site to `../website/dist/exported`.

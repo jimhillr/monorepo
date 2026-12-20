@@ -15,6 +15,8 @@ This crate is step 2; step 3 puts it in the web app behind the
 `practice-screen` mode. It ends with a decision record, and is deleted if
 the answer is to keep the canvas.
 
+Why it's named: it is Blue Eel (`blue_eel`) built with Bevy (`_bevy`).
+
 ## What it does
 
 One letter or word, from `?practice=` in the page's address (or the first
