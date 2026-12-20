@@ -11,10 +11,10 @@ cd sparkhill/website
 mise install
 ```
 
-This will automatically install:
-- Rust toolchain (rustc, cargo, rustfmt, clippy)
-
+This installs what `mise.toml` names:
+- Rust toolchain (rustc, cargo, rustfmt, clippy) with the wasm32 target
 - Perseus CLI 0.4.2, wasm-bindgen and wasm-opt, for the static export
+- Node 24, for the Playwright smoke tests in `e2e/`
 
 ### Build
 
@@ -42,7 +42,21 @@ links, ids and images):
 cargo test
 ```
 
-To run all CI checks (formatting, linting, build, and tests):
+To run the Rust tests and then the Playwright smoke tests:
+
+```bash
+mise run test
+```
+
+`mise run e2e` runs only the smoke tests: it installs the npm packages,
+exports the site with `mise run release` (into `dist/exported`, with its
+404 page), installs Playwright's Chromium, and loads the export, served
+by `e2e/serve.mjs` as Cloudflare Pages serves it, at desktop and phone
+widths. It saves a JSON report in `target/evals-reports/`. Outside CI, a
+tool it can't install skips the tests with a note; in CI it fails.
+
+To run all CI checks (formatting, linting, build, the Rust tests with
+their evals report, and `mise run e2e`):
 
 ```bash
 mise run ci
