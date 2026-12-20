@@ -4,8 +4,11 @@ Deploys the Blue Eel web app (`../blue_eel`) to Cloudflare Pages at
 <https://blue-eel.jimhillr.com> (Pages project
 `jimhillr-blue-eel`). It holds no application code, only the wrangler
 and mise config. The app is static files (its letter patterns are bundled),
-so it needs no Functions, Worker or outside host
-([decision 0001](../docs/decisions/0001-static-site-on-cloudflare-pages.md)).
+so it needs no Pages Functions; it is deployed the way
+[decision 0001](../docs/decisions/0001-static-site-on-cloudflare-pages.md)
+deploys the website, in its own Pages project (see that decision's
+2026-12-20 status note). Its request-time calls go to the API Worker in
+[`../blue_eel_manage_worker`](../blue_eel_manage_worker/README.md).
 
 - `mise run release` runs the web app's own `release` task, `dx bundle`,
   which writes the site to `../blue_eel/dist/public`, then `site_files`

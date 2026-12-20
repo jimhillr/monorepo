@@ -1,6 +1,7 @@
 # 0001. The website is a static export on Cloudflare Pages
 
-- Status: Accepted
+- Status: Accepted. It decides the website only; for where the webapp
+  (Blue Eel) went, see the status note under Consequences (2026-12-20).
 - Date: 2026-11-27
 - Asked by: Jim ("Refactor sparkhill app backend to our new architecture on
   cloudflare", 2026-11-27)
@@ -63,3 +64,16 @@ no new vendor, no payment method. Claude Code effort: this one PR.
 - The webapp is still not deployed; the root issue
   `pages-deploys-smoke-playwright-tests-blueeel.md` covers it, and it can
   share this Pages project under a sub-path or get its own.
+- **Status, 2026-12-20:** the line above is out of date, and that root
+  issue is about the top-level `blueeel` stub, not Blue Eel. Blue Eel got
+  its own Pages project: it has deployed from
+  [`blue_eel_cloudflare`](../../blue_eel_cloudflare/README.md) since
+  2026-11-27, first as `jimhillr-sparkhill-webapp`, then as
+  `jimhillr-blue-eel` at <https://blue-eel.jimhillr.com> since 2026-12-06
+  (Jim; the old project is retired in `standards/resources.toml`). It is
+  still static files on Pages, with no Functions, for the reason this
+  decision gives for the website. Its request-time logic went to a
+  separate Rust Worker, as point 3 says: `jimhillr-blue-eel-api` at
+  <https://api.blue-eel.jimhillr.com>
+  ([`blue_eel_manage_worker`](../../blue_eel_manage_worker/README.md),
+  cost decision 0005), with D1 database `jimhillr-blue-eel`.
