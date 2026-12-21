@@ -76,8 +76,10 @@ of `AGENTS.md`, from the repo root and again inside the project you will change.
   `order` when they are phases of one piece of work), delete the original
   issue's file, and open a PR with only that change.
 - Otherwise, use test-driven development:
-  1. Write failing tests for the issue (see `standards/docs/testing.md`; UI
-     changes also need Playwright tests).
+  1. Write failing tests for the issue (see `standards/docs/testing.md`).
+     A UI change gets a Rust test of the screen; add a browser test only
+     for what a browser must prove (E2E-001), in Rust with Skyvern's
+     rustwright first, playwright-rs next, TypeScript last (E2E-009).
   2. Implement until they pass, then add tests for edge cases you notice.
   3. Run the CI task from **Dev commands** for every project you changed and fix
      everything it reports.

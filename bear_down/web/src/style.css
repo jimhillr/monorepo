@@ -597,6 +597,9 @@ main {
 .accuracy ul { list-style: disc; margin: 0; padding-left: 1.25em; }
 .accuracy li + li { margin-top: var(--ds-space-1); }
 .accuracy .brier, .accuracy .model-version { color: var(--ds-color-text-muted); font-size: var(--ds-text-sm); }
+.accuracy .accuracy-headline { font-weight: var(--ds-weight-strong); }
+.accuracy-more > summary h3 { display: inline; font-size: var(--ds-text-md); margin: 0; }
+.accuracy-more[open] > summary { margin-bottom: var(--ds-space-2); }
 .calibration-wrap { margin: var(--ds-space-3) 0; max-width: 100%; overflow-x: auto; }
 .calibration { border-collapse: collapse; font-size: var(--ds-text-sm); font-variant-numeric: tabular-nums; }
 .calibration caption { caption-side: top; color: var(--ds-color-text-muted); padding-bottom: var(--ds-space-2); text-align: left; }

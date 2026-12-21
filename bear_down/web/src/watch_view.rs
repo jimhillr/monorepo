@@ -50,13 +50,13 @@ pub fn MarketPicker(prefs: Prefs, market: Option<Market>, team: String) -> Eleme
             summary { aria_label: "Am I in market?", Icon { name: IconName::Help } }
             div { class: "market-help-body",
                 p {
-                    "You're in market if your local CBS and FOX stations are the {nick}' home stations, so their Sunday afternoon games are on your local channels. Anywhere else in the US, you're out of market."
+                    "In market: your local CBS and FOX carry the {nick}' Sunday afternoon games. Elsewhere in the US: out."
                 }
                 if let Some(market) = market {
                     p { "{market.description}" }
                 }
                 p { class: "secondary",
-                    "We never ask for your address or location. The answer stays in this browser."
+                    "We never ask for your address or location; the answer stays in this browser."
                 }
             }
         }
@@ -148,7 +148,7 @@ pub fn WatchView(
                 {picker}
             }
             p { class: "explain",
-                "The cheapest way to watch every remaining regular-season game at home, with no antenna, {place}."
+                "The cheapest way to see every regular-season game left, no antenna, {place}."
             }
             if plan.games.is_empty() {
                 p { class: "status", "No regular-season games left." }
@@ -202,7 +202,7 @@ pub fn WatchView(
                                             span { class: "watch-source", "{text}" }
                                         },
                                         Some(ChannelSource::Rule) => rsx! {
-                                            span { class: "watch-source", "Channel set by the league's CBS and FOX rule" }
+                                            span { class: "watch-source", "Set by the CBS and FOX rule" }
                                         },
                                         None => rsx! {},
                                     }
@@ -211,7 +211,7 @@ pub fn WatchView(
                         }
                         if unknown {
                             p { class: "status",
-                                "Week 18's channels are set after week 17, so its game isn't counted yet."
+                                "Week 18 channels come after week 17, so it isn't counted yet."
                             }
                         }
                     }
@@ -243,7 +243,7 @@ pub fn WatchView(
                             }
                         }
                         if !deals.is_empty() {
-                            h4 { class: "watch-deals-title", "Deals that may lower this" }
+                            h4 { class: "watch-deals-title", "Possible deals" }
                             ul { class: "watch-deals",
                                 for deal in deals.iter() {
                                     li { key: "{deal.id}",
@@ -259,13 +259,13 @@ pub fn WatchView(
                             }
                         }
                         p { class: "privacy",
-                            "Prices are before tax, with ads, without free trials. Deals aren't in the total, because who gets them depends on you. Prices change often: check before you buy. A monthly plan runs 30 days from the day you subscribe."
+                            "Before tax, with ads, no free trials; a monthly plan runs 30 days. Deals aren't in the total: who gets them depends on you. Prices change: check before you buy."
                         }
                         if let Some(url) = sponsor {
                             p { class: "privacy sponsor-note",
-                                "Bear Down is free and earns nothing from these services. If this saved you money, you can "
+                                "Bear Down earns nothing from these services. Saved money? You can "
                                 a { href: "{url}", rel: "noopener", "sponsor Bear Down" }
-                                "; the money goes only to the app."
+                                "."
                             }
                         }
                     }

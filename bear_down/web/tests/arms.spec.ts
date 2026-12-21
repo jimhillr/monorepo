@@ -78,7 +78,7 @@ test('without consent the page keeps no id and reports no exposure', { tag: '@sm
   await page.goto('/');
   await expect(page.locator('li.game').first()).toBeVisible();
   await page.getByRole('button', { name: 'Make the playoffs' }).click();
-  await expect(page.locator('.explain')).toContainText('making the playoffs');
+  await expect(page.locator('.explain')).toContainText('playoff chance');
   expect(await page.evaluate(() => localStorage.getItem('bear_down.ab_id'))).toBeNull();
   expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('bear_down.')))).toEqual([]);
   expect(events.filter((e) => e.kind === 'exposure')).toHaveLength(0);

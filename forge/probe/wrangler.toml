@@ -27,11 +27,14 @@ command = "cargo install -q worker-build --version 0.9.0 --locked && worker-buil
 enabled = true
 
 [vars]
-# Where the site and the outgoing address are read. The echo host must not
-# be on Cloudflare; each row keeps its `server` header to show it isn't.
+# Where the site, the headers a Worker sends (httpbin, which is behind
+# Cloudflare: rows keep its `server` header) and the outgoing address are
+# read. The address host must not be on Cloudflare.
 # Empty uses the defaults in src/measure.rs.
 TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace"
 ECHO_URL = "https://httpbin.org/anything"
+# Not on Cloudflare (AWS), IPv4 only like github.com: the address rows keep.
+ADDRESS_URL = "https://checkip.amazonaws.com/"
 
 # The state and the rows: one SQLite-backed Durable Object, free on
 # Workers Free.

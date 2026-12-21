@@ -58,3 +58,57 @@ WHERE EXISTS (
   WHERE h.learner_id = blue_eel_learners.learner_id
     AND h.event IN ('learner_paused', 'learner_resumed')
 );
+
+-- Grants and requests (rights phase 3, sparkhill decision 0006 item 5).
+-- A deleted learner's.
+DELETE FROM blue_eel_access_grants WHERE learner_id IN (
+  SELECT learner_id FROM blue_eel_learner_history WHERE event = 'learner_deleted'
+);
+DELETE FROM blue_eel_grant_requests WHERE learner_id IN (
+  SELECT learner_id FROM blue_eel_learner_history WHERE event = 'learner_deleted'
+);
+
+-- Those a leaving guardian approved or asked for, unless approved or
+-- asked again afterwards.
+DELETE FROM blue_eel_access_grants WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'guardian_left'
+    AND h.learner_id = blue_eel_access_grants.learner_id
+    AND h.actor = blue_eel_access_grants.approved_by
+    AND h.at >= blue_eel_access_grants.approved_at
+);
+DELETE FROM blue_eel_grant_requests WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'guardian_left'
+    AND h.learner_id = blue_eel_grant_requests.learner_id
+    AND h.actor = blue_eel_grant_requests.asked_by
+    AND h.at >= blue_eel_grant_requests.made_at
+);
+
+-- Those a deleted account held or made.
+DELETE FROM blue_eel_access_grants WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_access_grants.grantee_sub
+    AND h.at >= blue_eel_access_grants.approved_at
+);
+DELETE FROM blue_eel_grant_requests WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor IN (blue_eel_grant_requests.grantee_sub, blue_eel_grant_requests.asked_by)
+    AND h.at >= blue_eel_grant_requests.made_at
+);
+
+-- Grants ended (by a guardian, the grantee or the admin removing an
+-- expert) and requests declined: the history's detail is their ID.
+DELETE FROM blue_eel_access_grants WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'grant_revoked'
+    AND h.detail = blue_eel_access_grants.grant_id
+    AND h.at >= blue_eel_access_grants.approved_at
+);
+DELETE FROM blue_eel_grant_requests WHERE request_id IN (
+  SELECT detail FROM blue_eel_learner_history WHERE event = 'grant_declined'
+);

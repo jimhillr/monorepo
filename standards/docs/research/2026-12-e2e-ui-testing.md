@@ -715,7 +715,7 @@ The decision proposes these; each is an issue file.
 
 | Change | Why | Issue |
 | --- | --- | --- |
-| Rule: a browser test must need a browser. Everything else is a Rust test | Half the suite; milliseconds instead of seconds; counts for coverage; runs in every sandbox | [testing-md-e2e-rules](../../issues/testing-md-e2e-rules.md) |
+| Rule: a browser test must need a browser. Everything else is a Rust test | Half the suite; milliseconds instead of seconds; counts for coverage; runs in every sandbox | Done 2026-12-21: [E2E-001](../testing.md#end-to-end-ui-tests-e2e-rules) is in force |
 | Lift Blue Eel's pretend device into a shared test crate | One harness to fix on a Dioxus upgrade, and Bear Down and Cookbook can use it | [shared-pretend-device-crate](../../../design_system/issues/shared-pretend-device-crate.md) |
 | Move Bear Down's and Cookbook's render-only browser tests to Rust | 45 and 52 tests, the two largest sets | [bear_down](../../../bear_down/issues/render-only-browser-tests-to-rust.md), [cookbook](../../../cookbook/issues/render-only-browser-tests-to-rust.md) |
 | One shared Playwright config and one browser matrix: Chromium at desktop and phone size on pull requests, WebKit and Firefox nightly, for every web app | Ends the drift, gives four apps WebKit, and cuts Cookbook's and Cahokia's pull request runs by 60% | [shared-playwright-config-and-matrix](../../issues/shared-playwright-config-and-matrix.md) |

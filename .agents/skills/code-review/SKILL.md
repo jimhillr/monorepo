@@ -54,7 +54,13 @@ look at:
 - **Lints** (QUAL-401, QUAL-402, QUAL-504): `Cargo.toml` sets LIN-001 and
   LIN-002; waivers are `#[expect(..., reason = "...")]`.
 - **Tests**: unit tests for non-trivial functions, edge cases, E2E where
-  required ([testing.md](../../../standards/docs/testing.md)).
+  required ([testing.md](../../../standards/docs/testing.md)). A new
+  browser test must need a browser (E2E-001): layout or style at a screen
+  size, pointer or touch input, an axe scan, the content security policy,
+  a flow across the app and its Worker, or a `@smoke` recording. One that
+  only reads what a page renders, or clicks and reads, is a finding: it
+  belongs in a Rust test. A new browser test in TypeScript is a finding
+  when Skyvern's rustwright or playwright-rs could drive it (E2E-009).
 - **Performance**: needless clones, repeated allocations, blocking in async code.
 - **Docs**: public APIs and tricky logic documented; README meets the standard.
 

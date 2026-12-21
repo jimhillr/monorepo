@@ -15,9 +15,13 @@ it.
 ## What one run does
 
 1. Reads Cloudflare's trace page for the site it runs in (`colo`).
-2. Asks an echo host that is not on Cloudflare (`ECHO_URL`, httpbin) which
-   address the request came from, and which headers it carried. No token
-   goes to the echo host.
+2. Asks `checkip.amazonaws.com` (`ADDRESS_URL`: AWS, not Cloudflare, IPv4
+   only like github.com) which address the request came from, and httpbin
+   (`ECHO_URL`) which headers it carried. httpbin is behind Cloudflare, so
+   its address is Cloudflare's internal one, not what GitHub sees; rows
+   from before this was deployed on 2026-12-21 (`echo_server` = `cloudflare`, IPv6
+   address) used it for the address and don't count. No token goes to
+   either host.
 3. Asks secret management for a **read-only** agent App token over the
    `SECRETS` service binding (`probe_token`, Contents and Metadata read on
    `jimhillr/monorepo` only). Secret management refuses while github.com is
@@ -26,7 +30,7 @@ it.
    with `Authorization: Basic` (the token), `User-Agent: git/2` and
    `Git-Protocol: version=2`. No request to GitHub can be built without a
    token ([`Token`](src/lib.rs), tested).
-5. Asks the echo host again, to see whether the address moved.
+5. Asks the address host again, to see whether the address moved.
 6. After a limit answer (a 429, or a 403 that says rate limit) only: one
    `GET https://api.github.com/rate_limit`, to see whether the API door is
    open from the same address, then **no run until `Retry-After` has

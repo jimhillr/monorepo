@@ -9,6 +9,7 @@ use worker::{
 
 use crate::billing::{self, BillingReport, VendorBudget};
 use crate::free_tiers::{self, CloudflareSnapshot, Limits};
+use crate::public_surfaces::{self, LiveAccount};
 use crate::runner;
 use crate::scheduler::{self, Alert, JobDef, RunRecord, Verdict};
 
@@ -510,6 +511,105 @@ async fn run_billing_check(
     )
 }
 
+async fn run_public_surfaces(
+    env: &Env,
+    def: &JobDef,
+    started_at_ms: i64,
+) -> (RunRecord, Option<String>) {
+    let token = env
+        .secret("CLOUDFLARE_API_TOKEN")
+        .ok()
+        .map(|v| v.to_string());
+    let account = env.var("CLOUDFLARE_ACCOUNT_ID").ok().map(|v| v.to_string());
+    let (Some(token), Some(account)) = (token, account) else {
+        return (
+            RunRecord {
+                job: def.name.clone(),
+                started_at_ms,
+                ended_at_ms: now_ms(),
+                verdict: Verdict::Failed,
+                changed: false,
+                summary: "CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID not configured".to_string(),
+            },
+            None,
+        );
+    };
+
+    let mut live = LiveAccount::default();
+    if let Ok(sub) = cf_get(
+        &token,
+        &format!("{CF_API}/accounts/{account}/workers/subdomain"),
+    )
+    .await
+    .and_then(|b| public_surfaces::parse_workers_subdomain(&b))
+    {
+        live.subdomain = sub;
+    }
+
+    if let Ok(names) = cf_get(
+        &token,
+        &format!("{CF_API}/accounts/{account}/workers/scripts"),
+    )
+    .await
+    .and_then(|b| free_tiers::parse_workers_list(&b))
+    {
+        for name in &names {
+            let url = format!("{CF_API}/accounts/{account}/workers/scripts/{name}/subdomain");
+            if let Ok(w) = cf_get(&token, &url)
+                .await
+                .and_then(|b| public_surfaces::parse_worker_subdomain(name, &b))
+            {
+                live.workers.push(w);
+            }
+        }
+    }
+
+    for page in 1..=25u32 {
+        let url = format!("{CF_API}/accounts/{account}/pages/projects?per_page=10&page={page}");
+        match cf_get(&token, &url)
+            .await
+            .and_then(|b| public_surfaces::parse_pages_projects_page(&b))
+        {
+            Ok(batch) => {
+                let count = batch.len();
+                live.pages.extend(batch);
+                if count < 10 {
+                    break;
+                }
+            }
+            Err(_) => break,
+        }
+    }
+
+    if let Ok(apps) = cf_get(&token, &format!("{CF_API}/accounts/{account}/access/apps"))
+        .await
+        .and_then(|b| public_surfaces::parse_access_apps(&b))
+    {
+        live.access = Some(apps);
+    }
+
+    let ended = now_ms();
+    let report = public_surfaces::evaluate_live_account(live, iso_utc_from_ms(ended));
+    let verdict = if report.errors > 0 {
+        Verdict::Failed
+    } else {
+        Verdict::Ok
+    };
+    let summary = report.summary();
+    let payload = serde_json::to_string(&report).ok();
+    (
+        RunRecord {
+            job: def.name.clone(),
+            started_at_ms,
+            ended_at_ms: ended,
+            verdict,
+            changed: false,
+            summary,
+        },
+        payload,
+    )
+}
+
 async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> (RunRecord, Option<String>) {
     if is_dry_run(env) {
         return (runner::dry_run(def, started_at_ms, now_ms()), None);
@@ -530,6 +630,9 @@ async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> (RunRecord,
             run_free_tier_usage(env, def, started_at_ms).await
         }
         Some(runner::CommandKind::BillingCheck) => run_billing_check(env, def, started_at_ms).await,
+        Some(runner::CommandKind::PublicSurfaces) => {
+            run_public_surfaces(env, def, started_at_ms).await
+        }
         None => (
             RunRecord {
                 job: def.name.clone(),

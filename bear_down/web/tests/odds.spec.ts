@@ -24,8 +24,8 @@ test('each game says whether its win chance is from the betting line or Elo', { 
   await page.goto('/');
   const meta = page.locator('li.game .meta');
   await expect(meta).toHaveCount(games.length);
-  await expect(meta.filter({ hasText: /to win, from the betting line$/ })).toHaveCount(games.length - 1);
-  await expect(meta.filter({ hasText: /to win, Elo estimate, no betting line yet$/ })).toHaveCount(1);
+  await expect(meta.filter({ hasText: /to win \(betting line\)$/ })).toHaveCount(games.length - 1);
+  await expect(meta.filter({ hasText: /to win \(Elo, no line yet\)$/ })).toHaveCount(1);
 });
 
 test('an older guide without a source still shows the win chance', { tag: '@req:BEAR-007' }, async ({ page }) => {

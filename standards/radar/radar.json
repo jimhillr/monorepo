@@ -289,7 +289,7 @@
     "quadrant": "Languages & Frameworks",
     "isNew": "FALSE",
     "kind": "technology",
-    "description": "Allowed only for VS Code extensions, configuration and the Playwright browser tests. Jim dislikes the Node dependency; decision 0053 (proposed) shrinks the browser layer by moving render-only checks to Rust. Node also stays for wrangler.",
+    "description": "Allowed only for VS Code extensions, configuration and the Playwright browser tests. Jim dislikes the Node dependency; decision 0053 shrinks the browser layer by moving render-only checks to Rust tests and browser tests to Rust drivers where they can. Node also stays for wrangler.",
     "exemplars": [
       "cookbook/web",
       "cahokia/web"
@@ -459,7 +459,7 @@
     "quadrant": "Tools",
     "isNew": "FALSE",
     "kind": "technology",
-    "description": "Browser tests for what needs a browser (layout, pointer and touch, axe, the content security policy, flows across the Worker), and the recorded smoke UAT (screenshots, video, trace) that decision 0001 makes the default evidence on PRs. Decision 0053 (proposed) keeps it and moves render-only checks to Rust tests.",
+    "description": "Browser tests for what needs a browser (layout, pointer and touch, axe, the content security policy, flows across the Worker), and the recorded smoke UAT (screenshots, video, trace) that decision 0001 makes the default evidence on PRs. Decision 0053 keeps it for what the Rust drivers can't do yet (axe scans, the report, the demo recorder; E2E-009) and moves render-only checks to Rust tests.",
     "exemplars": [
       "bear_down/web",
       "sparkhill/blue_eel",
@@ -1764,14 +1764,14 @@
   },
   {
     "name": "Rustwright (Skyvern)",
-    "ring": "Hold",
+    "ring": "Trial",
     "quadrant": "Tools",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "A Rust rewrite of Playwright for Chromium, built for AI agents. Its Rust crate (0.3.2, alpha) has no role locators, network stubs, fake clock, recording or test runner, no Firefox or WebKit, and reports to PostHog on launch by default. Not for our tests; decision 0053 (proposed) and its research tried it.",
+    "description": "A Rust rewrite of Playwright for Chromium, built for AI agents. Its Rust crate (0.3.2, alpha) has no role locators, network stubs, fake clock, recording or test runner, no Firefox or WebKit, and reports to PostHog on launch by default. The first-choice Rust browser driver (E2E-009, Jim, 2026-12-21), always with DISABLE_TELEMETRY=1 and DO_NOT_TRACK=1 (E2E-008); alpha is fine for this. Re-reviewed every 30 days. Never rsasaki0109's rustwright.",
     "exemplars": [],
     "sources": [
-      "standards/docs/research/2026-12-e2e-ui-testing.md",
+      "standards/docs/testing.md",
       "https://github.com/Skyvern-AI/rustwright"
     ],
     "claude": "",
@@ -1779,11 +1779,11 @@
   },
   {
     "name": "playwright-rs",
-    "ring": "Assess",
+    "ring": "Trial",
     "quadrant": "Tools",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Rust bindings to the real Playwright server (all three engines, routing, tracing), pre-1.0. Still downloads Playwright's driver with its own Node, and has no test runner or report. Decision 0053 (proposed) asks for a one-spec trial before the June 2027 review.",
+    "description": "Rust bindings to the real Playwright server (all three engines, routing, tracing), pre-1.0. Still downloads Playwright's driver with its own Node, and has no test runner or report. Used only where Skyvern's rustwright lacks a feature (E2E-009): network stubs, the clock, device and touch emulation, Firefox and WebKit, traces. Its trial ported a spec 6 of 6 (decision 0053).",
     "exemplars": [],
     "sources": [
       "standards/docs/decisions/0053-e2e-ui-testing.md",

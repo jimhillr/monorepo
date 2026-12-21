@@ -99,6 +99,18 @@ fn who(sub: &str, me: &str) -> String {
     }
 }
 
+/// Who did `e`, to `me`: as [`who`], except that an expert or educator
+/// acting on a grant (accepting, opening or ending it) is named by that
+/// part, never as a guardian.
+fn actor(e: &EventRow, me: &str, guardians: &[GuardianRow]) -> String {
+    let a_guardian = e.actor == me || guardians.iter().any(|g| g.guardian_sub == e.actor);
+    if e.event.starts_with("grant_") && !e.actor.is_empty() && !a_guardian {
+        "an expert or educator".to_owned()
+    } else {
+        who(&e.actor, me)
+    }
+}
+
 /// A history detail with any account ID in it named by its part. Details
 /// hold a notice version, a session's end, a try's number or a `sub`.
 fn detail(text: &str, me: &str) -> String {
@@ -203,12 +215,12 @@ pub async fn data<D: Db>(db: &D, sub: &str, learner: &str) -> Result<DataPage, A
                 expires_at: seconds(i.expires_at),
             })
             .collect(),
-        grants: Vec::new(),
+        grants: crate::grants::for_data(db, learner).await?,
         history: events
             .iter()
             .map(|e| DataEvent {
                 at: seconds(e.at),
-                who: who(&e.actor, sub),
+                who: actor(e, sub, &guardian_rows),
                 event: e.event.clone(),
                 detail: detail(&e.detail, sub),
             })
@@ -406,10 +418,12 @@ pub async fn pause<D: Db>(
 }
 
 /// Every row about `learner`, deleted, and the history row that records
-/// it. Grants (rights phase 3) and practice (the session progress
-/// follow-up) add their tables here as they are built.
+/// it: their grants and requests too (rights phase 3), so a deleted
+/// learner's grants stop working at once. Practice kept on the server
+/// adds its tables here when it is built.
 fn delete_rows(learner: &str, sub: &str, now: u64) -> Vec<Write> {
-    vec![
+    let mut writes = crate::grants::delete_for_learner(learner);
+    writes.extend([
         Delete::rows(&CODES)
             .filter("learner_id", Op::Eq, learner)
             .into(),
@@ -420,7 +434,8 @@ fn delete_rows(learner: &str, sub: &str, now: u64) -> Vec<Write> {
             .filter("learner_id", Op::Eq, learner)
             .into(),
         history(learner, sub, event::LEARNER_DELETED, "", now),
-    ]
+    ]);
+    writes
 }
 
 /// Delete `learner`, whichever of their guardians asks.
@@ -439,7 +454,8 @@ pub async fn delete_learner<D: Db>(
 
 /// Delete `req.sub`'s account: each learner only they look after goes;
 /// a learner with another guardian stays with them, and this guardian's
-/// invite codes for them go.
+/// invite codes, grants they approved and requests they made for them go.
+/// Grants they hold as an expert or educator go too.
 ///
 /// # Errors
 ///
@@ -463,6 +479,7 @@ pub async fn delete_account<D: Db>(db: &D, req: Request<'_>) -> Result<Vec<Write
                     .filter("made_by", Op::Eq, req.sub)
                     .into(),
             );
+            writes.extend(crate::grants::delete_left(&learner, req.sub));
             writes.push(history(
                 &learner,
                 req.sub,
@@ -474,6 +491,7 @@ pub async fn delete_account<D: Db>(db: &D, req: Request<'_>) -> Result<Vec<Write
             writes.extend(delete_rows(&learner, req.sub, req.now));
         }
     }
+    writes.extend(crate::grants::delete_held(req.sub));
     writes.push(Delete::rows(&ADULTS).filter("sub", Op::Eq, req.sub).into());
     writes.push(history("", req.sub, event::ACCOUNT_DELETED, "", req.now));
     Ok(writes)

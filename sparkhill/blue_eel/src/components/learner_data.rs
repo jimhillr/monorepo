@@ -97,13 +97,28 @@ pub fn event_words(e: &DataEvent) -> String {
         "learner_resumed" => "resumed this learner".to_owned(),
         "exported" => "exported this learner's data".to_owned(),
         "guardian_left" => "stopped being a guardian".to_owned(),
+        "grant_requested" => "asked to share this learner".to_owned(),
+        "grant_link_made" => "made a link to share this learner".to_owned(),
+        "grant_approved" => "shared this learner".to_owned(),
+        "grant_accepted" => "accepted a share of this learner".to_owned(),
+        "grant_declined" => "declined a request to share this learner".to_owned(),
+        "grant_renewed" => "renewed a share of this learner".to_owned(),
+        "grant_revoked" => "ended a share of this learner".to_owned(),
+        "grant_opened" => "opened this learner's shared practice".to_owned(),
         other => other.replace('_', " "),
     };
     let who = match who {
         "another guardian" => "Another guardian",
+        "an expert or educator" => "An expert or educator",
         other => other,
     };
     format!("{} {who} {what}.", date(e.at))
+}
+
+/// A grant's scopes in plain words: `progress, drawings`.
+#[must_use]
+pub fn scope_words(scopes: &[String]) -> String {
+    scopes.join(", ")
 }
 
 /// The Data page for the guardian with `token`: loads their learners,
@@ -317,6 +332,9 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
                 }
                 if data.grants.is_empty() {
                     li { "Shared with: nobody. No expert or educator sees this learner." }
+                }
+                for (i, grant) in data.grants.iter().enumerate() {
+                    li { key: "g{i}", "Shared with {grant.email} as an {grant.kind}: {scope_words(&grant.scopes)}, until {date(grant.expires_at)}." }
                 }
                 li { "Practice and drawings: none. They stay on the tablet they were practiced on." }
             }

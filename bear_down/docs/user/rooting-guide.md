@@ -11,10 +11,10 @@ Each game in the list shows:
 - **The matchup**, written "away team at home team", with the day and
   kickoff time in US Eastern time ("Sun, Nov 29 · 4:25 PM ET") and the home
   team's chance of winning. That chance comes from the betting line when the
-  game has one ("from the betting line") and from team ratings built from
-  past results otherwise ("Elo estimate, no betting line yet"). A game that
+  game has one ("(betting line)") and from team ratings built from
+  past results otherwise ("(Elo, no line yet)"). A game that
   has kicked off says **In progress**; about four hours after kickoff it
-  says **Played: the guide updates soon** instead of a pick and moves
+  says **Played, updating soon** instead of a pick and moves
   into the **games played** line under the list, because
   rooting for a finished game no longer helps. The next rebuild (usually
   within an hour on a game day) then drops it.
@@ -36,7 +36,7 @@ Each game in the list shows:
   reason under it says which. Treat a lean as a gentle nudge, not a sure
   thing. Every pick is checked this way, so one that still says "Root for"
   held up under all of them.
-- **Why it matters**, one tap away on every game: how the game reaches the Bears (a division
+- **Why it matters**, with its number of reasons, one tap away on every game: how the game reaches the Bears (a division
   rival, the wild-card race, a tiebreaker such as strength of victory, or
   who the Bears might meet in the Super Bowl), which way each effect pulls
   and how big it is, and the net when they pull opposite ways.
@@ -225,10 +225,12 @@ button and no celebration banner.
 ## How to check how accurate the odds are
 
 **How it works** in the menu (also linked from the line at the bottom of
-the guide that says when it was updated) says what the model
-uses and what it can't see, then shows how the odds have done:
+the guide that says when it was updated) opens with one sentence and one
+number: the Brier score of this season's game picks (lower is better),
+beside what always guessing the average would score. Then it says what the
+model uses and what it can't see, and two rows open the tables:
 
-- **What we've said this season.** Since the record started, every build
+- **This season's record.** Since the record started, every build
   of the page is saved exactly as it was published, never rebuilt. Each
   game is scored on the last win chance we showed before it was played:
   the table shows, for example, how often the favorite won when we gave
@@ -237,7 +239,7 @@ uses and what it can't see, then shows how the odds have done:
   results it says they are too few to judge by.
 - **Tested on 2005 to 2025.** The same model run on every past season
   from what was known before each week, with the same tables.
-- **What the model uses and what it can't see**, at the top. A game's win chance
+- **What the model uses and what it can't see**, above them. A game's win chance
   comes from the betting line when one is posted (this week's games and
   usually next week's), and after that from Elo team ratings built from
   results and moved three quarters of the way toward what those lines say about
@@ -245,7 +247,7 @@ uses and what it can't see, then shows how the odds have done:
   a month later. It can't see injuries, rest or weather except as far as the
   betting line already counts them.
 
-Every number is a chance, not a promise: a team we give 70% should still
-lose about three times in ten. The odds are good when, over many games,
+Every number is a chance, not a promise: a team at 70% still loses about
+three times in ten. The odds are good when, over many games,
 our 70% calls come true about 70% of the time, and that is what the
 tables let you check.

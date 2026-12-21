@@ -1,0 +1,553 @@
+//! Guardian-approved grants (sparkhill decision 0006 item 5, rights
+//! phase 3; plan `../docs/plans/2026-12-guardian-learner-expert-rights.md`).
+//!
+//! A grant shares one learner with one expert or educator, for the scopes
+//! a guardian approved (`progress`, `drawings`, and `programs` for
+//! educators), until it expires: an expert's after 90 days, an
+//! educator's at the next 31 July, never more than 12 months on. Either
+//! side asks:
+//!
+//! - **A guardian shares** by typing an appointed expert's email
+//!   ([`wire::GrantsAction::Share`]), or makes a share link an expert or
+//!   educator accepts on `/join` ([`wire::GrantsAction::ShareLink`]).
+//! - **An expert or educator asks** with a follow link they hand to a
+//!   family ([`wire::GrantsAction::FollowLink`]), which a guardian
+//!   approves for one learner on `/join`.
+//! - **Blue Eel's Share panel** asks during the guardian's learner session
+//!   ([`wire::GrantsAction::Ask`]), with the guardian's own token and the
+//!   learner's ID, never a device key; the guardian approves or declines
+//!   it later in guardian mode.
+//!
+//! Nothing is shared before a guardian approves, and every approval
+//! checks the learner's consent level and the guardian's consent method
+//! against `../authz/consent.toml` (item 3) and names the learner notice
+//! version. A request or link nobody answers ends after 14 days. A
+//! guardian renews a grant, and a guardian, the grantee, or the admin
+//! removing an expert ends it at once ([`end_for_removed`]). An expert
+//! receives and opens a grant only while they still `tune` and have
+//! accepted the expert agreement; the admin never receives one. Each
+//! time a grantee opens a learner is a row in the learner's history.
+//!
+//! The Worker answers 503 unless both `LEARNER_SHARING` and
+//! `GUARDIAN_SIGN_UP` are on ([`route::answer_grants`]). A learner's
+//! grants join the guardian's Data page, the delete batch and the restore
+//! replay ([`for_data`], [`delete_for_learner`], [`delete_left`],
+//! [`delete_held`], `restore/replay-deletes.sql`).
+
+pub mod check;
+pub mod cleanup;
+pub mod give;
+pub mod route;
+mod rules;
+pub mod tables;
+pub mod take;
+pub mod wire;
+
+use auth_sdk_authz::access::{Access, AccessStore};
+use product_db::{Delete, Insert, Op, Order, Select, Write};
+use serde::Deserialize;
+
+use crate::access::permissions;
+use crate::api::ApiResponse;
+use crate::asks;
+use crate::feedback::store::FeedbackDb as Db;
+use crate::guardians::consent::{Consent, Notice};
+use crate::guardians::tables::{ADULTS, LEARNERS};
+use crate::guardians::wire::DataGrant;
+use crate::guardians::{TOO_MANY_WRONG, WRONG_CODES};
+use crate::guardians::{
+    WRONG_CODE, WRONG_EVENT, adult_of, at, history, learner_ids, not_saved, seconds, unreadable,
+    wrong_codes,
+};
+use tables::{GRANTS, REQUESTS};
+use wire::{Given, GrantCode, GrantsAction, GrantsPage, Held, Kind, MAX_GRANTS, Scope, Waiting};
+
+pub use cleanup::{delete_for_learner, delete_held, delete_left, end_for_removed, for_data};
+pub(crate) use rules::{
+    current_notice, expert_by_email, guardian, may_receive, may_share, room_for,
+};
+
+/// The history events grants write. Each detail is a grant's or a
+/// request's ID, never a person. `restore/replay-deletes.sql` reads
+/// [`event::REVOKED`] and [`event::DECLINED`].
+pub mod event {
+    pub const REQUESTED: &str = "grant_requested";
+    pub const LINK_MADE: &str = "grant_link_made";
+    pub const APPROVED: &str = "grant_approved";
+    pub const ACCEPTED: &str = "grant_accepted";
+    pub const DECLINED: &str = "grant_declined";
+    pub const RENEWED: &str = "grant_renewed";
+    pub const REVOKED: &str = "grant_revoked";
+    pub const OPENED: &str = "grant_opened";
+}
+
+/// What the route says while sharing is switched off.
+pub const SHARING_OFF: &str = "sharing a learner isn't open yet";
+
+/// What a grant someone may not see answers, as one that doesn't exist.
+pub const NOT_SHARED: &str = "that learner isn't shared with you";
+
+/// What an approval says while the learner or guardian hasn't the consent
+/// `consent.toml` asks for sharing (level 2).
+pub const NO_CONSENT: &str =
+    "sharing this learner needs a guardian's consent to share (level 2) first";
+
+/// The relation an expert holds (`../authz/schema.zed`).
+const DOMAIN_EXPERT: &str = "domain_expert";
+
+/// One signed-in adult's request to [`wire::GRANTS_PATH`].
+#[derive(Debug, Clone, Copy)]
+pub struct Request<'a> {
+    /// Their Auth0 `sub`.
+    pub sub: &'a str,
+    /// Their verified email, `None` when the token carried none.
+    pub email: Option<&'a str>,
+    /// Upper case.
+    pub method: &'a str,
+    pub body: &'a str,
+    /// Seconds since the Unix epoch.
+    pub now: u64,
+    /// 32 random bytes from the Worker's `crypto.getRandomValues`.
+    pub random: &'a [u8; 32],
+}
+
+/// One grant as kept.
+#[derive(Debug, Clone, Deserialize)]
+pub(crate) struct GrantRow {
+    pub(crate) grant_id: String,
+    pub(crate) learner_id: String,
+    pub(crate) grantee_sub: String,
+    pub(crate) email: String,
+    pub(crate) kind: String,
+    pub(crate) scopes: String,
+    pub(crate) approved_at: i64,
+    pub(crate) expires_at: i64,
+}
+
+/// One request or link as kept.
+#[derive(Debug, Clone, Deserialize)]
+pub(crate) struct RequestRow {
+    pub(crate) request_id: String,
+    pub(crate) learner_id: String,
+    pub(crate) grantee_sub: String,
+    pub(crate) email: String,
+    pub(crate) kind: String,
+    pub(crate) scopes: String,
+    pub(crate) asked_by: String,
+    pub(crate) expires_at: i64,
+}
+
+#[derive(Debug, Deserialize)]
+struct LearnerRow {
+    nickname: String,
+    avatar: String,
+    consent_level: i64,
+}
+
+#[derive(Debug, Deserialize)]
+struct MethodRow {
+    consent_method: String,
+}
+
+/// What an action writes and what the page shows once, or why it was
+/// refused.
+pub(crate) type Outcome = Result<(Vec<Write>, Once), ApiResponse>;
+
+/// What the page shows only in answer to the action that made it.
+#[derive(Debug, Default)]
+pub(crate) struct Once {
+    pub(crate) code: Option<GrantCode>,
+    pub(crate) opened: Option<Held>,
+}
+
+/// A grant's ID: the SHA-256 of its learner and grantee, so each pair has
+/// one row and the ID names neither.
+#[must_use]
+pub fn grant_id(learner: &str, grantee: &str) -> String {
+    crate::guardians::check::hash(&format!("grant {learner} {grantee}"))
+}
+
+const GRANT_COLUMNS: [&str; 9] = [
+    "grant_id",
+    "learner_id",
+    "grantee_sub",
+    "email",
+    "kind",
+    "scopes",
+    "approved_by",
+    "approved_at",
+    "expires_at",
+];
+
+const REQUEST_COLUMNS: [&str; 8] = [
+    "request_id",
+    "learner_id",
+    "grantee_sub",
+    "email",
+    "kind",
+    "scopes",
+    "asked_by",
+    "expires_at",
+];
+
+fn kind_of(kept: &str) -> Kind {
+    check::kind(kept).unwrap_or(Kind::Expert)
+}
+
+/// The grant `id`, live at `now`.
+pub(crate) async fn live_grant<D: Db>(
+    db: &D,
+    id: &str,
+    now: u64,
+) -> Result<Option<GrantRow>, ApiResponse> {
+    let rows: Vec<GrantRow> = db
+        .all(
+            &Select::all(&GRANTS)
+                .columns(&GRANT_COLUMNS)
+                .filter("grant_id", Op::Eq, id)
+                .filter("expires_at", Op::Gt, at(now))
+                .limit(1),
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    Ok(rows.into_iter().next())
+}
+
+/// The request `id` that came `via`, still waiting at `now`.
+pub(crate) async fn live_request<D: Db>(
+    db: &D,
+    id: &str,
+    via: &str,
+    now: u64,
+) -> Result<Option<RequestRow>, ApiResponse> {
+    let rows: Vec<RequestRow> = db
+        .all(
+            &Select::all(&REQUESTS)
+                .columns(&REQUEST_COLUMNS)
+                .filter("request_id", Op::Eq, id)
+                .filter("via", Op::Eq, via)
+                .filter("expires_at", Op::Gt, at(now))
+                .limit(1),
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    Ok(rows.into_iter().next())
+}
+
+/// The link `typed` opens, made `via` (`follow` or `share`), with the
+/// signed-in wrong-code limit second guardians' invites have (threat
+/// SPK-T11): five wrong codes an hour, then a 429.
+pub(crate) async fn link<D: Db>(
+    db: &D,
+    sub: &str,
+    typed: &str,
+    via: &str,
+    now: u64,
+) -> Result<RequestRow, ApiResponse> {
+    let wrong = wrong_codes(db, sub, now).await?;
+    if wrong >= WRONG_CODES {
+        return Err(ApiResponse::error(429, TOO_MANY_WRONG));
+    }
+    let found = match crate::guardians::check::typed_code(typed) {
+        Some(code) => live_request(db, &crate::guardians::check::hash(&code), via, now).await?,
+        None => None,
+    };
+    if let Some(found) = found {
+        return Ok(found);
+    }
+    let try_number = (wrong + 1).to_string();
+    db.write(&[history("", sub, WRONG_EVENT, &try_number, now)])
+        .await
+        .map_err(|e| not_saved(&e))?;
+    Err(ApiResponse::error(404, WRONG_CODE))
+}
+
+/// A new link's request row and the code to show once.
+pub(crate) fn new_link(
+    req: Request<'_>,
+    via: &str,
+    row: RequestFields<'_>,
+) -> (Write, String, GrantCode) {
+    let code = crate::guardians::check::make_code(&req.random[16..]);
+    let id = crate::guardians::check::hash(&code);
+    let expires_at = req.now + wire::REQUEST_SECONDS;
+    let kind = if via == "share" {
+        crate::guardians::wire::InvitationKind::ShareLearner
+    } else {
+        crate::guardians::wire::InvitationKind::FollowLearner
+    };
+    let write = request_row(&id, via, row, req.sub, req.now);
+    (
+        write,
+        id,
+        GrantCode {
+            kind,
+            code,
+            expires_at,
+        },
+    )
+}
+
+/// The fields of a request row that differ by how it came.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct RequestFields<'a> {
+    pub(crate) learner: &'a str,
+    pub(crate) grantee: &'a str,
+    pub(crate) email: &'a str,
+    pub(crate) kind: Kind,
+    pub(crate) scopes: &'a [Scope],
+}
+
+pub(crate) fn request_row(
+    id: &str,
+    via: &str,
+    row: RequestFields<'_>,
+    asked_by: &str,
+    now: u64,
+) -> Write {
+    Insert::row(&REQUESTS)
+        .value("request_id", id)
+        .value("via", via)
+        .value("learner_id", row.learner)
+        .value("grantee_sub", row.grantee)
+        .value("email", row.email)
+        .value("kind", check::kind_name(row.kind))
+        .value("scopes", check::kept(row.scopes))
+        .value("asked_by", asked_by)
+        .value("made_at", at(now))
+        .value("expires_at", at(now + wire::REQUEST_SECONDS))
+        .into()
+}
+
+/// A grant approved (or approved again) at `now`, with its history row.
+pub(crate) fn approve(
+    row: RequestFields<'_>,
+    approved_by: &str,
+    actor: &str,
+    event_name: &str,
+    now: u64,
+) -> Vec<Write> {
+    let id = grant_id(row.learner, row.grantee);
+    let notice = Notice::committed().map_or(0, |n| n.version);
+    vec![
+        Insert::row(&GRANTS)
+            .value("grant_id", id.as_str())
+            .value("learner_id", row.learner)
+            .value("grantee_sub", row.grantee)
+            .value("email", row.email)
+            .value("kind", check::kind_name(row.kind))
+            .value("scopes", check::kept(row.scopes))
+            .value("approved_by", approved_by)
+            .value("approved_at", at(now))
+            .value("expires_at", at(check::term(row.kind, now)))
+            .value("notice", i64::from(notice))
+            .or_update(&[
+                "email",
+                "kind",
+                "scopes",
+                "approved_by",
+                "approved_at",
+                "expires_at",
+                "notice",
+            ])
+            .into(),
+        history(row.learner, actor, event_name, &id, now),
+    ]
+}
+
+/// `learner`'s grants live at `now`, newest first.
+async fn grants_on<D: Db>(db: &D, learner: &str, now: u64) -> Result<Vec<GrantRow>, ApiResponse> {
+    db.all(
+        &Select::all(&GRANTS)
+            .columns(&GRANT_COLUMNS)
+            .filter("learner_id", Op::Eq, learner)
+            .filter("expires_at", Op::Gt, at(now))
+            .order_by("approved_at", Order::Desc)
+            .limit(50),
+    )
+    .await
+    .map_err(|_| unreadable())
+}
+
+async fn learner_row<D: Db>(db: &D, learner: &str) -> Result<Option<LearnerRow>, ApiResponse> {
+    let rows: Vec<LearnerRow> = db
+        .all(
+            &Select::all(&LEARNERS)
+                .columns(&["nickname", "avatar", "consent_level"])
+                .filter("learner_id", Op::Eq, learner)
+                .limit(1),
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    Ok(rows.into_iter().next())
+}
+
+/// What a grantee sees of the grant `row`.
+pub(crate) async fn held<D: Db>(db: &D, row: &GrantRow) -> Result<Option<Held>, ApiResponse> {
+    Ok(learner_row(db, &row.learner_id).await?.map(|l| Held {
+        id: row.grant_id.clone(),
+        nickname: l.nickname,
+        avatar: l.avatar,
+        kind: kind_of(&row.kind),
+        scopes: check::read(&row.scopes),
+        expires_at: seconds(row.expires_at),
+    }))
+}
+
+/// The grants page for `sub` at `now`.
+async fn page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> Result<GrantsPage, ApiResponse> {
+    let mut waiting = Vec::new();
+    let mut given = Vec::new();
+    for learner in learner_ids(db, sub).await.map_err(|_| unreadable())? {
+        let Some(row) = learner_row(db, &learner).await? else {
+            continue;
+        };
+        let asks: Vec<RequestRow> = db
+            .all(
+                &Select::all(&REQUESTS)
+                    .columns(&REQUEST_COLUMNS)
+                    .filter("learner_id", Op::Eq, learner.as_str())
+                    .filter("via", Op::Eq, "ask")
+                    .filter("expires_at", Op::Gt, at(now))
+                    .order_by("made_at", Order::Asc)
+                    .limit(50),
+            )
+            .await
+            .map_err(|_| unreadable())?;
+        waiting.extend(asks.into_iter().map(|r| Waiting {
+            id: r.request_id,
+            learner: learner.clone(),
+            nickname: row.nickname.clone(),
+            email: r.email,
+            kind: kind_of(&r.kind),
+            scopes: check::read(&r.scopes),
+            expires_at: seconds(r.expires_at),
+        }));
+        given.extend(
+            grants_on(db, &learner, now)
+                .await?
+                .into_iter()
+                .map(|g| Given {
+                    id: g.grant_id,
+                    learner: learner.clone(),
+                    nickname: row.nickname.clone(),
+                    email: g.email,
+                    kind: kind_of(&g.kind),
+                    scopes: check::read(&g.scopes),
+                    approved_at: seconds(g.approved_at),
+                    expires_at: seconds(g.expires_at),
+                }),
+        );
+    }
+    let mine: Vec<GrantRow> = db
+        .all(
+            &Select::all(&GRANTS)
+                .columns(&GRANT_COLUMNS)
+                .filter("grantee_sub", Op::Eq, sub)
+                .filter("expires_at", Op::Gt, at(now))
+                .order_by("approved_at", Order::Desc)
+                .limit(200),
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    let mut held_list = Vec::with_capacity(mine.len());
+    for row in &mine {
+        if let Some(h) = held(db, row).await? {
+            held_list.push(h);
+        }
+    }
+    Ok(GrantsPage {
+        notice: Notice::committed().map_or(0, |n| n.version),
+        waiting,
+        given,
+        held: held_list,
+        code: once.code,
+        opened: once.opened,
+    })
+}
+
+/// `GET` or `POST` [`wire::GRANTS_PATH`] for a signed-in adult, while
+/// sharing is on. `consent` is `consent.toml`.
+pub async fn handle<S: AccessStore, D: Db>(
+    access: &Access<S>,
+    db: &D,
+    consent: &Consent,
+    req: Request<'_>,
+) -> ApiResponse {
+    if req.email.is_none() {
+        return ApiResponse::error(
+            403,
+            "sign in with an email your jimhillr account has verified first",
+        );
+    }
+    if req.method == "POST" {
+        let Ok(action) = serde_json::from_str::<GrantsAction>(req.body) else {
+            return ApiResponse::error(400, "that isn't a sharing action");
+        };
+        match adult_of(db, req.sub).await {
+            Err(_) => return unreadable(),
+            Ok(Some(a)) if a.blocked != 0 => {
+                return ApiResponse::error(403, crate::guardians::check::NOT_CONFIRMED);
+            }
+            Ok(_) => {}
+        }
+        let outcome = match action {
+            GrantsAction::Share {
+                learner,
+                email,
+                scopes,
+                notice,
+            } => give::share(access, db, consent, req, &learner, &email, &scopes, notice).await,
+            GrantsAction::ShareLink {
+                learner,
+                kind,
+                scopes,
+                notice,
+            } => give::share_link(db, consent, req, &learner, kind, &scopes, notice).await,
+            GrantsAction::AcceptFollow {
+                code,
+                learner,
+                notice,
+            } => give::accept_follow(access, db, consent, req, &code, &learner, notice).await,
+            GrantsAction::Ask {
+                learner,
+                email,
+                scopes,
+            } => give::ask(access, db, req, &learner, &email, &scopes).await,
+            GrantsAction::Approve { request, notice } => {
+                give::approve_request(access, db, consent, req, &request, notice).await
+            }
+            GrantsAction::Decline { request } => give::decline(db, req, &request).await,
+            GrantsAction::Renew { grant, notice } => {
+                give::renew(access, db, consent, req, &grant, notice).await
+            }
+            GrantsAction::FollowLink { kind, scopes } => {
+                take::follow_link(access, db, req, kind, &scopes).await
+            }
+            GrantsAction::AcceptShare { code } => {
+                take::accept_share(access, db, consent, req, &code).await
+            }
+            GrantsAction::Open { grant } => take::open(access, db, req, &grant).await,
+            GrantsAction::Revoke { grant } => take::revoke(db, req, &grant).await,
+        };
+        let (writes, once) = match outcome {
+            Ok(done) => done,
+            Err(refusal) => return refusal,
+        };
+        if let Err(error) = db.write(&writes).await {
+            return not_saved(&error);
+        }
+        return answer_page(db, req.sub, req.now, once).await;
+    }
+    answer_page(db, req.sub, req.now, Once::default()).await
+}
+
+async fn answer_page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> ApiResponse {
+    match page(db, sub, now, once).await {
+        Ok(page) => ApiResponse::json(200, &serde_json::json!(page)),
+        Err(refusal) => refusal,
+    }
+}
+
+#[cfg(test)]
+mod tests;

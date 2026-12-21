@@ -33,7 +33,7 @@ pub fn body(guide: &Guide) -> String {
     );
     let _ = write!(
         html,
-        "<p class=\"explain\">The cheapest way to watch every remaining regular-season game at home, with no antenna, in the {} home market.</p>",
+        "<p class=\"explain\">The cheapest way to see every regular-season game left, no antenna, in the {} home market.</p>",
         escape(&watch.market.name)
     );
     if plan.games.is_empty() {
@@ -92,7 +92,8 @@ pub fn body(guide: &Guide) -> String {
     }
     html += "</ul>";
     if plan.games.iter().any(|game| game.watch == "unknown") {
-        html += "<p class=\"status\">Week 18's channels are set after week 17, so its game isn't counted yet.</p>";
+        html +=
+            "<p class=\"status\">Week 18 channels come after week 17, so it isn't counted yet.</p>";
     }
     html += "</div>";
     if !plan.subscriptions.is_empty() {
@@ -117,7 +118,7 @@ pub fn body(guide: &Guide) -> String {
         })
         .collect();
     if !deals.is_empty() {
-        html += "<h4 class=\"watch-deals-title\">Deals that may lower this</h4><ul class=\"watch-deals\">";
+        html += "<h4 class=\"watch-deals-title\">Possible deals</h4><ul class=\"watch-deals\">";
         for deal in deals {
             let _ = write!(
                 html,
@@ -136,7 +137,7 @@ pub fn body(guide: &Guide) -> String {
         }
         html += "</ul>";
     }
-    html += "<p class=\"privacy\">Prices are before tax, with ads, without free trials. Deals aren't in the total, because who gets them depends on you. Prices change often: check before you buy. A monthly plan runs 30 days from the day you subscribe.</p>";
+    html += "<p class=\"privacy\">Before tax, with ads, no free trials; a monthly plan runs 30 days. Deals aren't in the total: who gets them depends on you. Prices change: check before you buy.</p>";
     html += "</div></div></section>\n";
     html
 }
@@ -145,7 +146,7 @@ pub fn body(guide: &Guide) -> String {
 /// help on which one you are (`MarketPicker`).
 fn market_picker(watch: &Watch, nick: &str) -> String {
     format!(
-        "<label class=\"market-picker\"><span class=\"market-picker-label\">TV </span><select aria-label=\"Are you in the {nick}' home TV market?\" disabled><option value=\"in\" selected>In market</option><option value=\"out\">Out of market</option></select></label><details class=\"market-help\"><summary aria-label=\"Am I in market?\">{}</summary><div class=\"market-help-body\"><p>You're in market if your local CBS and FOX stations are the {nick}' home stations, so their Sunday afternoon games are on your local channels. Anywhere else in the US, you're out of market.</p><p>{}</p><p class=\"secondary\">We never ask for your address or location. The answer stays in this browser.</p></div></details>",
+        "<label class=\"market-picker\"><span class=\"market-picker-label\">TV </span><select aria-label=\"Are you in the {nick}' home TV market?\" disabled><option value=\"in\" selected>In market</option><option value=\"out\">Out of market</option></select></label><details class=\"market-help\"><summary aria-label=\"Am I in market?\">{}</summary><div class=\"market-help-body\"><p>In market: your local CBS and FOX carry the {nick}' Sunday afternoon games. Elsewhere in the US: out.</p><p>{}</p><p class=\"secondary\">We never ask for your address or location; the answer stays in this browser.</p></div></details>",
         svg(IconName::Help, None),
         escape(&watch.market.description)
     )
@@ -248,8 +249,7 @@ fn channel_source(game: &GameEntry) -> String {
         return String::new();
     }
     let Some(source) = &game.source else {
-        return "<span class=\"watch-source\">Channel set by the league's CBS and FOX rule</span>"
-            .to_string();
+        return "<span class=\"watch-source\">Set by the CBS and FOX rule</span>".to_string();
     };
     let date = game
         .checked

@@ -62,6 +62,7 @@ never the token or who asked.
 | `GET`, `POST /api/learner/grants` | a learner's key (`Authorization: Learner <key>`), from Blue Eel's origins, while `LEARNER_SHARING` is `on`, within the rate limits | Blue Eel's Share with an expert: who this learner shares with; `POST` grants (an appointed expert's email and the grown-up's agreement), revokes or stops |
 | `POST /api/learner/tracings` | the same, and at least one grant | One finished tracing: counted, and its drawing kept (newest 3 a letter or word) |
 | `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one, and the data rights ([`src/guardians/rights.rs`](src/guardians/rights.rs)): a learner's Data page, an export zip, correct, pause, resume, delete a learner or the account |
+| `GET`, `POST /api/grants` | signed in with a verified email, while `LEARNER_SHARING` and `GUARDIAN_SIGN_UP` are both `on` | Grants ([`src/grants.rs`](src/grants.rs), sparkhill decision 0006 item 5, rights phase 3): requests waiting for this guardian, grants on their learners and grants this adult holds; `POST` shares by an expert's email, makes a share or follow link, accepts one, asks from a learner session, approves, declines, renews, revokes, or opens a learner shared with them |
 | `POST /api/join` | anyone, while `GUARDIAN_SIGN_UP` is `on`, within 10 calls a minute per IP | What kind of invitation a code opens and when it ends, for Blue Eel's `/join` page before sign-in, [`src/guardians/join.rs`](src/guardians/join.rs) (sparkhill decision 0008 item 8); never who made it or for which learner |
 | `GET`, `POST /api/learner/session` | a guardian's token with a verified email, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on` | A timed learner session, [`src/sessions.rs`](src/sessions.rs): the guardian's learners and the lengths (15, 30, 45 or 60 minutes); `POST` starts one, checks it is still running, or ends it early |
 
@@ -218,6 +219,23 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   account's too, are in the history. After a D1 restore,
   [`restore/README.md`](restore/README.md) replays the deletes and pauses
   from the history before the guardian routes serve again.
+- **Grants** ([`src/grants.rs`](src/grants.rs), decision 0006 item 5,
+  rights phase 3,
+  [`migrations/0009_blue_eel_grants.sql`](migrations/0009_blue_eel_grants.sql)).
+  A guardian shares a learner with an appointed expert (by email) or an
+  educator (by a share link), or approves an expert's or educator's
+  follow link, or a request Blue Eel's Share panel made during their
+  learner session. Every approval checks the learner's consent level and
+  the guardian's consent method against `consent.toml` (level 2, which
+  names no method until the lawyer review does, so none succeeds today)
+  and names the notice version. An expert's grant lasts 90 days, an
+  educator's until the next 31 July, never past a year; requests and
+  links end after 14 days and work once. An expert receives and opens a
+  grant only while they `tune` and accepted the agreement, and the
+  admin's removing them deletes what they hold. Each open is in the
+  history. Grants join the Data page, the delete batch (a learner's, a
+  leaving guardian's, an account's) and the restore replay. The route
+  answers 503 while `LEARNER_SHARING` is `off`.
 - **History.** Every change goes into `blue_eel_learner_history`, which
   triggers keep append-only for three years. It holds IDs and event names,
   never a nickname, an email or a year.

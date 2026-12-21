@@ -26,7 +26,7 @@ test.describe('injuries', () => {
       await expect(source).toContainText('from nflverse (CC-BY-4.0)');
       await expect(source).toContainText('this page was built');
       await expect(page.locator('#chi')).toHaveCount(1);
-      await expect(page.getByRole('heading', { name: 'How to read a report' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Reading a report' })).toBeVisible();
     } else {
       await expect(page.locator('main')).toContainText('season is over');
     }

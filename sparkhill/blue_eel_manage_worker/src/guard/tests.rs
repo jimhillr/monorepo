@@ -67,6 +67,7 @@ fn every_route_that_reads_a_token_is_limited_and_no_other() {
         Route::Tracings,
         Route::Learners,
         Route::Guardian,
+        Route::Grants,
         Route::LearnerSession,
     ] {
         assert!(signed_in(route), "{route:?}");

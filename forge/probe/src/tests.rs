@@ -167,3 +167,12 @@ fn version_json_names_the_deploy() {
     assert_eq!(v["commit"], "abc");
     assert_eq!(v["project"], "");
 }
+
+#[test]
+fn reads_a_plain_address() {
+    assert_eq!(
+        parse_address("3.225.220.192\n").as_deref(),
+        Some("3.225.220.192")
+    );
+    assert_eq!(parse_address("<html>").as_deref(), None);
+}

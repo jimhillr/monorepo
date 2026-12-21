@@ -28,7 +28,7 @@ pub fn render(guide: &Guide) -> String {
     body += &goal_toggle(guide);
     let _ = writeln!(
         body,
-        "<p class=\"explain\">Games ranked by how much they move the {}' chance of winning the Super Bowl.</p>",
+        "<p class=\"explain\">Ranked by how much each game moves the {}' Super Bowl chance.</p>",
         escape(nickname(&guide.team))
     );
     body += "</div>\n";
@@ -334,8 +334,8 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) 
     let played = status == kickoff::Status::Played;
     let home_p = percent(game.home_win_probability);
     let chance = match game.odds_source.as_str() {
-        "line" => format!("{home} {home_p} to win, from the betting line"),
-        "elo" => format!("{home} {home_p} to win, Elo estimate, no betting line yet"),
+        "line" => format!("{home} {home_p} to win (betting line)"),
+        "elo" => format!("{home} {home_p} to win (Elo, no line yet)"),
         _ => format!("{home} {home_p} to win"),
     };
     let pick = s.root_for.as_deref().filter(|_| !played);
@@ -385,8 +385,7 @@ fn why_and_feedback(guide: &Guide, game: &GameEntry) -> String {
     }
     let summary = match s.why.len() {
         0 => "Tell us what you think".to_string(),
-        1 => "Why it matters: 1 reason".to_string(),
-        n => format!("Why it matters: {n} reasons"),
+        n => format!("Why it matters ({n})"),
     };
     let mut html = format!("<details class=\"why-disclosure\"><summary>{summary}</summary>");
     if !s.why.is_empty() {
@@ -418,7 +417,7 @@ fn verdict(
 ) -> String {
     let Some(team) = pick else {
         let label = if played {
-            "Played: the guide updates soon"
+            "Played, updating soon"
         } else {
             match s.tier.as_str() {
                 "none" => "Can't matter",
@@ -631,9 +630,7 @@ mod tests {
             "{first}"
         );
         assert!(
-            first.contains(
-                "Sun, Nov 29 \u{b7} 4:25 PM ET \u{b7} 49ers 59% to win, from the betting line"
-            ),
+            first.contains("Sun, Nov 29 \u{b7} 4:25 PM ET \u{b7} 49ers 59% to win (betting line)"),
             "{first}"
         );
         assert_eq!(

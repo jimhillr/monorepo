@@ -35,7 +35,7 @@ regular-season games at home, without an antenna.
    to where we found it. Prices are before tax, with ads, and without
    trials or deals, and they change often, so check before you buy. Bear
    Down earns nothing from these services.
-   Under them, **Deals that may lower this** lists deals on the services
+   Under them, **Possible deals** lists deals on the services
    your plan buys, such as a bundle of two of them or a membership you may
    already have that includes one, each with the date we checked it, its
    last day when it has one, and a link to where we found it. Whether you
@@ -51,7 +51,7 @@ regular-season games at home, without an antenna.
 
 **Schedule** in the menu (or
 [bear-down.jimhillr.com/schedule](https://bear-down.jimhillr.com/schedule)) opens
-**The week ahead**: every game this week, in kickoff order under each
+the week's **Schedule**: every game this week, in kickoff order under each
 day, so you don't need another site to follow your week.
 
 - A finished game shows **Final**, the score and whether the result was
@@ -64,7 +64,8 @@ day, so you don't need another site to follow your week.
   CBS or FOX game that only some areas get. Beside it, Bear Down says
   where that comes from: the date we checked it and a link, or the
   league's Sunday afternoon rule. Week 18 and playoff channels say
-  "Channel not set yet" until the league sets them.
+  "not set yet" until the league sets them, and a game missing from our
+  channel list says "not listed".
 - The pill says what the game means for your team's Super Bowl odds:
   who to root for and by how much, or that it doesn't matter. Your
   team's own game has a colored edge.

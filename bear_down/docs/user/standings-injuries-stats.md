@@ -20,7 +20,7 @@ each a page of its own in the menu. Back to the [user guide](README.md).
   is certain from wins and losses, so a team that is in or out only on a
   tiebreaker shows **In the hunt** until its games are done.
 
-The top of the page says which day's games it includes, when it was
+A line under the tables says which day's games it includes, when it was
 built and when the next game kicks off. It is rebuilt with the rest of the
 site, usually within an hour of a final on game days (see [how fast the
 odds update](rooting-guide.md#how-fast-the-odds-update-after-a-final) for when a final can
@@ -47,22 +47,24 @@ with your team and its opponent together:
   game.
 - **Teams on a bye** are listed at the bottom.
 
-The top of the page says whose week the reports are from, when nflverse
-last updated them and when the page was built. Before a week's first
-reports (Wednesday for Sunday games) it shows the week before's and
-says so. The reports come from nflverse, which republishes the league's
+A line under the games says when nflverse last updated the reports and
+when the page was built. Before a week's first reports (Wednesday for
+Sunday games) the top of the page says it shows the week before's. The
+reports come from nflverse, which republishes the league's
 reports and updates them every day in season; if nflverse hasn't updated
 for more than three days during the season, the page says **Not updated
-since** with the date. Players ruled inactive about 90 minutes before
+since** with the date at the top. Players ruled inactive about 90 minutes before
 kickoff aren't on it, since teams announce those after the last report.
 
 ## How to check how accurate the odds are
 
 **How it works** in the menu (also linked from the line at the bottom of
-the guide that says when it was updated) says what the model
-uses and what it can't see, then shows how the odds have done:
+the guide that says when it was updated) opens with one sentence and one
+number: the Brier score of this season's game picks (lower is better),
+beside what always guessing the average would score. Then it says what the
+model uses and what it can't see, and two rows open the tables:
 
-- **What we've said this season.** Since the record started, every build
+- **This season's record.** Since the record started, every build
   of the page is saved exactly as it was published, never rebuilt. Each
   game is scored on the last win chance we showed before it was played:
   the table shows, for example, how often the favorite won when we gave
@@ -71,7 +73,7 @@ uses and what it can't see, then shows how the odds have done:
   results it says they are too few to judge by.
 - **Tested on 2005 to 2025.** The same model run on every past season
   from what was known before each week, with the same tables.
-- **What the model uses and what it can't see**, at the top. A game's win chance
+- **What the model uses and what it can't see**, above them. A game's win chance
   comes from the betting line when one is posted (this week's games and
   usually next week's), and after that from Elo team ratings built from
   results and moved three quarters of the way toward what those lines say about
@@ -79,8 +81,8 @@ uses and what it can't see, then shows how the odds have done:
   a month later. It can't see injuries, rest or weather except as far as the
   betting line already counts them.
 
-Every number is a chance, not a promise: a team we give 70% should still
-lose about three times in ten. The odds are good when, over many games,
+Every number is a chance, not a promise: a team at 70% still loses about
+three times in ten. The odds are good when, over many games,
 our 70% calls come true about 70% of the time, and that is what the
 tables let you check.
 

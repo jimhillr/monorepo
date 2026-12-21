@@ -54,6 +54,7 @@ A properly configured `tsconfig.json` MUST include:
   },
   "include": [
     "tests/**/*.ts",
+    "e2e/**/*.ts",
     "playwright.config.ts"
   ],
   "exclude": [

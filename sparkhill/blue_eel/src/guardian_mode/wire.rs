@@ -87,13 +87,19 @@ pub struct JoinAsk {
     pub code: String,
 }
 
-/// The kinds of invitation (decision 0008 item 8). Follow a learner,
-/// share a learner (rights phase 3) and claim a school learner come later.
+/// The kinds of invitation (decision 0008 item 8). Claiming a school
+/// learner comes later.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InvitationKind {
     /// Join a learner as their second guardian.
     SecondGuardian,
+    /// An expert or educator asks to follow one of the family's learners
+    /// (rights phase 3): a guardian approves it for one learner.
+    FollowLearner,
+    /// A guardian shares one learner with an expert or educator (rights
+    /// phase 3), approved as they made it.
+    ShareLearner,
 }
 
 /// What `/join` may show before sign-in: the kind of invitation and when
@@ -213,10 +219,21 @@ pub struct DataInvite {
 /// A grant to an expert or educator (rights phase 3).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DataGrant {
+    /// `expert` or `educator`.
     pub kind: String,
+    /// `progress`, `drawings` or `programs`.
     pub scopes: Vec<String>,
     /// Seconds since the Unix epoch.
     pub expires_at: u64,
+    /// The grant's ID, for renewing or revoking it.
+    #[serde(default)]
+    pub id: String,
+    /// The expert's or educator's email, as the guardian knows them.
+    #[serde(default)]
+    pub email: String,
+    /// Seconds since the Unix epoch.
+    #[serde(default)]
+    pub approved_at: u64,
 }
 
 /// One row of the learner's history.

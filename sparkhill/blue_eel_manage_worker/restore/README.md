@@ -63,12 +63,15 @@ B step 2 or 3).
 
 Corrections are not replayed: the history never holds a nickname, so a
 nickname or picture changed after the restore point shows its older
-value until the guardian corrects it again. Deletes, a guardian
-leaving, account deletes and pauses are replayed.
+value until the guardian corrects it again. Grants approved or renewed
+after the restore point are not replayed either: the guardian approves
+them again. Deletes, a guardian leaving, account deletes, pauses, ended
+grants and declined requests (rights phase 3) are replayed.
 
 ## Tested
 
 `src/guardians/tests/rights.rs` runs `replay-deletes.sql` on SQLite
-after putting deleted rows back, and checks each is gone again. The
+after putting deleted rows back, and checks each is gone again.
+`src/grants/tests.rs` does the same for grants and requests. The
 `wrangler d1 export` format (`INSERT INTO "table" (...) VALUES(...);`)
 and the steps above were run on a local D1 on 2026-12-21.
