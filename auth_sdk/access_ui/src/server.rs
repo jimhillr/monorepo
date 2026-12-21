@@ -267,6 +267,7 @@ async fn page<S: AccessStore>(
                 sub: r.sub.clone(),
                 email: r.email.clone(),
                 requested_at: r.requested_at,
+                note: String::new(),
             })
             .collect(),
         people: people

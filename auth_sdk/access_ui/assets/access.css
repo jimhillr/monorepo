@@ -21,6 +21,12 @@
   color: var(--ds-color-text-muted);
 }
 
+.access-request-note {
+  flex-basis: 100%;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .access-list,
 .access-history {
   display: grid;

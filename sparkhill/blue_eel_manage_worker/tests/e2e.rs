@@ -264,6 +264,24 @@ fn experts_page(
     let from_blue_eel = from(blue_eel, admin.clone());
     let from_elsewhere = from("https://elsewhere.example", admin.clone());
     let preflight = from(blue_eel, Vec::new());
+    // Asking to join takes a short note (sparkhill decision 0008 item 7).
+    let ask = r#"{"action":"ask","note":"I teach reading."}"#;
+    for (name, headers, want_status, want_body) in [
+        ("ask, no email", &no_email, 400, "ask the admin directly"),
+        (
+            "ask, verified email",
+            &with_email,
+            200,
+            r#""state":"waiting""#,
+        ),
+    ] {
+        let (status, body) = send(port, "POST", "/api/access/request", headers, ask)?;
+        if status != want_status || !body.contains(want_body) {
+            failures.push(format!(
+                "{name}: got {status} '{body}', want {want_status} '{want_body}'"
+            ));
+        }
+    }
     for (name, method, path, headers, want_status, want_body) in [
         (
             "me, from Blue Eel",
@@ -290,22 +308,6 @@ fn experts_page(
             "",
         ),
         (
-            "ask, no email",
-            "POST",
-            "/api/access/request",
-            no_email,
-            400,
-            "ask the admin directly",
-        ),
-        (
-            "ask, verified email",
-            "POST",
-            "/api/access/request",
-            with_email,
-            200,
-            "requested_at",
-        ),
-        (
             "experts page, admin",
             "GET",
             "/api/access",
@@ -314,12 +316,12 @@ fn experts_page(
             "ana@example.com",
         ),
         (
-            "experts page, request",
+            "experts page, request and its note",
             "GET",
             "/api/access",
             admin,
             200,
-            "pat@example.com",
+            r#""note":"I teach reading.""#,
         ),
         (
             "experts page, expert",

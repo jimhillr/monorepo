@@ -1,6 +1,8 @@
-//! The expert agreement (sparkhill decision 0006 item 2): what a person
-//! accepts by asking to be one of Blue Eel's domain experts, shown above
-//! the request button. The admin vets each person before appointing them.
+//! The expert agreement (sparkhill decision 0006 item 2): what an
+//! appointed expert accepts at their first sign-in after the admin
+//! approved them, before any learner's practice reaches them (decision
+//! 0008 item 7; the Worker keeps when they agreed). The admin vets each
+//! person before appointing them.
 //! The wording is a plain draft; the legal review (HUM-EQXE) replaces it
 //! when it answers (Jim, 2026-12-14: pending, not blocking).
 
@@ -21,7 +23,7 @@ pub fn ExpertAgreement() -> Element {
     rsx! {
         section { class: "manage-card expert-agreement", "aria-labelledby": "expert-agreement-title",
             h2 { id: "expert-agreement-title", "The expert agreement" }
-            p { "By asking to be a Blue Eel domain expert, you agree that:" }
+            p { "As one of Blue Eel's domain experts, you agree that:" }
             ul {
                 for (i, term) in TERMS.iter().enumerate() { li { key: "{i}", "{term}" } }
             }

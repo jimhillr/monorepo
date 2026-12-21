@@ -1,6 +1,6 @@
 # sparkhill: threat model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-19"
-summary = "Two static Pages sites and Blue Eel's API Worker. The Perseus website has no sign-in and holds nothing, but it loads Cloudflare Web Analytics (which Pages injects) and links out to Nextdoor and dyslexiaida.org (SPK-T18, SPK-T19). The Blue Eel Dioxus web app has its letter patterns bundled and no analytics; a learner needs no account, and their name and progress stay in the device's localStorage (SPK-T17). Blue Eel talks only to its own API Worker and the jimhillr Auth0 tenant, and only when an adult signs in or shares. The Worker's /api/* checks an Auth0 token for the guardians' and experts' pages inside Blue Eel (/experts, standards decision 0044), then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email), the experts' notes on the letters, guardians and their learners' nicknames, shared learners' drawings and the change histories in Blue Eel's own D1 database, jimhillr-blue-eel."
+summary = "Two static Pages sites and Blue Eel's API Worker. The Perseus website has no sign-in and holds nothing, but it loads Cloudflare Web Analytics (which Pages injects) and links out to Nextdoor and dyslexiaida.org (SPK-T18, SPK-T19). The Blue Eel Dioxus web app has its letter patterns bundled and no analytics; a learner needs no account, and their name and progress stay in the device's localStorage (SPK-T17). Blue Eel talks only to its own API Worker and the jimhillr Auth0 tenant, and only when an adult signs in or shares. The Worker's /api/* checks an Auth0 token for the guardians' and experts' pages inside Blue Eel (/experts, standards decision 0044), then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email and, while the request waits, their short note), the experts' notes on the letters, guardians and their learners' nicknames, shared learners' drawings and the change histories in Blue Eel's own D1 database, jimhillr-blue-eel."
 
 [[surface]]
 name = "website"
@@ -108,13 +108,13 @@ path = "/api/access"
 methods = ["GET", "POST"]
 access = "auth0"
 data = "personal"
-notes = "The Experts page (auth_sdk_access_ui server::handle): the admin only (appoint), everyone else gets a 403 that names nobody, before the body is read. Lists the requests and appointed experts by email and the history; POST approves, declines, changes a level or removes, one action a time. Approving takes the email from the stored request, never from the page."
+notes = "The Experts page (auth_sdk_access_ui server::handle): the admin only (appoint), everyone else gets a 403 that names nobody, before the body is read. Lists the requests (with the note each person wrote when they asked, from src/asks.rs, rendered as text) and appointed experts by email and the history; POST approves, declines, changes a level or removes, one action a time. Approving takes the email from the stored request, never from the page."
 [[surface.endpoint]]
 path = "/api/access/request"
 methods = ["GET", "POST"]
 access = "auth0"
 data = "personal"
-notes = "The no-access page's Request access button (server::handle_request): any signed-in adult sees only their own request and can ask for access. Records the email only from the verified email claim of a token the Worker checked (auth_sdk_token_check EMAIL_CLAIM, set by infra's verified-email-for-managers Action), never from the request; without the claim it records nothing and says to ask the admin directly."
+notes = "Ask to join (src/asks.rs, sparkhill decision 0008 item 7): any signed-in adult sees only where their own request stands (waiting, approved, not this time) and can ask with a short note (at most 500 characters, control characters dropped, rendered as text). Records the email only from the verified email claim of a token the Worker checked (auth_sdk_token_check EMAIL_CLAIM, set by infra's verified-email-for-managers Action), never from the request; without the claim it records nothing and says to ask the admin directly. An appointed expert accepts the expert agreement here; until they do, /api/learners answers 403. The note goes when the admin answers, and requests or declines older than 30 days are deleted at the next request."
 [[surface.endpoint]]
 path = "/api/feedback"
 methods = ["GET", "POST"]

@@ -49,6 +49,11 @@ pub struct RequestView {
     pub email: String,
     /// Seconds since the Unix epoch.
     pub requested_at: u64,
+    /// What they wrote about themselves when they asked, when the app
+    /// keeps a note (Blue Eel does, sparkhill decision 0008 item 7);
+    /// empty otherwise. Shown as text, never as HTML.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
 }
 
 /// Someone with a level.

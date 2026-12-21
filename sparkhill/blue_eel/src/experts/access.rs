@@ -8,7 +8,7 @@
 use crate::account::{Account, Role};
 
 /// The signed-in adult's access token for the app's API, kept in memory
-/// only, for the Experts page and the "no access" page to call the server
+/// only, for the Experts page and **Ask to join** to call the server
 /// with. Its `Debug` never shows it.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Token(pub String);
@@ -27,17 +27,20 @@ pub enum Access {
     /// Signed in, and the server says they may review the letters
     /// (`tune`). `admin` is whether they may also appoint domain experts
     /// (`appoint`), and `waiting` how many people are asking for access
-    /// (the admin only; 0 for an expert).
+    /// (the admin only; 0 for an expert). `agreement` while an expert
+    /// hasn't accepted the expert agreement: it opens before any of their
+    /// pages (sparkhill decision 0008 item 7).
     Expert {
         name: String,
         admin: bool,
         waiting: usize,
+        agreement: bool,
         token: Token,
     },
-    /// Signed in, but nobody has appointed them: the "no access" page, where
-    /// they can ask the admin for access. `email` is the verified email
-    /// the Worker read from their token, only to show them who they would
-    /// ask as.
+    /// Signed in, but nobody has appointed them: **Ask to join**, where
+    /// they ask with a short note and see where their request stands.
+    /// `email` is the verified email the Worker read from their token,
+    /// only to show them who they would ask as.
     NotAppointed { email: Option<String>, token: Token },
     /// Sign-in or the server failed; the words say what to do.
     Unavailable(String),
@@ -45,8 +48,7 @@ pub enum Access {
 
 impl Access {
     /// What the signed-in `account` may do on the experts' pages: the
-    /// admin's and an expert's pages, or the "no access" page where anyone
-    /// else can ask to be an expert.
+    /// admin's and an expert's pages, or **Ask to join** for anyone else.
     #[must_use]
     pub fn from_account(account: &Account) -> Access {
         let admin = account.holds(Role::Admin);
@@ -59,6 +61,7 @@ impl Access {
                 } else {
                     0
                 },
+                agreement: !admin && account.waiting.expert_agreement,
                 token: account.token.clone(),
             }
         } else {
@@ -93,6 +96,7 @@ pub(crate) mod tests {
                 name: "ana@example.com".into(),
                 admin: false,
                 waiting: 0,
+                agreement: false,
                 token: token(),
             }
         );
@@ -104,9 +108,32 @@ pub(crate) mod tests {
                 name: "ana@example.com".into(),
                 admin: true,
                 waiting: 2,
+                agreement: false,
                 token: token(),
             }
         );
+    }
+
+    #[test]
+    fn an_expert_meets_the_agreement_first_and_the_admin_never_does() {
+        let mut expert = holding(&[Role::Expert]);
+        expert.waiting.expert_agreement = true;
+        assert!(matches!(
+            Access::from_account(&expert),
+            Access::Expert {
+                agreement: true,
+                ..
+            }
+        ));
+        let mut admin = holding(&[Role::Admin]);
+        admin.waiting.expert_agreement = true;
+        assert!(matches!(
+            Access::from_account(&admin),
+            Access::Expert {
+                agreement: false,
+                ..
+            }
+        ));
     }
 
     #[test]

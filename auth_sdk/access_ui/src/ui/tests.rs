@@ -30,6 +30,7 @@ fn sample() -> AccessPage {
             sub: "auth0|bob".into(),
             email: "bob@example.com".into(),
             requested_at: DEC_12_2026,
+            note: "I teach phonics <b>daily</b>.".into(),
         }],
         people: vec![PersonView {
             sub: "auth0|ann".into(),
@@ -98,6 +99,24 @@ fn auth_001_the_page_shows_requests_people_levels_and_history() {
     ] {
         assert!(words.contains(expected), "missing {expected:?} in {words}");
     }
+}
+
+#[test]
+fn a_requests_note_shows_as_text_beside_it() {
+    let html = render(sample(), None);
+    assert!(
+        html.contains("I teach phonics &#60;b&#62;daily&#60;/b&#62;."),
+        "{html}"
+    );
+    assert!(!html.contains("<b>daily"));
+    let mut without = sample();
+    without.requests[0].note.clear();
+    assert!(!render(without, None).contains("access-request-note"));
+    // An app that keeps no note sends none, and an old answer still reads.
+    let old = r#"{"sub":"auth0|bob","email":"bob@example.com","requested_at":1}"#;
+    let view: RequestView = serde_json::from_str(old).unwrap();
+    assert_eq!(view.note, "");
+    assert!(!serde_json::to_string(&view).unwrap().contains("note"));
 }
 
 #[test]

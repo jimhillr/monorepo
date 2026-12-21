@@ -756,3 +756,39 @@
   align-items: center;
   gap: var(--ds-space-3) var(--ds-space-5);
 }
+
+/* Ask to join and the agreement (sparkhill decision 0008 item 7). */
+.ask-state {
+  border-left: 4px solid var(--ds-color-accent);
+  padding-left: var(--ds-space-3);
+  margin: var(--ds-space-3) 0;
+}
+
+.ask-status {
+  margin: 0;
+}
+
+.ask-note {
+  margin: var(--ds-space-2) 0;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ask-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  max-width: 40rem;
+}
+
+.ask-form label {
+  font-weight: 600;
+}
+
+.ask-hint {
+  margin: 0;
+  color: var(--ds-color-text-muted);
+}

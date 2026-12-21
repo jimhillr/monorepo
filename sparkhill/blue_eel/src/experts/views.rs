@@ -4,7 +4,7 @@
 //! item 2). The pages only render what they are given, so the SSR tests
 //! below check them natively.
 
-use auth_sdk_access_ui::ui::{NoAccess, PeopleAndAccess, WaitingNotice};
+use auth_sdk_access_ui::ui::{PeopleAndAccess, WaitingNotice};
 use auth_sdk_access_ui::wire;
 use dioxus::prelude::*;
 use sparkhill_tracing::letters::{LetterSet, Letters};
@@ -13,7 +13,7 @@ use sparkhill_tracing::letters::{LetterSet, Letters};
 use crate::actor::View;
 use crate::components::page_head::{self, Head};
 use crate::experts::access::{Access, Token};
-use crate::experts::agreement::ExpertAgreement;
+use crate::experts::ask::{AgreementFirst, AskToJoin};
 use crate::experts::feedback::{NotesPage, use_notes};
 use crate::experts::lab::LabPage;
 use crate::experts::learners::LearnersView;
@@ -167,11 +167,21 @@ pub fn Shell(
     match access {
         // An expert's chip and left bar name them and sign them out
         // (decision 0007 items 1 and 2).
+        // An expert meets the agreement before any of their pages
+        // (decision 0008 item 7).
+        Access::Expert {
+            agreement: true,
+            token,
+            ..
+        } => rsx! {
+            div { class: "manage-main", AgreementFirst { token } }
+        },
         Access::Expert {
             name,
             admin,
             waiting,
             token,
+            ..
         } => rsx! { Workspace { name, admin, waiting, token, page: page.for_role(admin) } },
         Access::SignedOut => rsx! {
             div { class: "manage-main", SignIn { page, on_sign_in } }
@@ -244,21 +254,14 @@ fn WithNotes(token: String, name: String, children: Element) -> Element {
     rsx! { {children} }
 }
 
-/// Someone signed in whom nobody appointed: the "no access" page, where
-/// they can ask the admin for access. Guardians have their own pages in
-/// guardian mode (`crate::guardian_mode`).
+/// Someone signed in whom nobody appointed: **Ask to join**, where they
+/// ask with a short note and see where their request stands (decision
+/// 0008 item 7). Guardians have their own pages in guardian mode
+/// (`crate::guardian_mode`).
 #[component]
 fn NotAppointed(email: Option<String>, token: Token) -> Element {
     rsx! {
-        div { class: "manage-main",
-            ExpertAgreement {}
-            NoAccess {
-                app: "Blue Eel",
-                email,
-                url: crate::experts::api_url(wire::REQUEST_PATH),
-                token: token.0,
-            }
-        }
+        div { class: "manage-main", AskToJoin { email, token } }
     }
 }
 
@@ -312,6 +315,17 @@ mod tests {
             name: "Ana".into(),
             admin,
             waiting,
+            agreement: false,
+            token: token(),
+        }
+    }
+
+    fn new_expert() -> Access {
+        Access::Expert {
+            name: "Ana".into(),
+            admin: false,
+            waiting: 0,
+            agreement: true,
             token: token(),
         }
     }
@@ -376,6 +390,7 @@ mod tests {
         for access in [
             expert(true, 1),
             expert(false, 0),
+            new_expert(),
             Access::SignedOut,
             stranger(),
             Access::Unavailable("down".into()),
@@ -441,15 +456,25 @@ mod tests {
             assert_eq!(page.name(), page.view().name());
             assert_eq!(page.route(), page.view().route());
         }
+        // Someone not appointed asks to join (decision 0008 item 7); the
+        // request loads in the browser, so the page says so here.
         let stranger = render(stranger());
-        assert!(stranger.contains("You don't have access to these pages"));
-        assert!(stranger.contains("Blue Eel's admin pages"));
-        assert!(stranger.contains(">Request access</button>") || stranger.contains("Sending"));
-        assert!(stranger.contains("pat@example.com"));
+        assert!(stranger.contains(">Ask to join</h1>"), "{stranger}");
+        assert!(stranger.contains("Blue Eel appoints its experts"));
+        assert!(stranger.contains("Loading your request"));
+        assert!(!stranger.contains("You don't have access"));
         assert!(
             !stranger.contains("auth0|"),
             "no account ID to copy any more"
         );
+        // An expert not past the agreement sees only the agreement, on
+        // every page.
+        for page in Page::ALL {
+            let html = render_at(new_expert(), page);
+            assert!(html.contains(">I agree</button>"), "{page:?}");
+            assert!(html.contains("The expert agreement"), "{page:?}");
+            assert!(!html.contains("Lettering version"), "{page:?}");
+        }
     }
 
     #[test]

@@ -187,6 +187,9 @@ fn RequestRow(
         li { class: "access-row",
             span { class: "access-who", "{request.email}" }
             span { class: "access-note", "Asked on {day(request.requested_at)}" }
+            if !request.note.is_empty() {
+                span { class: "access-request-note", "{request.note}" }
+            }
             select {
                 aria_label: "{label}",
                 disabled: busy,

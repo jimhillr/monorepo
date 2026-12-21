@@ -16,6 +16,7 @@
 
 pub mod access;
 mod agreement;
+mod ask;
 mod feedback;
 mod glyph;
 pub mod lab;

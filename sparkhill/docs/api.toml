@@ -34,7 +34,7 @@ notes = "Sign-in pass, the admin only: the Experts page."
 path = "/api/access/request"
 access = "site-only"
 sources = []
-notes = "Sign-in pass: asking the admin for access."
+notes = "Sign-in pass: asking to join as an expert with a short note, where that request stands, and accepting the expert agreement (sparkhill decision 0008 item 7)."
 
 [[endpoint]]
 path = "/api/feedback"

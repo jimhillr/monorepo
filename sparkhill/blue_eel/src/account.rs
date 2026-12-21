@@ -57,6 +57,13 @@ pub struct Waiting {
     /// Their own request to be an expert, while it waits.
     #[serde(default)]
     pub my_expert_request: Option<u64>,
+    /// An appointed expert who hasn't accepted the expert agreement: it
+    /// opens before any expert page (decision 0008 item 7).
+    #[serde(default)]
+    pub expert_agreement: bool,
+    /// When the admin declined their request, within the last 30 days.
+    #[serde(default)]
+    pub my_expert_declined: Option<u64>,
 }
 
 /// The signed-in account, and its token, kept in memory only.
@@ -143,14 +150,19 @@ impl Account {
     /// Where a sign-in with no page to go back to lands (decision 0008
     /// item 9): the home of the role picked on this device (`chosen`, from
     /// the chip) if the account still holds it, or of its first role; for
-    /// an account with no role yet, the request page while one waits, and
-    /// otherwise the welcome page. An educator, with no pages yet, lands
+    /// an account with no role yet, the request page while one waits or
+    /// says "Not this time" (item 7), and otherwise the welcome page. An educator, with no pages yet, lands
     /// at the start rather than being asked again.
     #[must_use]
     pub fn home(&self, chosen: Option<&str>) -> Route {
         let open = Actor::open(&Phase::Off, Some(self));
         match Actor::pick(&open, chosen) {
-            Actor::Account { .. } if self.waiting.my_expert_request.is_some() => Route::Experts {},
+            Actor::Account { .. }
+                if self.waiting.my_expert_request.is_some()
+                    || self.waiting.my_expert_declined.is_some() =>
+            {
+                Route::Experts {}
+            }
             Actor::Account { .. } if self.holds(Role::Educator) => Route::Home {},
             actor => actor.first_route(),
         }
@@ -200,6 +212,14 @@ pub(crate) mod tests {
         let asked =
             parse(r#"{"sub":"auth0|1","roles":[],"waiting":{"my_expert_request":5}}"#).unwrap();
         assert_eq!(asked.home(None), Route::Experts {});
+        // "Not this time" opens at their next sign-in too (item 7).
+        let declined =
+            parse(r#"{"sub":"auth0|1","roles":[],"waiting":{"my_expert_declined":5}}"#).unwrap();
+        assert_eq!(declined.home(None), Route::Experts {});
+        let agreement =
+            parse(r#"{"sub":"auth0|1","roles":["expert"],"waiting":{"expert_agreement":true}}"#)
+                .unwrap();
+        assert!(agreement.waiting.expert_agreement);
         // An educator has no pages yet: home, not asked again.
         let educator = parse(r#"{"sub":"auth0|1","roles":["educator"],"waiting":{}}"#).unwrap();
         assert_eq!(educator.home(None), Route::Home {});

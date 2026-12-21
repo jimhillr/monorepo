@@ -41,6 +41,10 @@ impl Sqlite {
         .unwrap();
         db.execute_batch(include_str!("../../migrations/0006_blue_eel_tracings.sql"))
             .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0007_blue_eel_expert_asks.sql"
+        ))
+        .unwrap();
         Self { db, budget }
     }
 

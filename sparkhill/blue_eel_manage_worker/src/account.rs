@@ -14,7 +14,8 @@
 //!   confirmed. Someone who answered as a child holds neither, ever.
 //!
 //! What is waiting: for the admin, how many people ask to be experts; for
-//! anyone else, their own request to be one while it waits. Invitations
+//! an expert, the expert agreement until they accept it ([`crate::asks`]);
+//! for anyone else, their own request to be one while it waits. Invitations
 //! join this answer when they are built (decision 0008 item 8).
 //!
 //! Every signed-in account gets a 200, with no roles for a new one, so
@@ -64,6 +65,14 @@ pub struct Waiting {
     /// (seconds since the Unix epoch).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub my_expert_request: Option<u64>,
+    /// An appointed expert who hasn't accepted the expert agreement yet:
+    /// Blue Eel shows it before anything else (decision 0008 item 7).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub expert_agreement: bool,
+    /// When the admin declined their request to be an expert, within the
+    /// last 30 days, so their sign-in opens the page that says so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub my_expert_declined: Option<u64>,
 }
 
 /// The answer to `GET` [`PATH`].
@@ -107,8 +116,18 @@ pub async fn answer<S: AccessStore, D: Db>(
         waiting.expert_requests = server::waiting(access, &user.sub, now).await;
     } else if can.tune {
         roles.push(Role::Expert);
+        let Ok(agreed) = crate::asks::agreed(access, db, &user.sub).await else {
+            return ApiResponse::error(503, UNREADABLE);
+        };
+        waiting.expert_agreement = !agreed;
     } else {
         waiting.my_expert_request = access.my_request(&user.sub, now).await.ok().flatten();
+        if waiting.my_expert_request.is_none() {
+            let Ok(declined) = crate::asks::declined(db, &user.sub, now).await else {
+                return ApiResponse::error(503, UNREADABLE);
+            };
+            waiting.my_expert_declined = declined;
+        }
     }
     if let Some(adult) = adult.filter(|a| a.blocked == 0) {
         if adult.guardian != 0 {
@@ -216,7 +235,8 @@ mod tests {
         confirm(&db, "auth0|expert", "guardian", 1980);
         let ana = account("auth0|expert", &access, &db);
         assert_eq!(ana.roles, vec![Role::Expert, Role::Guardian]);
-        assert_eq!(ana.waiting, Waiting::default());
+        // Appointed, but the expert agreement still waits for them.
+        assert!(ana.waiting.expert_agreement);
         confirm(&db, "auth0|teach", "educator", 1975);
         assert_eq!(
             account("auth0|teach", &access, &db).roles,

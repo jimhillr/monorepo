@@ -41,6 +41,22 @@ grep = "@eval:guardian-journey"
 description = "Decision 0008 items 5 and 12, against the real API Worker: a guest family tries a letter, a grown-up makes an account from the landing page, sets up the family in four steps, brings the guest practice over to the new learner on the device only, and starts that learner's first session."
 
 [[eval]]
+id = "expert-journey"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:expert-journey"
+description = "Decision 0008 items 7 and 12, against the real API Worker: a reading specialist makes an account from the landing page, picks expert and asks to join with a note (Waiting); the admin reads the note beside the request on their home and approves it; the expert's next sign-in shows the expert agreement first, then Learners shared with me."
+
+[[eval]]
+id = "admin-journey"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:admin-journey"
+description = "Decision 0008 items 7 and 12, against the real API Worker: the admin declines a request from their home, and that person's next sign-in opens their request page saying Not this time, where they may ask again."
+
+[[eval]]
 id = "home-page-live"
 requirement = "SPRK-001"
 stages = ["cd"]

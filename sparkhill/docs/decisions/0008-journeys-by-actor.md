@@ -307,8 +307,12 @@ set on 2026-12-20:
    and share a learner come with the grants of
    [rights phase 3](../../issues/blue-eel-rights-3-grants.md), and the
    claim with [schools](../../issues/blue-eel-accounts-schools.md).
-5. [The expert's first run](../../issues/blue-eel-journeys-5-expert-first-run.md)
-   (item 7).
+5. The expert's first run (item 7), built: **Ask to join** with a note
+   and the request's state (`blue_eel/src/experts/ask.rs`), the API
+   Worker's `asks.rs` (the note, "not this time" and the agreement, with
+   the note beside the request on the admin's access page), and the
+   expert agreement before any learner's practice, walked by
+   `e2e/journey-expert.spec.ts`.
 
 The educator's first run (item 6) is part of the
 [educators and programs to-do](../../issues/blue-eel-accounts-educators-and-programs.md),

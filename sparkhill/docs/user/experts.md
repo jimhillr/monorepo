@@ -33,13 +33,32 @@ If you are also a parent or guardian, the same account holds both roles:
 pick one from the chip's menu, and Blue Eel opens as that role next time
 on the same device.
 
-New to Blue Eel? Sign in (the same button makes a free account) and
-choose **I'm a reading or handwriting expert** on the welcome page. If
-the page says "You don't have access to these pages", your account
-hasn't been given access yet. Select **Request access**: Jim sees your
-request in the app, and once he approves it, sign in again. If the page
-says to ask the admin directly instead, tell Jim the email you signed in
-with.
+### Asking to join
+
+Blue Eel appoints its experts. New to Blue Eel? Sign in (the same button
+makes a free account) and choose **I'm a reading or handwriting
+expert** on the welcome page. **Ask to join** opens:
+
+1. Under **About you**, write a line or two on who you are and your work
+   with reading or handwriting (at most 500 characters), then select
+   **Ask to join**. Jim sees your note beside your request, with the
+   email you signed in with. If the page says to ask the admin directly
+   instead, your sign-in has no verified email: tell Jim the email you
+   signed in with.
+2. The page now says **Waiting**, with the day you asked and what you
+   wrote. Each time you sign in, Blue Eel opens this page and says where
+   your request stands. A request nobody answers ends after 30 days.
+3. If Jim approves it, your next sign-in opens **Welcome, expert** and
+   **The expert agreement**. Select **I agree** to open **Learners shared
+   with me**; no learner's practice reaches you before you agree, and
+   Blue Eel keeps the day you agreed. Experts appointed before this page
+   existed see the agreement once at their next sign-in too.
+4. If Jim declines it, the page says **Not this time** for 30 days. You
+   can ask again on the same page, with more about your work.
+
+Blue Eel keeps your note only while your request waits: it is deleted
+as soon as Jim answers, and a request or a **Not this time** older than
+30 days is deleted too.
 
 ## How to review the letters
 
@@ -120,9 +139,12 @@ another version with the same buttons to compare.
 Only the admin has **Experts**, at the top of the left bar. When people
 are asking for access, a note on every other page says how many.
 
-- **Asking for access** lists each person who selected **Request access**,
-  by the email they signed in with. Pick a level and select **Approve**,
-  or **Decline**. A request nobody answers is deleted after 30 days.
+- **Asking for access**, first on the page, lists each person who asked
+  to join, by the email they signed in with, with the note they wrote
+  about who they are. Pick a level and select **Approve**, or
+  **Decline**: their next sign-in says **Approved** (then shows them the
+  expert agreement) or **Not this time**. Either answer deletes their
+  note. A request nobody answers is deleted after 30 days.
 - **People with access** lists you (set in the repo, so it can't be
   changed here) and every expert. Pick another level to move someone, or
   **Remove** to take their access away; it stops working on their next
@@ -206,9 +228,11 @@ here: see
 
 ## Getting help
 
-- **"You don't have access to these pages"**: select **Request access**, or
-  if the page says to ask the admin directly, tell Jim the email you
-  signed in with.
+- **The page says Ask to join**: Jim hasn't appointed you yet. Ask with
+  a note (see [Asking to join](#asking-to-join)), or if the page says to
+  ask the admin directly, tell Jim the email you signed in with.
+- **"Accept the expert agreement first"**: sign in again; the agreement
+  opens first.
 - **"Something went wrong"**: check your connection and reload the page.
   If it keeps happening, tell Jim what the page says.
 - **A letter looks wrong**: that's what the app is for. Open the letter

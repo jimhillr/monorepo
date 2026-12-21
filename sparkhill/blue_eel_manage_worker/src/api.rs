@@ -19,7 +19,7 @@ use crate::feedback::{self, Author, store::FeedbackDb};
 use crate::guardians::wire as guardian;
 use crate::learners::{self, wire as sharing};
 use crate::sessions::wire as session;
-use crate::tracings;
+use crate::{asks, tracings};
 
 /// The prefix the Worker runs for (`run_worker_first` in `wrangler.toml`).
 /// Every other path is a static asset that never reaches the Worker.
@@ -82,7 +82,9 @@ pub enum Route {
     /// `GET` or `POST` [`wire::PATH`]: the Experts page, admin only.
     Access,
     /// `GET` or `POST` [`wire::REQUEST_PATH`]: anyone signed in, asking
-    /// for access or seeing their own request.
+    /// to join as an expert with a note, seeing where their request
+    /// stands, or accepting the expert agreement once appointed, answered
+    /// by [`crate::asks::answer`] (sparkhill decision 0008 item 7).
     AccessRequest,
     /// `GET` or `POST` [`feedback::wire::PATH`]: the notes on the letters,
     /// for the admin and the experts (`tune`).
@@ -155,6 +157,8 @@ impl Route {
         matches!(
             self,
             Route::Me
+                | Route::Access
+                | Route::AccessRequest
                 | Route::Feedback
                 | Route::Tracings
                 | Route::Learners
@@ -171,6 +175,7 @@ impl Route {
         matches!(
             self,
             Route::Access
+                | Route::AccessRequest
                 | Route::Feedback
                 | Route::Tracings
                 | Route::Learners
@@ -289,21 +294,19 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
     };
     match call.route {
         Route::Me => crate::account::answer(&user, access, notes, call.now).await,
-        Route::Access => server::handle(access, &user.sub, call.method, call.body, call.now)
-            .await
-            .into(),
+        Route::Access => {
+            let reply = server::handle(access, &user.sub, call.method, call.body, call.now).await;
+            if call.method == "POST" && reply.status == 200 {
+                asks::after_admin(notes, call.body, call.now).await;
+            }
+            asks::with_notes(notes, reply).await.into()
+        }
         // The email comes only from the verified token (EMAIL_CLAIM), never
         // the request: the admin approves people by it. Without one nothing
         // is recorded and the page says to ask the admin directly.
-        Route::AccessRequest => server::handle_request(
-            access,
-            &user.sub,
-            user.email.as_deref(),
-            call.method,
-            call.now,
-        )
-        .await
-        .into(),
+        Route::AccessRequest => {
+            asks::answer(&user, access, notes, call.method, call.body, call.now).await
+        }
         Route::Feedback => notes_for(&user, access, notes, call).await,
         Route::Tracings => tracings_for(&user, access, notes, call).await,
         Route::Learners => learners_for(&user, access, notes, call).await,
@@ -376,6 +379,15 @@ async fn learners_for<S: AccessStore, D: FeedbackDb>(
     let Some(db) = db else {
         return ApiResponse::error(503, "sharing could not be read; try again in a minute");
     };
+    // No learner's practice reaches an expert before they accept the
+    // expert agreement (sparkhill decision 0008 item 7).
+    match asks::agreed(access, db, &user.sub).await {
+        Ok(true) => {}
+        Ok(false) => return ApiResponse::error(403, asks::AGREE_FIRST),
+        Err(_) => {
+            return ApiResponse::error(503, "sharing could not be read; try again in a minute");
+        }
+    }
     learners::for_expert(db, &user.sub, call.method, call.body, call.now).await
 }
 
@@ -485,7 +497,8 @@ mod tests {
         }
         assert!(!Route::Health.needs_user());
         assert!(!Route::NotFound.needs_user());
-        assert!(Route::Access.takes_body() && !Route::AccessRequest.takes_body());
+        assert!(Route::Access.takes_body() && Route::AccessRequest.takes_body());
+
         assert!(is_api("/api/me") && is_api("/api") && !is_api("/apiary") && !is_api("/"));
     }
 
@@ -518,7 +531,7 @@ mod tests {
         assert_eq!(response.status, 200);
         assert_eq!(
             response.body,
-            r#"{"roles":["expert"],"sub":"auth0|expert","waiting":{}}"#
+            r#"{"roles":["expert"],"sub":"auth0|expert","waiting":{"expert_agreement":true}}"#
         );
     }
 
@@ -579,52 +592,85 @@ mod tests {
     #[test]
     fn asking_without_a_verified_email_records_nothing() {
         let access = load(ADMIN, MemoryStore::new()).unwrap();
-        let asked = ask(
-            call(Route::AccessRequest, "POST", ""),
-            "auth0|parent",
+        let db = Sqlite::new();
+        let asked = run(answer(
+            call(
+                Route::AccessRequest,
+                "POST",
+                r#"{"action":"ask","note":"Hi"}"#,
+            ),
+            Ok(user("auth0|parent")),
             Some(&access),
-        );
+            Some(&db),
+        ));
         assert_eq!(asked.status, 400);
         assert!(asked.body.contains("ask the admin directly"));
-        let mine = ask(get(Route::AccessRequest), "auth0|parent", Some(&access));
-        assert_eq!(mine.status, 200);
         assert_eq!(run(access.waiting("auth0|owner", NOW)).unwrap(), 0);
     }
 
     #[test]
     fn someone_asks_with_their_verified_email_and_the_admin_approves() {
         let access = load(ADMIN, MemoryStore::new()).unwrap();
+        let db = Sqlite::new();
         let pat = || Ok(with_email("auth0|parent", "pat@example.com"));
-        let asked = run(answer(
-            call(Route::AccessRequest, "POST", ""),
+        let on_db = |c: Call<'_>, who: Result<User, Rejection>| {
+            run(answer(c, who, Some(&access), Some(&db)))
+        };
+        let asked = on_db(
+            call(
+                Route::AccessRequest,
+                "POST",
+                r#"{"action":"ask","note":"I teach reading."}"#,
+            ),
             pat(),
-            Some(&access),
-            NO_DB,
-        ));
+        );
         assert_eq!(asked.status, 200, "{}", asked.body);
-        assert!(asked.body.contains("requested_at"));
-        let waiting = me_of(pat(), &access);
+        assert!(
+            asked.body.contains(r#""state":"waiting""#),
+            "{}",
+            asked.body
+        );
+        let me = |who| run(answer(get(Route::Me), who, Some(&access), Some(&db)));
+        let waiting = me(pat());
         assert!(
             waiting.body.contains(r#""my_expert_request":"#),
             "{}",
             waiting.body
         );
 
-        let me = me_of(Ok(user("auth0|owner")), &access);
-        assert!(me.body.contains(r#""expert_requests":1"#), "{}", me.body);
-        let page = ask(get(Route::Access), "auth0|owner", Some(&access));
-        assert!(page.body.contains("pat@example.com"));
+        let owner = me(Ok(user("auth0|owner")));
+        assert!(
+            owner.body.contains(r#""expert_requests":1"#),
+            "{}",
+            owner.body
+        );
+        // The admin reads the note beside the request.
+        let page = on_db(get(Route::Access), Ok(user("auth0|owner")));
+        assert!(
+            page.body.contains(r#""note":"I teach reading.""#),
+            "{}",
+            page.body
+        );
 
         let approve = r#"{"action":"approve","sub":"auth0|parent","relation":"domain_expert"}"#;
-        let approved = ask(
+        let approved = on_db(
             call(Route::Access, "POST", approve),
-            "auth0|owner",
-            Some(&access),
+            Ok(user("auth0|owner")),
         );
         assert_eq!(approved.status, 200, "{}", approved.body);
-        let now_in = me_of(pat(), &access);
+        let now_in = me(pat());
         assert_eq!(now_in.status, 200, "{}", now_in.body);
         assert!(now_in.body.contains(r#""roles":["expert"]"#));
+        assert!(now_in.body.contains(r#""expert_agreement":true"#));
+        // No learner's practice before the agreement, then the page opens.
+        assert_eq!(on_db(get(Route::Learners), pat()).status, 403);
+        let agreed = on_db(
+            call(Route::AccessRequest, "POST", r#"{"action":"agree"}"#),
+            pat(),
+        );
+        assert_eq!(agreed.status, 200, "{}", agreed.body);
+        assert_eq!(on_db(get(Route::Learners), pat()).status, 200);
+        assert!(!me(pat()).body.contains("expert_agreement"));
     }
 
     #[test]
@@ -844,6 +890,12 @@ mod tests {
                 Some(&db),
             ))
         };
+        // Appointed, but not past the expert agreement yet.
+        let first = page("auth0|expert");
+        assert_eq!(first.status, 403);
+        assert!(first.body.contains(crate::asks::AGREE_FIRST));
+        db.raw("INSERT INTO blue_eel_expert_asks (sub, agreed_at) VALUES ('auth0|expert', 1)")
+            .unwrap();
         assert_eq!(page("auth0|expert").status, 200);
         assert_eq!(page("auth0|parent").status, 403);
         assert_eq!(

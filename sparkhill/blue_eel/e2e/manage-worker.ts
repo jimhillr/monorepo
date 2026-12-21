@@ -17,7 +17,12 @@ import { join, resolve } from 'node:path';
 export const WORKER_DIR = resolve(__dirname, '../../blue_eel_manage_worker');
 
 /** The admin, as `chores authz open` prints the sealed grant (as in tests/e2e.rs). */
-const RELATIONSHIPS = 'blue_eel:main#admin@user:auth0|owner';
+const ADMIN = 'auth0|owner';
+
+/** The admin's relationship for `admin`'s Auth0 user ID. */
+function relationships(admin: string): string {
+  return `blue_eel:main#admin@user:${admin}`;
+}
 
 /** The one domain expert the admin appointed, as the Experts page stores them. */
 export const EXPERT_EMAIL = 'ana@example.com';
@@ -83,15 +88,20 @@ export class ManageWorker {
   /**
    * Builds and starts the Worker for `learnerOrigin`, with `vars` set on
    * top of `wrangler.toml`'s (learner sharing on, unless they say otherwise).
+   * `admin` is the admin's user ID, such as a stand-in tenant's `test|jim`.
    */
-  static async start(learnerOrigin: string, vars: Record<string, string> = {}): Promise<ManageWorker> {
+  static async start(
+    learnerOrigin: string,
+    vars: Record<string, string> = {},
+    admin: string = ADMIN,
+  ): Promise<ManageWorker> {
     const dir = mkdtempSync(join(tmpdir(), 'blue-eel-sharing-e2e-'));
     const assets = join(dir, 'assets');
     mkdirSync(assets);
     writeFileSync(join(assets, 'index.html'), '<!doctype html><title>manage e2e</title>');
     // An env file because the relationship holds colons.
     const envFile = join(dir, 'authz.env');
-    writeFileSync(envFile, `AUTHZ_RELATIONSHIPS="${RELATIONSHIPS}"\n`);
+    writeFileSync(envFile, `AUTHZ_RELATIONSHIPS="${relationships(admin)}"\n`);
     const state = join(dir, 'state');
 
     await build();
