@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-21T16:01:44.456526546Z",
+  "generated_at": "2026-12-21T16:53:04.662884595Z",
   "coverage": {
-    "projects": 41,
+    "projects": 40,
     "projects_with_requirements": 16,
-    "percent": 11.0,
+    "percent": 11.2,
     "musts_percent": 25.0,
-    "judged_percent": 10.9,
+    "judged_percent": 11.2,
     "warn_below": 80.0,
     "warning": true
   },
@@ -279,19 +279,6 @@
           "verdict": "met"
         }
       ]
-    },
-    {
-      "project": "blueeel",
-      "musts": 0,
-      "musts_in_production": 0,
-      "coverage": {
-        "requirements": 0,
-        "met": 0,
-        "percent": 0.0,
-        "musts_met": 0,
-        "warning": true
-      },
-      "requirements": []
     },
     {
       "project": "bogan",
