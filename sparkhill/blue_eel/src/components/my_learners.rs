@@ -11,6 +11,7 @@
 
 use crate::Route;
 use crate::carry_over;
+use crate::components::grants::GuardianGrants;
 use crate::components::learner_session::Picture;
 use crate::components::set_up_family::{BringOver, SetUpFamily};
 use crate::guardian_mode::wire::{
@@ -98,6 +99,7 @@ pub fn MyLearners(token: String) -> Element {
             page.set(Some(first));
         }
     });
+    let grants_token = token.clone();
     let on_action = EventHandler::new(move |action: GuardianAction| {
         let token = token.clone();
         spawn(async move {
@@ -125,6 +127,16 @@ pub fn MyLearners(token: String) -> Element {
     rsx! {
         match loaded {
             Some(Ok(page)) => rsx! {
+                // Requests to share a learner come first (decision 0008
+                // item 9); nothing shows while none wait or sharing is off.
+                if !setting_up().unwrap_or(false) {
+                    GuardianGrants {
+                        token: grants_token,
+                        learners: page.learners.clone(),
+                        notice_items: page.notice_items.clone(),
+                        only_waiting: true,
+                    }
+                }
                 GuardianPanel {
                     page,
                     error: error(),

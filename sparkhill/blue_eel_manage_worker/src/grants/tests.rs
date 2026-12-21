@@ -434,6 +434,12 @@ fn the_share_panel_asks_during_a_session_and_the_guardian_answers() {
     let waiting = page(&body).waiting;
     assert_eq!(waiting.len(), 1);
     assert_eq!(waiting[0].nickname, "Robin");
+    // /api/me counts it for the guardian, and for nobody else.
+    assert_eq!(run(crate::grants::waiting_for(&db, PAT, NOW)).ok(), Some(1));
+    assert_eq!(
+        run(crate::grants::waiting_for(&db, EXPERT, NOW)).ok(),
+        Some(0)
+    );
     assert!(
         page(&body).given.is_empty(),
         "nothing shared before approval"
@@ -666,8 +672,8 @@ fn while_off_the_route_answers_503_and_needs_a_verified_email() {
     assert_eq!(on.status, 200, "{}", on.body);
 }
 
-/// Blue Eel's copy of the wire reads the same file when its pages are
-/// built (`issues/blue-eel-rights-3-grant-pages.md`).
+/// Blue Eel's copy of the wire reads the same file
+/// (`blue_eel/src/grants/tests.rs`).
 #[test]
 fn the_grants_wire_file_is_what_the_worker_reads_and_writes() {
     #[derive(serde::Deserialize)]

@@ -1,6 +1,7 @@
 pub mod actor_chip;
 pub mod focus_trap;
 pub mod forget_learner;
+pub mod grants;
 pub mod grown_ups;
 pub mod icon;
 pub mod learner_data;

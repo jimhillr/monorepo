@@ -8,6 +8,7 @@
 
 pub(crate) mod client;
 pub mod drawing;
+pub mod held;
 mod view;
 pub mod wire;
 

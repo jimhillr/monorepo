@@ -6,11 +6,16 @@
 //! accept or decline. A new account that came from an invitation skips the
 //! welcome question: the invitation already says why they came.
 //!
+//! After sign-in, each kind is answered its own way: a second guardian
+//! accepts the guardian's code; a guardian picks one learner and approves
+//! an expert's or educator's follow link, seeing what sharing keeps
+//! first; an expert or educator accepts a guardian's share link
+//! (`pages/join/grants.rs`, rights phase 3).
+//!
 //! The words are the learner notice's `[[invitation]]` entries
 //! (`../docs/privacy/learner-notice.toml`, compiled in by `build.rs`), so
 //! the page says what the notice says. The kinds are the second
-//! guardian and, from rights phase 3, follow and share a learner (accepting
-//! those after sign-in is `../issues/blue-eel-rights-3-grant-pages.md`);
+//! guardian and, from rights phase 3, follow and share a learner;
 //! schools add the claim.
 
 use crate::Route;
@@ -20,11 +25,16 @@ use crate::components::my_learners::GuardianPanel;
 use crate::components::page_head::{self, PageHead};
 use crate::components::sign_in_here::SignInHere;
 use crate::guardian_mode::invitation::{self, kind_name};
-use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianAction, GuardianPage, Invitation};
+use crate::guardian_mode::wire::{
+    GUARDIAN_PATH, GuardianAction, GuardianPage, Invitation, InvitationKind,
+};
 use crate::guardian_mode::{self, typed};
 use crate::learner_session::{Answer, call_path_js};
 use dioxus::document::eval;
 use dioxus::prelude::*;
+
+mod grants;
+use grants::{AcceptShare, ApproveFollow};
 
 include!(concat!(env!("OUT_DIR"), "/invitations.rs"));
 
@@ -102,7 +112,11 @@ pub fn Join() -> Element {
                     if let Some(words) = words_for(&invitation) {
                         InvitationCard { words, ends: invitation::ends(invitation.expires_at, now) }
                         if let Some(token) = token {
-                            Respond { token, code }
+                            match invitation.kind {
+                                InvitationKind::SecondGuardian => rsx! { Respond { token, code } },
+                                InvitationKind::FollowLearner => rsx! { ApproveFollow { token, code } },
+                                InvitationKind::ShareLearner => rsx! { AcceptShare { token, code } },
+                            }
                         } else {
                             SignInHere {
                                 purpose: "To accept or decline, sign in with your jimhillr account. Nothing is shared until you accept.",

@@ -394,6 +394,28 @@ pub(crate) async fn held<D: Db>(db: &D, row: &GrantRow) -> Result<Option<Held>, 
     }))
 }
 
+/// How many requests wait for the guardian `sub` at `now`, for `/api/me`'s
+/// `waiting` (sparkhill decision 0008 item 9): the Share panel's asks on
+/// their learners that no guardian has answered and that haven't ended.
+///
+/// # Errors
+///
+/// A database error, when the store can't be read.
+pub async fn waiting_for<D: Db>(db: &D, sub: &str, now: u64) -> Result<usize, product_db::Error> {
+    let mut total = 0;
+    for learner in learner_ids(db, sub).await? {
+        total += crate::guardians::count(
+            db,
+            Select::all(&REQUESTS)
+                .filter("learner_id", Op::Eq, learner.as_str())
+                .filter("via", Op::Eq, "ask")
+                .filter("expires_at", Op::Gt, at(now)),
+        )
+        .await?;
+    }
+    Ok(total)
+}
+
 /// The grants page for `sub` at `now`.
 async fn page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> Result<GrantsPage, ApiResponse> {
     let mut waiting = Vec::new();

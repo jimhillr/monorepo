@@ -195,12 +195,19 @@ letters.
 
 ## How to see learners who shared with you
 
-Open **Learners shared with me**. It lists only the learners whose parent, guardian or
-teacher shared their practice with you, each as a code such as
-`9f86-d081`, never a name. To be added, ask the grown-up to open
-**Sharing** (a guardian) or **Practice settings** (on a device with no
-sign-in), choose **Share with an expert** and type the email you sign in
-with here; you must already be one of Blue Eel's domain experts.
+Open **Learners shared with me**. Once sharing is open, **Shared by
+their guardian** comes first: press **Make my follow link** and hand the
+link, QR code or short code to a learner's guardian. They open it, sign
+in, pick the learner and approve; nothing is shared before they do. Each
+learner shared with you shows their nickname, what is shared and until
+when. **Open** opens them (the learner's guardian sees each open in the
+learner's history), and **Stop following** ends the share at once. A
+guardian can also share with you by your email or a share link, which
+you accept on **/join**.
+
+Below, the older list shows learners whose grown-up shared from a
+device, each as a code such as `9f86-d081`, never a name, until that
+sharing moves to the guardian's approval.
 
 Each learner shows the letters and words they finished since sharing,
 with tries, passes and the day last practiced. **Show drawings** shows

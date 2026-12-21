@@ -10,6 +10,7 @@ mod flow_tests;
 #[cfg(test)]
 mod font;
 mod forget;
+mod grants;
 mod guardian_mode;
 mod learner_session;
 mod look;

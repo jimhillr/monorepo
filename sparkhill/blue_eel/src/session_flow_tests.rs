@@ -224,26 +224,64 @@ fn a_signed_in_guardian_sets_the_session_up_and_the_learner_only_practices() {
     assert!(!html.contains("href=\"/settings\""), "{html}");
 }
 
+/// The Worker's own wire files, so the screens use what it answers.
+const GUARDIANS_WIRE: &str = include_str!("../../blue_eel_manage_worker/tests/guardians-wire.json");
+const GRANTS_WIRE: &str = include_str!("../../blue_eel_manage_worker/tests/grants-wire.json");
+
+/// `path`'s `GET` answered with the `page` in the Worker's wire file `wire`.
+fn wire_get(path: &str, wire: &str) -> (String, String) {
+    let page = serde_json::from_str::<serde_json::Value>(wire)
+        .map(|w| w["page"].to_string())
+        .unwrap_or_default();
+    (
+        session::call_path_js(path, TOKEN, None),
+        serde_json::json!({ "status": 200, "body": page }).to_string(),
+    )
+}
+
 #[test]
-fn the_guardian_shares_one_learner_from_the_sharing_view() {
+fn the_guardian_shares_from_the_sharing_view() {
+    use crate::grants::wire::GRANTS_PATH;
+    use crate::guardian_mode::wire::GUARDIAN_PATH;
     let mut screen = open(&[
         boot(None, Some(TOKEN), true),
         clock(),
         account(&["guardian"]),
-        guardian_page(),
+        wire_get(GUARDIAN_PATH, GUARDIANS_WIRE),
+        wire_get(GRANTS_PATH, GRANTS_WIRE),
     ]);
     screen.click("Sharing");
-    let html = screen.html();
     assert_has(
-        &html,
+        &screen.html(),
         &[
             "id=\"sharing-title\"",
+            "1 request waits for you",
+            "Shared now",
             "Share with an expert",
-            "to see Robin&#39;s practice",
+            "Make a share link",
+            "Learner: Robin",
         ],
     );
-    screen.pick("learner", "l-sky");
-    assert_has(&screen.html(), &["to see Sky&#39;s practice"]);
+}
+
+#[test]
+fn my_learners_shows_a_waiting_request_before_the_learners() {
+    use crate::grants::wire::GRANTS_PATH;
+    use crate::guardian_mode::wire::GUARDIAN_PATH;
+    let mut screen = open(&[
+        boot(None, Some(TOKEN), true),
+        clock(),
+        account(&["guardian"]),
+        wire_get(GUARDIAN_PATH, GUARDIANS_WIRE),
+        wire_get(GRANTS_PATH, GRANTS_WIRE),
+    ]);
+    screen.click("My learners");
+    let html = screen.html();
+    let waits = html.find("1 request waits for you").unwrap_or(usize::MAX);
+    let start = html.find("Start Robin").unwrap_or(0);
+    assert!(waits < start, "{html}");
+    // Only the requests: sharing itself is on Sharing.
+    assert!(!html.contains("Make a share link"));
 }
 
 #[test]

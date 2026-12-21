@@ -63,7 +63,10 @@ pub fn Privacy() -> Element {
             section { style: SECTION, "aria-labelledby": "privacy-sharing",
                 h2 { id: "privacy-sharing", style: "margin: 0; font-size: 1.2rem;", "Sharing practice with an expert" }
                 p { style: "margin: 0;",
-                    "Sharing is off unless an adult turns it on for one learner. When they do:"
+                    "Nothing is shared unless a learner's guardian approves it, for one learner and one expert or teacher, after reading what sharing keeps (above). A share ends after 90 days for an expert or the next 31 July for a teacher, and the guardian can stop it at any time. Each share, open and stop is in the learner's history."
+                }
+                p { style: "margin: 0;",
+                    "Until sharing moves fully to the guardian's approval, an adult can still turn on the older sharing for one learner on their device. When they do:"
                 }
                 dl { style: "margin: 0;",
                     for (title, words) in WHAT_IS_SHARED {

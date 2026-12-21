@@ -1,18 +1,20 @@
 //! Sharing (sparkhill decision 0007 item 3), a guardian's view: share one
-//! of their learners' practice with an expert (decision 0005), the share
-//! panel that was in the settings panel. Each learner's sharing is kept
-//! under the ID their practice is kept under (`progress::session_learner`).
+//! of their learners with an expert or educator through a grant the
+//! guardian approves (decision 0006 item 5, rights phase 3), answer
+//! requests, and renew or stop what is shared (`components/grants.rs`).
+//! The Worker answers "isn't open yet" while `LEARNER_SHARING` is off.
 
 use crate::Route;
-use crate::components::learner_session::{SessionState, call};
+use crate::components::grants::GuardianGrants;
+use crate::components::learner_session::SessionState;
+use crate::components::my_learners::{FAILED, NOTE};
 use crate::components::page_head::{self, PageHead};
-use crate::components::share_panel::SharePanel;
 use crate::components::sign_in_here::SignInHere;
-use crate::learner_session as session;
-use crate::progress;
+use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianPage};
+use crate::guardian_mode::{self};
+use crate::learner_session::{Answer, call_path_js};
+use dioxus::document::eval;
 use dioxus::prelude::*;
-
-const FIELD: &str = "font-size: 1.05rem; padding: 10px 12px; border: 2px solid #178CA4; border-radius: 8px; background: white; width: 100%; box-sizing: border-box;";
 
 #[component]
 pub fn Sharing() -> Element {
@@ -28,7 +30,7 @@ pub fn Sharing() -> Element {
                 Learners { token }
             } else {
                 SignInHere {
-                    purpose: "Where a guardian shares one of their learners' practice with one of Blue Eel's experts, and stops sharing. Sign in to see your learners.",
+                    purpose: "Where a guardian shares one of their learners with an expert or a teacher, answers their requests, and stops sharing. Sign in to see your learners.",
                     back: Route::Sharing {},
                 }
             }
@@ -36,53 +38,38 @@ pub fn Sharing() -> Element {
     }
 }
 
-/// The guardian's learners to pick from, and the picked one's panel.
+/// The guardian's learners and the notice's words, then their grants.
 #[component]
 fn Learners(token: String) -> Element {
-    let mut learners = use_signal(|| None::<Vec<session::Learner>>);
-    let mut picked = use_signal(|| None::<String>);
-    let mut problem = use_signal(|| None::<String>);
+    let mut page = use_signal(|| None::<Result<GuardianPage, String>>);
+    let loading = token.clone();
     use_future(move || {
-        let token = token.clone();
+        let token = loading.clone();
         async move {
-            let answer = call(&token, None).await;
-            match session::page(&answer.body).filter(|_| answer.status == 200) {
-                Some(page) => {
-                    picked.set(page.learners.first().map(|l| l.id.clone()));
-                    learners.set(Some(page.learners));
-                }
-                None => problem.set(Some(session::problem(answer.status, &answer.body))),
-            }
+            let answer = Answer::parse(
+                &eval(&call_path_js(GUARDIAN_PATH, &token, None))
+                    .join::<String>()
+                    .await
+                    .unwrap_or_default(),
+            );
+            page.set(Some(guardian_mode::read(answer.status, &answer.body)));
         }
     });
-    let all = learners().unwrap_or_default();
-    let shown = picked().and_then(|id| all.iter().find(|l| l.id == id).cloned());
+    let loaded = page.read().clone();
     rsx! {
-        if let Some(words) = problem() {
-            p { class: "session-problem", role: "status", style: "margin: 0; color: #9B1C1C;", "{words}" }
-        }
-        if learners().is_some_and(|l| l.is_empty()) {
-            p { style: "margin: 0;",
-                "You haven't added any learners yet. Add them under "
-                Link { to: crate::Route::MyLearners {}, "My learners" }
-                "."
-            }
-        }
-        if all.len() > 1 {
-            label { style: "display: flex; flex-direction: column; gap: 6px; font-weight: 600;",
-                "Learner"
-                select {
-                    name: "learner",
-                    style: FIELD,
-                    onchange: move |e| picked.set(Some(e.value())),
-                    for l in all.clone() {
-                        option { key: "{l.id}", value: "{l.id}", selected: picked().as_deref() == Some(l.id.as_str()), "{l.nickname}" }
+        match loaded {
+            None => rsx! { p { role: "status", style: NOTE, "Loading your learners…" } },
+            Some(Err(words)) => rsx! { p { role: "alert", style: FAILED, "{words}" } },
+            Some(Ok(page)) => rsx! {
+                if page.learners.is_empty() {
+                    p { style: "margin: 0;",
+                        "You haven't added any learners yet. Add them under "
+                        Link { to: crate::Route::MyLearners {}, "My learners" }
+                        "."
                     }
                 }
-            }
-        }
-        if let Some(l) = shown {
-            SharePanel { key: "{l.id}", learner: progress::session_learner(&l.id), name: l.nickname.clone() }
+                GuardianGrants { token: token.clone(), learners: page.learners, notice_items: page.notice_items }
+            },
         }
     }
 }

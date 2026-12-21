@@ -7,6 +7,7 @@ use dioxus::prelude::*;
 
 use super::client;
 use super::drawing::drawing;
+use super::held::HeldGrants;
 use super::wire::{
     LEARNERS_PATH, Learner, LearnersAction, LearnersPage, SharedTracing, TracingsPage,
 };
@@ -49,6 +50,8 @@ pub fn LearnersView(token: String) -> Element {
             }
         });
     });
+    let held_token = token.clone();
+    let grants_on = use_signal(|| false);
     let on_show = EventHandler::new(move |learner: String| {
         let token = token.clone();
         let mut drawings = drawings;
@@ -67,11 +70,12 @@ pub fn LearnersView(token: String) -> Element {
     rsx! {
         section { class: "learners", "aria-labelledby": "learners-title",
             h1 { id: "learners-title", "Learners shared with me" }
+            HeldGrants { token: held_token, on: grants_on }
             match loaded {
                 None => rsx! { p { class: "learners-quiet", role: "status", "Loading the learners…" } },
                 Some(Err(error)) => rsx! { p { class: "learners-failed", role: "alert", "{error}" } },
                 Some(Ok(page)) => rsx! {
-                    LearnersList { page, drawings: drawings(), hide_error: hide_error(), on_show, on_hide }
+                    LearnersList { page, drawings: drawings(), hide_error: hide_error(), on_show, on_hide, grants_on: grants_on() }
                 },
             }
         }
@@ -88,6 +92,7 @@ pub fn LearnersList(
     hide_error: Option<String>,
     on_show: EventHandler<String>,
     on_hide: EventHandler<String>,
+    #[props(default)] grants_on: bool,
 ) -> Element {
     rsx! {
         p { class: "manage-lead",
@@ -96,7 +101,8 @@ pub fn LearnersList(
         if let Some(error) = hide_error {
             p { class: "learners-failed", role: "alert", "{error}" }
         }
-        if page.learners.is_empty() {
+        // With grants on, the follow link above says how a learner comes.
+        if page.learners.is_empty() && !grants_on {
             p { class: "learners-quiet",
                 "No learner shares with you yet. Ask the learner's grown-up to open Blue Eel's settings, choose Share with an expert and type the email you sign in with."
             }

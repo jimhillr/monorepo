@@ -295,29 +295,39 @@ them, ask the expert for a new link.
 
 ## How to share a learner's practice with an expert
 
-Blue Eel keeps everything on your device. If one of Blue Eel's experts
-asks to see a learner's practice, a grown-up can choose to share it:
+Blue Eel keeps everything on your device. A guardian can share one
+learner with one of Blue Eel's experts or with a teacher, and nothing is
+shared until a guardian approves:
 
-1. A guardian signed in: open **Sharing** in the left bar and pick the
-   learner. Without signing in: open **Practice settings** (in the left
-   bar) on the learner's device, with the learner's name under
-   **Student** saved.
-2. Under **Share with an expert**, read what is shared: from now on,
-   each letter and word the learner finishes, whether Blue Eel's check
-   passed it, and the drawing (the newest 3 of each are kept). The
-   learner's name, anything typed and anything from before are never
-   shared.
-3. Type the email the expert signs in with, tick that you are the
-   learner's parent, guardian or teacher and agree, and press **Share**.
-   Only Blue Eel's own experts can be added; any other email is refused.
-4. The expert sees the learner as a code (shown in the panel), never a
-   name.
+1. Sign in as a guardian and open **Sharing** in the left bar.
+2. Under **Share with an expert**, pick the learner, type the email the
+   expert signs in with, and tick what to share: their progress (which
+   letters and words, tries and passes) and, if you want, their newest
+   3 drawings of each. Only Blue Eel's own experts can be added; any
+   other email is refused.
+3. Read **What sharing keeps**, tick that you are their parent or legal
+   guardian and approve, and press **Share**.
 
-To stop, press **Remove** beside the expert. When the last expert is
-removed, or you press **Stop sharing and delete what was shared**,
-everything shared is deleted. Sharing is not open yet: until it is, Share
-says so and nothing is sent.
+For a teacher, or an expert whose email you don't know, use **Make a
+share link** instead: pick the learner, who it's for and what to share,
+approve, and send them the link, the QR code or the short code. They
+open it on **/join**, sign in and accept. It works once, for 14 days.
 
+An expert or teacher can also hand you their **follow link**. Open it,
+sign in, pick the learner, read what sharing keeps and press
+**Approve**, or **Decline**. A request made from a learner session waits
+at the top of **My learners** and **Sharing** until you approve or
+decline it, and ends by itself after 14 days.
+
+**Shared now** lists each learner's shares and when each ends: 90 days
+for an expert, the next 31 July for a teacher. Press **Renew** for
+another term, or **Stop sharing** to end it at once. Each share, open and
+stop is in the learner's history on **Data**. Sharing is not open yet:
+until it is, **Sharing** says so and nothing is sent.
+
+Without signing in, **Practice settings** on the learner's device still
+has the older **Share with an expert** panel until it moves to the
+guardian's approval.
 ## How a guardian starts a learner session
 
 A parent or guardian can add their learners and let one of them

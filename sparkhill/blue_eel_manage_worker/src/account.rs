@@ -15,8 +15,9 @@
 //!
 //! What is waiting: for the admin, how many people ask to be experts; for
 //! an expert, the expert agreement until they accept it ([`crate::asks`]);
-//! for anyone else, their own request to be one while it waits. Invitations
-//! join this answer when they are built (decision 0008 item 8).
+//! for anyone else, their own request to be one while it waits; for a
+//! guardian, how many requests to share a learner wait for them (rights
+//! phase 3).
 //!
 //! Every signed-in account gets a 200, with no roles for a new one, so
 //! Blue Eel can open the welcome page (item 4). It never carries a
@@ -73,6 +74,11 @@ pub struct Waiting {
     /// last 30 days, so their sign-in opens the page that says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub my_expert_declined: Option<u64>,
+    /// A guardian only: how many requests to share one of their learners
+    /// wait for an answer (rights phase 3, decision 0008 item 9), so My
+    /// learners and the chip show them first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grant_requests: Option<usize>,
 }
 
 /// The answer to `GET` [`PATH`].
@@ -132,6 +138,10 @@ pub async fn answer<S: AccessStore, D: Db>(
     if let Some(adult) = adult.filter(|a| a.blocked == 0) {
         if adult.guardian != 0 {
             roles.push(Role::Guardian);
+            let Ok(n) = crate::grants::waiting_for(db, &user.sub, now).await else {
+                return ApiResponse::error(503, UNREADABLE);
+            };
+            waiting.grant_requests = (n > 0).then_some(n);
         }
         if adult.educator != 0 {
             roles.push(Role::Educator);
