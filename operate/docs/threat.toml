@@ -17,6 +17,48 @@ access = "cloudflare-access"
 data = "private"
 notes = "Durable Object alarm scheduler (operate decision 0003). Gated behind Cloudflare Access (account-member policy); `/version.json` has a read-only Access bypass app for deploy verification."
 
+[[surface.endpoint]]
+methods = ["GET"]
+path = "/health"
+access = "cloudflare-access"
+data = "public"
+
+[[surface.endpoint]]
+methods = ["GET"]
+path = "/version.json"
+access = "public"
+data = "public"
+
+[[surface.endpoint]]
+methods = ["GET"]
+path = "/v1/jobs"
+access = "cloudflare-access"
+data = "private"
+
+[[surface.endpoint]]
+methods = ["GET"]
+path = "/v1/alerts"
+access = "cloudflare-access"
+data = "private"
+
+[[surface.endpoint]]
+methods = ["GET"]
+path = "/v1/records/*"
+access = "cloudflare-access"
+data = "private"
+
+[[surface.endpoint]]
+methods = ["POST"]
+path = "/v1/jobs/sync"
+access = "cloudflare-access"
+data = "private"
+
+[[surface.endpoint]]
+methods = ["POST"]
+path = "/v1/jobs/*/run"
+access = "cloudflare-access"
+data = "private"
+
 [[surface]]
 name = "job-engine-workers-dev"
 kind = "worker"
@@ -29,41 +71,54 @@ notes = "Legacy workers.dev address for jimhillr-operate-jobs; gated by the same
 methods = ["GET"]
 path = "/health"
 access = "cloudflare-access"
+data = "public"
 
 [[surface.endpoint]]
 methods = ["GET"]
 path = "/version.json"
 access = "public"
+data = "public"
 
 [[surface.endpoint]]
 methods = ["GET"]
 path = "/v1/jobs"
 access = "cloudflare-access"
+data = "private"
 
 [[surface.endpoint]]
 methods = ["GET"]
 path = "/v1/alerts"
 access = "cloudflare-access"
+data = "private"
 
 [[surface.endpoint]]
 methods = ["GET"]
 path = "/v1/records/*"
 access = "cloudflare-access"
+data = "private"
 
 [[surface.endpoint]]
 methods = ["POST"]
 path = "/v1/jobs/sync"
 access = "cloudflare-access"
+data = "private"
 
 [[surface.endpoint]]
 methods = ["POST"]
 path = "/v1/jobs/*/run"
 access = "cloudflare-access"
+data = "private"
 
 [[threat]]
 id = "OP-001"
 stride = "elevation-of-privilege"
 surface = "job-engine"
-covers = ["job-engine", "job-engine-workers-dev"]
 what = "Unauthorized caller triggers scheduled jobs, overwrites job definitions via /v1/jobs/sync, or reads internal audit records."
-mitigation = "Cloudflare Access (`operate_jobs` AccessApp in infra) requires Jim's account-member session on both `operate-jobs.jimhillr.com` and `jimhillr-operate-jobs.jim-hill-r.workers.dev`; only `/version.json` is bypassed."
+mitigation = "Cloudflare Access (`operate_jobs` AccessApp in infra) requires Jim's account-member session on `operate-jobs.jimhillr.com`; only `/version.json` is bypassed."
+
+[[threat]]
+id = "OP-002"
+stride = "elevation-of-privilege"
+surface = "job-engine-workers-dev"
+what = "Unauthorized caller reaches the legacy workers.dev hostname to trigger jobs or read internal audit records."
+mitigation = "Cloudflare Access (`operate_jobs` AccessApp in infra) gates `jimhillr-operate-jobs.jim-hill-r.workers.dev` with the same account-member policy until `workers_dev` is turned off."
