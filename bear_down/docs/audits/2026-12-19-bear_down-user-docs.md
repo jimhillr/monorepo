@@ -77,7 +77,9 @@ put garbled text on the page fans see at `/help`.
 7. **One 457-line page, no screenshots.** Sixteen sections served whole at
    `/help`, no contents, no pictures; a phone user scrolls past the watch
    guide and stats to reach Getting help.
-   [user-guide-pages-and-screenshots](../../issues/user-guide-pages-and-screenshots.md)
+   Split into pages with a contents list and the watch plan's screenshot
+   (Dec 20); the game card screenshots are
+   [user-guide-card-screenshots](../../issues/user-guide-card-screenshots.md).
 
 ## Smaller notes
 

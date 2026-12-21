@@ -175,9 +175,10 @@ there, in its one place.
 | 4 | The words, page by page (part 4) | [to-do](../../issues/redesign-4-fewer-plainer-words.md) |
 | 5 | Each place a page of its own in the HTML (`/schedule`, `/watch`, `/how-it-works`), so it reads before the app runs | [to-do](../../issues/redesign-5-each-place-its-own-page.md) |
 
-The help page is split into pages by
-[user-guide-pages-and-screenshots](../../issues/user-guide-pages-and-screenshots.md),
-which already existed.
+The help page is split into pages (`/help`, `/help/rooting-guide`,
+`/help/watching`, `/help/standings-injuries-stats`) by its own to-do,
+which already existed; its game card screenshots are
+[user-guide-card-screenshots](../../issues/user-guide-card-screenshots.md).
 
 After step 1, on a phone, the rooting guide is 4,460 px and 656 words
 (from 6,835 and 1,268) and the schedule 2,581 px and 478 words (from

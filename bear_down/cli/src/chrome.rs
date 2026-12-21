@@ -124,6 +124,15 @@ body { background: var(--ds-color-bg, Canvas); color: var(--ds-color-text, Canva
 .ds-masthead .brand a { text-decoration: none; }
 .site-foot { border-top: var(--ds-border-width, 1px) solid var(--ds-color-border, GrayText); margin: var(--ds-space-6, 2rem) auto 0; max-width: var(--page-width, 820px); padding: var(--ds-space-4, 1rem); }
 .site-foot a { color: var(--ds-color-text-muted, LinkText); }
+.guide-contents, .guide-sections { background: var(--ds-color-surface, Canvas); border: var(--ds-border-width, 1px) solid var(--ds-color-border, GrayText); border-radius: var(--ds-radius-md, 8px); margin: var(--ds-space-3, 0.75rem) 0; padding: var(--ds-space-1, 0.25rem) var(--ds-space-4, 1rem); }
+.static-page .guide-contents p { font-weight: var(--ds-weight-strong, 700); margin: var(--ds-space-2, 0.5rem) 0 0; }
+.static-page .guide-contents ul { display: flex; flex-wrap: wrap; gap: 0 var(--ds-space-4, 1rem); list-style: none; margin: 0; padding: 0; }
+.static-page .guide-contents li + li { margin-top: 0; }
+.guide-sections summary { cursor: pointer; font-weight: var(--ds-weight-strong, 700); padding: var(--ds-space-3, 0.75rem) 0; }
+.static-page .guide-sections ul { margin: 0 0 var(--ds-space-2, 0.5rem); }
+.guide-contents a, .guide-sections a { align-items: center; display: inline-flex; min-height: max(var(--ds-target-min, 44px), 44px); }
+.guide-contents a[aria-current=\"page\"] { font-weight: var(--ds-weight-strong, 700); }
+.static-page main img { border: var(--ds-border-width, 1px) solid var(--ds-color-border, GrayText); border-radius: var(--ds-radius-md, 8px); display: block; height: auto; margin: var(--ds-space-3, 0.75rem) 0; max-width: min(100%, 20rem); }
 ";
 
 /// The top of a static page, drawn as the app draws its masthead: the

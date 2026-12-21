@@ -1,0 +1,107 @@
+# Standings, injuries and stats
+
+The league table, this week's injury reports and the season's numbers,
+each a page of its own in the menu. Back to the [user guide](README.md).
+
+## How to see the standings
+
+**Standings** in the menu opens the standings page:
+
+- **Playoff seeding** for the AFC and the NFC: the seven teams that would
+  make the playoffs if the season ended today, in seed order, then
+  everyone else in line.
+- **Every division**, with each team's record, division record and
+  conference record.
+- **Ties explained.** Under each table, one line per tie says which
+  tiebreaker decided it, such as "Tied at 10-6: Steelers ahead of Ravens
+  on head-to-head."
+- **Marks** beside every team: **Clinched division**, **Clinched playoff
+  spot**, **In the hunt** or **Eliminated**. A mark only appears once it
+  is certain from wins and losses, so a team that is in or out only on a
+  tiebreaker shows **In the hunt** until its games are done.
+
+The top of the page says which day's games it includes, when it was
+built and when the next game kicks off. It is rebuilt with the rest of the
+site, usually within an hour of a final on game days (see [how fast the
+odds update](rooting-guide.md#how-fast-the-odds-update-after-a-final) for when a final can
+take longer). Bear Down works the standings out
+itself from the nflverse results, and the NFL's own tiebreakers after
+strength of schedule (which use points) aren't counted.
+
+## How to see who is hurt
+
+**Injuries** in the menu opens the injuries page on your team's game,
+with your team and its opponent together:
+
+- **One line per game** of the week, in kickoff order. Yours opens with
+  both teams' reports; tap another to open it.
+- **Each player listed**: position, injury, how much they practiced at
+  the week's last practice (**Did not practice**, **Limited** or
+  **Full**) and their game status (**Out**, **Doubtful** or
+  **Questionable**). **None** means the player is expected to
+  play; game statuses come with the final report, the day before the
+  game.
+- **Teams on a bye** are listed at the bottom.
+
+The top of the page says whose week the reports are from, when nflverse
+last updated them and when the page was built. Before a week's first
+reports (Wednesday for Sunday games) it shows the week before's and
+says so. The reports come from nflverse, which republishes the league's
+reports and updates them every day in season; if nflverse hasn't updated
+for more than three days during the season, the page says **Not updated
+since** with the date. Players ruled inactive about 90 minutes before
+kickoff aren't on it, since teams announce those after the last report.
+
+## How to check how accurate the odds are
+
+**How it works** in the menu (also linked from the line at the bottom of
+the guide that says when it was updated) says what the model
+uses and what it can't see, then shows how the odds have done:
+
+- **What we've said this season.** Since the record started, every build
+  of the page is saved exactly as it was published, never rebuilt. Each
+  game is scored on the last win chance we showed before it was played:
+  the table shows, for example, how often the favorite won when we gave
+  it 60 to 70%. Playoff odds are scored once the playoff field is set and
+  Super Bowl odds once it has been played. While there are only a few
+  results it says they are too few to judge by.
+- **Tested on 2005 to 2025.** The same model run on every past season
+  from what was known before each week, with the same tables.
+- **What the model uses and what it can't see**, at the top. A game's win chance
+  comes from the betting line when one is posted (this week's games and
+  usually next week's), and after that from Elo team ratings built from
+  results and moved three quarters of the way toward what those lines say about
+  each team, so a quarterback injury the line has priced in still counts
+  a month later. It can't see injuries, rest or weather except as far as the
+  betting line already counts them.
+
+Every number is a chance, not a promise: a team we give 70% should still
+lose about three times in ten. The odds are good when, over many games,
+our 70% calls come true about 70% of the time, and that is what the
+tables let you check.
+
+## How to see team and player stats
+
+**Stats** in the menu opens your team's stats page:
+
+- **Season**: points, yards, passing and rushing for and against,
+  turnover margin, sacks, sacks allowed and penalty yards, each with the
+  team's rank in the league, where 1st is best.
+- **Last game**: the score and the two teams side by side: yards,
+  passing, rushing, turnovers, sacks, penalties and field goals.
+- **Leaders**: the team's top three in passing, rushing, receiving,
+  tackles, sacks and interceptions.
+
+**League leaders and every team** at the bottom opens the league's top
+five in each and a link to every team's page. The standings, injuries and
+stats pages carry the same menu and look as the rest of the site, in
+light or dark.
+
+The numbers come from nflverse, a free public NFL data project, which
+adds each game overnight after game days and the league's stat
+corrections by Thursday. The top of the page says which week it goes
+through, when nflverse last updated it and when the page was built, and
+says so in bold when nflverse is two or more days behind a game that has
+been played. A player traded during the season shows all of their
+numbers under their latest team. If the stats couldn't be read, the page
+says so and they come back with the next build.

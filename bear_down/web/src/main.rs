@@ -1430,12 +1430,16 @@ mod tests {
     }
 
     const GUIDE: &str = include_str!("../../docs/user/README.md");
+    /// The guide's page on the rooting list, where the disagree button is
+    /// explained.
+    const ROOTING_GUIDE: &str = include_str!("../../docs/user/rooting-guide.md");
 
     /// The user guide names the disagree button by the label the page
     /// shows, so a relabel updates the guide in the same PR.
     #[test]
     fn guide_names_the_disagree_button_as_shown() {
-        let Some((_, section)) = GUIDE.split_once("## How to tell us a verdict is wrong") else {
+        let Some((_, section)) = ROOTING_GUIDE.split_once("## How to tell us a verdict is wrong")
+        else {
             panic!("the guide should explain how to tell us a verdict is wrong");
         };
         let section = section.split("\n## ").next().unwrap_or_default();

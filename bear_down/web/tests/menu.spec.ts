@@ -72,7 +72,7 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
       await expect(menu(page).getByRole('link')).toHaveText(PLACES);
       await expect(current(page)).toHaveText(place);
     }
-    for (const path of ['/help', '/money']) {
+    for (const path of ['/help', '/help/rooting-guide', '/help/watching', '/help/standings-injuries-stats', '/money']) {
       await Object.getPrototypeOf(page).goto.call(page, path);
       await expect(menu(page).getByRole('link')).toHaveText(PLACES);
       await expect(current(page)).toHaveCount(0);

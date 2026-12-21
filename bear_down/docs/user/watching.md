@@ -1,0 +1,74 @@
+# Watching the games
+
+Where your team's games are on, the cheapest way to watch them, and the
+whole week's schedule. Back to the [user guide](README.md).
+
+## How to find the cheapest way to watch
+
+Bear Down works out the cheapest way to watch your team's remaining
+regular-season games at home, without an antenna.
+
+![The watch plan on a phone: Watch the Bears, In market, $37.97 for 5 of 6 games, then each game with its channel and service](phone-watch-plan.png)
+
+1. Open **Watch** in the menu. At its top, pick **In market** if your
+   local CBS and FOX stations are your team's, or **Out of market** if you
+   live anywhere else in the US. Tap **?** beside it for help, with your
+   team's home TV area described. That is all it asks: never your address
+   or location. Your browser remembers the answer, like the star.
+2. In the rooting list, your team's game says which channel shows it and
+   which service you'd watch it on. **Watch plan** there opens the same
+   page.
+3. The watch plan shows the total, then **Game by game** (each game's
+   channel or stream and which of your subscriptions shows it) and
+   **Subscribe and cancel** (the day to sign up for each service and the
+   last day to cancel before it renews). A monthly plan runs 30 days from
+   the day you subscribe; NFL Sunday Ticket is paid once for the rest of
+   the season. Week 18's channels are set only after week 17, so its game
+   is counted once they are. Under each game, Bear Down says where its
+   channel comes from: the date we checked it and a link to where we found
+   it, or, for a Sunday afternoon game, the league's rule that puts it on
+   CBS or FOX.
+   When another plan costs at most $10 more (fewer subscriptions, say),
+   a line under the total names it, such as "For $7.04 more: FOX One and
+   YouTube TV, 3 subscriptions instead of 7". Tap it to see its steps.
+4. **Prices** lists each price with the date we last checked it and a link
+   to where we found it. Prices are before tax, with ads, and without
+   trials or deals, and they change often, so check before you buy. Bear
+   Down earns nothing from these services.
+   Under them, **Deals that may lower this** lists deals on the services
+   your plan buys, such as a bundle of two of them or a membership you may
+   already have that includes one, each with the date we checked it, its
+   last day when it has one, and a link to where we found it. Whether you
+   get a deal depends on you (a new subscriber, a member somewhere), so it
+   is never taken off the total. The links are plain links: no affiliate
+   codes and no tracking.
+5. **Picks** in the menu returns to this week's games, and so does your
+   browser's Back button. The watch plan has its own link
+   ([bear-down.jimhillr.com/?view=watch](https://bear-down.jimhillr.com/?view=watch)),
+   so you can share it.
+
+## How to see the week ahead
+
+**Schedule** in the menu (or
+[bear-down.jimhillr.com/?view=schedule](https://bear-down.jimhillr.com/?view=schedule)) opens
+**The week ahead**: every game this week, in kickoff order under each
+day, so you don't need another site to follow your week.
+
+- A finished game shows **Final**, the score and whether the result was
+  good or bad for your team. Tap it to see what we said before it: who
+  we rooted for, the line, our win chance and where it was on.
+
+- Each game shows its kickoff time (US Eastern), the betting line, such
+  as "Line: Chiefs by 3.5", and our chance for the favorite to win.
+- **TV** names who shows it. "In some markets" means a Sunday afternoon
+  CBS or FOX game that only some areas get. Beside it, Bear Down says
+  where that comes from: the date we checked it and a link, or the
+  league's Sunday afternoon rule. Week 18 and playoff channels say
+  "Channel not set yet" until the league sets them.
+- The pill says what the game means for your team's Super Bowl odds:
+  who to root for and by how much, or that it doesn't matter. Your
+  team's own game has a colored edge.
+- The small print names the sources (nflverse for the schedule and
+  lines; the win chances and picks are ours) and when the page was
+  built. If it hasn't been rebuilt for more than a day, it says so,
+  since kickoff times and channels can change.

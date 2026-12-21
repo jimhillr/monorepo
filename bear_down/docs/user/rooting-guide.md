@@ -1,0 +1,251 @@
+# The rooting guide
+
+This week's list of games, what each verdict means, how fresh the odds
+are, and how to tell us a verdict is wrong. Back to the
+[user guide](README.md).
+
+## How to read this week's rooting list
+
+Each game in the list shows:
+
+- **The matchup**, written "away team at home team", with the day and
+  kickoff time in US Eastern time ("Sun, Nov 29 · 4:25 PM ET") and the home
+  team's chance of winning. That chance comes from the betting line when the
+  game has one ("from the betting line") and from team ratings built from
+  past results otherwise ("Elo estimate, no betting line yet"). A game that
+  has kicked off says **In progress**; about four hours after kickoff it
+  says **Played: the guide updates soon** instead of a pick and moves
+  into the **games played** line under the list, because
+  rooting for a finished game no longer helps. The next rebuild (usually
+  within an hour on a game day) then drops it.
+- **The verdict:** "Root for the Packers", for example, with how much that
+  result helps, such as "+0.19% Super Bowl odds". That number is the
+  difference in the Bears' chance between the two results of the game, so
+  "+1.8%" means the Bears' Super Bowl chance is 1.8 points higher if your
+  team wins than if it loses. On the Super Bowl list, a pick also shows how
+  much it moves the Bears' playoff odds, which are bigger numbers and easier
+  to feel. Now and then the two goals disagree: a pick that helps the Super
+  Bowl chance can cost playoff odds, and then that number has a minus sign,
+  such as "−1.4% playoff odds".
+- **Probably the Packers** instead of "Root for the Packers" marks a lean:
+  the pick holds with the model as it is, but turns the other way under a
+  reasonable change to its assumptions, such as the betting line being off,
+  teams being further from their ratings than we think, or the game's
+  result also saying how good the two teams really are (a big upset can
+  mean a team is better than its rating, not just luckier). The first
+  reason under it says which. Treat a lean as a gentle nudge, not a sure
+  thing. Every pick is checked this way, so one that still says "Root for"
+  held up under all of them.
+- **Why it matters**, one tap away on every game: how the game reaches the Bears (a division
+  rival, the wild-card race, a tiebreaker such as strength of victory, or
+  who the Bears might meet in the Super Bowl), which way each effect pulls
+  and how big it is, and the net when they pull opposite ways.
+
+Games are sorted by the size of the swing, so the ones at the top are the
+ones to really care about. The games with no pick fold into one line
+under them ("9 games that don't matter to the Bears"); tap it to see them.
+A game with no pick says one of:
+
+- **Doesn't matter:** the result changes the Bears' odds by less than about
+  0.05 points either way. Enjoy the game.
+- **Too close to call:** there is a tiny edge, but it is too small for the
+  simulation to be sure which way it goes.
+- **Can't matter:** neither result can change anything for the Bears this
+  season.
+
+If the Bears have been eliminated, the page says so instead of listing
+games. The footer says when the page was last updated; tap the time to see
+how many seasons it simulated and the latest game it includes.
+
+## How to change what the games are ranked by
+
+Above the list are three buttons (two for a team outside the NFC North).
+The one that's highlighted is in use:
+
+- **Bears Super Bowl** (the default; it carries your team's name when you
+  pick another team): ranks games by how much they move the Bears' chance
+  of winning the Super Bowl.
+- **Make the playoffs** (**Playoffs** on a phone): ranks games by how much
+  they move the Bears' chance of making the playoffs at all. Use it when
+  you just want to get in.
+- **NFC North** (for NFC North teams only): ranks games by how much they
+  move the chance that the Bears, Lions, Packers and Vikings all reach the
+  divisional round. It's a long shot for division pride, so many games show
+  "Doesn't matter" here.
+
+The line under the buttons says which goal the list is using. Your choice
+resets to Bears Super Bowl when you reload the page.
+
+## How to use it in the playoffs
+
+Once the regular season ends, the page shows the playoff round ("Wild card
+round, 2026 season") instead of the week, and lists that round's games as
+soon as their matchups are set. If the Bears are in, their own game is
+usually the one that matters most; the other NFC games decide who they could
+face next, and the AFC games who they could meet in the Super Bowl.
+**Make the playoffs** disappears, since the Bears are in or out already,
+and **NFC North** goes after the wild card round, once that goal is decided.
+When the Bears are knocked out, the page says there is nothing left to root
+for.
+
+## How to tell us a verdict is wrong
+
+Under **Why it matters** on each game is a button, **Disagree? Tell us why**. Nothing is sent
+by looking at the page or by tapping it:
+
+1. Tap the button. A short form opens that names the game and the verdict
+   you disagree with, such as "Root for the Eagles" or "Doesn't matter".
+2. Under **Why? What did we get wrong?** write a sentence or two (up to
+   200 characters). The form says exactly what **Send** will send and
+   where.
+3. Tap **Send**, or **Cancel** to close the form and send nothing. After
+   Send the game says "Thanks for telling us why. It was sent."
+
+What you write helps us find verdicts that are wrong or badly explained.
+Here is exactly what the page sends and where it goes:
+
+- **Send** sends the game, the verdict shown, the team whose guide you are
+  reading, the ranking you are on and what you wrote to our feedback
+  service at `jimhillr-telemetry.jim-hill-r.workers.dev`, a separate
+  address from the page, run on Cloudflare. Nothing else, and no id.
+- **Opening a ranking** (Bears Super Bowl, Make the playoffs or NFC North)
+  also sends which ranking and which version of the page (A or B) you saw,
+  once per visit, but only if you have agreed to measurement. It carries
+  no id, so views can't be tied to you or to each other. If your browser
+  has Do Not Track or Global Privacy Control turned on, it is never sent.
+- **Your IP address** is read by our feedback service only to stop one
+  device from sending too many events at once. It is never stored.
+- **Where it ends up:** our feedback service keeps what it gets for about
+  90 days, then deletes it. Each week we count how many fans disagreed
+  with which verdicts, and how many views each version got, to decide what
+  to fix. Only those counts are kept longer. What you wrote is never
+  shared with anyone and is deleted when the 90 days are up.
+- **Page views:** Cloudflare Web Analytics, which hosts the site, counts
+  visits without cookies or a personal id.
+
+There are no cookies and no sign-in. Only if you have agreed to them,
+your browser keeps a random id that keeps you on the same version of the
+page each visit (only the version, A or B, is ever sent) and a mark that
+you opened a ranking this visit; [Privacy](README.md#privacy) lists everything it
+keeps. Because you send feedback
+on purpose, the button is there even when your browser has Do Not Track or
+Global Privacy Control on. Every team's guide has it, and each message says
+which team's guide it was on, so each team's feedback is counted apart.
+
+## How fast the odds update after a final
+
+When a game ends, Bear Down plays the rest of the season again with the
+new result and keeps the new odds on its own odds service. The page opens
+with the odds the site was built with, so it shows something at once, then
+asks the odds service for newer ones and switches to them in place if
+there are any. Today the odds are worked out again when the site is
+rebuilt, so a final usually shows within the hour on a game day; open the
+page again or pick your team again to check for newer odds. The footer
+says when the odds you see were worked out ("Updated ...").
+
+The site checks for new final scores every 10 minutes during these
+windows, US Eastern time (an hour later from September to early
+November):
+
+| When | Checks run |
+| --- | --- |
+| Thursday night | 10:05 PM to 12:55 AM |
+| Saturday | 7:05 PM to 12:55 AM |
+| Sunday | 3:05 PM to 12:55 AM |
+| Monday night | 10:05 PM to 12:55 AM |
+
+It is also rebuilt whenever Bear Down itself changes, and once a week on
+Sunday morning. What you can count on:
+
+- **Most games:** a final usually shows within an hour of the game
+  ending.
+- **Games that end before a window opens,** such as Saturday afternoon
+  games late in the season or Sunday's early international games: soon
+  after the window opens (7:05 PM Saturday, 3:05 PM Sunday).
+- **Games on other days,** such as Christmas: by the next window.
+- **When the checks start late:** the service that starts them sometimes
+  runs them hours late or skips some (on 13 December 2026 it started 1 of
+  10, eight hours late). Then a final can wait until the next window or
+  the Sunday morning rebuild.
+- **The results file itself** comes from nflverse, a free public NFL data
+  project, which can run a little behind the final whistle.
+
+We're moving these checks onto Bear Down's own service, so each final
+starts a refresh as soon as it is in; this section will change when it
+does.
+
+If the odds service can't be reached, the page keeps the odds it was built
+with and says at the bottom of the guide, under "Updated ...", how old
+they are, for example "Couldn't check for newer odds. These are from
+2026-12-14 13:05 UTC, 3 hours ago."
+Asking for the odds uses the same invisible check and 15-minute pass as
+live scores (below), with no cookie and no id.
+
+## How to follow a game live
+
+While a game is on, its card shows the score, the quarter and the clock,
+for example "Lions 17, Vikings 14 · Q3 4:12", and above the games the page
+says how old the scores are and where they come from: "Live scores updated
+8 seconds ago, from BALLDONTLIE". Keep the page open; it checks about every
+15 seconds while a game is on, and not at all while the tab is hidden or
+you are offline.
+
+- **Delayed** means the scores are more than 30 seconds old.
+- Past 2 minutes the page hides them and the card says "In progress"
+  again, because an old score shown as current is worse than none.
+- A game says **Final** only when the score source says so, and "Final,
+  being checked" when two sources disagree.
+- "Live scores are paused until midnight UTC" means the day's limit of
+  requests is spent; the cards go back to kickoff times until then.
+
+Live scores don't change the picks: those still come from the simulated
+seasons and update after games finish. Getting the scores sends no cookie
+and no id. On bear-down.jimhillr.com the page first runs Cloudflare
+Turnstile, an invisible check that the request comes from a real browser on
+our site, and gets a 15-minute pass that it keeps in memory only; the page
+stores nothing on your device for it. If the check can't run, the cards
+show kickoff times without live scores.
+
+## How to look back at a past week
+
+Beside the week's name at the top, the week picker (it says **This week**)
+lets you pick an earlier week of the season
+(it appears once the site has some to show). Choose one and the page shows
+that week's guide in the same layout, from the results known before that
+week: your team's odds then and which games to root for. Picking another
+team goes back to this week, with that team's past weeks in the picker. A note at the top
+says which week you're looking at, and **Back to this week** (or **This
+week** in the picker) returns to the current guide.
+
+A past week is rebuilt with today's model each time the site is rebuilt, so it can differ a
+little from what the page said that week, for example after an
+improvement to the odds or the explanations. Past weeks have no "I disagree"
+button and no celebration banner.
+
+## How to check how accurate the odds are
+
+**How it works** in the menu (also linked from the line at the bottom of
+the guide that says when it was updated) says what the model
+uses and what it can't see, then shows how the odds have done:
+
+- **What we've said this season.** Since the record started, every build
+  of the page is saved exactly as it was published, never rebuilt. Each
+  game is scored on the last win chance we showed before it was played:
+  the table shows, for example, how often the favorite won when we gave
+  it 60 to 70%. Playoff odds are scored once the playoff field is set and
+  Super Bowl odds once it has been played. While there are only a few
+  results it says they are too few to judge by.
+- **Tested on 2005 to 2025.** The same model run on every past season
+  from what was known before each week, with the same tables.
+- **What the model uses and what it can't see**, at the top. A game's win chance
+  comes from the betting line when one is posted (this week's games and
+  usually next week's), and after that from Elo team ratings built from
+  results and moved three quarters of the way toward what those lines say about
+  each team, so a quarterback injury the line has priced in still counts
+  a month later. It can't see injuries, rest or weather except as far as the
+  betting line already counts them.
+
+Every number is a chance, not a promise: a team we give 70% should still
+lose about three times in ten. The odds are good when, over many games,
+our 70% calls come true about 70% of the time, and that is what the
+tables let you check.

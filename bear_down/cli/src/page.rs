@@ -48,7 +48,7 @@ pub struct Args {
     /// The `index.html` to write it into.
     index: String,
     /// Where to write `robots.txt`, `sitemap.xml`, `llms.txt`, the money
-    /// and help pages (`money.html`, `help.html`) and the static pages'
+    /// and help pages (`money.html`, `help.html` and `help/`) and the static pages'
     /// stylesheet and script (`pages.css`, `pages.js`), if anywhere.
     site: Option<String>,
 }
@@ -96,7 +96,6 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
             ("sitemap.xml", sitemap(&guide)),
             ("llms.txt", llms()),
             ("money.html", crate::money::page()),
-            ("help.html", crate::help::page()),
             (
                 "pages.css",
                 crate::money::stylesheet(&head_stylesheets(&filled)),
@@ -107,6 +106,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
             std::fs::write(&path, text)
                 .with_context(|| format!("couldn't write {}", path.display()))?;
         }
+        crate::help::write(Path::new(dir))?;
         eprintln!(
             "bear_down: wrote robots.txt, sitemap.xml, llms.txt, the money and help pages and their pages.css and pages.js to {dir}"
         );
@@ -170,7 +170,7 @@ The page opens on the Chicago Bears; `?team=KC` (any nflverse abbreviation) open
 ## Optional
 
 - [Past weeks]({SITE_URL}/archive/index.json): the Bears' guides for this season's played weeks, rebuilt with today's model
-- [User guide]({SITE_URL}{HELP}): how to read the page, tell us a verdict is wrong and what is stored and sent
+- [User guide]({SITE_URL}{HELP}): getting started, picking a team, what is stored and sent, and getting help; its other pages are [the rooting guide]({SITE_URL}{HELP}/rooting-guide) (reading the picks, telling us a verdict is wrong, how fresh and accurate the odds are), [watching the games]({SITE_URL}{HELP}/watching) and [standings, injuries and stats]({SITE_URL}{HELP}/standings-injuries-stats)
 "
     )
 }
