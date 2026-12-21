@@ -10,7 +10,7 @@
 //! written from that file. A missing or late file never fails the build
 //! (rule 2): the page says so and the guide ships. The page names its
 //! source and how old it is, and says when nflverse is behind (rule 1). It
-//! is static HTML with no script, so it adds nothing to the guide's first
+//! is static HTML that reads with script off, so it adds nothing to the guide's first
 //! paint (rule 3).
 //!
 //! `bear_down injuries [--out <path>] [--json <path>] [--games <path or URL>]

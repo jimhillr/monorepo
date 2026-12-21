@@ -120,7 +120,7 @@ fn pages_name_their_source_and_link_nothing_off_the_site() {
     }
     for page in [team, league] {
         assert!(!page.contains("href=\"http"), "{page}");
-        assert!(!page.contains("<script"));
+        assert!(!page.contains("<script>"), "no inline script");
     }
     // A team with no games yet still gets a page.
     assert!(stats_page::team(&stats, "NE").contains("no games for this team yet"));

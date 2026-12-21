@@ -188,7 +188,7 @@ fn conference_section(
         status => status,
     };
     let mut html = format!("<h2>{conference}</h2>\n<h3>{conference} playoff seeding</h3>\n");
-    html += "<div class=\"table-wrap\"><table>\n<thead><tr><th scope=\"col\">Seed</th><th scope=\"col\">Team</th><th scope=\"col\">Record</th><th scope=\"col\">Status</th></tr></thead>\n<tbody>\n";
+    html += "<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Seed</th><th scope=\"col\">Team</th><th scope=\"col\">Record</th><th scope=\"col\">Status</th></tr></thead>\n<tbody>\n";
     for (index, &team) in order.iter().enumerate() {
         let seed = if index < seeds {
             (index + 1).to_string()
@@ -214,7 +214,7 @@ fn conference_section(
         let ranking = standings.division_ranking(division, &mut |_| 0);
         let _ = write!(
             html,
-            "<h3>{division}</h3>\n<div class=\"table-wrap\"><table>\n<thead><tr><th scope=\"col\">Team</th><th scope=\"col\">Record</th><th scope=\"col\">Division</th><th scope=\"col\">Conference</th><th scope=\"col\">Status</th></tr></thead>\n<tbody>\n"
+            "<h3>{division}</h3>\n<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Team</th><th scope=\"col\">Record</th><th scope=\"col\">Division</th><th scope=\"col\">Conference</th><th scope=\"col\">Status</th></tr></thead>\n<tbody>\n"
         );
         for team in ranking {
             let _ = writeln!(
@@ -500,7 +500,9 @@ mod tests {
     fn links_nothing_off_the_site_and_needs_no_script() {
         for html in [html(2024, 15), unavailable("2026-12-14T00:31:07Z")] {
             let lower = html.to_lowercase();
-            for banned in ["github", "http://", "https://", "<script", "style=", "<img"] {
+            for banned in [
+                "github", "http://", "https://", "<script>", "style=", "<img",
+            ] {
                 assert!(!lower.contains(banned), "{banned:?} on the standings page");
             }
             assert!(html.contains("<link rel=\"stylesheet\" href=\"/pages.css\">"));

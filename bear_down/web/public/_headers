@@ -66,3 +66,8 @@
 
 /pages.css
   Cache-Control: public, max-age=0, must-revalidate
+
+# The static pages' script: the design system's theme script and the
+# scheme toggle (`bear_down page --site`, decision 0021).
+/pages.js
+  Cache-Control: public, max-age=0, must-revalidate

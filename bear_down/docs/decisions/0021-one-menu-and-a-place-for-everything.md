@@ -171,7 +171,7 @@ there, in its one place.
 | --- | --- | --- |
 | 1 | The menu on every page; Schedule, Watch and How it works as their own places; the in-market choice on Watch; the footer on static pages | The pull request that adds this record |
 | 2 | Quieter game cards and a one-line footer (part 3) | Done: each card's why and feedback behind one row, the games that don't matter and the played ones folded, the footer one line, Past weeks beside the week's name. On a 390 px phone on a game-day morning the guide is 1,682 px and 232 words (from 5,427 and 796), and the top two picks show without scrolling |
-| 3 | The static pages in the app's look; Injuries opens on the fan's game (parts 3 and 5) | [to-do](../../issues/redesign-3-static-pages-in-the-site-look.md) |
+| 3 | The static pages in the app's look; Injuries opens on the fan's game (parts 3 and 5) | Done: standings, injuries, stats, help and money wear the app's masthead, fonts and colors (`pages.css` imports the sheets `dx bundle` wrote), a team's stats page its colors, and the fan's light or dark choice (`pages.js`, the design system's theme script as a file); tables look like the calibration tables. Injuries lists the week's games closed and opens the one the address names: 1,683 px on a phone closed, 2,761 px open on the Bears' game (from 32,998) |
 | 4 | The words, page by page (part 4) | [to-do](../../issues/redesign-4-fewer-plainer-words.md) |
 | 5 | Each place a page of its own in the HTML (`/schedule`, `/watch`, `/how-it-works`), so it reads before the app runs | [to-do](../../issues/redesign-5-each-place-its-own-page.md) |
 
@@ -226,6 +226,9 @@ Nothing here is booked in the financial ledger: these are estimates.
 - **Until step 3 the static pages still look plain.** They gain the
   name, the menu and the footer now, so a fan is never stranded, but the
   two looks remain for one more step.
+  *Done 2026-12-20 (step 3):* one look on every page. The static pages
+  now load a small script file of the site's own for light or dark;
+  with script off they still read in full and follow the device.
 - **Until step 5, Schedule, Watch and How it works are drawn by the
   app**, so with JavaScript off they show the rooting guide
   (as `?view=schedule` did before).

@@ -111,7 +111,7 @@ if [ "$reused_odds" -eq 0 ]; then
 fi
 "$cli" freshness --out "$site/watch-freshness.json"
 "$cli" page --guide "$site/rooting.json" --index "$site/index.html" --site "$site"
-# The standings page (decision 0018): it links the pages.css `page` just
+# The standings page (decision 0018): it links the pages.css and pages.js `page` just
 # wrote, and writes a page that says so when nflverse doesn't answer.
 "$cli" standings --out "$site/standings.html"
 # The injuries page and injuries.json (decision 0018, BEAR-020): this

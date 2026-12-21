@@ -298,17 +298,17 @@ net is, including when the net is close to zero.
 - Accept: the site serves `/injuries`, a static page written at build
   time from nflverse's `injuries` release, and `/injuries.json`, the small
   file of our own it is written from
-  ([injuries-json.md](injuries-json.md)). The page has one section per
-  game of the current week with both teams' reports (player, position,
-  injury, last practice and game status), and the guide links to it
-  opened on the chosen team's game. Before a week's first report it shows
+  ([injuries-json.md](injuries-json.md)). The page has one closed
+  section per game of the current week with both teams' reports (player,
+  position, injury, last practice and game status), and the menu links
+  to it opened on the chosen team's game, the others closed. Before a week's first report it shows
   the previous week's and says so. It names nflverse and its license,
   when nflverse last updated the file and when the page was built, says
   that pregame inactives aren't in it, and says "Not updated since" when
   the file is more than three days old in season. It never fails the
   build when a file can't be read (it says so instead), keeps no player
-  ids or headshot links, links nothing off the site, needs no script and
-  adds only a link to the guide's first paint
+  ids or headshot links, links nothing off the site, reads with script off
+  and adds only a link to the guide's first paint
   ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)).
 
 ## BEAR-021: Team and player stats without another site
@@ -348,7 +348,9 @@ net is, including when the net is close to zero.
   the app, each with its own address (`?view=`) that can be shared and
   that the browser's Back button follows; the standings, injuries and
   stats pages, the help page and the money page are static pages that
-  carry the same menu and need no script. The menu keeps the fan's team
+  carry the same menu and masthead in the app's look (its fonts, colors,
+  team colors on a team's stats page, and the fan's light or dark
+  choice) and read with script off. The menu keeps the fan's team
   (its Stats and Injuries open on that team). Nothing the menu reaches
   is also linked from the rooting guide, the in-market choice sits on
   the watch plan instead of the masthead, and what the model uses, what

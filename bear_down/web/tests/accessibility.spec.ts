@@ -96,3 +96,58 @@ test.describe('Page head and accessibility', () => {
     await expect.poll(sizeOf).toBeGreaterThan(stdPx);
   });
 });
+
+// The static pages `bear_down` writes at build time (decision 0021, part 5)
+// share the app's look: its masthead, fonts and colors, light and dark.
+// The dev server doesn't build them, so they are checked on the live site
+// after each deploy (@smoke) and by the CLI's own tests.
+test.describe('Static pages in the app look', () => {
+  const pages = ['/standings', '/injuries#chi', '/stats/CHI', '/stats/DET', '/stats', '/help', '/money'];
+  for (const scheme of ['light', 'dark'] as const) {
+    for (const path of pages) {
+      test(`${path} in ${scheme} has no WCAG 2 A/AA accessibility violations`, { tag: '@smoke' }, async ({ page }) => {
+        test.skip(!process.env.BASE_URL, 'the page is written at build time; the dev server has none');
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.goto(path);
+        await expect(page.locator('header.ds-masthead')).toBeVisible();
+        await expect(page.getByRole('navigation', { name: 'Site menu' })).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'bears');
+        // The design system's tokens reached the page.
+        const accent = await page.evaluate(() =>
+          getComputedStyle(document.documentElement).getPropertyValue('--ds-color-accent').trim(),
+        );
+        expect(accent).not.toBe('');
+
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa'])
+          .analyze();
+        expect(results.violations).toEqual([]);
+      });
+    }
+  }
+
+  test('a team\'s stats page wears its colors, and the toggle keeps light or dark', { tag: '@smoke' }, async ({ page }) => {
+    test.skip(!process.env.BASE_URL, 'the page is written at build time; the dev server has none');
+    await page.goto('/stats/DET');
+    await expect(page.locator('html')).toHaveAttribute('data-variant', 'det');
+    const toggle = page.locator('button.ds-scheme-toggle');
+    await expect(toggle).toBeVisible();
+    await toggle.click();
+    const scheme = await page.locator('html').getAttribute('data-scheme');
+    expect(scheme).toMatch(/^(light|dark)$/);
+    await page.goto('/standings');
+    await expect(page.locator('html')).toHaveAttribute('data-scheme', scheme!);
+  });
+
+  test('injuries open on the game the address names, the others closed', { tag: '@smoke' }, async ({ page }) => {
+    test.skip(!process.env.BASE_URL, 'the page is written at build time; the dev server has none');
+    await page.goto('/injuries');
+    const games = page.locator('details.report-game');
+    test.skip((await games.count()) === 0, 'out of season, or the reports could not be read');
+    await expect(page.locator('details.report-game[open]')).toHaveCount(0);
+    const id = await games.first().locator('.report-body > span[id]').first().getAttribute('id');
+    await page.goto(`/injuries#${id}`);
+    await expect(page.locator('details.report-game[open]')).toHaveCount(1);
+    await expect(games.first()).toHaveJSProperty('open', true);
+  });
+});

@@ -47,8 +47,9 @@ pub struct Args {
     guide: String,
     /// The `index.html` to write it into.
     index: String,
-    /// Where to write `robots.txt`, `sitemap.xml`, `llms.txt` and the money
-    /// and help pages (`money.html`, `help.html`, `pages.css`), if anywhere.
+    /// Where to write `robots.txt`, `sitemap.xml`, `llms.txt`, the money
+    /// and help pages (`money.html`, `help.html`) and the static pages'
+    /// stylesheet and script (`pages.css`, `pages.js`), if anywhere.
     site: Option<String>,
 }
 
@@ -83,8 +84,8 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     let index = Path::new(&args.index);
     let html =
         std::fs::read_to_string(index).with_context(|| format!("couldn't read {}", args.index))?;
-    std::fs::write(index, fill(&html, &guide)?)
-        .with_context(|| format!("couldn't write {}", args.index))?;
+    let filled = fill(&html, &guide)?;
+    std::fs::write(index, &filled).with_context(|| format!("couldn't write {}", args.index))?;
     eprintln!(
         "bear_down: wrote the {} guide into {}",
         guide.team, args.index
@@ -96,14 +97,18 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
             ("llms.txt", llms()),
             ("money.html", crate::money::page()),
             ("help.html", crate::help::page()),
-            ("pages.css", crate::money::stylesheet()),
+            (
+                "pages.css",
+                crate::money::stylesheet(&head_stylesheets(&filled)),
+            ),
+            ("pages.js", crate::chrome::script()),
         ] {
             let path = Path::new(dir).join(name);
             std::fs::write(&path, text)
                 .with_context(|| format!("couldn't write {}", path.display()))?;
         }
         eprintln!(
-            "bear_down: wrote robots.txt, sitemap.xml, llms.txt and the money and help pages to {dir}"
+            "bear_down: wrote robots.txt, sitemap.xml, llms.txt, the money and help pages and their pages.css and pages.js to {dir}"
         );
     }
     Ok(())
@@ -185,6 +190,25 @@ pub fn fill(index: &str, guide: &Guide) -> anyhow::Result<String> {
         render(guide),
         &index[end..]
     )))
+}
+
+/// The stylesheets linked in `html`'s head, in order: run on the bundled
+/// `index.html` after [`order_stylesheets`], the app's own sheet, the design
+/// system's fonts and tokens, Bear Down's theme and the design system's
+/// base, under the hashed names `dx bundle` gave them. The static pages
+/// import them (`pages.css`), so they look like the app (decision 0021,
+/// part 5).
+pub fn head_stylesheets(html: &str) -> Vec<String> {
+    let head = html.find("</head>").map_or("", |end| &html[..end]);
+    head.split("<link ")
+        .skip(1)
+        .filter(|link| {
+            let tag = link.split('>').next().unwrap_or_default();
+            tag.contains("rel=\"stylesheet\"")
+        })
+        .filter_map(|link| link.split("href=\"").nth(1)?.split('"').next())
+        .map(str::to_string)
+        .collect()
 }
 
 /// The stylesheets `dx bundle` writes into the head (static head, from
@@ -305,6 +329,17 @@ mod tests {
             ]
         );
         assert!(sorted.contains("<link rel=\"preload\" as=\"script\" href=\"/a.js\">"));
+        // The static pages import the same sheets in the same order, and
+        // nothing else the head links (decision 0021, part 5).
+        assert_eq!(head_stylesheets(&sorted), files);
+        let css = crate::money::stylesheet(&head_stylesheets(&sorted));
+        assert!(css.starts_with(
+            "@import url(\"/./assets/style-dxh2.css\");\n@import url(\"/assets/design-system-fonts/fonts.css\");\n"
+        ));
+        assert!(css.contains("@import url(\"/./assets/base-dxh3.css\");\n:root"));
+        assert!(
+            head_stylesheets("<body><link rel=\"stylesheet\" href=\"/x.css\"></body>").is_empty()
+        );
         assert!(sorted.ends_with("</head>\n<body></body>"));
         assert_eq!(order_stylesheets(&sorted), sorted);
         assert_eq!(order_stylesheets("<body></body>"), "<body></body>");

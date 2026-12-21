@@ -1,8 +1,9 @@
 //! The `/injuries` page, written from the report in `injuries.rs`: one
-//! section per game of the week with both teams' injury reports, so the
-//! guide's link to `/injuries#<team>` lands on the chosen team and its
-//! opponent together (decision 0018). Static HTML in the style of the
-//! standings page: no script, nothing linked off the site.
+//! folded game per game of the week with both teams' injury reports, so the
+//! menu's link to `/injuries#<team>` opens the chosen team and its
+//! opponent together (decisions 0018 and 0021). Static HTML in the app's
+//! look (`chrome.rs`): it reads with script off, and links nothing off the
+//! site.
 
 use std::fmt::Write as _;
 
@@ -106,21 +107,26 @@ fn source(report: &Report, week: u8) -> String {
     text
 }
 
-/// One game: both teams' reports under the kickoff.
+/// One game, closed until opened: both teams' reports under the kickoff.
+/// The page is the week's games, one line each, and opens on the game its
+/// address names (`/injuries#chi`, by `/pages.js`; browsers that open a
+/// closed `<details>` for its fragment do it with script off too), so it
+/// is one game long instead of sixteen (decision 0021, part 3). The
+/// anchors sit in the closed part, so following one opens it.
 fn game_section(report: &Report, game: &ReportGame, week: u8) -> String {
     let (day, time) = game.kickoff;
     let mut html = format!(
-        "<section class=\"game\"><span id=\"{}\"></span><span id=\"{}\"></span>\n<h2>{} at {}</h2>\n<p>{}</p>\n",
-        game.away.to_lowercase(),
-        game.home.to_lowercase(),
+        "<details class=\"report-game\"><summary><h2>{} at {}</h2> <span class=\"when\">{}</span></summary>\n<div class=\"report-body\"><span id=\"{}\"></span><span id=\"{}\"></span>\n",
         short(&game.away),
         short(&game.home),
-        kickoff_name(day, time)
+        kickoff_name(day, time),
+        game.away.to_lowercase(),
+        game.home.to_lowercase(),
     );
     for team in [&game.away, &game.home] {
         html += &team_report(team, report.teams.get(team), report, week, day);
     }
-    html += "</section>\n";
+    html += "</div></details>\n";
     html
 }
 
@@ -146,7 +152,7 @@ fn team_report(
         let _ = writeln!(html, "<p>No one on the week {reported} report{yet}.</p>");
         return html;
     };
-    html += "<div class=\"table-wrap\"><table>\n<thead><tr><th scope=\"col\">Player</th><th scope=\"col\">Game status</th><th scope=\"col\">Injury</th><th scope=\"col\">Practice</th></tr></thead>\n<tbody>\n";
+    html += "<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Player</th><th scope=\"col\">Game status</th><th scope=\"col\">Injury</th><th scope=\"col\">Practice</th></tr></thead>\n<tbody>\n";
     for player in players {
         let _ = writeln!(
             html,
@@ -199,7 +205,9 @@ mod tests {
     fn shows_both_teams_of_each_game_with_anchors() {
         let html = html(15);
         assert!(html.contains("<h1>Week 15 NFL injury reports</h1>"));
-        assert!(html.contains("<span id=\"chi\"></span><span id=\"min\"></span>\n<h2>Bears at Vikings</h2>\n<p>Dec 16</p>"), "{html}");
+        assert!(html.contains("<details class=\"report-game\"><summary><h2>Bears at Vikings</h2> <span class=\"when\">Dec 16</span></summary>\n<div class=\"report-body\"><span id=\"chi\"></span><span id=\"min\"></span>\n"), "{html}");
+        // Every game starts closed.
+        assert!(!html.contains("<details class=\"report-game\" open"));
         assert!(html.contains("<h3>Chicago Bears</h3>"));
         assert!(html.contains(
             "<tr><th scope=\"row\">Jaylon Johnson (CB)</th><td>Out</td><td>Groin</td><td>Did not practice</td></tr>"
@@ -248,11 +256,11 @@ mod tests {
     }
 
     #[test]
-    fn links_nothing_off_the_site_and_needs_no_script() {
+    fn links_nothing_off_the_site_and_has_no_inline_script() {
         for html in [html(15), unavailable("2026-12-14T00:31:07Z")] {
             let lower = html.to_lowercase();
             for banned in [
-                "github", "http://", "https://", "<script", "style=", "<img", "00-00",
+                "github", "http://", "https://", "<script>", "style=", "<img", "00-00",
             ] {
                 assert!(!lower.contains(banned), "{banned:?} on the injuries page");
             }

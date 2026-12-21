@@ -2,7 +2,7 @@
 //! league leaders with a link to every team, and `/stats/<team>`, that
 //! team's season against the league, its last game and its leaders.
 //!
-//! Static HTML in the standings page's style: it reads with JavaScript
+//! Static HTML in the app's look (`chrome.rs`): it reads with JavaScript
 //! off (WEB-201), adds nothing to the guide's first paint (decision 0018,
 //! rule 3) and links nothing off the site.
 
@@ -73,7 +73,7 @@ pub fn team(stats: &Stats, team: &str) -> String {
 fn team_sections(numbers: &TeamStats, team: &str) -> String {
     let nick = escape(nickname(team));
     let mut html = format!(
-        "<h2>Season</h2>\n<p>After {} regular-season {}. Rank is out of the league's teams, 1st is best.</p>\n<div class=\"table-wrap\"><table>\n<thead><tr><th scope=\"col\">Stat</th><th scope=\"col\">{nick}</th><th scope=\"col\">League rank</th></tr></thead>\n<tbody>\n",
+        "<h2>Season</h2>\n<p>After {} regular-season {}. Rank is out of the league's teams, 1st is best.</p>\n<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Stat</th><th scope=\"col\">{nick}</th><th scope=\"col\">League rank</th></tr></thead>\n<tbody>\n",
         numbers.games,
         if numbers.games == 1 { "game" } else { "games" },
     );
@@ -118,7 +118,7 @@ fn last_game(game: &LastGame, team: &str) -> String {
         .as_ref()
         .map_or_else(String::new, |result| format!(", {result}"));
     let mut html = format!(
-        "<h2>Last game</h2>\n<p>{when} against the {}{result}.</p>\n<div class=\"table-wrap\"><table>\n<thead><tr><th scope=\"col\">Stat</th><th scope=\"col\">{nick}</th><th scope=\"col\">{them}</th></tr></thead>\n<tbody>\n",
+        "<h2>Last game</h2>\n<p>{when} against the {}{result}.</p>\n<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Stat</th><th scope=\"col\">{nick}</th><th scope=\"col\">{them}</th></tr></thead>\n<tbody>\n",
         escape(name(&game.opponent))
     );
     let rows: [(&str, Cell); 7] = [
@@ -186,7 +186,7 @@ fn board(players: Option<&Vec<PlayerSeason>>, category: Category, league: bool) 
         Category::Sacks => &["Sacks"],
         Category::Interceptions => &["INT"],
     };
-    html += "<div class=\"table-wrap\"><table>\n<thead><tr><th scope=\"col\">Player</th>";
+    html += "<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Player</th>";
     if league {
         html += "<th scope=\"col\">Team</th>";
     }

@@ -146,7 +146,6 @@ dependencies = [
  "bear_down_core",
  "csv",
  "design_system_icons",
- "design_system_privacy",
  "pulldown-cmark",
  "reqwest",
  "serde",

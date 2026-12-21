@@ -14,15 +14,16 @@
 /// Where the page is served.
 pub const PATH: &str = "/money";
 
-/// The static pages' stylesheet, served at [`STYLESHEET_PATH`]: the design
-/// system's static-page styles, shared with the standard privacy page,
-/// then the site's menu and footer (`chrome.rs`).
-pub fn stylesheet() -> String {
-    format!(
-        "{}{}",
-        design_system_privacy::STYLESHEET,
-        crate::chrome::STYLES
-    )
+/// The static pages' stylesheet, served at [`STYLESHEET_PATH`]: an `@import`
+/// of each of the app's stylesheets, `imports`, in the order the app links
+/// them (`crate::page::bundle_stylesheets` reads them from the bundled
+/// `index.html`), then the static pages' own rules (`chrome.rs`), so the
+/// pages share the app's fonts, colors, masthead and menu (decision 0021,
+/// part 5).
+pub fn stylesheet(imports: &[String]) -> String {
+    imports.iter().fold(String::new(), |css, href| {
+        css + "@import url(\"" + href + "\");\n"
+    }) + crate::chrome::STYLES
 }
 
 /// Where [`stylesheet`] is served (same origin, for the strict CSP).
@@ -67,11 +68,11 @@ mod tests {
     }
 
     #[test]
-    fn links_nothing_off_the_site_and_needs_no_script() {
+    fn links_nothing_off_the_site_and_has_no_inline_script() {
         let html = page();
         let lower = html.to_lowercase();
         for banned in [
-            "github", "http://", "https://", "<script", "style=", "money.md", "ledger", "budget",
+            "github", "http://", "https://", "<script>", "style=", "money.md", "ledger", "budget",
         ] {
             assert!(!lower.contains(banned), "{banned:?} on the money page");
         }

@@ -382,8 +382,8 @@ strength of schedule (which use points) aren't counted.
 **Injuries** in the menu opens the injuries page on your team's game,
 with your team and its opponent together:
 
-- **One section per game** of the week, in kickoff order, with both
-  teams' reports.
+- **One line per game** of the week, in kickoff order. Yours opens with
+  both teams' reports; tap another to open it.
 - **Each player listed**: position, injury, how much they practiced at
   the week's last practice (**Did not practice**, **Limited** or
   **Full**) and their game status (**Out**, **Doubtful** or
@@ -443,7 +443,8 @@ tables let you check.
 
 **League leaders and every team** at the bottom opens the league's top
 five in each and a link to every team's page. The standings, injuries and
-stats pages carry the same menu as the rest of the site.
+stats pages carry the same menu and look as the rest of the site, in
+light or dark.
 
 The numbers come from nflverse, a free public NFL data project, which
 adds each game overnight after game days and the league's stat
