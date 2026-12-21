@@ -147,6 +147,15 @@ pub fn access_apps() -> Vec<AccessApp> {
         .also_at("forge-merger.jimhillr.com")
         .protect_path("/v1/coordinator")
         .protect_path("/v1/parity"),
+        // The job engine (operate/job_engine): mutating sync/run routes and
+        // live job records stay behind Cloudflare Access (operate decision 0003).
+        AccessApp::new(
+            "operate_jobs",
+            "jimhillr-operate-jobs",
+            "jimhillr-operate-jobs.jim-hill-r.workers.dev",
+            "jimhillr",
+        )
+        .also_at("operate-jobs.jimhillr.com"),
         // The jimhillr site's preview sign-in (jimhillr/www_worker): a
         // previewer signs in here, and the edge Worker shows them flagged
         // parts in `preview` on every page (standards decision 0018,

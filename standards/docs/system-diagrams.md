@@ -77,6 +77,7 @@ flowchart TB
   human -->|"HTTPS + Access login"| cf_access
   cf_access -->|"verified Access JWT"| pane
   cf_access -->|"verified Access JWT"| merger
+  cf_access -->|"verified Access JWT"| jobs
   cf_access -->|"browser session approval"| secrets
 
   agent -->|"request short-lived token"| secrets

@@ -1,6 +1,6 @@
 # operate: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-16"
-summary = "Job engine Worker (`jimhillr-operate-jobs`) on Cloudflare Workers Free, starting in DRY_RUN=1 with no write secrets until Phase 3."
+reviewed = "2026-12-21"
+summary = "Job engine Worker (`jimhillr-operate-jobs`) on Cloudflare Workers, gated behind Cloudflare Access on `operate-jobs.jimhillr.com` and `workers.dev`."
 
 [[surface]]
 name = "docs"
@@ -12,15 +12,23 @@ notes = "Files in the repo only."
 [[surface]]
 name = "job-engine"
 kind = "worker"
+url = "https://operate-jobs.jimhillr.com"
+access = "cloudflare-access"
+data = "private"
+notes = "Durable Object alarm scheduler (operate decision 0003). Gated behind Cloudflare Access (account-member policy); `/version.json` has a read-only Access bypass app for deploy verification."
+
+[[surface]]
+name = "job-engine-workers-dev"
+kind = "worker"
 url = "https://jimhillr-operate-jobs.jim-hill-r.workers.dev"
-access = "public"
-data = "public"
-notes = "Durable Object alarm scheduler (operate decision 0003). Starts in DRY_RUN=1 with no write secrets; mutating routes will be gated behind Cloudflare Access before live credentials are added in Phase 3."
+access = "cloudflare-access"
+data = "private"
+notes = "Legacy workers.dev address for jimhillr-operate-jobs; gated by the same Cloudflare Access app until workers_dev is turned off."
 
 [[surface.endpoint]]
 methods = ["GET"]
 path = "/health"
-access = "public"
+access = "cloudflare-access"
 
 [[surface.endpoint]]
 methods = ["GET"]
@@ -30,4 +38,32 @@ access = "public"
 [[surface.endpoint]]
 methods = ["GET"]
 path = "/v1/jobs"
-access = "public"
+access = "cloudflare-access"
+
+[[surface.endpoint]]
+methods = ["GET"]
+path = "/v1/alerts"
+access = "cloudflare-access"
+
+[[surface.endpoint]]
+methods = ["GET"]
+path = "/v1/records/*"
+access = "cloudflare-access"
+
+[[surface.endpoint]]
+methods = ["POST"]
+path = "/v1/jobs/sync"
+access = "cloudflare-access"
+
+[[surface.endpoint]]
+methods = ["POST"]
+path = "/v1/jobs/*/run"
+access = "cloudflare-access"
+
+[[threat]]
+id = "OP-001"
+surface = "job-engine"
+covers = ["job-engine"]
+threat = "Unauthorized caller triggers scheduled jobs, overwrites job definitions via /v1/jobs/sync, or reads internal audit records."
+mitigation = "Cloudflare Access (`operate_jobs` AccessApp in infra) requires Jim's account-member session on both `operate-jobs.jimhillr.com` and `jimhillr-operate-jobs.jim-hill-r.workers.dev`; only `/version.json` is bypassed."
+status = "mitigated"

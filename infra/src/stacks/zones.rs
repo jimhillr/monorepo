@@ -192,6 +192,7 @@ pub fn zones() -> Vec<Zone> {
             worker_host("forge-reviewer"),
             worker_host("tofu-state"),
             worker_host("pane"),
+            worker_host("operate-jobs"),
             // cookbook's public site (SUB-001), Jim 2026-12-13: "move
             // everything" off pages.dev and workers.dev.
             // jimhillr-cookbook.pages.dev keeps answering too.

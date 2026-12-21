@@ -56,6 +56,12 @@
     "forge_merger_access_team": {
       "value": "jimhillr"
     },
+    "operate_jobs_access_aud": {
+      "value": "${cloudflare_zero_trust_access_application.operate_jobs.aud}"
+    },
+    "operate_jobs_access_team": {
+      "value": "jimhillr"
+    },
     "pane_access_aud": {
       "value": "${cloudflare_zero_trust_access_application.pane.aud}"
     },
@@ -597,6 +603,20 @@
         "service": "jimhillr-forge-reviewer",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       },
+      "jimhillr_com_operate_jobs": {
+        "account_id": "${var.cloudflare_account_id}",
+        "depends_on": [
+          "cloudflare_zero_trust_access_application.operate_jobs"
+        ],
+        "hostname": "operate-jobs.jimhillr.com",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "service": "jimhillr-operate-jobs",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_pane": {
         "account_id": "${var.cloudflare_account_id}",
         "depends_on": [
@@ -708,6 +728,38 @@
         "policies": [
           {
             "id": "${cloudflare_zero_trust_access_policy.forge_merger_allow.id}",
+            "precedence": 1.0
+          }
+        ],
+        "same_site_cookie_attribute": "lax",
+        "session_duration": "24h",
+        "type": "self_hosted"
+      },
+      "operate_jobs": {
+        "account_id": "${var.cloudflare_account_id}",
+        "app_launcher_visible": true,
+        "destinations": [
+          {
+            "type": "public",
+            "uri": "jimhillr-operate-jobs.jim-hill-r.workers.dev"
+          },
+          {
+            "type": "public",
+            "uri": "operate-jobs.jimhillr.com"
+          }
+        ],
+        "domain": "jimhillr-operate-jobs.jim-hill-r.workers.dev",
+        "enable_binding_cookie": true,
+        "http_only_cookie_attribute": true,
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-operate-jobs",
+        "policies": [
+          {
+            "id": "${cloudflare_zero_trust_access_policy.operate_jobs_allow.id}",
             "precedence": 1.0
           }
         ],
@@ -853,6 +905,23 @@
           "replace_triggered_by": []
         },
         "name": "jimhillr-forge-merger allow account members"
+      },
+      "operate_jobs_allow": {
+        "account_id": "${var.cloudflare_account_id}",
+        "decision": "allow",
+        "include": [
+          {
+            "cloudflare_account_member": {
+              "account_id": "${var.cloudflare_account_id}"
+            }
+          }
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-operate-jobs allow account members"
       },
       "pane_allow": {
         "account_id": "${var.cloudflare_account_id}",
