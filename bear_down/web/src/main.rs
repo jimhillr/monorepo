@@ -274,7 +274,7 @@ fn App() -> Element {
                             class: "sponsor-link",
                             href: "{url}",
                             rel: "noopener",
-                            title: "Bear Down is free. Sponsoring pays only for the app.",
+                            title: "Bear Down is free. Sponsoring pays for the apps.",
                             aria_label: "Sponsor Bear Down",
                             Icon { name: IconName::Heart }
                             span { class: "sponsor-text", aria_hidden: "true", " Sponsor" }
@@ -858,9 +858,9 @@ fn Guide(
                 }
                 p { class: "explain",
                     match goal_now {
-                        Goal::SuperBowl => format!("Games ranked by how much they move the {nick}' chance of winning the Super Bowl."),
-                        Goal::Playoffs => format!("Games ranked by how much they move the {nick}' chance of making the playoffs."),
-                        Goal::NfcNorth => "Games ranked by how much they move the chance that the Bears, Lions, Packers and Vikings all reach the divisional round.".to_string(),
+                        Goal::SuperBowl => format!("Ranked by how much each game moves the {nick}' Super Bowl chance."),
+                        Goal::Playoffs => format!("Ranked by how much each game moves the {nick}' playoff chance."),
+                        Goal::NfcNorth => "Ranked by how much each game moves the chance all four NFC North teams reach the divisional round.".to_string(),
                     }
                 }
             }
@@ -1011,7 +1011,7 @@ fn GameRow(
     let matchup_label = format!("{away} at {home}");
     let home_p = percent(game.home_win_probability);
     let chance = match game.odds_source_label() {
-        Some(source) => format!("{home} {home_p} to win, {source}"),
+        Some(source) => format!("{home} {home_p} to win ({source})"),
         None => format!("{home} {home_p} to win"),
     };
     let (root, tier) = goal.verdict(&game, arm.line());
@@ -1073,8 +1073,7 @@ fn GameRow(
     };
     let why_summary = match why.len() {
         0 => "Tell us what you think".to_string(),
-        1 => "Why it matters: 1 reason".to_string(),
-        n => format!("Why it matters: {n} reasons"),
+        n => format!("Why it matters ({n})"),
     };
 
     rsx! {
@@ -1117,7 +1116,7 @@ fn GameRow(
                                 span { class: "meter-fill", width: "{pct:.0}%" }
                             }
                         },
-                        None if played => rsx! { span { class: "ds-pill root", "Played: the guide updates soon" } },
+                        None if played => rsx! { span { class: "ds-pill root", "Played, updating soon" } },
                         None => rsx! { span { class: "ds-pill root", "{no_pick_label(tier)}" } },
                     }
                 }

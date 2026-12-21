@@ -156,8 +156,8 @@ impl Game {
     /// `None` for an older guide that doesn't say.
     pub fn odds_source_label(&self) -> Option<&'static str> {
         match self.odds_source.as_deref() {
-            Some("line") => Some("from the betting line"),
-            Some("elo") => Some("Elo estimate, no betting line yet"),
+            Some("line") => Some("betting line"),
+            Some("elo") => Some("Elo, no line yet"),
             _ => None,
         }
     }
@@ -598,12 +598,9 @@ mod tests {
             Ok(rooting) => rooting.games[0].clone(),
             Err(error) => panic!("sample should parse: {error}"),
         };
-        assert_eq!(game.odds_source_label(), Some("from the betting line"));
+        assert_eq!(game.odds_source_label(), Some("betting line"));
         game.odds_source = Some("elo".to_string());
-        assert_eq!(
-            game.odds_source_label(),
-            Some("Elo estimate, no betting line yet")
-        );
+        assert_eq!(game.odds_source_label(), Some("Elo, no line yet"));
         game.odds_source = None;
         assert_eq!(game.odds_source_label(), None);
     }

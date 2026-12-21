@@ -94,13 +94,11 @@ pub fn page(season: &Season<'_>, built_at: &str) -> anyhow::Result<String> {
     } else {
         format!("{} NFL standings", season.year)
     };
-    let mut body = format!(
-        "<h1>{title}</h1>\n{}<p><a href=\"#marks\">What the marks mean</a></p>\n",
-        freshness(season, built_at)
-    );
+    let mut body = format!("<h1>{title}</h1>\n");
     for conference in [Conference::Afc, Conference::Nfc] {
         body += &conference_section(season.year, conference, &standings, &race, finished);
     }
+    body += &freshness(season, built_at);
     body += LEGEND;
     Ok(shell(
         &title,
@@ -115,21 +113,21 @@ pub fn unavailable(built_at: &str) -> String {
         "NFL standings",
         "Every NFL division and both conferences' playoff seeding.",
         &format!(
-            "<h1>NFL standings</h1>\n<p>We couldn't read this season's results when the site was last built ({}), so the standings aren't here right now. They come back with the next build, within about an hour of the next final on game days.</p>\n",
+            "<h1>NFL standings</h1>\n<p>We couldn't read this season's results at the last build ({}). The standings return with the next build, within about an hour of the next final on game days.</p>\n",
             utc(built_at)
         ),
     )
 }
 
 /// What the marks mean, and what "for sure" rests on.
-const LEGEND: &str = "<h2 id=\"marks\">What the marks mean</h2>
+const LEGEND: &str = "<h2 id=\"marks\">What marks mean</h2>
 <ul>
-<li><strong>Clinched division</strong>: no rival can catch them, whatever happens in the games left.</li>
-<li><strong>Clinched playoff spot</strong>: in the playoffs for sure, the division still open.</li>
+<li><strong>Clinched division</strong>: no rival can catch them.</li>
+<li><strong>Clinched playoff spot</strong>: in, the division still open.</li>
 <li><strong>In the hunt</strong>: can still make the playoffs.</li>
-<li><strong>Eliminated</strong>: can't make the playoffs in any outcome of the games left.</li>
+<li><strong>Eliminated</strong>: out, whatever happens.</li>
 </ul>
-<p>Marks only count what is certain on wins and losses. A team that is in or out only on a tiebreaker stays <strong>In the hunt</strong> until its games are done. Ties are broken with the NFL's steps up to strength of schedule; the steps after that use points, which this page doesn't count.</p>
+<p class=\"source\">Marks count wins and losses only: a tiebreaker alone leaves a team <strong>In the hunt</strong>. Ties use the NFL's steps up to strength of schedule, not the points steps.</p>
 ";
 
 /// Where the standings come from and how fresh they are (rule 1).
@@ -146,19 +144,19 @@ fn freshness(season: &Season<'_>, built_at: &str) -> String {
     let mut text = String::from("<p class=\"source\">");
     match through {
         Some(day) => {
-            let _ = write!(text, "Results through the games of {}. ", day_name(day));
+            let _ = write!(
+                text,
+                "Worked out by Bear Down from nflverse results through {}",
+                day_name(day)
+            );
         }
-        None => text += "No games played yet this season. ",
+        None => text += "No games played yet; from the nflverse schedule",
     }
-    let _ = write!(
-        text,
-        "Worked out by Bear Down from the nflverse schedule and results, built {}.",
-        utc(built_at)
-    );
+    let _ = write!(text, "; built {}.", utc(built_at));
     if let Some(game) = next {
         let _ = write!(
             text,
-            " The next game kicks off {}; within about an hour of its final, this page has it. If it doesn't by then, the page is behind.",
+            " Next game: {}. No final here an hour after it ends means the page is behind.",
             kickoff_name(game.gameday, game.gametime)
         );
     }
@@ -406,14 +404,11 @@ mod tests {
     fn names_its_source_and_how_fresh_it_is() {
         let html = html(2024, 15);
         assert!(
-            html.contains("Results through the games of Dec 9."),
+            html.contains("Worked out by Bear Down from nflverse results through Dec 9; built Dec 14 at 00:31 UTC."),
             "{html}"
         );
-        assert!(
-            html.contains("from the nflverse schedule and results, built Dec 14 at 00:31 UTC.")
-        );
         // The fixture has no kickoff times, so the day alone.
-        assert!(html.contains("The next game kicks off Dec 12; within about an hour"));
+        assert!(html.contains("Next game: Dec 12. No final here an hour after it ends"));
         let date = Date {
             year: 2024,
             month: 12,
@@ -429,7 +424,7 @@ mod tests {
     fn a_finished_season_says_final_and_names_no_next_game() {
         let html = html(2024, 19);
         assert!(html.contains("<h1>2024 final NFL standings</h1>"));
-        assert!(!html.contains("next game"));
+        assert!(!html.contains("Next game"));
         // 2024: the Lions won the NFC North at 15-2 and took the top seed.
         assert!(html.contains(
             "<tr><td>1</td><th scope=\"row\">Detroit Lions</th><td>15-2</td><td>Clinched division</td></tr>"
@@ -492,7 +487,9 @@ mod tests {
     #[test]
     fn the_fallback_page_says_why_and_links_home() {
         let html = unavailable("2026-12-14T00:31:07Z");
-        assert!(html.contains("We couldn't read this season's results when the site was last built (Dec 14 at 00:31 UTC)"));
+        assert!(html.contains(
+            "We couldn't read this season's results at the last build (Dec 14 at 00:31 UTC)"
+        ));
         assert!(html.contains("<a href=\"/\">"));
     }
 

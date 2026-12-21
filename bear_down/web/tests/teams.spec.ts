@@ -64,7 +64,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect(menu.getByRole('link', { name: 'Injuries' })).toHaveAttribute('href', '/injuries#kc');
     await expect(menu.getByRole('link', { name: 'Schedule' })).toHaveAttribute('href', '/?arm=a&team=KC&view=schedule');
     await expect(page.getByRole('button', { name: 'Chiefs Super Bowl' })).toBeVisible();
-    await expect(page.locator('.explain')).toContainText("move the Chiefs' chance of winning the Super Bowl");
+    await expect(page.locator('.explain')).toContainText("moves the Chiefs' Super Bowl chance");
     // The NFC North goal is for NFC North teams only.
     await expect(page.getByRole('button', { name: 'NFC North' })).toHaveCount(0);
     await expect(page.locator('dt', { hasText: 'All four NFC North teams' })).toHaveCount(0);
@@ -82,7 +82,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect.poll(() => events.length).toBe(3);
     expect(events[2]).toMatchObject({ kind: 'feedback', vote: 'no', note: 'Too low', team: 'KC' });
     await page.getByRole('button', { name: 'Make the playoffs' }).click();
-    await expect(page.locator('.explain')).toContainText("move the Chiefs' chance of making the playoffs");
+    await expect(page.locator('.explain')).toContainText("moves the Chiefs' playoff chance");
     await info.attach('chiefs', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
     await expect.poll(() => events.length).toBe(4);
     expect(events[3]).toMatchObject({ kind: 'exposure', tab: 'playoffs', team: 'KC' });
@@ -117,7 +117,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     expect(fetched).toEqual(['DET']);
     await expect(picker(page)).toHaveValue('DET');
     await page.getByRole('button', { name: 'NFC North' }).click();
-    await expect(page.locator('.explain')).toContainText('Bears, Lions, Packers and Vikings');
+    await expect(page.locator('.explain')).toContainText('all four NFC North teams');
     await expect(page.locator('dt', { hasText: 'All four NFC North teams' })).toBeVisible();
     // Switching to a team outside the NFC North falls back to the Super Bowl goal.
     await picker(page).selectOption({ label: 'Buffalo Bills' });

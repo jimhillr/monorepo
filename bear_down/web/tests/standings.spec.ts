@@ -26,7 +26,7 @@ test.describe('standings', () => {
       }
     }
     await expect(page.locator('p.source')).toContainText('from the nflverse schedule and results, built');
-    await expect(page.getByRole('heading', { name: 'What the marks mean' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'What marks mean' })).toBeVisible();
     await expect(page.locator('a[href^="http"]')).toHaveCount(0);
     // The same menu as the guide (decision 0021), with this page marked.
     await expect(page.getByRole('navigation', { name: 'Site menu' }).getByRole('link', { name: 'Picks' })).toHaveAttribute('href', '/');

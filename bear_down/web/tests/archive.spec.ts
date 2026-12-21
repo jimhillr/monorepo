@@ -78,7 +78,7 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await expect(page.getByText(/^Rebuilt 2026-11-27 06:00 UTC/)).toBeVisible();
     // Switching tabs on a past week reports no exposure.
     await page.getByRole('button', { name: 'Make the playoffs' }).click();
-    await expect(page.locator('.explain')).toContainText('making the playoffs');
+    await expect(page.locator('.explain')).toContainText('playoff chance');
     await info.attach('past-week-phone', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
     await page.getByRole('button', { name: 'Back to this week' }).click();

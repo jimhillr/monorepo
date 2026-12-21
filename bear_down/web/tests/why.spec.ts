@@ -19,7 +19,7 @@ test.describe('Why it matters', () => {
     await expect(details).toHaveJSProperty('open', false);
 
     const summary = details.locator('summary');
-    await expect(summary).toHaveText(/^Why it matters: \d+ reasons?$/);
+    await expect(summary).toHaveText(/^Why it matters \(\d+\)$/);
 
     const chevron = () =>
       summary.evaluate((el) => {

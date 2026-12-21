@@ -138,10 +138,10 @@ pub fn chance_label(game: &Game) -> String {
 /// isn't known.
 pub fn tv_label(tv: Option<&Tv>) -> String {
     let Some(tv) = tv else {
-        return "Channel not in our guide".to_string();
+        return "not listed".to_string();
     };
     if tv.outlets.is_empty() {
-        return "Channel not set yet".to_string();
+        return "not set yet".to_string();
     }
     let names: Vec<&str> = tv.outlets.iter().map(|code| outlet_name(code)).collect();
     let names = names.join(", ");
@@ -209,7 +209,6 @@ pub fn WeekAhead(
     /// The page's "doesn't matter" line for this browser's A/B arm.
     line: f64,
 ) -> Element {
-    let nick = teams::nickname(&rooting.team).to_string();
     let rows = kickoff_order(&rooting.games, &rooting.played);
     let days = by_day(&rows);
     let built = timestamp(&rooting.generated_at);
@@ -218,9 +217,9 @@ pub fn WeekAhead(
     rsx! {
         document::Stylesheet { href: STYLE }
         section { class: "week-ahead", id: "week-ahead", aria_labelledby: "week-ahead-title",
-            h2 { id: "week-ahead-title", "The week ahead: {rooting.when()}" }
+            h2 { id: "week-ahead-title", "Schedule: {rooting.when()}" }
             p { class: "explain",
-                "Every game this week in kickoff order, with who shows it and how much it matters to the {nick}. Tap a finished game for what we said before it. Times are US Eastern."
+                "Tap a finished game for what we said before it."
             }
             if days.is_empty() {
                 p { class: "status", "No games this week." }
@@ -241,11 +240,11 @@ pub fn WeekAhead(
                 }
             }
             p { class: "week-source privacy",
-                "Schedule, kickoff times and betting lines from nflverse (CC-BY-4.0); win chances and picks are ours. Updated {built}."
+                "Games, times and lines: nflverse (CC-BY-4.0). Chances and picks: ours. Updated {built}."
             }
             if stale {
                 p { class: "status week-stale",
-                    "Not updated since {built}: kickoff times or channels may have changed."
+                    "Not updated since {built}: times or channels may have changed."
                 }
             }
         }
@@ -416,9 +415,9 @@ mod tests {
             source: None,
             checked: None,
         };
-        assert_eq!(tv_label(Some(&unset)), "Channel not set yet");
+        assert_eq!(tv_label(Some(&unset)), "not set yet");
         assert_eq!(tv_source(Some(&unset)), None);
-        assert_eq!(tv_label(None), "Channel not in our guide");
+        assert_eq!(tv_label(None), "not listed");
     }
 
     #[test]
