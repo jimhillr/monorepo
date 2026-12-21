@@ -52,15 +52,36 @@ impl Place {
     }
 
     /// The `?view=` value of a place inside the web app; `None` for the
-    /// rooting guide, the app's default, and for the static pages.
+    /// rooting guide, the app's default, for the schedule, which has its
+    /// own address ([`Place::path`]), and for the static pages.
     #[must_use]
     pub fn view(self) -> Option<&'static str> {
         match self {
-            Self::Schedule => Some("schedule"),
             Self::Watch => Some("watch"),
             Self::How => Some("how"),
-            Self::Picks | Self::Standings | Self::Injuries | Self::Stats => None,
+            Self::Picks | Self::Schedule | Self::Standings | Self::Injuries | Self::Stats => None,
         }
+    }
+
+    /// The page the web app shows an in-app place on: `/schedule` for the
+    /// schedule, whose page has the week ahead written in (WEB-201,
+    /// decision 0021 step 5), and `/` for the rest.
+    #[must_use]
+    pub fn path(self) -> &'static str {
+        match self {
+            Self::Schedule => "/schedule",
+            _ => "/",
+        }
+    }
+
+    /// The place an old `?view=` value named: `schedule` was the schedule's
+    /// address before it had its own page, and its links still work.
+    #[must_use]
+    pub fn from_view(view: &str) -> Option<Self> {
+        if view == "schedule" {
+            return Some(Self::Schedule);
+        }
+        ITEMS.into_iter().find(|place| place.view() == Some(view))
     }
 
     /// Whether the web app shows the place itself, without loading a page.
@@ -95,9 +116,9 @@ impl Place {
                     pairs.push(format!("view={view}"));
                 }
                 if pairs.is_empty() {
-                    "/".to_string()
+                    self.path().to_string()
                 } else {
-                    format!("/?{}", pairs.join("&"))
+                    format!("{}?{}", self.path(), pairs.join("&"))
                 }
             }
         }
@@ -131,7 +152,7 @@ mod tests {
     #[test]
     fn the_bears_links_are_the_plain_ones() {
         assert_eq!(Place::Picks.href(Some("CHI")), "/");
-        assert_eq!(Place::Schedule.href(Some("CHI")), "/?view=schedule");
+        assert_eq!(Place::Schedule.href(Some("CHI")), "/schedule");
         assert_eq!(Place::Watch.href(None), "/?view=watch");
         assert_eq!(Place::How.href(None), "/?view=how");
         assert_eq!(Place::Standings.href(Some("CHI")), "/standings");
@@ -145,6 +166,7 @@ mod tests {
     fn another_teams_links_keep_the_team() {
         assert_eq!(Place::Picks.href(Some("DET")), "/?team=DET");
         assert_eq!(Place::Watch.href(Some("DET")), "/?team=DET&view=watch");
+        assert_eq!(Place::Schedule.href(Some("DET")), "/schedule?team=DET");
         assert_eq!(Place::Stats.href(Some("DET")), "/stats/DET");
     }
 
@@ -157,6 +179,16 @@ mod tests {
         assert_eq!(menu.matches("aria-current=\"page\"").count(), 1);
         assert!(menu.contains("<a href=\"/standings\" aria-current=\"page\">Standings</a>"));
         assert_eq!(html(None, None).matches("aria-current").count(), 0);
+    }
+
+    #[test]
+    fn old_view_links_still_name_their_place() {
+        assert_eq!(Place::from_view("schedule"), Some(Place::Schedule));
+        assert_eq!(Place::from_view("watch"), Some(Place::Watch));
+        assert_eq!(Place::from_view("how"), Some(Place::How));
+        assert_eq!(Place::from_view("standings"), None);
+        assert_eq!(Place::Schedule.path(), "/schedule");
+        assert_eq!(Place::Watch.path(), "/");
     }
 
     #[test]

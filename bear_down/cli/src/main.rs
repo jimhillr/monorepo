@@ -56,6 +56,7 @@ mod stats;
 mod stats_page;
 mod watch;
 mod week_ahead;
+mod week_page;
 mod why;
 
 /// Where nflverse publishes `games.csv` (decision 0006).

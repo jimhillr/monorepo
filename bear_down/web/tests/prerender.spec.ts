@@ -25,6 +25,21 @@ test.describe('Before the app runs', () => {
     // The app's controls are drawn but wait for it.
     await expect(guide.locator('.team-picker select')).toBeDisabled();
   });
+
+  // The schedule is its own page with the week ahead written in
+  // (cli/src/week_page.rs, decision 0021 step 5). The dev server has no
+  // such page, so it is checked on the live site after each deploy.
+  test('the schedule lists the week without JavaScript', { tag: '@smoke' }, async ({ page }) => {
+    test.skip(!process.env.BASE_URL, 'the page is written at build time; the dev server has none');
+    await page.goto('/schedule');
+    const week = page.locator('#prerender section.week-ahead');
+    await expect(week.getByRole('heading', { level: 2 })).toContainText('The week ahead');
+    await expect(week.locator('li.week-game')).not.toHaveCount(0);
+    await expect(page.locator('#prerender .site-nav [aria-current="page"]')).toHaveText('Schedule');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/schedule$/);
+    // Its stylesheet is linked, so the rows are laid out at first paint.
+    await expect(week.locator('ul.week-games').first()).toHaveCSS('list-style-type', 'none');
+  });
 });
 
 /** Holds back requests for `pattern` until the returned function is called. */
@@ -89,6 +104,29 @@ test('the app swaps in its guide with nothing moving', async ({ page, rawGoto })
   await expect(page.locator('#main li.game').first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   expect(await layout(page)).toEqual(firstPaint);
+});
+
+test('the schedule swaps in the app\'s week with nothing moving', { tag: '@smoke' }, async ({ page, rawGoto }) => {
+  test.skip(!process.env.BASE_URL, 'the page is written at build time; the dev server has none');
+  const releaseApp = await hold(page, '**/*.wasm');
+  const releaseGuide = await hold(page, '**/rooting.json');
+  await rawGoto('/schedule?arm=a');
+  const prerendered = page.locator('#prerender');
+  await expect(prerendered.locator('li.week-game').first()).toBeVisible();
+  await fontsLoaded(page);
+  const week = () =>
+    page.evaluate(() =>
+      ['.brand', '.site-nav', '.week-ahead h2', '.week-day', 'li.week-game:nth-of-type(1)', 'li.week-game:nth-of-type(2)'].map((selector) => {
+        const box = document.querySelector(selector)?.getBoundingClientRect();
+        return box ? [selector, Math.round(box.x), Math.round(box.y + scrollY), Math.round(box.width), Math.round(box.height)] : [selector];
+      }),
+    );
+  const firstPaint = await week();
+  releaseApp();
+  releaseGuide();
+  await expect(prerendered).toHaveCount(0);
+  await expect(page.locator('#main li.week-game').first()).toBeVisible();
+  expect(await week()).toEqual(firstPaint);
 });
 
 test('the sample guide is in the committed page', async () => {

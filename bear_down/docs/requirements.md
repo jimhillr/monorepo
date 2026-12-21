@@ -258,7 +258,8 @@ net is, including when the net is close to zero.
   fan"; he chose all four sections of
   [decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)
   on 2026-12-13, the week ahead among them.
-- Accept: the menu's Schedule (`?view=schedule`) shows every game of
+- Accept: the menu's Schedule (`/schedule`; old `?view=schedule` links
+  still work) shows every game of
   the guide's week in kickoff order and grouped by day. A finished game
   shows its final score and whether the result was good or bad for the
   fan's team by our verdict before the week began, collapsed, opening
@@ -269,7 +270,9 @@ net is, including when the net is close to zero.
   matters to the fan's team on the Super Bowl goal, the team's own game
   marked. The section names its sources and build time and says when the
   guide is more than 26 hours old. It reads only `rooting.json`, so the
-  guide's first paint doesn't grow.
+  guide's first paint doesn't grow. The `/schedule` page has the week
+  written into its HTML at build time, so it reads before the app runs,
+  with JavaScript off and for agents (WEB-201).
 
 ## BEAR-019: The full standings in one place
 

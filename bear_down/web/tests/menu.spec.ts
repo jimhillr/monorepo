@@ -26,7 +26,7 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     await page.goto('/?arm=a');
     await page.evaluate(() => ((window as unknown as { stayed: boolean }).stayed = true));
     await menu(page).getByRole('link', { name: 'Schedule' }).click();
-    await expect(page).toHaveURL(/\?arm=a&view=schedule$/);
+    await expect(page).toHaveURL(/\/schedule\?arm=a$/);
     await expect(current(page)).toHaveText('Schedule');
     await expect(page.locator('section.week-ahead')).toBeVisible();
     await expect(page.locator('li.game')).toHaveCount(0);
@@ -48,6 +48,10 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     await page.goto('/?view=how');
     await expect(current(page)).toHaveText('How it works');
     await expect(page.locator('li.game')).toHaveCount(0);
+    await page.goto('/schedule');
+    await expect(current(page)).toHaveText('Schedule');
+    await expect(page.locator('section.week-ahead')).toBeVisible();
+    // The schedule's old address still opens it.
     await page.goto('/?view=schedule');
     await expect(current(page)).toHaveText('Schedule');
   });

@@ -233,6 +233,9 @@ Nothing here is booked in the financial ledger: these are estimates.
 - **Until step 5, Schedule, Watch and How it works are drawn by the
   app**, so with JavaScript off they show the rooting guide
   (as `?view=schedule` did before).
+  *Schedule done 2026-12-21:* it is its own page, `/schedule`, with the
+  week ahead written in at build time (`cli/src/week_page.rs`); old
+  `?view=schedule` links still open it. Watch and How it works remain.
 - **A/B results span the change.** The arms and what they measure don't
   change, but the page around them does; the weekly counts should note
   the date.

@@ -1,7 +1,9 @@
 //! Which of the app's own places is showing (decision 0021): the rooting
 //! guide, the week's schedule, the watch plan or how it works. The place
-//! is in the address as `?view=`, so each has a link to share, and the
-//! browser's Back button goes to the one before.
+//! is in the address, as `/schedule` or `?view=`, so each has a link to
+//! share, and the browser's Back button goes to the one before. The
+//! schedule has a page of its own with the week ahead written in
+//! (`cli/src/week_page.rs`); the app starts on it as on `/`.
 
 use dioxus::prelude::*;
 
@@ -9,17 +11,22 @@ pub use bear_down_core::nav::{ITEMS, Place};
 
 use crate::data::ArchiveWeek;
 
-/// The place the address asks for: `?view=schedule`, `?view=watch` or
-/// `?view=how`, and the rooting guide for anything else.
-pub fn from_query(search: &str) -> Place {
+/// The place the address asks for: `?view=watch` or `?view=how`, then
+/// the schedule's page (`/schedule`, or the old `?view=schedule`), and the
+/// rooting guide for anything else.
+pub fn from_address(path: &str, search: &str) -> Place {
     let asked = search
         .trim_start_matches('?')
         .split('&')
-        .find_map(|pair| pair.strip_prefix("view="));
-    ITEMS
-        .into_iter()
-        .find(|place| place.view().is_some() && place.view() == asked)
-        .unwrap_or(Place::Picks)
+        .find_map(|pair| pair.strip_prefix("view="))
+        .and_then(Place::from_view)
+        .filter(|place| place.in_app());
+    let page = path.trim_end_matches('/').trim_end_matches(".html");
+    match asked {
+        Some(place) => place,
+        None if page == Place::Schedule.path() => Place::Schedule,
+        None => Place::Picks,
+    }
 }
 
 /// `search` with its `view=` set for `place` (none for the rooting guide),
@@ -50,16 +57,16 @@ pub fn search() -> String {
 
 /// The place the page opens on.
 pub fn initial() -> Place {
-    from_query(&search())
-}
-
-/// The link to `place` from where the page is now: the path with the
-/// query's other parameters kept.
-pub fn href(place: Place) -> String {
     let path = web_sys::window()
         .and_then(|window| window.location().pathname().ok())
-        .unwrap_or_else(|| "/".to_string());
-    format!("{path}{}", with_view(&search(), place))
+        .unwrap_or_default();
+    from_address(&path, &search())
+}
+
+/// The link to `place` from where the page is now: its page, with the
+/// query's other parameters kept.
+pub fn href(place: Place) -> String {
+    format!("{}{}", place.path(), with_view(&search(), place))
 }
 
 /// Shows `place`, puts it in the address as a new history entry and goes
@@ -135,19 +142,26 @@ mod tests {
 
     #[test]
     fn the_address_names_the_place() {
-        assert_eq!(from_query("?team=KC&view=schedule"), Place::Schedule);
-        assert_eq!(from_query("?view=watch"), Place::Watch);
-        assert_eq!(from_query("?view=how&arm=b"), Place::How);
-        assert_eq!(from_query("?team=KC"), Place::Picks);
-        assert_eq!(from_query("?view=standings"), Place::Picks);
-        assert_eq!(from_query(""), Place::Picks);
+        assert_eq!(from_address("/schedule", "?team=KC"), Place::Schedule);
+        assert_eq!(from_address("/schedule.html", ""), Place::Schedule);
+        assert_eq!(from_address("/schedule/", ""), Place::Schedule);
+        // The old link to the schedule still works.
+        assert_eq!(from_address("/", "?team=KC&view=schedule"), Place::Schedule);
+        assert_eq!(from_address("/", "?view=watch"), Place::Watch);
+        assert_eq!(from_address("/", "?view=how&arm=b"), Place::How);
+        assert_eq!(from_address("/", "?team=KC"), Place::Picks);
+        assert_eq!(from_address("/", "?view=standings"), Place::Picks);
+        assert_eq!(from_address("/", ""), Place::Picks);
+        assert_eq!(from_address("", ""), Place::Picks);
     }
 
     #[test]
     fn a_place_keeps_the_other_parameters() {
+        // The schedule's page is its address, so the old view= goes.
+        assert_eq!(with_view("?team=KC", Place::Schedule), "?team=KC");
         assert_eq!(
-            with_view("?team=KC", Place::Schedule),
-            "?team=KC&view=schedule"
+            with_view("?team=KC&view=schedule", Place::Schedule),
+            "?team=KC"
         );
         assert_eq!(with_view("?view=schedule&arm=b", Place::Picks), "?arm=b");
         assert_eq!(

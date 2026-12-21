@@ -62,7 +62,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     const menu = page.getByRole('navigation', { name: 'Site menu' });
     await expect(menu.getByRole('link', { name: 'Stats' })).toHaveAttribute('href', '/stats/KC');
     await expect(menu.getByRole('link', { name: 'Injuries' })).toHaveAttribute('href', '/injuries#kc');
-    await expect(menu.getByRole('link', { name: 'Schedule' })).toHaveAttribute('href', '/?arm=a&team=KC&view=schedule');
+    await expect(menu.getByRole('link', { name: 'Schedule' })).toHaveAttribute('href', '/schedule?arm=a&team=KC');
     await expect(page.getByRole('button', { name: 'Chiefs Super Bowl' })).toBeVisible();
     await expect(page.locator('.explain')).toContainText("move the Chiefs' chance of winning the Super Bowl");
     // The NFC North goal is for NFC North teams only.

@@ -47,8 +47,9 @@ pub struct Args {
     guide: String,
     /// The `index.html` to write it into.
     index: String,
-    /// Where to write `robots.txt`, `sitemap.xml`, `llms.txt`, the money
-    /// and help pages (`money.html`, `help.html` and `help/`) and the static pages'
+    /// Where to write `robots.txt`, `sitemap.xml`, `llms.txt`, the schedule
+    /// (`schedule.html`), the money and help pages (`money.html`,
+    /// `help.html` and `help/`) and the static pages'
     /// stylesheet and script (`pages.css`, `pages.js`), if anywhere.
     site: Option<String>,
 }
@@ -101,6 +102,14 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
                 crate::money::stylesheet(&head_stylesheets(&filled)),
             ),
             ("pages.js", crate::chrome::script()),
+            (
+                crate::week_page::FILE,
+                crate::week_page::page(
+                    &filled,
+                    &guide,
+                    crate::week_page::stylesheet(Path::new(dir)).as_deref(),
+                )?,
+            ),
         ] {
             let path = Path::new(dir).join(name);
             std::fs::write(&path, text)
@@ -108,7 +117,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
         }
         crate::help::write(Path::new(dir))?;
         eprintln!(
-            "bear_down: wrote robots.txt, sitemap.xml, llms.txt, the money and help pages and their pages.css and pages.js to {dir}"
+            "bear_down: wrote robots.txt, sitemap.xml, llms.txt, the schedule, money and help pages and their pages.css and pages.js to {dir}"
         );
     }
     Ok(())
@@ -129,14 +138,16 @@ pub fn robots() -> String {
     text
 }
 
-/// `sitemap.xml`: the guide, last changed when it was built, the
-/// standings, injuries and league stats pages, built with it, and the
+/// `sitemap.xml`: the guide and the schedule, last changed when they were
+/// built, the standings, injuries and league stats pages, built with it, and the
 /// money page
 /// (WEB-105).
 pub fn sitemap(guide: &Guide) -> String {
     let lastmod = guide.generated_at.get(..10).unwrap_or(&guide.generated_at);
     format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url>\n    <loc>{SITE_URL}/</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n  </url>\n</urlset>\n",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url>\n    <loc>{SITE_URL}/</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n  </url>\n</urlset>\n",
+        escape(lastmod),
+        crate::week_page::PATH,
         escape(lastmod),
         crate::standings::PATH,
         escape(lastmod),
@@ -163,6 +174,7 @@ The page opens on the Chicago Bears; `?team=KC` (any nflverse abbreviation) open
 
 - [This week's Bears guide]({SITE_URL}/rooting.json): the record, odds and every game of the week with its swing on each goal and why, as JSON
 - [Another team's guide]({SITE_URL}/teams/KC.json): the same for any team, by nflverse abbreviation (KC is the Chiefs)
+- [This week's schedule]({SITE_URL}/schedule): every game of the week in kickoff order with its time, betting line, our win chance, its channel and how much it matters to the Bears, as HTML (`?team=KC` for another team once the page runs)
 - [Standings]({SITE_URL}/standings): every division and both conferences' playoff seeding, with the tiebreaker that decides each tie and who has clinched or is eliminated, as HTML
 - [Injury reports]({SITE_URL}/injuries): each team's injury report for this week's games (player, position, injury, practice and game status) from nflverse, as HTML; the same as JSON at [injuries.json]({SITE_URL}/injuries.json)
 - [Stats]({SITE_URL}/stats.json): every team's season stats with its league rank, its last game and its leaders, from nflverse, as JSON (`bear-down-stats/1`); also as HTML at {SITE_URL}/stats and {SITE_URL}/stats/CHI
@@ -177,6 +189,13 @@ The page opens on the Chicago Bears; `?team=KC` (any nflverse abbreviation) open
 
 /// `index` with the rendered guide between its markers.
 pub fn fill(index: &str, guide: &Guide) -> anyhow::Result<String> {
+    fill_with(index, &render(guide))
+}
+
+/// `index` with `html` between its markers, its head's stylesheets in
+/// cascade order: the guide on `/`, the week ahead on `/schedule`
+/// (`week_page.rs`).
+pub fn fill_with(index: &str, html: &str) -> anyhow::Result<String> {
     let start = index
         .find(START)
         .context("the index has no prerender:start marker")?;
@@ -185,9 +204,8 @@ pub fn fill(index: &str, guide: &Guide) -> anyhow::Result<String> {
         .map(|at| start + at)
         .context("the index has no prerender:end marker after prerender:start")?;
     Ok(order_stylesheets(&format!(
-        "{}{START}\n{}{}",
+        "{}{START}\n{html}{}",
         &index[..start],
-        render(guide),
         &index[end..]
     )))
 }
@@ -354,6 +372,7 @@ mod tests {
         assert!(sitemap.contains(&format!("<loc>{SITE_URL}/</loc>")));
         assert!(sitemap.contains("<lastmod>2026-11-26</lastmod>"));
         assert!(sitemap.contains(&format!("<loc>{SITE_URL}/money</loc>")));
+        assert!(sitemap.contains(&format!("<loc>{SITE_URL}/schedule</loc>")));
         assert!(sitemap.contains(&format!("<loc>{SITE_URL}/standings</loc>")));
         assert!(sitemap.contains(&format!("<loc>{SITE_URL}/injuries</loc>")));
         assert!(sitemap.contains(&format!("<loc>{SITE_URL}/stats</loc>")));
@@ -361,6 +380,7 @@ mod tests {
         assert!(llms.starts_with("# Bear Down\n\n> "));
         assert!(llms.contains("\n## Optional\n"));
         assert!(llms.contains(&format!("]({SITE_URL}/standings)")));
+        assert!(llms.contains(&format!("]({SITE_URL}/schedule)")));
         assert!(llms.contains(&format!("]({SITE_URL}/injuries)")));
         assert!(llms.contains(&format!("]({SITE_URL}/stats.json)")));
     }

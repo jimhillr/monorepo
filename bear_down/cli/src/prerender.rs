@@ -24,7 +24,7 @@ use crate::rooting::{GameEntry, Guide, SwingEntry};
 pub fn render(guide: &Guide) -> String {
     let now = now_ms(guide);
     let mut html = String::from("<div id=\"prerender\" class=\"prerender\">\n");
-    html += &masthead(guide);
+    html += &masthead(guide, Place::Picks);
     html += "<main>\n";
     html += "<div class=\"guide\">\n<div class=\"guide-side\">\n";
     html += &scoreboard(guide, now);
@@ -65,8 +65,9 @@ fn now_ms(guide: &Guide) -> f64 {
     }
 }
 
-/// The masthead, its controls disabled until the app runs.
-fn masthead(guide: &Guide) -> String {
+/// The masthead, its controls disabled until the app runs, with `place`
+/// marked in the menu.
+pub fn masthead(guide: &Guide, place: Place) -> String {
     let team = &guide.team;
     let nick = escape(nickname(team));
     let cry = cries::words(team);
@@ -88,7 +89,7 @@ fn masthead(guide: &Guide) -> String {
         abbr = escape(team),
         options = team_options(team),
         moon = svg(IconName::Moon, None),
-        menu = nav::html(Some(Place::Picks), Some(team)),
+        menu = nav::html(Some(place), Some(team)),
     )
 }
 
@@ -183,7 +184,7 @@ fn header(guide: &Guide, now: f64) -> Option<Header> {
 }
 
 /// "Week 13, 2026 season", or the playoff round.
-fn when(guide: &Guide) -> String {
+pub fn when(guide: &Guide) -> String {
     let round = match guide.round.as_deref() {
         Some("wild_card") => Some("Wild card round"),
         Some("divisional") => Some("Divisional round"),
