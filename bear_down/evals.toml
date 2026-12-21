@@ -225,6 +225,16 @@ path = "/rooting.json"
 deploy = "cloudflare"
 body_contains = "\"generated_at\""
 
+# BEAR-009: NFC North mode
+
+[[eval]]
+id = "nfc-north-tab-reranks"
+requirement = "BEAR-009"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "the NFC North tab reranks and re-explains the games"
+description = "The NFC North tab orders the picks by the guide's nfc_north swings, says the goal is all four NFC North teams in the divisional round, and shows each pick's NFC North reasons."
+
 # BEAR-010: Fans can say when a verdict looks wrong
 
 [[eval]]

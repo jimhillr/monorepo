@@ -65,7 +65,7 @@ Issue: `page-shows-the-guides-numbers` (done, closed 2026-12-19)
 The NFC North tab exists for NFC North teams and tests check when it shows,
 but nothing checks its accept line (the games reranked and re-explained
 for the four-team goal), so the verdict is "no evals".
-Issue: [nfc-north-mode-eval](../../issues/nfc-north-mode-eval.md).
+Issue: `nfc-north-mode-eval` (done, closed 2026-12-21).
 
 ### 5. BEAR-001 evals would pass with a game missing
 
