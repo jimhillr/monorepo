@@ -102,6 +102,17 @@ namespace_id = "1005"
   limit = 120
   period = 60
 
+# One IP address on /api/join, which needs no sign-in and tells whether a
+# code opens an invitation (sparkhill decision 0008 item 8, threat SPK-T20,
+# src/guardians/join.rs PER_IP_JOIN).
+[[ratelimits]]
+name = "JOIN_IP_LIMITER"
+namespace_id = "1007"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
 # One IP address on the status paths, which need no sign-in and read D1
 # (deploy decision 0002 point 8).
 [[ratelimits]]

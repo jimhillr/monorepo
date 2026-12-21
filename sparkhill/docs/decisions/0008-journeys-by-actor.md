@@ -301,8 +301,12 @@ set on 2026-12-20:
    My learners (`components/set_up_family.rs`), bringing guest practice
    over (`carry_over.rs`) and **Start** with the last choices, walked by
    `e2e/journey-guardian.spec.ts`.
-4. [Invitations](../../issues/blue-eel-journeys-4-invitations.md)
-   (item 8), with the grants of rights phase 3.
+4. Invitations (item 8), built for the second guardian: Blue Eel's
+   `/join` page (`blue_eel/src/pages/join.rs`) and the API Worker's
+   `/api/join` (`src/guardians/join.rs`); its to-do is closed. Follow
+   and share a learner come with the grants of
+   [rights phase 3](../../issues/blue-eel-rights-3-grants.md), and the
+   claim with [schools](../../issues/blue-eel-accounts-schools.md).
 5. [The expert's first run](../../issues/blue-eel-journeys-5-expert-first-run.md)
    (item 7).
 

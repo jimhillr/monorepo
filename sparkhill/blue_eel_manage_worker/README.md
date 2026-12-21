@@ -62,6 +62,7 @@ never the token or who asked.
 | `GET`, `POST /api/learner/grants` | a learner's key (`Authorization: Learner <key>`), from Blue Eel's origins, while `LEARNER_SHARING` is `on`, within the rate limits | Blue Eel's Share with an expert: who this learner shares with; `POST` grants (an appointed expert's email and the grown-up's agreement), revokes or stops |
 | `POST /api/learner/tracings` | the same, and at least one grant | One finished tracing: counted, and its drawing kept (newest 3 a letter or word) |
 | `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one |
+| `POST /api/join` | anyone, while `GUARDIAN_SIGN_UP` is `on`, within 10 calls a minute per IP | What kind of invitation a code opens and when it ends, for Blue Eel's `/join` page before sign-in, [`src/guardians/join.rs`](src/guardians/join.rs) (sparkhill decision 0008 item 8); never who made it or for which learner |
 | `GET`, `POST /api/learner/session` | a guardian's token with a verified email, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on` | A timed learner session, [`src/sessions.rs`](src/sessions.rs): the guardian's learners and the lengths (15, 30, 45 or 60 minutes); `POST` starts one, checks it is still running, or ends it early |
 
 `/api/access/request` records a request with the email from the token's
@@ -184,9 +185,12 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   every adult role for good; the year itself is never kept.
 - **Learners.** A confirmed guardian adds up to 10 learners (a nickname and
   one of Blue Eel's pictures, nothing else; unknown fields are refused)
-  and invites one more guardian with equal rights by a 14-day code. An
-  account may type 5 wrong codes an hour; the sixth try, right or not,
-  answers a 429 (the tries are `invite_code_wrong` rows in the history).
+  and invites one more guardian with equal rights by a 14-day code, which
+  Blue Eel hands over as a `/join` link, its QR code and the short code.
+  `/api/join` says only what kind of invitation a code opens, with no
+  sign-in. An account may type 5 wrong codes an hour when accepting; the
+  sixth try, right or not, answers a 429 (the tries are
+  `invite_code_wrong` rows in the history).
 - **No devices.** Nothing is paired, keyed or locked to a tablet
   (decision 0006 item 4, amended 2026-12-13): a learner practices with
   their profile only in a timed session a signed-in guardian starts in

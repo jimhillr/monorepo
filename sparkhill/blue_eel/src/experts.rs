@@ -22,7 +22,7 @@ pub mod lab;
 mod learners;
 mod letters;
 pub mod routes;
-mod setup;
+pub(crate) mod setup;
 mod sheets;
 mod tracings;
 mod views;

@@ -13,6 +13,7 @@
 //! sign-in, so it is off wherever [`crate::learner_session::ON`] is.
 
 mod code;
+pub mod invitation;
 pub mod wire;
 
 pub use code::{spaced, typed};

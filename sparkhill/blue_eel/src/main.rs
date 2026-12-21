@@ -57,7 +57,7 @@ use experts::routes::{
 };
 use pages::{
     capital::Capital, congratulations::Congratulations, grown_ups::GrownUps, home::Home,
-    letter::Letter, my_learners::MyLearners, not_found::NotFound,
+    join::Join, letter::Letter, my_learners::MyLearners, not_found::NotFound,
     practice_settings::PracticeSettings, privacy::Privacy, sharing::Sharing, sign_in::SignIn,
     start_session::StartSession, welcome::Welcome, word::Word,
 };
@@ -144,6 +144,10 @@ mod routes {
         /// 0008 items 2 and 9).
         #[route("/grown-ups")]
         GrownUps {},
+        /// The one invitation page (sparkhill decision 0008 item 8): a
+        /// link, a QR code or a typed code opens it.
+        #[route("/join")]
+        Join {},
         /// What Blue Eel keeps (sparkhill decision 0006 item 6).
         #[route("/privacy")]
         Privacy {},
@@ -477,6 +481,7 @@ mod tests {
             ("/learners", Route::MyLearners {}),
             ("/sharing", Route::Sharing {}),
             ("/grown-ups", Route::GrownUps {}),
+            ("/join", Route::Join {}),
             ("/shared-learners", Route::SharedLearners {}),
             ("/practice-lab", Route::PracticeLab {}),
         ] {

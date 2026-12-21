@@ -88,12 +88,29 @@ pub struct Item {
     pub says: String,
 }
 
+/// What one kind of invitation says on Blue Eel's `/join` page before
+/// sign-in (sparkhill decision 0008 item 8).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Invitation {
+    /// As [`super::wire::InvitationKind`] spells it on the wire.
+    pub kind: String,
+    pub title: String,
+    pub asks: String,
+    pub shares: Vec<String>,
+    pub never: Vec<String>,
+    /// How many days the invitation works before it ends by itself.
+    pub days: u32,
+}
+
 /// `learner-notice.toml`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Notice {
     pub version: u32,
     pub item: Vec<Item>,
+    #[serde(default)]
+    pub invitation: Vec<Invitation>,
 }
 
 impl Notice {

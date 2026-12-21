@@ -141,6 +141,11 @@ fn wrangler_declares_the_limiters_and_the_status_paths() {
         (status.simple.limit, status.simple.period),
         (PER_IP_STATUS, 60)
     );
+    let join = find(crate::guardians::join::JOIN_LIMITER);
+    assert_eq!(
+        (join.simple.limit, join.simple.period),
+        (crate::guardians::join::PER_IP_JOIN, 60)
+    );
     let mut namespaces: Vec<&str> = config
         .ratelimits
         .iter()

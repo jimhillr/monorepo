@@ -17,7 +17,7 @@ use crate::guardian_mode::wire::{
     Code, GUARDIAN_PATH, GuardianAction, GuardianPage, LearnerProfile, MAX_GUARDIANS, MAX_LEARNERS,
     NoticeItem,
 };
-use crate::guardian_mode::{self, Loaded};
+use crate::guardian_mode::{self, Loaded, invitation};
 use crate::learner_session::{Answer, call_path_js};
 use crate::pages::start_session;
 use dioxus::document::eval;
@@ -190,7 +190,7 @@ pub fn GuardianPanel(
                 if page.learners.len() < MAX_LEARNERS {
                     AddLearner { busy, on_action }
                 }
-                JoinAsGuardian { busy, on_action }
+                JoinAsGuardian {}
                 details { style: CARD,
                     summary { "What Blue Eel keeps" }
                     NoticeList { items: page.notice_items.clone() }
@@ -332,46 +332,46 @@ pub(crate) fn AddLearner(
     }
 }
 
-/// Join a learner as their second guardian, with the code the first one
-/// made.
+/// Join a learner as their second guardian: invitations open on `/join`
+/// (sparkhill decision 0008 item 8), where a typed code works too.
 #[component]
-fn JoinAsGuardian(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
-    let mut code = use_signal(String::new);
+fn JoinAsGuardian() -> Element {
     rsx! {
-        form {
-            style: CARD,
-            onsubmit: move |e: FormEvent| {
-                e.prevent_default();
-                on_action.call(GuardianAction::AcceptInvite { code: code().trim().to_owned() });
-                code.set(String::new());
-            },
+        section { style: CARD, "aria-label": "Join as a second guardian",
             h2 { style: "margin: 0; font-size: 1rem;", "Join as a second guardian" }
-            label { style: FIELD,
-                "The invite code another guardian gave you"
-                input {
-                    r#type: "text",
-                    name: "invite-code",
-                    autocomplete: "off",
-                    maxlength: 14,
-                    style: INPUT,
-                    value: "{code}",
-                    oninput: move |e| code.set(e.value()),
-                }
-            }
-            button { r#type: "submit", style: BUTTON, disabled: busy || guardian_mode::typed(&code()).is_none(), "Join" }
+            p { style: "margin: 0;", "Another guardian sent you a link or a code? Open the link, or type the code on the invitation page." }
+            // A plain link, so the panel renders outside a router too.
+            a { href: "/join", style: QUIET_BUTTON, "Open an invitation" }
         }
     }
 }
 
-/// An invite code just made, shown once, as text to pass on.
+/// An invite code just made, shown once: the invitation's link, its QR
+/// code and the short code to type (sparkhill decision 0008 item 8).
 #[component]
 fn CodeCard(code: Code) -> Element {
     let spaced = guardian_mode::spaced(&code.code);
+    let link = invitation::link(&code.code);
+    let qr = invitation::qr_path(&link);
     rsx! {
-        section { style: CARD, "aria-label": "Invite code",
-            h2 { style: "margin: 0; font-size: 1rem;", "Invite code" }
+        section { style: CARD, "aria-label": "Invitation for a second guardian",
+            h2 { style: "margin: 0; font-size: 1rem;", "Invitation for a second guardian" }
+            p { style: "margin: 0;", "Send the other guardian this link, show them the QR code, or read them the code. They see what joining shares before they sign in with their own jimhillr account, then accept or decline. It works once, for 14 days." }
+            if let Some((size, path)) = qr {
+                svg {
+                    class: "invitation-qr",
+                    role: "img",
+                    "aria-label": "QR code of the invitation link",
+                    "viewBox": "0 0 {size} {size}",
+                    "shape-rendering": "crispEdges",
+                    style: "width: 180px; height: 180px;",
+                    rect { width: "{size}", height: "{size}", fill: "#ffffff" }
+                    path { d: "{path}", fill: "#000000" }
+                }
+            }
+            p { style: "margin: 0; overflow-wrap: anywhere;", code { class: "invitation-link", "{link}" } }
+            p { style: NOTE, "Or type this code at blue-eel.jimhillr.com/join:" }
             p { style: "margin: 0; font-size: 1.4rem; font-weight: 700; letter-spacing: 0.1em;", "{spaced}" }
-            p { style: "margin: 0;", "Give this code to the other guardian. They sign in to Blue Eel with their own jimhillr account, open My learners and type it under Join as a second guardian. It works once, for 14 days." }
         }
     }
 }

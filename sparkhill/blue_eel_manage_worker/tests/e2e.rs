@@ -532,6 +532,13 @@ fn guardians(
         200,
     );
     let code = page["code"]["code"].as_str().unwrap_or_default();
+    // Blue Eel's /join page asks what the code opens, with no token
+    // (sparkhill decision 0008 item 8): the kind only, never a name.
+    let look = format!(r#"{{"code":"{code}"}}"#);
+    let (status, body) = send(port, "POST", "/api/join", &[], &look)?;
+    if status != 200 || !body.contains(r#""kind":"second_guardian""#) || body.contains("Robin") {
+        failures.push(format!("join before sign-in: got {status} '{body}'"));
+    }
     let accept = format!(r#"{{"action":"accept_invite","code":"{code}"}}"#);
     let page = expect(
         failures,
@@ -542,6 +549,13 @@ fn guardians(
     if page["learners"][0]["guardians"] != json!(2) {
         failures.push(format!(
             "guardian sam accepts: want Robin with 2 guardians, got '{page}'"
+        ));
+    }
+    // A used code opens nothing.
+    let (status, body) = send(port, "POST", "/api/join", &[], &look)?;
+    if status != 404 {
+        failures.push(format!(
+            "join with a used code: got {status} '{body}', want 404"
         ));
     }
     Ok(accept)

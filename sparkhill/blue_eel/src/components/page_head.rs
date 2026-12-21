@@ -40,6 +40,10 @@ pub const GROWN_UPS: Head = Head {
     title: "What an account adds · Blue Eel",
     description: "Learners practice free with no account. A free account lets parents keep each learner's place, educators make programs and experts review.",
 };
+pub const JOIN: Head = Head {
+    title: "Invitation · Blue Eel",
+    description: "Open an invitation to Blue Eel: see what it asks, what it would share and when it ends, then sign in to accept or decline it.",
+};
 pub const PRIVACY: Head = Head {
     title: "Privacy · Blue Eel",
     description: "What Blue Eel keeps about learners and the adults around them, where it is kept, for how long, and what sharing with an expert sends.",
@@ -120,7 +124,7 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 22] = [
+    const ALL: [Head; 23] = [
         SHARED_LEARNERS,
         TRACINGS,
         FEEDBACK,
@@ -141,6 +145,7 @@ mod tests {
         CONGRATULATIONS,
         EXPERTS,
         PRIVACY,
+        JOIN,
         GROWN_UPS,
         NOT_FOUND,
     ];

@@ -50,6 +50,37 @@ pub enum GuardianAction {
     AcceptInvite { code: String },
 }
 
+/// Anyone's route, signed in or not (sparkhill decision 0008 item 8):
+/// `POST` a [`JoinAsk`] and get the [`Invitation`] its code opens. It
+/// never says who made the code or for which learner.
+pub const JOIN_PATH: &str = "/api/join";
+
+/// What Blue Eel's `/join` page asks about: a code as typed or as a link
+/// carried it. Unknown fields are refused.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JoinAsk {
+    pub code: String,
+}
+
+/// The kinds of invitation (decision 0008 item 8). Follow a learner,
+/// share a learner (rights phase 3) and claim a school learner come later.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InvitationKind {
+    /// Join a learner as their second guardian.
+    SecondGuardian,
+}
+
+/// What `/join` may show before sign-in: the kind of invitation and when
+/// it ends, never a name, a learner or an email.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Invitation {
+    pub kind: InvitationKind,
+    /// Seconds since the Unix epoch.
+    pub expires_at: u64,
+}
+
 /// What the Guardian page shows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GuardianPage {
