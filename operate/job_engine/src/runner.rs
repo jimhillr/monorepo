@@ -17,6 +17,8 @@ pub enum CommandKind {
     PublicSurfaces,
     /// Weekly Cloudflare Pages temporary deployment retirement (`standards/jobs/retire-resources.toml`).
     RetireResources,
+    /// Daily OSV dependency vulnerability audit (`standards/jobs/dependency-audit.toml`).
+    DependencyAudit,
 }
 
 impl CommandKind {
@@ -29,6 +31,7 @@ impl CommandKind {
             "billing-check" => Some(Self::BillingCheck),
             "public-surfaces" => Some(Self::PublicSurfaces),
             "retire-resources" => Some(Self::RetireResources),
+            "dependency-audit" => Some(Self::DependencyAudit),
             _ => None,
         }
     }
@@ -83,6 +86,10 @@ mod tests {
         assert_eq!(
             CommandKind::parse("retire-resources"),
             Some(CommandKind::RetireResources)
+        );
+        assert_eq!(
+            CommandKind::parse("dependency-audit"),
+            Some(CommandKind::DependencyAudit)
         );
         assert_eq!(CommandKind::parse("shell-script"), None);
     }

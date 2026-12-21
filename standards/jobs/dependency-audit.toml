@@ -1,0 +1,15 @@
+# Daily OSV dependency vulnerability audit (operate/issues/jobs-dependency-audit.md).
+# Queries api.osv.dev/v1/querybatch over the monorepo's lockfiles. Starts with
+# state = "off" while verified against all-dependency-audit.yml; once one live
+# run matches, flip state = "live" and remove the workflow's schedule.
+
+name = "dependency-audit"
+schedule = "30 10 * * *"
+timezone = "UTC"
+command = "dependency-audit"
+timeout_seconds = 120
+credentials = []
+record = "operate-jobs:/v1/records/dependency-audit"
+notify = "operate/watchdog"
+state = "off"
+description = "Daily OSV vulnerability audit of Cargo.lock and package-lock.json dependencies"

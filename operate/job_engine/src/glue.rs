@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 
 use crate::billing::{self, BillingReport, VendorBudget};
 use crate::free_tiers::{self, CloudflareSnapshot, Limits};
+use crate::osv::{self, DependencyAuditReport};
 use crate::public_surfaces::{self, LiveAccount};
 use crate::retire::{self, PagesProject, RetireReport};
 use crate::runner;
@@ -750,6 +751,53 @@ async fn run_retire_resources(
     )
 }
 
+async fn run_dependency_audit(def: &JobDef, started_at_ms: i64) -> (RunRecord, Option<String>) {
+    let packages = osv::embedded_packages();
+    let mut advisories = Vec::new();
+    let mut errors = Vec::new();
+
+    for chunk in packages.chunks(osv::OSV_BATCH_SIZE) {
+        let body = osv::build_querybatch(chunk);
+        match post_json(osv::OSV_QUERYBATCH_URL, None, body)
+            .await
+            .and_then(|resp| osv::parse_querybatch_response(chunk, &resp))
+        {
+            Ok(found) => advisories.extend(found),
+            Err(e) => errors.push(e),
+        }
+    }
+
+    let ended = now_ms();
+    let report = DependencyAuditReport {
+        version: 1,
+        taken_at: iso_utc_from_ms(ended),
+        packages_checked: packages.len(),
+        advisories,
+        errors,
+    };
+    let verdict = if !report.errors.is_empty() {
+        Verdict::Failed
+    } else if !report.advisories.is_empty() {
+        Verdict::Changed
+    } else {
+        Verdict::Ok
+    };
+    let changed = !report.advisories.is_empty();
+    let summary = report.summary();
+    let payload = serde_json::to_string(&report).ok();
+    (
+        RunRecord {
+            job: def.name.clone(),
+            started_at_ms,
+            ended_at_ms: ended,
+            verdict,
+            changed,
+            summary,
+        },
+        payload,
+    )
+}
+
 async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> (RunRecord, Option<String>) {
     if is_dry_run(env) {
         return (runner::dry_run(def, started_at_ms, now_ms()), None);
@@ -775,6 +823,9 @@ async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> (RunRecord,
         }
         Some(runner::CommandKind::RetireResources) => {
             run_retire_resources(env, def, started_at_ms).await
+        }
+        Some(runner::CommandKind::DependencyAudit) => {
+            run_dependency_audit(def, started_at_ms).await
         }
         None => (
             RunRecord {

@@ -208,6 +208,10 @@ host = "invalid"
 why = "Reserved, never resolves (RFC 2606)."
 
 [[allow]]
+host = "api.osv.dev"
+why = "Free public Google Open Source Vulnerabilities API queried by operate/job_engine dependency-audit (no account, no billing)."
+
+[[allow]]
 host = "test"
 why = "Reserved for tests (RFC 2606)."
 

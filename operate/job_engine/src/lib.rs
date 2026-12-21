@@ -6,6 +6,7 @@
 pub mod billing;
 pub mod cron;
 pub mod free_tiers;
+pub mod osv;
 pub mod public_surfaces;
 pub mod retire;
 pub mod runner;
