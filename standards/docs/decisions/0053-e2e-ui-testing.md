@@ -2,7 +2,8 @@
 
 - Status: Proposed
 - Date: 2026-12-21
-- Deciders: Jim
+- Deciders: Jim (2026-12-21: chose this decision with the playwright-rs trial
+  moved up to priority; approving its pull request accepts it)
 - Asked by: Jim, 2026-12-21: "Can we have fable do an analysis of our
   usage of playwright? It is one of the few non rust tools we use. Would
   rustwright be an improvement? What gaps does it have? Do we have mobile
@@ -89,9 +90,11 @@ Choose **D**.
    starts it, takes a screenshot and fails on a crash, driven by `adb`
    from a `chores` command. No Appium, no Python. iOS native is not
    covered.
-8. **Two trials, each a report and not a rollout:** one app's browser
-   tests against its release bundle instead of the `dx serve` debug
-   build, and one spec ported to playwright-rs.
+8. **Two trials, each a report and not a rollout.** The playwright-rs
+   trial runs first, as priority work (Jim, 2026-12-21, chose "Push
+   harder toward Rust"): one spec ported to Rust, so we know soon whether
+   the browser layer could move too. Then one app's browser tests
+   against its release bundle instead of the `dx serve` debug build.
 9. **Look again in June 2027**, or sooner if a Rust driver on crates.io
    has role locators with retrying assertions, network stubs, a fake
    clock, device and touch emulation, a trace or video of a run, and
