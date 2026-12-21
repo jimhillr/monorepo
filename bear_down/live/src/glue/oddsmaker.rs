@@ -1,0 +1,267 @@
+//! The `Oddsmaker` Durable Object (Bear Down decision 0019 point 7, seat b;
+//! the rules are in `src/oddsmaker.rs`). The `Scoreboard` hands it finals
+//! ([`hand_off`]); on its alarm it starts the odds Container, asks it for a
+//! computation, checks the answer and writes it to D1 through the `DB`
+//! binding. It holds no credential and logs only counts.
+//!
+//! Behind `ODDS_SEAT`: with the seat `off` (as it ships) the `Scoreboard`
+//! hands nothing off and an alarm does nothing.
+
+use std::time::Duration;
+
+use product_db::ProductDb;
+use worker::{
+    Delay, DurableObject, Env, Headers, Method, Request, RequestInit, Response, Result, State,
+    console_log, durable_object,
+};
+
+use super::{now, var};
+use crate::odds::{self, CurrentRow};
+use crate::oddsmaker::{self, Answer, Ask, Counts, Handoff, Outcome, Pending, Seat};
+use crate::time;
+
+const PENDING: &str = "pending";
+const COUNTS: &str = "counts";
+/// The port `bear_down compute serve` listens on (`cli/src/compute/mod.rs`).
+const PORT: u16 = 8080;
+/// How many times to try the Container's port while it starts, a second
+/// apart.
+const START_TRIES: u32 = 30;
+/// The most bytes of answer read: 32 guides at [`oddsmaker::MAX_GUIDE`].
+const MAX_ANSWER: usize = 33 * oddsmaker::MAX_GUIDE;
+
+fn seat(env: &Env) -> Seat {
+    Seat::named(&var(env, "ODDS_SEAT"))
+}
+
+fn stub(env: &Env) -> Result<worker::Stub> {
+    env.durable_object("ODDSMAKER")?
+        .id_from_name("odds")?
+        .get_stub()
+}
+
+/// Hands `games` that just went final to the `Oddsmaker`, when the seat is
+/// on. Quick, so the `Scoreboard`'s poll stays fast; a failure is only
+/// logged (the game-day workflow still computes the odds).
+#[expect(
+    clippy::disallowed_methods,
+    reason = "builds a request to the Oddsmaker Durable Object (no network)"
+)]
+pub async fn hand_off(env: &Env, games: Vec<String>) {
+    if games.is_empty() || seat(env) == Seat::Off {
+        return;
+    }
+    let count = games.len();
+    let sent = async {
+        let body = serde_json::to_string(&Handoff { games })
+            .map_err(|e| worker::Error::RustError(e.to_string()))?;
+        let mut init = RequestInit::new();
+        init.with_method(Method::Post).with_body(Some(body.into()));
+        let req = Request::new_with_init("https://oddsmaker/final", &init)?;
+        stub(env)?.fetch_with_request(req).await.map(drop)
+    };
+    if let Err(e) = sent.await {
+        console_log!("odds hand-off of {count} finals failed: {e}");
+    }
+}
+
+/// Starts the Container when it isn't running and asks it to compute,
+/// trying its port while it starts. The Container is reachable only
+/// through this Durable Object. (`worker::Fetcher::fetch` isn't on the
+/// effect list yet: standards/issues/effects-container-fetcher.md.)
+async fn ask_container(state: &State, ask: &Ask) -> std::result::Result<Answer, String> {
+    let container = state
+        .container()
+        .ok_or("no container is configured for the Oddsmaker")?;
+    if !container.running() {
+        container.start(None).map_err(|e| e.to_string())?;
+    }
+    let port = container.get_tcp_port(PORT).map_err(|e| e.to_string())?;
+    let body = serde_json::to_string(ask).map_err(|e| e.to_string())?;
+    let mut last = String::new();
+    for _ in 0..START_TRIES {
+        let h = Headers::new();
+        h.set("Content-Type", "application/json")
+            .map_err(|e| e.to_string())?;
+        let mut init = RequestInit::new();
+        init.with_method(Method::Post)
+            .with_headers(h)
+            .with_body(Some(body.clone().into()));
+        match port.fetch("http://container/compute", Some(init)).await {
+            Ok(mut res) => {
+                let status = res.status_code();
+                let text = res.text().await.map_err(|e| e.to_string())?;
+                if status != 200 {
+                    return Err(format!("the Container answered HTTP {status}"));
+                }
+                if text.len() > MAX_ANSWER {
+                    return Err(format!("the answer is {} bytes", text.len()));
+                }
+                return serde_json::from_str(&text).map_err(|e| e.to_string());
+            }
+            // Not listening yet: the Container is still starting.
+            Err(e) => last = e.to_string(),
+        }
+        Delay::from(Duration::from_secs(1)).await;
+    }
+    Err(format!("the Container didn't answer: {last}"))
+}
+
+/// The one `Oddsmaker` (`id_from_name("odds")`): finals that land together
+/// are one batch, and two computations never run at once.
+#[durable_object(alarm)]
+pub struct Oddsmaker {
+    state: State,
+    env: Env,
+}
+
+impl Oddsmaker {
+    /// A stored value, kept as JSON text (as the `Scoreboard` keeps its own).
+    async fn load<T: serde::de::DeserializeOwned + Default>(&self, key: &str) -> Result<T> {
+        let text: Option<String> = self.state.storage().get(key).await?;
+        Ok(text
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default())
+    }
+
+    async fn save<T: serde::Serialize>(&self, key: &str, value: &T) -> Result<()> {
+        let text =
+            serde_json::to_string(value).map_err(|e| worker::Error::RustError(e.to_string()))?;
+        self.state.storage().put(key, text).await
+    }
+
+    async fn pending(&self) -> Result<Pending> {
+        self.load(PENDING).await
+    }
+
+    /// Sets the alarm for the next try, or clears it when nothing is left.
+    async fn schedule(&self, pending: &Pending, now: u64) -> Result<()> {
+        let storage = self.state.storage();
+        match pending.next_try(now) {
+            Some(wait) => {
+                let wait_ms = i64::try_from(wait * 1000).unwrap_or(i64::MAX);
+                storage.set_alarm(wait_ms).await
+            }
+            None => storage.delete_alarm().await,
+        }
+    }
+
+    /// One try: ask, check, write. Says which count it adds to and which
+    /// games `games.csv` now has.
+    async fn attempt(&self, ids: Vec<String>, counts: &mut Counts) -> Vec<String> {
+        let db = ProductDb::open(&self.env).ok();
+        let current = match &db {
+            Some(db) => db
+                .first::<CurrentRow>(&odds::current_key())
+                .await
+                .ok()
+                .flatten()
+                .map(|row| row.inputs),
+            None => None,
+        };
+        let ask = Ask {
+            current,
+            pending: ids,
+        };
+        let answer = match ask_container(&self.state, &ask).await {
+            Ok(answer) => answer,
+            Err(e) => {
+                console_log!("odds: {e}");
+                counts.unanswered += 1;
+                return Vec::new();
+            }
+        };
+        if let Some(container) = self.state.container() {
+            // Stopped as soon as it answers; a failure here only costs time.
+            let _ = container.destroy(None).await;
+        }
+        match oddsmaker::check(&ask, &answer) {
+            Err(e) => {
+                console_log!("odds: answer refused: {e}");
+                counts.refused += 1;
+                Vec::new()
+            }
+            Ok(Outcome::Unchanged) => {
+                counts.unchanged += 1;
+                answer.scored
+            }
+            Ok(Outcome::New(computation)) => {
+                let at = time::format(now());
+                let written = match &db {
+                    Some(db) => db
+                        .write(&oddsmaker::writes(&computation, &at))
+                        .await
+                        .map_err(|e| e.to_string()),
+                    None => Err("no DB binding".to_owned()),
+                };
+                match written {
+                    Ok(()) => {
+                        counts.written += 1;
+                        answer.scored
+                    }
+                    Err(e) => {
+                        console_log!("odds: D1 write failed: {e}");
+                        counts.unwritten += 1;
+                        Vec::new()
+                    }
+                }
+            }
+        }
+    }
+}
+
+impl DurableObject for Oddsmaker {
+    fn new(state: State, env: Env) -> Self {
+        Self { state, env }
+    }
+
+    /// Internal only, reached through the `ODDSMAKER` binding:
+    /// `POST /final` with a [`Handoff`] adds its games to the pending set
+    /// and sets the first try's alarm when none is set. Nothing else.
+    async fn fetch(&self, mut req: Request) -> Result<Response> {
+        if req.path() != "/final" || req.method() != Method::Post {
+            return Ok(Response::ok("not found")?.with_status(404));
+        }
+        let Ok(handoff) = req.json::<Handoff>().await else {
+            return Ok(Response::ok("bad hand-off")?.with_status(400));
+        };
+        let now = now();
+        let mut pending = self.pending().await?;
+        pending.add(&handoff.games, now);
+        self.save(PENDING, &pending).await?;
+        if self.state.storage().get_alarm().await?.is_none() {
+            self.schedule(&pending, now).await?;
+        }
+        Ok(Response::ok("pending")?.with_status(202))
+    }
+
+    async fn alarm(&self) -> Result<Response> {
+        if seat(&self.env) == Seat::Off {
+            return Response::ok("seat off");
+        }
+        let mut counts: Counts = self.load(COUNTS).await?;
+        let mut pending = self.pending().await?;
+        counts.gave_up += pending.give_up(now());
+        let ids = pending.ids();
+        if !ids.is_empty() {
+            let scored = self.attempt(ids, &mut counts).await;
+            // Read again: finals handed off during the try are kept.
+            pending = self.pending().await?;
+            pending.clear(&scored);
+        }
+        self.save(PENDING, &pending).await?;
+        self.save(COUNTS, &counts).await?;
+        console_log!(
+            "odds: {} pending; written {}, unchanged {}, unanswered {}, refused {}, unwritten {}, gave up {}",
+            pending.games.len(),
+            counts.written,
+            counts.unchanged,
+            counts.unanswered,
+            counts.refused,
+            counts.unwritten,
+            counts.gave_up
+        );
+        self.schedule(&pending, now()).await?;
+        Response::ok("tried")
+    }
+}

@@ -40,6 +40,11 @@ PASS_AUDIENCE = "bear-down-live.jimhillr.com"
 # in production (cost decision 0005); BALLDONTLIE's terms forbid an open feed,
 # so it stays closed.
 LEGACY_OPEN = "false"
+# Where the odds are computed when a game goes final (decision 0019 point 7,
+# docs/plans/2026-12-odds-compute-on-final.md): "container" (the Oddsmaker
+# Durable Object starts the odds Container) or "off" (the game-day workflow
+# alone computes them). Off until phase 3 adds the Container and turns it on.
+ODDS_SEAT = "off"
 
 # The scoreboard: one SQLite-backed Durable Object, free on Workers Free.
 [[durable_objects.bindings]]
@@ -60,6 +65,18 @@ class_name = "Recorder"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Recorder"]
+
+# The Oddsmaker (decision 0019 point 7): one SQLite-backed Durable Object
+# that keeps the finals waiting for nflverse and, with ODDS_SEAT on, starts
+# the odds Container on its own alarm and writes the answer to D1 below.
+# Its [[containers]] entry comes in phase 3.
+[[durable_objects.bindings]]
+name = "ODDSMAKER"
+class_name = "Oddsmaker"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Oddsmaker"]
 
 # Bear Down's own D1 database (one database per product, decision 0021).
 # The deploy finds or creates it within the free D1 budget, writes its ID

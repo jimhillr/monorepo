@@ -312,6 +312,11 @@ code and `games.csv`. `--games` and `--simulations` work as above, for
 local runs; the Container uses the defaults. The module docs in
 `cli/src/compute/` describe the requests it refuses.
 
+Its one caller is the live Worker's `Oddsmaker` Durable Object
+(`live/src/oddsmaker.rs`), which starts it on a final, checks its answer
+(32 guides of distinct teams under one key, each under 100 KB) and writes
+the rows and the new current key to D1 as one batch.
+
 The image is `cli/Dockerfile` (rules in
 [standards/docs/containers.md](../../standards/docs/containers.md)), built
 from the repository root:

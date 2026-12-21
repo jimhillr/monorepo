@@ -23,6 +23,7 @@ use crate::schedule;
 use crate::source::{self, Source, SourceError};
 
 mod odds;
+mod oddsmaker;
 mod recorder;
 
 const BOARD: &str = "board";
@@ -234,6 +235,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                     "access": "site",
                     "legacy_open": gate::legacy_open(&var(&env, "LEGACY_OPEN")),
                     "odds_inputs": odds_inputs,
+                    "odds_seat": crate::oddsmaker::Seat::named(&var(&env, "ODDS_SEAT")).name(),
                 })
                 .to_string(),
                 "public, max-age=30",
@@ -441,7 +443,10 @@ impl DurableObject for Scoreboard {
                 }
             }
         }
+        let finals = crate::oddsmaker::finals(previous.as_ref(), &file);
         self.save(BOARD, &file).await?;
+        // Games that just went final start the odds (decision 0019 point 7).
+        oddsmaker::hand_off(&self.env, finals).await;
         let wait = schedule::next_alarm(&file.games, now, seat.poll_seconds());
         let wait_ms = i64::try_from(wait * 1000).unwrap_or(i64::MAX);
         self.state.storage().set_alarm(wait_ms).await?;

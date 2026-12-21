@@ -1,5 +1,5 @@
 # bear_down: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-15"
+reviewed = "2026-12-21"
 summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. No sign-in; a live scoreboard Worker (bear_down/live) serves scores from one score source (BALLDONTLIE's free plan, its key a Worker secret), read by the page with no cookies or identifiers; feedback a fan chooses to send ('Disagree? Tell us why') and tab views go to the telemetry Worker, and a weekly workflow publishes their counts."
 notes = """
 Fan feedback (BEAR-010, docs/plans/2026-11-fan-feedback.md) is the one flow
@@ -188,4 +188,11 @@ id = "BEAR-T12"
 stride = "tampering"
 what = "Someone changes a published prediction after the fact, so the track record on the page looks better than what fans were actually shown."
 mitigation = "The record is kept by the live Worker's Recorder, which reads only the public site, in Bear Down's own D1 database (decision 0016). Triggers refuse every update and delete on bear_down_record; only the deploy token (D1 Write, the deploy step on main) can change the schema, and that change is a reviewed PR to live/migrations/. No route serves or changes the rows: only the site's deploy reads them, with its own token, and every deploy publishes the scored record.json."
+surface = "live"
+
+[[threat]]
+id = "BEAR-T13"
+stride = "tampering"
+what = "A poisoned games.csv, or a compromised odds Container, hands the Oddsmaker bad guides, which it writes to D1 and the odds API then serves as current."
+mitigation = "The Container (bear_down compute serve, phase 3 turns it on) holds no secret and no fan data, makes one outbound call (games.csv from raw.githubusercontent.com, nflverse's nfldata) and is reachable only through the Oddsmaker Durable Object, never from the internet. The Oddsmaker writes only through the live Worker's DB binding (one database, no token), and only after checking the answer (live/src/oddsmaker.rs): an inputs key of 32 hex digits, games it asked about, 32 guides of distinct teams under 100 KB each, all naming that key. The batch is one transaction, the rows are append-only and the current key needs all 32 (migrations/0002), so a bad answer is dropped and counted and a failed write leaves the old key current. A poisoned games.csv misleads the release step equally (BEAR-T3)."
 surface = "live"

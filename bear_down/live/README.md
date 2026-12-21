@@ -60,8 +60,19 @@ until then the file says `no_source`. What's left is in
   set to the key (`If-None-Match` -> `304`), gated by a valid site pass
   (verified via the `Scoreboard` Durable Object's `/check` without spending
   the scoreboard's daily budget), and never answering a `provisional` row.
+- **The Oddsmaker** (decision 0019 point 7,
+  [plan](../docs/plans/2026-12-odds-compute-on-final.md)): when a poll
+  moves a game to final, the `Scoreboard` hands its nflverse id to the one
+  `Oddsmaker` Durable Object, which keeps the pending finals and, on its
+  own alarm (2, 5, 10, 20 and 30 minutes after the final, then hourly up
+  to 6 hours), starts the odds Container (`bear_down compute serve`), asks
+  it for a computation, checks the answer and writes a new key to D1 as
+  one batch through the `DB` binding. It logs only counts. `ODDS_SEAT`
+  switches it: `off` (as it ships, so finals aren't handed off) until
+  phase 3 adds the Container (`src/oddsmaker.rs`, `src/glue/oddsmaker.rs`).
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
-  `odds_inputs`, read by the game-day workflow's `bear_down stale --current`)
+  `odds_inputs`, read by the game-day workflow's `bear_down stale --current`,
+  and `odds_seat`)
   and `/version.json`.
 
 ## Who may read it
