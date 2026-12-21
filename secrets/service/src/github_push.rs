@@ -21,16 +21,36 @@ use serde_json::{Value, json};
 use crate::git_relay::RefUpdate;
 use crate::pack::{Id, Kind, Object, hex, object_id, parse_id};
 
-/// Most objects one push may create. GitHub's secondary limits allow about
-/// 80 content-creating requests a minute and 500 an hour; a push over this
-/// goes to GitLab instead when its branch is new.
-pub const MAX_OBJECTS: usize = 60;
+/// Most content-creating API calls one push may make. GitHub allows about
+/// 80 a minute and 500 an hour and asks for at least a second between
+/// writes, so every write waits [`PACE_MS`] after the one before
+/// (GitHub's REST best practices). Text files ride inside
+/// their tree's call ([`plan`]), so a push makes far fewer calls than it
+/// has objects.
+pub const MAX_CALLS: usize = 150;
+
+/// The wait between writes: one a second, one in flight.
+pub const PACE_MS: u64 = 1000;
+
+/// A new branch whose pack holds more objects than this goes to GitLab
+/// without trying GitHub's API path (its calls can't be counted before the
+/// thin pack's bases are read).
+pub const MAX_PACK_OBJECTS_API: usize = 2 * MAX_CALLS;
+
+/// Largest file sent inside a tree call; bigger ones get their own call.
+pub const MAX_INLINE_BYTES: usize = 512 * 1024;
+
+/// Most file bytes one tree call carries inline.
+pub const MAX_INLINE_PER_TREE: usize = 2 * 1024 * 1024;
 
 /// Largest pack the API path takes; bigger ones go to GitLab too.
 pub const MAX_PACK_BYTES: usize = 4 * 1024 * 1024;
 
 /// Most delta bases the relay reads back from GitHub for one thin pack.
-pub const MAX_BASES: usize = 40;
+/// Reads count against the installation's 5,000 calls an hour, not the
+/// content limits, and `git push` always sends a thin pack over smart HTTP:
+/// `--no-thin` is ignored there (git 2.43 still runs `send-pack --thin`).
+pub const MAX_BASES: usize = 250;
 
 /// What the relay offers git. No `atomic` or `push-options`: each push is
 /// one branch, and options would be dropped.
@@ -128,6 +148,10 @@ pub struct Step {
     pub kind: Kind,
     pub sha: String,
     pub body: Value,
+    /// For a tree that carries files inline: the calls that make the same
+    /// tree with each file made on its own, should GitHub's tree come back
+    /// with another ID.
+    pub fallback: Vec<Step>,
 }
 
 impl Step {
@@ -208,7 +232,7 @@ pub fn blob_from_api(v: &Value) -> Result<Vec<u8>, String> {
         .map_err(|_| "GitHub's blob isn't valid base64".to_string())
 }
 
-fn tree_body(data: &[u8]) -> Result<Value, String> {
+fn tree_body(data: &[u8], inline: &HashMap<Id, &str>) -> Result<Value, String> {
     let entries = parse_tree(data).ok_or("a pushed tree can't be read")?;
     let mut out = Vec::with_capacity(entries.len());
     for e in entries {
@@ -225,7 +249,14 @@ fn tree_body(data: &[u8]) -> Result<Value, String> {
             }
         };
         let path = String::from_utf8(e.name).map_err(|_| "a file name isn't UTF-8")?;
-        out.push(json!({ "path": path, "mode": mode, "type": kind, "sha": hex(&e.id) }));
+        match inline.get(&e.id).filter(|_| kind == "blob") {
+            Some(text) => {
+                out.push(json!({ "path": path, "mode": mode, "type": kind, "content": text }));
+            }
+            None => {
+                out.push(json!({ "path": path, "mode": mode, "type": kind, "sha": hex(&e.id) }));
+            }
+        }
     }
     Ok(json!({ "tree": out }))
 }
@@ -346,61 +377,119 @@ pub fn commit_body(data: &[u8]) -> Result<(String, Vec<String>, Value), String> 
     Ok((tree, parents, body))
 }
 
+/// A blob GitHub makes byte for byte from a tree entry's `content`: UTF-8
+/// text with no NUL, not too big.
+fn inline_text(o: &Object) -> Option<&str> {
+    if o.kind != Kind::Blob || o.data.len() > MAX_INLINE_BYTES || o.data.contains(&0) {
+        return None;
+    }
+    std::str::from_utf8(&o.data).ok()
+}
+
+fn blob_step(o: &Object) -> Step {
+    Step {
+        kind: Kind::Blob,
+        sha: hex(&o.id()),
+        body: json!({ "content": STANDARD.encode(&o.data), "encoding": "base64" }),
+        fallback: Vec::new(),
+    }
+}
+
 /// The API calls that make `objects` on GitHub, ordered so every object an
-/// object names is made first: blobs, then trees from the leaves up, then
-/// commits from the oldest. Objects named but not pushed are ones GitHub
-/// already has (the client was told it has them).
+/// object names is made first: files that can't ride in a tree, then trees
+/// from the leaves up (each carrying its new text files inline, so one call
+/// makes them all), then commits from the oldest. Objects named but not
+/// pushed are ones GitHub already has (the client was told it has them).
 pub fn plan(objects: &[Object]) -> Result<Vec<Step>, String> {
-    if objects.len() > MAX_OBJECTS {
-        return Err(format!(
-            "this push makes {} objects, more than the {MAX_OBJECTS} GitHub's API path takes",
-            objects.len()
-        ));
-    }
-    let by_id: HashMap<Id, &Object> = objects.iter().map(|o| (o.id(), o)).collect();
-    let mut steps = Vec::new();
-    for o in objects.iter().filter(|o| o.kind == Kind::Blob) {
-        steps.push(Step {
-            kind: Kind::Blob,
-            sha: hex(&o.id()),
-            body: json!({ "content": STANDARD.encode(&o.data), "encoding": "base64" }),
-        });
-    }
     if let Some(t) = objects.iter().find(|o| o.kind == Kind::Tag) {
         return Err(format!(
             "{} is a tag; only branches are pushed",
             hex(&t.id())
         ));
     }
-    let mut made: HashSet<Id> = HashSet::new();
+    let by_id: HashMap<Id, &Object> = objects.iter().map(|o| (o.id(), o)).collect();
     // Trees, children first. Iterative, so a deep tree can't overflow.
+    let mut tree_order: Vec<Id> = Vec::new();
+    let mut seen: HashSet<Id> = HashSet::new();
     for root in objects.iter().filter(|o| o.kind == Kind::Tree) {
         let mut stack = vec![(root.id(), false)];
         while let Some((id, expanded)) = stack.pop() {
-            if made.contains(&id) {
+            if seen.contains(&id) {
                 continue;
             }
             let Some(o) = by_id.get(&id).filter(|o| o.kind == Kind::Tree) else {
                 continue;
             };
             if expanded {
-                made.insert(id);
-                steps.push(Step {
-                    kind: Kind::Tree,
-                    sha: hex(&id),
-                    body: tree_body(&o.data)?,
-                });
+                seen.insert(id);
+                tree_order.push(id);
                 continue;
             }
             stack.push((id, true));
             for e in parse_tree(&o.data).ok_or("a pushed tree can't be read")? {
-                if e.mode == "40000" && !made.contains(&e.id) {
+                if e.mode == "40000" && !seen.contains(&e.id) {
                     stack.push((e.id, false));
                 }
             }
         }
     }
+    // Each new text file rides in the first tree (in that order) naming it.
+    let mut placed: HashSet<Id> = HashSet::new();
+    let mut inline_by_tree: Vec<HashMap<Id, &str>> = Vec::with_capacity(tree_order.len());
+    for id in &tree_order {
+        let mut inline: HashMap<Id, &str> = HashMap::new();
+        let mut bytes = 0usize;
+        let data = by_id.get(id).map(|o| o.data.as_slice()).unwrap_or_default();
+        for e in parse_tree(data).ok_or("a pushed tree can't be read")? {
+            if e.mode == "40000" || e.mode == "160000" || placed.contains(&e.id) {
+                continue;
+            }
+            let Some(text) = by_id.get(&e.id).and_then(|o| inline_text(o)) else {
+                continue;
+            };
+            if inline.contains_key(&e.id) {
+                continue;
+            }
+            if bytes + text.len() > MAX_INLINE_PER_TREE {
+                continue;
+            }
+            bytes += text.len();
+            inline.insert(e.id, text);
+        }
+        placed.extend(inline.keys().copied());
+        inline_by_tree.push(inline);
+    }
+    let mut steps: Vec<Step> = objects
+        .iter()
+        .filter(|o| o.kind == Kind::Blob && !placed.contains(&o.id()))
+        .map(blob_step)
+        .collect();
+    for (id, inline) in tree_order.iter().zip(&inline_by_tree) {
+        let data = by_id.get(id).map(|o| o.data.as_slice()).unwrap_or_default();
+        let fallback = if inline.is_empty() {
+            Vec::new()
+        } else {
+            let mut f: Vec<Step> = inline
+                .keys()
+                .filter_map(|b| by_id.get(b).map(|o| blob_step(o)))
+                .collect();
+            f.push(Step {
+                kind: Kind::Tree,
+                sha: hex(id),
+                body: tree_body(data, &HashMap::new())?,
+                fallback: Vec::new(),
+            });
+            f
+        };
+        steps.push(Step {
+            kind: Kind::Tree,
+            sha: hex(id),
+            body: tree_body(data, inline)?,
+            fallback,
+        });
+    }
     // Commits, parents first.
+    let mut made: HashSet<Id> = HashSet::new();
     let commits: HashMap<Id, (Vec<String>, Value)> = objects
         .iter()
         .filter(|o| o.kind == Kind::Commit)
@@ -421,6 +510,7 @@ pub fn plan(objects: &[Object]) -> Result<Vec<Step>, String> {
                     kind: Kind::Commit,
                     sha: hex(&id),
                     body: body.clone(),
+                    fallback: Vec::new(),
                 });
                 continue;
             }
@@ -431,6 +521,13 @@ pub fn plan(objects: &[Object]) -> Result<Vec<Step>, String> {
                 }
             }
         }
+    }
+    if steps.len() > MAX_CALLS {
+        return Err(format!(
+            "this push needs {} GitHub API calls ({} objects), more than the {MAX_CALLS} one push may make; push fewer commits at a time",
+            steps.len(),
+            objects.len()
+        ));
     }
     Ok(steps)
 }
@@ -619,7 +716,7 @@ mod tests {
             raw.extend_from_slice(format!("{mode} {name}\0").as_bytes());
             raw.extend_from_slice(&[byte; 20]);
         }
-        let body = tree_body(&raw).unwrap_or_default();
+        let body = tree_body(&raw, &HashMap::new()).unwrap_or_default();
         assert_eq!(body["tree"][1]["mode"], "040000");
         assert_eq!(body["tree"][1]["type"], "tree");
         let api = json!({ "truncated": false, "tree": body["tree"] });
@@ -783,11 +880,58 @@ mod tests {
             assert_eq!(read_object(d.path(), &hex(&o.id())), *o);
         }
         let steps = plan(&objects).unwrap_or_default();
-        assert_eq!(steps.len(), objects.len());
-        // Nothing is made before what it names.
+        assert_made_in_order(&objects, &steps);
+        // The new and changed text files ride in their trees.
+        assert!(steps.iter().all(|s| s.kind != Kind::Blob), "{steps:?}");
+        assert_eq!(steps.len(), objects.len() - 3);
+        // The commit body carries what makes GitHub's commit the same.
+        let last = steps.last().map(|s| s.body.clone()).unwrap_or_default();
+        assert_eq!(last["message"], "second\n\nwith a body\n");
+        assert_eq!(last["author"]["date"], "2025-12-20T14:00:00-08:00");
+        assert_eq!(last["committer"]["date"], "2025-12-20T23:01:00+01:00");
+        assert_eq!(steps.last().map(|s| s.sha.clone()), Some(head));
+        // Each fallback makes the same tree with every file on its own.
+        for s in steps.iter().filter(|s| !s.fallback.is_empty()) {
+            assert_eq!(
+                s.fallback.last().map(|f| f.sha.clone()),
+                Some(s.sha.clone())
+            );
+            let inlined: HashSet<String> = s.body["tree"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|e| e["content"].as_str())
+                .map(|t| hex(&object_id(Kind::Blob, t.as_bytes())))
+                .collect();
+            let alone: HashSet<String> = s.fallback[..s.fallback.len() - 1]
+                .iter()
+                .map(|f| f.sha.clone())
+                .collect();
+            assert_eq!(inlined, alone);
+        }
+    }
+
+    /// Every pushed object is made, by its own call or inside a tree whose
+    /// inline text hashes to it, and nothing before what it names.
+    fn assert_made_in_order(objects: &[Object], steps: &[Step]) {
         let mut made: HashSet<String> = HashSet::new();
-        let in_push: HashSet<String> = steps.iter().map(|s| s.sha.clone()).collect();
-        for s in &steps {
+        for s in steps {
+            if s.kind == Kind::Tree {
+                for e in s.body["tree"].as_array().into_iter().flatten() {
+                    if let Some(text) = e["content"].as_str() {
+                        made.insert(hex(&object_id(Kind::Blob, text.as_bytes())));
+                    }
+                }
+            }
+            made.insert(s.sha.clone());
+        }
+        let wanted: HashSet<String> = objects.iter().map(|o| hex(&o.id())).collect();
+        for w in &wanted {
+            assert!(made.contains(w), "{w} is never made");
+        }
+        let in_push = wanted;
+        let mut made: HashSet<String> = HashSet::new();
+        for s in steps {
             let names: Vec<String> = match s.kind {
                 Kind::Tree => s.body["tree"]
                     .as_array()
@@ -814,14 +958,15 @@ mod tests {
             for n in names.iter().filter(|n| in_push.contains(*n)) {
                 assert!(made.contains(n), "{} made before {n}", s.sha);
             }
+            if s.kind == Kind::Tree {
+                for e in s.body["tree"].as_array().into_iter().flatten() {
+                    if let Some(text) = e["content"].as_str() {
+                        made.insert(hex(&object_id(Kind::Blob, text.as_bytes())));
+                    }
+                }
+            }
             made.insert(s.sha.clone());
         }
-        // The commit body carries what makes GitHub's commit the same.
-        let last = steps.last().map(|s| s.body.clone()).unwrap_or_default();
-        assert_eq!(last["message"], "second\n\nwith a body\n");
-        assert_eq!(last["author"]["date"], "2025-12-20T14:00:00-08:00");
-        assert_eq!(last["committer"]["date"], "2025-12-20T23:01:00+01:00");
-        assert_eq!(steps.last().map(|s| s.sha.clone()), Some(head));
     }
 
     #[test]
@@ -856,13 +1001,15 @@ mod tests {
     fn caps_send_big_pushes_elsewhere() {
         assert!(too_big(MAX_PACK_BYTES).is_none());
         assert!(too_big(MAX_PACK_BYTES + 1).is_some());
-        let many: Vec<Object> = (0..=MAX_OBJECTS)
+        // Files no tree names, and binary, so each needs its own call.
+        let many: Vec<Object> = (0..=MAX_CALLS)
             .map(|i| Object {
                 kind: Kind::Blob,
-                data: i.to_string().into_bytes(),
+                data: format!("{i}\0").into_bytes(),
             })
             .collect();
         assert!(plan(&many).is_err());
+        assert_eq!(plan(&many[..MAX_CALLS]).map(|s| s.len()), Ok(MAX_CALLS));
     }
 
     #[test]

@@ -18,7 +18,7 @@ use sha1::{Digest, Sha1};
 pub type Id = [u8; 20];
 
 /// Most objects one pack may hold before it is refused outright. The REST
-/// path's own, smaller cap is [`crate::github_push::MAX_OBJECTS`].
+/// path's own, smaller cap is [`crate::github_push::MAX_PACK_OBJECTS_API`].
 pub const MAX_PACK_OBJECTS: usize = 100_000;
 
 /// Most bytes all of a pack's objects may inflate to.

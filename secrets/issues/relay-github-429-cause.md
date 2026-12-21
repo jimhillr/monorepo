@@ -11,4 +11,6 @@ What PR 1761's stop reason showed on Dec 20 (measured, from `/mint` at 19:20 UTC
 
 Done here: a fetch on a branch's push URL no longer reaches a stopped forge (`routing::branch_fetch_forge`), because each request that reaches GitHub during a stop can draw another 429 and re-arm it.
 
+Dec 20, 23:37 UTC: a thread got the same 429 "on a relayed git request" after pushes had moved to the API. The cause was push negotiation: with `push.negotiate` on (the cloud container's `~/.gitconfig` sets it), `git push` runs `fetch --negotiate-only` on the push URL, and the relay read a GitHub branch's push URL from GitHub over git. Now that fetch, and every other relay read, comes from GitLab (`routing::branch_fetch_forge`), and the relay refuses to speak git to GitHub unless `GITHUB_PUSH = "git"`.
+
 To close: the lasting fix (pushes through GitHub's REST API, [`src/github_push.rs`](../service/src/github_push.rs)) is built. Close this file once the deployed relay has pushed through the API for a day with no git-endpoint 429, or when a 429 shows `x-github-request-id` (then the cause is ours to fix, and the id goes to GitHub support). Move this to the forge relay with [forge decision 0015](../../forge/docs/decisions/0015-relay-in-forge.md).

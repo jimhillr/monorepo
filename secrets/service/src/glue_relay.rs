@@ -99,13 +99,21 @@ pub async fn handle_git(mut req: Request, env: &Env, route: GitRoute) -> Result<
         _ => None,
     };
     let stopped = stopped_forges(env).await?;
+    // GitHub is spoken to over git only when its pushes are, too
+    // (`GITHUB_PUSH = "git"`); otherwise reads go to GitLab.
+    let github_git = !crate::glue_github_push::enabled(env);
     let forge = match route.branch() {
-        None => routing::fetch_forge(&stopped, fetch_preferred(env)),
+        None => match routing::fetch_forge(&stopped, fetch_preferred(env), github_git) {
+            Ok(f) => f,
+            Err(e) => return json_err(503, &e),
+        },
         // A fetch on a push URL (push negotiation) reads the branch's forge
-        // if it has one and that forge isn't stopped, and records nothing.
+        // if it has one and that forge isn't stopped (GitLab for a GitHub
+        // branch), and records nothing.
         Some(branch) if route.service() == Service::UploadPack => {
             let recorded = recorded_forge(env, branch).await?;
-            match routing::branch_fetch_forge(recorded, &stopped, fetch_preferred(env)) {
+            match routing::branch_fetch_forge(recorded, &stopped, fetch_preferred(env), github_git)
+            {
                 Ok(f) => f,
                 Err(e) => return json_err(503, &e),
             }
@@ -166,7 +174,7 @@ fn too_big_for_github(body: &[u8]) -> bool {
     use crate::github_push as gp;
     match gp::split_push(body) {
         Ok((_, pack)) => {
-            gp::too_big(pack.len()).is_some() || gp::pack_count(pack) > gp::MAX_OBJECTS
+            gp::too_big(pack.len()).is_some() || gp::pack_count(pack) > gp::MAX_PACK_OBJECTS_API
         }
         Err(_) => false,
     }
@@ -243,6 +251,14 @@ async fn forward_git(
         // The push moves the branch: reads go to GitHub until the
         // `synchronize` webhook names the new head.
         crate::glue_feed::mark_stale(env, branch).await;
+    }
+    // Nothing reaches GitHub's git endpoint from Cloudflare unless
+    // `GITHUB_PUSH = "git"` asks for it (secrets/issues/relay-github-429-cause.md).
+    if forge == Forge::GitHub && crate::glue_github_push::enabled(env) {
+        return json_err(
+            503,
+            "the relay doesn't speak git to GitHub (its git endpoint rate limits Cloudflare); fetch from /git/monorepo.git, which GitLab serves",
+        );
     }
     send_git(&req, env, &route, forge, body).await
 }

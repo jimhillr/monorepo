@@ -20,7 +20,7 @@ use worker::{Env, Headers, Method, Request, RequestInit, Response, Result, conso
 
 use crate::git_relay::{self, RefUpdate};
 use crate::github::{OWNER, REPO};
-use crate::github_push::{self as gp, MAX_BASES};
+use crate::github_push::{self as gp, MAX_BASES, PACE_MS, Step};
 use crate::glue::{budget_call, forge_token, json_err, now_secs};
 use crate::pack::{self, Id, Kind, Object, Unpacked, hex};
 use crate::routing::Forge;
@@ -246,7 +246,7 @@ pub async fn push(env: &Env, branch: &str, body: &[u8]) -> Result<Response> {
                 Ok(Unpacked::NeedBases(need)) => {
                     if bases.len() + need.len() > MAX_BASES {
                         return fail(format!(
-                            "the pack needs more than {MAX_BASES} bases from GitHub; push with --no-thin"
+                            "the pack needs more than {MAX_BASES} bases from GitHub; push fewer commits at a time"
                         ));
                     }
                     for id in need {
@@ -270,11 +270,7 @@ pub async fn push(env: &Env, branch: &str, body: &[u8]) -> Result<Response> {
     };
     let steps = match gp::plan(&objects) {
         Ok(s) => s,
-        Err(why) => {
-            return fail(format!(
-                "{why}; push it under a new branch name and the relay sends it to GitLab"
-            ));
-        }
+        Err(why) => return fail(why),
     };
     let n = u64::try_from(steps.len() + updates.len()).unwrap_or(u64::MAX);
     let spent = budget_call(env, CONTENT, "content", json!({ "host": CONTENT, "n": n })).await?;
@@ -293,43 +289,94 @@ pub async fn push(env: &Env, branch: &str, body: &[u8]) -> Result<Response> {
             Err(e) => return fail(e),
         }
     }
+    let mut calls = 0usize;
     for s in &steps {
-        match api.call("POST", s.path(), Some(&s.body)).await? {
-            Ok((201 | 200, v)) => {
-                let got = v["sha"].as_str().unwrap_or_default();
-                if got != s.sha {
+        match make(&api, s, &mut calls).await? {
+            Ok(true) => {}
+            Ok(false) if !s.fallback.is_empty() => {
+                // GitHub wrote an inline file differently: make the files
+                // on their own, then the tree again.
+                console_log!(
+                    "relay: tree {} came back different; making its files one by one",
+                    s.sha
+                );
+                let extra = u64::try_from(s.fallback.len()).unwrap_or(u64::MAX);
+                let spent = budget_call(
+                    env,
+                    CONTENT,
+                    "content",
+                    json!({ "host": CONTENT, "n": extra }),
+                )
+                .await?;
+                if let Some(why) = spent["refuse"].as_str() {
                     return fail(format!(
-                        "GitHub made {} {got} for {}; nothing moved (set GITHUB_PUSH=git to push over git)",
-                        s.kind.name(),
-                        s.sha
+                        "{why}; nothing moved, push again after the hour turns"
                     ));
                 }
+                for f in &s.fallback {
+                    match make(&api, f, &mut calls).await? {
+                        Ok(true) => {}
+                        Ok(false) => return fail(mismatch(f)),
+                        Err(e) => return fail(e),
+                    }
+                }
             }
-            Ok((st, v)) => {
-                return fail(format!(
-                    "making {} {}: {}",
-                    s.kind.name(),
-                    s.sha,
-                    answered(st, &v)
-                ));
-            }
+            Ok(false) => return fail(mismatch(s)),
             Err(e) => return fail(e),
         }
     }
     let mut results = Vec::new();
     for u in &updates {
+        pace(&mut calls).await;
         results.push((u.name.clone(), move_ref(&api, u).await?));
     }
     let progress = vec![format!(
-        "pushed through GitHub's API: {} objects made, {} bases read",
-        steps.len(),
+        "pushed through GitHub's API: {} objects in {calls} calls, {} bases read",
+        objects.len(),
         bases.len()
     )];
     console_log!(
-        "relay: {branch} pushed through GitHub's API ({} objects)",
-        steps.len()
+        "relay: {branch} pushed through GitHub's API ({} objects, {calls} calls)",
+        objects.len()
     );
     git_answer(gp::report(Ok(()), &results, &progress, sideband), "result")
+}
+
+fn mismatch(s: &Step) -> String {
+    format!(
+        "GitHub didn't make {} {} byte for byte; nothing moved (set GITHUB_PUSH=git to push over git)",
+        s.kind.name(),
+        s.sha
+    )
+}
+
+/// Waits [`PACE_MS`] before every write but the first, so writes go one
+/// a second, as GitHub asks.
+async fn pace(calls: &mut usize) {
+    if *calls > 0 {
+        worker::Delay::from(std::time::Duration::from_millis(PACE_MS)).await;
+    }
+    *calls += 1;
+}
+
+/// Makes one object: `Ok(true)` when GitHub made the same ID, `Ok(false)`
+/// when it made another, `Err` with why when it refused.
+async fn make(
+    api: &Api<'_>,
+    s: &Step,
+    calls: &mut usize,
+) -> Result<std::result::Result<bool, String>> {
+    pace(calls).await;
+    Ok(match api.call("POST", s.path(), Some(&s.body)).await? {
+        Ok((201 | 200, v)) => Ok(v["sha"].as_str() == Some(s.sha.as_str())),
+        Ok((st, v)) => Err(format!(
+            "making {} {}: {}",
+            s.kind.name(),
+            s.sha,
+            answered(st, &v)
+        )),
+        Err(e) => Err(e),
+    })
 }
 
 async fn move_ref(api: &Api<'_>, u: &RefUpdate) -> Result<std::result::Result<(), String>> {

@@ -115,17 +115,20 @@ pub fn choose(s: &Signals) -> Result<(Forge, &'static str), String> {
     Ok((s.default, "the default forge"))
 }
 
-/// Fetches go to the default forge unless it is stopped. Main is identical
-/// on both, so either serves a clone.
-pub fn fetch_forge(stopped: &[Forge], default: Forge) -> Forge {
-    if stopped.contains(&default) {
-        Forge::ALL
-            .into_iter()
-            .find(|f| !stopped.contains(f))
-            .unwrap_or(default)
-    } else {
-        default
+/// Fetches go to the preferred forge unless it is stopped. Main is
+/// identical on both, so either serves a clone. With `github_git` false
+/// (GitHub pushes take the REST path, the default) GitHub is never read
+/// over git: its git endpoint rate limits Cloudflare's shared egress IPs
+/// (secrets/issues/relay-github-429-cause.md), so a fetch while GitLab is
+/// stopped waits instead.
+pub fn fetch_forge(stopped: &[Forge], preferred: Forge, github_git: bool) -> Result<Forge, String> {
+    let readable = |f: &Forge| !stopped.contains(f) && (github_git || *f != Forge::GitHub);
+    if readable(&preferred) {
+        return Ok(preferred);
     }
+    Forge::ALL.into_iter().find(readable).ok_or_else(|| {
+        "no forge can serve a fetch now: GitLab is stopped and GitHub isn't read over git from Cloudflare; wait for the stop to end (see /mint)".to_string()
+    })
 }
 
 /// The forge for a fetch on a branch's push URL (push negotiation, or a
@@ -133,18 +136,27 @@ pub fn fetch_forge(stopped: &[Forge], default: Forge) -> Forge {
 /// refused rather than read there: every request that reaches a forge while
 /// it rate limits us can be answered with another 429, which re-arms the
 /// stop (secrets/issues/relay-github-429-cause.md, Dec 20).
+///
+/// A GitHub branch is read from GitLab unless `github_git` is on. That is
+/// all `git push` needs: with `push.negotiate` set, git first runs `fetch
+/// --negotiate-only` on the push URL to find commits both sides have, and
+/// main is identical on both forges. That fetch reaching GitHub's git
+/// endpoint was the 429 a thread got on Dec 20 at 23:37 UTC, after pushes
+/// had moved to the REST API.
 pub fn branch_fetch_forge(
     recorded: Option<Forge>,
     stopped: &[Forge],
-    default: Forge,
+    preferred: Forge,
+    github_git: bool,
 ) -> Result<Forge, String> {
     match recorded {
         Some(f) if stopped.contains(&f) => Err(format!(
             "this branch's change is on {} and the relay is stopped there; wait for the stop to end (see /mint), then push once",
             f.host()
         )),
+        Some(Forge::GitHub) if !github_git => fetch_forge(stopped, Forge::GitLab, false),
         Some(f) => Ok(f),
-        None => Ok(fetch_forge(stopped, default)),
+        None => fetch_forge(stopped, preferred, github_git),
     }
 }
 
@@ -248,20 +260,45 @@ mod tests {
 
     #[test]
     fn fetches_avoid_a_stopped_forge() {
-        assert_eq!(fetch_forge(&[], Forge::GitHub), Forge::GitHub);
-        assert_eq!(fetch_forge(&[Forge::GitHub], Forge::GitHub), Forge::GitLab);
+        assert_eq!(fetch_forge(&[], Forge::GitHub, true), Ok(Forge::GitHub));
+        assert_eq!(
+            fetch_forge(&[Forge::GitHub], Forge::GitHub, true),
+            Ok(Forge::GitLab)
+        );
+        assert_eq!(
+            fetch_forge(&[Forge::GitLab], Forge::GitLab, true),
+            Ok(Forge::GitHub)
+        );
+    }
+
+    #[test]
+    fn github_is_not_read_over_git_by_default() {
+        assert_eq!(fetch_forge(&[], Forge::GitHub, false), Ok(Forge::GitLab));
+        assert!(fetch_forge(&[Forge::GitLab], Forge::GitLab, false).is_err());
+        // Push negotiation on a GitHub branch reads GitLab, where main is.
+        let gh = Some(Forge::GitHub);
+        assert_eq!(
+            branch_fetch_forge(gh, &[], Forge::GitLab, false),
+            Ok(Forge::GitLab)
+        );
+        assert!(branch_fetch_forge(gh, &[Forge::GitLab], Forge::GitLab, false).is_err());
+        assert_eq!(
+            branch_fetch_forge(Some(Forge::GitLab), &[], Forge::GitLab, false),
+            Ok(Forge::GitLab)
+        );
     }
 
     #[test]
     fn a_branch_on_a_stopped_forge_is_not_read_there() {
         let gh = Some(Forge::GitHub);
         assert_eq!(
-            branch_fetch_forge(gh, &[], Forge::GitLab),
+            branch_fetch_forge(gh, &[], Forge::GitLab, true),
             Ok(Forge::GitHub)
         );
-        assert!(branch_fetch_forge(gh, &[Forge::GitHub], Forge::GitLab).is_err());
+        assert!(branch_fetch_forge(gh, &[Forge::GitHub], Forge::GitLab, true).is_err());
+        assert!(branch_fetch_forge(gh, &[Forge::GitHub], Forge::GitLab, false).is_err());
         assert_eq!(
-            branch_fetch_forge(None, &[Forge::GitHub], Forge::GitHub),
+            branch_fetch_forge(None, &[Forge::GitHub], Forge::GitHub, true),
             Ok(Forge::GitLab)
         );
     }
