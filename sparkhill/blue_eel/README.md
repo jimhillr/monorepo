@@ -254,6 +254,13 @@ techniques (`e2e/technique.spec.ts`, which reads the canvas's pixels, and
 the word level and on to the congratulations page. They keep each level short
 with `?practice=`, and trace a letter by following the demonstration's own
 path, which the canvas hands out as `window.eelCanvas.demonstrationPath()`.
+`e2e/touch.spec.ts` traces with a finger instead of the mouse (SPRK-007,
+E2E-004): in the phone-size project, `e2e/touch.ts` sends real touches
+through Chromium DevTools, one finger or several, so the tests trace a
+letter, rest a palm on the canvas while tracing, run a stroke off the
+canvas, and check the page neither scrolls nor zooms. Nothing free drives
+Safari on a real iPhone or iPad, so when a touch feature ships, someone
+checks it by hand on one before calling it done.
 `mise run e2e` runs `npm ci`, installs Playwright's Chromium (the
 `PLAYWRIGHT_BROWSERS` in `mise.toml`), builds the app with `dx build`, and
 runs `npm test`, which starts `mise run dev` (dx serve on port 8080) itself

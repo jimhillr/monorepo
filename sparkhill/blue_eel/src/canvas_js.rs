@@ -444,29 +444,48 @@ window.eelCanvas = (function() {
       });
       canvas.addEventListener('mouseup',    endStroke);
       canvas.addEventListener('mouseleave', endStroke);
-      // Touch listeners
+      // Touch listeners. One finger draws: the first to touch the canvas.
+      // Another touch while it is down, such as a palm resting on the
+      // screen or a second finger, draws nothing and ends nothing. A stroke
+      // also ends where that finger leaves the canvas, as with the mouse,
+      // and does not start again if it comes back before lifting.
+      let touchId = null;
+      const ownTouch = list => {
+        for (let i = 0; i < list.length; i++) if (list[i].identifier === touchId) return list[i];
+        return null;
+      };
       canvas.addEventListener('touchstart', e => {
         e.preventDefault();
-        if (isAnimating) return;
+        if (isAnimating || touchId !== null) return;
+        const t = e.changedTouches[0];
+        touchId = t.identifier;
         drawing = true;
         const r = canvas.getBoundingClientRect();
-        const t = e.targetTouches[0];
         const pt = {x: t.clientX - r.left, y: t.clientY - r.top, type: 'start'};
         prevPoint = pt;
         startInk(pt);
         if (isRecording) recordedPoints.push(stamp(pt));
       }, {passive: false});
       canvas.addEventListener('touchmove', e => {
-        if (!drawing) return;
+        const t = ownTouch(e.changedTouches);
+        if (!drawing || !t) return;
         const r = canvas.getBoundingClientRect();
-        const t = e.targetTouches[0];
+        if (t.clientX < r.left || t.clientX > r.right || t.clientY < r.top || t.clientY > r.bottom) {
+          endStroke();
+          return;
+        }
         const pt = {x: t.clientX - r.left, y: t.clientY - r.top};
         paintInk(prevPoint, pt);
         if (isRecording) recordedPoints.push(stamp(pt));
         prevPoint = pt;
       }, {passive: true});
-      canvas.addEventListener('touchend',    endStroke);
-      canvas.addEventListener('touchcancel', endStroke);
+      const liftTouch = e => {
+        if (!ownTouch(e.changedTouches)) return;
+        touchId = null;
+        endStroke();
+      };
+      canvas.addEventListener('touchend',    liftTouch);
+      canvas.addEventListener('touchcancel', liftTouch);
       return true;
     },
 
@@ -503,6 +522,10 @@ window.eelCanvas = (function() {
     // How many points of this recording were drawn the wrong way along the
     // letter; for the Playwright tests.
     wrongWayPoints() { return wrongWayPoints; },
+
+    // The points of this recording so far, each stroke's `start` and `end`
+    // marked; for the Playwright touch tests.
+    recordedPath() { return recordedPoints.map(p => ({x: p.x, y: p.y, type: p.type})); },
 
     // How long each live-feedback judgement of this recording took, in ms;
     // for the Playwright speed test.
