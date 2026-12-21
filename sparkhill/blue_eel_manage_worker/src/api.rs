@@ -109,6 +109,10 @@ pub enum Route {
     /// (sparkhill decision 0006 item 4), answered by
     /// [`crate::sessions::route::answer_session`].
     LearnerSession,
+    /// `POST` [`guardian::JOIN_PATH`]: anyone, signed in or not, asking
+    /// what kind of invitation a code opens (sparkhill decision 0008 item
+    /// 8), answered by [`crate::guardians::join::preview`].
+    Join,
     /// `OPTIONS` on a route Blue Eel calls (a learner route, a session,
     /// guardian mode, or the experts' pages, standards decision 0044):
     /// Blue Eel's browser asking first, because it calls from another
@@ -206,6 +210,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | sharing::TRACINGS_PATH
         | session::SESSION_PATH
         | guardian::GUARDIAN_PATH
+        | guardian::JOIN_PATH
             if method == "OPTIONS" =>
         {
             Route::LearnerPreflight
@@ -214,6 +219,7 @@ pub fn route(method: &str, path: &str) -> Route {
         sharing::GRANTS_PATH if read_or_write => Route::LearnerGrants,
         sharing::TRACINGS_PATH if method == "POST" => Route::LearnerTracings,
         guardian::GUARDIAN_PATH if read_or_write => Route::Guardian,
+        guardian::JOIN_PATH if method == "POST" => Route::Join,
         "/api/health"
         | "/api/me"
         | wire::PATH
@@ -224,6 +230,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | sharing::GRANTS_PATH
         | sharing::TRACINGS_PATH
         | guardian::GUARDIAN_PATH
+        | guardian::JOIN_PATH
         | session::SESSION_PATH => Route::WrongMethod,
         _ => Route::NotFound,
     }
@@ -262,7 +269,8 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::LearnerTracings
         | Route::LearnerPreflight
         | Route::LearnerSession
-        | Route::Guardian => {
+        | Route::Guardian
+        | Route::Join => {
             return ApiResponse::error(404, "no such API route");
         }
         Route::Me
@@ -306,7 +314,8 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::LearnerTracings
         | Route::LearnerPreflight
         | Route::LearnerSession
-        | Route::Guardian => ApiResponse::error(404, "no such API route"),
+        | Route::Guardian
+        | Route::Join => ApiResponse::error(404, "no such API route"),
     }
 }
 
@@ -767,6 +776,13 @@ mod tests {
         // Blue Eel's guardian mode calls it from its own origin (decision 0006
         // item 13), so its browser asks first.
         assert_eq!(route("OPTIONS", "/api/guardian"), Route::LearnerPreflight);
+        // `/join` asks with no token (decision 0008 item 8), and only POSTs,
+        // so a code never sits in an address or a log line.
+        assert_eq!(route("POST", "/api/join"), Route::Join);
+        assert_eq!(route("GET", "/api/join"), Route::WrongMethod);
+        assert_eq!(route("OPTIONS", "/api/join"), Route::LearnerPreflight);
+        assert!(!Route::Join.needs_user() && !crate::guard::signed_in(Route::Join));
+        assert!(!Route::Join.is_learners() && !Route::Join.uses_db());
         // So are the experts' pages (standards decision 0044).
         for path in [
             "/api/me",

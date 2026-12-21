@@ -349,9 +349,8 @@ practice for a set time, all in Blue Eel:
    After that, signing in opens **My learners**, your home: each learner
    has **Start**, which opens the session form with the choices you made
    for them last time, so a usual day is two taps. Add more learners
-   there, invite a second guardian, or join a learner with a code another
-   guardian gave you (after 5 wrong codes in an hour, Blue Eel asks you
-   to wait an hour).
+   there, or invite a second guardian: see
+   [How to invite a second guardian](#how-to-invite-a-second-guardian).
 3. On the session form (also under **Start a session** in the left bar), check the **Learner** (their picture), **What to practice**
    (Letters, Words or Capitals), the **Sequence**, the **Technique** and
    **How long?** (15, 30, 45 or 60 minutes). The form says which expert
@@ -374,6 +373,28 @@ them, so two learners sharing a tablet never mix.
 Blue Eel never keeps your password. It keeps only the session itself
 (which learner and when it ends) on the tablet, and Blue Eel's server
 records when you started and ended it, as the learner notice says.
+
+## How to invite a second guardian
+
+A learner can have two guardians, with the same say over them. Neither
+sees the other's name or email.
+
+1. Sign in and open **My learners**. On the learner's card, press
+   **Invite another guardian**.
+2. Blue Eel shows an invitation: a link, a QR code and a short code such
+   as `K7M2-QX9P-WR`. Send the link, let the other guardian scan the QR
+   code with their phone, or read them the code. It works once, for 14
+   days.
+3. The other guardian opens the link, or types the code at
+   `blue-eel.jimhillr.com/join`. Before signing in they see only what
+   kind of invitation it is, what joining shares, what it never shares
+   and when it ends, never your name or the learner's.
+4. They press **Sign in**, which also makes a free jimhillr account, and
+   come back to the same invitation. A new account answers the one
+   question about them first. Then they press **Accept**, and the learner
+   is on their **My learners** too, or **Decline**, and nothing is shared.
+
+After 5 wrong codes in an hour, Blue Eel asks them to wait an hour.
 
 ## How to forget a learner on this device
 

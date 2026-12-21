@@ -64,3 +64,28 @@ level = 2
 table = "blue_eel_learner_grant_history"
 fields = ["id", "at", "learner_id", "expert_sub", "change"]
 says = "A history of every share and stop, with the expert's account ID and the time, never an email."
+
+# What each kind of invitation says on Blue Eel's /join page (sparkhill
+# decision 0008 item 8), before anyone signs in: what kind of person asks
+# for what, what accepting would share, what it never shares and when the
+# invitation ends by itself. Never a name, a learner or an email. These
+# keep nothing new, so they don't change the version. Tests: the Worker's
+# src/guardians/join.rs (every kind it answers is here, and `days` is the
+# code's life) and Blue Eel's src/pages/join.rs (the page shows these
+# words).
+
+[[invitation]]
+kind = "second_guardian"
+title = "Join as a second guardian"
+asks = "A guardian on Blue Eel invites you to look after one of their learners with them, as a second parent or legal guardian."
+shares = [
+  "The learner's nickname and the picture they tap to start.",
+  "Starting and ending timed learner sessions for them on a tablet where you sign in.",
+  "The same say over the learner as the guardian who invited you. A learner has at most two guardians.",
+]
+never = [
+  "Your email or name, or theirs: neither guardian sees the other's.",
+  "The learner's practice and drawings, which stay on the tablet they practiced on.",
+  "Any other learner either of you looks after.",
+]
+days = 14

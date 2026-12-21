@@ -100,7 +100,12 @@ fn a_guardian_sees_their_learners_and_forms() {
 fn an_invite_code_is_text_to_pass_on_in_blue_eel() {
     let html = render(wire().page, None);
     assert!(html.contains("K7M2-QX9P-WR"));
-    assert!(html.contains("sign in to Blue Eel"));
+    // One invitation shape (sparkhill decision 0008 item 8): the link, its
+    // QR code and the short code.
+    assert!(html.contains("https://blue-eel.jimhillr.com/join#code=K7M2QX9PWR"));
+    assert!(html.contains("aria-label=\"QR code of the invitation link\""));
+    assert!(html.contains("sign in with their own jimhillr account"));
+    assert!(html.contains("href=\"/join\""));
     assert!(!html.contains("management app"));
     assert!(!html.contains("pair"), "nothing about devices");
 }
@@ -136,7 +141,10 @@ fn closed_countries_and_refusals_say_so() {
 fn the_page_links_nowhere_and_loads_no_script() {
     let html = render(wire().page, None);
     assert!(!html.contains("github") && !html.contains("gitlab"));
-    assert!(!html.contains("href=") && !html.contains("<script"));
+    // Its only link is Blue Eel's own invitation page.
+    let hrefs: Vec<&str> = html.split("href=\"").skip(1).collect();
+    assert!(hrefs.iter().all(|h| h.starts_with("/join\"")), "{hrefs:?}");
+    assert!(!html.contains("<script"));
 }
 
 #[test]

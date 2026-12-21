@@ -152,6 +152,12 @@ access = "auth0"
 data = "personal"
 notes = "Guardian accounts and learner profiles (src/guardians.rs, sparkhill decision 0006 phase 1). 503 while GUARDIAN_SIGN_UP is off. Called by the management app (same origin) and by Blue Eel's guardian mode (decision 0006 item 13): CORS only for LEARNER_ORIGINS, a 403 to any other browser origin. Needs a verified email; sign-up also needs consent.toml reviewed (or open_while_review_pending, Jim 2026-12-14) and the CF-IPCountry listed there (US only, level 0 only). POST answers the neutral adult question (year never kept; under 18 blocks every adult role), adds a learner (nickname and a picture name only, unknown fields refused, up to 10), makes a 14-day invite code (random from crypto.getRandomValues, only its SHA-256 kept) or accepts an invite (up to 2 guardians). Another guardian's learner gets the same 404 as none."
 [[surface.endpoint]]
+path = "/api/join"
+methods = ["POST", "OPTIONS"]
+access = "public"
+data = "public"
+notes = "What kind of invitation a code opens, for Blue Eel's /join page before sign-in (src/guardians/join.rs, sparkhill decision 0008 item 8). No token. 503 while GUARDIAN_SIGN_UP is off. 10 calls a minute per IP (JOIN_IP_LIMITER) before the body is read. POST {code} answers only the kind and when it ends, never who made it, for which learner, or an email; a wrong, used or expired code answers the same 404. Reads one code row and writes nothing. POST, so codes never sit in an address or a log line. Threat SPK-T20."
+[[surface.endpoint]]
 path = "/api/learner/session"
 methods = ["GET", "POST", "OPTIONS"]
 access = "auth0"
@@ -323,3 +329,11 @@ stride = "information-disclosure"
 what = "A website visitor's visit is seen by an outside service: Cloudflare Web Analytics on every page, or Nextdoor and dyslexiaida.org when they follow a link."
 mitigation = "Cloudflare Web Analytics sets no cookie and keeps no personal data; it is on for the website only, never for Blue Eel (SPRK-006: infra's web_apps() leaves blue_eel without .web_analytics(), and a zones.rs test keeps every zone from injecting the beacon). Outside links open with rel=\"noopener noreferrer\" and the site sends Referrer-Policy strict-origin-when-cross-origin, so Nextdoor and dyslexiaida.org learn only that the visitor came from the site, and nothing is sent unless the visitor clicks."
 surface = "website"
+
+[[threat]]
+id = "SPK-T20"
+stride = "information-disclosure"
+what = "The public invitation page, /join, and /api/join behind it, tell a stranger something about a family: who invited whom, which learner, an email; or let a guesser find live codes by trying many."
+mitigation = "Before sign-in /api/join answers only the kind of invitation and when it ends; the page shows the learner notice's words for that kind (docs/privacy/learner-notice.toml [[invitation]]), which name no person, learner or email, and tests hold both to that. A code is one of about 10^15 (SPK-T11); /api/join allows 10 lookups a minute per IP (JOIN_IP_LIMITER, before the body is read) and accepting still allows 5 wrong codes an hour per account. Codes travel in the link's fragment (/join#code=...), which browsers never send to a server or in a Referer, and the page drops it from the address bar at once and keeps it in sessionStorage for the sign-in only, forgetting it once the invitation is accepted or declined; the lookup is a POST with no cookie and no referrer. Tests: blue_eel_manage_worker/src/guardians/join.rs, src/api.rs, src/guard/tests.rs; blue_eel/src/guardian_mode/invitation.rs, src/pages/join.rs, e2e/join.spec.ts."
+surface = "api"
+covers = ["cloudflare-d1"]

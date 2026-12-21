@@ -2,6 +2,7 @@ pub mod capital;
 pub mod congratulations;
 pub mod grown_ups;
 pub mod home;
+pub mod join;
 pub mod letter;
 pub mod my_learners;
 pub mod not_found;

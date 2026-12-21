@@ -17,6 +17,7 @@
 
 pub mod check;
 pub mod consent;
+pub mod join;
 pub mod route;
 pub mod tables;
 pub mod wire;
@@ -88,6 +89,7 @@ struct CodeRow {
     code_hash: String,
     learner_id: String,
     made_by: String,
+    expires_at: i64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -471,7 +473,7 @@ async fn live_code<D: Db>(
     let rows: Vec<CodeRow> = db
         .all(
             &Select::all(&CODES)
-                .columns(&["code_hash", "learner_id", "made_by"])
+                .columns(&["code_hash", "learner_id", "made_by", "expires_at"])
                 .filter("code_hash", Op::Eq, check::hash(&code))
                 .filter("kind", Op::Eq, kind)
                 .filter("expires_at", Op::Gt, at(now))
@@ -482,7 +484,8 @@ async fn live_code<D: Db>(
     Ok(rows.into_iter().next())
 }
 
-const WRONG_CODE: &str = "that code isn't right or has expired";
+/// What a code that opens nothing is told, signed in or not.
+pub const WRONG_CODE: &str = "that code isn't right or has expired";
 
 /// Wrong invite codes one account may type in [`WRONG_CODES_WINDOW`]
 /// before the Worker stops checking them (threat SPK-T11). A code is 10

@@ -34,7 +34,7 @@ pub mod tracings;
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
-    use crate::{access, api, guard, learners, sessions, status};
+    use crate::{access, api, guard, guardians, learners, sessions, status};
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
     use product_db::ProductDb;
@@ -68,6 +68,9 @@ mod worker_glue {
         }
         if route == api::Route::LearnerSession {
             return session_call(req, &env, route, &method).await;
+        }
+        if route == api::Route::Join {
+            return join_call(req, &env, ip.as_deref()).await;
         }
         if route.is_learners() {
             return learner_call(req, &env, route, &method).await;
@@ -314,6 +317,33 @@ mod worker_glue {
         respond(answer, &headers)
     }
 
+    /// What a code opens, for Blue Eel's `/join` page (sparkhill decision
+    /// 0008 item 8): no token, so its own per-IP limit comes first, before
+    /// the body or the database is read (threat SPK-T20).
+    async fn join_call(mut req: Request, env: &Env, ip: Option<&str>) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(&req)
+            && let Some(refused) = cors(&req, env, &headers)?
+        {
+            return Ok(refused);
+        }
+        let limiter = Binding(env.rate_limiter(guardians::join::JOIN_LIMITER).ok());
+        if let Some(refused) = guard::limit(&limiter, ip, false).await {
+            worker::console_log!("refused a join call: {}", refused.status);
+            return respond(refused, &headers);
+        }
+        let on = switch(env, "GUARDIAN_SIGN_UP");
+        let body = if on {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let db = if on { open_db(env) } else { None };
+        let now = worker::Date::now().as_millis() / 1000;
+        let answer = guardians::join::preview(db.as_ref(), &body, now, on).await;
+        respond(answer, &headers)
+    }
+
     /// Whether the request comes from this Worker's own pages (the
     /// static page, which calls nothing), whose browser sends its own origin on a `POST`.
     fn same_origin(req: &Request) -> bool {
@@ -431,6 +461,7 @@ mod worker_glue {
                     guard::STATUS_LIMITER,
                     learners::limit::KEY_LIMITER,
                     learners::limit::IP_LIMITER,
+                    guardians::join::JOIN_LIMITER,
                 ]
                 .iter()
                 .all(|b| env.rate_limiter(b).is_ok()),
