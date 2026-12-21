@@ -327,11 +327,17 @@ docker run --read-only -p 8080:8080 bear_down_compute
 curl -X POST localhost:8080/compute -d '{"current":null,"pending":[]}'
 ```
 
-It is a static musl binary on distroless `static`, about 3.4 MB
+It is a static musl binary on distroless `static`, about 3.7 MB
 compressed. musl's own allocator held the simulator's threads on one lock
 (2,000 seasons took 32 seconds instead of 1), so that build uses mimalloc;
 a full 100,000-season week took 41 seconds on four cores against 35 for
 the glibc build, with the same numbers.
+
+Its HTTPS, like every `bear_down` download, is `rustls` on `aws-lc-rs`
+with the hybrid post-quantum key exchange `X25519MLKEM768` offered first,
+and trusts the roots in the base's `/etc/ssl/certs` rather than a bundled
+list (security rule 6, IMG-004; `cli/src/tls.rs`). `aws-lc-rs` builds in
+the Alpine stage with no extra packages.
 
 ## The record
 

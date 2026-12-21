@@ -13,7 +13,8 @@
 //! `injuries.json`; see `injuries.rs`. `bear_down odds` writes the SQL that
 //! keeps a computation's odds in D1 and checks the current key; see
 //! `odds.rs`. `bear_down compute serve` answers the odds Container's
-//! `POST /compute`; see `compute/mod.rs`.
+//! `POST /compute`; see `compute/mod.rs`. Every HTTPS call is post-quantum;
+//! see `tls.rs`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
 //! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
@@ -57,6 +58,7 @@ mod stale;
 mod standings;
 mod stats;
 mod stats_page;
+mod tls;
 mod watch;
 mod week_ahead;
 mod why;
@@ -170,6 +172,7 @@ fn usage() -> String {
 }
 
 fn main() -> ExitCode {
+    tls::install();
     let mut args = std::env::args().skip(1).peekable();
     let result = match args.peek().map(String::as_str) {
         Some("backtest") => {
