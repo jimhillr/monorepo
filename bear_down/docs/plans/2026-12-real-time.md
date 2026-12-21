@@ -130,6 +130,10 @@ browser can do three honest things without any server:
   `bear_down_core`, scored against past seasons like the rest of the
   model) and move the team's odds along the published swing. It is
   labeled an estimate, and the next full simulation replaces it.
+  The model is in place and scored: `bear_down_core::live_chance`, in
+  the [model scorecard](../model-scorecard.md#in-game-win-chances) (a
+  Brier score of 0.127 on 2019 to 2025 against nflverse's 0.120, which
+  also knows the down and field position).
 - **The playoff picture if scores hold.** The standings and tiebreaker
   code in `bear_down_core` has no I/O and is fast, so it can run in the
   page: "as it stands, the Bears are the 3 seed".

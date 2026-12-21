@@ -45,6 +45,8 @@ mod help;
 mod injuries;
 mod injuries_page;
 mod inputs;
+mod live_scorecard;
+mod live_snapshots;
 mod money;
 mod odds;
 mod page;
@@ -189,6 +191,9 @@ fn main() -> ExitCode {
         Some("odds") => odds::parse_args(args.skip(1)).and_then(|args| odds::run(&args)),
         Some("compute") => compute::parse_args(args.skip(1)).and_then(|args| compute::run(&args)),
         Some("record") => record::parse_args(args.skip(1)).and_then(|args| record::run(&args)),
+        Some("live-snapshots") => {
+            live_snapshots::parse_args(args.skip(1)).and_then(|args| live_snapshots::run(&args))
+        }
         Some("stats") => stats::parse_args(args.skip(1)).and_then(|args| stats::run(&args)),
         _ => parse_args(args).and_then(|args| run(&args)),
     };

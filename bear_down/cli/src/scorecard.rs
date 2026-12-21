@@ -30,6 +30,8 @@ pub struct Scorecard {
     /// Elo's playoff-game scores for each change tried, on the earlier and
     /// the later half of the seasons.
     pub playoff_tweaks: Vec<(PlayoffTweak, Option<Scores>, Option<Scores>)>,
+    /// The in-game win chance, when the play-by-play snapshots were read.
+    pub live: Option<crate::live_scorecard::LiveCard>,
 }
 
 /// The divisors compared with [`SPREAD_SIGMA`].
@@ -316,6 +318,9 @@ pub fn render(card: &Scorecard, date: &str) -> String {
     single_games(&mut out, card);
     weeks_ahead(&mut out, card);
     season_odds(&mut out, card);
+    if let Some(live) = &card.live {
+        crate::live_scorecard::render(&mut out, live);
+    }
     out.truncate(out.trim_end().len());
     out.push('\n');
     out
