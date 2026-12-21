@@ -10,11 +10,13 @@ use crate::components::page_head::{self, PageHead};
 use crate::components::sign_in_here::SignInHere;
 use crate::learner_session::{self as session, Learner, Phase, Session};
 use crate::modes::{self, ModeDeclaration};
+use crate::progress::js_string;
 use crate::settings::{self, Settings};
 use crate::technique::Technique;
 use crate::{SettingsSaved, place, progress};
 use dioxus::document::eval;
 use dioxus::prelude::*;
+use serde::{Deserialize, Serialize};
 use sparkhill_tracing::modes::DECLARED;
 
 const FIELD: &str = "font-size: 1.05rem; padding: 10px 12px; border: 2px solid #178CA4; border-radius: 8px; background: white; width: 100%; box-sizing: border-box;";
@@ -56,6 +58,80 @@ impl Level {
             Level::Capitals => Route::Capital {},
         }
     }
+
+    /// The level [`Level::name`] names.
+    #[must_use]
+    pub fn parse(name: &str) -> Option<Level> {
+        Level::ALL.into_iter().find(|l| l.name() == name)
+    }
+}
+
+/// What a guardian last picked for one learner's session (sparkhill
+/// decision 0008 item 5), kept on this device under [`choices_key`], so
+/// the learner's **Start** on My learners opens the form filled in and a
+/// usual day is two taps. It holds only the form's choices and is never
+/// sent.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LastChoices {
+    pub level: String,
+    pub sequence: String,
+    pub technique: String,
+    pub minutes: u16,
+}
+
+/// `sessionStorage` key naming the learner whose **Start** was pressed on
+/// My learners, read once by the form.
+pub const PICKED_KEY: &str = "blueeel.start_for";
+
+/// `localStorage` key for the learner with ID `id`'s [`LastChoices`],
+/// named like their practice (`progress::session_learner`).
+#[must_use]
+pub fn choices_key(id: &str) -> String {
+    format!("blueeel.session_choices.{}", progress::session_learner(id))
+}
+
+impl LastChoices {
+    /// JavaScript that keeps these choices for the learner with ID `id`.
+    #[must_use]
+    pub fn save_js(&self, id: &str) -> String {
+        let json = serde_json::to_string(self).unwrap_or_default();
+        format!(
+            "try {{ localStorage.setItem({}, {}); }} catch (e) {{}}",
+            js_string(&choices_key(id)),
+            js_string(&json)
+        )
+    }
+
+    /// The choices [`load_choices_js`] returned, if any were kept.
+    #[must_use]
+    pub fn parse(saved: &str) -> Option<LastChoices> {
+        serde_json::from_str(saved).ok()
+    }
+}
+
+/// JavaScript that returns the learner with ID `id`'s kept choices, or "".
+#[must_use]
+pub fn load_choices_js(id: &str) -> String {
+    progress::load_js(&choices_key(id))
+}
+
+/// JavaScript that names the learner with ID `id` for the form to pick.
+#[must_use]
+pub fn pick_js(id: &str) -> String {
+    format!(
+        "try {{ sessionStorage.setItem({}, {}); }} catch (e) {{}}",
+        js_string(PICKED_KEY),
+        js_string(id)
+    )
+}
+
+/// JavaScript that returns the learner [`pick_js`] named, once, or "".
+#[must_use]
+pub fn take_pick_js() -> String {
+    format!(
+        "try {{ const k = {}; const id = sessionStorage.getItem(k) || ''; sessionStorage.removeItem(k); return id; }} catch (e) {{ return ''; }}",
+        js_string(PICKED_KEY)
+    )
 }
 
 /// The line that says which expert setup a learner's session applies:
@@ -118,6 +194,35 @@ pub fn StartSession() -> Element {
     }
 }
 
+/// Fills the form with the choices kept for the learner with ID `id`, if
+/// any, leaving a length the Worker no longer offers as it is.
+async fn fill(
+    id: &str,
+    lengths: &[u16],
+    mut level: Signal<Level>,
+    mut sequence: Signal<String>,
+    mut technique: Signal<Technique>,
+    mut minutes: Signal<u16>,
+) {
+    let kept = eval(&load_choices_js(id))
+        .join::<String>()
+        .await
+        .unwrap_or_default();
+    let Some(last) = LastChoices::parse(&kept) else {
+        return;
+    };
+    if let Some(l) = Level::parse(&last.level) {
+        level.set(l);
+    }
+    sequence.set(last.sequence);
+    if let Some(t) = Technique::parse(&last.technique) {
+        technique.set(t);
+    }
+    if lengths.contains(&last.minutes) {
+        minutes.set(last.minutes);
+    }
+}
+
 /// The form, for the guardian with `token`.
 #[component]
 fn SessionForm(token: String) -> Element {
@@ -154,13 +259,23 @@ fn SessionForm(token: String) -> Element {
             sequence.set(loaded.sequence.clone());
             technique.set(loaded.technique);
             saved.set(loaded);
+            // A learner's Start on My learners names them.
+            let picked = eval(&take_pick_js())
+                .join::<String>()
+                .await
+                .unwrap_or_default();
             let answer = call(&token, None).await;
             if let Some(fresh) = session::page(&answer.body).filter(|_| answer.status == 200) {
-                if learner().is_none_or(|id| !fresh.learners.iter().any(|l| l.id == id)) {
+                if fresh.learners.iter().any(|l| l.id == picked) {
+                    learner.set(Some(picked));
+                } else if learner().is_none_or(|id| !fresh.learners.iter().any(|l| l.id == id)) {
                     learner.set(fresh.learners.first().map(|l| l.id.clone()));
                 }
                 if !fresh.lengths.contains(&minutes()) {
                     minutes.set(default_length(&fresh.lengths));
+                }
+                if let Some(id) = learner() {
+                    fill(&id, &fresh.lengths, level, sequence, technique, minutes).await;
                 }
                 phase.set(Phase::Choosing { token, page: fresh });
             }
@@ -205,6 +320,14 @@ fn SessionForm(token: String) -> Element {
             ends_at,
         };
         let _ = eval(&session::save_js(&running)).join::<String>().await;
+        // Kept for this learner's next Start on My learners.
+        let last = LastChoices {
+            level: level.name().to_owned(),
+            sequence: sequence.clone(),
+            technique: technique.as_str().to_owned(),
+            minutes,
+        };
+        let _ = eval(&last.save_js(&chosen.id)).join::<String>().await;
         // What the guardian picked, kept as the device's settings; the
         // learner's practice is kept under their ID (`settings::learner`).
         let picked = Settings {
@@ -279,7 +402,14 @@ fn SessionForm(token: String) -> Element {
                                 checked: learner().as_deref() == Some(l.id.as_str()),
                                 onchange: {
                                     let id = l.id.clone();
-                                    move |_| learner.set(Some(id.clone()))
+                                    let lengths = page.lengths.clone();
+                                    move |_| {
+                                        learner.set(Some(id.clone()));
+                                        let (id, lengths) = (id.clone(), lengths.clone());
+                                        spawn(async move {
+                                            fill(&id, &lengths, level, sequence, technique, minutes).await;
+                                        });
+                                    }
                                 },
                             }
                             Picture { name: l.avatar.clone() }
@@ -373,6 +503,33 @@ mod tests {
             live,
             format!("Expert setup applied: {} on.", LIVE_FEEDBACK.name)
         );
+    }
+
+    #[test]
+    fn a_learner_s_last_choices_are_kept_beside_their_practice() {
+        let last = LastChoices {
+            level: Level::Words.name().to_owned(),
+            sequence: "hi, fun".to_owned(),
+            technique: Technique::Pattern.as_str().to_owned(),
+            minutes: 15,
+        };
+        assert_eq!(choices_key("l1"), "blueeel.session_choices.@l1");
+        let js = last.save_js("l1");
+        assert!(js.contains(r#"localStorage.setItem("blueeel.session_choices.@l1""#));
+        let json = serde_json::to_string(&last).unwrap_or_default();
+        assert_eq!(LastChoices::parse(&json), Some(last));
+        assert_eq!(LastChoices::parse(""), None);
+        assert_eq!(Level::parse("Words"), Some(Level::Words));
+        assert_eq!(Level::parse("Moon"), None);
+        assert!(load_choices_js("l1").contains(r#"getItem("blueeel.session_choices.@l1")"#));
+    }
+
+    #[test]
+    fn start_names_the_learner_once_in_session_storage() {
+        assert!(pick_js("l'1").contains(r#"sessionStorage.setItem("blueeel.start_for", "l'1")"#));
+        let take = take_pick_js();
+        assert!(take.contains("sessionStorage.removeItem(k)"));
+        assert!(!take.contains("fetch"));
     }
 
     #[test]

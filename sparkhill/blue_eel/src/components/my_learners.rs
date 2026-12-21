@@ -1,28 +1,37 @@
 //! My learners, in guardian mode (`guardian_mode.rs`, sparkhill decision
-//! 0006 item 13): the notice and the neutral adult question for a
-//! newcomer, then the guardian's learners, adding one, and inviting or
+//! 0006 item 13), the guardian's home (decision 0008 item 5). A newcomer,
+//! or a guardian with no learner yet, gets **Set up your family** here
+//! (`set_up_family.rs`): about you, what Blue Eel keeps, your first
+//! learner, start practicing. Afterwards the page lists the guardian's
+//! learners, each with **Start**, which opens the session form with that
+//! learner's last choices filled in, then adding one, and inviting or
 //! joining as a second guardian. [`GuardianPanel`] only renders what it is
 //! given, so the SSR tests check it natively; [`MyLearners`] loads it and
 //! sends what the guardian does.
 
+use crate::Route;
+use crate::carry_over;
 use crate::components::learner_session::Picture;
+use crate::components::set_up_family::{BringOver, SetUpFamily};
 use crate::guardian_mode::wire::{
-    Adult, Code, GUARDIAN_PATH, GuardianAction, GuardianPage, LearnerProfile, MAX_GUARDIANS,
-    MAX_LEARNERS, NoticeItem, Role,
+    Code, GUARDIAN_PATH, GuardianAction, GuardianPage, LearnerProfile, MAX_GUARDIANS, MAX_LEARNERS,
+    NoticeItem,
 };
 use crate::guardian_mode::{self, Loaded};
 use crate::learner_session::{Answer, call_path_js};
+use crate::pages::start_session;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::AVATARS;
 
-const CARD: &str = "background: white; border: 2px solid #178CA4; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;";
-const BUTTON: &str = "background-color: #0E7A80; color: white; border: none; padding: 10px 14px; border-radius: 8px; font-size: 1rem; cursor: pointer; align-self: flex-start;";
-const QUIET_BUTTON: &str = "background: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 8px 12px; border-radius: 8px; font-size: 0.95rem; cursor: pointer; align-self: flex-start;";
-const FIELD: &str = "display: flex; flex-direction: column; gap: 4px; font-weight: 600;";
-const INPUT: &str = "font-size: 1rem; padding: 8px; border: 2px solid #178CA4; border-radius: 8px;";
-const NOTE: &str = "margin: 0; font-size: 0.9rem; color: #3D5A6C;";
-const FAILED: &str = "margin: 0; color: #9B1C1C;";
+pub(crate) const CARD: &str = "background: white; border: 2px solid #178CA4; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;";
+pub(crate) const BUTTON: &str = "background-color: #0E7A80; color: white; border: none; padding: 10px 14px; border-radius: 8px; font-size: 1rem; cursor: pointer; align-self: flex-start; min-height: 44px;";
+pub(crate) const QUIET_BUTTON: &str = "background: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 8px 12px; border-radius: 8px; font-size: 0.95rem; cursor: pointer; align-self: flex-start; min-height: 44px;";
+pub(crate) const FIELD: &str = "display: flex; flex-direction: column; gap: 4px; font-weight: 600;";
+pub(crate) const INPUT: &str =
+    "font-size: 1rem; padding: 8px; border: 2px solid #178CA4; border-radius: 8px;";
+pub(crate) const NOTE: &str = "margin: 0; font-size: 0.9rem; color: #3D5A6C;";
+pub(crate) const FAILED: &str = "margin: 0; color: #9B1C1C;";
 
 /// `GET` (no `action`) or `POST` one to the Worker with `token`.
 async fn send(token: &str, action: Option<&GuardianAction>) -> Result<GuardianPage, String> {
@@ -36,25 +45,77 @@ async fn send(token: &str, action: Option<&GuardianAction>) -> Result<GuardianPa
     guardian_mode::read(answer.status, &answer.body)
 }
 
+/// Whether `page` starts with Set up your family: the adult hasn't
+/// confirmed they are a guardian, or has no learner yet.
+#[must_use]
+pub fn needs_set_up(page: &GuardianPage) -> bool {
+    !page.adult.as_ref().is_some_and(|a| a.guardian) || page.learners.is_empty()
+}
+
+/// The learner in `after` that isn't in `before`: the one just added.
+#[must_use]
+pub fn added(before: &GuardianPage, after: &GuardianPage) -> Option<LearnerProfile> {
+    after
+        .learners
+        .iter()
+        .find(|l| !before.learners.iter().any(|b| b.id == l.id))
+        .cloned()
+}
+
+/// Opens the session form with the learner `id` picked and their last
+/// choices filled in (`pages/start_session.rs`).
+pub(crate) fn start(id: &str) {
+    eval(&start_session::pick_js(id));
+    navigator().push(Route::StartSession {});
+}
+
 /// My learners for the guardian with `token`: loads the page once, then
-/// sends each action and shows the Worker's answer.
+/// sends each action and shows the Worker's answer. On the first run it
+/// also finds the guest practice on this device and, when the guardian
+/// asks, copies it to the learner they add (`carry_over.rs`).
 #[component]
 pub fn MyLearners(token: String) -> Element {
     let mut page = use_signal(|| None::<Result<GuardianPage, String>>);
     let mut error = use_signal(|| None::<String>);
     let mut busy = use_signal(|| false);
+    let mut setting_up = use_signal(|| None::<bool>);
+    let mut guests = use_signal(Vec::<String>::new);
+    let mut bring = use_signal(|| None::<String>);
+    let mut brought = use_signal(|| None::<usize>);
     let loading = token.clone();
     use_future(move || {
         let token = loading.clone();
-        async move { page.set(Some(send(&token, None).await)) }
+        async move {
+            let names = eval(&carry_over::names_js())
+                .join::<String>()
+                .await
+                .unwrap_or_default();
+            guests.set(carry_over::parse_names(&names));
+            let first = send(&token, None).await;
+            if let Ok(p) = &first {
+                setting_up.set(Some(needs_set_up(p)));
+            }
+            page.set(Some(first));
+        }
     });
     let on_action = EventHandler::new(move |action: GuardianAction| {
         let token = token.clone();
         spawn(async move {
             busy.set(true);
             error.set(None);
+            let before = page.read().clone().and_then(Result::ok);
             match send(&token, Some(&action)).await {
-                Ok(next) => page.set(Some(Ok(next))),
+                Ok(next) => {
+                    let new = before.as_ref().and_then(|b| added(b, &next));
+                    if let (Some(from), Some(learner)) = (bring(), new) {
+                        let copied = eval(&carry_over::copy_js(&from, &learner.id))
+                            .join::<String>()
+                            .await
+                            .unwrap_or_default();
+                        brought.set(Some(copied.parse().unwrap_or(0)));
+                    }
+                    page.set(Some(Ok(next)));
+                }
                 Err(words) => error.set(Some(words)),
             }
             busy.set(false);
@@ -63,7 +124,19 @@ pub fn MyLearners(token: String) -> Element {
     let loaded: Loaded = page.read().clone();
     rsx! {
         match loaded {
-            Some(Ok(page)) => rsx! { GuardianPanel { page, error: error(), busy: busy(), on_action } },
+            Some(Ok(page)) => rsx! {
+                GuardianPanel {
+                    page,
+                    error: error(),
+                    busy: busy(),
+                    on_action,
+                    setting_up: setting_up().unwrap_or(false),
+                    guests: guests(),
+                    brought: brought(),
+                    on_bring: move |from: Option<String>| bring.set(from),
+                    on_done: move |()| setting_up.set(Some(false)),
+                }
+            },
             Some(Err(words)) => rsx! { p { role: "alert", style: FAILED, "{words}" } },
             None => rsx! { p { role: "status", style: NOTE, "Loading your learners…" } },
         }
@@ -71,23 +144,29 @@ pub fn MyLearners(token: String) -> Element {
 }
 
 /// Everything on My learners for `page`. `error` is the last action's
-/// refusal, and `busy` whether one is on its way.
+/// refusal, and `busy` whether one is on its way. While `setting_up`, the
+/// page is Set up your family, which offers to bring over `guests`'
+/// practice (`on_bring` says whose) and says how much was `brought`;
+/// `on_done` leaves it for the guardian's home.
 #[component]
 pub fn GuardianPanel(
     page: GuardianPage,
     error: Option<String>,
     busy: bool,
     on_action: EventHandler<GuardianAction>,
+    #[props(default)] setting_up: bool,
+    #[props(default)] guests: Vec<String>,
+    #[props(default)] brought: Option<usize>,
+    #[props(default)] on_bring: EventHandler<Option<String>>,
+    #[props(default)] on_done: EventHandler<()>,
 ) -> Element {
     let guardian = page.adult.as_ref().is_some_and(|a| a.guardian);
+    let setting_up = setting_up || !guardian;
     rsx! {
         section {
             class: "my-learners",
             "aria-label": "My learners",
             style: "display: flex; flex-direction: column; gap: 12px;",
-            p { style: NOTE,
-                "If you are a learner's parent or legal guardian, add them here. A learner is a nickname and a picture you pick, never an account."
-            }
             if !page.open {
                 p { role: "status", style: CARD,
                     "Guardian accounts aren't open where you are yet. Nothing you could add is kept until they are."
@@ -99,15 +178,12 @@ pub fn GuardianPanel(
             if let Some(code) = page.code.clone() {
                 CodeCard { code }
             }
-            if !guardian {
-                AdultQuestion {
-                    notice: page.notice,
-                    items: page.notice_items.clone(),
-                    adult: page.adult.clone(),
-                    busy,
-                    on_action,
-                }
+            if setting_up {
+                SetUpFamily { page, guests, brought, busy, on_action, on_bring, on_done }
             } else {
+                p { style: NOTE,
+                    "Press Start on a learner to hand them the tablet for a set time. A learner is a nickname and a picture you pick, never an account."
+                }
                 for learner in page.learners.clone() {
                     LearnerCard { key: "{learner.id}", learner, busy, on_action }
                 }
@@ -152,90 +228,8 @@ pub fn NoticeList(items: Vec<NoticeItem>) -> Element {
     }
 }
 
-/// The notice, then the neutral adult question (decision 0006 item 2): a
-/// year of birth with no hint which answer passes, never kept.
-#[component]
-fn AdultQuestion(
-    notice: u32,
-    items: Vec<NoticeItem>,
-    adult: Option<Adult>,
-    busy: bool,
-    on_action: EventHandler<GuardianAction>,
-) -> Element {
-    let mut year = use_signal(String::new);
-    let mut role = use_signal(|| Role::Guardian);
-    let mut wrong = use_signal(|| false);
-    let educator = adult.is_some_and(|a| a.educator);
-    rsx! {
-        section { style: CARD, "aria-labelledby": "notice-title",
-            h2 { id: "notice-title", style: "margin: 0; font-size: 1rem;", "Before you start" }
-            if educator {
-                p { style: "margin: 0;", "You confirmed you are an educator. To add learners of your own, confirm you are their parent or legal guardian too." }
-            }
-            NoticeList { items }
-            p { style: NOTE, "Notice version {notice}." }
-        }
-        form {
-            style: CARD,
-            onsubmit: move |e: FormEvent| {
-                e.prevent_default();
-                match year().trim().parse::<u16>() {
-                    Ok(birth_year) => {
-                        wrong.set(false);
-                        on_action.call(GuardianAction::ConfirmAdult { role: role(), birth_year, notice });
-                    }
-                    Err(_) => wrong.set(true),
-                }
-            },
-            fieldset { style: "border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;",
-                legend { style: "font-weight: 600;", "Which are you here as?" }
-                label {
-                    input {
-                        r#type: "radio",
-                        name: "role",
-                        value: "guardian",
-                        checked: role() == Role::Guardian,
-                        onchange: move |_| role.set(Role::Guardian),
-                    }
-                    " A learner's parent or legal guardian"
-                }
-                if !educator {
-                    label {
-                        input {
-                            r#type: "radio",
-                            name: "role",
-                            value: "educator",
-                            checked: role() == Role::Educator,
-                            onchange: move |_| role.set(Role::Educator),
-                        }
-                        " An educator"
-                    }
-                }
-            }
-            label { style: FIELD,
-                "What year were you born?"
-                input {
-                    r#type: "text",
-                    name: "birth-year",
-                    inputmode: "numeric",
-                    autocomplete: "off",
-                    maxlength: 4,
-                    style: INPUT,
-                    value: "{year}",
-                    oninput: move |e| year.set(e.value()),
-                }
-            }
-            if wrong() {
-                p { role: "alert", style: FAILED, "Type the year as four digits." }
-            }
-            p { style: NOTE, "We use it once and never keep it." }
-            button { r#type: "submit", style: BUTTON, disabled: busy, "Continue" }
-        }
-    }
-}
-
-/// One learner: their picture and nickname, and inviting a second
-/// guardian.
+/// One learner: their picture and nickname, **Start** for their session,
+/// and inviting a second guardian.
 #[component]
 fn LearnerCard(
     learner: LearnerProfile,
@@ -248,13 +242,21 @@ fn LearnerCard(
         "You look after them."
     };
     let invite_id = learner.id.clone();
+    let start_id = learner.id.clone();
     rsx! {
-        article { style: CARD,
+        article { class: "learner-card", style: CARD,
             h2 { style: "margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;",
                 Picture { name: learner.avatar.clone(), size: 36 }
                 "{learner.nickname}"
             }
             p { style: NOTE, "{others}" }
+            button {
+                r#type: "button",
+                style: BUTTON,
+                aria_label: "Start {learner.nickname}'s session",
+                onclick: move |_| start(&start_id),
+                "Start"
+            }
             if usize::from(learner.guardians) < MAX_GUARDIANS {
                 button {
                     r#type: "button",
@@ -268,20 +270,31 @@ fn LearnerCard(
     }
 }
 
-/// Add a learner: a nickname and one of Blue Eel's pictures.
+/// Add a learner: a nickname and one of Blue Eel's pictures. On the first
+/// run, `title` names the step, and it offers to bring over `guests'`
+/// practice; `on_bring` says whose, just before the learner is added.
 #[component]
-fn AddLearner(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
+pub(crate) fn AddLearner(
+    busy: bool,
+    on_action: EventHandler<GuardianAction>,
+    #[props(default = "Add a learner".to_owned())] title: String,
+    #[props(default)] guests: Vec<String>,
+    #[props(default)] on_bring: EventHandler<Option<String>>,
+) -> Element {
     let mut nickname = use_signal(String::new);
     let mut picked = use_signal(|| AVATARS[0].name);
+    let preselected = carry_over::preselected(&guests);
+    let mut from = use_signal(|| preselected);
     rsx! {
         form {
             style: CARD,
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
+                on_bring.call(from());
                 on_action.call(GuardianAction::AddLearner { nickname: nickname().trim().to_owned(), avatar: picked().to_owned() });
                 nickname.set(String::new());
             },
-            h2 { style: "margin: 0; font-size: 1rem;", "Add a learner" }
+            h2 { style: "margin: 0; font-size: 1rem;", "{title}" }
             label { style: FIELD,
                 "Nickname"
                 input {
@@ -310,6 +323,9 @@ fn AddLearner(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
                         "{a.label}"
                     }
                 }
+            }
+            if !guests.is_empty() {
+                BringOver { guests, from: from(), on_pick: move |picked: Option<String>| from.set(picked) }
             }
             button { r#type: "submit", style: BUTTON, disabled: busy || nickname().trim().is_empty(), "Add learner" }
         }

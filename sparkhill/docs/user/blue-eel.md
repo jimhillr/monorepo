@@ -97,7 +97,7 @@ guardian, a teacher, or a reading or handwriting expert) signs in once:
    makes a free one. Blue Eel asks for your passkey or password every
    time, even if you signed in a minute ago.
 2. A new account is asked **What brings you here?**: **I'm a parent or
-   guardian** opens **My learners**, **I teach** opens **Practice
+   guardian** opens **Set up your family** on **My learners**, **I teach** opens **Practice
    settings** (pick the letters or words, then share that page's address
    with your class; class pages are on their way), and **I'm a reading or
    handwriting expert** opens the page where you ask to join. **Carry on
@@ -331,13 +331,28 @@ practice for a set time, all in Blue Eel:
    every time, even if you signed in a minute ago. A passkey is faster
    and safer: see
    [How to sign in with a passkey](../../auth_sdk/docs/user/README.md#how-to-sign-in-with-a-passkey).
-2. The first time, choose **I'm a parent or guardian**. On **My
-   learners**, read what Blue Eel keeps, answer the one question about
-   you, and add each learner with a nickname and a picture. You can also
-   invite a second guardian there, or join a learner with a code another
+2. The first time, choose **I'm a parent or guardian**. **My learners**
+   opens on **Set up your family**, four steps on one page:
+   1. **About you**: the year you were born, which Blue Eel uses once and
+      never keeps.
+   2. **What Blue Eel keeps**: read the notice and press **Agree and
+      continue**.
+   3. **Your first learner**: a nickname and a picture they tap. If
+      someone already practiced on this device without an account,
+      **Bring over the practice already on this device** copies that
+      practice to the new learner, so they carry on where they were. It
+      is a copy on the tablet; nothing is sent. When more than one name
+      has practice here, it brings none over until you pick whose.
+   4. **Start practicing**: **Start** opens the session form with that
+      learner picked.
+
+   After that, signing in opens **My learners**, your home: each learner
+   has **Start**, which opens the session form with the choices you made
+   for them last time, so a usual day is two taps. Add more learners
+   there, invite a second guardian, or join a learner with a code another
    guardian gave you (after 5 wrong codes in an hour, Blue Eel asks you
-   to wait an hour). After that, signing in opens **My learners**.
-3. Open **Start a session** in the left bar and set it up: the **Learner** (their picture), **What to practice**
+   to wait an hour).
+3. On the session form (also under **Start a session** in the left bar), check the **Learner** (their picture), **What to practice**
    (Letters, Words or Capitals), the **Sequence**, the **Technique** and
    **How long?** (15, 30, 45 or 60 minutes). The form says which expert
    setup, if any, the learner's practice already has. Press **Start**.

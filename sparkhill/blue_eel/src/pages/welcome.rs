@@ -2,8 +2,8 @@
 //! question, what brings you here. Three choices, each with one line on
 //! what happens next, and **Carry on as a guest**. The chip's **Add a
 //! role** opens the same page later. A choice starts that role's first
-//! run: a guardian's is the adult question on My learners (the guardian
-//! first-run to-do makes it one page), an expert's is asking to join on
+//! run: a guardian's is Set up your family on My learners
+//! (`components/set_up_family.rs`), an expert's is asking to join on
 //! the Experts page, and an educator, who has no pages of their own yet,
 //! makes a practice link from Practice settings.
 
@@ -45,7 +45,7 @@ impl Choice {
     pub fn next(self) -> &'static str {
         match self {
             Choice::Guardian => {
-                "Confirm you're an adult, add your learners, then start a timed session on this device."
+                "Set up your family in four short steps: about you, what Blue Eel keeps, your first learner, then their first session."
             }
             Choice::Educator => {
                 "Pick the letters or words in Practice settings, then share that page's address with your class. Class pages are on their way."

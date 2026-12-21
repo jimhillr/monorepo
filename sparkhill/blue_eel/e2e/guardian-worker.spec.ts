@@ -2,6 +2,7 @@ import { expect, test, type Page } from './csp';
 import { goToView } from './settings-panel';
 import { ManageWorker, missingTools } from './manage-worker';
 import { TestTenant } from './test-tenant';
+import { AUDIENCE, connect as connectWorker, signIn } from './worker-sign-in';
 
 /**
  * A guardian end to end (sparkhill decision 0006 items 2, 4 and 13): Blue
@@ -23,11 +24,6 @@ import { TestTenant } from './test-tenant';
  * run as the guardian persona.
  */
 
-const AUTH0 = 'https://account.jimhillr.com';
-/** Where Blue Eel calls the Worker (API_ORIGIN in src/share.rs). */
-const API_ORIGIN = 'https://api.blue-eel.jimhillr.com';
-/** The API Blue Eel asks Auth0 for (AUDIENCE in src/learner_session.rs), as wrangler.toml's AUTH0_AUDIENCE. */
-const AUDIENCE = 'https://jimhillr-blue-eel-manage.pages.dev/api';
 /** Blue Eel's own origin, the only one the tenant's token endpoint answers here. */
 const ORIGIN = new URL(process.env.BASE_URL ?? 'http://localhost:8080').origin;
 
@@ -63,54 +59,8 @@ test.afterAll(async () => {
   tenant = undefined;
 });
 
-/**
- * Plays Auth0 for the synthetic adult `name` and sends every call for the
- * Worker to the local one, from the United States (the one country
- * ../../authz/consent.toml opens). Returns the Authorization header of
- * every call to the Worker.
- */
-async function connect(page: Page, name: string): Promise<(string | undefined)[]> {
-  const token = tenant!.token(name, AUDIENCE);
-  const cors = {
-    'access-control-allow-origin': ORIGIN,
-    'access-control-allow-headers': 'authorization, content-type',
-    'access-control-allow-methods': 'GET, POST',
-  };
-  await page.route(`${AUTH0}/authorize**`, async (route) => {
-    const url = new URL(route.request().url());
-    const back = new URL(url.searchParams.get('redirect_uri') ?? '/');
-    back.searchParams.set('code', 'code-1');
-    back.searchParams.set('state', url.searchParams.get('state') ?? '');
-    await route.fulfill({ status: 302, headers: { location: back.toString() } });
-  });
-  await page.route(`${AUTH0}/oauth/token`, async (route) => {
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    await route.fulfill({
-      status: 200,
-      headers: { ...cors, 'content-type': 'application/json' },
-      body: JSON.stringify({ access_token: token, token_type: 'Bearer', expires_in: 3600 }),
-    });
-  });
-  const auth: (string | undefined)[] = [];
-  await page.route(`${API_ORIGIN}/**`, async (route) => {
-    const request = route.request();
-    if (request.method() !== 'OPTIONS') auth.push(request.headers()['authorization']);
-    const url = new URL(request.url());
-    const response = await route.fetch({
-      url: `${worker!.origin}${url.pathname}${url.search}`,
-      headers: { ...request.headers(), 'cf-ipcountry': 'US' },
-    });
-    await route.fulfill({ response });
-  });
-  return auth;
-}
-
-/** Signs in from the left bar's Sign in: the Worker's roles decide where it lands. */
-async function signIn(page: Page) {
-  await page.goto('/');
-  await goToView(page, /Sign in/);
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
-}
+/** Plays Auth0 for `name` and sends Blue Eel's calls to the local Worker. */
+const connect = (page: Page, name: string) => connectWorker(page, tenant!, worker!, name, ORIGIN);
 
 /** A new account answers the welcome page's question as a guardian. */
 async function pickGuardian(page: Page) {
@@ -127,7 +77,7 @@ test('a new guardian adds a learner and starts their session, and the Worker kee
   const view = page.getByRole('region', { name: 'My learners' });
   await expect(view).toContainText('Before you start');
   await view.getByLabel('What year were you born?').fill('1980');
-  await view.getByRole('button', { name: 'Continue' }).click();
+  await view.getByRole('button', { name: 'Agree and continue' }).click();
   await view.getByLabel('Nickname').fill('Robin');
   await view.getByLabel(/Otter/).check();
   await view.getByRole('button', { name: 'Add learner' }).click();
@@ -179,7 +129,7 @@ test('someone who answers as a child adds no learner and stays out', async ({ pa
   const view = page.getByRole('region', { name: 'My learners' });
   const thisYear = new Date().getUTCFullYear();
   await view.getByLabel('What year were you born?').fill(String(thisYear - 10));
-  await view.getByRole('button', { name: 'Continue' }).click();
+  await view.getByRole('button', { name: 'Agree and continue' }).click();
   await expect(view.getByLabel('Nickname')).toHaveCount(0);
 
   expect(worker!.query("SELECT blocked FROM blue_eel_adults WHERE sub = 'test|young'")).toEqual([{ blocked: 1 }]);

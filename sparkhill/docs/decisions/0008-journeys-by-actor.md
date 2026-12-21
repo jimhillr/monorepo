@@ -297,8 +297,10 @@ set on 2026-12-20:
 2. One sign-in and the welcome page (items 3, 4 and 9, and the reload
    half of 10), built: the app's `account.rs` and the API Worker's
    `account.rs`.
-3. [The guardian's first run](../../issues/blue-eel-journeys-3-guardian-first-run.md)
-   (item 5).
+3. The guardian's first run (item 5), built: **Set up your family** on
+   My learners (`components/set_up_family.rs`), bringing guest practice
+   over (`carry_over.rs`) and **Start** with the last choices, walked by
+   `e2e/journey-guardian.spec.ts`.
 4. [Invitations](../../issues/blue-eel-journeys-4-invitations.md)
    (item 8), with the grants of rights phase 3.
 5. [The expert's first run](../../issues/blue-eel-journeys-5-expert-first-run.md)

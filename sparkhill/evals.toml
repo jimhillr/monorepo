@@ -33,6 +33,14 @@ grep = "@eval:visitor-journey"
 description = "Decision 0008 item 12: on a phone and a tablet, a new visitor sees what Blue Eel does and what an account adds below Try a letter, then reaches a first Great job! with no account and no request leaving the site."
 
 [[eval]]
+id = "guardian-journey"
+requirement = "SPRK-005"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:guardian-journey"
+description = "Decision 0008 items 5 and 12, against the real API Worker: a guest family tries a letter, a grown-up makes an account from the landing page, sets up the family in four steps, brings the guest practice over to the new learner on the device only, and starts that learner's first session."
+
+[[eval]]
 id = "home-page-live"
 requirement = "SPRK-001"
 stages = ["cd"]

@@ -2,6 +2,7 @@ mod account;
 mod actor;
 mod bevy_js;
 mod canvas_js;
+mod carry_over;
 mod components;
 mod experts;
 #[cfg(test)]

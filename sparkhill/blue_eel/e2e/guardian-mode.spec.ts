@@ -33,10 +33,13 @@ interface Learner {
   avatar: string;
 }
 
-async function mock(page: Page): Promise<{ actions: unknown[]; auth: (string | null)[] }> {
+/** Mocks Auth0 and the Worker; `start` is a guardian who has already set up, with these learners. */
+async function mock(page: Page, start?: Learner[]): Promise<{ actions: unknown[]; auth: (string | null)[] }> {
   const seen = { actions: [] as unknown[], auth: [] as (string | null)[] };
-  const learners: Learner[] = [];
-  let adult: { guardian: boolean; educator: boolean; confirmed_at: number } | null = null;
+  const learners: Learner[] = [...(start ?? [])];
+  let adult: { guardian: boolean; educator: boolean; confirmed_at: number } | null = start
+    ? { guardian: true, educator: false, confirmed_at: 1797033600 }
+    : null;
   await page.addInitScript(() => localStorage.setItem('blueeel.dev.guardian', 'on'));
   // A new account: no role until the adult question says guardian.
   await mockAccount(page, { roles: () => (adult?.guardian ? ['guardian'] : []) });
@@ -108,7 +111,7 @@ test('a new account picks guardian, adds a learner and starts their session ther
   await expect(view).toContainText('Before you start');
   await expect(view).toContainText('For each learner you add');
   await view.getByLabel('What year were you born?').fill('1980');
-  await view.getByRole('button', { name: 'Continue' }).click();
+  await view.getByRole('button', { name: 'Agree and continue' }).click();
 
   await view.getByLabel('Nickname').fill('Robin');
   await view.getByLabel(/Otter/).check();
@@ -156,4 +159,59 @@ test('a reload says the grown-up was signed out, with one button back', async ({
   const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
   expect(stored).not.toContain('token-1');
   expect(stored).not.toContain('pat@example.com');
+});
+
+test('with practice under two guest names, setting up brings none over until the guardian picks one', async ({ page }) => {
+  await mock(page);
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('blueeel.progress.letter.Ada', '{"ada":1}');
+    localStorage.setItem('blueeel.place.Ada', '{"level":"letter","finished":false}');
+    localStorage.setItem('blueeel.progress.word.Bo', '{"bo":1}');
+  });
+  await page.goto('/learners');
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+  const setUp = page.getByRole('region', { name: 'Set up your family' });
+  await setUp.getByLabel('What year were you born?').fill('1980');
+  await setUp.getByRole('button', { name: 'Agree and continue' }).click();
+  await setUp.getByLabel('Nickname').fill('Ada');
+  const none = setUp.getByRole('radio', { name: "Don't bring any over" });
+  await expect(none).toBeChecked();
+  await expect(setUp.getByRole('radio', { name: "Bo's practice" })).not.toBeChecked();
+  await setUp.getByRole('radio', { name: "Ada's practice" }).check();
+  await setUp.getByRole('button', { name: 'Add learner' }).click();
+  await expect(setUp).toContainText('Ada is added.');
+  const kept = await page.evaluate(() => ({ ...localStorage }));
+  expect(kept['blueeel.progress.letter.@l-0']).toBe('{"ada":1}');
+  expect(kept['blueeel.place.@l-0']).toBe('{"level":"letter","finished":false}');
+  expect(kept['blueeel.progress.word.@l-0']).toBeUndefined();
+  // A copy: the guest's own practice stays.
+  expect(kept['blueeel.progress.letter.Ada']).toBe('{"ada":1}');
+});
+
+test("a learner's Start on My learners opens the session form with their last choices", async ({ page }) => {
+  await mock(page, [
+    { id: 'l-0', nickname: 'Robin', avatar: 'otter' },
+    { id: 'l-1', nickname: 'Sam', avatar: 'fox' },
+  ]);
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'blueeel.session_choices.@l-1',
+      JSON.stringify({ level: 'Words', sequence: 'hi, fun', technique: 'Pattern', minutes: 45 }),
+    ),
+  );
+  await page.goto('/learners');
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+  const home = page.getByRole('region', { name: 'My learners' });
+  // Set up already: the guardian's home, not the first run.
+  await expect(page.getByRole('region', { name: 'Set up your family' })).toHaveCount(0);
+  await home.getByRole('button', { name: "Start Sam's session" }).click();
+  await expect(page).toHaveURL(/\/session$/);
+  const start = page.getByRole('region', { name: 'Start a session' });
+  await expect(start.getByRole('radio', { name: 'Sam', exact: true })).toBeChecked();
+  await expect(start.getByRole('radio', { name: 'Words' })).toBeChecked();
+  await expect(start.getByRole('radio', { name: '45 minutes' })).toBeChecked();
+  await expect(start.getByLabel('Sequence')).toHaveValue('hi, fun');
+  await expect(start.getByLabel('Technique')).toHaveValue('Pattern');
 });

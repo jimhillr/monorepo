@@ -8,6 +8,7 @@ pub mod left_bar;
 pub mod my_learners;
 pub mod page_head;
 pub mod practice;
+pub mod set_up_family;
 pub mod settings_form;
 pub mod setup_prompt;
 pub mod share_panel;
