@@ -15,6 +15,8 @@ pub enum CommandKind {
     BillingCheck,
     /// Weekly Cloudflare public-surfaces inventory and audit (`standards/jobs/public-surfaces.toml`).
     PublicSurfaces,
+    /// Weekly Cloudflare Pages temporary deployment retirement (`standards/jobs/retire-resources.toml`).
+    RetireResources,
 }
 
 impl CommandKind {
@@ -26,6 +28,7 @@ impl CommandKind {
             "free-tier-usage" => Some(Self::FreeTierUsage),
             "billing-check" => Some(Self::BillingCheck),
             "public-surfaces" => Some(Self::PublicSurfaces),
+            "retire-resources" => Some(Self::RetireResources),
             _ => None,
         }
     }
@@ -76,6 +79,10 @@ mod tests {
         assert_eq!(
             CommandKind::parse("public-surfaces"),
             Some(CommandKind::PublicSurfaces)
+        );
+        assert_eq!(
+            CommandKind::parse("retire-resources"),
+            Some(CommandKind::RetireResources)
         );
         assert_eq!(CommandKind::parse("shell-script"), None);
     }

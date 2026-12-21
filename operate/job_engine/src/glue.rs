@@ -7,9 +7,12 @@ use worker::{
     State, console_log, durable_object, event,
 };
 
+use std::collections::BTreeSet;
+
 use crate::billing::{self, BillingReport, VendorBudget};
 use crate::free_tiers::{self, CloudflareSnapshot, Limits};
 use crate::public_surfaces::{self, LiveAccount};
+use crate::retire::{self, PagesProject, RetireReport};
 use crate::runner;
 use crate::scheduler::{self, Alert, JobDef, RunRecord, Verdict};
 
@@ -610,6 +613,143 @@ async fn run_public_surfaces(
     )
 }
 
+async fn cf_delete(token: &str, url: &str) -> std::result::Result<(), String> {
+    let h = Headers::new();
+    h.set("Authorization", &format!("Bearer {token}"))
+        .map_err(|e| e.to_string())?;
+    let mut init = RequestInit::new();
+    init.with_method(Method::Delete).with_headers(h);
+    let req = Request::new_with_init(url, &init).map_err(|e| e.to_string())?;
+    let resp = Fetch::Request(req)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    let status = resp.status_code();
+    if !(200..300).contains(&status) {
+        return Err(format!("DELETE {url}: HTTP {status}"));
+    }
+    Ok(())
+}
+
+async fn run_retire_resources(
+    env: &Env,
+    def: &JobDef,
+    started_at_ms: i64,
+) -> (RunRecord, Option<String>) {
+    let token = env
+        .secret("CLOUDFLARE_API_TOKEN")
+        .ok()
+        .map(|v| v.to_string());
+    let account = env.var("CLOUDFLARE_ACCOUNT_ID").ok().map(|v| v.to_string());
+    let (Some(token), Some(account)) = (token, account) else {
+        return (
+            RunRecord {
+                job: def.name.clone(),
+                started_at_ms,
+                ended_at_ms: now_ms(),
+                verdict: Verdict::Failed,
+                changed: false,
+                summary: "CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID not configured".to_string(),
+            },
+            None,
+        );
+    };
+
+    let mut projects = Vec::new();
+    for page in 1..=25u32 {
+        let url = format!("{CF_API}/accounts/{account}/pages/projects?per_page=10&page={page}");
+        match cf_get(&token, &url)
+            .await
+            .and_then(|b| retire::parse_pages_projects_page(&b))
+        {
+            Ok(batch) => {
+                let count = batch.len();
+                for (name, canonical) in batch {
+                    let mut deployments = Vec::new();
+                    for dp in 1..=20u32 {
+                        let durl = format!(
+                            "{CF_API}/accounts/{account}/pages/projects/{name}/deployments?per_page=25&page={dp}"
+                        );
+                        match cf_get(&token, &durl)
+                            .await
+                            .and_then(|b| retire::parse_deployments_page(&b))
+                        {
+                            Ok(dbatch) => {
+                                let dcount = dbatch.len();
+                                deployments.extend(dbatch);
+                                if dcount < 25 {
+                                    break;
+                                }
+                            }
+                            Err(_) => break,
+                        }
+                    }
+                    projects.push(PagesProject {
+                        name,
+                        canonical,
+                        deployments,
+                    });
+                }
+                if count < 10 {
+                    break;
+                }
+            }
+            Err(_) => break,
+        }
+    }
+
+    let iso_now = iso_utc_from_ms(started_at_ms);
+    let today = iso_now.get(..10).unwrap_or("1970-01-01").to_string();
+    let open_branches = BTreeSet::new();
+    let (planned, kept, unreadable) =
+        retire::plan_pages_deletions(&projects, &open_branches, &today);
+
+    let mut deleted = 0u32;
+    let mut failed = 0u32;
+    for dep in &planned {
+        let url = format!(
+            "{CF_API}/accounts/{account}/pages/projects/{}/deployments/{}?force=true",
+            dep.project, dep.id
+        );
+        match cf_delete(&token, &url).await {
+            Ok(()) => deleted = deleted.saturating_add(1),
+            Err(_) => failed = failed.saturating_add(1),
+        }
+    }
+
+    let ended = now_ms();
+    let report = RetireReport {
+        version: 1,
+        taken_at: iso_utc_from_ms(ended),
+        today,
+        planned,
+        deleted,
+        failed,
+        kept,
+        unreadable,
+    };
+    let verdict = if failed > 0 {
+        Verdict::Failed
+    } else if deleted > 0 {
+        Verdict::Changed
+    } else {
+        Verdict::Ok
+    };
+    let summary = report.summary();
+    let payload = serde_json::to_string(&report).ok();
+    (
+        RunRecord {
+            job: def.name.clone(),
+            started_at_ms,
+            ended_at_ms: ended,
+            verdict,
+            changed: deleted > 0,
+            summary,
+        },
+        payload,
+    )
+}
+
 async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> (RunRecord, Option<String>) {
     if is_dry_run(env) {
         return (runner::dry_run(def, started_at_ms, now_ms()), None);
@@ -632,6 +772,9 @@ async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> (RunRecord,
         Some(runner::CommandKind::BillingCheck) => run_billing_check(env, def, started_at_ms).await,
         Some(runner::CommandKind::PublicSurfaces) => {
             run_public_surfaces(env, def, started_at_ms).await
+        }
+        Some(runner::CommandKind::RetireResources) => {
+            run_retire_resources(env, def, started_at_ms).await
         }
         None => (
             RunRecord {
