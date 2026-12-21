@@ -31,7 +31,7 @@ pub fn read(status: i64, body: &str) -> Result<GuardianPage, String> {
     match status {
         200 => serde_json::from_str(body).map_err(|_| UNEXPECTED.to_owned()),
         401 => Err("Your sign-in has run out. Sign in again from Settings.".to_owned()),
-        400 | 403 | 404 | 503 => Err(serde_json::from_str::<ErrorBody>(body)
+        400 | 403 | 404 | 429 | 503 => Err(serde_json::from_str::<ErrorBody>(body)
             .map_or_else(|_| UNEXPECTED.to_owned(), |e| sentence(&e.error))),
         -1 => Err(
             "Blue Eel couldn't reach its server. Check the connection and try again.".to_owned(),

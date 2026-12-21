@@ -184,7 +184,9 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   every adult role for good; the year itself is never kept.
 - **Learners.** A confirmed guardian adds up to 10 learners (a nickname and
   one of Blue Eel's pictures, nothing else; unknown fields are refused)
-  and invites one more guardian with equal rights by a 14-day code.
+  and invites one more guardian with equal rights by a 14-day code. An
+  account may type 5 wrong codes an hour; the sixth try, right or not,
+  answers a 429 (the tries are `invite_code_wrong` rows in the history).
 - **No devices.** Nothing is paired, keyed or locked to a tablet
   (decision 0006 item 4, amended 2026-12-13): a learner practices with
   their profile only in a timed session a signed-in guardian starts in

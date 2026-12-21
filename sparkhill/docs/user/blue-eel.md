@@ -335,7 +335,8 @@ practice for a set time, all in Blue Eel:
    learners**, read what Blue Eel keeps, answer the one question about
    you, and add each learner with a nickname and a picture. You can also
    invite a second guardian there, or join a learner with a code another
-   guardian gave you. After that, signing in opens **My learners**.
+   guardian gave you (after 5 wrong codes in an hour, Blue Eel asks you
+   to wait an hour). After that, signing in opens **My learners**.
 3. Open **Start a session** in the left bar and set it up: the **Learner** (their picture), **What to practice**
    (Letters, Words or Capitals), the **Sequence**, the **Technique** and
    **How long?** (15, 30, 45 or 60 minutes). The form says which expert

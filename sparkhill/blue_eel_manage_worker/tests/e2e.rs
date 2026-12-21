@@ -5,7 +5,8 @@
 //! admin's relationship and, in a local D1 with `migrations/` applied, one
 //! appointed expert, and checks that only correctly signed tokens get past
 //! `/api/me`, each answered with the roles that account holds, and that
-//! only the admin opens the Experts page.
+//! only the admin opens the Experts page, and that guardian accounts work
+//! end to end with `GUARDIAN_SIGN_UP` on.
 //!
 //! Ignored by plain `cargo test` because it needs worker-build, wrangler and
 //! openssl; `mise run ci` runs it with `cargo test --test e2e -- --ignored`
@@ -419,6 +420,180 @@ fn feedback(
     Ok(())
 }
 
+/// Records a failure unless `got` has the status `want`; gives back the
+/// body as JSON.
+fn expect(
+    failures: &mut Vec<String>,
+    name: &str,
+    got: (u16, serde_json::Value),
+    want: u16,
+) -> serde_json::Value {
+    if got.0 != want {
+        failures.push(format!(
+            "guardian {name}: got {} '{}', want {want}",
+            got.0, got.1
+        ));
+    }
+    got.1
+}
+
+/// The headers of a guardian's call from the United States: `sub`'s token,
+/// with the verified email claim when `email` is given.
+fn adult(
+    dir: &Path,
+    owner: &serde_json::Value,
+    sub: &str,
+    email: Option<&str>,
+) -> Result<Vec<String>> {
+    let mut claims = owner.clone();
+    claims["sub"] = sub.into();
+    if let Some(email) = email {
+        claims[auth_sdk_token_check::EMAIL_CLAIM] = email.into();
+    }
+    Ok(vec![
+        format!(
+            "Authorization: Bearer {}",
+            sign(dir, "tenant", "k1", &claims)?
+        ),
+        "CF-IPCountry: US".to_owned(),
+    ])
+}
+
+/// One `POST /api/guardian`; the body as JSON.
+fn guardian_post(port: u16, headers: &[String], body: &str) -> Result<(u16, serde_json::Value)> {
+    let (status, text) = send(port, "POST", "/api/guardian", headers, body)?;
+    Ok((
+        status,
+        serde_json::from_str(&text).unwrap_or(json!({ "raw": text })),
+    ))
+}
+
+/// Guardian accounts with `GUARDIAN_SIGN_UP` on (sparkhill decision 0006
+/// phase 1), through `product_db` on the local D1 and the committed
+/// `consent.toml` (the United States, level 0): an adult with no verified
+/// email gets nothing; a guardian answers the adult question, adds a
+/// learner and invites a second guardian, who accepts. Gives back the
+/// accepted call's body, for [`wrong_codes`].
+fn guardians(
+    port: u16,
+    dir: &Path,
+    owner: &serde_json::Value,
+    failures: &mut Vec<String>,
+) -> Result<String> {
+    let pat = adult(dir, owner, "auth0|pat", Some("pat@example.com"))?;
+    let sam = adult(dir, owner, "auth0|sam", Some("sam@example.com"))?;
+    let unverified = adult(dir, owner, "auth0|kim", None)?;
+    let (status, page) = request(port, "GET", "/api/guardian", &pat)?;
+    let page: serde_json::Value = serde_json::from_str(&page).unwrap_or_default();
+    if status != 200 || page["open"] != json!(true) {
+        failures.push(format!(
+            "guardian page: got {status} '{page}', want 200 and open"
+        ));
+    }
+    let confirm = confirm_body(page["notice"].as_u64().unwrap_or(0));
+    expect(
+        failures,
+        "unverified email",
+        guardian_post(port, &unverified, &confirm)?,
+        403,
+    );
+    for (name, headers) in [("pat", &pat), ("sam", &sam)] {
+        let page = expect(
+            failures,
+            &format!("{name} confirms"),
+            guardian_post(port, headers, &confirm)?,
+            200,
+        );
+        if page["adult"]["guardian"] != json!(true) {
+            failures.push(format!(
+                "guardian {name} confirms: not a guardian in '{page}'"
+            ));
+        }
+    }
+    let page = expect(
+        failures,
+        "pat adds a learner",
+        guardian_post(
+            port,
+            &pat,
+            r#"{"action":"add_learner","nickname":"Robin","avatar":"otter"}"#,
+        )?,
+        200,
+    );
+    let learner = page["learners"][0]["id"].as_str().unwrap_or_default();
+    let page = expect(
+        failures,
+        "pat invites",
+        guardian_post(
+            port,
+            &pat,
+            &format!(r#"{{"action":"invite_guardian","learner":"{learner}"}}"#),
+        )?,
+        200,
+    );
+    let code = page["code"]["code"].as_str().unwrap_or_default();
+    let accept = format!(r#"{{"action":"accept_invite","code":"{code}"}}"#);
+    let page = expect(
+        failures,
+        "sam accepts",
+        guardian_post(port, &sam, &accept)?,
+        200,
+    );
+    if page["learners"][0]["guardians"] != json!(2) {
+        failures.push(format!(
+            "guardian sam accepts: want Robin with 2 guardians, got '{page}'"
+        ));
+    }
+    Ok(accept)
+}
+
+/// The adult question's answer for a guardian born in 1980.
+fn confirm_body(notice: u64) -> String {
+    format!(r#"{{"action":"confirm_adult","role":"guardian","birth_year":1980,"notice":{notice}}}"#)
+}
+
+/// An adult typing wrong invite codes is stopped after 5 in an hour,
+/// whatever the sixth is (threat SPK-T11).
+fn wrong_codes(
+    port: u16,
+    dir: &Path,
+    owner: &serde_json::Value,
+    accept: &str,
+    failures: &mut Vec<String>,
+) -> Result<()> {
+    let lee = adult(dir, owner, "auth0|lee", Some("lee@example.com"))?;
+    let (_, page) = request(port, "GET", "/api/guardian", &lee)?;
+    let page: serde_json::Value = serde_json::from_str(&page).unwrap_or_default();
+    let confirm = confirm_body(page["notice"].as_u64().unwrap_or(0));
+    expect(
+        failures,
+        "lee confirms",
+        guardian_post(port, &lee, &confirm)?,
+        200,
+    );
+    let wrong = r#"{"action":"accept_invite","code":"AAAAA-AAAAA"}"#;
+    for n in 1..=5 {
+        expect(
+            failures,
+            &format!("lee's wrong code {n}"),
+            guardian_post(port, &lee, wrong)?,
+            404,
+        );
+    }
+    let page = expect(
+        failures,
+        "lee's sixth code",
+        guardian_post(port, &lee, accept)?,
+        429,
+    );
+    if !page.to_string().contains("wait an hour") {
+        failures.push(format!(
+            "guardian lee's sixth code: want 'wait an hour', got '{page}'"
+        ));
+    }
+    Ok(())
+}
+
 /// One device flooding Blue Eel's learner route meets the Workers rate
 /// limiting binding (threat SPK-T9), and the next device still gets in.
 fn flood(port: u16, failures: &mut Vec<String>) -> Result<()> {
@@ -589,6 +764,8 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
     }
     experts_page(port, &dir, &owner, &mut failures)?;
     feedback(port, &dir, &owner, &mut failures)?;
+    let accept = guardians(port, &dir, &owner, &mut failures)?;
+    wrong_codes(port, &dir, &owner, &accept, &mut failures)?;
     flood(port, &mut failures)?;
     status(port, &mut failures)?;
     assert!(

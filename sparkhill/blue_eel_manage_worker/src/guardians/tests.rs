@@ -411,3 +411,55 @@ fn the_wire_file_is_what_the_worker_reads_and_writes() {
     assert_eq!(page.notice_items.len(), notice.item.len());
     assert_eq!(page.notice_items[0].says, notice.item[0].says);
 }
+
+#[test]
+fn five_wrong_invite_codes_an_hour_then_a_429_even_for_the_right_one() {
+    let db = Sqlite::new();
+    let robin = guardian_with_learner(&db, PAT);
+    let (status, body) = post(
+        &db,
+        PAT,
+        &format!(r#"{{"action":"invite_guardian","learner":"{robin}"}}"#),
+    );
+    assert_eq!(status, 200, "{body}");
+    let right = format!(
+        r#"{{"action":"accept_invite","code":"{}"}}"#,
+        code_of(&body)
+    );
+    assert_eq!(confirm(&db, SAM, "guardian", 1979).0, 200);
+    let wrong = r#"{"action":"accept_invite","code":"AAAAA-AAAAA"}"#;
+    let typo = r#"{"action":"accept_invite","code":"not a code"}"#;
+    for body in [wrong, typo, wrong, wrong, wrong] {
+        let (status, answer) = post(&db, SAM, body);
+        assert_eq!(status, 404, "{answer}");
+        assert!(answer.contains("isn't right"), "{answer}");
+    }
+    let (status, answer) = post(&db, SAM, &right);
+    assert_eq!(status, 429, "{answer}");
+    assert!(answer.contains("wait an hour"), "{answer}");
+    // Another adult's count is their own.
+    assert_eq!(confirm(&db, "auth0|lee", "guardian", 1985).0, 200);
+    assert_eq!(post(&db, "auth0|lee", wrong).0, 404);
+    // The history keeps the tries' numbers, never the codes typed.
+    let history = db.dump("blue_eel_learner_history");
+    assert!(!history.contains("AAAAA") && !history.contains("not a code"));
+    assert_eq!(
+        db.events()
+            .iter()
+            .filter(|e| *e == "invite_code_wrong")
+            .count(),
+        6
+    );
+    // An hour later the right code works.
+    let later = NOW + WRONG_CODES_WINDOW + 1;
+    let answer = run(handle(
+        &db,
+        &open(),
+        Request {
+            now: later,
+            ..req(SAM, "POST", &right, &RANDOM)
+        },
+    ));
+    assert_eq!(answer.status, 200, "{}", answer.body);
+    assert_eq!(get(&db, SAM).learners.len(), 1);
+}

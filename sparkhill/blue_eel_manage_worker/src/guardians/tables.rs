@@ -98,7 +98,8 @@ pub static HISTORY: Table = Table {
         // An Auth0 `sub`.
         Column::new("actor", Kind::Text),
         Column::new("event", Kind::Text),
-        // The notice version, a consent method or another `sub`;
+        // The notice version, a consent method, another `sub` or a wrong
+        // invite code's try number;
         // never personal data.
         Column::new("detail", Kind::Text),
     ],

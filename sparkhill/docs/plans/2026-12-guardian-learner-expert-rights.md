@@ -95,7 +95,7 @@ sequenceDiagram
 | # | Issue file | What | Needs first |
 | --- | --- | --- | --- |
 | 0 | [Human task](../../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md) | A lawyer reviews consent levels, methods, notice, countries, school terms, expert agreement, retention | Nothing; can start now |
-| 1 | [blue-eel-rights-1-adults-and-learners](../../issues/blue-eel-rights-1-adults-and-learners.md) | Adult confirmation, guardian accounts, learner profiles, invites, `consent.toml` and `learner-notice.toml`, history table; all behind the `guardian-sign-up` mode, off | auth_sdk access pattern (landed) |
+| 1 | Done 2026-12-21 (was blue-eel-rights-1-adults-and-learners) | Adult confirmation, guardian accounts, learner profiles, invites, `consent.toml` and `learner-notice.toml`, history table; all behind the `guardian-sign-up` mode, off | auth_sdk access pattern (landed) |
 | 2 | [blue-eel-rights-2-data-rights](../../issues/blue-eel-rights-2-data-rights.md) | Data page, export zip, correct, pause, delete learner, delete account, restore replay | Phase 1 |
 | 3 | [blue-eel-rights-3-grants](../../issues/blue-eel-rights-3-grants.md) | Requests, approve, decline, renew, expiry, revoke, grantee views logged; decision 0005's Share panel becomes a request; then `LEARNER_SHARING` can turn on | Phases 1 and 2 |
 | 4 | [blue-eel-rights-4-retention](../../issues/blue-eel-rights-4-retention.md) | The daily cron: drawings at 12 months, requests at 14 days, inactive guardians at 21 and 24 months, history at 3 years; guardian emails | Phase 3, plan question 2 |

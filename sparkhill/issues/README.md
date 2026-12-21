@@ -21,8 +21,8 @@ informs when they go on for everyone. Those flags need
    ([decision 0008](../docs/decisions/0008-journeys-by-actor.md); Jim,
    2026-12-20: the flows "need to be seamless"; the one sign-in and
    welcome page, items 3, 4 and 9 and the reload half of 10, are built):
-   1. Guardian: [rights phase 1](blue-eel-rights-1-adults-and-learners.md),
-      the invite-code rate limit and the Worker e2e, then the
+   1. Guardian: rights phase 1 is built (the invite-code rate limit and
+      the Worker e2e landed 2026-12-21); next the
       [guardian's first run](blue-eel-journeys-3-guardian-first-run.md)
       and [invitations](blue-eel-journeys-4-invitations.md), starting
       with the second guardian's.

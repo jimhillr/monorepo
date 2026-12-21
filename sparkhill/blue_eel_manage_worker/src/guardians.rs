@@ -484,8 +484,46 @@ async fn live_code<D: Db>(
 
 const WRONG_CODE: &str = "that code isn't right or has expired";
 
+/// Wrong invite codes one account may type in [`WRONG_CODES_WINDOW`]
+/// before the Worker stops checking them (threat SPK-T11). A code is 10
+/// characters from 32, so 5 tries an hour leave a guesser nothing.
+pub const WRONG_CODES: usize = 5;
+
+/// The window [`WRONG_CODES`] counts over, in seconds.
+pub const WRONG_CODES_WINDOW: u64 = 3600;
+
+/// What the account is told once it has typed [`WRONG_CODES`] wrong codes.
+pub const TOO_MANY_WRONG: &str =
+    "that's 5 wrong codes in an hour; wait an hour, or ask the other guardian for a new code";
+
+/// The history event for one wrong code; its detail is the try's number.
+const WRONG_EVENT: &str = "invite_code_wrong";
+
+/// How many wrong codes `sub` typed in the last [`WRONG_CODES_WINDOW`].
+async fn wrong_codes<D: Db>(db: &D, sub: &str, now: u64) -> Result<usize, ApiResponse> {
+    count(
+        db,
+        Select::all(&HISTORY)
+            .filter("learner_id", Op::Eq, "")
+            .filter("actor", Op::Eq, sub)
+            .filter("event", Op::Eq, WRONG_EVENT)
+            .filter("at", Op::Gt, at(now.saturating_sub(WRONG_CODES_WINDOW))),
+    )
+    .await
+    .map_err(|_| unreadable())
+}
+
 async fn accept<D: Db>(db: &D, req: Request<'_>, typed: &str) -> Outcome {
+    let wrong = wrong_codes(db, req.sub, req.now).await?;
+    if wrong >= WRONG_CODES {
+        return Err(ApiResponse::error(429, TOO_MANY_WRONG));
+    }
     let Some(code) = live_code(db, typed, "invite", req.now).await? else {
+        // Counted in the history before answering, so the next try sees it.
+        let try_number = (wrong + 1).to_string();
+        db.write(&[history("", req.sub, WRONG_EVENT, &try_number, req.now)])
+            .await
+            .map_err(|e| not_saved(&e))?;
         return Err(ApiResponse::error(404, WRONG_CODE));
     };
     let used = Delete::rows(&CODES)

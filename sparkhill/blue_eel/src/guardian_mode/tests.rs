@@ -147,6 +147,17 @@ fn the_workers_answers_read_as_sentences() {
         read(503, r#"{"error":"guardian accounts aren't open yet"}"#),
         Err("Guardian accounts aren't open yet.".to_owned())
     );
+    // Too many wrong invite codes: the Worker's words say what to do.
+    assert_eq!(
+        read(
+            429,
+            r#"{"error":"that's 5 wrong codes in an hour; wait an hour, or ask the other guardian for a new code"}"#
+        ),
+        Err(
+            "That's 5 wrong codes in an hour; wait an hour, or ask the other guardian for a new code."
+                .to_owned()
+        )
+    );
     assert!(read(401, "").is_err_and(|e| e.contains("Sign in again")));
     assert!(read(-1, "").is_err_and(|e| e.contains("couldn't reach")));
     assert!(read(500, "").is_err_and(|e| e.contains("didn't answer")));
