@@ -12,6 +12,7 @@ mod feedback;
 mod gameday;
 use bear_down_core::kickoff;
 mod live;
+mod live_odds;
 mod odds;
 mod sitepass;
 mod teams;
@@ -713,6 +714,12 @@ fn Guide(
     let now = clock();
     let feed = live_feed.read().clone().filter(|_| !archived);
     let live_status = feed.as_ref().and_then(|f| f.status(now));
+    // The team's odds moved by the games on now: an estimate beside the
+    // published odds, never in their place (the plan's estimate loop).
+    let estimate = feed
+        .as_ref()
+        .filter(|_| !rooting.eliminated())
+        .and_then(|f| live_odds::estimate(&rooting, f, now));
     let scores: Vec<Option<live::Score>> = games
         .iter()
         .map(|g| feed.as_ref().and_then(|f| f.score(&g.id, now)))
@@ -822,6 +829,21 @@ fn Guide(
                             Stat { label: "Reach the divisional round", value: percent(odds.divisional_round) }
                             if nfc_north {
                                 Stat { label: "All four NFC North teams in the divisional round", value: percent(rooting.nfc_north_divisional) }
+                            }
+                        }
+                        if let Some(estimate) = &estimate {
+                            div { class: "live-odds", role: "status",
+                                p { class: "ds-eyebrow live-odds-head", "Live estimate" }
+                                dl { class: "odds live-odds-stats",
+                                    Stat { label: "Win the Super Bowl", value: percent(estimate.champion) }
+                                    Stat { label: "Make the playoffs", value: percent(estimate.playoffs) }
+                                    if nfc_north {
+                                        Stat { label: "All four NFC North teams in the divisional round", value: percent(estimate.nfc_north_divisional) }
+                                    }
+                                }
+                                p { class: "live-odds-note",
+                                    "{estimate.note} The next full simulation replaces it, and it never changes a pick."
+                                }
                             }
                         }
                     }

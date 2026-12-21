@@ -133,7 +133,11 @@ browser can do three honest things without any server:
   The model is in place and scored: `bear_down_core::live_chance`, in
   the [model scorecard](../model-scorecard.md#in-game-win-chances) (a
   Brier score of 0.127 on 2019 to 2025 against nflverse's 0.120, which
-  also knows the down and field position).
+  also knows the down and field position). The page shows it as a
+  "Live estimate" under the team's odds (`web/src/live_odds.rs`).
+  A game with no betting line starts from the guide's own pregame
+  chance; the estimate adds each live game's move, so games whose
+  results interact are only approximated until the next simulation.
 - **The playoff picture if scores hold.** The standings and tiebreaker
   code in `bear_down_core` has no I/O and is fast, so it can run in the
   page: "as it stands, the Bears are the 3 seed".

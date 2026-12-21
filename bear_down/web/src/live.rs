@@ -94,6 +94,9 @@ pub struct LiveGame {
     pub period: u8,
     #[serde(default)]
     pub clock: String,
+    /// The team with the ball, empty when unknown.
+    #[serde(default)]
+    pub possession: String,
     #[serde(default)]
     pub final_check: String,
 }
@@ -208,7 +211,7 @@ impl Feed {
 }
 
 impl LiveGame {
-    fn is_on(&self) -> bool {
+    pub fn is_on(&self) -> bool {
         matches!(self.state.as_str(), "in_progress" | "halftime")
     }
 
@@ -280,7 +283,7 @@ pub fn source_name(source: &str) -> &str {
 }
 
 /// "8 seconds ago", "1 minute ago".
-fn ago(age: f64) -> String {
+pub fn ago(age: f64) -> String {
     // Whole seconds of a non-negative age; truncation is what we want.
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let secs = age.max(0.0).floor() as u64;

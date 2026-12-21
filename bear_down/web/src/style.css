@@ -281,6 +281,12 @@ main {
   color: var(--ds-color-on-hero);
   margin: 0;
 }
+/* The live estimate under the published odds (live_odds.rs): dashed, so it
+   never reads as the published number. */
+.live-odds { color: var(--ds-color-on-hero); margin-top: var(--ds-space-3); }
+.live-odds-head { margin: 0 0 var(--ds-space-2); }
+.live-odds-stats .stat { border-style: dashed; }
+.live-odds-note { font-size: var(--ds-text-sm); margin: var(--ds-space-2) 0 0; opacity: 0.88; }
 
 /* Goal bar + ranked matchup cards. */
 .games-head {
