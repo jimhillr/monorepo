@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Decided by: Jim (approved and merged PR #616, 2026-11-26)
-- Amended by: [decision 0053](0053-e2e-ui-testing.md) (Proposed, 2026-12-21), which
+- Amended by: [decision 0053](0053-e2e-ui-testing.md) (Accepted, 2026-12-21), which
   keeps Playwright, records what was built instead of the to-dos below
   (`PLAYWRIGHT_CHROMIUM_PATH` and a browser cache) and answers the "Revisit
   when" below for rustwright and playwright-rs

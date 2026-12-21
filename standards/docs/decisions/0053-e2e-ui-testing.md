@@ -1,6 +1,11 @@
 # 0053: Keep Playwright for what needs a browser, and test the rest in Rust
 
-- Status: Proposed
+- Status: Accepted
+- Decided by: Jim (approved PR
+  [#1852](https://github.com/jimhillr/monorepo/pull/1852) and chose "push
+  harder toward Rust", 2026-12-21). Points 1, 8 and 9 were amended the same
+  day by E2E-008 and E2E-009 in [testing.md](../testing.md#end-to-end-ui-tests-e2e-rules)
+  after the [trial](../research/2026-12-e2e-ui-testing.md#the-playwright-rs-and-rustwright-trial)
 - Date: 2026-12-21
 - Deciders: Jim
 - Asked by: Jim, 2026-12-21: "Can we have fable do an analysis of our
@@ -58,9 +63,16 @@ What the research found:
 
 Choose **D**.
 
-1. **Playwright stays the browser driver**, in TypeScript, for tests that
-   need a browser. Rustwright (Skyvern's) goes on the tech radar as Hold
-   for tests; playwright-rs as Assess.
+1. **A browser test is written in Rust where a Rust driver can do it**
+   (E2E-009, Jim, 2026-12-21: "use it as often as possible"). Skyvern's
+   rustwright is the first choice, playwright-rs is used only for what
+   rustwright lacks, and TypeScript Playwright only where both do, for
+   example axe scans, the HTML report and the review deck recorder. Never
+   rsasaki0109's rustwright, and Skyvern's runs with its PostHog telemetry
+   off (E2E-008). Both Rust drivers go on the tech radar as Trial. Existing
+   TypeScript tests stay until their app moves; the
+   [pilot](../../../bear_down/issues/rust-browser-tests-pilot.md) moves
+   the first.
 2. **A browser test must need a browser** (E2E-001). It is for layout and
    computed style at a screen size, pointer and touch input, accessibility
    scans, the content security policy, a flow across the app and its
@@ -91,12 +103,12 @@ Choose **D**.
    covered.
 8. **Two trials, each a report and not a rollout:** one app's browser
    tests against its release bundle instead of the `dx serve` debug
-   build, and one spec ported to playwright-rs.
-9. **Look again in June 2027**, or sooner if a Rust driver on crates.io
-   has role locators with retrying assertions, network stubs, a fake
-   clock, device and touch emulation, a trace or video of a run, and
-   WebKit, with six months of releases behind it. The playwright-rs trial
-   report is the starting point.
+   build, and one spec ported to playwright-rs and rustwright (done
+   2026-12-21, [report](../research/2026-12-e2e-ui-testing.md#the-playwright-rs-and-rustwright-trial)).
+9. **Review rustwright every 30 days** (E2E-009) to see what can leave
+   playwright-rs, and what can leave TypeScript, starting with the
+   [January review](../../issues/rustwright-review-2027-01.md). Each
+   review writes the next one's dated to-do.
 
 The rules are in [testing.md](../testing.md#end-to-end-ui-tests-e2e-rules)
 with their enforcers and status.
