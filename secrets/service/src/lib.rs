@@ -19,6 +19,7 @@ pub mod changes;
 pub mod git_relay;
 pub mod github;
 pub mod github_push;
+pub mod github_tree;
 pub mod log_format;
 pub mod pack;
 pub mod policy;

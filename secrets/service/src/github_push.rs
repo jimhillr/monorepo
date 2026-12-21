@@ -23,14 +23,18 @@ use crate::pack::{Id, Kind, Object, hex, object_id, parse_id};
 
 /// Most content-creating API calls one push may make. GitHub allows about
 /// 80 a minute and 500 an hour and asks for at least a second between
-/// writes, so every write waits [`PACE_MS`] after the one before
-/// (GitHub's REST best practices). Text files ride inside
+/// writes; forge decision 0019 budgets 40 a minute and 300 an hour, so
+/// every write waits [`PACE_MS`] after the one before, and pushes queue
+/// behind each other in the budget object. Text files ride inside
 /// their tree's call ([`plan`]), so a push makes far fewer calls than it
 /// has objects.
 pub const MAX_CALLS: usize = 150;
 
-/// The wait between writes: one a second, one in flight.
-pub const PACE_MS: u64 = 1000;
+/// The wait between writes: 40 a minute, one in flight.
+pub const PACE_MS: u64 = 1500;
+
+/// Longest a push waits in the write queue before it is refused.
+pub const MAX_QUEUE_WAIT_SECS: u64 = 90;
 
 /// A new branch whose pack holds more objects than this goes to GitLab
 /// without trying GitHub's API path (its calls can't be counted before the
@@ -47,15 +51,16 @@ pub const MAX_INLINE_PER_TREE: usize = 2 * 1024 * 1024;
 pub const MAX_PACK_BYTES: usize = 4 * 1024 * 1024;
 
 /// Most delta bases the relay reads back from GitHub for one thin pack.
-/// Reads count against the installation's 5,000 calls an hour, not the
-/// content limits, and `git push` always sends a thin pack over smart HTTP:
-/// `--no-thin` is ignored there (git 2.43 still runs `send-pack --thin`).
+/// With `no-thin` advertised git sends none; this is for a client that
+/// ignores it. (`git push --no-thin` alone is ignored over smart HTTP.)
 pub const MAX_BASES: usize = 250;
 
 /// What the relay offers git. No `atomic` or `push-options`: each push is
-/// one branch, and options would be dropped.
+/// one branch, and options would be dropped. `no-thin` makes git send a
+/// pack with every delta's base in it, so the relay reads nothing back from
+/// GitHub (checked with git 2.43: `send-pack` then drops `--thin`).
 pub const CAPABILITIES: &str =
-    "report-status delete-refs side-band-64k quiet ofs-delta agent=jimhillr-secrets";
+    "report-status delete-refs side-band-64k quiet ofs-delta no-thin agent=jimhillr-secrets";
 
 const ZERO: &str = "0000000000000000000000000000000000000000";
 
@@ -232,22 +237,27 @@ pub fn blob_from_api(v: &Value) -> Result<Vec<u8>, String> {
         .map_err(|_| "GitHub's blob isn't valid base64".to_string())
 }
 
+/// A tree entry's mode as GitHub's API writes it, and its type.
+pub(crate) fn api_mode(mode: &str) -> Result<(&'static str, &'static str), String> {
+    Ok(match mode {
+        "100644" => ("100644", "blob"),
+        "100755" => ("100755", "blob"),
+        "120000" => ("120000", "blob"),
+        "40000" => ("040000", "tree"),
+        "160000" => ("160000", "commit"),
+        other => {
+            return Err(format!(
+                "a tree entry has mode {other}, which GitHub's API can't write"
+            ));
+        }
+    })
+}
+
 fn tree_body(data: &[u8], inline: &HashMap<Id, &str>) -> Result<Value, String> {
     let entries = parse_tree(data).ok_or("a pushed tree can't be read")?;
     let mut out = Vec::with_capacity(entries.len());
     for e in entries {
-        let (mode, kind) = match e.mode.as_str() {
-            "100644" => ("100644", "blob"),
-            "100755" => ("100755", "blob"),
-            "120000" => ("120000", "blob"),
-            "40000" => ("040000", "tree"),
-            "160000" => ("160000", "commit"),
-            other => {
-                return Err(format!(
-                    "a tree entry has mode {other}, which GitHub's API can't write"
-                ));
-            }
-        };
+        let (mode, kind) = api_mode(&e.mode)?;
         let path = String::from_utf8(e.name).map_err(|_| "a file name isn't UTF-8")?;
         match inline.get(&e.id).filter(|_| kind == "blob") {
             Some(text) => {
@@ -379,14 +389,14 @@ pub fn commit_body(data: &[u8]) -> Result<(String, Vec<String>, Value), String> 
 
 /// A blob GitHub makes byte for byte from a tree entry's `content`: UTF-8
 /// text with no NUL, not too big.
-fn inline_text(o: &Object) -> Option<&str> {
+pub(crate) fn inline_text(o: &Object) -> Option<&str> {
     if o.kind != Kind::Blob || o.data.len() > MAX_INLINE_BYTES || o.data.contains(&0) {
         return None;
     }
     std::str::from_utf8(&o.data).ok()
 }
 
-fn blob_step(o: &Object) -> Step {
+pub(crate) fn blob_step(o: &Object) -> Step {
     Step {
         kind: Kind::Blob,
         sha: hex(&o.id()),

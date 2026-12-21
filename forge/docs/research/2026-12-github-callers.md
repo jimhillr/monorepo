@@ -62,7 +62,7 @@ read "429 on a relayed git request; retry-after 300" with the same HTML
 page, so a fetch or another git request for a GitHub branch still goes
 out over git (measured: the stop reason from `/mint`; which route it
 was is not recorded).
-To-do: [relay-no-git-to-github](../../issues/relay-no-git-to-github.md).
+Done in PR 1806: the route was push negotiation (`push.negotiate`), and the relay no longer speaks git to GitHub.
 
 ### 2. The gate and the reviewer forget a limit answer when the run ends
 
@@ -126,7 +126,7 @@ To-dos: [gate-webhook-answers-first](../../issues/gate-webhook-answers-first.md)
   `main` (and to the branch, with `SHOW_MERGED`), against the
   recommended one merge a minute.
 
-To-dos: [relay-writes-one-a-second](../../issues/relay-writes-one-a-second.md),
+Relay writes: done in PRs 1806 and the follow-up (one in flight, 1.5 s apart, a queue across pushes). To-do:
 [gate-one-push-a-minute](../../issues/gate-one-push-a-minute.md).
 
 ### 7. Workflows repeat calls that always fail, and delete in tight loops

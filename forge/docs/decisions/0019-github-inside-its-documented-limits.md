@@ -1,6 +1,6 @@
 # forge decision 0019: Use GitHub inside its documented limits
 
-- Status: Proposed. Accepted when Jim approves the PR that adds it.
+- Status: Accepted (Jim, 2026-12-21 00:09 UTC).
 - Date: 2026-12-20
 - Deciders: Jim
 - Asked by: Jim, 2026-12-20 23:16 UTC: "The API does have a rate limit as
@@ -152,7 +152,7 @@ ones GitHub does not state.
 | Calls at once | 100 | Documented | 1 for each identity | All |
 | Points a minute on REST (read 1, write 5) | 900 | Documented | 300 | All |
 | Content-making calls a minute | 80 | Documented; what counts is inferred | 40 | Relay (blobs, trees, commits, pull requests), gate (comments, check runs, labels), reviewer (reviews) |
-| Content-making calls an hour | 500 | Documented; what counts is inferred | 300 (the relay has 400 today) | Same |
+| Content-making calls an hour | 500 | Documented; what counts is inferred | 300 | Same |
 | Pause between writes | 1 second | Documented | 1 second | All |
 | Pushes a minute (repository) | 6 | Documented as a recommendation | 4 | Relay and gate together |
 | Changes of `main` a minute (repository) | 1 | Inferred from the merge-rate recommendation | 1 | Gate |
@@ -191,7 +191,6 @@ we could be limited or flagged today.
 | Order | To-do | Rule |
 | --- | --- | --- |
 | 10 | [merger-github-git-over-api](../../issues/merger-github-git-over-api.md) (open since the incident) | 2 |
-| 15 | [relay-no-git-to-github](../../issues/relay-no-git-to-github.md) | 2 |
 | 20 | [github-limit-stop-outlasts-the-run](../../issues/github-limit-stop-outlasts-the-run.md) | 3 |
 | 30 | [gate-and-reviewer-keep-their-tokens](../../issues/gate-and-reviewer-keep-their-tokens.md) | 7 |
 | 40 | [workflows-stop-repeating-failing-calls](../../issues/workflows-stop-repeating-failing-calls.md) | 8 |
@@ -201,7 +200,6 @@ we could be limited or flagged today.
 | 80 | [gate-redelivers-failed-webhooks](../../issues/gate-redelivers-failed-webhooks.md) | 4 |
 | 90 | [gate-poll-is-a-slow-backstop](../../issues/gate-poll-is-a-slow-backstop.md), after 70 and 80 | 4 |
 | 100 | [relay-conditional-reads](../../issues/relay-conditional-reads.md) (open) | 4 |
-| 110 | [relay-writes-one-a-second](../../issues/relay-writes-one-a-second.md) | 5 |
 | 120 | [gate-one-push-a-minute](../../issues/gate-one-push-a-minute.md) | 6 |
 | 130 | [github-budgets-in-one-file](../../issues/github-budgets-in-one-file.md) | 1 |
 | 140 | [relay-per-caller-budgets](../../issues/relay-per-caller-budgets.md) (open) | 1 |
@@ -223,7 +221,7 @@ Tightest limit and Claude Code effort:
 | | Now (13 ready pull requests a day on GitHub) | 5x | 100x |
 | --- | --- | --- | --- |
 | REST calls an hour, gate App | Under 300 once the poll is a backstop (about 1,350 worst case today) | Under 1,000 | Over budget: reads must come from webhook payloads alone, and installs scale only past 20 repositories |
-| Content calls an hour, agent App | Not measured. At most 60 a push (the relay's cap); most pushes are a few files, so tens an hour | Inside 300 unless many large pushes share an hour; the relay then sends new branches to GitLab | Over GitHub's 500: pushes would need the git protocol from an address of our own, or more of the work on GitLab |
+| Content calls an hour, agent App | Not measured. At most 150 calls a push, but text files ride in their tree's call (68 objects took 23 calls); most pushes are a few calls, so tens an hour | Inside 300 unless many large pushes share an hour; the relay then sends new branches to GitLab | Over GitHub's 500: pushes would need the git protocol from an address of our own, or more of the work on GitLab |
 | Changes of `main` a minute | Far under 1 | Under 1 | Batched landings: one push carries many |
 | Effort to build | About 12 small PRs, one thread each | Same | Plus the 100x redesigns above |
 

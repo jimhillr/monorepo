@@ -8,7 +8,7 @@
 //! names GitHub's request id and rate-limit headers. Any rate-limit answer
 //! stops GitHub writes for as long as GitHub asked; nothing is retried.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{Value, json};
 #[expect(
@@ -21,6 +21,7 @@ use worker::{Env, Headers, Method, Request, RequestInit, Response, Result, conso
 use crate::git_relay::{self, RefUpdate};
 use crate::github::{OWNER, REPO};
 use crate::github_push::{self as gp, MAX_BASES, PACE_MS, Step};
+use crate::github_tree::{self as gt, Known};
 use crate::glue::{budget_call, forge_token, json_err, now_secs};
 use crate::pack::{self, Id, Kind, Object, Unpacked, hex};
 use crate::routing::Forge;
@@ -69,7 +70,11 @@ impl Api<'_> {
         }
         init.with_method(Method::from(method.to_string()))
             .with_headers(h);
-        let url = format!("https://api.github.com/repos/{OWNER}/{REPO}{path}");
+        let url = if path.starts_with("https://") {
+            path.to_string()
+        } else {
+            format!("https://api.github.com/repos/{OWNER}/{REPO}{path}")
+        };
         let mut r = match Fetch::Request(Request::new_with_init(&url, &init)?)
             .send()
             .await
@@ -109,6 +114,21 @@ impl Api<'_> {
             status,
             serde_json::from_str(&text).unwrap_or_default(),
         )))
+    }
+
+    /// One GraphQL query (a read: several refs or folders in one call).
+    async fn graphql(&self, query: &str) -> Result<std::result::Result<Value, String>> {
+        let body = json!({ "query": query });
+        Ok(
+            match self
+                .call("POST", "https://api.github.com/graphql", Some(&body))
+                .await?
+            {
+                Ok((200, v)) => Ok(v),
+                Ok((s, v)) => Err(answered(s, &v)),
+                Err(e) => Err(e),
+            },
+        )
     }
 
     /// The sha a branch points at, `None` when it doesn't exist.
@@ -180,18 +200,20 @@ pub async fn advertise(env: &Env, branch: &str) -> Result<Response> {
         Ok(a) => a,
         Err(e) => return json_err(502, &e),
     };
-    let mut refs = Vec::new();
-    for name in [
+    // Both refs in one GraphQL read.
+    let names = vec![
         format!("refs/heads/{branch}"),
         "refs/heads/main".to_string(),
-    ] {
-        match api.ref_sha(&name).await? {
-            Ok(Some(sha)) => refs.push((name, sha)),
-            Ok(None) => {}
-            Err(e) if e.contains("rate limited") => return json_err(429, &e),
+    ];
+    let q = gt::refs_query(OWNER, REPO, &names);
+    let refs = match api.graphql(&q).await? {
+        Ok(v) => match gt::read_refs(&v, &names) {
+            Ok(r) => r,
             Err(e) => return json_err(502, &e),
-        }
-    }
+        },
+        Err(e) if e.contains("rate limited") => return json_err(429, &e),
+        Err(e) => return json_err(502, &e),
+    };
     git_answer(gp::advertisement(&refs), "advertisement")
 }
 
@@ -268,16 +290,20 @@ pub async fn push(env: &Env, branch: &str, body: &[u8]) -> Result<Response> {
             }
         }
     };
-    let steps = match gp::plan(&objects) {
-        Ok(s) => s,
+    let by_id: HashMap<Id, &Object> = objects.iter().map(|o| (o.id(), o)).collect();
+    let commits = match gt::commits_in_order(&objects) {
+        Ok(c) => c,
         Err(why) => return fail(why),
     };
-    let n = u64::try_from(steps.len() + updates.len()).unwrap_or(u64::MAX);
-    let spent = budget_call(env, CONTENT, "content", json!({ "host": CONTENT, "n": n })).await?;
-    if let Some(why) = spent["refuse"].as_str() {
+    let estimate = gt::estimate(&commits, &objects, &by_id);
+    if estimate > gp::MAX_CALLS {
         return fail(format!(
-            "{why}; wait for the hour to turn, or push a new branch (it goes to GitLab while GitHub is busy)"
+            "this push needs about {estimate} GitHub API calls, more than the {} one push may make; push fewer commits at a time",
+            gp::MAX_CALLS
         ));
+    }
+    if let Some(why) = spend(env, estimate + updates.len()).await? {
+        return fail(why);
     }
     crate::glue_feed::mark_stale(env, branch).await;
     for u in &updates {
@@ -290,38 +316,24 @@ pub async fn push(env: &Env, branch: &str, body: &[u8]) -> Result<Response> {
         }
     }
     let mut calls = 0usize;
-    for s in &steps {
-        match make(&api, s, &mut calls).await? {
-            Ok(true) => {}
-            Ok(false) if !s.fallback.is_empty() => {
-                // GitHub wrote an inline file differently: make the files
-                // on their own, then the tree again.
-                console_log!(
-                    "relay: tree {} came back different; making its files one by one",
-                    s.sha
-                );
-                let extra = u64::try_from(s.fallback.len()).unwrap_or(u64::MAX);
-                let spent = budget_call(
-                    env,
-                    CONTENT,
-                    "content",
-                    json!({ "host": CONTENT, "n": extra }),
-                )
-                .await?;
-                if let Some(why) = spent["refuse"].as_str() {
-                    return fail(format!(
-                        "{why}; nothing moved, push again after the hour turns"
-                    ));
-                }
-                for f in &s.fallback {
-                    match make(&api, f, &mut calls).await? {
-                        Ok(true) => {}
-                        Ok(false) => return fail(mismatch(f)),
-                        Err(e) => return fail(e),
-                    }
-                }
+    let mut reads = 0usize;
+    let mut made: HashSet<Id> = HashSet::new();
+    for c in &commits {
+        if by_id.contains_key(&c.tree) {
+            match make_tree(env, &api, c, &by_id, &mut made, &mut calls, &mut reads).await? {
+                Ok(()) => {}
+                Err(e) => return fail(e),
             }
-            Ok(false) => return fail(mismatch(s)),
+        }
+        let step = Step {
+            kind: Kind::Commit,
+            sha: hex(&c.id),
+            body: c.body.clone(),
+            fallback: Vec::new(),
+        };
+        match make(&api, &step, &mut calls).await? {
+            Ok(true) => {}
+            Ok(false) => return fail(mismatch(&step)),
             Err(e) => return fail(e),
         }
     }
@@ -331,7 +343,7 @@ pub async fn push(env: &Env, branch: &str, body: &[u8]) -> Result<Response> {
         results.push((u.name.clone(), move_ref(&api, u).await?));
     }
     let progress = vec![format!(
-        "pushed through GitHub's API: {} objects in {calls} calls, {} bases read",
+        "pushed through GitHub's API: {} objects in {calls} writes and {reads} reads, {} bases read",
         objects.len(),
         bases.len()
     )];
@@ -340,6 +352,151 @@ pub async fn push(env: &Env, branch: &str, body: &[u8]) -> Result<Response> {
         objects.len()
     );
     git_answer(gp::report(Ok(()), &results, &progress, sideband), "result")
+}
+
+/// Spends `n` content calls (hourly budget and write queue); `Some(why)`
+/// when refused. Waits its turn in the queue (forge decision 0019).
+async fn spend(env: &Env, n: usize) -> Result<Option<String>> {
+    let n = u64::try_from(n).unwrap_or(u64::MAX);
+    let spent = budget_call(env, CONTENT, "content", json!({ "host": CONTENT, "n": n })).await?;
+    if let Some(why) = spent["refuse"].as_str() {
+        if why.contains("queued") {
+            return Ok(Some(why.to_string()));
+        }
+        return Ok(Some(format!(
+            "{why}; wait for the hour to turn, or push a new branch (it goes to GitLab while GitHub is busy)"
+        )));
+    }
+    let wait = spent["wait"].as_u64().unwrap_or(0);
+    if wait > 0 {
+        worker::Delay::from(std::time::Duration::from_secs(wait)).await;
+    }
+    Ok(None)
+}
+
+/// Makes commit `c`'s tree with one tree call on its parent's tree (plus a
+/// call per file that can't ride inline). The parent's folders come from
+/// the pack, else from one GraphQL read. When one call can't make it (the
+/// tree comes back different, or a file turned into a folder), makes it
+/// object by object instead.
+async fn make_tree(
+    env: &Env,
+    api: &Api<'_>,
+    c: &gt::PushCommit,
+    by_id: &HashMap<Id, &Object>,
+    made: &mut HashSet<Id>,
+    calls: &mut usize,
+    reads: &mut usize,
+) -> Result<std::result::Result<(), String>> {
+    let dirs = match gt::changed_dirs(&c.tree, by_id) {
+        Ok(d) => d,
+        Err(e) => return Ok(Err(e)),
+    };
+    let local_base = c.parent.and_then(|p| {
+        by_id
+            .get(&p)
+            .and_then(|o| gp::commit_body(&o.data).ok())
+            .and_then(|(t, _, _)| crate::pack::parse_id(&t))
+    });
+    let mut known = Known::new();
+    let mut ask: Vec<String> = Vec::new();
+    for d in &dirs {
+        match local_base.and_then(|b| gt::local_listing(&b, d, by_id)) {
+            Some(l) => {
+                known.insert(d.clone(), l);
+            }
+            None => ask.push(d.clone()),
+        }
+    }
+    if local_base.is_none() && !ask.contains(&String::new()) {
+        ask.insert(0, String::new());
+    }
+    if let Some(pos) = ask.iter().position(String::is_empty) {
+        ask.swap(0, pos);
+    }
+    let mut base = local_base;
+    if let (Some(parent), false) = (c.parent, ask.is_empty()) {
+        *reads += 1;
+        let q = gt::listing_query(OWNER, REPO, &hex(&parent), &ask);
+        let v = match api.graphql(&q).await? {
+            Ok(v) => v,
+            Err(e) => return Ok(Err(e)),
+        };
+        match gt::read_listings(&v, &ask, &mut known) {
+            Ok(root) => base = base.or(root),
+            Err(e) => return Ok(Err(e)),
+        }
+    }
+    let call = match base.map(|b| gt::tree_call(&c.tree, &b, by_id, &known, made)) {
+        Some(Ok(call)) => Some(call),
+        Some(Err(why)) => {
+            console_log!("relay: tree {} can't be one call: {why}", hex(&c.tree));
+            None
+        }
+        None => None,
+    };
+    if let Some(call) = call {
+        for b in &call.blobs {
+            let Some(o) = by_id.get(b) else { continue };
+            let step = gp::blob_step(o);
+            match make(api, &step, calls).await? {
+                Ok(true) => {
+                    made.insert(*b);
+                }
+                Ok(false) => return Ok(Err(mismatch(&step))),
+                Err(e) => return Ok(Err(e)),
+            }
+        }
+        let step = Step {
+            kind: Kind::Tree,
+            sha: call.sha.clone(),
+            body: call.body.clone(),
+            fallback: Vec::new(),
+        };
+        match make(api, &step, calls).await? {
+            Ok(true) => {
+                made.extend(gt::inlined(&call));
+                return Ok(Ok(()));
+            }
+            Ok(false) => {
+                console_log!(
+                    "relay: tree {} came back different; making it object by object",
+                    call.sha
+                );
+            }
+            Err(e) => return Ok(Err(e)),
+        }
+    }
+    // Object by object: the plan PR 1806 used for every push.
+    let steps = match gp::plan(&gt::tree_objects(&c.tree, by_id)) {
+        Ok(s) => s,
+        Err(e) => return Ok(Err(e)),
+    };
+    if let Some(why) = spend(env, steps.len()).await? {
+        return Ok(Err(format!("{why}; nothing moved")));
+    }
+    for s in &steps {
+        let ok = match make(api, s, calls).await? {
+            Ok(true) => true,
+            Ok(false) if !s.fallback.is_empty() => {
+                let mut ok = true;
+                for f in &s.fallback {
+                    match make(api, f, calls).await? {
+                        Ok(true) => {}
+                        Ok(false) => ok = false,
+                        Err(e) => return Ok(Err(e)),
+                    }
+                }
+                ok
+            }
+            Ok(false) => false,
+            Err(e) => return Ok(Err(e)),
+        };
+        if !ok {
+            return Ok(Err(mismatch(s)));
+        }
+    }
+    Ok(Ok(()))
 }
 
 fn mismatch(s: &Step) -> String {

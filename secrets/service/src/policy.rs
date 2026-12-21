@@ -80,6 +80,11 @@ pub struct Budget {
     pub stopped_until: u64,
     /// Why it stopped, for the log and for `GET /status`.
     pub reason: String,
+    /// When the queued writes end (Unix seconds): a push that spends now
+    /// starts its writes here, so pushes never write at once
+    /// ([`queue`], forge decision 0019 rule 5).
+    #[serde(default)]
+    pub busy_until: u64,
 }
 
 /// The verdict on one mint.
@@ -144,6 +149,28 @@ pub fn spend(mut b: Budget, now: u64, n: u32, max_per_hour: u32) -> (Verdict, Bu
     }
     b.mints += n;
     (Verdict::Mint, b)
+}
+
+/// Puts `n` writes in line behind the ones already queued, at `pace_ms`
+/// apart, and says how many seconds the caller waits before its first.
+/// More than `max_wait` seconds refuses without queuing (forge decision
+/// 0019 rule 5: one write in flight, 40 content calls a minute).
+pub fn queue(
+    mut b: Budget,
+    now: u64,
+    n: u32,
+    pace_ms: u64,
+    max_wait: u64,
+) -> Result<(u64, Budget), String> {
+    let start = b.busy_until.max(now);
+    let wait = start - now;
+    if wait > max_wait {
+        return Err(format!(
+            "GitHub writes are queued for {wait} s; push again then, or push a new branch (it goes to GitLab while GitHub is busy)"
+        ));
+    }
+    b.busy_until = start + (u64::from(n) * pace_ms).div_ceil(1000);
+    Ok((wait, b))
 }
 
 /// Record a stop that a caller reported after a rate-limit answer.
@@ -264,6 +291,21 @@ mod tests {
         assert_eq!((v, b.mints), (Verdict::Mint, 400));
         let stopped = stop(Budget::default(), 0, "429");
         assert!(matches!(spend(stopped, 10, 1, 400).0, Verdict::Refuse(_)));
+    }
+
+    #[test]
+    fn pushes_queue_behind_each_other() {
+        let (w, b) = queue(Budget::default(), 100, 20, 1500, 90).unwrap_or_default();
+        assert_eq!((w, b.busy_until), (0, 130));
+        // A second push 10 s later waits for the first to finish.
+        let (w, b) = queue(b, 110, 40, 1500, 90).unwrap_or_default();
+        assert_eq!((w, b.busy_until), (20, 190));
+        // One that would wait over 90 s is refused and queues nothing.
+        let r = queue(b.clone(), 111, 1, 1500, 60);
+        assert!(r.is_err());
+        // An idle queue starts now.
+        let (w, b) = queue(b, 500, 1, 1500, 90).unwrap_or_default();
+        assert_eq!((w, b.busy_until), (0, 502));
     }
 
     #[test]

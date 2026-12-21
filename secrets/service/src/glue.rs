@@ -478,18 +478,32 @@ impl DurableObject for BudgetObject {
         }
         if path == "/content" {
             // GitHub content the relay makes through the API (blobs, trees,
-            // commits): GitHub's secondary limits allow about 500 an hour.
+            // commits, ref moves): 300 an hour and, through the queue, one
+            // write every 1.5 s across all pushes (forge decision 0019).
             let max = self
                 .env
                 .var("GITHUB_CONTENT_PER_HOUR")
                 .ok()
                 .and_then(|v| v.to_string().parse().ok())
-                .unwrap_or(400);
+                .unwrap_or(300);
             let n = u32::try_from(body["n"].as_u64().unwrap_or(1)).unwrap_or(u32::MAX);
-            let (verdict, b) = policy::spend(b, now, n, max);
+            let (wait, queued) = match policy::queue(
+                b.clone(),
+                now,
+                n,
+                crate::github_push::PACE_MS,
+                crate::github_push::MAX_QUEUE_WAIT_SECS,
+            ) {
+                Ok(q) => q,
+                Err(why) => return Response::from_json(&serde_json::json!({ "refuse": why })),
+            };
+            let (verdict, mut b) = policy::spend(b, now, n, max);
+            if verdict == Verdict::Mint {
+                b.busy_until = queued.busy_until;
+            }
             storage.put("budget", &b).await?;
             return Response::from_json(&match verdict {
-                Verdict::Mint => serde_json::json!({ "ok": true }),
+                Verdict::Mint => serde_json::json!({ "ok": true, "wait": wait }),
                 Verdict::Refuse(why) => serde_json::json!({ "refuse": why }),
             });
         }
