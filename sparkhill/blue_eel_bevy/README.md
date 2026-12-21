@@ -56,17 +56,61 @@ build finds the page's canvas by its `data-eel-bevy` attribute; with
 none it is the standalone screen above. The web app's Cloudflare release
 serves the build from `/bevy/` on its own site.
 
-## Measures so far
+## Measures
 
-| What | Now |
-| --- | --- |
-| Web build, wasm (`release:web`, before wasm-opt) | 10.0 MB raw, 2.8 MB gzip |
-| JavaScript glue | 98 KB |
-| Requests | its own four files only |
+Step 4 of the experiment, measured 2026-12-21 on the live site
+(`blue-eel.jimhillr.com`) by
+[`e2e/bevy-speed.spec.ts`](../blue_eel/e2e/bevy-speed.spec.ts), with the
+canvas measured the same way beside it. The browser was headless Chromium
+in a cloud container, which has no GPU: WebGL2 came from SwiftShader,
+which draws on the CPU in the browser's GPU process. CPU slowdown (4x is
+Lighthouse's mid-range phone, SPRK-013) reaches the page, not that
+process, so the Bevy numbers mix a slowed page with an unslowed software
+GPU. They are a fair comparison with the canvas here, not a phone's
+numbers.
 
-The web app's budget is 600 KB of JavaScript and wasm on a first visit
-(SPRK-013), so the Bevy screen would be fetched only when its mode asks
-for it (step 3). Step 4 measures it properly on a throttled phone.
+| What | Canvas | Bevy |
+| --- | --- | --- |
+| Download, over the wire (Brotli) | nothing more | 2,549 KB: `game_bg.wasm` 2,534 KB, `game.js` 15 KB |
+| Download, raw | nothing more | 9,892 KB (`game_bg.wasm` 9,794 KB) |
+| Against the 600 KB first-visit budget (WEB-304, SPRK-013) | within | 4.2 times the budget, on top of the app's own |
+| Start to the screen ready, slow phone (1.6 Mbps, 150 ms, 4x CPU, cold cache) | at once | 16.1 s |
+| Pen move to its ink on screen, 1x CPU (median, worst) | 6 ms, 17 ms | 10 ms, 18 ms |
+| Pen move to its ink on screen, 4x CPU (median, worst) | 10 ms, 18 ms | 22 ms, 27 ms |
+| Page frames a second while drawing, 1x CPU | 60 | 49 (longest frame 60 ms) |
+| Page frames a second while drawing, 4x CPU | 60 | 41 (longest frame 89 ms) |
+| Screen redraws a second while drawing, 1x / 4x CPU | every move | 14 / 9 |
+| Time to take in the letter's 124 pen moves, 1x / 4x CPU | 4.2 s / 6.1 s | 9.3 s / 14.2 s |
+| Memory after a tracing: JavaScript heap | 3.2 MB | 4.9 MB |
+| Memory after a tracing: wasm | 5.9 MB (the app) | 5.9 MB (the app) + 9.9 MB (Bevy) |
+
+What the numbers say:
+
+- **Size.** The Bevy build alone is over four times the whole first-visit
+  budget, so it can only ever be fetched behind its mode, as it is now.
+  `wasm-opt -Oz` on the live wasm takes it from 10.0 MB to 8.6 MB raw but
+  saves under 1% compressed (2.81 MB to 2.80 MB with `gzip -9`), so it would not
+  come near the budget. The files' names carry no hash, so they are
+  served `max-age=0, must-revalidate`: a second practice revalidates them
+  (a 304) instead of downloading them again.
+- **Tap to ink.** Each pen move that Bevy draws is on screen within about
+  two frames, a little slower than the canvas, which paints in the pointer
+  event itself.
+- **Frame rate.** Bevy redraws far fewer times than the pen moves: about
+  70 ms a frame unslowed here and 110 ms at 4x. Pen moves wait for the
+  page, so a letter took twice as long to take in, and the rest of the
+  page dropped frames (longest 89 ms at 4x, against 27 ms with the
+  canvas). Much of a Bevy frame here is SwiftShader's; a phone's GPU
+  would draw faster, which only a real device can show.
+- **Memory.** Bevy adds about 10 MB of wasm memory and 1.7 MB of
+  JavaScript heap; its GPU memory (meshes, textures) is not counted.
+
+Which devices can run it: Chromium with WebGL2 runs it (here through
+SwiftShader); without WebGL2 the page falls back to the canvas
+(`e2e/bevy.spec.ts`). Safari, Firefox and real phones and tablets were not
+reachable from the container; the repository keeps no list of test
+devices, so the experts' own devices are the next measure, with the
+decision record (step 5).
 
 ## Layout
 
