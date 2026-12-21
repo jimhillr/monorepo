@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-21T06:37:21.151386569Z",
+  "generated_at": "2026-12-21T06:57:24.356493391Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 16,
-    "percent": 11.1,
+    "percent": 11.2,
     "musts_percent": 27.1,
     "judged_percent": 11.6,
     "warn_below": 80.0,
@@ -116,8 +116,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 22,
-        "met": 16,
-        "percent": 72.7,
+        "met": 17,
+        "percent": 77.3,
         "musts_met": 7,
         "musts_percent": 100.0,
         "warning": false
@@ -178,10 +178,7 @@
           "requirement": "BEAR-009",
           "title": "NFC North mode",
           "priority": "could",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-010",
@@ -204,7 +201,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-21 03:17:35.821907215 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-21 06:56:10.305022844 UTC"
           ]
         },
         {
@@ -213,7 +210,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-21 03:17:35.821907215 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-21 06:56:10.305022844 UTC"
           ]
         },
         {
@@ -222,7 +219,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-21 03:17:35.821907215 UTC"
+            "live-archive-index failed in cd at 2026-12-21 06:56:10.305022844 UTC"
           ]
         },
         {
