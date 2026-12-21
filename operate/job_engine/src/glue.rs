@@ -7,12 +7,15 @@ use worker::{
     State, console_log, durable_object, event,
 };
 
+use crate::billing::{self, BillingReport, VendorBudget};
 use crate::free_tiers::{self, CloudflareSnapshot, Limits};
 use crate::runner;
 use crate::scheduler::{self, Alert, JobDef, RunRecord, Verdict};
 
 const STORAGE_KEY: &str = "scheduler_state";
 const CF_API: &str = "https://api.cloudflare.com/client/v4";
+const GH_API: &str = "https://api.github.com";
+const DEFAULT_POSTHOG_HOST: &str = "https://us.posthog.com";
 
 fn err(e: impl std::fmt::Display) -> worker::Error {
     worker::Error::RustError(e.to_string())
@@ -362,6 +365,151 @@ async fn run_free_tier_usage(
     )
 }
 
+async fn bearer_get(token: &str, url: &str) -> std::result::Result<String, String> {
+    let h = Headers::new();
+    h.set("Authorization", &format!("Bearer {token}"))
+        .map_err(|e| e.to_string())?;
+    h.set("Accept", "application/json")
+        .map_err(|e| e.to_string())?;
+    h.set("User-Agent", "jimhillr-operate-jobs")
+        .map_err(|e| e.to_string())?;
+    let mut init = RequestInit::new();
+    init.with_method(Method::Get).with_headers(h);
+    let req = Request::new_with_init(url, &init).map_err(|e| e.to_string())?;
+    let mut resp = Fetch::Request(req)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    let status = resp.status_code();
+    let text = resp.text().await.map_err(|e| e.to_string())?;
+    if !(200..300).contains(&status) {
+        return Err(format!("GET {url}: HTTP {status}"));
+    }
+    Ok(text)
+}
+
+async fn run_billing_check(
+    env: &Env,
+    def: &JobDef,
+    started_at_ms: i64,
+) -> (RunRecord, Option<String>) {
+    let mut items = Vec::new();
+    let iso_now = iso_utc_from_ms(started_at_ms);
+    let year_str = iso_now.get(..4).unwrap_or("2026");
+    let month_str = iso_now.get(5..7).unwrap_or("01");
+    let year: u32 = year_str.parse().unwrap_or(2026);
+    let month: u32 = month_str.parse().unwrap_or(1);
+
+    // 1. Cloudflare billing
+    let cf_budget = VendorBudget::parse(billing::CLOUDFLARE_BUDGET_TOML, "Cloudflare");
+    let cf_token = env
+        .secret("CLOUDFLARE_BILLING_READ_TOKEN")
+        .ok()
+        .map(|v| v.to_string());
+    let cf_acct = env.var("CLOUDFLARE_ACCOUNT_ID").ok().map(|v| v.to_string());
+    match (cf_token, cf_acct) {
+        (Some(tok), Some(acct)) => {
+            let base = format!("{CF_API}/accounts/{acct}");
+            let pm = bearer_get(&tok, &format!("{base}/payment-methods")).await;
+            let subs = bearer_get(&tok, &format!("{base}/subscriptions")).await;
+            let hist = if cf_budget.is_billed() {
+                Some(bearer_get(&tok, &format!("{base}/billing/history?per_page=100")).await)
+            } else {
+                None
+            };
+            let prefix = if cf_budget.period == "year" {
+                year_str.to_string()
+            } else {
+                format!("{year_str}-{month_str}")
+            };
+            items.extend(billing::evaluate_cloudflare(
+                &cf_budget,
+                pm.as_deref().map_err(String::as_str),
+                subs.as_deref().map_err(String::as_str),
+                hist.as_ref().map(|r| r.as_deref().map_err(String::as_str)),
+                &prefix,
+            ));
+        }
+        _ => items.push(billing::skipped_item(
+            &cf_budget,
+            "CLOUDFLARE_BILLING_READ_TOKEN or CLOUDFLARE_ACCOUNT_ID not configured",
+        )),
+    }
+
+    // 2. GitHub billing
+    let gh_budget = VendorBudget::parse(billing::GITHUB_BUDGET_TOML, "GitHub");
+    let gh_token = env
+        .secret("GITHUB_BILLING_READ_TOKEN")
+        .ok()
+        .map(|v| v.to_string());
+    let gh_user = env.var("GITHUB_BILLING_USER").ok().map(|v| v.to_string());
+    match (gh_token, gh_user) {
+        (Some(tok), Some(user)) => {
+            let url =
+                format!("{GH_API}/users/{user}/settings/billing/usage?year={year}&month={month}");
+            let res = bearer_get(&tok, &url).await;
+            items.push(billing::evaluate_github(
+                &gh_budget,
+                res.as_deref().map_err(String::as_str),
+                year,
+                month,
+            ));
+        }
+        _ => items.push(billing::skipped_item(
+            &gh_budget,
+            "GITHUB_BILLING_READ_TOKEN or GITHUB_BILLING_USER not configured",
+        )),
+    }
+
+    // 3. PostHog billing
+    let ph_budget = VendorBudget::parse(billing::POSTHOG_BUDGET_TOML, "PostHog");
+    let ph_key = env
+        .secret("POSTHOG_BILLING_READ_KEY")
+        .ok()
+        .map(|v| v.to_string());
+    let ph_host = env
+        .var("POSTHOG_API_HOST")
+        .ok()
+        .map(|v| v.to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| DEFAULT_POSTHOG_HOST.to_string());
+    match ph_key {
+        Some(key) => {
+            let url = format!("{}/api/billing/", ph_host.trim_end_matches('/'));
+            let res = bearer_get(&key, &url).await;
+            items.push(billing::evaluate_posthog(
+                &ph_budget,
+                res.as_deref().map_err(String::as_str),
+            ));
+        }
+        None => items.push(billing::skipped_item(
+            &ph_budget,
+            "POSTHOG_BILLING_READ_KEY not configured",
+        )),
+    }
+
+    let ended = now_ms();
+    let report = BillingReport::from_items(iso_utc_from_ms(ended), items);
+    let verdict = if report.red > 0 {
+        Verdict::Failed
+    } else {
+        Verdict::Ok
+    };
+    let summary = report.summary();
+    let payload = serde_json::to_string(&report).ok();
+    (
+        RunRecord {
+            job: def.name.clone(),
+            started_at_ms,
+            ended_at_ms: ended,
+            verdict,
+            changed: false,
+            summary,
+        },
+        payload,
+    )
+}
+
 async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> (RunRecord, Option<String>) {
     if is_dry_run(env) {
         return (runner::dry_run(def, started_at_ms, now_ms()), None);
@@ -381,6 +529,7 @@ async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> (RunRecord,
         Some(runner::CommandKind::FreeTierUsage) => {
             run_free_tier_usage(env, def, started_at_ms).await
         }
+        Some(runner::CommandKind::BillingCheck) => run_billing_check(env, def, started_at_ms).await,
         None => (
             RunRecord {
                 job: def.name.clone(),

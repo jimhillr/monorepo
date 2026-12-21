@@ -10,3 +10,8 @@ why = "Job engine (`jimhillr-operate-jobs`, operate decision 0003): Durable Obje
 [service.usage]
 workers = 1
 cron_triggers = 0
+
+[[service]]
+blip = "PostHog"
+plan = "free"
+why = "Read-only billing API check in billing-check job (no events or recordings ingested)."

@@ -11,6 +11,8 @@ pub enum CommandKind {
     HealthPing,
     /// Daily Cloudflare free-tier usage check (`standards/jobs/free-tier-usage.toml`).
     FreeTierUsage,
+    /// Daily read-only vendor billing audit (`standards/jobs/billing-check.toml`).
+    BillingCheck,
 }
 
 impl CommandKind {
@@ -20,6 +22,7 @@ impl CommandKind {
         match cmd.trim() {
             "health-ping" => Some(Self::HealthPing),
             "free-tier-usage" => Some(Self::FreeTierUsage),
+            "billing-check" => Some(Self::BillingCheck),
             _ => None,
         }
     }
@@ -62,6 +65,10 @@ mod tests {
         assert_eq!(
             CommandKind::parse("free-tier-usage"),
             Some(CommandKind::FreeTierUsage)
+        );
+        assert_eq!(
+            CommandKind::parse("billing-check"),
+            Some(CommandKind::BillingCheck)
         );
         assert_eq!(CommandKind::parse("shell-script"), None);
     }

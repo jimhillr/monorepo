@@ -1,0 +1,15 @@
+# Daily read-only vendor billing audit (operate/issues/jobs-free-tier-usage.md,
+# cost/issues/vendor-billing-automation-in-pane.md). Starts with state = "off"
+# while verified against all-free-tier-usage.yml's billing job; once one live
+# run matches, flip state = "live" and retire the workflow's billing job.
+
+name = "billing-check"
+schedule = "5 7 * * *"
+timezone = "UTC"
+command = "billing-check"
+timeout_seconds = 120
+credentials = ["cloudflare-billing-read", "github-billing-read", "posthog-billing-read"]
+record = "operate-jobs:/v1/records/billing-check"
+notify = "operate/watchdog"
+state = "off"
+description = "Daily read-only billing audit (Cloudflare, GitHub, PostHog) against cost/budgets/"
