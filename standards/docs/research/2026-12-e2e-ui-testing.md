@@ -47,6 +47,15 @@ of 2026-12-06, not from this week.
    `playwright.config.ts` files are near copies that disagree on which
    browsers run, and decision 0005's own to-dos were never done as
    written.
+6. **playwright-rs can carry our browser tests; Skyvern's rustwright can
+   carry the simplest, and neither saves money.** Jim chose rustwright
+   first, playwright-rs where it falls short, TypeScript last (E2E-009).
+   The [trial](#the-playwright-rs-and-rustwright-trial) ported Bear
+   Down's `times.spec.ts`: all six runs pass on playwright-rs with a
+   100-line Rust runner of our own; two of the six run on rustwright. A
+   test costs about half a second on every stack, so the switch saves
+   about 2 seconds of start-up per CI job. With both drivers, no
+   TypeScript is left, only four small scripts the pages load.
 
 ## What we run today
 
@@ -184,6 +193,8 @@ testing our own. It is on the tech radar as Hold for tests.
 
 ### rsasaki0109's rustwright
 
+Not for use (Jim, 2026-12-21; E2E-008 in [testing.md](../testing.md)).
+
 [rsasaki0109/rustwright](https://github.com/rsasaki0109/rustwright) is a
 different crate with the shape we would want: no Node, installed Chrome
 over the DevTools protocol and installed Firefox over WebDriver BiDi,
@@ -209,6 +220,308 @@ Decision 0005's trigger to look again was "a Rust WebDriver BiDi client
 [that] can do auto-waiting, network stubs and screenshots against Chrome
 and Firefox". The second rustwright nearly meets it on paper. Nothing
 meets it with the maturity to carry our suite.
+
+## The playwright-rs and rustwright trial
+
+The one-spec trial ([decision 0053](../decisions/0053-e2e-ui-testing.md),
+point 8) ran on 2026-12-21 in a cloud sandbox (4 cores, 15 GB), after
+Jim's choice to push harder toward Rust. Jim then asked two more things
+the same day: whether we could run Rust tests on playwright-rs with
+rustwright as their runner, keeping TypeScript Playwright only where both
+lack something, and to measure the cost savings directly, alpha software
+allowed. This section answers all three.
+
+Bear Down's [`times.spec.ts`](../../../bear_down/web/tests/times.spec.ts)
+was ported, since it uses a network stub, a fake clock, locators filtered
+by text and both projects (desktop Chrome and a Pixel 5). It has three
+tests, so six runs. The ports were two crates kept out of the Bear Down
+workspace and were not committed: the repo's checks refuse the rustwright
+crate's git dependency (`cargo deny` sources) and the trial crates'
+missing lint tables (LIN-001, LIN-002), and a record is not worth
+exceptions. The runner is described below so the pilot can rebuild it.
+All stacks drove the same Chromium build and the same `dx serve` debug
+build of the app, so only the test layer differed. CI was not run, so
+the CI figures below are worked out from sandbox timings, and say so.
+
+### What ported
+
+| | TypeScript Playwright 1.66.1 | playwright-rs 0.22.0 | rsasaki0109's rustwright 0.1.0 and its runner |
+| --- | --- | --- | --- |
+| Runs that ported | 6 of 6 (the original) | 6 of 6, all pass, 5 runs in a row | 2 of 6: only the smoke test |
+| Lines, not counting comments | 132: spec 40, `app.ts` 39, config 36, global setup 17 | 207: spec 61, shared helpers and runner 146 | 49 |
+| Runner | Playwright Test | `cargo test`, plus the 100-line runner below | `#[rustwright_test]` makes each test a `cargo test` test |
+| Build | `npm ci` 1.1 s, 61 MB of `node_modules` | 157 crates: 32 s cold with crates cached, 42 s with downloads, 0.5 s after a test edit; `target/` 525 MB (925 MB with debug info) | 65 crates, 18 s cold with downloads, `target/` 489 MB |
+| What runs the browser | Node 24 and Playwright's server | The same Playwright server (1.65.2), under the Node 26 the crate downloads: 37 MB, 158 MB unpacked | Rust only, over the DevTools protocol: no Node |
+
+The two clock tests could not be written on rustwright: its Chrome page
+has no init script, no clock and no way to send a DevTools command of our
+own. Its route stub can't set headers, so not the
+`access-control-allow-origin` the TypeScript stub sends; its runner's
+locator has no `all()`, no chained locator and no filter by text; there
+is no regex matcher, so the kickoff check reads the text once instead of
+retrying; and the runner sets the browser only from environment
+variables, so it can't set a user agent, touch or launch flags. Running as
+root (the sandbox), Chrome refused to start without `--no-sandbox` and
+needed a wrapper script. Launched without Playwright's flags, Chrome also
+called Google's component updater (`redirector.gvt1.com`) six times a
+run, which the sandbox proxy refused. The project has had no commit since
+v0.1.0 on 2026-10-10 and is still not on crates.io. Skyvern's rustwright
+is still 0.3.2.
+
+### Speed
+
+Seconds, three runs each; "start" is the fixed cost before the first
+test, the rest is about 0.5 seconds a test on every stack:
+
+| Stack | 6 runs, 4 in parallel | 6 runs, one at a time | 2 smoke runs, one at a time | Start |
+| --- | ---: | ---: | ---: | ---: |
+| TypeScript Playwright (its own clock) | 4.5 to 5.0 | 5.4 to 6.2 | 3.5 to 3.7 | about 2.6: config, TypeScript and the global setup's page load |
+| playwright-rs, driver and browser started per test (`cargo test` or `cargo nextest`) | 2.7 to 2.9 | 5.7 to 6.3 | 1.9 to 2.1 | about 0.9 every test |
+| playwright-rs, one browser per test binary (the trial runner) | 2.4 to 2.7 | 3.3 to 3.7 | 1.5 to 1.7 | about 0.6 once |
+| rustwright's runner (smoke test only) | 0.9 to 1.3 (2 runs) | | 1.6 to 1.9 | about 0.3 every test |
+
+The page load, the Wasm start and the app's own waits are the test; the
+driver is a rounding error, as the research above expected. Starting a
+driver and browser for every test, which is what both `cargo nextest`
+(one process a test) and rustwright's runner do, costs more per test than
+TypeScript does once the suite is bigger than a handful of tests. Sharing
+one browser per test binary fixes that.
+
+### The gaps in playwright-rs
+
+What playwright-rs has, because it is the same Playwright server: role
+locators, `filter` by text, retrying assertions, `route` and `fulfill`
+with headers, the fake clock, init scripts, device descriptors (Pixel 5,
+iPhone 12), touch, a DevTools session, video, traces and all three
+engines. The trial used locators, filters, assertions, route, clock,
+devices and traces; the rest were read in the crate's source, not run.
+
+What it lacks or does differently, as found:
+
+- **Assertions are not Playwright's.** Each `expect` is a Rust loop that
+  polls every 100 ms, not the server-side `expect` the TypeScript runner
+  uses, and they can differ: `to_have_text` reads `innerText` where
+  TypeScript reads `textContent`. The "Played" pill sits in a closed
+  `<details>`, so its `innerText` is empty and the ported test failed
+  until a 15-line `textContent` helper replaced the matcher. A port must
+  re-check each matcher it uses, not only translate it.
+- **No runner.** No web server to start, projects, retries, tags such as
+  `@smoke`, global setup, HTML report or UI mode. The trial's runner
+  (below) covers all but the report and UI mode.
+- **The driver download needs the network while compiling, and fails
+  quietly.** The build script fetches Node and `playwright-core` into
+  `~/.cache`. In the sandbox it failed on the proxy's certificate
+  (`UnknownIssuer`), only warned, and the tests then failed at launch.
+  Fetching the same two files with `curl` and setting
+  `PLAYWRIGHT_DRIVER_PATH` worked. GitHub's runners should download it
+  directly; not checked, since CI didn't run.
+- **It trails Playwright by a release.** 0.22.0 pins 1.65.2 (Chromium
+  revision 1255) while our specs use 1.66.1, so a job running both needs
+  two browser builds in its cache.
+- **Accessibility scans** have no `@axe-core/playwright`: a Rust test
+  would add axe-core's script to the page and run it with `evaluate`.
+- Smaller: `page.locator` no longer awaits as the README shows, and a test
+  crate inside an app's folder triggers `dx serve`'s rebuild on every
+  edit, so the test crate belongs outside the app's folder.
+
+Could the stubs be built from the app's own `serde` types? Partly. The
+times spec's only stub, the telemetry Worker, has no body. The live
+scores stub does: its types (`LiveGame` in `bear_down/web/src/live.rs`)
+only `Deserialize` and live in the Wasm crate, so they would move to
+`bear_down_core` and gain `Serialize` first. The record and stats types in
+`bear_down_core` already have both.
+
+### Rustwright as the runner for playwright-rs?
+
+No. Rustwright's runner is real: `#[rustwright_test]` turns an async
+function into a `cargo test` test, with retries (`RUSTWRIGHT_RETRIES`),
+shards (`RUSTWRIGHT_SHARD`), Chrome or Firefox, and a fresh browser for
+every test. But it hands each test a rustwright page, so it can't run a
+playwright-rs test, and its retry and shard loop is about 100 lines.
+
+The trial wrote that runner for playwright-rs instead, in 100 lines of
+the test crate's shared module:
+
+- one Playwright driver and one Chromium per test binary, a fresh context
+  per test;
+- a macro that runs each test body on desktop Chrome and a Pixel 5 with
+  `jimhillr-evals` in the user agent (EVL-005);
+- `E2E_RETRIES` retries, a `FLAKY` line on stderr for a test that passed
+  only on retry (the list E2E-006 asks for), and a trace zip of every
+  failed attempt in `target/e2e-traces/`, which opens at
+  trace.playwright.dev with nothing installed.
+
+`cargo nextest` adds JUnit output and partitions, but runs every test in
+its own process, so each test pays for its own driver and browser. Plain
+`cargo test` with the shared browser is faster, and the evals CLI already
+reads `cargo test` output (`evals/cli/src/reports.rs`), so the evals and
+requirement reports need no change either way.
+
+Rustwright as a second engine beside playwright-rs adds nothing
+playwright-rs lacks; its one advantage is running without Node, and it
+can't run the tests that need the clock or a full stub.
+
+### What would still need TypeScript Playwright
+
+With playwright-rs and a runner like the trial's, measured against
+[what the tests ask of the tool](#what-the-tests-ask-of-the-tool):
+
+1. **Accessibility scans** (26 uses of `@axe-core/playwright`), until a
+   Rust helper injects axe-core and reads its results.
+2. **Playwright's HTML report, UI mode and code generator.** Nothing in
+   Rust. Traces still open at trace.playwright.dev.
+3. **Any matcher a port finds behaving differently,** like `to_have_text`
+   above, until it has a Rust helper or an upstream fix.
+
+Nothing else on that list is missing. Node is not gone either way: it
+ships inside playwright-rs's driver, and 27 projects install `wrangler`
+through it.
+
+### Cost, before and after
+
+Per Bear Down web CI job, from the sandbox timings (CI was not run):
+
+| Step | TypeScript today | playwright-rs and the trial runner | Change |
+| --- | --- | --- | --- |
+| Node | Node 24 through mise | Node 26 inside the 37 MB driver, cacheable | About the same |
+| Packages or build | `npm ci`, about 1 s | Compile the test crate: 32 to 42 s cold, about 1 s from the Rust cache, which grows by 0.5 to 0.9 GB | +30 to 40 s cold, about 0 warm |
+| Browsers | Chromium from the Actions cache | The same, at Playwright 1.65's revision | 0, or a second cache entry while both stacks run |
+| Start | about 2.6 s | about 0.6 s | −2 s |
+| 226 test runs | about 0.5 s each, 2 workers | the same | 0 |
+| **The job** | 10 to 12 minutes | | **−2 s warm, +30 to 40 s cold** |
+
+In money: the repo is public, so $0 today and $0 after. Private at
+GitHub's $0.006 a Linux minute, 2 seconds is $0.0002 a job, so about
+$0.20 a month at 1,000 web project jobs. The cold compile, when the
+cache misses, costs about $0.004 a job.
+
+The savings Jim asked about come from running fewer browser tests, not
+from the language that drives them. Bear Down's 45 render-only browser
+tests, run in two projects at about 1.4 seconds each in the full suite
+with 2 CI workers, are about a minute a CI job; as Rust tests on the
+pretend device they take milliseconds (decision 0053, point 2). Cookbook
+dropping from five engines to two on pull requests (point 3) cuts 60% of
+its browser runs. Either is worth more than any driver change.
+
+### Skyvern's rustwright first (Jim, 2026-12-21)
+
+Jim decided after the trial to use Skyvern's rustwright as often as
+possible, playwright-rs only where rustwright can't do the job, and
+TypeScript Playwright last. Three layers make that work:
+
+1. **Runner:** finds the tests, runs them in parallel, retries them and
+   reports. Ours would be `cargo test` with a small shared runner crate,
+   like the trial's.
+2. **Driver:** the library a test calls to open pages, click, read and
+   stub. Skyvern's rustwright speaks the DevTools protocol to Chromium
+   from Rust, with no Node. playwright-rs drives Microsoft's Playwright
+   server, which runs on Node.
+3. **Browser:** Chromium, Firefox or WebKit.
+
+The two drivers are alternatives, not a driver and a runner, so one
+runner can host both: each test asks the runner for a rustwright page,
+or for a playwright-rs page when it needs what rustwright lacks. A single
+test can't mix them on one page, because each driver has its own page
+type. rsasaki0109's runner could only host its own engine, which is why
+it couldn't run playwright-rs tests; it is not for use anyway (E2E-008).
+
+The smoke test of `times.spec.ts` ran on Skyvern's rustwright 0.3.2 too,
+with `DISABLE_TELEMETRY=1`: both runs pass, in 1.0 to 1.4 seconds in
+parallel and 1.5 seconds one at a time, about the same as playwright-rs.
+The user agent came from a Chrome launch flag and the phone size from
+`set_viewport_size`; waiting for the app and reading every kickoff time
+were `evaluate` calls in a polling loop, since the crate has no locators
+or retrying assertions. 128 crates, 46 seconds cold with downloads. Its
+API is blocking, not async, and acts on selector strings.
+
+What each fallback is for, and what would let it go:
+
+| Fallback | Needed today for | Gone when Skyvern's Rust crate has |
+| --- | --- | --- |
+| playwright-rs | Network stubs (93 uses), the fake clock (22), init scripts that seed storage before the page loads, device emulation beyond a window size (a phone's user agent, `isMobile`, touch: every phone-project run), pointer paths for tracing (23 tests; the crate has only drag-and-drop between two elements), a DevTools session (5), Firefox and WebKit (the E2E-002 nightly runs), traces and video for the `@smoke` evidence (decision 0001) | `route` and `fulfill`, a clock, init scripts, device and touch emulation, a mouse and touch API, Firefox and WebKit, traces or video. Role locators and retrying assertions can live in our runner instead |
+| TypeScript Playwright | Accessibility scans with `@axe-core/playwright` (26 uses), the persona fixture in `auth_sdk`, the review deck demo recorder, the HTML report and UI mode | A Rust axe helper (axe-core's script run through `evaluate`, on either driver), the persona fixture calling `test-tenant` from Rust, the recorder on playwright-rs's video, and the runner's own report |
+
+Jim also asked (2026-12-21) that rustwright be re-reviewed every 30 days
+to see how much of playwright-rs it can replace: E2E-009 in
+[testing.md](../testing.md), with the first review a dated
+[to-do](../../issues/rustwright-review-2027-01.md) for 2027-01-20.
+
+### Browser coverage
+
+| Driver | Chromium | Firefox | WebKit (Safari's engine) | Phone emulation |
+| --- | --- | --- | --- | --- |
+| Skyvern's rustwright 0.3.2 (Rust) | Yes | No ("not planned") | No ("not planned") | Window size only; a user agent through a launch flag; no touch or `isMobile` |
+| playwright-rs 0.22 | Yes | Yes | Yes | Full device descriptors: size, scale, user agent, `isMobile`, touch |
+| TypeScript Playwright 1.66 | Yes | Yes | Yes | The same |
+
+Which apps test which browsers today:
+
+| App | Chromium desktop | Chromium as a phone | Firefox | WebKit desktop | WebKit as an iPhone |
+| --- | --- | --- | --- | --- | --- |
+| Blue Eel | Yes | Yes (Pixel 5) | No | No | No |
+| Bear Down | Yes | Yes (Pixel 5) | No | No | No |
+| Cookbook | Yes | Yes (Pixel 5) | Yes | Yes | Yes (iPhone 12) |
+| Cahokia web | Yes | Yes (Pixel 5) | Yes | Yes | Yes (iPhone 12) |
+| pane | Yes | No | No | No | No |
+| Sparkhill site | Yes | Yes (Pixel 5) | No | No | No |
+
+So no, coverage is not full: four of six apps never run in Firefox or
+WebKit, and no app runs in real Safari or on a real phone, which nothing
+free can automate. E2E-002 (Chromium on pull requests, Firefox and WebKit
+nightly for every app) closes the engine gap once its
+[issue](../../issues/shared-playwright-config-and-matrix.md) lands, and
+WebKit is the reason playwright-rs, or TypeScript Playwright, stays in
+the stack: Skyvern's rustwright doesn't plan to support it.
+
+### TypeScript and JavaScript left in the repo
+
+Jim asked (2026-12-21) whether any TypeScript would be left with
+rustwright and playwright-rs. Counted on `main` that day: 135 tracked
+`.ts`, `.js` and `.mjs` files, about 13,000 lines, plus 7 `package.json`
+files with 7 lockfiles and 7 `tsconfig.json` files.
+
+| Files | Count | Lines | What replaces them | Left |
+| --- | ---: | ---: | --- | --- |
+| Playwright specs (`*.spec.ts`) | 103 | 10,733 | Rust tests: the pretend device for render-only tests (E2E-001), rustwright or playwright-rs for the rest | None |
+| Configs and global setups | 11 | 647 | The shared Rust runner | None |
+| Test helpers (`tests/*.ts`, `e2e/*.ts`, `auth_sdk/token_check/playwright/persona.ts`) | 12 | 923 | Runner helpers in Rust; the persona fixture calls `test-tenant` directly | None |
+| Sparkhill site's static server for tests (`e2e/serve.mjs`) | 1 | 57 | A few lines of Rust in the runner | None |
+| Review deck demo recorder (`docs/reviews/demo-recorder`, 4 files) | 4 | 501 | A Rust recorder on playwright-rs's video | None |
+| Scripts the pages load before the Wasm app starts: `design_system/js/theme.js` (the saved theme before first paint), `sparkhill/blue_eel/public/assets/first-paint.js`, `bear_down/web/public/stale.js` | 3 | 100 | Nothing: they must run before the Wasm arrives, as files so the CSP needs no `unsafe-inline`. They could be generated from Rust at build time, but would still ship as JavaScript | 3 small JavaScript files |
+| Cookbook's PostHog loader (`cookbook/web/public/posthog.js`) | 1 | 88 | Nothing while Cookbook uses PostHog session replay; it is PostHog's snippet | 1 JavaScript file |
+
+Test code is 12,861 of the 13,049 lines; the page scripts are 188.
+Worker code is Rust already (`worker-build`), and JavaScript also lives
+inside Rust strings passed to `evaluate` or `eval`, which stays in any
+driver.
+
+So with both drivers carrying the browser tests: **no TypeScript**, and
+**four small JavaScript files** that run in the page itself. Node stays
+on the machine for `wrangler` (27 projects) and inside playwright-rs's
+driver until rustwright can replace it.
+
+### What it means
+
+- **Skyvern's rustwright runs what it can now,** which is a page load
+  and reading what rendered in Chromium; its telemetry is always off
+  (E2E-008). Jim decided (2026-12-21) that we use Skyvern's, never
+  rsasaki0109's, and that our runners deny all egress unless it is
+  explicitly allowed, which is designed in its own work. Skyvern's 0.3.2
+  posts to `us.i.posthog.com` and stops when `DISABLE_TELEMETRY`,
+  `RUSTWRIGHT_DISABLE_TELEMETRY` or `DO_NOT_TRACK` is set to anything but
+  `0` or `false` (`rustwright-core`'s `telemetry.rs`).
+- **playwright-rs carries the rest** in Rust: everything we use is there,
+  with a small runner of our own. The price is a port of about 11,500
+  lines with matchers re-checked one by one, and a pre-1.0 crate that
+  trails Playwright by a release. It moves Node out of our files, not off
+  the machine.
+- **It saves time and money only at the edges.** The move is worth making
+  for one language, shared types and coverage, not for CI minutes.
+- The next step, if Jim wants it started, is the pilot:
+  [rust-browser-tests-pilot](../../../bear_down/issues/rust-browser-tests-pilot.md)
+  ports Bear Down's browser tests that remain after the render-only move,
+  one spec file a PR, on a shared runner over both drivers, rustwright
+  first, and keeps TypeScript only for the list above.
 
 ## Rust instead of TypeScript: what it would and wouldn't buy
 
@@ -314,11 +627,51 @@ GitHub's Linux runners have had hardware acceleration for the Android
 emulator [since April 2024](https://github.blog/changelog/2024-04-02-github-actions-hardware-accelerated-android-virtualization-now-available/),
 so an emulator smoke test needs no Mac. It can be driven with `adb`
 (install, start, `screencap`, `logcat`) from a `chores` command in Rust,
-with no Appium, Node or Python. iOS native needs macOS runners, billed at
-ten times Linux, and stays out.
+with no Appium, Node or Python.
 
 Controlled Chaos and Cahokia are not priority products, so 2 and 3 are
 backlog. Gap 1 touches Blue Eel and Bear Down, which are.
+
+### Native apps: what builds, what tests them, and the proposal
+
+Jim asked (2026-12-21) how we test the native Android and iOS apps.
+
+| Project | Native builds | Built in CI | Tested today |
+| --- | --- | --- | --- |
+| `cahokia/mobile` | iOS and Android (Dioxus in the phone's web view) | No | Its pages only, through the shared `ui` crate in the web build |
+| The Bevy games with a `RELEASE_TAG` (Controlled Chaos and the others in [nightly-downloads.yml](../../../.github/workflows/nightly-downloads.yml)) | Android APK, plus a macOS desktop app | Weekly, Sundays | Nothing installs or starts them |
+
+No project builds a game for iOS. So today nothing tests any native
+build, beyond `cargo test` of the Rust code inside it.
+
+The proposal, Rust first, no Python, no Appium:
+
+1. **Android, every native build (E2E-007):** a `chores` command
+   installs the APK in the emulator on a Linux runner with `adb`, starts
+   it, waits for a frame, keeps a `screencap` and fails on a crash in
+   `logcat` ([issue](../../../issues/android-emulator-smoke.md)).
+2. **Cahokia's pages inside the Android app:** its pages run in Android's
+   WebView, which exposes the DevTools protocol over `adb forward`. Skyvern's
+   rustwright can attach to it with `connect_over_cdp` and run the same
+   checks as the web tests, in the real app
+   ([issue](../../../cahokia/mobile/issues/android-webview-tests-over-cdp.md)).
+   Bevy games draw to one surface, so they get only the launch test.
+3. **iOS, Cahokia only:** a weekly job on a macOS runner builds the app
+   for the iOS Simulator and a `chores` command drives `xcrun simctl`
+   (boot, install, launch, screenshot, read the log for a crash). Its web
+   view can't be driven: WKWebView speaks Safari's own inspector protocol,
+   which no Rust driver supports
+   ([issue](../../../cahokia/mobile/issues/ios-simulator-smoke.md)).
+
+What it costs: the repo is public, so GitHub's runners are $0, macOS
+included. Private, at $0.006 a Linux minute and ten times that on macOS
+($0.062), the Android job at about 10 minutes for each of a handful of
+apps is about $0.30 a week; one 15-minute iOS job is 150 billed minutes,
+about $0.93 a week, $4 a month. At 5x the apps, about $6 and $20 a month;
+at 100x, a weekly job a project no longer fits and the launch tests
+would run only for apps that changed. Real phones stay out: device farms
+are paid, and a short playtest on a real phone when a touch feature
+ships stays the free ceiling.
 
 ## The standards as written
 
@@ -369,7 +722,7 @@ The decision proposes these; each is an issue file.
 | Trace Blue Eel with touch, and run its tracing tests in WebKit nightly | SPRK-007 is about fingers on tablets | [blue-eel-trace-with-touch](../../../sparkhill/issues/blue-eel-trace-with-touch.md) |
 | No fixed sleeps; list tests that passed only on retry | Flakiness we can see | [e2e-no-fixed-waits-and-flaky-list](../../../chores/issues/e2e-no-fixed-waits-and-flaky-list.md) |
 | Trial: run one app's browser tests against its release bundle | Tests what ships and un-skips the first-paint tests, if the build time allows | [e2e-against-release-bundle-trial](../../issues/e2e-against-release-bundle-trial.md) |
-| Trial: port one spec to playwright-rs and report | The only Rust driver that could carry the suite; find out what it is like before the next review | [playwright-rs-one-spec-trial](../../issues/playwright-rs-one-spec-trial.md) |
+| Trial: port one spec to playwright-rs and report | Done 2026-12-21: [the trial](#the-playwright-rs-and-rustwright-trial). Next, if wanted, a pilot on Bear Down | [rust-browser-tests-pilot](../../../bear_down/issues/rust-browser-tests-pilot.md) |
 | Android emulator smoke test for the games' APKs and cahokia mobile | Nothing launches them today | [android-emulator-smoke](../../../issues/android-emulator-smoke.md) |
 
 Not proposed: replacing Playwright now, a paid device farm (no real
@@ -382,8 +735,10 @@ tests.
 Repo files are linked above. Outside sources, read 2026-12-21:
 [Skyvern-AI/rustwright](https://github.com/Skyvern-AI/rustwright) (README
 and the published 0.3.2 crate source),
-[rsasaki0109/rustwright](https://github.com/rsasaki0109/rustwright),
-[padamson/playwright-rust](https://github.com/padamson/playwright-rust),
+[rsasaki0109/rustwright](https://github.com/rsasaki0109/rustwright)
+(the v0.1.0 tag, built and run in the trial),
+[padamson/playwright-rust](https://github.com/padamson/playwright-rust)
+(the published 0.22.0 crate, built and run in the trial),
 crates.io's listings for each crate named,
 [caniuse: WebDriver BiDi](https://caniuse.com/wf-webdriver-bidi),
 [Playwright's Android class](https://playwright.dev/docs/api/class-android)

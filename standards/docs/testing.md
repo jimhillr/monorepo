@@ -64,6 +64,8 @@ coverage.
 | E2E-005 | No fixed sleeps (`waitForTimeout`): wait for what the user would see. | `chores` check with a shrinking baseline ([issue](../../chores/issues/e2e-no-fixed-waits-and-flaky-list.md)) | Not yet |
 | E2E-006 | A test that passed only on its retry is listed in the Nightly CI summary and becomes a `fix` issue file when it shows up twice in a week. | Nightly CI (same issue) | Not yet |
 | E2E-007 | Every Android build we publish is installed and started in an emulator each week; the job fails on a crash and keeps a screenshot. | Weekly job ([issue](../../issues/android-emulator-smoke.md)) | Not yet |
+| E2E-008 | A Rust browser driver is playwright-rs or Skyvern's rustwright ([Skyvern-AI/rustwright](https://github.com/Skyvern-AI/rustwright), the `rustwright` crate), never rsasaki0109's rustwright (Jim, 2026-12-21). Skyvern's runs with its PostHog telemetry off: `DISABLE_TELEMETRY=1` in every job or test that can launch it, and `DO_NOT_TRACK=1`. Runner egress is deny by default (Jim, 2026-12-21), designed in its own work. | Review | In force |
+| E2E-009 | Skyvern's rustwright is the first-choice Rust browser driver, playwright-rs is used only where rustwright lacks a feature, and TypeScript Playwright only where both do (Jim, 2026-12-21). Rustwright is re-reviewed every 30 days to see what can leave playwright-rs; each review ends by writing the next one's dated to-do. | Dated to-do chain ([first review](../issues/rustwright-review-2027-01.md)) | In force |
 
 ### Rust tests of a screen
 
