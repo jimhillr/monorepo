@@ -1,7 +1,7 @@
 //! Cuts a `jimhillr-gate` App webhook down to the small event the relay
 //! keeps for `claude/*` branches (forge issue
 //! `relay-change-status-from-webhooks`). The relay answers threads'
-//! `GET /changes/<branch>[/checks]` from what it keeps, instead of reading
+//! `GET /changes/<branch>[/checks|/reviews]` from what it keeps, instead of reading
 //! GitHub every time; [`crate::relay_feed_glue`] sends the event over the
 //! `RELAY` service binding. The relay's side is
 //! `secrets/service/src/change_feed.rs` (moving to `forge/relay`, forge
@@ -14,7 +14,8 @@ pub const BRANCH_PREFIX: &str = "claude/";
 
 /// The event to forward, or `None` when the relay has no use for it:
 /// another repository, a branch outside `claude/*`, a pull request from a
-/// fork, or an event other than `pull_request` and `check_run`.
+/// fork, or an event other than `pull_request`, `pull_request_review` and
+/// `check_run`.
 #[must_use]
 pub fn compact(event: &str, payload: &Value, repo: &str) -> Option<Value> {
     let s = |p: &str| payload.pointer(p).and_then(Value::as_str).unwrap_or("");
@@ -45,6 +46,24 @@ pub fn compact(event: &str, payload: &Value, repo: &str) -> Option<Value> {
                 "node_id": s("/pull_request/node_id"),
             }))
         }
+        "pull_request_review" => {
+            let branch = s("/pull_request/head/ref");
+            if !branch.starts_with(BRANCH_PREFIX) || s("/pull_request/head/repo/full_name") != repo
+            {
+                return None;
+            }
+            // Only who decided what, on which commit: never the review's text.
+            Some(json!({
+                "kind": "review",
+                "branch": branch,
+                "number": payload.pointer("/pull_request/number").and_then(Value::as_u64)?,
+                "id": payload.pointer("/review/id").and_then(Value::as_u64)?,
+                "login": nonempty(s("/review/user/login"))?,
+                "state": review_state(s("/action"), s("/review/state")),
+                "commit": s("/review/commit_id"),
+                "at": s("/review/submitted_at"),
+            }))
+        }
         "check_run" => {
             let branch = s("/check_run/check_suite/head_branch");
             if !branch.starts_with(BRANCH_PREFIX) {
@@ -62,6 +81,17 @@ pub fn compact(event: &str, payload: &Value, repo: &str) -> Option<Value> {
             }))
         }
         _ => None,
+    }
+}
+
+/// A review's state as the REST reviews API spells it (`APPROVED`,
+/// `CHANGES_REQUESTED`, `COMMENTED`, `DISMISSED`); the webhook spells it in
+/// lower case, and a `dismissed` action is what dismissed it.
+fn review_state(action: &str, state: &str) -> String {
+    if action == "dismissed" {
+        "DISMISSED".to_string()
+    } else {
+        state.to_ascii_uppercase()
     }
 }
 
@@ -128,6 +158,47 @@ mod tests {
         assert!(compact("check_run", &run(Some("feature/y"), json!("success")), REPO).is_none());
         assert!(compact("check_run", &run(None, json!("success")), REPO).is_none());
         assert!(compact("push", &pr("claude/x", REPO, false), REPO).is_none());
+    }
+
+    fn review(action: &str, state: &str, head_repo: &str) -> Value {
+        json!({
+            "action": action,
+            "repository": {"full_name": REPO},
+            "review": {
+                "id": 5, "state": state, "commit_id": "abc", "body": "secret words",
+                "submitted_at": "2026-12-20T23:00:00Z", "user": {"login": "jimhillr"}
+            },
+            "pull_request": {
+                "number": 12,
+                "head": {"ref": "claude/x", "sha": "abc", "repo": {"full_name": head_repo}}
+            }
+        })
+    }
+
+    #[test]
+    fn a_review_is_forwarded_without_its_text() {
+        let ev = compact(
+            "pull_request_review",
+            &review("submitted", "approved", REPO),
+            REPO,
+        );
+        let ev = ev.unwrap_or_else(|| panic!("forwarded"));
+        assert_eq!(ev["kind"], "review");
+        assert_eq!(ev["branch"], "claude/x");
+        assert_eq!(ev["number"], 12);
+        assert_eq!(ev["id"], 5);
+        assert_eq!(ev["login"], "jimhillr");
+        assert_eq!(ev["state"], "APPROVED");
+        assert_eq!(ev["commit"], "abc");
+        assert!(!ev.to_string().contains("secret words"));
+        let gone = compact(
+            "pull_request_review",
+            &review("dismissed", "approved", REPO),
+            REPO,
+        );
+        assert_eq!(gone.map(|v| v["state"].clone()), Some(json!("DISMISSED")));
+        let fork = review("submitted", "approved", "someone/monorepo");
+        assert!(compact("pull_request_review", &fork, REPO).is_none());
     }
 
     #[test]

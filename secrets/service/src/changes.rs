@@ -1,7 +1,7 @@
 //! `/changes`, the forge-neutral change API (forge decision 0014). An agent
 //! opens, edits, comments on and reads the PR (GitHub) or MR (GitLab) for
 //! one of its `claude/*` branches, on whichever forge the branch was pushed
-//! to. Nothing else: no reviews or approvals, no merges, no labels that
+//! to. Nothing else: no review or approval writes, no merges, no labels that
 //! skip checks, no settings. Pure, so `cargo test` checks every call it can
 //! make; `glue_relay` sends them with the forge token.
 //!
@@ -12,6 +12,7 @@
 //! | `PATCH /changes/<branch>` `{"title","body","draft","close"}` | Edits it; `"close": true` closes it unmerged |
 //! | `POST /changes/<branch>/comments` `{"body"}` | Adds a comment |
 //! | `GET /changes/<branch>/checks` | The head commit's checks |
+//! | `GET /changes/<branch>/reviews` | Who approved or asked for changes, on which commit (never the text) |
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -70,6 +71,7 @@ pub enum Op {
     Update(Edit),
     Comment(String),
     Checks,
+    Reviews,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -115,9 +117,10 @@ pub fn parse(method: &str, path: &str, body: &[u8]) -> Result<(String, Op), Stri
         (_, r) => {
             let r = r.strip_prefix('/').ok_or("not found")?;
             match method {
-                "GET" => match r.strip_suffix("/checks") {
-                    Some(b) => (b.to_string(), Op::Checks),
-                    None => (r.to_string(), Op::Get),
+                "GET" => match (r.strip_suffix("/checks"), r.strip_suffix("/reviews")) {
+                    (Some(b), _) => (b.to_string(), Op::Checks),
+                    (_, Some(b)) => (b.to_string(), Op::Reviews),
+                    _ => (r.to_string(), Op::Get),
                 },
                 "PATCH" => {
                     let e: Edit = serde_json::from_value(json(body)?)
@@ -154,7 +157,7 @@ fn check_sizes(op: &Op) -> Result<(), String> {
         Op::Create(n) => (Some(&n.title), Some(&n.body)),
         Op::Update(e) => (e.title.as_ref(), e.body.as_ref()),
         Op::Comment(b) => (None, Some(b)),
-        Op::Get | Op::Checks => (None, None),
+        Op::Get | Op::Checks | Op::Reviews => (None, None),
     };
     if title.is_some_and(|t| t.trim().is_empty() || t.len() > MAX_TITLE) {
         return Err(format!("a title is 1 to {MAX_TITLE} bytes"));
@@ -465,6 +468,114 @@ pub fn read_checks(forge: Forge, v: &Value) -> Vec<Check> {
     }
 }
 
+/// The call that reads a change's reviews (GitHub) or approvals (GitLab).
+/// A read only: the relay never writes a review or an approval.
+pub fn reviews_call(c: &Change) -> Call {
+    match c.forge {
+        Forge::GitHub => Call::get(format!(
+            "{}/pulls/{}/reviews?per_page=100",
+            github_repo(),
+            c.number
+        )),
+        Forge::GitLab => Call::get(format!(
+            "{}/merge_requests/{}/approvals",
+            gitlab_project(),
+            c.number
+        )),
+    }
+}
+
+/// Reviews kept or reported per change.
+pub const MAX_REVIEWS: usize = 100;
+
+/// One review decision: who, what and on which commit. Never the text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Review {
+    /// The forge's review id (0 on GitLab, whose approvals have none).
+    #[serde(default)]
+    pub id: u64,
+    pub login: String,
+    /// `APPROVED`, `CHANGES_REQUESTED`, `COMMENTED` or `DISMISSED`.
+    pub state: String,
+    /// The head commit the review was on; empty on GitLab, whose approvals
+    /// list holds only the approvals that still stand.
+    #[serde(default)]
+    pub commit: String,
+    #[serde(default)]
+    pub at: String,
+}
+
+pub fn read_reviews(forge: Forge, v: &Value) -> Vec<Review> {
+    let s = |v: &Value, k: &str| v[k].as_str().unwrap_or_default().to_string();
+    let list = match forge {
+        Forge::GitHub => v.as_array().map(|rs| {
+            rs.iter()
+                .filter_map(|r| {
+                    Some(Review {
+                        id: r["id"].as_u64()?,
+                        login: r["user"]["login"].as_str()?.to_string(),
+                        state: s(r, "state"),
+                        commit: s(r, "commit_id"),
+                        at: s(r, "submitted_at"),
+                    })
+                })
+                .collect::<Vec<_>>()
+        }),
+        Forge::GitLab => v["approved_by"].as_array().map(|rs| {
+            rs.iter()
+                .filter_map(|a| {
+                    Some(Review {
+                        id: 0,
+                        login: a["user"]["username"].as_str()?.to_string(),
+                        state: "APPROVED".to_string(),
+                        commit: String::new(),
+                        at: String::new(),
+                    })
+                })
+                .collect()
+        }),
+    };
+    let mut list = list.unwrap_or_default();
+    list.truncate(MAX_REVIEWS);
+    list
+}
+
+/// Who stands where on a change, from its reviews in the order given
+/// (oldest first). Only each reviewer's latest decision counts; a comment
+/// decides nothing.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Approval {
+    /// Approved the change's current head: what the gate needs.
+    pub approved_by: Vec<String>,
+    /// Approved an older head: the change needs a new approval to land.
+    pub approved_older_head: Vec<String>,
+    /// Latest decision asks for changes.
+    pub changes_requested_by: Vec<String>,
+}
+
+pub fn approval(head_sha: &str, reviews: &[Review]) -> Approval {
+    let mut latest: Vec<&Review> = Vec::new();
+    for r in reviews.iter().filter(|r| r.state != "COMMENTED") {
+        match latest.iter_mut().find(|l| l.login == r.login) {
+            Some(l) => *l = r,
+            None => latest.push(r),
+        }
+    }
+    let mut out = Approval::default();
+    for r in latest {
+        let login = r.login.clone();
+        match r.state.as_str() {
+            "APPROVED" if r.commit.is_empty() || r.commit == head_sha => {
+                out.approved_by.push(login);
+            }
+            "APPROVED" => out.approved_older_head.push(login),
+            "CHANGES_REQUESTED" => out.changes_requested_by.push(login),
+            _ => {}
+        }
+    }
+    out
+}
+
 /// Whether a forge's answer is a rate limit, so the relay stops that forge
 /// for an hour (Jim, 2026-11-28: stop all writes on any rate-limit answer).
 pub fn is_rate_limit(status: u16, remaining: Option<&str>, body: &str) -> bool {
@@ -687,5 +798,82 @@ mod tests {
                 .path
                 .contains("head=jimhillr:claude%2Fx")
         );
+    }
+
+    #[test]
+    fn reviews_are_a_read_of_this_change_only() {
+        assert_eq!(
+            parse("GET", "/changes/claude/x/reviews", b"").map(|p| p.1),
+            Ok(Op::Reviews)
+        );
+        let gh = reviews_call(&gh_change());
+        assert_eq!(
+            (gh.method, gh.path.as_str()),
+            (
+                "GET",
+                "/repos/jimhillr/monorepo/pulls/7/reviews?per_page=100"
+            )
+        );
+        assert!(!gh.is_write());
+        let gl = reviews_call(&gl_change());
+        assert_eq!(
+            (gl.method, gl.path.as_str()),
+            (
+                "GET",
+                "/projects/jim.hill.r%2Fmonorepo/merge_requests/7/approvals"
+            )
+        );
+    }
+
+    #[test]
+    fn reads_reviews_without_their_text() {
+        let gh = json!([
+            {"id": 1, "user": {"login": "jimhillr"}, "state": "APPROVED", "commit_id": "old", "submitted_at": "t1", "body": "words"},
+            {"id": 2, "user": {"login": "bot"}, "state": "COMMENTED", "commit_id": "abc", "body": "more"},
+            {"id": 3, "user": null, "state": "APPROVED"}
+        ]);
+        let rs = read_reviews(Forge::GitHub, &gh);
+        assert_eq!(rs.len(), 2);
+        assert_eq!(
+            (rs[0].login.as_str(), rs[0].commit.as_str()),
+            ("jimhillr", "old")
+        );
+        assert!(!json!(rs).to_string().contains("words"));
+        let gl = json!({"approved_by": [{"user": {"username": "jim.hill.r"}}]});
+        let rs = read_reviews(Forge::GitLab, &gl);
+        assert_eq!(rs.len(), 1);
+        assert_eq!(rs[0].state, "APPROVED");
+    }
+
+    fn rv(id: u64, login: &str, state: &str, commit: &str) -> Review {
+        Review {
+            id,
+            login: login.into(),
+            state: state.into(),
+            commit: commit.into(),
+            at: String::new(),
+        }
+    }
+
+    #[test]
+    fn only_each_reviewers_latest_decision_counts() {
+        let a = approval(
+            "h2",
+            &[
+                rv(1, "jim", "APPROVED", "h1"),
+                rv(2, "bot", "APPROVED", "h2"),
+                rv(3, "bot", "COMMENTED", "h2"),
+                rv(4, "ann", "APPROVED", "h2"),
+                rv(5, "ann", "CHANGES_REQUESTED", "h2"),
+                rv(6, "dee", "APPROVED", "h2"),
+                rv(6, "dee", "DISMISSED", "h2"),
+            ],
+        );
+        assert_eq!(a.approved_by, vec!["bot".to_string()]);
+        assert_eq!(a.approved_older_head, vec!["jim".to_string()]);
+        assert_eq!(a.changes_requested_by, vec!["ann".to_string()]);
+        // GitLab approvals carry no commit: they stand on the head.
+        let gl = approval("h2", &[rv(0, "jim", "APPROVED", "")]);
+        assert_eq!(gl.approved_by, vec!["jim".to_string()]);
     }
 }

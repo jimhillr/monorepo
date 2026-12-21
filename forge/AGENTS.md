@@ -115,6 +115,15 @@ them provider-agnostic over time.
   for reasons the PR didn't cause. A pending check is never green. Agents
   still never approve their own PRs. Details are in
   `standards/docs/pull-requests.md`.
+- **Check approvals before asking Jim (Jim, 2026-12-20).** "You continue
+  to tell me when things are already approved." Before asking Jim to
+  approve or review a PR, and before reporting its state, run
+  `chores creds change status <branch>` and read its `approved_by`,
+  `approved_older_head`, `checks` and `landed`: they come from the forge's
+  webhooks through the relay, so the read is cheap. Ask Jim only for a
+  change that is open, green and not yet approved on its head commit
+  (`approved_by` empty); one approved on an older head needs a fresh
+  approval, so say so.
 - **The reviewer account (Jim, 2026-11-27).** "A third GitHub account to
   do approvals so we can be explicit about what is being auto-approved and
   establish a process for that approver." The reviewer App

@@ -460,6 +460,19 @@ pub async fn handle_changes(mut req: Request, env: &Env) -> Result<Response> {
             }
             read.map(|v| json!({ "change": c, "checks": changes::read_checks(forge, &v) }))
         }
+        Op::Reviews => {
+            let Some(c) = found else {
+                return json_err(404, "no change");
+            };
+            match send(env, forge, &token, &changes::reviews_call(&c)).await {
+                Ok(v) => {
+                    let reviews = changes::read_reviews(forge, &v);
+                    crate::glue_feed::seed_reviews(env, &branch, &c, &reviews).await;
+                    Ok(reviews_answer(&c, &reviews))
+                }
+                Err(e) => Err(e),
+            }
+        }
     };
     match result {
         Ok(v) => Response::from_json(&v),
@@ -471,18 +484,33 @@ pub async fn handle_changes(mut req: Request, env: &Env) -> Result<Response> {
 /// while it is fresh, marked `"from": "webhooks"`; `None` reads the forge.
 /// Only GitHub branches have records.
 async fn from_record(env: &Env, branch: &str, op: &Op) -> Option<Value> {
-    if !matches!(op, Op::Get | Op::Checks) {
+    if !matches!(op, Op::Get | Op::Checks | Op::Reviews) {
         return None;
     }
     let rec = crate::glue_feed::cached(env, branch).await?;
     let now = crate::glue_feed::now_ms();
-    if matches!(op, Op::Get) {
-        let mut v = json!(change_feed::cached_change(Some(&rec), now)?);
-        v["from"] = json!("webhooks");
-        return Some(v);
-    }
-    let (c, checks) = change_feed::cached_checks(Some(&rec), now)?;
-    Some(json!({ "change": c, "checks": checks, "from": "webhooks" }))
+    let mut v = match op {
+        Op::Get => json!(change_feed::cached_change(Some(&rec), now)?),
+        Op::Reviews => {
+            let (c, reviews) = change_feed::cached_reviews(Some(&rec), now)?;
+            reviews_answer(&c, &reviews)
+        }
+        _ => {
+            let (c, checks) = change_feed::cached_checks(Some(&rec), now)?;
+            json!({ "change": c, "checks": checks })
+        }
+    };
+    v["from"] = json!("webhooks");
+    Some(v)
+}
+
+/// `GET /changes/<branch>/reviews`: the change, its reviews (oldest first)
+/// and who stands where ([`changes::approval`]).
+fn reviews_answer(c: &Change, reviews: &[changes::Review]) -> Value {
+    let mut v = json!(changes::approval(&c.head_sha, reviews));
+    v["change"] = json!(c);
+    v["reviews"] = json!(reviews);
+    v
 }
 
 async fn find(

@@ -119,10 +119,9 @@ Each is one PR, in this order:
 2. Build `forge/relay` and its resource record, add the relay token and
    the two RPC methods to secret management, deploy both, and ask Jim to
    approve the allowed host
-   ([issue](../issues/relay-worker-phase-2-build.md)). The same phase adds read routes for reviews and
-   whether a change landed, so threads can watch their own PRs without
-   the claude.ai GitHub connection
-   ([issue](../issues/relay-read-pr-status.md)).
+   ([issue](../issues/relay-worker-phase-2-build.md)). The read routes for
+   reviews and whether a change landed came first, in secret management
+   (`GET /changes/<branch>/reviews`, 2026-12-20), and move with the rest.
 3. Point `chores creds` at the relay host, test a live push and PR, then
    delete the relay from secret management and retire nothing else
    ([issue](../issues/relay-worker-phase-3-switch.md)).

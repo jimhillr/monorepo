@@ -7,7 +7,10 @@
 //! - `chores creds push`: `git push <secret management>/git/push/<branch>.git`.
 //! - `chores creds delete`: the same URL with a delete refspec.
 //! - `chores creds pr`: `POST /changes`.
-//! - `chores creds change status|checks|update|comment`: `/changes/<branch>`.
+//! - `chores creds change status|checks|reviews|update|comment`:
+//!   `/changes/<branch>`. `status` puts the change, its checks and who
+//!   approved it in one answer, so a thread never asks Jim to approve a
+//!   change he already approved.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -152,10 +155,13 @@ pub fn open(branch: &str, title: &str, body: &str, ready: bool) -> Result<String
 
 #[derive(Subcommand)]
 pub enum ChangeAction {
-    /// The branch's change: forge, number, URL, state, draft flag, head.
+    /// The branch's change (forge, number, URL, state, draft flag, head),
+    /// its head's checks and its approvals, in one answer.
     Status { branch: String },
     /// The checks on the change's head commit.
     Checks { branch: String },
+    /// The change's reviews and who approved its current head.
+    Reviews { branch: String },
     /// Edit the title or description, move to draft or ready, or close it.
     Update {
         branch: String,
@@ -208,10 +214,54 @@ fn read(path: &Path) -> Result<String> {
     std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
 }
 
+/// `status`: the change, then its checks and reviews (each answered from
+/// the relay's webhook-fed record while it is fresh).
+fn status(branch: &str) -> Result<serde_json::Value> {
+    let change = call("GET", &change_path(branch, ""), None)?;
+    let checks = call("GET", &change_path(branch, "/checks"), None);
+    let reviews = call("GET", &change_path(branch, "/reviews"), None);
+    Ok(merge_status(change, checks, reviews))
+}
+
+/// One answer from the three reads. The change's own fields stay at the
+/// top level; a read that failed is named under `errors`, not fatal.
+/// `landed` is true once the forge shows the change merged (the gate makes
+/// a landed change show Merged, forge decision 0018).
+pub fn merge_status(
+    mut change: serde_json::Value,
+    checks: Result<serde_json::Value>,
+    reviews: Result<serde_json::Value>,
+) -> serde_json::Value {
+    let mut errors = Vec::new();
+    change["landed"] = (change["state"] == "merged").into();
+    match checks {
+        Ok(v) => change["checks"] = v["checks"].clone(),
+        Err(e) => errors.push(format!("checks: {e}")),
+    }
+    match reviews {
+        Ok(v) => {
+            for k in [
+                "approved_by",
+                "approved_older_head",
+                "changes_requested_by",
+                "reviews",
+            ] {
+                change[k] = v[k].clone();
+            }
+        }
+        Err(e) => errors.push(format!("reviews: {e}")),
+    }
+    if !errors.is_empty() {
+        change["errors"] = errors.into();
+    }
+    change
+}
+
 pub fn run(action: ChangeAction) -> Result<()> {
     let v = match action {
-        ChangeAction::Status { branch } => call("GET", &change_path(&branch, ""), None)?,
+        ChangeAction::Status { branch } => status(&branch)?,
         ChangeAction::Checks { branch } => call("GET", &change_path(&branch, "/checks"), None)?,
+        ChangeAction::Reviews { branch } => call("GET", &change_path(&branch, "/reviews"), None)?,
         ChangeAction::Update {
             branch,
             title,
@@ -293,5 +343,26 @@ mod tests {
         assert_eq!(e, serde_json::json!({ "draft": false }));
         let e = edit_body(Some("T".into()), None, false, false, true);
         assert_eq!(e, serde_json::json!({ "title": "T", "close": true }));
+    }
+
+    #[test]
+    fn status_puts_checks_and_approvals_beside_the_change() {
+        use serde_json::json;
+        let change = json!({"number": 7, "state": "open", "head_sha": "h"});
+        let checks = Ok(json!({"change": {}, "checks": [{"name": "CI result"}]}));
+        let reviews = Ok(
+            json!({"approved_by": ["jimhillr"], "approved_older_head": [],
+            "changes_requested_by": [], "reviews": [], "change": {}}),
+        );
+        let v = merge_status(change.clone(), checks, reviews);
+        assert_eq!(v["number"], 7);
+        assert_eq!(v["landed"], false);
+        assert_eq!(v["approved_by"][0], "jimhillr");
+        assert_eq!(v["checks"][0]["name"], "CI result");
+        assert!(v.get("errors").is_none());
+        let merged = json!({"number": 7, "state": "merged"});
+        let v = merge_status(merged, Err(anyhow::anyhow!("x")), Err(anyhow::anyhow!("y")));
+        assert_eq!(v["landed"], true);
+        assert_eq!(v["errors"].as_array().map(Vec::len), Some(2));
     }
 }

@@ -15,7 +15,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::changes::{Change, Check, MAX_TITLE};
+use crate::changes::{Change, Check, MAX_REVIEWS, MAX_TITLE, Review};
 use crate::git_relay::branch_allowed;
 use crate::routing::Forge;
 
@@ -38,6 +38,17 @@ pub enum FeedEvent {
     Change(FedChange),
     /// A `check_run` event: one check on one commit.
     Check(FedCheck),
+    /// A `pull_request_review` event: one review decision, without its text.
+    Review(FedReview),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FedReview {
+    pub branch: String,
+    /// The pull request the review is on.
+    pub number: u64,
+    #[serde(flatten)]
+    pub review: Review,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -76,6 +87,7 @@ impl FeedEvent {
         match self {
             Self::Change(c) => &c.branch,
             Self::Check(c) => &c.branch,
+            Self::Review(r) => &r.branch,
         }
     }
 }
@@ -102,6 +114,14 @@ pub struct Record {
     pub change: Option<FedChange>,
     /// Newest first, at most [`MAX_HEADS`].
     pub heads: Vec<Head>,
+    /// The change's reviews, oldest first, at most [`MAX_REVIEWS`].
+    #[serde(default)]
+    pub reviews: Vec<Review>,
+    /// Whether `reviews` holds every review: only a forge read of the whole
+    /// list sets it, so a review from before the feed carried reviews (or
+    /// before the record) is never missed.
+    #[serde(default)]
+    pub reviews_complete: bool,
     /// When an event or a GitHub read last confirmed the record; 0 marks it
     /// stale (a push through the relay moved the branch).
     pub seen_ms: u64,
@@ -124,6 +144,12 @@ pub fn parse_event(json: &str) -> Result<FeedEvent, String> {
             cut(&mut c.name, MAX_TEXT);
             cut(&mut c.url, MAX_TEXT);
         }
+        FeedEvent::Review(r) => {
+            let r = &mut r.review;
+            for s in [&mut r.login, &mut r.state, &mut r.commit, &mut r.at] {
+                cut(s, MAX_TEXT);
+            }
+        }
     }
     Ok(ev)
 }
@@ -144,8 +170,26 @@ pub fn apply(rec: Option<Record>, ev: FeedEvent, now_ms: u64) -> Record {
     match ev {
         FeedEvent::Change(c) => {
             head_mut(&mut rec, &c.head_sha);
+            // A new pull request on the branch starts with no reviews.
+            if rec
+                .change
+                .as_ref()
+                .is_some_and(|old| old.number != c.number)
+            {
+                rec.reviews.clear();
+                rec.reviews_complete = false;
+            }
             rec.change = Some(c);
             rec.seen_ms = now_ms;
+        }
+        FeedEvent::Review(r) => {
+            if rec.change.as_ref().is_some_and(|c| c.number != r.number) {
+                return rec;
+            }
+            upsert_review(&mut rec.reviews, r.review);
+            if rec.seen_ms > 0 {
+                rec.seen_ms = now_ms;
+            }
         }
         FeedEvent::Check(c) => {
             let checks = &mut head_mut(&mut rec, &c.head_sha).checks;
@@ -175,6 +219,20 @@ fn upsert(checks: &mut Vec<StoredCheck>, c: StoredCheck) {
         Some(_) => {}
         None if checks.len() < MAX_CHECKS => checks.push(c),
         None => {}
+    }
+}
+
+/// Keeps one entry per review id (a dismissal arrives with the same id),
+/// in the order they came; the oldest fall off past [`MAX_REVIEWS`].
+fn upsert_review(reviews: &mut Vec<Review>, r: Review) {
+    match reviews.iter().position(|k| k.id == r.id && r.id != 0) {
+        Some(i) => reviews[i] = r,
+        None => {
+            reviews.push(r);
+            if reviews.len() > MAX_REVIEWS {
+                reviews.remove(0);
+            }
+        }
     }
 }
 
@@ -242,6 +300,28 @@ pub fn seed_checks(rec: Option<Record>, sha: &str, answer: &Value, now_ms: u64) 
     head_mut(&mut rec, sha).checks = checks;
     rec.seen_ms = now_ms;
     Some(rec)
+}
+
+/// A forge read of the change's whole review list, kept as its reviews: the
+/// record is complete from here on, and events keep it so.
+pub fn seed_reviews(rec: Option<Record>, reviews: Vec<Review>, now_ms: u64) -> Option<Record> {
+    let mut rec = rec?;
+    rec.reviews = reviews;
+    if rec.reviews.len() > MAX_REVIEWS {
+        let extra = rec.reviews.len() - MAX_REVIEWS;
+        rec.reviews.drain(..extra);
+    }
+    rec.reviews_complete = true;
+    rec.seen_ms = now_ms;
+    Some(rec)
+}
+
+/// The change and its reviews, if the record is fresh and has read the
+/// whole list once; otherwise the relay reads the forge.
+pub fn cached_reviews(rec: Option<&Record>, now_ms: u64) -> Option<(Change, Vec<Review>)> {
+    let change = cached_change(rec, now_ms)?;
+    let rec = rec.filter(|r| r.reviews_complete)?;
+    Some((change, rec.reviews.clone()))
 }
 
 fn fresh(rec: &Record, now_ms: u64) -> bool {
@@ -449,5 +529,74 @@ mod tests {
             ..c
         };
         assert!(seed_change(None, "claude/x", &gl, NOW).is_none());
+    }
+
+    fn review(id: u64, login: &str, state: &str, commit: &str) -> FeedEvent {
+        FeedEvent::Review(FedReview {
+            branch: "claude/x".into(),
+            number: 7,
+            review: Review {
+                id,
+                login: login.into(),
+                state: state.into(),
+                commit: commit.into(),
+                at: String::new(),
+            },
+        })
+    }
+
+    #[test]
+    fn parses_a_review_event_from_the_merger() {
+        let ev = json!({"kind": "review", "branch": "claude/x", "number": 7, "id": 5,
+            "login": "jimhillr", "state": "APPROVED", "commit": "h1", "at": "t"});
+        let Ok(FeedEvent::Review(r)) = parse_event(&ev.to_string()) else {
+            panic!("expected a review");
+        };
+        assert_eq!((r.number, r.review.id), (7, 5));
+        assert_eq!(r.review.login, "jimhillr");
+    }
+
+    #[test]
+    fn reviews_answer_only_once_the_whole_list_was_read() {
+        let rec = feed(vec![pr("h1"), review(1, "jim", "APPROVED", "h1")]);
+        // Events alone may miss reviews from before the feed carried them.
+        assert!(cached_reviews(Some(&rec), NOW).is_none());
+        let rec = seed_reviews(Some(rec), Vec::new(), NOW).unwrap_or_default();
+        assert!(cached_reviews(Some(&rec), NOW).is_some_and(|(_, r)| r.is_empty()));
+        let rec = apply(Some(rec), review(1, "jim", "APPROVED", "h1"), NOW);
+        let rec = apply(Some(rec), review(2, "ann", "APPROVED", "h1"), NOW);
+        let rec = apply(Some(rec), review(1, "jim", "DISMISSED", "h1"), NOW);
+        let (c, rs) = cached_reviews(Some(&rec), NOW).unwrap_or_else(|| panic!("fresh"));
+        assert_eq!(c.number, 7);
+        assert_eq!(rs.len(), 2);
+        assert_eq!(rs[0].state, "DISMISSED");
+        // Stale like the rest of the record.
+        assert!(cached_reviews(Some(&rec), NOW + FRESH_MS).is_none());
+        // A review on another pull request of the branch is not this one's.
+        let other = FeedEvent::Review(FedReview {
+            number: 8,
+            ..match review(3, "bob", "APPROVED", "h1") {
+                FeedEvent::Review(r) => r,
+                _ => panic!("review"),
+            }
+        });
+        let rec = apply(Some(rec), other, NOW);
+        assert_eq!(rec.reviews.len(), 2);
+        // A new pull request on the branch starts over.
+        let mut next = pr("h2");
+        if let FeedEvent::Change(c) = &mut next {
+            c.number = 9;
+        }
+        let rec = apply(Some(rec), next, NOW);
+        assert!(rec.reviews.is_empty());
+        assert!(cached_reviews(Some(&rec), NOW).is_none());
+    }
+
+    #[test]
+    fn records_from_before_reviews_still_read() {
+        let old = json!({"change": null, "heads": [], "seen_ms": 5});
+        let rec: Record = serde_json::from_value(old).unwrap_or_default();
+        assert_eq!(rec.seen_ms, 5);
+        assert!(!rec.reviews_complete);
     }
 }

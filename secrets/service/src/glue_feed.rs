@@ -8,14 +8,15 @@
 //! - The records live in the `BUDGET` Durable Object named `changes`, one
 //!   storage key per branch, so each update is one read and one write
 //!   inside the object (never two callers at once).
-//! - [`cached`], [`seed`] and [`mark_stale`] are what `glue_relay` calls.
+//! - [`cached`], [`seed`], [`seed_reviews`] and [`mark_stale`] are what
+//!   `glue_relay` calls.
 
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
 use worker::{Date, Env, Response, Result, Storage, console_log};
 
 use crate::change_feed::{self, Record};
-use crate::changes::Change;
+use crate::changes::{Change, Review};
 use crate::glue::{budget_call, json_err};
 
 /// The object in the `BUDGET` namespace that holds the records.
@@ -76,6 +77,20 @@ pub async fn seed(env: &Env, branch: &str, change: &Change, checks: Option<&Valu
     }
 }
 
+/// Writes a forge read of the change's whole review list into the record,
+/// with the change it is for.
+pub async fn seed_reviews(env: &Env, branch: &str, change: &Change, reviews: &[Review]) {
+    let mut c = json!(change);
+    c["node_id"] = json!(change.node_id);
+    let body = json!({ "branch": branch, "change": c, "reviews": reviews });
+    if budget_call(env, CHANGES, "change/seed", body)
+        .await
+        .is_err()
+    {
+        console_log!("relay: keeping {branch}'s reviews failed");
+    }
+}
+
 /// After a push moves the branch: the next read goes to GitHub.
 pub async fn mark_stale(env: &Env, branch: &str) {
     let body = json!({ "branch": branch });
@@ -109,9 +124,13 @@ pub async fn change_op(storage: &Storage, op: &str, body: &Value) -> Result<Resp
                 return json_err(400, "not a change");
             };
             let rec = change_feed::seed_change(rec, branch, &change, now);
-            match body["checks"].is_object() {
+            let rec = match body["checks"].is_object() {
                 true => change_feed::seed_checks(rec, &change.head_sha, &body["checks"], now),
                 false => rec,
+            };
+            match serde_json::from_value::<Vec<Review>>(body["reviews"].clone()) {
+                Ok(reviews) => change_feed::seed_reviews(rec, reviews, now),
+                Err(_) => rec,
             }
         }
         "stale" => change_feed::stale(rec),
