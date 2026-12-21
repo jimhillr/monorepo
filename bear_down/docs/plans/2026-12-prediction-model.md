@@ -274,9 +274,10 @@ file in [`../../issues/`](../../issues/).
    ([elo-tuning.md](../elo-tuning.md#playoff-games)): a team coming off a
    bye gets 20 Elo points in its divisional-round game, which won on both
    halves of the 243 playoff games (Brier 0.2355 to 0.2349 and 0.2171 to
-   0.2161). A smaller rating gap did not. Late-season Super Bowl odds are
-   still too sure
-   ([super-bowl-odds-late-season](../../issues/super-bowl-odds-late-season.md)).
+   0.2161). A smaller rating gap did not. Late-season Super Bowl odds
+   looked too sure; checked 2026-12-21, that is mostly noise and no extra
+   playoff spread won on both halves
+   ([elo-tuning.md](../elo-tuning.md#late-season-super-bowl-odds)).
 
 ## Open questions for Jim
 

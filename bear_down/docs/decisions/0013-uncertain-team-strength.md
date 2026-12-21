@@ -69,9 +69,10 @@ result tells us", and the channels of
 - The guard test `season_odds_do_not_get_worse` now holds the playoff
   slope between 0.85 and 1.15.
 - Not fixed here: late-season Super Bowl odds are still too sure (slope
-  about 0.8 in weeks 13 to 18), which
-  [super-bowl-odds-late-season](../../issues/super-bowl-odds-late-season.md)
-  covers (a bye rest bonus, 2026-12-14, did not fix it), and one number for all weeks is blunt (early weeks want a
+  about 0.8 in weeks 13 to 18); a bye rest bonus (2026-12-14) did not fix
+  it, and on 2026-12-21 it proved mostly noise, with no extra playoff
+  spread winning on both halves
+  ([elo-tuning.md](../elo-tuning.md#late-season-super-bowl-odds)), and one number for all weeks is blunt (early weeks want a
   little more, late weeks less), which
   the 2026-12-13 retune (amendment below) improved: weeks 1 to 4 went
   from slope 0.87 to 0.99.

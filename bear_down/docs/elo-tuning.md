@@ -271,5 +271,53 @@ Checked on the simulator's Super Bowl odds for every team and week
 (4,000 seasons a week): with 20 points of rest the Brier score (0.0284)
 and log loss (0.1103) are unchanged, and the slope moves from 1.00 to
 0.98, and from 0.79 to 0.77 in weeks 13 to 15. Late-season Super Bowl
-odds are still too sure; that is
-[super-bowl-odds-late-season](../issues/super-bowl-odds-late-season.md).
+odds still looked too sure; the next section checks that.
+
+## Late-season Super Bowl odds
+
+The scorecard's Super Bowl odds have a slope of 0.77 in weeks 13 to 15
+and 0.80 in weeks 16 to 18, and teams given 30% or more won 2 of 23
+times. On 2026-12-21 that was checked the same way as above: the
+simulator's Super Bowl odds for every team and week of 2005 to 2025,
+4,000 seasons a week, split into 2005 to 2015 and 2016 to 2025 so a
+change has to win on both.
+
+**Most of it is noise.** Only 21 champions are scored. Drawing the 21
+seasons again with replacement 2,000 times, the weeks 13 to 15 slope
+falls between 0.54 and 1.15 nine times in ten, and 15% of the draws
+reach 1 or more (weeks 16 to 18: 0.60 to 1.15, 16%). The two halves
+disagree too: in weeks 13 to 18 the earlier seasons have a slope of
+0.61 and the later ones 1.09, so the later seasons, the ones closer to
+today, are not too sure at all.
+
+**Nothing tried wins on both halves.** Two shapes of extra spread, each
+drawn once per simulated season for every team's playoff strength, on
+top of `rating_sd`, so playoff odds don't move:
+
+- *Flat*: the same extra spread whatever the week.
+- *Growing*: an extra spread per square root of the regular-season weeks
+  still to play, so it grows the further the playoffs are, as the issue
+  suggested.
+
+| Extra spread, Elo points | Brier, 2005 to 2015 | Brier, 2016 to 2025 | Log loss, 2005 to 2015 | Log loss, 2016 to 2025 | Slope, weeks 1 to 18 |
+| --- | --- | --- | --- | --- | --- |
+| None (the model) | 0.02899 | 0.02754 | 0.1169 | 0.0999 | 0.98 |
+| Flat 30 | 0.02895 | 0.02752 | 0.1167 | 0.1000 | 0.99 |
+| Flat 45 | 0.02889 | 0.02752 | 0.1161 | 0.1001 | 1.01 |
+| Flat 60 | 0.02885 | 0.02750 | 0.1158 | 0.1002 | 1.03 |
+| Flat 90 | 0.02877 | 0.02750 | 0.1145 | 0.1004 | 1.08 |
+| Growing 10 a week | 0.02897 | 0.02753 | 0.1167 | 0.0999 | 0.99 |
+| Growing 20 a week | 0.02891 | 0.02753 | 0.1165 | 0.1001 | 1.02 |
+| Growing 30 a week | 0.02888 | 0.02752 | 0.1160 | 0.1001 | 1.06 |
+
+The scores are weeks 13 to 18. Every row helps the Brier score on both
+halves, but every one worsens log loss on the later half, the same split
+the smaller playoff rating gap showed. The growing spread is worse than
+the flat one: it barely reaches January while it makes the early weeks
+less sure than they should be (weeks 1 to 4 slope 1.08 to 1.23 at 30).
+So the model stays as it is.
+
+Look again when a few more seasons are scored, or if the later half
+starts to show the same miss: the flat spread is the shape to try
+first.
+
