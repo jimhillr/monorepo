@@ -36,18 +36,39 @@ pub async fn preview<D: Db>(db: Option<&D>, body: &str, now: u64, on: bool) -> A
     let Some(db) = db else {
         return super::unreadable();
     };
-    match live_code(db, &ask.code, "invite", now).await {
-        Ok(Some(code)) => {
-            let invitation = Invitation {
-                kind: InvitationKind::SecondGuardian,
-                expires_at: seconds(code.expires_at),
-            };
-            serde_json::to_value(&invitation)
-                .map_or_else(|_| super::unreadable(), |v| ApiResponse::json(200, &v))
-        }
+    match found(db, &ask.code, now).await {
+        Ok(Some(invitation)) => serde_json::to_value(&invitation)
+            .map_or_else(|_| super::unreadable(), |v| ApiResponse::json(200, &v)),
         Ok(None) => ApiResponse::error(404, WRONG_CODE),
         Err(refusal) => refusal,
     }
+}
+
+/// The invitation `typed` opens at `now`: a second guardian's invite, or
+/// a grant's follow or share link (rights phase 3).
+async fn found<D: Db>(db: &D, typed: &str, now: u64) -> Result<Option<Invitation>, ApiResponse> {
+    if let Some(code) = live_code(db, typed, "invite", now).await? {
+        return Ok(Some(Invitation {
+            kind: InvitationKind::SecondGuardian,
+            expires_at: seconds(code.expires_at),
+        }));
+    }
+    let Some(code) = super::check::typed_code(typed) else {
+        return Ok(None);
+    };
+    let id = super::check::hash(&code);
+    for (via, kind) in [
+        ("follow", InvitationKind::FollowLearner),
+        ("share", InvitationKind::ShareLearner),
+    ] {
+        if let Some(link) = crate::grants::live_request(db, &id, via, now).await? {
+            return Ok(Some(Invitation {
+                kind,
+                expires_at: seconds(link.expires_at),
+            }));
+        }
+    }
+    Ok(None)
 }
 
 #[cfg(test)]
@@ -185,13 +206,25 @@ mod tests {
     #[test]
     fn every_kind_has_its_words_in_the_notice() {
         let notice = Notice::committed().unwrap();
-        let kind = serde_json::to_value(InvitationKind::SecondGuardian).unwrap();
-        let words = notice
-            .invitation
-            .iter()
-            .find(|i| kind == i.kind.as_str())
-            .expect("second_guardian in learner-notice.toml");
-        assert_eq!(u64::from(words.days) * 24 * 60 * 60, INVITE_SECONDS);
-        assert!(!words.shares.is_empty() && !words.never.is_empty());
+        for (kind, lives) in [
+            (InvitationKind::SecondGuardian, INVITE_SECONDS),
+            (
+                InvitationKind::FollowLearner,
+                crate::grants::wire::REQUEST_SECONDS,
+            ),
+            (
+                InvitationKind::ShareLearner,
+                crate::grants::wire::REQUEST_SECONDS,
+            ),
+        ] {
+            let kind = serde_json::to_value(kind).unwrap();
+            let words = notice
+                .invitation
+                .iter()
+                .find(|i| kind == i.kind.as_str())
+                .unwrap_or_else(|| panic!("{kind} in learner-notice.toml"));
+            assert_eq!(u64::from(words.days) * 24 * 60 * 60, lives);
+            assert!(!words.shares.is_empty() && !words.never.is_empty());
+        }
     }
 }

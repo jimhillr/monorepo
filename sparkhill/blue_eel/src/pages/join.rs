@@ -8,9 +8,10 @@
 //!
 //! The words are the learner notice's `[[invitation]]` entries
 //! (`../docs/privacy/learner-notice.toml`, compiled in by `build.rs`), so
-//! the page says what the notice says. Today's kind is the second
-//! guardian; rights phase 3 adds follow and share a learner, and schools
-//! the claim.
+//! the page says what the notice says. The kinds are the second
+//! guardian and, from rights phase 3, follow and share a learner (accepting
+//! those after sign-in is `../issues/blue-eel-rights-3-grant-pages.md`);
+//! schools add the claim.
 
 use crate::Route;
 use crate::actor::save_role_js;
@@ -291,7 +292,11 @@ mod tests {
     /// can answer, word for word (decision 0008 item 8).
     #[test]
     fn the_page_says_what_the_notice_says_for_every_kind() {
-        for kind in [InvitationKind::SecondGuardian] {
+        for kind in [
+            InvitationKind::SecondGuardian,
+            InvitationKind::FollowLearner,
+            InvitationKind::ShareLearner,
+        ] {
             let invitation = Invitation {
                 kind,
                 expires_at: 0,
@@ -306,7 +311,7 @@ mod tests {
                 assert!(html.contains(line), "{line}\n{html}");
             }
             assert!(html.contains("It ends by itself in 14 days."));
-            assert_eq!(words.days, 14, "a second guardian's code lives 14 days");
+            assert_eq!(words.days, 14, "every invitation's code lives 14 days");
         }
     }
 

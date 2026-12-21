@@ -108,6 +108,7 @@ fn the_committed_migrations_make_the_tables() {
 fn the_notice_names_every_column_the_worker_keeps_about_learners() {
     let notice = Notice::committed().unwrap();
     let mut tables: Vec<&product_db::Table> = tables::ALL.to_vec();
+    tables.extend(crate::grants::tables::ALL);
     tables.extend([
         &crate::learners::tables::GRANTS,
         &crate::learners::tables::LETTERS,

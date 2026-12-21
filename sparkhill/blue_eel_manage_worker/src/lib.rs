@@ -25,6 +25,7 @@ pub mod account;
 pub mod api;
 pub mod asks;
 pub mod feedback;
+pub mod grants;
 pub mod guard;
 pub mod guardians;
 pub mod learners;
@@ -35,7 +36,7 @@ pub mod tracings;
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
-    use crate::{access, api, guard, guardians, learners, sessions, status};
+    use crate::{access, api, grants, guard, guardians, learners, sessions, status};
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
     use product_db::ProductDb;
@@ -66,6 +67,9 @@ mod worker_glue {
         }
         if route == api::Route::Guardian {
             return guardian_call(req, &env, route, &method).await;
+        }
+        if route == api::Route::Grants {
+            return grants_call(req, &env, route, &method).await;
         }
         if route == api::Route::LearnerSession {
             return session_call(req, &env, route, &method).await;
@@ -315,6 +319,69 @@ mod worker_glue {
         };
         let answer =
             guardian::answer_guardian(call, user, consent.as_ref(), db.as_ref(), context).await;
+        respond(answer, &headers)
+    }
+
+    /// Sharing a learner (sparkhill decision 0006 item 5, rights phase 3):
+    /// an adult's Auth0 token, while both `LEARNER_SHARING` and
+    /// `GUARDIAN_SIGN_UP` are `on`. From Blue Eel's guardian mode and the
+    /// experts' pages, with the CORS headers.
+    async fn grants_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(&req)
+            && let Some(refused) = cors(&req, env, &headers)?
+        {
+            return Ok(refused);
+        }
+        let on = switch(env, "LEARNER_SHARING") && switch(env, "GUARDIAN_SIGN_UP");
+        let user = if on {
+            check(&req, env).await
+        } else {
+            Err(Rejection::NoToken)
+        };
+        if let Err(rejection) = &user
+            && on
+        {
+            worker::console_log!("refused the grants route: {}", rejection.reason());
+        }
+        let ready = on && user.is_ok();
+        let body = if ready && method == "POST" {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let db = if ready { open_db(env) } else { None };
+        let access = if ready { load(env) } else { None };
+        let consent = Consent::committed()
+            .inspect_err(|e| worker::console_log!("consent.toml: {e}"))
+            .ok();
+        let Some(random) = random() else {
+            return respond(
+                api::ApiResponse::error(503, "try again in a minute"),
+                &headers,
+            );
+        };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let answer = grants::route::answer_grants(
+            call,
+            user,
+            access.as_ref(),
+            consent.as_ref(),
+            db.as_ref(),
+            on,
+            &random,
+        )
+        .await;
         respond(answer, &headers)
     }
 

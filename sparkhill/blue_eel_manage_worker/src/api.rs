@@ -16,6 +16,7 @@ use auth_sdk_token_check::{Rejection, User};
 
 use crate::access::{Permissions, permissions};
 use crate::feedback::{self, Author, store::FeedbackDb};
+use crate::grants::wire as grants;
 use crate::guardians::wire as guardian;
 use crate::learners::{self, wire as sharing};
 use crate::sessions::wire as session;
@@ -111,6 +112,11 @@ pub enum Route {
     /// (sparkhill decision 0006 item 4), answered by
     /// [`crate::sessions::route::answer_session`].
     LearnerSession,
+    /// `GET` or `POST` [`grants::GRANTS_PATH`]: a signed-in adult sharing
+    /// a learner, or an expert or educator taking a share (sparkhill
+    /// decision 0006 item 5), answered by
+    /// [`crate::grants::route::answer_grants`].
+    Grants,
     /// `POST` [`guardian::JOIN_PATH`]: anyone, signed in or not, asking
     /// what kind of invitation a code opens (sparkhill decision 0008 item
     /// 8), answered by [`crate::guardians::join::preview`].
@@ -138,6 +144,7 @@ impl Route {
                 | Route::Tracings
                 | Route::Learners
                 | Route::Guardian
+                | Route::Grants
         )
     }
 
@@ -165,6 +172,7 @@ impl Route {
                 | Route::LearnerGrants
                 | Route::LearnerTracings
                 | Route::Guardian
+                | Route::Grants
         )
     }
 
@@ -182,6 +190,7 @@ impl Route {
                 | Route::LearnerGrants
                 | Route::LearnerTracings
                 | Route::Guardian
+                | Route::Grants
         )
     }
 }
@@ -215,6 +224,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | sharing::TRACINGS_PATH
         | session::SESSION_PATH
         | guardian::GUARDIAN_PATH
+        | grants::GRANTS_PATH
         | guardian::JOIN_PATH
             if method == "OPTIONS" =>
         {
@@ -224,6 +234,7 @@ pub fn route(method: &str, path: &str) -> Route {
         sharing::GRANTS_PATH if read_or_write => Route::LearnerGrants,
         sharing::TRACINGS_PATH if method == "POST" => Route::LearnerTracings,
         guardian::GUARDIAN_PATH if read_or_write => Route::Guardian,
+        grants::GRANTS_PATH if read_or_write => Route::Grants,
         guardian::JOIN_PATH if method == "POST" => Route::Join,
         "/api/health"
         | "/api/me"
@@ -235,6 +246,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | sharing::GRANTS_PATH
         | sharing::TRACINGS_PATH
         | guardian::GUARDIAN_PATH
+        | grants::GRANTS_PATH
         | guardian::JOIN_PATH
         | session::SESSION_PATH => Route::WrongMethod,
         _ => Route::NotFound,
@@ -275,6 +287,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::LearnerPreflight
         | Route::LearnerSession
         | Route::Guardian
+        | Route::Grants
         | Route::Join => {
             return ApiResponse::error(404, "no such API route");
         }
@@ -318,6 +331,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::LearnerPreflight
         | Route::LearnerSession
         | Route::Guardian
+        | Route::Grants
         | Route::Join => ApiResponse::error(404, "no such API route"),
     }
 }

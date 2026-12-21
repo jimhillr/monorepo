@@ -543,10 +543,10 @@ pub const TOO_MANY_WRONG: &str =
     "that's 5 wrong codes in an hour; wait an hour, or ask the other guardian for a new code";
 
 /// The history event for one wrong code; its detail is the try's number.
-const WRONG_EVENT: &str = "invite_code_wrong";
+pub(crate) const WRONG_EVENT: &str = "invite_code_wrong";
 
 /// How many wrong codes `sub` typed in the last [`WRONG_CODES_WINDOW`].
-async fn wrong_codes<D: Db>(db: &D, sub: &str, now: u64) -> Result<usize, ApiResponse> {
+pub(crate) async fn wrong_codes<D: Db>(db: &D, sub: &str, now: u64) -> Result<usize, ApiResponse> {
     count(
         db,
         Select::all(&HISTORY)

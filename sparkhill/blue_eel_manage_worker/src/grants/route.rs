@@ -1,0 +1,45 @@
+//! The grants route's gates, before [`super::handle`]: the
+//! `LEARNER_SHARING` and `GUARDIAN_SIGN_UP` switches, the token, the
+//! access list and the database. Kept here so `api.rs` only names them.
+
+use auth_sdk_authz::access::{Access, AccessStore};
+use auth_sdk_token_check::{Rejection, User};
+
+use super::{Request, SHARING_OFF};
+use crate::api::{ApiResponse, Call};
+use crate::feedback::store::FeedbackDb as Db;
+use crate::guardians::consent::Consent;
+
+/// `GET` or `POST` [`super::wire::GRANTS_PATH`]: a 503 while either
+/// switch is off, whoever asks, then the token's rejection, then the
+/// grants page. `on` is both switches; `random` 32 bytes from
+/// `crypto.getRandomValues`.
+pub async fn answer_grants<S: AccessStore, D: Db>(
+    call: Call<'_>,
+    user: Result<User, Rejection>,
+    access: Option<&Access<S>>,
+    consent: Option<&Consent>,
+    db: Option<&D>,
+    on: bool,
+    random: &[u8; 32],
+) -> ApiResponse {
+    if !on {
+        return ApiResponse::error(503, SHARING_OFF);
+    }
+    let user = match user {
+        Ok(user) => user,
+        Err(rejection) => return ApiResponse::refused(rejection),
+    };
+    let (Some(access), Some(consent), Some(db)) = (access, consent, db) else {
+        return ApiResponse::error(503, "sharing could not be read; try again in a minute");
+    };
+    let request = Request {
+        sub: &user.sub,
+        email: user.email.as_deref(),
+        method: call.method,
+        body: call.body,
+        now: call.now,
+        random,
+    };
+    super::handle(access, db, consent, request).await
+}

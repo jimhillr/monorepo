@@ -115,6 +115,8 @@ const UNEXPECTED: &str = "Blue Eel's server didn't answer as expected. Try again
 pub fn kind_name(kind: InvitationKind) -> &'static str {
     match kind {
         InvitationKind::SecondGuardian => "second_guardian",
+        InvitationKind::FollowLearner => "follow_learner",
+        InvitationKind::ShareLearner => "share_learner",
     }
 }
 

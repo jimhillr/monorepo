@@ -1,0 +1,139 @@
+//! An expert's or educator's side of grants: make a follow link, accept
+//! a guardian's share link, open a learner shared with them, and end a
+//! grant. Revoking is the guardian's too.
+
+use auth_sdk_authz::access::{Access, AccessStore};
+use product_db::{Delete, Op};
+
+use super::tables::{GRANTS, REQUESTS};
+use super::wire::{Kind, Scope};
+use super::{
+    NOT_SHARED, Once, Outcome, Request, RequestFields, approve, check, event, held, link,
+    live_grant, may_receive, may_share, new_link, room_for,
+};
+use crate::api::ApiResponse;
+use crate::feedback::store::FeedbackDb as Db;
+use crate::guardians::consent::Consent;
+use crate::guardians::{history, must_guard, unreadable};
+
+/// An expert or educator makes a follow link asking for `scopes`, to hand
+/// to one family, who approves it for one learner within 14 days.
+pub(crate) async fn follow_link<S: AccessStore, D: Db>(
+    access: &Access<S>,
+    db: &D,
+    req: Request<'_>,
+    kind: Kind,
+    scopes: &[Scope],
+) -> Outcome {
+    may_receive(access, db, req.sub, kind).await?;
+    let scopes = check::scopes(kind, scopes).map_err(|w| ApiResponse::error(400, w))?;
+    let email = req.email.unwrap_or_default().trim().to_lowercase();
+    let row = RequestFields {
+        learner: "",
+        grantee: req.sub,
+        email: &email,
+        kind,
+        scopes: &scopes,
+    };
+    let (write, id, code) = new_link(req, "follow", row);
+    Ok((
+        vec![write, history("", req.sub, event::LINK_MADE, &id, req.now)],
+        Once {
+            code: Some(code),
+            opened: None,
+        },
+    ))
+}
+
+/// The expert or educator accepts a guardian's share link. The guardian
+/// who made it must still look after the learner, and the consent must
+/// still allow it. The link works once.
+pub(crate) async fn accept_share<S: AccessStore, D: Db>(
+    access: &Access<S>,
+    db: &D,
+    consent: &Consent,
+    req: Request<'_>,
+    code: &str,
+) -> Outcome {
+    let shared = link(db, req.sub, code, "share", req.now).await?;
+    let kind = check::kind(&shared.kind).ok_or_else(unreadable)?;
+    may_receive(access, db, req.sub, kind).await?;
+    let learner = shared.learner_id.as_str();
+    must_guard(db, &shared.asked_by, learner)
+        .await
+        .map_err(|_| ApiResponse::error(404, crate::guardians::WRONG_CODE))?;
+    may_share(db, consent, &shared.asked_by, learner).await?;
+    room_for(db, learner, req.sub, req.now).await?;
+    let email = req.email.unwrap_or_default().trim().to_lowercase();
+    let scopes = check::read(&shared.scopes);
+    let row = RequestFields {
+        learner,
+        grantee: req.sub,
+        email: &email,
+        kind,
+        scopes: &scopes,
+    };
+    let mut writes = approve(row, &shared.asked_by, req.sub, event::ACCEPTED, req.now);
+    writes.push(
+        Delete::rows(&REQUESTS)
+            .filter("request_id", Op::Eq, shared.request_id.as_str())
+            .into(),
+    );
+    Ok((writes, Once::default()))
+}
+
+/// The grantee opens the learner the grant `id` shares, while it is live
+/// and they may still receive it. Each open is a row in the learner's
+/// history (decision 0006 item 9).
+pub(crate) async fn open<S: AccessStore, D: Db>(
+    access: &Access<S>,
+    db: &D,
+    req: Request<'_>,
+    id: &str,
+) -> Outcome {
+    let grant = live_grant(db, id, req.now)
+        .await?
+        .filter(|g| g.grantee_sub == req.sub)
+        .ok_or_else(|| ApiResponse::error(404, NOT_SHARED))?;
+    let kind = check::kind(&grant.kind).ok_or_else(unreadable)?;
+    may_receive(access, db, req.sub, kind)
+        .await
+        .map_err(|_| ApiResponse::error(404, NOT_SHARED))?;
+    let shown = held(db, &grant)
+        .await?
+        .ok_or_else(|| ApiResponse::error(404, NOT_SHARED))?;
+    Ok((
+        vec![history(
+            &grant.learner_id,
+            req.sub,
+            event::OPENED,
+            id,
+            req.now,
+        )],
+        Once {
+            code: None,
+            opened: Some(shown),
+        },
+    ))
+}
+
+/// A guardian of the learner, or the grantee, ends the grant `id` at
+/// once. Nothing else is kept only for a grant yet; practice kept on the
+/// server joins this batch when it is built.
+pub(crate) async fn revoke<D: Db>(db: &D, req: Request<'_>, id: &str) -> Outcome {
+    let grant = live_grant(db, id, req.now)
+        .await?
+        .ok_or_else(|| ApiResponse::error(404, NOT_SHARED))?;
+    if grant.grantee_sub != req.sub {
+        must_guard(db, req.sub, &grant.learner_id)
+            .await
+            .map_err(|_| ApiResponse::error(404, NOT_SHARED))?;
+    }
+    Ok((
+        vec![
+            Delete::rows(&GRANTS).filter("grant_id", Op::Eq, id).into(),
+            history(&grant.learner_id, req.sub, event::REVOKED, id, req.now),
+        ],
+        Once::default(),
+    ))
+}

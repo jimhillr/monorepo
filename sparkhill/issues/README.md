@@ -27,8 +27,10 @@ informs when they go on for everyone. Those flags need
    2. Expert: the expert's first run (decision 0008 item 7) is built.
    3. Guardian: rights phase 2, data rights, is built (the **Data**
       page).
-   4. Guardian, expert and learner sharing: [rights phase 3](blue-eel-rights-3-grants.md),
-      with the [site pass](blue-eel-api-site-pass.md) before
+   4. Guardian, expert and learner sharing: rights phase 3's API is
+      built; its [Blue Eel pages](blue-eel-rights-3-grant-pages.md) and
+      [retiring device sharing](blue-eel-rights-3-retire-device-sharing.md)
+      remain, with the [site pass](blue-eel-api-site-pass.md) before
       `LEARNER_SHARING` turns on.
    5. Guardian: [rights phase 4](blue-eel-rights-4-retention.md),
       retention and guardian emails.

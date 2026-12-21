@@ -259,7 +259,13 @@ pub async fn after_admin<D: Db>(db: Option<&D>, body: &str, now: u64) {
             .value("note", None::<String>)
             .value("declined_at", None::<i64>)
             .or_update(&["note", "declined_at"]),
-        AdminAction::ChangeLevel { .. } | AdminAction::Remove { .. } => return,
+        // Removing an expert ends every grant they hold (sparkhill decision
+        // 0006 item 5).
+        AdminAction::Remove { sub } => {
+            crate::grants::end_for_removed(db, &sub, now).await;
+            return;
+        }
+        AdminAction::ChangeLevel { .. } => return,
     };
     let _ = db.write(&[write.into()]).await;
 }

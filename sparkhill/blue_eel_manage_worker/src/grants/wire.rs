@@ -1,0 +1,164 @@
+//! The JSON Blue Eel and the Worker exchange about grants (sparkhill
+//! decision 0006 item 5, rights phase 3). Nothing here is reachable while
+//! `LEARNER_SHARING` or `GUARDIAN_SIGN_UP` is off.
+
+use serde::{Deserialize, Serialize};
+
+use crate::guardians::wire::InvitationKind;
+
+/// The route, with the adult's Auth0 token and a verified email: `GET`
+/// their [`GrantsPage`], `POST` a [`GrantsAction`].
+pub const GRANTS_PATH: &str = "/api/grants";
+
+const DAY: u64 = 24 * 60 * 60;
+
+/// How long a request or a link waits for an answer before it is dropped.
+pub const REQUEST_SECONDS: u64 = 14 * DAY;
+
+/// How long an expert's grant lasts. An educator's lasts until the next
+/// 31 July (`super::check::term`).
+pub const EXPERT_SECONDS: u64 = 90 * DAY;
+
+/// No grant lasts longer than this from when it was approved or renewed.
+pub const LONGEST_SECONDS: u64 = 365 * DAY;
+
+/// The most live grants one learner has, as decision 0005 allowed experts.
+pub const MAX_GRANTS: usize = 5;
+
+/// Who receives a grant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    /// A domain expert the admin appointed, past the expert agreement.
+    Expert,
+    /// An adult who confirmed they teach, with a verified email.
+    Educator,
+}
+
+/// What a grant shares (decision 0006 item 5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Scope {
+    /// Which letters and words, tries, passes and when.
+    Progress,
+    /// The newest 3 drawings of each letter or word.
+    Drawings,
+    /// Educators only: setting which letters, words and modes.
+    Programs,
+}
+
+/// What a signed-in adult asks for. Unknown fields are refused.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
+pub enum GrantsAction {
+    /// A guardian shares a learner with an expert by the expert's email,
+    /// approving it as they do.
+    Share {
+        learner: String,
+        email: String,
+        scopes: Vec<Scope>,
+        notice: u32,
+    },
+    /// A guardian makes a share link for one learner, approved now, that
+    /// an expert or educator accepts on `/join`.
+    ShareLink {
+        learner: String,
+        kind: Kind,
+        scopes: Vec<Scope>,
+        notice: u32,
+    },
+    /// An expert or educator makes a follow link to hand to a family.
+    FollowLink { kind: Kind, scopes: Vec<Scope> },
+    /// The expert or educator accepts a guardian's share link.
+    AcceptShare { code: String },
+    /// A guardian approves a follow link for one of their learners.
+    AcceptFollow {
+        code: String,
+        learner: String,
+        notice: u32,
+    },
+    /// Blue Eel's Share panel, during the guardian's learner session:
+    /// a request the guardian approves later in guardian mode.
+    Ask {
+        learner: String,
+        email: String,
+        scopes: Vec<Scope>,
+    },
+    /// A guardian approves a waiting request.
+    Approve { request: String, notice: u32 },
+    /// A guardian declines a waiting request.
+    Decline { request: String },
+    /// A guardian renews a grant for another term from now.
+    Renew { grant: String, notice: u32 },
+    /// A guardian or the grantee ends a grant at once.
+    Revoke { grant: String },
+    /// The grantee opens a learner shared with them: in the history.
+    Open { grant: String },
+}
+
+/// What the grants part of guardian mode, and an expert's or educator's
+/// learners, show.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GrantsPage {
+    /// The learner notice version an approval must name.
+    pub notice: u32,
+    /// Requests waiting for this guardian, oldest first.
+    pub waiting: Vec<Waiting>,
+    /// Live grants on this guardian's learners.
+    pub given: Vec<Given>,
+    /// Live grants this adult holds as an expert or educator.
+    pub held: Vec<Held>,
+    /// A link's code just made, shown once.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<GrantCode>,
+    /// The learner just opened.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opened: Option<Held>,
+}
+
+/// A request a guardian answers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Waiting {
+    pub id: String,
+    pub learner: String,
+    pub nickname: String,
+    pub email: String,
+    pub kind: Kind,
+    pub scopes: Vec<Scope>,
+    /// Seconds since the Unix epoch.
+    pub expires_at: u64,
+}
+
+/// A grant on one of the guardian's learners.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Given {
+    pub id: String,
+    pub learner: String,
+    pub nickname: String,
+    pub email: String,
+    pub kind: Kind,
+    pub scopes: Vec<Scope>,
+    pub approved_at: u64,
+    pub expires_at: u64,
+}
+
+/// A learner shared with this adult. Their practice joins it once Blue
+/// Eel keeps practice on the server (consent level 1), which nothing
+/// builds yet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Held {
+    pub id: String,
+    pub nickname: String,
+    pub avatar: String,
+    pub kind: Kind,
+    pub scopes: Vec<Scope>,
+    pub expires_at: u64,
+}
+
+/// A link's code, shown once: `/join#code=...`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GrantCode {
+    pub kind: InvitationKind,
+    pub code: String,
+    pub expires_at: u64,
+}
