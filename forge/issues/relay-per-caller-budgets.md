@@ -2,8 +2,8 @@
 kind: todo
 priority: backlog
 tags: [agent-generated]
-epic: GitHub App rate limits
-order: 30
+epic: "GitHub limits (forge decision 0019)"
+order: 140
 added: 2026-12-19
 ---
 

@@ -19,3 +19,14 @@ landed lower change's head, so nobody re-merges main
 ([decision 0011](../docs/decisions/0011-stacked-pull-requests.md)). These
 finish it: the live check first, then the CI fallback and a re-pushed lower
 change.
+
+## GitHub limits (forge decision 0019)
+
+GitHub limited us three times on 2026-12-19 and 12-20. These to-dos put
+every GitHub caller inside the limits GitHub documents, make a limit
+answer stop the caller for as long as GitHub asks, and show the numbers
+in pane ([decision 0019](../docs/decisions/0019-github-inside-its-documented-limits.md),
+[GitHub's documented limits](../docs/research/2026-12-github-limits.md),
+[callers audit](../docs/research/2026-12-github-callers.md)). Work them in
+`order`; the gate's poll slows down only after its webhook answers first
+and failed deliveries are redelivered.

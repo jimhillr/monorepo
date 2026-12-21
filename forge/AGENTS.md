@@ -73,6 +73,19 @@ them provider-agnostic over time.
   break-glass deploy. An agent marks its PR ready once its checks are
   green, and the approval is the last step. Details are under "Landing"
   in `standards/docs/pull-requests.md`.
+- **GitHub inside its documented limits (Jim, 2026-12-20).** "Design our
+  system based on its actual policies and not trial and error." Before
+  adding or changing anything that calls GitHub (API, git, webhooks,
+  Actions), read
+  [GitHub's documented limits](docs/research/2026-12-github-limits.md)
+  and keep it inside the budgets of
+  [decision 0019](docs/decisions/0019-github-inside-its-documented-limits.md):
+  no git over HTTPS to github.com from a Worker, one call at a time and a
+  second between writes, tokens kept until they expire, webhooks before
+  polling, no call that is known to fail, never a second identity for
+  more budget, and on any limit answer stop that identity for as long as
+  GitHub asks and never retry inside the stop. Cite GitHub's docs for a
+  limit and mark anything inferred.
 - **Human review for red flags and cost (Jim, 2026-11-27).** "Lets make sure
   no prs with red attention flags get auto merged. Cost changes must be
   reviewed by jim", then "Lets make it needs human review". A PR with a red attention tag

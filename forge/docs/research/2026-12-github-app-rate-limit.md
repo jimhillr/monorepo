@@ -1,5 +1,11 @@
 # Why the agent App was rate limited on 2026-12-19
 
+> The full reading of GitHub's rules is now
+> [GitHub's documented limits](2026-12-github-limits.md), with the
+> design in [forge decision 0019](../decisions/0019-github-inside-its-documented-limits.md).
+> One correction to the text below: git does have documented limits (6
+> pushes a minute and 15 reads a second for each repository).
+
 At about 23:10 UTC on 2026-12-19 GitHub answered one relayed `git push`
 through the secrets broker relay ([forge decision 0014](../decisions/0014-app-only-push-through-broker.md))
 with HTTP 429. By Jim's rule to stop on any rate-limit answer, the relay

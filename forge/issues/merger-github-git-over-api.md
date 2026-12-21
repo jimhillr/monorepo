@@ -2,6 +2,8 @@
 kind: fix
 priority: priority
 tags: [agent-generated]
+epic: "GitHub limits (forge decision 0019)"
+order: 10
 added: 2026-12-20
 ---
 
