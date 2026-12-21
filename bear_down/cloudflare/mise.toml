@@ -57,12 +57,13 @@ cargo build --release -p bear_down_cli
 # for every other team into teams/<team>.json (decision 0011), rebuild every
 # past week for every team into archive/ (the archive plan's phase 3,
 # decision 0011), write what in the watch data is out of date into
-# watch-freshness.json (`bear_down freshness`), and write the Bears' guide
-# into the bundled index.html as plain HTML with robots.txt, sitemap.xml,
-# llms.txt and the /money page (`bear_down page`, WEB-201), and score the
-# published record into record.json (`bear_down record score`, BEAR-016),
-# and keep the guides' odds in D1 under their inputs key (`bear_down odds`,
-# decision 0019).
+# watch-freshness.json (`bear_down freshness`), score the published record
+# into record.json (`bear_down record score`, BEAR-016), write the Bears'
+# guide into the bundled index.html as plain HTML, the schedule, watch plan
+# and how it works into pages of their own, with robots.txt, sitemap.xml,
+# llms.txt and the /money page (`bear_down page`, WEB-201), and keep the
+# guides' odds in D1 under their inputs key (`bear_down odds`, decision
+# 0019).
 # `bear_down page` also puts the stylesheet links dx writes into the head
 # in cascade order, so the prerendered guide is styled at first paint.
 # It runs only the binary `release` built (target/release/bear_down), never
@@ -110,18 +111,6 @@ if [ "$reused_odds" -eq 0 ]; then
   "$cli" --out "$site/rooting.json" --teams-dir "$site/teams" --archive "$site/archive" "${keep[@]}"
 fi
 "$cli" freshness --out "$site/watch-freshness.json"
-"$cli" page --guide "$site/rooting.json" --index "$site/index.html" --site "$site"
-# The standings page (decision 0018): it links the pages.css and pages.js `page` just
-# wrote, and writes a page that says so when nflverse doesn't answer.
-"$cli" standings --out "$site/standings.html"
-# The injuries page and injuries.json (decision 0018, BEAR-020): this
-# week's injury reports from nflverse, a page that says so when they can't
-# be read.
-"$cli" injuries --out "$site/injuries.html" --json "$site/injuries.json"
-# The team and player stats (decision 0018, BEAR-021): nflverse stats_team
-# and stats_player into stats.json and the /stats pages, which also say so
-# when nflverse doesn't answer.
-"$cli" stats --site "$site"
 # The published record (BEAR-016, decision 0016): every build the site
 # showed, which the live Worker keeps in Bear Down's own D1 database, read
 # with the deploy's own Cloudflare token (never served to anyone) and scored
@@ -140,6 +129,21 @@ fi
 # live-record-keeps-up), so a recorder that stopped shows red.
 "$cli" record score --entries target/record-d1.json --out "$site/record.json" \\
   --live "${DEPLOY_URL:-https://bear-down.jimhillr.com}/rooting.json"
+# The guide into index.html, and each of the app's other places (schedule,
+# watch, how it works with the record just scored) into a page of its own
+# (decision 0021 step 5).
+"$cli" page --guide "$site/rooting.json" --index "$site/index.html" --site "$site" --record "$site/record.json"
+# The standings page (decision 0018): it links the pages.css and pages.js `page` just
+# wrote, and writes a page that says so when nflverse doesn't answer.
+"$cli" standings --out "$site/standings.html"
+# The injuries page and injuries.json (decision 0018, BEAR-020): this
+# week's injury reports from nflverse, a page that says so when they can't
+# be read.
+"$cli" injuries --out "$site/injuries.html" --json "$site/injuries.json"
+# The team and player stats (decision 0018, BEAR-021): nflverse stats_team
+# and stats_player into stats.json and the /stats pages, which also say so
+# when nflverse doesn't answer.
+"$cli" stats --site "$site"
 # The odds in D1 (decision 0019 points 3 and 7, live/src/odds.rs): this
 # build's 32 guides as rows under their inputs key, appended with INSERT OR
 # IGNORE (a retry or an unchanged key adds nothing), then the key made

@@ -26,12 +26,12 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     await page.goto('/?arm=a');
     await page.evaluate(() => ((window as unknown as { stayed: boolean }).stayed = true));
     await menu(page).getByRole('link', { name: 'Schedule' }).click();
-    await expect(page).toHaveURL(/\?arm=a&view=schedule$/);
+    await expect(page).toHaveURL(/\/schedule\?arm=a$/);
     await expect(current(page)).toHaveText('Schedule');
     await expect(page.locator('section.week-ahead')).toBeVisible();
     await expect(page.locator('li.game')).toHaveCount(0);
     await menu(page).getByRole('link', { name: 'How it works' }).click();
-    await expect(page).toHaveURL(/\?arm=a&view=how$/);
+    await expect(page).toHaveURL(/\/how-it-works\?arm=a$/);
     await expect(page.getByRole('heading', { level: 2, name: 'How it works' })).toBeVisible();
     await expect(page.locator('section.week-ahead')).toHaveCount(0);
     await page.goBack();
@@ -45,11 +45,25 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
   });
 
   test('a shared link opens on its place', async ({ page }) => {
-    await page.goto('/?view=how');
+    await page.goto('/how-it-works');
     await expect(current(page)).toHaveText('How it works');
     await expect(page.locator('li.game')).toHaveCount(0);
-    await page.goto('/?view=schedule');
+    await page.goto('/schedule?team=KC');
     await expect(current(page)).toHaveText('Schedule');
+    await expect(menu(page).getByRole('link', { name: 'Watch' })).toHaveAttribute('href', '/watch?team=KC');
+  });
+
+  test('an older ?view= link still opens its place, at its own address', async ({ page }) => {
+    await page.goto('/?view=how&arm=a');
+    await expect(current(page)).toHaveText('How it works');
+    await expect(page).toHaveURL(/\/how-it-works\?arm=a$/);
+    await page.goto('/?team=KC&view=schedule');
+    await expect(current(page)).toHaveText('Schedule');
+    await expect(page).toHaveURL(/\/schedule\?team=KC$/);
+    // Back from a place goes to the one before, not to the old address.
+    await menu(page).getByRole('link', { name: 'Watch' }).click();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/schedule\?team=KC$/);
   });
 
   test('fits a phone without scrolling the page sideways', async ({ page }) => {

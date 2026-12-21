@@ -44,13 +44,13 @@ regular-season games at home, without an antenna.
    codes and no tracking.
 5. **Picks** in the menu returns to this week's games, and so does your
    browser's Back button. The watch plan has its own link
-   ([bear-down.jimhillr.com/?view=watch](https://bear-down.jimhillr.com/?view=watch)),
+   ([bear-down.jimhillr.com/watch](https://bear-down.jimhillr.com/watch)),
    so you can share it.
 
 ## How to see the week ahead
 
 **Schedule** in the menu (or
-[bear-down.jimhillr.com/?view=schedule](https://bear-down.jimhillr.com/?view=schedule)) opens
+[bear-down.jimhillr.com/schedule](https://bear-down.jimhillr.com/schedule)) opens
 **The week ahead**: every game this week, in kickoff order under each
 day, so you don't need another site to follow your week.
 

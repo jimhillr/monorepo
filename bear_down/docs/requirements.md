@@ -258,7 +258,7 @@ net is, including when the net is close to zero.
   fan"; he chose all four sections of
   [decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)
   on 2026-12-13, the week ahead among them.
-- Accept: the menu's Schedule (`?view=schedule`) shows every game of
+- Accept: the menu's Schedule (`/schedule`) shows every game of
   the guide's week in kickoff order and grouped by day. A finished game
   shows its final score and whether the result was good or bad for the
   fan's team by our verdict before the week began, collapsed, opening
@@ -345,7 +345,8 @@ net is, including when the net is close to zero.
   seven places in the same order and words (Picks, Schedule, Watch,
   Standings, Injuries, Stats, How it works), and marks the one being
   read. Picks, Schedule, Watch and How it works change in place inside
-  the app, each with its own address (`?view=`) that can be shared and
+  the app, each with its own address (`/schedule`, `/watch`,
+  `/how-it-works`) that can be shared and
   that the browser's Back button follows; the standings, injuries and
   stats pages, the help page and the money page are static pages that
   carry the same menu and masthead in the app's look (its fonts, colors,

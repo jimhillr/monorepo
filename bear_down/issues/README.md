@@ -47,5 +47,6 @@ Goal (Jim, 2026-12-20): a much cleaner, more refined site that is easy
 to find things in, with nothing removed
 ([decision 0021](../docs/decisions/0021-one-menu-and-a-place-for-everything.md)).
 Step 1 (one menu on every page, and a place of its own for Schedule,
-Watch and How it works) shipped with the decision. Steps 2 to 5 are the
-`redesign-*` issues, in order; step 2 is the one a fan will notice most.
+Watch and How it works) shipped with the decision; steps 2 to 5 are the `redesign-*`
+issues, in order (step 5, a page of its own for Schedule, Watch and How
+it works, is done). After them comes tidying the code behind those pages ([places-share-words-with-the-app](places-share-words-with-the-app.md)).

@@ -276,14 +276,21 @@ Bears', and `--teams-dir <dir>` writes every team but that one to
 --site web/public` then writes that guide into `index.html` in the app's
 own markup (between its `prerender` markers, `cli/src/prerender.rs`), so
 the page is readable before the app runs or with JavaScript off
-(WEB-201), and writes `robots.txt`, `sitemap.xml`, `llms.txt` and the
-money page (`money.html`, served at `/money`, with `pages.css`) beside
+(WEB-201), writes a page for each of the app's other places with that
+place prerendered the same way (`schedule.html`, `watch.html` and
+`how-it-works.html`, served at `/schedule`, `/watch` and `/how-it-works`,
+`cli/src/places/`; `--record <record.json>` adds the published record to
+How it works and `llms.txt`), and writes `robots.txt`, `sitemap.xml`,
+`llms.txt` and the money page (`money.html`, served at `/money`, with `pages.css`) beside
 it. The release runs `page` once more on the bundled `index.html` to sort
 the stylesheet links `dx bundle` adds into cascade order, so the guide is
 styled at first paint. The app keeps the prerendered guide until its own
-has loaded, then swaps it in one frame with nothing moving. The committed
-`index.html` holds the committed sample's; run the command again when the
-sample changes (a test checks).
+has loaded (How it works: until the record has), then swaps it in one
+frame with nothing moving. The committed `index.html` holds the committed
+sample's; run the command again when the sample changes (a test checks).
+The places' prerendered markup for the same sample is in
+`web/tests/fixtures/prerender/`, which the browser tests serve; run
+`BEAR_DOWN_BLESS=1 cargo test -p bear_down_cli places` when it changes.
 
 The simulation downloads nflverse `games.csv` (decision 0006) unless `--games` gives a
 local path or another URL, and runs 100,000 simulations unless

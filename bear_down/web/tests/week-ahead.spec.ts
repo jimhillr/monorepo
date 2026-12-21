@@ -56,7 +56,7 @@ test(
   { tag: ['@req:BEAR-018'] },
   async ({ page }) => {
     await serve(page, weekAhead());
-    await page.goto('/?view=schedule');
+    await page.goto('/schedule');
     await expect(section(page).getByRole('heading', { level: 2 })).toContainText('The week ahead');
     const rows = section(page).locator('li.week-game');
     await expect(rows).toHaveCount(sample.games.length);
@@ -93,13 +93,13 @@ test(
 
 test('the week ahead says when the guide is old', { tag: ['@req:BEAR-018'] }, async ({ page }) => {
   await serve(page, { ...weekAhead(), generated_at: '2026-01-01T00:00:00Z' });
-  await page.goto('/?view=schedule');
+  await page.goto('/schedule');
   await expect(section(page).locator('.week-stale')).toContainText('Not updated since 2026-01-01 00:00 UTC');
 });
 
 test('an older guide without lines or channels still shows the week', async ({ page }) => {
   await serve(page, sample);
-  await page.goto('/?view=schedule');
+  await page.goto('/schedule');
   await expect(section(page).locator('li.week-game')).toHaveCount(sample.games.length);
   await expect(section(page).locator('li.week-game').first()).not.toContainText('Line:');
   await expect(section(page).locator('.week-tv').first()).toHaveText('TV: Channel not in our guide');
@@ -107,7 +107,7 @@ test('an older guide without lines or channels still shows the week', async ({ p
 
 test('the week ahead passes axe', async ({ page }) => {
   await serve(page, partlyPlayed());
-  await page.goto('/?view=schedule');
+  await page.goto('/schedule');
   await expect(section(page).locator('li.week-game').first()).toBeVisible();
   const results = await new AxeBuilder({ page }).include('section.week-ahead').analyze();
   expect(results.violations).toEqual([]);
@@ -134,7 +134,7 @@ test(
   { tag: ['@req:BEAR-018'] },
   async ({ page }) => {
     await serve(page, partlyPlayed());
-    await page.goto('/?view=schedule');
+    await page.goto('/schedule');
     await expect(section(page).locator('li.week-game')).toHaveCount(sample.games.length);
     const [a, b] = sample.games;
     const good = section(page).locator(`li.final[data-game="${a.id}"]`);

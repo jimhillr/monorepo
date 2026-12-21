@@ -23,29 +23,37 @@ use crate::rooting::{GameEntry, Guide, SwingEntry};
 /// The guide's page, inside `<div id="prerender">`.
 pub fn render(guide: &Guide) -> String {
     let now = now_ms(guide);
-    let mut html = String::from("<div id=\"prerender\" class=\"prerender\">\n");
-    html += &masthead(guide);
-    html += "<main>\n";
-    html += "<div class=\"guide\">\n<div class=\"guide-side\">\n";
-    html += &scoreboard(guide, now);
-    html += &goal_toggle(guide);
+    let mut body = String::from("<div class=\"guide\">\n<div class=\"guide-side\">\n");
+    body += &scoreboard(guide, now);
+    body += &goal_toggle(guide);
     let _ = writeln!(
-        html,
+        body,
         "<p class=\"explain\">Games ranked by how much they move the {}' chance of winning the Super Bowl.</p>",
         escape(nickname(&guide.team))
     );
-    html += "</div>\n";
-    html += &games(guide, now);
-    html += &footer(guide);
-    html += "</div>\n";
-    html += "<noscript><p class=\"status\">Picking a team, the other rankings, the schedule and feedback need JavaScript.</p></noscript>\n";
+    body += "</div>\n";
+    body += &games(guide, now);
+    body += &footer(guide);
+    body += "</div>\n";
+    body += "<noscript><p class=\"status\">Picking a team, the other rankings, the schedule and feedback need JavaScript.</p></noscript>\n";
+    shell(guide, Place::Picks, &body)
+}
+
+/// One of the app's places as it first draws it, inside
+/// `<div id="prerender">`: the masthead with `place` marked in the menu,
+/// then `body` in `<main>`.
+pub fn shell(guide: &Guide, place: Place, body: &str) -> String {
+    let mut html = String::from("<div id=\"prerender\" class=\"prerender\">\n");
+    html += &masthead(guide, place);
+    html += "<main>\n";
+    html += body;
     html += "</main>\n</div>\n";
     html
 }
 
 /// When the guide was built, the page's clock for anything that depends on
 /// the time (the header, whether a game has been played).
-fn now_ms(guide: &Guide) -> f64 {
+pub fn now_ms(guide: &Guide) -> f64 {
     let at = &guide.generated_at;
     let day = at.get(..10).unwrap_or_default();
     let time = at.get(11..16);
@@ -65,8 +73,9 @@ fn now_ms(guide: &Guide) -> f64 {
     }
 }
 
-/// The masthead, its controls disabled until the app runs.
-fn masthead(guide: &Guide) -> String {
+/// The masthead, its controls disabled until the app runs, with `place`
+/// marked in the menu.
+fn masthead(guide: &Guide, place: Place) -> String {
     let team = &guide.team;
     let nick = escape(nickname(team));
     let cry = cries::words(team);
@@ -88,7 +97,7 @@ fn masthead(guide: &Guide) -> String {
         abbr = escape(team),
         options = team_options(team),
         moon = svg(IconName::Moon, None),
-        menu = nav::html(Some(Place::Picks), Some(team)),
+        menu = nav::html(Some(place), Some(team)),
     )
 }
 
@@ -183,7 +192,7 @@ fn header(guide: &Guide, now: f64) -> Option<Header> {
 }
 
 /// "Week 13, 2026 season", or the playoff round.
-fn when(guide: &Guide) -> String {
+pub(crate) fn when(guide: &Guide) -> String {
     let round = match guide.round.as_deref() {
         Some("wild_card") => Some("Wild card round"),
         Some("divisional") => Some("Divisional round"),
@@ -590,7 +599,7 @@ mod tests {
         assert!(html.contains("<a href=\"/\" aria-current=\"page\">Picks</a>"));
         assert!(html.contains("<a href=\"/stats/CHI\">Stats</a>"));
         assert!(html.contains("<a href=\"/injuries#chi\">Injuries</a>"));
-        assert!(html.contains("<a href=\"/?view=how\">How it works</a>"));
+        assert!(html.contains("<a href=\"/how-it-works\">How it works</a>"));
         assert!(html.contains("<p class=\"ds-eyebrow week\">Week 12, 2026 season</p>"));
         assert!(html.contains("<h2>Chicago Bears <span class=\"ds-num record\">9-2</span></h2>"));
         assert!(html.contains("<dt>Make the playoffs</dt><dd class=\"ds-num ds-stat\">97%</dd>"));
@@ -720,10 +729,7 @@ mod tests {
             "../../web/tests/fixtures/watch-chi.json"
         ))?);
         let html = render(&guide);
-        assert!(
-            html.contains("<a href=\"/?view=watch\">Watch</a>"),
-            "{html}"
-        );
+        assert!(html.contains("<a href=\"/watch\">Watch</a>"), "{html}");
         assert!(!html.contains("streaming guide"), "{html}");
         Ok(())
     }

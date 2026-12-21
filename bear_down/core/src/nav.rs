@@ -51,8 +51,9 @@ impl Place {
         }
     }
 
-    /// The `?view=` value of a place inside the web app; `None` for the
-    /// rooting guide, the app's default, and for the static pages.
+    /// The `?view=` value older links used for a place inside the web app,
+    /// before each had a page of its own (decision 0021, step 5); `None`
+    /// for the rooting guide and the static pages. Those links still work.
     #[must_use]
     pub fn view(self) -> Option<&'static str> {
         match self {
@@ -63,13 +64,55 @@ impl Place {
         }
     }
 
+    /// The place's address, without the team.
+    #[must_use]
+    pub fn path(self) -> &'static str {
+        match self {
+            Self::Picks => "/",
+            Self::Schedule => "/schedule",
+            Self::Watch => "/watch",
+            Self::Standings => "/standings",
+            Self::Injuries => "/injuries",
+            Self::Stats => "/stats",
+            Self::How => "/how-it-works",
+        }
+    }
+
+    /// The file `bear_down page` writes for one of the app's own places,
+    /// with the place prerendered (`schedule.html`, served at `/schedule`);
+    /// `None` for the rooting guide, which is `index.html`, and for the
+    /// static pages.
+    #[must_use]
+    pub fn file(self) -> Option<&'static str> {
+        match self {
+            Self::Schedule => Some("schedule.html"),
+            Self::Watch => Some("watch.html"),
+            Self::How => Some("how-it-works.html"),
+            Self::Picks | Self::Standings | Self::Injuries | Self::Stats => None,
+        }
+    }
+
+    /// The app's own place at the address `path`, with or without `.html`
+    /// or a trailing slash; `None` for any other address.
+    #[must_use]
+    pub fn from_path(path: &str) -> Option<Self> {
+        let path = path.strip_suffix(".html").unwrap_or(path);
+        let path = match path.trim_end_matches('/') {
+            "" | "/index" => "/",
+            path => path,
+        };
+        ITEMS
+            .into_iter()
+            .find(|place| place.in_app() && place.path() == path)
+    }
+
     /// Whether the web app shows the place itself, without loading a page.
     #[must_use]
     pub fn in_app(self) -> bool {
         matches!(self, Self::Picks | Self::Schedule | Self::Watch | Self::How)
     }
 
-    /// Where the place is, for `team`'s fan: the app's views keep the team
+    /// Where the place is, for `team`'s fan: the app's places keep the team
     /// in the address (none for the Bears, the default), the injuries page
     /// opens on the team's game and the stats page on the team. With no
     /// team (a page for the whole league) the links are the plain ones.
@@ -77,29 +120,19 @@ impl Place {
     pub fn href(self, team: Option<&str>) -> String {
         let other = team.filter(|team| *team != BEARS);
         match self {
-            Self::Standings => "/standings".to_string(),
             Self::Injuries => match team {
                 Some(team) => format!("/injuries#{}", team.to_ascii_lowercase()),
-                None => "/injuries".to_string(),
+                None => self.path().to_string(),
             },
             Self::Stats => match team {
                 Some(team) => format!("/stats/{team}"),
-                None => "/stats".to_string(),
+                None => self.path().to_string(),
             },
-            Self::Picks | Self::Schedule | Self::Watch | Self::How => {
-                let mut pairs = Vec::new();
-                if let Some(team) = other {
-                    pairs.push(format!("team={team}"));
-                }
-                if let Some(view) = self.view() {
-                    pairs.push(format!("view={view}"));
-                }
-                if pairs.is_empty() {
-                    "/".to_string()
-                } else {
-                    format!("/?{}", pairs.join("&"))
-                }
-            }
+            Self::Standings => self.path().to_string(),
+            Self::Picks | Self::Schedule | Self::Watch | Self::How => match other {
+                Some(team) => format!("{}?team={team}", self.path()),
+                None => self.path().to_string(),
+            },
         }
     }
 }
@@ -131,9 +164,9 @@ mod tests {
     #[test]
     fn the_bears_links_are_the_plain_ones() {
         assert_eq!(Place::Picks.href(Some("CHI")), "/");
-        assert_eq!(Place::Schedule.href(Some("CHI")), "/?view=schedule");
-        assert_eq!(Place::Watch.href(None), "/?view=watch");
-        assert_eq!(Place::How.href(None), "/?view=how");
+        assert_eq!(Place::Schedule.href(Some("CHI")), "/schedule");
+        assert_eq!(Place::Watch.href(None), "/watch");
+        assert_eq!(Place::How.href(None), "/how-it-works");
         assert_eq!(Place::Standings.href(Some("CHI")), "/standings");
         assert_eq!(Place::Injuries.href(Some("CHI")), "/injuries#chi");
         assert_eq!(Place::Stats.href(Some("CHI")), "/stats/CHI");
@@ -144,8 +177,31 @@ mod tests {
     #[test]
     fn another_teams_links_keep_the_team() {
         assert_eq!(Place::Picks.href(Some("DET")), "/?team=DET");
-        assert_eq!(Place::Watch.href(Some("DET")), "/?team=DET&view=watch");
+        assert_eq!(Place::Watch.href(Some("DET")), "/watch?team=DET");
         assert_eq!(Place::Stats.href(Some("DET")), "/stats/DET");
+    }
+
+    #[test]
+    fn each_of_the_apps_places_has_a_page_of_its_own() {
+        for place in ITEMS {
+            let own_page = place.file().is_some();
+            assert_eq!(
+                own_page,
+                place.in_app() && place != Place::Picks,
+                "{place:?}"
+            );
+            if let Some(file) = place.file() {
+                assert_eq!(format!("/{file}"), format!("{}.html", place.path()));
+                assert_eq!(Place::from_path(place.path()), Some(place));
+                assert_eq!(Place::from_path(&format!("/{file}")), Some(place));
+                assert_eq!(Place::from_path(&format!("{}/", place.path())), Some(place));
+            }
+        }
+        assert_eq!(Place::from_path("/"), Some(Place::Picks));
+        assert_eq!(Place::from_path(""), Some(Place::Picks));
+        assert_eq!(Place::from_path("/index.html"), Some(Place::Picks));
+        assert_eq!(Place::from_path("/standings"), None);
+        assert_eq!(Place::from_path("/elsewhere"), None);
     }
 
     #[test]

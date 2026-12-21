@@ -33,7 +33,7 @@ async function hold(page: Page, pattern: string) {
   const held = new Promise<void>((resolve) => (release = resolve));
   await page.route(pattern, async (route) => {
     await held;
-    await route.continue();
+    await route.fallback();
   });
   return () => release();
 }
@@ -96,3 +96,113 @@ test('the sample guide is in the committed page', async () => {
   expect(index).toContain('<div id="prerender"');
   expect((index.match(/<li class="game/g) ?? []).length).toBe(sample.games.length);
 });
+
+/**
+ * Decision 0021 step 5: Schedule, Watch and How it works each have a page
+ * of their own (`schedule.html`, `watch.html`, `how-it-works.html`), the
+ * bundled index with that place prerendered (cli/src/places). The dev
+ * server has no such pages, so these serve the dev index with the
+ * committed fixtures in it, which a CLI test keeps the same as what the
+ * deploy writes for the sample guide (with the watch plan fixture) and the
+ * sample record.
+ */
+const watch = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'watch-chi.json'), 'utf8'));
+const PLACES = [
+  {
+    path: '/schedule', file: 'schedule.html', label: 'Schedule', section: 'section.week-ahead', waitsFor: '**/rooting.json',
+    selectors: ['.masthead-inner', '.site-nav', '#week-ahead-title', '.week-games li:nth-child(1)', '.week-games li:nth-child(2)', '.week-source'],
+  },
+  {
+    path: '/watch', file: 'watch.html', label: 'Watch', section: 'section.watch', waitsFor: '**/rooting.json',
+    selectors: ['.masthead-inner', '.site-nav', '.watch-head', '.watch-total', '.watch-games li:nth-child(1)', '.watch-costs'],
+  },
+  {
+    path: '/how-it-works', file: 'how-it-works.html', label: 'How it works', section: 'section.accuracy', waitsFor: '**/record.json',
+    selectors: ['.masthead-inner', '.site-nav', '#accuracy-title', '#how-accurate', '.calibration-wrap', '.model-version'],
+  },
+];
+
+/**
+ * The schedule's own stylesheet, which the app links only when it shows;
+ * the deploy links it in the page's head (`week_ahead-<hash>.css`).
+ */
+async function weekAheadSheet(page: Page): Promise<string> {
+  const other = await page.context().newPage();
+  await other.goto('/schedule');
+  const link = other.locator('link[href*="week_ahead"]').first();
+  await link.waitFor({ state: 'attached' });
+  const href = (await link.getAttribute('href')) ?? '';
+  await other.close();
+  return href;
+}
+
+/** Serves `place`'s page as the deploy writes it, and the sample guide with the watch plan. */
+async function servePlace(page: Page, place: (typeof PLACES)[number], sheet = true) {
+  const index = await (await page.request.get('/')).text();
+  const fragment = readFileSync(join(__dirname, 'fixtures', 'prerender', place.file), 'utf8');
+  let html = index.replace(/<!-- prerender:start -->[\s\S]*<!-- prerender:end -->/, `<!-- prerender:start -->\n${fragment}<!-- prerender:end -->`);
+  if (sheet && place.path === '/schedule') {
+    html = html.replace('</head>', `    <link rel="stylesheet" href="${await weekAheadSheet(page)}">\n</head>`);
+  }
+  await page.route((url) => url.pathname === place.path, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: html }),
+  );
+  await page.route('**/rooting.json', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...sample, watch }) }),
+  );
+}
+
+/** Where `selectors` are on the page. */
+async function boxes(page: Page, selectors: string[]) {
+  return page.evaluate(
+    (selectors) =>
+      selectors.map((selector) => {
+        const box = document.querySelector(selector)?.getBoundingClientRect();
+        return box ? [selector, Math.round(box.x), Math.round(box.y + scrollY), Math.round(box.width), Math.round(box.height)] : [selector];
+      }),
+    selectors,
+  );
+}
+
+for (const place of PLACES) {
+  test.describe(`${place.label} has a page of its own`, () => {
+    test.describe('before the app runs', () => {
+      test.use({ javaScriptEnabled: false });
+
+      test(`shows ${place.label} without JavaScript`, async ({ page, rawGoto }) => {
+        // The app links the schedule's sheet, so without it there is none to copy.
+        await servePlace(page, place, false);
+        await rawGoto(place.path);
+        const prerendered = page.locator('#prerender');
+        await expect(prerendered.locator(place.section)).toBeVisible();
+        await expect(prerendered.getByRole('heading', { level: 2 }).first()).toBeVisible();
+        await expect(prerendered.locator('.site-nav a[aria-current="page"]')).toHaveText(place.label);
+        await expect(prerendered.locator('li.game')).toHaveCount(0);
+      });
+    });
+
+    test('the app swaps it in with nothing moving and the same words', async ({ page, rawGoto }) => {
+      await page.clock.setFixedTime(new Date(sample.generated_at));
+      await servePlace(page, place);
+      const releaseApp = await hold(page, '**/*.wasm');
+      const releaseData = await hold(page, place.waitsFor);
+      await rawGoto(`${place.path}?arm=a`);
+      const prerendered = page.locator('#prerender');
+      await expect(prerendered.locator(place.section)).toBeVisible();
+      await fontsLoaded(page);
+      const firstPaint = await boxes(page, place.selectors);
+      const words = await prerendered.locator(place.section).innerText();
+      releaseApp();
+      await expect(page.locator('#main .ds-masthead')).toBeAttached();
+      await expect(page.locator('#main')).toBeHidden();
+      expect(await boxes(page, place.selectors)).toEqual(firstPaint);
+      releaseData();
+      await expect(prerendered).toHaveCount(0);
+      const drawn = page.locator(`#main ${place.section}`);
+      await expect(drawn).toBeVisible();
+      await expect(page.locator('#main .site-nav a[aria-current="page"]')).toHaveText(place.label);
+      expect(await boxes(page, place.selectors)).toEqual(firstPaint);
+      expect(await drawn.innerText()).toEqual(words);
+    });
+  });
+}

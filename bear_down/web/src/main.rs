@@ -139,12 +139,13 @@ fn App() -> Element {
     let copy = use_resource(move || load(team()));
     let api = use_resource(move || odds::fetch(team()));
     let rooting = use_memo(move || odds::choose(copy.read().as_ref(), api.read().as_ref()));
-    // The guide the deploy wrote into index.html for before the app runs
+    // The place the deploy wrote into the page for before the app runs
     // (`bear_down page`, WEB-201) stays, and hides the app (style.css),
     // until the app has its own guide, then goes in the same frame the
-    // app's page appears, so nothing flashes blank or unstyled.
+    // app's page appears, so nothing flashes blank or unstyled. How it
+    // works needs the record instead, so `Accuracy` removes it.
     use_effect(move || {
-        if rooting.read().is_some() {
+        if rooting.read().is_some() && (prefs.view)() != Place::How {
             remove_prerender();
         }
     });
@@ -1458,9 +1459,9 @@ mod tests {
     }
 }
 
-/// Removes the guide that `bear_down page` writes into `index.html`, once
-/// the app has its own to show.
-fn remove_prerender() {
+/// Removes the place that `bear_down page` writes into the page's HTML
+/// (`index.html`, `schedule.html`, ...), once the app has its own to show.
+pub(crate) fn remove_prerender() {
     if let Some(prerender) = web_sys::window()
         .and_then(|w| w.document())
         .and_then(|d| d.get_element_by_id("prerender"))

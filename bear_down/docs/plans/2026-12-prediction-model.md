@@ -252,7 +252,8 @@ file in [`../../issues/`](../../issues/).
    shows it beside the 2005 to 2025 backtest with a plain account of what
    the model knows and doesn't ([format](../rooting-json.md#the-record)).
    Follow-ups are issue files: the section in the prerendered page
-   (`record-in-prerender`), the published odds on past weeks
+   (`record-in-prerender`, done 2026-12-21: How it works is its own
+   prerendered page, `/how-it-works`), the published odds on past weeks
    (`archive-shows-published-odds`) and a check that no build goes
    unrecorded (done 2026-12-21: `health` in `record.json` and the `cd` eval
    `live-record-keeps-up`; the page's line and Elo split is

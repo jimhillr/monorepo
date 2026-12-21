@@ -1,6 +1,8 @@
-//! The watch plan (BEAR-013): its own place in the menu (`?view=watch`,
-//! decision 0021), with the in-market or out-of-market choice at its top,
-//! and the link to it from the team's own game in the rooting guide.
+//! The watch plan (BEAR-013): its own place in the menu (`/watch`,
+//! decision 0021, prerendered into `watch.html` by `cli/src/places/watch.rs`,
+//! which keeps its markup), with the in-market or out-of-market choice at
+//! its top, and the link to it from the team's own game in the rooting
+//! guide.
 
 use design_system_dioxus::{Icon, IconName};
 use dioxus::prelude::*;

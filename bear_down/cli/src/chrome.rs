@@ -232,7 +232,7 @@ mod tests {
         let html = page(Some(Place::Standings), None, "T", "D", "<h1>T</h1>\n");
         assert!(html.contains("<a class=\"ds-display brand-wordmark\" href=\"/\">Bear Down</a>"));
         assert!(html.contains("<a href=\"/standings\" aria-current=\"page\">Standings</a>"));
-        assert!(html.contains("<a href=\"/?view=how\">How it works</a>"));
+        assert!(html.contains("<a href=\"/how-it-works\">How it works</a>"));
         assert!(html.contains("<a href=\"/help#privacy\">Privacy</a>"));
         assert!(html.contains("<title>T · Bear Down</title>"));
         // The app's masthead, in Bear Down's theme, with no team's colors.

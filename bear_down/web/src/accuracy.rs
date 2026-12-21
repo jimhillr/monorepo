@@ -2,7 +2,8 @@
 //! model uses and can't see, then the published record of past predictions
 //! scored against what happened and the 2005 to 2025 backtest beside it.
 //! The deploy writes `record.json` (`bear_down record score`); its format is
-//! in `docs/rooting-json.md`, "The record".
+//! in `docs/rooting-json.md`, "The record". `cli/src/places/how.rs` writes
+//! the same section into `how-it-works.html`; keep the two in step.
 
 use dioxus::prelude::*;
 use serde::Deserialize;
@@ -144,6 +145,14 @@ async fn load() -> Result<Report, String> {
 #[component]
 pub fn Accuracy() -> Element {
     let report = use_resource(load);
+    // How it works as `how-it-works.html` drew it before the app ran
+    // (`bear_down page`) goes once the record has loaded, or failed to,
+    // so the record doesn't move in under the fan.
+    use_effect(move || {
+        if report.read().is_some() {
+            crate::remove_prerender();
+        }
+    });
     let loaded = report
         .read()
         .as_ref()

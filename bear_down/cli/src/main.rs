@@ -46,6 +46,7 @@ mod inputs;
 mod money;
 mod odds;
 mod page;
+mod places;
 mod prerender;
 mod record;
 mod rooting;

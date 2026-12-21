@@ -173,7 +173,7 @@ there, in its one place.
 | 2 | Quieter game cards and a one-line footer (part 3) | Done: each card's why and feedback behind one row, the games that don't matter and the played ones folded, the footer one line, Past weeks beside the week's name. On a 390 px phone on a game-day morning the guide is 1,682 px and 232 words (from 5,427 and 796), and the top two picks show without scrolling |
 | 3 | The static pages in the app's look; Injuries opens on the fan's game (parts 3 and 5) | Done: standings, injuries, stats, help and money wear the app's masthead, fonts and colors (`pages.css` imports the sheets `dx bundle` wrote), a team's stats page its colors, and the fan's light or dark choice (`pages.js`, the design system's theme script as a file); tables look like the calibration tables. Injuries lists the week's games closed and opens the one the address names: 1,683 px on a phone closed, 2,761 px open on the Bears' game (from 32,998) |
 | 4 | The words, page by page (part 4) | [to-do](../../issues/redesign-4-fewer-plainer-words.md) |
-| 5 | Each place a page of its own in the HTML (`/schedule`, `/watch`, `/how-it-works`), so it reads before the app runs | [to-do](../../issues/redesign-5-each-place-its-own-page.md) |
+| 5 | Each place a page of its own in the HTML (`/schedule`, `/watch`, `/how-it-works`), so it reads before the app runs | Done: `bear_down page` writes `schedule.html`, `watch.html` and `how-it-works.html`, each the bundled index with its place prerendered in the app's markup (How it works with the published record) and its own title and canonical address; the menu links them, older `?view=` links open the same place and the address bar shows its own address, and the three are in `sitemap.xml` and `llms.txt` (with how accurate the published picks have been). The app swaps each in with nothing moving (`tests/prerender.spec.ts`) |
 
 The help page is split into pages (`/help`, `/help/rooting-guide`,
 `/help/watching`, `/help/standings-injuries-stats`) by its own to-do,
@@ -233,6 +233,9 @@ Nothing here is booked in the financial ledger: these are estimates.
 - **Until step 5, Schedule, Watch and How it works are drawn by the
   app**, so with JavaScript off they show the rooting guide
   (as `?view=schedule` did before).
+  *Done 2026-12-21 (step 5):* each is a page of its own that reads in
+  full with JavaScript off. Watch shows the in-market plan until the
+  app runs, since the fan's answer is kept in the browser.
 - **A/B results span the change.** The arms and what they measure don't
   change, but the page around them does; the weekly counts should note
   the date.

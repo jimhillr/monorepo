@@ -1,8 +1,9 @@
 //! The week ahead (decision 0018, "fans need no other site"): every game
 //! of the guide's week in kickoff order, with its time, betting line, our
 //! win chance, where to watch it and how much it matters to the fan's team.
-//! It is the menu's Schedule (`?view=schedule`, decision 0021), a view of
-//! the app rather than a page of its own, and reads only `rooting.json`: the
+//! It is the menu's Schedule (`/schedule`, decision 0021), drawn by the app
+//! and prerendered into `schedule.html` by `cli/src/places/schedule.rs`, which
+//! keeps its markup; it reads only `rooting.json`: the
 //! schedule and lines from nflverse, the channels from our broadcast file
 //! or the league's Sunday afternoon rule (`docs/rooting-json.md`).
 
