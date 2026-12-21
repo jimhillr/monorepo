@@ -9,7 +9,7 @@ Consider advantages of using rust native solutions and code rather than
 typescript. Try not to introduce new things like python."
 
 This page is the research. The choices it leads to are
-[decision 0053](../decisions/0053-e2e-ui-testing.md) (Proposed), and each
+[decision 0053](../decisions/0053-e2e-ui-testing.md), and each
 change is an issue file listed under [What to change](#what-to-change).
 It follows [decision 0005](../decisions/0005-browser-testing.md)
 (2026-11-26), which kept Playwright and named when to look again.

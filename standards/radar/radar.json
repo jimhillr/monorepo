@@ -289,7 +289,7 @@
     "quadrant": "Languages & Frameworks",
     "isNew": "FALSE",
     "kind": "technology",
-    "description": "Allowed only for VS Code extensions, configuration and the Playwright browser tests. Jim dislikes the Node dependency; decision 0053 (proposed) shrinks the browser layer by moving render-only checks to Rust. Node also stays for wrangler.",
+    "description": "Allowed only for VS Code extensions, configuration and the Playwright browser tests. Jim dislikes the Node dependency; decision 0053 shrinks the browser layer by moving render-only checks to Rust. Node also stays for wrangler.",
     "exemplars": [
       "cookbook/web",
       "cahokia/web"
@@ -459,7 +459,7 @@
     "quadrant": "Tools",
     "isNew": "FALSE",
     "kind": "technology",
-    "description": "Browser tests for what needs a browser (layout, pointer and touch, axe, the content security policy, flows across the Worker), and the recorded smoke UAT (screenshots, video, trace) that decision 0001 makes the default evidence on PRs. Decision 0053 (proposed) keeps it and moves render-only checks to Rust tests.",
+    "description": "Browser tests for what needs a browser (layout, pointer and touch, axe, the content security policy, flows across the Worker), and the recorded smoke UAT (screenshots, video, trace) that decision 0001 makes the default evidence on PRs. Decision 0053 keeps it and moves render-only checks to Rust tests.",
     "exemplars": [
       "bear_down/web",
       "sparkhill/blue_eel",
@@ -1768,7 +1768,7 @@
     "quadrant": "Tools",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "A Rust rewrite of Playwright for Chromium, built for AI agents. Its Rust crate (0.3.2, alpha) has no role locators, network stubs, fake clock, recording or test runner, no Firefox or WebKit, and reports to PostHog on launch by default. Not for our tests; decision 0053 (proposed) and its research tried it.",
+    "description": "A Rust rewrite of Playwright for Chromium, built for AI agents. Its Rust crate (0.3.2, alpha) has no role locators, network stubs, fake clock, recording or test runner, no Firefox or WebKit, and reports to PostHog on launch by default. Not for our tests; decision 0053 and its research tried it.",
     "exemplars": [],
     "sources": [
       "standards/docs/research/2026-12-e2e-ui-testing.md",
@@ -1783,7 +1783,7 @@
     "quadrant": "Tools",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Rust bindings to the real Playwright server (all three engines, routing, tracing), pre-1.0. Still downloads Playwright's driver with its own Node, and has no test runner or report. Decision 0053 (proposed) asks for a one-spec trial before the June 2027 review.",
+    "description": "Rust bindings to the real Playwright server (all three engines, routing, tracing), pre-1.0. Still downloads Playwright's driver with its own Node, and has no test runner or report. Decision 0053 asks for a one-spec trial before the June 2027 review.",
     "exemplars": [],
     "sources": [
       "standards/docs/decisions/0053-e2e-ui-testing.md",

@@ -1,9 +1,10 @@
 # 0053: Keep Playwright for what needs a browser, and test the rest in Rust
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-21
-- Deciders: Jim (2026-12-21: chose this decision with the playwright-rs trial
-  moved up to priority; approving its pull request accepts it)
+- Deciders: Jim (2026-12-21: approved [PR 1852](https://github.com/jimhillr/monorepo/pull/1852)
+  and chose "Push harder toward Rust", which moves the playwright-rs trial
+  up to priority)
 - Asked by: Jim, 2026-12-21: "Can we have fable do an analysis of our
   usage of playwright? It is one of the few non rust tools we use. Would
   rustwright be an improvement? What gaps does it have? Do we have mobile

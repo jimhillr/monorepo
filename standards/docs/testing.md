@@ -48,8 +48,8 @@ mod tests {
 ## End-to-End UI Tests (E2E rules)
 
 A UI change needs a test. It needs a **browser** test only when a browser
-is what proves it ([decision 0053](decisions/0053-e2e-ui-testing.md),
-Proposed; the counts and timings behind it are in the
+is what proves it ([decision 0053](decisions/0053-e2e-ui-testing.md);
+the counts and timings behind it are in the
 [research](research/2026-12-e2e-ui-testing.md)). A browser test takes
 about 1.4 seconds and runs once per browser; a Rust test of the same
 screen takes milliseconds, runs in every sandbox and counts toward
@@ -57,7 +57,7 @@ coverage.
 
 | Rule | What it says | Enforcer | Status |
 | --- | --- | --- | --- |
-| E2E-001 | A browser test checks something only a browser can: layout or computed style at a screen size, pointer or touch input, an accessibility scan, the content security policy, a flow across the app and its Worker, or a recorded `@smoke` test. What a screen renders, and what a click, a field or a saved setting changes, is a Rust test. Each main flow keeps one browser journey. | Review ([issue](../issues/testing-md-e2e-rules.md)) | Not yet (Proposed) |
+| E2E-001 | A browser test checks something only a browser can: layout or computed style at a screen size, pointer or touch input, an accessibility scan, the content security policy, a flow across the app and its Worker, or a recorded `@smoke` test. What a screen renders, and what a click, a field or a saved setting changes, is a Rust test. Each main flow keeps one browser journey. | Review ([issue](../issues/testing-md-e2e-rules.md) adds it to the review skill) | In force for new tests (Jim, 2026-12-21); existing tests move project by project |
 | E2E-002 | Every web app runs the same browsers: Chromium at desktop and at phone size on pull requests; WebKit at desktop and iPhone size, and Firefox, in Nightly CI as well. | The shared config ([issue](../issues/shared-playwright-config-and-matrix.md)) | Not yet |
 | E2E-003 | A `playwright.config.ts` extends the shared config in `standards/` and sets only what differs for its app. | `chores` check in the audit (same issue) | Not yet |
 | E2E-004 | A feature whose requirement names a finger, a phone or a tablet has at least one browser test that sends touch input, not mouse input. | Review ([first use](../../sparkhill/issues/blue-eel-trace-with-touch.md)) | Not yet |
