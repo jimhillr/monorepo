@@ -4,7 +4,7 @@
 //! `bear_down record score` puts beside the published record (BEAR-016).
 //!
 //! Usage: `bear_down backtest [--games <path or URL>] [--out <path>]
-//! [--json <path>] [--simulations <n>] [--from <year>]`, run from the
+//! [--json <path>] [--snapshots <path>] [--simulations <n>] [--from <year>]`, run from the
 //! `bear_down` folder.
 
 use std::time::SystemTime;
@@ -32,6 +32,7 @@ pub struct Args {
     games: String,
     out: String,
     json: String,
+    snapshots: String,
     simulations: u32,
     from: u16,
 }
@@ -41,6 +42,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
         games: DEFAULT_GAMES.to_string(),
         out: DEFAULT_OUT.to_string(),
         json: crate::record::DEFAULT_BACKTEST.to_string(),
+        snapshots: crate::live_scorecard::DEFAULT_SNAPSHOTS.to_string(),
         simulations: DEFAULT_SIMULATIONS,
         from: DEFAULT_FROM,
     };
@@ -51,6 +53,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
             "--games" => parsed.games = value()?,
             "--out" => parsed.out = value()?,
             "--json" => parsed.json = value()?,
+            "--snapshots" => parsed.snapshots = value()?,
             "--simulations" => {
                 let text = value()?;
                 parsed.simulations = text
@@ -73,7 +76,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
 }
 
 fn usage() -> String {
-    "usage: bear_down backtest [--games <path or URL>] [--out <path>] [--json <path>] [--simulations <n>] [--from <year>]"
+    "usage: bear_down backtest [--games <path or URL>] [--out <path>] [--json <path>] [--snapshots <path>] [--simulations <n>] [--from <year>]"
         .to_string()
 }
 
@@ -112,6 +115,7 @@ pub fn build(schedule: &Schedule, from: u16, simulations: u32) -> anyhow::Result
         season_odds: season_odds(schedule, params, from..=to, simulations, threads)?,
         line_sigmas: scorecard::line_sigmas(schedule, from, to),
         playoff_tweaks: scorecard::playoff_tweaks(schedule, params, from, to),
+        live: None,
     })
 }
 
@@ -134,7 +138,12 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     eprintln!("bear_down: reading {}", args.games);
     let csv = crate::read_games(&args.games)?;
     let schedule = Schedule::parse(&csv).context("games.csv")?;
-    let card = build(&schedule, args.from, args.simulations)?;
+    let mut card = build(&schedule, args.from, args.simulations)?;
+    let snapshots = std::fs::read_to_string(&args.snapshots)
+        .with_context(|| format!("couldn't read {}", args.snapshots))?;
+    let snapshots = bear_down_core::backtest::parse_snapshots(&snapshots)
+        .with_context(|| format!("couldn't parse {}", args.snapshots))?;
+    card.live = Some(crate::live_scorecard::build(&snapshots));
     let date = crate::rfc3339(SystemTime::now());
     let text = scorecard::render(&card, date.get(..10).unwrap_or(&date));
     std::fs::write(&args.out, text).with_context(|| format!("couldn't write {}", args.out))?;
@@ -164,6 +173,7 @@ mod tests {
                 games: "core/fixtures/seasons.csv".to_string(),
                 out: "docs/model-scorecard.md".to_string(),
                 json: "docs/model-scorecard.json".to_string(),
+                snapshots: "core/fixtures/live-snapshots.csv".to_string(),
                 simulations: 4000,
                 from: 2005,
             })
@@ -190,6 +200,7 @@ mod tests {
                 games: "g.csv".to_string(),
                 out: "o.md".to_string(),
                 json: "o.json".to_string(),
+                snapshots: "core/fixtures/live-snapshots.csv".to_string(),
                 simulations: 50,
                 from: 2019,
             })

@@ -25,3 +25,23 @@ with today's divisions.
 
 To refresh or add a season, filter a new download to those seasons and
 columns.
+
+## live-snapshots.csv
+
+`live-snapshots.csv` holds every 2011 to 2025 game's score at nine points
+on the clock (50, 40, 30, 20, 15, 10, 5, 2 and 1 minutes left in
+regulation), cut from nflverse's
+[play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
+files (CC-BY-4.0, from nflverse's nflfastR), downloaded 2026-12-21. Each
+row is the first play at or after that point with a team on the ball:
+the home team's margin before the play, who had the ball, the pregame
+line, the final margin and nflverse's own estimate (`vegas_home_wp`) for
+comparison. The in-game win chance is fitted and scored on it
+(`backtest::live_games`, the "In-game win chances" section of
+[the model scorecard](../../docs/model-scorecard.md)). 2011 is the first
+season with today's kickoff spot.
+
+To refresh or add a season, download the seasons' `play_by_play_YYYY.csv.gz`,
+unzip them and run, from the `bear_down` folder,
+`cargo run --release -p bear_down_cli -- live-snapshots --out core/fixtures/live-snapshots.csv <files>`,
+then `bear_down backtest`.

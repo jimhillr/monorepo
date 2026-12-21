@@ -1200,7 +1200,7 @@ pub fn spread_win_probability_with(spread: f64, sigma: f64) -> f64 {
 
 /// The standard normal CDF, from Abramowitz and Stegun 7.1.26 (error under
 /// 1.5e-7).
-fn normal_cdf(x: f64) -> f64 {
+pub(crate) fn normal_cdf(x: f64) -> f64 {
     let z = x.abs() / std::f64::consts::SQRT_2;
     let t = 1.0 / (1.0 + 0.327_591_1 * z);
     let poly = t

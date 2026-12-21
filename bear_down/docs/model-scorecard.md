@@ -1,6 +1,6 @@
 # Model scorecard
 
-How well bear_down's numbers would have predicted the 2005 to 2025 seasons. Generated 2026-12-14 by `bear_down backtest` (from the `bear_down` folder: `cargo run --release -p bear_down_cli -- backtest`); don't edit it by hand. What the numbers mean for the model is in [plans/2026-12-prediction-model.md](plans/2026-12-prediction-model.md).
+How well bear_down's numbers would have predicted the 2005 to 2025 seasons. Generated 2026-12-21 by `bear_down backtest` (from the `bear_down` folder: `cargo run --release -p bear_down_cli -- backtest`); don't edit it by hand. What the numbers mean for the model is in [plans/2026-12-prediction-model.md](plans/2026-12-prediction-model.md).
 
 - **Brier score:** the mean squared gap between the chance given and what happened. Lower is better; always saying 50% scores 0.25.
 - **Log loss:** like the Brier score, but harder on confident misses.
@@ -136,3 +136,54 @@ Always saying the base rate scores 0.0303.
 | 15.0% to 20.0% | 284 | 17.1% | 11.6% |
 | 20.0% to 30.0% | 170 | 23.4% | 21.8% |
 | 30.0% to 100.0% | 23 | 36.8% | 8.7% |
+
+## In-game win chances
+
+The home team's chance of winning a game in progress, from the score, the time left, who has the ball and the pregame line (`bear_down_core::live_chance`). It is scored on every game's score at nine points on the clock, from 50 minutes left to the last minute, from nflverse play-by-play (`core/fixtures/live-snapshots.csv`, written by `bear_down live-snapshots`). The spread is 15 points over a whole game, the ball is worth 3.25 points and the clock counts 300 seconds longer than it is, picked on the 2011 to 2018 seasons; these rows are 2019 to 2025, which the picking never saw.
+
+| Source | Snapshots | Brier score | Log loss | Slope |
+| --- | --- | --- | --- | --- |
+| This model | 17640 | 0.1267 | 0.3884 | 1.04 |
+| The pregame line alone | 17640 | 0.2120 | 0.6142 | 1.43 |
+| nflverse's own estimate | 17640 | 0.1202 | 0.3687 | 1.02 |
+
+nflverse's estimate also knows the down, the distance, the field position and the timeouts, which the live scores we show don't carry; it is here as the bar to aim at.
+
+### By part of the game
+
+| Time left | Snapshots | Brier score | Log loss | Slope |
+| --- | --- | --- | --- | --- |
+| First quarter | 1960 | 0.2031 | 0.5929 | 1.10 |
+| Second quarter | 3920 | 0.1688 | 0.5079 | 1.06 |
+| Third quarter | 3920 | 0.1276 | 0.3988 | 1.00 |
+| Fourth quarter, before the last 5 minutes | 1960 | 0.1063 | 0.3381 | 0.98 |
+| Last 5 minutes | 5880 | 0.0792 | 0.2505 | 1.07 |
+
+### What it said against what happened
+
+| We said the home team wins | Snapshots | Average said | Home team won |
+| --- | --- | --- | --- |
+| 0.0% to 10.0% | 2884 | 2.8% | 3.2% |
+| 10.0% to 20.0% | 1213 | 14.9% | 14.1% |
+| 20.0% to 30.0% | 1275 | 25.0% | 24.8% |
+| 30.0% to 40.0% | 1248 | 35.0% | 32.1% |
+| 40.0% to 50.0% | 1304 | 45.3% | 42.1% |
+| 50.0% to 60.0% | 1390 | 54.9% | 54.2% |
+| 60.0% to 70.0% | 1432 | 65.0% | 66.3% |
+| 70.0% to 80.0% | 1510 | 74.9% | 75.5% |
+| 80.0% to 90.0% | 1446 | 85.1% | 86.7% |
+| 90.0% to 100.0% | 3938 | 97.3% | 97.6% |
+
+### The fitted numbers and their neighbors
+
+A change has to win on both halves of the seasons.
+
+| Spread | Ball | Extra seconds | Log loss, earlier | Log loss, later |
+| --- | --- | --- | --- | --- |
+| 15 | 3.25 | 300 | 0.3902 | 0.3884 |
+| 14 | 3.25 | 300 | 0.3909 | 0.3885 |
+| 16 | 3.25 | 300 | 0.3907 | 0.3894 |
+| 15 | 0 | 300 | 0.3966 | 0.3950 |
+| 15 | 4.25 | 300 | 0.3908 | 0.3890 |
+| 15 | 3.25 | 0 | 0.4142 | 0.4073 |
+| 15 | 3.25 | 600 | 0.3934 | 0.3931 |
