@@ -369,7 +369,7 @@ The decision proposes these; each is an issue file.
 | Trace Blue Eel with touch, and run its tracing tests in WebKit nightly | SPRK-007 is about fingers on tablets | [blue-eel-trace-with-touch](../../../sparkhill/issues/blue-eel-trace-with-touch.md) |
 | No fixed sleeps; list tests that passed only on retry | Flakiness we can see | [e2e-no-fixed-waits-and-flaky-list](../../../chores/issues/e2e-no-fixed-waits-and-flaky-list.md) |
 | Trial: run one app's browser tests against its release bundle | Tests what ships and un-skips the first-paint tests, if the build time allows | [e2e-against-release-bundle-trial](../../issues/e2e-against-release-bundle-trial.md) |
-| Trial: port one spec to playwright-rs and report | The only Rust driver that could carry the suite; find out what it is like before the next review | [playwright-rs-one-spec-trial](../../issues/playwright-rs-one-spec-trial.md) |
+| Trial: port one spec to playwright-rs and report | The only Rust driver that could carry the suite; Jim chose to run it first, as priority work (2026-12-21), to learn soon whether the browser layer could move too | [playwright-rs-one-spec-trial](../../issues/playwright-rs-one-spec-trial.md) |
 | Android emulator smoke test for the games' APKs and cahokia mobile | Nothing launches them today | [android-emulator-smoke](../../../issues/android-emulator-smoke.md) |
 
 Not proposed: replacing Playwright now, a paid device farm (no real
