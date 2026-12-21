@@ -13,7 +13,7 @@ Built: the [forge/probe](../probe/README.md) Worker (`jhr-sv-p1-hqgzc06v`) and, 
 
 What is left:
 
-1. Once both Workers are deployed (secret management's deploy needs Jim's second approval, [decision 0010](../../standards/docs/decisions/0010-credential-second-approval.md)), a session sends `POST /probe` to secret management once. That starts the week; the probe sends nothing after 7 days.
+1. Once both Workers are deployed (the probe first: its `PROBE` binding target must exist before secret management deploys, and the first landing most likely failed on that, see [deploy-order-service-bindings](../../standards/issues/deploy-order-service-bindings.md); secret management's deploy needs Jim's second approval, [decision 0010](../../standards/docs/decisions/0010-credential-second-approval.md)), a session sends `POST /probe` to secret management once. That starts the week; the probe sends nothing after 7 days.
 2. Check the first rows (`GET /probe`): `echo_server` must not be `cloudflare`, and rows must reach GitHub. Run `POST /probe` a few times over the week so request-started rows exist.
 3. After the week, `GET /probe?limit=1100`, add a results section to the research with the table of answers by address, site and trigger, and name which row of its "What the week tells us" table we are in. In the same PR delete `forge/probe`, its record, the `PROBE` binding, `probe_token`, `GET`/`POST /probe`, the exception in 0019 rule 2 and this file, and retire the Worker in [standards/resources.toml](../../standards/resources.toml). Then open the PR that decides the last hop ([github-git-own-address](github-git-own-address.md) or staying on REST).
 

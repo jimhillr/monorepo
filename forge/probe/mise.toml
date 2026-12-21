@@ -1,12 +1,15 @@
 # forge/probe: cloudflare-worker project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
-# No DEPLOY_URL: the Worker has no public host (workers_dev = false); it is
-# reached only over service bindings.
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
 node = "24"
 "npm:wrangler" = "4"
+
+[env]
+# Production URL. CD deploys only projects that set one, records the deploy
+# and checks /version.json against it. Only the status routes answer here.
+DEPLOY_URL = "https://jhr-sv-p1-hqgzc06v.jim-hill-r.workers.dev"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker.toml"]

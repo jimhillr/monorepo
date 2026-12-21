@@ -9,9 +9,12 @@
 name = "jhr-sv-p1-hqgzc06v"
 main = "build/worker/shim.mjs"
 compatibility_date = "2026-11-01"
-# No public host: the Worker is reached only over service bindings (secret
-# management's PROBE binding), so nothing on the internet can start a run.
-workers_dev = false
+# workers.dev serves only the status routes (/health, /version.json and the
+# like), which deploy needs: CI deploys only projects with a DEPLOY_URL
+# (mise.toml), and checks /version.json there. Runs start only over service
+# bindings (secret management's PROBE binding, Workers RPC), so nothing on
+# the internet can start one.
+workers_dev = true
 preview_urls = false
 
 [build]

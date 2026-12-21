@@ -72,9 +72,10 @@ the agent key.
 
 ## Routes of its own
 
-None public: `workers_dev = false`. Over a service binding it answers
-`GET /health`, `/livez`, `/readyz`, `/startupz`, `/healthz`, and
-`/version.json` (also `/infoz`). Its two Workers RPC methods, `run_now` and
+Only status routes, on `jhr-sv-p1-hqgzc06v.jim-hill-r.workers.dev`: `GET
+/health`, `/livez`, `/readyz`, `/startupz`, `/healthz`, and `/version.json`
+(also `/infoz`). CI needs that host: it deploys only projects with a
+`DEPLOY_URL` and checks `/version.json` there. No route starts a run. Its two Workers RPC methods, `run_now` and
 `rows` ([src/rpc.rs](src/rpc.rs)), are for secret management only.
 
 ## Code
