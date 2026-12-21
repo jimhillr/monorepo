@@ -13,6 +13,8 @@ pub enum CommandKind {
     FreeTierUsage,
     /// Daily read-only vendor billing audit (`standards/jobs/billing-check.toml`).
     BillingCheck,
+    /// Weekly Cloudflare public-surfaces inventory and audit (`standards/jobs/public-surfaces.toml`).
+    PublicSurfaces,
 }
 
 impl CommandKind {
@@ -23,6 +25,7 @@ impl CommandKind {
             "health-ping" => Some(Self::HealthPing),
             "free-tier-usage" => Some(Self::FreeTierUsage),
             "billing-check" => Some(Self::BillingCheck),
+            "public-surfaces" => Some(Self::PublicSurfaces),
             _ => None,
         }
     }
@@ -69,6 +72,10 @@ mod tests {
         assert_eq!(
             CommandKind::parse("billing-check"),
             Some(CommandKind::BillingCheck)
+        );
+        assert_eq!(
+            CommandKind::parse("public-surfaces"),
+            Some(CommandKind::PublicSurfaces)
         );
         assert_eq!(CommandKind::parse("shell-script"), None);
     }
