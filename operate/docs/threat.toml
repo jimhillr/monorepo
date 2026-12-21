@@ -62,7 +62,7 @@ access = "cloudflare-access"
 
 [[threat]]
 id = "OP-001"
-stride = "elevation"
+stride = "elevation-of-privilege"
 surface = "job-engine"
 covers = ["job-engine", "job-engine-workers-dev"]
 what = "Unauthorized caller triggers scheduled jobs, overwrites job definitions via /v1/jobs/sync, or reads internal audit records."
