@@ -26,7 +26,7 @@ workflow:
     # Merged (forge decision 0018). It was checked before it landed, so it
     # runs nothing. An author can't use this to skip CI: no pipeline means
     # no green `checks` bridge, and the gate never lands without one.
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_COMMIT_MESSAGE =~ /\nApproved-by: /
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_COMMIT_MESSAGE =~ /\nApproved-by: /'
       when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
