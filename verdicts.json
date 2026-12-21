@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-21T22:07:40.713454593Z",
+  "generated_at": "2026-12-21T22:14:05.118492273Z",
   "coverage": {
     "projects": 40,
     "projects_with_requirements": 16,
-    "percent": 11.2,
+    "percent": 11.1,
     "musts_percent": 25.0,
     "judged_percent": 11.2,
     "warn_below": 80.0,
@@ -116,8 +116,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 22,
-        "met": 15,
-        "percent": 68.2,
+        "met": 14,
+        "percent": 63.6,
         "musts_met": 5,
         "musts_percent": 71.4,
         "warning": true
@@ -127,9 +127,9 @@
           "requirement": "BEAR-001",
           "title": "Every game this week gets a verdict",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "guide-page-verdicts failed 2 of its last 7 cd runs"
+            "guide-page-verdicts failed in cd at 2026-12-21 22:12:40.686227837 UTC"
           ]
         },
         {
@@ -175,9 +175,9 @@
           "requirement": "BEAR-008",
           "title": "The page says how fresh it is",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "guide-page-freshness failed 2 of its last 7 cd runs"
+            "guide-page-freshness failed in cd at 2026-12-21 22:12:40.686227837 UTC"
           ]
         },
         {
@@ -192,8 +192,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "every-game-offers-disagree failed 2 of its last 7 cd runs",
-            "fans-are-voting has no observe results yet"
+            "every-game-offers-disagree failed in cd at 2026-12-21 22:12:40.686227837 UTC"
           ]
         },
         {
@@ -208,7 +207,8 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-21 20:39:00.353145222 UTC"
+            "live-generated-files failed in cd at 2026-12-21 22:12:40.686227837 UTC",
+            "live-guide-for-another-team failed in cd at 2026-12-21 22:12:40.686227837 UTC"
           ]
         },
         {
@@ -217,7 +217,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-21 20:39:00.353145222 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-21 22:12:40.686227837 UTC"
           ]
         },
         {
@@ -226,7 +226,8 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-21 20:39:00.353145222 UTC"
+            "live-archive-index failed in cd at 2026-12-21 22:12:40.686227837 UTC",
+            "past-weeks-page failed in cd at 2026-12-21 22:12:40.686227837 UTC"
           ]
         },
         {
@@ -257,7 +258,10 @@
           "requirement": "BEAR-019",
           "title": "The full standings in one place",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "guide-links-the-standings failed in cd at 2026-12-21 22:12:40.686227837 UTC"
+          ]
         },
         {
           "requirement": "BEAR-020",
