@@ -25,7 +25,6 @@ config_roots = [
   "bear_down/cloudflare",
   "bear_down/live",
   "bear_down/web",
-  "blueeel",
   "bogan",
   "cahokia",
   "cahokia/cloudflare",

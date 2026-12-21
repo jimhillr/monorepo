@@ -68,7 +68,6 @@ row here before a project's first `docs/requirements.md`.
 | athenaeum | `ATHN` |
 | auth_sdk | `AUTH` |
 | bear_down | `BEAR` |
-| blueeel | `BEEL` |
 | bogan | `BOGN` |
 | cahokia | `CAHO` |
 | controlled_chaos | `CHAOS` |

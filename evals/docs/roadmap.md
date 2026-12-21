@@ -127,7 +127,7 @@ production. Requirement PRs need Jim's approval, so these land at his pace.
 | Order | Issue | Effort |
 | --- | --- | --- |
 | 5 | [Leave on-hold projects out of the coverage figure](../issues/leave-on-hold-out-of-coverage.md) | S |
-| 10 | Requirements for [evals](../issues/write-requirements.md), [blueeel](../../blueeel/issues/write-requirements.md), [auth_sdk](../../auth_sdk/issues/write-requirements.md), [cost](../../cost/issues/write-requirements.md), [risk](../../risk/issues/write-requirements.md), [chores](../../chores/issues/write-requirements.md), [infra](../../infra/issues/write-requirements.md), [psy_ents](../../psy_ents/issues/write-requirements.md), [athenaeum](../../athenaeum/issues/write-requirements.md) and [bogan](../../bogan/issues/write-requirements.md) | S each |
+| 10 | Requirements for [evals](../issues/write-requirements.md), [auth_sdk](../../auth_sdk/issues/write-requirements.md), [cost](../../cost/issues/write-requirements.md), [risk](../../risk/issues/write-requirements.md), [chores](../../chores/issues/write-requirements.md), [infra](../../infra/issues/write-requirements.md), [psy_ents](../../psy_ents/issues/write-requirements.md), [athenaeum](../../athenaeum/issues/write-requirements.md) and [bogan](../../bogan/issues/write-requirements.md) | S each |
 | 60 | [Make EVL-004 an error](../issues/evl-004-an-error.md) | S |
 | 70 | [`trycmd` against release binaries, and the `script` kind](../issues/trycmd-cd-and-script-kind.md) | M |
 | 80 | [design_system DSGN-002 production eval](../../design_system/issues/dsgn-002-production-eval.md) | S |

@@ -33,7 +33,7 @@ rules = ["standards/docs/product-lifecycle.md", "standards/docs/web.md", "standa
 [actor.blueeel]
 lens = "product"
 product = true
-scope = ["blueeel", "sparkhill"]
+scope = ["sparkhill"]
 audits = ["live-ux", "requirements-reality", "user-docs", "risk"]
 charter = "Keep Blue Eel, the top-priority product, working for children and parents on every device, analytics-free."
 rules = ["standards/docs/product-lifecycle.md", "standards/docs/web.md", "standards/docs/evals.md"]

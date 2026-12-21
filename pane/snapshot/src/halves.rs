@@ -17,7 +17,6 @@ use serde::Deserialize;
 /// Decision 0019's product tier.
 const FALLBACK_PRODUCTS: &[&str] = &[
     "bear_down",
-    "blueeel",
     "bogan",
     "cahokia",
     "controlled_chaos",

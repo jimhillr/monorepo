@@ -5,9 +5,7 @@ each with the project that deploys it to Cloudflare Pages. The folder itself
 holds no code, only the shared decisions and issues.
 
 Why it's named: Sparkhill is Spark Hill, the reading tutoring that the
-website tells families about and that Blue Eel's practice supports. The
-top-level [`blueeel`](../blueeel/README.md) folder is a separate, older
-stub of a reading app, not this Blue Eel.
+website tells families about and that Blue Eel's practice supports.
 
 | Project | Does |
 | --- | --- |

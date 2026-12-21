@@ -78,7 +78,7 @@ learner, the case a family meets on day two.
 - The menu footer says "© 2020", copied from the original app.
 - The word level is three words (`hi`, `have`, `fun`); the guide doesn't
   promise more, which is right.
-- [blueeel's own guide](../../../blueeel/docs/user/README.md) still
+- blueeel's own guide (`blueeel/docs/user/README.md`, since removed) still
   describes a welcome page that runs only on a developer's computer and
   points readers here, which is right while
   `blueeel/issues/decide-blueeel-future.md` is open.

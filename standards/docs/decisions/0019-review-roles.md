@@ -3,6 +3,7 @@
 - Status: Accepted
 - Decided by: Jim (answers in this thread and one decision card, 2026-11-27, logged under "Jim's answers")
 - Date: 2026-11-27
+- Amended: 2026-12-21 at Jim's ask ("Lets reconcile the old blue eel folder"): the top-level `blueeel` stub left the product tier when its folder was removed; Blue Eel is `sparkhill`.
 - Asked by: Jim
 - Builds on: [0010](0010-credential-second-approval.md) (the second
   approval for credentials) and [0014](0014-faster-pr-approvals.md) (the
@@ -102,7 +103,7 @@ and guard things."
 | --- | --- | --- | --- |
 | `software-development-platform` | How we make, check, deploy and guard software, and the rules agents follow | Strict | `standards`, `chores`, `pane`, `athenaeum`, `evals`, `cost`, `threat`, `infra`, `tofu_state`, `jimhillr`, `issues`, `docs`, and the root files and dot folders (`AGENTS.md`, `.github/`, `.agents/`, `mise.toml`) |
 | `technical-platform` | Reusable components products are built from | Reviewed | `auth_sdk`, `design_system`, `telemetry`, `royalty` (Jim: "even though we may someday release it") |
-| `product` | What an end user uses | Fast lane | `bear_down`, `blueeel`, `bogan`, `cahokia`, `controlled_chaos`, `cookbook`, `homer`, `luggage`, `my_lang`, `profiles`, `psy_ents`, `sparkhill`, `starcraft` |
+| `product` | What an end user uses | Fast lane | `bear_down`, `bogan`, `cahokia`, `controlled_chaos`, `cookbook`, `homer`, `luggage`, `my_lang`, `profiles`, `psy_ents`, `sparkhill`, `starcraft` |
 
 Every top-level folder is in exactly one tier, listed in
 `standards/reviewers.toml`; the audit fails a folder in none or in two
@@ -201,7 +202,7 @@ projects = ["auth_sdk", "design_system", "telemetry", "royalty"]
 
 [tiers.product]
 protection = "fast"            # `auto` may approve a plain change
-projects = ["bear_down", "blueeel", "bogan", "cahokia", "controlled_chaos",
+projects = ["bear_down", "bogan", "cahokia", "controlled_chaos",
   "cookbook", "homer", "luggage", "my_lang", "profiles", "psy_ents",
   "sparkhill", "starcraft"]
 

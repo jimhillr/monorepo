@@ -54,7 +54,6 @@ fn lists_only_showcased_products() {
         "sponsor",
         "design_system",
         "sparkhill",
-        "blueeel",
         "psy_ents",
         "my_lang",
     ] {

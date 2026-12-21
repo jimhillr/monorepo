@@ -47,8 +47,9 @@ status = "hold"
 note = "On hold: \"Let's move my_lang to on hold\" (Jim, 2026-12-12)"
 
 [[project]]
-name = "blueeel"
+name = "sparkhill"
 usage = 26
+note = "Blue Eel and the Sparkhill site; was filed under the old blueeel stub (Jim, 2026-12-21: \"Lets reconcile the old blue eel folder\")"
 
 [[project]]
 name = "bear_down"

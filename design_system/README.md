@@ -23,7 +23,7 @@ contrast check, the Dioxus picker with self-hosted fonts, and the preview
 site at <https://jimhillr-design-system.pages.dev>. Phases 2 to 4 are done
 too: pane, bear_down (with its Bears theme), cookbook, cahokia and
 controlled_chaos use it, and the audit keeps raw colours out of them. Phase 5
-(blueeel, sparkhill and profiles) is next.
+(sparkhill and profiles) is next.
 
 ## Using it
 

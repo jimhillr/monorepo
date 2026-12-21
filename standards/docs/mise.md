@@ -77,7 +77,7 @@ which the project's evals check. Changing one runs no project's
 - **Declared, for files read at run or test time.** A project whose tests
   or build read a docs file names it on an `# affected-by:` line, its own
   files included: `design_system` lists `docs/contrast.md`, which its `ci`
-  checks is current, and `blueeel` lists `README.md`, which its tests read.
+  checks is current.
   A site that renders user docs at build time lists them the same way.
 
 An `affected-by` entry that is a whole project (`../web`) doesn't count that

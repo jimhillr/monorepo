@@ -27,7 +27,6 @@ pub enum Side {
 /// files and the dot folders are platform.
 const FALLBACK_PRODUCTS: &[&str] = &[
     "bear_down",
-    "blueeel",
     "bogan",
     "cahokia",
     "controlled_chaos",

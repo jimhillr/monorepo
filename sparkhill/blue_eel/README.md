@@ -4,7 +4,7 @@ A Dioxus web app replicating the functionality of the [blue.eel.education](https
 
 Why it's named: it keeps the name of the live app it replicates, Blue Eel
 at blue.eel.education, whose source is `jimhillr/BlueSteel` (outside this
-repo). It is not the top-level `blueeel` stub.
+repo).
 
 ## About
 
