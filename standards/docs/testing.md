@@ -41,31 +41,63 @@ mod tests {
 
 ### TypeScript/JavaScript Unit Tests
 
-- Use the project's testing framework (Jest, Vitest, etc.)
+- The only TypeScript unit tests are the demo recorder's (`docs/reviews/demo-recorder`, Node's built-in `node --test`); no project uses Jest or Vitest
 - Test files should be co-located with source files or in a `tests/` directory
 - Run tests with `npm test`
 
-## End-to-End Tests
+## End-to-End UI Tests (E2E rules)
 
-UI changes require end-to-end tests to verify user interactions, navigation, and visual elements.
+A UI change needs a test. It needs a **browser** test only when a browser
+is what proves it ([decision 0053](decisions/0053-e2e-ui-testing.md),
+Proposed; the counts and timings behind it are in the
+[research](research/2026-12-e2e-ui-testing.md)). A browser test takes
+about 1.4 seconds and runs once per browser; a Rust test of the same
+screen takes milliseconds, runs in every sandbox and counts toward
+coverage.
 
-### Playwright Tests
+| Rule | What it says | Enforcer | Status |
+| --- | --- | --- | --- |
+| E2E-001 | A browser test checks something only a browser can: layout or computed style at a screen size, pointer or touch input, an accessibility scan, the content security policy, a flow across the app and its Worker, or a recorded `@smoke` test. What a screen renders, and what a click, a field or a saved setting changes, is a Rust test. Each main flow keeps one browser journey. | Review ([issue](../issues/testing-md-e2e-rules.md)) | Not yet (Proposed) |
+| E2E-002 | Every web app runs the same browsers: Chromium at desktop and at phone size on pull requests; WebKit at desktop and iPhone size, and Firefox, in Nightly CI as well. | The shared config ([issue](../issues/shared-playwright-config-and-matrix.md)) | Not yet |
+| E2E-003 | A `playwright.config.ts` extends the shared config in `standards/` and sets only what differs for its app. | `chores` check in the audit (same issue) | Not yet |
+| E2E-004 | A feature whose requirement names a finger, a phone or a tablet has at least one browser test that sends touch input, not mouse input. | Review ([first use](../../sparkhill/issues/blue-eel-trace-with-touch.md)) | Not yet |
+| E2E-005 | No fixed sleeps (`waitForTimeout`): wait for what the user would see. | `chores` check with a shrinking baseline ([issue](../../chores/issues/e2e-no-fixed-waits-and-flaky-list.md)) | Not yet |
+| E2E-006 | A test that passed only on its retry is listed in the Nightly CI summary and becomes a `fix` issue file when it shows up twice in a week. | Nightly CI (same issue) | Not yet |
+| E2E-007 | Every Android build we publish is installed and started in an emulator each week; the job fails on a crash and keeps a screenshot. | Weekly job ([issue](../../issues/android-emulator-smoke.md)) | Not yet |
 
-For Dioxus web applications, Playwright is used for end-to-end testing:
+### Rust tests of a screen
 
-- Add `.spec.ts` files in the `tests/` directory
-- Tests should verify user interactions, navigation, and visual elements
-- Run tests with `npm test` after starting the dev server (`dx serve --port 8080`)
-- See existing test files for examples of patterns and best practices
+Render the component and read its markup with `dioxus-ssr`, or run the
+screen on Blue Eel's pretend device
+([`test_device.rs`](../../sparkhill/blue_eel/src/test_device.rs)): the
+app's components run in a `VirtualDom` with no browser, the JavaScript
+they call is answered from a table, and the test presses buttons and
+fills fields by their words. It moves to a shared crate under
+[this issue](../../design_system/issues/shared-pretend-device-crate.md).
 
-**Standard Playwright Test Pattern:**
+### Playwright tests
+
+Browser tests are Playwright tests in TypeScript, the one place besides
+configuration where TypeScript is allowed ([typescript.md](typescript.md)).
+
+- Spec files (`.spec.ts`) go in the app's `tests/` or `e2e/` folder,
+  whichever its `playwright.config.ts` names as `testDir`.
+- `mise run e2e` builds the app, and Playwright's `webServer` starts
+  `mise run dev` itself; don't start a server first. `mise run test` and
+  `mise run ci` run it after the Rust tests.
+- Find things the way a user does: `getByRole`, `getByLabel`,
+  `getByText`. Assert with `expect(...)`, which waits and retries.
+- Tag a test with its requirement (`@req:<ID>`), and `@smoke` when it
+  should also run, recorded, against the live site after a deploy
+  ([evals.md](evals.md)).
 
 ```typescript
 import { test, expect } from '@playwright/test';
 
-test('home page loads correctly', async ({ page }) => {
-  await page.goto('http://localhost:8080');
-  await expect(page.locator('h1')).toContainText('Welcome');
+test('the menu opens from the header', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.getByRole('navigation', { name: 'Site' })).toBeVisible();
 });
 ```
 
@@ -114,31 +146,6 @@ refuses any URL but loopback `http://`, so they never reach anything
 Cloudflare runs (PERF-201). Running a persona in a production eval needs a
 real eval account and its credentials, which is Jim's decision
 ([HUM-62JY](../../issues/human/persona-eval-account.md)).
-
-### SSG Bundle Tests
-
-Tests that validate static site generation (like `ssg-bundle.spec.ts`) do not require a dev server:
-
-- These tests create and test their own static site
-- They require the `dx` CLI to be installed (`cargo install dioxus-cli`)
-- They run `dx bundle --platform web --ssg` to generate static files
-- They verify the generated static site works correctly
-
-**Example SSG Test Pattern:**
-
-```typescript
-import { test, expect } from '@playwright/test';
-import { execSync } from 'child_process';
-
-test('SSG bundle generates and serves correctly', async ({ page }) => {
-  // Generate SSG bundle
-  execSync('dx bundle --platform web --ssg', { cwd: __dirname });
-  
-  // Test the generated files
-  await page.goto('file://' + __dirname + '/dist/index.html');
-  await expect(page.locator('h1')).toBeVisible();
-});
-```
 
 ## Running Tests
 
@@ -225,7 +232,7 @@ npx playwright test  # Runs only Playwright tests
 - **Rust unit tests**: In `#[cfg(test)]` modules within source files or in separate `tests/` modules
 - **Rust integration tests**: In the `tests/` directory at project root
 - **TypeScript unit tests**: Co-located with source files (`.test.ts`) or in `tests/` directory
-- **Playwright tests**: In `tests/` directory (`.spec.ts` files)
+- **Playwright tests**: In the app's `tests/` or `e2e/` directory (`.spec.ts` files)
 
 ### Test Naming Conventions
 

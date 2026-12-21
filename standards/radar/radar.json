@@ -289,14 +289,14 @@
     "quadrant": "Languages & Frameworks",
     "isNew": "FALSE",
     "kind": "technology",
-    "description": "Allowed only for VS Code extensions and the Playwright e2e specs. Jim dislikes the Node dependency; decision 0005 (proposed) keeps it limited to e2e tests.",
+    "description": "Allowed only for VS Code extensions, configuration and the Playwright browser tests. Jim dislikes the Node dependency; decision 0053 (proposed) shrinks the browser layer by moving render-only checks to Rust. Node also stays for wrangler.",
     "exemplars": [
       "cookbook/web",
       "cahokia/web"
     ],
     "sources": [
       "standards/docs/typescript.md",
-      "https://github.com/jimhillr/monorepo/pull/616"
+      "standards/docs/decisions/0053-e2e-ui-testing.md"
     ],
     "claude": "Official typescript-lsp Claude Code plugin.",
     "budget": 0
@@ -459,27 +459,36 @@
     "quadrant": "Tools",
     "isNew": "FALSE",
     "kind": "technology",
-    "description": "Browser end-to-end tests, and the recorded smoke UAT (screenshots, video, trace) that decision 0001 makes the default evidence on PRs.",
+    "description": "Browser tests for what needs a browser (layout, pointer and touch, axe, the content security policy, flows across the Worker), and the recorded smoke UAT (screenshots, video, trace) that decision 0001 makes the default evidence on PRs. Decision 0053 (proposed) keeps it and moves render-only checks to Rust tests.",
     "exemplars": [
+      "bear_down/web",
+      "sparkhill/blue_eel",
       "cookbook/web",
-      "cahokia/web"
+      "cahokia/web",
+      "pane/web",
+      "sparkhill/website"
     ],
     "sources": [
-      "standards/docs/decisions/0001-deploy-feedback-loop.md"
+      "standards/docs/decisions/0001-deploy-feedback-loop.md",
+      "standards/docs/decisions/0053-e2e-ui-testing.md"
     ],
     "claude": "Playwright MCP server (Microsoft).",
     "budget": 0
   },
   {
     "name": "Playwright on a system browser",
-    "ring": "Assess",
+    "ring": "Trial",
     "quadrant": "Tools",
-    "isNew": "TRUE",
+    "isNew": "FALSE",
     "kind": "technology",
-    "description": "Proposed in decision 0005: launch Chromium tests on the machine's own Chrome instead of Playwright's download, so they run in sandboxes. Rust WebDriver (fantoccini, thirtyfour), CDP (chromiumoxide) and WebDriver BiDi clients were compared and not recommended yet.",
-    "exemplars": [],
+    "description": "Decision 0005 chose launching Chromium tests on a browser the machine already has. Built as PLAYWRIGHT_CHROMIUM_PATH in each playwright.config.ts and a browser cache in CI, so sandboxes run the Chromium tests without Playwright's download.",
+    "exemplars": [
+      "bear_down/web",
+      "sparkhill/blue_eel"
+    ],
     "sources": [
-      "https://github.com/jimhillr/monorepo/pull/616"
+      "standards/docs/decisions/0005-browser-testing.md",
+      "standards/tasks/dioxus-web.toml"
     ],
     "claude": "Playwright MCP server (Microsoft).",
     "budget": 0
@@ -1752,5 +1761,35 @@
       "human": "",
       "note": "No account, so nothing can bill. Moving it to Trial or Adopt needs a billing check first (RAD-007)."
     }
+  },
+  {
+    "name": "Rustwright (Skyvern)",
+    "ring": "Hold",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "A Rust rewrite of Playwright for Chromium, built for AI agents. Its Rust crate (0.3.2, alpha) has no role locators, network stubs, fake clock, recording or test runner, no Firefox or WebKit, and reports to PostHog on launch by default. Not for our tests; decision 0053 (proposed) and its research tried it.",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/research/2026-12-e2e-ui-testing.md",
+      "https://github.com/Skyvern-AI/rustwright"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "playwright-rs",
+    "ring": "Assess",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Rust bindings to the real Playwright server (all three engines, routing, tracing), pre-1.0. Still downloads Playwright's driver with its own Node, and has no test runner or report. Decision 0053 (proposed) asks for a one-spec trial before the June 2027 review.",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/decisions/0053-e2e-ui-testing.md",
+      "https://github.com/padamson/playwright-rust"
+    ],
+    "claude": "",
+    "budget": 0
   }
 ]
