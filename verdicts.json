@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T18:33:06.405707514Z",
+  "generated_at": "2026-12-21T18:49:03.789917970Z",
   "coverage": {
     "projects": 40,
     "projects_with_requirements": 16,
@@ -127,9 +127,9 @@
           "requirement": "BEAR-001",
           "title": "Every game this week gets a verdict",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "guide-page-verdicts failed in cd at 2026-12-21 16:00:10.369105454 UTC"
+            "guide-page-verdicts failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -175,9 +175,9 @@
           "requirement": "BEAR-008",
           "title": "The page says how fresh it is",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "guide-page-freshness failed in cd at 2026-12-21 16:00:10.369105454 UTC"
+            "guide-page-freshness failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -192,7 +192,8 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "every-game-offers-disagree failed in cd at 2026-12-21 16:00:10.369105454 UTC"
+            "every-game-offers-disagree failed 2 of its last 7 cd runs",
+            "fans-are-voting has no observe results yet"
           ]
         },
         {
@@ -207,8 +208,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-generated-files failed in cd at 2026-12-21 16:00:10.369105454 UTC",
-            "live-guide-for-another-team failed in cd at 2026-12-21 16:00:10.369105454 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-21 18:47:36.277394715 UTC"
           ]
         },
         {
@@ -217,7 +217,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-21 16:00:10.369105454 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-21 18:47:36.277394715 UTC"
           ]
         },
         {
@@ -226,8 +226,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-21 16:00:10.369105454 UTC",
-            "past-weeks-page failed in cd at 2026-12-21 16:00:10.369105454 UTC"
+            "live-archive-index failed in cd at 2026-12-21 18:47:36.277394715 UTC"
           ]
         },
         {
