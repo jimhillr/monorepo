@@ -73,7 +73,7 @@ Issue: [nfc-north-mode-eval](../../issues/nfc-north-mode-eval.md).
 guide, not that every unplayed game of the week is in it once; the
 own-game-is-a-pick check lives in tests filed under BEAR-003, BEAR-006
 and BEAR-012 (`golden_week_2018_week_17` counts 16 games).
-Issue: [bear-001-evals-check-every-game-once](../../issues/bear-001-evals-check-every-game-once.md).
+Issue: `bear-001-evals-check-every-game-once` (done, closed 2026-12-21).
 
 ### 6. The celebration banner has no requirement
 
