@@ -1,6 +1,6 @@
 # bear_down: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-15"
-summary = "Static site on Cloudflare Pages, built from public nflverse data at build time, plus the live scoreboard and odds API Worker on D1. $0 a month."
+reviewed = "2026-12-21"
+summary = "Static site on Cloudflare Pages, built from public nflverse data at build time, plus the live scoreboard and odds API Worker on D1 and its odds Container. $0 more a month: the Container runs inside Workers Paid's included usage."
 notes = "The schedule comes from raw.githubusercontent.com (nflverse) when the site is built; the API Worker serves live scores and precomputed odds from D1. Per-user traffic for the odds API (cost decision 0004, bear_down decision 0019): about 32 Worker requests per MAU a month (~4,800 on a Sunday at 1,000 MAU); declare under [traffic] once cost/issues/per-user-estimates-phase-1-profiles-and-prices.md adds that table."
 
 [[service]]
@@ -13,10 +13,18 @@ pages_projects = 1
 [[service]]
 blip = "Cloudflare Workers"
 plan = "free"
-why = "The live scoreboard and odds API Worker with its Durable Objects (bear_down/live, decisions 0015 and 0019). Live scores cap at 30,000 requests a UTC day (alarms ~4,000 a game day), and the odds API adds about 4,800 requests on a Sunday at 1,000 MAU (~32 requests per MAU a month, cost decision 0004)."
+why = "The live scoreboard and odds API Worker with its Durable Objects (bear_down/live, decisions 0015 and 0019), and the odds Container its Oddsmaker starts on a final, inside Workers Paid's included Container usage (Paid is on for sign-in email; Jim approved it for this Container 2026-12-19). Live scores cap at 30,000 requests a UTC day (alarms ~4,000 a game day), and the odds API adds about 4,800 requests on a Sunday at 1,000 MAU (~32 requests per MAU a month, cost decision 0004)."
 [service.usage]
 workers = 1
 workers_requests_per_day = 35000
+# The odds Container (decision 0019 point 7, phase 3 of
+# docs/plans/2026-12-odds-compute-on-final.md): standard-4, at most one
+# instance, on Workers Paid's included usage. About 30 computations and
+# 120 tries that find nothing new in a game-heavy month.
+container_instances = 1
+container_vcpu_minutes_per_month = 56
+container_memory_gib_hours_per_month = 11
+container_disk_gb_hours_per_month = 18
 
 [[service]]
 blip = "BALLDONTLIE"

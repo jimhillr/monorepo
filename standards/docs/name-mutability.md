@@ -65,6 +65,7 @@ letter and a digit, so it can't be read as a lifecycle.
 | `ca` | Cache | Workers Cache, Hyperdrive |
 | `lg` | Log or event stream | Analytics Engine dataset, Logpush job |
 | `sc` | Scheduled job | Job engine job, Cron Trigger |
+| `cp` | Compute: a container application a service starts | Cloudflare Containers application |
 
 ## Which names are fixed
 
@@ -78,6 +79,7 @@ we test it) updates this table.
 | Cloudflare Pages project (`sv`) | No; the name is also its `*.pages.dev` host | Resource ID; people use its `<name>.jimhillr.com` host |
 | Cloudflare Worker (`sv`) | Not confirmed; the name is also its `*.workers.dev` host and the scope of its deploy token | Resource ID until a test shows it renames ([issue](../../issues/name-mutability-vendor-check.md)) |
 | Cloudflare Queue (`qu`) | Not confirmed | Resource ID until shown otherwise |
+| Cloudflare Containers application (`cp`) | Not confirmed; `wrangler deploy` finds it by name | Resource ID until shown otherwise |
 | Cloudflare KV namespace | Yes, its title is editable; code uses the namespace ID | A plain name is fine |
 | Durable Object class | Yes, with a `renamed_classes` migration | A plain name is fine |
 | DNS host, domain | It is the name people use | NAM-205: new host, redirect, retire |

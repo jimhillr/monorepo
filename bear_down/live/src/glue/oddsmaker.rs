@@ -11,8 +11,8 @@ use std::time::Duration;
 
 use product_db::ProductDb;
 use worker::{
-    Delay, DurableObject, Env, Headers, Method, Request, RequestInit, Response, Result, State,
-    console_log, durable_object,
+    ContainerStartupOptions, Delay, DurableObject, Env, Headers, Method, Request, RequestInit,
+    Response, Result, State, console_log, durable_object,
 };
 
 use super::{now, var};
@@ -74,7 +74,11 @@ async fn ask_container(state: &State, ask: &Ask) -> std::result::Result<Answer, 
         .container()
         .ok_or("no container is configured for the Oddsmaker")?;
     if !container.running() {
-        container.start(None).map_err(|e| e.to_string())?;
+        // Internet on, said outright rather than left to the runtime's
+        // default: its one outbound call is nflverse's games.csv.
+        let mut options = ContainerStartupOptions::new();
+        options.enable_internet(true);
+        container.start(Some(options)).map_err(|e| e.to_string())?;
     }
     let port = container.get_tcp_port(PORT).map_err(|e| e.to_string())?;
     let body = serde_json::to_string(ask).map_err(|e| e.to_string())?;

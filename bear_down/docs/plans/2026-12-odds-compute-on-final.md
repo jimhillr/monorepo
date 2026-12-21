@@ -1,6 +1,7 @@
 # Plan: compute the odds when a game goes final, in Bear Down's own Container
 
 - Status: proposed (2026-12-19), for Jim's review; Jim approved Workers Paid for the Container seat (2026-12-19)
+- Phases: 1 and 2 landed 2026-12-21 (PRs 1850, 1860); 3, the seat turned on, 2026-12-21; measuring the first Sunday is left (the issue)
 - Issue: [odds-compute-container-seat](../../issues/odds-compute-container-seat.md)
   (epic "Odds on events", phase 7)
 - Decision: [0019](../decisions/0019-odds-computed-on-events-served-by-the-api.md)

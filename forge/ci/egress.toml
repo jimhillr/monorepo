@@ -72,6 +72,21 @@ hosts = ["fulcio.sigstore.dev", "rekor.sigstore.dev", "tuf-repo-cdn.sigstore.dev
 why = "Bear Down data refresh and live scores."
 hosts = ["api.balldontlie.io"]
 
+[sets.containers]
+why = "Container images: the base images a Dockerfile pulls (by digest, standards/docs/containers.md) in the release step, and Cloudflare's registry the deploy pushes to (Bear Down's odds Container, mise-projects.yml)."
+hosts = [
+  # The BuildKit Dockerfile frontend (`# syntax=docker/dockerfile:1`)
+  "registry-1.docker.io",
+  "auth.docker.io",
+  "production.cloudflare.docker.com",
+  # Base images: Docker Hub's cache on Google, and distroless
+  "mirror.gcr.io",
+  "gcr.io",
+  "storage.googleapis.com",
+  # Cloudflare's container registry (wrangler containers push)
+  "registry.cloudflare.com",
+]
+
 # One-job exception to [never], deleted when operate/issues/jobs-free-tier-usage.md lands.
 [[exception]]
 job = ".github/workflows/all-free-tier-usage.yml"

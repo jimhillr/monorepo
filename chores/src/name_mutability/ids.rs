@@ -7,7 +7,7 @@ use anyhow::{Result, bail};
 
 /// The two-letter resource types ("Resource types" in the standard). Add
 /// one there and here in the same PR.
-pub const TYPES: &[&str] = &["db", "os", "kv", "qu", "sv", "ca", "lg", "sc"];
+pub const TYPES: &[&str] = &["db", "os", "kv", "qu", "sv", "ca", "lg", "sc", "cp"];
 
 /// Lowercase Crockford base32: `0-9` and `a-z` without `i`, `l`, `o`, `u`.
 pub const ALPHABET: &[u8; 32] = b"0123456789abcdefghjkmnpqrstvwxyz";

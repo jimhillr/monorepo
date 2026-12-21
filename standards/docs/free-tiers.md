@@ -91,6 +91,10 @@ itself.
 | Workers requests (includes Pages Functions) (`workers_requests_per_day`) | 100,000 requests a day | rate-limit public endpoints such as `telemetry` | per account | Error 1027 until 00:00 UTC | [developers.cloudflare.com](https://developers.cloudflare.com/workers/platform/pricing/) |
 | Workers CPU time (`workers_cpu_ms_per_request`) | 10 ms (per request) | - | per project | Error 1102 | [developers.cloudflare.com](https://developers.cloudflare.com/workers/platform/limits/) |
 | Cron Triggers (`cron_triggers`) | 5 triggers (per account) | 3 triggers | per account | Deploy fails | [developers.cloudflare.com](https://developers.cloudflare.com/workers/platform/limits/) |
+| Container instances at once (Workers Paid only) (`container_instances`) | none on Workers Free; Workers Paid allows many more than we use | 1 instances (Bear Down's odds Container only; FT-007 sums max_instances over every wrangler file) | per account | Billed by the allowances below | [developers.cloudflare.com](https://developers.cloudflare.com/containers/pricing/) |
+| Container CPU (Workers Paid included usage) (`container_vcpu_minutes_per_month`) | 375 vCPU-minutes a month (included in Workers Paid; active CPU only) | 150 vCPU-minutes a month | per account | Billed at $0.000020 a vCPU-second | [developers.cloudflare.com](https://developers.cloudflare.com/containers/pricing/) |
+| Container memory (Workers Paid included usage) (`container_memory_gib_hours_per_month`) | 25 GiB-hours a month (included in Workers Paid; the instance type's memory while it runs) | 20 GiB-hours a month | per account | Billed at $0.0000025 a GiB-second | [developers.cloudflare.com](https://developers.cloudflare.com/containers/pricing/) |
+| Container disk (Workers Paid included usage) (`container_disk_gb_hours_per_month`) | 200 GB-hours a month (included in Workers Paid; the instance type's disk while it runs) | 100 GB-hours a month | per account | Billed at $0.00000007 a GB-second | [developers.cloudflare.com](https://developers.cloudflare.com/containers/pricing/) |
 | KV reads (`kv_reads_per_day`) | 100,000 reads a day | - | per account | Operation errors | [developers.cloudflare.com](https://developers.cloudflare.com/workers/platform/pricing/) |
 | KV writes (`kv_writes_per_day`) | 1,000 writes a day | - | per account | Operation errors | [developers.cloudflare.com](https://developers.cloudflare.com/workers/platform/pricing/) |
 | KV storage (`kv_storage_bytes`) | 1 GB | - | per account | Operation errors | [developers.cloudflare.com](https://developers.cloudflare.com/workers/platform/pricing/) |
@@ -174,11 +178,17 @@ a card on file so R2 can hold encrypted backups
 what Cloudflare actually bills to that budget, and R2 storage stays well
 inside 10 GB.
 
-Workers Paid ($5 a month) is approved for one reason: Cloudflare Email
+Workers Paid ($5 a month) is approved for two uses: Cloudflare Email
 Service, which sends sign-in email from `jimhillr.com`
 ([HUM task](../../issues/human/turn-on-workers-paid.md),
-`infra/src/stacks/email_sending.rs`). It includes 3,000 emails a month,
-then $0.35 per 1,000. On Workers Paid a Worker past its free limits bills
+`infra/src/stacks/email_sending.rs`), and Bear Down's odds Container
+(Jim, 2026-12-19,
+[plan](../../bear_down/docs/plans/2026-12-odds-compute-on-final.md)). Email
+includes 3,000 emails a month, then $0.35 per 1,000. Containers include
+375 vCPU-minutes, 25 GiB-hours of memory and 200 GB-hours of disk a
+month; the Container rows above hold our use well inside them, and
+FT-007 caps the instances every `[[containers]]` entry may start at the
+`container_instances` budget, which only Jim raises. On Workers Paid a Worker past its free limits bills
 instead of failing, so the free-plan budgets in `standards/radar/limits.toml`
 and the repo check above stay as they are: the usage check still flags a
 Worker long before it would bill. Cloudflare offers no hard spending cap.
@@ -267,7 +277,7 @@ and are tested in `jimhillr/workflow_tests/tests/free_tier_tests.rs`.
 
 | Guard | When it runs | What it does |
 | --- | --- | --- |
-| `free-tiers.sh check` | Every CI run, as part of `mise run //:audit` | FT-001 only standard runners; FT-002 no workflow uses the RapidAPI key; FT-003 Pages projects and Workers in the repo within budget; FT-004 Cron Triggers within budget; FT-005 no paid-only wrangler settings; FT-006 Pages projects named by a resource ID, `jhr-sv-<lifecycle>-<id>`, or (before it) `jimhillr-<project>` |
+| `free-tiers.sh check` | Every CI run, as part of `mise run //:audit` | FT-001 only standard runners; FT-002 no workflow uses the RapidAPI key; FT-003 Pages projects and Workers in the repo within budget; FT-004 Cron Triggers within budget; FT-005 no paid-only wrangler settings; FT-007 Container instances (`max_instances`, required) within budget; FT-006 Pages projects named by a resource ID, `jhr-sv-<lifecycle>-<id>`, or (before it) `jimhillr-<project>` |
 | `free-tiers.sh pages-project` | Before every Cloudflare Pages deploy (`mise run deploy` in a `cloudflare` project) | Creates the Pages project named in `wrangler.toml` only if it is missing, the account is under the Pages budget and the name has the `jimhillr-` prefix; otherwise stops the deploy |
 | `free-tiers.sh worker` | Before every Cloudflare Worker deploy (`mise run deploy` in a project using `standards/tasks/cloudflare-worker.toml`, such as `telemetry`) | Passes if the Worker named in `wrangler.toml` exists or one more stays within the Workers budget; otherwise stops the deploy before `wrangler deploy` can create it |
 | `billing-check.sh all` | Daily, from the **Billing check** job of [All Free Tier Usage](../../.github/workflows/all-free-tier-usage.yml), in the `infra` environment | With read-only billing credentials, holds each vendor to its budget file in [cost/budgets/](../../cost/budgets/README.md): fails on a payment method, paid plan or charge for a `free` vendor, and on billing over budget for a `billed` one (Cloudflare today). See [Billing checks](#billing-checks) |

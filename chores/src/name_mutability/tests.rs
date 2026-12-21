@@ -112,6 +112,10 @@ dead_letter_queue = "jhr-qu-p1-eeeeeeee"
 [[durable_objects.bindings]]
 name = "SCOREBOARD"
 
+[[containers]]
+name = "jhr-cp-p1-gggggggg"
+class_name = "Oddsmaker"
+
 [env.staging]
 name = "jhr-sv-s1-ffffffff"
 "#;
@@ -129,6 +133,7 @@ name = "jhr-sv-s1-ffffffff"
             (Resource::R2, "jhr-os-p1-cccccccc"),
             (Resource::Queue, "jhr-qu-p1-dddddddd"),
             (Resource::Queue, "jhr-qu-p1-eeeeeeee"),
+            (Resource::Container, "jhr-cp-p1-gggggggg"),
         ]
     );
 }

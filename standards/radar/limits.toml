@@ -244,6 +244,58 @@ source = "https://developers.cloudflare.com/workers/platform/limits/"
 checked = "2026-11-26"
 
 [[limit]]
+key = "container_instances"
+blip = "Cloudflare Workers"
+item = "Container instances at once (Workers Paid only)"
+free_note = "none on Workers Free; Workers Paid allows many more than we use"
+budget = 1
+budget_note = "Bear Down's odds Container only; FT-007 sums max_instances over every wrangler file"
+scope = "account"
+unit = "instances"
+past = "Billed by the allowances below"
+source = "https://developers.cloudflare.com/containers/pricing/"
+checked = "2026-12-21"
+
+[[limit]]
+key = "container_vcpu_minutes_per_month"
+blip = "Cloudflare Workers"
+item = "Container CPU (Workers Paid included usage)"
+free = 375
+free_note = "included in Workers Paid; active CPU only"
+budget = 150
+scope = "account"
+unit = "vCPU-minutes a month"
+past = "Billed at $0.000020 a vCPU-second"
+source = "https://developers.cloudflare.com/containers/pricing/"
+checked = "2026-12-21"
+
+[[limit]]
+key = "container_memory_gib_hours_per_month"
+blip = "Cloudflare Workers"
+item = "Container memory (Workers Paid included usage)"
+free = 25
+free_note = "included in Workers Paid; the instance type's memory while it runs"
+budget = 20
+scope = "account"
+unit = "GiB-hours a month"
+past = "Billed at $0.0000025 a GiB-second"
+source = "https://developers.cloudflare.com/containers/pricing/"
+checked = "2026-12-21"
+
+[[limit]]
+key = "container_disk_gb_hours_per_month"
+blip = "Cloudflare Workers"
+item = "Container disk (Workers Paid included usage)"
+free = 200
+free_note = "included in Workers Paid; the instance type's disk while it runs"
+budget = 100
+scope = "account"
+unit = "GB-hours a month"
+past = "Billed at $0.00000007 a GB-second"
+source = "https://developers.cloudflare.com/containers/pricing/"
+checked = "2026-12-21"
+
+[[limit]]
 key = "kv_reads_per_day"
 blip = "Cloudflare Workers"
 item = "KV reads"

@@ -134,7 +134,7 @@ every = "30d"
 id = "cloudflare-api-token-scopes"
 vendor = "Cloudflare"
 where = "dash.cloudflare.com > Manage Account > Account API Tokens > jimhillr-deploy"
-expect = "The token in CLOUDFLARE_API_TOKEN (production and infra environments) is the account-owned jimhillr-deploy, minted by the Infra Mint workflow, with Pages Write, Workers Scripts Write, D1 Write, Account Analytics Read and Access: Apps and Policies Read for this account only, and no other token with those permissions is left over from before."
+expect = "The token in CLOUDFLARE_API_TOKEN (production and infra environments) is the account-owned jimhillr-deploy, minted by the Infra Mint workflow, with Pages Write, Workers Scripts Write, D1 Write, Workers R2 Storage Write, Account Analytics Read, Access: Apps and Policies Read and Containers Write (Bear Down's odds Container, 2026-12-21) for this account only, and no other token with those permissions is left over from before."
 why = "A token missing a scope, or expired, fails every deploy."
 every = "90d"
 

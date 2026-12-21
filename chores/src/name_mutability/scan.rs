@@ -1,5 +1,6 @@
 //! The fixed names in a `wrangler.toml`: the Worker or Pages project name,
-//! D1 database names, R2 bucket names and queue names, at the top level and
+//! D1 database names, R2 bucket names, queue names and Container
+//! application names, at the top level and
 //! in each `[env.*]` table.
 
 use serde::{Deserialize, Serialize};
@@ -14,6 +15,7 @@ pub enum Resource {
     D1,
     R2,
     Queue,
+    Container,
 }
 
 impl Resource {
@@ -24,6 +26,7 @@ impl Resource {
             Self::D1 => "db",
             Self::R2 => "os",
             Self::Queue => "qu",
+            Self::Container => "cp",
         }
     }
 
@@ -35,6 +38,7 @@ impl Resource {
             Self::D1 => "D1 database",
             Self::R2 => "R2 bucket",
             Self::Queue => "queue",
+            Self::Container => "Container application",
         }
     }
 }
@@ -87,6 +91,14 @@ fn scan_table(file: &str, table: &Table, out: &mut Vec<FixedName>) {
     for bucket in tables(table.get("r2_buckets")) {
         if let Some(name) = str_at(bucket, "bucket_name") {
             push(Resource::R2, name);
+        }
+    }
+    // A [[containers]] entry with no `name` gets wrangler's
+    // `<worker>-<class>`, which renames with the Worker; a named one is a
+    // fixed name.
+    for app in tables(table.get("containers")) {
+        if let Some(name) = str_at(app, "name") {
+            push(Resource::Container, name);
         }
     }
     if let Some(queues) = table.get("queues").and_then(Value::as_table) {

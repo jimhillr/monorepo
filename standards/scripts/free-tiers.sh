@@ -18,6 +18,9 @@
 #                 jhr-sv-<lifecycle>-<id> (standards/docs/name-mutability.md),
 #                 or, for the ones made before it, jimhillr-<project>, because
 #                 *.pages.dev names are global (standards/docs/naming.md).
+#         FT-007  Cloudflare Containers (Workers Paid only) stay within the
+#                 container_instances budget: every [[containers]] entry sets
+#                 max_instances, and they sum to at most the budget.
 #
 #   free-tiers.sh pages-project
 #       Run from a Cloudflare project directory (the deploy task does this).
@@ -84,6 +87,9 @@ PAGES_PROJECTS_BUDGET=${FREE_TIERS_PAGES_PROJECTS_BUDGET:-$(limit pages_projects
 WORKERS_BUDGET=${FREE_TIERS_WORKERS_BUDGET:-$(limit workers budget)}
 CRON_TRIGGERS_BUDGET=${FREE_TIERS_CRON_TRIGGERS_BUDGET:-$(limit cron_triggers budget)}
 R2_BUCKETS_BUDGET=${FREE_TIERS_R2_BUCKETS_BUDGET:-$(limit r2_buckets budget)}
+# Containers have no free limit (Workers Paid only), so this budget is the
+# cap: Jim raises it in limits.toml, never an environment variable.
+CONTAINER_INSTANCES_BUDGET=$(limit container_instances budget)
 # GitHub: 10 GB cache per repo (evicted, never billed, unless the limit is
 # raised) and 500 MB artifact storage on the Free plan if the repo is ever
 # private. Warn at our budget, well before either.
@@ -135,7 +141,7 @@ check() {
 
   local wranglers
   wranglers=$(git ls-files -- '*wrangler.toml' '*wrangler.jsonc' '*wrangler.json')
-  local pages=0 workers=0 crons=0 n
+  local pages=0 workers=0 crons=0 containers=0 n
   for f in $wranglers; do
     if grep -qE '^[[:space:]]*"?pages_build_output_dir"?' "$f"; then
       pages=$((pages + 1))
@@ -157,6 +163,21 @@ check() {
     if grep -qE '^[[:space:]]*"?logpush"?[[:space:]]*[:=][[:space:]]*true' "$f"; then
       err FT-005 "$f turns on logpush, which needs Workers Paid"
     fi
+    # [[containers]] entries, each up to the next table: each must cap its
+    # instances (wrangler's default is far more than our budget).
+    local block
+    while IFS= read -r block; do
+      [ -n "$block" ] || continue
+      n=$(sed -nE 's/.*max_instances[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' <<<"$block" | head -n1)
+      if [ -z "$n" ]; then
+        err FT-007 "$f has a [[containers]] entry without max_instances"
+      else
+        containers=$((containers + n))
+      fi
+    done < <(awk '/^\[\[containers\]\]/ { if (b != "") print b; b = "c"; next } /^\[/ { if (b != "") print b; b = ""; next } b != "" { b = b " " $0 } END { if (b != "") print b }' "$f")
+    if grep -qE '"containers"[[:space:]]*:' "$f"; then
+      err FT-007 "$f declares containers in JSON; use wrangler.toml so FT-007 can count them"
+    fi
   done
   [ "$pages" -le "$PAGES_PROJECTS_BUDGET" ] ||
     err FT-003 "$pages Cloudflare Pages projects in the repo; the budget is $PAGES_PROJECTS_BUDGET (free limit $PAGES_PROJECTS_LIMIT)"
@@ -164,12 +185,14 @@ check() {
     err FT-003 "$workers Cloudflare Workers in the repo; the budget is $WORKERS_BUDGET (free limit $WORKERS_LIMIT)"
   [ "$crons" -le "$CRON_TRIGGERS_BUDGET" ] ||
     err FT-004 "$crons Cron Triggers in wrangler files; the budget is $CRON_TRIGGERS_BUDGET (free limit $CRON_TRIGGERS_LIMIT per account)"
+  [ "$containers" -le "$CONTAINER_INSTANCES_BUDGET" ] ||
+    err FT-007 "$containers Container instances (max_instances) in wrangler files; the budget is $CONTAINER_INSTANCES_BUDGET (Workers Paid only; Jim raises it in standards/radar/limits.toml)"
 
   if [ "$errors" -gt 0 ]; then
     echo "free-tiers: $errors error(s). See standards/docs/free-tiers.md"
     return 1
   fi
-  echo "free-tiers: ok ($pages Pages projects, $workers Workers, $crons Cron Triggers in the repo)"
+  echo "free-tiers: ok ($pages Pages projects, $workers Workers, $crons Cron Triggers, $containers Container instances in the repo)"
 }
 
 # ---------------------------------------------------------- cloudflare ----

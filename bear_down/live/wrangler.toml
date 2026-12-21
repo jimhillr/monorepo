@@ -43,8 +43,10 @@ LEGACY_OPEN = "false"
 # Where the odds are computed when a game goes final (decision 0019 point 7,
 # docs/plans/2026-12-odds-compute-on-final.md): "container" (the Oddsmaker
 # Durable Object starts the odds Container) or "off" (the game-day workflow
-# alone computes them). Off until phase 3 adds the Container and turns it on.
-ODDS_SEAT = "off"
+# alone computes them). On since phase 3 (2026-12-21). A deploy whose token
+# can't reach Containers yet ships the Worker without its Container and
+# with the seat "off" (standards/tasks/cloudflare-worker.toml, deploy).
+ODDS_SEAT = "container"
 
 # The scoreboard: one SQLite-backed Durable Object, free on Workers Free.
 [[durable_objects.bindings]]
@@ -69,7 +71,6 @@ new_sqlite_classes = ["Recorder"]
 # The Oddsmaker (decision 0019 point 7): one SQLite-backed Durable Object
 # that keeps the finals waiting for nflverse and, with ODDS_SEAT on, starts
 # the odds Container on its own alarm and writes the answer to D1 below.
-# Its [[containers]] entry comes in phase 3.
 [[durable_objects.bindings]]
 name = "ODDSMAKER"
 class_name = "Oddsmaker"
@@ -77,6 +78,25 @@ class_name = "Oddsmaker"
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["Oddsmaker"]
+
+# The odds Container (phase 3): `bear_down compute serve` from
+# ../cli/Dockerfile, built from the repository root. `wrangler dev` builds
+# it with the local Docker. In Push Main CI/CD the release step builds it
+# with no secrets and the deploy pushes that image to Cloudflare's registry
+# and points this entry at it, so the deploy builds nothing (SEC-008,
+# standards/tasks/cloudflare-worker.toml). `standard-4` (4 vCPU, 12 GiB,
+# 20 GB disk) and at most one instance: the one Oddsmaker is its only
+# caller. Container logs follow [observability] above: off. Workers Paid
+# only (approved for this by Jim, 2026-12-19); its allowance and our
+# budget are in standards/radar/limits.toml (FT-007).
+[[containers]]
+# A resource ID, not a purpose (NAM-202): docs/resources/jhr-cp-p1-vkhaar0b.toml.
+name = "jhr-cp-p1-vkhaar0b"
+class_name = "Oddsmaker"
+image = "../cli/Dockerfile"
+image_build_context = "../.."
+instance_type = "standard-4"
+max_instances = 1
 
 # Bear Down's own D1 database (one database per product, decision 0021).
 # The deploy finds or creates it within the free D1 budget, writes its ID

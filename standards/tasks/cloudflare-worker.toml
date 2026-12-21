@@ -59,8 +59,47 @@ description = "Run the Worker locally with wrangler dev"
 run = "wrangler dev"
 
 [release]
-description = "Build the Worker bundle wrangler deploys"
-run = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
+description = "Build the Worker bundle wrangler deploys, and its Container image if it has one"
+run = [
+  "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release",
+  "mise run release:container",
+]
+
+["release:container"]
+description = "Build the image of the Worker's one [[containers]] entry, if any, for deploy to push"
+# Runs in the release step, with no secrets (SEC-008): the image's own
+# build (cargo, build scripts) never shares a step with the Cloudflare
+# token. Builds for linux/amd64, the platform Cloudflare Containers run,
+# tagged `<worker>:<commit>` and labeled with the commit, source and time
+# (IMG-007), into the local Docker, and writes the tag to
+# build/container-image for deploy. `wrangler dev` still builds from the
+# Dockerfile itself.
+shell = "bash -c"
+run = '''
+set -euo pipefail
+n=$(grep -c '^\[\[containers\]\]' wrangler.toml || true)
+[ "$n" -eq 0 ] && exit 0
+[ "$n" -eq 1 ] || { echo "release: one [[containers]] entry per Worker, found $n"; exit 1; }
+block=$(sed -n '/^\[\[containers\]\]/,/^\[/p' wrangler.toml)
+field() { sed -nE "s/^$1 *= *\"(.*)\"/\1/p" <<<"$block" | head -n 1; }
+dockerfile=$(field image)
+[ -f "$dockerfile" ] || { echo "release: [[containers]] image $dockerfile is not a Dockerfile here"; exit 1; }
+context=$(field image_build_context)
+context=${context:-$(dirname "$dockerfile")}
+name=$(sed -n 's/^name *= *"\(.*\)"/\1/p' wrangler.toml | head -n 1)
+commit=$(git rev-parse HEAD)
+built=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+source=${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-jimhillr/monorepo}
+docker buildx build --platform linux/amd64 --load -f "$dockerfile" -t "$name:$commit" \
+  --build-arg "DEPLOY_COMMIT=$commit" --build-arg "DEPLOY_TIME=$built" \
+  --label "org.opencontainers.image.revision=$commit" \
+  --label "org.opencontainers.image.source=$source" \
+  --label "org.opencontainers.image.created=$built" \
+  "$context"
+mkdir -p build
+echo "$name:$commit" > build/container-image
+echo "release: built $name:$commit ($(docker image inspect -f '{{.Size}}' "$name:$commit") bytes)"
+'''
 
 [deploy]
 description = "Deploy the Worker, creating it only within the free tier Workers budget"
@@ -94,7 +133,32 @@ if [ -n "$d1_names" ]; then
   d1_binding=$(sed -n 's/^binding *= *"\(.*\)"/\1/p' wrangler.toml | head -n 1)
   wrangler d1 migrations apply "$d1_binding" --remote -c .wrangler.deploy.toml || exit 1
 fi
-wrangler deploy -c .wrangler.deploy.toml --var "DEPLOY_PROJECT:$project" --var "DEPLOY_COMMIT:$commit" --var "DEPLOY_TIME:$deployed_at" --var "DEPLOY_RUN:$run"
+# A Worker with a [[containers]] entry: push the image the release step
+# built to Cloudflare's registry and point the copy at it, so deploy builds
+# nothing. Pushing needs the token's Containers Write
+# (infra/docs/secrets.toml). A token that can't reach Containers yet (401
+# or 403) ships the Worker without its Container and with the project's
+# CONTAINER_OFF_VARS (its seat off), and warns; the next deploy after Infra
+# Mint sets the scope adds the Container.
+extra=()
+if grep -q '^\[\[containers\]\]' wrangler.toml; then
+  [ -f build/container-image ] || { echo "deploy: no image in build/container-image; run \`mise run release\` first"; exit 1; }
+  image=$(cat build/container-image)
+  probe=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -K - "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/containers/applications" \
+    <<<"header = \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\"") || true
+  case "$probe" in
+    200)
+      wrangler containers push "$image" || exit 1
+      sed -i -e "/^\[\[containers\]\]/,/^\[/{s|^image = .*|image = \"registry.cloudflare.com/$image\"|;/^image_build_context/d;}" .wrangler.deploy.toml
+      echo "deploy: pushed $image to Cloudflare's registry" ;;
+    401|403)
+      sed -i '/^\[\[containers\]\]/,/^\[/{/^\[\[containers\]\]/d;/^\[/!d;}' .wrangler.deploy.toml
+      for v in ${CONTAINER_OFF_VARS:-}; do extra+=(--var "$v"); done
+      echo "::warning::deploy: the deploy token can't reach Cloudflare Containers (HTTP $probe), so $project ships without its Container${CONTAINER_OFF_VARS:+ and with $CONTAINER_OFF_VARS}. Approve the Infra Mint run that adds Containers Write, then redeploy." ;;
+    *) echo "deploy: couldn't check the token's Containers access (HTTP ${probe:-none})"; exit 1 ;;
+  esac
+fi
+wrangler deploy -c .wrangler.deploy.toml "${extra[@]}" --var "DEPLOY_PROJECT:$project" --var "DEPLOY_COMMIT:$commit" --var "DEPLOY_TIME:$deployed_at" --var "DEPLOY_RUN:$run"
 # A Turnstile secret Infra Mint made (cost decision 0005), which the deploy
 # step hands only to the Worker whose product it is: straight into the
 # Worker secret on stdin, never a log. Unset, the Worker keeps what it has.

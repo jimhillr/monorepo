@@ -300,6 +300,37 @@ fn test_check_rejects_paid_wrangler_settings() {
     }
 }
 
+#[test]
+fn test_check_counts_container_instances() {
+    let one = "name = \"w\"\n[[containers]]\nclass_name = \"A\"\nimage = \"./Dockerfile\"\nmax_instances = 1\n\n[[d1_databases]]\nbinding = \"DB\"\n";
+    let repo = fixture_repo(&[("w/wrangler.toml", one)]);
+    let out = run_check(&repo);
+    assert!(out.status.success(), "{}", stdout(&out));
+    assert!(
+        stdout(&out).contains("1 Container instances"),
+        "{}",
+        stdout(&out)
+    );
+
+    // Two instances are past the budget of one.
+    let two = one.replace("max_instances = 1", "max_instances = 2");
+    let repo = fixture_repo(&[("w/wrangler.toml", &two)]);
+    let out = run_check(&repo);
+    assert!(!out.status.success());
+    assert!(stdout(&out).contains("FT-007"), "{}", stdout(&out));
+
+    // An entry with no cap is rejected whatever the budget.
+    let uncapped = one.replace("max_instances = 1\n", "");
+    let repo = fixture_repo(&[("w/wrangler.toml", &uncapped)]);
+    let out = run_check(&repo);
+    assert!(!out.status.success());
+    assert!(
+        stdout(&out).contains("without max_instances"),
+        "{}",
+        stdout(&out)
+    );
+}
+
 /// A PATH with stub `curl` and `wrangler`. The stub curl answers Cloudflare
 /// requests with `pages.json` / `workers.json` from `dir`, and wrangler logs
 /// its arguments to `wrangler.log`.
