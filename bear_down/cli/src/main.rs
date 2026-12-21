@@ -440,12 +440,14 @@ mod tests {
         let Some(steelers) = Team::from_abbr("PIT") else {
             panic!("PIT is a team");
         };
-        let guide = match build(&before_week_18(), Some(1_000), String::new(), steelers) {
+        let schedule = before_week_18();
+        let guide = match build(&schedule, Some(1_000), String::new(), steelers) {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
         };
         assert_eq!(guide.team, "PIT");
         assert_eq!(guide.games.len(), 16);
+        assert_every_game_left_appears_once(&schedule, &guide);
         let own_game = guide
             .games
             .iter()
@@ -498,6 +500,36 @@ mod tests {
         assert_eq!(rfc3339(thanksgiving), "2026-11-26T15:00:00Z");
         let leap_day = UNIX_EPOCH + Duration::from_secs(951_782_400);
         assert_eq!(rfc3339(leap_day), "2000-02-29T00:00:00Z");
+    }
+
+    /// BEAR-001: every game left in the guide's week appears exactly once,
+    /// and the team's own game, when it plays, is a pick.
+    fn assert_every_game_left_appears_once(schedule: &Schedule, guide: &rooting::Guide) {
+        let Some(week) = guide.week.and_then(|number| {
+            schedule
+                .season(guide.season)
+                .and_then(|season| season.week(number))
+        }) else {
+            panic!("{} has no week {:?}", guide.season, guide.week);
+        };
+        let mut left: Vec<&str> = week.remaining().map(|game| game.id.as_str()).collect();
+        let mut listed: Vec<&str> = guide.games.iter().map(|game| game.id.as_str()).collect();
+        left.sort_unstable();
+        listed.sort_unstable();
+        assert_eq!(listed, left, "the guide's games are the week's games left");
+        let own = week
+            .remaining()
+            .find(|game| game.away_team == guide.team || game.home_team == guide.team);
+        if let Some(own) = own {
+            let Some(entry) = guide.games.iter().find(|game| game.id == own.id) else {
+                panic!("{} is missing", own.id);
+            };
+            assert!(
+                entry.champion.root_for.is_some(),
+                "{} is not a pick",
+                own.id
+            );
+        }
     }
 
     /// Every 2002 to 2025 game, with 2025's playoffs dropped and its week 18
@@ -846,7 +878,8 @@ mod tests {
 
     #[test]
     fn every_game_is_explained_from_what_was_measured() {
-        let guide = match build(&before_week_18(), Some(2_000), String::new(), Team::BEARS) {
+        let schedule = before_week_18();
+        let guide = match build(&schedule, Some(2_000), String::new(), Team::BEARS) {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
         };
@@ -854,6 +887,7 @@ mod tests {
             guide.second_opinion_simulations,
             2_000 / bear_down_core::SECOND_OPINION_DIVISOR
         );
+        assert_every_game_left_appears_once(&schedule, &guide);
         let mut negligible = Vec::new();
         for game in &guide.games {
             for (goal, swing) in [("champion", &game.champion), ("playoffs", &game.playoffs)] {
@@ -941,18 +975,15 @@ mod tests {
     /// Rams in week 14).
     #[test]
     fn golden_week_2018_week_17() {
-        let guide = match build(
-            &before_week(2018, 17),
-            Some(4_000),
-            String::new(),
-            Team::BEARS,
-        ) {
+        let schedule = before_week(2018, 17);
+        let guide = match build(&schedule, Some(4_000), String::new(), Team::BEARS) {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
         };
         assert_eq!((guide.season, guide.week), (2018, Some(17)));
         assert_eq!(guide.games.len(), 16);
         assert!((guide.focus.odds.playoffs - 1.0).abs() < 1e-12);
+        assert_every_game_left_appears_once(&schedule, &guide);
         let game = |away: &str, home: &str| match guide
             .games
             .iter()

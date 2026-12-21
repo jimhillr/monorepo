@@ -14,6 +14,23 @@ requirement = "BEAR-001"
 stages = ["ci"]
 kind = "cargo"
 filter = "every_game_is_explained_from_what_was_measured"
+description = "Every game left in the week appears once, each with a verdict and an explanation, and the Bears' own game is a pick."
+
+[[eval]]
+id = "golden-week-2018-every-game-once"
+requirement = "BEAR-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "golden_week_2018_week_17"
+description = "2018 week 17: all 16 games appear once and the Bears' own game at the Vikings is a pick."
+
+[[eval]]
+id = "any-team-every-game-once"
+requirement = "BEAR-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "any_team_gets_its_own_guide"
+description = "For the Steelers too, every game left appears once and their own game is a pick."
 
 [[eval]]
 id = "guide-page-verdicts"
