@@ -62,8 +62,8 @@ access = "cloudflare-access"
 
 [[threat]]
 id = "OP-001"
+stride = "elevation"
 surface = "job-engine"
-covers = ["job-engine"]
-threat = "Unauthorized caller triggers scheduled jobs, overwrites job definitions via /v1/jobs/sync, or reads internal audit records."
+covers = ["job-engine", "job-engine-workers-dev"]
+what = "Unauthorized caller triggers scheduled jobs, overwrites job definitions via /v1/jobs/sync, or reads internal audit records."
 mitigation = "Cloudflare Access (`operate_jobs` AccessApp in infra) requires Jim's account-member session on both `operate-jobs.jimhillr.com` and `jimhillr-operate-jobs.jim-hill-r.workers.dev`; only `/version.json` is bypassed."
-status = "mitigated"
