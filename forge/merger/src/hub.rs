@@ -190,7 +190,14 @@ pub fn checks_green(runs: &Value) -> Result<(), String> {
         if s(r, "status") != Some("completed") {
             return Err(format!("{name} is still running"));
         }
-        if !matches!(s(r, "conclusion"), Some("success" | "neutral" | "skipped")) {
+        let is_required = name == REQUIRED_CHECK
+            && r.get("app").and_then(|a| s(a, "slug")) == Some("github-actions");
+        let passed = if is_required {
+            s(r, "conclusion") == Some("success")
+        } else {
+            matches!(s(r, "conclusion"), Some("success" | "neutral" | "skipped"))
+        };
+        if !passed {
             return Err(format!(
                 "{name} ended {}",
                 s(r, "conclusion").unwrap_or("without a conclusion")
@@ -486,6 +493,23 @@ mod tests {
         assert!(checks_green(&page(vec![fake])).is_err());
         assert!(checks_green(&page(vec![ci(), run("x", "in_progress", None)])).is_err());
         assert!(checks_green(&page(vec![ci(), run("x", "completed", Some("failure"))])).is_err());
+        // A draft PR's skipped CI result must never pass the merge gate.
+        assert!(
+            checks_green(&page(vec![run(
+                REQUIRED_CHECK,
+                "completed",
+                Some("skipped")
+            )]))
+            .is_err()
+        );
+        assert!(
+            checks_green(&page(vec![run(
+                REQUIRED_CHECK,
+                "completed",
+                Some("neutral")
+            )]))
+            .is_err()
+        );
         assert!(checks_green(&json!({"total_count": 101, "check_runs": [ci()]})).is_err());
     }
 

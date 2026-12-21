@@ -19,6 +19,11 @@ Adopt **Cloudflare R2** as the monorepo's object store for build artifacts, preb
    - Set `r2_storage_bytes` budget to **5 GB** (50% of the 10 GB/month free allowance) and `r2_buckets` budget to **5 buckets** in `standards/radar/limits.toml`.
    - Enforce bucket naming (`jimhillr-<name>`) and the bucket budget through `standards/scripts/free-tiers.sh r2-bucket`.
 3. **Token scope.** Add `Workers R2 Storage Write` to `cloudflare-deploy` in `infra/docs/secrets.toml` so CI publish jobs and `free-tiers.sh usage` can manage R2 objects and inspect bucket counts.
+4. **Mandatory retention limits on every bucket (Jim, 2026-12-19).** No object may be stored in R2 without an explicit lifecycle expiration rule unless a decision record documents an exception:
+   - **Incomplete multipart uploads (all buckets):** abort after **1 day** (`86400` s).
+   - **Nightly/weekly game builds and prebuilt tool binaries (`jimhillr-artifacts` default):** expire after **30 days** (`2592000` s) so stale or renamed artifacts never accumulate past the free tier.
+   - **Ephemeral CI/test artifacts or scratch uploads:** expire after **7 days** (or 30 days for CI run-once logs).
+   - `standards/scripts/free-tiers.sh r2-bucket NAME [RETENTION_DAYS]` enforces a positive retention limit (default `30` days) via Cloudflare's R2 lifecycle API whenever a bucket is created or ensured.
 
 ## Cost envelope
 

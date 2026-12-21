@@ -328,6 +328,14 @@ case "$url" in
   */schedules) cat "{dir}/schedules.json" ;;
   *workers/scripts*) cat "{dir}/workers.json" ;;
   *d1/database*) jq -c '{{success: true, result: .}}' "{dir}/d1.json" ;;
+  *r2/buckets/*/lifecycle)
+    for ((i=1; i<=$#; i++)); do
+      if [ "${{!i}}" = "--data" ]; then
+        j=$((i+1))
+        echo "${{!j}}" >> "{dir}/r2-lifecycle.log"
+      fi
+    done
+    echo '{{"success":true,"result":{{}}}}' ;;
   *r2/buckets) cat "{dir}/r2.json" ;;
   */graphql) cat "{dir}/graphql.json" ;;
   */actions/cache/usage) echo '{{"active_caches_size_in_bytes": 1000}}' ;;
@@ -664,6 +672,11 @@ fn test_r2_bucket_creates_within_budget_and_skips_existing() {
         wrangler_log(&dir).trim(),
         "r2 bucket create jimhillr-artifacts"
     );
+    let lifecycle = fs::read_to_string(dir.join("r2-lifecycle.log")).unwrap_or_default();
+    assert!(
+        lifecycle.contains("\"maxAge\":2592000") && lifecycle.contains("\"maxAge\":86400"),
+        "default 30d object expiry and 1d multipart abort must be set: {lifecycle}"
+    );
 
     let dir = temp_dir("r2-exists");
     write(
@@ -671,9 +684,14 @@ fn test_r2_bucket_creates_within_budget_and_skips_existing() {
         r#"{"success":true,"result":{"buckets":[{"name":"jimhillr-artifacts"}]}}"#,
     );
     let path = stub_bin(&dir, &[]);
-    let out = run_guard(&dir, &path, &["r2-bucket", "jimhillr-artifacts"], &[]);
+    let out = run_guard(&dir, &path, &["r2-bucket", "jimhillr-artifacts", "7"], &[]);
     assert!(out.status.success(), "{}", stdout(&out));
     assert_eq!(wrangler_log(&dir), "", "existing bucket is not recreated");
+    let lifecycle = fs::read_to_string(dir.join("r2-lifecycle.log")).unwrap_or_default();
+    assert!(
+        lifecycle.contains("\"maxAge\":604800"),
+        "7d custom retention must be applied to existing bucket: {lifecycle}"
+    );
 
     let dir = temp_dir("r2-prefix");
     write(
@@ -685,6 +703,11 @@ fn test_r2_bucket_creates_within_budget_and_skips_existing() {
     assert!(
         !out.status.success(),
         "bucket without jimhillr- prefix must fail"
+    );
+    let out = run_guard(&dir, &path, &["r2-bucket", "jimhillr-artifacts", "0"], &[]);
+    assert!(
+        !out.status.success(),
+        "zero retention days must be rejected (decision 0047)"
     );
     assert_eq!(wrangler_log(&dir), "");
 }

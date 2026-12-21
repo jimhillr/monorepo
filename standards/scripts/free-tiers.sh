@@ -291,24 +291,49 @@ cf_r2_bucket_names() {
   jq -r '.result.buckets // [] | .[].name' <<<"$body"
 }
 
+# Apply object expiration and incomplete multipart abort rules to an R2 bucket
+# (decision 0047: every R2 bucket must have explicit retention limits).
+cf_r2_set_lifecycle() {
+  local name=$1 days=$2 max_age body payload
+  max_age=$((days * 86400))
+  payload=$(jq -nc --argjson max_age "$max_age" '{
+    rules: [{
+      id: "expire-objects",
+      enabled: true,
+      conditions: { prefix: "" },
+      deleteObjectsTransition: { condition: { maxAge: $max_age, type: "Age" } },
+      abortMultipartUploadsTransition: { condition: { maxAge: 86400, type: "Age" } }
+    }]
+  }')
+  body=$(curl -fsS -X PUT \
+    -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+    -H "Content-Type: application/json" \
+    --data "$payload" \
+    "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/$name/lifecycle") || die "could not set lifecycle rules on R2 bucket $name"
+  jq -e '.success == true' >/dev/null <<<"$body" || die "Cloudflare API error setting lifecycle on $name: $(jq -c '.errors' <<<"$body")"
+}
+
 r2_bucket() {
-  local name=${1:-} buckets count wrangler=(npx --yes wrangler@4)
+  local name=${1:-} days=${2:-30} buckets count wrangler=(npx --yes wrangler@4)
   [[ "$name" =~ ^jimhillr-[a-z0-9-]+$ ]] || die "R2 bucket names are jimhillr-<name>, not '$name'"
+  [[ "$days" =~ ^[1-9][0-9]*$ ]] || die "R2 retention days must be a positive integer, not '$days' (decision 0047)"
   need_cf
   if command -v wrangler >/dev/null 2>&1; then
     wrangler=(wrangler)
   fi
   buckets=$(cf_r2_bucket_names)
   if grep -qxF "$name" <<<"$buckets"; then
-    echo "free-tiers: R2 bucket $name exists" >&2
+    echo "free-tiers: R2 bucket $name exists; ensuring ${days}d retention" >&2
+    cf_r2_set_lifecycle "$name" "$days"
     return 0
   fi
   count=$(grep -c . <<<"$buckets" || true)
   if [ "$count" -ge "$R2_BUCKETS_BUDGET" ]; then
     die "not creating R2 bucket $name: the account has $count R2 bucket(s) and the budget is $R2_BUCKETS_BUDGET. See standards/docs/free-tiers.md"
   fi
-  echo "free-tiers: creating R2 bucket $name ($((count + 1)) of $R2_BUCKETS_BUDGET budgeted)" >&2
+  echo "free-tiers: creating R2 bucket $name ($((count + 1)) of $R2_BUCKETS_BUDGET budgeted, ${days}d retention)" >&2
   "${wrangler[@]}" r2 bucket create "$name" >&2
+  cf_r2_set_lifecycle "$name" "$days"
 }
 
 # --------------------------------------------------------------- usage ----
@@ -512,7 +537,7 @@ case "${1:-}" in
   pages-project) pages_project ;;
   worker) worker ;;
   d1-database) d1_database "${2:-}" ;;
-  r2-bucket) r2_bucket "${2:-}" ;;
+  r2-bucket) r2_bucket "${2:-}" "${3:-}" ;;
   usage) usage_check ;;
-  *) die "usage: free-tiers.sh check | pages-project | worker | d1-database NAME | r2-bucket NAME | usage" ;;
+  *) die "usage: free-tiers.sh check | pages-project | worker | d1-database NAME | r2-bucket NAME [RETENTION_DAYS] | usage" ;;
 esac
