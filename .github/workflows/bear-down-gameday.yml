@@ -51,6 +51,13 @@ concurrency:
   group: bear-down-gameday
   cancel-in-progress: false
 
+# Tool telemetry off in CI: nothing goes to analytics vendors such as
+# PostHog (forge decision 0020, CI egress denied by default).
+env:
+  DO_NOT_TRACK: "1"
+  DISABLE_TELEMETRY: "1"
+  WRANGLER_SEND_METRICS: "false"
+
 jobs:
   # A cheap look before the rebuild: does the live guide's inputs key still
   # match what games.csv and this code make now? A game in progress changes

@@ -24,6 +24,13 @@ concurrency:
 # gate moved its branch onto main as it landed it, so GitHub shows it Merged
 # (forge decision 0018). Every job skips then, CI result included, so a
 # skip can never read as a pass.
+# Tool telemetry off in CI: nothing goes to analytics vendors such as
+# PostHog (forge decision 0020, CI egress denied by default).
+env:
+  DO_NOT_TRACK: "1"
+  DISABLE_TELEMETRY: "1"
+  WRANGLER_SEND_METRICS: "false"
+
 jobs:
   ci:
     if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.sha != github.event.pull_request.base.sha)

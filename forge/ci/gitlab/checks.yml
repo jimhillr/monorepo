@@ -49,6 +49,10 @@ stages: [plan, test]
 
 
 variables:
+  # Tool telemetry off in CI (forge decision 0020, CI egress denied by default).
+  DO_NOT_TRACK: "1"
+  DISABLE_TELEMETRY: "1"
+  WRANGLER_SEND_METRICS: "false"
   CI_IMAGE: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
   MISE_VERSION: v2026.11.14
   MISE_YES: "1"
@@ -111,7 +115,9 @@ plan:
           variables: {PROJECT: $p, MISE_VERSION: "v2026.11.14", MISE_YES: "1",
                       GIT_DEPTH: "0", MISE_DATA_DIR: "$CI_PROJECT_DIR/.cache/mise",
                       CARGO_HOME: "$CI_PROJECT_DIR/.cache/cargo",
-                      MISE_TRUSTED_CONFIG_PATHS: "$CI_PROJECT_DIR"},
+                      MISE_TRUSTED_CONFIG_PATHS: "$CI_PROJECT_DIR",
+                      DO_NOT_TRACK: "1", DISABLE_TELEMETRY: "1",
+                      WRANGLER_SEND_METRICS: "false"},
           cache: {key: ("project-" + ($p | gsub("/"; "-"))), paths: [".cache/", ($p + "/target/")], when: "always"},
           script: [
             "for i in 1 2 3 4; do apt-get update -qq -o Acquire::Retries=5 -o Acquire::http::No-Cache=true && apt-get install -y -qq --no-install-recommends -o Acquire::Retries=5 ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null && break; [ \"$i\" -eq 4 ] && exit 1; sleep 5; done",

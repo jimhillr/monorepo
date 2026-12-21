@@ -19,6 +19,10 @@ permissions:
   contents: read
 
 env:
+  # Tool telemetry off in CI (forge decision 0020).
+  DO_NOT_TRACK: "1"
+  DISABLE_TELEMETRY: "1"
+  WRANGLER_SEND_METRICS: "false"
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
   MISE_YES: '1'
 

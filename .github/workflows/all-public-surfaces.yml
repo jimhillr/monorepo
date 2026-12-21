@@ -45,6 +45,13 @@ concurrency:
   group: public-surfaces
   cancel-in-progress: true
 
+# Tool telemetry off in CI: nothing goes to analytics vendors such as
+# PostHog (forge decision 0020, CI egress denied by default).
+env:
+  DO_NOT_TRACK: "1"
+  DISABLE_TELEMETRY: "1"
+  WRANGLER_SEND_METRICS: "false"
+
 jobs:
   surfaces:
     name: Public surfaces

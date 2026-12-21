@@ -1,0 +1,80 @@
+# Hosts CI jobs may reach (forge decision 0020: egress denied by default).
+#
+# Every job gets [sets.base]. A job opts into more sets by name. Hosts in
+# [never] are refused everywhere and no set or job may list them. A
+# leading "*." matches any subdomain.
+#
+# Phase 0: written from reading the workflow and GitLab configs; nothing
+# enforces it yet. Phase 1 runs forge/egress in audit mode and corrects
+# this file from what jobs really reach. Add a host by PR, with a `why`.
+
+[never]
+hosts = ["*.posthog.com", "*.i.posthog.com", "sparrow.cloudflare.com"]
+why = "Analytics and tool telemetry. Jim 2026-12-21: block PostHog from runners."
+
+[sets.base]
+why = "Forge control plane, toolchains and package registries every job uses."
+hosts = [
+  # GitHub runner, logs, artifacts, caches, actions
+  "github.com",
+  "api.github.com",
+  "*.actions.githubusercontent.com",
+  "codeload.github.com",
+  "pkg.actions.githubusercontent.com",
+  "*.blob.core.windows.net", # inferred: artifacts and caches; confirm in phase 1
+  # GitHub release downloads (mise github: tools, prebuilt tools)
+  "objects.githubusercontent.com",
+  "release-assets.githubusercontent.com",
+  # GitLab
+  "gitlab.com",
+  # OS packages
+  "archive.ubuntu.com",
+  "security.ubuntu.com",
+  "azure.archive.ubuntu.com",
+  # Rust
+  "sh.rustup.rs",
+  "static.rust-lang.org",
+  "index.crates.io",
+  "static.crates.io",
+  # Node
+  "registry.npmjs.org",
+  "nodejs.org",
+  # mise
+  "mise.run",
+  "mise-versions.jdx.dev",
+]
+
+[sets.browsers]
+why = "Playwright browser downloads for web e2e and review decks."
+hosts = ["cdn.playwright.dev", "playwright.download.prss.microsoft.com"]
+
+[sets.vuln-data]
+why = "Vulnerability databases for dependency audits and security scans."
+hosts = ["api.osv.dev", "osv-vulnerabilities.storage.googleapis.com"]
+
+[sets.infra]
+why = "OpenTofu providers and the Cloudflare API for infra plan, apply, drift and mint."
+hosts = ["registry.opentofu.org", "api.cloudflare.com"]
+
+[sets.deploy]
+why = "Cloudflare deploys and smoke checks of our own live sites."
+hosts = ["api.cloudflare.com", "*.jimhillr.com", "*.jim-hill-r.workers.dev", "*.pages.dev"]
+
+[sets.broker]
+why = "Short-lived tokens from our secrets broker."
+hosts = ["jimhillr-secrets.jim-hill-r.workers.dev", "secrets.jimhillr.com"]
+
+[sets.provenance]
+why = "Sigstore signing for build provenance attestations."
+hosts = ["fulcio.sigstore.dev", "rekor.sigstore.dev", "tuf-repo-cdn.sigstore.dev"]
+
+[sets.bear-down-data]
+why = "Bear Down data refresh and live scores."
+hosts = ["api.balldontlie.io"]
+
+# One-job exception to [never], deleted when operate/issues/jobs-free-tier-usage.md lands.
+[[exception]]
+job = ".github/workflows/all-free-tier-usage.yml"
+hosts = ["us.posthog.com"]
+why = "Read-only PostHog billing usage. Moving to the job engine."
+until = "operate/issues/jobs-free-tier-usage.md is done"

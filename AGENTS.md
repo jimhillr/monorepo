@@ -83,6 +83,15 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   [forge/AGENTS.md](forge/AGENTS.md). Read that file before opening,
   updating, reviewing or landing any PR. The gate is the only writer of
   `main`: never turn on GitHub auto-merge or use a forge's merge button.
+- **CI runners deny egress by default (Jim, 2026-12-21).** "We should
+  block all egress from our runners unless explicitly allowed. Deny by
+  default." A CI job, on any forge or runner, reaches only the hosts in
+  [forge/ci/egress.toml](forge/ci/egress.toml); a new host is added by
+  PR with a reason. PostHog is never allowed from a runner (one billing
+  read is a dated exception), and every job sets `DO_NOT_TRACK=1`,
+  `DISABLE_TELEMETRY=1` and `WRANGLER_SEND_METRICS=false`. Enforcement
+  is our own Rust guard, not a forge-only action:
+  [forge decision 0020](forge/docs/decisions/0020-ci-egress-denied-by-default.md).
 - **Plans cost out at scale (Jim, 2026-11-28).** "A lot of plan PR say
   cost is zero, but in a planning pr, it should estimate the cost as
   implemented by all current projects and if we had 5x more projects and
