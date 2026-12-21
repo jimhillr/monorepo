@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T06:31:48.583033368Z",
+  "generated_at": "2026-12-21T06:32:06.761475091Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 16,
@@ -180,7 +180,7 @@
           "priority": "could",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
