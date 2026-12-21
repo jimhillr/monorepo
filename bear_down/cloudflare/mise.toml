@@ -135,7 +135,11 @@ if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
     --command "SELECT entry FROM bear_down_record ORDER BY published_at" \\
     > target/record-d1.json || { echo "release: the record database didn't answer" >&2; rm -f target/record-d1.json; }
 fi
-"$cli" record score --entries target/record-d1.json --out "$site/record.json"
+# --live is the guide the site shows before this deploy: record.json's
+# `health` says whether the recorder kept it (the cd eval
+# live-record-keeps-up), so a recorder that stopped shows red.
+"$cli" record score --entries target/record-d1.json --out "$site/record.json" \\
+  --live "${DEPLOY_URL:-https://bear-down.jimhillr.com}/rooting.json"
 # The odds in D1 (decision 0019 points 3 and 7, live/src/odds.rs): this
 # build's 32 guides as rows under their inputs key, appended with INSERT OR
 # IGNORE (a retry or an unchanged key adds nothing), then the key made

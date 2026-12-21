@@ -8,7 +8,9 @@ use bear_down_core::backtest::Forecasts;
 use bear_down_core::{GameType, Outcome, Schedule};
 use serde::{Deserialize, Serialize};
 
-use bear_down_core::record::Entry;
+use bear_down_core::record::{Entry, GameChance};
+
+use super::health::{Health, Recording};
 
 /// The whole file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -20,6 +22,14 @@ pub struct Report {
     /// When the first recorded build was published, or `None` with no
     /// record yet.
     pub started: Option<String>,
+    /// When the newest recorded build was published, or `None` with no
+    /// record yet. Missing in older files.
+    #[serde(default)]
+    pub latest: Option<String>,
+    /// Whether the record keeps up with the site, for the `cd` eval
+    /// `live-record-keeps-up`. Missing in older files.
+    #[serde(default)]
+    pub health: Health,
     /// How many builds the record holds.
     pub builds: usize,
     /// Every model version the record's predictions came from, oldest
@@ -37,6 +47,12 @@ pub struct Report {
     /// page can show each version's own record. Missing in older files.
     #[serde(default)]
     pub by_model: Vec<ModelRecord>,
+    /// The game predictions scored by where each last published chance came
+    /// from (`line`, `elo`, then `unknown` for guides older than the field),
+    /// since the backtest scores line and Elo chances very differently.
+    /// Missing in older files.
+    #[serde(default)]
+    pub by_source: Vec<SourceRecord>,
     /// Each game's last published win chance before it was played, from
     /// the favorite's side.
     pub games: Goal,
@@ -138,6 +154,15 @@ pub struct ModelRecord {
     pub games: Goal,
 }
 
+/// The game predictions from one source of win chances.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SourceRecord {
+    /// `line`, `elo`, or `unknown` for guides that didn't name one.
+    pub source: String,
+    /// Scored like the record's `games`.
+    pub games: Goal,
+}
+
 /// What moved `entry`'s odds from `before`'s, the build just before it.
 #[must_use]
 pub fn moved_by(before: Option<&Entry>, entry: &Entry) -> Moved {
@@ -188,20 +213,30 @@ fn model_of(entry: &Entry) -> String {
     entry.model.clone().unwrap_or_else(|| "unknown".to_string())
 }
 
+/// Where a published chance came from: `line`, `elo`, or `unknown`.
+fn source_of(game: &GameChance) -> &str {
+    game.odds_source.as_deref().unwrap_or("unknown")
+}
+
 /// Each game's last published chance in `entries`, scored against
 /// `results`: the forecasts from the favorite's side, and how many games
-/// are still to be played.
+/// are still to be played. With `source`, only the games whose last
+/// chance came from it.
 fn game_forecasts<'a>(
     entries: impl IntoIterator<Item = &'a Entry>,
     results: &HashMap<&str, Outcome>,
+    source: Option<&str>,
 ) -> (Forecasts, usize) {
     // A game's last published chance: later entries overwrite earlier ones.
-    let mut chances: HashMap<&str, f64> = HashMap::new();
+    let mut chances: HashMap<&str, (f64, &str)> = HashMap::new();
     let mut order: Vec<&str> = Vec::new();
     for entry in entries {
         for game in &entry.games {
             if chances
-                .insert(game.id.as_str(), game.home_win_probability)
+                .insert(
+                    game.id.as_str(),
+                    (game.home_win_probability, source_of(game)),
+                )
                 .is_none()
             {
                 order.push(game.id.as_str());
@@ -211,8 +246,12 @@ fn game_forecasts<'a>(
     let mut games = Forecasts::new();
     let mut pending = 0;
     for id in order {
+        let (chance, from) = chances[id];
+        if source.is_some_and(|source| source != from) {
+            continue;
+        }
         match results.get(id) {
-            Some(&outcome) => games.push(chances[id], home_result(outcome)),
+            Some(&outcome) => games.push(chance, home_result(outcome)),
             None => pending += 1,
         }
     }
@@ -318,11 +357,18 @@ pub fn unavailable(backtest: Option<Backtest>, generated_at: String) -> Report {
         generated_at,
         model: bear_down_core::MODEL_VERSION.to_string(),
         started: None,
+        latest: None,
+        health: Health {
+            ok: false,
+            recording: Recording::Unread,
+            live: None,
+        },
         builds: 0,
         models: Vec::new(),
         error: Some("the record of past predictions couldn't be read for this build".to_string()),
         moves: Vec::new(),
         by_model: Vec::new(),
+        by_source: Vec::new(),
         games: none(&GAME_EDGES),
         playoffs: none(&PLAYOFF_EDGES),
         champion: none(&CHAMPION_EDGES),
@@ -343,7 +389,7 @@ pub fn score(
         .iter()
         .filter_map(|game| Some((game.id.as_str(), game.outcome()?)))
         .collect();
-    let (games, games_pending) = game_forecasts(entries, &results);
+    let (games, games_pending) = game_forecasts(entries, &results, None);
 
     // Season odds: each week's first build, what a fan saw going into it.
     let mut seen_weeks = HashSet::new();
@@ -386,7 +432,7 @@ pub fn score(
                 .iter()
                 .filter(|entry| model_of(entry) == *model)
                 .collect();
-            let (games, pending) = game_forecasts(mine.iter().copied(), &results);
+            let (games, pending) = game_forecasts(mine.iter().copied(), &results, None);
             ModelRecord {
                 model: model.clone(),
                 builds: mine.len(),
@@ -394,15 +440,28 @@ pub fn score(
             }
         })
         .collect();
+    let by_source = ["line", "elo", "unknown"]
+        .into_iter()
+        .filter_map(|source| {
+            let (games, pending) = game_forecasts(entries, &results, Some(source));
+            (games.len() + pending > 0).then(|| SourceRecord {
+                source: source.to_string(),
+                games: Goal::new(&games, pending, &GAME_EDGES),
+            })
+        })
+        .collect();
     Report {
         generated_at,
         model: bear_down_core::MODEL_VERSION.to_string(),
         started: entries.iter().map(|entry| entry.published_at.clone()).min(),
+        latest: entries.iter().map(|entry| entry.published_at.clone()).max(),
+        health: Health::default(),
         builds: entries.len(),
         models,
         error: None,
         moves: moves(entries),
         by_model,
+        by_source,
         games: Goal::new(&games, games_pending, &GAME_EDGES),
         playoffs: Goal::new(&playoffs, playoffs_pending, &PLAYOFF_EDGES),
         champion: Goal::new(&champion, champion_pending, &CHAMPION_EDGES),
@@ -576,5 +635,49 @@ mod tests {
         assert_eq!(report.started, None);
         assert_eq!(report.builds, 0);
         assert!(report.models.is_empty());
+    }
+
+    #[test]
+    fn health_is_first_so_the_eval_can_find_it() {
+        let mut report = score(&[], &schedule(), None, "now".into());
+        report.health = Health {
+            ok: true,
+            recording: Recording::Kept,
+            live: None,
+        };
+        let json = serde_json::to_string(&report).unwrap_or_default();
+        assert!(
+            json.contains(r#""health":{"ok":true,"recording":"kept""#),
+            "{json}"
+        );
+    }
+
+    #[test]
+    fn games_are_scored_by_where_their_chance_came_from() {
+        let line = entry_2025("2025-12-10T06:00:00Z", 15, 0.7);
+        let mut elo = entry_2025("2025-12-17T06:00:00Z", 16, 0.6);
+        elo.games[0].odds_source = Some("elo".to_string());
+        let mut old = entry_2025("2025-12-24T06:00:00Z", 17, 0.55);
+        old.games[0].odds_source = None;
+        let report = score(&[line, elo, old], &schedule(), None, "now".into());
+        let split: Vec<(&str, usize)> = report
+            .by_source
+            .iter()
+            .map(|s| (s.source.as_str(), s.games.scored))
+            .collect();
+        assert_eq!(split, [("line", 1), ("elo", 1), ("unknown", 1)]);
+        assert_eq!(report.games.scored, 3);
+        assert_eq!(report.latest.as_deref(), Some("2025-12-24T06:00:00Z"));
+    }
+
+    #[test]
+    fn a_game_counts_under_the_source_of_its_last_chance() {
+        let early = entry_2025("2025-12-10T06:00:00Z", 15, 0.7);
+        let mut later = early.clone();
+        later.published_at = "2025-12-11T06:00:00Z".to_string();
+        later.games[0].odds_source = Some("elo".to_string());
+        let report = score(&[early, later], &schedule(), None, "now".into());
+        let split: Vec<&str> = report.by_source.iter().map(|s| s.source.as_str()).collect();
+        assert_eq!(split, ["elo"]);
     }
 }

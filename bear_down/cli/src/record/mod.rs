@@ -4,8 +4,10 @@
 //! accurate is this?" section.
 //!
 //! Usage: `bear_down record score --entries <path or URL> --out <path>
-//! [--games <path or URL>] [--backtest <path>]`. It logs, per build, what
-//! moved its odds from the build before: a model change, a simulator
+//! [--games <path or URL>] [--backtest <path>] [--live <path or URL>]`.
+//! With `--live`, the guide the site shows before this deploy, it checks
+//! the recorder kept that build (`health` in `record.json`). It logs, per
+//! build, what moved its odds from the build before: a model change, a simulator
 //! change, a different simulation count or the schedule (decision 0019
 //! point 3). The live Worker keeps the record in Bear Down's own D1
 //! database (decision 0016); the deploy reads it with `wrangler d1 execute
@@ -16,6 +18,7 @@
 //!
 //! Formats: `docs/rooting-json.md`, "The record".
 
+pub mod health;
 pub mod report;
 
 use std::time::SystemTime;
@@ -31,13 +34,16 @@ pub struct Args {
     out: String,
     games: String,
     backtest: String,
+    /// The `rooting.json` the site shows before this deploy, path or URL,
+    /// for the health check; `None` skips it.
+    live: Option<String>,
 }
 
 /// Where the backtest's scores for the page are committed.
 pub const DEFAULT_BACKTEST: &str = "docs/model-scorecard.json";
 
 fn usage() -> String {
-    "usage: bear_down record score --entries <path or URL> --out <path> [--games <path or URL>] [--backtest <path>]"
+    "usage: bear_down record score --entries <path or URL> --out <path> [--games <path or URL>] [--backtest <path>] [--live <rooting.json path or URL>]"
         .to_string()
 }
 
@@ -50,6 +56,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
     let mut out = None;
     let mut games = crate::GAMES_URL.to_string();
     let mut backtest = DEFAULT_BACKTEST.to_string();
+    let mut live = None;
     while let Some(arg) = args.next() {
         let mut value = || args.next().with_context(|| format!("{arg} needs a value"));
         match arg.as_str() {
@@ -57,6 +64,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
             "--out" => out = Some(value()?),
             "--games" => games = value()?,
             "--backtest" => backtest = value()?,
+            "--live" => live = Some(value()?),
             other => bail!("unknown argument {other:?}\n{}", usage()),
         }
     }
@@ -65,6 +73,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
         out: out.with_context(usage)?,
         games,
         backtest,
+        live,
     })
 }
 
@@ -110,16 +119,33 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
         );
     }
     let generated_at = crate::rfc3339(SystemTime::now());
-    let report = match read_entries(&args.entries) {
-        Ok(entries) => report::score(&entries, &schedule, backtest, generated_at),
+    let entries = read_entries(&args.entries);
+    let mut report = match &entries {
+        Ok(entries) => report::score(entries, &schedule, backtest, generated_at.clone()),
         Err(error) => {
             eprintln!(
                 "bear_down: the record couldn't be read from {}: {error}",
                 args.entries
             );
-            report::unavailable(backtest, generated_at)
+            report::unavailable(backtest, generated_at.clone())
         }
     };
+    let live = args.live.as_deref().and_then(|source| {
+        crate::read_games(source)
+            .map_err(|error| {
+                eprintln!("bear_down: the live guide couldn't be read from {source}: {error:#}")
+            })
+            .ok()
+    });
+    report.health = health::health(entries.as_deref().ok(), live.as_deref(), &generated_at);
+    if !report.health.ok {
+        eprintln!(
+            "::warning title=Bear Down record::the record is {:?}: the live build {} isn't kept (newest kept: {})",
+            report.health.recording,
+            report.health.live.as_deref().unwrap_or("unknown"),
+            report.latest.as_deref().unwrap_or("none"),
+        );
+    }
     for build in &report.moves {
         eprintln!(
             "bear_down: build {} moved by {}",
@@ -161,7 +187,21 @@ mod tests {
                 out: "o.json".into(),
                 games: "g.csv".into(),
                 backtest: DEFAULT_BACKTEST.into(),
+                live: None,
             })
+        );
+        assert_eq!(
+            args(&[
+                "score",
+                "--entries",
+                "e",
+                "--out",
+                "o",
+                "--live",
+                "https://x/rooting.json"
+            ])
+            .map(|args| args.live),
+            Ok(Some("https://x/rooting.json".to_string()))
         );
         assert!(args(&["score", "--out", "o"]).is_err());
         assert!(args(&["score", "--entries", "e"]).is_err());
@@ -189,6 +229,7 @@ mod tests {
                 out: out.display().to_string(),
                 games: "../core/fixtures/seasons.csv".to_string(),
                 backtest: "../docs/model-scorecard.json".to_string(),
+                live: None,
             })
         };
         let missing = dir.join("missing.jsonl").display().to_string();
@@ -201,6 +242,10 @@ mod tests {
             serde_json::from_str(&written).unwrap_or_else(|error| panic!("{error}"));
         assert!(report.error.is_some());
         assert_eq!(report.started, None);
+        assert_eq!(
+            (report.health.ok, report.health.recording),
+            (false, health::Recording::Unread)
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

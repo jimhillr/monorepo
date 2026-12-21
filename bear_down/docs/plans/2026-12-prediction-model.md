@@ -254,7 +254,9 @@ file in [`../../issues/`](../../issues/).
    Follow-ups are issue files: the section in the prerendered page
    (`record-in-prerender`), the published odds on past weeks
    (`archive-shows-published-odds`) and a check that no build goes
-   unrecorded (`record-health-check`).
+   unrecorded (done 2026-12-21: `health` in `record.json` and the `cd` eval
+   `live-record-keeps-up`; the page's line and Elo split is
+   `record-page-splits-line-and-elo`).
 5. **Only call a pick firm when it survives a second opinion.** Done
    2026-12-13 ([decision 0017](../decisions/0017-second-opinions-on-each-pick.md),
    [BEAR-017](../requirements.md#bear-017-a-pick-that-rests-on-an-assumption-says-so)):

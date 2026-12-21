@@ -325,6 +325,7 @@ The entry code is in `core/src/record.rs`, the recorder in
   web/public/record.json`, which the site's deploy runs on that answer
   (`--entries` also takes plain JSON Lines, one entry a line): `generated_at`,
   `model` (this build's), `started` (the first recorded build, or null),
+  `latest` (the newest recorded build, or null), `health` (below),
   `builds`, `models` (every version in the record, oldest first),
   `moves` (every build, oldest first: `published_at`, `model`, `inputs`
   and `moved_by`, what moved its odds from the build before: `first`,
@@ -333,6 +334,11 @@ The entry code is in `core/src/record.rs`, the recorder in
   of the same key, or `unknown` when a build names no key), `by_model`
   (each version's `model`, `builds` and `games`, scored like `games`
   below, so the page can show each version's own record),
+  `by_source` (the games scored again by where each game's last published
+  chance came from: `source` is `line`, `elo`, or `unknown` for guides
+  older than `odds_source`, each with `games`, only for sources the
+  record has, since the backtest scores line and Elo chances very
+  differently),
   `error` (only when the record couldn't be read: why, with nothing
   scored, so the page says so rather than show an empty record), and
   `games`, `playoffs` and `champion`, each with `scored`, `pending`,
@@ -344,3 +350,17 @@ The entry code is in `core/src/record.rs`, the recorder in
   played. `backtest` holds the same scores for 2005 to 2025 from
   [model-scorecard.json](model-scorecard.json), which `bear_down backtest`
   writes beside [model-scorecard.md](model-scorecard.md).
+- **`health`** says whether the recorder keeps up with the site.
+  `bear_down record score --live <rooting.json path or URL>` reads the
+  guide the site shows before this deploy, and the deploy passes it its
+  own address. `ok` comes first, so the `cd` eval `live-record-keeps-up`
+  looks for `"health":{"ok":true`. `live` is that guide's `generated_at`
+  (or null), and `recording` says what was found: `kept` (the live build
+  is in the record, by its time or its inputs key), `waiting` (not yet,
+  but it has been up under an hour, the recorder's four looks, or the
+  newest kept build is within 30 hours of it), `behind` (in season, none
+  of those: the recorder stopped keeping builds), `unread` (the deploy
+  couldn't read the record from D1), `off_season` (the live guide has no
+  week, so nothing is kept) or `unknown` (no live guide, or it couldn't
+  be read; the site's own evals catch that). `ok` is false only for
+  `behind` and `unread`, and the deploy log then has a warning.

@@ -508,6 +508,24 @@ deploy = "cloudflare"
 body_contains = "\"backtest\":{\"from\":2005"
 description = "The deployed site serves the scored record with the backtest beside it."
 
+[[eval]]
+id = "live-record-keeps-up"
+requirement = "BEAR-016"
+stages = ["cd"]
+kind = "http"
+path = "/record.json"
+deploy = "cloudflare"
+body_contains = "\"health\":{\"ok\":true"
+description = "The deploy read the record from D1, and in season the build the site showed before it is in the record (or the newest kept build is within 30 hours of it): a recorder that stopped keeping builds, or a record the deploy couldn't read, fails here. record.json's health.recording says which."
+
+[[eval]]
+id = "record-health-rule"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_live_build_the_recorder_missed_for_30_hours_is_behind"
+description = "In season, a live build up over an hour that isn't kept, by time or inputs key, with the newest kept build over 30 hours older, is behind; past the season nothing is."
+
 # BEAR-017: A pick that rests on an assumption says so
 
 [[eval]]
