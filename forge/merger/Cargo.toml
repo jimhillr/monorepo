@@ -30,6 +30,8 @@ miniz_oxide = { version = "0.9.1", default-features = false, features = ["with-a
 # The landing commit's bytes, shared with `chores land` (forge decision 0007).
 forge_commit = { path = "../commit" }
 # Line diffs for the three-way file merge (src/lines.rs).
+# Blob contents in GitHub API calls (src/github_api.rs).
+base64 = { version = "0.23", default-features = false, features = ["alloc"] }
 similar = { version = "3.2.1", default-features = false }
 # GitHub webhook signatures (`X-Hub-Signature-256`, src/hook.rs).
 hmac = { version = "0.13.0", default-features = false }

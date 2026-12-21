@@ -156,15 +156,17 @@ read: a note naming the main commit and a close, at most 3 a run.
 
 **Merged, not closed** (`SHOW_MERGED = "1"`, forge decision
 [0018](../docs/decisions/0018-gate-landed-changes-show-merged.md)): the
-landing push to the change's own forge also moves its branch (same
-repository only, not a fork) from the approved head to the landing commit,
-atomically with main. The forge then finds the head on main and marks the
+landing on the change's own forge also moves its branch (same
+repository only, not a fork) from the approved head to the landing commit:
+atomically with main in one git push on GitLab, and on GitHub by a second
+ref call right after main moved, only while the branch is still the
+approved head (GitHub's API has no two-ref update). The forge then finds the head on main and marks the
 pull request or MR merged, so it shows as Merged and pane's Acknowledge
 page lists it. Main's SHA is the same on both forges as before, and there
 is no second CI wait. The closing minute still posts the note, reads the
-change first, and skips the close when it is already merged. If a forge
-refuses the two-ref push, main is pushed alone as before and the change is
-closed. Pull Request CI and MR pipelines skip the moved head. Design:
+change first, and skips the close when it is already merged. If GitLab
+refuses the two-ref push, main is pushed alone as before, and if GitHub
+keeps the branch, it is left; either way the change is closed. Pull Request CI and MR pipelines skip the moved head. Design:
 [merged, not closed](../docs/research/2026-12-merged-not-closed.md).
 
 **When merges stop**, the same closing minutes comment once on each
@@ -288,19 +290,26 @@ stop only when the queue is empty. A failed landing doesn't chain: the next
 try waits for the minute cron, so a forge that keeps refusing can't loop.
 The every-2-minutes cron, which the old merger no longer uses once live, is
 the backstop should an alarm be late or lost. A run (alarm or cron) lands
-up to 3 leases one after another while a worst-case lease (24 subrequests)
-still fits. For a landing it:
+up to 3 leases one after another while a worst-case lease (30 subrequests)
+still fits. It never speaks git to GitHub (forge decision
+[0019](../docs/decisions/0019-github-inside-its-documented-limits.md),
+rule 2): GitHub's front door rate limits git from Cloudflare's shared
+addresses with no documented rule, so every GitHub read and write goes
+through the REST API as the gate App
+([`src/github_api.rs`](src/github_api.rs)). For a landing it:
 
-1. Fetches the head's commits (`tree:0`, up to 100 deep) from the first
-   forge that has them, and checks the lease's main is the head or an
+1. Reads the head's commits (up to 100 deep) from the first forge that
+   has them, starting with the change's own forge: over git from GitLab
+   (`tree:0`), or one `GET /commits?sha=<head>&per_page=100` from GitHub, and checks the lease's main is the head or an
    ancestor. The squash's tree is then the head's own tree. If main moved
    since the branch's base, it also fetches main's commits, finds the merge
    base (the newest commit both histories share that no other shared commit
    descends from, as `git merge-base` picks; before 2026-12-08 it took the
    nearest by distance, which for a branch that had merged main in could be
    the old fork point, and refused PR 1299 for a change it already had), and merges the base, head and main trees path by path
-   ([`src/trees.rs`](src/trees.rs)), fetching only the trees along changed
-   paths (one round per directory level, at most 8). A regular file both
+   ([`src/trees.rs`](src/trees.rs)), reading only the trees along changed
+   paths (one round per directory level, at most 8; on GitHub one
+   `GET /git/trees/<sha>` a tree). A regular file both
    sides changed is merged by lines like `git merge-file`
    ([`src/lines.rs`](src/lines.rs), histogram diffs): its three versions are
    fetched, and the merged file goes in the push with the new trees. If both
@@ -310,30 +319,47 @@ still fits. For a landing it:
    note to update the branch.
 2. Builds the commit from the lease with `forge_commit`, the same bytes
    `chores land` makes.
-3. Pushes a pack of the commit (and any merged trees) to main on each
-   forge in the lease, GitHub first, naming the old main, so a forge whose main moved refuses it.
+3. Moves main on each forge in the lease, GitHub first, from the old
+   main, so a forge whose main moved refuses it. On GitLab it pushes a pack
+   of the commit (and any merged trees). On GitHub it makes each new object
+   with one Git Data API call, text files inside their tree's call, a
+   second apart (rule 5), at most 40 a landing, checks each answer is the
+   very ID git gives (main's SHA must match on both forges), then
+   `PATCH /git/refs/heads/main` without force: GitHub refuses one that
+   isn't a fast-forward (diverged).
    If the first forge reads the push and declines main by its own rules (a
    ruleset, a hook, a permission), the lease fails with that reason and no
    other forge gets the commit: landing it on GitLab alone split main on
-   2026-12-08, when GitHub declined #1193. The push asks for
-   `side-band-64k`, so the log carries the forge's own reason, such as
-   GitHub's `GH013` rule list. A forge missing the
-   head's objects gets them fetched from the other forge (want the head,
-   have main) in the same push.
+   2026-12-08, when GitHub declined #1193. The GitLab push asks
+   for `side-band-64k`, and GitHub's API answers with its reasons, so the
+   log carries the forge's own words. A forge missing the head's objects
+   gets them from the other forge: from GitLab, a git fetch (want the head,
+   have main) whose trees and files GitHub's API then makes; from GitHub,
+   the trees along the landing's changed paths and their new files, read
+   through the API and rebuilt as git objects for the GitLab push.
 4. Reports: the forges it landed on, `diverged` (a stop) if a forge's main
    moved, or nothing if it reached no forge, so the lease runs out and a
    later run tries again.
 
-A catch-up lease fetches canonical main from a forge that has it (have the
-behind forge's main) and pushes it to the one behind. A catch-up that
+A catch-up lease reads canonical main from a forge that has it (have the
+behind forge's main) and moves the one behind. From GitHub that means the
+gate's own landings rebuilt from GitHub's commit list (its times are in
+UTC, as the gate writes them; any other commit is refused) and each one's
+new trees and files. A catch-up that
 reaches no forge holds the next one for a minute (`CATCH_UP_BACKOFF_MS`),
 so a forge that declines main isn't pushed to every few seconds.
 
-Before each push it reads that forge's main from its ref advertisement: at
-the new commit already counts as landed (an earlier run got there).
-Anywhere else still pushes: right after a push, GitHub's ref
-advertisement can lag by seconds (2026-12-01, lease 111), so the forge's
-own compare-and-swap on the old main decides whether it diverged.
+Before each push it reads that forge's main (GitLab's ref advertisement,
+GitHub's `GET /git/ref/heads/main`): at the new commit already counts as
+landed (an earlier run got there). Anywhere else still pushes: right after
+a push, a forge's main can read stale for seconds (2026-12-01, lease 111),
+so the forge itself decides whether it diverged.
+
+**A limit answer stops the run** (rule 3): a 429 from either forge, or a
+GitHub 403 with no calls left, a `Retry-After` or "rate limit" in its
+words. The run makes no more calls and the coordinator holds every lease
+for GitHub's `Retry-After`, until its `x-ratelimit-reset`, or 15 minutes
+(`State::git_wait`), with GitHub's request id in the log.
 
 GitHub main is deny by default ([infra decision 0002](../../infra/docs/decisions/0002-deny-by-default-main.md)):
 its `Main` and `CI` rulesets let only the doors in code (`DOORS`, today the
@@ -379,8 +405,10 @@ a commit only GitHub has.
 [`src/decide.rs`](src/decide.rs) is the pure decision (`cargo test`).
 [`src/wire.rs`](src/wire.rs) is git's smart-HTTP push by hand: object IDs, a
 pack and the `git-receive-pack` request and report, so the coordinator can
-land one commit on both forges with no git binary or CI runner (forge
-decision 0007). [`src/fetch.rs`](src/fetch.rs) reads objects by ID with a protocol
+land one commit on GitLab with no git binary or CI runner (forge
+decision 0007). [`src/github_api.rs`](src/github_api.rs) does the same for
+GitHub through its REST API: the calls that make each object, checked
+against git's IDs, and how GitHub's answers read. [`src/fetch.rs`](src/fetch.rs) reads objects by ID with a protocol
 v2 fetch (with deltas) from either forge. Their tests check IDs and packs
 against real git, and the request bytes against the 2026-11-30 test push
 that both forges accepted with the same SHA. [`src/land.rs`](src/land.rs) is

@@ -54,7 +54,8 @@ with git smart HTTP from a Worker. This is the path GitHub's front door
 answered with 429 on 2026-12-19 and 12-20. The limit there is not
 documented, sends no request id, and by our reading counts traffic we
 don't control. Landing on GitHub stops whenever it fires.
-To-do (already open): [merger-github-git-over-api](../../issues/merger-github-git-over-api.md).
+Done since: the gate reads and writes GitHub through its REST API
+([`github_api.rs`](../../merger/src/github_api.rs), merger-github-git-over-api).
 
 The relay has the same gap in a smaller form. Its pushes moved to the
 REST API at 23:09 UTC on 2026-12-20, but at 23:37 UTC its GitHub stop

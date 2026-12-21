@@ -195,7 +195,8 @@ we could be limited or flagged today.
 
 | Order | To-do | Rule |
 | --- | --- | --- |
-| 10 | [merger-github-git-over-api](../../issues/merger-github-git-over-api.md) (open since the incident) | 2 |
+| 10 | merger-github-git-over-api: done, the gate's GitHub reads and writes go through the REST API ([`github_api.rs`](../../merger/src/github_api.rs)) | 2 |
+| 12 | [gitlab-holds-every-head](../../issues/gitlab-holds-every-head.md), so the gate reads big changes from GitLab, not GitHub's API | 2 |
 | 20 | [github-limit-stop-outlasts-the-run](../../issues/github-limit-stop-outlasts-the-run.md) | 3 |
 | 30 | [gate-and-reviewer-keep-their-tokens](../../issues/gate-and-reviewer-keep-their-tokens.md) | 7 |
 | 40 | [workflows-stop-repeating-failing-calls](../../issues/workflows-stop-repeating-failing-calls.md) | 8 |
@@ -211,9 +212,8 @@ we could be limited or flagged today.
 | 150 | [schedules-off-the-hour](../../issues/schedules-off-the-hour.md) | Actions |
 | 160 | [github-limits-reread-each-quarter](../../issues/github-limits-reread-each-quarter.md) | 10 |
 
-Until order 10 lands, the gate keeps its 15-minute hold after a git 429
-(PR 1802), and landing on GitHub can still stop when the front door
-limits Cloudflare's addresses.
+Order 10 is done: the gate no longer speaks git to GitHub, and its
+15-minute hold (PR 1802) now follows any GitHub limit answer.
 
 ## Cost at scale
 

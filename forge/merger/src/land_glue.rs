@@ -1,50 +1,65 @@
 //! The coordinator lands a lease itself on Workers (forge decision 0007):
-//! takes the lease, fetches the head's history, builds the commit, pushes it
-//! to main on each forge over git's HTTP protocol, and reports. The rules
-//! are in [`crate::land`]; this file only talks to the forges.
+//! takes the lease, reads the head's history, builds the commit, moves main
+//! on each forge, and reports. The rules are in [`crate::land`]; this file
+//! only talks to the forges.
+//!
+//! GitLab is spoken to over git's HTTP protocol. GitHub only through its
+//! REST API (forge decision 0019, rule 2: no git smart HTTP to github.com
+//! from Cloudflare's shared addresses; [`crate::github_api`]): history
+//! comes from GitLab when it has the head, objects are made one call each
+//! and checked to be git's own IDs, and main moves by a ref call without
+//! force.
 //!
 //! On when `COORD_LIVE` and `COORD_PUSH` are both `1`, from the coordinator's
 //! alarm, set as soon as a lease is ready, with the every-2-minutes cron as
 //! the backstop. Each run has its own 50 subrequests: up to [`crate::land::LEASES_PER_RUN`] leases
 //! one after another, while a worst-case lease ([`crate::land::LEASE_WORST`]) still fits.
-//! A plain landing is about 9 (lease, history, a main read and push per
-//! forge, report), plus the GitHub token once a run.
+//! A plain landing is about 13 (lease, history, GitHub's main read, commit,
+//! ref and branch calls, GitLab's main read and push, report), plus the
+//! GitHub token once a run.
 
 use serde_json::{Value, json};
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use worker::{Env, Fetch, Headers, Method, Request, RequestInit, Result, console_log};
 
 use crate::coord::{Lease, LeaseKind, RUNNERS, Report, SELF_RUNNER};
 use crate::coord_glue::{Coordinator, call_do};
 use crate::fetch::{Ask, fetch_request, parse_fetch, unpack};
+use crate::github_api::{self, Made, Step};
 use crate::github_glue::Hub;
 use crate::land::{
-    AGENT, Base, MAIN, Outcome, WALK_DEPTH, another, base, basic_auth, before_push, branch_update,
-    landing_commit, merge_base, objects, outcome, summary, tree_of, update,
+    AGENT, Base, MAIN, Node, Outcome, SUBREQUESTS, WALK_DEPTH, another, base, basic_auth,
+    before_push, branch_update, header, landing_commit, merge_base, nodes, objects, outcome,
+    summary, tree_of, update,
 };
 use crate::stack::{stack_base, stacked_on};
 use crate::trees::{Entry, Merged, merge, parse_tree};
-use std::collections::HashMap;
+use crate::wire::{
+    Id, Kind, Object, Update, hex, parse_advertisement, parse_id, parse_report, push_request,
+};
 
 /// Fetch rounds a tree swap may take: one per directory level of the
 /// deepest changed path.
 const SWAP_ROUNDS: usize = 8;
-use crate::wire::{
-    Kind, Object, Update, hex, parse_advertisement, parse_id, parse_report, push_request,
-};
 
 /// Subrequests this invocation has made (forge HTTP and coordinator calls).
-static CALLS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+static CALLS: AtomicU32 = AtomicU32::new(0);
 
 fn count() {
-    CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    CALLS.fetch_add(1, Ordering::Relaxed);
 }
 
 fn calls() -> u32 {
-    CALLS.load(std::sync::atomic::Ordering::Relaxed)
+    CALLS.load(Ordering::Relaxed)
 }
 
-/// A forge that rate limited this run's git, with its `Retry-After`: the
-/// run stops and the coordinator holds leases (see [`crate::coord::State::git_wait`]).
+/// When this invocation last wrote to GitHub, in ms since the epoch.
+static LAST_WRITE_MS: AtomicU64 = AtomicU64::new(0);
+
+/// A forge that rate limited this run, with how long it asked us to wait
+/// in seconds: the run stops and the coordinator holds leases (see
+/// [`crate::coord::State::git_wait`]).
 static RATE_LIMITED: std::sync::Mutex<Option<(String, Option<String>)>> =
     std::sync::Mutex::new(None);
 
@@ -62,14 +77,31 @@ fn err(e: impl std::fmt::Display) -> worker::Error {
     worker::Error::RustError(e.to_string())
 }
 
-/// One forge's git remote.
+fn now_ms() -> u64 {
+    worker::Date::now().as_millis()
+}
+
+/// One forge: its name and how the gate reaches it.
 struct Remote {
+    forge: String,
+    door: Door,
+}
+
+enum Door {
+    /// Git over HTTPS (GitLab).
+    Git(Git),
+    /// The REST API (GitHub).
+    Api(Api),
+}
+
+/// A forge's git remote.
+struct Git {
     forge: String,
     url: String,
     auth: String,
 }
 
-impl Remote {
+impl Git {
     async fn post(&self, service: &str, body: Vec<u8>, v2: bool) -> Result<Vec<u8>> {
         let h = Headers::new();
         h.set("Authorization", &self.auth)?;
@@ -180,6 +212,452 @@ impl Remote {
     }
 }
 
+/// GitHub through its REST API, as the gate App (forge decision 0019).
+struct Api {
+    api: String,
+    repo: String,
+    token: String,
+}
+
+impl Api {
+    /// One call. Writes wait until a second after the last one (rule 5). A
+    /// limit answer (rule 3) stops this run's calls and holds leases.
+    async fn call(&self, method: Method, path: &str, body: Option<&Value>) -> Result<(u16, Value)> {
+        if rate_limited().is_some() {
+            return Err(err("GitHub limited this run: no more calls to it"));
+        }
+        // Leave one subrequest for the report.
+        if calls() + 1 >= SUBREQUESTS {
+            return Err(err(
+                "this run's subrequests are used up; the lease is tried again",
+            ));
+        }
+        let write = method != Method::Get;
+        if write {
+            let since = now_ms().saturating_sub(LAST_WRITE_MS.load(Ordering::Relaxed));
+            if since < github_api::PACE_MS {
+                worker::Delay::from(std::time::Duration::from_millis(
+                    github_api::PACE_MS - since,
+                ))
+                .await;
+            }
+        }
+        let h = Headers::new();
+        h.set("Authorization", &format!("Bearer {}", self.token))?;
+        h.set("Accept", "application/vnd.github+json")?;
+        h.set("X-GitHub-Api-Version", "2022-11-28")?;
+        h.set("User-Agent", AGENT)?;
+        let mut init = RequestInit::new();
+        init.with_method(method.clone());
+        if let Some(b) = body {
+            h.set("Content-Type", "application/json")?;
+            init.with_body(Some(b.to_string().into()));
+        }
+        init.with_headers(h);
+        let url = format!("{}/repos/{}/{path}", self.api, self.repo);
+        count();
+        let sent = Fetch::Request(Request::new_with_init(&url, &init)?)
+            .send()
+            .await;
+        if write {
+            LAST_WRITE_MS.store(now_ms(), Ordering::Relaxed);
+        }
+        let mut r = sent?;
+        let status = r.status_code();
+        let header = |k: &str| r.headers().get(k).ok().flatten();
+        let retry_after = header("retry-after");
+        let remaining = header("x-ratelimit-remaining");
+        let reset = header("x-ratelimit-reset");
+        let request_id = header("x-github-request-id").unwrap_or_default();
+        let text = r.text().await.unwrap_or_default();
+        if let Some(wait) = github_api::limit_wait(
+            status,
+            retry_after.as_deref(),
+            remaining.as_deref(),
+            reset.as_deref(),
+            &text,
+            i64::try_from(now_ms() / 1000).unwrap_or(i64::MAX),
+        ) {
+            console_log!(
+                "land: GitHub limit answer {status} to {method:?} {path} (request {request_id}, wait {wait:?} s): {}",
+                text.chars().take(200).collect::<String>()
+            );
+            set_rate_limited(Some(("github".into(), wait.map(|s| s.to_string()))));
+            return Err(err(format!("GitHub limited {method:?} {path}")));
+        }
+        Ok((
+            status,
+            serde_json::from_str(&text).unwrap_or(Value::String(text)),
+        ))
+    }
+
+    /// GET; `None` when GitHub has no such thing (404, or 422 for a SHA it
+    /// can't find).
+    async fn get(&self, path: &str) -> Result<Option<Value>> {
+        match self.call(Method::Get, path, None).await? {
+            (200, v) => Ok(Some(v)),
+            (404 | 422, _) => Ok(None),
+            (status, v) => Err(err(format!(
+                "GitHub GET {path}: HTTP {status}: {}",
+                github_api::message(&v)
+            ))),
+        }
+    }
+
+    /// Where a ref points (`heads/main`), `None` if there is no such ref.
+    async fn ref_sha(&self, short: &str) -> Result<Option<String>> {
+        Ok(self
+            .get(&format!("git/ref/{short}"))
+            .await?
+            .and_then(|v| v["object"]["sha"].as_str().map(str::to_string)))
+    }
+
+    /// Up to [`WALK_DEPTH`] commits of `head`'s history in one call; empty
+    /// when GitHub doesn't have it.
+    async fn history(&self, head: &str) -> Result<Vec<Node>> {
+        match self
+            .get(&format!("commits?sha={head}&per_page={WALK_DEPTH}"))
+            .await?
+        {
+            Some(v) => github_api::history(&v).map_err(err),
+            None => Ok(vec![]),
+        }
+    }
+
+    async fn tree(&self, id: &Id) -> Result<Vec<Entry>> {
+        let v = self
+            .get(&format!("git/trees/{}", hex(id)))
+            .await?
+            .ok_or_else(|| err(format!("GitHub has no tree {}", hex(id))))?;
+        github_api::entries(&v).map_err(err)
+    }
+
+    async fn blob(&self, id: &Id) -> Result<Object> {
+        let v = self
+            .get(&format!("git/blobs/{}", hex(id)))
+            .await?
+            .ok_or_else(|| err(format!("GitHub has no file {}", hex(id))))?;
+        github_api::blob_object(id, &v).map_err(err)
+    }
+
+    /// A commit's tree.
+    async fn commit_tree(&self, sha: &str) -> Result<Id> {
+        let v = self
+            .get(&format!("git/commits/{sha}"))
+            .await?
+            .ok_or_else(|| err(format!("GitHub has no commit {sha}")))?;
+        v["tree"]["sha"]
+            .as_str()
+            .and_then(|s| parse_id(s).ok())
+            .ok_or_else(|| err(format!("GitHub's commit {sha} has no tree")))
+    }
+
+    /// Makes each step's object, in order; the first that didn't come out
+    /// as planned ends it.
+    async fn create(&self, steps: &[Step]) -> Result<Made> {
+        for s in steps {
+            let (status, v) = self.call(Method::Post, s.path(), Some(&s.body)).await?;
+            match github_api::made(status, &v, &s.sha) {
+                Made::Same => {}
+                Made::Other(got) if !s.fallback.is_empty() => {
+                    console_log!(
+                        "land: GitHub made tree {got} for {} with files inline; making them one by one",
+                        s.sha
+                    );
+                    for f in &s.fallback {
+                        let (status, v) = self.call(Method::Post, f.path(), Some(&f.body)).await?;
+                        match github_api::made(status, &v, &f.sha) {
+                            Made::Same => {}
+                            other => return Ok(other),
+                        }
+                    }
+                }
+                other => return Ok(other),
+            }
+        }
+        Ok(Made::Same)
+    }
+
+    /// Makes `objects` and moves main from `u.old` to `u.new` without
+    /// force, unless main is already there. With `branch` (`SHOW_MERGED`),
+    /// then moves the change's branch to the landing commit too, while it
+    /// is still the approved head, so GitHub shows the pull request merged.
+    async fn land_one(
+        &self,
+        u: &Update,
+        objects: &[Object],
+        branch: Option<&Update>,
+    ) -> Result<Outcome> {
+        let new = hex(&u.new);
+        let now = self.ref_sha("heads/main").await.ok().flatten();
+        if let Some(o) = before_push(now.as_deref(), &hex(&u.old), &new) {
+            return Ok(o);
+        }
+        let steps = match github_api::plan(objects) {
+            Ok(s) => s,
+            // GitHub's API can't make these objects as git would: landing
+            // the change elsewhere alone would split main.
+            Err(why) => return Ok(Outcome::Refused(why)),
+        };
+        match self.create(&steps).await? {
+            Made::Same => {}
+            Made::Missing(why) => return Ok(Outcome::Missing(why)),
+            Made::Other(got) => {
+                return Ok(Outcome::Refused(format!(
+                    "GitHub made object {got} where git makes another, and main must match on both forges"
+                )));
+            }
+            Made::Refused(why) => return Ok(Outcome::Refused(why)),
+            Made::Failed(why) => return Ok(Outcome::Failed(why)),
+        }
+        let (status, v) = self
+            .call(
+                Method::Patch,
+                "git/refs/heads/main",
+                Some(&json!({ "sha": new, "force": false })),
+            )
+            .await?;
+        let out = github_api::ref_outcome(status, &v, &new);
+        if out == Outcome::Landed
+            && let Some(b) = branch
+        {
+            self.move_branch(b).await;
+        }
+        Ok(out)
+    }
+
+    /// Moves the change's branch to the landing commit while it is still
+    /// the approved head; a branch that moved on is left as it is. Never
+    /// fails the landing: main has moved already.
+    async fn move_branch(&self, b: &Update) {
+        let short = b.name.trim_start_matches("refs/");
+        let old = hex(&b.old);
+        match self.ref_sha(short).await {
+            Ok(Some(now)) if now == old => {}
+            Ok(now) => {
+                console_log!(
+                    "land: github {} is at {now:?}, not {old}; left as is",
+                    b.name
+                );
+                return;
+            }
+            Err(e) => {
+                console_log!("land: github {} not read: {e}", b.name);
+                return;
+            }
+        }
+        let body = json!({ "sha": hex(&b.new), "force": true });
+        match self
+            .call(Method::Patch, &format!("git/refs/{short}"), Some(&body))
+            .await
+        {
+            Ok((200, _)) => console_log!("land: github took main and {} together", b.name),
+            Ok((status, v)) => console_log!(
+                "land: github kept {} ({status}: {}); the change shows closed",
+                b.name,
+                github_api::message(&v)
+            ),
+            Err(e) => console_log!("land: github {} not moved: {e}", b.name),
+        }
+    }
+
+    /// What another forge needs to take a commit with tree `root` onto a
+    /// main whose tree is `main_root`, which it has: the trees along changed
+    /// paths and their new files, read from GitHub and rebuilt as git
+    /// objects. Trees in `local` (the gate's own, merged ones) aren't read.
+    async fn missing(&self, root: Id, main_root: Id, local: &[Object]) -> Result<Vec<Object>> {
+        let local: HashMap<Id, &Object> = local
+            .iter()
+            .filter(|o| o.kind == Kind::Tree)
+            .map(|o| (o.id(), o))
+            .collect();
+        let mut out = vec![];
+        let mut blobs: Vec<Id> = vec![];
+        let mut seen: HashSet<Id> = HashSet::new();
+        let mut todo = vec![(root, Some(main_root))];
+        while let Some((t, old)) = todo.pop() {
+            if old == Some(t) || !seen.insert(t) {
+                continue;
+            }
+            let new_entries = match local.get(&t) {
+                Some(o) => parse_tree(&o.data).ok_or_else(|| err("a merged tree can't be read"))?,
+                None => {
+                    let es = self.tree(&t).await?;
+                    out.push(github_api::tree_object(&t, &es).map_err(err)?);
+                    es
+                }
+            };
+            let old_entries = match old {
+                Some(o) => match local.get(&o) {
+                    Some(lo) => parse_tree(&lo.data).unwrap_or_default(),
+                    None => self.tree(&o).await?,
+                },
+                None => vec![],
+            };
+            let (trees, files) = github_api::tree_diff(&new_entries, &old_entries);
+            todo.extend(trees);
+            blobs.extend(files);
+        }
+        let mut read: HashSet<Id> = HashSet::new();
+        for b in blobs {
+            if read.insert(b) {
+                out.push(self.blob(&b).await?);
+            }
+        }
+        Ok(out)
+    }
+
+    /// GitHub's main from `old` to `main` as git objects, for a forge that
+    /// is behind: the gate's own commits rebuilt from GitHub's commit list
+    /// ([`github_api::gate_commit`]) and the trees and files each one adds.
+    async fn since(&self, main: &str, old: &str) -> Result<Vec<Object>> {
+        let list = self
+            .get(&format!("commits?sha={main}&per_page={WALK_DEPTH}"))
+            .await?
+            .ok_or_else(|| err(format!("GitHub has no commit {main}")))?;
+        let items = list
+            .as_array()
+            .ok_or_else(|| err("GitHub's commit list isn't a list"))?;
+        let by_sha: HashMap<&str, &Value> = items
+            .iter()
+            .filter_map(|c| Some((c["sha"].as_str()?, c)))
+            .collect();
+        let mut chain = vec![];
+        let mut at = main.to_string();
+        while at != old {
+            let c = by_sha.get(at.as_str()).ok_or_else(|| {
+                err(format!(
+                    "GitHub's main is more than {WALK_DEPTH} commits past {old}"
+                ))
+            })?;
+            let o = github_api::gate_commit(c).map_err(err)?;
+            let h = header(&o.data).ok_or_else(|| err("a rebuilt commit can't be read"))?;
+            let [parent] = h.parents.as_slice() else {
+                return Err(err(format!(
+                    "commit {at} on GitHub is a merge; the gate copies only its own landings"
+                )));
+            };
+            chain.push((o, h.tree.clone(), parent.clone()));
+            at = parent.clone();
+        }
+        let mut out = vec![];
+        for (commit, tree, parent) in chain.into_iter().rev() {
+            let parent_tree = match by_sha.get(parent.as_str()) {
+                Some(c) => c["commit"]["tree"]["sha"]
+                    .as_str()
+                    .and_then(|s| parse_id(s).ok())
+                    .ok_or_else(|| err(format!("GitHub's commit {parent} has no tree")))?,
+                None => self.commit_tree(&parent).await?,
+            };
+            let tree = parse_id(&tree).map_err(err)?;
+            out.extend(self.missing(tree, parent_tree, &[]).await?);
+            out.push(commit);
+        }
+        Ok(out)
+    }
+}
+
+impl Remote {
+    fn is_git(&self) -> bool {
+        matches!(self.door, Door::Git(_))
+    }
+
+    /// The head's history, [`WALK_DEPTH`] deep; empty when the forge
+    /// doesn't have it.
+    async fn history(&self, head: &[u8; 20]) -> Result<Vec<Node>> {
+        match &self.door {
+            Door::Git(g) => Ok(nodes(&g.fetch(&history(std::slice::from_ref(head))).await?)),
+            Door::Api(a) => a.history(&hex(head)).await,
+        }
+    }
+
+    /// Tree objects' entries by ID.
+    async fn trees(&self, ids: &[Id]) -> Result<HashMap<Id, Vec<Entry>>> {
+        let mut out = HashMap::new();
+        match &self.door {
+            Door::Git(g) => {
+                let ask = Ask {
+                    wants: ids,
+                    filter: Some("tree:0"),
+                    ..Ask::default()
+                };
+                for o in g.fetch(&ask).await? {
+                    if o.kind == Kind::Tree
+                        && let Some(entries) = parse_tree(&o.data)
+                    {
+                        out.insert(o.id(), entries);
+                    }
+                }
+            }
+            Door::Api(a) => {
+                for id in ids {
+                    out.insert(*id, a.tree(id).await?);
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// File contents by ID. A blob has nothing below it, so no filter.
+    async fn blobs(&self, ids: &[Id]) -> Result<HashMap<Id, Vec<u8>>> {
+        let mut out = HashMap::new();
+        match &self.door {
+            Door::Git(g) => {
+                let ask = Ask {
+                    wants: ids,
+                    ..Ask::default()
+                };
+                for o in g.fetch(&ask).await? {
+                    if o.kind == Kind::Blob {
+                        out.insert(o.id(), o.data);
+                    }
+                }
+            }
+            Door::Api(a) => {
+                for id in ids {
+                    out.insert(*id, a.blob(id).await?.data);
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// Everything main gained from `old` to `main`, for a forge behind.
+    async fn since(&self, main: &str, old: &str) -> Result<Vec<Object>> {
+        match &self.door {
+            Door::Git(g) => {
+                let ask = Ask {
+                    wants: &[parse_id(main).map_err(err)?],
+                    haves: &[parse_id(old).map_err(err)?],
+                    ..Ask::default()
+                };
+                g.fetch(&ask).await
+            }
+            Door::Api(a) => a.since(main, old).await,
+        }
+    }
+
+    /// Moves main with `objects`, without the branch.
+    async fn push(&self, u: &Update, objects: &[Object]) -> Result<Outcome> {
+        match &self.door {
+            Door::Git(g) => g.push(u, objects).await,
+            Door::Api(a) => a.land_one(u, objects, None).await,
+        }
+    }
+
+    async fn land_one(
+        &self,
+        u: &Update,
+        objects: &[Object],
+        branch: Option<&Update>,
+    ) -> Result<Outcome> {
+        match &self.door {
+            Door::Git(g) => g.land_one(u, objects, branch).await,
+            Door::Api(a) => a.land_one(u, objects, branch).await,
+        }
+    }
+}
+
 /// `SHOW_MERGED` is `1`: a landing also moves the change's branch to the
 /// landing commit, so GitHub shows the pull request merged rather than
 /// closed (forge/docs/research/2026-12-merged-not-closed.md).
@@ -188,8 +666,8 @@ fn show_merged(env: &Env) -> bool {
         .is_ok_and(|v| v.to_string().trim() == "1")
 }
 
-/// The gate App's push token for GitHub: contents and workflows write.
-/// GitHub declines any App push that changes `.github/workflows/` without
+/// The gate App's token for GitHub: contents and workflows write.
+/// GitHub declines any App write that changes `.github/workflows/` without
 /// the workflows permission (2026-12-08: GH013 "refusing to allow a GitHub
 /// App to create or update workflow ... without `workflows` permission",
 /// #1193). Until Jim grants the App that permission the mint fails, so it
@@ -210,37 +688,37 @@ async fn push_token(env: &Env) -> Result<Hub> {
     }
 }
 
-/// Every forge's remote, in runner order. GitHub gets a one-hour push
-/// token from the gate App ([`push_token`]), which main's ruleset lets
-/// push; GitLab the merger's Maintainer token.
+/// Every forge, in runner order. GitHub gets a one-hour token from the gate
+/// App ([`push_token`]), which main's ruleset lets move main; GitLab the
+/// merger's Maintainer token.
 async fn remotes(env: &Env) -> Result<Vec<Remote>> {
     let var = |k: &str, d: &str| env.var(k).map_or_else(|_| d.into(), |v| v.to_string());
     let mut out = vec![];
     for forge in RUNNERS {
-        let r = if forge == "github" {
+        let door = if forge == "github" {
             if !crate::github_glue::enabled(env) {
                 continue;
             }
             let hub = push_token(env).await?;
-            Remote {
-                forge: forge.into(),
-                url: format!(
-                    "https://github.com/{}.git",
-                    var("GITHUB_REPO", "jimhillr/monorepo")
-                ),
-                auth: basic_auth("x-access-token", hub.token()),
-            }
+            Door::Api(Api {
+                api: var("GITHUB_API", "https://api.github.com"),
+                repo: var("GITHUB_REPO", "jimhillr/monorepo"),
+                token: hub.token().to_string(),
+            })
         } else {
-            Remote {
+            Door::Git(Git {
                 forge: forge.into(),
                 url: format!(
                     "https://gitlab.com/{}.git",
                     var("GITLAB_PROJECT_PATH", "jim.hill.r/monorepo")
                 ),
                 auth: basic_auth("oauth2", &env.secret("MERGE_TOKEN")?.to_string()),
-            }
+            })
         };
-        out.push(r);
+        out.push(Remote {
+            forge: forge.into(),
+            door,
+        });
     }
     Ok(out)
 }
@@ -297,12 +775,12 @@ pub async fn run(coord: &Coord<'_>) -> Result<()> {
             break;
         }
     }
-    // A forge rate limited our git: no lease until it says, instead of
-    // the next cron trying again in 2 minutes and re-arming the limit.
+    // A forge rate limited us: no lease until it says, instead of the
+    // next cron trying again in 2 minutes and re-arming the limit.
     if let Some((forge, retry_after)) = rate_limited() {
         let wait = crate::coord::git_wait_ms(retry_after.as_deref());
         let until = worker::Date::now().as_millis() as i64 + wait;
-        let why = format!("{forge} rate limited the gate's git");
+        let why = format!("{forge} rate limited the gate");
         console_log!("land: {why}; no leases for {} s", wait / 1000);
         coord
             .call("/git-wait", &json!({ "until_ms": until, "why": why }))
@@ -361,10 +839,14 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
         .iter()
         .filter(|r| lease.forges.contains(&r.forge))
         .collect();
-    // The head's history from the first forge that has it.
+    // The head's history from the first forge that has it: the change's
+    // own forge (its branch is there), and GitLab's git before GitHub's
+    // API, the scarcer allowance, when the branch is on both.
+    let mut readers = in_lease.clone();
+    readers.sort_by_key(|r| (!lease.branches.contains_key(&r.forge), !r.is_git()));
     let mut found = None;
-    for r in &in_lease {
-        match r.fetch(&history(&[head])).await {
+    for r in &readers {
+        match r.history(&head).await {
             Ok(commits) => match base(&commits, &lease.head_sha, &lease.main_sha) {
                 Base::NoHead => console_log!("land: {} has no {}", r.forge, lease.head_sha),
                 b => {
@@ -464,17 +946,17 @@ fn history(wants: &[[u8; 20]]) -> Ask<'_> {
 async fn swap(
     lease: &Lease,
     source: &Remote,
-    head_commits: &[Object],
+    head_commits: &[Node],
 ) -> Result<std::result::Result<(String, Vec<Object>), String>> {
     let main = parse_id(&lease.main_sha).map_err(err)?;
-    let main_commits = source.fetch(&history(&[main])).await?;
+    let main_commits = source.history(&main).await?;
     let shared = merge_base(
         head_commits,
         &main_commits,
         &lease.head_sha,
         &lease.main_sha,
     );
-    let all: Vec<Object> = head_commits.iter().chain(&main_commits).cloned().collect();
+    let all: Vec<Node> = head_commits.iter().chain(&main_commits).cloned().collect();
     // A stack whose lower change landed merges from that change's head,
     // whose changes main already has (forge decision 0011).
     let Some(mb) = stack_base(&all, &lease.head_sha, shared.as_deref(), &lease.landed) else {
@@ -502,31 +984,11 @@ async fn swap(
             }
             Merged::Need { trees, blobs: want } => {
                 if !trees.is_empty() {
-                    let ask = Ask {
-                        wants: &trees,
-                        filter: Some("tree:0"),
-                        ..Ask::default()
-                    };
-                    for o in source.fetch(&ask).await? {
-                        if o.kind == Kind::Tree
-                            && let Some(entries) = parse_tree(&o.data)
-                        {
-                            have.insert(o.id(), entries);
-                        }
-                    }
+                    have.extend(source.trees(&trees).await?);
                 }
-                // Files both sides changed: a blob has nothing below it,
-                // so no filter.
+                // Files both sides changed.
                 if !want.is_empty() {
-                    let ask = Ask {
-                        wants: &want,
-                        ..Ask::default()
-                    };
-                    for o in source.fetch(&ask).await? {
-                        if o.kind == Kind::Blob {
-                            blobs.insert(o.id(), o.data);
-                        }
-                    }
+                    blobs.extend(source.blobs(&want).await?);
                     for id in &want {
                         if !blobs.contains_key(id) {
                             return Ok(Err(format!(
@@ -545,8 +1007,11 @@ async fn swap(
     )))
 }
 
-/// Fetches what a forge lacks (everything the head reaches that main
-/// doesn't) from another forge, and pushes it with the commit.
+/// Reads what a forge lacks from another forge and sends it with the
+/// commit: from GitLab's git, everything the head reaches that main doesn't
+/// (no branch commits for GitHub, whose API would make each one); from
+/// GitHub's API, the trees along the landing's changed paths and their new
+/// files ([`Api::missing`]).
 async fn send_missing(
     to: &Remote,
     all: &[&Remote],
@@ -555,20 +1020,39 @@ async fn send_missing(
     head: [u8; 20],
     main: [u8; 20],
 ) -> Result<Outcome> {
+    let root = ours
+        .first()
+        .and_then(|c| header(&c.data))
+        .and_then(|h| parse_id(&h.tree).ok())
+        .ok_or_else(|| err("the landing commit can't be read"))?;
     for from in all.iter().filter(|r| r.forge != to.forge) {
-        let ask = Ask {
-            wants: &[head],
-            haves: &[main],
-            ..Ask::default()
+        let extra = match &from.door {
+            Door::Git(g) => {
+                let ask = Ask {
+                    wants: &[head],
+                    haves: &[main],
+                    ..Ask::default()
+                };
+                g.fetch(&ask).await.map(|mut objs| {
+                    if !to.is_git() {
+                        objs.retain(|o| o.kind != Kind::Commit);
+                    }
+                    objs
+                })
+            }
+            Door::Api(a) => match a.commit_tree(&hex(&main)).await {
+                Ok(main_root) => a.missing(root, main_root, ours).await,
+                Err(e) => Err(e),
+            },
         };
-        match from.fetch(&ask).await {
+        match extra {
             Ok(extra) => {
                 let mut all = ours.to_vec();
                 all.extend(extra);
                 let first = all.remove(0);
                 return to.push(u, &objects(first, all)).await;
             }
-            Err(e) => console_log!("land: fetch from {} failed: {e}", from.forge),
+            Err(e) => console_log!("land: reading from {} failed: {e}", from.forge),
         }
     }
     Ok(Outcome::Failed(
@@ -577,7 +1061,6 @@ async fn send_missing(
 }
 
 async fn catch_up(lease: &Lease, remotes: &[Remote]) -> Result<Option<Report>> {
-    let main = parse_id(&lease.main_sha).map_err(err)?;
     let sources: Vec<&Remote> = remotes
         .iter()
         .filter(|r| !lease.forges.contains(&r.forge))
@@ -589,18 +1072,12 @@ async fn catch_up(lease: &Lease, remotes: &[Remote]) -> Result<Option<Report>> {
             console_log!("land: no main known for {}", to.forge);
             continue;
         };
-        let old_id = parse_id(old).map_err(err)?;
         let u = update(old, &lease.main_sha).map_err(err)?;
         for from in &sources {
-            let ask = Ask {
-                wants: &[main],
-                haves: &[old_id],
-                ..Ask::default()
-            };
-            let objs = match from.fetch(&ask).await {
+            let objs = match from.since(&lease.main_sha, old).await {
                 Ok(o) => o,
                 Err(e) => {
-                    console_log!("land: fetch from {} failed: {e}", from.forge);
+                    console_log!("land: reading from {} failed: {e}", from.forge);
                     continue;
                 }
             };

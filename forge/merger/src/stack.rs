@@ -16,16 +16,14 @@
 //!   the head brings only its own changes. No agent has to merge main
 //!   into the branch, so its checks and approvals stand.
 
-use crate::land::header;
-use crate::wire::{Kind, Object, hex};
+use crate::land::Node;
 use std::collections::{HashMap, HashSet};
 
 /// Each fetched commit's parents, by ID.
-fn graph(commits: &[Object]) -> HashMap<String, Vec<String>> {
+fn graph(commits: &[Node]) -> HashMap<String, Vec<String>> {
     commits
         .iter()
-        .filter(|o| o.kind == Kind::Commit)
-        .filter_map(|o| Some((hex(&o.id()), header(&o.data)?.parents)))
+        .map(|n| (n.id.clone(), n.header.parents.clone()))
         .collect()
 }
 
@@ -56,7 +54,7 @@ fn reach(g: &HashMap<String, Vec<String>>, start: &str, stops: &HashSet<&str>) -
 /// Sorted, so the same history always gives the same answer.
 #[must_use]
 pub fn stacked_on(
-    commits: &[Object],
+    commits: &[Node],
     head: &str,
     main: &str,
     open: &[String],
@@ -81,7 +79,7 @@ pub fn stacked_on(
 /// no other one has it in its history. `None` when there is no candidate.
 #[must_use]
 pub fn stack_base(
-    commits: &[Object],
+    commits: &[Node],
     head: &str,
     shared: Option<&str>,
     landed: &[(String, String)],
@@ -134,6 +132,8 @@ pub fn stacked_note(lower: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::land::nodes;
+    use crate::wire::{Kind, Object, hex};
 
     const TREE: &str = "d2af11f7adf3b490a0b55100b9d931094e57ad55";
 
@@ -170,11 +170,14 @@ mod tests {
     fn an_open_lower_head_in_the_history_is_a_stack() {
         let (c, [m0, a1, a2, b1]) = stack();
         let open = vec![a2.clone(), b1.clone(), "f".repeat(40)];
-        assert_eq!(stacked_on(&c, &b1, &m0, &open, &[]), vec![a2.clone()]);
+        assert_eq!(
+            stacked_on(&nodes(&c), &b1, &m0, &open, &[]),
+            vec![a2.clone()]
+        );
         // The lower change itself stands alone.
-        assert!(stacked_on(&c, &a2, &m0, &open, &[]).is_empty());
+        assert!(stacked_on(&nodes(&c), &a2, &m0, &open, &[]).is_empty());
         // A commit below main never counts, even if something names it.
-        assert!(stacked_on(&c, &b1, &a1, std::slice::from_ref(&m0), &[]).is_empty());
+        assert!(stacked_on(&nodes(&c), &b1, &a1, std::slice::from_ref(&m0), &[]).is_empty());
     }
 
     #[test]
@@ -183,12 +186,12 @@ mod tests {
         // a1 was its own pull request and landed; a2 is still open.
         let open = vec![a2.clone(), b1.clone()];
         assert_eq!(
-            stacked_on(&c, &b1, &m0, &open, std::slice::from_ref(&a1)),
+            stacked_on(&nodes(&c), &b1, &m0, &open, std::slice::from_ref(&a1)),
             vec![a2.clone()]
         );
         // Once a2 has landed too, nothing holds b1, and a stale open entry
         // below a landed head is never reached.
-        assert!(stacked_on(&c, &b1, &m0, std::slice::from_ref(&a1), &[a2]).is_empty());
+        assert!(stacked_on(&nodes(&c), &b1, &m0, std::slice::from_ref(&a1), &[a2]).is_empty());
     }
 
     #[test]
@@ -196,16 +199,16 @@ mod tests {
         let (c, [m0, a1, a2, b1]) = stack();
         let l = |h: &str| (h.to_string(), "9".repeat(40));
         assert_eq!(
-            stack_base(&c, &b1, Some(&m0), &[l(&a1), l(&a2)]),
+            stack_base(&nodes(&c), &b1, Some(&m0), &[l(&a1), l(&a2)]),
             Some(a2.clone())
         );
-        assert_eq!(stack_base(&c, &b1, None, &[l(&a1)]), Some(a1));
+        assert_eq!(stack_base(&nodes(&c), &b1, None, &[l(&a1)]), Some(a1));
         // No landed head in the history: the shared commit, as before.
         assert_eq!(
-            stack_base(&c, &b1, Some(&m0), &[l(&"e".repeat(40))]),
+            stack_base(&nodes(&c), &b1, Some(&m0), &[l(&"e".repeat(40))]),
             Some(m0.clone())
         );
-        assert_eq!(stack_base(&c, &b1, None, &[]), None);
+        assert_eq!(stack_base(&nodes(&c), &b1, None, &[]), None);
     }
 
     #[test]
@@ -219,10 +222,10 @@ mod tests {
         c.extend([m1, merged]);
         let landed = [(a2.clone(), m1_id.clone())];
         assert_eq!(
-            stack_base(&c, &top, Some(&m1_id), &landed),
+            stack_base(&nodes(&c), &top, Some(&m1_id), &landed),
             Some(m1_id.clone())
         );
         // Merged before the landing (main at m0): the landed head wins.
-        assert_eq!(stack_base(&c, &top, Some(&m0), &landed), Some(a2));
+        assert_eq!(stack_base(&nodes(&c), &top, Some(&m0), &landed), Some(a2));
     }
 }

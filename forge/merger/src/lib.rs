@@ -22,6 +22,7 @@ pub mod coord;
 pub mod decide;
 pub mod fetch;
 pub mod front;
+pub mod github_api;
 pub mod hook;
 pub mod hub;
 pub mod human_review;

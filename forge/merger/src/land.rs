@@ -4,8 +4,9 @@
 //!
 //! Pure: [`crate::land_glue`] fetches, pushes and reports. The steps are:
 //!
-//! 1. Fetch the approved head's history, commits only (`tree:0`), up to
-//!    [`WALK_DEPTH`] deep, from any forge, and check that the lease's main
+//! 1. Read the approved head's history, commits only, up to
+//!    [`WALK_DEPTH`] deep, from any forge (GitLab's git first, else
+//!    GitHub's commit list, `crate::github_api`), and check that the lease's main
 //!    is the head or one of its ancestors ([`base`]). Then the squash's
 //!    tree is the head's tree, which both forges already have because
 //!    agents push branches to both. If main moved since the branch's base,
@@ -15,15 +16,18 @@
 //! 2. Build the commit with [`landing_commit`]: tree, parent main, the
 //!    lease's author, committer, dates and message, through `forge_commit`
 //!    so `chores land` makes the same bytes.
-//! 3. Push a pack of that one commit to each forge's main, naming the old
-//!    main ([`update`]). A forge missing objects gets them fetched from
-//!    another forge (want the head, have main) in the same pack.
+//! 3. Move each forge's main to it from the old main ([`update`]): on
+//!    GitLab a git push of that one commit; on GitHub the API makes each
+//!    new object, checked to be git's own ID, then moves main without force
+//!    (forge decision 0019: no git to GitHub from Cloudflare). A forge
+//!    missing objects gets them read from the other forge and sent along.
 //! 4. Read each answer with [`outcome`]: landed, missing objects, diverged
 //!    (stop everything) or failed (try again on the next run).
-//! 5. With `SHOW_MERGED` on, the push to the change's own forge also moves
-//!    its source branch to the landing commit, atomically with main
-//!    ([`branch_update`]), so the forge shows the pull request merged. If
-//!    that push is refused, main is pushed alone, as before.
+//! 5. With `SHOW_MERGED` on, the change's own forge also moves its source
+//!    branch to the landing commit ([`branch_update`]), so the forge shows
+//!    the pull request merged: in the same atomic push as main on GitLab
+//!    (refused: main is pushed alone), and on GitHub by a second ref call
+//!    once main moved, only while the branch is still the approved head.
 
 use crate::coord::{Lease, Report as LeaseReport};
 use crate::wire::{Id, Kind, Object, Report, Update, WireError, hex, parse_id};
@@ -68,13 +72,46 @@ pub fn header(data: &[u8]) -> Option<Header> {
     })
 }
 
+/// One commit of a history: its ID, tree and parents. Read from fetched
+/// commit objects ([`nodes`]) or from GitHub's commit list, which carries
+/// no object bytes (`crate::github_api`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Node {
+    pub id: String,
+    pub header: Header,
+}
+
+/// The commits among fetched objects.
+#[must_use]
+pub fn nodes(objects: &[Object]) -> Vec<Node> {
+    objects
+        .iter()
+        .filter(|o| o.kind == Kind::Commit)
+        .filter_map(|o| {
+            Some(Node {
+                id: hex(&o.id()),
+                header: header(&o.data)?,
+            })
+        })
+        .collect()
+}
+
+fn by_id(commits: &[Node]) -> HashMap<String, Header> {
+    commits
+        .iter()
+        .map(|n| (n.id.clone(), n.header.clone()))
+        .collect()
+}
+
 /// Leases one run may land, one after another, while its subrequests
 /// last: a failed or quick lease no longer costs the next one a run.
 pub const LEASES_PER_RUN: u32 = 3;
-/// The most one lease can use: lease and report, two forges' main reads
-/// and pushes, the head's history, a swap (main's history and 8 tree
-/// rounds) and objects for a forge missing them.
-pub const LEASE_WORST: u32 = 24;
+/// The most one lease is planned to use: lease and report, two forges'
+/// main reads and pushes, GitHub's object, commit and branch calls, the
+/// head's history, a swap (main's history and 8 tree rounds) and objects
+/// for a forge missing them. GitHub's API makes one call per object, so a
+/// lease past this stops at the run's budget and is tried again.
+pub const LEASE_WORST: u32 = 30;
 /// Workers Free allows 50 subrequests an invocation.
 pub const SUBREQUESTS: u32 = 50;
 
@@ -103,12 +140,8 @@ pub enum Base {
 /// Walks the head's history in `commits` (a depth-limited fetch) looking
 /// for `main`.
 #[must_use]
-pub fn base(commits: &[Object], head: &str, main: &str) -> Base {
-    let by_id: HashMap<String, Header> = commits
-        .iter()
-        .filter(|o| o.kind == Kind::Commit)
-        .filter_map(|o| Some((hex(&o.id()), header(&o.data)?)))
-        .collect();
+pub fn base(commits: &[Node], head: &str, main: &str) -> Base {
+    let by_id = by_id(commits);
     let Some(top) = by_id.get(head) else {
         return Base::NoHead;
     };
@@ -137,17 +170,13 @@ pub fn base(commits: &[Object], head: &str, main: &str) -> Base {
 /// when neither history reaches the other within the fetched depth.
 #[must_use]
 pub fn merge_base(
-    head_commits: &[Object],
-    main_commits: &[Object],
+    head_commits: &[Node],
+    main_commits: &[Node],
     head: &str,
     main: &str,
 ) -> Option<String> {
-    let graph: HashMap<String, Header> = head_commits
-        .iter()
-        .chain(main_commits)
-        .filter(|o| o.kind == Kind::Commit)
-        .filter_map(|o| Some((hex(&o.id()), header(&o.data)?)))
-        .collect();
+    let mut graph = by_id(head_commits);
+    graph.extend(by_id(main_commits));
     let ancestors = |start: &str| -> Vec<String> {
         // Breadth first, so nearer commits come first.
         let mut order = vec![];
@@ -187,11 +216,11 @@ pub fn merge_base(
 
 /// A commit's tree, from the fetched commits.
 #[must_use]
-pub fn tree_of(commits: &[Object], id: &str) -> Option<String> {
+pub fn tree_of(commits: &[Node], id: &str) -> Option<String> {
     commits
         .iter()
-        .filter(|o| o.kind == Kind::Commit && hex(&o.id()) == id)
-        .find_map(|o| header(&o.data).map(|h| h.tree))
+        .find(|n| n.id == id)
+        .map(|n| n.header.tree.clone())
 }
 
 /// The landing commit for `lease` with `tree`: parent the lease's main.
@@ -415,8 +444,8 @@ mod tests {
     #[test]
     fn a_run_takes_leases_while_a_worst_case_one_fits() {
         assert!(another(0, 3));
-        assert!(another(1, 26));
-        assert!(!another(1, 27));
+        assert!(another(1, 20));
+        assert!(!another(1, 21));
         assert!(!another(LEASES_PER_RUN, 0));
     }
     use super::*;
@@ -493,25 +522,25 @@ mod tests {
         let b = commit("4b825dc642cb6eb9a060e54bf8d69288fbee4904", &[&id(&a)], 4);
         let all = [root.clone(), main.clone(), a.clone(), b.clone()];
         assert_eq!(
-            base(&all, &id(&b), &id(&main)),
+            base(&nodes(&all), &id(&b), &id(&main)),
             Base::OnMain {
                 tree: "4b825dc642cb6eb9a060e54bf8d69288fbee4904".into()
             }
         );
         // The head is main itself (nothing to squash, but well defined).
         assert_eq!(
-            base(&all, &id(&main), &id(&main)),
+            base(&nodes(&all), &id(&main), &id(&main)),
             Base::OnMain { tree: TREE.into() }
         );
         // Main moved: another commit no one's history has.
         let other = commit(TREE, &[&id(&main)], 5);
-        assert_eq!(base(&all, &id(&b), &id(&other)), Base::Moved);
+        assert_eq!(base(&nodes(&all), &id(&b), &id(&other)), Base::Moved);
         // Shallow: the fetch stopped before main.
         assert_eq!(
-            base(&[a.clone(), b.clone()], &id(&b), &id(&root)),
+            base(&nodes(&[a.clone(), b.clone()]), &id(&b), &id(&root)),
             Base::TooDeep
         );
-        assert_eq!(base(&[a], &id(&b), &id(&main)), Base::NoHead);
+        assert_eq!(base(&nodes(&[a]), &id(&b), &id(&main)), Base::NoHead);
     }
 
     #[test]
@@ -525,7 +554,7 @@ mod tests {
         let heads = [b2.clone(), b1, base.clone(), root.clone()];
         let mains = [m2.clone(), m1, base.clone(), root];
         assert_eq!(base_of(&heads, &mains, &b2, &m2), Some(id(&base)));
-        assert_eq!(tree_of(&heads, &id(&b2)).as_deref(), Some(MAIN_SHA));
+        assert_eq!(tree_of(&nodes(&heads), &id(&b2)).as_deref(), Some(MAIN_SHA));
         // Histories that never meet within what was fetched.
         assert_eq!(base_of(&heads[..2], &mains[..2], &b2, &m2), None);
     }
@@ -550,7 +579,7 @@ mod tests {
     }
 
     fn base_of(h: &[Object], m: &[Object], head: &Object, main: &Object) -> Option<String> {
-        merge_base(h, m, &id(head), &id(main))
+        merge_base(&nodes(h), &nodes(m), &id(head), &id(main))
     }
 
     #[test]
@@ -562,7 +591,7 @@ mod tests {
         let merge = commit(TREE, &[&id(&side), &id(&main)], 4);
         let all = [root, side, main.clone(), merge.clone()];
         assert!(matches!(
-            base(&all, &id(&merge), &id(&main)),
+            base(&nodes(&all), &id(&merge), &id(&main)),
             Base::OnMain { .. }
         ));
     }
