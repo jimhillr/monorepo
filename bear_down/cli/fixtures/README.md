@@ -6,3 +6,8 @@
   made up for the tests; the 2023 and week 14 rows check that only the
   current season's current week is kept, and the quoted injury checks the
   CSV reader. The player ids are fake.
+- `compute/games.csv`: the 2025 regular season from
+  [`core/fixtures/seasons.csv`](../../core/fixtures/seasons.csv), with week
+  18's scores and results blanked so the week is still to play, for
+  `bear_down compute` (`src/compute/`). Its tests fill in `2025_18_CAR_TB`'s
+  real score to stand for nflverse catching up with a final.

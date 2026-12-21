@@ -46,7 +46,7 @@ sequenceDiagram
     O->>D: read the current inputs key
     O->>C: start, then POST /compute {current, pending}
     C->>N: download games.csv
-    C-->>O: {key, finals_seen, guides or none}
+    C-->>O: {key, scored, waiting, guides or null}
     O->>O: check the answer
     O->>D: batch: 32 rows, then make the key current
     O->>O: clear seen finals, alarm again if any are left

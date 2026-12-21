@@ -168,6 +168,17 @@ updates:
       - "dependencies"
       - "rust"
 
+  # The odds Container's base images, pinned by digest (IMG-002).
+  - package-ecosystem: "docker"
+    directory: "/bear_down/cli"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "docker"
+
   - package-ecosystem: "cargo"
     directory: "/bear_down/live"
     schedule:

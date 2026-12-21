@@ -12,7 +12,8 @@
 //! `standings.rs`. `bear_down injuries` writes the `/injuries` page and
 //! `injuries.json`; see `injuries.rs`. `bear_down odds` writes the SQL that
 //! keeps a computation's odds in D1 and checks the current key; see
-//! `odds.rs`.
+//! `odds.rs`. `bear_down compute serve` answers the odds Container's
+//! `POST /compute`; see `compute/mod.rs`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
 //! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
@@ -37,6 +38,7 @@ mod archive;
 mod backtest;
 mod banner;
 mod chrome;
+mod compute;
 mod freshness;
 mod guides;
 mod help;
@@ -58,6 +60,13 @@ mod stats_page;
 mod watch;
 mod week_ahead;
 mod why;
+
+/// The allocator on musl, the odds Container's static build: musl's own
+/// takes one global lock, which the simulator's threads queue on
+/// (`Cargo.toml` says how much). Other builds keep the system allocator.
+#[cfg(target_env = "musl")]
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 /// Where nflverse publishes `games.csv` (decision 0006).
 const GAMES_URL: &str = "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv";
@@ -178,6 +187,7 @@ fn main() -> ExitCode {
             freshness::parse_args(args.skip(1)).and_then(|args| freshness::run(&args))
         }
         Some("odds") => odds::parse_args(args.skip(1)).and_then(|args| odds::run(&args)),
+        Some("compute") => compute::parse_args(args.skip(1)).and_then(|args| compute::run(&args)),
         Some("record") => record::parse_args(args.skip(1)).and_then(|args| record::run(&args)),
         Some("stats") => stats::parse_args(args.skip(1)).and_then(|args| stats::run(&args)),
         _ => parse_args(args).and_then(|args| run(&args)),
@@ -249,17 +259,28 @@ fn to_json(guide: &rooting::Guide) -> anyhow::Result<String> {
     Ok(serde_json::to_string_pretty(guide)? + "\n")
 }
 
-/// Adds `team`'s watch section to its `guide` and writes it to `out`.
-fn write_guide(
+/// Adds `team`'s watch section and week ahead to its `guide`, as every
+/// published guide has them (the release step and `bear_down compute`).
+fn finish_guide(
     schedule: &Schedule,
     mut guide: rooting::Guide,
     team: Team,
-    out: &str,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<rooting::Guide> {
     if let Some(season) = schedule.latest_season() {
         guide.watch = watch::section(&season, team, freshness::today())?;
         week_ahead::fill(&mut guide, &season)?;
     }
+    Ok(guide)
+}
+
+/// Finishes `team`'s `guide` and writes it to `out`.
+fn write_guide(
+    schedule: &Schedule,
+    guide: rooting::Guide,
+    team: Team,
+    out: &str,
+) -> anyhow::Result<()> {
+    let guide = finish_guide(schedule, guide, team)?;
     let json = to_json(&guide)?;
     std::fs::write(out, json).with_context(|| format!("couldn't write {out}"))?;
     eprintln!(

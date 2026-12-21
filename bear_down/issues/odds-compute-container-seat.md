@@ -11,7 +11,7 @@ Start the odds computation when a game goes final, from Bear Down itself, instea
 
 **The plan is written:** [2026-12-odds-compute-on-final](../docs/plans/2026-12-odds-compute-on-final.md) (trigger, the Container, how it writes D1 with no credential, the retry while nflverse catches up, cost at 5x and 100x) and its [vendor register row 23](../../reliability/docs/vendors.md#23-compute-for-bear-downs-odds). Work it phase by phase, one PR each:
 
-1. `bear_down compute serve` in the CLI and the Container image, tested against a fixture `games.csv`. No deploy.
+1. **Done (2026-12-21):** `bear_down compute serve` in the CLI (`cli/src/compute/`) and the Container image (`cli/Dockerfile`), tested against a fixture `games.csv` ([Running the CLI](../docs/rooting-json.md#the-odds-container)). No deploy.
 2. The `Oddsmaker` Durable Object in the live Worker: hand-off from `Scoreboard` on a final, pending set and retry schedule, the container call, the answer checks and the D1 batch through the `DB` binding, behind `ODDS_SEAT = "off"`.
 3. Turn it on: image build in Push Main CI/CD, the deploy token's Containers permission (declared in `infra`, approved by Jim in pane), the free-tier check's allowance, cost.toml and free-tiers.md, then `ODDS_SEAT = "container"`; measure the first Sunday and update the user guide's timing (its "How fast the odds update after a final" section lists the windows).
 

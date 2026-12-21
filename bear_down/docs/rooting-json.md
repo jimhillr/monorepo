@@ -298,6 +298,36 @@ local path or another URL, and runs 100,000 simulations unless
 four times as many. A weekly build takes under a minute in a release build
 for one team, and about four minutes for all 32 on four cores.
 
+### The odds Container
+
+`bear_down compute serve` is the odds Container's program (decision 0019
+point 7, [plan](plans/2026-12-odds-compute-on-final.md)). It listens on
+port 8080 and answers `POST /compute` with `{"current": <D1's current
+inputs key or null>, "pending": [<nflverse game ids>]}`: it downloads
+`games.csv`, says which pending games it now `scored` and which are still
+`waiting`, and returns the inputs `key` with all 32 `guides` (each in the
+shape of `teams/<team>.json`), or `guides: null` when the key is the
+current one. The guides are the ones the release step builds for the same
+code and `games.csv`. `--games` and `--simulations` work as above, for
+local runs; the Container uses the defaults. The module docs in
+`cli/src/compute/` describe the requests it refuses.
+
+The image is `cli/Dockerfile` (rules in
+[standards/docs/containers.md](../../standards/docs/containers.md)), built
+from the repository root:
+
+```sh
+docker buildx build --platform linux/amd64 -f bear_down/cli/Dockerfile -t bear_down_compute .
+docker run --read-only -p 8080:8080 bear_down_compute
+curl -X POST localhost:8080/compute -d '{"current":null,"pending":[]}'
+```
+
+It is a static musl binary on distroless `static`, about 3.4 MB
+compressed. musl's own allocator held the simulator's threads on one lock
+(2,000 seasons took 32 seconds instead of 1), so that build uses mimalloc;
+a full 100,000-season week took 41 seconds on four cores against 35 for
+the glibc build, with the same numbers.
+
 ## The record
 
 What the site published, kept so it can be checked
