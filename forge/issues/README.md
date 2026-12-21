@@ -30,3 +30,9 @@ in pane ([decision 0019](../docs/decisions/0019-github-inside-its-documented-lim
 [callers audit](../docs/research/2026-12-github-callers.md)). Work them in
 `order`; the gate's poll slows down only after its webhook answers first
 and failed deliveries are redelivered.
+
+Why the git 429s happened, and what would let the last hop to GitHub go
+back to standard git, is in
+[2026-12-git-429-cause](../docs/research/2026-12-git-429-cause.md): the
+probe (order 12) proves the cause, and an address of our own (order 14)
+follows only if the probe says so.
