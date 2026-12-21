@@ -150,7 +150,9 @@ GitLab: project `jim.hill.r/monorepo`, ref `main`, protected. Anything else
 gets 401.
 
 When live, the coordinator remembers every head it landed, never queues one
-again. A landing queues its PR and MR to close at once, and the next even
+again. A landing queues its PR and MR to close, closed only once every
+forge's main has the landing (`State::to_close_now`; a landing one forge
+missed waits for the catch-up), and the next even
 minute with anything to close spends its run on that instead of the GitLab
 read: a note naming the main commit and a close, at most 3 a run.
 
@@ -158,9 +160,11 @@ read: a note naming the main commit and a close, at most 3 a run.
 [0018](../docs/decisions/0018-gate-landed-changes-show-merged.md)): the
 landing on the change's own forge also moves its branch (same
 repository only, not a fork) from the approved head to the landing commit:
-atomically with main in one git push on GitLab, and on GitHub by a second
-ref call right after main moved, only while the branch is still the
-approved head (GitHub's API has no two-ref update). The forge then finds the head on main and marks the
+atomically with main in one git push on GitLab when GitLab is the last
+forge to take main, and on GitHub by a second ref call once main moved on
+every forge, only while the branch is still the approved head (GitHub's
+API has no two-ref update). No forge shows a change merged while another
+forge's main lacks it (2026-12-21, #1831). The forge then finds the head on main and marks the
 pull request or MR merged, so it shows as Merged and pane's Acknowledge
 page lists it. Main's SHA is the same on both forges as before, and there
 is no second CI wait. The closing minute still posts the note, reads the
@@ -283,14 +287,14 @@ per-forge `outcomes`, are ignored.
 With `COORD_LIVE` and `COORD_PUSH` both `"1"`, no gate job is needed: the
 coordinator takes leases itself (runner `coordinator`), continuously: whenever
 a lease for it is ready, the Durable Object sets an alarm for now, and the
-alarm lands it. Each alarm is a fresh invocation with its own 50
-subrequests, and the report that ends a landing sets the next alarm while
+alarm lands it. Each alarm is a fresh invocation with its own
+subrequests (`SUBREQUESTS`, 250 of Workers Paid's 10,000), and the report that ends a landing sets the next alarm while
 another change is ready, so landings follow one another back to back and
 stop only when the queue is empty. A failed landing doesn't chain: the next
 try waits for the minute cron, so a forge that keeps refusing can't loop.
 The every-2-minutes cron, which the old merger no longer uses once live, is
 the backstop should an alarm be late or lost. A run (alarm or cron) lands
-up to 3 leases one after another while a worst-case lease (30 subrequests)
+up to 3 leases one after another while a worst-case lease (120 subrequests)
 still fits. It never speaks git to GitHub (forge decision
 [0019](../docs/decisions/0019-github-inside-its-documented-limits.md),
 rule 2): GitHub's front door rate limits git from Cloudflare's shared
@@ -319,7 +323,14 @@ through the REST API as the gate App
    note to update the branch.
 2. Builds the commit from the lease with `forge_commit`, the same bytes
    `chores land` makes.
-3. Moves main on each forge in the lease, GitHub first, from the old
+3. Reads first: for a forge that doesn't hold the change's branch (GitLab,
+   for a branch the relay sent to GitHub), reads everything it lacks
+   through GitHub's API before any main moves. If those reads can't finish
+   (the run's subrequests, a limit answer), the lease fails as that forge
+   refusing main, with the reason, and no forge's main moves; it is retried
+   after 5 minutes and pages after 30 (2026-12-21: #1831 landed on GitHub
+   alone, [incident](../../operate/docs/incidents/2026-12-21-gate-split-1831.md)).
+   Then it moves main on each forge in the lease, GitHub first, from the old
    main, so a forge whose main moved refuses it. On GitLab it pushes a pack
    of the commit (and any merged trees). On GitHub it makes each new object
    with one Git Data API call, text files inside their tree's call, a
@@ -374,7 +385,7 @@ GitHub gets a one-hour contents-write token from the jimhillr-gate App,
 once the ruleset bypass above is in place. GitLab gets `MERGE_TOKEN`. A run is about 9
 subrequests, up to 13 when a forge is missing objects, plus up to 9 for a
 tree swap (main's history and one fetch per directory level): at most
-about 22 of the 50.
+about 22, plus one GitHub read per changed tree and new file when GitLab lacks a GitHub-only branch (about 80 for a 36-file change).
 
 Known gap: a run that pushes but never reports (the Worker stopped
 mid-run) leaves a forge at a commit the ledger doesn't know. The retried

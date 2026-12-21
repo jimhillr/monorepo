@@ -26,8 +26,11 @@
 //! 5. With `SHOW_MERGED` on, the change's own forge also moves its source
 //!    branch to the landing commit ([`branch_update`]), so the forge shows
 //!    the pull request merged: in the same atomic push as main on GitLab
-//!    (refused: main is pushed alone), and on GitHub by a second ref call
-//!    once main moved, only while the branch is still the approved head.
+//!    when it is the last forge to take main (refused: main is pushed
+//!    alone), and on GitHub by a second ref call once main moved on every
+//!    forge, only while the branch is still the approved head. Before any
+//!    of this, everything a forge lacks is read (reads before writes), so a
+//!    run that stops early moves no main.
 
 use crate::coord::{Lease, Report as LeaseReport};
 use crate::wire::{Id, Kind, Object, Report, Update, WireError, hex, parse_id};
@@ -109,11 +112,19 @@ pub const LEASES_PER_RUN: u32 = 3;
 /// The most one lease is planned to use: lease and report, two forges'
 /// main reads and pushes, GitHub's object, commit and branch calls, the
 /// head's history, a swap (main's history and 8 tree rounds) and objects
-/// for a forge missing them. GitHub's API makes one call per object, so a
-/// lease past this stops at the run's budget and is tried again.
-pub const LEASE_WORST: u32 = 30;
-/// Workers Free allows 50 subrequests an invocation.
-pub const SUBREQUESTS: u32 = 50;
+/// for a forge missing them, read one GitHub API call per changed tree and
+/// new file before any main moves (a 36-file change took about 80). A
+/// lease past this stops at the run's budget while it still reads, so
+/// nothing moved, and is tried again.
+pub const LEASE_WORST: u32 = 120;
+/// The gate's own cap on one run's subrequests. Workers Paid (on since
+/// 2026-12-15) allows 10,000 an invocation; Workers Free allowed 50, which
+/// a change only GitHub holds could outrun while GitLab was sent its new
+/// trees and files one API read each (2026-12-21: #1831 landed on GitHub
+/// alone and every later landing waited on a catch-up that never fit). 250
+/// keeps one run's GitHub reads under the 300 points a minute of forge
+/// decision 0019.
+pub const SUBREQUESTS: u32 = 250;
 
 /// Whether another lease fits this run: under [`LEASES_PER_RUN`], with
 /// room left for a worst-case lease.
@@ -444,8 +455,8 @@ mod tests {
     #[test]
     fn a_run_takes_leases_while_a_worst_case_one_fits() {
         assert!(another(0, 3));
-        assert!(another(1, 20));
-        assert!(!another(1, 21));
+        assert!(another(1, SUBREQUESTS - LEASE_WORST));
+        assert!(!another(1, SUBREQUESTS - LEASE_WORST + 1));
         assert!(!another(LEASES_PER_RUN, 0));
     }
     use super::*;

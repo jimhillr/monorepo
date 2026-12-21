@@ -596,7 +596,8 @@ impl State {
     }
 
     /// Open changes on this forge that the gate already landed: (reference,
-    /// main commit) to close with a note.
+    /// main commit) to close with a note, once [`State::to_close_now`] says
+    /// every forge has it.
     #[must_use]
     pub fn to_close(&self, snap: &Snapshot) -> Vec<(String, String)> {
         self.landed
@@ -604,6 +605,27 @@ impl State {
             .filter(|(h, _)| snap.open.contains(h))
             .filter_map(|(h, sha)| snap.refs.get(h).map(|r| (r.clone(), sha.clone())))
             .collect()
+    }
+
+    /// Whether every forge's main, as last read or reported, is `sha` or a
+    /// later main of the ledger's. A forge that was never read doesn't
+    /// count; one whose main the ledger doesn't know does: not yet.
+    #[must_use]
+    pub fn on_every_forge(&self, sha: &str) -> bool {
+        let order: Vec<&String> = self.history.iter().chain(self.main.iter()).collect();
+        let at = |m: &str| order.iter().rposition(|h| h.as_str() == m);
+        let Some(landed_at) = at(sha) else {
+            // Older than the ledger's memory: only when the forges agree.
+            return self
+                .forge_main
+                .values()
+                .all(|m| self.main.as_deref() == Some(m.as_str()));
+        };
+        !self.forge_main.is_empty()
+            && self
+                .forge_main
+                .values()
+                .all(|m| at(m).is_some_and(|p| p >= landed_at))
     }
 
     /// Where a forge's main stands against the ledger.
@@ -992,6 +1014,19 @@ impl State {
         if self.git_wait.as_ref().is_none_or(|(u, _)| *u < until) {
             self.git_wait = Some((until, why.chars().take(200).collect()));
         }
+    }
+
+    /// The landed changes to close now: those whose landing every forge's
+    /// main has ([`State::on_every_forge`]). The rest wait in `closing`
+    /// for the catch-up, so a change that reached one forge alone is never
+    /// closed as landed (2026-12-21, #1831).
+    #[must_use]
+    pub fn to_close_now(&self) -> Vec<(String, String, String)> {
+        self.closing
+            .iter()
+            .filter(|(_, _, sha)| self.on_every_forge(sha))
+            .cloned()
+            .collect()
     }
 
     /// A landed change was closed on its forge.
@@ -2123,6 +2158,43 @@ mod tests {
         let notes = s.observe(snap("gitlab", "m0", vec![]), T0);
         assert!(notes.iter().any(|n| n.contains("behind")));
         assert!(s.stopped.is_none());
+    }
+
+    #[test]
+    fn a_landing_on_one_forge_alone_is_not_closed_until_the_catch_up() {
+        // 2026-12-21, #1831: GitHub took main, GitLab didn't.
+        let mut s = State::default();
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", true, true)]),
+            T0,
+        );
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        let Next::Dispatch(l) = s.next(T0) else {
+            panic!("dispatch")
+        };
+        s.take(*l.clone()).expect("taken");
+        s.report(Report {
+            lease_id: l.lease_id,
+            new_sha: Some("m1".into()),
+            forges: vec!["github".into()],
+            error: None,
+            ..Default::default()
+        })
+        .expect("reported");
+        assert_eq!(s.closing.len(), 1, "remembered as landed");
+        assert!(!s.on_every_forge("m1"));
+        assert!(s.to_close_now().is_empty(), "GitLab's main lacks it");
+        // GitLab is behind: the next lease is its catch-up.
+        let Next::Dispatch(c) = s.next(T0 + 1) else {
+            panic!("catch-up")
+        };
+        assert_eq!(c.kind, LeaseKind::CatchUp);
+        assert_eq!(c.forges, ["gitlab"]);
+        // Once GitLab reads at m1 (or a later main), it closes.
+        s.observe(snap("gitlab", "m1", vec![]), T0 + 2);
+        assert!(s.on_every_forge("m1"));
+        assert_eq!(s.to_close_now().len(), 1);
+        assert!(s.on_every_forge("m0"));
     }
 
     #[test]

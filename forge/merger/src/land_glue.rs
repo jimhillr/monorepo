@@ -12,11 +12,18 @@
 //!
 //! On when `COORD_LIVE` and `COORD_PUSH` are both `1`, from the coordinator's
 //! alarm, set as soon as a lease is ready, with the every-2-minutes cron as
-//! the backstop. Each run has its own 50 subrequests: up to [`crate::land::LEASES_PER_RUN`] leases
-//! one after another, while a worst-case lease ([`crate::land::LEASE_WORST`]) still fits.
-//! A plain landing is about 13 (lease, history, GitHub's main read, commit,
-//! ref and branch calls, GitLab's main read and push, report), plus the
-//! GitHub token once a run.
+//! the backstop. Each run has [`crate::land::SUBREQUESTS`] subrequests: up
+//! to [`crate::land::LEASES_PER_RUN`] leases one after another, while a
+//! worst-case lease ([`crate::land::LEASE_WORST`]) still fits. A plain
+//! landing is about 13 (lease, history, GitHub's main read, commit, ref and
+//! branch calls, GitLab's main read and push, report), plus the GitHub
+//! token once a run.
+//!
+//! Reads before writes (2026-12-21, #1831): everything a forge lacks is
+//! read before any main moves, so a run that can't finish its reads moves
+//! nothing. The change's branches move (`SHOW_MERGED`) only once main moved
+//! on every forge in the lease, so no forge shows a change merged while
+//! another forge's main lacks it.
 
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -892,13 +899,44 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
     let new = hex(&commit.id());
     let u = update(&lease.main_sha, &new).map_err(err)?;
     let ours = objects(commit, new_trees);
+    // Reads before writes: what each forge lacks is read now, so a run that
+    // can't finish its reads (its subrequest budget, a GitHub limit) moves
+    // no main at all. 2026-12-21: #1831's branch was only on GitHub, GitHub
+    // took main, then the run ran out of subrequests reading the change's
+    // files for GitLab, and main split.
+    let mut sends: HashMap<String, Vec<Object>> = HashMap::new();
+    for r in &in_lease {
+        if r.forge == source.forge || lease.branches.contains_key(&r.forge) || !r.is_git() {
+            continue;
+        }
+        match lacking(source, &ours, main).await {
+            Ok(extra) => {
+                sends.insert(r.forge.clone(), with_extra(&ours, extra));
+            }
+            Err(e) => {
+                let why = format!(
+                    "{}{}can't be sent what it lacks from {} ({e}); no forge's main moved",
+                    r.forge,
+                    crate::coord::REFUSED_MAIN,
+                    source.forge
+                );
+                console_log!("land: {why}");
+                return Ok(Some(failed(lease, why)));
+            }
+        }
+    }
     let mut landed = vec![];
     let mut diverged = vec![];
     for r in &in_lease {
-        let branch = show_merged
+        // The change's branch moves only on the last forge to take main, in
+        // its atomic push (GitLab), or after every forge took main (GitHub's
+        // ref call below): never while another forge's main lacks it.
+        let all_before = landed.len() + 1 == in_lease.len();
+        let branch = (show_merged && r.is_git() && all_before)
             .then(|| branch_update(lease, &r.forge, &new))
             .flatten();
-        let mut out = r.land_one(&u, &ours, branch.as_ref()).await;
+        let send = sends.get(&r.forge).unwrap_or(&ours);
+        let mut out = r.land_one(&u, send, branch.as_ref()).await;
         if let Ok(Outcome::Missing(why)) = &out {
             console_log!("land: {} is missing objects ({why}); sending them", r.forge);
             out = send_missing(r, &in_lease, &u, &ours, head, main).await;
@@ -922,12 +960,59 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
             Err(e) => console_log!("land: push to {} failed: {e}", r.forge),
         }
     }
+    if landed.len() == in_lease.len() {
+        if show_merged {
+            for r in in_lease.iter().filter(|r| !r.is_git()) {
+                if let (Door::Api(a), Some(b)) = (&r.door, branch_update(lease, &r.forge, &new)) {
+                    a.move_branch(&b).await;
+                }
+            }
+        }
+    } else if !landed.is_empty() {
+        // Loud: the coordinator keeps the change open on every forge until
+        // a catch-up brings the rest to this main (`State::to_close`).
+        console_log!(
+            "land: SPLIT: lease {} landed {new} on {} only; the others wait for a catch-up and the change stays open",
+            lease.lease_id,
+            landed.join(", ")
+        );
+    }
     Ok(summary(lease, new, landed, &diverged).map(|mut r| {
         if r.new_sha.is_some() {
             r.carried = lower;
         }
         r
     }))
+}
+
+/// What a forge that doesn't hold the change's branch lacks to take the
+/// landing commit, read from `source`'s API (GitHub): the trees along the
+/// landing's changed paths and their new files ([`Api::missing`]). Empty
+/// when `source` speaks git, whose pack the push's own `Missing` answer
+/// fetches in one call ([`send_missing`]).
+async fn lacking(source: &Remote, ours: &[Object], main: Id) -> Result<Vec<Object>> {
+    let Door::Api(a) = &source.door else {
+        return Ok(vec![]);
+    };
+    let root = ours
+        .first()
+        .and_then(|c| header(&c.data))
+        .and_then(|h| parse_id(&h.tree).ok())
+        .ok_or_else(|| err("the landing commit can't be read"))?;
+    let main_root = a.commit_tree(&hex(&main)).await?;
+    a.missing(root, main_root, ours).await
+}
+
+/// The landing commit first, then the gate's own trees and `extra`, without
+/// repeats.
+fn with_extra(ours: &[Object], extra: Vec<Object>) -> Vec<Object> {
+    let mut all = ours.to_vec();
+    all.extend(extra);
+    if all.is_empty() {
+        return all;
+    }
+    let first = all.remove(0);
+    objects(first, all)
 }
 
 /// Commits only, [`WALK_DEPTH`] deep.

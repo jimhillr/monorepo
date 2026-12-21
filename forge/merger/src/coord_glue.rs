@@ -177,7 +177,7 @@ impl Coordinator {
             (Method::Get, "/closing") => {
                 st.rearm_page(now);
                 out["page"] = serde_json::to_value(st.to_page(now)).map_err(err)?;
-                out["closing"] = serde_json::to_value(&st.closing).map_err(err)?;
+                out["closing"] = serde_json::to_value(st.to_close_now()).map_err(err)?;
                 out["alert"] = serde_json::to_value(st.to_alert()).map_err(err)?;
                 out["refuse"] = serde_json::to_value(st.to_refuse()).map_err(err)?;
                 out["stacked"] = serde_json::to_value(st.to_tell_stacked()).map_err(err)?;
