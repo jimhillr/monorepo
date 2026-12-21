@@ -7,8 +7,10 @@
 //!
 //! The table is append-only: triggers in the migration refuse any update
 //! or delete, so a published prediction can't be changed after the fact.
-//! `migrations/0001_bear_down_record.sql` is [`migration`], and a test
-//! keeps the two equal. Plain Rust, so `cargo test` checks it natively.
+//! Each row keeps the build's inputs key, and a build whose key is already
+//! kept adds no row (decision 0019 point 3). `migrations/0001` and `0003`
+//! make [`migration`]'s table between them, and a test keeps them equal.
+//! Plain Rust, so `cargo test` checks it natively.
 
 use bear_down_core::record::Entry;
 use product_db::{Column, Index, Insert, Kind, Select, Table};
@@ -36,13 +38,29 @@ pub static RECORD: Table = Table {
         Column::optional("commit_sha", Kind::Text),
         // The whole `bear_down_core::record::Entry` as JSON.
         Column::new("entry", Kind::Text),
+        // The guides' inputs key (decision 0019 point 3): a build whose key
+        // is already kept published the same odds, so it isn't kept again.
+        // Last because `migrations/0003` adds it to the table 0001 made.
+        Column::optional("inputs", Kind::Text),
     ],
     key: &["published_at"],
-    indexes: &[Index {
-        name: "bear_down_record_by_season",
-        columns: &["season", "week"],
-    }],
+    indexes: &[
+        Index {
+            name: "bear_down_record_by_season",
+            columns: &["season", "week"],
+        },
+        Index {
+            name: "bear_down_record_by_inputs",
+            columns: &["inputs"],
+        },
+    ],
 };
+
+/// `migrations/0003_bear_down_record_inputs.sql`: adds the `inputs` column
+/// and its index to the table `0001` made. D1 applies the migrations in
+/// order, so `0001` stays as it shipped; a test checks that the two
+/// together make the same table as [`migration`] does on a new database.
+pub const ADD_INPUTS: &str = include_str!("../migrations/0003_bear_down_record_inputs.sql");
 
 /// The triggers that keep [`RECORD`] append-only.
 const APPEND_ONLY: &str = "CREATE TRIGGER IF NOT EXISTS bear_down_record_no_update
@@ -53,8 +71,8 @@ BEFORE DELETE ON bear_down_record
 BEGIN SELECT RAISE(ABORT, 'the record is append-only'); END;
 ";
 
-/// The migration that makes the record table (and `product_db`'s budget
-/// table), with its triggers.
+/// The record table as it is now (and `product_db`'s budget table), with
+/// its triggers: what `migrations/0001` and `0003` make between them.
 ///
 /// # Errors
 ///
@@ -78,7 +96,19 @@ pub fn insert(entry: &Entry) -> Result<Insert, String> {
         .value("week", i64::from(entry.week))
         .value("model", entry.model.clone())
         .value("commit_sha", entry.commit.clone())
-        .value("entry", json))
+        .value("entry", json)
+        .value("inputs", entry.inputs.clone()))
+}
+
+/// Whether a build with this inputs key is already kept: its row, if any.
+/// The recorder adds no row for a key it already has (decision 0019 point
+/// 3): the odds are the same, only the build time differs.
+#[must_use]
+pub fn kept_inputs(inputs: &str) -> Select {
+    Select::all(&RECORD)
+        .columns(&["published_at"])
+        .filter("inputs", product_db::Op::Eq, inputs)
+        .limit(1)
 }
 
 /// Whether a build is already recorded: its row, if any.

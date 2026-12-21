@@ -20,6 +20,20 @@ pub struct Entry {
     /// The model version the guides name ([`crate::MODEL_VERSION`]);
     /// `None` for guides built before they named one.
     pub model: Option<String>,
+    /// The guides' inputs key (decision 0019 point 1): two builds with the
+    /// same key published the same odds. `None` for guides built before
+    /// they named one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<String>,
+    /// The hash of the simulator's source the guides name, so the record
+    /// can tell a simulator change from a new final. `None` for guides
+    /// built before they named one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub simulator: Option<String>,
+    /// How many seasons the guides simulated. `None` in entries recorded
+    /// before the record kept it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub simulations: Option<u32>,
     pub season: u16,
     /// The guides' current week, a playoff round's week included.
     pub week: u8,
@@ -60,6 +74,12 @@ struct Published {
     round: Option<String>,
     #[serde(default)]
     model: Option<String>,
+    #[serde(default)]
+    inputs: Option<String>,
+    #[serde(default)]
+    simulator: Option<String>,
+    #[serde(default)]
+    simulations: Option<u32>,
     #[serde(default = "bears")]
     team: String,
     #[serde(alias = "bears")]
@@ -132,6 +152,7 @@ pub fn from_guides(guides: &[String], commit: Option<String>) -> Result<Option<E
         guide.generated_at == first.generated_at
             && guide.season == first.season
             && guide.week == first.week
+            && guide.inputs == first.inputs
     };
     if let Some(odd) = published.iter().find(|guide| !same_build(guide)) {
         return Err(format!(
@@ -157,6 +178,9 @@ pub fn from_guides(guides: &[String], commit: Option<String>) -> Result<Option<E
         published_at: first.generated_at.clone(),
         commit,
         model: first.model.clone(),
+        inputs: first.inputs.clone(),
+        simulator: first.simulator.clone(),
+        simulations: first.simulations,
         season: first.season,
         week,
         round: first.round.clone(),
@@ -195,6 +219,8 @@ pub mod tests {
             "round": null,
             "simulations": 100,
             "model": "2026-12-05",
+            "inputs": "0123456789abcdef0123456789abcdef",
+            "simulator": "fedcba9876543210fedcba9876543210",
             "team": team,
             "focus": { "record": { "wins": 1, "losses": 0, "ties": 0 }, "odds": { "playoffs": 0.5, "champion": 0.03 } },
             "games": [{ "id": "2026_15_CHI_GB", "away": "CHI", "home": "GB", "home_win_probability": 0.6, "odds_source": "line", "extra": 1 }]
@@ -223,6 +249,15 @@ pub mod tests {
         assert_eq!(entry.week, 15);
         assert_eq!(entry.model.as_deref(), Some("2026-12-05"));
         assert_eq!(entry.commit.as_deref(), Some("abc"));
+        assert_eq!(
+            entry.inputs.as_deref(),
+            Some("0123456789abcdef0123456789abcdef")
+        );
+        assert_eq!(
+            entry.simulator.as_deref(),
+            Some("fedcba9876543210fedcba9876543210")
+        );
+        assert_eq!(entry.simulations, Some(100));
         assert_eq!(entry.games.len(), 1);
         assert!((entry.games[0].home_win_probability - 0.6).abs() < 1e-12);
     }
@@ -276,5 +311,29 @@ pub mod tests {
         assert_eq!(parse_lines(&text), Ok(entries));
         assert_eq!(parse_lines(""), Ok(Vec::new()));
         assert!(parse_lines("{broken\n").is_err());
+    }
+
+    #[test]
+    fn guides_from_two_inputs_keys_are_two_builds() {
+        let mut guides = site("2026-12-13T06:00:00Z", Some(15));
+        if let Some(last) = guides.last_mut() {
+            *last = last.replace("0123456789abcdef", "0000000000000000");
+        }
+        assert!(from_guides(&guides, None).is_err());
+    }
+
+    #[test]
+    fn an_entry_kept_before_the_inputs_key_still_reads() {
+        let mut old = serde_json::to_value(entry("2026-12-13T06:00:00Z")).unwrap_or_default();
+        if let Some(fields) = old.as_object_mut() {
+            for field in ["inputs", "simulator", "simulations"] {
+                fields.remove(field);
+            }
+        }
+        let entries = parse_lines(&old.to_string()).unwrap_or_default();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].inputs, None);
+        assert_eq!(entries[0].simulator, None);
+        assert_eq!(entries[0].simulations, None);
     }
 }

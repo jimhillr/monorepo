@@ -4,12 +4,15 @@
 //! accurate is this?" section.
 //!
 //! Usage: `bear_down record score --entries <path or URL> --out <path>
-//! [--games <path or URL>] [--backtest <path>]`. The live Worker keeps the
-//! record in Bear Down's own D1 database (decision 0016); the deploy reads
-//! it with `wrangler d1 execute --json`, and `--entries` takes that answer
-//! or plain JSON Lines. When the record can't be read, `record.json` says
-//! so instead of showing an empty record, and the build goes on, so a
-//! database outage never holds back the guide.
+//! [--games <path or URL>] [--backtest <path>]`. It logs, per build, what
+//! moved its odds from the build before: a model change, a simulator
+//! change, a different simulation count or the schedule (decision 0019
+//! point 3). The live Worker keeps the record in Bear Down's own D1
+//! database (decision 0016); the deploy reads it with `wrangler d1 execute
+//! --json`, and `--entries` takes that answer or plain JSON Lines. When
+//! the record can't be read, `record.json` says so instead of showing an
+//! empty record, and the build goes on, so a database outage never holds
+//! back the guide.
 //!
 //! Formats: `docs/rooting-json.md`, "The record".
 
@@ -117,6 +120,13 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
             report::unavailable(backtest, generated_at)
         }
     };
+    for build in &report.moves {
+        eprintln!(
+            "bear_down: build {} moved by {}",
+            build.published_at,
+            build.moved_by.describe()
+        );
+    }
     std::fs::write(&args.out, serde_json::to_string(&report)?)
         .with_context(|| format!("couldn't write {}", args.out))?;
     eprintln!(

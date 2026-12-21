@@ -1,7 +1,8 @@
 //! The record's Workers side (BEAR-016, Bear Down decision 0016): the
 //! `Recorder` Durable Object wakes every 15 minutes, and when the site
 //! shows a build it hasn't kept yet, reads all 32 guides and adds one row
-//! to Bear Down's own D1 database. Nothing here serves the record: the
+//! to Bear Down's own D1 database, unless a kept build has the same inputs
+//! key (decision 0019 point 3). Nothing here serves the record: the
 //! site's deploy reads it from D1 with its own token (decision 0016).
 
 use bear_down_core::Team;
@@ -92,10 +93,18 @@ impl Recorder {
         // stamp isn't kept, so the next look tries again.
         if let Some(entry) = published::from_guides(&guides, commit)? {
             let db = ProductDb::open(&self.env).map_err(|e| e.to_string())?;
-            let kept: Vec<StampRow> = db
+            let mut kept: Vec<StampRow> = db
                 .all(&record::recorded(&entry.published_at))
                 .await
                 .map_err(|e| e.to_string())?;
+            // A build whose inputs key is already kept published the same
+            // odds (decision 0019 point 3): no second row for it.
+            if let (true, Some(inputs)) = (kept.is_empty(), &entry.inputs) {
+                kept = db
+                    .all(&record::kept_inputs(inputs))
+                    .await
+                    .map_err(|e| e.to_string())?;
+            }
             if kept.is_empty() {
                 db.write(&[record::insert(&entry)?.into()])
                     .await

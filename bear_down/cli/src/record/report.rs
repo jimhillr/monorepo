@@ -29,6 +29,14 @@ pub struct Report {
     /// was. The page then says so rather than show an empty record.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// Every build, oldest first, with what moved its odds from the build
+    /// before (decision 0019 point 3). Missing in older files.
+    #[serde(default)]
+    pub moves: Vec<Build>,
+    /// The game predictions scored per model version, oldest first, so the
+    /// page can show each version's own record. Missing in older files.
+    #[serde(default)]
+    pub by_model: Vec<ModelRecord>,
     /// Each game's last published win chance before it was played, from
     /// the favorite's side.
     pub games: Goal,
@@ -67,6 +75,148 @@ pub struct Goal {
     pub base_rate_brier: Option<f64>,
     /// What was said against what happened, by range.
     pub bins: Vec<Bin>,
+}
+
+/// What moved a build's odds from the build before it. The inputs key
+/// says whether anything did; the model version, the simulator's hash and
+/// the simulation count the guides name say which input it was.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Moved {
+    /// The record's first build.
+    First,
+    /// A new model version.
+    Model,
+    /// The same model on a changed simulator.
+    Simulator,
+    /// A different number of simulated seasons.
+    Simulations,
+    /// The schedule: a new final, a corrected score, a moved betting line
+    /// or a moved game.
+    Schedule,
+    /// Nothing: the same inputs key as the build before. The recorder no
+    /// longer keeps such a build, so only older rows show it.
+    Nothing,
+    /// Can't tell: one of the two builds doesn't name its inputs key,
+    /// simulator or simulation count (rows kept before they did).
+    Unknown,
+}
+
+impl Moved {
+    /// In words, for `bear_down record score`'s log.
+    #[must_use]
+    pub fn describe(self) -> &'static str {
+        match self {
+            Moved::First => "the record's first build",
+            Moved::Model => "a model change",
+            Moved::Simulator => "a simulator change",
+            Moved::Simulations => "a different simulation count",
+            Moved::Schedule => "the schedule (a final, a score, a line or a moved game)",
+            Moved::Nothing => "nothing (the same inputs key as the build before)",
+            Moved::Unknown => "unknown (a build that names no inputs key)",
+        }
+    }
+}
+
+/// One build in the record.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Build {
+    pub published_at: String,
+    pub model: Option<String>,
+    pub inputs: Option<String>,
+    pub moved_by: Moved,
+}
+
+/// One model version's part of the record.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ModelRecord {
+    /// The version, or `unknown` for guides that didn't name one.
+    pub model: String,
+    /// How many builds it published.
+    pub builds: usize,
+    /// Its game predictions, scored like the record's `games`.
+    pub games: Goal,
+}
+
+/// What moved `entry`'s odds from `before`'s, the build just before it.
+#[must_use]
+pub fn moved_by(before: Option<&Entry>, entry: &Entry) -> Moved {
+    let Some(before) = before else {
+        return Moved::First;
+    };
+    if before.model != entry.model {
+        return Moved::Model;
+    }
+    let (Some(was), Some(now)) = (&before.inputs, &entry.inputs) else {
+        return Moved::Unknown;
+    };
+    if was == now {
+        return Moved::Nothing;
+    }
+    match (
+        (&before.simulator, &entry.simulator),
+        (before.simulations, entry.simulations),
+    ) {
+        ((Some(was), Some(now)), _) if was != now => Moved::Simulator,
+        ((Some(_), Some(_)), (Some(was), Some(now))) if was != now => Moved::Simulations,
+        ((Some(_), Some(_)), (Some(_), Some(_))) => Moved::Schedule,
+        _ => Moved::Unknown,
+    }
+}
+
+/// Each build in `entries` (oldest first) with what moved it.
+#[must_use]
+pub fn moves(entries: &[Entry]) -> Vec<Build> {
+    let mut before = None;
+    entries
+        .iter()
+        .map(|entry| {
+            let build = Build {
+                published_at: entry.published_at.clone(),
+                model: entry.model.clone(),
+                inputs: entry.inputs.clone(),
+                moved_by: moved_by(before, entry),
+            };
+            before = Some(entry);
+            build
+        })
+        .collect()
+}
+
+/// The model version an entry names, or `unknown`.
+fn model_of(entry: &Entry) -> String {
+    entry.model.clone().unwrap_or_else(|| "unknown".to_string())
+}
+
+/// Each game's last published chance in `entries`, scored against
+/// `results`: the forecasts from the favorite's side, and how many games
+/// are still to be played.
+fn game_forecasts<'a>(
+    entries: impl IntoIterator<Item = &'a Entry>,
+    results: &HashMap<&str, Outcome>,
+) -> (Forecasts, usize) {
+    // A game's last published chance: later entries overwrite earlier ones.
+    let mut chances: HashMap<&str, f64> = HashMap::new();
+    let mut order: Vec<&str> = Vec::new();
+    for entry in entries {
+        for game in &entry.games {
+            if chances
+                .insert(game.id.as_str(), game.home_win_probability)
+                .is_none()
+            {
+                order.push(game.id.as_str());
+            }
+        }
+    }
+    let mut games = Forecasts::new();
+    let mut pending = 0;
+    for id in order {
+        match results.get(id) {
+            Some(&outcome) => games.push(chances[id], home_result(outcome)),
+            None => pending += 1,
+        }
+    }
+    (games.favorites(), pending)
 }
 
 /// One range of predictions.
@@ -171,6 +321,8 @@ pub fn unavailable(backtest: Option<Backtest>, generated_at: String) -> Report {
         builds: 0,
         models: Vec::new(),
         error: Some("the record of past predictions couldn't be read for this build".to_string()),
+        moves: Vec::new(),
+        by_model: Vec::new(),
         games: none(&GAME_EDGES),
         playoffs: none(&PLAYOFF_EDGES),
         champion: none(&CHAMPION_EDGES),
@@ -186,32 +338,12 @@ pub fn score(
     backtest: Option<Backtest>,
     generated_at: String,
 ) -> Report {
-    // A game's last published chance: later entries overwrite earlier ones.
-    let mut chances: HashMap<&str, f64> = HashMap::new();
-    let mut order: Vec<&str> = Vec::new();
-    for entry in entries {
-        for game in &entry.games {
-            if chances
-                .insert(game.id.as_str(), game.home_win_probability)
-                .is_none()
-            {
-                order.push(game.id.as_str());
-            }
-        }
-    }
     let results: HashMap<&str, Outcome> = schedule
         .games()
         .iter()
         .filter_map(|game| Some((game.id.as_str(), game.outcome()?)))
         .collect();
-    let mut games = Forecasts::new();
-    let mut games_pending = 0;
-    for id in order {
-        match results.get(id) {
-            Some(&outcome) => games.push(chances[id], home_result(outcome)),
-            None => games_pending += 1,
-        }
-    }
+    let (games, games_pending) = game_forecasts(entries, &results);
 
     // Season odds: each week's first build, what a fan saw going into it.
     let mut seen_weeks = HashSet::new();
@@ -242,11 +374,26 @@ pub fn score(
 
     let mut models: Vec<String> = Vec::new();
     for entry in entries {
-        let model = entry.model.clone().unwrap_or_else(|| "unknown".to_string());
+        let model = model_of(entry);
         if !models.contains(&model) {
             models.push(model);
         }
     }
+    let by_model = models
+        .iter()
+        .map(|model| {
+            let mine: Vec<&Entry> = entries
+                .iter()
+                .filter(|entry| model_of(entry) == *model)
+                .collect();
+            let (games, pending) = game_forecasts(mine.iter().copied(), &results);
+            ModelRecord {
+                model: model.clone(),
+                builds: mine.len(),
+                games: Goal::new(&games, pending, &GAME_EDGES),
+            }
+        })
+        .collect();
     Report {
         generated_at,
         model: bear_down_core::MODEL_VERSION.to_string(),
@@ -254,7 +401,9 @@ pub fn score(
         builds: entries.len(),
         models,
         error: None,
-        games: Goal::new(&games.favorites(), games_pending, &GAME_EDGES),
+        moves: moves(entries),
+        by_model,
+        games: Goal::new(&games, games_pending, &GAME_EDGES),
         playoffs: Goal::new(&playoffs, playoffs_pending, &PLAYOFF_EDGES),
         champion: Goal::new(&champion, champion_pending, &CHAMPION_EDGES),
         backtest,
@@ -350,6 +499,75 @@ mod tests {
         assert_eq!((report.playoffs.scored, report.playoffs.pending), (0, 32));
         assert_eq!(report.champion.pending, 32);
         assert_eq!(report.games.brier, None);
+    }
+
+    /// A 2025 week-15 entry from `model` with this key, simulator and count.
+    fn keyed(at: &str, model: &str, inputs: &str, simulator: &str, simulations: u32) -> Entry {
+        let mut entry = entry_2025(at, 15, 0.7);
+        entry.model = Some(model.to_string());
+        entry.inputs = Some(inputs.to_string());
+        entry.simulator = Some(simulator.to_string());
+        entry.simulations = Some(simulations);
+        entry
+    }
+
+    #[test]
+    fn each_build_says_what_moved_it() {
+        let entries = [
+            keyed("2025-12-10T06:00:00Z", "a", "k1", "s1", 100),
+            keyed("2025-12-11T06:00:00Z", "a", "k2", "s1", 100),
+            keyed("2025-12-12T06:00:00Z", "a", "k3", "s2", 100),
+            keyed("2025-12-13T06:00:00Z", "a", "k4", "s2", 200),
+            keyed("2025-12-14T06:00:00Z", "b", "k5", "s3", 200),
+            keyed("2025-12-15T06:00:00Z", "b", "k5", "s3", 200),
+        ];
+        let moved: Vec<Moved> = moves(&entries).iter().map(|b| b.moved_by).collect();
+        assert_eq!(
+            moved,
+            [
+                Moved::First,
+                Moved::Schedule,
+                Moved::Simulator,
+                Moved::Simulations,
+                Moved::Model,
+                Moved::Nothing,
+            ]
+        );
+        let report = score(&entries, &schedule(), None, "now".into());
+        assert_eq!(report.moves.len(), 6);
+        assert_eq!(report.moves[1].inputs.as_deref(), Some("k2"));
+    }
+
+    #[test]
+    fn a_build_with_no_key_cant_say_what_moved_it() {
+        let old = entry_2025("2025-12-10T06:00:00Z", 15, 0.7);
+        let new = keyed("2025-12-11T06:00:00Z", "2026-12-05", "k1", "s1", 100);
+        assert_eq!(moved_by(Some(&old), &new), Moved::Unknown);
+        assert_eq!(moved_by(Some(&new), &old), Moved::Unknown);
+        let mut no_simulator = keyed("2025-12-12T06:00:00Z", "2026-12-05", "k2", "s1", 100);
+        no_simulator.simulator = None;
+        assert_eq!(moved_by(Some(&new), &no_simulator), Moved::Unknown);
+        // A new model is a new model, key or no key.
+        let mut newer = old.clone();
+        newer.model = Some("2099-01-01".to_string());
+        assert_eq!(moved_by(Some(&old), &newer), Moved::Model);
+    }
+
+    #[test]
+    fn games_are_scored_per_model_too() {
+        let mut later = keyed("2025-12-17T06:00:00Z", "b", "k2", "s2", 100);
+        let week_16 = entry_2025("2025-12-17T06:00:00Z", 16, 0.6);
+        later.games = week_16.games;
+        let entries = [keyed("2025-12-10T06:00:00Z", "a", "k1", "s1", 100), later];
+        let report = score(&entries, &schedule(), None, "now".into());
+        assert_eq!(report.models, ["a", "b"]);
+        let per_model: Vec<(&str, usize, usize)> = report
+            .by_model
+            .iter()
+            .map(|m| (m.model.as_str(), m.builds, m.games.scored))
+            .collect();
+        assert_eq!(per_model, [("a", 1, 1), ("b", 1, 1)]);
+        assert_eq!(report.games.scored, 2);
     }
 
     #[test]

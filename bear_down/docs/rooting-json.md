@@ -20,6 +20,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `simulations` | number | How many seasons were simulated. |
 | `model` | string | The prediction model's version, `bear_down_core::MODEL_VERSION`: the day of the last change that moves a published number. The record keeps it with every prediction (BEAR-016). Missing in older files. |
 | `inputs` | string | The inputs key: 32 hex digits hashing everything the numbers come from, so two guides with the same key have the same odds ([decision 0019](decisions/0019-odds-computed-on-events-served-by-the-api.md) point 1, `cli/src/inputs.rs`). It covers every game in `games.csv` as the simulator reads it (a new final, a corrected score, a moved betting line or a moved game each change it), `model`, the hash of the `bear_down/core` source the CLI was built from, and `simulations`. `bear_down stale` rebuilds exactly when the live guide's key differs from the key the inputs make now, or it has none. Every `teams/<team>.json` and archived week has its own. Missing in older files. |
+| `simulator` | string | The first 32 hex digits of the hash of the `bear_down/core` source the CLI was built from, the same hash the inputs key covers. The record keeps it so `bear_down record score` can tell a simulator change from a new final. Missing in older files. |
 | `second_opinion_simulations` | number | How many seasons each second opinion simulated (a fifth of `simulations`), or 0 when none was run ([decision 0017](decisions/0017-second-opinions-on-each-pick.md)). Missing in older files. |
 | `latest_game` | object or null | The latest game with a final score: `id`, `gameday`, `away`, `home`, `away_score`, `home_score`. Shows how fresh the data is (decision 0006). |
 | `team` | string | The team the guide is for: `CHI` in `rooting.json`. Missing in older files, which are the Bears'. |
@@ -198,6 +199,7 @@ so when the guide is more than 26 hours old.
   "simulations": 100000,
   "model": "2026-12-05",
   "inputs": "3f9a0c1e7b2d4a68e1c05b9f2d7e4a13",
+  "simulator": "9b1e0d4c27a8f3e65d0c1b2a3f4e5d6c",
   "latest_game": { "id": "2026_12_GB_LA", "gameday": "2026-11-25", "away": "GB", "home": "LA", "away_score": 13, "home_score": 26 },
   "team": "CHI",
   "focus": {
@@ -304,21 +306,33 @@ The entry code is in `core/src/record.rs`, the recorder in
   live Worker's `Recorder` Durable Object looks at the site every 15
   minutes; when `/rooting.json` names a build it hasn't kept, it reads all
   32 guides (all from one build, or nothing is kept and it tries again)
-  and `/version.json`, and adds the row. Nothing is kept once the season
-  is over.
+  and `/version.json`, and adds the row. A build whose inputs key is
+  already in the table adds no row: it published the same odds, only
+  later ([decision 0019](decisions/0019-odds-computed-on-events-served-by-the-api.md)
+  point 3). Nothing is kept once the season is over.
 - **Nothing serves the rows over HTTP.** The site's deploy reads them,
   oldest first, with `wrangler d1 execute jimhillr-bear-down --remote
   --json` and its own Cloudflare token. Each row's `entry` has `published_at` (the guides'
   `generated_at`), `commit` (from `/version.json`), `model`, `season`,
-  `week`, `round`, `teams` (each team's `playoffs` and `champion` odds)
+  `week`, `round`, `inputs` (the guides' inputs key), `simulator`,
+  `simulations`, `teams` (each team's `playoffs` and `champion` odds)
   and `games` (`id`, `away`, `home`, `home_win_probability`,
-  `odds_source`).
+  `odds_source`). The row's `inputs` column holds the key too
+  (`live/migrations/0003`). Rows kept before the record kept the key have
+  none of `inputs`, `simulator` or `simulations`.
 - **`record.json`** on the site is that record scored by
   `bear_down record score --entries <path> --out
   web/public/record.json`, which the site's deploy runs on that answer
   (`--entries` also takes plain JSON Lines, one entry a line): `generated_at`,
   `model` (this build's), `started` (the first recorded build, or null),
   `builds`, `models` (every version in the record, oldest first),
+  `moves` (every build, oldest first: `published_at`, `model`, `inputs`
+  and `moved_by`, what moved its odds from the build before: `first`,
+  `model`, `simulator`, `simulations`, `schedule` for a new final, a
+  corrected score, a moved line or a moved game, `nothing` for a repeat
+  of the same key, or `unknown` when a build names no key), `by_model`
+  (each version's `model`, `builds` and `games`, scored like `games`
+  below, so the page can show each version's own record),
   `error` (only when the record couldn't be read: why, with nothing
   scored, so the page says so rather than show an empty record), and
   `games`, `playoffs` and `champion`, each with `scored`, `pending`,

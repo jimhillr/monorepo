@@ -54,6 +54,7 @@ pub fn build_each(
                 generated_at.to_string(),
             );
             guide.inputs = Some(inputs.clone());
+            guide.simulator = Some(crate::inputs::simulator().to_string());
             guide.played = week_before
                 .as_ref()
                 .and_then(|simulated| simulated.get(index))

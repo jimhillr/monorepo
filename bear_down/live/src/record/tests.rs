@@ -14,6 +14,7 @@ fn database() -> Connection {
     let db = Connection::open_in_memory().unwrap();
     db.execute_batch(include_str!("../../migrations/0001_bear_down_record.sql"))
         .unwrap();
+    db.execute_batch(ADD_INPUTS).unwrap();
     db
 }
 
@@ -67,12 +68,20 @@ fn texts(db: &Connection, query: &Select) -> Vec<String> {
         .collect()
 }
 
+/// The inputs key the test guides name.
+const INPUTS: &str = "0123456789abcdef0123456789abcdef";
+
 fn guide(team: &str, generated_at: &str) -> String {
+    guide_from(team, generated_at, INPUTS)
+}
+
+fn guide_from(team: &str, generated_at: &str, inputs: &str) -> String {
     serde_json::json!({
         "generated_at": generated_at,
         "season": 2026,
         "week": 15,
         "model": "2026-12-05",
+        "inputs": inputs,
         "team": team,
         "focus": { "odds": { "playoffs": 0.5, "champion": 0.03 } },
         "games": [{ "id": "2026_15_CHI_GB", "away": "CHI", "home": "GB", "home_win_probability": 0.6 }]
@@ -81,18 +90,43 @@ fn guide(team: &str, generated_at: &str) -> String {
 }
 
 fn entry(generated_at: &str) -> Entry {
+    entry_from(generated_at, INPUTS)
+}
+
+fn entry_from(generated_at: &str, inputs: &str) -> Entry {
     let guides: Vec<String> = Team::all()
-        .map(|team| guide(team.abbr(), generated_at))
+        .map(|team| guide_from(team.abbr(), generated_at, inputs))
         .collect();
     from_guides(&guides, Some("abc".into())).unwrap().unwrap()
 }
 
+/// The columns and indexes of `table`, as `SQLite` describes them.
+fn shape(db: &Connection, table: &str) -> (Vec<(String, String, bool)>, Vec<String>) {
+    let mut columns = db.prepare(&format!("PRAGMA table_info({table})")).unwrap();
+    let columns = columns
+        .query_map([], |row| Ok((row.get(1)?, row.get(2)?, row.get(3)?)))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    let mut indexes = db
+        .prepare("SELECT sql FROM sqlite_master WHERE type IN ('index', 'trigger') AND tbl_name = ?1 AND sql IS NOT NULL ORDER BY name")
+        .unwrap();
+    let indexes = indexes
+        .query_map([table], |row| row.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    (columns, indexes)
+}
+
 #[test]
-fn the_migration_is_the_tables() {
+fn the_migrations_in_order_make_the_tables() {
+    let fresh = Connection::open_in_memory().unwrap();
+    fresh.execute_batch(&migration().unwrap()).unwrap();
     assert_eq!(
-        include_str!("../../migrations/0001_bear_down_record.sql"),
-        migration().unwrap(),
-        "regenerate migrations/0001_bear_down_record.sql from record::migration()"
+        shape(&database(), "bear_down_record"),
+        shape(&fresh, "bear_down_record"),
+        "migrations/0001 then 0003 should make what record::migration() makes"
     );
 }
 
@@ -103,7 +137,7 @@ fn builds_are_kept_once_and_read_oldest_first() {
     let early = entry("2026-12-13T06:00:00Z");
     save(&db, &late).unwrap();
     save(&db, &early).unwrap();
-    // The same build again is refused by the key, never a second row.
+    // The same build again is refused by the INPUTS, never a second row.
     assert!(save(&db, &early).is_err());
     assert_eq!(
         texts(&db, &recorded("2026-12-13T06:00:00Z")),
@@ -148,4 +182,39 @@ fn the_deploy_reads_the_record_as_the_table_keeps_it() {
         release.contains(&format!("--command \"{READ_SQL}\"")),
         "bear_down/cloudflare/mise.toml should read the record with record::READ_SQL"
     );
+}
+
+#[test]
+fn each_build_keeps_its_inputs_key_and_a_kept_key_is_found() {
+    let db = database();
+    assert_eq!(texts(&db, &kept_inputs(INPUTS)).len(), 0);
+    save(&db, &entry_from("2026-12-13T06:00:00Z", INPUTS)).unwrap();
+    assert_eq!(texts(&db, &kept_inputs(INPUTS)), ["2026-12-13T06:00:00Z"]);
+    assert_eq!(texts(&db, &kept_inputs("ffff")).len(), 0);
+    let column: Vec<String> = db
+        .prepare("SELECT inputs FROM bear_down_record")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(column, [INPUTS]);
+}
+
+#[test]
+fn rows_kept_before_the_inputs_key_still_read() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch(include_str!("../../migrations/0001_bear_down_record.sql"))
+        .unwrap();
+    let mut old = entry("2026-12-13T06:00:00Z");
+    old.inputs = None;
+    let json = serde_json::to_string(&old).unwrap();
+    db.execute(
+        "INSERT INTO bear_down_record (published_at, season, week, entry) VALUES (?1, 2026, 15, ?2)",
+        [old.published_at.as_str(), json.as_str()],
+    )
+    .unwrap();
+    db.execute_batch(ADD_INPUTS).unwrap();
+    assert_eq!(parse_lines(&read(&db).join("\n")), Ok(vec![old]));
+    assert_eq!(texts(&db, &kept_inputs(INPUTS)).len(), 0);
 }

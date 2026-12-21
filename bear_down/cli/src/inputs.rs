@@ -26,6 +26,13 @@ use sha2::{Digest, Sha384};
 /// The hash of the `bear_down/core` source this binary was built from.
 pub const SIMULATOR: &str = env!("BEAR_DOWN_CORE_SOURCE");
 
+/// The simulator's hash as guides name it: its first 128 bits, as 32
+/// lowercase hex digits, like the key.
+#[must_use]
+pub fn simulator() -> &'static str {
+    SIMULATOR.get(..32).unwrap_or(SIMULATOR)
+}
+
 /// What a key is made of; [`Inputs::key`] hashes it.
 #[derive(Debug, Clone, Copy)]
 pub struct Inputs<'a> {
@@ -183,6 +190,12 @@ mod tests {
             ..inputs
         };
         assert_ne!(inputs.key(), changed.key());
+    }
+
+    #[test]
+    fn guides_name_the_simulator_in_32_hex_digits() {
+        assert_eq!(simulator().len(), 32);
+        assert!(SIMULATOR.starts_with(simulator()));
     }
 
     #[test]
