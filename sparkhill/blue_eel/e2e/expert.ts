@@ -3,10 +3,10 @@ import { goToView } from './settings-panel';
 
 /**
  * An expert's sign-in with Auth0 and the experts' Worker mocked, as
- * guardian-mode.spec.ts mocks a guardian's: Blue Eel's own sign-in
- * (src/learner_session.rs, `Purpose::Expert`) swaps the code for a token
- * and an ID token, then asks `/api/me` what this adult may do
- * (src/experts.rs). Every other call to the Worker answers an empty list.
+ * guardian-mode.spec.ts mocks a guardian's: Blue Eel's one sign-in
+ * (src/learner_session.rs, sparkhill decision 0008 item 3) swaps the code
+ * for a token, then asks `/api/me` which roles the account holds
+ * (src/account.rs). Every other call to the Worker answers an empty list.
  */
 
 const AUTH0 = 'https://account.jimhillr.com';
@@ -17,12 +17,6 @@ const CORS = {
   'access-control-allow-headers': 'authorization, content-type',
   'access-control-allow-methods': 'GET, POST',
 };
-
-/** The ID token's middle part for `claims`, base64url as Auth0 sends it. */
-function idToken(claims: Record<string, unknown>): string {
-  const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  return `${part({ alg: 'RS256', typ: 'JWT' })}.${part(claims)}.signature`;
-}
 
 /** Mocks Auth0 and the Worker for an expert named Ana (`admin` for Blue Eel's admin). */
 export async function mockExpert(page: Page, { admin = false } = {}): Promise<void> {
@@ -43,24 +37,25 @@ export async function mockExpert(page: Page, { admin = false } = {}): Promise<vo
         access_token: 'token-1',
         token_type: 'Bearer',
         expires_in: 3600,
-        id_token: idToken({ sub, name: 'Ana', email: 'ana@example.com', email_verified: true }),
       }),
     });
   });
   await page.route(`${API}/**`, async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const path = new URL(route.request().url()).pathname;
-    const body = path === '/api/me' ? { sub, tune: true, appoint: admin, waiting: 0 } : {};
+    const body =
+      path === '/api/me'
+        ? { sub, email: 'ana@example.com', roles: [admin ? 'admin' : 'expert'], waiting: admin ? { expert_requests: 0 } : {} }
+        : {};
     await route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   });
 }
 
-/** Signs in as an expert from the left bar's Sign in, which opens the expert's first view. */
+/** Signs in from the left bar's Sign in, which opens the expert's home (decision 0008 item 9). */
 export async function signInAsExpert(page: Page, { admin = false } = {}): Promise<void> {
   await mockExpert(page, { admin });
   await goToView(page, /Sign in/);
-  await page.getByRole('link', { name: 'Expert sign-in' }).click();
-  await page.getByRole('button', { name: 'Sign in with jimhillr' }).click();
+  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
   await expect(page.locator('.actor-role')).toHaveText(admin ? 'Admin' : 'Expert');
 }
 

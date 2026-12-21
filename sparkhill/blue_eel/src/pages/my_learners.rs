@@ -3,12 +3,12 @@
 //! (`components/my_learners.rs`, decision 0006 item 13), once in the
 //! session picker.
 
-use crate::components::learner_session::{SessionState, guardian_sign_in};
+use crate::Route;
+use crate::components::learner_session::SessionState;
 use crate::components::my_learners::MyLearners as Learners;
 use crate::components::page_head::{self, PageHead};
+use crate::components::sign_in_here::SignInHere;
 use dioxus::prelude::*;
-
-const BUTTON: &str = "background-color: #0E7A80; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 1.1rem; cursor: pointer;";
 
 #[component]
 pub fn MyLearners() -> Element {
@@ -23,20 +23,11 @@ pub fn MyLearners() -> Element {
             if let Some(token) = token {
                 Learners { token }
             } else {
-                SignInFirst {}
+                SignInHere {
+                    purpose: "A guardian's home: add your learners with a nickname and a picture, invite a second guardian, and start a timed session from here. Sign in to see yours.",
+                    back: Route::MyLearners {},
+                }
             }
-        }
-    }
-}
-
-/// What a guardian's view says before the guardian has signed in.
-#[component]
-pub fn SignInFirst() -> Element {
-    let state = use_context::<SessionState>();
-    rsx! {
-        p { style: "margin: 0;", "Sign in as a guardian to see your learners." }
-        if (state.available)() && !(state.phase)().locked() {
-            button { r#type: "button", style: BUTTON, onclick: move |_| guardian_sign_in(state.problem), "Guardian sign-in" }
         }
     }
 }

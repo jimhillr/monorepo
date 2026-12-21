@@ -1,0 +1,248 @@
+//! Who the signed-in account is (sparkhill decision 0008 item 3). There is
+//! one sign-in: after it, Blue Eel asks the API Worker once, `GET /api/me`
+//! with the access token, and the answer lists every role the account
+//! holds and what is waiting for it. The header's chip offers exactly
+//! those roles (`actor.rs`), never one picked by a button before signing
+//! in. The Worker still checks every call; this only decides what the app
+//! shows.
+//!
+//! A new account holds no role and lands on the welcome page (item 4),
+//! where it picks what brings it here. A role picked there is kept in
+//! [`Account::starting`] for this page load, so its views open while its
+//! first run (the adult question, a request to join) is not done yet.
+
+use crate::Route;
+use crate::actor::Actor;
+use crate::experts::access::Token;
+use crate::learner_session::Phase;
+use serde::Deserialize;
+
+/// The Worker's route, the same path as the Worker's `src/account.rs`.
+pub const PATH: &str = "/api/me";
+
+/// A role an account can hold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    /// Blue Eel's admin: appoints the experts, and has every expert view.
+    Admin,
+    /// A domain expert the admin appointed.
+    Expert,
+    /// A learner's parent or legal guardian.
+    Guardian,
+    /// Someone who teaches. Blue Eel has no educator pages yet (the
+    /// educators to-do), so the chip doesn't offer it.
+    Educator,
+}
+
+impl Role {
+    /// The Worker's word for it; `None` for a word this build doesn't know.
+    #[must_use]
+    pub fn parse(word: &str) -> Option<Role> {
+        match word {
+            "admin" => Some(Role::Admin),
+            "expert" => Some(Role::Expert),
+            "guardian" => Some(Role::Guardian),
+            "educator" => Some(Role::Educator),
+            _ => None,
+        }
+    }
+}
+
+/// What is waiting for the account, as the Worker said.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+pub struct Waiting {
+    /// The admin only: how many people are asking to be experts.
+    #[serde(default)]
+    pub expert_requests: Option<usize>,
+    /// Their own request to be an expert, while it waits.
+    #[serde(default)]
+    pub my_expert_request: Option<u64>,
+}
+
+/// The signed-in account, and its token, kept in memory only.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Account {
+    /// Their Auth0 user ID, as the Worker answered it.
+    pub sub: String,
+    /// The email Auth0 verified, for their own chip.
+    pub email: Option<String>,
+    /// The roles the Worker says the account holds.
+    pub roles: Vec<Role>,
+    pub waiting: Waiting,
+    /// Roles picked on the welcome page on this page load whose first run
+    /// isn't done yet. Never sent anywhere.
+    pub starting: Vec<Role>,
+    pub token: Token,
+}
+
+/// The JSON `GET` [`PATH`] answers.
+#[derive(Deserialize)]
+struct Wire {
+    sub: String,
+    #[serde(default)]
+    email: Option<String>,
+    roles: Vec<String>,
+    #[serde(default)]
+    waiting: Waiting,
+}
+
+/// What the app says when it couldn't read the account.
+pub const UNREADABLE: &str =
+    "Blue Eel couldn't read your account. Check the connection and sign in again.";
+
+/// What it says when the server refused a token it had just been given.
+pub const REFUSED: &str = "Blue Eel's server didn't accept this sign-in. Sign in again, and tell Jim if it happens twice.";
+
+impl Account {
+    /// What the Worker's `status` and `body` mean, for the account whose
+    /// access token is `token`.
+    ///
+    /// # Errors
+    ///
+    /// A sentence for the person when the answer isn't an account.
+    pub fn from_answer(status: i64, body: &str, token: String) -> Result<Account, String> {
+        match status {
+            200 => {
+                let wire: Wire = serde_json::from_str(body).map_err(|_| UNREADABLE.to_owned())?;
+                if wire.sub.is_empty() {
+                    return Err(UNREADABLE.to_owned());
+                }
+                Ok(Account {
+                    sub: wire.sub,
+                    email: wire.email.filter(|e| !e.trim().is_empty()),
+                    roles: wire.roles.iter().filter_map(|r| Role::parse(r)).collect(),
+                    waiting: wire.waiting,
+                    starting: Vec::new(),
+                    token: Token(token),
+                })
+            }
+            401 => Err(REFUSED.to_owned()),
+            _ => Err(UNREADABLE.to_owned()),
+        }
+    }
+
+    /// Whether the Worker says the account holds `role`.
+    #[must_use]
+    pub fn holds(&self, role: Role) -> bool {
+        self.roles.contains(&role)
+    }
+
+    /// Whether the chip offers `role`: held, or picked on the welcome page.
+    #[must_use]
+    pub fn offers(&self, role: Role) -> bool {
+        self.holds(role) || self.starting.contains(&role)
+    }
+
+    /// What the chip calls them: their verified email, or nothing (the chip
+    /// then shows the role's word).
+    #[must_use]
+    pub fn name(&self) -> String {
+        self.email.clone().unwrap_or_default()
+    }
+
+    /// Where a sign-in with no page to go back to lands (decision 0008
+    /// item 9): the home of the role picked on this device (`chosen`, from
+    /// the chip) if the account still holds it, or of its first role; for
+    /// an account with no role yet, the request page while one waits, and
+    /// otherwise the welcome page. An educator, with no pages yet, lands
+    /// at the start rather than being asked again.
+    #[must_use]
+    pub fn home(&self, chosen: Option<&str>) -> Route {
+        let open = Actor::open(&Phase::Off, Some(self));
+        match Actor::pick(&open, chosen) {
+            Actor::Account { .. } if self.waiting.my_expert_request.is_some() => Route::Experts {},
+            Actor::Account { .. } if self.holds(Role::Educator) => Route::Home {},
+            actor => actor.first_route(),
+        }
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// An account holding `roles`, for the tests.
+    pub fn holding(roles: &[Role]) -> Account {
+        Account {
+            sub: "auth0|1".into(),
+            email: Some("ana@example.com".into()),
+            roles: roles.to_vec(),
+            waiting: Waiting::default(),
+            starting: Vec::new(),
+            token: Token("t".into()),
+        }
+    }
+
+    fn parse(body: &str) -> Result<Account, String> {
+        Account::from_answer(200, body, "t".into())
+    }
+
+    #[test]
+    fn the_worker_names_every_role_and_what_waits() {
+        let account = parse(
+            r#"{"sub":"auth0|1","email":"ana@example.com","roles":["admin","guardian"],"waiting":{"expert_requests":2}}"#,
+        )
+        .unwrap();
+        assert_eq!(account.roles, vec![Role::Admin, Role::Guardian]);
+        assert_eq!(account.waiting.expert_requests, Some(2));
+        assert_eq!(account.name(), "ana@example.com");
+        assert_eq!(account.home(None), Route::Experts {});
+        // The role last picked on this device wins while the account holds it.
+        assert_eq!(account.home(Some("Guardian")), Route::MyLearners {});
+        assert_eq!(account.home(Some("Expert")), Route::Experts {});
+    }
+
+    #[test]
+    fn a_new_account_lands_on_welcome_and_a_waiting_request_on_its_page() {
+        let new = parse(r#"{"sub":"auth0|1","roles":[],"waiting":{}}"#).unwrap();
+        assert_eq!(new.home(None), Route::Welcome {});
+        assert_eq!(new.name(), "");
+        let asked =
+            parse(r#"{"sub":"auth0|1","roles":[],"waiting":{"my_expert_request":5}}"#).unwrap();
+        assert_eq!(asked.home(None), Route::Experts {});
+        // An educator has no pages yet: home, not asked again.
+        let educator = parse(r#"{"sub":"auth0|1","roles":["educator"],"waiting":{}}"#).unwrap();
+        assert_eq!(educator.home(None), Route::Home {});
+    }
+
+    #[test]
+    fn each_role_lands_on_its_home() {
+        assert_eq!(
+            holding(&[Role::Expert]).home(None),
+            Route::SharedLearners {}
+        );
+        assert_eq!(holding(&[Role::Guardian]).home(None), Route::MyLearners {});
+        let mut picked = holding(&[]);
+        picked.starting.push(Role::Guardian);
+        assert!(picked.offers(Role::Guardian) && !picked.holds(Role::Guardian));
+        assert_eq!(picked.home(None), Route::MyLearners {});
+    }
+
+    #[test]
+    fn unknown_roles_are_skipped_and_anything_else_is_not_an_account() {
+        let later = parse(r#"{"sub":"auth0|1","roles":["teacher_of_the_year","expert"]}"#).unwrap();
+        assert_eq!(later.roles, vec![Role::Expert]);
+        for (status, body) in [
+            (200, "not json"),
+            (200, r#"{"sub":"","roles":[]}"#),
+            (200, r#"{"roles":["admin"]}"#),
+            (503, r#"{"error":"your account could not be read"}"#),
+            (-1, ""),
+        ] {
+            assert_eq!(
+                Account::from_answer(status, body, "t".into()),
+                Err(UNREADABLE.to_owned()),
+                "{status} {body}"
+            );
+        }
+        assert_eq!(
+            Account::from_answer(401, "", "t".into()),
+            Err(REFUSED.to_owned())
+        );
+    }
+
+    #[test]
+    fn the_token_never_shows_in_debug_output() {
+        assert!(!format!("{:?}", holding(&[])).contains("\"t\""));
+    }
+}

@@ -2,15 +2,18 @@
 //! them (sparkhill decision 0007, items 1 and 2).
 //!
 //! The actor comes from what this page load already knows: a guardian's
-//! timed learner session ([`Phase`]) and an expert's sign-in on the
-//! `/experts` page. It only decides what the app shows; the Worker still
-//! checks every call (standards decision 0044).
+//! timed learner session ([`Phase`]) and the signed-in account, whose
+//! roles the API Worker named after the one sign-in ([`Account`], sparkhill
+//! decision 0008 item 3), never the button that was pressed. It only
+//! decides what the app shows; the Worker still checks every call
+//! (standards decision 0044).
 //!
 //! The role picked from the chip is kept on the device under [`ROLE_KEY`]
 //! (a word, no personal data), so the next page load opens as it, if it
 //! is still open there (item 1).
 
 use crate::Route;
+use crate::account::{Account, Role};
 use crate::learner_session::Phase;
 use crate::progress::js_string;
 
@@ -44,27 +47,27 @@ pub enum Actor {
     Guest,
     /// A guardian signed in on this device, with no learner practicing.
     Guardian,
+    /// A signed-in account holding no role Blue Eel has pages for yet: a
+    /// new account, which the welcome page asks what brings it here
+    /// (decision 0008 item 4). `name` is its verified email, if any.
+    Account { name: String },
     /// A learner's timed session is running (decision 0006 item 4), with
     /// the name and picture their guardian gave them.
     Learner { name: String, avatar: String },
-    /// A domain expert signed in on `/experts`.
+    /// A domain expert the admin appointed.
     Expert { name: String },
-    /// The admin signed in on `/experts`.
+    /// Blue Eel's admin.
     Admin { name: String },
 }
 
-/// The roles a signed-in expert holds, as the experts' pages read them.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ExpertRole {
-    pub name: String,
-    pub admin: bool,
-}
-
 impl Actor {
-    /// Every role open on this device right now, the default one first.
-    /// A learner session hides every other role until it ends.
+    /// Every role open on this device right now, the default one first:
+    /// each role the signed-in `account` holds (or picked on the welcome
+    /// page), in the Worker's order. A learner session hides every other
+    /// role until it ends; a guardian who turned guardian features back on
+    /// during one is a guardian.
     #[must_use]
-    pub fn open(phase: &Phase, expert: Option<&ExpertRole>) -> Vec<Actor> {
+    pub fn open(phase: &Phase, account: Option<&Account>) -> Vec<Actor> {
         if let Phase::Locked { session, .. } = phase {
             return vec![Actor::Learner {
                 name: session.nickname.clone(),
@@ -72,22 +75,27 @@ impl Actor {
             }];
         }
         let mut open = Vec::new();
-        if let Some(expert) = expert {
-            open.push(if expert.admin {
-                Actor::Admin {
-                    name: expert.name.clone(),
-                }
-            } else {
-                Actor::Expert {
-                    name: expert.name.clone(),
-                }
-            });
+        if let Some(account) = account {
+            let name = account.name();
+            if account.holds(Role::Admin) {
+                open.push(Actor::Admin { name });
+            } else if account.holds(Role::Expert) {
+                open.push(Actor::Expert { name });
+            }
+            if account.offers(Role::Guardian) {
+                open.push(Actor::Guardian);
+            }
         }
-        if matches!(phase, Phase::Choosing { .. } | Phase::Unlocked { .. }) {
+        if matches!(phase, Phase::Unlocked { .. }) && !open.contains(&Actor::Guardian) {
             open.push(Actor::Guardian);
         }
         if open.is_empty() {
-            open.push(Actor::Guest);
+            open.push(match account {
+                Some(account) => Actor::Account {
+                    name: account.name(),
+                },
+                None => Actor::Guest,
+            });
         }
         open
     }
@@ -109,6 +117,7 @@ impl Actor {
         match self {
             Actor::Guest => "This device",
             Actor::Guardian => "Guardian",
+            Actor::Account { .. } => "Signed in",
             Actor::Learner { .. } => "Learner",
             Actor::Expert { .. } => "Expert",
             Actor::Admin { .. } => "Admin",
@@ -121,7 +130,10 @@ impl Actor {
         match self {
             Actor::Guest => "Guest".into(),
             Actor::Guardian => "Grown-up".into(),
-            Actor::Learner { name, .. } | Actor::Expert { name } | Actor::Admin { name } => {
+            Actor::Learner { name, .. }
+            | Actor::Account { name }
+            | Actor::Expert { name }
+            | Actor::Admin { name } => {
                 if name.trim().is_empty() {
                     self.role().into()
                 } else {
@@ -149,10 +161,12 @@ impl Actor {
         !matches!(self, Actor::Guest | Actor::Learner { .. })
     }
 
-    /// The left bar's sections for this role (decision 0007 item 2), in
-    /// order. A learner has none: their session is only practice (item 5).
-    /// An expert's views are their own (phase 3): the experts' modes are
-    /// in their Practice lab, not in Practice settings.
+    /// The left bar's sections for this role (decision 0007 item 2, as
+    /// decision 0008 item 9 changed it), in order. A learner has none:
+    /// their session is only practice (item 5). An expert's views are
+    /// their own (phase 3): the experts' modes are in their Practice lab,
+    /// not in Practice settings. A guardian's bar leads with their home,
+    /// My learners.
     #[must_use]
     pub fn sections(&self) -> Vec<Section> {
         let expert = Section {
@@ -161,6 +175,8 @@ impl Actor {
         };
         match self {
             Actor::Learner { .. } => Vec::new(),
+            // `../blue_eel_cloudflare/tests/config.rs` reads a guest's views
+            // from here, up to the next arm, for llms.txt.
             Actor::Guest => vec![
                 Section {
                     title: "Practice",
@@ -173,8 +189,16 @@ impl Actor {
             ],
             Actor::Guardian => vec![Section {
                 title: "Guardian",
-                views: vec![View::StartSession, View::MyLearners, View::Sharing],
+                views: vec![View::MyLearners, View::StartSession, View::Sharing],
             }],
+            Actor::Account { .. } => {
+                let mut sections = vec![Section {
+                    title: "Get started",
+                    views: vec![View::Welcome],
+                }];
+                sections.extend(Actor::Guest.sections().into_iter().take(1));
+                sections
+            }
             Actor::Expert { .. } => vec![expert],
             Actor::Admin { .. } => vec![
                 Section {
@@ -186,8 +210,9 @@ impl Actor {
         }
     }
 
-    /// Where this role starts after signing in: the admin on Experts, an
-    /// expert on the learners shared with them, anyone else at home.
+    /// This role's home (decision 0008 item 9): the admin on Experts, an
+    /// expert on the learners shared with them, a guardian on My learners,
+    /// a new account on the welcome page, a guest on Letter Practice.
     #[must_use]
     pub fn first_route(&self) -> Route {
         self.sections()
@@ -217,6 +242,9 @@ pub enum View {
     /// What an account adds (sparkhill decision 0008 item 9).
     GrownUps,
     SignIn,
+    /// A signed-in account's one question, and Add a role (decision 0008
+    /// item 4).
+    Welcome,
     StartSession,
     MyLearners,
     Sharing,
@@ -244,7 +272,7 @@ impl View {
 
     /// Every view, for the tests that check each has words and a route.
     #[cfg(test)]
-    pub const ALL: [View; 17] = [
+    pub const ALL: [View; 18] = [
         View::Letter,
         View::Word,
         View::Capital,
@@ -252,6 +280,7 @@ impl View {
         View::Experts,
         View::GrownUps,
         View::SignIn,
+        View::Welcome,
         View::StartSession,
         View::MyLearners,
         View::Sharing,
@@ -274,6 +303,7 @@ impl View {
             View::Experts => Route::Experts {},
             View::GrownUps => Route::GrownUps {},
             View::SignIn => Route::SignIn {},
+            View::Welcome => Route::Welcome {},
             View::StartSession => Route::StartSession {},
             View::MyLearners => Route::MyLearners {},
             View::Sharing => Route::Sharing {},
@@ -298,6 +328,7 @@ impl View {
             View::Experts => "Experts",
             View::GrownUps => "What an account adds",
             View::SignIn => "Sign in",
+            View::Welcome => "Add a role",
             View::StartSession => "Start a session",
             View::MyLearners => "My learners",
             View::Sharing => "Sharing",
@@ -321,7 +352,8 @@ impl View {
             View::Settings => "Who is practicing, what and how",
             View::Experts => "Appoint Blue Eel's domain experts",
             View::GrownUps => "For parents, educators and experts",
-            View::SignIn => "For a guardian, or one of Blue Eel's experts",
+            View::SignIn => "One sign-in, or a free account, for every grown-up",
+            View::Welcome => "Guardian, educator or expert: pick what brings you here",
             View::StartSession => "Who practices, what, and for how long",
             View::MyLearners => "Add learners and invite another guardian",
             View::Sharing => "Share a learner's practice with an expert",
@@ -339,6 +371,7 @@ impl View {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::account::tests::holding;
     use crate::learner_session::{Page, Session};
 
     fn session() -> Session {
@@ -380,11 +413,7 @@ mod tests {
             session: session(),
             token: None,
         };
-        let expert = ExpertRole {
-            name: "Rivera".into(),
-            admin: false,
-        };
-        let open = Actor::open(&phase, Some(&expert));
+        let open = Actor::open(&phase, Some(&holding(&[Role::Expert])));
         assert_eq!(
             open,
             vec![Actor::Learner {
@@ -407,11 +436,7 @@ mod tests {
             token: "t".into(),
             page: Page::default(),
         };
-        let admin = ExpertRole {
-            name: "Jim".into(),
-            admin: true,
-        };
-        let open = Actor::open(&phase, Some(&admin));
+        let open = Actor::open(&phase, Some(&holding(&[Role::Admin, Role::Guardian])));
         assert_eq!(open.len(), 2);
         assert_eq!(Actor::pick(&open, None).role(), "Admin");
         assert_eq!(Actor::pick(&open, Some("Guardian")), Actor::Guardian);
@@ -424,8 +449,48 @@ mod tests {
         assert!(!views(&admin).contains(&View::Settings));
         assert_eq!(
             views(&Actor::Guardian),
-            vec![View::StartSession, View::MyLearners, View::Sharing]
+            vec![View::MyLearners, View::StartSession, View::Sharing]
         );
+        assert_eq!(Actor::Guardian.first_route(), Route::MyLearners {});
+    }
+
+    #[test]
+    fn the_chip_offers_the_accounts_roles_not_a_button_pressed() {
+        let signed_in = Phase::Choosing {
+            token: "t".into(),
+            page: Page::default(),
+        };
+        // A new account: no role yet, so the welcome page.
+        let new = Actor::open(&signed_in, Some(&holding(&[])));
+        assert_eq!(
+            new,
+            vec![Actor::Account {
+                name: "ana@example.com".into()
+            }]
+        );
+        assert!(new[0].signed_in());
+        assert_eq!(new[0].first_route(), Route::Welcome {});
+        assert!(views(&new[0]).contains(&View::Letter));
+        // Picking guardian there opens the guardian's views for its first run.
+        let mut picked = holding(&[]);
+        picked.starting.push(Role::Guardian);
+        assert_eq!(
+            Actor::open(&signed_in, Some(&picked)),
+            vec![Actor::Guardian]
+        );
+        // An educator has no pages yet, so is offered nothing more.
+        assert_eq!(
+            Actor::open(&signed_in, Some(&holding(&[Role::Educator])))[0].role(),
+            "Signed in"
+        );
+        // Signed in to a phase that no longer says guardian is not one.
+        assert_eq!(Actor::open(&signed_in, None), vec![Actor::Guest]);
+        // A guardian who turned features back on during a session.
+        let unlocked = Phase::Unlocked {
+            session: session(),
+            token: "t".into(),
+        };
+        assert_eq!(Actor::open(&unlocked, None), vec![Actor::Guardian]);
     }
 
     #[test]

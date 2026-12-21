@@ -82,7 +82,7 @@ is the prerendered page.
    then a second card on `/experts` in the experts' stylesheet; a reload
    signs them out without a word. Screens `phone-sign-in.png`,
    `phone-experts.png`, `expert-desktop-experts.png`.
-   [blue-eel-journeys-2-one-sign-in.md](../../issues/blue-eel-journeys-2-one-sign-in.md) (absorbed the one-expert-sign-in to-do, decision 0008)
+   Done: one sign-in for every grown-up ([decision 0008](../decisions/0008-journeys-by-actor.md) item 3).
 
 Screenshots, `walk.json` and the walk scripts are in the audit inbox
 folder (`/mnt/project-files/audits/inbox/2026-12-19-blueeel-live-ux-sparkhill/`),

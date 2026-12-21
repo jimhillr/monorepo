@@ -92,10 +92,10 @@ const EXPERT_VIEWS: [RegExp, string][] = [
 ];
 
 test('no serious accessibility problem on the experts\' views @req:SPRK-007 @eval:no-serious-axe-findings', async ({ page }) => {
-  // Signed out, an expert's view asks them to sign in.
+  // Signed out, an expert's view says what it is for and asks them to sign in.
   await mockExpert(page);
   await page.goto('/practice-lab');
-  await expect(page.getByRole('button', { name: 'Sign in with jimhillr' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   await expectAccessible(page, 'expert sign-in');
 
   await page.goto('/');

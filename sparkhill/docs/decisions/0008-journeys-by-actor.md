@@ -119,8 +119,8 @@ flowchart TD
    and anything waiting for it (an invitation, a request to approve, an
    expert request's state). The chip then offers exactly those roles.
    The sign-in asks Auth0 for the least any role needs; a role's first
-   run asks for anything more. This replaces
-   [the one-expert-sign-in to-do](../../issues/blue-eel-journeys-2-one-sign-in.md).
+   run asks for anything more. This replaced the one-expert-sign-in
+   to-do.
 
 4. **A new account is asked one question: what brings you here?**
    `/welcome` shows three choices: **I'm a parent or guardian**, **I
@@ -294,8 +294,9 @@ set on 2026-12-20:
 1. The landing page and guest invitations (items 1, 2 and 10), built
    with the visitor's journey test; its to-do is closed. No Worker
    change, so it ran beside the rest.
-2. [One sign-in and the welcome page](../../issues/blue-eel-journeys-2-one-sign-in.md)
-   (items 3, 4, 9 and 10).
+2. One sign-in and the welcome page (items 3, 4 and 9, and the reload
+   half of 10), built: the app's `account.rs` and the API Worker's
+   `account.rs`.
 3. [The guardian's first run](../../issues/blue-eel-journeys-3-guardian-first-run.md)
    (item 5).
 4. [Invitations](../../issues/blue-eel-journeys-4-invitations.md)

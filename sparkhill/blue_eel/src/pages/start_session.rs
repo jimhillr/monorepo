@@ -5,8 +5,9 @@
 //! until the time is up (decision 0006 item 4).
 
 use crate::Route;
-use crate::components::learner_session::{Picture, SessionState, call, guardian_sign_in};
+use crate::components::learner_session::{Picture, SessionState, call};
 use crate::components::page_head::{self, PageHead};
+use crate::components::sign_in_here::SignInHere;
 use crate::learner_session::{self as session, Learner, Phase, Session};
 use crate::modes::{self, ModeDeclaration};
 use crate::settings::{self, Settings};
@@ -102,11 +103,9 @@ pub fn StartSession() -> Element {
             match phase {
                 Phase::Choosing { token, .. } => rsx! { SessionForm { token } },
                 Phase::Off => rsx! {
-                    p { style: "margin: 0;",
-                        "Sign in as a guardian to let one of your learners practice for a set time. Until the time is up, only practice is open, and Blue Eel signs you out at the end."
-                    }
-                    if (state.available)() {
-                        button { r#type: "button", style: BUTTON, onclick: move |_| guardian_sign_in(state.problem), "Guardian sign-in" }
+                    SignInHere {
+                        purpose: "Where a guardian lets one of their learners practice for a set time. Until the time is up, only practice is open, and Blue Eel signs you out at the end. Sign in to start one.",
+                        back: Route::StartSession {},
                     }
                 },
                 Phase::Locked { session, .. } | Phase::Unlocked { session, .. } => rsx! {

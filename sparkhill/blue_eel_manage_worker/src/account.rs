@@ -1,0 +1,252 @@
+//! `GET /api/me`: Blue Eel's one answer to "who is this account"
+//! (sparkhill decision 0008 item 3). After the one sign-in, Blue Eel asks
+//! this once and builds the header's chip from it: every role the account
+//! holds and what is waiting for it, never from which button was pressed.
+//!
+//! The roles come from where Blue Eel already keeps them:
+//!
+//! - **admin** and **expert** from Blue Eel's access schema ([`crate::access`]):
+//!   the admin may `appoint`, an appointed domain expert may `tune`. The
+//!   admin's role includes the expert's views, so an admin is listed as
+//!   `admin` only.
+//! - **guardian** and **educator** from the adult question
+//!   ([`crate::guardians`], decision 0006 item 2): what the adult
+//!   confirmed. Someone who answered as a child holds neither, ever.
+//!
+//! What is waiting: for the admin, how many people ask to be experts; for
+//! anyone else, their own request to be one while it waits. Invitations
+//! join this answer when they are built (decision 0008 item 8).
+//!
+//! Every signed-in account gets a 200, with no roles for a new one, so
+//! Blue Eel can open the welcome page (item 4). It never carries a
+//! learner, and the email only as Auth0 verified it, for the person's own
+//! chip.
+
+use auth_sdk_access_ui::server;
+use auth_sdk_authz::access::{Access, AccessStore};
+use auth_sdk_token_check::User;
+use serde::{Deserialize, Serialize};
+
+use crate::access::permissions;
+use crate::api::ApiResponse;
+use crate::feedback::store::FeedbackDb as Db;
+use crate::guardians::adult_of;
+
+/// The route's path, shared with Blue Eel's `src/account.rs`.
+pub const PATH: &str = "/api/me";
+
+/// What the 503 says when either half can't be read: a partial answer
+/// would show someone fewer roles than they hold.
+pub const UNREADABLE: &str = "your account could not be read; try again in a minute";
+
+/// A role an account holds, in the order the chip offers them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    /// Blue Eel's admin: appoints the experts, and has every expert view.
+    Admin,
+    /// A domain expert the admin appointed.
+    Expert,
+    /// A learner's parent or legal guardian, by the adult question.
+    Guardian,
+    /// Someone who teaches, by the adult question. Blue Eel has no
+    /// educator pages yet (the educators to-do); the answer says so anyway.
+    Educator,
+}
+
+/// What is waiting for the account.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Waiting {
+    /// The admin only: how many people are asking to be experts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expert_requests: Option<usize>,
+    /// Their own request to be an expert, while it waits: when they asked
+    /// (seconds since the Unix epoch).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub my_expert_request: Option<u64>,
+}
+
+/// The answer to `GET` [`PATH`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Account {
+    /// Their Auth0 user ID, so the app can tell the answer is about the
+    /// token it sent.
+    pub sub: String,
+    /// The email Auth0 verified, from the token, for their own chip.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
+    pub roles: Vec<Role>,
+    pub waiting: Waiting,
+}
+
+/// `GET` [`PATH`] for a signed-in `user`, with Blue Eel's access and
+/// database.
+pub async fn answer<S: AccessStore, D: Db>(
+    user: &User,
+    access: &Access<S>,
+    db: Option<&D>,
+    now: u64,
+) -> ApiResponse {
+    let Some(db) = db else {
+        return ApiResponse::error(503, UNREADABLE);
+    };
+    // Keeps an appointee's row on their current verified email, so the
+    // Experts page names them as they sign in now. A store error only
+    // leaves the old email.
+    if let Some(email) = &user.email {
+        let _ = server::signed_in(access, &user.sub, email).await;
+    }
+    let Ok(adult) = adult_of(db, &user.sub).await else {
+        return ApiResponse::error(503, UNREADABLE);
+    };
+    let can = permissions(access, &user.sub).await;
+    let mut roles = Vec::new();
+    let mut waiting = Waiting::default();
+    if can.appoint {
+        roles.push(Role::Admin);
+        waiting.expert_requests = server::waiting(access, &user.sub, now).await;
+    } else if can.tune {
+        roles.push(Role::Expert);
+    } else {
+        waiting.my_expert_request = access.my_request(&user.sub, now).await.ok().flatten();
+    }
+    if let Some(adult) = adult.filter(|a| a.blocked == 0) {
+        if adult.guardian != 0 {
+            roles.push(Role::Guardian);
+        }
+        if adult.educator != 0 {
+            roles.push(Role::Educator);
+        }
+    }
+    let account = Account {
+        sub: user.sub.clone(),
+        email: user.email.clone(),
+        roles,
+        waiting,
+    };
+    ApiResponse::json(200, &serde_json::json!(account))
+}
+
+#[cfg(test)]
+mod tests {
+    use auth_sdk_authz::access::MemoryStore;
+
+    use super::*;
+    use crate::access::load;
+    use crate::access::tests::{ADMIN, NOW, run, with_expert};
+    use crate::feedback::tests::Sqlite;
+    use crate::guardians::consent::{Consent, Notice};
+    use crate::guardians::{Request, handle};
+
+    fn user(sub: &str) -> User {
+        User {
+            sub: sub.into(),
+            email: Some(format!("{}@example.com", &sub[6..])),
+        }
+    }
+
+    fn account(sub: &str, access: &Access<MemoryStore>, db: &Sqlite) -> Account {
+        let answer = run(answer(&user(sub), access, Some(db), NOW));
+        assert_eq!(answer.status, 200, "{}", answer.body);
+        serde_json::from_str(&answer.body).unwrap()
+    }
+
+    /// Answers the adult question as `role`, born in `year`.
+    fn confirm(db: &Sqlite, sub: &str, role: &str, year: u16) {
+        let mut consent = Consent::committed().unwrap();
+        consent.reviewed = true;
+        consent.countries = vec!["US".into()];
+        let body = format!(
+            r#"{{"action":"confirm_adult","role":"{role}","birth_year":{year},"notice":{}}}"#,
+            Notice::committed().unwrap().version
+        );
+        let answer = run(handle(
+            db,
+            &consent,
+            Request {
+                sub,
+                verified: true,
+                method: "POST",
+                body: &body,
+                now: NOW,
+                country: Some("US"),
+                random: &[3; 32],
+            },
+        ));
+        assert!(
+            answer.status == 200 || answer.status == 403,
+            "{}",
+            answer.body
+        );
+    }
+
+    #[test]
+    fn a_new_account_holds_no_role_and_nothing_waits() {
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
+        let db = Sqlite::new();
+        let pat = account("auth0|pat", &access, &db);
+        assert_eq!(pat.roles, Vec::<Role>::new());
+        assert_eq!(pat.waiting, Waiting::default());
+        assert_eq!(pat.email.as_deref(), Some("pat@example.com"));
+        let raw = run(answer(&user("auth0|pat"), &access, Some(&db), NOW)).body;
+        assert_eq!(
+            raw,
+            r#"{"email":"pat@example.com","roles":[],"sub":"auth0|pat","waiting":{}}"#
+        );
+    }
+
+    #[test]
+    fn the_admin_is_listed_once_and_sees_who_is_waiting() {
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
+        run(access.ask("auth0|pat", "pat@example.com", NOW)).unwrap();
+        let db = Sqlite::new();
+        let owner = account("auth0|owner", &access, &db);
+        assert_eq!(owner.roles, vec![Role::Admin]);
+        assert_eq!(owner.waiting.expert_requests, Some(1));
+        // Pat's own request is waiting for them.
+        let pat = account("auth0|pat", &access, &db);
+        assert_eq!(pat.roles, Vec::<Role>::new());
+        assert_eq!(pat.waiting.my_expert_request, Some(NOW));
+    }
+
+    #[test]
+    fn one_account_holds_every_role_it_has() {
+        let access = with_expert();
+        let db = Sqlite::new();
+        confirm(&db, "auth0|expert", "guardian", 1980);
+        let ana = account("auth0|expert", &access, &db);
+        assert_eq!(ana.roles, vec![Role::Expert, Role::Guardian]);
+        assert_eq!(ana.waiting, Waiting::default());
+        confirm(&db, "auth0|teach", "educator", 1975);
+        assert_eq!(
+            account("auth0|teach", &access, &db).roles,
+            vec![Role::Educator]
+        );
+    }
+
+    #[test]
+    fn someone_who_answered_as_a_child_holds_no_adult_role() {
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
+        let db = Sqlite::new();
+        confirm(&db, "auth0|kid", "guardian", 2016);
+        assert_eq!(account("auth0|kid", &access, &db).roles, Vec::<Role>::new());
+    }
+
+    #[test]
+    fn without_the_database_it_is_a_503_not_fewer_roles() {
+        let access = with_expert();
+        let none: Option<&Sqlite> = None;
+        let answer = run(answer(&user("auth0|expert"), &access, none, NOW));
+        assert_eq!(answer.status, 503);
+        assert!(answer.body.contains(UNREADABLE));
+    }
+
+    #[test]
+    fn roles_read_as_the_app_reads_them() {
+        assert_eq!(
+            serde_json::to_string(&[Role::Admin, Role::Expert, Role::Guardian, Role::Educator])
+                .unwrap(),
+            r#"["admin","expert","guardian","educator"]"#
+        );
+    }
+}

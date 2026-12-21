@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './csp';
-import { goToView } from './settings-panel';
+import { mockAccount } from './account';
 import { trace } from './trace';
 
 /**
@@ -35,6 +35,7 @@ async function mock(page: Page, guardianOf = ['l-robin']): Promise<Seen> {
   const seen: Seen = { authorize: [], worker: [], logouts: 0 };
   await page.clock.install({ time: START });
   await page.addInitScript(() => localStorage.setItem('blueeel.dev.guardian', 'on'));
+  await mockAccount(page, { roles: () => ['guardian'] });
 
   await page.route(`${AUTH0}/authorize**`, async (route) => {
     const url = new URL(route.request().url());
@@ -84,14 +85,13 @@ async function mock(page: Page, guardianOf = ['l-robin']): Promise<Seen> {
 }
 
 /**
- * Signs a guardian in from the Sign in view, which opens Start a session
- * (sparkhill decision 0007 item 4), and starts `learner`'s session on the
+ * Signs a guardian in from Start a session, which the sign-in comes back to
+ * (sparkhill decision 0008 item 9), and starts `learner`'s session on the
  * letters.
  */
 async function startSession(page: Page, minutes: string, learner = 'Robin') {
-  await page.goto('/');
-  await goToView(page, /Sign in/);
-  await page.getByRole('button', { name: 'Guardian sign-in' }).click();
+  await page.goto('/session');
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
   const form = page.getByRole('region', { name: 'Start a session' });
   await expect(form.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
   await form.getByRole('radio', { name: learner, exact: true }).check();

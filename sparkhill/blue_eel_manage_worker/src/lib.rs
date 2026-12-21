@@ -21,6 +21,7 @@
 //! Workers runtime.
 
 pub mod access;
+pub mod account;
 pub mod api;
 pub mod feedback;
 pub mod guard;

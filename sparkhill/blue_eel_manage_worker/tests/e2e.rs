@@ -3,9 +3,9 @@
 //! stand-in assets folder, points it at a stand-in Auth0 tenant (a JWKS
 //! served from this test, with a key made by `openssl`), gives it the
 //! admin's relationship and, in a local D1 with `migrations/` applied, one
-//! appointed expert, and checks that only their correctly signed tokens get
-//! past `/api/me`, each with what they may do, and that only the admin
-//! opens the Experts page.
+//! appointed expert, and checks that only correctly signed tokens get past
+//! `/api/me`, each answered with the roles that account holds, and that
+//! only the admin opens the Experts page.
 //!
 //! Ignored by plain `cargo test` because it needs worker-build, wrangler and
 //! openssl; `mise run ci` runs it with `cargo test --test e2e -- --ignored`
@@ -270,7 +270,7 @@ fn experts_page(
             "/api/me",
             from_blue_eel,
             200,
-            "\"appoint\":true",
+            "\"roles\":[\"admin\"]",
         ),
         (
             "me, from another site",
@@ -519,7 +519,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
             "admin",
             bearer(sign(&dir, "tenant", "k1", &owner)?),
             200,
-            r#""appoint":true,"sub":"auth0|owner","tune":true,"waiting":0"#,
+            r#""roles":["admin"],"sub":"auth0|owner","waiting":{"expert_requests":0}"#,
         ),
         (
             "domain expert",
@@ -530,7 +530,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
                 &claims("auth0|expert", AUDIENCE, now + 3600),
             )?),
             200,
-            r#""appoint":false,"sub":"auth0|expert","tune":true"#,
+            r#""roles":["expert"],"sub":"auth0|expert""#,
         ),
         (
             "signed-in adult, not appointed",
@@ -540,8 +540,8 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
                 "k1",
                 &claims("auth0|parent", AUDIENCE, now + 3600),
             )?),
-            403,
-            "only Blue Eel's admin",
+            200,
+            r#""roles":[],"sub":"auth0|parent""#,
         ),
         (
             "another API",

@@ -12,22 +12,32 @@ and Blue Eel stays free, with no account.
 
 1. Open <https://blue-eel.jimhillr.com/experts> on a computer or tablet.
    A bigger screen shows the letters best.
-2. Select **Sign in with jimhillr** and sign in with your jimhillr
-   account. Blue Eel asks for your password every time, so a shared
-   computer never signs you in by itself.
-3. You land on **Learners shared with me** (the admin lands on
+2. Select **Sign in** and sign in with your jimhillr account. It is the
+   same sign-in every grown-up uses: Blue Eel asks its server which roles
+   your account holds, so there is no separate expert button. Blue Eel
+   asks for your password every time, so a shared computer never signs
+   you in by itself.
+3. You come back to the page you signed in from; from **Sign in** in the
+   left bar you land on **Learners shared with me** (the admin lands on
    **Experts**). The header's chip names you under **Expert** (or
-   **Admin**), and the left bar lists your views: **Learners shared with
+   **Admin**), with the email you signed in with, and the left bar lists your views: **Learners shared with
    me**, **Tracings**, **Feedback**, **Letters**, **Contact sheets**,
    **Setup links** and **Practice lab**; the admin also gets **Experts**
    above them. On a phone the left bar is behind the menu button at the
    top left. Each view has its own address, so Back works and you can
    bookmark one. Your sign-in lasts until you reload the page or sign
-   out.
+   out; after a reload Blue Eel says you were signed out, with a **Sign
+   in** button that brings you back to the same page.
 
-If the page says "You don't have access to these pages", your account
+If you are also a parent or guardian, the same account holds both roles:
+pick one from the chip's menu, and Blue Eel opens as that role next time
+on the same device.
+
+New to Blue Eel? Sign in (the same button makes a free account) and
+choose **I'm a reading or handwriting expert** on the welcome page. If
+the page says "You don't have access to these pages", your account
 hasn't been given access yet. Select **Request access**: Jim sees your
-request in the app, and once he approves it, reload the page. If the page
+request in the app, and once he approves it, sign in again. If the page
 says to ask the admin directly instead, tell Jim the email you signed in
 with.
 

@@ -73,17 +73,45 @@ different letter doesn't pass.
 ## Who you are using Blue Eel as
 
 The round button at the top right always says who is using Blue Eel and
-as what: **This device, Guest** when nobody is signed in, or a grown-up's
-role (**Guardian**, **Expert** or **Admin**), or the learner's name under
+as what: **This device, Guest** when nobody is signed in, a grown-up's
+role (**Guardian**, **Expert** or **Admin**), **Signed in** for a new
+account that hasn't picked one yet, or the learner's name under
 **Learner** while a learner session runs. The left bar (a rail beside the
 page on a tablet or computer, the menu at the top left on a phone) lists
 only that role's pages: a guest sees the practice levels, **Practice
 settings**, and under **Grown-ups**, **What an account adds** and **Sign
-in**; a guardian sees **Start a session**, **My
-learners** and **Sharing**. A grown-up with more than one role picks one
-from that button's menu, which also has **Sign out**, and Blue Eel opens
-as that role next time on the same device. A learner has no left bar at
-all.
+in**; a guardian sees **My learners**, **Start a
+session** and **Sharing**. A grown-up's roles come from their account,
+not from a button: one account can be a guardian and an expert, and
+picks one from that button's menu, which also has **Add a role** and
+**Sign out**. Blue Eel opens as the role picked last on the same device.
+A learner has no left bar at all.
+
+## How to sign in, or make an account
+
+Practice needs no account. A grown-up who wants more (a parent or
+guardian, a teacher, or a reading or handwriting expert) signs in once:
+
+1. Open **Sign in** in the left bar and press **Sign in or create an
+   account**. The same page signs you in with your jimhillr account or
+   makes a free one. Blue Eel asks for your passkey or password every
+   time, even if you signed in a minute ago.
+2. A new account is asked **What brings you here?**: **I'm a parent or
+   guardian** opens **My learners**, **I teach** opens **Practice
+   settings** (pick the letters or words, then share that page's address
+   with your class; class pages are on their way), and **I'm a reading or
+   handwriting expert** opens the page where you ask to join. **Carry on
+   as a guest** goes back to practice. **Add a role**, in the round
+   button's menu, asks the same question later.
+3. After that, signing in opens your role's home: **My learners** for a
+   guardian, **Learners shared with me** for an expert, **Experts** for
+   the admin. Signing in from a page (**My learners**, say) brings you
+   back to that page.
+
+Blue Eel keeps your sign-in only in the open page, never on the device.
+Reloading the page signs you out, and Blue Eel says so ("You were signed
+out when the page reloaded") with a **Sign in** button that brings you
+back to the same page.
 
 ## What an account adds
 
@@ -184,8 +212,8 @@ still get today's check. To try the new one on your own device:
    in the left bar; on a phone, open it with the menu button at the top
    left). Under **Student**, type a name of your own, so your practice is
    kept apart from any learner's, and press **Save**.
-2. Sign in as an expert (**Sign in** in the left bar, then **Expert
-   sign-in**) and open **Practice lab** in the left bar. The experts'
+2. Sign in with an expert's account (**Sign in** in the left bar) and
+   open **Practice lab** in the left bar. The experts'
    modes are there, under **For domain experts**, and nowhere else: the
    [experts' guide](experts.md#how-to-try-the-experts-modes-the-practice-lab)
    explains the lab.
@@ -296,17 +324,19 @@ A parent or guardian can add their learners and let one of them
 practice for a set time, all in Blue Eel:
 
 1. Open **Sign in** in the left bar (the round button at the top right
-   offers it too), press **Guardian sign-in** and sign in with your
-   jimhillr account. Blue Eel asks you to sign in (with your passkey, or
-   your password) every time, even if you signed in a minute ago. A
-   passkey is faster and safer: see
+   offers it too), press **Sign in or create an account** and sign in
+   with your jimhillr account (see
+   [How to sign in, or make an account](#how-to-sign-in-or-make-an-account)).
+   Blue Eel asks you to sign in (with your passkey, or your password)
+   every time, even if you signed in a minute ago. A passkey is faster
+   and safer: see
    [How to sign in with a passkey](../../auth_sdk/docs/user/README.md#how-to-sign-in-with-a-passkey).
-2. The first time, open **My learners** in the left bar: read what Blue
-   Eel keeps, answer the one question about you, and add each learner
-   with a nickname and a picture. You can also invite a second guardian
-   there, or join a learner with a code another guardian gave you.
-3. Open **Start a session** (Blue Eel opens it once you sign in) and set
-   it up: the **Learner** (their picture), **What to practice**
+2. The first time, choose **I'm a parent or guardian**. On **My
+   learners**, read what Blue Eel keeps, answer the one question about
+   you, and add each learner with a nickname and a picture. You can also
+   invite a second guardian there, or join a learner with a code another
+   guardian gave you. After that, signing in opens **My learners**.
+3. Open **Start a session** in the left bar and set it up: the **Learner** (their picture), **What to practice**
    (Letters, Words or Capitals), the **Sequence**, the **Technique** and
    **How long?** (15, 30, 45 or 60 minutes). The form says which expert
    setup, if any, the learner's practice already has. Press **Start**.
@@ -372,7 +402,9 @@ it too.
 ## Where Blue Eel's experts sign in
 
 Blue Eel's domain experts and its admin have their own pages in the app,
-at <https://blue-eel.jimhillr.com/experts> (also **Expert sign-in** on **Sign in** in the left bar). Learners and guardians never need them; the
+at <https://blue-eel.jimhillr.com/experts>. They sign in with the same
+**Sign in** as everyone else, and their account says they are experts.
+Learners and guardians never need those pages; the
 [experts' guide](experts.md) explains them.
 
 ## Getting help

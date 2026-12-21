@@ -22,7 +22,7 @@ site = "blue-eel.jimhillr.com"
 path = "/api/me"
 access = "site-only"
 sources = []
-notes = "Sign-in pass: who the adult is and what they may do in the experts' pages."
+notes = "Sign-in pass: who this account is, every role it holds and what is waiting for it (sparkhill decision 0008)."
 
 [[endpoint]]
 path = "/api/access"

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './csp';
-import { labPage, openLab, signInAsExpert } from './expert';
+import { labPage, mockExpert, openLab, signInAsExpert } from './expert';
 import { goToView, openLeftBar, openSettings, settingsPage } from './settings-panel';
 
 /**
@@ -35,7 +35,8 @@ test('an expert gets their own views and starts on the learners shared with them
   await page.goto('/');
   await signInAsExpert(page);
   await expect(page).toHaveURL(/\/shared-learners$/);
-  await expect(page.locator('.actor-name')).toHaveText('Ana');
+  // The chip names them by the email Auth0 verified: the one sign-in reads no ID token.
+  await expect(page.locator('.actor-name')).toHaveText('ana@example.com');
   expect(await viewNames(page)).toEqual([...EXPERT_VIEWS, 'Privacy', 'Sign out']);
 
   // Each view has its own address, so Back works.
@@ -104,11 +105,19 @@ test('the lab makes a setup link with the modes it shows', async ({ page }) => {
   await expect(labPage(page).getByLabel('Check')).toHaveValue('points');
 });
 
-test('an expert\'s view opened while signed out asks them to sign in', async ({ page }) => {
+test('an expert\'s view opened while signed out says what it is for, and signing in comes back to it', async ({ page }) => {
+  await mockExpert(page);
   await page.goto('/practice-lab');
-  await expect(page.getByRole('button', { name: 'Sign in with jimhillr' })).toBeVisible();
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { name: 'Practice lab' })).toBeVisible();
+  await expect(main).toContainText("try the experts' modes on this device");
   await expect(page.getByRole('group', { name: 'For domain experts' })).toHaveCount(0);
   await expect(settingsPage(page)).toHaveCount(0);
+  // The one sign-in, then back to this page (sparkhill decision 0008 item 9).
+  await main.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/practice-lab$/);
+  await expect(page.locator('.actor-role')).toHaveText('Expert');
+  await expect(page.getByRole('group', { name: 'For domain experts' })).toBeVisible();
 });
 
 // A 390 px phone (an iPhone 13) and a 1280 px desktop, where the Setup

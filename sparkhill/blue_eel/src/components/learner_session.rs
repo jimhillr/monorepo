@@ -4,7 +4,14 @@
 //! bar under it once a guardian has turned guardian features back on. A
 //! guardian starts a session from the Start a session view
 //! (`pages/start_session.rs`). Off unless [`learner_session::available`].
+//!
+//! It also runs the app's one sign-in (sparkhill decision 0008 item 3):
+//! on the load that finishes one, it asks the API Worker who the account
+//! is (`crate::account`) and opens the page the sign-in began on, or that
+//! account's home. After a reload it says the adult was signed out (item
+//! 10).
 
+use crate::account::{self, Account};
 use crate::learner_session::{self as session, Answer, Boot, Next, Phase};
 use design_system_icons::svg;
 use dioxus::document::eval;
@@ -26,6 +33,14 @@ pub struct SessionState {
     /// The device's clock (seconds), kept by [`SessionBar`] while a
     /// session runs, for the time left in the header.
     pub clock: Signal<u64>,
+    /// The signed-in account, on this page load only.
+    pub account: Signal<Option<Account>>,
+    /// The role picked from the chip or the welcome page, kept on the
+    /// device as a word (`actor::ROLE_KEY`).
+    pub role: Signal<Option<String>>,
+    /// The page reloaded while an adult was signed in (decision 0008 item
+    /// 10), until they sign in again or carry on.
+    pub reloaded: Signal<bool>,
 }
 
 impl SessionState {
@@ -37,6 +52,9 @@ impl SessionState {
             available: Signal::new(false),
             problem: Signal::new(None),
             clock: Signal::new(0),
+            account: Signal::new(None),
+            role: Signal::new(None),
+            reloaded: Signal::new(false),
         }
     }
 }
@@ -100,45 +118,52 @@ async fn start_up(
     match session::next(boot, now().await) {
         Next::Stay(phase) => state.phase.set(phase),
         Next::SignOut => finish(state, None).await,
-        Next::ReadLearners { token } => {
-            let answer = call(&token, None).await;
-            match session::page(&answer.body).filter(|_| answer.status == 200) {
-                Some(page) => {
-                    state.phase.set(Phase::Choosing { token, page });
-                    // A guardian signs in to start a session (decision
-                    // 0007 item 4).
-                    if let Some(nav) = nav {
-                        nav.push(crate::Route::StartSession {});
-                    }
-                }
-                None => state
-                    .problem
-                    .set(Some(session::problem(answer.status, &answer.body))),
-            }
+        Next::Reloaded => {
+            state.reloaded.set(true);
+            state.phase.set(Phase::Off);
         }
-        Next::Expert { token, who } => {
-            let who = crate::experts::access::SignedIn::from_who(who, token);
-            let access = crate::experts::ask_server(who).await;
-            // An expert starts on the learners shared with them, the admin
-            // on Experts (sparkhill decision 0007 item 2); anyone else
-            // sees why they can't, on /experts.
-            let first = match &access {
-                crate::experts::access::Access::Expert { name, admin, .. } => {
-                    let name = name.clone();
-                    if *admin {
-                        crate::actor::Actor::Admin { name }
-                    } else {
-                        crate::actor::Actor::Expert { name }
+        Next::Account { token, back } => {
+            let answer = Answer::parse(
+                &eval(&session::call_path_js(account::PATH, &token, None))
+                    .join::<String>()
+                    .await
+                    .unwrap_or_default(),
+            );
+            match Account::from_answer(answer.status, &answer.body, token.clone()) {
+                Ok(signed_in) => {
+                    let home = signed_in.home((state.role)().as_deref());
+                    if let Some(mut experts) = experts {
+                        experts
+                            .access
+                            .set(Some(crate::experts::access::Access::from_account(
+                                &signed_in,
+                            )));
                     }
-                    .first_route()
+                    state.account.set(Some(signed_in));
+                    state.phase.set(Phase::Choosing {
+                        token,
+                        page: session::Page::default(),
+                    });
+                    // Back to the page the sign-in began on, or this
+                    // account's home (decision 0008 item 9).
+                    let to = back
+                        .filter(|b| b != "/")
+                        .and_then(|b| b.parse::<crate::Route>().ok())
+                        .unwrap_or(home);
+                    if let Some(nav) = nav {
+                        nav.push(to);
+                    }
                 }
-                _ => crate::Route::Experts {},
-            };
-            if let Some(mut experts) = experts {
-                experts.access.set(Some(access));
-            }
-            if let Some(nav) = nav {
-                nav.push(first);
+                Err(words) => {
+                    if let Some(mut experts) = experts {
+                        experts
+                            .access
+                            .set(Some(crate::experts::access::Access::Unavailable(
+                                words.clone(),
+                            )));
+                    }
+                    state.problem.set(Some(words));
+                }
             }
         }
         Next::Unlock { session, token } => {
@@ -162,14 +187,14 @@ async fn start_up(
     }
 }
 
-/// Starts a guardian's sign-in at Auth0, which asks for the password
-/// again every time.
-pub fn guardian_sign_in(mut problem: Signal<Option<String>>) {
+/// Starts the one sign-in at Auth0 (decision 0008 item 3), which asks
+/// for the password again every time and offers to create an account,
+/// coming back to `back` afterwards.
+pub fn sign_in(mut problem: Signal<Option<String>>, back: &str) {
     problem.set(None);
+    let js = session::sign_in_js(back);
     spawn(async move {
-        let _ = eval(&session::sign_in_js(session::Purpose::Guardian))
-            .join::<String>()
-            .await;
+        let _ = eval(&js).join::<String>().await;
     });
 }
 
@@ -185,8 +210,10 @@ pub fn SessionBar() -> Element {
 
     let experts = try_use_context::<crate::experts::ExpertState>();
     // Only inside the router: the app always has one, a test may not.
-    let nav = try_use_context::<dioxus::router::RouterContext>().map(|_| navigator());
+    let router = try_use_context::<dioxus::router::RouterContext>();
+    let nav = router.as_ref().map(|_| navigator());
     use_future(move || async move { start_up(state, experts, nav).await });
+    let mut reloaded = state.reloaded;
 
     // The clock, while a session runs: the minutes left, then the end.
     use_resource(move || async move {
@@ -227,6 +254,29 @@ pub fn SessionBar() -> Element {
     rsx! {
         match phase() {
             Phase::Off | Phase::Choosing { .. } | Phase::Locked { .. } => rsx! {
+                if reloaded() && matches!(phase(), Phase::Off) {
+                    div {
+                        class: "signed-out-notice",
+                        role: "status",
+                        style: "display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 16px 0; padding: 8px 12px; background: #DFF1F4; color: #072A40; border-radius: 8px;",
+                        span { "You were signed out when the page reloaded." }
+                        button {
+                            r#type: "button",
+                            style: BUTTON_STYLE,
+                            onclick: move |_| {
+                                let here = router.as_ref().map_or_else(|| "/".to_owned(), dioxus::router::RouterContext::full_route_string);
+                                sign_in(problem, &here);
+                            },
+                            "Sign in"
+                        }
+                        button {
+                            r#type: "button",
+                            style: QUIET_BUTTON_STYLE,
+                            onclick: move |_| reloaded.set(false),
+                            "Carry on as a guest"
+                        }
+                    }
+                }
                 if let Some(words) = problem() {
                     p { class: "session-problem", role: "status", style: "margin: 8px 16px 0; color: #9B1C1C;", "{words}" }
                 }
@@ -270,7 +320,7 @@ pub fn LearnerHeader() -> Element {
                 r#type: "button",
                 class: "grown-up",
                 style: "background: white; color: #0E7A80; border: none; padding: 6px 12px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; white-space: nowrap;",
-                onclick: move |_| guardian_sign_in(state.problem),
+                onclick: move |_| sign_in(state.problem, "/"),
                 "Grown-up"
             }
         }

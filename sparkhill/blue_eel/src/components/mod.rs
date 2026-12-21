@@ -11,3 +11,4 @@ pub mod practice;
 pub mod settings_form;
 pub mod setup_prompt;
 pub mod share_panel;
+pub mod sign_in_here;

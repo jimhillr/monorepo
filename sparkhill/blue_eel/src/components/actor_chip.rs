@@ -1,7 +1,8 @@
 //! The header's actor chip (sparkhill decision 0007 item 1): who is using
 //! Blue Eel and as what, always shown. Its menu switches between the roles
-//! a signed-in adult holds on this device, offers Sign in to a guest and
-//! Sign out to an adult. A learner's chip shows their picture and has no
+//! a signed-in adult's account holds, offers Sign in to a guest, and Add a
+//! role (the welcome page, sparkhill decision 0008 item 4) and Sign out
+//! to an adult. A learner's chip shows their picture and has no
 //! menu: the Grown-up button beside it is the way back (decision 0006 item
 //! 4, decision 0007 item 5).
 
@@ -74,6 +75,7 @@ pub fn ActorChip(actor: Actor, open: Vec<Actor>, on_pick: EventHandler<&'static 
                     if !signed_in {
                         Link { to: Route::SignIn {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Sign in" }
                     } else {
+                        Link { to: Route::Welcome {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Add a role" }
                         button {
                             r#type: "button",
                             style: MENU_ITEM,

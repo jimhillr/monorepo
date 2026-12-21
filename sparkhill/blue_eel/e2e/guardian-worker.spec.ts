@@ -11,9 +11,11 @@ import { TestTenant } from './test-tenant';
  * Auth0's. Only Auth0's sign-in page is played here: it hands Blue Eel a
  * code, and the code is swapped for the tenant's token for that adult.
  *
- * A new adult signs in and finds no learners, says they are an adult,
- * adds a learner, starts that learner's timed session, and the Worker
- * keeps exactly that. Someone who answers as a child is kept out.
+ * A new adult signs in with the one sign-in (sparkhill decision 0008 item
+ * 3), holds no role yet so is asked what brings them here, picks guardian,
+ * says they are an adult, adds a learner, and from then on the Worker
+ * names them a guardian; they start that learner's timed session, and the
+ * Worker keeps exactly that. Someone who answers as a child is kept out.
  *
  * guardian-mode.spec.ts and learner-session.spec.ts cover the same pages
  * with the Worker mocked; this one proves the pages and the Worker agree.
@@ -103,21 +105,25 @@ async function connect(page: Page, name: string): Promise<(string | undefined)[]
   return auth;
 }
 
-/** Signs in from the left bar's Sign in, which opens Start a session. */
+/** Signs in from the left bar's Sign in: the Worker's roles decide where it lands. */
 async function signIn(page: Page) {
   await page.goto('/');
   await goToView(page, /Sign in/);
-  await page.getByRole('button', { name: 'Guardian sign-in' }).click();
-  return page.getByRole('region', { name: 'Start a session' });
+  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+}
+
+/** A new account answers the welcome page's question as a guardian. */
+async function pickGuardian(page: Page) {
+  await expect(page).toHaveURL(/\/welcome$/);
+  await page.getByRole('button', { name: /I'm a parent or guardian/ }).click();
+  await expect(page).toHaveURL(/\/learners$/);
 }
 
 test('a new guardian adds a learner and starts their session, and the Worker keeps just that', async ({ page }) => {
   const auth = await connect(page, 'guardian');
-  const start = await signIn(page);
-  // An adult with no learners yet gets an empty picker, not an error.
-  await expect(start).toContainText('Add them under My learners');
-
-  await goToView(page, /My learners/);
+  await signIn(page);
+  // The Worker says a new account holds no role, so the welcome page asks.
+  await pickGuardian(page);
   const view = page.getByRole('region', { name: 'My learners' });
   await expect(view).toContainText('Before you start');
   await view.getByLabel('What year were you born?').fill('1980');
@@ -136,7 +142,13 @@ test('a new guardian adds a learner and starts their session, and the Worker kee
   expect(learners[0]).toMatchObject({ nickname: 'Robin', avatar: 'otter', consent_level: 0 });
   const learner = learners[0].learner_id as string;
 
+  // The next sign-in, the Worker names a guardian: their home, My learners.
+  await signIn(page);
+  await expect(page).toHaveURL(/\/learners$/);
+  await expect(page.locator('.actor-role')).toHaveText('Guardian');
+
   await goToView(page, /Start a session/);
+  const start = page.getByRole('region', { name: 'Start a session' });
   await start.getByRole('radio', { name: 'Robin', exact: true }).check();
   await start.getByRole('radio', { name: '15 minutes' }).check();
   await start.getByRole('button', { name: 'Start', exact: true }).click();
@@ -163,7 +175,7 @@ test('a new guardian adds a learner and starts their session, and the Worker kee
 test('someone who answers as a child adds no learner and stays out', async ({ page }) => {
   await connect(page, 'young');
   await signIn(page);
-  await goToView(page, /My learners/);
+  await pickGuardian(page);
   const view = page.getByRole('region', { name: 'My learners' });
   const thisYear = new Date().getUTCFullYear();
   await view.getByLabel('What year were you born?').fill(String(thisYear - 10));

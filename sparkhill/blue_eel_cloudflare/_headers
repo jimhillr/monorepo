@@ -104,6 +104,11 @@
   Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex, nofollow
 
+# A new account's one question (sparkhill decision 0008 item 4).
+/welcome
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
 /session
   Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex, nofollow

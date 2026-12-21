@@ -75,9 +75,9 @@ impl From<server::Reply> for ApiResponse {
 pub enum Route {
     /// `GET /api/health`: the Worker is up. Needs no token.
     Health,
-    /// `GET /api/me`: who the token belongs to and what they may do, if
-    /// they may use the app at all, and for the admin how many people are
-    /// asking for access.
+    /// `GET /api/me`: who this account is, every role it holds and what
+    /// is waiting for it (sparkhill decision 0008 item 3), answered by
+    /// [`crate::account::answer`].
     Me,
     /// `GET` or `POST` [`wire::PATH`]: the Experts page, admin only.
     Access,
@@ -150,7 +150,8 @@ impl Route {
     pub fn uses_db(self) -> bool {
         matches!(
             self,
-            Route::Feedback
+            Route::Me
+                | Route::Feedback
                 | Route::Tracings
                 | Route::Learners
                 | Route::LearnerGrants
@@ -279,7 +280,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         return ApiResponse::error(503, UNREADABLE);
     };
     match call.route {
-        Route::Me => me(&user, access, call.now).await,
+        Route::Me => crate::account::answer(&user, access, notes, call.now).await,
         Route::Access => server::handle(access, &user.sub, call.method, call.body, call.now)
             .await
             .into(),
@@ -406,31 +407,6 @@ async fn tracings_for<S: AccessStore, D: FeedbackDb>(
     tracings::handle(db, &user.sub, call.method, call.body, call.now).await
 }
 
-/// `/api/me` for a signed-in `user`: their ID and permissions when they may
-/// use the app (`tune`), plus for the admin how many people are asking for
-/// access; a 403 when they may not.
-async fn me<S: AccessStore>(user: &User, access: &Access<S>, now: u64) -> ApiResponse {
-    // Keeps an appointee's row on their current verified email, so the
-    // Experts page names them as they sign in now. A store error only
-    // leaves the old email.
-    if let Some(email) = &user.email {
-        let _ = server::signed_in(access, &user.sub, email).await;
-    }
-    match permissions(access, &user.sub).await {
-        Permissions {
-            tune: true,
-            appoint,
-        } => {
-            let mut body = serde_json::json!({ "sub": user.sub, "tune": true, "appoint": appoint });
-            if let Some(waiting) = server::waiting(access, &user.sub, now).await {
-                body["waiting"] = waiting.into();
-            }
-            ApiResponse::json(200, &body)
-        }
-        Permissions { tune: false, .. } => ApiResponse::error(403, NOT_APPOINTED),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use auth_sdk_authz::access::MemoryStore;
@@ -504,45 +480,52 @@ mod tests {
         assert!(is_api("/api/me") && is_api("/api") && !is_api("/apiary") && !is_api("/"));
     }
 
+    /// `GET /api/me` for `user`, on a fresh database.
+    fn me_of(user: Result<User, Rejection>, access: &Access<MemoryStore>) -> ApiResponse {
+        run(answer(
+            get(Route::Me),
+            user,
+            Some(access),
+            Some(&Sqlite::new()),
+        ))
+    }
+
     #[test]
-    fn the_admin_may_tune_and_appoint_and_sees_who_is_waiting() {
+    fn the_admin_is_named_by_their_role_and_sees_who_is_waiting() {
         let access = load(ADMIN, MemoryStore::new()).unwrap();
         run(access.ask("auth0|parent", "pat@example.com", NOW)).unwrap();
-        let response = ask(get(Route::Me), "auth0|owner", Some(&access));
+        let response = me_of(Ok(user("auth0|owner")), &access);
         assert_eq!(response.status, 200);
         assert_eq!(
             response.body,
-            r#"{"appoint":true,"sub":"auth0|owner","tune":true,"waiting":1}"#
+            r#"{"roles":["admin"],"sub":"auth0|owner","waiting":{"expert_requests":1}}"#
         );
     }
 
     #[test]
-    fn an_appointed_expert_tunes_and_sees_no_waiting_count() {
+    fn an_appointed_expert_is_an_expert_and_sees_no_waiting_count() {
         let access = with_expert();
-        let response = ask(get(Route::Me), "auth0|expert", Some(&access));
+        let response = me_of(Ok(user("auth0|expert")), &access);
         assert_eq!(response.status, 200);
         assert_eq!(
             response.body,
-            r#"{"appoint":false,"sub":"auth0|expert","tune":true}"#
+            r#"{"roles":["expert"],"sub":"auth0|expert","waiting":{}}"#
         );
     }
 
     #[test]
-    fn a_signed_in_adult_who_is_not_appointed_gets_403() {
+    fn a_signed_in_adult_nobody_appointed_holds_no_role() {
         let access = load(ADMIN, MemoryStore::new()).unwrap();
-        let response = ask(get(Route::Me), "auth0|parent", Some(&access));
-        assert_eq!(response.status, 403);
-        assert!(response.body.contains(NOT_APPOINTED));
-        assert!(!response.body.contains("auth0|"));
+        let response = me_of(Ok(user("auth0|parent")), &access);
+        assert_eq!(response.status, 200);
+        assert!(response.body.contains(r#""roles":[]"#), "{}", response.body);
     }
 
     #[test]
-    fn with_no_admin_nobody_gets_in() {
+    fn with_no_admin_nobody_is_the_admin() {
         let access = load("", MemoryStore::new()).unwrap();
-        assert_eq!(
-            ask(get(Route::Me), "auth0|owner", Some(&access)).status,
-            403
-        );
+        let response = me_of(Ok(user("auth0|owner")), &access);
+        assert!(response.body.contains(r#""roles":[]"#), "{}", response.body);
     }
 
     #[test]
@@ -580,10 +563,8 @@ mod tests {
             Some(&access),
         );
         assert_eq!(removed.status, 200, "{}", removed.body);
-        assert_eq!(
-            ask(get(Route::Me), "auth0|expert", Some(&access)).status,
-            403
-        );
+        let me = me_of(Ok(user("auth0|expert")), &access);
+        assert!(me.body.contains(r#""roles":[]"#), "{}", me.body);
     }
 
     #[test]
@@ -613,13 +594,15 @@ mod tests {
         ));
         assert_eq!(asked.status, 200, "{}", asked.body);
         assert!(asked.body.contains("requested_at"));
-        assert_eq!(
-            run(answer(get(Route::Me), pat(), Some(&access), NO_DB)).status,
-            403
+        let waiting = me_of(pat(), &access);
+        assert!(
+            waiting.body.contains(r#""my_expert_request":"#),
+            "{}",
+            waiting.body
         );
 
-        let me = ask(get(Route::Me), "auth0|owner", Some(&access));
-        assert!(me.body.contains(r#""waiting":1"#), "{}", me.body);
+        let me = me_of(Ok(user("auth0|owner")), &access);
+        assert!(me.body.contains(r#""expert_requests":1"#), "{}", me.body);
         let page = ask(get(Route::Access), "auth0|owner", Some(&access));
         assert!(page.body.contains("pat@example.com"));
 
@@ -630,20 +613,15 @@ mod tests {
             Some(&access),
         );
         assert_eq!(approved.status, 200, "{}", approved.body);
-        let now_in = run(answer(get(Route::Me), pat(), Some(&access), NO_DB));
+        let now_in = me_of(pat(), &access);
         assert_eq!(now_in.status, 200, "{}", now_in.body);
-        assert!(now_in.body.contains(r#""tune":true"#));
+        assert!(now_in.body.contains(r#""roles":["expert"]"#));
     }
 
     #[test]
     fn an_expert_who_changed_their_email_shows_the_new_one() {
         let access = with_expert();
-        let me = run(answer(
-            get(Route::Me),
-            Ok(with_email("auth0|expert", "ana@new.example")),
-            Some(&access),
-            NO_DB,
-        ));
+        let me = me_of(Ok(with_email("auth0|expert", "ana@new.example")), &access);
         assert_eq!(me.status, 200);
         let page = ask(get(Route::Access), "auth0|owner", Some(&access));
         assert!(page.body.contains("ana@new.example"), "{}", page.body);

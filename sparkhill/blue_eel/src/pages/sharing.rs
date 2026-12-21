@@ -3,11 +3,12 @@
 //! panel that was in the settings panel. Each learner's sharing is kept
 //! under the ID their practice is kept under (`progress::session_learner`).
 
+use crate::Route;
 use crate::components::learner_session::{SessionState, call};
 use crate::components::page_head::{self, PageHead};
 use crate::components::share_panel::SharePanel;
+use crate::components::sign_in_here::SignInHere;
 use crate::learner_session as session;
-use crate::pages::my_learners::SignInFirst;
 use crate::progress;
 use dioxus::prelude::*;
 
@@ -26,7 +27,10 @@ pub fn Sharing() -> Element {
             if let Some(token) = token {
                 Learners { token }
             } else {
-                SignInFirst {}
+                SignInHere {
+                    purpose: "Where a guardian shares one of their learners' practice with one of Blue Eel's experts, and stops sharing. Sign in to see your learners.",
+                    back: Route::Sharing {},
+                }
             }
         }
     }

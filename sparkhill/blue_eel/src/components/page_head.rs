@@ -50,7 +50,11 @@ pub const SETTINGS: Head = Head {
 };
 pub const SIGN_IN: Head = Head {
     title: "Sign in · Blue Eel",
-    description: "Sign in as a guardian to start a timed practice session for your learner, or as one of Blue Eel's domain experts.",
+    description: "One sign-in for every grown-up: parents and guardians, educators and Blue Eel's domain experts. Practice needs no account.",
+};
+pub const WELCOME: Head = Head {
+    title: "Welcome · Blue Eel",
+    description: "One question for a new Blue Eel account: a parent or guardian, a teacher, or a reading or handwriting expert, and what each gets next.",
 };
 pub const START_SESSION: Head = Head {
     title: "Start a session · Blue Eel",
@@ -116,7 +120,7 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 21] = [
+    const ALL: [Head; 22] = [
         SHARED_LEARNERS,
         TRACINGS,
         FEEDBACK,
@@ -126,6 +130,7 @@ mod tests {
         PRACTICE_LAB,
         SETTINGS,
         SIGN_IN,
+        WELCOME,
         START_SESSION,
         MY_LEARNERS,
         SHARING,

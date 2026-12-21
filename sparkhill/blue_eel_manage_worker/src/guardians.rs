@@ -66,7 +66,7 @@ pub struct Request<'a> {
 #[derive(Debug, Deserialize)]
 pub(crate) struct AdultRow {
     pub(crate) guardian: i64,
-    educator: i64,
+    pub(crate) educator: i64,
     pub(crate) blocked: i64,
     confirmed_at: i64,
 }

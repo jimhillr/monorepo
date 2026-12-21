@@ -54,7 +54,7 @@ never the token or who asked.
 | Route | Needs | Answers |
 | --- | --- | --- |
 | `GET /api/health` | nothing | `{"status":"ok"}` |
-| `GET /api/me` | `tune` | `{"sub":"<Auth0 user ID>","tune":true,"appoint":<bool>}`, plus `"waiting":<n>` for the admin |
+| `GET /api/me` | signed in | Who this account is ([`src/account.rs`](src/account.rs), sparkhill decision 0008 item 3): `{"sub":"<Auth0 user ID>","email":"<verified email>","roles":[...],"waiting":{...}}`. `roles` lists each of `admin` (which includes the expert's views), `expert`, `guardian` and `educator` the account holds, none for a new account; `waiting` has `expert_requests` (the admin's count of people asking to be experts) or `my_expert_request` (when they asked, while it waits) |
 | `GET`, `POST /api/access` | `appoint` | The Experts page, [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md)'s `server::handle` |
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
 | `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |

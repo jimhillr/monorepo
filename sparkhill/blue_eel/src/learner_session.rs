@@ -6,12 +6,15 @@
 //! on reentering a password), for the time allotted at which time the
 //! whole session would end and log out automatically."
 //!
-//! 1. A guardian taps **Guardian sign-in** on the Sign in view and signs
-//!    in at Auth0 with their jimhillr account. Every sign-in asks for the
-//!    password or passkey afresh (`prompt=login`, `max_age=0`), so an
-//!    Auth0 session left on the tablet never signs anyone in quietly. The
-//!    code comes back to `/` and is swapped for an access token with PKCE
-//!    ([`boot_js`]); the token lives only in the app's memory.
+//! 1. A grown-up taps **Sign in or create an account** (the one sign-in of
+//!    sparkhill decision 0008 item 3) and signs in at Auth0 with their
+//!    jimhillr account. Every sign-in asks for the password or passkey
+//!    afresh (`prompt=login`, `max_age=0`), so an Auth0 session left on the
+//!    tablet never signs anyone in quietly. The code comes back to `/` and
+//!    is swapped for an access token with PKCE ([`boot_js`]); the token
+//!    lives only in the app's memory. Blue Eel then asks the API Worker who
+//!    the account is (`crate::account`), and a guardian is anyone whose
+//!    account says so.
 //! 2. On **Start a session** (`pages/start_session.rs`, sparkhill decision
 //!    0007 item 4) they pick the learner, what to practice, the sequence,
 //!    the technique and the length, tap Start, and Blue Eel asks
@@ -104,49 +107,32 @@ pub struct Page {
     pub lengths: Vec<u16>,
 }
 
-/// Why someone is signing in: a guardian, for a learner session, or one
-/// of Blue Eel's domain experts or the admin, for the experts' pages
-/// ([`crate::experts`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Purpose {
-    Guardian,
-    Expert,
-}
+/// What every sign-in asks Auth0 for: only who the person is. It is the
+/// least any role needs (sparkhill decision 0008 item 3): the API Worker
+/// reads the roles from Blue Eel's own records, and the verified email it
+/// needs (a guardian's sign-up, an expert's request) comes in the access
+/// token from the tenant's Action, whatever the scope. No ID token claims
+/// are read, so no name or email is asked for here.
+pub const SCOPE: &str = "openid";
 
-impl Purpose {
-    /// How the purpose is kept with a sign-in on its way to Auth0.
-    #[must_use]
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Purpose::Guardian => "guardian",
-            Purpose::Expert => "expert",
-        }
+/// `sessionStorage` key that says an adult was signed in on this tab. It
+/// holds no token and no name, only `1`, so that after a reload Blue Eel
+/// can say the person was signed out (decision 0008 item 10).
+pub const SIGNED_IN_KEY: &str = "blueeel.signed_in";
+
+/// The page to come back to after signing in: a path on this site, or
+/// `/` for anything else, so a sign-in can never send someone off it.
+#[must_use]
+pub fn return_to(path: &str) -> String {
+    let safe = path.starts_with('/')
+        && !path.starts_with("//")
+        && !path.contains('\\')
+        && path.chars().all(|c| c.is_ascii_graphic());
+    if safe {
+        path.to_owned()
+    } else {
+        "/".to_owned()
     }
-
-    /// What the ID token may say. A guardian's says only who they are;
-    /// an expert's also names them, for their notes, and their email, for
-    /// a request for access.
-    #[must_use]
-    pub fn scope(self) -> &'static str {
-        match self {
-            Purpose::Guardian => "openid",
-            Purpose::Expert => "openid profile email",
-        }
-    }
-}
-
-/// Who an expert's ID token says signed in. Only for the page to show:
-/// the Worker checks the access token itself, and the page checks its
-/// answer names this `sub`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
-pub struct Who {
-    pub sub: String,
-    #[serde(default)]
-    pub name: Option<String>,
-    #[serde(default)]
-    pub email: Option<String>,
-    #[serde(default)]
-    pub email_verified: Option<bool>,
 }
 
 /// What [`boot_js`] found when the app opened.
@@ -160,14 +146,14 @@ pub struct Boot {
     pub error: Option<String>,
     /// The debug builds' switch.
     pub dev: bool,
-    /// Why the sign-in that finished on this load began (`guardian` or
-    /// `expert`), from [`Purpose::as_str`].
+    /// The page the sign-in that finished on this load began on, to go
+    /// back to ([`return_to`] checks it again).
     #[serde(default)]
-    pub purpose: Option<String>,
-    /// An expert's ID token claims, on the load that finished their
-    /// sign-in.
+    pub back: Option<String>,
+    /// An adult was signed in on this tab before this load, and no
+    /// sign-in finished on it: the reload signed them out.
     #[serde(default)]
-    pub who: Option<Who>,
+    pub reloaded: bool,
 }
 
 impl Boot {
@@ -183,7 +169,9 @@ impl Boot {
 pub enum Phase {
     /// No session: the device works as it always has.
     Off,
-    /// A guardian just signed in: pick a length, then the learner taps.
+    /// An adult is signed in on this page load with no session running
+    /// (a guardian picks a learner and a length here). `page` is what the
+    /// Worker last said about their learners.
     Choosing { token: String, page: Page },
     /// A learner is practicing; guardian features are hidden. The token,
     /// while this page load still has it.
@@ -205,8 +193,8 @@ impl Phase {
         }
     }
 
-    /// The guardian's access token, while a guardian is signed in on this
-    /// page load (before a session, or with guardian features back on).
+    /// The adult's access token, while one is signed in on this page load
+    /// (before a session, or a guardian with guardian features back on).
     #[must_use]
     pub fn guardian_token(&self) -> Option<&str> {
         match self {
@@ -229,36 +217,34 @@ pub enum Next {
     Stay(Phase),
     /// The stored session's time is up: forget it and sign out.
     SignOut,
-    /// A guardian signed in with no session running: read their learners.
-    ReadLearners { token: String },
+    /// An adult signed in with no session running: ask the Worker who the
+    /// account is, then open `back` or the home of their role.
+    Account { token: String, back: Option<String> },
     /// A guardian signed in again during a session: check it's theirs.
     Unlock { session: Session, token: String },
-    /// An expert or the admin signed in, with no session running: ask the
-    /// Worker what they may do and open the experts' pages.
-    Expert { token: String, who: Who },
+    /// Nobody is signed in, but an adult was before the page reloaded:
+    /// say so (decision 0008 item 10).
+    Reloaded,
 }
 
 /// The step after boot.
 #[must_use]
 pub fn next(boot: Boot, now: u64) -> Next {
-    let expert = boot.purpose.as_deref() == Some(Purpose::Expert.as_str());
     match (boot.stored, boot.token) {
         (Some(session), _) if session.ends_at <= now => Next::SignOut,
-        // An expert's sign-in never unlocks a learner's session.
-        (Some(session), Some(_)) if expert => Next::Stay(Phase::Locked {
-            session,
-            token: None,
-        }),
+        // Any sign-in during a session is a Grown-up's: it unlocks only
+        // for one of the learner's guardians, whatever else they are.
         (Some(session), Some(token)) => Next::Unlock { session, token },
+        // A learner never sees a sign-in or a word about one.
         (Some(session), None) => Next::Stay(Phase::Locked {
             session,
             token: None,
         }),
-        (None, Some(token)) if expert => Next::Expert {
+        (None, Some(token)) => Next::Account {
             token,
-            who: boot.who.unwrap_or_default(),
+            back: boot.back.map(|b| return_to(&b)),
         },
-        (None, Some(token)) => Next::ReadLearners { token },
+        (None, None) if boot.reloaded && boot.error.is_none() => Next::Reloaded,
         (None, None) => Next::Stay(Phase::Off),
     }
 }
@@ -300,7 +286,7 @@ pub fn problem(status: i64, body: &str) -> String {
     }
     match serde_json::from_str::<Error>(body) {
         Ok(e) if status > 0 => format!("Blue Eel couldn't do that: {}.", e.error),
-        _ if status == 503 => "Guardian sign-in isn't open yet.".to_owned(),
+        _ if status == 503 => "Signing in isn't open yet.".to_owned(),
         _ => "Blue Eel couldn't reach its server. Check the connection and try again.".to_owned(),
     }
 }
@@ -324,14 +310,15 @@ impl Answer {
 
 /// The Auth0 authorize URL without the per-sign-in values ([`sign_in_js`]
 /// adds `state`, `nonce` and `code_challenge`). `origin` is the page's.
+/// Auth0's page offers both signing in and creating an account.
 #[must_use]
-pub fn authorize_base(origin: &str, purpose: Purpose) -> String {
+pub fn authorize_base(origin: &str) -> String {
     let params = [
         ("response_type", "code"),
         ("client_id", CLIENT_ID),
         ("redirect_uri", &redirect_uri(origin)),
         ("audience", AUDIENCE),
-        ("scope", purpose.scope()),
+        ("scope", SCOPE),
         ("code_challenge_method", "S256"),
         // Always ask for the password or passkey again (decision 0006 item 4).
         ("prompt", "login"),
@@ -380,15 +367,17 @@ fn encode(value: &str) -> String {
 pub fn boot_js() -> String {
     let token_url = js_string(&format!("{AUTH0_DOMAIN}oauth/token"));
     format!(
-        r#"const out = {{stored: null, token: null, error: null, dev: false, purpose: null, who: null}};
+        r#"const out = {{stored: null, token: null, error: null, dev: false, back: null, reloaded: false}};
 try {{ out.stored = JSON.parse(localStorage.getItem({store}) || 'null'); }} catch (e) {{}}
 if ({debug}) {{ try {{ out.dev = localStorage.getItem({dev}) === 'on'; }} catch (e) {{}} }}
 let pending = null;
+let was = false;
 try {{ pending = JSON.parse(sessionStorage.getItem({pending}) || 'null'); sessionStorage.removeItem({pending}); }} catch (e) {{}}
+try {{ was = sessionStorage.getItem({signed_in}) === '1'; sessionStorage.removeItem({signed_in}); }} catch (e) {{}}
 const params = new URLSearchParams(location.search);
 const state = params.get('state');
 if (pending && state) {{
-  out.purpose = typeof pending.purpose === 'string' ? pending.purpose : null;
+  out.back = typeof pending.back === 'string' ? pending.back : null;
   const code = params.get('code');
   const error = params.get('error');
   for (const k of ['code', 'state', 'error', 'error_description']) params.delete(k);
@@ -408,30 +397,26 @@ if (pending && state) {{
       const body = await response.json();
       if (response.ok && typeof body.access_token === 'string') out.token = body.access_token;
       else out.error = 'failed';
-      if (out.token && out.purpose === 'expert' && typeof body.id_token === 'string') {{
-        try {{
-          const part = body.id_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-          const claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part), c => c.charCodeAt(0))));
-          out.who = {{sub: String(claims.sub || ''), name: claims.name || claims.nickname || null, email: claims.email || null, email_verified: claims.email_verified === true}};
-        }} catch (e) {{}}
-      }}
     }} catch (e) {{ out.error = 'failed'; }}
   }}
 }}
+if (out.token) {{ try {{ sessionStorage.setItem({signed_in}, '1'); }} catch (e) {{}} }}
+else out.reloaded = was && !pending;
 return JSON.stringify(out);"#,
         store = js_string(STORAGE_KEY),
         debug = cfg!(debug_assertions),
         dev = js_string(DEV_KEY),
         pending = js_string(PENDING_KEY),
+        signed_in = js_string(SIGNED_IN_KEY),
         client = js_string(CLIENT_ID),
     )
 }
 
-/// JavaScript that sends the browser to Auth0 to sign a guardian in, with
-/// a fresh PKCE verifier, state and nonce kept in `sessionStorage`, with
-/// why they are signing in.
+/// JavaScript that sends the browser to Auth0 to sign an adult in, with a
+/// fresh PKCE verifier, state and nonce kept in `sessionStorage`, with the
+/// page to come back to (`back`, through [`return_to`]).
 #[must_use]
-pub fn sign_in_js(purpose: Purpose) -> String {
+pub fn sign_in_js(back: &str) -> String {
     format!(
         r#"const word = () => {{
   const bytes = new Uint8Array(32);
@@ -443,13 +428,13 @@ const state = word();
 const nonce = word();
 const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
 const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-try {{ sessionStorage.setItem({pending}, JSON.stringify({{state, verifier, purpose: {purpose}}})); }} catch (e) {{ return 'no-storage'; }}
+try {{ sessionStorage.setItem({pending}, JSON.stringify({{state, verifier, back: {back}}})); }} catch (e) {{ return 'no-storage'; }}
 const base = {base_path} + '&redirect_uri=' + encodeURIComponent(location.origin + '/');
 location.assign(base + '&state=' + state + '&nonce=' + nonce + '&code_challenge=' + challenge);
 return 'ok';"#,
         pending = js_string(PENDING_KEY),
-        base_path = js_string(&authorize_base("", purpose).replace("&redirect_uri=%2F", "")),
-        purpose = js_string(purpose.as_str()),
+        base_path = js_string(&authorize_base("").replace("&redirect_uri=%2F", "")),
+        back = js_string(&return_to(back)),
     )
 }
 
@@ -532,11 +517,12 @@ pub fn save_js(session: &Session) -> String {
 #[must_use]
 pub fn sign_out_js() -> String {
     format!(
-        "try {{ localStorage.removeItem({store}); sessionStorage.removeItem({pending}); }} catch (e) {{}}
+        "try {{ localStorage.removeItem({store}); sessionStorage.removeItem({pending}); sessionStorage.removeItem({signed_in}); }} catch (e) {{}}
 location.assign({logout_base} + encodeURIComponent(location.origin));
 return 'ok';",
         store = js_string(STORAGE_KEY),
         pending = js_string(PENDING_KEY),
+        signed_in = js_string(SIGNED_IN_KEY),
         logout_base = js_string(logout_url("").trim_end_matches("%2F")),
     )
 }
@@ -603,7 +589,7 @@ mod tests {
 
     #[test]
     fn every_sign_in_asks_for_the_password_again() {
-        let url = authorize_base("https://blue-eel.jimhillr.com", Purpose::Guardian);
+        let url = authorize_base("https://blue-eel.jimhillr.com");
         assert!(url.starts_with("https://account.jimhillr.com/authorize?"));
         for part in [
             "prompt=login",
@@ -617,7 +603,7 @@ mod tests {
         }
         // No offline access: no refresh token outlives the session.
         assert!(!url.contains("offline_access"));
-        let js = sign_in_js(Purpose::Guardian);
+        let js = sign_in_js("/learners");
         assert!(js.contains("prompt=login&max_age=0"));
         assert!(js.contains("crypto.subtle.digest('SHA-256'"));
         assert!(!js.contains("redirect_uri=%2F"));
@@ -656,7 +642,10 @@ mod tests {
                 },
                 100
             ),
-            Next::ReadLearners { token: "t".into() }
+            Next::Account {
+                token: "t".into(),
+                back: None
+            }
         );
         // A reload during a session stays locked.
         assert_eq!(
@@ -701,38 +690,67 @@ mod tests {
     }
 
     #[test]
-    fn an_experts_sign_in_opens_the_experts_pages_and_never_unlocks() {
-        let who = Who {
-            sub: "auth0|1".into(),
-            name: Some("Ana".into()),
-            ..Who::default()
-        };
-        let expert = |stored| Boot {
-            stored,
+    fn one_sign_in_asks_only_who_and_comes_back_to_the_page() {
+        let url = authorize_base("https://blue-eel.jimhillr.com");
+        assert!(url.contains("scope=openid&"), "{url}");
+        assert!(!url.contains("profile") && !url.contains("email"));
+        // No ID token is read: the Worker says who the account is.
+        assert!(!boot_js().contains("id_token"));
+        assert!(sign_in_js("/experts").contains(r#"back: "/experts""#));
+        let back = |b: &str| Boot {
             token: Some("t".into()),
-            purpose: Some("expert".into()),
-            who: Some(who.clone()),
+            back: Some(b.into()),
             ..Boot::default()
         };
         assert_eq!(
-            next(expert(None), 100),
-            Next::Expert {
+            next(back("/learners"), 100),
+            Next::Account {
                 token: "t".into(),
-                who: who.clone()
+                back: Some("/learners".into())
             }
         );
+        // Never off the site.
+        for elsewhere in [
+            "https://evil.example",
+            "//evil.example",
+            "/\\evil",
+            "",
+            "/a b",
+        ] {
+            assert_eq!(return_to(elsewhere), "/", "{elsewhere}");
+            assert!(matches!(
+                next(back(elsewhere), 100),
+                Next::Account { back: Some(b), .. } if b == "/"
+            ));
+        }
+    }
+
+    #[test]
+    fn a_reload_says_the_adult_was_signed_out_but_never_to_a_learner() {
+        let reloaded = |stored| Boot {
+            stored,
+            reloaded: true,
+            ..Boot::default()
+        };
+        assert_eq!(next(reloaded(None), 100), Next::Reloaded);
         assert_eq!(
-            next(expert(Some(session(200))), 100),
+            next(reloaded(Some(session(200))), 100),
             Next::Stay(Phase::Locked {
                 session: session(200),
                 token: None
             })
         );
-        let url = authorize_base("https://blue-eel.jimhillr.com", Purpose::Expert);
-        assert!(url.contains("scope=openid%20profile%20email"));
-        assert!(url.contains("prompt=login"));
-        assert!(sign_in_js(Purpose::Expert).contains("purpose: \"expert\""));
-        assert!(boot_js().contains("out.purpose === 'expert'"));
+        // A sign-in that failed says why instead.
+        let failed = Boot {
+            reloaded: true,
+            error: Some("failed".into()),
+            ..Boot::default()
+        };
+        assert_eq!(next(failed, 100), Next::Stay(Phase::Off));
+        let js = boot_js();
+        assert!(js.contains("sessionStorage.setItem(\"blueeel.signed_in\", '1')"));
+        assert!(js.contains("out.reloaded = was && !pending"));
+        assert!(sign_out_js().contains("sessionStorage.removeItem(\"blueeel.signed_in\")"));
     }
 
     #[test]

@@ -1,3 +1,4 @@
+mod account;
 mod actor;
 mod bevy_js;
 mod canvas_js;
@@ -39,7 +40,7 @@ mod test_targets;
 // no Dioxus in them; these names keep `crate::letters` and the rest working.
 use sparkhill_tracing::{labelled, letters, tracing_check};
 
-use actor::{Actor, ExpertRole};
+use actor::Actor;
 use components::actor_chip::ActorChip;
 use components::focus_trap;
 use components::icon::Icon;
@@ -57,7 +58,7 @@ use pages::{
     capital::Capital, congratulations::Congratulations, grown_ups::GrownUps, home::Home,
     letter::Letter, my_learners::MyLearners, not_found::NotFound,
     practice_settings::PracticeSettings, privacy::Privacy, sharing::Sharing, sign_in::SignIn,
-    start_session::StartSession, word::Word,
+    start_session::StartSession, welcome::Welcome, word::Word,
 };
 use settings::Settings;
 use std::rc::Rc;
@@ -123,9 +124,14 @@ mod routes {
         /// Who practices what, and how (sparkhill decision 0007 item 3).
         #[route("/settings")]
         PracticeSettings {},
-        /// Where a grown-up signs in (decision 0007 item 3).
+        /// Where a grown-up signs in: one sign-in for every role (decision
+        /// 0007 item 3, decision 0008 item 3).
         #[route("/sign-in")]
         SignIn {},
+        /// A signed-in account's one question, what brings you here, and
+        /// Add a role (decision 0008 item 4).
+        #[route("/welcome")]
+        Welcome {},
         /// A guardian's views (decision 0007 items 2 and 4).
         #[route("/session")]
         StartSession {},
@@ -216,9 +222,14 @@ fn Shell() -> Element {
     // The page's main content, where Skip to content moves focus (WCAG
     // 2.4.1): past the header and the left bar's rail.
     let mut main_content = use_signal(|| None::<Rc<MountedData>>);
+    let saved = use_context_provider(|| SettingsSaved(Signal::new(0))).0;
+    // A guardian's timed learner session (src/learner_session.rs): while
+    // it runs, the settings and setup links are hidden. It also holds the
+    // signed-in account (src/account.rs).
+    let session = use_context_provider(SessionState::new);
     // The role picked from the actor chip, kept on the device
     // (`actor::ROLE_KEY`, decision 0007 item 1).
-    let mut chosen_role = use_signal(|| None::<String>);
+    let mut chosen_role = session.role;
     use_future(move || async move {
         let kept = eval(&actor::load_role_js())
             .join::<String>()
@@ -228,12 +239,8 @@ fn Shell() -> Element {
             chosen_role.set(Some(kept));
         }
     });
-    let saved = use_context_provider(|| SettingsSaved(Signal::new(0))).0;
-    // A guardian's timed learner session (src/learner_session.rs): while
-    // it runs, the settings and setup links are hidden.
-    let session = use_context_provider(SessionState::new);
     // An expert's sign-in (`experts.rs`), kept in memory for this load.
-    let experts_state = use_context_provider(experts::ExpertState::new);
+    use_context_provider(experts::ExpertState::new);
     // The practice page to go back to after saving Practice settings.
     let mut last_practice = use_context_provider(|| LastPractice(Signal::new(Route::Home {}))).0;
     let route = use_route::<Route>();
@@ -300,13 +307,10 @@ fn Shell() -> Element {
         refocus(menu_button);
     };
 
-    // Who is using Blue Eel (src/actor.rs, sparkhill decision 0007): the
-    // header's chip names them and the left bar lists their views.
-    let expert = (experts_state.access)().and_then(|a| match a {
-        experts::access::Access::Expert { name, admin, .. } => Some(ExpertRole { name, admin }),
-        _ => None,
-    });
-    let open = Actor::open(&(session.phase)(), expert.as_ref());
+    // Who is using Blue Eel (src/actor.rs, sparkhill decisions 0007 and
+    // 0008): the header's chip names them, from the account's roles, and
+    // the left bar lists their views.
+    let open = Actor::open(&(session.phase)(), (session.account)().as_ref());
     let actor = Actor::pick(&open, chosen_role().as_deref());
 
     rsx! {

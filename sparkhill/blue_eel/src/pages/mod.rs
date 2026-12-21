@@ -10,4 +10,5 @@ pub mod privacy;
 pub mod sharing;
 pub mod sign_in;
 pub mod start_session;
+pub mod welcome;
 pub mod word;

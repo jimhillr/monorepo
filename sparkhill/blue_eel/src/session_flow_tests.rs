@@ -3,6 +3,7 @@
 //! it hides. The sign-in round trip and the clock run in a browser, in
 //! `e2e/learner-session.spec.ts`.
 
+use crate::account;
 use crate::learner_session::{self as session, Session};
 use crate::test_device::{Screen, app_at, assert_has};
 
@@ -23,6 +24,24 @@ fn boot(stored: Option<&Session>, token: Option<&str>, dev: bool) -> (String, St
         session::boot_js(),
         serde_json::json!({ "stored": stored, "token": token, "error": null, "dev": dev })
             .to_string(),
+    )
+}
+
+/// The load that finishes a sign-in begun on `back`.
+fn signed_in_from(back: &str) -> (String, String) {
+    (
+        session::boot_js(),
+        serde_json::json!({ "stored": null, "token": TOKEN, "error": null, "dev": true, "back": back })
+            .to_string(),
+    )
+}
+
+/// The Worker's answer to who the account is: it holds `roles`.
+fn account(roles: &[&str]) -> (String, String) {
+    let body = serde_json::json!({ "sub": "auth0|g", "roles": roles, "waiting": {} }).to_string();
+    (
+        session::call_path_js(account::PATH, TOKEN, None),
+        serde_json::json!({ "status": 200, "body": body }).to_string(),
     )
 }
 
@@ -52,25 +71,87 @@ fn a_device_with_no_session_is_as_it_always_was() {
     // Level 0 sends nothing: boot reads only this device (its one request
     // needs a sign-in this tablet started, see learner_session.rs).
     assert!(!screen.ran_containing(session::SESSION_PATH));
-    // With ON, the Sign in view offers Guardian sign-in to everyone.
+    // Nobody signed in before: nothing to say about a reload.
+    assert!(!html.contains("signed out when the page reloaded"));
+    // Sign-in left the settings form (decision 0007 item 3).
     let mut screen = screen;
-    screen.click("Sign in");
-    assert_eq!(
-        screen.html().contains("Guardian sign-in"),
-        session::available(false)
-    );
-    // Guardian sign-in left the settings form (decision 0007 item 3).
     screen.click("Practice settings");
-    assert!(!screen.html().contains("Guardian sign-in"));
+    assert!(!screen.html().contains("Sign in or create an account"));
 }
 
 #[test]
-fn when_offered_the_sign_in_view_has_guardian_sign_in() {
-    let mut screen = open(&[boot(None, None, true), clock()]);
+fn the_sign_in_view_has_one_button_for_every_grown_up() {
+    let mut screen = open(&[boot(None, None, false), clock()]);
     screen.click("Sign in");
-    assert_has(&screen.html(), &["Guardian sign-in", "Expert sign-in"]);
-    screen.click("Guardian sign-in");
-    assert!(screen.ran(&session::sign_in_js(session::Purpose::Guardian)));
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            ">Sign in or create an account</button>",
+            "Parents and guardians",
+            "Educators",
+            "Reading and handwriting experts",
+        ],
+    );
+    // No role is picked before signing in (sparkhill decision 0008 item 3).
+    for gone in ["Guardian sign-in", "Expert sign-in"] {
+        assert!(!html.contains(gone), "{gone}: {html}");
+    }
+    screen.click("Sign in or create an account");
+    assert!(screen.ran(&session::sign_in_js("/")));
+}
+
+#[test]
+fn a_new_account_is_asked_what_brings_it_here() {
+    let mut screen = open(&[boot(None, Some(TOKEN), false), clock(), account(&[])]);
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            "id=\"welcome-title\"",
+            "What brings you here?",
+            "I&#39;m a parent or guardian",
+            "I teach",
+            "I&#39;m a reading or handwriting expert",
+            "Carry on as a guest",
+            ">Signed in</span>",
+        ],
+    );
+    // A guardian's first run starts on My learners, as a guardian.
+    screen.click("I'm a parent or guardian");
+    let html = screen.html();
+    assert_has(&html, &["id=\"my-learners-title\"", ">Guardian</span>"]);
+    assert!(screen.ran(&crate::actor::save_role_js("Guardian")));
+}
+
+#[test]
+fn a_signed_in_role_page_opens_where_the_sign_in_began() {
+    let screen = open(&[signed_in_from("/sharing"), clock(), account(&["guardian"])]);
+    assert_has(&screen.html(), &["id=\"sharing-title\""]);
+    // With nowhere to go back to, the role's home.
+    let screen = open(&[signed_in_from("/"), clock(), account(&["guardian"])]);
+    assert_has(&screen.html(), &["id=\"my-learners-title\""]);
+}
+
+#[test]
+fn a_reload_says_the_adult_was_signed_out_with_one_button_back() {
+    let reloaded = (
+        session::boot_js(),
+        serde_json::json!({ "stored": null, "token": null, "error": null, "dev": false, "reloaded": true })
+            .to_string(),
+    );
+    let mut screen = app_at("/learners", &[reloaded, clock()]);
+    assert_has(
+        &screen.html(),
+        &[
+            "You were signed out when the page reloaded.",
+            "Carry on as a guest",
+        ],
+    );
+    screen.click("Sign in");
+    assert!(screen.ran(&session::sign_in_js("/learners")));
+    screen.click("Carry on as a guest");
+    assert!(!screen.html().contains("signed out when the page reloaded"));
 }
 
 #[test]
@@ -83,14 +164,16 @@ fn a_signed_in_guardian_sets_the_session_up_and_the_learner_only_practices() {
     })
     .to_string();
     let mut screen = open(&[
-        boot(None, Some(TOKEN), true),
+        signed_in_from("/session"),
         clock(),
+        account(&["guardian"]),
         guardian_page(),
         (start, started),
     ]);
     let html = screen.html();
-    // Signing in opens Start a session, and the left bar lists only the
-    // guardian's views (decision 0007 items 2 and 4).
+    // Signing in from Start a session comes back to it, and the left bar
+    // lists only the guardian's views (decision 0007 items 2 and 4,
+    // decision 0008 item 9).
     assert_has(
         &html,
         &[
@@ -143,7 +226,12 @@ fn a_signed_in_guardian_sets_the_session_up_and_the_learner_only_practices() {
 
 #[test]
 fn the_guardian_shares_one_learner_from_the_sharing_view() {
-    let mut screen = open(&[boot(None, Some(TOKEN), true), clock(), guardian_page()]);
+    let mut screen = open(&[
+        boot(None, Some(TOKEN), true),
+        clock(),
+        account(&["guardian"]),
+        guardian_page(),
+    ]);
     screen.click("Sharing");
     let html = screen.html();
     assert_has(
@@ -159,11 +247,12 @@ fn the_guardian_shares_one_learner_from_the_sharing_view() {
 }
 
 #[test]
-fn a_guardian_view_before_sign_in_asks_the_guardian_to_sign_in() {
+fn a_guardian_view_before_sign_in_says_what_it_is_for() {
+    // Its Sign in comes back here: e2e/guardian-mode.spec.ts.
     let html = app_at("/learners", &[boot(None, None, true), clock()]).html();
-    assert_has(&html, &["Sign in as a guardian", "Guardian sign-in"]);
+    assert_has(&html, &["A guardian&#39;s home", ">Sign in</button>"]);
     let html = app_at("/session", &[boot(None, None, true), clock()]).html();
-    assert_has(&html, &["Sign in as a guardian", "Guardian sign-in"]);
+    assert_has(&html, &["Sign in to start one", ">Sign in</button>"]);
 }
 
 #[test]
@@ -174,7 +263,7 @@ fn a_reload_during_a_session_stays_locked() {
     assert!(!html.contains("href=\"/settings\""));
     // Grown-up asks Auth0 for the password again.
     screen.click("Grown-up");
-    assert!(screen.ran(&session::sign_in_js(session::Purpose::Guardian)));
+    assert!(screen.ran(&session::sign_in_js("/")));
 }
 
 #[test]

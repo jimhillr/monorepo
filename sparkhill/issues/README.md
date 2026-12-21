@@ -19,25 +19,24 @@ informs when they go on for everyone. Those flags need
 1. Ready now. Work these one at a time, because each one changes the API Worker.
    The `blue-eel-journeys-*` to-dos are the way in for each actor
    ([decision 0008](../docs/decisions/0008-journeys-by-actor.md); Jim,
-   2026-12-20: the flows "need to be seamless"):
-   1. Every grown-up: [one sign-in and the welcome page](blue-eel-journeys-2-one-sign-in.md)
-      (it absorbed the expert's one sign-in step).
-   2. Guardian: [rights phase 1](blue-eel-rights-1-adults-and-learners.md),
+   2026-12-20: the flows "need to be seamless"; the one sign-in and
+   welcome page, items 3, 4 and 9 and the reload half of 10, are built):
+   1. Guardian: [rights phase 1](blue-eel-rights-1-adults-and-learners.md),
       the invite-code rate limit and the Worker e2e, then the
       [guardian's first run](blue-eel-journeys-3-guardian-first-run.md)
       and [invitations](blue-eel-journeys-4-invitations.md), starting
       with the second guardian's.
-   3. Expert: the [expert's first run](blue-eel-journeys-5-expert-first-run.md).
-   4. Guardian: [rights phase 2](blue-eel-rights-2-data-rights.md), data
+   2. Expert: the [expert's first run](blue-eel-journeys-5-expert-first-run.md).
+   3. Guardian: [rights phase 2](blue-eel-rights-2-data-rights.md), data
       rights.
-   5. Guardian, expert and learner sharing: [rights phase 3](blue-eel-rights-3-grants.md),
+   4. Guardian, expert and learner sharing: [rights phase 3](blue-eel-rights-3-grants.md),
       with the [site pass](blue-eel-api-site-pass.md) before
       `LEARNER_SHARING` turns on.
-   6. Guardian: [rights phase 4](blue-eel-rights-4-retention.md),
+   5. Guardian: [rights phase 4](blue-eel-rights-4-retention.md),
       retention and guardian emails.
-   7. Educator: [educators and programs](blue-eel-accounts-educators-and-programs.md),
+   6. Educator: [educators and programs](blue-eel-accounts-educators-and-programs.md),
       with the educator's first run.
-   8. Educator: [schools](blue-eel-accounts-schools.md), built behind a
+   7. Educator: [schools](blue-eel-accounts-schools.md), built behind a
       per-user flag.
 2. Can run in parallel with step 1, because they share no files with it:
    - Expert tools: [aligned letters in the font](aligned-letters-in-the-font.md),

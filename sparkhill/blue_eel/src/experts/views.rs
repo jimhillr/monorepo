@@ -85,6 +85,63 @@ impl Page {
         }
     }
 
+    /// The page's own address, for a sign-in to come back to.
+    #[must_use]
+    pub fn route(self) -> crate::Route {
+        use crate::Route;
+        match self {
+            Page::Experts => Route::Experts {},
+            Page::Learners => Route::SharedLearners {},
+            Page::Tracings => Route::Tracings {},
+            Page::Feedback => Route::Feedback {},
+            Page::Letters => Route::Lettering {},
+            Page::Sheets => Route::ContactSheets {},
+            Page::Setup => Route::SetupLinks {},
+            Page::Lab => Route::PracticeLab {},
+        }
+    }
+
+    /// The page's name, as the left bar and its heading say it.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Page::Experts => "Experts",
+            Page::Learners => "Learners shared with me",
+            Page::Tracings => "Tracings",
+            Page::Feedback => "Feedback",
+            Page::Letters => "Letters",
+            Page::Sheets => "Contact sheets",
+            Page::Setup => "Setup links",
+            Page::Lab => "Practice lab",
+        }
+    }
+
+    /// What the page is for, said to someone who isn't signed in
+    /// (sparkhill decision 0008 item 9).
+    #[must_use]
+    pub fn purpose(self) -> &'static str {
+        match self {
+            Page::Experts => {
+                "Where Blue Eel's admin appoints its domain experts, and where anyone can ask to be one."
+            }
+            Page::Learners => {
+                "Practice that learners' guardians chose to share with you, one of Blue Eel's domain experts."
+            }
+            Page::Tracings => {
+                "Where Blue Eel's domain experts upload tracings for the tracing check's scorecard."
+            }
+            Page::Feedback => "Every note Blue Eel's domain experts left on every letter.",
+            Page::Letters => {
+                "Each letter at each lettering version, for Blue Eel's domain experts to review."
+            }
+            Page::Sheets => "Every letter on one sheet, to print, for Blue Eel's domain experts.",
+            Page::Setup => {
+                "Where Blue Eel's domain experts make a link that sets a learner's modes."
+            }
+            Page::Lab => "Where Blue Eel's domain experts try the experts' modes on this device.",
+        }
+    }
+
     /// What an expert gets at this address: the Experts page is the
     /// admin's, so an expert who opens it sees the learners shared with
     /// them (the server refuses them the appointments anyway).
@@ -117,8 +174,7 @@ pub fn Shell(
             token,
         } => rsx! { Workspace { name, admin, waiting, token, page: page.for_role(admin) } },
         Access::SignedOut => rsx! {
-            Header { signed_in, on_sign_out }
-            div { class: "manage-main", SignIn { on_sign_in } }
+            div { class: "manage-main", SignIn { page, on_sign_in } }
         },
         // Signed in but not an expert: they may be on the wrong account,
         // so Sign out stays in reach.
@@ -206,13 +262,17 @@ fn NotAppointed(email: Option<String>, token: Token) -> Element {
     }
 }
 
+/// The page, signed out: what it is for and one Sign in button, which
+/// comes back here (sparkhill decision 0008 item 9). The same sign-in as
+/// every grown-up's; the account says whether they are an expert.
 #[component]
-fn SignIn(on_sign_in: EventHandler<()>) -> Element {
+fn SignIn(page: Page, on_sign_in: EventHandler<()>) -> Element {
     rsx! {
         section { class: "manage-card",
-            h1 { "Sign in" }
-            p { "This is where Blue Eel's domain experts review the letters, version by version, and where the admin appoints them. Learners and guardians don't need it." }
-            button { class: "manage-button", onclick: move |_| on_sign_in.call(()), "Sign in with jimhillr" }
+            h1 { "{page.name()}" }
+            p { "{page.purpose()}" }
+            button { class: "manage-button", onclick: move |_| on_sign_in.call(()), "Sign in" }
+            p { class: "manage-subtitle", "No account yet? The same button makes one, free." }
         }
     }
 }
@@ -367,7 +427,20 @@ mod tests {
 
     #[test]
     fn each_state_says_what_it_is() {
-        assert!(render(Access::SignedOut).contains("Sign in with jimhillr"));
+        // Signed out, each page says what it is for, with one Sign in
+        // that comes back to it (sparkhill decision 0008 item 9).
+        for page in Page::ALL {
+            let html = render_at(Access::SignedOut, page);
+            assert!(
+                html.contains(&format!("<h1>{}</h1>", page.name())),
+                "{html}"
+            );
+            assert!(html.contains(page.purpose()), "{page:?}");
+            assert!(html.contains(">Sign in</button>"), "{page:?}");
+            assert!(!html.contains("Sign in with jimhillr"), "{page:?}");
+            assert_eq!(page.name(), page.view().name());
+            assert_eq!(page.route(), page.view().route());
+        }
         let stranger = render(stranger());
         assert!(stranger.contains("You don't have access to these pages"));
         assert!(stranger.contains("Blue Eel's admin pages"));
