@@ -199,6 +199,13 @@ pub fn parse_trace(text: &str) -> (Option<String>, Option<String>) {
     (get("colo"), get("ip"))
 }
 
+/// The address from a plain-text address host (`checkip.amazonaws.com`):
+/// one line holding an IP address, else `None`.
+pub fn parse_address(text: &str) -> Option<String> {
+    let t = text.trim();
+    t.parse::<std::net::IpAddr>().ok().map(|_| t.to_string())
+}
+
 /// The address and headers from the echo host's JSON (`origin` and
 /// `headers`, as httpbin answers `/anything`).
 pub fn parse_echo(text: &str) -> (Option<String>, BTreeMap<String, String>) {

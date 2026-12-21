@@ -26,9 +26,14 @@ use crate::{
 /// Cloudflare's trace page, for the site a run is in. Overridable by the
 /// `TRACE_URL` var.
 const TRACE_URL: &str = "https://www.cloudflare.com/cdn-cgi/trace";
-/// An echo host that is not on Cloudflare: answers the address a request
-/// came from and the headers it carried. Overridable by `ECHO_URL`.
+/// An echo host for the headers a Worker's request carries. Overridable by
+/// `ECHO_URL`. httpbin turned out to be behind Cloudflare (2026-12-21), so
+/// it shows what Cloudflare adds but not the address GitHub sees.
 const ECHO_URL: &str = "https://httpbin.org/anything";
+/// An address host that is not on Cloudflare (AWS) and answers over IPv4
+/// only, as github.com does: the address a request to GitHub leaves from.
+/// Overridable by `ADDRESS_URL`.
+const ADDRESS_URL: &str = "https://checkip.amazonaws.com/";
 
 #[wasm_bindgen]
 extern "C" {
@@ -96,6 +101,17 @@ async fn echo(env: &Env) -> (Option<String>, Option<String>, BTreeMap<String, St
     }
 }
 
+/// The outgoing address the address host saw.
+async fn address(env: &Env) -> Option<String> {
+    let g = get(
+        &var(env, "ADDRESS_URL", ADDRESS_URL),
+        &[("User-Agent", USER_AGENT.into())],
+    )
+    .await
+    .ok()?;
+    crate::parse_address(&g.body)
+}
+
 /// A read-only token from secret management, or why not.
 async fn token(env: &Env) -> Result<Token, String> {
     let binding = env
@@ -143,8 +159,8 @@ pub async fn run(env: &Env, trigger: Trigger, keep_headers: bool) -> Row {
     {
         (row.colo, row.trace_ip) = parse_trace(&g.body);
     }
-    let (before, server, headers) = echo(env).await;
-    row.address_before = before;
+    let (_, server, headers) = echo(env).await;
+    row.address_before = address(env).await;
     row.echo_server = server;
     if keep_headers && !headers.is_empty() {
         row.echo_headers = Some(headers);
@@ -160,7 +176,7 @@ pub async fn run(env: &Env, trigger: Trigger, keep_headers: bool) -> Row {
         Ok(g) => row.git = Some(git_answer(&g)),
         Err(e) => row.error = Some(e),
     }
-    row.address_after = echo(env).await.0;
+    row.address_after = address(env).await;
     if row.git.as_ref().is_some_and(is_limit) {
         row.api = get(RATE_LIMIT_URL, &api_headers(&token))
             .await
