@@ -525,6 +525,13 @@ enum Command {
         /// Print JSON instead of a Markdown table.
         #[arg(long)]
         json: bool,
+        /// Print every `<project>/jobs/*.toml` as a JSON array matching
+        /// `operate_job_engine::scheduler::JobDef`.
+        #[arg(long)]
+        jobs_json: bool,
+        /// POST every `<project>/jobs/*.toml` to `<URL>/v1/jobs/sync`.
+        #[arg(long)]
+        sync_jobs: Option<String>,
     },
     /// Claude memory is short-term (Jim, 2026-11-29): sort the memory files
     /// in --dir against the repo (harvest, pending, covered, kept), mark
@@ -1286,10 +1293,20 @@ fn run() -> Result<ExitCode> {
             live,
             live_workers,
             json,
+            jobs_json,
+            sync_jobs,
         } => {
             let live = live.map(|p| read_input(&p)).transpose()?;
             let workers = live_workers.map(|p| read_input(&p)).transpose()?;
-            return schedules::run(&root, check, live.as_deref(), workers.as_deref(), json);
+            return schedules::run(
+                &root,
+                check,
+                live.as_deref(),
+                workers.as_deref(),
+                json,
+                jobs_json,
+                sync_jobs.as_deref(),
+            );
         }
         Command::NewIssue {
             folder,

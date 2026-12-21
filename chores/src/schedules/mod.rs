@@ -120,7 +120,17 @@ pub fn run(
     live: Option<&str>,
     live_workers: Option<&str>,
     json: bool,
+    jobs_json: bool,
+    sync_jobs: Option<&str>,
 ) -> Result<std::process::ExitCode> {
+    if jobs_json {
+        println!("{}", jobs::jobs_json(root)?);
+        return Ok(std::process::ExitCode::SUCCESS);
+    }
+    if let Some(url) = sync_jobs {
+        println!("{}", jobs::sync_jobs(root, url)?);
+        return Ok(std::process::ExitCode::SUCCESS);
+    }
     let mut inv = inventory(root)?;
     if let Some(export) = live {
         inv.problems.extend(compare_live(root, export)?);

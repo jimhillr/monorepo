@@ -11,3 +11,15 @@ DEPLOY_URL = "https://jimhillr-operate-jobs.jim-hill-r.workers.dev"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker.toml"]
+
+[tasks.sync]
+description = "Sync every <project>/jobs/*.toml into jimhillr-operate-jobs via POST /v1/jobs/sync"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+if command -v chores >/dev/null 2>&1; then
+  chores schedules --sync-jobs "$DEPLOY_URL"
+else
+  cargo run --quiet --manifest-path ../../chores/Cargo.toml -- schedules --sync-jobs "$DEPLOY_URL"
+fi
+'''

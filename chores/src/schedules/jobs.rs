@@ -7,15 +7,17 @@
 //! `record`, `notify`, and `state` (`live` or `off`).
 
 use std::fs;
+use std::io::Write as _;
 use std::path::Path;
+use std::process::{Command, Stdio};
 
-use anyhow::Result;
-use serde::Deserialize;
+use anyhow::{Context, Result, bail};
+use serde::{Deserialize, Serialize};
 
 use super::Entry;
 
 /// One `<project>/jobs/<name>.toml` job definition.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobFile {
     pub name: String,
@@ -29,7 +31,7 @@ pub struct JobFile {
     pub notify: String,
     #[serde(default = "default_state")]
     pub state: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     #[allow(dead_code)]
     pub description: Option<String>,
 }
@@ -84,9 +86,17 @@ pub fn parse_job(stem: &str, text: &str) -> std::result::Result<JobFile, String>
     Ok(job)
 }
 
-/// Scans every `<project>/jobs/*.toml` under `root` and returns
-/// `(entries, problems)`.
-pub fn entries(root: &Path) -> Result<(Vec<Entry>, Vec<String>)> {
+/// One validated `<project>/jobs/<name>.toml` file with its project and repo-relative path.
+#[derive(Debug, Clone)]
+pub struct LoadedJob {
+    pub project: String,
+    pub source: String,
+    pub job: JobFile,
+}
+
+/// Loads every valid `<project>/jobs/*.toml` under `root`, returning
+/// `(jobs, problems)`.
+pub fn load_jobs(root: &Path) -> Result<(Vec<LoadedJob>, Vec<String>)> {
     let mut out = Vec::new();
     let mut problems = Vec::new();
     let mut dirs = Vec::new();
@@ -131,19 +141,89 @@ pub fn entries(root: &Path) -> Result<(Vec<Entry>, Vec<String>)> {
                 }
             };
             match parse_job(stem, &text) {
-                Ok(job) => out.push(Entry {
-                    kind: "job-engine".to_string(),
-                    name: format!("{project}/{}", job.name),
-                    schedule: job.schedule,
-                    timezone: job.timezone,
-                    state: job.state,
+                Ok(job) => out.push(LoadedJob {
+                    project: project.clone(),
                     source: rel,
+                    job,
                 }),
                 Err(e) => problems.push(format!("error[SCH-005] {rel}: {e}")),
             }
         }
     }
     Ok((out, problems))
+}
+
+/// Scans every `<project>/jobs/*.toml` under `root` and returns
+/// `(entries, problems)`.
+pub fn entries(root: &Path) -> Result<(Vec<Entry>, Vec<String>)> {
+    let (loaded, problems) = load_jobs(root)?;
+    let out = loaded
+        .into_iter()
+        .map(|l| Entry {
+            kind: "job-engine".to_string(),
+            name: format!("{}/{}", l.project, l.job.name),
+            schedule: l.job.schedule,
+            timezone: l.job.timezone,
+            state: l.job.state,
+            source: l.source,
+        })
+        .collect();
+    Ok((out, problems))
+}
+
+/// Serializes every `<project>/jobs/*.toml` under `root` to a JSON array
+/// matching `operate_job_engine::scheduler::JobDef`.
+pub fn jobs_json(root: &Path) -> Result<String> {
+    let (loaded, problems) = load_jobs(root)?;
+    if !problems.is_empty() {
+        bail!("{}", problems.join("\n"));
+    }
+    let defs: Vec<JobFile> = loaded.into_iter().map(|l| l.job).collect();
+    Ok(serde_json::to_string_pretty(&defs)?)
+}
+
+/// POSTs all `<project>/jobs/*.toml` definitions to `<base_url>/v1/jobs/sync`.
+pub fn sync_jobs(root: &Path, base_url: &str) -> Result<String> {
+    let payload = jobs_json(root)?;
+    let endpoint = format!("{}/v1/jobs/sync", base_url.trim_end_matches('/'));
+    let mut child = Command::new("curl")
+        .args([
+            "-fsS",
+            "--max-time",
+            "20",
+            "-X",
+            "POST",
+            "-H",
+            "Content-Type: application/json",
+            "--data-binary",
+            "@-",
+            &endpoint,
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .with_context(|| format!("spawning curl to POST {endpoint}"))?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin.write_all(payload.as_bytes())?;
+    }
+    let output = child.wait_with_output()?;
+    if !output.status.success() {
+        bail!(
+            "sync to {endpoint} failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+    let body = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    let v: serde_json::Value = serde_json::from_str(&body)
+        .with_context(|| format!("parsing sync response from {endpoint}: {body}"))?;
+    if let Some(errs) = v["errors"].as_array()
+        && !errs.is_empty()
+    {
+        bail!("job engine rejected sync: {errs:?}");
+    }
+    let count = v["jobs"].as_u64().unwrap_or(0);
+    Ok(format!("schedules: synced {count} job(s) to {endpoint}"))
 }
 
 #[cfg(test)]
@@ -161,6 +241,7 @@ credentials = ["github:contents:write"]
 record = "evals-results:jobs/delete-branches.json"
 notify = "operate/watchdog"
 state = "live"
+description = "Delete merged branches"
 "#;
 
     #[test]
@@ -181,7 +262,7 @@ state = "live"
     }
 
     #[test]
-    fn scans_project_jobs_directories() {
+    fn scans_project_jobs_directories_and_serializes_job_defs() {
         let dir = tempdir().expect("tempdir");
         fs::create_dir_all(dir.path().join("operate/jobs")).expect("mkdir");
         fs::write(dir.path().join("operate/jobs/delete-branches.toml"), VALID).expect("write");
@@ -191,5 +272,16 @@ state = "live"
         assert_eq!(found[0].kind, "job-engine");
         assert_eq!(found[0].name, "operate/delete-branches");
         assert_eq!(found[0].source, "operate/jobs/delete-branches.toml");
+
+        let json = jobs_json(dir.path()).expect("jobs_json");
+        let parsed: serde_json::Value = serde_json::from_str(&json).expect("valid JSON");
+        let arr = parsed.as_array().expect("array");
+        assert_eq!(arr.len(), 1);
+        assert_eq!(arr[0]["name"], "delete-branches");
+        assert_eq!(arr[0]["command"], "github-delete-branches");
+        assert!(
+            arr[0].get("description").is_none(),
+            "description is omitted from JobDef sync payload"
+        );
     }
 }
