@@ -81,7 +81,7 @@ test.describe('Generated files on the deployed site', () => {
     await page.goto('/?arm=a&team=KC');
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
     await expect(page.locator('li.game')).toHaveCount(chiefs.games.length);
-    await expect(page.locator('.explain')).toContainText("move the Chiefs' chance of winning the Super Bowl");
+    await expect(page.locator('.explain')).toContainText("moves the Chiefs' Super Bowl chance");
   });
 
   test('the real archive opens its newest past week', { tag: ['@req:BEAR-012', '@req:BEAR-014', '@smoke'] }, async ({ page, request }) => {

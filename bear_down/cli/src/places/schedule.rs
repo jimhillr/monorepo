@@ -39,7 +39,6 @@ impl Row<'_> {
 
 /// The schedule's section, as the app's `WeekAhead` draws it.
 pub fn body(guide: &Guide) -> String {
-    let nick = escape(nickname(&guide.team));
     let mut rows: Vec<Row<'_>> = guide
         .played
         .iter()
@@ -60,7 +59,7 @@ pub fn body(guide: &Guide) -> String {
     );
     let _ = write!(
         html,
-        "<h2 id=\"week-ahead-title\">The week ahead: {}</h2><p class=\"explain\">Every game this week in kickoff order, with who shows it and how much it matters to the {nick}. Tap a finished game for what we said before it. Times are US Eastern.</p>",
+        "<h2 id=\"week-ahead-title\">Schedule: {}</h2><p class=\"explain\">Tap a finished game for what we said before it.</p>",
         escape(&when(guide)),
     );
     if rows.is_empty() {
@@ -90,7 +89,7 @@ pub fn body(guide: &Guide) -> String {
     }
     let _ = writeln!(
         html,
-        "<p class=\"week-source privacy\">Schedule, kickoff times and betting lines from nflverse (CC-BY-4.0); win chances and picks are ours. Updated {}.</p></section>",
+        "<p class=\"week-source privacy\">Games, times and lines: nflverse (CC-BY-4.0). Chances and picks: ours. Updated {}.</p></section>",
         escape(&timestamp(&guide.generated_at))
     );
     html
@@ -249,10 +248,10 @@ fn chance_label(home_win_probability: f64, home: &str, away: &str) -> String {
 /// isn't known.
 fn tv_label(tv: Option<&Tv>) -> String {
     let Some(tv) = tv else {
-        return "Channel not in our guide".to_string();
+        return "not listed".to_string();
     };
     if tv.outlets.is_empty() {
-        return "Channel not set yet".to_string();
+        return "not set yet".to_string();
     }
     let names: Vec<&str> = tv.outlets.iter().map(|code| outlet_name(code)).collect();
     let names = names.join(", ");
@@ -356,7 +355,7 @@ mod tests {
             html.matches("<li class=\"week-game").count(),
             guide.games.len() + guide.played.len()
         );
-        assert!(html.contains("<h2 id=\"week-ahead-title\">The week ahead: Week "));
+        assert!(html.contains("<h2 id=\"week-ahead-title\">Schedule: Week "));
         assert_eq!(
             html.matches("<ul class=\"week-games\">").count(),
             html.matches("</ul>").count()
@@ -408,7 +407,7 @@ mod tests {
             source(Some(&listed))
                 .contains("(checked Sat, Dec 5, <a href=\"https://example.com/tnf\"")
         );
-        assert_eq!(tv_label(None), "Channel not in our guide");
+        assert_eq!(tv_label(None), "not listed");
     }
 
     #[test]
@@ -431,7 +430,7 @@ mod tests {
         assert!(html.contains("<span class=\"ds-num teams\">Chiefs 27, Bills 20</span><span class=\"ds-pill week-matters week-good\">Good for the Bears</span>"));
         assert!(html.contains("<p>We rooted for the Chiefs: +1.2% Super Bowl odds.</p>"));
         assert!(html.contains("The line was Chiefs by 3.5. We had the Bills 59% to win.</p>"));
-        assert!(html.contains("Was on Channel not in our guide</p>"));
+        assert!(html.contains("Was on not listed</p>"));
         played.away_score = 10;
         assert!(finished(&played, "CHI").contains("Bad for the Bears"));
     }

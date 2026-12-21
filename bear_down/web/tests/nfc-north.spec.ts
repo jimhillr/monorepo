@@ -75,7 +75,7 @@ test(
     await expect(tab).toHaveAttribute('aria-pressed', 'true');
     // The explanation names the four-team goal.
     await expect(page.locator('p.explain')).toHaveText(
-      'Games ranked by how much they move the chance that the Bears, Lions, Packers and Vikings all reach the divisional round.',
+      'Ranked by how much each game moves the chance all four NFC North teams reach the divisional round.',
     );
     // Every pick is one of the guide's NFC North picks, in its order.
     const expected = ranked(games).filter((g) => g.nfc_north.root_for !== null);

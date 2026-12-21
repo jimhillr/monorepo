@@ -57,7 +57,7 @@ test(
   async ({ page }) => {
     await serve(page, weekAhead());
     await page.goto('/schedule');
-    await expect(section(page).getByRole('heading', { level: 2 })).toContainText('The week ahead');
+    await expect(section(page).getByRole('heading', { level: 2 })).toContainText('Schedule: ');
     const rows = section(page).locator('li.week-game');
     await expect(rows).toHaveCount(sample.games.length);
     const ids = await rows.evaluateAll((items) => items.map((item) => item.getAttribute('data-game')));
@@ -81,7 +81,7 @@ test(
     await expect(section(page).locator('.week-matters')).toHaveCount(sample.games.length);
 
     // Sources and build time, and no stale warning for a fresh build.
-    await expect(section(page).locator('.week-source')).toContainText('from nflverse');
+    await expect(section(page).locator('.week-source')).toContainText('nflverse (CC-BY-4.0)');
     await expect(section(page).locator('.week-stale')).toHaveCount(0);
     // The watch plan has its own place in the menu (decision 0021).
     await expect(page.locator('section.watch')).toHaveCount(0);
@@ -102,7 +102,7 @@ test('an older guide without lines or channels still shows the week', async ({ p
   await page.goto('/schedule');
   await expect(section(page).locator('li.week-game')).toHaveCount(sample.games.length);
   await expect(section(page).locator('li.week-game').first()).not.toContainText('Line:');
-  await expect(section(page).locator('.week-tv').first()).toHaveText('TV: Channel not in our guide');
+  await expect(section(page).locator('.week-tv').first()).toHaveText('TV: not listed');
 });
 
 test('the week ahead passes axe', async ({ page }) => {

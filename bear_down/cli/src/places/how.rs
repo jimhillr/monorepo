@@ -20,14 +20,17 @@ pub fn body(report: Option<&Report>) -> String {
     let mut html = String::from(
         "<section class=\"accuracy\" id=\"accuracy\" aria-labelledby=\"accuracy-title\"><h2 id=\"accuracy-title\">How it works</h2>",
     );
-    html += "<p>We play out the rest of the season 100,000 times, once with each result of each game, and see which result helps your team more.</p>";
-    html += "<h3>What the model uses</h3><ul><li>A game's win chance comes from the betting line when one is posted (this week's games and usually next week's), and after that from Elo team ratings, built from game results and moved three quarters of the way toward what those lines say about each team.</li><li>Season odds come from playing out the rest of the season 100,000 times with those chances, letting each team be better or worse than its rating, and applying the NFL's tiebreakers and playoff bracket.</li></ul>";
-    html += "<h3>What it can't see</h3><ul><li>Injuries, rest and weather, except as far as the betting line already counts them. Games past next week see them only through this week's and next week's lines.</li><li>News after the line we read: the line can move before kickoff.</li><li>Teams changing late in a season, like resting starters once a seed is settled.</li></ul>";
-    html += "<h3 id=\"how-accurate\">How accurate is it?</h3><p>Every number is a chance, not a promise: a team we give 70% should still lose about three times in ten. What you can check is whether our 70% calls come true about 70% of the time.</p>";
+    html += "<p class=\"accuracy-lead\">We play out the season 100,000 times to see which results help your team.</p>";
+    if let Some(line) = report.and_then(headline) {
+        let _ = write!(html, "<p class=\"accuracy-headline\">{}</p>", escape(&line));
+    }
+    html += "<h3>What the model uses</h3><ul><li>Win chances: the betting line when posted (this week, usually next), then Elo ratings moved three quarters toward the lines.</li><li>Season odds: 100,000 seasons with those chances, each team better or worse than its rating, NFL tiebreakers and bracket.</li></ul>";
+    html += "<h3>What it can't see</h3><ul><li>Injuries, rest and weather, beyond what the betting line counts; later weeks see them only through this and next week's lines.</li><li>News after the line we read: lines move before kickoff.</li><li>Late-season changes, like resting starters once a seed is settled.</li></ul>";
+    html += "<h3 id=\"how-accurate\">How accurate is it?</h3><p>A chance, not a promise: a team at 70% still loses about three times in ten.</p>";
     if let Some(report) = report {
         html += &record(report);
         if let Some(backtest) = &report.backtest {
-            html += &past_seasons(backtest);
+            html += &past_seasons(backtest, !headline_is_this_season(report));
         }
         let _ = write!(
             html,
@@ -39,17 +42,17 @@ pub fn body(report: Option<&Report>) -> String {
     html
 }
 
-/// What the site published this season, scored (`Record`).
+/// What the site published this season, scored, behind a tap (`Record`).
 fn record(report: &Report) -> String {
-    let mut html = String::from("<h3>What we've said this season</h3>");
     if let Some(error) = &report.error {
-        let _ = write!(
-            html,
-            "<p class=\"status\">The record of past predictions couldn't be read for this update ({}). Nothing is lost: it is kept apart from this page and shows again with the next update.</p>",
+        return format!(
+            "<h3>This season's record</h3><p class=\"status\">The record couldn't be read for this update ({}). Nothing is lost: it is kept apart and returns with the next update.</p>",
             escape(error)
         );
-        return html;
     }
+    let mut html = String::from(
+        "<details class=\"fold accuracy-more\"><summary><h3>This season's record</h3></summary>",
+    );
     let _ = write!(html, "<p>{}</p>", escape(&record_line(report)));
     let games = &report.games;
     if games.scored > 0 {
@@ -64,10 +67,7 @@ fn record(report: &Report) -> String {
             games,
         );
         if games.scored < FEW_GAMES {
-            html += "<p>That's too few games to judge by: a run of luck either way moves these numbers a lot. The test on past seasons below is the better guide for now.</p>";
-        }
-        if let Some(line) = brier_line("Game picks", games) {
-            let _ = write!(html, "<p class=\"brier\">{}</p>", escape(&line));
+            html += "<p>Too few games to judge yet; the past seasons are the better guide.</p>";
         }
     } else if games.pending > 0 {
         let _ = write!(
@@ -88,25 +88,28 @@ fn record(report: &Report) -> String {
     if report.playoffs.pending > 0 || report.champion.pending > 0 {
         let _ = write!(
             html,
-            "<p>Season odds are scored once the outcome is known: playoff odds when the playoff field is set ({} waiting), Super Bowl odds when it has been played ({} waiting).</p>",
+            "<p>Season odds are scored once settled: playoffs when the field is set ({} waiting), the Super Bowl once played ({} waiting).</p>",
             report.playoffs.pending, report.champion.pending
         );
     }
     if report.models.len() > 1 {
         let _ = write!(
             html,
-            "<p>The record spans more than one version of the model ({}). Each prediction is kept with the version that made it.</p>",
+            "<p>Spans model versions {}; each prediction keeps the version that made it.</p>",
             escape(&report.models.join(", "))
         );
     }
+    html += "</details>";
     html
 }
 
-/// The same model run on past seasons (`PastSeasons`).
-fn past_seasons(backtest: &Backtest) -> String {
+/// The same model run on past seasons, behind a tap (`PastSeasons`).
+/// `games_line` says the game picks' Brier score here when the headline
+/// didn't.
+fn past_seasons(backtest: &Backtest, games_line: bool) -> String {
     let (from, to) = (backtest.from, backtest.to);
     let mut html = format!(
-        "<h3>Tested on {from} to {to}</h3><p>Before trusting it with this season, we ran the same model on every season from {from} to {to}, using only what was known before each week.</p>"
+        "<details class=\"fold accuracy-more\"><summary><h3>Tested on {from} to {to}</h3></summary><p>The same model on every season, using only what was known before each week.</p>"
     );
     html += &calibration(
         &format!("Playoff odds, {from} to {to}, at the start of every week."),
@@ -125,13 +128,14 @@ fn past_seasons(backtest: &Backtest) -> String {
     for line in [
         brier_line("Playoff odds", &backtest.playoffs),
         brier_line("Super Bowl odds", &backtest.champion),
-        brier_line("Game win chances", &backtest.games),
+        brier_line("Game win chances", &backtest.games).filter(|_| games_line),
     ]
     .into_iter()
     .flatten()
     {
         let _ = write!(html, "<p class=\"brier\">{}</p>", escape(&line));
     }
+    html += "</details>";
     html
 }
 
@@ -195,9 +199,9 @@ fn day(rfc3339: &str) -> String {
 /// The record's opening line.
 fn record_line(report: &Report) -> String {
     match &report.started {
-        None => "We save every build of this page exactly as it is published, starting now. The record will show here once a game we gave a chance for has been played.".to_string(),
+        None => "We save every build as published, starting now; the record shows once a game we called is played.".to_string(),
         Some(started) => format!(
-            "Since {}, every build of this page has been saved exactly as published and is never rebuilt ({} {} so far). Each game is scored on the last win chance we showed before it was played, and season odds on what we showed at the start of each week.",
+            "Since {}, every build is saved as published, never rebuilt ({} {}). Games are scored on our last chance before kickoff, season odds on each week's start.",
             day(started),
             report.builds,
             if report.builds == 1 { "build" } else { "builds" },
@@ -215,8 +219,30 @@ fn brier_line(what: &str, goal: &Goal) -> Option<String> {
         "no better than"
     };
     Some(format!(
-        "{what}: Brier score {brier:.3}, {verdict} the {base:.3} of always saying how often it happens (lower is better)."
+        "{what}: Brier score {brier:.3}, {verdict} the {base:.3} of always guessing the average (lower is better)."
     ))
+}
+
+/// The one number How it works leads with: this season's game picks once
+/// any is scored, else the same model's game picks on past seasons
+/// (`headline` in `web/src/accuracy.rs`).
+fn headline(report: &Report) -> Option<String> {
+    if report.error.is_none()
+        && let Some(line) = brier_line("Game picks this season", &report.games)
+    {
+        return Some(line);
+    }
+    let backtest = report.backtest.as_ref()?;
+    brier_line(
+        &format!("Game picks, {} to {}", backtest.from, backtest.to),
+        &backtest.games,
+    )
+}
+
+/// Whether the headline is this season's game picks, so the record below
+/// doesn't say it again.
+fn headline_is_this_season(report: &Report) -> bool {
+    report.error.is_none() && brier_line("", &report.games).is_some()
 }
 
 /// The line about the record for `llms.txt`: how accurate the game picks
@@ -254,10 +280,10 @@ mod tests {
             "<h3>What the model uses</h3>",
             "<h3>What it can't see</h3>",
             "<h3 id=\"how-accurate\">How accurate is it?</h3>",
-            "<h3>What we've said this season</h3>",
+            "<summary><h3>This season's record</h3></summary>",
             "<p>Since December 13, 2026, every build",
             "<caption>Our game picks: 12 played, 4 still to play.</caption>",
-            "too few games to judge by",
+            "Too few games to judge yet",
             "<h3>Tested on ",
             "<p class=\"model-version\">Model version 2026-12-05.</p>",
         ];
@@ -277,7 +303,7 @@ mod tests {
     fn without_a_record_it_still_says_how_the_model_works() {
         let html = body(None);
         assert!(html.contains("<h3>What the model uses</h3>"));
-        assert!(!html.contains("What we've said"));
+        assert!(!html.contains("This season's record"));
         let mut unread = sample();
         unread.error = Some("HTTP 503".to_string());
         assert!(record(&unread).contains("couldn't be read for this update (HTTP 503)"));

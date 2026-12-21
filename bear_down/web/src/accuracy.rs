@@ -102,9 +102,9 @@ pub fn day(rfc3339: &str) -> String {
 /// The record's opening line.
 pub fn record_line(report: &Report) -> String {
     match &report.started {
-        None => "We save every build of this page exactly as it is published, starting now. The record will show here once a game we gave a chance for has been played.".to_string(),
+        None => "We save every build as published, starting now; the record shows once a game we called is played.".to_string(),
         Some(started) => format!(
-            "Since {}, every build of this page has been saved exactly as published and is never rebuilt ({} {} so far). Each game is scored on the last win chance we showed before it was played, and season odds on what we showed at the start of each week.",
+            "Since {}, every build is saved as published, never rebuilt ({} {}). Games are scored on our last chance before kickoff, season odds on each week's start.",
             day(started),
             report.builds,
             if report.builds == 1 { "build" } else { "builds" },
@@ -115,7 +115,7 @@ pub fn record_line(report: &Report) -> String {
 /// What the section says when this build couldn't read the record.
 pub fn unread_line(error: &str) -> String {
     format!(
-        "The record of past predictions couldn't be read for this update ({error}). Nothing is lost: it is kept apart from this page and shows again with the next update."
+        "The record couldn't be read for this update ({error}). Nothing is lost: it is kept apart and returns with the next update."
     )
 }
 
@@ -129,8 +129,29 @@ pub fn brier_line(what: &str, goal: &Goal) -> Option<String> {
         "no better than"
     };
     Some(format!(
-        "{what}: Brier score {brier:.3}, {verdict} the {base:.3} of always saying how often it happens (lower is better)."
+        "{what}: Brier score {brier:.3}, {verdict} the {base:.3} of always guessing the average (lower is better)."
     ))
+}
+
+/// The one number How it works leads with: this season's game picks once
+/// any is scored, else the same model's game picks on past seasons.
+pub fn headline(report: &Report) -> Option<String> {
+    if report.error.is_none()
+        && let Some(line) = brier_line("Game picks this season", &report.games)
+    {
+        return Some(line);
+    }
+    let backtest = report.backtest.as_ref()?;
+    brier_line(
+        &format!("Game picks, {} to {}", backtest.from, backtest.to),
+        &backtest.games,
+    )
+}
+
+/// Whether the headline is this season's game picks, so the record below
+/// doesn't say it again.
+fn headline_is_this_season(report: &Report) -> bool {
+    report.error.is_none() && brier_line("", &report.games).is_some()
 }
 
 /// Fetches `/record.json`. Until a deploy writes it there is none, and the
@@ -139,9 +160,9 @@ async fn load() -> Result<Report, String> {
     Report::parse(&crate::fetch_text("/record.json").await?)
 }
 
-/// "How it works" (decision 0021): what the model uses and can't see, then
-/// how its numbers have done. It was a section under every view until the
-/// menu gave it a place of its own.
+/// "How it works" (decision 0021): one sentence and the record's headline
+/// number, what the model uses and can't see, then the record and the
+/// past seasons behind a tap each (part 4).
 #[component]
 pub fn Accuracy() -> Element {
     let report = use_resource(load);
@@ -161,36 +182,35 @@ pub fn Accuracy() -> Element {
     rsx! {
         section { class: "accuracy", id: "accuracy", aria_labelledby: "accuracy-title",
             h2 { id: "accuracy-title", "How it works" }
-            p {
-                "We play out the rest of the season 100,000 times, once with each result of each game, and see which result helps your team more."
+            p { class: "accuracy-lead",
+                "We play out the season 100,000 times to see which results help your team."
+            }
+            if let Some(line) = loaded.as_ref().and_then(headline) {
+                p { class: "accuracy-headline", "{line}" }
             }
             h3 { "What the model uses" }
             ul {
                 li {
-                    "A game's win chance comes from the betting line when one is posted (this week's games and usually next week's), and after that from Elo team ratings, built from game results and moved three quarters of the way toward what those lines say about each team."
+                    "Win chances: the betting line when posted (this week, usually next), then Elo ratings moved three quarters toward the lines."
                 }
                 li {
-                    "Season odds come from playing out the rest of the season 100,000 times with those chances, letting each team be better or worse than its rating, and applying the NFL's tiebreakers and playoff bracket."
+                    "Season odds: 100,000 seasons with those chances, each team better or worse than its rating, NFL tiebreakers and bracket."
                 }
             }
             h3 { "What it can't see" }
             ul {
                 li {
-                    "Injuries, rest and weather, except as far as the betting line already counts them. Games past next week see them only through this week's and next week's lines."
+                    "Injuries, rest and weather, beyond what the betting line counts; later weeks see them only through this and next week's lines."
                 }
-                li { "News after the line we read: the line can move before kickoff." }
-                li {
-                    "Teams changing late in a season, like resting starters once a seed is settled."
-                }
+                li { "News after the line we read: lines move before kickoff." }
+                li { "Late-season changes, like resting starters once a seed is settled." }
             }
             h3 { id: "how-accurate", "How accurate is it?" }
-            p {
-                "Every number is a chance, not a promise: a team we give 70% should still lose about three times in ten. What you can check is whether our 70% calls come true about 70% of the time."
-            }
+            p { "A chance, not a promise: a team at 70% still loses about three times in ten." }
             if let Some(report) = loaded {
                 Record { report: report.clone() }
                 if let Some(backtest) = report.backtest.clone() {
-                    PastSeasons { backtest }
+                    PastSeasons { backtest, games_line: !headline_is_this_season(&report) }
                 }
             } else if let Some(Err(e)) = &*report.read() {
                 p { class: "status", "The record of past predictions couldn't be loaded. {e}" }
@@ -202,100 +222,98 @@ pub fn Accuracy() -> Element {
     }
 }
 
-/// What the site published this season, scored.
+/// What the site published this season, scored, behind a tap.
 #[component]
 fn Record(report: Report) -> Element {
     let games = report.games.clone();
     let few = games.scored < FEW_GAMES;
     if let Some(error) = &report.error {
         return rsx! {
-            h3 { "What we've said this season" }
+            h3 { "This season's record" }
             p { class: "status", "{unread_line(error)}" }
         };
     }
     rsx! {
-        h3 { "What we've said this season" }
-        p { "{record_line(&report)}" }
-        if games.scored > 0 {
-            Calibration {
-                caption: format!(
-                    "Our game picks: {} played, {} still to play.",
-                    games.scored,
-                    games.pending,
-                ),
-                said: "We said the favorite wins",
-                unit: "Games",
-                happened: "Favorite won",
-                goal: games.clone(),
+        details { class: "fold accuracy-more",
+            summary { h3 { "This season's record" } }
+            p { "{record_line(&report)}" }
+            if games.scored > 0 {
+                Calibration {
+                    caption: format!(
+                        "Our game picks: {} played, {} still to play.",
+                        games.scored,
+                        games.pending,
+                    ),
+                    said: "We said the favorite wins",
+                    unit: "Games",
+                    happened: "Favorite won",
+                    goal: games.clone(),
+                }
+                if few {
+                    p { "Too few games to judge yet; the past seasons are the better guide." }
+                }
+            } else if games.pending > 0 {
+                p { "None of the {games.pending} games we've given a chance for has been played yet." }
             }
-            if few {
-                p {
-                    "That's too few games to judge by: a run of luck either way moves these numbers a lot. The test on past seasons below is the better guide for now."
+            if report.playoffs.scored > 0 {
+                Calibration {
+                    caption: "Our playoff odds, by what we said at the start of each week.".to_string(),
+                    said: "We said a team makes the playoffs",
+                    unit: "Team-weeks",
+                    happened: "Made it",
+                    goal: report.playoffs.clone(),
                 }
             }
-            if let Some(line) = brier_line("Game picks", &games) {
-                p { class: "brier", "{line}" }
+            if report.playoffs.pending > 0 || report.champion.pending > 0 {
+                p {
+                    "Season odds are scored once settled: playoffs when the field is set ({report.playoffs.pending} waiting), the Super Bowl once played ({report.champion.pending} waiting)."
+                }
             }
-        } else if games.pending > 0 {
-            p { "None of the {games.pending} games we've given a chance for has been played yet." }
-        }
-        if report.playoffs.scored > 0 {
-            Calibration {
-                caption: "Our playoff odds, by what we said at the start of each week.".to_string(),
-                said: "We said a team makes the playoffs",
-                unit: "Team-weeks",
-                happened: "Made it",
-                goal: report.playoffs.clone(),
-            }
-        }
-        if report.playoffs.pending > 0 || report.champion.pending > 0 {
-            p {
-                "Season odds are scored once the outcome is known: playoff odds when the playoff field is set ({report.playoffs.pending} waiting), Super Bowl odds when it has been played ({report.champion.pending} waiting)."
-            }
-        }
-        if report.models.len() > 1 {
-            p {
-                "The record spans more than one version of the model ({report.models.join(\", \")}). Each prediction is kept with the version that made it."
+            if report.models.len() > 1 {
+                p {
+                    "Spans model versions {report.models.join(\", \")}; each prediction keeps the version that made it."
+                }
             }
         }
     }
 }
 
-/// The same model run on past seasons.
+/// The same model run on past seasons, behind a tap. `games_line` says the
+/// game picks' Brier score here when the headline didn't.
 #[component]
-fn PastSeasons(backtest: Backtest) -> Element {
+fn PastSeasons(backtest: Backtest, games_line: bool) -> Element {
     rsx! {
-        h3 { "Tested on {backtest.from} to {backtest.to}" }
-        p {
-            "Before trusting it with this season, we ran the same model on every season from {backtest.from} to {backtest.to}, using only what was known before each week."
-        }
-        Calibration {
-            caption: format!(
-                "Playoff odds, {} to {}, at the start of every week.",
-                backtest.from,
-                backtest.to,
-            ),
-            said: "We said a team makes the playoffs",
-            unit: "Team-weeks",
-            happened: "Made it",
-            goal: backtest.playoffs.clone(),
-        }
-        Calibration {
-            caption: "Game win chances from the betting line, from the favorite's side.".to_string(),
-            said: "We said the favorite wins",
-            unit: "Games",
-            happened: "Favorite won",
-            goal: backtest.games.clone(),
-        }
-        for line in [
-            brier_line("Playoff odds", &backtest.playoffs),
-            brier_line("Super Bowl odds", &backtest.champion),
-            brier_line("Game win chances", &backtest.games),
-        ]
-            .into_iter()
-            .flatten()
-        {
-            p { class: "brier", "{line}" }
+        details { class: "fold accuracy-more",
+            summary { h3 { "Tested on {backtest.from} to {backtest.to}" } }
+            p { "The same model on every season, using only what was known before each week." }
+            Calibration {
+                caption: format!(
+                    "Playoff odds, {} to {}, at the start of every week.",
+                    backtest.from,
+                    backtest.to,
+                ),
+                said: "We said a team makes the playoffs",
+                unit: "Team-weeks",
+                happened: "Made it",
+                goal: backtest.playoffs.clone(),
+            }
+            Calibration {
+                caption: "Game win chances from the betting line, from the favorite's side.".to_string(),
+                said: "We said the favorite wins",
+                unit: "Games",
+                happened: "Favorite won",
+                goal: backtest.games.clone(),
+            }
+            for line in [
+                brier_line("Playoff odds", &backtest.playoffs),
+                brier_line("Super Bowl odds", &backtest.champion),
+                brier_line("Game win chances", &backtest.games).filter(|_| games_line),
+            ]
+                .into_iter()
+                .flatten()
+            {
+                p { class: "brier", "{line}" }
+            }
         }
     }
 }
@@ -383,13 +401,30 @@ mod tests {
         assert_eq!(
             brier_line("Game picks", &goal).as_deref(),
             Some(
-                "Game picks: Brier score 0.210, better than the 0.222 of always saying how often it happens (lower is better)."
+                "Game picks: Brier score 0.210, better than the 0.222 of always guessing the average (lower is better)."
             )
         );
         goal.brier = Some(0.23);
         assert!(brier_line("x", &goal).is_some_and(|line| line.contains("no better than")));
         goal.brier = None;
         assert_eq!(brier_line("x", &goal), None);
+    }
+
+    #[test]
+    fn the_headline_is_this_seasons_game_picks_else_past_seasons() {
+        let mut report = report();
+        report.games.brier = Some(0.193);
+        report.games.base_rate_brier = Some(0.207);
+        assert!(
+            headline(&report)
+                .is_some_and(|line| line.starts_with("Game picks this season: Brier score 0.193"))
+        );
+        assert!(headline_is_this_season(&report));
+        report.games.brier = None;
+        assert!(headline(&report).is_some_and(|line| line.starts_with("Game picks, 2005 to ")));
+        assert!(!headline_is_this_season(&report));
+        report.backtest = None;
+        assert_eq!(headline(&report), None);
     }
 
     #[test]

@@ -195,7 +195,7 @@ mod tests {
         }
         assert!(pages[0].1.contains("id=\"week-ahead\""));
         assert!(pages[1].1.contains("id=\"watch\""));
-        assert!(pages[2].1.contains("<h3>What we've said this season</h3>"));
+        assert!(pages[2].1.contains("<h3>This season's record</h3>"));
         Ok(())
     }
 

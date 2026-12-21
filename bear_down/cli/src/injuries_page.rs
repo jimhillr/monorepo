@@ -36,8 +36,7 @@ pub fn page(report: &Report) -> String {
         );
     };
     let title = format!("Week {week} NFL injury reports");
-    let mut body = format!("<h1>{title}</h1>\n{}", source(report, week));
-    body += "<p><a href=\"#reading\">How to read a report</a></p>\n";
+    let mut body = format!("<h1>{title}</h1>\n{}", notice(report, week));
     for game in &report.games {
         body += &game_section(report, game, week);
     }
@@ -54,6 +53,7 @@ pub fn page(report: &Report) -> String {
             crate::why::list(&names)
         );
     }
+    body += &source(report);
     body += READING;
     shell(&title, DESCRIPTION, &body)
 }
@@ -64,46 +64,50 @@ pub fn unavailable(built_at: &str) -> String {
         "NFL injury reports",
         DESCRIPTION,
         &format!(
-            "<h1>NFL injury reports</h1>\n<p>We couldn't read this week's injury reports when the site was last built ({}), so they aren't here right now. They come back with the next build.</p>\n",
+            "<h1>NFL injury reports</h1>\n<p>We couldn't read this week's injury reports at the last build ({}). They return with the next build.</p>\n",
             utc(built_at)
         ),
     )
 }
 
-/// Where the reports come from, how old they are, and what they can't see
-/// (rule 1).
-fn source(report: &Report, week: u8) -> String {
-    let mut text = String::from("<p class=\"source\">");
+/// What the page shows when it isn't this week's reports, or isn't fresh,
+/// above the games it changes the meaning of (rule 1).
+fn notice(report: &Report, week: u8) -> String {
+    let mut text = String::new();
     match report.report_week {
-        Some(reported) if reported == week => {
-            let _ = write!(text, "The teams' week {week} injury reports");
-        }
+        Some(reported) if reported == week => {}
         Some(reported) => {
-            let _ = write!(
+            let _ = writeln!(
                 text,
-                "Week {week}'s first reports come out midweek (Wednesday for Sunday games). Until then these are the week {reported} reports"
+                "<p class=\"behind\">Week {week}'s first reports come out midweek (Wednesday for Sunday games); these are the week {reported} reports.</p>"
             );
         }
-        None => {
-            let _ = write!(text, "No injury reports yet this season");
-        }
+        None => text += "<p class=\"behind\">No injury reports yet this season.</p>\n",
     }
-    text += ", from nflverse (CC-BY-4.0), which republishes the league's reports";
-    match &report.updated_at {
-        Some(updated) => {
-            let _ = write!(text, ". nflverse updated them {}", utc(updated));
-        }
-        None => text += ". We couldn't tell when nflverse last updated them",
-    }
-    let _ = write!(text, "; this page was built {}.", utc(&report.built_at));
-    text += " Players ruled inactive in the 90 minutes before kickoff, and late changes after the final report, aren't here.</p>\n";
     if report.behind {
         let _ = writeln!(
             text,
-            "<p class=\"behind\"><strong>Not updated since {}.</strong> nflverse normally updates every day in season, so a player's status may have changed since.</p>",
+            "<p class=\"behind\"><strong>Not updated since {}.</strong> nflverse normally updates daily in season, so a status may have changed.</p>",
             report.updated_at.as_deref().map(utc).unwrap_or_default()
         );
     }
+    text
+}
+
+/// Where the reports come from, how old they are, and what they can't see,
+/// after the games (rule 1; decision 0021, part 4).
+fn source(report: &Report) -> String {
+    let mut text = String::from(
+        "<p class=\"source\">Reports from nflverse (CC-BY-4.0), which republishes the league's; ",
+    );
+    match &report.updated_at {
+        Some(updated) => {
+            let _ = write!(text, "updated {}", utc(updated));
+        }
+        None => text += "we couldn't tell when nflverse last updated them",
+    }
+    let _ = write!(text, ", this page was built {}.", utc(&report.built_at));
+    text += " Inactives, named 90 minutes before kickoff, and later changes aren't here.</p>\n";
     text
 }
 
@@ -169,13 +173,12 @@ fn team_report(
 }
 
 /// What the columns mean.
-const READING: &str = "<h2 id=\"reading\">How to read a report</h2>
+const READING: &str = "<h2 id=\"reading\">Reading a report</h2>
 <ul>
-<li><strong>Practice</strong> is the player's last practice of the week: Did not practice, Limited or Full.</li>
-<li><strong>Game status</strong> comes with the final report, the day before the game: <strong>Out</strong> won't play, <strong>Doubtful</strong> is unlikely to play, <strong>Questionable</strong> is uncertain. <strong>None</strong> means the player is expected to play.</li>
-<li><strong>Rest (not an injury)</strong> is a planned day off, usually for a veteran.</li>
+<li><strong>Practice</strong>: the last practice of the week, Did not practice, Limited or Full.</li>
+<li><strong>Game status</strong>, from the final report the day before: <strong>Out</strong>, <strong>Doubtful</strong> (unlikely to play), <strong>Questionable</strong> (uncertain). <strong>None</strong>: expected to play.</li>
+<li><strong>Rest (not an injury)</strong>: a planned day off, usually for a veteran.</li>
 </ul>
-<p>Teams name their inactive players about 90 minutes before kickoff, and those lists aren't here.</p>
 ";
 
 /// "Chicago Bears", or the abbreviation if nflverse uses one we don't know.
@@ -223,10 +226,10 @@ mod tests {
     #[test]
     fn names_its_source_date_and_what_it_cannot_see() {
         let html = html(15);
-        assert!(html.contains("The teams' week 15 injury reports, from nflverse (CC-BY-4.0)"));
-        assert!(html.contains(
-            "nflverse updated them Dec 14 at 07:00 UTC; this page was built Dec 14 at 09:00 UTC."
-        ));
+        assert!(html.contains("Reports from nflverse (CC-BY-4.0)"));
+        assert!(
+            html.contains("updated Dec 14 at 07:00 UTC, this page was built Dec 14 at 09:00 UTC.")
+        );
         assert!(html.contains("90 minutes before kickoff"));
         assert!(!html.contains("Not updated since"));
         let behind = page(&report_at(

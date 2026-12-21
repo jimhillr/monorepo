@@ -79,7 +79,7 @@ test(
     await expect(section(page).locator('.watch-games li', { hasText: 'Packers at Bears' })).toContainText(
       'Netflix, local station · Netflix Standard with ads',
     );
-    await expect(section(page)).toContainText("Week 18's channels are set after week 17");
+    await expect(section(page)).toContainText('Week 18 channels come after week 17');
     // Help on which one you are, with the team's market described.
     await page.locator('.market-help summary').click();
     await expect(page.locator('.market-help-body')).toContainText('Chicago');
@@ -125,7 +125,7 @@ test(
     await expect(christmas.locator('a')).toHaveAttribute('href', /^https:\/\/www\.foxsports\.com\//);
     // Sunday afternoon: the league's rule.
     await expect(game('Jaguars at Bears').locator('.watch-source')).toHaveText(
-      "Channel set by the league's CBS and FOX rule",
+      'Set by the CBS and FOX rule',
     );
     // Week 18 before its slots are set: nothing to cite yet.
     await expect(game('Bears at Vikings').locator('.watch-source')).toHaveCount(0);

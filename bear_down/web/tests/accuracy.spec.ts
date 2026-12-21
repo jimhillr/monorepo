@@ -21,12 +21,15 @@ test.describe('How accurate is this @req:BEAR-016', () => {
     const accuracy = section(page);
     await expect(accuracy.getByRole('heading', { name: 'How it works' })).toBeVisible();
     await expect(accuracy.getByRole('heading', { name: 'How accurate is it?' })).toBeVisible();
-    await expect(accuracy).toContainText('a chance, not a promise');
+    await expect(accuracy).toContainText('A chance, not a promise');
     await expect(accuracy.getByRole('heading', { name: 'What the model uses' })).toBeVisible();
     await expect(accuracy.getByRole('heading', { name: "What it can't see" })).toBeVisible();
     await expect(accuracy).toContainText('three times in ten');
+    // One sentence and the record's headline number lead (decision 0021, part 4).
+    await expect(accuracy.locator('.accuracy-headline')).toContainText('Brier score');
     // The 2005 to 2025 backtest, as a table with a row per range.
     await expect(accuracy.getByRole('heading', { name: /^Tested on 2005 to \d{4}$/ })).toBeVisible();
+    await accuracy.getByText(/^Tested on 2005/).click();
     const playoffs = accuracy.getByRole('table', { name: /^Playoff odds, 2005 to/ });
     await expect(playoffs.getByRole('columnheader', { name: 'Made it' })).toBeVisible();
     expect(await playoffs.locator('tbody tr').count()).toBeGreaterThanOrEqual(5);
@@ -51,11 +54,12 @@ test.describe('How accurate is this @req:BEAR-016', () => {
     await page.route('**/record.json', (route) => route.fulfill({ json: sample }));
     await page.goto('/how-it-works?arm=a');
     const accuracy = section(page);
-    await expect(accuracy).toContainText('Since December 13, 2026, every build of this page has been saved exactly as published');
+    await accuracy.getByText("This season's record").click();
+    await expect(accuracy).toContainText('Since December 13, 2026, every build is saved as published');
     const games = accuracy.getByRole('table', { name: /^Our game picks: 12 played, 4 still to play\.$/ });
     await expect(games.getByRole('row', { name: /^70 to 80% 3 74% 100%$/ })).toBeVisible();
-    await expect(accuracy).toContainText("That's too few games to judge by");
-    await expect(accuracy).toContainText('playoff odds when the playoff field is set (64 waiting)');
+    await expect(accuracy).toContainText('Too few games to judge yet');
+    await expect(accuracy).toContainText('playoffs when the field is set (64 waiting)');
   });
 
   test('says the record is starting when there is none yet', async ({ page }) => {
