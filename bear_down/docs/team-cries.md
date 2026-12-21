@@ -13,7 +13,8 @@ Researched 2026-12-06. **Origin** ranks the choice, as decision 0014
 does: **Fans** (started in the stands, on radio or online) first, then
 **Insider** (a player, coach, announcer or fan song that fans took up),
 then **Team** (a club slogan fans adopted), used only where no fan cry
-is widely known. A registered trademark is noted where we found one; it
+is widely known. **Owner** marks a cry this app's owner picked over the
+researched one. A registered trademark is noted where we found one; it
 doesn't rule a cry out, since the page uses it the way fans do, to name
 the team they root for, and never on anything sold.
 
@@ -39,8 +40,8 @@ the team they root for, and never on anything sold.
 | Los Angeles Chargers | Bolt Up | Fans | [Sinclair gameday traditions](https://komonews.com/sports/city-guide/the-top-gameday-fan-traditions-for-every-football-fanbase) | "The standard rallying cry shared between Chargers fans", with arms raised like a lightning bolt. |
 | Los Angeles Rams | Whose House? Rams House! | Insider | [Ramblin' Fan](https://ramblinfan.com/2022/02/14/whose-house-after-winning-super-bowl-lvi-its-the-la-rams-house-folks) | Call and response led by stadium announcer Sam Lagana since the 2016 return to Los Angeles. |
 | Miami Dolphins | Fins Up | Fans | [Ticketmaster: Dolphins fans](https://blog.ticketmaster.com/miami-dolphins-fans) | Hands on heads like a fin, after the fight song. **Trademark:** a 2024 report says Margaritaville holds a "Fins Up" mark ([Daily Caller](https://dailycaller.com/2024/01/16/miami-dolphins-fins-up-margaritaville-patent/)); unconfirmed. |
-| Minnesota Vikings | Skol | Fans | [FOX 9](https://fox9.com/news/how-the-vikings-signature-skol-chant-came-to-be) | The Skol clap since 2016, borrowed from Iceland's fans; "Skol, Vikings" is the 1961 fight song. **Trademark:** the Vikings registered SKOL in 2020. |
-| New England Patriots | Let’s Go Pats | Fans | [CBS Boston, 2017 send-off](https://www.cbsnews.com/boston/news/patriots-super-bowl-send-off-rally-gillette-stadium) | Plain, but what fans actually shout; we found no distinctive Patriots cry. "Do Your Job" is Bill Belichick's and an NFL Films title. |
+| Minnesota Vikings | ᛋᚴᚢᛚ | Fans | [FOX 9: Rivalries uniform](https://www.fox9.com/sports/vikings-unveil-rivalries-uniform-dec-20-game-against-detroit-lions) | "Skol" written in Younger Futhark runes (ᛋ sól, ᚴ kaun, ᚢ úr, ᛚ lögr; Younger Futhark has no O, so úr stands in), as on the 2026 Rivalries uniform and helmet first worn against the Lions on 20 December 2026, and on the runestones outside the players' tunnel. Changed from plain "Skol" on 2026-12-21 at the owner's request. The Skol clap dates from 2016, borrowed from Iceland's fans ([FOX 9](https://fox9.com/news/how-the-vikings-signature-skol-chant-came-to-be)). **Trademark:** the Vikings registered SKOL in 2020. |
+| New England Patriots | #LFG | Owner | None | The owner's pick on 2026-12-21, replacing the plain "Let’s Go Pats". "LFG" is a general sports hashtag, not a Patriots coinage, and the page writes only the initials. "Do Your Job" is Bill Belichick's and an NFL Films title. |
 | New Orleans Saints | Who Dat | Fans | [NFL.com: NFL settles Who Dat dispute](https://www.nfl.com/news/nfl-settles-legal-dispute-over-who-dat-chant-09000d5d8267ae83) | Older than the team (minstrel and vaudeville roots); the Saints' chant since the 1983 Aaron Neville record. **Trademark:** Who Dat? Inc. claims it; the NFL backed off in 2010 and settled. |
 | New York Giants | Go Big Blue | Fans | [SI: Giants home opener](https://www.si.com/nfl/giants/podcast/giants-crowd-atmosphere-electric-in-home-opener) | "Big Blue" is the team's nickname; fans chant "Let's go Giants". |
 | New York Jets | J-E-T-S! Jets! Jets! Jets! | Fans | [Wikipedia: Fireman Ed](https://en.wikipedia.org/wiki/Fireman_Ed) | Led from the stands by Fireman Ed Anzalone from the 1980s. |

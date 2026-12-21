@@ -64,7 +64,8 @@ wordmarks, as decision 0012 already said.
 ## Downsides
 
 - Fans may disagree with a pick, and a few are thin (the Ravens' "Ca-Caw!"
-  has the weakest sourcing, and the Patriots' "Let's Go Pats" is plain).
+  has the weakest sourcing, and the Patriots' "#LFG", which the owner
+  picked over the plain "Let's Go Pats", is a general sports hashtag).
   Changing one is a two-line PR; [team-cries.md](../team-cries.md) says
   how.
 - A trademark holder could object. The words are in one file, so one is

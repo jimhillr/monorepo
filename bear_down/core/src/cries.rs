@@ -39,8 +39,10 @@ pub const ALL: [Cry; 32] = [
     cry("LAC", "Bolt Up"),
     cry("LA", "Whose House? Rams House!"),
     cry("MIA", "Fins Up"),
-    cry("MIN", "Skol"),
-    cry("NE", "Let\u{2019}s Go Pats"),
+    // SKOL in Younger Futhark runes (sól, kaun, úr, lögr), as on the
+    // Vikings' Rivalries uniform and the stadium runestones.
+    cry("MIN", "\u{16CB}\u{16B4}\u{16A2}\u{16DA}"),
+    cry("NE", "#LFG"),
     cry("NO", "Who Dat"),
     cry("NYG", "Go Big Blue"),
     cry("NYJ", "J-E-T-S! Jets! Jets! Jets!"),
