@@ -13,7 +13,6 @@
 use crate::Route;
 use crate::learner_session::Phase;
 use crate::progress::js_string;
-use sparkhill_tracing::avatars::avatar;
 
 /// `localStorage` key for the role last picked from the chip.
 pub const ROLE_KEY: &str = "blueeel.role";
@@ -132,15 +131,11 @@ impl Actor {
         }
     }
 
-    /// The letter or picture in the chip's circle: a learner's picture,
-    /// or the first letter of the name.
+    /// The letter in the chip's circle: the first letter of the name. A
+    /// learner's chip draws their picture there instead
+    /// (`components/actor_chip.rs`) when it has one.
     #[must_use]
     pub fn initial(&self) -> String {
-        if let Actor::Learner { avatar: name, .. } = self
-            && let Some(picture) = avatar(name)
-        {
-            return picture.emoji.to_string();
-        }
         self.name()
             .chars()
             .next()
@@ -402,12 +397,8 @@ mod tests {
         assert!(!learner.signed_in());
         // Only practice: no left bar at all (decision 0007 item 5).
         assert!(views(&learner).is_empty());
-        assert_eq!(
-            learner.initial(),
-            avatar("fox")
-                .map(|a| a.emoji.to_string())
-                .unwrap_or_default()
-        );
+        // The chip draws the fox there (components/actor_chip.rs).
+        assert_eq!(learner.initial(), "A");
     }
 
     #[test]

@@ -101,3 +101,14 @@ body { margin: 0; }
   .landing { flex-direction: row; align-items: flex-start; }
   .landing-try, .landing-grown-ups { flex: 1; min-width: 0; }
 }
+/* A learner's picture (components/learner_session.rs Picture): an animal
+   from the jimhillr icon set, filling the box its style sizes, with its
+   one detail in Blue Eel's orange. In forced colors it is all one color. */
+.learner-picture { display: inline-flex; flex: none; vertical-align: middle; }
+.learner-picture svg { width: 100%; height: 100%; }
+.learner-picture .ds-icon-accent { stroke: #B74803; } /* ds-allow-raw-colour: Blue Eel's orange (canvas end colour), 4.5:1 on its light backgrounds */
+.learner-picture .ds-icon-accent-fill { fill: #B74803; } /* ds-allow-raw-colour: as above */
+@media (forced-colors: active) {
+  .learner-picture .ds-icon-accent { stroke: currentColor; }
+  .learner-picture .ds-icon-accent-fill { fill: currentColor; }
+}

@@ -6,6 +6,7 @@
 //! (`pages/start_session.rs`). Off unless [`learner_session::available`].
 
 use crate::learner_session::{self as session, Answer, Boot, Next, Phase};
+use design_system_icons::svg;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::avatar;
@@ -276,13 +277,26 @@ pub fn LearnerHeader() -> Element {
     }
 }
 
-/// A learner's picture, drawn from its name.
+/// A learner's picture, drawn from its name: one of the animals in the
+/// jimhillr icon set (`sparkhill_tracing::avatars`), `size` pixels square
+/// (`.learner-picture` in `public/assets/app.css`). It is an image named
+/// for the animal, unless `decorative`, where words beside it already say
+/// whose it is. An unknown name draws nothing.
 #[component]
-pub fn Picture(name: String) -> Element {
-    let picture = avatar(&name);
-    let emoji = picture.map_or("", |a| a.emoji);
-    let label = picture.map_or("", |a| a.label);
+pub fn Picture(
+    #[props(into)] name: String,
+    #[props(default = 32)] size: u16,
+    #[props(default)] decorative: bool,
+) -> Element {
+    let Some(picture) = avatar(&name) else {
+        return rsx! {};
+    };
+    let label = (!decorative).then_some(picture.label);
     rsx! {
-        span { class: "session-avatar", role: "img", "aria-label": "{label}", style: "font-size: 1.6rem; line-height: 1;", "{emoji}" }
+        span {
+            class: "learner-picture",
+            style: "width: {size}px; height: {size}px;",
+            dangerous_inner_html: svg(picture.icon, label),
+        }
     }
 }

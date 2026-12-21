@@ -7,9 +7,11 @@
 
 use crate::Route;
 use crate::actor::Actor;
+use crate::components::learner_session::Picture;
 use crate::learner_session as session;
 use dioxus::document::eval;
 use dioxus::prelude::*;
+use sparkhill_tracing::avatars::avatar;
 
 const CHIP: &str = "display: flex; align-items: center; gap: 8px; background: #0B5563; border: 2px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 3px 12px 3px 3px; color: white; font: inherit; cursor: pointer; max-width: 60vw;";
 const CIRCLE: &str = "width: 32px; height: 32px; flex: none; border-radius: 50%; background: #F9F7F0; color: #0E7A80; display: grid; place-items: center; font-weight: 700;";
@@ -26,6 +28,11 @@ pub fn ActorChip(actor: Actor, open: Vec<Actor>, on_pick: EventHandler<&'static 
     let others: Vec<Actor> = open.into_iter().filter(|a| a.role() != role).collect();
     let signed_in = actor.signed_in();
     let circle = actor.initial();
+    // A learner's picture, where they have one, in place of the letter.
+    let picture = match &actor {
+        Actor::Learner { avatar: name, .. } if avatar(name).is_some() => Some(name.clone()),
+        _ => None,
+    };
     rsx! {
         div { class: "actor", style: "position: relative;",
             button {
@@ -36,7 +43,13 @@ pub fn ActorChip(actor: Actor, open: Vec<Actor>, on_pick: EventHandler<&'static 
                 disabled: learner,
                 style: CHIP,
                 onclick: move |_| menu.toggle(),
-                span { class: "actor-circle", style: CIRCLE, aria_hidden: "true", "{circle}" }
+                span { class: "actor-circle", style: CIRCLE, aria_hidden: "true",
+                    if let Some(name) = picture {
+                        Picture { name, size: 26, decorative: true }
+                    } else {
+                        "{circle}"
+                    }
+                }
                 span { style: "display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; min-width: 0;",
                     span { class: "actor-role", style: "font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase;", "{role}" }
                     span { class: "actor-name", style: "font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw;", "{name}" }

@@ -60,6 +60,16 @@ Icons draw correctly without any stylesheet. With the design system's
 `base.css` (which includes [`css/icons.css`](../css/icons.css)) themes
 restyle them: stroke weight, line ends and the accent color.
 
+## Animals
+
+The animals (eel, otter, owl, fox, turtle, bee, cat, dog, frog and whale)
+are Blue Eel's learner pictures, the ones a young learner taps to find
+their own session (`sparkhill/tracing/src/avatars.rs`). They follow the
+same rules, so they sit in the set rather than in Blue Eel, and any app
+may use them. Faces are drawn from the front and whole animals from the
+side, simply enough that a child knows each one at 24 pixels. The eel
+peeks out of the sea floor, so it never reads as a snake.
+
 ## Adding an icon
 
 1. Draw it on the grid in the right file under

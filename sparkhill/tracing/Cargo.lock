@@ -3,6 +3,10 @@
 version = 4
 
 [[package]]
+name = "design_system_icons"
+version = "0.1.0"
+
+[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -79,6 +83,7 @@ dependencies = [
 name = "sparkhill_tracing"
 version = "0.1.0"
 dependencies = [
+ "design_system_icons",
  "serde",
  "serde_json",
 ]

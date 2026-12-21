@@ -3,13 +3,19 @@
 //! shows it in a learner session a guardian starts on the tablet. The API Worker keeps only the name
 //! (`src/guardians/check.rs`), and a test in the management app keeps the
 //! two lists the same through `tests/guardians-wire.json`.
+//!
+//! Each picture is drawn in the jimhillr icon set (`design_system/icons`,
+//! its animals), not an emoji: emoji look different on every device, and
+//! none of them is an eel.
 
-/// One picture: the name the Worker keeps, the emoji drawn, and what it
+use design_system_icons::IconName;
+
+/// One picture: the name the Worker keeps, the drawing shown, and what it
 /// is called aloud.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Avatar {
     pub name: &'static str,
-    pub emoji: &'static str,
+    pub icon: IconName,
     pub label: &'static str,
 }
 
@@ -17,52 +23,52 @@ pub struct Avatar {
 pub const AVATARS: [Avatar; 10] = [
     Avatar {
         name: "eel",
-        emoji: "\u{1f40d}",
+        icon: IconName::Eel,
         label: "Eel",
     },
     Avatar {
         name: "otter",
-        emoji: "\u{1f9a6}",
+        icon: IconName::Otter,
         label: "Otter",
     },
     Avatar {
         name: "owl",
-        emoji: "\u{1f989}",
+        icon: IconName::Owl,
         label: "Owl",
     },
     Avatar {
         name: "fox",
-        emoji: "\u{1f98a}",
+        icon: IconName::Fox,
         label: "Fox",
     },
     Avatar {
         name: "turtle",
-        emoji: "\u{1f422}",
+        icon: IconName::Turtle,
         label: "Turtle",
     },
     Avatar {
         name: "bee",
-        emoji: "\u{1f41d}",
+        icon: IconName::Bee,
         label: "Bee",
     },
     Avatar {
         name: "cat",
-        emoji: "\u{1f431}",
+        icon: IconName::Cat,
         label: "Cat",
     },
     Avatar {
         name: "dog",
-        emoji: "\u{1f436}",
+        icon: IconName::Dog,
         label: "Dog",
     },
     Avatar {
         name: "frog",
-        emoji: "\u{1f438}",
+        icon: IconName::Frog,
         label: "Frog",
     },
     Avatar {
         name: "whale",
-        emoji: "\u{1f433}",
+        icon: IconName::Whale,
         label: "Whale",
     },
 ];
@@ -84,9 +90,17 @@ mod tests {
             assert!(
                 AVATARS[i + 1..]
                     .iter()
-                    .all(|b| b.name != a.name && b.emoji != a.emoji)
+                    .all(|b| b.name != a.name && b.icon != a.icon)
             );
         }
         assert_eq!(avatar("dragon"), None);
+    }
+
+    #[test]
+    fn every_picture_is_drawn_as_the_animal_it_names() {
+        for a in AVATARS {
+            assert_eq!(a.icon.name(), a.name);
+            assert!(!a.icon.label().is_empty());
+        }
     }
 }

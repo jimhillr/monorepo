@@ -2832,6 +2832,7 @@ dependencies = [
 name = "sparkhill_tracing"
 version = "0.1.0"
 dependencies = [
+ "design_system_icons",
  "serde",
  "serde_json",
 ]

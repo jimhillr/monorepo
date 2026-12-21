@@ -5,6 +5,7 @@
 //! given, so the SSR tests check it natively; [`MyLearners`] loads it and
 //! sends what the guardian does.
 
+use crate::components::learner_session::Picture;
 use crate::guardian_mode::wire::{
     Adult, Code, GUARDIAN_PATH, GuardianAction, GuardianPage, LearnerProfile, MAX_GUARDIANS,
     MAX_LEARNERS, NoticeItem, Role,
@@ -13,7 +14,7 @@ use crate::guardian_mode::{self, Loaded};
 use crate::learner_session::{Answer, call_path_js};
 use dioxus::document::eval;
 use dioxus::prelude::*;
-use sparkhill_tracing::avatars::{AVATARS, avatar};
+use sparkhill_tracing::avatars::AVATARS;
 
 const CARD: &str = "background: white; border: 2px solid #178CA4; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;";
 const BUTTON: &str = "background-color: #0E7A80; color: white; border: none; padding: 10px 14px; border-radius: 8px; font-size: 1rem; cursor: pointer; align-self: flex-start;";
@@ -241,9 +242,6 @@ fn LearnerCard(
     busy: bool,
     on_action: EventHandler<GuardianAction>,
 ) -> Element {
-    let picture = avatar(&learner.avatar);
-    let emoji = picture.map_or("", |a| a.emoji);
-    let label = picture.map_or("", |a| a.label);
     let others = if learner.guardians > 1 {
         "You and one other guardian look after them."
     } else {
@@ -252,9 +250,9 @@ fn LearnerCard(
     let invite_id = learner.id.clone();
     rsx! {
         article { style: CARD,
-            h2 { style: "margin: 0; font-size: 1.1rem;",
-                span { role: "img", "aria-label": "{label}", style: "font-size: 1.6rem;", "{emoji}" }
-                " {learner.nickname}"
+            h2 { style: "margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;",
+                Picture { name: learner.avatar.clone(), size: 36 }
+                "{learner.nickname}"
             }
             p { style: NOTE, "{others}" }
             if usize::from(learner.guardians) < MAX_GUARDIANS {
@@ -308,8 +306,8 @@ fn AddLearner(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
                             checked: picked() == a.name,
                             onchange: move |_| picked.set(a.name),
                         }
-                        span { "aria-hidden": "true", style: "font-size: 1.4rem;", "{a.emoji}" }
-                        " {a.label}"
+                        Picture { name: a.name, size: 28, decorative: true }
+                        "{a.label}"
                     }
                 }
             }

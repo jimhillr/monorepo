@@ -40,7 +40,6 @@ informs when they go on for everyone. Those flags need
    8. Educator: [schools](blue-eel-accounts-schools.md), built behind a
       per-user flag.
 2. Can run in parallel with step 1, because they share no files with it:
-   - Learner: [drawn learner pictures](blue-eel-learner-avatars-drawn.md).
    - Expert tools: [aligned letters in the font](aligned-letters-in-the-font.md),
      and the [Bevy practice screen](bevy-practice-screen-experiment.md)
      mode.

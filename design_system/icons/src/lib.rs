@@ -25,7 +25,7 @@
 
 mod glyphs;
 
-use glyphs::{actions, appearance, kitchen, navigation, people, status};
+use glyphs::{actions, animals, appearance, kitchen, navigation, people, status};
 
 /// The grid every icon is drawn on, in units.
 pub const GRID: u8 = 24;
@@ -119,6 +119,17 @@ icons! {
     Flame => "flame", "A flame", kitchen::FLAME;
     Servings => "servings", "A plate between a fork and a knife", kitchen::SERVINGS;
     Pot => "pot", "A cooking pot with a lid", kitchen::POT;
+    // Animals: Blue Eel's learner pictures.
+    Eel => "eel", "An eel peeking out of the sea floor", animals::EEL;
+    Otter => "otter", "An otter's face with whiskers", animals::OTTER;
+    Owl => "owl", "An owl with ear tufts", animals::OWL;
+    Fox => "fox", "A fox's face", animals::FOX;
+    Turtle => "turtle", "A turtle walking", animals::TURTLE;
+    Bee => "bee", "A bee with two wings", animals::BEE;
+    Cat => "cat", "A cat's face with whiskers", animals::CAT;
+    Dog => "dog", "A dog's face with floppy ears", animals::DOG;
+    Frog => "frog", "A frog's face", animals::FROG;
+    Whale => "whale", "A whale with a spout", animals::WHALE;
 }
 
 impl IconName {
