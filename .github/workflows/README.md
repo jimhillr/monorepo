@@ -284,11 +284,12 @@ Tests: `jimhillr/workflow_tests/tests/feedback_export_workflow_tests.rs` and
 
 ## all-dependency-audit.yml
 
-Nightly (2:30 AM Pacific) or by hand: runs `standards/scripts/deps-check.sh
---all`, cargo-deny over every `Cargo.lock` and `npm audit` over every
-`package-lock.json` (SEC-003, SEC-004 in
-[standards/docs/security.md](../../standards/docs/security.md)). Warnings
-only for now, so it stays green; findings are in the log.
+Manual (`workflow_dispatch`): runs `standards/scripts/deps-check.sh --all`
+(cargo-deny over every `Cargo.lock` and `npm audit` over every
+`package-lock.json`) and `workflows-check.sh --all` (SEC-003, SEC-004, SEC-005
+in [standards/docs/security.md](../../standards/docs/security.md)). The daily
+schedule moved to `standards/jobs/dependency-audit.toml` on
+`jimhillr-operate-jobs` (OSV over HTTP).
 
 ## all-free-tier-usage.yml
 

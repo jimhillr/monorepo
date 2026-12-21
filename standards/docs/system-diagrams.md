@@ -36,7 +36,7 @@ flowchart TB
       merger["jimhillr-forge-merger (forge/merger Worker + DO)"]
       reviewer["jimhillr-forge-reviewer (forge/reviewer Worker)"]
       secrets["jimhillr-secrets (secrets/service Worker + DO)"]
-      jobs["jimhillr-operate-jobs (operate/job_engine Worker + DO, dry-run)"]
+      jobs["jimhillr-operate-jobs (operate/job_engine Worker + DO, live)"]
       tofu_w["jimhillr-tofu-state (tofu_state Worker)"]
       ds_prev["jimhillr-design-system-preview (Worker)"]
     end
@@ -68,6 +68,12 @@ flowchart TB
     end
   end
 
+  subgraph osv["Vendor: Google OSV (Public API)"]
+    subgraph osv_cloud["Location: Global Edge"]
+      osv_api["api.osv.dev (/v1/querybatch, no credentials)"]
+    end
+  end
+
   human -->|"HTTPS + Access login"| cf_access
   cf_access -->|"verified Access JWT"| pane
   cf_access -->|"verified Access JWT"| merger
@@ -79,6 +85,7 @@ flowchart TB
 
   secrets -->|"mint agt-app installation token"| gh_apps
   pane -->|"read-only pane App JWT (/api/github/*)"| gh_repo
+  jobs -->|"daily OSV lockfile audit"| osv_api
 
   gh_repo -->|"PR / check / review webhooks"| merger
   gh_repo -->|"PR webhooks"| reviewer

@@ -11,5 +11,5 @@ timeout_seconds = 120
 credentials = []
 record = "operate-jobs:/v1/records/dependency-audit"
 notify = "operate/watchdog"
-state = "off"
+state = "live"
 description = "Daily OSV vulnerability audit of Cargo.lock and package-lock.json dependencies"
