@@ -71,6 +71,7 @@ fn html_and_nightly_json_revalidate() {
         "/stats.json",
         "/pages.css",
         "/pages.js",
+        "/stale.js",
     ] {
         assert_eq!(
             rule_headers(path, "Cache-Control"),

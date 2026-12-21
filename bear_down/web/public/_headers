@@ -71,3 +71,7 @@
 # scheme toggle (`bear_down page --site`, decision 0021).
 /pages.js
   Cache-Control: public, max-age=0, must-revalidate
+
+# Shows the static pages' "not updated since" note once its time passes.
+/stale.js
+  Cache-Control: public, max-age=0, must-revalidate

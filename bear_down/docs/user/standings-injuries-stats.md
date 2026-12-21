@@ -28,6 +28,10 @@ take longer). Bear Down works the standings out
 itself from the nflverse results, and the NFL's own tiebreakers after
 strength of schedule (which use points) aren't counted.
 
+If about four hours pass after that next kickoff and the page still
+hasn't been rebuilt with its result, a **Not updated since** note appears
+at the top, so you know these standings may be missing a game.
+
 ## How to see who is hurt
 
 **Injuries** in the menu opens the injuries page on your team's game,

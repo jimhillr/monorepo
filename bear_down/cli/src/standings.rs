@@ -155,16 +155,65 @@ fn freshness(season: &Season<'_>, built_at: &str) -> String {
         "Worked out by Bear Down from the nflverse schedule and results, built {}.",
         utc(built_at)
     );
-    if let Some(game) = next {
-        let _ = write!(
-            text,
-            " The next game kicks off {}; within about an hour of its final, this page has it. If it doesn't by then, the page is behind.",
-            kickoff_name(game.gameday, game.gametime)
-        );
-    }
-    text += "</p>\n";
+    let Some(game) = next else {
+        text += "</p>\n";
+        return text;
+    };
+    let _ = writeln!(
+        text,
+        " The next game kicks off {}; within about an hour of its final, this page has it. If it doesn't by then, the page is behind.</p>",
+        kickoff_name(game.gameday, game.gametime)
+    );
+    text += &behind_note(game, built_at);
     text
 }
+
+/// How long after the next kickoff the page counts as behind: about three
+/// and a half hours of game, then the hour the page allows for its final.
+const STALE_AFTER_KICKOFF_MS: f64 = 4.0 * 3_600_000.0;
+
+/// When the page counts as behind: `next`'s kickoff plus about four hours
+/// (RFC 3339 UTC). nflverse lists some games without a time; those count
+/// from the end of their day.
+pub fn stale_after(next: &Game) -> Option<String> {
+    let time = next
+        .gametime
+        .map_or_else(|| "23:59".to_string(), |time| time.to_string());
+    let kickoff = bear_down_core::kickoff::kickoff_ms(&next.gameday.to_string(), Some(&time))?;
+    // A kickoff after 1970 and before the year 584 million fits a u64.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let ms = (kickoff + STALE_AFTER_KICKOFF_MS).max(0.0) as u64;
+    Some(crate::rfc3339(
+        SystemTime::UNIX_EPOCH + std::time::Duration::from_millis(ms),
+    ))
+}
+
+/// The "not updated since" note (rule 1), for once `next`'s final should
+/// be on the page. A page built after that time (nflverse was behind) shows
+/// it from the start, so it reads with JavaScript off; otherwise it starts
+/// hidden and `/stale.js` (same origin, for the CSP's `script-src 'self'`)
+/// shows it when the fan's clock passes `data-stale-after`. With script
+/// off, the sentence above still names the kickoff to compare with.
+fn behind_note(next: &Game, built_at: &str) -> String {
+    let Some(after) = stale_after(next) else {
+        return String::new();
+    };
+    // Both are RFC 3339 UTC with the same shape, so they sort as text.
+    let hidden = if built_at < after.as_str() {
+        " hidden"
+    } else {
+        ""
+    };
+    format!(
+        "<p class=\"behind\" data-stale-after=\"{after}\"{hidden}><strong>Not updated since {}.</strong> The game that kicked off {} should be here by now, so these standings may be missing its result.</p>\n<script src=\"{STALE_SCRIPT}\" defer></script>\n",
+        utc(built_at),
+        kickoff_name(next.gameday, next.gametime),
+    )
+}
+
+/// Shows a note marked `data-stale-after` once its time has passed
+/// (`web/public/stale.js`).
+const STALE_SCRIPT: &str = "/stale.js";
 
 /// One conference: its seeding, then its four divisions.
 fn conference_section(
@@ -423,6 +472,73 @@ mod tests {
         assert_eq!(at(20, 15), "Dec 12 at 8:15 PM ET");
         assert_eq!(at(0, 5), "Dec 12 at 12:05 AM ET");
         assert_eq!(at(12, 0), "Dec 12 at 12:00 PM ET");
+    }
+
+    #[test]
+    fn says_when_it_is_behind_once_the_next_final_is_due() {
+        // Built Dec 14, 2026, long after the fixture's next game (Dec 12,
+        // 2024, no time, so it counts from the end of that day ET): the
+        // build itself is behind, so the note shows with script off.
+        let late = html(2024, 15);
+        assert!(late.contains(
+            "<p class=\"behind\" data-stale-after=\"2024-12-13T08:59:00Z\"><strong>Not updated since Dec 14 at 00:31 UTC.</strong>"
+        ), "{late}");
+        assert!(late.contains("<script src=\"/stale.js\" defer></script>"));
+        // Built before the time: hidden until /stale.js shows it.
+        let schedule = schedule(2024, 15);
+        let Some(season) = schedule.season(2024) else {
+            panic!("schedule should have 2024");
+        };
+        let early = page(&season, "2024-12-10T12:00:00Z").unwrap_or_default();
+        assert!(early.contains("data-stale-after=\"2024-12-13T08:59:00Z\" hidden>"));
+        // A finished season has no next game, so nothing to be behind on.
+        let finished = html(2024, 19);
+        assert!(!finished.contains("data-stale-after"));
+        assert!(!finished.contains("stale.js"));
+    }
+
+    #[test]
+    fn stale_after_is_four_hours_after_kickoff_in_eastern_time() {
+        let game = |month, day, time: Option<Kickoff>| Game {
+            gameday: Date {
+                year: 2026,
+                month,
+                day,
+            },
+            gametime: time,
+            ..first_game()
+        };
+        // 1:00 PM EST is 18:00 UTC; four hours on.
+        let sunday = game(
+            12,
+            20,
+            Some(Kickoff {
+                hour: 13,
+                minute: 0,
+            }),
+        );
+        assert_eq!(
+            stale_after(&sunday).as_deref(),
+            Some("2026-12-20T22:00:00Z")
+        );
+        // 8:20 PM EDT on Oct 4 is 00:20 UTC the next day.
+        let night = game(
+            10,
+            4,
+            Some(Kickoff {
+                hour: 20,
+                minute: 20,
+            }),
+        );
+        assert_eq!(stale_after(&night).as_deref(), Some("2026-10-05T04:20:00Z"));
+    }
+
+    /// Any game of the fixture, to fill the fields a test doesn't set.
+    fn first_game() -> Game {
+        match schedule(2024, 1).games().first() {
+            Some(game) => game.clone(),
+            None => panic!("the fixture has games"),
+        }
     }
 
     #[test]
