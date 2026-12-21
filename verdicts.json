@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-21T18:49:03.789917970Z",
+  "generated_at": "2026-12-21T20:07:10.236347863Z",
   "coverage": {
     "projects": 40,
     "projects_with_requirements": 16,
-    "percent": 11.2,
-    "musts_percent": 25.0,
-    "judged_percent": 11.2,
+    "percent": 11.1,
+    "musts_percent": 24.0,
+    "judged_percent": 10.9,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1700,10 +1700,10 @@
       "musts_in_production": 9,
       "coverage": {
         "requirements": 17,
-        "met": 10,
-        "percent": 58.8,
-        "musts_met": 5,
-        "musts_percent": 55.6,
+        "met": 9,
+        "percent": 52.9,
+        "musts_met": 4,
+        "musts_percent": 44.4,
         "warning": true
       },
       "requirements": [
@@ -1807,7 +1807,11 @@
           "requirement": "SPRK-015",
           "title": "Only Blue Eel's admin and its domain experts can use the management app",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "admin-journey has no ci results yet",
+            "expert-journey has no ci results yet"
+          ]
         },
         {
           "requirement": "SPRK-016",
