@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-21T12:58:12.107950524Z",
+  "generated_at": "2026-12-21T13:10:13.944800790Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 16,
-    "percent": 11.2,
-    "musts_percent": 27.1,
-    "judged_percent": 11.6,
+    "percent": 11.0,
+    "musts_percent": 25.0,
+    "judged_percent": 10.9,
     "warn_below": 80.0,
     "warning": true
   },
@@ -116,18 +116,21 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 22,
-        "met": 17,
-        "percent": 77.3,
-        "musts_met": 7,
-        "musts_percent": 100.0,
-        "warning": false
+        "met": 15,
+        "percent": 68.2,
+        "musts_met": 5,
+        "musts_percent": 71.4,
+        "warning": true
       },
       "requirements": [
         {
           "requirement": "BEAR-001",
           "title": "Every game this week gets a verdict",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "not-met",
+          "reasons": [
+            "guide-page-verdicts failed in cd at 2026-12-21 13:08:25.115542148 UTC"
+          ]
         },
         {
           "requirement": "BEAR-002",
@@ -172,7 +175,10 @@
           "requirement": "BEAR-008",
           "title": "The page says how fresh it is",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "not-met",
+          "reasons": [
+            "guide-page-freshness failed in cd at 2026-12-21 13:08:25.115542148 UTC"
+          ]
         },
         {
           "requirement": "BEAR-009",
@@ -186,7 +192,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "fans-are-voting has no observe results yet"
+            "every-game-offers-disagree failed in cd at 2026-12-21 13:08:25.115542148 UTC"
           ]
         },
         {
@@ -201,7 +207,8 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-21 06:56:10.305022844 UTC"
+            "live-generated-files failed in cd at 2026-12-21 13:08:25.115542148 UTC",
+            "live-guide-for-another-team failed in cd at 2026-12-21 13:08:25.115542148 UTC"
           ]
         },
         {
@@ -210,7 +217,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-21 06:56:10.305022844 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-21 13:08:25.115542148 UTC"
           ]
         },
         {
@@ -219,7 +226,8 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-21 06:56:10.305022844 UTC"
+            "live-archive-index failed in cd at 2026-12-21 13:08:25.115542148 UTC",
+            "past-weeks-page failed in cd at 2026-12-21 13:08:25.115542148 UTC"
           ]
         },
         {
