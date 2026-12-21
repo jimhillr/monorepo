@@ -9,6 +9,8 @@ use crate::scheduler::{JobDef, RunRecord, Verdict};
 pub enum CommandKind {
     /// Self-check / liveness probe.
     HealthPing,
+    /// Daily Cloudflare free-tier usage check (`standards/jobs/free-tier-usage.toml`).
+    FreeTierUsage,
 }
 
 impl CommandKind {
@@ -17,6 +19,7 @@ impl CommandKind {
     pub fn parse(cmd: &str) -> Option<Self> {
         match cmd.trim() {
             "health-ping" => Some(Self::HealthPing),
+            "free-tier-usage" => Some(Self::FreeTierUsage),
             _ => None,
         }
     }
@@ -55,6 +58,10 @@ mod tests {
         assert_eq!(
             CommandKind::parse("health-ping"),
             Some(CommandKind::HealthPing)
+        );
+        assert_eq!(
+            CommandKind::parse("free-tier-usage"),
+            Some(CommandKind::FreeTierUsage)
         );
         assert_eq!(CommandKind::parse("shell-script"), None);
     }

@@ -1,0 +1,15 @@
+# Daily Cloudflare free-tier usage check (operate/issues/jobs-free-tier-usage.md).
+# Starts with state = "off" while verified against all-free-tier-usage.yml in
+# dry-run mode; once one live run matches the workflow table, flip state = "live"
+# and retire the workflow's usage job.
+
+name = "free-tier-usage"
+schedule = "0 7 * * *"
+timezone = "UTC"
+command = "free-tier-usage"
+timeout_seconds = 120
+credentials = ["cloudflare-deploy"]
+record = "operate-jobs:/v1/records/free-tier-usage"
+notify = "operate/watchdog"
+state = "off"
+description = "Daily Cloudflare free-tier usage check against standards/radar/limits.toml"

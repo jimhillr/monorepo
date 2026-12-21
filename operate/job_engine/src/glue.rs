@@ -3,14 +3,16 @@
 
 use serde_json::{Value, json};
 use worker::{
-    Context, DurableObject, Env, Headers, Method, Request, RequestInit, Response, Result, State,
-    console_log, durable_object, event,
+    Context, DurableObject, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result,
+    State, console_log, durable_object, event,
 };
 
+use crate::free_tiers::{self, CloudflareSnapshot, Limits};
 use crate::runner;
-use crate::scheduler::{self, JobDef, RunRecord, Verdict};
+use crate::scheduler::{self, Alert, JobDef, RunRecord, Verdict};
 
 const STORAGE_KEY: &str = "scheduler_state";
+const CF_API: &str = "https://api.cloudflare.com/client/v4";
 
 fn err(e: impl std::fmt::Display) -> worker::Error {
     worker::Error::RustError(e.to_string())
@@ -20,10 +22,27 @@ fn now_ms() -> i64 {
     worker::Date::now().as_millis() as i64
 }
 
+fn iso_utc_from_ms(ms: i64) -> String {
+    let date = worker::js_sys::Date::new(&worker::wasm_bindgen::JsValue::from_f64(ms as f64));
+    date.to_iso_string()
+        .as_string()
+        .unwrap_or_else(|| "1970-01-01T00:00:00Z".to_string())
+}
+
+fn ymd_days_ago(ms: i64, days: i64) -> String {
+    let past = ms - days * 86_400_000;
+    let iso = iso_utc_from_ms(past);
+    iso.get(..10).unwrap_or("1970-01-01").to_string()
+}
+
 fn is_dry_run(env: &Env) -> bool {
     env.var("DRY_RUN")
         .map(|v| v.to_string() != "0")
         .unwrap_or(true)
+}
+
+fn record_storage_key(job: &str) -> String {
+    format!("record:{job}")
 }
 
 #[durable_object(alarm)]
@@ -50,6 +69,23 @@ impl DurableObject for Scheduler {
 
         match (method, path.as_str()) {
             (Method::Get, "/state") => Response::from_json(&st),
+            (Method::Get, "/alerts") => Response::from_json(&st.alerts),
+            (Method::Get, p) if p.starts_with("/record/") => {
+                let job = p.trim_start_matches("/record/");
+                match self
+                    .state
+                    .storage()
+                    .get::<String>(&record_storage_key(job))
+                    .await?
+                {
+                    Some(text) => {
+                        let h = Headers::new();
+                        h.set("Content-Type", "application/json")?;
+                        Ok(Response::ok(text)?.with_headers(h))
+                    }
+                    None => Response::error("no record", 404),
+                }
+            }
             (Method::Post, "/sync") => {
                 let defs: Vec<JobDef> = body
                     .and_then(|v| serde_json::from_value(v).ok())
@@ -67,14 +103,15 @@ impl DurableObject for Scheduler {
                 let Some(def) = st.jobs.get(name).map(|s| s.def.clone()) else {
                     return Response::error("unknown job", 404);
                 };
-                let rec = execute_job(&self.env, &def, now).await;
+                let (rec, payload) = execute_job(&self.env, &def, now).await;
+                if let Some(json_payload) = payload {
+                    self.state
+                        .storage()
+                        .put(&record_storage_key(&def.name), json_payload)
+                        .await?;
+                }
                 if let Some(alert) = st.record_outcome(rec.clone()) {
-                    console_log!(
-                        "operate-jobs alert [{}] -> {}: {}",
-                        alert.job,
-                        alert.notify,
-                        alert.reason
-                    );
+                    emit_alert(&self.env, &mut st, &alert, now_ms()).await;
                 }
                 self.save_and_arm(&st).await?;
                 Response::from_json(&rec)
@@ -88,25 +125,21 @@ impl DurableObject for Scheduler {
         let now = now_ms();
         let (due, missed) = st.due_jobs(now);
         for alert in missed {
-            console_log!(
-                "operate-jobs alert [{}] -> {}: {}",
-                alert.job,
-                alert.notify,
-                alert.reason
-            );
+            emit_alert(&self.env, &mut st, &alert, now).await;
         }
         for name in due {
             let Some(def) = st.jobs.get(&name).map(|s| s.def.clone()) else {
                 continue;
             };
-            let rec = execute_job(&self.env, &def, now_ms()).await;
+            let (rec, payload) = execute_job(&self.env, &def, now_ms()).await;
+            if let Some(json_payload) = payload {
+                self.state
+                    .storage()
+                    .put(&record_storage_key(&def.name), json_payload)
+                    .await?;
+            }
             if let Some(alert) = st.record_outcome(rec) {
-                console_log!(
-                    "operate-jobs alert [{}] -> {}: {}",
-                    alert.job,
-                    alert.notify,
-                    alert.reason
-                );
+                emit_alert(&self.env, &mut st, &alert, now_ms()).await;
             }
         }
         self.save_and_arm(&st).await?;
@@ -135,27 +168,230 @@ impl Scheduler {
     }
 }
 
-async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> RunRecord {
+async fn emit_alert(env: &Env, st: &mut scheduler::State, alert: &Alert, ts_ms: i64) {
+    st.record_alert(alert, ts_ms);
+    console_log!(
+        "operate-jobs alert [{}] -> {}: {}",
+        alert.job,
+        alert.notify,
+        alert.reason
+    );
+    if let Ok(url) = env.var("WATCHDOG_URL") {
+        let target = url.to_string();
+        if !target.is_empty() {
+            let payload = json!({
+                "timestamp_ms": ts_ms,
+                "job": alert.job,
+                "notify": alert.notify,
+                "reason": alert.reason,
+            })
+            .to_string();
+            let _ = post_json(&target, None, payload).await;
+        }
+    }
+}
+
+async fn cf_get(token: &str, url: &str) -> std::result::Result<String, String> {
+    let h = Headers::new();
+    h.set("Authorization", &format!("Bearer {token}"))
+        .map_err(|e| e.to_string())?;
+    let mut init = RequestInit::new();
+    init.with_method(Method::Get).with_headers(h);
+    let req = Request::new_with_init(url, &init).map_err(|e| e.to_string())?;
+    let mut resp = Fetch::Request(req)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    resp.text().await.map_err(|e| e.to_string())
+}
+
+async fn post_json(
+    url: &str,
+    bearer: Option<&str>,
+    body: String,
+) -> std::result::Result<String, String> {
+    let h = Headers::new();
+    h.set("Content-Type", "application/json")
+        .map_err(|e| e.to_string())?;
+    if let Some(tok) = bearer {
+        h.set("Authorization", &format!("Bearer {tok}"))
+            .map_err(|e| e.to_string())?;
+    }
+    let mut init = RequestInit::new();
+    init.with_method(Method::Post)
+        .with_headers(h)
+        .with_body(Some(body.into()));
+    let req = Request::new_with_init(url, &init).map_err(|e| e.to_string())?;
+    let mut resp = Fetch::Request(req)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    resp.text().await.map_err(|e| e.to_string())
+}
+
+async fn run_free_tier_usage(
+    env: &Env,
+    def: &JobDef,
+    started_at_ms: i64,
+) -> (RunRecord, Option<String>) {
+    let token = env
+        .secret("CLOUDFLARE_API_TOKEN")
+        .ok()
+        .map(|v| v.to_string());
+    let account = env.var("CLOUDFLARE_ACCOUNT_ID").ok().map(|v| v.to_string());
+    let (Some(token), Some(account)) = (token, account) else {
+        return (
+            RunRecord {
+                job: def.name.clone(),
+                started_at_ms,
+                ended_at_ms: now_ms(),
+                verdict: Verdict::Failed,
+                changed: false,
+                summary: "CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID not configured".to_string(),
+            },
+            None,
+        );
+    };
+
+    let mut snap = CloudflareSnapshot::default();
+
+    // 1. Pages projects (10 per page).
+    let mut pages_total = 0u64;
+    let mut pages_ok = true;
+    for page in 1..=25u32 {
+        let url = format!("{CF_API}/accounts/{account}/pages/projects?per_page=10&page={page}");
+        match cf_get(&token, &url)
+            .await
+            .and_then(|b| free_tiers::parse_pages_projects_page(&b))
+        {
+            Ok(n) => {
+                pages_total += n as u64;
+                if n < 10 {
+                    break;
+                }
+            }
+            Err(_) => {
+                pages_ok = false;
+                break;
+            }
+        }
+    }
+    if pages_ok {
+        snap.pages_projects = Some(pages_total);
+    }
+
+    // 2. Workers and their Cron Triggers.
+    let workers_url = format!("{CF_API}/accounts/{account}/workers/scripts");
+    if let Ok(names) = cf_get(&token, &workers_url)
+        .await
+        .and_then(|b| free_tiers::parse_workers_list(&b))
+    {
+        snap.workers = Some(names.len() as u64);
+        let mut crons = 0u64;
+        let mut crons_ok = true;
+        for name in &names {
+            let sched_url = format!("{CF_API}/accounts/{account}/workers/scripts/{name}/schedules");
+            match cf_get(&token, &sched_url)
+                .await
+                .and_then(|b| free_tiers::parse_worker_schedules(&b))
+            {
+                Ok(c) => crons += c,
+                Err(_) => {
+                    crons_ok = false;
+                    break;
+                }
+            }
+        }
+        if crons_ok {
+            snap.cron_triggers = Some(crons);
+        }
+    }
+
+    // 3. D1 databases + total storage.
+    let d1_url = format!("{CF_API}/accounts/{account}/d1/database?per_page=100");
+    if let Ok((count, bytes)) = cf_get(&token, &d1_url)
+        .await
+        .and_then(|b| free_tiers::parse_d1_databases(&b))
+    {
+        snap.d1_databases = Some(count);
+        snap.d1_storage_bytes = Some(bytes);
+    }
+
+    // 4. R2 buckets.
+    let r2_url = format!("{CF_API}/accounts/{account}/r2/buckets");
+    if let Ok(count) = cf_get(&token, &r2_url)
+        .await
+        .and_then(|b| free_tiers::parse_r2_buckets(&b))
+    {
+        snap.r2_buckets = Some(count);
+    }
+
+    // 5. Busiest day of last 7 via GraphQL analytics.
+    let since = ymd_days_ago(started_at_ms, 7);
+    let gql_payload = free_tiers::busiest_day_graphql_payload(&account, &since);
+    if let Ok((reqs, reads, writes)) =
+        post_json(&format!("{CF_API}/graphql"), Some(&token), gql_payload)
+            .await
+            .and_then(|b| free_tiers::parse_busiest_day_graphql(&b))
+    {
+        snap.busiest_workers_requests = Some(reqs);
+        snap.busiest_d1_rows_read = Some(reads);
+        snap.busiest_d1_rows_written = Some(writes);
+    }
+
+    let limits = Limits::embedded();
+    let ended = now_ms();
+    let report = free_tiers::evaluate_usage(&limits, &snap, iso_utc_from_ms(ended));
+    let verdict = if report.red > 0 {
+        Verdict::Failed
+    } else {
+        Verdict::Ok
+    };
+    let summary = report.summary();
+    let payload = serde_json::to_string(&report).ok();
+    (
+        RunRecord {
+            job: def.name.clone(),
+            started_at_ms,
+            ended_at_ms: ended,
+            verdict,
+            changed: false,
+            summary,
+        },
+        payload,
+    )
+}
+
+async fn execute_job(env: &Env, def: &JobDef, started_at_ms: i64) -> (RunRecord, Option<String>) {
     if is_dry_run(env) {
-        return runner::dry_run(def, started_at_ms, now_ms());
+        return (runner::dry_run(def, started_at_ms, now_ms()), None);
     }
     match runner::CommandKind::parse(&def.command) {
-        Some(runner::CommandKind::HealthPing) => RunRecord {
-            job: def.name.clone(),
-            started_at_ms,
-            ended_at_ms: now_ms(),
-            verdict: Verdict::Ok,
-            changed: false,
-            summary: "health-ping ok".to_string(),
-        },
-        None => RunRecord {
-            job: def.name.clone(),
-            started_at_ms,
-            ended_at_ms: now_ms(),
-            verdict: Verdict::Failed,
-            changed: false,
-            summary: format!("unknown job command `{}`", def.command),
-        },
+        Some(runner::CommandKind::HealthPing) => (
+            RunRecord {
+                job: def.name.clone(),
+                started_at_ms,
+                ended_at_ms: now_ms(),
+                verdict: Verdict::Ok,
+                changed: false,
+                summary: "health-ping ok".to_string(),
+            },
+            None,
+        ),
+        Some(runner::CommandKind::FreeTierUsage) => {
+            run_free_tier_usage(env, def, started_at_ms).await
+        }
+        None => (
+            RunRecord {
+                job: def.name.clone(),
+                started_at_ms,
+                ended_at_ms: now_ms(),
+                verdict: Verdict::Failed,
+                changed: false,
+                summary: format!("unknown job command `{}`", def.command),
+            },
+            None,
+        ),
     }
 }
 
@@ -194,6 +430,11 @@ pub async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response
             Ok(Response::ok(body)?.with_headers(h))
         }
         (Method::Get, "/v1/jobs") => call_scheduler(&env, Method::Get, "/state", None).await,
+        (Method::Get, "/v1/alerts") => call_scheduler(&env, Method::Get, "/alerts", None).await,
+        (Method::Get, p) if p.starts_with("/v1/records/") => {
+            let job = p.trim_start_matches("/v1/records/");
+            call_scheduler(&env, Method::Get, &format!("/record/{job}"), None).await
+        }
         (Method::Post, "/v1/jobs/sync") => {
             let text = req.text().await?;
             call_scheduler(&env, Method::Post, "/sync", Some(text)).await

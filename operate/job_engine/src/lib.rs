@@ -4,6 +4,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod cron;
+pub mod free_tiers;
 pub mod runner;
 pub mod scheduler;
 

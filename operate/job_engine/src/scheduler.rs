@@ -60,9 +60,21 @@ pub struct RunRecord {
     pub summary: String,
 }
 
+/// Maximum recent alert records retained in Durable Object storage.
+const MAX_ALERTS: usize = 50;
+
 /// Alert emitted when a job changes, fails, recovers, or misses its schedule.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Alert {
+    pub job: String,
+    pub notify: String,
+    pub reason: String,
+}
+
+/// Persisted alert record with timestamp for `GET /v1/alerts` and watchdog delivery.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AlertRecord {
+    pub timestamp_ms: i64,
     pub job: String,
     pub notify: String,
     pub reason: String,
@@ -84,9 +96,24 @@ pub struct JobSlot {
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct State {
     pub jobs: BTreeMap<String, JobSlot>,
+    #[serde(default)]
+    pub alerts: Vec<AlertRecord>,
 }
 
 impl State {
+    /// Persists an emitted [`Alert`] in `self.alerts` (bounded by [`MAX_ALERTS`]).
+    pub fn record_alert(&mut self, alert: &Alert, timestamp_ms: i64) {
+        self.alerts.push(AlertRecord {
+            timestamp_ms,
+            job: alert.job.clone(),
+            notify: alert.notify.clone(),
+            reason: alert.reason.clone(),
+        });
+        if self.alerts.len() > MAX_ALERTS {
+            let excess = self.alerts.len() - MAX_ALERTS;
+            self.alerts.drain(0..excess);
+        }
+    }
     /// Syncs the registered job definitions, computing `next_run_ms` for any
     /// new or rescheduled `live` job. Returns validation errors for invalid
     /// cron expressions.
@@ -314,9 +341,14 @@ mod tests {
         let t0 = 1_797_408_000_000_i64;
         st.sync_jobs(vec![sample_def("ping", "0 9 * * *")], t0);
         let alarm = st.next_alarm_ms().unwrap();
-        let (due, missed) = st.due_jobs(alarm + MISSED_GRACE_MS + 60_000);
+        let late = alarm + MISSED_GRACE_MS + 60_000;
+        let (due, missed) = st.due_jobs(late);
         assert_eq!(due, vec!["ping"]);
         assert_eq!(missed.len(), 1);
         assert!(missed[0].reason.contains("missed schedule"));
+        st.record_alert(&missed[0], late);
+        assert_eq!(st.alerts.len(), 1);
+        assert_eq!(st.alerts[0].notify, "operate/watchdog");
+        assert_eq!(st.alerts[0].timestamp_ms, late);
     }
 }
