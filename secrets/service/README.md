@@ -20,6 +20,7 @@ Sessions call it through `chores creds`, never by hand.
 | `/git/monorepo.git/...` (`git-upload-pack`) | agent key or session token | Clone and fetch, from `FORGE_FETCH` (GitLab) unless it is stopped ([relay](#relay)) |
 | `/git/push/<branch>.git/...` (`git-receive-pack`) | agent key or session token | Push one `claude/*` branch to the forge secret management picked for it |
 | `/changes`, `/changes/<branch>[/comments|/checks|/reviews]` | agent key or session token | Open, read, edit, close and comment on the branch's PR or MR; read its checks and who approved it |
+| `GET /gate[?head=<sha>]` | agent key or session token | The merge gate's coordinator state, over the `GATE` service binding to the [forge merger](../../forge/merger/README.md#agents-read-the-gate)'s `gate_state` RPC method; with `head` (7 to 40 hex characters), only that head's queue entry (`blocked`, `waits_for`, `ready_since`, `seen` per forge with `checks_ok` and `verdict`), its place in line and the gate's own stop, wait and lease. Read only. `chores creds change status` prints it as `gate` |
 | `GET /probe[?limit=n]`, `POST /probe` | agent key or session token | The git 429 probe ([forge/probe](../../forge/probe/README.md)), over the `PROBE` service binding: read its state, summary and latest rows, or run it once now. Gone after the probe's week |
 | `GET /health`, `GET /version.json` | anyone | Liveness and the deployed commit |
 
@@ -88,7 +89,7 @@ and [browser-approval.md](../docs/runbooks/browser-approval.md).
 [`src/ui.rs`](src/ui.rs) (HTML-escaped approval and revocation pages),
 [`src/git_relay.rs`](src/git_relay.rs), [`src/pack.rs`](src/pack.rs), [`src/github_push.rs`](src/github_push.rs), [`src/routing.rs`](src/routing.rs), [`src/changes.rs`](src/changes.rs) and [`src/change_feed.rs`](src/change_feed.rs) (the relay's rules) are pure and
 tested with `cargo test`. [`src/glue.rs`](src/glue.rs) and
-[`src/glue_sessions.rs`](src/glue_sessions.rs), [`src/glue_relay.rs`](src/glue_relay.rs), [`src/glue_github_push.rs`](src/glue_github_push.rs), [`src/glue_feed.rs`](src/glue_feed.rs) and [`src/glue_probe.rs`](src/glue_probe.rs) are the workers-rs glue, built
+[`src/glue_sessions.rs`](src/glue_sessions.rs), [`src/glue_relay.rs`](src/glue_relay.rs), [`src/glue_github_push.rs`](src/glue_github_push.rs), [`src/glue_feed.rs`](src/glue_feed.rs), [`src/glue_probe.rs`](src/glue_probe.rs) and [`src/glue_gate.rs`](src/glue_gate.rs) are the workers-rs glue, built
 only for wasm.
 
 ## Try it locally

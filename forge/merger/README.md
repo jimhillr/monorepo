@@ -236,6 +236,20 @@ at `jimhillr-secrets` until the relay moves to `forge/relay`
 It runs before the dry-run check, since it writes nothing to a forge, and a
 failed forward is only logged.
 
+### Agents read the gate
+
+Agent sessions can't pass the `forge_merger` Access app, so the gate's
+state reaches them another way: the `gate_state` Workers RPC method
+(`src/gate_rpc.rs`), which only a Worker bound to this one can call. Secret
+management serves it to authorized sessions as `GET /gate[?head=<sha>]`
+([secrets/service](../../secrets/service/README.md)), and `chores creds
+change status <branch>` prints it as `gate`. Without a head it answers the
+whole state, like `GET /v1/coordinator`; with one it answers that head's
+queue entry, its place among the changes waiting to land, `landed_as` once
+landed, and the ledger main, `stopped`, `git_wait` and `lease`
+(`src/gate_view.rs`). One Durable Object read a call; it writes nothing.
+`GET /v1/coordinator` stays behind Access.
+
 ### Reviewer sweep
 
 The reviewer bot ([`forge/reviewer`](../reviewer/README.md)) runs on

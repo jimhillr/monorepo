@@ -22,6 +22,7 @@ pub mod coord;
 pub mod decide;
 pub mod fetch;
 pub mod front;
+pub mod gate_view;
 pub mod github_api;
 pub mod hook;
 pub mod hub;
@@ -41,6 +42,8 @@ pub mod wire;
 mod bridge_glue;
 #[cfg(target_arch = "wasm32")]
 mod coord_glue;
+#[cfg(target_arch = "wasm32")]
+mod gate_rpc;
 #[cfg(target_arch = "wasm32")]
 mod github_glue;
 #[cfg(target_arch = "wasm32")]

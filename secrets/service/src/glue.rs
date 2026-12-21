@@ -72,6 +72,13 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
                 stop(body, &env).await
             }
         }
+        (Method::Get, "/gate") => {
+            let Some(caller) = authorize_agent(&req, &env).await? else {
+                return json_err(401, "agent key or session token missing or invalid");
+            };
+            console_log!("{path} authorized for {caller}");
+            crate::glue_gate::handle(req, &env).await
+        }
         (Method::Get | Method::Post, "/probe") => {
             let Some(caller) = authorize_agent(&req, &env).await? else {
                 return json_err(401, "agent key or session token missing or invalid");

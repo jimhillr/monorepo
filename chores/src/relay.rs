@@ -10,7 +10,8 @@
 //! - `chores creds change status|checks|reviews|update|comment`:
 //!   `/changes/<branch>`. `status` puts the change, its checks and who
 //!   approved it in one answer, so a thread never asks Jim to approve a
-//!   change he already approved.
+//!   change he already approved, and `gate`, what the merge gate knows
+//!   about its head (why it holds it).
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -156,7 +157,8 @@ pub fn open(branch: &str, title: &str, body: &str, ready: bool) -> Result<String
 #[derive(Subcommand)]
 pub enum ChangeAction {
     /// The branch's change (forge, number, URL, state, draft flag, head),
-    /// its head's checks and its approvals, in one answer.
+    /// its head's checks, its approvals and what the merge gate knows
+    /// about its head (`gate`: why it holds it), in one answer.
     Status { branch: String },
     /// The checks on the change's head commit.
     Checks { branch: String },
@@ -215,12 +217,38 @@ fn read(path: &Path) -> Result<String> {
 }
 
 /// `status`: the change, then its checks and reviews (each answered from
-/// the relay's webhook-fed record while it is fresh).
+/// the relay's webhook-fed record while it is fresh), and what the merge
+/// gate knows about its head (`GET /gate?head=`, forge merger README
+/// "Agents read the gate").
 fn status(branch: &str) -> Result<serde_json::Value> {
     let change = call("GET", &change_path(branch, ""), None)?;
     let checks = call("GET", &change_path(branch, "/checks"), None);
     let reviews = call("GET", &change_path(branch, "/reviews"), None);
-    Ok(merge_status(change, checks, reviews))
+    let gate = gate_path(&change).map(|p| call("GET", &p, None));
+    let mut v = merge_status(change, checks, reviews);
+    add_gate(&mut v, gate);
+    Ok(v)
+}
+
+/// The `/gate` path for the change's head, or `None` when the change has
+/// no head (nothing for the gate to know).
+pub fn gate_path(change: &serde_json::Value) -> Option<String> {
+    let head = change["head_sha"].as_str().filter(|h| !h.is_empty())?;
+    Some(format!("/gate?head={head}"))
+}
+
+/// Puts the gate's answer under `gate`, or names a failed read under
+/// `errors`, like the other reads.
+pub fn add_gate(v: &mut serde_json::Value, gate: Option<Result<serde_json::Value>>) {
+    match gate {
+        Some(Ok(g)) => v["gate"] = g,
+        Some(Err(e)) => {
+            let mut errors = v["errors"].as_array().cloned().unwrap_or_default();
+            errors.push(format!("gate: {e}").into());
+            v["errors"] = errors.into();
+        }
+        None => {}
+    }
 }
 
 /// One answer from the three reads. The change's own fields stay at the
@@ -286,6 +314,18 @@ pub fn run(action: ChangeAction) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn status_asks_the_gate_about_the_head() {
+        let change = serde_json::json!({"head_sha": "abc1234"});
+        assert_eq!(gate_path(&change).as_deref(), Some("/gate?head=abc1234"));
+        assert_eq!(gate_path(&serde_json::json!({"head_sha": ""})), None);
+        let mut v = serde_json::json!({});
+        add_gate(&mut v, Some(Ok(serde_json::json!({"queue_entry": null}))));
+        assert_eq!(v["gate"]["queue_entry"], serde_json::Value::Null);
+        add_gate(&mut v, Some(Err(anyhow::anyhow!("no answer"))));
+        assert_eq!(v["errors"][0], "gate: no answer");
+    }
 
     #[test]
     fn urls_name_the_branch() {
