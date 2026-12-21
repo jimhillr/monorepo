@@ -81,6 +81,11 @@ ones GitHub does not state.
    over HTTPS stays for GitHub's own runners and for a person's machine.
    No call is ever sent without a token (60 an hour for a whole IP
    address).
+   One exception, time-boxed: the one-week git 429 probe
+   ([forge/probe](../../probe/README.md)) sends one authenticated git
+   read every 10 minutes from Cloudflare to prove what the front door
+   keys on (Jim, 2026-12-21: "Run the probe."). It stops on any limit
+   answer and sends nothing after its week; its results PR deletes it.
 
 3. **One way to obey a limit answer, shared by every caller.** A limit
    answer is any 429, or a 403 with `x-ratelimit-remaining: 0`, a

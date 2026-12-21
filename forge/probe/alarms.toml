@@ -1,0 +1,7 @@
+# The probe's Durable Object alarm, read by `chores schedules`
+# (standards/docs/scheduled-tasks/README.md, SCH-004).
+
+[[alarm]]
+object = "Probe"
+schedule = "every 10 minutes for 7 days from the first POST /probe on secret management, later while GitHub asks it to wait (Retry-After); never again after the week"
+code = "src/lib.rs"

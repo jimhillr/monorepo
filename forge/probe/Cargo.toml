@@ -1,0 +1,40 @@
+[package]
+name = "forge_probe"
+description = "One-week git 429 probe Worker: proves what GitHub's front door keys its git 429s on (forge issue github-git-429-probe)"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: the repo has no root Rust workspace (standards/docs/mise.md).
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+base64 = "0.23"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The Worker glue only builds for wasm, so `cargo test` checks the logic
+# natively without it.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = "0.9.0"
+# The durable_object macro and the `run_now` and `rows` RPC methods
+# (src/rpc.rs). worker-build sets WASM_BINDGEN_USE_JS_SYS=1, so the async
+# exports expand to `js_sys::` and `wasm_bindgen_futures::` paths.
+wasm-bindgen = "0.2.130"
+js-sys = "0.3.107"
+wasm-bindgen-futures = "0.4.80"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

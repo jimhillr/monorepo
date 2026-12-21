@@ -25,7 +25,7 @@ const CHANGES: &str = "changes";
 #[wasm_bindgen(module = "cloudflare:workers")]
 extern "C" {
     #[wasm_bindgen(thread_local_v2, js_name = env)]
-    static WORKER_ENV: JsValue;
+    pub(crate) static WORKER_ENV: JsValue;
 }
 
 pub(crate) fn now_ms() -> u64 {

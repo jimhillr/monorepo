@@ -56,6 +56,8 @@ mod glue_feed;
 #[cfg(target_arch = "wasm32")]
 mod glue_github_push;
 #[cfg(target_arch = "wasm32")]
+mod glue_probe;
+#[cfg(target_arch = "wasm32")]
 mod glue_relay;
 #[cfg(target_arch = "wasm32")]
 mod glue_sessions;

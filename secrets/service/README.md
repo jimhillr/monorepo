@@ -20,6 +20,7 @@ Sessions call it through `chores creds`, never by hand.
 | `/git/monorepo.git/...` (`git-upload-pack`) | agent key or session token | Clone and fetch, from `FORGE_FETCH` (GitLab) unless it is stopped ([relay](#relay)) |
 | `/git/push/<branch>.git/...` (`git-receive-pack`) | agent key or session token | Push one `claude/*` branch to the forge secret management picked for it |
 | `/changes`, `/changes/<branch>[/comments|/checks|/reviews]` | agent key or session token | Open, read, edit, close and comment on the branch's PR or MR; read its checks and who approved it |
+| `GET /probe[?limit=n]`, `POST /probe` | agent key or session token | The git 429 probe ([forge/probe](../../forge/probe/README.md)), over the `PROBE` service binding: read its state, summary and latest rows, or run it once now. Gone after the probe's week |
 | `GET /health`, `GET /version.json` | anyone | Liveness and the deployed commit |
 
 ## Relay
@@ -60,6 +61,11 @@ until then it runs here.
   `GITLAB_AGT_TOKEN`, after checking with GitLab that it is still active.
   Sessions then hold no GitLab token in an environment variable. Forgejo
   comes later.
+- The git 429 probe ([forge/probe](../../forge/probe/README.md)) gets a
+  separate token through the `probe_token` Workers RPC method: same App and
+  repository, but only Contents and Metadata read, and refused while
+  github.com is stopped here. Only a Worker bound to `jimhillr-secrets` can
+  call it; the token stays inside Cloudflare.
 
 ## Secrets and vars
 
@@ -82,7 +88,7 @@ and [browser-approval.md](../docs/runbooks/browser-approval.md).
 [`src/ui.rs`](src/ui.rs) (HTML-escaped approval and revocation pages),
 [`src/git_relay.rs`](src/git_relay.rs), [`src/pack.rs`](src/pack.rs), [`src/github_push.rs`](src/github_push.rs), [`src/routing.rs`](src/routing.rs), [`src/changes.rs`](src/changes.rs) and [`src/change_feed.rs`](src/change_feed.rs) (the relay's rules) are pure and
 tested with `cargo test`. [`src/glue.rs`](src/glue.rs) and
-[`src/glue_sessions.rs`](src/glue_sessions.rs), [`src/glue_relay.rs`](src/glue_relay.rs), [`src/glue_github_push.rs`](src/glue_github_push.rs) and [`src/glue_feed.rs`](src/glue_feed.rs) are the workers-rs glue, built
+[`src/glue_sessions.rs`](src/glue_sessions.rs), [`src/glue_relay.rs`](src/glue_relay.rs), [`src/glue_github_push.rs`](src/glue_github_push.rs), [`src/glue_feed.rs`](src/glue_feed.rs) and [`src/glue_probe.rs`](src/glue_probe.rs) are the workers-rs glue, built
 only for wasm.
 
 ## Try it locally

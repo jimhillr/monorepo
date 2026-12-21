@@ -1,0 +1,47 @@
+# forge/probe: the one-week git 429 probe (README.md, forge issue
+# github-git-429-probe). Free plan only: no usage_model, no [limits]
+# (standards/docs/free-tiers.md, FT-005). A deliberate, time-boxed exception
+# to rule 2 of forge decision 0019 (no git to github.com from a Worker),
+# approved by Jim on 2026-12-21. Deleted, with its record, by the PR that
+# writes up its results.
+
+# A resource ID (NAM-202): the record is forge/docs/resources/jhr-sv-p1-hqgzc06v.toml.
+name = "jhr-sv-p1-hqgzc06v"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+# No public host: the Worker is reached only over service bindings (secret
+# management's PROBE binding), so nothing on the internet can start a run.
+workers_dev = false
+preview_urls = false
+
+[build]
+command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
+
+# No Cron Trigger (the account's three are in use, FT-004): the Durable
+# Object's alarm is the timer (alarms.toml).
+
+[observability]
+enabled = true
+
+[vars]
+# Where the site and the outgoing address are read. The echo host must not
+# be on Cloudflare; each row keeps its `server` header to show it isn't.
+# Empty uses the defaults in src/measure.rs.
+TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace"
+ECHO_URL = "https://httpbin.org/anything"
+
+# The state and the rows: one SQLite-backed Durable Object, free on
+# Workers Free.
+[[durable_objects.bindings]]
+name = "PROBE"
+class_name = "Probe"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Probe"]
+
+# Secret management (secrets/service), for a read-only agent App token
+# through its `probe_token` Workers RPC method. The probe holds no secret.
+[[services]]
+binding = "SECRETS"
+service = "jimhillr-secrets"

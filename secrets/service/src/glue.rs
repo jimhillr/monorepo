@@ -23,7 +23,7 @@ const UA: &str = "jimhillr-secrets";
 /// Overridable by the `GITLAB_API` var, like `GITHUB_API`.
 const GITLAB_API: &str = "https://gitlab.com/api/v4";
 /// Marks a mint error that was a rate limit, so the caller stops github.com.
-const RATE_LIMITED: &str = "rate limited";
+pub(crate) const RATE_LIMITED: &str = "rate limited";
 
 pub(crate) fn now_secs() -> u64 {
     Date::now().as_millis() / 1000
@@ -71,6 +71,13 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             } else {
                 stop(body, &env).await
             }
+        }
+        (Method::Get | Method::Post, "/probe") => {
+            let Some(caller) = authorize_agent(&req, &env).await? else {
+                return json_err(401, "agent key or session token missing or invalid");
+            };
+            console_log!("{path} authorized for {caller}");
+            crate::glue_probe::handle(req, &env).await
         }
         (_, p) if p == "/changes" || p.starts_with("/changes/") => {
             let Some(caller) = authorize_agent(&req, &env).await? else {
@@ -253,6 +260,15 @@ async fn mint_github(env: &Env, margin: u64) -> std::result::Result<Minted, Stri
 /// isolate), and make a token limited to that repo and the agent's
 /// permissions.
 async fn mint_github_fresh(env: &Env) -> std::result::Result<Minted, String> {
+    mint_github_with(env, &github::agent_token_request()).await
+}
+
+/// [`mint_github_fresh`] with another token body, such as the git 429
+/// probe's read-only one ([`github::probe_token_request`]).
+pub(crate) async fn mint_github_with(
+    env: &Env,
+    body: &serde_json::Value,
+) -> std::result::Result<Minted, String> {
     // The App ID isn't secret, but Jim sets it beside the key in the
     // dashboard, so no MR is needed between making the App and using it.
     let app_id = env
@@ -285,8 +301,7 @@ async fn mint_github_fresh(env: &Env) -> std::result::Result<Minted, String> {
         }
     };
     let path = format!("/app/installations/{id}/access_tokens");
-    let body = github::agent_token_request();
-    let m: serde_json::Value = call(&api, Method::Post, &path, &jwt, Some(&body)).await?;
+    let m: serde_json::Value = call(&api, Method::Post, &path, &jwt, Some(body)).await?;
     serde_json::from_value(m).map_err(|_| "unexpected token response".to_string())
 }
 

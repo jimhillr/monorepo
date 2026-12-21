@@ -1,0 +1,7 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-sv-p1-hqgzc06v"
+type = "sv"
+lifecycle = "p1"
+purpose = "forge's one-week git 429 probe Worker (forge/probe): one authenticated info/refs read to github.com every 10 minutes from Cloudflare, recording the outgoing address and GitHub's answer. Deleted after its week (forge issue github-git-429-probe)."
+created = "2026-12-21"
+bound_in = ["forge/probe/wrangler.toml", "secrets/service/wrangler.toml"]

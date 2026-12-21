@@ -5,9 +5,9 @@ summary = "GitLab Free CI plus two deployed Cloudflare Workers (the merger/coord
 [[service]]
 blip = "Cloudflare Workers"
 plan = "free"
-why = "The merger runs 720 times a day (at most 40 API calls and a few ms CPU each) and the coordinator runs 1,440 times a day with a SQLite-backed Durable Object (about 2,200 requests and 1,440 DO requests a day against 100,000 each) using 2 of the 3 budgeted cron triggers. forge/reviewer (jimhillr-forge-reviewer, forge decision 0008 Option A) is webhook-driven with 0 new cron triggers (~150-500 requests/day, under 2 ms CPU/request). forge/gate declares 1 local-only Worker/cron (not deployed). Total: 3 Worker wrangler.toml configs in forge (2 deployed, 7 of 25 repo-wide budgeted)."
+why = "The merger runs 720 times a day (at most 40 API calls and a few ms CPU each) and the coordinator runs 1,440 times a day with a SQLite-backed Durable Object (about 2,200 requests and 1,440 DO requests a day against 100,000 each) using 2 of the 3 budgeted cron triggers. forge/reviewer (jimhillr-forge-reviewer, forge decision 0008 Option A) is webhook-driven with 0 new cron triggers (~150-500 requests/day, under 2 ms CPU/request). forge/gate declares 1 local-only Worker/cron (not deployed). Total: 3 Worker wrangler.toml configs in forge (2 deployed, 7 of 25 repo-wide budgeted). forge/probe (jhr-sv-p1-hqgzc06v, forge issue github-git-429-probe) runs for one week only: one Durable Object alarm every 10 minutes (about 150 runs, 750 subrequests and 150 DO writes a day), 0 cron triggers, then deleted."
 [service.usage]
-workers = 3
+workers = 4
 cron_triggers = 2
 
 [[service]]

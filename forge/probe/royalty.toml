@@ -1,0 +1,3 @@
+[project]
+name = "probe"
+description = "forge's one-week git 429 probe: one authenticated info/refs read to github.com every 10 minutes from Cloudflare, recording the outgoing address and GitHub's answer."

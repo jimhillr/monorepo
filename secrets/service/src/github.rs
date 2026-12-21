@@ -107,6 +107,21 @@ pub fn agent_token_request() -> serde_json::Value {
     })
 }
 
+/// The body of `POST /app/installations/{id}/access_tokens` for the git 429
+/// probe (`forge/probe`, forge issue `github-git-429-probe`): the same App
+/// and repository as [`agent_token_request`], but read only, since the probe
+/// only reads `info/refs`. A probe token can't push, open a pull request or
+/// read Actions.
+pub fn probe_token_request() -> serde_json::Value {
+    serde_json::json!({
+        "repositories": [REPO],
+        "permissions": {
+            "contents": "read",
+            "metadata": "read",
+        }
+    })
+}
+
 /// What secret management returns: the token and when it expires. The token goes
 /// to the caller only, never to a log.
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
@@ -224,6 +239,15 @@ mod tests {
         }
         assert_eq!(p["contents"], "write");
         assert_eq!(p["workflows"], "write");
+    }
+
+    #[test]
+    fn probe_token_only_reads() {
+        let r = probe_token_request();
+        assert_eq!(r["repositories"], serde_json::json!(["monorepo"]));
+        let p = r["permissions"].as_object().cloned().unwrap_or_default();
+        assert_eq!(p.len(), 2);
+        assert!(p.values().all(|v| v == "read"), "{p:?}");
     }
 
     #[test]
