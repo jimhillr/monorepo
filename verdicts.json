@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-21T15:46:09.222523413Z",
+  "generated_at": "2026-12-21T16:01:44.456526546Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 16,
-    "percent": 10.8,
+    "percent": 11.0,
     "musts_percent": 25.0,
     "judged_percent": 10.9,
     "warn_below": 80.0,
@@ -116,8 +116,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 22,
-        "met": 14,
-        "percent": 63.6,
+        "met": 15,
+        "percent": 68.2,
         "musts_met": 5,
         "musts_percent": 71.4,
         "warning": true
@@ -129,7 +129,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "guide-page-verdicts failed in cd at 2026-12-21 13:08:25.115542148 UTC"
+            "guide-page-verdicts failed in cd at 2026-12-21 16:00:10.369105454 UTC"
           ]
         },
         {
@@ -177,7 +177,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "guide-page-freshness failed in cd at 2026-12-21 13:08:25.115542148 UTC"
+            "guide-page-freshness failed in cd at 2026-12-21 16:00:10.369105454 UTC"
           ]
         },
         {
@@ -192,7 +192,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "every-game-offers-disagree failed in cd at 2026-12-21 13:08:25.115542148 UTC"
+            "every-game-offers-disagree failed in cd at 2026-12-21 16:00:10.369105454 UTC"
           ]
         },
         {
@@ -207,8 +207,8 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-generated-files failed in cd at 2026-12-21 13:08:25.115542148 UTC",
-            "live-guide-for-another-team failed in cd at 2026-12-21 13:08:25.115542148 UTC"
+            "live-generated-files failed in cd at 2026-12-21 16:00:10.369105454 UTC",
+            "live-guide-for-another-team failed in cd at 2026-12-21 16:00:10.369105454 UTC"
           ]
         },
         {
@@ -217,7 +217,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-21 13:08:25.115542148 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-21 16:00:10.369105454 UTC"
           ]
         },
         {
@@ -226,8 +226,8 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-21 13:08:25.115542148 UTC",
-            "past-weeks-page failed in cd at 2026-12-21 13:08:25.115542148 UTC"
+            "live-archive-index failed in cd at 2026-12-21 16:00:10.369105454 UTC",
+            "past-weeks-page failed in cd at 2026-12-21 16:00:10.369105454 UTC"
           ]
         },
         {
@@ -240,11 +240,7 @@
           "requirement": "BEAR-016",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-record-keeps-up has no cd results yet",
-            "record-health-rule has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-017",
