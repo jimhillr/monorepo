@@ -13,14 +13,17 @@
 //! opens only where `../authz/consent.toml` lists the request's country
 //! (the United States since Jim, 2026-12-14, while the lawyer review,
 //! HUM-EQXE, is pending). Nothing here keeps a learner's practice; that
-//! waits for later phases.
+//! waits for later phases. A guardian's data rights (phase 2) are in
+//! [`rights`].
 
 pub mod check;
 pub mod consent;
 pub mod join;
+pub mod rights;
 pub mod route;
 pub mod tables;
 pub mod wire;
+pub mod zip;
 
 use product_db::{Delete, Insert, Op, Select, Write};
 use serde::Deserialize;
@@ -82,6 +85,8 @@ pub(crate) struct LearnerRow {
     pub(crate) nickname: String,
     pub(crate) avatar: String,
     consent_level: i64,
+    #[serde(default)]
+    pub(crate) paused: i64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -134,7 +139,7 @@ pub(crate) fn history(learner: &str, actor: &str, event: &str, detail: &str, now
         .into()
 }
 
-async fn count<D: Db>(db: &D, query: Select) -> Result<usize, product_db::Error> {
+pub(crate) async fn count<D: Db>(db: &D, query: Select) -> Result<usize, product_db::Error> {
     let rows: Vec<Count> = db.all(&query.count()).await?;
     Ok(rows
         .first()
@@ -172,7 +177,7 @@ pub(crate) async fn learner_ids<D: Db>(
     Ok(rows.into_iter().map(|r| r.learner_id).collect())
 }
 
-fn guardians_of(learner: &str) -> Select {
+pub(crate) fn guardians_of(learner: &str) -> Select {
     Select::all(&GUARDIANS).filter("learner_id", Op::Eq, learner)
 }
 
@@ -195,7 +200,7 @@ async fn page<D: Db>(
         let rows: Vec<LearnerRow> = db
             .all(
                 &Select::all(&LEARNERS)
-                    .columns(&["nickname", "avatar", "consent_level"])
+                    .columns(&["nickname", "avatar", "consent_level", "paused"])
                     .filter("learner_id", Op::Eq, id.as_str())
                     .limit(1),
             )
@@ -210,6 +215,7 @@ async fn page<D: Db>(
             avatar: row.avatar,
             consent_level: u8::try_from(row.consent_level).unwrap_or(0),
             guardians: u8::try_from(guardians).unwrap_or(u8::MAX),
+            paused: row.paused != 0,
         });
     }
     let (notice, notice_items) = consent::Notice::committed().map_or((0, Vec::new()), |n| {
@@ -270,7 +276,9 @@ pub async fn handle<D: Db>(db: &D, consent: &Consent, req: Request<'_>) -> ApiRe
     {
         return confirm_adult(db, req, open, adult.as_ref(), role, birth_year, notice).await;
     }
-    if adult.as_ref().is_none_or(|a| a.guardian == 0) {
+    // Any confirmed adult, educators included, may delete their account.
+    let any_adult = matches!(action, GuardianAction::DeleteAccount) && adult.is_some();
+    if !any_adult && adult.as_ref().is_none_or(|a| a.guardian == 0) {
         return ApiResponse::error(403, "answer the adult question as a guardian first");
     }
     let outcome = match action {
@@ -288,6 +296,40 @@ pub async fn handle<D: Db>(db: &D, consent: &Consent, req: Request<'_>) -> ApiRe
             }
             accept(db, req, &code).await
         }
+        // The data rights (decision 0006 item 7) work wherever the
+        // guardian is: sign-up closing never locks anyone out of them.
+        GuardianAction::Data { learner } => {
+            return match rights::data(db, req.sub, &learner).await {
+                Ok(page) => ApiResponse::json(200, &serde_json::json!(page)),
+                Err(refusal) => refusal,
+            };
+        }
+        GuardianAction::Export { learner } => {
+            return match rights::export(db, req, learner.as_deref()).await {
+                Ok((file, writes)) => match db.write(&writes).await {
+                    Ok(()) => ApiResponse::json(200, &serde_json::json!(file)),
+                    Err(error) => not_saved(&error),
+                },
+                Err(refusal) => refusal,
+            };
+        }
+        GuardianAction::Correct {
+            learner,
+            nickname,
+            avatar,
+        } => rights::correct(db, req, &learner, &nickname, &avatar)
+            .await
+            .map(|w| (w, None)),
+        GuardianAction::Pause { learner } => rights::pause(db, req, &learner, true)
+            .await
+            .map(|w| (w, None)),
+        GuardianAction::Resume { learner } => rights::pause(db, req, &learner, false)
+            .await
+            .map(|w| (w, None)),
+        GuardianAction::DeleteLearner { learner } => rights::delete_learner(db, req, &learner)
+            .await
+            .map(|w| (w, None)),
+        GuardianAction::DeleteAccount => rights::delete_account(db, req).await.map(|w| (w, None)),
     };
     match outcome {
         Ok((writes, code)) => {
@@ -394,6 +436,7 @@ async fn add_learner<D: Db>(db: &D, req: Request<'_>, nickname: &str, avatar: &s
                 .value("consent_level", 0)
                 .value("created_by", req.sub)
                 .value("created_at", at(req.now))
+                .value("paused", 0)
                 .into(),
             Insert::row(&GUARDIANS)
                 .value("learner_id", id.as_str())

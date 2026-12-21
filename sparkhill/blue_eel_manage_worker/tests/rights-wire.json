@@ -1,0 +1,30 @@
+{
+  "data": {
+    "learner": {
+      "id": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b",
+      "nickname": "Robin",
+      "avatar": "otter",
+      "consent_level": 0,
+      "guardians": 2,
+      "paused": false
+    },
+    "created_at": 1797033600,
+    "created_by": "you",
+    "guardians": [
+      { "who": "you", "since": 1797033600 },
+      { "who": "another guardian", "since": 1797037200 }
+    ],
+    "invites": [{ "made_by": "you", "expires_at": 1798243200 }],
+    "grants": [],
+    "history": [
+      { "at": 1797033600, "who": "you", "event": "learner_created", "detail": "" },
+      { "at": 1797033660, "who": "you", "event": "invite_made", "detail": "" },
+      { "at": 1797037200, "who": "another guardian", "event": "guardian_added", "detail": "you" },
+      { "at": 1797040800, "who": "you", "event": "learner_session_started", "detail": "ends 1797041700" }
+    ]
+  },
+  "export": {
+    "file_name": "blue-eel-robin-2026-12-12.zip",
+    "zip_base64": "UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA=="
+  }
+}

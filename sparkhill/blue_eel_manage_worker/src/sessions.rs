@@ -11,8 +11,9 @@
 //!
 //! [`live`] is the check every later learner call makes first: the caller
 //! is a guardian of the learner, and their session with that learner has
-//! neither ended nor run out of time. Removing a learner or a guardian
-//! (phase 2) ends it at once, because the guardian check fails.
+//! neither ended nor run out of time, and no guardian paused the learner.
+//! Deleting a learner or leaving as a guardian (phase 2) ends it at once,
+//! because the guardian check fails; pausing does too.
 //!
 //! The Worker answers 503 while `GUARDIAN_SIGN_UP` is off
 //! ([`route::answer_session`]).
@@ -26,6 +27,7 @@ use serde::Deserialize;
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::check::NOT_CONFIRMED;
+use crate::guardians::rights;
 use crate::guardians::tables::{HISTORY, LEARNERS};
 use crate::guardians::{
     LearnerRow, adult_of, history, learner_ids, must_guard, not_saved, unreadable,
@@ -120,6 +122,9 @@ pub async fn live<D: Db>(
 /// database can't be read.
 pub async fn check<D: Db>(db: &D, sub: &str, learner: &str, now: u64) -> Result<u64, ApiResponse> {
     must_guard(db, sub, learner).await?;
+    if rights::paused(db, learner).await? {
+        return Err(ApiResponse::error(403, rights::PAUSED));
+    }
     match live(db, sub, learner, now).await {
         Ok(Some(ends_at)) => Ok(ends_at),
         Ok(None) => Err(ApiResponse::error(403, SESSION_OVER)),
@@ -191,7 +196,7 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64) -> Result<SessionPage, product
         let rows: Vec<LearnerRow> = db
             .all(
                 &Select::all(&LEARNERS)
-                    .columns(&["nickname", "avatar", "consent_level"])
+                    .columns(&["nickname", "avatar", "consent_level", "paused"])
                     .filter("learner_id", Op::Eq, id.as_str())
                     .limit(1),
             )
@@ -199,6 +204,10 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64) -> Result<SessionPage, product
         let Some(row) = rows.into_iter().next() else {
             continue;
         };
+        // A paused learner isn't offered (decision 0006 item 7).
+        if row.paused != 0 {
+            continue;
+        }
         if let Some(ends_at) = live(db, sub, &id, now).await? {
             running.push(LiveSession {
                 learner: id.clone(),
@@ -225,6 +234,11 @@ async fn start<D: Db>(db: &D, req: Request<'_>, learner: &str, minutes: u16) -> 
     }
     if let Err(refusal) = must_guard(db, req.sub, learner).await {
         return refusal;
+    }
+    match rights::paused(db, learner).await {
+        Ok(false) => {}
+        Ok(true) => return ApiResponse::error(403, rights::PAUSED),
+        Err(refusal) => return refusal,
     }
     let ends_at = req.now + u64::from(minutes) * 60;
     let row = history(

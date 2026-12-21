@@ -7,6 +7,8 @@ use super::*;
 use crate::access::tests::{NOW, run};
 use crate::feedback::tests::Sqlite;
 
+mod rights;
+
 const PAT: &str = "auth0|pat";
 const SAM: &str = "auth0|sam";
 
@@ -397,7 +399,7 @@ fn the_wire_file_is_what_the_worker_reads_and_writes() {
     }
     let wire: Wire = serde_json::from_str(include_str!("../../tests/guardians-wire.json")).unwrap();
     assert_eq!(wire.page.learners[0].guardians, 1);
-    assert_eq!(wire.actions.len(), 4, "one of each action");
+    assert_eq!(wire.actions.len(), 12, "one of each action, export twice");
     assert!(matches!(
         &wire.actions[3],
         GuardianAction::AcceptInvite { code } if check::typed_code(code).is_some()

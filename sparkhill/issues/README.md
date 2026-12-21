@@ -25,8 +25,8 @@ informs when they go on for everyone. Those flags need
       family, decision 0008 item 5) and invitations (`/join`, the second
       guardian's) are built; rights phase 3 and schools add their kinds.
    2. Expert: the expert's first run (decision 0008 item 7) is built.
-   3. Guardian: [rights phase 2](blue-eel-rights-2-data-rights.md), data
-      rights.
+   3. Guardian: rights phase 2, data rights, is built (the **Data**
+      page).
    4. Guardian, expert and learner sharing: [rights phase 3](blue-eel-rights-3-grants.md),
       with the [site pass](blue-eel-api-site-pass.md) before
       `LEARNER_SHARING` turns on.

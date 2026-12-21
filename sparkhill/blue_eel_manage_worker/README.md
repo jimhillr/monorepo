@@ -61,7 +61,7 @@ never the token or who asked.
 | `GET`, `POST /api/learners` | `tune`, and a learner's grant to this expert | The Learners page, [`src/learners.rs`](src/learners.rs): the learners who share with this expert, by code, with their counts; `POST` one learner's drawings, or hides a learner from this expert's list |
 | `GET`, `POST /api/learner/grants` | a learner's key (`Authorization: Learner <key>`), from Blue Eel's origins, while `LEARNER_SHARING` is `on`, within the rate limits | Blue Eel's Share with an expert: who this learner shares with; `POST` grants (an appointed expert's email and the grown-up's agreement), revokes or stops |
 | `POST /api/learner/tracings` | the same, and at least one grant | One finished tracing: counted, and its drawing kept (newest 3 a letter or word) |
-| `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one |
+| `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one, and the data rights ([`src/guardians/rights.rs`](src/guardians/rights.rs)): a learner's Data page, an export zip, correct, pause, resume, delete a learner or the account |
 | `POST /api/join` | anyone, while `GUARDIAN_SIGN_UP` is `on`, within 10 calls a minute per IP | What kind of invitation a code opens and when it ends, for Blue Eel's `/join` page before sign-in, [`src/guardians/join.rs`](src/guardians/join.rs) (sparkhill decision 0008 item 8); never who made it or for which learner |
 | `GET`, `POST /api/learner/session` | a guardian's token with a verified email, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on` | A timed learner session, [`src/sessions.rs`](src/sessions.rs): the guardian's learners and the lengths (15, 30, 45 or 60 minutes); `POST` starts one, checks it is still running, or ends it early |
 
@@ -204,6 +204,20 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   caller is one of the learner's guardians and their session has neither
   ended nor run out of time. A non-guardian gets the same 404 as a
   learner who doesn't exist, and a call after the end a 403.
+- **Data rights** ([`src/guardians/rights.rs`](src/guardians/rights.rs),
+  decision 0006 item 7, rights phase 2). Every guardian of a learner can,
+  with no request to anyone: read their Data page (everything kept, the
+  other adults named only as "another guardian"), export it as a zip of
+  JSON (the Worker builds it, stored entries, [`src/guardians/zip.rs`](src/guardians/zip.rs),
+  sent as base64 in JSON), correct the nickname and picture, pause and
+  resume (the `paused` column,
+  [`migrations/0008_blue_eel_data_rights.sql`](migrations/0008_blue_eel_data_rights.sql):
+  no session starts or goes on), delete the learner (one batch; their
+  session stops at once), or delete their account (learners they alone
+  look after go; a learner with another guardian stays). Exports, the
+  account's too, are in the history. After a D1 restore,
+  [`restore/README.md`](restore/README.md) replays the deletes and pauses
+  from the history before the guardian routes serve again.
 - **History.** Every change goes into `blue_eel_learner_history`, which
   triggers keep append-only for three years. It holds IDs and event names,
   never a nickname, an email or a year.

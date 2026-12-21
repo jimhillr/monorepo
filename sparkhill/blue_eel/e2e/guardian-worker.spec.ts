@@ -135,3 +135,46 @@ test('someone who answers as a child adds no learner and stays out', async ({ pa
   expect(worker!.query("SELECT blocked FROM blue_eel_adults WHERE sub = 'test|young'")).toEqual([{ blocked: 1 }]);
   expect(worker!.query("SELECT learner_id FROM blue_eel_guardians WHERE guardian_sub = 'test|young'")).toEqual([]);
 });
+
+test('a guardian sees, saves, pauses and deletes a learner on Data, and the Worker keeps just that', async ({ page }) => {
+  await connect(page, 'keeper');
+  await signIn(page);
+  await pickGuardian(page);
+  const view = page.getByRole('region', { name: 'My learners' });
+  await view.getByLabel('What year were you born?').fill('1982');
+  await view.getByRole('button', { name: 'Agree and continue' }).click();
+  await view.getByLabel('Nickname').fill('Kit');
+  await view.getByLabel(/Fox/).check();
+  await view.getByRole('button', { name: 'Add learner' }).click();
+  await expect(view.getByRole('img', { name: 'Fox' })).toBeVisible();
+  const kit = worker!.query(
+    "SELECT learner_id FROM blue_eel_guardians WHERE guardian_sub = 'test|keeper'",
+  )[0].learner_id as string;
+
+  // Signed in again, the Worker names a guardian, whose left bar has Data.
+  await signIn(page);
+  await expect(page).toHaveURL(/\/learners$/);
+  await goToView(page, /^Data/);
+  const data = page.getByRole('region', { name: "Your learners' data" });
+  await expect(data).toContainText('Nickname: Kit.');
+  await expect(data).toContainText('You added this learner.');
+  await expect(data).not.toContainText('test|');
+
+  // The export is the Worker's zip, saved under its name.
+  const download = page.waitForEvent('download');
+  await data.getByRole('button', { name: "Save a copy of Kit's data" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^blue-eel-kit-\d{4}-\d{2}-\d{2}\.zip$/);
+
+  await data.getByRole('button', { name: 'Pause Kit' }).click();
+  await expect(data.getByRole('button', { name: 'Resume Kit' })).toBeVisible();
+  expect(worker!.query(`SELECT paused FROM blue_eel_learners WHERE learner_id = '${kit}'`)).toEqual([{ paused: 1 }]);
+
+  await data.getByRole('button', { name: 'Delete Kit…' }).click();
+  await data.getByRole('button', { name: 'Yes, delete Kit' }).click();
+  await expect(data).toContainText("You don't look after any learners yet");
+  expect(worker!.query(`SELECT learner_id FROM blue_eel_learners WHERE learner_id = '${kit}'`)).toEqual([]);
+  const events = worker!
+    .query(`SELECT event FROM blue_eel_learner_history WHERE learner_id = '${kit}' ORDER BY at, rowid`)
+    .map((r) => r.event);
+  expect(events).toEqual(expect.arrayContaining(['exported', 'learner_paused', 'learner_deleted']));
+});

@@ -51,7 +51,12 @@ deletion that a person approves.
    calls `POST /restore` on the `jimhillr-backups` Worker, which decrypts
    it into a new database (backups phase 2 writes the exact request).
    The agent then switches the binding in a PR, and **Jim** approves.
-4. For `jimhillr-tofu-state`, try first the Worker's own 10 versions
+4. Before the product serves again, follow its own after-restore
+   runbook if it has one: a product that keeps users' deletes in a
+   history replays them, so a restore never brings back what someone
+   deleted. Each lives beside the product's Worker, in a `restore/`
+   folder (find them with `ls */*/restore/README.md`).
+5. For `jimhillr-tofu-state`, try first the Worker's own 10 versions
    (tofu_state/README.md, "Rolling back a bad apply").
 
 ### C. A site or Worker is broken or deleted

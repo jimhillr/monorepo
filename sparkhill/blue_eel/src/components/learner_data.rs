@@ -1,0 +1,504 @@
+//! The guardian's **Data** page in guardian mode (sparkhill decision 0006
+//! items 7 and 13, rights phase 2): for each learner, everything Blue Eel
+//! keeps, with no request to anyone. The guardian sees it, exports it as
+//! a zip, corrects the nickname and picture, pauses their sessions,
+//! deletes the learner, and exports or deletes their whole account. The
+//! API Worker does every one of these and checks the guardian owns the
+//! learner each time (`../blue_eel_manage_worker/src/guardians/rights.rs`).
+//! [`DataPanel`] only renders what it is given, so the SSR tests check it
+//! natively; [`LearnerData`] loads it and sends what the guardian does.
+
+use crate::components::learner_session::Picture;
+use crate::components::my_learners::{BUTTON, CARD, FAILED, FIELD, INPUT, NOTE, QUIET_BUTTON};
+use crate::guardian_mode::wire::{
+    DataEvent, DataPage, ExportFile, GUARDIAN_PATH, GuardianAction, GuardianPage,
+};
+use crate::guardian_mode::{self};
+use crate::learner_session::{Answer, call_path_js};
+use crate::progress::js_string;
+use dioxus::document::eval;
+use dioxus::prelude::*;
+use sparkhill_tracing::avatars::AVATARS;
+
+const DANGER_BUTTON: &str = "background-color: #B3261E; color: white; border: none; padding: 10px 14px; border-radius: 8px; font-size: 1rem; cursor: pointer; align-self: flex-start; min-height: 44px;";
+
+/// `GET` (no `action`) or `POST` one to the Worker with `token`, read as `T`.
+async fn send<T: serde::de::DeserializeOwned>(
+    token: &str,
+    action: Option<&GuardianAction>,
+) -> Result<T, String> {
+    let body = action.and_then(|a| serde_json::to_string(a).ok());
+    let answer = Answer::parse(
+        &eval(&call_path_js(GUARDIAN_PATH, token, body.as_deref()))
+            .join::<String>()
+            .await
+            .unwrap_or_default(),
+    );
+    guardian_mode::read_as(answer.status, &answer.body)
+}
+
+/// JavaScript that saves `file` as a download: the zip the Worker built,
+/// from base64, through a short-lived object URL. Nothing is kept on the
+/// device beyond the file the guardian saves.
+#[must_use]
+pub fn download_js(file: &ExportFile) -> String {
+    format!(
+        r"try {{
+  const bytes = Uint8Array.from(atob({data}), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], {{ type: 'application/zip' }}));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = {name};
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return 'saved';
+}} catch (e) {{
+  return '';
+}}",
+        data = js_string(&file.zip_base64),
+        name = js_string(&file.file_name),
+    )
+}
+
+/// `YYYY-MM-DD` for `seconds` since the Unix epoch, in UTC (Howard
+/// Hinnant's `civil_from_days`).
+#[must_use]
+pub fn date(seconds: u64) -> String {
+    let days = i64::try_from(seconds / 86_400).unwrap_or(0) + 719_468;
+    let era = days.div_euclid(146_097);
+    let doe = days.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+/// One history row in plain words: who did what.
+#[must_use]
+pub fn event_words(e: &DataEvent) -> String {
+    let who = if e.who == "you" {
+        "You"
+    } else {
+        e.who.as_str()
+    };
+    let what = match e.event.as_str() {
+        "learner_created" => "added this learner".to_owned(),
+        "invite_made" => "made an invitation for a second guardian".to_owned(),
+        "guardian_added" => "joined as a second guardian".to_owned(),
+        "learner_session_started" => "started a learner session".to_owned(),
+        "learner_session_ended" => "ended a learner session early".to_owned(),
+        "learner_corrected" => "corrected the nickname or picture".to_owned(),
+        "learner_paused" => "paused this learner".to_owned(),
+        "learner_resumed" => "resumed this learner".to_owned(),
+        "exported" => "exported this learner's data".to_owned(),
+        "guardian_left" => "stopped being a guardian".to_owned(),
+        other => other.replace('_', " "),
+    };
+    let who = match who {
+        "another guardian" => "Another guardian",
+        other => other,
+    };
+    format!("{} {who} {what}.", date(e.at))
+}
+
+/// The Data page for the guardian with `token`: loads their learners,
+/// then the picked learner's data, and sends each action.
+#[component]
+pub fn LearnerData(token: String) -> Element {
+    let mut page = use_signal(|| None::<Result<GuardianPage, String>>);
+    let mut picked = use_signal(|| None::<String>);
+    let mut data = use_signal(|| None::<DataPage>);
+    let mut error = use_signal(|| None::<String>);
+    let mut busy = use_signal(|| false);
+    let mut saved = use_signal(|| None::<String>);
+    let loading = token.clone();
+    use_future(move || {
+        let token = loading.clone();
+        async move {
+            let first = send::<GuardianPage>(&token, None).await;
+            let first_learner = first
+                .as_ref()
+                .ok()
+                .and_then(|p| p.learners.first())
+                .map(|l| l.id.clone());
+            page.set(Some(first));
+            if let Some(id) = first_learner {
+                picked.set(Some(id.clone()));
+                match send::<DataPage>(&token, Some(&GuardianAction::Data { learner: id })).await {
+                    Ok(d) => data.set(Some(d)),
+                    Err(words) => error.set(Some(words)),
+                }
+            }
+        }
+    });
+    let picking = token.clone();
+    let on_pick = EventHandler::new(move |id: String| {
+        let token = picking.clone();
+        spawn(async move {
+            busy.set(true);
+            error.set(None);
+            saved.set(None);
+            picked.set(Some(id.clone()));
+            data.set(None);
+            match send::<DataPage>(&token, Some(&GuardianAction::Data { learner: id })).await {
+                Ok(d) => data.set(Some(d)),
+                Err(words) => error.set(Some(words)),
+            }
+            busy.set(false);
+        });
+    });
+    let on_action = EventHandler::new(move |action: GuardianAction| {
+        let token = token.clone();
+        spawn(async move {
+            busy.set(true);
+            error.set(None);
+            saved.set(None);
+            if matches!(action, GuardianAction::Export { .. }) {
+                match send::<ExportFile>(&token, Some(&action)).await {
+                    Ok(file) => {
+                        let done = eval(&download_js(&file))
+                            .join::<String>()
+                            .await
+                            .unwrap_or_default();
+                        if done == "saved" {
+                            saved.set(Some(file.file_name));
+                        } else {
+                            error.set(Some(
+                                "The file couldn't be saved on this device. Try another browser."
+                                    .to_owned(),
+                            ));
+                        }
+                    }
+                    Err(words) => error.set(Some(words)),
+                }
+                busy.set(false);
+                return;
+            }
+            match send::<GuardianPage>(&token, Some(&action)).await {
+                Ok(next) => {
+                    let still = picked()
+                        .filter(|id| next.learners.iter().any(|l| &l.id == id))
+                        .or_else(|| next.learners.first().map(|l| l.id.clone()));
+                    page.set(Some(Ok(next)));
+                    picked.set(still.clone());
+                    data.set(None);
+                    if let Some(id) = still {
+                        match send::<DataPage>(&token, Some(&GuardianAction::Data { learner: id }))
+                            .await
+                        {
+                            Ok(d) => data.set(Some(d)),
+                            Err(words) => error.set(Some(words)),
+                        }
+                    }
+                }
+                Err(words) => error.set(Some(words)),
+            }
+            busy.set(false);
+        });
+    });
+    let loaded = page.read().clone();
+    rsx! {
+        match loaded {
+            Some(Ok(page)) => rsx! {
+                DataPanel {
+                    page,
+                    picked: picked(),
+                    data: data(),
+                    error: error(),
+                    saved: saved(),
+                    busy: busy(),
+                    on_pick,
+                    on_action,
+                }
+            },
+            Some(Err(words)) => rsx! { p { role: "alert", style: FAILED, "{words}" } },
+            None => rsx! { p { role: "status", style: NOTE, "Loading your learners' data…" } },
+        }
+    }
+}
+
+/// Everything on the Data page: a tab for each learner in `page`, the
+/// `picked` learner's `data` once loaded, and the account's own export
+/// and delete. `error` is the last action's refusal and `saved` the file
+/// an export just saved.
+#[component]
+pub fn DataPanel(
+    page: GuardianPage,
+    picked: Option<String>,
+    data: Option<DataPage>,
+    error: Option<String>,
+    #[props(default)] saved: Option<String>,
+    busy: bool,
+    on_pick: EventHandler<String>,
+    on_action: EventHandler<GuardianAction>,
+) -> Element {
+    rsx! {
+        section {
+            class: "learner-data",
+            "aria-label": "Your learners' data",
+            style: "display: flex; flex-direction: column; gap: 12px;",
+            p { style: NOTE,
+                "Everything Blue Eel keeps about each learner you look after. You can see it, save a copy, correct it, pause it or delete it here, any time, without asking anyone."
+            }
+            if let Some(words) = error {
+                p { role: "alert", style: FAILED, "{words}" }
+            }
+            if let Some(name) = saved {
+                p { role: "status", style: NOTE, "Saved {name}." }
+            }
+            if page.learners.is_empty() {
+                p { style: CARD, "You don't look after any learners yet. Add them on My learners." }
+            } else {
+                nav { "aria-label": "Pick a learner",
+                    style: "display: flex; flex-wrap: wrap; gap: 8px;",
+                    for learner in page.learners.clone() {
+                        button {
+                            key: "{learner.id}",
+                            r#type: "button",
+                            style: if picked.as_deref() == Some(learner.id.as_str()) { BUTTON } else { QUIET_BUTTON },
+                            "aria-pressed": if picked.as_deref() == Some(learner.id.as_str()) { "true" } else { "false" },
+                            disabled: busy,
+                            onclick: {
+                                let id = learner.id.clone();
+                                move |_| on_pick.call(id.clone())
+                            },
+                            Picture { name: learner.avatar.clone(), size: 24, decorative: true }
+                            " {learner.nickname}"
+                        }
+                    }
+                }
+                if let Some(data) = data {
+                    LearnerRecord { key: "{data.learner.id}", data, busy, on_action }
+                } else if picked.is_some() {
+                    p { role: "status", style: NOTE, "Loading…" }
+                }
+            }
+            AccountData { busy, on_action }
+        }
+    }
+}
+
+/// One learner's record and what the guardian can do with it.
+#[component]
+fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
+    let learner = data.learner.clone();
+    let id = learner.id.clone();
+    let mut asking = use_signal(|| false);
+    let others = if learner.guardians > 1 {
+        "You and another guardian"
+    } else {
+        "You"
+    };
+    let paused_words = if learner.paused {
+        "Paused: no learner session starts until you resume."
+    } else {
+        "Not paused."
+    };
+    rsx! {
+        article { class: "learner-record", style: CARD,
+            h2 { style: "margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;",
+                Picture { name: learner.avatar.clone(), size: 36 }
+                "{learner.nickname}"
+            }
+            h3 { style: "margin: 0; font-size: 1rem;", "What Blue Eel keeps" }
+            ul { style: "margin: 0;",
+                li { "Nickname: {learner.nickname}. Picture: {learner.avatar}." }
+                li { "Added by {data.created_by} on {date(data.created_at)}." }
+                li { "Looked after by: {others}." }
+                li { "Consent level {learner.consent_level} of 2: nothing is shared outside your family below level 2." }
+                li { "{paused_words}" }
+                for (i, invite) in data.invites.iter().enumerate() {
+                    li { key: "i{i}", "An invitation for a second guardian, made by {invite.made_by}, waits until {date(invite.expires_at)}." }
+                }
+                if data.grants.is_empty() {
+                    li { "Shared with: nobody. No expert or educator sees this learner." }
+                }
+                li { "Practice and drawings: none. They stay on the tablet they were practiced on." }
+            }
+            details {
+                summary { "History ({data.history.len()})" }
+                ol { style: "margin: 0;",
+                    for (i, e) in data.history.iter().enumerate() {
+                        li { key: "h{i}", "{event_words(e)}" }
+                    }
+                }
+                p { style: NOTE, "The history keeps what happened and when, never a nickname, for three years as the record of your consent." }
+            }
+            Correct { key: "{id}-correct", learner: learner.clone(), busy, on_action }
+            div { style: "display: flex; flex-wrap: wrap; gap: 8px;",
+                button {
+                    r#type: "button",
+                    style: QUIET_BUTTON,
+                    disabled: busy,
+                    onclick: {
+                        let id = id.clone();
+                        move |_| on_action.call(GuardianAction::Export { learner: Some(id.clone()) })
+                    },
+                    "Save a copy of {learner.nickname}'s data"
+                }
+                if learner.paused {
+                    button {
+                        r#type: "button",
+                        style: QUIET_BUTTON,
+                        disabled: busy,
+                        onclick: {
+                            let id = id.clone();
+                            move |_| on_action.call(GuardianAction::Resume { learner: id.clone() })
+                        },
+                        "Resume {learner.nickname}"
+                    }
+                } else {
+                    button {
+                        r#type: "button",
+                        style: QUIET_BUTTON,
+                        disabled: busy,
+                        onclick: {
+                            let id = id.clone();
+                            move |_| on_action.call(GuardianAction::Pause { learner: id.clone() })
+                        },
+                        "Pause {learner.nickname}"
+                    }
+                }
+            }
+            if asking() {
+                p { role: "alert", style: "margin: 0; font-weight: 600;",
+                    "Delete {learner.nickname} for good? Everything above goes at once, for every guardian, and can't be brought back."
+                }
+                div { style: "display: flex; flex-wrap: wrap; gap: 8px;",
+                    button {
+                        r#type: "button",
+                        style: DANGER_BUTTON,
+                        disabled: busy,
+                        onclick: {
+                            let id = id.clone();
+                            move |_| {
+                                asking.set(false);
+                                on_action.call(GuardianAction::DeleteLearner { learner: id.clone() });
+                            }
+                        },
+                        "Yes, delete {learner.nickname}"
+                    }
+                    button { r#type: "button", style: QUIET_BUTTON, onclick: move |_| asking.set(false), "Keep them" }
+                }
+            } else {
+                button {
+                    r#type: "button",
+                    style: QUIET_BUTTON,
+                    disabled: busy,
+                    onclick: move |_| asking.set(true),
+                    "Delete {learner.nickname}…"
+                }
+            }
+        }
+    }
+}
+
+/// Correct a learner's nickname and picture.
+#[component]
+fn Correct(
+    learner: crate::guardian_mode::wire::LearnerProfile,
+    busy: bool,
+    on_action: EventHandler<GuardianAction>,
+) -> Element {
+    let mut nickname = use_signal(|| learner.nickname.clone());
+    let mut picked = use_signal(|| learner.avatar.clone());
+    let id = learner.id.clone();
+    rsx! {
+        details {
+            summary { "Correct the nickname or picture" }
+            form {
+                style: "display: flex; flex-direction: column; gap: 8px; margin-top: 8px;",
+                onsubmit: move |e: FormEvent| {
+                    e.prevent_default();
+                    on_action.call(GuardianAction::Correct {
+                        learner: id.clone(),
+                        nickname: nickname().trim().to_owned(),
+                        avatar: picked(),
+                    });
+                },
+                label { style: FIELD,
+                    "Nickname"
+                    input {
+                        r#type: "text",
+                        name: "nickname",
+                        autocomplete: "off",
+                        maxlength: 24,
+                        style: INPUT,
+                        value: "{nickname}",
+                        oninput: move |e| nickname.set(e.value()),
+                    }
+                }
+                fieldset { style: "border: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px;",
+                    legend { style: "font-weight: 600; margin-bottom: 6px;", "Their picture" }
+                    for a in AVATARS {
+                        label { key: "{a.name}", style: "display: flex; align-items: center; gap: 4px; padding: 6px 10px; border: 2px solid #178CA4; border-radius: 8px;",
+                            input {
+                                r#type: "radio",
+                                name: "avatar",
+                                value: "{a.name}",
+                                checked: picked() == a.name,
+                                onchange: move |_| picked.set(a.name.to_owned()),
+                            }
+                            Picture { name: a.name, size: 28, decorative: true }
+                            "{a.label}"
+                        }
+                    }
+                }
+                button { r#type: "submit", style: BUTTON, disabled: busy || nickname().trim().is_empty(), "Save the correction" }
+            }
+        }
+    }
+}
+
+/// The account's own export and delete.
+#[component]
+fn AccountData(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
+    let mut asking = use_signal(|| false);
+    rsx! {
+        section { style: CARD, "aria-label": "Your account",
+            h2 { style: "margin: 0; font-size: 1.1rem;", "Your account" }
+            p { style: "margin: 0;", "Save one file with every learner's data and what you confirmed about yourself, or delete your Blue Eel account." }
+            button {
+                r#type: "button",
+                style: QUIET_BUTTON,
+                disabled: busy,
+                onclick: move |_| on_action.call(GuardianAction::Export { learner: None }),
+                "Save a copy of everything"
+            }
+            if asking() {
+                p { role: "alert", style: "margin: 0; font-weight: 600;",
+                    "Delete your Blue Eel account? Every learner only you look after is deleted for good. A learner with another guardian stays with them. Your jimhillr sign-in stays for other apps."
+                }
+                div { style: "display: flex; flex-wrap: wrap; gap: 8px;",
+                    button {
+                        r#type: "button",
+                        style: DANGER_BUTTON,
+                        disabled: busy,
+                        onclick: move |_| {
+                            asking.set(false);
+                            on_action.call(GuardianAction::DeleteAccount);
+                        },
+                        "Yes, delete my account"
+                    }
+                    button { r#type: "button", style: QUIET_BUTTON, onclick: move |_| asking.set(false), "Keep it" }
+                }
+            } else {
+                button {
+                    r#type: "button",
+                    style: QUIET_BUTTON,
+                    disabled: busy,
+                    onclick: move |_| asking.set(true),
+                    "Delete my account…"
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

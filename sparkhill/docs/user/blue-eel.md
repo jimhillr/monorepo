@@ -81,7 +81,7 @@ page on a tablet or computer, the menu at the top left on a phone) lists
 only that role's pages: a guest sees the practice levels, **Practice
 settings**, and under **Grown-ups**, **What an account adds** and **Sign
 in**; a guardian sees **My learners**, **Start a
-session** and **Sharing**. A grown-up's roles come from their account,
+session**, **Sharing** and **Data**. A grown-up's roles come from their account,
 not from a button: one account can be a guardian and an expert, and
 picks one from that button's menu, which also has **Add a role** and
 **Sign out**. Blue Eel opens as the role picked last on the same device.
@@ -412,7 +412,9 @@ sharing stops first and everything shared is deleted; if Blue Eel can't
 reach its server for that, nothing is forgotten, so try again online.
 Other learners on the device keep their practice. A learner a guardian
 added under **My learners** is kept on Blue Eel's server too: forgetting
-on the device doesn't remove them there.
+on the device doesn't remove them there; their guardian deletes
+them there under **Data** (see
+[How to see, save or delete a learner's data](#how-to-see-save-or-delete-a-learners-data)).
 
 What Blue Eel keeps on this device, in the browser's storage:
 
@@ -426,6 +428,40 @@ What Blue Eel keeps on this device, in the browser's storage:
   ends.
 
 Clearing the browser's site data for Blue Eel removes all of it.
+
+## How to see, save or delete a learner's data
+
+A guardian can see everything Blue Eel keeps about each learner they
+look after, and do anything with it, without asking anyone:
+
+1. Sign in and open **Data** in the left bar. Pick a learner by their
+   picture and nickname.
+2. The page lists what is kept: the nickname and picture, who added
+   them and when, their guardians, any invitation waiting, who they are
+   shared with (nobody until sharing asks guardians first), and the
+   **History** of every change, which names other adults only as
+   "another guardian".
+3. What you can do there:
+   - **Save a copy** of the learner's data: a zip file of JSON, with a
+     `README.txt` that says what each file holds.
+   - **Correct the nickname or picture.**
+   - **Pause** the learner: no learner session starts for them, on any
+     tablet, until you **Resume**; a session that is running stops at
+     once. What is kept stays.
+   - **Delete** the learner: everything about them goes at once, for both
+     guardians, and any session running for them stops. Only the
+     history keeps that it happened, for three years, as the record of
+     your consent, never their nickname.
+4. Under **Your account**, **Save a copy of everything** saves every
+   learner's data and what you confirmed about yourself in one zip, and
+   **Delete my account** deletes every learner only you look after. A
+   learner with a second guardian stays with them. Your jimhillr sign-in
+   stays for other apps.
+
+Blue Eel's backups keep copies for up to a year. If one is ever
+restored, everything you deleted is deleted again before Blue Eel runs
+([sparkhill decision 0006](../decisions/0006-guardian-learner-expert-rights.md)
+item 7).
 
 ## How to see what Blue Eel keeps
 

@@ -1,7 +1,7 @@
 //! The tables for guardians and the learners they own (sparkhill decision
 //! 0006, phase 1), in Blue Eel's own D1 database through `product_db`.
-//! `migrations/0004_blue_eel_guardians.sql` then `0005_blue_eel_no_devices.sql`
-//! make [`migration`]'s tables, and a test keeps that true. Every column is named in
+//! `migrations/0004_blue_eel_guardians.sql`, `0005_blue_eel_no_devices.sql`
+//! and `0008_blue_eel_data_rights.sql` make [`migration`]'s tables, and a test keeps that true. Every column is named in
 //! `../docs/privacy/learner-notice.toml`, and a test keeps that true too.
 
 use product_db::{Column, Index, Kind, Table};
@@ -44,6 +44,9 @@ pub static LEARNERS: Table = Table {
         Column::new("consent_level", Kind::Integer),
         Column::new("created_by", Kind::Text),
         Column::new("created_at", Kind::Integer),
+        // 1 while a guardian paused them (decision 0006 item 7, migration
+        // 0008): no session starts; kept data stays.
+        Column::new("paused", Kind::Integer),
     ],
     key: &["learner_id"],
     indexes: &[],

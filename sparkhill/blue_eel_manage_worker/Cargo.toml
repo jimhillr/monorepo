@@ -37,6 +37,8 @@ product_db = { path = "../../product_db", features = ["d1"] }
 sparkhill_tracing = { path = "../tracing" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# The guardian's export (src/guardians/export.rs) travels as base64 in JSON.
+base64 = "0.23"
 # A learner is the SHA-256 of the random key on their device (sparkhill
 # decision 0005): the Worker never keeps the key itself.
 sha2 = "0.11"
@@ -49,9 +51,8 @@ toml = { version = "1", default-features = false, features = ["parse", "serde", 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 worker = "0.9"
 
-# tests/e2e.rs signs its own tokens.
+# tests/e2e.rs signs its own tokens with base64, a normal dependency above.
 [dev-dependencies]
-base64 = "0.23"
 # The feedback tests run product_db's statements in SQLite, the engine D1
 # runs, as product_db's own tests do.
 rusqlite = { version = "0.44", features = ["bundled"] }

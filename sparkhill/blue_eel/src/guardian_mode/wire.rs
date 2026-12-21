@@ -47,6 +47,31 @@ pub enum GuardianAction {
     InviteGuardian { learner: String },
     /// Become a learner's second guardian with an invite code.
     AcceptInvite { code: String },
+    /// Everything kept about one learner, for their Data page (decision
+    /// 0006 item 7): answers a [`DataPage`].
+    Data { learner: String },
+    /// A zip of one learner's data, or of the whole account when
+    /// `learner` is `None`: answers an [`ExportFile`].
+    Export {
+        #[serde(default)]
+        learner: Option<String>,
+    },
+    /// Correct a learner's nickname and picture.
+    Correct {
+        learner: String,
+        nickname: String,
+        avatar: String,
+    },
+    /// Stop a learner's sessions until resumed; kept data stays.
+    Pause { learner: String },
+    /// Let a paused learner's sessions start again.
+    Resume { learner: String },
+    /// Delete a learner and everything kept about them, in one batch.
+    DeleteLearner { learner: String },
+    /// Delete this adult's account: every learner only they look after
+    /// goes as [`GuardianAction::DeleteLearner`] does; a learner with a
+    /// second guardian stays with them.
+    DeleteAccount,
 }
 
 /// Anyone's route, signed in or not (sparkhill decision 0008 item 8):
@@ -119,6 +144,9 @@ pub struct LearnerProfile {
     pub consent_level: u8,
     /// How many guardians they have, this one included.
     pub guardians: u8,
+    /// Whether a guardian paused them: no session starts until resumed.
+    #[serde(default)]
+    pub paused: bool,
 }
 
 /// A one-time code.
@@ -139,4 +167,76 @@ pub struct NoticeItem {
     /// only while a learner shares.
     pub level: u8,
     pub says: String,
+}
+
+/// Everything Blue Eel keeps about one learner (decision 0006 item 7),
+/// for the guardian's Data page and inside an export. Other adults are
+/// named by their part (`you`, `another guardian`), never by their
+/// account ID or email.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataPage {
+    pub learner: LearnerProfile,
+    /// Seconds since the Unix epoch.
+    pub created_at: u64,
+    /// Who added them: `you` or `another guardian`.
+    pub created_by: String,
+    pub guardians: Vec<DataGuardian>,
+    /// Invite codes still waiting to be used. Only their end is kept to
+    /// show; the code itself is never kept.
+    pub invites: Vec<DataInvite>,
+    /// Experts and educators the learner is shared with. Empty until
+    /// rights phase 3 builds grants.
+    #[serde(default)]
+    pub grants: Vec<DataGrant>,
+    /// The learner's history, oldest first.
+    pub history: Vec<DataEvent>,
+}
+
+/// One of a learner's guardians.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataGuardian {
+    /// `you` or `another guardian`.
+    pub who: String,
+    /// Seconds since the Unix epoch.
+    pub since: u64,
+}
+
+/// An invite code waiting to be used.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataInvite {
+    /// `you` or `another guardian`.
+    pub made_by: String,
+    /// Seconds since the Unix epoch.
+    pub expires_at: u64,
+}
+
+/// A grant to an expert or educator (rights phase 3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataGrant {
+    pub kind: String,
+    pub scopes: Vec<String>,
+    /// Seconds since the Unix epoch.
+    pub expires_at: u64,
+}
+
+/// One row of the learner's history.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataEvent {
+    /// Seconds since the Unix epoch.
+    pub at: u64,
+    /// `you`, `another guardian` or `Blue Eel`.
+    pub who: String,
+    /// The event's name, such as `learner_created`.
+    pub event: String,
+    /// The event's detail, with any account ID named by its part.
+    pub detail: String,
+}
+
+/// An export (decision 0006 item 7): a zip the Worker built, base64 in
+/// JSON so the app saves it as a file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExportFile {
+    /// Such as `blue-eel-robin-2026-12-21.zip`.
+    pub file_name: String,
+    pub zip_base64: String,
 }

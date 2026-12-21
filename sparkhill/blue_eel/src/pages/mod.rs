@@ -1,5 +1,6 @@
 pub mod capital;
 pub mod congratulations;
+pub mod data;
 pub mod grown_ups;
 pub mod home;
 pub mod join;

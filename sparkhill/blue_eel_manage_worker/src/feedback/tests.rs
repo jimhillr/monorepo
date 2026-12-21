@@ -45,6 +45,10 @@ impl Sqlite {
             "../../migrations/0007_blue_eel_expert_asks.sql"
         ))
         .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0008_blue_eel_data_rights.sql"
+        ))
+        .unwrap();
         Self { db, budget }
     }
 
@@ -114,6 +118,11 @@ impl Sqlite {
     /// Runs `sql` as is, to try what the triggers refuse.
     pub fn raw(&self, sql: &str) -> rusqlite::Result<usize> {
         self.db.execute(sql, [])
+    }
+
+    /// Runs every statement in `sql`, as `wrangler d1 execute --file` does.
+    pub fn batch(&self, sql: &str) {
+        self.db.execute_batch(sql).unwrap();
     }
 
     fn params(statement: &Statement) -> Vec<Sql> {

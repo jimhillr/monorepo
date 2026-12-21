@@ -3,6 +3,7 @@ pub mod focus_trap;
 pub mod forget_learner;
 pub mod grown_ups;
 pub mod icon;
+pub mod learner_data;
 pub mod learner_session;
 pub mod left_bar;
 pub mod my_learners;

@@ -6,7 +6,8 @@
 //! appointed expert, and checks that only correctly signed tokens get past
 //! `/api/me`, each answered with the roles that account holds, and that
 //! only the admin opens the Experts page, and that guardian accounts work
-//! end to end with `GUARDIAN_SIGN_UP` on.
+//! end to end with `GUARDIAN_SIGN_UP` on, including a guardian's data
+//! rights: an export is a zip and a deleted learner's session stops at once.
 //!
 //! Ignored by plain `cargo test` because it needs worker-build, wrangler and
 //! openssl; `mise run ci` runs it with `cargo test --test e2e -- --ignored`
@@ -560,7 +561,85 @@ fn guardians(
             "join with a used code: got {status} '{body}', want 404"
         ));
     }
+    data_rights(port, dir, owner, failures)?;
     Ok(accept)
+}
+
+/// A guardian's data rights (sparkhill decision 0006 item 7, rights phase
+/// 2) on the local D1: an export is a zip, and a deleted learner's
+/// running session stops at once, for both of their guardians.
+fn data_rights(
+    port: u16,
+    dir: &Path,
+    owner: &serde_json::Value,
+    failures: &mut Vec<String>,
+) -> Result<()> {
+    let pat = adult(dir, owner, "auth0|pat", Some("pat@example.com"))?;
+    let page = expect(
+        failures,
+        "pat adds kit",
+        guardian_post(
+            port,
+            &pat,
+            r#"{"action":"add_learner","nickname":"Kit","avatar":"fox"}"#,
+        )?,
+        200,
+    );
+    let kit = page["learners"]
+        .as_array()
+        .and_then(|l| l.iter().find(|l| l["nickname"] == json!("Kit")))
+        .and_then(|l| l["id"].as_str())
+        .unwrap_or_default()
+        .to_owned();
+    let export = expect(
+        failures,
+        "pat exports kit",
+        guardian_post(
+            port,
+            &pat,
+            &format!(r#"{{"action":"export","learner":"{kit}"}}"#),
+        )?,
+        200,
+    );
+    let zip = export["zip_base64"].as_str().unwrap_or_default();
+    // "PK\x03\x04" in base64.
+    if !zip.starts_with("UEsDB") {
+        failures.push(format!("guardian export: not a zip: '{export}'"));
+    }
+    let session = |body: String| -> Result<(u16, String)> {
+        send(port, "POST", "/api/learner/session", &pat, &body)
+    };
+    let start = format!(r#"{{"action":"start","learner":"{kit}","minutes":15}}"#);
+    let check = format!(r#"{{"action":"check","learner":"{kit}"}}"#);
+    for (name, body, want) in [("start", &start, 200), ("check", &check, 200)] {
+        let (status, text) = session(body.clone())?;
+        if status != want {
+            failures.push(format!("kit's session {name}: got {status} '{text}'"));
+        }
+    }
+    expect(
+        failures,
+        "pat deletes kit",
+        guardian_post(
+            port,
+            &pat,
+            &format!(r#"{{"action":"delete_learner","learner":"{kit}"}}"#),
+        )?,
+        200,
+    );
+    let (status, text) = session(check)?;
+    if status != 404 {
+        failures.push(format!(
+            "kit's session after the delete: got {status} '{text}', want 404"
+        ));
+    }
+    let (status, text) = session(start)?;
+    if status != 404 {
+        failures.push(format!(
+            "a new session for kit after the delete: got {status} '{text}', want 404"
+        ));
+    }
+    Ok(())
 }
 
 /// The adult question's answer for a guardian born in 1980.

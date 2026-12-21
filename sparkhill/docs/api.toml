@@ -58,7 +58,7 @@ notes = "Sign-in pass, appointed experts: the learners sharing with them."
 path = "/api/guardian"
 access = "site-only"
 sources = []
-notes = "Sign-in pass with a verified email: a guardian's learners and invites."
+notes = "Sign-in pass with a verified email: a guardian's learners and invites, and their data rights (Data page, export zip, correct, pause, delete)."
 
 [[endpoint]]
 path = "/api/learner/session"

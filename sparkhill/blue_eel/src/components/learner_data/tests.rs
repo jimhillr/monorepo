@@ -1,0 +1,112 @@
+//! The Data page on given answers, rendered with SSR, and the JSON it
+//! shares with the Worker (`tests/rights-wire.json`).
+
+use super::*;
+use crate::guardian_mode::wire::GuardianPage;
+
+/// The Worker's files of the JSON both sides use.
+const RIGHTS: &str = include_str!("../../../../blue_eel_manage_worker/tests/rights-wire.json");
+const GUARDIANS: &str =
+    include_str!("../../../../blue_eel_manage_worker/tests/guardians-wire.json");
+
+#[derive(serde::Deserialize)]
+struct Rights {
+    data: DataPage,
+    export: ExportFile,
+}
+
+#[derive(serde::Deserialize)]
+struct Guardians {
+    page: GuardianPage,
+}
+
+fn rights() -> Rights {
+    serde_json::from_str(RIGHTS).unwrap_or_else(|e| panic!("tests/rights-wire.json: {e}"))
+}
+
+fn page() -> GuardianPage {
+    serde_json::from_str::<Guardians>(GUARDIANS)
+        .unwrap_or_else(|e| panic!("tests/guardians-wire.json: {e}"))
+        .page
+}
+
+#[component]
+fn Harness(page: GuardianPage, data: Option<DataPage>) -> Element {
+    let picked = page.learners.first().map(|l| l.id.clone());
+    rsx! {
+        DataPanel { page, picked, data, error: None, busy: false, on_pick: |_| {}, on_action: |_| {} }
+    }
+}
+
+fn render(page: GuardianPage, data: Option<DataPage>) -> String {
+    let mut dom = VirtualDom::new_with_props(Harness, HarnessProps { page, data });
+    dom.rebuild_in_place();
+    dioxus_ssr::render(&dom).replace("&#39;", "'")
+}
+
+#[test]
+fn the_data_page_shows_everything_kept_and_every_right() {
+    let html = render(page(), Some(rights().data));
+    for words in [
+        "Nickname: Robin.",
+        "Looked after by: You and another guardian.",
+        "Shared with: nobody.",
+        "History (4)",
+        "Another guardian joined as a second guardian.",
+        "You started a learner session.",
+        "Save a copy of Robin's data",
+        "Pause Robin",
+        "Correct the nickname or picture",
+        "Delete Robin…",
+        "Save a copy of everything",
+        "Delete my account…",
+    ] {
+        assert!(html.contains(words), "{words}: {html}");
+    }
+    assert!(!html.contains("auth0|"), "no account IDs");
+}
+
+#[test]
+fn a_paused_learner_offers_resume() {
+    let mut data = rights().data;
+    data.learner.paused = true;
+    let html = render(page(), Some(data));
+    assert!(html.contains("Resume Robin") && html.contains("Paused: no learner session"));
+    assert!(!html.contains("Pause Robin"));
+}
+
+#[test]
+fn with_no_learners_the_account_can_still_be_exported_and_deleted() {
+    let mut empty = page();
+    empty.learners.clear();
+    let html = render(empty, None);
+    assert!(html.contains("You don't look after any learners yet"));
+    assert!(html.contains("Delete my account…"));
+}
+
+#[test]
+fn an_export_downloads_the_workers_zip_as_its_file_name() {
+    let js = download_js(&rights().export);
+    assert!(js.contains("\"blue-eel-robin-2026-12-12.zip\""));
+    assert!(js.contains("atob(\"UEsFBg") && js.contains("application/zip"));
+    assert!(js.contains("revokeObjectURL"));
+}
+
+#[test]
+fn history_rows_read_as_plain_words() {
+    let event = |event: &str, who: &str| DataEvent {
+        at: 1_797_033_600,
+        who: who.into(),
+        event: event.into(),
+        detail: String::new(),
+    };
+    assert_eq!(
+        event_words(&event("learner_paused", "you")),
+        "2026-12-12 You paused this learner."
+    );
+    assert_eq!(
+        event_words(&event("something_new", "another guardian")),
+        "2026-12-12 Another guardian something new."
+    );
+    assert_eq!(date(951_782_400), "2000-02-29");
+}

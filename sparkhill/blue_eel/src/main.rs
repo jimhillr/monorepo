@@ -56,8 +56,8 @@ use experts::routes::{
     ContactSheets, Feedback, Lettering, PracticeLab, SetupLinks, SharedLearners, Tracings,
 };
 use pages::{
-    capital::Capital, congratulations::Congratulations, grown_ups::GrownUps, home::Home,
-    join::Join, letter::Letter, my_learners::MyLearners, not_found::NotFound,
+    capital::Capital, congratulations::Congratulations, data::Data, grown_ups::GrownUps,
+    home::Home, join::Join, letter::Letter, my_learners::MyLearners, not_found::NotFound,
     practice_settings::PracticeSettings, privacy::Privacy, sharing::Sharing, sign_in::SignIn,
     start_session::StartSession, welcome::Welcome, word::Word,
 };
@@ -138,6 +138,9 @@ mod routes {
         StartSession {},
         #[route("/learners")]
         MyLearners {},
+        /// Everything kept about each learner (decision 0006 item 7).
+        #[route("/data")]
+        Data {},
         #[route("/sharing")]
         Sharing {},
         /// What an account adds, for the grown-ups (sparkhill decision
@@ -479,6 +482,7 @@ mod tests {
             ("/sign-in", Route::SignIn {}),
             ("/session", Route::StartSession {}),
             ("/learners", Route::MyLearners {}),
+            ("/data", Route::Data {}),
             ("/sharing", Route::Sharing {}),
             ("/grown-ups", Route::GrownUps {}),
             ("/join", Route::Join {}),

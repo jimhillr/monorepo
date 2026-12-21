@@ -4,7 +4,8 @@
 //! signing in on the tablet and before a learner session starts
 //! ([`crate::learner_session`]): today My learners (the notice, the adult
 //! question, adding learners, inviting and joining as a second guardian),
-//! later grant approvals (phase 3) and each learner's Data page (phase 2).
+//! each learner's Data page (phase 2, `components/learner_data.rs`), and
+//! later grant approvals (phase 3).
 //!
 //! The API Worker decides everything: it checks the guardian's
 //! token and ownership on every call, from Blue Eel's origin
@@ -25,6 +26,12 @@ pub type Loaded = Option<Result<GuardianPage, String>>;
 /// What a `status` and `body` from [`wire::GUARDIAN_PATH`] mean: the page,
 /// or a sentence for the guardian.
 pub fn read(status: i64, body: &str) -> Result<GuardianPage, String> {
+    read_as(status, body)
+}
+
+/// [`read`] for any answer the guardian route gives: a Data page or an
+/// export as well as the guardian's page.
+pub fn read_as<T: serde::de::DeserializeOwned>(status: i64, body: &str) -> Result<T, String> {
     #[derive(serde::Deserialize)]
     struct ErrorBody {
         error: String,

@@ -189,7 +189,12 @@ impl Actor {
             ],
             Actor::Guardian => vec![Section {
                 title: "Guardian",
-                views: vec![View::MyLearners, View::StartSession, View::Sharing],
+                views: vec![
+                    View::MyLearners,
+                    View::StartSession,
+                    View::Sharing,
+                    View::Data,
+                ],
             }],
             Actor::Account { .. } => {
                 let mut sections = vec![Section {
@@ -248,6 +253,8 @@ pub enum View {
     StartSession,
     MyLearners,
     Sharing,
+    /// Everything kept about each learner (decision 0006 item 7).
+    Data,
     /// The expert's views (decision 0007 item 2).
     SharedLearners,
     Tracings,
@@ -272,7 +279,7 @@ impl View {
 
     /// Every view, for the tests that check each has words and a route.
     #[cfg(test)]
-    pub const ALL: [View; 18] = [
+    pub const ALL: [View; 19] = [
         View::Letter,
         View::Word,
         View::Capital,
@@ -284,6 +291,7 @@ impl View {
         View::StartSession,
         View::MyLearners,
         View::Sharing,
+        View::Data,
         View::SharedLearners,
         View::Tracings,
         View::Feedback,
@@ -307,6 +315,7 @@ impl View {
             View::StartSession => Route::StartSession {},
             View::MyLearners => Route::MyLearners {},
             View::Sharing => Route::Sharing {},
+            View::Data => Route::Data {},
             View::SharedLearners => Route::SharedLearners {},
             View::Tracings => Route::Tracings {},
             View::Feedback => Route::Feedback {},
@@ -332,6 +341,7 @@ impl View {
             View::StartSession => "Start a session",
             View::MyLearners => "My learners",
             View::Sharing => "Sharing",
+            View::Data => "Data",
             View::SharedLearners => "Learners shared with me",
             View::Tracings => "Tracings",
             View::Feedback => "Feedback",
@@ -357,6 +367,7 @@ impl View {
             View::StartSession => "Who practices, what, and for how long",
             View::MyLearners => "Add learners and invite another guardian",
             View::Sharing => "Share a learner's practice with an expert",
+            View::Data => "See, save, correct, pause or delete what is kept",
             View::SharedLearners => "Practice that learners' guardians shared with you",
             View::Tracings => "Upload tracings for the check's scorecard",
             View::Feedback => "Every note on every letter",
@@ -449,7 +460,12 @@ mod tests {
         assert!(!views(&admin).contains(&View::Settings));
         assert_eq!(
             views(&Actor::Guardian),
-            vec![View::MyLearners, View::StartSession, View::Sharing]
+            vec![
+                View::MyLearners,
+                View::StartSession,
+                View::Sharing,
+                View::Data
+            ]
         );
         assert_eq!(Actor::Guardian.first_route(), Route::MyLearners {});
     }
