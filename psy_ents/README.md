@@ -22,6 +22,8 @@ drafts the name is written "The Psy-Ents".
   in his words, and what is still open.
 - [How the books are made](docs/series-production.md): page sizes, the layout
   rules, the PDF kinds and what has been checked.
+- [Version 2 brainstorm](docs/plans/2026-12-series-v2-brainstorm.md): new
+  adventures with geology, real stories and Easter eggs, for Jim to pick from.
 - [The series plan](docs/plans/2026-12-series-v1.md): the rules, the
   eleven ents and their powers, and the eleven books with their 110 topics.
 - [The eleven manuscripts](v1/manuscripts/README.md): the words, in rhyming iambic

@@ -61,6 +61,24 @@ His answers and later rules, in the order he gave them:
     There is no series catchphrase yet: "That will evolve as we start to
     write the whole series."
 
+12. **Versions (2026-12-22).** "All the artifacts we already have should be
+    named or stored in directories so that we know it's version 1 (v1). As
+    we iterate we will add more versions but we should keep old ones." The
+    PDFs and PNG images are "some of the most important artifacts" and
+    belong in the repo.
+13. **Version 2 (2026-12-22).** Add geology words and a new adventure.
+    "We don't want the books to be super focused on any one discipline.
+    The climbing book is already pretty physics focused which we will
+    likely correct in version 2." Once the new adventure is picked, "we
+    should re-evaluate the best fit for every word into our adventures and
+    remix the stories". Each spread in version 1 "is pretty unrelated to
+    the prior spread. I'd like each book to have an actual story to it
+    while also touching on the science bits." Version 2 also brings "3-5
+    Easter eggs that appear in the artwork throughout the entire series
+    but aren't really explained much but are cute things kids will like
+    and might want to try and find in each book". Ideas to pick from:
+    [the version 2 brainstorm](../plans/2026-12-series-v2-brainstorm.md).
+
 ## Choices Claude made that Jim has not confirmed
 
 - The names: kids Twig, Fern, Pip, Moss, Burr, Reed, Maple and Kelp, and
