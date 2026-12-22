@@ -367,7 +367,7 @@ mod tests {
     }
 
     fn synth() -> serde_json::Value {
-        crate::stacks::auth0::synth(&[], &[])
+        crate::stacks::auth0::synth(&[], &[], &[])
             .map(|s| s.json)
             .unwrap_or_default()
     }

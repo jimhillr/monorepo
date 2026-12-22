@@ -56,7 +56,7 @@ mod tests {
     use serde_json::json;
 
     fn guardian() -> anyhow::Result<serde_json::Value> {
-        let synth = crate::stacks::auth0::synth(&[], &[])?;
+        let synth = crate::stacks::auth0::synth(&[], &[], &[])?;
         Ok(synth.json["resource"]["auth0_guardian"]["jimhillr"].clone())
     }
 

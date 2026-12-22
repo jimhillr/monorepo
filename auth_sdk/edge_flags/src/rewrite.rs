@@ -1,6 +1,7 @@
 //! Remove flagged parts of a page with Cloudflare's `lol_html` streaming
 //! HTML rewriter, the engine behind the Workers `HTMLRewriter`.
 
+use lol_html::html_content::ContentType;
 use lol_html::{RewriteStrSettings, element, rewrite_str};
 
 /// The attribute that marks a flagged part: `data-flag="<key>"`.
@@ -30,6 +31,37 @@ pub fn strip(html: &str, shows: impl Fn(&str) -> bool) -> Result<String, Rewrite
         })),
     )
     .map_err(|e| RewriteError(e.to_string()))
+}
+
+/// `html` with the persona banner first in `<body>`: `text` (from
+/// [`crate::signin::Answer::banner`]) and a sign-out link, in the
+/// `ds-persona` look the apps' `PersonaBanner` uses. No script: a persona
+/// is stopped in the management app, and signing out hides it here.
+///
+/// # Errors
+///
+/// A [`RewriteError`] when `lol_html` fails, as for [`strip`].
+pub fn banner(html: &str, text: &str) -> Result<String, RewriteError> {
+    let aside = format!(
+        r#"<aside class="ds-persona" role="status" aria-label="Viewing as a persona"><p>{}</p><a class="ds-persona-stop" href="{}">Sign out</a></aside>"#,
+        escape(text),
+        crate::signin::SIGN_OUT
+    );
+    rewrite_str(
+        html,
+        RewriteStrSettings::new().append_element_content_handler(element!("body", |el| {
+            el.prepend(&aside, ContentType::Html);
+            Ok(())
+        })),
+    )
+    .map_err(|e| RewriteError(e.to_string()))
+}
+
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 #[cfg(test)]
@@ -81,5 +113,15 @@ mod tests {
     fn a_page_without_flags_is_unchanged() {
         let page = "<!DOCTYPE html><html><body><p>Plain</p></body></html>";
         assert_eq!(strip(page, |_| false), Ok(page.to_string()));
+    }
+
+    #[test]
+    fn the_banner_comes_first_in_the_body_with_its_text_escaped() {
+        let page = "<!DOCTYPE html><html><body><p>Plain</p></body></html>";
+        let out = banner(page, "You're seeing this site as <b>Fan</b>.").unwrap_or_default();
+        assert!(out.contains(
+            r#"<body><aside class="ds-persona" role="status" aria-label="Viewing as a persona"><p>You're seeing this site as &lt;b&gt;Fan&lt;/b&gt;.</p><a class="ds-persona-stop" href="/signout">Sign out</a></aside><p>Plain</p>"#
+        ), "{out}");
+        assert!(!out.contains("<script"));
     }
 }

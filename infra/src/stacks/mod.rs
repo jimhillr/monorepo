@@ -16,7 +16,9 @@ pub mod github;
 pub mod rate_limit;
 pub mod zones;
 
-use crate::constructs::{AccessApp, Auth0App, ManagementApi, WebApp, legacy_pages_project};
+use crate::constructs::{
+    AccessApp, Auth0App, EdgeSignIn, ManagementApi, WebApp, legacy_pages_project,
+};
 use crate::synth::Synth;
 
 /// Every web app on Cloudflare Pages, and what it uses. This is the source
@@ -110,6 +112,17 @@ pub fn management_apis() -> Vec<ManagementApi> {
     ]
 }
 
+/// Prerendered sites whose edge Worker signs people in for per-user flags
+/// (auth_sdk decision 0007 item 3), each with its own Auth0 application.
+/// The client ID is public; the site's Worker gets it as a plain var.
+pub fn edge_sign_ins() -> Vec<EdgeSignIn> {
+    vec![
+        // The jimhillr site (jimhillr/www_worker), first to move off the
+        // `/preview` Access path (jimhillr/issues/flags-personas-6-www-off-preview.md).
+        EdgeSignIn::new("www", "jimhillr.com", "https://www.jimhillr.com"),
+    ]
+}
+
 /// Internal tools protected by Cloudflare Zero Trust Access.
 pub fn access_apps() -> Vec<AccessApp> {
     vec![
@@ -168,7 +181,7 @@ pub fn all() -> anyhow::Result<Vec<Synth>> {
     let management = management_apis();
     let access = access_apps();
     Ok(vec![
-        auth0::synth(&apps, &management)?,
+        auth0::synth(&apps, &management, &edge_sign_ins())?,
         cloudflare::synth(&apps, &access)?,
         github::synth()?,
     ])

@@ -268,6 +268,7 @@ mod tests {
         auth0::synth(
             &[WebApp::new("cookbook").sign_in(Auth0App::import("abc", "cookbook"))],
             &[],
+            &[],
         )
     }
 

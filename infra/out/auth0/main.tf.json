@@ -292,6 +292,25 @@
           "https://*.jimhillr-cookbook.pages.dev",
           "http://localhost:8080"
         ]
+      },
+      "www_edge": {
+        "allowed_logout_urls": [
+          "https://www.jimhillr.com/"
+        ],
+        "app_type": "spa",
+        "callbacks": [
+          "https://www.jimhillr.com/auth/callback"
+        ],
+        "grant_types": [
+          "authorization_code"
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr.com",
+        "oidc_conformant": true
       }
     },
     "auth0_connection": {

@@ -1198,7 +1198,7 @@ mod tests {
 
     #[test]
     fn the_committed_auth0_stack_turns_on_no_paid_factor() -> anyhow::Result<()> {
-        let synth = crate::stacks::auth0::synth(&[], &[])?;
+        let synth = crate::stacks::auth0::synth(&[], &[], &[])?;
         let values = synth.json["resource"]["auth0_guardian"]["jimhillr"].clone();
         assert!(paid_auth0_factors(&serde_json::json!({"values": values})).is_empty());
         Ok(())
@@ -1207,7 +1207,7 @@ mod tests {
     #[test]
     fn passkeys_pass_but_paid_sign_in_fails() -> anyhow::Result<()> {
         let budgets = budgets()?;
-        let synth = crate::stacks::auth0::synth(&[], &[])?;
+        let synth = crate::stacks::auth0::synth(&[], &[], &[])?;
         let resource = |kind: &str, values: Value| {
             serde_json::json!({"planned_values": {"root_module": {"resources": [{
                 "address": format!("{kind}.x"), "type": kind, "values": values,

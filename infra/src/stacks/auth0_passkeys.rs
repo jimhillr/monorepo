@@ -133,7 +133,7 @@ mod tests {
     use serde_json::{Value, json};
 
     fn synth() -> anyhow::Result<Value> {
-        Ok(crate::stacks::auth0::synth(&[], &[])?.json)
+        Ok(crate::stacks::auth0::synth(&[], &[], &[])?.json)
     }
 
     #[test]

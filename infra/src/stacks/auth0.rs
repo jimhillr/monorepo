@@ -2,7 +2,9 @@
 //! each management app's API (only a token audience for apps on the shared
 //! access pattern, auth_sdk decisions 0001 and 0002; with a permission and
 //! manager role for apps still on decision 0018 item 6), its own
-//! single-page application when it says where it is served, and the
+//! single-page application when it says where it is served, the own
+//! application of each prerendered site that signs people in at its edge
+//! (auth_sdk decision 0007 item 3), the
 //! Post-Login Action that requires multi-factor sign-in for any sign-in to a
 //! management API and for anyone holding a manager role, the Post-Login
 //! Action that puts a verified email in a management API's access token
@@ -13,7 +15,7 @@
 //! credentials come from the environment (`AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`,
 //! `AUTH0_CLIENT_SECRET`), never from this code.
 
-use crate::constructs::{ManagementApi, WebApp};
+use crate::constructs::{EdgeSignIn, ManagementApi, WebApp};
 use crate::synth::Synth;
 use crate::tfschema::auth0::{
     BuildAction, BuildAction_SupportedTriggers, BuildClient, BuildProviderAuth0,
@@ -131,7 +133,11 @@ fn mfa_action_code(audiences: &[&str], manager_roles: &[&str]) -> anyhow::Result
 
 /// Synthesize the stack for these web apps and management APIs. Apps without
 /// sign-in are skipped.
-pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Result<Synth> {
+pub fn synth(
+    apps: &[WebApp],
+    management_apis: &[ManagementApi],
+    edge_sites: &[EdgeSignIn],
+) -> anyhow::Result<Synth> {
     let mut stack = BuildStack {}.build();
     stack.set_command("tofu");
     BuildProviderAuth0 {}.build(&mut stack);
@@ -158,6 +164,10 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
 
     for api in management_apis {
         add_management_api(&mut stack, api);
+    }
+
+    for site in edge_sites {
+        add_edge_sign_in(&mut stack, site);
     }
 
     if !management_apis.is_empty() {
@@ -291,6 +301,28 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
     }
 }
 
+/// A prerendered site's own Auth0 application for sign-in at the edge
+/// (auth_sdk decision 0007 item 3). Its Worker swaps the code for a token
+/// server-side with PKCE and no client secret, so it is a public client
+/// (`spa`, the type Auth0 lets finish a PKCE exchange without a secret):
+/// no secret exists to leak or rotate. Only the site's own callback and
+/// home page are allowed, no wildcard, preview or localhost; no refresh
+/// tokens. Created, not imported, so applying it is a credential change
+/// (decision 0010).
+fn add_edge_sign_in(stack: &mut terrars::Stack, site: &EdgeSignIn) {
+    BuildClient {
+        tf_id: format!("{}_edge", site.project),
+        name: site.name.as_str().into(),
+    }
+    .build(stack)
+    .set_app_type("spa")
+    .set_oidc_conformant(true)
+    .set_grant_types(strings(vec!["authorization_code".to_string()]))
+    .set_callbacks(strings(vec![site.callback_url()]))
+    .set_allowed_logout_urls(strings(vec![site.logout_url()]))
+    .set_prevent_destroy(true);
+}
+
 /// The shared Post-Login Action requiring multi-factor sign-in for every
 /// management API's audience and every manager role.
 fn add_mfa_action(
@@ -392,7 +424,7 @@ mod tests {
 
     #[test]
     fn client_has_every_origin_and_is_a_spa() -> anyhow::Result<()> {
-        let synth = synth(&[cookbook()], &[])?;
+        let synth = synth(&[cookbook()], &[], &[])?;
         let client = &synth.json["resource"]["auth0_client"]["cookbook"];
         assert_eq!(client["name"], "cookbook");
         assert_eq!(client["app_type"], "spa");
@@ -417,7 +449,7 @@ mod tests {
 
     #[test]
     fn existing_client_is_imported_by_client_id() -> anyhow::Result<()> {
-        let synth = synth(&[cookbook()], &[])?;
+        let synth = synth(&[cookbook()], &[], &[])?;
         let imports = synth.json["import"].as_array().cloned().unwrap_or_default();
         assert!(imports.contains(&json!({ "id": "abc", "to": "auth0_client.cookbook" })));
         Ok(())
@@ -425,7 +457,7 @@ mod tests {
 
     #[test]
     fn tenant_is_named_jimhillr() -> anyhow::Result<()> {
-        let synth = synth(&[], &[])?;
+        let synth = synth(&[], &[], &[])?;
         let tenant = &synth.json["resource"]["auth0_tenant"]["jimhillr"];
         assert_eq!(tenant["friendly_name"], "jimhillr");
         assert_eq!(
@@ -440,7 +472,7 @@ mod tests {
 
     #[test]
     fn apps_without_sign_in_are_skipped() -> anyhow::Result<()> {
-        let synth = synth(&[WebApp::new("bear_down")], &[])?;
+        let synth = synth(&[WebApp::new("bear_down")], &[], &[])?;
         assert!(synth.json["resource"].get("auth0_client").is_none());
         let imports = synth.json["import"].as_array().cloned().unwrap_or_default();
         assert!(!imports.iter().any(|i| {
@@ -453,7 +485,7 @@ mod tests {
 
     #[test]
     fn provider_is_pinned_and_has_no_credentials() -> anyhow::Result<()> {
-        let synth = synth(&[cookbook()], &[])?;
+        let synth = synth(&[cookbook()], &[], &[])?;
         let provider = &synth.json["terraform"]["required_providers"]["auth0"];
         assert_eq!(provider["source"], "auth0/auth0");
         assert_eq!(provider["version"], crate::tfschema::AUTH0_PROVIDER_VERSION);
@@ -463,7 +495,7 @@ mod tests {
 
     #[test]
     fn management_api_creates_rbac_api_permission_role_and_mfa_action() -> anyhow::Result<()> {
-        let synth = synth(&[], &[cookbook_manage()])?;
+        let synth = synth(&[], &[cookbook_manage()], &[])?;
         let resources = &synth.json["resource"];
 
         let rs = &resources["auth0_resource_server"]["cookbook_manage"];
@@ -535,7 +567,7 @@ mod tests {
 
     #[test]
     fn an_audience_only_api_has_no_permission_or_role() -> anyhow::Result<()> {
-        let synth = synth(&[], &[blue_eel_manage()])?;
+        let synth = synth(&[], &[blue_eel_manage()], &[])?;
         let resources = &synth.json["resource"];
         let rs = &resources["auth0_resource_server"]["blue_eel_manage"];
         assert_eq!(rs["name"], "blue-eel-manage");
@@ -555,7 +587,7 @@ mod tests {
     #[test]
     fn a_management_app_on_two_hosts_signs_in_on_both() -> anyhow::Result<()> {
         let api = blue_eel_manage().served_at("https://old.example.dev");
-        let synth = synth(&[], &[api])?;
+        let synth = synth(&[], &[api], &[])?;
         let client = &synth.json["resource"]["auth0_client"]["blue_eel_manage"];
         assert_eq!(
             client["callbacks"],
@@ -575,7 +607,7 @@ mod tests {
 
     #[test]
     fn a_served_management_app_gets_its_own_production_only_client() -> anyhow::Result<()> {
-        let synth = synth(&[], &[blue_eel_manage()])?;
+        let synth = synth(&[], &[blue_eel_manage()], &[])?;
         let client = &synth.json["resource"]["auth0_client"]["blue_eel_manage"];
         assert_eq!(client["name"], "blue-eel-manage");
         assert_eq!(client["app_type"], "spa");
@@ -604,7 +636,7 @@ mod tests {
     #[test]
     fn a_product_app_gets_its_own_production_only_client() -> anyhow::Result<()> {
         let api = blue_eel_manage().product_app("Blue Eel", &["https://blue-eel.example.dev/"]);
-        let synth = synth(&[], &[api])?;
+        let synth = synth(&[], &[api], &[])?;
         let client = &synth.json["resource"]["auth0_client"]["blue_eel_product"];
         assert_eq!(client["name"], "Blue Eel");
         assert_eq!(client["app_type"], "spa");
@@ -623,15 +655,44 @@ mod tests {
     }
 
     #[test]
+    fn an_edge_site_gets_a_public_client_for_its_own_callback_only() -> anyhow::Result<()> {
+        let site = EdgeSignIn::new("www", "jimhillr.com", "https://www.example.com/");
+        let synth = synth(&[], &[], &[site])?;
+        let client = &synth.json["resource"]["auth0_client"]["www_edge"];
+        assert_eq!(client["name"], "jimhillr.com");
+        assert_eq!(client["app_type"], "spa");
+        assert_eq!(client["oidc_conformant"], true);
+        assert_eq!(
+            client["grant_types"],
+            serde_json::json!(["authorization_code"])
+        );
+        assert_eq!(
+            client["callbacks"],
+            serde_json::json!(["https://www.example.com/auth/callback"])
+        );
+        assert_eq!(
+            client["allowed_logout_urls"],
+            serde_json::json!(["https://www.example.com/"])
+        );
+        // No browser calls Auth0 from the page: no web origins.
+        assert!(client.get("web_origins").is_none());
+        assert_eq!(client["lifecycle"]["prevent_destroy"], true);
+        // Created, not imported: a credential change.
+        let imports = synth.json["import"].as_array().cloned().unwrap_or_default();
+        assert!(imports.iter().all(|i| i["to"] != "auth0_client.www_edge"));
+        Ok(())
+    }
+
+    #[test]
     fn an_unserved_management_app_has_no_client() -> anyhow::Result<()> {
-        let synth = synth(&[], &[cookbook_manage()])?;
+        let synth = synth(&[], &[cookbook_manage()], &[])?;
         assert!(synth.json["resource"].get("auth0_client").is_none());
         Ok(())
     }
 
     #[test]
     fn mfa_action_covers_every_audience_and_every_role() -> anyhow::Result<()> {
-        let synth = synth(&[], &[cookbook_manage(), blue_eel_manage()])?;
+        let synth = synth(&[], &[cookbook_manage(), blue_eel_manage()], &[])?;
         let action = &synth.json["resource"]["auth0_action"]["require_mfa_for_managers"];
         let code = action["code"].as_str().unwrap_or_default();
         assert!(code.contains(
@@ -644,7 +705,7 @@ mod tests {
 
     #[test]
     fn email_action_sends_only_a_verified_email_to_management_apis() -> anyhow::Result<()> {
-        let synth = synth(&[], &[cookbook_manage(), blue_eel_manage()])?;
+        let synth = synth(&[], &[cookbook_manage(), blue_eel_manage()], &[])?;
         let resources = &synth.json["resource"];
         let action = &resources["auth0_action"]["verified_email_for_managers"];
         assert_eq!(action["name"], "verified-email-for-managers");
@@ -693,7 +754,7 @@ mod tests {
 
     #[test]
     fn without_management_apis_there_is_no_email_action() -> anyhow::Result<()> {
-        let synth = synth(&[cookbook()], &[])?;
+        let synth = synth(&[cookbook()], &[], &[])?;
         assert!(synth.json["resource"].get("auth0_action").is_none());
         Ok(())
     }

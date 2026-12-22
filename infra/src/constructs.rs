@@ -307,6 +307,43 @@ impl ManagementApi {
     }
 }
 
+/// A prerendered site whose edge Worker signs people in with the shared
+/// jimhillr account, so it can read one person's flags (auth_sdk
+/// decision 0007 item 3, `auth_sdk_edge_flags::signin`). It gets its own
+/// Auth0 application: a public client (no secret; PKCE proves the
+/// sign-in) that signs in only at the site's own callback.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EdgeSignIn {
+    /// The monorepo project, such as `www`. Used for resource IDs.
+    pub project: String,
+    /// The Auth0 application's name, which the sign-in page shows.
+    pub name: String,
+    /// The site's origin, no trailing slash, such as
+    /// `https://www.jimhillr.com`.
+    pub origin: String,
+}
+
+impl EdgeSignIn {
+    /// The site `project`, served at `origin`, signing in as `name`.
+    pub fn new(project: &str, name: &str, origin: &str) -> Self {
+        Self {
+            project: project.to_string(),
+            name: name.to_string(),
+            origin: origin.trim_end_matches('/').to_string(),
+        }
+    }
+
+    /// The one callback Auth0 may send a code to: `signin::CALLBACK`.
+    pub fn callback_url(&self) -> String {
+        format!("{}/auth/callback", self.origin)
+    }
+
+    /// Where Auth0 may return after signing out: the site's home page.
+    pub fn logout_url(&self) -> String {
+        format!("{}/", self.origin)
+    }
+}
+
 /// A self-hosted Cloudflare Zero Trust Access application protecting an
 /// internal hostname (such as `pane`), with optional public bypass paths such
 /// as `/version.json` for post-deploy introspection (deploy decision 0002).
