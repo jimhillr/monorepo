@@ -86,7 +86,7 @@ Reed knocked upon a snowy den.
 it’s spring. I’m sleeping winter through.  
 It’s **hibernation**. Off with you!”
 
-*Picture: A cosy den cut away under the snow. A sleepy bear opens one eye at Reed.*
+*Picture: A cozy den cut away under the snow. A sleepy bear opens one eye at Reed.*
 
 ## Spread 10 (pages 19 and 20): adaptation
 

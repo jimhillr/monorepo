@@ -23,7 +23,7 @@ A rod inside lets each turn round.
 A **wheel and axle**! That is how  
 a heavy thing rolls easy now.
 
-*Picture: Close on a wheel. The rod through its middle is shown in a bright colour.*
+*Picture: Close on a wheel. The rod through its middle is shown in a bright color.*
 
 ## Spread 3 (pages 5 and 6): gear
 

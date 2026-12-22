@@ -23,7 +23,7 @@ as small as anything can get.
 And there were **atoms**! Tiny dots  
 that build all things: soup, spoons and pots.
 
-*Picture: Pip shrinking in three steps, then standing among round coloured dots.*
+*Picture: Pip shrinking in three steps, then standing among round colored dots.*
 
 ## Spread 3 (pages 5 and 6): molecule
 

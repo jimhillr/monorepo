@@ -86,7 +86,7 @@ A rock blinked. Reed said, “Who are you?”
 to match the place I choose to hide.  
 It’s **camouflage**,” she said with pride.
 
-*Picture: A red octopus, an arrow, then the same octopus coloured just like the rock she sits on.*
+*Picture: A red octopus, an arrow, then the same octopus colored just like the rock she sits on.*
 
 ## Spread 10 (pages 19 and 20): symbiosis
 

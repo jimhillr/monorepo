@@ -31,10 +31,10 @@ These come from Jim's answers.
 **Telling real from pretend.** Three signals, the same in every book:
 
 1. Anything a power does is drawn with a purple glow and sparkles. Nothing real ever glows purple.
-2. Each science word is printed in one bright colour (not purple) with a small magnifying-glass mark beside it.
+2. Each science word is printed in one bright color (not purple) with a small magnifying-glass mark beside it.
 3. The last spread sorts them: "Real science" and "Just pretend".
 
-This means book 1 changes its science words from purple to another colour.
+This means book 1 changes its science words from purple to another color.
 
 ## The psy-ents and their powers
 
@@ -151,7 +151,7 @@ A stormy afternoon into dusk. Children and a grown-up watch a storm cross the va
 | 47 | Circuit | Electricity flows round a loop. | ELE |
 | 48 | Battery | A battery stores electricity. | ELE |
 | 49 | Conductor | Metal lets electricity through. Rubber boots do not. | ELE |
-| 50 | Spectrum | Sunlight hides every colour. Rain spreads them into a rainbow. | LIG |
+| 50 | Spectrum | Sunlight hides every color. Rain spreads them into a rainbow. | LIG |
 
 Nature thread: rain is how the whole forest drinks. Also the safety line: watch lightning only from far away.
 

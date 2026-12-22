@@ -104,7 +104,7 @@ Red, orange, yellow, green and blue.
 White sunlight hides them, every one.  
 The **spectrum**: rain unpacks the sun.
 
-*Picture: A rainbow over the valley. A raindrop splits a white ray into colours.*
+*Picture: A rainbow over the valley. A raindrop splits a white ray into colors.*
 
 ## Spread 12 (pages 23 and 24): the day ends
 

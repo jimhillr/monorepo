@@ -59,7 +59,7 @@ Around its stick, a ramp’s long curl.
 A **screw** holds tighter than a nail.  
 It winds its way in like a snail.
 
-*Picture: A big screw with its spiral shown in colour. A snail beside it with a matching shell.*
+*Picture: A big screw with its spiral shown in color. A snail beside it with a matching shell.*
 
 ## Spread 7 (pages 13 and 14): angle
 
@@ -68,7 +68,7 @@ How wide’s the gap from front to back?
 An **angle** tells how corners spread.  
 “A square one’s best right here,” Gramps said.
 
-*Picture: Two boards meeting. A coloured arc marks the corner. Gramps holds a square.*
+*Picture: Two boards meeting. A colored arc marks the corner. Gramps holds a square.*
 
 ## Spread 8 (pages 15 and 16): triangle
 
