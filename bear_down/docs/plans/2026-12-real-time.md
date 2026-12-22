@@ -144,6 +144,13 @@ browser can do three honest things without any server:
 - **What matters right now.** Order the games by how much is still at
   stake in each: a blowout sinks, a one-score game in the fourth quarter
   that swings the team's odds rises to the top.
+  In place on the guide (`web/src/live_odds.rs`, `by_stake`): a game on
+  now ranks by its published swing times how uncertain it is now against
+  kickoff, and shows how much of the team's odds it can still move (the
+  expected move to the final whistle, `2p(1 - p)` of the swing). Each
+  game on now has a "What if" tap with the team's odds if it goes the
+  other way, the other live games as they stand, and where the team
+  would be seeded then (`picture::what_if_line`).
 
 ### The simulation loop
 

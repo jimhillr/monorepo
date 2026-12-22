@@ -687,6 +687,9 @@ fn Guide(
     let offered = rooting.goals();
     let nick = teams::nickname(&rooting.team).to_string();
     let arm = use_hook(current_arm);
+    // The season's finals, read once a game is on: the playoff picture and
+    // each game's "What if" seed (picture.rs).
+    let results = picture::use_results(live_feed);
     // One exposure per arm, week and tab in each visit.
     let season = rooting.season;
     // The week feedback and exposures are for; none for a past week. Every
@@ -716,7 +719,7 @@ fn Guide(
     let goals = rooting.goals();
     let record = rooting.focus.record.display();
     let name = teams::name(&rooting.team).to_string();
-    let games = rooting.ranked(goal_now);
+    let mut games = rooting.ranked(goal_now);
     let inside = (prefs.in_market)();
     let live_watch = rooting.watch.as_ref().filter(|_| !archived);
     // Gameday hype, a recent win or the next game; none on a past week.
@@ -733,6 +736,14 @@ fn Guide(
         .as_ref()
         .filter(|_| !rooting.eliminated())
         .and_then(|f| live_odds::estimate(&rooting, f, now));
+    // The games on now, each with its chance from the live score: each
+    // moves up or down by what it can still change (live-games-by-stakes).
+    let chances = feed
+        .as_ref()
+        .filter(|_| !rooting.eliminated())
+        .map(|f| live_odds::chances(&rooting, f, now))
+        .unwrap_or_default();
+    let by_stake = live_odds::by_stake(&mut games, &chances, goal_now);
     let scores: Vec<Option<live::Score>> = games
         .iter()
         .map(|g| feed.as_ref().and_then(|f| f.score(&g.id, now)))
@@ -778,6 +789,34 @@ fn Guide(
     let played_open = picks.is_empty();
     let row = |(rank, game, score): (usize, &Game, Option<live::Score>)| {
         let watch_on = live_watch.and_then(|watch| watch::guide_line(watch, &game.id, inside));
+        // A game on now: what it can still change, and the odds with it
+        // flipped (live-games-by-stakes).
+        let stake = chances
+            .iter()
+            .find(|c| c.id == game.id)
+            .map(|c| live_odds::stake(goal_now.swing(game), c.now))
+            .filter(|s| *s > 0.0);
+        let what_if = stake
+            .and(feed.as_ref())
+            .and_then(|f| live_odds::what_if(&rooting, f, now, &game.id));
+        // Where the team would be seeded with it flipped: the regular season
+        // only, like the playoff picture.
+        let what_if_picture = what_if
+            .as_ref()
+            .filter(|_| rooting.round.is_none())
+            .zip(feed.as_ref())
+            .zip(results.read().as_ref())
+            .and_then(|((flip, f), r)| {
+                picture::what_if_line(
+                    f,
+                    r,
+                    &rooting.team,
+                    rooting.season,
+                    now,
+                    &game.id,
+                    &flip.winner,
+                )
+            });
         rsx! {
             GameRow {
                 key: "{goal_now.tab()}-{game.id}",
@@ -791,6 +830,10 @@ fn Guide(
                 team: rooting.team.clone(),
                 live: !archived,
                 score,
+                stake,
+                what_if,
+                what_if_picture,
+                nfc_north,
                 watch_on,
                 prefs,
             }
@@ -863,7 +906,7 @@ fn Guide(
                 }
                 // The playoff picture if the scores hold, while games are on.
                 if !archived && rooting.round.is_none() {
-                    picture::LivePicture { team: rooting.team.clone(), season: rooting.season, live_feed, clock }
+                    picture::LivePicture { team: rooting.team.clone(), season: rooting.season, live_feed, clock, results }
                 }
 
                 // The schedule, watch plan, standings, injuries and stats
@@ -901,6 +944,9 @@ fn Guide(
                         Goal::SuperBowl => format!("Ranked by how much each game moves the {nick}' Super Bowl chance."),
                         Goal::Playoffs => format!("Ranked by how much each game moves the {nick}' playoff chance."),
                         Goal::NfcNorth => "Ranked by how much each game moves the chance all four NFC North teams reach the divisional round.".to_string(),
+                    }
+                    if by_stake {
+                        " A game on now moves up or down by how much it can still change."
                     }
                 }
             }
@@ -1034,6 +1080,20 @@ fn GameRow(
     /// The live score, quarter and clock, when the live Worker has a fresh
     /// one (BEAR-015).
     score: Option<live::Score>,
+    /// For a game on now: how far the team's odds for `goal` are expected
+    /// to move before the final whistle (`live_odds::stake`).
+    #[props(default)]
+    stake: Option<f64>,
+    /// For a game on now: the team's odds with it flipped, behind the
+    /// "What if" tap.
+    #[props(default)]
+    what_if: Option<live_odds::WhatIf>,
+    /// For a game on now: where the team would be seeded with it flipped.
+    #[props(default)]
+    what_if_picture: Option<String>,
+    /// Whether the guide's team is in the NFC North (shows that goal).
+    #[props(default)]
+    nfc_north: bool,
     /// For the team's own game: its channel and the service that shows it,
     /// for the fan's market (BEAR-013).
     watch_on: Option<String>,
@@ -1137,6 +1197,9 @@ fn GameRow(
                         }
                     }
                     span { class: "ds-num meta", "{when} · {chance}" }
+                    if let Some(stake) = stake {
+                        span { class: "ds-num meta at-stake", "{percent(stake)} {goal.odds_label()} still at stake" }
+                    }
                     if let Some(line) = watch_on {
                         span { class: "watch-on",
                             "Watch: {line} · "
@@ -1159,6 +1222,24 @@ fn GameRow(
                         None if played => rsx! { span { class: "ds-pill root", "Played, updating soon" } },
                         None => rsx! { span { class: "ds-pill root", "{no_pick_label(tier)}" } },
                     }
+                }
+            }
+            // The team's odds with this game going the other way, behind one
+            // tap (live-games-by-stakes). An estimate, like the live odds.
+            if let Some(flip) = what_if {
+                details { class: "what-if",
+                    summary { "What if the {teams::nickname(&flip.winner)} win?" }
+                    dl { class: "odds what-if-stats",
+                        Stat { label: "Win the Super Bowl", value: percent(flip.estimate.champion) }
+                        Stat { label: "Make the playoffs", value: percent(flip.estimate.playoffs) }
+                        if nfc_north {
+                            Stat { label: "All four NFC North teams in the divisional round", value: percent(flip.estimate.nfc_north_divisional) }
+                        }
+                    }
+                    if let Some(line) = what_if_picture {
+                        p { class: "what-if-picture", "{line}" }
+                    }
+                    p { class: "what-if-note", "{flip.estimate.note} An estimate; it never changes a pick." }
                 }
             }
             // Why, and "Disagree? Tell us why", open from one row, closed

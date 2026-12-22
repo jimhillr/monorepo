@@ -40,13 +40,23 @@ async function open(page: Page, ageSeconds: number, games: Game[], state = 'live
       body: JSON.stringify(body),
     }),
   );
-  await page.goto('/');
+  // One arm, so each visit shows the same picks (the A/B test picks one at random).
+  await page.goto('/?arm=a');
 }
 
-/** The order of the ranked games, which an estimate must never change. */
+/**
+ * Each game's pick, which an estimate must never change. (Its place in the
+ * list can: a game on now moves by what it can still change, see
+ * live-stakes.spec.ts.)
+ */
 async function ranking(page: Page): Promise<string[]> {
   await expect(page.locator('li.game').first()).toBeVisible();
-  return page.locator('li.game').evaluateAll((cards) => cards.map((c) => c.getAttribute('data-game') ?? ''));
+  const picks = await page
+    .locator('li.game')
+    .evaluateAll((cards) =>
+      cards.map((c) => `${c.getAttribute('data-game') ?? ''}: ${c.querySelector('.root')?.textContent ?? ''}`),
+    );
+  return picks.sort();
 }
 
 // The Seahawks up 28 with two minutes left: the 49ers' loss is all but

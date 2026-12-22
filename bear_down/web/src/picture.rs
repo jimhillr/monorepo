@@ -32,33 +32,7 @@ pub struct Shown {
 /// The section for `team`'s guide while games are on. `results` must be
 /// `season`'s; `now` is the page's clock in milliseconds.
 pub fn shown(feed: &Feed, results: &Results, team: &str, season: u16, now: f64) -> Option<Shown> {
-    if results.season != season {
-        return None;
-    }
-    // Only scores the page would show: a game on with a fresh score, or a
-    // final (the trust rules in `live.rs`).
-    let counted: Vec<_> = feed
-        .games
-        .iter()
-        .filter(|g| feed.score(&g.id, now).is_some())
-        .collect();
-    let any_on = counted
-        .iter()
-        .any(|g| matches!(g.state.as_str(), "in_progress" | "halftime"));
-    if !any_on {
-        return None;
-    }
-    let p = picture(
-        results,
-        counted.iter().map(|g| Now {
-            id: &g.id,
-            away: &g.away,
-            home: &g.home,
-            away_score: g.away_score,
-            home_score: g.home_score,
-        }),
-        team,
-    )?;
+    let p = seeding(feed, results, team, season, now, None)?;
     let nick = teams::nickname(team);
     let conference = p.conference;
     let line = match p.seed {
@@ -93,6 +67,93 @@ pub fn shown(feed: &Feed, results: &Results, team: &str, season: u16, now: f64) 
     })
 }
 
+/// The "What if" line for one game on now (`live_odds::what_if`): where
+/// `team` would be seeded with `id` won by `winner` and every other game on
+/// counted as won by the team ahead. "The Bears would be the 5 seed in the
+/// NFC, at 10-5." `None` when no game is on or `id` isn't one of them.
+pub fn what_if_line(
+    feed: &Feed,
+    results: &Results,
+    team: &str,
+    season: u16,
+    now: f64,
+    id: &str,
+    winner: &str,
+) -> Option<String> {
+    let p = seeding(feed, results, team, season, now, Some((id, winner)))?;
+    let nick = teams::nickname(team);
+    Some(match p.seed {
+        Some(seed) => format!(
+            "The {nick} would be the {seed} seed in the {}, at {}.",
+            p.conference,
+            record(p.record)
+        ),
+        None => format!(
+            "The {nick} would miss the playoffs, at {}.",
+            record(p.record)
+        ),
+    })
+}
+
+/// The seeding with the scores the page shows, and with `flip`'s game
+/// (its id and the team that wins it) counted as won by that team. `None`
+/// when no game is on, or `flip` names a game that isn't one of them.
+fn seeding(
+    feed: &Feed,
+    results: &Results,
+    team: &str,
+    season: u16,
+    now: f64,
+    flip: Option<(&str, &str)>,
+) -> Option<bear_down_core::picture::Picture> {
+    if results.season != season {
+        return None;
+    }
+    // Only scores the page would show: a game on with a fresh score, or a
+    // final (the trust rules in `live.rs`).
+    let counted: Vec<_> = feed
+        .games
+        .iter()
+        .filter(|g| feed.score(&g.id, now).is_some())
+        .collect();
+    let any_on = counted
+        .iter()
+        .any(|g| matches!(g.state.as_str(), "in_progress" | "halftime"));
+    if !any_on {
+        return None;
+    }
+    if let Some((id, _)) = flip {
+        // Only a game on now has a what if.
+        counted
+            .iter()
+            .find(|g| g.id == id && matches!(g.state.as_str(), "in_progress" | "halftime"))?;
+    }
+    picture(
+        results,
+        counted.iter().map(|g| {
+            // The flipped game ends 1-0 to the team that wins it.
+            let (away_score, home_score) = match flip {
+                Some((id, winner)) if id == g.id => {
+                    if winner == g.home {
+                        (0, 1)
+                    } else {
+                        (1, 0)
+                    }
+                }
+                _ => (g.away_score, g.home_score),
+            };
+            Now {
+                id: &g.id,
+                away: &g.away,
+                home: &g.home,
+                away_score,
+                home_score,
+            }
+        }),
+        team,
+    )
+}
+
 /// "8-4" or "8-3-1".
 fn record(r: Record) -> String {
     if r.ties == 0 {
@@ -102,32 +163,38 @@ fn record(r: Record) -> String {
     }
 }
 
-/// The section, on this week's regular-season guide only. It reads
-/// `results.json` once a game is on, and again only if games stop and
-/// start again.
+/// The season's finals for the guide (the section and each game's "What
+/// if"): read from `results.json` once a game is on, and again only if
+/// games stop and start again; `None` until then or if it can't be read.
+pub fn use_results(live_feed: Signal<Option<Feed>>) -> Memo<Option<Results>> {
+    let on = use_memo(move || live_feed.read().as_ref().is_some_and(Feed::any_on));
+    let results = use_resource(move || async move {
+        if on() {
+            crate::fetch_text(RESULTS_PATH)
+                .await
+                .and_then(|t| Results::parse(&t))
+                .ok()
+        } else {
+            None
+        }
+    });
+    use_memo(move || results.read().clone().flatten())
+}
+
+/// The section, on this week's regular-season guide only, from
+/// [`use_results`].
 #[component]
 pub fn LivePicture(
     team: String,
     season: u16,
     live_feed: Signal<Option<Feed>>,
     clock: Signal<f64>,
+    results: Memo<Option<Results>>,
 ) -> Element {
-    let on = use_memo(move || live_feed.read().as_ref().is_some_and(Feed::any_on));
-    let results = use_resource(move || async move {
-        if on() {
-            Some(
-                crate::fetch_text(RESULTS_PATH)
-                    .await
-                    .and_then(|t| Results::parse(&t)),
-            )
-        } else {
-            None
-        }
-    });
     let now = clock();
     let feed = live_feed.read();
     let results = results.read();
-    let (Some(feed), Some(Some(Ok(results)))) = (feed.as_ref(), results.as_ref()) else {
+    let (Some(feed), Some(results)) = (feed.as_ref(), results.as_ref()) else {
         return rsx! {};
     };
     let Some(shown) = shown(feed, results, &team, season, now) else {
@@ -261,5 +328,29 @@ mod tests {
         let s = shown(&f, &results(&[]), "CHI", 2026, now_plus(5.0)).unwrap();
         assert!(s.line.ends_with("at 0-0-1."), "{}", s.line);
         assert_eq!(s.seeds[0].0, "Vikings");
+    }
+
+    #[test]
+    fn what_if_counts_the_flipped_game_for_the_team_behind() {
+        let r = results(&[("2026_01_GB_CHI", Winner::Home)]);
+        let f = feed(
+            &[
+                game("2026_16_CHI_DET", "in_progress", 3, 10),
+                game("2026_16_GB_MIN", "final", 3, 10),
+            ]
+            .join(","),
+        );
+        let now = now_plus(5.0);
+        let held = shown(&f, &r, "CHI", 2026, now).unwrap();
+        assert!(held.line.ends_with("at 1-1."), "{}", held.line);
+        assert_eq!(
+            what_if_line(&f, &r, "CHI", 2026, now, "2026_16_CHI_DET", "CHI").as_deref(),
+            Some("The Bears would be the 1 seed in the NFC, at 2-0.")
+        );
+        // A final has no what if.
+        assert_eq!(
+            what_if_line(&f, &r, "CHI", 2026, now, "2026_16_GB_MIN", "GB"),
+            None
+        );
     }
 }

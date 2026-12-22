@@ -469,12 +469,14 @@ main {
 .fold > summary:hover { color: var(--ds-color-text); }
 
 /* Why, and the disagree form, behind one row of each card. */
-.why-disclosure {
+.why-disclosure,
+.what-if {
   border-top: var(--ds-border-width) solid var(--ds-color-border);
   margin-top: var(--ds-space-3);
   padding-top: var(--ds-space-2);
 }
-.why-disclosure summary {
+.why-disclosure summary,
+.what-if > summary {
   align-items: center;
   color: var(--ds-color-text-muted);
   cursor: pointer;
@@ -488,9 +490,11 @@ main {
 /* inline-flex drops the summary's own marker, so draw a chevron that turns
    when the explanation is open, and it still reads as something to tap. */
 .why-disclosure summary::-webkit-details-marker,
+.what-if > summary::-webkit-details-marker,
 .fold > summary::-webkit-details-marker,
 .footer-more summary::-webkit-details-marker { display: none; }
 .why-disclosure summary::before,
+.what-if > summary::before,
 .fold > summary::before,
 .footer-more summary::before {
   border-bottom: 2px solid currentColor;
@@ -504,14 +508,17 @@ main {
   width: 0.45em;
 }
 .why-disclosure[open] summary::before,
+.what-if[open] > summary::before,
 .fold[open] > summary::before,
 .footer-more[open] summary::before { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) {
   .why-disclosure summary::before,
+  .what-if > summary::before,
   .fold > summary::before,
   .footer-more summary::before { transition: none; }
 }
-.why-disclosure summary:hover { color: var(--ds-color-text); }
+.why-disclosure summary:hover,
+.what-if > summary:hover { color: var(--ds-color-text); }
 .why {
   color: var(--ds-color-text-muted);
   font-size: var(--ds-text-sm);
@@ -676,7 +683,7 @@ footer p { margin: var(--ds-space-1) 0; }
   .pick .meter { flex-basis: 100%; order: 4; }
   .impact { font-size: var(--ds-text-md); }
   .impact.secondary { font-size: var(--ds-text-sm); }
-  .why-disclosure { margin-top: var(--ds-space-2); padding-top: 0; }
+  .why-disclosure, .what-if { margin-top: var(--ds-space-2); padding-top: 0; }
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   .bears { background-image: none; }
@@ -972,6 +979,20 @@ li.game, .watch-games li { max-width: none; }
    * under it, lined up on the left as on a phone. */
   .games ol .pick { align-items: flex-start; text-align: left; }
 }
+
+/* A game on now: what it can still change and its "What if" (live-games-by-stakes). */
+.at-stake { font-weight: var(--ds-weight-strong); }
+/* The "What if" row reuses the why row's look; its odds sit on the card, not
+   the hero, so they take the card's colors, dashed like the live estimate. */
+.what-if-stats { margin-top: var(--ds-space-2); }
+.what-if-stats .stat {
+  background: transparent;
+  border-color: var(--ds-color-border);
+  border-style: dashed;
+}
+.what-if-stats .stat dt, .what-if-stats .stat dd { color: var(--ds-color-text); }
+.what-if-note { color: var(--ds-color-text-muted); font-size: var(--ds-text-sm); margin: var(--ds-space-2) 0 0; }
+
 /* The playoff picture if the scores hold (picture.rs), while games are on:
    the team's seed in a line, the seven seeds, and the estimate's note. */
 .live-picture {
@@ -997,3 +1018,4 @@ li.game, .watch-games li { max-width: none; }
   font-size: var(--ds-text-xs);
   margin: 0;
 }
+.what-if-picture { font-weight: var(--ds-weight-strong); margin: var(--ds-space-2) 0 0; }
