@@ -52,6 +52,7 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("wr1", "Workers Scripts Read", a()),
         ("d1", "D1 Write", a()),
         ("r2w1", "Workers R2 Storage Write", a()),
+        ("cw1", "Containers Write", a()),
         ("a1", "Account Analytics Read", a()),
         ("r1", "Account Settings Read", vec![]),
         ("e1", "Account Settings Write", a()),
@@ -546,7 +547,15 @@ fn an_existing_deploy_token_is_rolled_not_duplicated() -> anyhow::Result<()> {
         .unwrap_or_default();
     assert_eq!(
         policy_ids(deploy_put),
-        vec![vec!["p1", "w1", "d1", "r2w1", "a1", "acct-access-read"]]
+        vec![vec![
+            "p1",
+            "w1",
+            "d1",
+            "r2w1",
+            "a1",
+            "acct-access-read",
+            "cw1"
+        ]]
     );
     assert!(
         deploy_put.contains(r#""expires_on":"20"#),
@@ -1012,6 +1021,61 @@ fn a_deploy_environment_not_made_yet_is_skipped() -> anyhow::Result<()> {
     );
     assert!(gh.get("deploy-sponsor", "CLOUDFLARE_API_TOKEN").is_some());
     Ok(())
+}
+
+#[test]
+fn a_first_run_makes_the_data_key_apart_from_the_authz_key() -> anyhow::Result<()> {
+    use auth_sdk_authz::seal::OpeningKey;
+    let FirstRun {
+        gh, outcome, log, ..
+    } = first_run()?;
+    let text = gh
+        .get("production", "SPARKHILL_DATA_OPEN_KEY")
+        .unwrap_or_default();
+    let key = OpeningKey::parse(text)?;
+    assert_eq!(key.product(), "sparkhill/data");
+    assert_eq!(gh.get("repo", "SPARKHILL_DATA_OPEN_KEY"), None);
+    let authz = OpeningKey::parse(
+        gh.get("production", "SPARKHILL_AUTHZ_OPEN_KEY")
+            .unwrap_or_default(),
+    )?;
+    let recipient = key.recipient().to_text();
+    assert_ne!(recipient, authz.recipient().to_text());
+    assert!(
+        outcome
+            .data_recipients
+            .iter()
+            .any(|(p, r)| p == "sparkhill" && *r == recipient)
+    );
+    assert!(!outcome.recipients.iter().any(|(_, r)| *r == recipient));
+    let summary = summary(&outcome);
+    assert!(summary.contains("sparkhill/authz/data.pub"));
+    assert!(summary.contains(&recipient));
+    let body = text.lines().nth(1).unwrap_or_default();
+    assert!(!body.is_empty());
+    assert!(log.contains(&format!("::add-mask::{body}")));
+    let without_masks: String = log
+        .lines()
+        .filter(|l| !l.starts_with("::add-mask::"))
+        .collect();
+    assert!(!without_masks.contains(body), "the key leaked into the log");
+    assert!(!summary.contains(body), "the key leaked into the summary");
+    Ok(())
+}
+
+#[test]
+fn a_data_key_is_never_remade_by_a_raised_generation() {
+    let old = declared();
+    let mut new = old.clone();
+    for c in &mut new.credential {
+        if c.id == "sparkhill-data-key" {
+            c.generation += 1;
+        }
+    }
+    let err = to_remake(&new, Some(&old), false)
+        .err()
+        .map(|e| e.to_string());
+    assert!(err.is_some_and(|e| e.contains("sparkhill-data-key")));
 }
 
 #[test]

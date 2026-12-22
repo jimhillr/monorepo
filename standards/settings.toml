@@ -362,8 +362,8 @@ every = "90d"
 id = "authz-open-keys"
 vendor = "GitHub"
 where = "jimhillr/monorepo > Settings > Environments > production > Environment secrets, and Settings > Secrets and variables > Actions"
-expect = "Each <PROJECT>_AUTHZ_OPEN_KEY (SPARKHILL_AUTHZ_OPEN_KEY today) is a secret of the production environment only, never a repository secret, and infra/docs/secrets.toml declares every one."
-why = "An opening key in a repository secret could be read by any branch's workflow and would open every grant of that product (standards/docs/runbooks/authz-keys.md)."
+expect = "Each <PROJECT>_AUTHZ_OPEN_KEY and <PROJECT>_DATA_OPEN_KEY (SPARKHILL_AUTHZ_OPEN_KEY and SPARKHILL_DATA_OPEN_KEY today) is a secret of the production environment only, never a repository secret, and infra/docs/secrets.toml declares every one."
+why = "An opening key in a repository secret could be read by any branch's workflow and would open every grant, or every kept form, of that product (standards/docs/runbooks/authz-keys.md, data-keys.md)."
 every = "180d"
 
 [[setting]]

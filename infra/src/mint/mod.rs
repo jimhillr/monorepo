@@ -25,6 +25,7 @@ mod auth0_email;
 mod authz;
 pub mod cli;
 mod cloudflare;
+mod data_key;
 pub mod io;
 pub mod local;
 #[cfg(test)]
@@ -105,6 +106,9 @@ pub struct Outcome {
     /// New authz recipients, `(project, recipient.pub text)`: public, to
     /// commit by PR.
     pub recipients: Vec<(String, String)>,
+    /// New data key recipients, `(project, data.pub text)`: public, to
+    /// commit by PR.
+    pub data_recipients: Vec<(String, String)>,
     /// New Turnstile widgets, `(widget name, sitekey)`: public, to commit
     /// in the product's page by PR.
     pub sitekeys: Vec<(String, String)>,
@@ -252,6 +256,7 @@ impl<'a> Minter<'a> {
             Mint::Auth0EmailProvider,
             Mint::AndroidKeystore,
             Mint::AuthzKey,
+            Mint::DataKey,
             Mint::TurnstileWidget,
         ];
         let due = order
@@ -309,6 +314,7 @@ impl<'a> Minter<'a> {
             Mint::StateOrigin => self.origin(c),
             Mint::AndroidKeystore => self.android(c),
             Mint::AuthzKey => self.authz_key(c),
+            Mint::DataKey => self.data_key(c),
             Mint::TurnstileWidget => turnstile::widget(self, c),
             Mint::GithubApp => Ok(()),
         }
@@ -529,6 +535,14 @@ pub fn summary(outcome: &Outcome) -> String {
             "\n#### Commit `{project}/authz/recipient.pub`\n\n\
              Public: it only seals grants. Commit it by PR, then seal grants with \
              `chores authz seal --project {project}`.\n\n```text\n{recipient}```\n"
+        );
+    }
+    for (project, recipient) in &outcome.data_recipients {
+        let _ = write!(
+            out,
+            "\n#### Commit `{project}/authz/data.pub`\n\n\
+             Public: it only seals the product's kept data. Commit it by PR \
+             (standards/docs/runbooks/data-keys.md).\n\n```text\n{recipient}```\n"
         );
     }
     out

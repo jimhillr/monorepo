@@ -55,6 +55,12 @@ pub enum Mint {
     /// A product's authz key pair (`auth_sdk` decision 0001 item 5): the
     /// opening key as a secret, the public recipient in the job summary.
     AuthzKey,
+    /// A product's data key pair (risk issue
+    /// `encrypt-user-fields-with-our-key`): like an authz key, the opening
+    /// key as its one secret and the public recipient in the job summary,
+    /// committed at `<project>/authz/data.pub`. It seals the product's
+    /// kept user data (Blue Eel's signed consent forms first), never grants.
+    DataKey,
     /// A Cloudflare Turnstile widget (cost decision 0005):
     /// its secret key as the one secret, its public sitekey in the job
     /// summary to commit. Made with a short-lived token holding only
@@ -496,6 +502,7 @@ impl Credential {
                 "the state origin is exactly one variable",
             )],
             Mint::AuthzKey => self.authz_rules(one_secret),
+            Mint::DataKey => self.data_key_rules(one_secret),
             Mint::TurnstileWidget => self.turnstile_rules(one_secret),
             Mint::Auth0FlowConnection => self.flow_connection_rules(),
             Mint::Auth0EmailProvider => self.email_provider_rules(),
@@ -549,12 +556,18 @@ impl Credential {
         ]
     }
 
-    fn authz_rules(&self, one_secret: bool) -> Vec<(bool, &'static str)> {
-        let project_ok = self.project.as_deref().is_some_and(|p| {
+    /// Whether `project` is a top-level folder name: lowercase letters,
+    /// digits and `_`.
+    fn names_a_project_folder(&self) -> bool {
+        self.project.as_deref().is_some_and(|p| {
             !p.is_empty()
                 && p.chars()
                     .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
-        });
+        })
+    }
+
+    fn authz_rules(&self, one_secret: bool) -> Vec<(bool, &'static str)> {
+        let project_ok = self.names_a_project_folder();
         vec![
             (
                 !one_secret
@@ -574,6 +587,31 @@ impl Credential {
             (
                 self.targets.iter().any(|t| t == "repo"),
                 "an authz key never goes in a repository secret, which every branch can read",
+            ),
+        ]
+    }
+
+    fn data_key_rules(&self, one_secret: bool) -> Vec<(bool, &'static str)> {
+        let project_ok = self.names_a_project_folder();
+        vec![
+            (
+                !one_secret
+                    || self.project.as_deref().is_none_or(|p| {
+                        self.secrets[0] != format!("{}_DATA_OPEN_KEY", p.to_ascii_uppercase())
+                    }),
+                "a data key is exactly one secret, <PROJECT>_DATA_OPEN_KEY",
+            ),
+            (
+                !project_ok,
+                "a data key names its top-level project folder, such as `sparkhill`",
+            ),
+            (
+                self.rotation != Rotation::Never,
+                "a data key is rotation never: a new key needs everything it sealed resealed in the same run",
+            ),
+            (
+                self.targets.iter().any(|t| t == "repo"),
+                "a data key never goes in a repository secret, which every branch can read",
             ),
         ]
     }
@@ -765,6 +803,48 @@ runbook = "r.md"
         ];
         for (from, to, want) in cases {
             let err = err_of(&AUTHZ.replace(from, to));
+            assert!(err.contains(want), "{from} -> {to}: {err}");
+        }
+        Ok(())
+    }
+
+    const DATA: &str = r#"
+[[credential]]
+id = "shop-data-key"
+mint = "data-key"
+project = "shop"
+level = "deploy"
+targets = ["production"]
+secrets = ["SHOP_DATA_OPEN_KEY"]
+rotation = "never"
+why = "w"
+generation = 1
+runbook = "r.md"
+"#;
+
+    #[test]
+    fn a_data_key_names_its_project_secret_and_never_rotates() -> anyhow::Result<()> {
+        Declarations::parse(DATA)?;
+        let cases = [
+            (
+                "SHOP_DATA_OPEN_KEY",
+                "SHOP_AUTHZ_OPEN_KEY",
+                "exactly one secret, <PROJECT>_DATA_OPEN_KEY",
+            ),
+            ("project = \"shop\"\n", "", "names its top-level project"),
+            (
+                "rotation = \"never\"",
+                "rotation = \"on-demand\"",
+                "rotation never",
+            ),
+            (
+                "[\"production\"]",
+                "[\"repo\"]",
+                "never goes in a repository secret",
+            ),
+        ];
+        for (from, to, want) in cases {
+            let err = err_of(&DATA.replace(from, to));
             assert!(err.contains(want), "{from} -> {to}: {err}");
         }
         Ok(())
