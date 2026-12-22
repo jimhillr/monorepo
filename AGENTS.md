@@ -235,6 +235,13 @@ repo, rather than in any one agent tool's settings.
   no new findings in files you touch (QUAL-503). Scripts stay Rust-only:
   add no new `.sh` files, and port existing ones into `chores` commands
   over time (QUAL-404).
+- **Big files go in Git LFS (Jim, 2026-12-22).** "We should always use
+  git lfs for bit changes since we don't want to chase our git clones to
+  get to big." Commit any file of 1 MiB or more, and any type the root
+  `.gitattributes` lists, as an LFS file, never an ordinary blob; a change
+  adds at most 10 MiB of ordinary blobs. The audit enforces it (BIG-001 to
+  BIG-004, [standards/docs/big-files.md](standards/docs/big-files.md),
+  [forge decision 0021](forge/docs/decisions/0021-big-files-in-lfs-on-our-own-store.md)).
 - **No Python, everything in Rust (Jim, 2026-11-29).** "Our repo should
   not include any python. Everything should be rust." All code is Rust
   unless [standards/docs/README.md](standards/docs/README.md#languages)

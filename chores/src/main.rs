@@ -6,6 +6,7 @@
 
 mod authz;
 mod badges;
+mod big_files;
 mod claims;
 mod conflict_markers;
 mod creds;
@@ -495,6 +496,20 @@ enum Command {
         /// Rewrite the tables instead of checking them.
         #[arg(long)]
         write: bool,
+    },
+    /// BIG-001 to BIG-004: big files go in Git LFS (forge decision 0021,
+    /// standards/docs/big-files.md). Fails a tracked ordinary blob of 1 MiB
+    /// or more not listed in forge/big-files.toml, a file `.gitattributes`
+    /// sends to LFS that isn't a pointer, and with --base a change adding
+    /// over 10 MiB of ordinary blobs. Run by `mise run //:audit` and so by
+    /// the git hooks and CI on both forges.
+    BigFiles {
+        /// The PR base (for example origin/main); empty means none.
+        #[arg(long)]
+        base: Option<String>,
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
     },
     /// QUAL-404: fail on a tracked .sh file not listed in
     /// standards/shell-scripts.toml, or a listed one that is gone. Scripts
@@ -1324,6 +1339,18 @@ fn run() -> Result<ExitCode> {
                 if !stale.is_empty() {
                     return Ok(ExitCode::FAILURE);
                 }
+            }
+        }
+        Command::BigFiles { base, json } => {
+            let base = base.as_deref().filter(|b| !b.is_empty());
+            let report = big_files::check(&root, base)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                print!("{}", big_files::render(&report));
+            }
+            if !report.ok() {
+                return Ok(ExitCode::FAILURE);
             }
         }
         Command::ShellScripts { json } => {

@@ -222,7 +222,7 @@ One file each in `forge/issues/` (epic "Big files in LFS (forge decision
 | 20 | [lfs-worker-and-bucket](../../issues/lfs-worker-and-bucket.md) | 2, 4, 5, 6 |
 | 30 | [lfs-through-the-relay](../../issues/lfs-through-the-relay.md) | 4 |
 | 40 | [lfs-move-existing-objects](../../issues/lfs-move-existing-objects.md) | Migration 1 |
-| 50 | [big-files-check](../../issues/big-files-check.md) | 1, 8 |
+| 50 | big-files-check: done, `chores big-files` ([standards/docs/big-files.md](../../../standards/docs/big-files.md)) | 1, 8 |
 | 60 | [gate-checks-lfs-objects](../../issues/gate-checks-lfs-objects.md) | 7 |
 | 70 | [lfs-psy-ents-books](../../../psy_ents/issues/lfs-psy-ents-books.md) | Migration 2 or 3 |
 | 80 | [lfs-backups-and-second-seat](../../issues/lfs-backups-and-second-seat.md) | 6, 9 |

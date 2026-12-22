@@ -1,0 +1,12 @@
+# Files allowed to stay ordinary git blobs of 1 MiB or more (BIG-001), or
+# to stay blobs though a .gitattributes sends their type to Git LFS
+# (BIG-002). Forge decision 0021 point 8; rules in
+# standards/docs/big-files.md; checked by `chores big-files`.
+#
+# Every other big file is an LFS file. A new entry needs a reason that a
+# reviewer accepts; delete an entry once its file is gone, smaller, or in
+# LFS (BIG-004 fails a stale one).
+
+[[file]]
+path = "bear_down/core/fixtures/live-snapshots.csv"
+reason = "Test fixture (1.3 MiB) read by bear_down core tests; already in main's history, and tests need it in every checkout without LFS."

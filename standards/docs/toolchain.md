@@ -25,7 +25,9 @@ project's `ci:deps` task in CI. Locally, install them with your package
 manager; the project's README or CONTRIBUTING lists them.
 
 Git LFS is needed for the repository's large files: install it with your
-package manager and run `git lfs install` once.
+package manager and run `git lfs install` once. Without it, a file that
+`.gitattributes` sends to LFS is committed as an ordinary blob and the
+audit fails it (BIG-002, [big-files.md](./big-files.md)).
 
 ## Pinning versions
 

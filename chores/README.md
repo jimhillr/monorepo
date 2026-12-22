@@ -207,6 +207,13 @@ c licenses --base origin/main     # only the projects a branch changed
 c licenses --summary              # Markdown table for a run summary
 c licenses --notices cookbook     # third-party notices for one project
 
+# BIG-001 to BIG-004: big files go in Git LFS (forge decision 0021). Fails
+# an ordinary blob of 1 MiB or more not in forge/big-files.toml, a file
+# .gitattributes sends to LFS that isn't a pointer, and with --base a change
+# adding over 10 MiB of ordinary blobs. Rules: standards/docs/big-files.md.
+c big-files
+c big-files --base origin/main   # also BIG-003, the change's total
+
 # QUAL-404: fail on a tracked .sh file not in standards/shell-scripts.toml
 # (scripts stay Rust-only; the list only shrinks), or a stale line there.
 c shell-scripts
@@ -320,6 +327,7 @@ project with no baseline yet, saying how to write one.
 | `repo-health` | `mise run //:audit` (any skill's hooks) | Editing the README's badge table by hand and pane showing different checks |
 | `sweep` | none (`resources.sh sweep` in All Free Tier Usage) | Sorting a live inventory against the claims by hand, or a longer embedded script |
 | `quality` | `open-pull-request` (the ratchet line of its checklist) | Counting clippy findings by hand, and nothing holding a project's quality from getting worse |
+| `big-files` | `mise run //:audit` (any skill's hooks) | Nothing: a big blob reached main for good, and a 276 MB change (PR 1881) could not fit through the relay or the gate |
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
 | `pqc-deps` | `mise run //:audit` (any skill's hooks) | The Rust Foundation's `cargo tree \| grep` one-liners, which need every crate downloaded and a person to run them |
