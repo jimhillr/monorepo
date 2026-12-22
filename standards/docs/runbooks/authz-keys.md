@@ -65,4 +65,6 @@ To take away a grant, delete its file by PR. A lost or leaked key needs
 every grant resealed with a new one in the same run, which
 [infra/issues/authz-rotate-keys.md](../../../infra/issues/authz-rotate-keys.md)
 adds; until then, raising the key's `generation` is refused
-(`rotation = "never"`).
+(`rotation = "never"`). A lost key is rebuilt, not recovered: make a new
+one and reseal every grant from the people's Auth0 ids by PR
+([secrets decision 0005](../../../secrets/docs/decisions/0005-own-keys-only-where-needed.md)).

@@ -64,3 +64,9 @@ A lost or leaked key needs everything it sealed opened with the old key
 and resealed to a new one in the same run; until a product has that run,
 raising the key's `generation` is refused (`rotation = "never"`), as for
 [authz keys](authz-keys.md).
+
+Make a data key only for a product whose threat model asks for data
+that our own tokens and the vendor must not read: [secrets decision
+0005](../../../secrets/docs/decisions/0005-own-keys-only-where-needed.md)
+relies on the store's own encryption otherwise, and archives a data key
+at a second vendor before anything is sealed to it (its item 7).

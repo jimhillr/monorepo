@@ -81,7 +81,12 @@ anything.
    exports encrypted to it are unreadable: rotate, then take a fresh
    export the same night. That is acceptable because the live database
    and Time Travel still hold the data; what is lost is only older
-   history.
+   history. *Amended by
+   [secrets decision 0005](../../../secrets/docs/decisions/0005-own-keys-only-where-needed.md)
+   (proposed 2026-12-22): backups carry no key of ours. Items 2, 3 and 7
+   give way to each store's own encryption at rest, TLS on the way, and a
+   plain manifest per export (database, time, row counts, SHA-256), so no
+   lost key can make a backup unreadable.*
 8. **Turning on R2 needs a payment method on the Cloudflare account.**
    That is the one thing Jim does, once, with no secret involved: add the
    card, turn on R2, and set a usage notification at 1 GB of R2 storage

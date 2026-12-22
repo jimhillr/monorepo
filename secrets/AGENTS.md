@@ -51,7 +51,14 @@ Rules the `secrets` domain owns. They apply to every project, not only to work i
   makes a key therefore puts create and paste in the same step, asks for
   it only once its target exists, and has an "Undo or rotate" section that
   makes rotating as easy as making; a lost key is rotated, never
-  recovered.
+  recovered. **Keys that seal data are the exception**
+  ([decision 0005](docs/decisions/0005-own-keys-only-where-needed.md),
+  proposed 2026-12-22): we make one only where a vendor's own encryption
+  isn't enough (data in a public place, or a threat model that asks), the
+  ones we keep (grants, state) can be rebuilt, Infra Mint never replaces
+  one on its own, everything kept has a plain record beside it (what,
+  who, when, SHA-256), and a key whose loss would lose data is archived
+  at a second vendor before anything is sealed to it.
 - **Bitwarden holds account recovery only, and every item is listed
   (Jim, 2026-12-08).** "I will store some secrets in my bitwarden
   account. Let's document exactly what secrets are there and when they
