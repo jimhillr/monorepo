@@ -19,6 +19,7 @@ mod forge;
 mod gate;
 mod hooks;
 mod human_id;
+mod i18n;
 mod isolation;
 mod issues;
 mod licenses;
@@ -481,6 +482,10 @@ enum Command {
     /// typos and each project's docs/spelling.toml (standards/docs/spelling.md).
     /// Run by `mise run //:audit`.
     Spelling(spelling::Args),
+    /// Internationalization (`design_system` decision 0002): `check` (I18N-001
+    /// to I18N-008) and `strings` (I18N-010 to I18N-012) run in the audit;
+    /// `status` and `pseudo` are tools. See `design_system/docs/i18n.md`.
+    I18n(i18n::Args),
     /// HLT-001: check that the "Repo health" tables in README.md and
     /// standards/docs/repo-health.md match standards/repo-health.toml, the
     /// one source pane reads too. Exits 1 when one differs. Run by
@@ -1262,6 +1267,11 @@ fn run() -> Result<ExitCode> {
         }
         Command::Spelling(args) => {
             if !spelling::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::I18n(args) => {
+            if !i18n::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
             }
         }

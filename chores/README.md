@@ -218,6 +218,15 @@ c shell-scripts
 c spelling
 c spelling --all sparkhill
 
+# Internationalization (design_system/docs/i18n.md). `check` (I18N-001 to
+# I18N-008) and `strings` (I18N-010 to I18N-012) run in the audit for
+# projects with a locales/ folder; --json on check, status and strings.
+c i18n check
+c i18n status                     # reviewed, draft, stale, missing per locale
+c i18n pseudo bear_down           # write the en-XA and ar-XB pseudo-locales
+c i18n strings sparkhill          # text literals left in rsx! and index.html
+c i18n strings --write            # lower each docs/i18n.toml baseline
+
 # Every scheduled process (agent scheduled tasks, GitHub workflow crons,
 # Cloudflare Worker crons, Dependabot) as one table, read from the repo: no
 # hidden crons. --check (run by the audit) fails a task doc without valid
@@ -307,6 +316,7 @@ project with no baseline yet, saying how to write one.
 | `favicons` | `mise run //:audit` (any skill's hooks) | A new project shipping with no icon, or one that drifts from the shared look |
 | `isolation` | `mise run //:audit` (any skill's hooks) | Someone remembering which projects share the Cloudflare account, Auth0 tenant or telemetry Worker |
 | `personas` | `mise run //:audit` (any skill's hooks) | Nothing: a persona naming a flag, level or sample set the app doesn't declare would only fail when the app's Worker loads it |
+| `i18n check`, `i18n strings` | `mise run //:audit` (any skill's hooks) | A translator or user finding a broken plural, a raw `{$name}` or an unreviewed translation in a shipped language, and nothing counting the text still hard-coded |
 | `repo-health` | `mise run //:audit` (any skill's hooks) | Editing the README's badge table by hand and pane showing different checks |
 | `sweep` | none (`resources.sh sweep` in All Free Tier Usage) | Sorting a live inventory against the claims by hand, or a longer embedded script |
 | `quality` | `open-pull-request` (the ratchet line of its checklist) | Counting clippy findings by hand, and nothing holding a project's quality from getting worse |

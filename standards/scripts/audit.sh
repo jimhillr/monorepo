@@ -48,6 +48,9 @@
 #            --offline`, standards/docs/licenses.md); crates in All Licenses.
 #   SPL-*    Spelling in American English, with typos and each project's
 #            docs/spelling.toml (`chores spelling`, standards/docs/spelling.md).
+#   I18N-*   Fluent files, translations and the text-literal ratchet of
+#            projects with a locales/ folder (`chores i18n check` and
+#            `chores i18n strings`, design_system/docs/i18n.md).
 #   SCH-001  Agent scheduled task docs have valid front matter
 #            (`chores schedules --check`, standards/docs/scheduled-tasks/).
 #   RES-*    Resources (resources.sh check, standards/docs/resources.md):
@@ -148,6 +151,10 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" licenses --offline || errors=$((errors + 1))
   # SPL-001 to SPL-004: spelling, American English (standards/docs/spelling.md).
   "${chores[@]}" spelling || errors=$((errors + 1))
+  # I18N-001 to I18N-012: Fluent files and the text-literal ratchet
+  # (design_system/docs/i18n.md). Only projects with a locales/ folder.
+  "${chores[@]}" i18n check || errors=$((errors + 1))
+  "${chores[@]}" i18n strings || errors=$((errors + 1))
   # SCH-001: every agent scheduled task doc has valid front matter.
   "${chores[@]}" schedules --check || errors=$((errors + 1))
   # EVL-*: requirements and evals. Warnings only; never fails the audit.
