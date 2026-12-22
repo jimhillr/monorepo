@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-22T20:36:50.413065448Z",
+  "generated_at": "2026-12-22T21:16:09.213386200Z",
   "coverage": {
-    "projects": 40,
-    "projects_with_requirements": 16,
-    "percent": 11.3,
-    "musts_percent": 27.1,
-    "judged_percent": 11.9,
+    "projects": 41,
+    "projects_with_requirements": 17,
+    "percent": 11.0,
+    "musts_percent": 25.7,
+    "judged_percent": 11.6,
     "warn_below": 80.0,
     "warning": true
   },
@@ -858,6 +858,120 @@
         "warning": true
       },
       "requirements": []
+    },
+    {
+      "project": "feedback",
+      "musts": 5,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 11,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "musts_percent": 0.0,
+        "warning": true
+      },
+      "requirements": [
+        {
+          "requirement": "FDBK-001",
+          "title": "Nothing is sent until the user presses Send",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "FDBK-002",
+          "title": "The user sees exactly what is sent",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "FDBK-003",
+          "title": "Only what the user typed or picked is sent",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "FDBK-004",
+          "title": "It works under a same-origin-only CSP",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "FDBK-005",
+          "title": "Help works offline",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "FDBK-006",
+          "title": "Feedback becomes work",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "FDBK-007",
+          "title": "Any of our web apps can embed it in a few lines",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "FDBK-008",
+          "title": "Everyone can use it",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "FDBK-009",
+          "title": "An app shows its own user guide",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "FDBK-010",
+          "title": "A user can get an answer without giving contact details",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "FDBK-011",
+          "title": "One product can never read or fill another's data",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        }
+      ]
     },
     {
       "project": "forge",
