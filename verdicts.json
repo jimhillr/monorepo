@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-22T23:14:39.803707772Z",
+  "generated_at": "2026-12-22T23:18:34.391782112Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 10.6,
+    "percent": 10.7,
     "musts_percent": 25.0,
     "judged_percent": 11.3,
     "warn_below": 80.0,
@@ -116,8 +116,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 15,
-        "percent": 65.2,
+        "met": 16,
+        "percent": 69.6,
         "musts_met": 7,
         "musts_percent": 100.0,
         "warning": false
@@ -226,10 +226,7 @@
           "requirement": "BEAR-015",
           "title": "Live scores say how old they are",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-score-states-on-the-cards has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-016",
