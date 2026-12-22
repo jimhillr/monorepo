@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T16:56:03.241781791Z",
+  "generated_at": "2026-12-22T18:11:16.150891414Z",
   "coverage": {
     "projects": 40,
     "projects_with_requirements": 16,
@@ -1797,7 +1797,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-22 06:21:11.875680806 UTC"
+            "first-load-weight failed in cd at 2026-12-22 18:06:14.260827770 UTC"
           ]
         },
         {
@@ -1820,7 +1820,7 @@
         },
         {
           "requirement": "SPRK-017",
-          "title": "A grown-up chooses which expert sees a learner's practice",
+          "title": "A guardian chooses which expert sees a learner's practice",
           "priority": "must",
           "verdict": "met"
         },
@@ -1830,7 +1830,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "pages-prerendered failed in cd at 2026-12-22 06:21:11.875680806 UTC"
+            "pages-prerendered failed in cd at 2026-12-22 18:06:14.260827770 UTC"
           ]
         }
       ]
