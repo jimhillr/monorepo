@@ -38,16 +38,15 @@ informs when they go on for everyone. Those flags need
       with the educator's first run.
    7. Educator: [schools](blue-eel-accounts-schools.md), built behind a
       per-user flag.
-2. Can run in parallel with step 1, because they share no files with it:
-   - Expert tools: the [Bevy practice screen](bevy-practice-screen-experiment.md)
-     mode.
-3. Admin, after auth_sdk is ready:
+2. Admin, after auth_sdk is ready:
    - [Admin in the app](admin-in-app-2-blue-eel.md), after auth_sdk's
      `admin-in-app-1`.
    - [Flags and personas](flags-personas-4-blue-eel.md), after auth_sdk
      phases 1b to 3.
-4. Waiting on people or on other projects. No agent can start these yet:
+3. Waiting on people or on other projects. No agent can start these yet:
    - Waiting on the domain experts:
+     the [Bevy practice screen](bevy-practice-screen-experiment.md) on
+     their own devices (HUM-Y5EJ),
      [letter shapes](letter-shapes-expert-review.md),
      [ideal](ideal-letters-scorecard-misses.md) and
      [rigid](rigid-letters-scorecard-misses.md) scorecard misses,
@@ -61,7 +60,7 @@ informs when they go on for everyone. Those flags need
      (design_system phases 3 and 4),
      [feedback in the app](user-feedback-phase-6-blue-eel.md)
      (user feedback phases 4 and 5), and Cedar (`auth_sdk/issues/cedar-3-blue-eel.md`).
-5. Cleanup and chores, last:
+4. Cleanup and chores, last:
    [API folder name](blue-eel-api-folder-name.md),
    [CSP without eval](blue-eel-csp-without-eval.md),
    [experts' lazy bundle](blue-eel-experts-lazy-bundle.md), and the Spark
