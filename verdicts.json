@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-22T22:33:50.329929738Z",
+  "generated_at": "2026-12-22T22:56:11.910691493Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 10.9,
+    "percent": 11.0,
     "musts_percent": 25.7,
     "judged_percent": 11.6,
     "warn_below": 80.0,
@@ -116,8 +116,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 15,
-        "percent": 65.2,
+        "met": 16,
+        "percent": 69.6,
         "musts_met": 7,
         "musts_percent": 100.0,
         "warning": false
@@ -201,7 +201,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-22 22:16:38.672921858 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-22 22:54:50.114653098 UTC"
           ]
         },
         {
@@ -210,7 +210,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-22 22:16:38.672921858 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-22 22:54:50.114653098 UTC"
           ]
         },
         {
@@ -219,18 +219,14 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-22 22:16:38.672921858 UTC"
+            "live-archive-index failed in cd at 2026-12-22 22:54:50.114653098 UTC"
           ]
         },
         {
           "requirement": "BEAR-015",
           "title": "Live scores say how old they are",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-samples-site-only failed in cd at 2026-12-22 21:55:10.311754701 UTC",
-            "live-scoreboard-site-only failed in cd at 2026-12-22 21:55:10.311754701 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-016",
@@ -256,7 +252,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "guide-links-the-standings failed in cd at 2026-12-22 22:16:38.672921858 UTC"
+            "guide-links-the-standings failed in cd at 2026-12-22 22:54:50.114653098 UTC"
           ]
         },
         {
