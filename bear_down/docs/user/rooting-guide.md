@@ -204,6 +204,14 @@ you are offline.
 - "Live scores are paused until midnight UTC" means the day's limit of
   requests is spent; the cards go back to kickoff times until then.
 
+While a game is on in the regular season, **If today's scores hold**, under
+your team's odds, says where your team would be seeded if every game on
+now ended as it stands, for example "As it stands, the Bears would be the 3
+seed in the NFC, at 9-3", and lists the conference's seven seeds. Each game
+on counts as won by the team ahead (a tie as a tie), with the NFL's
+tiebreakers up to strength of schedule. It is an estimate, labeled with the
+age of the scores, and it goes away when no game is on.
+
 Under the team's odds, a dashed **Live estimate** shows where they stand
 with the games on now: each live game's score, time left, who has the ball
 and the pregame line give its win chance (a model checked against past
@@ -211,10 +219,10 @@ seasons), and the team's odds move along what that game is worth to them.
 It says how old it is, comes down with the live scores, and the next full
 simulation replaces it.
 
-Live scores and the live estimate don't change the picks: those still
-come from the simulated seasons and update after games finish. Getting the
-scores sends no cookie and no id. On bear-down.jimhillr.com the page first
-runs Cloudflare
+Live scores, the live estimate and the seeding if today's scores hold don't
+change the picks: those still come from the simulated seasons and update
+after games finish. Getting the scores sends no cookie and no id. On
+bear-down.jimhillr.com the page first runs Cloudflare
 Turnstile, an invisible check that the request comes from a real browser on
 our site, and gets a 15-minute pass that it keeps in memory only; the page
 stores nothing on your device for it. If the check can't run, the cards

@@ -14,6 +14,7 @@ use bear_down_core::kickoff;
 mod live;
 mod live_odds;
 mod odds;
+mod picture;
 mod said_then;
 mod sitepass;
 mod teams;
@@ -859,6 +860,10 @@ fn Guide(
                             }
                         }
                     }
+                }
+                // The playoff picture if the scores hold, while games are on.
+                if !archived && rooting.round.is_none() {
+                    picture::LivePicture { team: rooting.team.clone(), season: rooting.season, live_feed, clock }
                 }
 
                 // The schedule, watch plan, standings, injuries and stats

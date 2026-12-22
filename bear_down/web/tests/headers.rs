@@ -64,6 +64,7 @@ fn html_and_nightly_json_revalidate() {
         "/version.json",
         "/money",
         "/standings",
+        "/results.json",
         "/injuries",
         "/injuries.json",
         "/stats",

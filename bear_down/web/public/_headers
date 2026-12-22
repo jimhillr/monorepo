@@ -47,6 +47,11 @@
 /standings
   Cache-Control: public, max-age=0, must-revalidate
 
+# The season's finals for the live playoff picture (`bear_down standings
+# --results`, `bear_down_core::picture`).
+/results.json
+  Cache-Control: public, max-age=0, must-revalidate
+
 # The injuries page and its file (`bear_down injuries`, decision 0018).
 /injuries
   Cache-Control: public, max-age=0, must-revalidate

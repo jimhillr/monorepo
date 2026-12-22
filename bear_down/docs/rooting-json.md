@@ -251,6 +251,31 @@ so when the guide is more than 26 hours old.
 }
 ```
 
+## results.json
+
+The season's regular-season finals, for the page's playoff picture if the
+scores hold (phase 4 of the
+[real-time plan](plans/2026-12-real-time.md#the-estimate-loop)). `bear_down
+standings --results <path>` writes it from the same nflverse games as the
+standings page; the types and the counting are in `core/src/picture.rs`.
+The page reads it only while a live game is on, so it adds nothing to the
+first load. Without games, the build writes none and the page shows no
+picture.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `format` | string | `bear-down-results/1`; the page reads no other. |
+| `generated_at` | string | When the build read the results, RFC 3339 UTC. |
+| `season` | number | The season; the page uses it only with that season's guide. |
+| `games` | array | Every regular-season game with a final score, in schedule order: `id` (the nflverse id the live scores use), `away`, `home`, and `winner`: `home`, `away` or `tie`. |
+
+While a game is on, the page adds every live score it would show (fresh
+games on, and finals) that `games` doesn't have yet, each won by the team
+ahead (a tie as a tie), and seeds the team's conference with the
+standings and tiebreakers of decision 0005, a tie left after strength of
+schedule going to the team listed first. A game in both counts once, as
+`games` has it.
+
 ## The archive
 
 The site also serves past weeks' guides for the archive

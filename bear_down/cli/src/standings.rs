@@ -22,6 +22,7 @@ use std::time::SystemTime;
 
 use anyhow::{Context, bail};
 use bear_down_core::nav::Place;
+use bear_down_core::picture::Results;
 use bear_down_core::standings::wild_cards;
 use bear_down_core::{
     Conference, Date, Game, Kickoff, Procedure, Race, Schedule, Season, Standings, Status, Team,
@@ -40,12 +41,17 @@ pub struct Args {
     out: String,
     /// A local path or an http(s) URL for `games.csv`.
     games: String,
+    /// Where to write `results.json`, the season's finals for the
+    /// page's playoff picture if the scores hold (`bear_down_core::picture`),
+    /// if anywhere.
+    results: Option<String>,
 }
 
 pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
     let mut parsed = Args {
         out: "standings.html".to_string(),
         games: crate::GAMES_URL.to_string(),
+        results: None,
     };
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
@@ -53,8 +59,9 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
         match arg.as_str() {
             "--out" => parsed.out = value()?,
             "--games" => parsed.games = value()?,
+            "--results" => parsed.results = Some(value()?),
             other => bail!(
-                "unknown argument {other:?}\nusage: bear_down standings [--out <path>] [--games <path or URL>]"
+                "unknown argument {other:?}\nusage: bear_down standings [--out <path>] [--games <path or URL>] [--results <path>]"
             ),
         }
     }
@@ -63,10 +70,19 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
 
 /// Writes the page. When the games file can't be read or makes no
 /// standings, it writes a page that says so and still succeeds: a missing
-/// section never stops the guide shipping (decision 0018, rule 2).
+/// section never stops the guide shipping (decision 0018, rule 2). With
+/// `--results` it also writes `results.json` from the same games; without
+/// games it writes none, and the page shows no live playoff picture.
 pub fn run(args: &Args) -> anyhow::Result<()> {
     let built_at = crate::rfc3339(SystemTime::now());
-    let html = match standings_html(&args.games, &built_at) {
+    let schedule = read_schedule(&args.games);
+    let html = match schedule
+        .as_ref()
+        .map_err(|e| anyhow::anyhow!("{e:#}"))
+        .and_then(|s| {
+            let season = s.latest_season().context("games.csv has no games")?;
+            page(&season, &built_at)
+        }) {
         Ok(html) => html,
         Err(error) => {
             eprintln!("bear_down: standings not built, writing the fallback page: {error:#}");
@@ -75,13 +91,22 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     };
     std::fs::write(&args.out, html).with_context(|| format!("couldn't write {}", args.out))?;
     eprintln!("bear_down: wrote the standings page to {}", args.out);
+    if let Some(out) = &args.results {
+        match schedule.ok().as_ref().and_then(Schedule::latest_season) {
+            Some(season) => {
+                let results = Results::from_season(&season, &built_at);
+                std::fs::write(out, serde_json::to_string(&results)?)
+                    .with_context(|| format!("couldn't write {out}"))?;
+                eprintln!("bear_down: wrote {} finals to {out}", results.games.len());
+            }
+            None => eprintln!("bear_down: no results to write to {out}"),
+        }
+    }
     Ok(())
 }
 
-fn standings_html(games: &str, built_at: &str) -> anyhow::Result<String> {
-    let schedule = Schedule::parse(&crate::read_games(games)?)?;
-    let season = schedule.latest_season().context("games.csv has no games")?;
-    page(&season, built_at)
+fn read_schedule(games: &str) -> anyhow::Result<Schedule> {
+    Ok(Schedule::parse(&crate::read_games(games)?)?)
 }
 
 /// The whole page for `season`, built at `built_at` (RFC 3339 UTC).
@@ -631,21 +656,26 @@ mod tests {
         let args = Args {
             out: out.to_string_lossy().into_owned(),
             games: dir.join("no-such-games.csv").to_string_lossy().into_owned(),
+            results: Some(dir.join("results.json").to_string_lossy().into_owned()),
         };
         assert!(run(&args).is_ok());
         let written = std::fs::read_to_string(&out).unwrap_or_default();
         assert!(written.contains("We couldn't read this season's results"));
+        assert!(!dir.join("results.json").exists(), "no games, no results");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn arguments_parse() {
-        let parsed = parse_args(["--out", "s.html", "--games", "g.csv"].map(String::from));
+        let parsed = parse_args(
+            ["--out", "s.html", "--games", "g.csv", "--results", "r.json"].map(String::from),
+        );
         assert_eq!(
             parsed.ok(),
             Some(Args {
                 out: "s.html".to_string(),
                 games: "g.csv".to_string(),
+                results: Some("r.json".to_string()),
             })
         );
         assert!(parse_args(["--verbose".to_string()]).is_err());

@@ -972,3 +972,28 @@ li.game, .watch-games li { max-width: none; }
    * under it, lined up on the left as on a phone. */
   .games ol .pick { align-items: flex-start; text-align: left; }
 }
+/* The playoff picture if the scores hold (picture.rs), while games are on:
+   the team's seed in a line, the seven seeds, and the estimate's note. */
+.live-picture {
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-space-4);
+  margin-top: var(--ds-space-4);
+}
+.live-picture-line {
+  font-weight: var(--ds-weight-strong);
+  margin: var(--ds-space-2) 0;
+}
+.live-picture-seeds {
+  margin: 0 0 var(--ds-space-2);
+  padding-left: var(--ds-space-6);
+  font-size: var(--ds-text-sm);
+}
+.live-picture-seeds .mine {
+  font-weight: var(--ds-weight-strong);
+}
+.live-picture-note {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-xs);
+  margin: 0;
+}

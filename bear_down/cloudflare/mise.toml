@@ -139,7 +139,7 @@ fi
 "$cli" page --guide "$site/rooting.json" --index "$site/index.html" --site "$site" --record "$site/record.json"
 # The standings page (decision 0018): it links the pages.css and pages.js `page` just
 # wrote, and writes a page that says so when nflverse doesn't answer.
-"$cli" standings --out "$site/standings.html"
+"$cli" standings --out "$site/standings.html" --results "$site/results.json"
 # The injuries page and injuries.json (decision 0018, BEAR-020): this
 # week's injury reports from nflverse, a page that says so when they can't
 # be read.
