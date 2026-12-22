@@ -5,11 +5,12 @@
 use std::collections::{BTreeSet, HashMap};
 
 use bear_down_core::watch::{
-    BROADCASTS_2026, Choices, Coverage, DEALS, Deal, FLEX_HISTORY, FLEX_SEASONS, FanGames,
-    FanMarket, FlexModel, FlexRisk, GameRisk, MARKETS, MIN_COMPLETE_SEASONS, Offer, Period, Plan,
-    SERVICES, SeasonFile, WatchGame, candidates, choices, fewer_games, fit, flex_losses, flex_risk,
-    games_shown, parse_complete_seasons, parse_deals, parse_history, parse_markets, parse_offers,
-    remaining_games, simulated_playoff_odds,
+    BROADCASTS_2026, Choices, Coverage, DEALS, Deal, FLEX_CROSS, FLEX_HISTORY, FLEX_SEASONS,
+    FanGames, FanMarket, FlexModel, FlexRisk, GameRisk, MARKETS, MIN_COMPLETE_SEASONS, Move, Offer,
+    Period, Plan, SERVICES, SeasonFile, WatchGame, candidates, choices, fewer_games, fit,
+    fit_cross, flex_losses, flex_risk, games_shown, parse_complete_seasons, parse_cross,
+    parse_deals, parse_history, parse_markets, parse_offers, remaining_games,
+    simulated_playoff_odds,
 };
 use bear_down_core::{Date, Game, Schedule, Season, Team};
 use serde::{Deserialize, Serialize};
@@ -170,6 +171,25 @@ pub struct FlexEntry {
     pub robust: Option<RobustEntry>,
     /// The seasons the model learned from.
     pub seasons: Vec<u16>,
+    /// The fan's Sunday afternoon games that a switch between CBS and FOX
+    /// would cost money or lose from the plan as bought, whatever the
+    /// odds. Null when none would; missing in files written before it.
+    #[serde(default)]
+    pub cross: Option<CrossEntry>,
+}
+
+/// Switches between CBS and FOX (cross-flexes) that would hurt the plan.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct CrossEntry {
+    /// How many of the fan's games a switch would hurt.
+    pub games: usize,
+    /// The highest chance any one of them is switched, 0 to 1.
+    pub chance: f64,
+    /// The most one switch would add to the plan, in US cents.
+    pub worst_cents: u64,
+    /// Whether a switch would leave a game the plan as bought doesn't
+    /// show.
+    pub lost: bool,
 }
 
 /// One game that could move.
@@ -177,8 +197,9 @@ pub struct FlexEntry {
 pub struct FlexGameEntry {
     /// The game id, in `games`.
     pub id: String,
-    /// Where it would move: `SNF`, `MNF` or `TNF`, or `SUN` for a night
-    /// game moved out to a Sunday afternoon.
+    /// Where it would move: `SNF`, `MNF` or `TNF`, `SUN` for a night game
+    /// moved out to a Sunday afternoon, or `SWAP` for a Sunday afternoon
+    /// game switched between CBS and FOX.
     pub window: String,
     /// The outlet it would move to, as a data file code such as `PRIME`.
     pub outlet: String,
@@ -242,8 +263,12 @@ pub fn flex_inputs(schedule: &Schedule) -> anyhow::Result<Option<FlexInputs>> {
     let candidates = candidates(schedule, &complete, &history, |year, week| {
         simulated_playoff_odds(schedule, year, week, FLEX_SIMULATIONS)
     })?;
+    let cross = parse_cross(FLEX_CROSS).map_err(anyhow::Error::msg)?;
     Ok(Some(FlexInputs {
-        model: fit(&history, &candidates, &complete),
+        model: FlexModel {
+            cross: fit_cross(&cross, &candidates, &complete),
+            ..fit(&history, &candidates, &complete)
+        },
         playoff_odds: simulated_playoff_odds(schedule, season.year, week, FLEX_SIMULATIONS)?,
     }))
 }
@@ -267,17 +292,14 @@ fn flex_entry(
             subscriptions: subscription_entries(&robust.plan, &robust.games, offers),
         }),
         seasons: seasons.to_vec(),
+        cross: cross_entry(risk),
     }
 }
 
 fn flex_game_entry(game: &GameRisk, games: &[WatchGame]) -> FlexGameEntry {
     FlexGameEntry {
         id: games[game.game].id.clone(),
-        window: if game.out {
-            "SUN".to_owned()
-        } else {
-            game.window.code().to_owned()
-        },
+        window: game.kind.code().to_owned(),
         outlet: game.outlet.code().to_owned(),
         gameday: game.date.to_string(),
         chance: (game.chance * 100.0).round() / 100.0,
@@ -325,6 +347,22 @@ fn fewer(
         })
         .collect();
     Ok((entries, used))
+}
+
+/// The switches between CBS and FOX that would cost money or lose a game,
+/// at any odds (a fan lives one season: Jim, 2026-12-22).
+fn cross_entry(risk: &FlexRisk) -> Option<CrossEntry> {
+    let hurt: Vec<_> = risk
+        .risks
+        .iter()
+        .filter(|game| game.kind == Move::Cross && (game.added_cents > 0 || game.lost))
+        .collect();
+    (!hurt.is_empty()).then(|| CrossEntry {
+        games: hurt.len(),
+        chance: (hurt.iter().map(|game| game.chance).fold(0.0, f64::max) * 1000.0).round() / 1000.0,
+        worst_cents: hurt.iter().map(|game| game.added_cents).max().unwrap_or(0),
+        lost: hurt.iter().any(|game| game.lost),
+    })
 }
 
 /// `team`'s watch section for `season`, or `None` when no broadcast file
@@ -740,6 +778,7 @@ mod tests {
                 out_base: HashMap::new(),
                 out_factor: [1.0; 4],
                 out_cross: 0.0,
+                cross: bear_down_core::watch::CrossModel::default(),
                 seasons: vec![2023, 2024, 2025],
             },
             playoff_odds: HashMap::new(),

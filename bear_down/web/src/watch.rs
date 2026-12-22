@@ -73,13 +73,26 @@ pub struct Flex {
     pub games: Vec<FlexGame>,
     /// The plan that covers those games up front, when close in price.
     pub robust: Option<RobustPlan>,
+    /// Switches between CBS and FOX that would hurt the plan; missing in
+    /// files written before it was added.
+    #[serde(default)]
+    pub cross: Option<CrossFlex>,
+}
+
+/// Sunday afternoon games a switch between CBS and FOX would hurt.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct CrossFlex {
+    pub games: usize,
+    pub chance: f64,
+    pub worst_cents: u64,
+    pub lost: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct FlexGame {
     pub id: String,
-    /// `SNF`, `MNF` or `TNF`, or `SUN` for a night game moved out to a
-    /// Sunday afternoon.
+    /// `SNF`, `MNF` or `TNF`, `SUN` for a night game moved out to a
+    /// Sunday afternoon, or `SWAP` for a switch between CBS and FOX.
     pub window: String,
     pub outlet: String,
     pub gameday: String,
@@ -231,6 +244,18 @@ pub fn flex_line(plan: &Plan) -> Option<String> {
         }
     }
     words::flex_line(worst.len(), worst.iter().map(|(_, cents)| cents).sum())
+}
+
+/// The line on switches between CBS and FOX that would hurt the plan.
+/// `None` without an estimate or when none would.
+pub fn cross_line(plan: &Plan) -> Option<String> {
+    let cross = plan.flex.as_ref()?.cross.as_ref()?;
+    Some(words::cross_line(
+        cross.games,
+        cross.chance,
+        cross.worst_cents,
+        cross.lost,
+    ))
 }
 
 /// What could happen to one game: "a 1 in 3 chance it moves to Thursday
@@ -466,6 +491,19 @@ mod tests {
         let plain: Plan =
             serde_json::from_str(r#"{"total_cents":0,"subscriptions":[],"games":[]}"#)?;
         assert_eq!(flex_line(&plain), None);
+        assert_eq!(cross_line(&plain), None);
+        let crossed: Plan = serde_json::from_str(
+            r#"{"total_cents":899,"subscriptions":[],"games":[],
+            "flex":{"expected_cents":0,"seasons":[2025],"games":[],"robust":null,
+              "cross":{"games":3,"chance":0.016,"worst_cents":1999,"lost":true}}}"#,
+        )?;
+        assert_eq!(flex_line(&crossed), None);
+        assert_eq!(
+            cross_line(&crossed).as_deref(),
+            Some(
+                "3 of your Sunday afternoon games could be switched between CBS and FOX, about 1 in 63 each. If one is, this plan won't show it: up to $19.99 more to keep it."
+            )
+        );
         assert_eq!(robust_line(&plain), None);
         Ok(())
     }

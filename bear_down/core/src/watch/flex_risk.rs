@@ -15,9 +15,14 @@
 //! "If a game gets flexed they might lose a game they were counting on
 //! watching"), so each move also says whether the plan as bought would
 //! still show the game.
+//!
+//! A Sunday afternoon game can also be switched between CBS and FOX, same
+//! day (a cross-flex, [`super::cross_flex`]): an in-market fan whose plan
+//! has only one of the two that month loses it or buys the other.
 
 use super::calendar::add_days;
 use super::cover::{FanMarket, is_free, shows};
+use super::cross_flex::cross_notice_days;
 use super::flex::{FlexModel, Window};
 use super::offers::{Offer, Period};
 use super::outlet::{Broadcast, Outlet, Reach, is_sunday_afternoon, with_local_simulcast};
@@ -29,15 +34,38 @@ use crate::games::{Date, Game};
 /// costs a month of a service still matters).
 pub const WARN_ABOVE: f64 = 0.05;
 
+/// How a game could move.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Move {
+    /// From a Sunday afternoon into a night window.
+    Into(Window),
+    /// Out of the night window it was scheduled in, to a Sunday afternoon.
+    Out(Window),
+    /// Switched between CBS and FOX, same Sunday afternoon.
+    Cross,
+}
+
+impl Move {
+    /// The code the CLI writes for it: the window moved into (`SNF`,
+    /// `MNF`, `TNF`), `SUN` for a move out to a Sunday afternoon, `SWAP`
+    /// for a switch between CBS and FOX.
+    #[must_use]
+    pub fn code(self) -> &'static str {
+        match self {
+            Move::Into(window) => window.code(),
+            Move::Out(_) => "SUN",
+            Move::Cross => "SWAP",
+        }
+    }
+}
+
 /// One game that could move, and what that would do to the plan.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GameRisk {
     /// The game, as an index into the games passed in.
     pub game: usize,
-    /// The night window it could move into, or out of when `out`.
-    pub window: Window,
-    /// Whether it would move out of `window` to a Sunday afternoon.
-    pub out: bool,
+    /// How it would move.
+    pub kind: Move,
     /// The outlet it would be on after the move.
     pub outlet: Outlet,
     /// The day it would be played after the move.
@@ -65,8 +93,8 @@ pub struct RobustPlan {
     /// The plan; its game indices are into `games`.
     pub plan: Plan,
     /// The games it was solved for: every game, plus each likely flex as
-    /// a game of its own on its new day (id ending `@SNF`, `@MNF`, `@TNF`,
-    /// or `@SUN` for a game moved out to a Sunday afternoon).
+    /// a game of its own on its new day (id ending `@` and the move's
+    /// [`Move::code`]).
     pub games: Vec<WatchGame>,
 }
 
@@ -120,20 +148,15 @@ fn moved(games: &[WatchGame], index: usize, copy: WatchGame) -> Vec<WatchGame> {
 
 /// The game as it would be after the move.
 fn moved_copy(game: &WatchGame, risk: &GameRisk) -> WatchGame {
-    let (suffix, broadcasts) = if risk.out {
-        let broadcast = Broadcast {
+    let broadcasts = match risk.kind {
+        Move::Out(_) | Move::Cross => vec![Broadcast {
             outlet: risk.outlet,
             reach: Reach::Regional,
-        };
-        ("SUN".to_owned(), vec![broadcast])
-    } else {
-        (
-            risk.window.to_string(),
-            with_local_simulcast(&[risk.outlet], Reach::National),
-        )
+        }],
+        Move::Into(_) => with_local_simulcast(&[risk.outlet], Reach::National),
     };
     WatchGame {
-        id: format!("{}@{suffix}", game.id),
+        id: format!("{}@{}", game.id, risk.kind.code()),
         date: risk.date,
         broadcasts,
     }
@@ -175,18 +198,37 @@ pub struct FanGames<'a> {
     pub fan: FanMarket,
 }
 
-/// The moves `game` could make, each with its chance, before the cost.
+/// The other one of CBS and FOX, `None` for any other outlet.
+fn other_network(outlet: Option<Outlet>) -> Option<Outlet> {
+    match outlet? {
+        Outlet::Cbs => Some(Outlet::Fox),
+        Outlet::Fox => Some(Outlet::Cbs),
+        _ => None,
+    }
+}
+
+/// The CBS or FOX broadcast a Sunday afternoon game is on, if any.
+fn afternoon_network_of(game: &WatchGame) -> Option<Outlet> {
+    game.broadcasts
+        .iter()
+        .map(|broadcast| broadcast.outlet)
+        .find(|outlet| matches!(outlet, Outlet::Cbs | Outlet::Fox))
+}
+
+/// The moves `game` could make, each with its chance, before the cost. A
+/// Sunday afternoon game on `on` (CBS or FOX) can also be switched to the
+/// other.
 fn possible_moves(
     model: &FlexModel,
     game: &Game,
+    on: Option<Outlet>,
     index: usize,
     today: Date,
     stakes: f64,
 ) -> Vec<GameRisk> {
-    let risk = |window, out, outlet, date, chance| GameRisk {
+    let risk = |kind, outlet, date, chance| GameRisk {
         game: index,
-        window,
-        out,
+        kind,
         outlet,
         date,
         chance,
@@ -200,22 +242,23 @@ fn possible_moves(
             let deadline = add_days(game.gameday, -window.notice_days(game.week));
             if chance > 0.0 && today <= deadline {
                 let date = moved_date(window, game.gameday);
-                moves.push(risk(window, false, window.outlet(), date, chance));
+                moves.push(risk(Move::Into(window), window.outlet(), date, chance));
             }
+        }
+        let chance = model.cross.chance(game.week);
+        let deadline = add_days(game.gameday, -cross_notice_days(game.week));
+        if let (Some(other), true) = (other_network(on), chance > 0.0 && today <= deadline) {
+            moves.push(risk(Move::Cross, other, game.gameday, chance));
         }
     } else if let (Some(window), Some(outlet)) = (Window::of(game), afternoon_network(game)) {
         let chance = model.chance_out(window, game.week, stakes);
         let deadline = add_days(game.gameday, -window.notice_days(game.week));
         if chance > 0.0 && today <= deadline {
             let date = sunday_of(window, game.gameday);
-            let other = if outlet == Outlet::Cbs {
-                Outlet::Fox
-            } else {
-                Outlet::Cbs
-            };
+            let other = other_network(Some(outlet)).unwrap_or(Outlet::Cbs);
             for (outlet, share) in [(outlet, 1.0 - model.out_cross), (other, model.out_cross)] {
                 if share > 0.0 {
-                    moves.push(risk(window, true, outlet, date, chance * share));
+                    moves.push(risk(Move::Out(window), outlet, date, chance * share));
                 }
             }
         }
@@ -251,7 +294,8 @@ pub fn flex_risk(
         if watch_game.broadcasts.is_empty() {
             continue;
         }
-        for mut risk in possible_moves(model, game, index, today, stakes(game)) {
+        let on = afternoon_network_of(watch_game);
+        for mut risk in possible_moves(model, game, on, index, today, stakes(game)) {
             let copy = moved_copy(watch_game, &risk);
             risk.lost =
                 plan_shows(plan, offers, fan, watch_game) && !plan_shows(plan, offers, fan, &copy);
@@ -299,7 +343,8 @@ pub fn flex_losses(
         if watch_game.broadcasts.is_empty() || !plan_shows(plan, offers, fan, watch_game) {
             continue;
         }
-        for mut risk in possible_moves(model, game, index, today, stakes(game)) {
+        let on = afternoon_network_of(watch_game);
+        for mut risk in possible_moves(model, game, on, index, today, stakes(game)) {
             let copy = moved_copy(watch_game, &risk);
             if risk.chance <= WARN_ABOVE || plan_shows(plan, offers, fan, &copy) {
                 continue;

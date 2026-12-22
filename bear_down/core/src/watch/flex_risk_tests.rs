@@ -62,6 +62,7 @@ fn model(thursday: f64) -> FlexModel {
         out_base: HashMap::new(),
         out_factor: [1.0; 4],
         out_cross: 0.0,
+        cross: crate::watch::CrossModel::default(),
         seasons: vec![2023, 2024, 2025],
     }
 }
@@ -90,7 +91,7 @@ fn a_likely_thursday_flex_adds_its_chance_of_prime_video() -> Result<(), String>
     )?;
     assert_eq!(risk.risks.len(), 2);
     for game in &risk.risks {
-        assert_eq!(game.window, Window::ThursdayNight);
+        assert_eq!(game.kind, Move::Into(Window::ThursdayNight));
         assert_eq!(game.added_cents, 899);
     }
     // 0.3 * $8.99, twice.
@@ -231,8 +232,8 @@ fn a_sunday_night_game_moved_out_can_be_lost_from_the_plan() -> Result<(), Strin
     // Buffalo is in the AFC, so the rule says CBS: Paramount+ still runs
     // that day, and the game needs nothing more.
     let cbs = to(Outlet::Cbs)?;
-    assert!(cbs.out && !cbs.lost);
-    assert_eq!((cbs.game, cbs.window), (1, Window::SundayNight));
+    assert!(!cbs.lost);
+    assert_eq!((cbs.game, cbs.kind), (1, Move::Out(Window::SundayNight)));
     assert_eq!(cbs.date, date("2026-12-27"));
     assert!((cbs.chance - 0.2).abs() < 1e-9);
     assert_eq!(cbs.added_cents, 0);
@@ -240,7 +241,7 @@ fn a_sunday_night_game_moved_out_can_be_lost_from_the_plan() -> Result<(), Strin
     // On FOX the plan as bought loses it: FOX for the month instead of
     // Peacock is $7.00 more.
     let fox = to(Outlet::Fox)?;
-    assert!(fox.out && fox.lost);
+    assert!(fox.kind == Move::Out(Window::SundayNight) && fox.lost);
     assert_eq!(fox.added_cents, 700);
     assert!(fox.worth_a_warning());
     assert_eq!(risk.expected_cents, 140);
@@ -317,5 +318,67 @@ fn a_cheaper_plan_hears_which_of_its_games_a_flex_would_take() -> Result<(), Str
     // A move at 1 in 20 or less isn't named.
     let unlikely = flex_losses(&model(0.05), &fan_games, &plan, date("2026-11-20"), |_| 0.5);
     assert!(unlikely.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_switch_from_cbs_to_fox_can_lose_a_sunday_afternoon_game() -> Result<(), String> {
+    let schedule = Schedule::parse(CSV).map_err(|error| error.to_string())?;
+    let season = schedule.latest_season().ok_or("no season")?;
+    let games: Vec<&Game> = season.games().iter().collect();
+    let watch: Vec<WatchGame> = games.iter().map(|game| on_cbs(game)).collect();
+    let mut offers = offers();
+    offers.push(offer("fox", &[Outlet::Fox], 1999));
+    let plan = cheapest(&watch, &offers, FanMarket::In)?;
+    assert_eq!(plan.total_cents, 899);
+    let model = FlexModel {
+        cross: crate::watch::CrossModel {
+            base: [0.0, 0.02],
+            seasons: vec![2025],
+        },
+        ..model(0.0)
+    };
+    let risk = flex_risk(
+        &model,
+        &FanGames {
+            games: &watch,
+            schedule: &games,
+            offers: &offers,
+            fan: FanMarket::In,
+        },
+        &plan,
+        date("2026-12-01"),
+        |_| 0.5,
+    )?;
+    let swaps: Vec<&GameRisk> = risk
+        .risks
+        .iter()
+        .filter(|game| game.kind == Move::Cross)
+        .collect();
+    assert_eq!(swaps.len(), 2);
+    for swap in swaps {
+        assert_eq!(swap.outlet, Outlet::Fox);
+        assert!((swap.chance - 0.02).abs() < 1e-9);
+        // Paramount+ alone no longer shows it; a month of FOX keeps it.
+        assert!(swap.lost);
+        assert_eq!(swap.added_cents, 1999);
+        // Under 1 in 20, so no line of its own; the CLI sums it up.
+        assert!(!swap.worth_a_warning());
+        assert_eq!(swap.date, games[swap.game].gameday);
+    }
+    // Week 16's notice (6 days) has passed on Dec 22; week 15's game too.
+    let late = flex_risk(
+        &model,
+        &FanGames {
+            games: &watch,
+            schedule: &games,
+            offers: &offers,
+            fan: FanMarket::In,
+        },
+        &plan,
+        date("2026-12-22"),
+        |_| 0.5,
+    )?;
+    assert!(late.risks.is_empty());
     Ok(())
 }

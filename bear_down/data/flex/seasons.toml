@@ -31,4 +31,8 @@
 # the same Wikipedia sections (2026-12-22). Every row of a complete season
 # names one (a test checks); the model learns moves out of a night window
 # from them.
+#
+# cross.csv lists the Sunday afternoon games switched between CBS and FOX
+# in the same seasons (weeks 5 to 17), from the same sections; the
+# cross-flex model learns from the complete seasons here too.
 complete = [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]

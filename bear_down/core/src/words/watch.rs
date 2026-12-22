@@ -315,7 +315,7 @@ pub const FLEX_TAIL: &str = ". The league can move (\"flex\") a game into or out
 /// A chance as plain odds: "1 in 4", or "3 in 5" from even odds up.
 pub fn odds(chance: f64) -> String {
     if chance < 0.5 {
-        let one_in = (1.0 / chance.max(0.01)).round();
+        let one_in = (1.0 / chance.max(0.001)).round();
         format!("1 in {one_in}")
     } else {
         let in_ten = (chance * 10.0).round().min(9.0);
@@ -345,12 +345,20 @@ pub fn flex_warning(
     added_cents: u64,
     lost: bool,
 ) -> String {
-    let moves = format!(
-        "a {} chance it moves to {} on {}",
-        odds(chance),
-        window_name(window),
-        outlet_name(outlet)
-    );
+    let moves = if window == "SWAP" {
+        format!(
+            "a {} chance it's switched to {}",
+            odds(chance),
+            outlet_name(outlet)
+        )
+    } else {
+        format!(
+            "a {} chance it moves to {} on {}",
+            odds(chance),
+            window_name(window),
+            outlet_name(outlet)
+        )
+    };
     match (lost, added_cents) {
         (false, _) => format!("{moves} (+{})", dollars(added_cents)),
         (true, 0) => format!("{moves}, which your plan doesn't show"),
@@ -358,6 +366,34 @@ pub fn flex_warning(
             "{moves}, which your plan doesn't show (+{} to keep it)",
             dollars(added_cents)
         ),
+    }
+}
+
+/// The line on Sunday afternoon switches between CBS and FOX
+/// (cross-flexes) that would hurt the plan, shown at any odds since one
+/// switch can cost a month of a service (Jim, 2026-12-22): "2 of your
+/// Sunday afternoon games could be switched between CBS and FOX, about 1
+/// in 63 each. If one is, this plan won't show it: up to $19.99 more to
+/// keep it."
+pub fn cross_line(games: usize, chance: f64, worst_cents: u64, lost: bool) -> String {
+    let count = match games {
+        1 => "1 of your Sunday afternoon games".to_owned(),
+        n => format!("{n} of your Sunday afternoon games"),
+    };
+    let each = if games == 1 { "" } else { " each" };
+    let start = format!(
+        "{count} could be switched between CBS and FOX, about {}{each}",
+        odds(chance)
+    );
+    match (lost, worst_cents) {
+        (true, 0) => format!(
+            "{start}. If one is, this plan won't show it without a change of plan (at no extra cost)."
+        ),
+        (true, cents) => format!(
+            "{start}. If one is, this plan won't show it: up to {} more to keep it.",
+            dollars(cents)
+        ),
+        (false, cents) => format!("{start}. If one is, up to {} more.", dollars(cents)),
     }
 }
 
@@ -475,6 +511,19 @@ mod tests {
         assert_eq!(odds(0.3), "1 in 3");
         assert_eq!(odds(0.06), "1 in 17");
         assert_eq!(odds(0.6), "6 in 10");
+        assert_eq!(odds(0.002), "1 in 500");
+        assert_eq!(
+            flex_warning(0.06, "SWAP", "FOX", 1999, true),
+            "a 1 in 17 chance it's switched to FOX, which your plan doesn't show (+$19.99 to keep it)"
+        );
+        assert_eq!(
+            cross_line(2, 0.016, 1999, true),
+            "2 of your Sunday afternoon games could be switched between CBS and FOX, about 1 in 63 each. If one is, this plan won't show it: up to $19.99 more to keep it."
+        );
+        assert_eq!(
+            cross_line(1, 0.016, 899, false),
+            "1 of your Sunday afternoon games could be switched between CBS and FOX, about 1 in 63. If one is, up to $8.99 more."
+        );
         assert_eq!(
             flex_warning(0.3, "TNF", "PRIME", 899, false),
             "a 1 in 3 chance it moves to Thursday night on Prime Video (+$8.99)"

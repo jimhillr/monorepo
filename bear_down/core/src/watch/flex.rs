@@ -16,6 +16,7 @@ use std::str::FromStr;
 
 use serde::Deserialize;
 
+use super::cross_flex::CrossModel;
 use super::outlet::{Outlet, Weekday, weekday};
 use crate::elo::EloParams;
 use crate::error::Error;
@@ -318,6 +319,9 @@ pub struct FlexModel {
     /// The share of games flexed out that went to the other network than
     /// the Sunday afternoon rule says ([`rule_network`]).
     pub out_cross: f64,
+    /// The chance a Sunday afternoon game is switched between CBS and FOX
+    /// ([`super::cross_flex::fit_cross`]; [`fit`] leaves it at zero).
+    pub cross: CrossModel,
     /// The seasons it learned from.
     pub seasons: Vec<u16>,
 }
@@ -482,6 +486,7 @@ pub fn fit(history: &[Flex], candidates: &[Candidate], seasons: &[u16]) -> FlexM
         out_base,
         out_factor,
         out_cross: cross_share(history, seasons),
+        cross: CrossModel::default(),
         seasons: seasons.to_vec(),
     }
 }

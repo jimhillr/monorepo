@@ -14,9 +14,9 @@ use crate::kickoff;
 use crate::teams;
 use crate::view::{self, Place};
 use crate::watch::{
-    ChannelSource, Fewer, Market, Offer, Plan, Watch, channel_source, dollars, fewer_line,
-    flex_line, flex_warning, game_line, misses_line, plan, plan_deals, price, robust_line,
-    runner_up_line, save_in_market, step,
+    ChannelSource, Fewer, Market, Offer, Plan, Watch, channel_source, cross_line, dollars,
+    fewer_line, flex_line, flex_warning, game_line, misses_line, plan, plan_deals, price,
+    robust_line, runner_up_line, save_in_market, step,
 };
 
 /// The page-wide choices the views share, from `App`.
@@ -139,6 +139,7 @@ pub fn WatchView(
     // would cost, each move with its odds,
     // and the plan that covers them now.
     let flex_text = flex_line(&plan);
+    let cross_text = cross_line(&plan);
     let flex_games: Vec<(String, String)> = plan
         .flex
         .iter()
@@ -208,6 +209,9 @@ pub fn WatchView(
                             }
                         }
                     }
+                }
+                if let Some(text) = cross_text {
+                    p { class: "watch-flex-cross", "{text}" }
                 }
                 if let (Some(other), Some(text)) = (runner_up, runner_up_text) {
                     details { class: "watch-runner-up",

@@ -315,8 +315,7 @@ shows the expected cost, the warnings and the robust plan. Choices made:
   1 in 5 chance it moves to Sunday afternoon on FOX, which your plan
   doesn't show (+$7.00 to keep it)"). `expected_cents` stays in the JSON
   for the robust plan's rule. Sunday afternoon cross-flexes between CBS
-  and FOX aren't predicted yet
-  ([watch-predict-cross-flexes](../../issues/watch-predict-cross-flexes.md)).
+  and FOX are below.
 
 The history in `data/flex/history.csv` was started from news reports found
 by search, then checked on 2026-12-22 against the "Scheduling changes"
@@ -338,6 +337,52 @@ the time in weeks 5 to 10, 22% in 11 to 13 and 30% in 14 to 17 (Monday
 night 5%, Thursday night 8%), about 1.8 times that when either team is
 below 25% to make the playoffs and a fifth to a half of it otherwise. The
 guide shows the flex estimate from the first build with this history.
+
+### Cross-flexes between CBS and FOX (2026-12-22)
+
+Jim, 2026-12-22: "Can a game be flexed across services? What are the
+rules for flexing". Yes. Each move below changes the service a game is
+on (from Wikipedia's "<year> NFL season" articles, CC BY-SA 4.0, and the
+rules above):
+
+| Move | Service after | Weeks | Notice |
+| --- | --- | --- | --- |
+| Sunday afternoon into Sunday night | NBC / Peacock | 5 to 17 | 12 days, 6 from week 14 |
+| Sunday afternoon into Monday night | ESPN | 12 to 17 | 12 days |
+| Sunday afternoon into Thursday night | Prime Video | 13 to 17, at most 2 | 21 to 28 days |
+| The night game it replaces, out to a Sunday afternoon | CBS or FOX | same | same |
+| Sunday afternoon switched between CBS and FOX ("cross-flex") | the other one | 5 to 17 | not published; taken as Sunday night's |
+| Week 18 | any | set after week 17 | about 6 days |
+
+The 2023 article ("Changes to flexible scheduling rules") says that since
+the 2021 media deals the league places Sunday afternoon games on either
+network when it makes the schedule, regardless of conference, and that
+CBS and FOX can each protect one game a week from being moved.
+
+`data/flex/cross.csv` lists every in-season switch the "Scheduling
+changes" sections name for 2014 to 2025: 33 games (18 CBS to FOX, 15 FOX
+to CBS), 30 of them in 2014 to 2021 and 3 since 2022, all in weeks 6 to
+17. Switches in a season's last week, when every game is placed late,
+aren't listed. Wikipedia may miss some, so the rates are a floor. Per
+team that is about one switched game every six seasons in 2014 to 2021
+and one every 21 since 2022 (Bears, Colts and Jaguars the most, 5 each).
+
+The model (`core/src/watch/cross_flex.rs`) is a base rate per Sunday
+afternoon game for weeks 5 to 10 and 11 to 17, learned from the last 4
+complete seasons with 100 games' weight at the rate over all of them, so a
+band with no recent switch isn't called safe. Held out on 2016 to 2025 it
+scores 0.01639 against one flat rate's 0.01659 (1,372 games). For 2026 it
+says about 1 in 500 a week in weeks 5 to 10 and 1 in 63 in weeks 11 to 17.
+
+On the page a switch is a move like the others (`SWAP` in the JSON): a
+game over 1 in 20 gets its own line ("a 1 in 17 chance it's switched to
+FOX, which your plan doesn't show (+$19.99 to keep it)"). Since none is
+that likely today and one switch can still cost a whole month of a
+service, the plan also gets one line at any odds, the worst case of a
+single switch: "2 of your Sunday afternoon games could be switched
+between CBS and FOX, about 1 in 63 each. If one is, this plan won't show
+it: up to $19.99 more to keep it." Out of market, Sunday Ticket shows both
+networks, so a switch costs nothing and no line shows.
 
 Once a flex is announced it is just the schedule: the season file picks it
 up (by hand until a cross-check source is found), and the chance for that game drops to

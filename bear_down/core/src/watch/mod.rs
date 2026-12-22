@@ -5,6 +5,7 @@
 mod calendar;
 mod choices;
 mod cover;
+mod cross_flex;
 mod deals;
 mod fewer;
 mod flex;
@@ -20,6 +21,10 @@ mod team_games;
 pub use calendar::{add_days, day_number, from_day_number};
 pub use choices::{Choices, MAX_OFFERS, RUNNER_UP_WITHIN_CENTS, choices};
 pub use cover::{FanMarket, is_free, shows};
+pub use cross_flex::{
+    CROSS_WEEKS, CrossFlex, CrossHeldOut, CrossModel, PRIOR_GAMES, RECENT_SEASONS, cross_band,
+    cross_notice_days, fit_cross, held_out_cross, parse_cross,
+};
 pub use deals::{Deal, StaleDeal, parse_deals, stale_deals};
 pub use fewer::{MAX_FEWER, fewer_games, games_shown};
 pub use flex::{
@@ -28,7 +33,7 @@ pub use flex::{
     parse_history, rule_network, simulated_playoff_odds, stakes_bin,
 };
 pub use flex_risk::{
-    FanGames, FlexRisk, GameRisk, RobustPlan, WARN_ABOVE, flex_losses, flex_risk, moved_date,
+    FanGames, FlexRisk, GameRisk, Move, RobustPlan, WARN_ABOVE, flex_losses, flex_risk, moved_date,
     plan_shows, sunday_of,
 };
 pub use freshness::{Freshness, MAX_PRICE_AGE_DAYS, PRESEASON_DAYS, StaleOffer, freshness};
@@ -56,6 +61,9 @@ pub const MARKETS: &str = include_str!("../../../data/watch/markets.toml");
 
 /// The committed flex history.
 pub const FLEX_HISTORY: &str = include_str!("../../../data/flex/history.csv");
+
+/// The committed Sunday afternoon cross-flexes (CBS to FOX or back).
+pub const FLEX_CROSS: &str = include_str!("../../../data/flex/cross.csv");
 
 /// The committed list of seasons the flex history lists in full.
 pub const FLEX_SEASONS: &str = include_str!("../../../data/flex/seasons.toml");
