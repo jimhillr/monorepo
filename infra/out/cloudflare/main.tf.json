@@ -445,9 +445,9 @@
         "rules": [
           {
             "action": "block",
-            "description": "Block an IP for 10s after 20 requests in 10s to bear-down-live",
+            "description": "Block an IP for 10s after 20 requests in 10s to api.bear-down",
             "enabled": true,
-            "expression": "(http.host in {\"bear-down-live.jimhillr.com\"})",
+            "expression": "(http.host in {\"api.bear-down.jimhillr.com\"})",
             "ratelimit": {
               "characteristics": [
                 "cf.colo.id",
@@ -583,6 +583,17 @@
       }
     },
     "cloudflare_workers_custom_domain": {
+      "jimhillr_com_api_bear_down": {
+        "account_id": "${var.cloudflare_account_id}",
+        "hostname": "api.bear-down.jimhillr.com",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "service": "jhr-sv-p1-q190wfq5",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_api_blue_eel": {
         "account_id": "${var.cloudflare_account_id}",
         "hostname": "api.blue-eel.jimhillr.com",
@@ -592,17 +603,6 @@
           "replace_triggered_by": []
         },
         "service": "jimhillr-blue-eel-api",
-        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
-      },
-      "jimhillr_com_bear_down_live": {
-        "account_id": "${var.cloudflare_account_id}",
-        "hostname": "bear-down-live.jimhillr.com",
-        "lifecycle": {
-          "create_before_destroy": false,
-          "prevent_destroy": true,
-          "replace_triggered_by": []
-        },
-        "service": "jimhillr-bear-down-live",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       },
       "jimhillr_com_cookbook_manage": {

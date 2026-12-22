@@ -103,6 +103,25 @@ path = "/*"
 methods = []
 notes = "Every route of the `reviewer` surface, with the same access and data."
 
+# The one-week git 429 probe (forge/probe, issue github-git-429-probe),
+# deleted with the PR that writes up its results.
+[[surface]]
+name = "probe"
+kind = "worker"
+url = "https://jhr-sv-p1-hqgzc06v.jim-hill-r.workers.dev/version.json"
+access = "public"
+data = "public"
+headers = "forge/probe/src/glue.rs"
+notes = "The git 429 probe Worker (forge/probe, record docs/resources/jhr-sv-p1-hqgzc06v.toml) on its workers.dev address: only status routes, no user data. Its runs start from its Durable Object's alarm or over the SECRETS service binding from secret management (POST /probe there, agent key or session token), never from this address; anything else is a 404. preview_urls = false. The live check requests GET /version.json."
+[[surface.endpoint]]
+path = "/version.json"
+methods = ["GET"]
+notes = "Also /infoz: what is deployed (project, commit, time), nothing secret."
+[[surface.endpoint]]
+path = "/health"
+methods = ["GET"]
+notes = "Also /livez, /readyz, /startupz and /healthz: the text ok."
+
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
 where = "github"

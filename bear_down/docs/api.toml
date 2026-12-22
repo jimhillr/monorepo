@@ -2,8 +2,8 @@
 # (cost decision 0005, cost/docs/api.md). Checked by `cost api-check` in
 # the audit (API-001 to API-009).
 #
-# The Worker still answers at bear-down-live.jimhillr.com until
-# issues/live-scores-api-host.md moves it to the host below.
+# The live Worker answers on this host since 2026-12-22 (cost decision
+# 0005 point 9).
 host = "api.bear-down.jimhillr.com"
 site = "bear-down.jimhillr.com"
 

@@ -67,7 +67,7 @@ impl std::fmt::Debug for Key {
 #[serde(deny_unknown_fields)]
 pub struct Pass {
     pub v: u8,
-    /// The API host it is for, such as `bear-down-live.jimhillr.com`.
+    /// The API host it is for, such as `api.bear-down.jimhillr.com`.
     pub aud: String,
     pub scope: String,
     /// Expiry, seconds since 1970.
@@ -172,7 +172,7 @@ fn hex(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
 
-    const AUD: &str = "bear-down-live.jimhillr.com";
+    const AUD: &str = "api.bear-down.jimhillr.com";
     const NOW: u64 = 1_765_645_200;
 
     fn key(n: u8) -> Key {

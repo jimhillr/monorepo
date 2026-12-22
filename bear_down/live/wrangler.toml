@@ -1,9 +1,11 @@
 # Bear Down's live scoreboard (README.md, bear_down decision 0015). Free plan
 # only: no usage_model, no [limits] (standards/docs/free-tiers.md, FT-005).
 # Deployed by Push Main CI/CD (bear_down decision 0015); the page reads it
-# on bear-down-live.jimhillr.com (infra zones.rs).
+# on api.bear-down.jimhillr.com (infra zones.rs; cost decision 0005,
+# point 9).
 
-name = "jimhillr-bear-down-live"
+# A resource ID, not a purpose (NAM-202): docs/resources/jhr-sv-p1-q190wfq5.toml.
+name = "jhr-sv-p1-q190wfq5"
 main = "build/worker/shim.mjs"
 compatibility_date = "2026-11-01"
 # No workers.dev address (turned off 2026-12-14): the Worker answers only on
@@ -32,9 +34,9 @@ enabled = false
 SOURCE = "balldontlie"
 # The page's origin, the only one allowed to read the file from a browser.
 ALLOWED_ORIGIN = "https://bear-down.jimhillr.com"
-# The API host a site pass is for (its `aud`). Moves to
-# api.bear-down.jimhillr.com with the host move (cost decision 0005, point 9).
-PASS_AUDIENCE = "bear-down-live.jimhillr.com"
+# The API host a site pass is for (its `aud`): Bear Down's API host
+# (cost decision 0005, point 9).
+PASS_AUDIENCE = "api.bear-down.jimhillr.com"
 # "true" would reopen the old address, /live/scoreboard.json, without a pass.
 # It is closed (403 site_only) since the page reads scores with a site pass
 # in production (cost decision 0005); BALLDONTLIE's terms forbid an open feed,
@@ -89,9 +91,10 @@ new_sqlite_classes = ["Oddsmaker"]
 # The first Oddsmaker's namespace, renamed out of the way so the new
 # Oddsmaker below gets a namespace of its own: Cloudflare can't move a
 # Container application to Durable Object scheduling, and the replacement
-# application can't share the old one's namespace. Its old application
-# (standards/resources.toml, [[retired]]) stays bound to it until deleted;
-# RetiredOddsmaker starts nothing (src/glue/retired_oddsmaker.rs).
+# application can't share the old one's namespace. On this Worker, made fresh
+# for the api host (2026-12-22), the migrations run in order and nothing is
+# bound to RetiredOddsmaker, which starts nothing
+# (src/glue/retired_oddsmaker.rs; bear_down/issues/odds-retired-oddsmaker-class.md).
 [[migrations]]
 tag = "v4"
 renamed_classes = [{ from = "Oddsmaker", to = "RetiredOddsmaker" }]
@@ -117,8 +120,8 @@ new_sqlite_classes = ["Oddsmaker"]
 # 2026-12-19); its allowance and our budget are in
 # standards/radar/limits.toml (FT-007).
 [[containers]]
-# A resource ID, not a purpose (NAM-202): docs/resources/jhr-cp-p1-ewebtgfx.toml.
-name = "jhr-cp-p1-ewebtgfx"
+# A resource ID, not a purpose (NAM-202): docs/resources/jhr-cp-p1-pwrme9sc.toml.
+name = "jhr-cp-p1-pwrme9sc"
 class_name = "Oddsmaker"
 scheduling_policy = "durable_object"
 # One image, on one line, so the release and deploy steps can read and

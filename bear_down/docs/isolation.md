@@ -49,8 +49,9 @@ Nothing else in this repo depends on Bear Down's code.
 Every project's Workers and Pages run in one free Cloudflare account, so
 there is one deploy token to mint and rotate and one set of free-tier
 budgets to guard. Bear Down owns the Pages project `jimhillr-bear-down`
-and the Worker `jimhillr-bear-down-live` with its `Scoreboard` and
-`Recorder` Durable Objects and its own D1 database `jimhillr-bear-down`
+and the live Worker (`live/`, named by a resource ID) with its
+`Scoreboard`, `Recorder` and `Oddsmaker` Durable Objects and the odds
+Container and its own D1 database `jimhillr-bear-down`
 (the published record, [decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md),
 and every computation's odds,
 [decision 0019](decisions/0019-odds-computed-on-events-served-by-the-api.md)),
@@ -59,8 +60,8 @@ keeps it to under a third of the account's 100,000 Worker requests a day.
 
 Both are served from the account's `jimhillr.com` zone (infra's
 `zones.rs`): the site at `bear-down.jimhillr.com` (a Pages custom domain)
-and the live scores at `bear-down-live.jimhillr.com` (a Workers custom
-domain), behind the zone's one free rate limiting rule (infra's
+and the live scores at its API host `api.bear-down.jimhillr.com` (a
+Workers custom domain), behind the zone's one free rate limiting rule (infra's
 `rate_limit.rs`: an IP that sends it more than 20 requests in 10 seconds
 is blocked for 10 seconds). The zone is
 shared with every other `*.jimhillr.com` project, and the old
@@ -92,11 +93,11 @@ shared with every other `*.jimhillr.com` project, and the old
    account (rename it to the new owner's naming), and add the site's custom
    domain.
 6. Add a rate limiting rule for the new live host, like the one on
-   `bear-down-live.jimhillr.com` (20 requests per IP in 10 seconds).
+   `api.bear-down.jimhillr.com` (20 requests per IP in 10 seconds).
 7. Update `DEPLOY_URL` in `cloudflare/mise.toml` and `live/mise.toml`, and
    the URLs in `evals.toml`.
 8. Keep redirects from `bear-down.jimhillr.com` and
-   `bear-down-live.jimhillr.com` for a while (SUB-006 in
+   `api.bear-down.jimhillr.com` for a while (SUB-006 in
    [subdomains](../../standards/docs/subdomains.md)), then retire the old
    Pages project, Worker and hosts in `standards/resources.toml`.
 

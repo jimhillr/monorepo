@@ -250,7 +250,7 @@ mod tests {
         for zone in zones::zones() {
             for host in &zone.hosts {
                 if let zones::Target::Worker(name) | zones::Target::Routed(name) = host.target {
-                    let service = format!("jimhillr-{name}");
+                    let service = zones::worker_service(name);
                     assert!(
                         workers.contains(&service),
                         "no wrangler.toml deploys {service}"
@@ -296,7 +296,7 @@ mod tests {
                     let zones::Target::Worker(name) = host.target else {
                         continue;
                     };
-                    if format!("jimhillr-{name}") != service {
+                    if zones::worker_service(name) != service {
                         continue;
                     }
                     let fqdn = zone.fqdn(host.label);

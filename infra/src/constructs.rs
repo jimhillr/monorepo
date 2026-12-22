@@ -142,7 +142,6 @@ pub fn legacy_pages_project(project: &str) -> String {
 /// Whether `name` is a resource ID of the two-letter `kind` (NAM-202):
 /// `jhr-<kind>-<lifecycle>-<id>`, with a lifecycle code from NAM-209 and 8
 /// characters of lowercase Crockford base32 (no `i`, `l`, `o` or `u`).
-#[cfg(test)]
 pub fn is_resource_id(name: &str, kind: &str) -> bool {
     const LIFECYCLES: [&str; 5] = ["p1", "p2", "s", "d", "l"];
     let parts: Vec<&str> = name.split('-').collect();

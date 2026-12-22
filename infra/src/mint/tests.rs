@@ -70,6 +70,7 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("rr1", "Dynamic URL Redirects Read", z()),
         ("rw1", "Dynamic URL Redirects Write", z()),
         ("ts1", "Turnstile Sites Write", a()),
+        ("cw1", "Containers Write", a()),
         ("wrr1", "Workers Routes Read", z()),
         ("wrw1", "Workers Routes Write", z()),
         ("wafr1", "Zone WAF Read", z()),

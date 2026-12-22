@@ -5,10 +5,11 @@ Bear Down's live scoreboard: phase 2 of the
 [decision 0015](../docs/decisions/0015-live-data-apart-from-the-simulation.md).
 A Rust Worker (workers-rs) with one SQLite-backed Durable Object.
 
-**Deployed** by Push Main CI/CD as `jimhillr-bear-down-live`; the page
-reads it on <https://bear-down-live.jimhillr.com> (a Workers custom domain
-from infra's `zones.rs`). Live scores start once Jim adds the BALLDONTLIE
-key ([runbook](../../standards/docs/runbooks/add-balldontlie-key.md));
+**Deployed** by Push Main CI/CD (the Worker name in
+[wrangler.toml](wrangler.toml) is a resource ID); the page reads it on
+Bear Down's API host <https://api.bear-down.jimhillr.com> (a Workers
+custom domain from infra's `zones.rs`, cost decision 0005 point 9). Live
+scores start once Jim adds the BALLDONTLIE key ([runbook](../../standards/docs/runbooks/add-balldontlie-key.md));
 until then the file says `no_source`. What's left is in
 [issues/live-scores-service.md](../issues/live-scores-service.md).
 
@@ -108,9 +109,8 @@ are for Bear Down's page only, never sold by 402
 
 Without the Turnstile secret, `/v1/pass` answers `503 pass_unavailable`
 and the page shows kickoff times without live scores.
-The steps left (widget, page, closing the old address, the
-`api.bear-down.jimhillr.com` host) are the "Live scores site pass" issues
-in [../issues/](../issues/).
+The widget, the page, closing the old open address and the move to
+`api.bear-down.jimhillr.com` (2026-12-22) are done.
 
 ## Sources
 

@@ -93,7 +93,7 @@ purpose = "necessary"
 
 [[sent]]
 what = "A request for live scores and the latest odds, with no cookie and no id."
-to = "Our scoreboard service, bear-down-live.jimhillr.com, on Cloudflare"
+to = "Our scoreboard service, api.bear-down.jimhillr.com, on Cloudflare"
 why = "To show live scores and odds."
 kept = "No log of who asked is kept"
 purpose = "necessary"

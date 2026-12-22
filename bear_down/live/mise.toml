@@ -14,7 +14,7 @@ includes = ["../../standards/tasks/cloudflare-worker.toml"]
 # answers only on this Workers custom domain in the jimhillr.com zone (infra
 # zones.rs); its workers.dev address is off
 # (infra/docs/plans/2026-12-workers-dev-off.md).
-DEPLOY_URL = "https://bear-down-live.jimhillr.com"
+DEPLOY_URL = "https://api.bear-down.jimhillr.com"
 # What the deploy sets when its token can't reach Cloudflare Containers yet
 # and it ships the Worker without the odds Container: the seat off, so the
 # Oddsmaker starts nothing (standards/tasks/cloudflare-worker.toml, deploy).

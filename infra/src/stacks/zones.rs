@@ -218,10 +218,10 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Pages("bear_down"),
                 existing_record: None,
             },
-            // Bear Down's live scoreboard Worker (bear_down/live, decision
-            // 0015), which the page reads; added with its first deploy
-            // (bear_down/issues/live-scores-service.md).
-            worker_host("bear-down-live"),
+            // Bear Down's API Worker (bear_down/live, decision 0015): live
+            // scores and site passes on its API host (SUB-002, cost decision
+            // 0005 point 9). Its name is a resource ID (NAM-202).
+            nested_worker_host("api.bear-down", BEAR_DOWN_LIVE_WORKER),
             // Controlled Chaos (SUB-001), Jim 2026-12-13: "move everything"
             // off pages.dev. jimhillr-controlled-chaos.pages.dev keeps
             // answering too.
@@ -260,8 +260,13 @@ const fn worker_host(name: &'static str) -> Host {
     }
 }
 
+/// Bear Down's live Worker, a resource ID (NAM-202,
+/// bear_down/docs/resources/), served on `api.bear-down`.
+const BEAR_DOWN_LIVE_WORKER: &str = "jhr-sv-p1-q190wfq5";
+
 /// A Worker on a second-level host `<role>.<site>` (SUB-002, sparkhill
-/// decision 0003): `api.blue-eel` serves `jimhillr-blue-eel-api`. A
+/// decision 0003): `api.blue-eel` serves `jimhillr-blue-eel-api`, and
+/// `api.bear-down` serves the resource ID `jhr-sv-p1-q190wfq5`. A
 /// Workers custom domain brings its own certificate, so it may nest where
 /// a Pages or redirect host may not.
 const fn nested_worker_host(label: &'static str, worker: &'static str) -> Host {
@@ -269,6 +274,16 @@ const fn nested_worker_host(label: &'static str, worker: &'static str) -> Host {
         label,
         target: Target::Worker(worker),
         existing_record: None,
+    }
+}
+
+/// The Worker a [`Target::Worker`] names: a resource ID (NAM-202) as it
+/// is, or `jimhillr-<name>` for a Worker named before that rule (NAM-207).
+pub fn worker_service(name: &str) -> String {
+    if crate::constructs::is_resource_id(name, "sv") {
+        name.to_string()
+    } else {
+        format!("jimhillr-{name}")
     }
 }
 
@@ -462,7 +477,7 @@ fn add_worker_domain(
         tf_id,
         account_id: account_id.into(),
         hostname: hostname.as_str().into(),
-        service: format!("jimhillr-{name}").into(),
+        service: worker_service(name).into(),
     }
     .build(stack)
     .set_zone_id(zone.id)
@@ -490,7 +505,7 @@ fn add_worker_route(
         zone_id: zone.id.into(),
     }
     .build(stack)
-    .set_script(format!("jimhillr-{name}"))
+    .set_script(worker_service(name))
     .set_prevent_destroy(true);
     for guard in guards.iter().filter(|g| g.host == hostname) {
         route = route.depends_on(guard);
@@ -626,13 +641,16 @@ mod tests {
                 };
                 if let Some((role, site)) = label.split_once('.') {
                     // Only a Worker nests, as <role>.<site> serving
-                    // jimhillr-<site>-<role>, under a site the zone has.
+                    // jimhillr-<site>-<role> or a resource ID (NAM-202),
+                    // under a site the zone has.
                     assert!(
                         kebab(role) && kebab(site),
                         "{label} is not two kebab-case levels"
                     );
                     assert!(
-                        matches!(host.target, Target::Worker(name) if name == format!("{site}-{role}")),
+                        matches!(host.target, Target::Worker(name)
+                            if name == format!("{site}-{role}")
+                                || crate::constructs::is_resource_id(name, "sv")),
                         "{label}: only a Worker named <site>-<role> may nest (SUB-002)"
                     );
                     assert!(

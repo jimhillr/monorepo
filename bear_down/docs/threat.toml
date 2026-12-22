@@ -44,11 +44,11 @@ notes = "The same deployment on its pages.dev address, kept so old links keep wo
 [[surface]]
 name = "live"
 kind = "worker"
-url = "https://bear-down-live.jimhillr.com/version.json"
+url = "https://api.bear-down.jimhillr.com/version.json"
 access = "public"
 data = "public"
 headers = "bear_down/live/src/routes.rs"
-notes = "Live scores in our own bear-down-live/1 format (decision 0015), from one Durable Object that alone calls the score source (BALLDONTLIE, signed off by Jim on 2026-12-12). No cookies, no identifiers, Workers Logs off; CORS only for the site's origin. Served only on its jimhillr.com host, a Workers custom domain in the jimhillr.com zone (infra zones.rs; TLS 1.2+, HTTPS only, the zone's rate limiting rule); workers.dev is off. The live check requests GET /version.json; the root is a 404."
+notes = "Live scores in our own bear-down-live/1 format (decision 0015), from one Durable Object that alone calls the score source (BALLDONTLIE, signed off by Jim on 2026-12-12). No cookies, no identifiers, Workers Logs off; CORS only for the site's origin. Served only on Bear Down's API host api.bear-down.jimhillr.com (SUB-002, cost decision 0005 point 9; since 2026-12-22, when the Worker moved there under a resource ID), a Workers custom domain in the jimhillr.com zone (infra zones.rs; TLS 1.2+, HTTPS only, the zone's rate limiting rule); workers.dev is off. A site pass names this host as its audience, so a pass made for the retired host is refused here. The live check requests GET /version.json; the root is a 404."
 [[surface.endpoint]]
 path = "/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
@@ -81,10 +81,10 @@ notes = "Also /readyz, /healthz, /startupz, /infoz (includes current odds_inputs
 [[surface]]
 name = "live-workers-dev"
 kind = "worker"
-url = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev/version.json"
+url = "https://jhr-sv-p1-q190wfq5.jim-hill-r.workers.dev/version.json"
 access = "none"
 data = "public"
-notes = "The live Worker's old workers.dev address, turned off (workers_dev = false) on 2026-12-14 so nothing gets around the zone's rate limiting rule. Kept, unreachable, because the live risk check ties a deployed Worker to its model by its workers.dev name (threat/model/src/live.rs)."
+notes = "The live Worker's workers.dev address, off (workers_dev = false, as since 2026-12-14 on the Worker it replaced) so nothing gets around the zone's rate limiting rule. Kept, unreachable, because the live risk check ties a deployed Worker to its model by its workers.dev name (threat/model/src/live.rs)."
 
 # Every Pages deploy (push-main.yml, weekly-cd.yml through mise-projects.yml).
 [[secret]]
@@ -106,7 +106,7 @@ setting = "github-secret-cloudflare-account-id"
 name = "BALLDONTLIE_API_KEY"
 where = "worker"
 used_by = ["live/src/balldontlie.rs, called only by the Scoreboard Durable Object"]
-scope = "A BALLDONTLIE free-plan key: reads public NFL game scores and nothing else. Bound as type Secret on jimhillr-bear-down-live and kept nowhere else (secrets/AGENTS.md); never sent to the page."
+scope = "A BALLDONTLIE free-plan key: reads public NFL game scores and nothing else. Bound as type Secret on the live Worker (live/wrangler.toml) and kept nowhere else (secrets/AGENTS.md); never sent to the page."
 setting = "balldontlie-api-key"
 
 

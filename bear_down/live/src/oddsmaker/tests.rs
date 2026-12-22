@@ -382,14 +382,14 @@ fn the_container_starts_from_its_named_image_on_standard_4() {
     let mut images = BTreeMap::new();
     images.insert(
         IMAGE.to_owned(),
-        "registry.cloudflare.com/acct/jimhillr-bear-down-live@sha256:00".to_owned(),
+        "registry.cloudflare.com/acct/live@sha256:00".to_owned(),
     );
     images.insert("other".to_owned(), "elsewhere".to_owned());
     let options = start_options(&images).unwrap();
     assert_eq!(
         options,
         serde_json::json!({
-            "image": "registry.cloudflare.com/acct/jimhillr-bear-down-live@sha256:00",
+            "image": "registry.cloudflare.com/acct/live@sha256:00",
             "instance": "standard-4",
             "enableInternet": true,
         })

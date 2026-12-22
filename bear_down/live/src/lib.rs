@@ -1,4 +1,4 @@
-//! `jimhillr-bear-down-live`: Bear Down's live scoreboard
+//! Bear Down's live scoreboard Worker
 //! ([decision 0015](../../docs/decisions/0015-live-data-apart-from-the-simulation.md),
 //! [plan](../../docs/plans/2026-12-real-time.md)).
 //!

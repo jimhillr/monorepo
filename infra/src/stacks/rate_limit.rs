@@ -21,11 +21,12 @@ pub const REQUESTS_PER_PERIOD: f64 = 20.0;
 /// The rate limited hosts of each zone, by the zone's name.
 pub fn limited_hosts(zone: &str) -> &'static [&'static str] {
     match zone {
-        // Bear Down's live scores Worker: every request it answers counts
+        // Bear Down's API Worker (live scores, on its API host; cost
+        // decision 0005 point 9): every request it answers counts
         // against the account's Workers budget, and its own 30,000-a-day
         // cap only protects the score vendor's quota (bear_down decision
         // 0015, docs/isolation.md).
-        "jimhillr.com" => &["bear-down-live"],
+        "jimhillr.com" => &["api.bear-down"],
         _ => &[],
     }
 }
@@ -104,8 +105,8 @@ mod tests {
             panic!("no jimhillr.com zone");
         };
         assert_eq!(
-            expression(&zone, &["bear-down-live", "telemetry"]),
-            "(http.host in {\"bear-down-live.jimhillr.com\" \"telemetry.jimhillr.com\"})"
+            expression(&zone, &["api.bear-down", "telemetry"]),
+            "(http.host in {\"api.bear-down.jimhillr.com\" \"telemetry.jimhillr.com\"})"
         );
     }
 

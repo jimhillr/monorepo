@@ -8,16 +8,17 @@ use serde::Deserialize;
 
 use crate::teams;
 
-/// The live Worker (`bear_down/live`) on its `jimhillr.com` host.
+/// The live Worker (`bear_down/live`) on Bear Down's API host (cost
+/// decision 0005, point 9).
 /// `public/_headers` allows this origin in `connect-src`; a test keeps the
 /// two in step.
 #[cfg(test)]
-pub const LIVE_ORIGIN: &str = "https://bear-down-live.jimhillr.com";
+pub const LIVE_ORIGIN: &str = "https://api.bear-down.jimhillr.com";
 /// The scoreboard, for a site pass only (cost decision 0005). The old open
 /// address, `/live/scoreboard.json`, is closed (`LEGACY_OPEN` off).
-pub const LIVE_URL: &str = "https://bear-down-live.jimhillr.com/v1/live/scoreboard.json";
+pub const LIVE_URL: &str = "https://api.bear-down.jimhillr.com/v1/live/scoreboard.json";
 /// Where the page trades a Turnstile token for a site pass.
-pub const PASS_URL: &str = "https://bear-down-live.jimhillr.com/v1/pass";
+pub const PASS_URL: &str = "https://api.bear-down.jimhillr.com/v1/pass";
 /// The site the Turnstile widget and the pass are for.
 pub const SITE_HOST: &str = "bear-down.jimhillr.com";
 /// The `jimhillr-bear-down` widget's public sitekey, made by Infra Mint

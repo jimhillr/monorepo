@@ -19,7 +19,7 @@ use crate::sitepass;
 
 /// The odds routes on the live Worker; `public/_headers` already allows
 /// its origin in `connect-src`.
-const ODDS_URL: &str = "https://bear-down-live.jimhillr.com/v1/odds/";
+const ODDS_URL: &str = "https://api.bear-down.jimhillr.com/v1/odds/";
 
 /// `GET /v1/odds/<team>.json` for `team`.
 pub fn url(team: &str) -> String {
@@ -275,7 +275,7 @@ mod tests {
     fn url_names_the_team() {
         assert_eq!(
             url("CHI"),
-            "https://bear-down-live.jimhillr.com/v1/odds/CHI.json"
+            "https://api.bear-down.jimhillr.com/v1/odds/CHI.json"
         );
     }
 

@@ -1,8 +1,8 @@
-# What jhr-cp-p1-ewebtgfx is for (standards/docs/name-mutability.md).
-id = "jhr-cp-p1-ewebtgfx"
+# What jhr-cp-p1-pwrme9sc is for (standards/docs/name-mutability.md).
+id = "jhr-cp-p1-pwrme9sc"
 type = "cp"
 lifecycle = "p1"
-purpose = "Bear Down's odds Container on Durable Object scheduling: bear_down compute serve, started by the live Worker's Oddsmaker Durable Object on each final (decision 0019 point 7)"
+purpose = "Bear Down's odds Container on Durable Object scheduling, made with the live Worker's move to api.bear-down.jimhillr.com: bear_down compute serve, started by the live Worker's Oddsmaker Durable Object on each final (decision 0019 point 7)"
 created = "2026-12-22"
 # Where it is bound, so a reader can find the code that uses it.
 bound_in = ["bear_down/live/wrangler.toml"]

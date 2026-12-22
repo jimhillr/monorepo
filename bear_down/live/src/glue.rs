@@ -41,7 +41,7 @@ const SAMPLE_DAY: &str = "RECORD_REPLY_DAY";
 /// The least time between two asks of the second source, in seconds, so a
 /// keyed free plan's limit holds whatever its seat is.
 const SECOND_EVERY: u64 = 60;
-const USER_AGENT: &str = "jimhillr-bear-down-live";
+const USER_AGENT: &str = "jimhillr-bear-down";
 /// The Worker secret holding BALLDONTLIE's API key.
 const KEY_SECRET: &str = "BALLDONTLIE_API_KEY";
 /// The Worker secret holding the Turnstile widget's secret key, made by

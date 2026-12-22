@@ -1,0 +1,7 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-sv-p1-q190wfq5"
+type = "sv"
+lifecycle = "p1"
+purpose = "Bear Down's live Worker (bear_down/live) on its API host api.bear-down.jimhillr.com: live scores, site passes, the published record and the odds Container's Oddsmaker (decisions 0015, 0016, 0019; cost decision 0005 point 9)"
+created = "2026-12-22"
+bound_in = ["bear_down/live/wrangler.toml"]

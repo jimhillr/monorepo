@@ -20,11 +20,6 @@ name = "jimhillr-bear-down"
 
 [[names]]
 file = "bear_down/live/wrangler.toml"
-resource = "worker"
-name = "jimhillr-bear-down-live"
-
-[[names]]
-file = "bear_down/live/wrangler.toml"
 resource = "d1"
 name = "jimhillr-bear-down"
 

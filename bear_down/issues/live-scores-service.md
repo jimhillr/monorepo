@@ -17,6 +17,7 @@ Deployed (2026-12-13), with its `bear-down-live.jimhillr.com` host in infra's `z
 2. [live-load-eval](live-load-eval.md): `load` evals with oha, once the performance domain has the `load` kind.
 3. Isolation and schedules: done 2026-12-13 ([docs/isolation.md](../docs/isolation.md); the Durable Object's alarms are in `live/alarms.toml`, listed by `chores schedules`).
 4. Zone rate limiting rule for the live host: done 2026-12-13 (infra's `rate_limit.rs`, step 4 in the risk model).
-5. Off `workers.dev`: done 2026-12-14 (`workers_dev = false`; the page, `DEPLOY_URL` and the evals use `bear-down-live.jimhillr.com`).
+5. Off `workers.dev`: done 2026-12-14 (`workers_dev = false`).
+6. On Bear Down's API host: done 2026-12-22 (cost decision 0005 point 9). The Worker deploys under a resource ID on `api.bear-down.jimhillr.com`; the page, `DEPLOY_URL`, the evals and the rate limiting rule use that host, and the old Worker and host are retired in `standards/resources.toml`. Jim moves the key by hand ([HUM-30QV](../../issues/human/move-balldontlie-key-to-api-host.md)).
 
 The site pass is separate work (the `live-scores-*` pass issues).
