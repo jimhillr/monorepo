@@ -4,7 +4,25 @@
 # shows no flex estimate until there are at least three
 # (bear_down_core::watch::MIN_COMPLETE_SEASONS).
 #
-# 2026-12-21: none yet. history.csv was started from news reports found by
-# search (the session couldn't open a full season list), so a season may
-# be missing flexes. issues/watch-flex-history-complete.md finishes it.
-complete = []
+# 2026-12-22: every season from 2006 to 2026 checked against the
+# "Scheduling changes" section of Wikipedia's "<year> NFL season" article
+# (https://en.wikipedia.org/wiki/2024_NFL_season and so on). Facts from
+# Wikipedia, text available under CC BY-SA 4.0
+# (https://creativecommons.org/licenses/by-sa/4.0/); rows found there
+# first cite that article. NFL.com is not a source: its terms allow only
+# personal, non-commercial use.
+#
+# What counts as a flex: a game moved from a Sunday afternoon slot on CBS
+# or Fox into a night window. A season's last-week Sunday night game
+# picked from the week's games (week 17 through 2020, week 18 since) isn't
+# one, so it isn't listed, and the model leaves those weeks out
+# (bear_down_core::watch::flex::FIRST_18_WEEK_SEASON). Week 7 of 2020
+# (Seattle at Arizona) moved in because of a COVID-19 outbreak, but it
+# took a scheduled game's place like a flex, so it is listed.
+#
+# Complete from 2014, the first season Sunday night could take flexes from
+# week 5, as the model assumes. 2006 to 2013 are listed but not complete:
+# flexes started at week 10 or 11 then, and in 2006 the league didn't name
+# the game a flex replaced, so some of its rows may be the planned game.
+# 2026 is complete once the season ends.
+complete = [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]

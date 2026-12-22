@@ -172,3 +172,20 @@ fn flex_model_beats_the_base_rate_on_held_out_seasons() -> Result<(), String> {
     assert!(scores.model <= scores.base_rate, "{scores:?}");
     Ok(())
 }
+
+#[test]
+fn candidates_leave_out_week_17_while_it_was_the_last_week() -> Result<(), String> {
+    let schedule = Schedule::parse(SEASONS).map_err(|error| error.to_string())?;
+    let found = candidates(&schedule, &[2020, 2021], &[], |_, _| {
+        Ok::<_, String>(HashMap::new())
+    })?;
+    let week_17 = |season| {
+        found
+            .iter()
+            .filter(|candidate| candidate.season == season && candidate.week == 17)
+            .count()
+    };
+    assert_eq!(week_17(2020), 0);
+    assert!(week_17(2021) > 10, "{}", week_17(2021));
+    Ok(())
+}

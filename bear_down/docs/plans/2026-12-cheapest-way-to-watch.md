@@ -261,15 +261,20 @@ shows the expected cost, the warnings and the robust plan. Choices made:
 - **Flexes out of Sunday night** aren't modeled yet.
 
 The history in `data/flex/history.csv` was started from news reports found
-by search, since the session couldn't open a full season list, so seasons
-may be missing flexes. Until `data/flex/seasons.toml` marks three seasons
-complete, the guide shows no flex estimate and the eval scores the
-provisional 2016 to 2025 rows: there the model scores 0.01240 against the
-base rate's 0.01254 (1,648 chances, 100 simulations a week). Sunday night
-runs about 0.3% of Sunday games a week in weeks 5 to 10, 1.9% in 11 to 13
-and 2.6% in 14 to 17; games where both teams are at 25% or better to make
-the playoffs are 1.5 to 3 times as likely. Finishing the history is
-[watch-flex-history-complete](../../issues/watch-flex-history-complete.md).
+by search, then checked on 2026-12-22 against the "Scheduling changes"
+section of Wikipedia's season articles (CC BY-SA 4.0; NFL.com is out, its
+terms allow only personal use): two networks were fixed and the 2006 to
+2014 seasons added. `data/flex/seasons.toml` marks 2014 to 2025 complete:
+from 2014 Sunday night could take flexes from week 5, as the model
+assumes. A season's last-week Sunday night game, picked rather than
+flexed (week 17 through 2020), isn't a flex, so the model leaves those
+weeks out. On those 12 seasons the model scores 0.01091 against the base
+rate's 0.01102 (1,885 chances, 100 simulations a week). Sunday night runs
+about 0.3% of Sunday games a week in weeks 5 to 10, 1.8% in 11 to 13 and
+2.4% in 14 to 17; Monday night 0.5% and Thursday night 0.6% since 2023.
+Games where both teams are at 25% or better to make the playoffs are 1.8
+to 2.7 times as likely, and games below that a third as likely. The
+guide shows the flex estimate from the first build with this history.
 
 Once a flex is announced it is just the schedule: the season file picks it
 up (by hand until a cross-check source is found), and the chance for that game drops to

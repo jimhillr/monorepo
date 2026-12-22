@@ -31,6 +31,11 @@ pub const MIN_COMPLETE_SEASONS: usize = 3;
 /// until it is announced.
 pub const MAX_CHANCE: f64 = 0.9;
 
+/// The first season with 18 weeks. Before it week 17 was the last, and its
+/// Sunday night game was picked from the week's games rather than flexed
+/// in (as week 18's is now), so [`candidates`] leaves it out.
+pub const FIRST_18_WEEK_SEASON: u16 = 2021;
+
 /// The lower edges of the stakes bins after the first (stakes from 0 to
 /// 0.25, 0.25 to 0.5, 0.5 to 0.75 and 0.75 up).
 pub const STAKES_EDGES: [f64; 3] = [0.25, 0.5, 0.75];
@@ -424,6 +429,9 @@ pub fn candidates<E>(
             continue;
         };
         for week in first..=last {
+            if year < FIRST_18_WEEK_SEASON && week == 17 {
+                continue;
+            }
             let games: Vec<_> = season
                 .regular_season()
                 .filter(|game| game.week == week && game.game_type == GameType::Regular)
