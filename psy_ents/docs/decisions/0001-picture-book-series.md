@@ -105,6 +105,10 @@ His answers and later rules, in the order he gave them:
     Then: "Let's do geocaching, but we don't need a tablet or computer in
     the actual story. Let's focus on the concepts of algorithms,
     cryptography, etc."
+18. **Plan checked, names kept (2026-12-22).** Asked if the version 2
+    plan was good to write from, Jim said "I think so". Asked about
+    renaming Go Scuba Diving and Go Storm Chasing: "No I like them as they
+    are."
 
 ## Choices Claude made that Jim has not confirmed
 
@@ -121,6 +125,8 @@ His answers and later rules, in the order he gave them:
 - In the version 2 plan: which discipline leads which book, the sixteen
   discipline names, the 68 new words, the 18 benched words, every story
   outline and the nod each book lends to the crossover Easter egg.
+- In the version 2 manuscripts: every verse, the human names, which ents
+  appear in which book, and where each hidden thing sits.
 - The ten words of each book, beyond the ones Jim named (gravity,
   momentum, tension and pulleys for book 1, pressure for book 11).
 
