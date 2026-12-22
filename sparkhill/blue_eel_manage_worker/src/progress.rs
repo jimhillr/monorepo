@@ -1,68 +1,87 @@
-//! What a learner's key, an expert's email and a tracing must be before
-//! the Worker uses them. Each check answers the sentence Blue Eel shows
-//! when it fails.
+//! The shape of a learner's practice as an expert or educator will see
+//! it: one finished tracing, its drawing, and the tries and passes on each
+//! letter or word. Decision 0005's device-keyed sharing used it, and the
+//! retired routes are gone (sparkhill decision 0006 items 4 and 5); the
+//! shape stays for the session progress work
+//! (`../issues/blue-eel-session-progress.md`), which sends practice under
+//! a guardian's learner session to the grants that cover it.
+//! `tests/progress-wire.json` holds an example of each.
 
-use sha2::{Digest, Sha256};
+use serde::{Deserialize, Serialize};
 
-use super::wire::{MAX_POINTS, Recording, Tracing};
+/// How many drawings of each letter or word are kept: the newest.
+pub const KEEP_PER_EXPRESSION: usize = 3;
 
-/// The scheme of the `Authorization` header Blue Eel sends.
-pub const SCHEME: &str = "Learner ";
+/// The most points one drawing may have.
+pub const MAX_POINTS: usize = 4000;
 
-/// The learner's ID from the `Authorization` header: the SHA-256 of their
-/// key, in hex. The key is 64 hex digits (32 random bytes made on the
-/// device); the Worker never keeps it, so a copy of the database can't
-/// act for a learner.
-#[must_use]
-pub fn learner_id(authorization: Option<&str>) -> Option<String> {
-    let key = authorization?.strip_prefix(SCHEME)?.trim();
-    let well_formed = key.len() == 64
-        && key
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
-    if !well_formed {
-        return None;
-    }
-    Some(hex(&Sha256::digest(key.as_bytes())))
+/// One finished tracing, as Blue Eel sends it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Tracing {
+    /// `letter`, `word` or `capital`.
+    pub level: String,
+    /// The letter or word traced.
+    pub expression: String,
+    /// Whether Blue Eel's check passed it.
+    pub passed: bool,
+    pub technique: String,
+    /// The lettering version the letters were shown at, `v2`.
+    pub lettering: String,
+    pub recording: Recording,
 }
 
-/// The short code the expert and the adult both see: the ID's first eight
-/// hex digits, as `ab12-cd34`.
-#[must_use]
-pub fn code(learner_id: &str) -> String {
-    let head: String = learner_id.chars().take(8).collect();
-    let (a, b) = head.split_at(head.len().min(4));
-    format!("{a}-{b}")
+/// The canvas's guide lines and the learner's points, and nothing else:
+/// any other field is dropped when it is read.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Recording {
+    pub boundary: Boundary,
+    pub path: Vec<Point>,
 }
 
-/// `bytes` in lowercase hex.
-pub(crate) fn hex(bytes: &[u8]) -> String {
-    use std::fmt::Write;
-    bytes.iter().fold(String::new(), |mut out, b| {
-        let _ = write!(out, "{b:02x}");
-        out
-    })
+/// The guide lines, in the canvas's CSS pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Boundary {
+    pub cap_line: f64,
+    pub mean_line: f64,
+    pub base_line: f64,
+    pub beard_line: f64,
+    pub bottom: f64,
 }
 
-/// An email as typed, trimmed and lower case, if it looks like one.
-///
-/// # Errors
-///
-/// The sentence Blue Eel shows when it doesn't.
-pub fn email(typed: &str) -> Result<String, &'static str> {
-    let email = typed.trim().to_lowercase();
-    let mut parts = email.split('@');
-    let ok = matches!(
-        (parts.next(), parts.next(), parts.next()),
-        (Some(user), Some(host), None)
-            if !user.is_empty() && host.contains('.') && !host.starts_with('.') && !host.ends_with('.')
-    ) && email.len() <= 254
-        && !email.chars().any(|c| c.is_whitespace() || c.is_control());
-    if ok {
-        Ok(email)
-    } else {
-        Err("that doesn't look like an email address")
-    }
+/// One point of the learner's drawing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+    /// `start` or `end` of a stroke; none in between.
+    #[serde(default, rename = "type", skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// Milliseconds since the learner started.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub t: Option<u64>,
+}
+
+/// How a learner did on one letter or word.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LetterProgress {
+    pub expression: String,
+    pub level: String,
+    pub tries: u64,
+    /// Tries Blue Eel's check passed.
+    pub passes: u64,
+    pub last_at: u64,
+}
+
+/// One kept drawing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SharedTracing {
+    pub expression: String,
+    pub at: u64,
+    pub passed: bool,
+    pub technique: String,
+    pub lettering: String,
+    pub recording: Recording,
 }
 
 /// A tracing Blue Eel may send: a known level, a letter or word of up to
@@ -119,49 +138,10 @@ fn recording(recording: &Recording) -> Result<(), &'static str> {
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
-    use super::super::wire::{Boundary, Point};
+mod tests {
     use super::*;
 
-    pub const KEY: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-
-    #[test]
-    fn a_key_is_64_hex_digits_and_only_its_hash_is_kept() {
-        let id = learner_id(Some(&format!("Learner {KEY}"))).unwrap();
-        assert_eq!(id.len(), 64);
-        assert!(!id.contains(KEY));
-        assert_eq!(code(&id).len(), 9);
-        assert_eq!(&code(&id)[4..5], "-");
-        for bad in [
-            None,
-            Some(KEY),
-            Some("Bearer 0123"),
-            Some("Learner 0123"),
-            Some(&format!("Learner {}", KEY.to_uppercase())),
-            Some(&format!("Learner {KEY}0")),
-        ] {
-            assert!(learner_id(bad.map(|s| s as &str)).is_none(), "{bad:?}");
-        }
-    }
-
-    #[test]
-    fn emails_are_trimmed_lower_case_and_plausible() {
-        assert_eq!(email(" Ana@Example.COM "), Ok("ana@example.com".into()));
-        for bad in [
-            "",
-            "ana",
-            "ana@",
-            "@example.com",
-            "a@b",
-            "a b@c.d",
-            "a@b@c.d",
-            "a@.com",
-        ] {
-            assert!(email(bad).is_err(), "{bad}");
-        }
-    }
-
-    pub fn sample(expression: &str) -> Tracing {
+    fn sample(expression: &str) -> Tracing {
         Tracing {
             level: "letter".into(),
             expression: expression.into(),
@@ -234,5 +214,29 @@ pub(crate) mod tests {
         let recording: Recording = serde_json::from_str(sent).unwrap();
         let kept = serde_json::to_string(&recording).unwrap();
         assert!(!kept.contains("Ada") && !kept.contains("hi") && !kept.contains("secret"));
+    }
+
+    /// Every example in `tests/progress-wire.json` reads as these types
+    /// and writes back the same.
+    #[test]
+    fn the_examples_round_trip() {
+        #[derive(Deserialize)]
+        struct Wire {
+            tracing: Tracing,
+            letters: Vec<LetterProgress>,
+            drawings: Vec<SharedTracing>,
+        }
+        let text = include_str!("../tests/progress-wire.json");
+        let wire: Wire = serde_json::from_str(text).unwrap();
+        assert!(tracing(&wire.tracing).is_ok());
+        assert_eq!(wire.letters[0].expression, "cat");
+        assert_eq!(wire.drawings[0].recording.path.len(), 3);
+        let raw: serde_json::Value = serde_json::from_str(text).unwrap();
+        assert_eq!(serde_json::to_value(&wire.tracing).unwrap(), raw["tracing"]);
+        assert_eq!(serde_json::to_value(&wire.letters).unwrap(), raw["letters"]);
+        assert_eq!(
+            serde_json::to_value(&wire.drawings).unwrap(),
+            raw["drawings"]
+        );
     }
 }

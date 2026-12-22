@@ -300,7 +300,7 @@ mod tests {
             &[
                 ">Privacy</h1>",
                 "What we keep when you add a learner",
-                "What is shared",
+                "Sharing practice with an expert",
                 "href=\"https://sparkhill.jimhillr.com\"",
             ],
             &[

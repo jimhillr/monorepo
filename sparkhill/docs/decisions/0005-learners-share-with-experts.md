@@ -1,7 +1,12 @@
 # 0005. A grown-up shares a learner's practice with an expert by email
 
-- Status: Proposed (Jim's ask in the project thread, 2026-12-13; accepted
-  when he approves its PR)
+- Status: Superseded by [decision 0006](0006-guardian-learner-expert-rights.md)
+  item 5 (2026-12-22): sharing is a grant a signed-in guardian approves,
+  confirmed by the consent form they sign. The device key, its routes,
+  rate limits and tables were removed, and the tables dropped
+  (`blue_eel_manage_worker/migrations/0011_blue_eel_no_device_sharing.sql`);
+  they held nothing, since `LEARNER_SHARING` was never on. Proposed
+  2026-12-13 (Jim's ask in the project thread).
 - Decided by: Jim
 - Date: 2026-12-13
 - Builds on: [decision 0002](0002-blue-eel-accounts-and-roles.md)

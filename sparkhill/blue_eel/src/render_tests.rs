@@ -283,13 +283,14 @@ fn the_compare_panel_gives_both_verdicts_and_saves_with_a_label() {
 }
 
 #[test]
-fn the_share_panel_says_what_is_shared_before_anything_is() {
+fn without_a_session_the_share_panel_says_where_sharing_is() {
     use crate::components::share_panel::{SharePanel, SharePanelProps};
     let html = Screen::new(
         SharePanel,
         SharePanelProps {
             learner: "Ada".into(),
             name: None,
+            session: None,
         },
         &[],
     )
@@ -298,17 +299,14 @@ fn the_share_panel_says_what_is_shared_before_anything_is() {
         &html,
         &[
             "Share with an expert",
-            "Nothing is shared until you do",
-            "What is shared",
-            "Never shared",
-            "the drawing",
-            "parent, guardian or teacher, and I agree",
-            "type=\"email\"",
+            "a parent or guardian shares it from their account",
+            "href=\"/sharing\"",
+            "Nothing is shared from this device.",
         ],
     );
-    // Share waits for the box to be ticked; no list before sharing.
-    assert!(html.contains(">Share</button>") && html.contains("disabled=true>Share"));
-    assert!(!html.contains(">Remove</button>"));
+    // Decision 0005's device sharing is gone: no form, no tick box.
+    assert!(!html.contains("type=\"email\"") && !html.contains(">Ask</button>"));
+    assert!(!html.contains("I agree"));
 }
 
 #[test]
@@ -344,6 +342,7 @@ fn the_share_panel_never_names_the_default_learner() {
         SharePanelProps {
             learner: crate::progress::DEFAULT_LEARNER.into(),
             name: None,
+            session: None,
         },
         &[],
     )

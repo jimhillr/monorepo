@@ -2,8 +2,8 @@
 # Run with: mise run <task>
 # The design system look (src/look.rs) links its tokens and base CSS.
 # affected-by: ../../design_system
-# The sharing and guardian tests (e2e/sharing.spec.ts,
-# e2e/guardian-worker.spec.ts) run the API Worker under
+# The guardian and expert tests (e2e/guardian-worker.spec.ts,
+# e2e/journey-*.spec.ts) run the API Worker under
 # wrangler dev, so a change to it runs this project's Playwright tests.
 # affected-by: ../blue_eel_manage_worker
 # The guardian test (e2e/guardian-worker.spec.ts) signs its tokens with
@@ -17,7 +17,7 @@ rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-un
 cargo-binstall = "latest"
 node = "24"
 "cargo:dioxus-cli" = "0.7.10"  # must match dioxus in Cargo.lock
-# The API Worker for e2e/sharing.spec.ts (as in ../blue_eel_manage_worker).
+# The API Worker for the guardian and expert e2e tests (as in ../blue_eel_manage_worker).
 "npm:wrangler" = "4"
 "cargo:worker-build" = "0.9.0"
 

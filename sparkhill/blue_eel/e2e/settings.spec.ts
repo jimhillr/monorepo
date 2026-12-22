@@ -64,12 +64,12 @@ test('Practice settings has Student, Sequence and Technique, and no upload switc
   await expect(panel.getByLabel('Sequence')).toBeVisible();
   await expect(panel.getByLabel('Technique')).toHaveValue('Tracing');
   await expect(panel.getByText(/upload/i)).toHaveCount(0);
-  // The only checkbox is the grown-up's agreement to share with an expert
-  // (sparkhill decision 0005), unticked, and Share waits for it.
+  // No device sharing (decision 0005, retired 2026-12-22): without a
+  // guardian's session the panel only says where sharing is.
   const share = panel.getByRole('region', { name: 'Share with an expert' });
-  await expect(panel.getByRole('checkbox')).toHaveCount(1);
-  await expect(share.getByRole('checkbox')).not.toBeChecked();
-  await expect(share.getByRole('button', { name: 'Share' })).toBeDisabled();
+  await expect(panel.getByRole('checkbox')).toHaveCount(0);
+  await expect(share.getByRole('link', { name: 'Sharing' })).toBeVisible();
+  await expect(share.getByRole('textbox')).toHaveCount(0);
 });
 
 test('a sequence practices only its letters, and its words on the word level @smoke @req:SPRK-008 @eval:sequence-in-the-browser', async ({ page }) => {

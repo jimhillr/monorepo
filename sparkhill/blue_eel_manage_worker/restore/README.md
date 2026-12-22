@@ -25,7 +25,7 @@ B step 2 or 3).
 1. **Stop the Worker's guardian routes.** Open a PR setting
    `GUARDIAN_SIGN_UP = "off"` in [`wrangler.toml`](../wrangler.toml)
    (every guardian, session and `/join` call then answers 503);
-   `LEARNER_SHARING` stays as it is (`off` until rights phase 3). This
+   `LEARNER_SHARING` stays as it is (`off` until Jim turns sharing on). This
    is DR case B step 1 for Blue Eel. Wait until the deploy is live.
 2. **Save the history as it is now**, before anything is restored:
 

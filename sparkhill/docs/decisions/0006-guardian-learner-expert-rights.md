@@ -213,8 +213,8 @@ flowchart LR
      is checked against a guardian who owns the learner and their
      consent level, and removing the learner ends the session at once.
  Without a signed-in guardian, Blue Eel works as today, device
-   only (level 0). Decision 0005's device key goes the same way when its
-   Share panel becomes a request (phase 3).
+   only (level 0). Decision 0005's device key went the same way when its
+   Share panel became a request (phase 3, 2026-12-22).
 
 5. **Every grant is approved by a guardian, scoped and expires.** A grant
    is a row: learner, grantee `sub`, kind (`expert` or `educator`),

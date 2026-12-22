@@ -428,13 +428,6 @@ grep = "@eval:forget-a-learner-in-the-browser"
 description = "Forget this learner in Practice settings asks first, then removes that learner's progress, place, modes and saved name from the device and keeps every other learner's and the device's settings (SPK-T17)."
 
 [[eval]]
-id = "forget-a-learner-stops-sharing-first"
-requirement = "SPRK-006"
-stages = ["ci"]
-kind = "cargo"
-filter = "a_learner_sharing_with_an_expert_stops_sharing_before_being_forgotten"
-
-[[eval]]
 id = "connects-only-to-itself-live"
 requirement = "SPRK-006"
 stages = ["cd"]
@@ -804,73 +797,65 @@ path = "/experts"
 asset_contains = "fnv1a64:930e79340e08aec1"
 description = "The live Blue Eel bundle, which serves the experts' pages at /experts since the management app moved in, carries v2 (ideal)'s lettering.json, so the deployed pages have the letters they name."
 
-# SPRK-017: A grown-up chooses which expert sees a learner's practice
+# SPRK-017: A guardian chooses which expert sees a learner's practice
 
 [[eval]]
 id = "sharing-nothing-until-a-grown-up-shares"
 requirement = "SPRK-017"
 stages = ["ci"]
 kind = "cargo"
-filter = "nothing_is_shared_and_nothing_kept_until_an_adult_shares"
-description = "Before a grown-up shares, the Worker keeps no tracing or count and no expert sees the learner."
+filter = "nothing_is_shared_without_consent_or_the_current_notice"
+description = "Nothing is shared until a guardian approves under the current learner notice and the expert or educator confirms the consent form the guardian signed."
 
 [[eval]]
 id = "sharing-only-appointed-experts-with-agreement"
 requirement = "SPRK-017"
 stages = ["ci"]
 kind = "cargo"
-filter = "sharing_needs_the_adults_agreement_and_an_appointed_experts_email"
-description = "A grant needs the grown-up's ticked agreement and an appointed domain expert's email; anything else is refused and nothing is recorded."
+filter = "only_an_appointed_expert_past_the_agreement_receives_and_never_the_admin"
+description = "Only an appointed domain expert past the expert agreement receives a grant, never the admin; anything else is refused and nothing is recorded."
 
 [[eval]]
 id = "sharing-nobody-else-sees-a-learner"
 requirement = "SPRK-017"
 stages = ["ci"]
 kind = "cargo"
-filter = "nobody_else_sees_a_learner"
-description = "The admin and other adults never see a learner shared with another expert, nor their drawings."
+filter = "a_guardian_shares_with_an_expert_who_opens_the_learner_into_the_history"
+description = "Only the expert a guardian shared a learner with opens them, into the learner's history; anyone else is answered as if the grant didn't exist."
 
 [[eval]]
 id = "sharing-removal-deletes"
 requirement = "SPRK-017"
 stages = ["ci"]
 kind = "cargo"
-filter = "removing_the_last_expert_deletes_what_was_shared"
-description = "Removing the last expert ends access at once and deletes the learner's counts and drawings."
+filter = "a_guardian_renews_and_a_guardian_or_the_expert_revokes"
+description = "A guardian or the expert ends a share at once."
 
 [[eval]]
 id = "sharing-plain-list-before-share"
 requirement = "SPRK-017"
 stages = ["ci"]
 kind = "cargo"
-filter = "the_share_panel_says_what_is_shared_before_anything_is"
-description = "Blue Eel's settings show the plain list of what is shared, and Share waits for the grown-up's agreement."
+filter = "the_share_panel_asks_during_a_session_and_the_guardian_answers"
+description = "Blue Eel's Share panel only asks, during the guardian's learner session; the guardian approves or declines in guardian mode."
 
 [[eval]]
 id = "sharing-sends-no-name"
 requirement = "SPRK-017"
 stages = ["ci"]
 kind = "cargo"
-filter = "a_tracing_sends_only_the_lines_and_the_points"
-description = "A shared tracing carries only the letter, the verdict and the drawing's lines and points, never the learner's name."
+filter = "an_ask_names_the_learner_by_id_and_asks_for_progress_and_drawings"
+description = "The Share panel's request names the learner by ID, never by name, with no device key."
 
 [[eval]]
-id = "sharing-end-to-end"
-requirement = "SPRK-017"
-stages = ["ci"]
-kind = "playwright"
-grep = "@eval:sharing-end-to-end"
-description = "Blue Eel shares a learner with an appointed expert through the real Worker under wrangler dev: the Worker keeps the count and drawing under the learner's hashed key, no request carries the learner's name, and Stop sharing deletes it all."
-
-[[eval]]
-id = "sharing-live-learners-refuses-strangers"
+id = "sharing-no-device-routes-live"
 requirement = "SPRK-017"
 stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_manage_worker"
-path = "/api/learners"
-status = 401
-description = "The live Learners route answers 401 without an expert's token, so nobody unsigned sees a learner."
+path = "/api/learner/grants"
+status = 404
+description = "Decision 0005's device-keyed sharing route is gone from the live Worker (retired 2026-12-22)."
 
 # SPRK-018: Search engines and agents can read every page
 

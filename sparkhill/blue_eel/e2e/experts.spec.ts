@@ -61,7 +61,7 @@ test('a guest no longer sees the experts\' modes, and an expert finds them in th
   await expect(panel.getByLabel('Technique')).toBeVisible();
   await expect(panel.getByRole('group', { name: 'For domain experts' })).toHaveCount(0);
   await expect(panel.locator('select[name="tracing-check"]')).toHaveCount(0);
-  // A guest keeps sharing with an expert here (phase 2).
+  // A guest sees where sharing with an expert is.
   await expect(panel.getByRole('region', { name: 'Share with an expert' })).toBeVisible();
 
   await signInAsExpert(page);

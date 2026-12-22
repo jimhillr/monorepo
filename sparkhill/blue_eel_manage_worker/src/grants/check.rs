@@ -1,7 +1,28 @@
-//! The plain checks grants make: which scopes a kind may hold, how long a
-//! grant lasts, and how scopes are kept.
+//! The plain checks grants make: an email as typed, which scopes a kind
+//! may hold, how long a grant lasts, and how scopes are kept.
 
 use super::wire::{EXPERT_SECONDS, Kind, LONGEST_SECONDS, Scope};
+
+/// An email as typed, trimmed and lower case, if it looks like one.
+///
+/// # Errors
+///
+/// The sentence Blue Eel shows when it doesn't.
+pub fn email(typed: &str) -> Result<String, &'static str> {
+    let email = typed.trim().to_lowercase();
+    let mut parts = email.split('@');
+    let ok = matches!(
+        (parts.next(), parts.next(), parts.next()),
+        (Some(user), Some(host), None)
+            if !user.is_empty() && host.contains('.') && !host.starts_with('.') && !host.ends_with('.')
+    ) && email.len() <= 254
+        && !email.chars().any(|c| c.is_whitespace() || c.is_control());
+    if ok {
+        Ok(email)
+    } else {
+        Err("that doesn't look like an email address")
+    }
+}
 
 /// `scopes`, sorted and without repeats, if `kind` may hold them: at
 /// least one, and `programs` for educators only.
@@ -158,6 +179,23 @@ mod tests {
         assert_eq!(read(&kept(&sorted)), sorted);
         assert_eq!(kept(&sorted), "progress,drawings,programs");
         assert_eq!(read("progress,unknown"), [Scope::Progress]);
+    }
+
+    #[test]
+    fn emails_are_trimmed_lower_case_and_plausible() {
+        assert_eq!(email(" Ana@Example.COM "), Ok("ana@example.com".into()));
+        for bad in [
+            "",
+            "ana",
+            "ana@",
+            "@example.com",
+            "a@b",
+            "a b@c.d",
+            "a@b@c.d",
+            "a@.com",
+        ] {
+            assert!(email(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

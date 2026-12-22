@@ -273,17 +273,14 @@ or reuses one already running. It saves a JSON report in
 skips the tests with a note, and without Playwright's own browser it uses
 the machine's Chromium and leaves `@network` tests to PR CI.
 
-`e2e/sharing.spec.ts` shares a learner with an expert end to end (sparkhill
-decision 0005, SPRK-017) against the real API Worker: it builds
-`../blue_eel_manage_worker` and runs it under `wrangler dev` with
-`LEARNER_SHARING` on and a local D1 holding one appointed expert
-(`e2e/manage-worker.ts`), and sends Blue Eel's calls to the live
-management origin there instead. It needs `wrangler` and `worker-build`,
-which this project's `mise.toml` installs; without them it fails in CI and
-is skipped anywhere else.
-
-`e2e/guardian-worker.spec.ts` does the same for a guardian (sparkhill
-decision 0006): the Worker runs with `GUARDIAN_SIGN_UP` on and checks real
+`e2e/guardian-worker.spec.ts` runs a guardian end to end (sparkhill
+decision 0006) against the real API Worker: it builds
+`../blue_eel_manage_worker` and runs it under `wrangler dev` with a local
+D1 holding one appointed expert (`e2e/manage-worker.ts`), and sends Blue
+Eel's calls to the live API origin there instead. It needs `wrangler` and
+`worker-build`, which this project's `mise.toml` installs; without them it
+fails in CI and is skipped anywhere else. The Worker runs with
+`GUARDIAN_SIGN_UP` on and checks real
 RS256 tokens from auth_sdk's stand-in tenant (`e2e/test-tenant.ts`), so a
 new adult signs in, adds a learner and starts their session, and someone
 who answers as a child is kept out, with the Worker's D1 checked each time.

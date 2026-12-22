@@ -1,16 +1,30 @@
 //! What every answer carries and the rate limits in front of the signed-in
 //! routes and the status paths. Plain Rust, so `cargo test` checks it.
 //!
-//! The learner routes, which need no account, have their own per-key and
-//! per-IP limits in [`crate::learners::limit`] (threat SPK-T9). The rest
-//! need an Auth0 token, but checking one costs a fetch of the tenant's keys
-//! (cached) and a signature check, and anyone can send a forged one, so a
-//! per-IP limit holds them back before the token is read (threat SPK-T16).
-//! The status paths need nothing at all, and `/readyz` and `/healthz` read
-//! D1, so they get a tighter one (deploy decision 0002 point 8).
+//! The signed-in routes need an Auth0 token, but checking one costs a
+//! fetch of the tenant's keys (cached) and a signature check, and anyone
+//! can send a forged one, so a per-IP limit holds them back before the
+//! token is read (threat SPK-T16). The status paths need nothing at all,
+//! and `/readyz` and `/healthz` read D1, so they get a tighter one (deploy
+//! decision 0002 point 8). The limiter is told a hash of the address,
+//! never the address itself ([`ip_of`]).
 
 use crate::api::{ApiResponse, Route};
-use crate::learners::limit::{Limiter, ip_of};
+
+/// A rate limiter: whether one more call under `key` is allowed now.
+#[allow(async_fn_in_trait)] // Only this crate implements it, on one thread.
+pub trait Limiter {
+    /// `Some(true)` to go ahead, `Some(false)` when the limit is reached,
+    /// `None` when the limiter couldn't answer.
+    async fn allow(&self, key: &str) -> Option<bool>;
+}
+
+/// The per-IP limiter's key for the address `ip`: its SHA-256, so the
+/// address itself goes nowhere.
+#[must_use]
+pub fn ip_of(ip: &str) -> String {
+    format!("ip:{}", crate::guardians::check::hash(ip.trim()))
+}
 
 /// Headers on every answer the Worker writes (security rule 3). It answers
 /// JSON and plain text only, never a page, so nothing may run in, load

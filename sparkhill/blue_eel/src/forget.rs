@@ -9,13 +9,14 @@
 //! - `blueeel.progress.<level>.<learner>` and `...#<sequence>` (`progress.rs`)
 //! - `blueeel.place.<learner>` (`place.rs`)
 //! - `blueeel.mode.<mode>.<learner>` (`modes.rs`)
-//! - `blueeel.share.<learner>` (`share.rs`)
+//! - `blueeel.share.<learner>`, a key decision 0005's retired device
+//!   sharing kept
 //! - `blueeel.learner`, when it names this learner (`progress::LEARNER_KEY`)
 //!
-//! A learner sharing with an expert stops sharing first (`share::STOP`),
-//! which deletes what was shared; once the sharing key is gone nothing
-//! could stop it. A signed-in learner's data on Blue Eel's server is
-//! separate (sparkhill rights phase 2).
+//! A signed-in learner's data on Blue Eel's server, and anything a
+//! guardian shared with an expert, is separate: the guardian sees and
+//! deletes it on the learner's Data page and under Sharing (sparkhill
+//! rights phases 2 and 3).
 
 use crate::progress::{LEARNER_KEY, js_string};
 
@@ -45,17 +46,6 @@ pub fn belongs(key: &str, learner: &str) -> bool {
         }
     }
     false
-}
-
-/// JavaScript that returns `"true"` when `learner` shares with an expert
-/// from this device (`share.rs` keeps `{"key": ..., "on": true}`), so
-/// sharing has to stop before the learner is forgotten.
-#[must_use]
-pub fn sharing_js(learner: &str) -> String {
-    format!(
-        "try {{ const s = JSON.parse(localStorage.getItem({}) || 'null'); return s && s.key && s.on ? 'true' : 'false'; }} catch (e) {{ return 'false'; }}",
-        js_string(&crate::share::storage_key(learner))
-    )
 }
 
 /// JavaScript that removes every key [`belongs`] to `learner`, and the
@@ -148,10 +138,5 @@ mod tests {
             js.contains("if (current === learner) keys.push(\"blueeel.learner\")"),
             "{js}"
         );
-    }
-
-    #[test]
-    fn sharing_is_read_from_the_learner_s_share_key() {
-        assert!(sharing_js("Ada").contains(r#"localStorage.getItem("blueeel.share.Ada")"#));
     }
 }

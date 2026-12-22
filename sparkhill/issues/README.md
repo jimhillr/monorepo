@@ -28,10 +28,10 @@ informs when they go on for everyone. Those flags need
    3. Guardian: rights phase 2, data rights, is built (the **Data**
       page).
    4. Guardian, expert and learner sharing: rights phase 3's API
-      and Blue Eel pages and the signed consent form are built;
-      [retiring device sharing](blue-eel-rights-3-retire-device-sharing.md)
-      remains, with the [site pass](blue-eel-api-site-pass.md) before
-      `LEARNER_SHARING` turns on.
+      and Blue Eel pages and the signed consent form are built, and
+      decision 0005's device sharing is retired (2026-12-22);
+      [practice for grant holders](blue-eel-session-progress.md) remains
+      before `LEARNER_SHARING` turns on.
    5. Guardian: [rights phase 4](blue-eel-rights-4-retention.md),
       retention and guardian emails.
    6. Educator: [educators and programs](blue-eel-accounts-educators-and-programs.md),

@@ -7,9 +7,9 @@
 # experts' own data to Blue Eel's own pages, never to anyone else, and
 # nothing here can be bought. Each one already checks a caller the site
 # alone has: an adult's Auth0 token for Blue Eel's API (the sign-in pass,
-# point 10) or a learner's key, and the browser's origin against
-# LEARNER_ORIGINS. The learner routes take the Turnstile site pass once
-# sharing is switched on (sparkhill/issues/blue-eel-api-site-pass.md).
+# point 10), and the browser's origin against LEARNER_ORIGINS. Decision
+# 0005's device-keyed learner routes, which needed a Turnstile site pass,
+# were retired on 2026-12-22.
 #
 # The Worker jimhillr-blue-eel-api answers at the host below (2026-12-19,
 # standards decision 0044 item 6), and nowhere else.
@@ -49,12 +49,6 @@ sources = []
 notes = "Sign-in pass, appointed experts and the admin: their uploaded tracings."
 
 [[endpoint]]
-path = "/api/learners"
-access = "site-only"
-sources = []
-notes = "Sign-in pass, appointed experts: the learners sharing with them."
-
-[[endpoint]]
 path = "/api/guardian"
 access = "site-only"
 sources = []
@@ -67,13 +61,7 @@ sources = []
 notes = "Sign-in pass with a verified email: a guardian's timed learner session."
 
 [[endpoint]]
-path = "/api/learner/grants"
+path = "/api/grants"
 access = "site-only"
 sources = []
-notes = "A learner's key from Blue Eel's origins, while LEARNER_SHARING is on (off today); the site pass comes with sharing."
-
-[[endpoint]]
-path = "/api/learner/tracings"
-access = "site-only"
-sources = []
-notes = "A learner's key from Blue Eel's origins, while LEARNER_SHARING is on (off today); the site pass comes with sharing."
+notes = "Sign-in pass with a verified email, while LEARNER_SHARING is on (off today): a guardian's shares and requests, and an expert's or educator's held learners."

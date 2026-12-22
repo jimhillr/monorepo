@@ -689,30 +689,23 @@ fn wrong_codes(
     Ok(())
 }
 
-/// One device flooding Blue Eel's learner route meets the Workers rate
-/// limiting binding (threat SPK-T9), and the next device still gets in.
-fn flood(port: u16, failures: &mut Vec<String>) -> Result<()> {
-    let device = |n: u8| {
-        vec![
-            format!("Authorization: Learner {}", format!("{n:02x}").repeat(32)),
-            "Origin: https://blue-eel.jimhillr.com".to_owned(),
-        ]
-    };
-    // The limit counts in fixed minutes, so a minute may turn over once
-    // during the flood: within twice the limit a 429 must come.
-    let flooding = device(1);
-    let mut statuses = Vec::new();
-    while statuses.len() < 61 && statuses.last() != Some(&429) {
-        statuses.push(request(port, "GET", "/api/learner/grants", &flooding)?.0);
-    }
-    if statuses[..30].iter().any(|s| *s != 200) || statuses.last() != Some(&429) {
-        failures.push(format!(
-            "flood: want 30 answers, then a 429 within the next 31, got {statuses:?}"
-        ));
-    }
-    let (status, body) = request(port, "GET", "/api/learner/grants", &device(2))?;
-    if status != 200 || !body.contains(r#""experts":[]"#) {
-        failures.push(format!("flood, next device: got {status} '{body}'"));
+/// Decision 0005's device-keyed routes are gone (retired 2026-12-22,
+/// sparkhill decision 0006 items 4 and 5): a device key gets a 404, even
+/// with sharing on.
+fn no_device_sharing(port: u16, failures: &mut Vec<String>) -> Result<()> {
+    let device = vec![
+        format!("Authorization: Learner {}", "01".repeat(32)),
+        "Origin: https://blue-eel.jimhillr.com".to_owned(),
+    ];
+    for (method, path) in [
+        ("GET", "/api/learner/grants"),
+        ("POST", "/api/learner/tracings"),
+        ("GET", "/api/learners"),
+    ] {
+        let (status, _) = request(port, method, path, &device)?;
+        if status != 404 {
+            failures.push(format!("{method} {path}: want 404, got {status}"));
+        }
     }
     Ok(())
 }
@@ -861,7 +854,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
     feedback(port, &dir, &owner, &mut failures)?;
     let accept = guardians(port, &dir, &owner, &mut failures)?;
     wrong_codes(port, &dir, &owner, &accept, &mut failures)?;
-    flood(port, &mut failures)?;
+    no_device_sharing(port, &mut failures)?;
     status(port, &mut failures)?;
     assert!(
         failures.is_empty(),

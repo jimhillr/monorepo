@@ -65,7 +65,6 @@ fn every_route_that_reads_a_token_is_limited_and_no_other() {
         Route::AccessRequest,
         Route::Feedback,
         Route::Tracings,
-        Route::Learners,
         Route::Guardian,
         Route::Grants,
         Route::LearnerSession,
@@ -74,9 +73,7 @@ fn every_route_that_reads_a_token_is_limited_and_no_other() {
     }
     for route in [
         Route::Health,
-        Route::LearnerGrants,
-        Route::LearnerTracings,
-        Route::LearnerPreflight,
+        Route::Preflight,
         Route::WrongMethod,
         Route::NotFound,
     ] {

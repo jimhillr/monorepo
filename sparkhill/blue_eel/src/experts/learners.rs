@@ -1,18 +1,12 @@
-//! The Learners page (sparkhill decision 0005): the learners whose
-//! grown-ups shared their practice with the signed-in expert, by code,
-//! never by name. Each shows how they did on every letter and word since
-//! they shared, and on request the newest drawings of each. A learner
-//! appears only after an adult on their device types this expert's email
-//! in Blue Eel's settings; removing the expert there takes them off at
-//! once.
+//! The Learners page: the learners guardians share with the signed-in
+//! expert through grants they approve (sparkhill decision 0006 item 5,
+//! rights phase 3), each by the nickname and picture the guardian gave
+//! them, and the follow link the expert hands to a family. Decision
+//! 0005's device-keyed sharing, where an adult on a tablet typed the
+//! expert's email, is retired.
 
 pub(crate) mod client;
-pub mod drawing;
 pub mod held;
 mod view;
-pub mod wire;
 
 pub use view::LearnersView;
-
-#[cfg(test)]
-mod tests;

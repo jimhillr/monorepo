@@ -6,11 +6,11 @@ import { join, resolve } from 'node:path';
 
 /**
  * Blue Eel's API Worker (../blue_eel_manage_worker) under `wrangler dev`,
- * for the end-to-end sharing and guardian tests. Set up the way its own
+ * for the end-to-end guardian and expert tests. Set up the way its own
  * tests/e2e.rs does: built with worker-build, a stand-in assets folder, the
  * admin's relationship, and a local D1 with `migrations/` applied and one
- * appointed domain expert. Learner sharing (sparkhill decision 0005) is
- * turned on, for this run only, for Blue Eel's dev origin.
+ * appointed domain expert. Learner sharing (sparkhill decision 0006 item
+ * 5) is turned on, for this run only, for Blue Eel's dev origin.
  */
 
 /** The Worker's project folder, whose wrangler.toml and migrations are used. */

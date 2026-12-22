@@ -28,7 +28,7 @@ pub mod feedback;
 pub mod grants;
 pub mod guard;
 pub mod guardians;
-pub mod learners;
+pub mod progress;
 pub mod sessions;
 pub mod status;
 pub mod tracings;
@@ -36,7 +36,7 @@ pub mod tracings;
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
-    use crate::{access, api, grants, guard, guardians, learners, sessions, status};
+    use crate::{access, api, grants, guard, guardians, sessions, status};
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
     use product_db::ProductDb;
@@ -77,8 +77,8 @@ mod worker_glue {
         if route == api::Route::Join {
             return join_call(req, &env, ip.as_deref()).await;
         }
-        if route.is_learners() {
-            return learner_call(req, &env, route, &method).await;
+        if route == api::Route::Preflight {
+            return preflight(&req, &env);
         }
         // The experts' pages are in Blue Eel (standards decision 0044):
         // its origin gets the CORS headers, any other site's browser a 403.
@@ -193,68 +193,24 @@ mod worker_glue {
         respond(answer, &headers)
     }
 
-    /// One of Blue Eel's calls (sparkhill decision 0005): from Blue Eel's
-    /// origin, with a learner's key, while `LEARNER_SHARING` is `on`.
-    async fn learner_call(
-        mut req: Request,
-        env: &Env,
-        route: api::Route,
-        method: &str,
-    ) -> Result<Response> {
+    /// Blue Eel's browser asking before a call from Blue Eel's origin: the
+    /// CORS headers, or the 403 for any other site's browser.
+    fn preflight(req: &Request, env: &Env) -> Result<Response> {
         let headers = Headers::new();
-        if let Some(refused) = cors(&req, env, &headers)? {
+        if let Some(refused) = cors(req, env, &headers)? {
             return Ok(refused);
         }
-        let sharing_on = env
-            .var("LEARNER_SHARING")
-            .is_ok_and(|v| v.to_string() == "on");
-        let authorization = req.headers().get("authorization").ok().flatten();
-        let learner = learners::check::learner_id(authorization.as_deref());
-        if sharing_on && route != api::Route::LearnerPreflight {
-            // Before anything is read (threat SPK-T9).
-            let ip = req.headers().get("cf-connecting-ip").ok().flatten();
-            let by_key = Binding(env.rate_limiter(learners::limit::KEY_LIMITER).ok());
-            let by_ip = Binding(env.rate_limiter(learners::limit::IP_LIMITER).ok());
-            if let Some(refused) =
-                learners::limit::check(&by_key, &by_ip, learner.as_deref(), ip.as_deref()).await
-            {
-                worker::console_log!("refused a learner call: {}", refused.status);
-                return respond(refused, &headers);
-            }
-        }
-        let ready = sharing_on && learner.is_some();
-        let body = if ready && route.takes_body() {
-            req.text().await.unwrap_or_default()
-        } else {
-            String::new()
+        let empty = api::ApiResponse {
+            status: 204,
+            body: String::new(),
         };
-        let access = if ready && route == api::Route::LearnerGrants {
-            load(env)
-        } else {
-            None
-        };
-        let db = if ready { open_db(env) } else { None };
-        let call = api::Call {
-            route,
-            method,
-            body: &body,
-            now: worker::Date::now().as_millis() / 1000,
-        };
-        let answer = api::answer_learner(
-            call,
-            learner.as_deref(),
-            sharing_on,
-            access.as_ref(),
-            db.as_ref(),
-        )
-        .await;
-        respond(answer, &headers)
+        respond(empty, &headers)
     }
 
     /// A Workers rate limiting binding, `None` when it is missing.
     struct Binding(Option<worker::RateLimiter>);
 
-    impl learners::limit::Limiter for Binding {
+    impl guard::Limiter for Binding {
         async fn allow(&self, key: &str) -> Option<bool> {
             let limiter = self.0.as_ref()?;
             limiter.limit(key.to_owned()).await.ok().map(|o| o.success)
@@ -527,8 +483,6 @@ mod worker_glue {
                 [
                     guard::ADULT_LIMITER,
                     guard::STATUS_LIMITER,
-                    learners::limit::KEY_LIMITER,
-                    learners::limit::IP_LIMITER,
                     guardians::join::JOIN_LIMITER,
                 ]
                 .iter()

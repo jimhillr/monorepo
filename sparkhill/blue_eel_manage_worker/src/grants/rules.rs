@@ -77,7 +77,7 @@ pub(crate) async fn expert_by_email<S: AccessStore>(
     access: &Access<S>,
     email: &str,
 ) -> Result<String, ApiResponse> {
-    let email = crate::learners::check::email(email).map_err(|w| ApiResponse::error(400, w))?;
+    let email = super::check::email(email).map_err(|w| ApiResponse::error(400, w))?;
     let appointed = access
         .store()
         .appointments()

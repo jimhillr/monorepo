@@ -39,8 +39,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # The guardian's export (src/guardians/export.rs) travels as base64 in JSON.
 base64 = "0.23"
-# A learner is the SHA-256 of the random key on their device (sparkhill
-# decision 0005): the Worker never keeps the key itself.
+# One-way fingerprints: invite and link codes, rate-limited addresses,
+# signed consent forms.
 sha2 = "0.11"
 # Signed consent forms (src/grants/forms.rs): each is sealed with
 # AES-256-GCM under a key used once, and that key with `seal` above

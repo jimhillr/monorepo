@@ -125,13 +125,12 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
                     "Save"
                 }
             }
-            // Sharing with an expert, for the learner as saved (a new
-            // Student name is shared after Save). A guardian shares from
-            // the Sharing view (sparkhill decision 0007 item 3); a guest
-            // keeps it here, so a learner already sharing from this device
-            // carries on.
+            // Asking to share with an expert (`share.rs`): during a
+            // guardian's learner session, a request for the session's
+            // learner that the guardian approves under Sharing; otherwise
+            // where sharing is.
             if let Some(learner) = saved_learner() {
-                super::share_panel::SharePanel { key: "{learner}", learner }
+                super::share_panel::SharePanel { key: "{learner}", learner, session: running() }
             }
             // Forgetting the learner as saved (`forget.rs`); a guardian's
             // session learner is never forgotten here.

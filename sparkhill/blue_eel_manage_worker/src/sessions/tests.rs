@@ -186,5 +186,5 @@ fn only_the_offered_lengths_and_verified_guardians() {
     let extra = format!(r#"{{"action":"start","learner":"{robin}","minutes":15,"name":"Robin"}}"#);
     assert_eq!(call(&db, PAT, "POST", &extra, NOW).status, 400);
     assert!(db.count("blue_eel_learner_history") > 0);
-    assert!(!db.history().iter().any(|row| row.contains("Robin")));
+    assert!(!db.events().iter().any(|row| row.contains("Robin")));
 }

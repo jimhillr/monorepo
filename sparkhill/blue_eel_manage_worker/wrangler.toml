@@ -45,15 +45,15 @@ run_worker_first = [
 [vars]
 AUTH0_ISSUER = "https://account.jimhillr.com/"
 AUTH0_AUDIENCE = "https://jimhillr-blue-eel-manage.pages.dev/api"
-# Learners sharing with an expert (sparkhill decision 0005). Off until a
-# verified guardian approves each share (sparkhill decision 0006 phase 3):
-# sharing discloses a learner's practice to someone outside the family,
-# which needs verifiable parental consent (COPPA) that the tick box on
-# the tablet is not. The lawyer review (HUM-EQXE) is pending, not
-# blocking, and sets which consent method phase 3 uses. While off, Blue
-# Eel's calls answer 503 and nothing about a learner is kept.
+# Sharing a learner with an expert or educator through a grant a guardian
+# approves (sparkhill decision 0006 item 5, rights phase 3; src/grants.rs).
+# Sharing discloses a learner's practice to someone outside the family,
+# which needs verifiable parental consent (COPPA): a consent form the
+# guardian signs (Jim, 2026-12-21). The lawyer review (HUM-EQXE) is
+# pending, not blocking. While off, /api/grants answers 503 and nothing
+# about a learner is shared.
 # LEARNER_ORIGINS are the only sites whose browsers may call this Worker:
-# the learner routes, sessions, guardian mode (sparkhill decision 0006
+# sessions, grants, guardian mode (sparkhill decision 0006
 # item 13) and the experts' pages (standards decision 0044). Blue Eel's
 # two hosts.
 LEARNER_SHARING = "off"
@@ -68,29 +68,11 @@ LEARNER_ORIGINS = "https://blue-eel.jimhillr.com https://jimhillr-blue-eel.pages
 # needs-human PR.
 GUARDIAN_SIGN_UP = "on"
 
-# Rate limits on Blue Eel's learner routes, which need no account (threat
-# SPK-T9, src/learners/limit.rs). The binding is free on every plan;
-# periods must be 10 or 60 seconds, and counts are per Cloudflare
-# location. Namespaces are per account: telemetry and sponsor hold 1001
-# and 1002.
-# One learner's device: a tracing every two seconds.
-[[ratelimits]]
-name = "LEARNER_KEY_LIMITER"
-namespace_id = "1003"
-
-  [ratelimits.simple]
-  limit = 30
-  period = 60
-
-# One IP address, whatever keys it makes up: a classroom of tablets.
-[[ratelimits]]
-name = "LEARNER_IP_LIMITER"
-namespace_id = "1004"
-
-  [ratelimits.simple]
-  limit = 300
-  period = 60
-
+# Rate limits (src/guard.rs). The binding is free on every plan; periods
+# must be 10 or 60 seconds, and counts are per Cloudflare location.
+# Namespaces are per account: telemetry and sponsor hold 1001 and 1002;
+# 1003 and 1004 held decision 0005's learner-key limits, retired with
+# device-keyed sharing (2026-12-22).
 # One IP address on the routes that need a signed-in adult, before the
 # token is read (threat SPK-T16, src/guard.rs): the experts' and admin's
 # pages, guardian mode and learner sessions.

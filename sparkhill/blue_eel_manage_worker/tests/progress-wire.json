@@ -1,0 +1,34 @@
+{
+  "tracing": {
+    "level": "letter",
+    "expression": "a",
+    "passed": true,
+    "technique": "Tracing",
+    "lettering": "v2 (ideal)",
+    "recording": {
+      "boundary": { "capLine": 10.0, "meanLine": 40.0, "baseLine": 70.0, "beardLine": 100.0, "bottom": 120.0 },
+      "path": [ { "x": 20.0, "y": 40.0, "type": "start", "t": 0 }, { "x": 40.0, "y": 70.0, "type": "end", "t": 130 } ]
+    }
+  },
+  "letters": [
+    { "expression": "cat", "level": "word", "tries": 2, "passes": 1, "last_at": 1797037200 },
+    { "expression": "a", "level": "letter", "tries": 5, "passes": 3, "last_at": 1797033700 }
+  ],
+  "drawings": [
+    {
+      "expression": "a",
+      "at": 1797033700,
+      "passed": true,
+      "technique": "Tracing",
+      "lettering": "v2 (ideal)",
+      "recording": {
+        "boundary": { "capLine": 10.0, "meanLine": 40.0, "baseLine": 70.0, "beardLine": 100.0, "bottom": 120.0 },
+        "path": [
+          { "x": 20.0, "y": 40.0, "type": "start", "t": 0 },
+          { "x": 40.0, "y": 70.0, "t": 120 },
+          { "x": 40.0, "y": 70.0, "type": "end", "t": 130 }
+        ]
+      }
+    }
+  ]
+}

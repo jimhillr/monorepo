@@ -55,6 +55,10 @@ impl Sqlite {
             "../../migrations/0010_blue_eel_consent_forms.sql"
         ))
         .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0011_blue_eel_no_device_sharing.sql"
+        ))
+        .unwrap();
         Self { db, budget }
     }
 
@@ -87,19 +91,6 @@ impl Sqlite {
         let mut statement = self
             .db
             .prepare("SELECT event FROM blue_eel_learner_history ORDER BY at, rowid")
-            .unwrap();
-        statement
-            .query_map([], |r| r.get(0))
-            .unwrap()
-            .map(Result::unwrap)
-            .collect()
-    }
-
-    /// The learner grant history's changes, oldest first.
-    pub fn history(&self) -> Vec<String> {
-        let mut statement = self
-            .db
-            .prepare("SELECT change FROM blue_eel_learner_grant_history ORDER BY at, rowid")
             .unwrap();
         statement
             .query_map([], |r| r.get(0))

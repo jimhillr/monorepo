@@ -94,7 +94,7 @@ load it since 2026-11-27; the gaps that turned up are in
 - Priority: must
 - Why: The learners are children. Blue Eel needs no account and sends
   nothing anywhere, so it has no personal data to protect or lose. The
-  one exception is a grown-up choosing to share a learner's practice
+  one exception is a guardian choosing to share a learner's practice
   with one of Blue Eel's experts (SPRK-017; Jim, 2026-12-13).
 - Accept: until a grown-up shares (SPRK-017), using the app makes no
   request to any other site, and none to its own site carrying a name or
@@ -235,27 +235,28 @@ load it since 2026-11-27; the gaps that turned up are in
   versions; it names the version on every page, lists every version with
   its date and what changed, and shows each version's contact sheet.
 
-## SPRK-017: A grown-up chooses which expert sees a learner's practice
+## SPRK-017: A guardian chooses which expert sees a learner's practice
 
 - Priority: must
 - Why: Jim, 2026-12-13: "every user gives experts permission to see
   their data explicitly in settings somewhere in the main app ... the
   user puts in the expert's email and it gives her access." He chose
   progress and drawings. Learners are children without accounts, so the
-  choice is a grown-up's, stated plainly and easy to undo (sparkhill
-  decision 0002 item 11, decision 0005).
-- Accept: no expert sees anything about a learner until a grown-up, in
-  Blue Eel's settings under "Share with an expert", reads the plain list
-  of what is shared, ticks that they are the learner's parent, guardian
-  or teacher and agree, and types the email an appointed domain expert
-  signs in with; any other email is refused. From then on that expert,
-  and only while still appointed, sees the learner by a code, never a
-  name: tries and passes for each letter and word, and the newest 3
-  drawings of each. Removing the expert ends their access at once;
-  removing the last one, or "Stop sharing", deletes everything shared.
-  Every grant and removal is in an append-only history. Sharing stays
-  off until a verified guardian approves each share (decision 0006
-  phase 3); the lawyer review (HUM-EQXE) is pending, not blocking.
+  choice is a guardian's, stated plainly and easy to undo (sparkhill
+  decision 0002 item 11). Decision 0006 item 5 (rights phase 3) made it
+  a grant a signed-in guardian approves; decision 0005's device-keyed
+  sharing was retired on 2026-12-22.
+- Accept: no expert sees anything about a learner until a guardian,
+  signed in, approves a share for that one learner and one appointed
+  domain expert past the expert agreement, after reading what sharing
+  keeps, and the expert confirms it by uploading the consent form the
+  guardian signed (Jim, 2026-12-21). Blue Eel's settings, under "Share
+  with an expert", only ask during the guardian's learner session, by the
+  learner's ID; the guardian approves under Sharing. Any other email is
+  refused. A share lasts 90 days, and a guardian or the expert ends it at
+  once; every request, approval, opening and end is in the learner's
+  history. Sharing stays off (`LEARNER_SHARING`) until Jim turns it on;
+  the lawyer review (HUM-EQXE) is pending, not blocking.
 
 ## SPRK-018: Search engines and agents can read every page
 

@@ -1,7 +1,7 @@
 //! Blue Eel's privacy page (sparkhill decision 0006 items 6 and 13): what
 //! stays on the device, then the learner notice item by item, as guardian
-//! mode's My learners shows it, then decision 0005's plain list of what
-//! sharing with an expert sends. The notice is compiled in from
+//! mode's My learners shows it, then how sharing with an expert works
+//! (decision 0006 item 5). The notice is compiled in from
 //! `../docs/privacy/learner-notice.toml` (`build.rs`), and release
 //! prerenders the page (`src/prerender.rs`), so it reads the same with no
 //! script and links nowhere off Blue Eel's origin but the Spark Hill
@@ -11,7 +11,6 @@ use crate::Route;
 use crate::components::my_learners::NoticeList;
 use crate::components::page_head::{self, PageHead};
 use crate::guardian_mode::wire::NoticeItem;
-use crate::share::WHAT_IS_SHARED;
 use dioxus::prelude::*;
 
 include!(concat!(env!("OUT_DIR"), "/notice.rs"));
@@ -63,16 +62,7 @@ pub fn Privacy() -> Element {
             section { style: SECTION, "aria-labelledby": "privacy-sharing",
                 h2 { id: "privacy-sharing", style: "margin: 0; font-size: 1.2rem;", "Sharing practice with an expert" }
                 p { style: "margin: 0;",
-                    "Nothing is shared unless a learner's guardian approves it, for one learner and one expert or teacher, after reading what sharing keeps (above). A share ends after 90 days for an expert or the next 31 July for a teacher, and the guardian can stop it at any time. Each share, open and stop is in the learner's history."
-                }
-                p { style: "margin: 0;",
-                    "Until sharing moves fully to the guardian's approval, an adult can still turn on the older sharing for one learner on their device. When they do:"
-                }
-                dl { style: "margin: 0;",
-                    for (title, words) in WHAT_IS_SHARED {
-                        dt { key: "{title}", style: "font-weight: 600; margin-top: 6px;", "{title}" }
-                        dd { style: "margin: 0 0 0 16px;", "{words}" }
-                    }
+                    "Nothing is shared unless a learner's guardian approves it, for one learner and one expert or teacher, after reading what sharing keeps (above), and the expert or teacher then uploads the consent form the guardian signed: only then is anything shared. A share ends after 90 days for an expert or the next 31 July for a teacher, and the guardian can stop it at any time. Each share, open and stop is in the learner's history."
                 }
             }
             section { style: SECTION, "aria-labelledby": "privacy-help",
@@ -100,7 +90,7 @@ mod tests {
     }
 
     #[test]
-    fn the_page_says_every_notice_item_and_what_sharing_sends() {
+    fn the_page_says_every_notice_item_and_how_sharing_works() {
         let page = text(&crate::prerender::markup("/privacy"));
         assert_eq!(NOTICE.len(), notice_items().len());
         assert!(NOTICE.iter().any(|&(level, _)| level == 0));
@@ -108,9 +98,7 @@ mod tests {
         for (_, says) in NOTICE {
             assert!(page.contains(says), "missing notice item: {says}");
         }
-        for (title, words) in WHAT_IS_SHARED {
-            assert!(page.contains(title) && page.contains(words), "{title}");
-        }
+        assert!(page.contains("uploads the consent form the guardian signed"));
         assert!(page.contains(&format!("Notice version {NOTICE_VERSION}.")));
     }
 

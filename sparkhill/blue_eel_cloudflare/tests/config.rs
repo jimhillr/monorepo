@@ -69,9 +69,9 @@ fn blue_eel_needs_no_outside_host() {
 
 #[test]
 fn connects_only_to_itself_the_experts_worker_and_auth0() {
-    // SPRK-006 and sparkhill decision 0005: the page may call its own
-    // site, and the management app's Worker only when an adult shares a
-    // learner with an expert (../blue_eel/src/share.rs). Nothing else.
+    // SPRK-006: the page may call its own site, Blue Eel's API Worker
+    // (signed-in adults only; ../blue_eel/src/share.rs names it) and
+    // Auth0. Nothing else.
     let headers = read("_headers");
     assert!(
         headers.contains(

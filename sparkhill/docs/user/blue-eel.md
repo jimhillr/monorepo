@@ -340,9 +340,13 @@ once. Each share, open and
 stop is in the learner's history on **Data**. Sharing is not open yet:
 until it is, **Sharing** says so and nothing is sent.
 
-Without signing in, **Practice settings** on the learner's device still
-has the older **Share with an expert** panel until it moves to the
-guardian's approval.
+During a learner session, once you sign in again to turn guardian
+features back on, **Share with an expert** in **Practice settings** asks
+for that learner: type the expert's email and press **Ask**. It shares
+nothing: the request waits for you under **Sharing**, where you approve
+or decline it. Without a session, that panel says sharing is under
+**Sharing**; nothing is ever shared from the device itself.
+
 ## How a guardian starts a learner session
 
 A parent or guardian can add their learners and let one of them

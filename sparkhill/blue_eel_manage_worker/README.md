@@ -5,8 +5,8 @@
 [cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)),
 with no `workers.dev` address. Every page that calls it is in
 [Blue Eel](../blue_eel/README.md) (standards decision 0044, one app per
-product): the learners' sharing, guardian mode and learner sessions, and
-the experts' pages. Blue Eel calls it from its own origin, which
+product): guardian mode, learner sessions, sharing a learner through a
+guardian's grant, and the experts' pages. Blue Eel calls it from its own origin, which
 `LEARNER_ORIGINS` allows (CORS); any other site's browser gets a `403`.
 It used to be the management app's Worker, under another name and
 host, both retired on 2026-12-19
@@ -58,9 +58,6 @@ never the token or who asked.
 | `GET`, `POST /api/access` | `appoint` | The Experts page, [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md)'s `server::handle` |
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
 | `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
-| `GET`, `POST /api/learners` | `tune`, and a learner's grant to this expert | The Learners page, [`src/learners.rs`](src/learners.rs): the learners who share with this expert, by code, with their counts; `POST` one learner's drawings, or hides a learner from this expert's list |
-| `GET`, `POST /api/learner/grants` | a learner's key (`Authorization: Learner <key>`), from Blue Eel's origins, while `LEARNER_SHARING` is `on`, within the rate limits | Blue Eel's Share with an expert: who this learner shares with; `POST` grants (an appointed expert's email and the grown-up's agreement), revokes or stops |
-| `POST /api/learner/tracings` | the same, and at least one grant | One finished tracing: counted, and its drawing kept (newest 3 a letter or word) |
 | `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one, and the data rights ([`src/guardians/rights.rs`](src/guardians/rights.rs)): a learner's Data page, an export zip, correct, pause, resume, delete a learner or the account |
 | `GET`, `POST /api/grants` | signed in with a verified email, while `LEARNER_SHARING` and `GUARDIAN_SIGN_UP` are both `on` | Grants ([`src/grants.rs`](src/grants.rs), sparkhill decision 0006 item 5, rights phase 3): requests waiting for this guardian, grants on their learners and grants this adult holds; `POST` shares by an expert's email, makes a share or follow link, accepts one, asks from a learner session, approves, declines, renews, revokes, or opens a learner shared with them |
 | `POST /api/join` | anyone, while `GUARDIAN_SIGN_UP` is `on`, within 10 calls a minute per IP | What kind of invitation a code opens and when it ends, for Blue Eel's `/join` page before sign-in, [`src/guardians/join.rs`](src/guardians/join.rs) (sparkhill decision 0008 item 8); never who made it or for which learner |
@@ -146,28 +143,19 @@ origin is answered while another site's browser is refused.
 
 ## Learners sharing with experts
 
-[sparkhill decision 0005](../docs/decisions/0005-learners-share-with-experts.md):
-a grown-up on a learner's device shares that learner's practice with an
-appointed expert from Blue Eel's settings. The learner is the SHA-256 of
-a random key Blue Eel keeps on the device; the Worker keeps that hash,
-never the key or a name, in four tables of Blue Eel's own database
-([`migrations/0003_blue_eel_learner_sharing.sql`](migrations/0003_blue_eel_learner_sharing.sql)
-from [`src/learners/tables.rs`](src/learners/tables.rs)). `LEARNER_SHARING`
-in [`wrangler.toml`](wrangler.toml) is `off` until a verified guardian approves each share (sparkhill
-decision 0006 phase 3), since a tick box on the tablet is not verifiable
-parental consent; while off, every learner route answers 503. The JSON Blue Eel
-and the Worker exchange is in
-[`tests/learners-wire.json`](tests/learners-wire.json), which every side's
-tests read.
-
-The learner routes need no account, so two Workers rate limiting
-bindings in [`wrangler.toml`](wrangler.toml) hold back a flood before
-anything is read ([`src/learners/limit.rs`](src/learners/limit.rs), threat
-SPK-T9): 30 calls a minute per learner key and 300 per IP address, which
-the limiter sees only as a SHA-256. Past either, Blue Eel gets a 429. An
-expert can also hide a learner from their own list (`POST /api/learners`
-with `hide`): their grant ends with a `hidden` history row, and the
-learner's counts and drawings are deleted when it was the last grant.
+A guardian shares a learner through a grant they approve (**Grants**
+below, [sparkhill decision 0006](../docs/decisions/0006-guardian-learner-expert-rights.md)
+item 5). [Decision 0005](../docs/decisions/0005-learners-share-with-experts.md)'s
+device-keyed sharing, where a tablet held a random key and sent each
+tracing with it to `/api/learner/grants`, `/api/learner/tracings` and
+the experts' `/api/learners`, was retired on 2026-12-22 with its
+per-key and per-IP rate limits; its four tables were dropped by
+[`migrations/0011_blue_eel_no_device_sharing.sql`](migrations/0011_blue_eel_no_device_sharing.sql)
+(they held nothing: `LEARNER_SHARING` was never on). The shape a
+learner's practice will take for grant holders stays in
+[`src/progress.rs`](src/progress.rs) and
+[`tests/progress-wire.json`](tests/progress-wire.json)
+([to-do](../issues/blue-eel-session-progress.md)).
 
 ## Guardians and their learners
 
@@ -272,8 +260,8 @@ and a test fails when one isn't.
   the legacy alias of `/livez`.
 - **Rate limits** ([`src/guard.rs`](src/guard.rs), threat SPK-T16): 120
   calls a minute per IP on every route that needs a signed-in adult,
-  before the token is read, and 30 a minute on the status paths. The
-  learner routes keep their own per-key and per-IP limits (SPK-T9).
+  before the token is read, and 30 a minute on the status paths. `/api/join`
+  has its own, 10 a minute per IP.
 - **Headers:** every answer carries a CSP of `default-src 'none'` with
   `frame-ancestors 'none'`, `nosniff`, `no-referrer`, `X-Frame-Options:
   DENY` and HSTS.

@@ -369,3 +369,35 @@ fn a_session_found_after_its_time_signs_out() {
     assert!(screen.ran(&session::sign_out_js()));
     assert!(!screen.html().contains("learner-header"));
 }
+
+#[test]
+fn with_guardian_features_on_the_share_panel_asks_for_the_sessions_learner() {
+    // Decision 0005's device sharing is retired: during the guardian's
+    // session the panel only asks, for Robin by ID, and they approve it
+    // under Sharing (decision 0006 item 5).
+    let screen = app_at(
+        "/settings",
+        &[
+            boot(Some(&robin(NOW + 600)), Some(TOKEN), false),
+            clock(),
+            guardian_page(),
+            (
+                crate::settings::load_js(),
+                r#"{"student":"","sequence":"","technique":"Tracing","session":"l-robin"}"#
+                    .to_owned(),
+            ),
+        ],
+    );
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            "Share with an expert",
+            "This only asks: you approve it under ",
+            "href=\"/sharing\"",
+            "type=\"email\"",
+            "disabled=true>Ask</button>",
+        ],
+    );
+    assert!(!html.contains("I agree"), "{html}");
+}

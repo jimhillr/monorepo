@@ -1,10 +1,8 @@
 //! **Forget this learner** on the Practice settings page: removes the
 //! learner's name and practice from this device (`forget.rs`) after the
-//! adult confirms. A learner sharing with an expert stops sharing first,
-//! and nothing is forgotten if that fails, so what was shared can still be
-//! deleted.
+//! adult confirms.
 
-use crate::{forget, share};
+use crate::forget;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 
@@ -15,38 +13,12 @@ const BUTTON_STYLE: &str =
 pub fn ForgetLearner(learner: String, on_forgot: EventHandler<String>) -> Element {
     let mut asking = use_signal(|| false);
     let mut busy = use_signal(|| false);
-    let mut problem = use_signal(|| None::<String>);
-    let mut sharing = use_signal(|| false);
-
-    let reading = learner.clone();
-    use_future(move || {
-        let learner = reading.clone();
-        async move {
-            if let Ok(answer) = eval(&forget::sharing_js(&learner)).join::<String>().await {
-                sharing.set(answer == "true");
-            }
-        }
-    });
 
     let who = learner.clone();
     let forget_now = move |_| {
         let learner = who.clone();
         spawn(async move {
             busy.set(true);
-            problem.set(None);
-            if sharing() {
-                let answer = eval(&share::grants_js(&learner, Some(share::STOP)))
-                    .join::<String>()
-                    .await
-                    .unwrap_or_default();
-                if let Err(words) = share::read(&answer) {
-                    problem.set(Some(format!(
-                        "Sharing couldn't be stopped, so nothing was forgotten. {words}"
-                    )));
-                    busy.set(false);
-                    return;
-                }
-            }
             let _ = eval(&forget::forget_js(&learner)).join::<String>().await;
             busy.set(false);
             asking.set(false);
@@ -67,9 +39,6 @@ pub fn ForgetLearner(learner: String, on_forgot: EventHandler<String>) -> Elemen
                 p {
                     style: "margin: 0 0 12px; font-weight: 600;",
                     "Forget {learner} on this device? Their practice can't be brought back."
-                    if sharing() {
-                        " Sharing with experts stops first, and everything shared is deleted."
-                    }
                 }
                 div {
                     style: "display: flex; gap: 12px; flex-wrap: wrap;",
@@ -96,9 +65,6 @@ pub fn ForgetLearner(learner: String, on_forgot: EventHandler<String>) -> Elemen
                     onclick: move |_| asking.set(true),
                     "Forget {learner}"
                 }
-            }
-            if let Some(words) = problem() {
-                p { role: "alert", style: "margin: 12px 0 0; color: #B3261E;", "{words}" }
             }
         }
     }

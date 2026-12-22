@@ -43,30 +43,6 @@ says = "A history of every change: learner added, corrected, paused, exported or
 
 [[item]]
 level = 2
-table = "blue_eel_learner_grants"
-fields = ["learner_id", "expert_sub", "email", "granted_at"]
-says = "Each expert a learner shares with: the expert's account ID, the email you typed for them, and when."
-
-[[item]]
-level = 2
-table = "blue_eel_learner_letters"
-fields = ["learner_id", "expression", "level", "tries", "passes", "last_at"]
-says = "While a learner shares: for each letter or word, the level, how many tries and passes, and when they last practiced it."
-
-[[item]]
-level = 2
-table = "blue_eel_learner_tracings"
-fields = ["id", "learner_id", "expression", "at", "passed", "technique", "lettering", "recording"]
-says = "While a learner shares: the newest 3 drawings of each letter or word, with whether they passed, how they were traced, and when."
-
-[[item]]
-level = 2
-table = "blue_eel_learner_grant_history"
-fields = ["id", "at", "learner_id", "expert_sub", "change"]
-says = "A history of every share and stop, with the expert's account ID and the time, never an email."
-
-[[item]]
-level = 2
 table = "blue_eel_access_grants"
 fields = ["grant_id", "learner_id", "grantee_sub", "email", "kind", "scopes", "approved_by", "approved_at", "expires_at", "notice"]
 says = "Each expert or educator a guardian shares a learner with: their account ID and email, whether they are an expert or an educator, what is shared (progress, drawings, and for educators programs), which guardian approved it and when, the notice version it was approved under, and when it ends: 90 days for an expert, the next 31 July for an educator, never more than a year. A guardian or the expert or educator can end it at any time, and it ends at once when the learner is deleted. The history records each time they open the learner."
