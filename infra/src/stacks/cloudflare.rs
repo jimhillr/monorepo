@@ -16,12 +16,14 @@
 //! - The domains that send mail through Cloudflare Email Service
 //!   (`email_sending.rs`) and Cloudflare's own billing alert
 //!   (`billing_alert.rs`).
+//! - Email Routing, which forwards our public addresses such as
+//!   privacy@jimhillr.com to the account's member (`email_routing.rs`).
 //!
 //! The account ID comes from the `cloudflare_account_id` variable
 //! (`TF_VAR_cloudflare_account_id`, from the `CLOUDFLARE_ACCOUNT_ID` secret)
 //! and the token from `CLOUDFLARE_API_TOKEN`, never from this code.
 
-use super::{billing_alert, email_sending, zones};
+use super::{billing_alert, email_routing, email_sending, zones};
 use crate::constructs::{AccessApp, WebApp};
 use crate::synth::Synth;
 use crate::tfschema::cloudflare::{
@@ -80,7 +82,8 @@ pub fn synth(apps: &[WebApp], access_apps: &[AccessApp]) -> anyhow::Result<Synth
 
     zones::add_all(&mut stack, &mut synth, &account_id, &guards);
     email_sending::add_all(&mut stack);
-    billing_alert::add(&mut stack, &account_id);
+    let member = billing_alert::add(&mut stack, &account_id);
+    email_routing::add_all(&mut stack, &account_id, &member);
 
     synth.finish(&stack)
 }

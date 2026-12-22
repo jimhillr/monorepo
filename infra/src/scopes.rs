@@ -113,6 +113,20 @@ fn cloudflare_needs(kind: &str, resource: &Value) -> Option<Need> {
             &[Account("Email Sending Read")],
             &[Account("Email Sending Write")],
         ),
+        // Email Routing (email_routing.rs): turning it on is a zone
+        // setting, destinations live on the account and rules on the zone.
+        "cloudflare_email_routing_dns" => need(
+            &[Zone("Zone Settings Read")],
+            &[Zone("Zone Settings Write")],
+        ),
+        "cloudflare_email_routing_address" => need(
+            &[Account("Email Routing Addresses Read")],
+            &[Account("Email Routing Addresses Write")],
+        ),
+        "cloudflare_email_routing_rule" => need(
+            &[Zone("Email Routing Rules Read")],
+            &[Zone("Email Routing Rules Write")],
+        ),
         // The billing alert (billing_alert.rs) and the members it mails:
         // Account Settings covers both.
         "cloudflare_notification_policy" | "cloudflare_account_members" => need(

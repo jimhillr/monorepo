@@ -62,6 +62,11 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_tenant",
     "auth0_trigger_action",
     "cloudflare_dns_record",
+    // Free on every plan: Email Routing only forwards mail
+    // (stacks/email_routing.rs).
+    "cloudflare_email_routing_address",
+    "cloudflare_email_routing_dns",
+    "cloudflare_email_routing_rule",
     // Bills per email only on Workers Paid (3,000 a month included, then
     // $0.35 per 1,000), held by cost/budgets/cloudflare.toml and the
     // billing alert; on Workers Free it sends only to verified addresses
@@ -112,6 +117,9 @@ pub const DELETABLE_TYPES: &[&str] = &[
     "auth0_role_permission",
     "auth0_trigger_action",
     "cloudflare_dns_record",
+    // A forwarding rule; the destination address is left out, as deleting
+    // it drops the verification only its owner can redo.
+    "cloudflare_email_routing_rule",
     "cloudflare_notification_policy",
     "cloudflare_pages_domain",
     "cloudflare_ruleset",
@@ -338,6 +346,16 @@ pub const NOT_SECRET: &[(&str, &str, &str)] = &[
         "cloudflare_notification_policy",
         "mechanisms",
         "who gets the billing alert: an account member's email address, private but no credential; `sensitive()` in billing_alert.rs only keeps it out of public plan logs",
+    ),
+    (
+        "cloudflare_email_routing_address",
+        "email",
+        "where privacy@ forwards: the same account member's address as the billing alert, private but no credential (email_routing.rs)",
+    ),
+    (
+        "cloudflare_email_routing_rule",
+        "actions",
+        "the forward action's destination, the account member's address above, private but no credential (email_routing.rs)",
     ),
 ];
 

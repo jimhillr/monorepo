@@ -251,6 +251,50 @@
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       }
     },
+    "cloudflare_email_routing_address": {
+      "account_member": {
+        "account_id": "${var.cloudflare_account_id}",
+        "email": "${sensitive([for m in data.cloudflare_account_members.account.result : m.email if m.status == \"accepted\"][0])}",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        }
+      }
+    },
+    "cloudflare_email_routing_dns": {
+      "jimhillr_com": {
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr.com",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      }
+    },
+    "cloudflare_email_routing_rule": {
+      "jimhillr_com_privacy": {
+        "actions": [
+          {
+            "type": "forward",
+            "value": [
+              "${cloudflare_email_routing_address.account_member.email}"
+            ]
+          }
+        ],
+        "enabled": true,
+        "matchers": [
+          {
+            "field": "to",
+            "type": "literal",
+            "value": "privacy@jimhillr.com"
+          }
+        ],
+        "name": "privacy: The contact on every app's privacy page (design_system decision 0001)",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      }
+    },
     "cloudflare_email_sending_subdomain": {
       "jimhillr_com": {
         "lifecycle": {

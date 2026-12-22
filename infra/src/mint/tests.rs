@@ -76,6 +76,11 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("wafw1", "Zone WAF Write", z()),
         ("esr1", "Email Sending Read", a()),
         ("esw1", "Email Sending Write", a()),
+        ("erar1", "Email Routing Addresses Read", a()),
+        ("eraw1", "Email Routing Addresses Write", a()),
+        ("errr1", "Email Routing Rules Read", z()),
+        ("errw1", "Email Routing Rules Write", z()),
+        ("cw1", "Containers Write", a()),
         ("we1", "Workers Editor", vec![ACCT, WORKER]),
     ]
 }
@@ -510,16 +515,16 @@ fn a_first_run_gives_each_cloudflare_token_its_declared_groups() -> anyhow::Resu
     assert_eq!(
         policy_ids(&read),
         vec![
-            vec!["r1", "acct-access-read", "pr1", "wr1", "esr1"],
-            vec!["z1", "dr1", "zsr1", "rr1", "wrr1", "wafr1"]
+            vec!["r1", "acct-access-read", "pr1", "wr1", "esr1", "erar1"],
+            vec!["z1", "dr1", "zsr1", "rr1", "wrr1", "wafr1", "errr1"]
         ]
     );
     assert!(read.contains(r#""com.cloudflare.api.account.zone.*":"*""#));
     assert_eq!(
         policy_ids(&ids(&calls, "jimhillr-infra-apply")),
         vec![
-            vec!["e1", "acct-access-write", "p1", "w1", "esw1"],
-            vec!["z1", "dw1", "zsw1", "rw1", "wrw1", "wafw1"]
+            vec!["e1", "acct-access-write", "p1", "w1", "esw1", "eraw1"],
+            vec!["z1", "dw1", "zsw1", "rw1", "wrw1", "wafw1", "errw1"]
         ]
     );
     assert_eq!(
@@ -697,7 +702,7 @@ fn a_declared_scope_change_updates_the_live_token_in_place() -> anyhow::Result<(
         .unwrap_or_default();
     assert_eq!(
         policy_ids(put)[0],
-        vec!["r1", "acct-access-read", "pr1", "wr1", "esr1"]
+        vec!["r1", "acct-access-read", "pr1", "wr1", "esr1", "erar1"]
     );
     assert!(!calls.contains("/value"), "the token isn't rolled");
     assert!(calls.contains("PATCH https://a0.example/api/v2/client-grants/g-read"));

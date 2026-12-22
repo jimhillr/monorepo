@@ -40,6 +40,18 @@ Checked 2026-12-15:
 | EML-106 | Sign-in and other transactional mail never shares a sending domain with marketing or bulk mail; bulk mail, if we ever send it, goes from its own subdomain (such as `news.jimhillr.com`) with one-click unsubscribe. | Review | Met: no bulk mail |
 | EML-107 | Sending stays within the vendor's free or budgeted volume, and a spam complaint rate over 0.1% is an incident. | Billing check; [incident runbook](../../operate/docs/runbooks/incident-response.md) | Met: sign-in volume is far under Workers Paid's 3,000 a month |
 
+## Receiving email
+
+We keep no mailboxes. A public address forwards to Jim through Cloudflare
+Email Routing, made by the `cloudflare` stack in
+[`email_routing.rs`](../../infra/src/stacks/email_routing.rs): today only
+`privacy@jimhillr.com`, the contact on the standard privacy page. Anything
+else sent to the zone bounces (no catch-all). The destination is the
+Cloudflare account's member, so no personal address is in git, and it
+forwards only once Jim clicks Cloudflare's verification link
+([runbook](runbooks/verify-email-routing-destination.md)). A new address
+is one line in `receivers()`.
+
 ## Not doing
 
 - **BIMI** (a logo beside the sender in the inbox). The DNS record is free

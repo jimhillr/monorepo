@@ -166,8 +166,16 @@ every = "90d"
 id = "cloudflare-infra-token-scopes"
 vendor = "Cloudflare"
 where = "dash.cloudflare.com > Manage Account > Account API Tokens, and jimhillr/monorepo > Settings > Secrets and variables > Actions"
-expect = "jimhillr-infra-read (CLOUDFLARE_INFRA_READ_TOKEN, a repository secret) has only Account Settings Read, Access: Apps and Policies Read, Pages Read and Workers Scripts Read on the account, plus Zone Read, DNS Read, Zone Settings Read, Dynamic URL Redirects Read, Workers Routes Read and Zone WAF Read on the account's zones; jimhillr-infra-apply (CLOUDFLARE_INFRA_APPLY_TOKEN, only in the infra environment) has only Account Settings Write, Access: Apps and Policies Write, Pages Write and Workers Scripts Write on the account, plus Zone Read, DNS Write, Zone Settings Write, Dynamic URL Redirects Write, Workers Routes Write and Zone WAF Write on the account's zones; jimhillr-billing-read (CLOUDFLARE_BILLING_READ_TOKEN, only in the infra environment) has only Billing Read, never Billing Edit. All three are minted by the Infra Mint workflow, limited to this account, and have no API Tokens permission."
+expect = "jimhillr-infra-read (CLOUDFLARE_INFRA_READ_TOKEN, a repository secret) has only Account Settings Read, Access: Apps and Policies Read, Pages Read, Workers Scripts Read, Email Sending Read and Email Routing Addresses Read on the account, plus Zone Read, DNS Read, Zone Settings Read, Dynamic URL Redirects Read, Workers Routes Read, Zone WAF Read and Email Routing Rules Read on the account's zones; jimhillr-infra-apply (CLOUDFLARE_INFRA_APPLY_TOKEN, only in the infra environment) has only Account Settings Write, Access: Apps and Policies Write, Pages Write, Workers Scripts Write, Email Sending Write and Email Routing Addresses Write on the account, plus Zone Read, DNS Write, Zone Settings Write, Dynamic URL Redirects Write, Workers Routes Write, Zone WAF Write and Email Routing Rules Write on the account's zones; the full lists are in infra/docs/secrets.toml; jimhillr-billing-read (CLOUDFLARE_BILLING_READ_TOKEN, only in the infra environment) has only Billing Read, never Billing Edit. All three are minted by the Infra Mint workflow, limited to this account, and have no API Tokens permission."
 why = "PR plans must not be able to change anything, and OpenTofu must never be able to mint or change tokens, so no secret ever reaches state (AGENTS.md, IAC-002)."
+every = "90d"
+
+[[setting]]
+id = "email-routing-destination"
+vendor = "Cloudflare"
+where = "dash.cloudflare.com > jimhillr.com > Email > Email Routing (Routing rules and Destination addresses)"
+expect = "Email Routing is on for jimhillr.com. The one destination address is the Cloudflare account's member (Jim's inbox; the address itself is never written here or in git) and shows Verified. The only custom rule forwards privacy@jimhillr.com to it, there is no catch-all, and every rule and the destination are made by the cloudflare stack (infra/src/stacks/email_routing.rs). The verification click is by hand: standards/docs/runbooks/verify-email-routing-destination.md (HUM-955Q)."
+why = "privacy@jimhillr.com is the contact on every app's privacy page (design_system decision 0001); an unverified or changed destination silently drops privacy requests we promise to answer within 30 days."
 every = "90d"
 
 [[setting]]

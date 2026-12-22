@@ -10,6 +10,7 @@ pub mod auth0_passkeys;
 pub mod auth0_verify_email;
 pub mod billing_alert;
 pub mod cloudflare;
+pub mod email_routing;
 pub mod email_sending;
 pub mod github;
 pub mod rate_limit;
