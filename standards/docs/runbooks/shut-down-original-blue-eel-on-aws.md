@@ -8,6 +8,8 @@
 - **Cost:** $0. It ends whatever S3, CloudFront and data transfer the
   app costs today, and, once the domains are gone too, the AWS account.
 
+Jim (2026-12-22): no notice and no contact address; the old app had no sign-up and kept no data. Skip part A; the retirement date is 2027-02-28.
+
 ## What it's for
 
 Jim retired the original Blue Eel app on 2026-12-08: `blue.eel.education`
