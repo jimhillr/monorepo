@@ -94,6 +94,17 @@ His answers and later rules, in the order he gave them:
     outlines are in
     [the version 2 plan](../plans/2026-12-series-v2-plan.md), which Jim
     has not checked yet.
+16. **Every discipline has a book (2026-12-22).** "Let's make sure every
+    discipline has a book." Jim picked the four new ones: for electricity
+    "decorate the house (like a christmas time)", for making "build a
+    robot", for tiny life "yoga in a meadow", and for light "go to a
+    carnival. maybe there is a mirror house or other rides that would help
+    explain light". That makes sixteen books and 160 words.
+17. **Go Geocaching replaces Go Treasure Hunting (2026-12-22).** "I don't
+    really like treasure hunting. That isn't a real activity kids do."
+    Then: "Let's do geocaching, but we don't need a tablet or computer in
+    the actual story. Let's focus on the concepts of algorithms,
+    cryptography, etc."
 
 ## Choices Claude made that Jim has not confirmed
 
@@ -108,7 +119,7 @@ His answers and later rules, in the order he gave them:
 - About 360 words a book instead of 450, because each spread carries one
   four-line verse.
 - In the version 2 plan: which discipline leads which book, the sixteen
-  discipline names, the 25 new words, the 15 benched words, every story
+  discipline names, the 68 new words, the 18 benched words, every story
   outline and the nod each book lends to the crossover Easter egg.
 - The ten words of each book, beyond the ones Jim named (gravity,
   momentum, tension and pulleys for book 1, pressure for book 11).

@@ -25,7 +25,7 @@ drafts the name is written "The Psy-Ents".
 - [Version 2 brainstorm](docs/plans/2026-12-series-v2-brainstorm.md): new
   adventures with geology, real stories and Easter eggs, for Jim to pick from.
 - [Version 2 plan](docs/plans/2026-12-series-v2-plan.md): a discipline for
-  each of twelve books, the re-fitted words, a story outline per book and
+  each of sixteen books, the re-fitted words, a story outline per book and
   the Easter eggs. Waiting for Jim's check.
 - [The series plan](docs/plans/2026-12-series-v1.md): the rules, the
   eleven ents and their powers, and the eleven books with their 110 topics.
