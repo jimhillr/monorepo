@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-22T23:45:09.337859795Z",
+  "generated_at": "2026-12-22T23:56:51.316865384Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 10.3,
+    "percent": 10.2,
     "musts_percent": 25.0,
     "judged_percent": 11.3,
     "warn_below": 80.0,
@@ -116,8 +116,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 15,
-        "percent": 65.2,
+        "met": 14,
+        "percent": 60.9,
         "musts_met": 7,
         "musts_percent": 100.0,
         "warning": false
@@ -201,7 +201,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-22 22:54:50.114653098 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-22 23:55:21.286120719 UTC"
           ]
         },
         {
@@ -210,7 +210,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-22 22:54:50.114653098 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-22 23:55:21.286120719 UTC"
           ]
         },
         {
@@ -219,7 +219,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-22 22:54:50.114653098 UTC"
+            "live-archive-index failed in cd at 2026-12-22 23:55:21.286120719 UTC"
           ]
         },
         {
@@ -228,14 +228,18 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-score-states-on-the-cards has no ci results yet"
+            "live-samples-site-only failed in cd at 2026-12-22 23:36:46.856868802 UTC",
+            "live-scoreboard-site-only failed in cd at 2026-12-22 23:36:46.856868802 UTC"
           ]
         },
         {
           "requirement": "BEAR-016",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "accuracy-section failed in cd at 2026-12-22 23:55:21.286120719 UTC"
+          ]
         },
         {
           "requirement": "BEAR-017",
@@ -255,7 +259,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "guide-links-the-standings failed in cd at 2026-12-22 22:54:50.114653098 UTC"
+            "guide-links-the-standings failed in cd at 2026-12-22 23:55:21.286120719 UTC"
           ]
         },
         {
@@ -884,7 +888,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -911,7 +915,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -947,7 +951,7 @@
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -974,7 +978,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         }
       ]
