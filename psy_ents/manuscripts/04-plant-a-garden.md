@@ -1,6 +1,6 @@
 # The Psy-Ents Plant a Garden!
 
-Book 4 of 10. Early morning. 355 words, 12 spreads (24 pages).
+Book 4 of 11. Early morning. 355 words, 12 spreads (24 pages).
 
 - **Humans:** Rose and Lee (children)
 - **Psy-Ents:** Pip (shrinking), Reed (creature-talk), Moss (see-through sight), with Miss Willow (time-peek)

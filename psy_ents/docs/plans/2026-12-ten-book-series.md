@@ -1,6 +1,6 @@
 # The Psy-Ents: series plan
 
-Draft 2, 2026-12-21 (Jim's changes: storm chasing, cook dinner, everything outdoors, three grown-ups). Ten books, ten science words each, 100 in all. Draft 1 of the words is in [the manuscripts](../../manuscripts/README.md) and draft 1 of the pictures in [the art folder](../../art/README.md).
+Draft 3, 2026-12-22. Eleven books, ten science words each, 110 in all. Jim's changes so far: storm chasing, cook dinner, everything outdoors, three grown-ups, and on 2026-12-22 an eleventh book, Go Scuba Diving, built around the word pressure, with one more kid psy-ent (Kelp). Draft 1 of the words is in [the manuscripts](../../manuscripts/README.md) and draft 1 of the pictures in [the art folder](../../art/README.md).
 
 ## The rules of the series
 
@@ -38,7 +38,7 @@ This means book 1 changes its science words from purple to another colour.
 
 ## The psy-ents and their powers
 
-Ten psy-ents, ten powers. Seven children and three grown-ups who only guide: Miss Willow, Miss Maeve and Mr Rowan.
+Eleven psy-ents, eleven powers. Eight children and three grown-ups who only guide: Miss Willow, Miss Maeve and Mr Rowan.
 
 | Psy-ent | Power (pretend) | What it lets the story show |
 | --- | --- | --- |
@@ -49,13 +49,14 @@ Ten psy-ents, ten powers. Seven children and three grown-ups who only guide: Mis
 | Burr | Slow-time | Slowing a fast moment: lightning, a splash, a spinning gear |
 | Reed | Creature-talk | Asking animals and plants how they do what they do |
 | Maple | Whirl-flight | Flying up like a maple seed for the view from above |
+| Kelp | Feel-along | Feeling what a person or creature feels, such as a squeeze, a chill or a tug |
 | Miss Willow (grown-up) | Time-peek | Watching slow things fast: a seed growing, seasons turning |
 | Miss Maeve (grown-up) | Glow | Making light in the dark, and showing where light goes |
 | Mr Rowan (grown-up) | Safe-bubble | A bubble that keeps the kids dry and safe, so they can get close and look |
 
 Each child appears in four or five books. Miss Willow guides four books, and Miss Maeve and Mr Rowan guide three each.
 
-## The ten books
+## The books
 
 Subjects are tagged: PHY physics, MEC mechanical, MAT math, BIO biology, BOD human body, ECO ecology, EAR earth and weather, CHE chemistry, AST astronomy, ELE electricity, COM computers, MAN making and manufacturing, LIG light.
 
@@ -249,7 +250,26 @@ A snowy day. Children sled, build and warm up. Psy-ents: Reed, Burr, Fern, with 
 
 Nature thread: tread softly, because the forest is sleeping.
 
-## How the 100 spread across subjects
+### 11. The Psy-Ents Go Scuba Diving!
+
+A calm, sunny day at sea. Two children dive from a boat with their dive guide. Psy-ents: Kelp, Reed, Pip, with Mr Rowan. Added by Jim on 2026-12-22 to bring in pressure, which was not among the first 100 words.
+
+| # | Word | One-line meaning | Subject |
+| --- | --- | --- | --- |
+| 101 | Oxygen | Oxygen is the part of air our bodies need. | CHE |
+| 102 | Pressure | Deep water squeezes you from every side. | PHY |
+| 103 | Volume | Volume is how much space something fills. | MAT |
+| 104 | Buoyancy | The right amount of air lets you hover in water. | PHY |
+| 105 | Valve | A valve is a gate that lets air go one way. | MEC |
+| 106 | Current | A current is a river inside the sea. | EAR |
+| 107 | Coral | Coral is tiny soft animals that build a reef. | BIO |
+| 108 | Camouflage | Some animals hide by matching what is around them. | BIO |
+| 109 | Symbiosis | Two living things help each other. | ECO |
+| 110 | Echo | An echo is a sound that bounces back. | PHY |
+
+Nature thread: Lin carries a drifting plastic bag back to the boat.
+
+## How the first 100 spread across subjects
 
 | Subject | Count |
 | --- | --- |
@@ -271,18 +291,19 @@ Left out for space, and good candidates for a later set: skeleton, germs and was
 
 ## Who appears where
 
-| Book | Twig | Fern | Pip | Moss | Burr | Reed | Maple | Grown-up |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 Climbing | x | x | | x | | | | Miss Willow |
-| 2 Swimming | | | x | x | | x | | Mr Rowan |
-| 3 Camping | x | | | | | x | x | Miss Maeve |
-| 4 Garden | | | x | x | | x | | Miss Willow |
-| 5 Storm chasing | | | x | | x | | x | Mr Rowan |
-| 6 Biking | x | | | x | x | | | Mr Rowan |
-| 7 Treehouse | | x | | | x | | x | Miss Willow |
-| 8 Cook dinner | | x | x | | | x | | Miss Maeve |
-| 9 Treasure hunt | x | | | x | | | x | Miss Maeve |
-| 10 Sledding | | x | | | x | x | | Miss Willow |
+| Book | Twig | Fern | Pip | Moss | Burr | Reed | Maple | Kelp | Grown-up |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 Climbing | x | x | | x | | | | | Miss Willow |
+| 2 Swimming | | | x | x | | x | | | Mr Rowan |
+| 3 Camping | x | | | | | x | x | | Miss Maeve |
+| 4 Garden | | | x | x | | x | | | Miss Willow |
+| 5 Storm chasing | | | x | | x | | x | | Mr Rowan |
+| 6 Biking | x | | | x | x | | | | Mr Rowan |
+| 7 Treehouse | | x | | | x | | x | | Miss Willow |
+| 8 Cook dinner | | x | x | | | x | | | Miss Maeve |
+| 9 Treasure hunt | x | | | x | | | x | | Miss Maeve |
+| 10 Sledding | | x | | | x | x | | | Miss Willow |
+| 11 Scuba diving | | | x | | | x | | x | Mr Rowan |
 
 ## What this changes in book 1
 

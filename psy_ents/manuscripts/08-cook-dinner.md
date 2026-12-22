@@ -1,6 +1,6 @@
 # The Psy-Ents Cook Dinner!
 
-Book 8 of 10. Dusk, outside by a campfire. 349 words, 12 spreads (24 pages).
+Book 8 of 11. Dusk, outside by a campfire. 349 words, 12 spreads (24 pages).
 
 - **Humans:** Tess and Ray (sister and brother), with a grown-up tending the fire
 - **Psy-Ents:** Pip (shrinking), Fern (thought-lifting), Reed (creature-talk), with Miss Maeve (glow)

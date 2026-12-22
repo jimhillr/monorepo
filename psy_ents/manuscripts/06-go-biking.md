@@ -1,6 +1,6 @@
 # The Psy-Ents Go Biking!
 
-Book 6 of 10. A breezy autumn day on a trail. 347 words, 12 spreads (24 pages).
+Book 6 of 11. A breezy autumn day on a trail. 347 words, 12 spreads (24 pages).
 
 - **Humans:** Finn and Bea (children)
 - **Psy-Ents:** Burr (slow-time), Moss (see-through sight), Twig (thought-hearing), with Mr Rowan (safe-bubble)

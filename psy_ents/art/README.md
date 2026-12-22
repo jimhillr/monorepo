@@ -1,4 +1,4 @@
-# Art for the ten-book series
+# Art for the picture book series
 
 Draft 1, drawn 2026-12-21. One folder per book. Each holds the pictures
 without words: `00-front-cover.svg`, `01-spread.svg` to `12-spread.svg` (one

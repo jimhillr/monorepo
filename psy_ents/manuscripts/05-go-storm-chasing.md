@@ -1,6 +1,6 @@
 # The Psy-Ents Go Storm Chasing!
 
-Book 5 of 10. A stormy afternoon into dusk. 350 words, 12 spreads (24 pages).
+Book 5 of 11. A stormy afternoon into dusk. 350 words, 12 spreads (24 pages).
 
 - **Humans:** Jack and May (children), with a grown-up, watching from a far-off hill
 - **Psy-Ents:** Burr (slow-time), Maple (whirl-flight), Pip (shrinking), with Mr Rowan (safe-bubble)

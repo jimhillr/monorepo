@@ -1,6 +1,6 @@
 # The Psy-Ents Go Camping!
 
-Book 3 of 10. Evening into night. 364 words, 12 spreads (24 pages).
+Book 3 of 11. Evening into night. 364 words, 12 spreads (24 pages).
 
 - **Humans:** Max and June (children), camping with a parent
 - **Psy-Ents:** Twig (thought-hearing), Maple (whirl-flight), Reed (creature-talk), with Miss Maeve (glow)

@@ -1,6 +1,6 @@
 # The Psy-Ents Go Climbing!
 
-Book 1 of 10. A sunny day at the rocks. 373 words, 12 spreads (24 pages).
+Book 1 of 11. A sunny day at the rocks. 373 words, 12 spreads (24 pages).
 
 - **Humans:** Kate (a child who climbs) and Ben (the grown-up who holds her rope)
 - **Psy-Ents:** Twig (thought-hearing), Fern (thought-lifting), Moss (see-through sight), with Miss Willow (time-peek)

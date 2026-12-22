@@ -1,6 +1,6 @@
 # The Psy-Ents Go Swimming!
 
-Book 2 of 10. A hot afternoon at a pond. 349 words, 12 spreads (24 pages).
+Book 2 of 11. A hot afternoon at a pond. 349 words, 12 spreads (24 pages).
 
 - **Humans:** Sam and Lou (children), with a grown-up watching from the bank
 - **Psy-Ents:** Pip (shrinking), Reed (creature-talk), Moss (see-through sight), with Mr Rowan (safe-bubble)

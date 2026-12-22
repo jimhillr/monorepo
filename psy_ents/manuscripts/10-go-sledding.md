@@ -1,6 +1,6 @@
 # The Psy-Ents Go Sledding!
 
-Book 10 of 10. A snowy day. 357 words, 12 spreads (24 pages).
+Book 10 of 11. A snowy day. 357 words, 12 spreads (24 pages).
 
 - **Humans:** Hope and Dean (children)
 - **Psy-Ents:** Reed (creature-talk), Burr (slow-time), Fern (thought-lifting), with Miss Willow (time-peek)

@@ -1,6 +1,6 @@
 # The Psy-Ents Go Treasure Hunting!
 
-Book 9 of 10. A misty morning. 366 words, 12 spreads (24 pages).
+Book 9 of 11. A misty morning. 366 words, 12 spreads (24 pages).
 
 - **Humans:** Jo and Kai (children), with their small robot, Bolt
 - **Psy-Ents:** Twig (thought-hearing), Maple (whirl-flight), Moss (see-through sight), with Miss Maeve (glow)

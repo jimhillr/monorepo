@@ -15,7 +15,7 @@ children who are read to, rather than children reading on their own.
 The book is still being written. Today there are two stories, and each has
 a title page and the first two lines of its opening verse.
 
-A ten-book series for ages 3 to 5 is also in draft. Its words are in the
+An eleven-book series for ages 3 to 5 is also in draft. Its words are in the
 [manuscripts folder](../../manuscripts/README.md) and its pictures, without
 words, in the [art folder](../../art/). Each spread teaches one real science
 word, and the ents' powers are pretend.

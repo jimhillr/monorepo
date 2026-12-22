@@ -1,6 +1,6 @@
 # The Psy-Ents Build a Treehouse!
 
-Book 7 of 10. A spring weekend. 371 words, 12 spreads (24 pages).
+Book 7 of 11. A spring weekend. 371 words, 12 spreads (24 pages).
 
 - **Humans:** Nell and Cole (children), with Gramps
 - **Psy-Ents:** Fern (thought-lifting), Maple (whirl-flight), Burr (slow-time), with Miss Willow (time-peek)

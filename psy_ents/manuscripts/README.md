@@ -1,4 +1,4 @@
-# The Psy-Ents: ten manuscripts
+# The Psy-Ents: the manuscripts
 
 Draft 1. Words only. Science words are in **bold**. Picture notes are in *italics*.
 
@@ -14,5 +14,6 @@ Draft 1. Words only. Science words are in **bold**. Picture notes are in *italic
 | 8 | [The Psy-Ents Cook Dinner!](08-cook-dinner.md) | 349 | atom, molecule, mixture, dissolve, acid, reaction, microbe, gas, heat, senses |
 | 9 | [The Psy-Ents Go Treasure Hunting!](09-go-treasure-hunting.md) | 366 | map, magnet, grid, pattern, algorithm, code, binary, sensor, bug, satellite |
 | 10 | [The Psy-Ents Go Sledding!](10-go-sledding.md) | 357 | temperature, insulation, ramp, crystal, states of matter, melt and freeze, seasons, hibernation, adaptation, migration |
+| 11 | [The Psy-Ents Go Scuba Diving!](11-go-scuba-diving.md) | 363 | oxygen, pressure, volume, buoyancy, valve, current, coral, camouflage, symbiosis, echo |
 
-Total: 3581 words, 100 science words, 100 different.
+Total: 3944 words, 110 science words, 110 different.
