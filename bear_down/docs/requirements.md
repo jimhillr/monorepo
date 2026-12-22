@@ -362,3 +362,23 @@ net is, including when the net is close to zero.
   it can't see and its record are on How it works, not under the games.
   On a phone the menu stays on one line and scrolls inside itself, each
   link at least 44 px tall, and the page never scrolls sideways.
+
+## BEAR-023: A win gets a celebration
+
+- Priority: should
+- Why: the guide is for fans, and a fan who just watched their team win
+  wants that moment marked and to see where it leaves them, before the
+  next week's games. Jim chose it as a should on 2026-12-22.
+- Accept: only when the team's most recent game with a final score
+  (regular season or playoffs) was a win, the guide's `banner`
+  ([rooting-json.md](rooting-json.md)) has a headline with the score in
+  the team's words ("Bears win! Chicago 39, Lions 35.", or "Super Bowl
+  champions!" for that game) and at most two notes, the first that apply
+  in this order: the next playoff round, the division race (champions,
+  alone in first or tied for it), a move of at least a point in Super
+  Bowl odds or two in playoff odds since just before that week, a
+  winning streak of three or more, and the record. After a loss, a tie or
+  before any game there is no banner. It works the same for any team a
+  fan picks. The header shows it for three days after the game unless
+  the team plays that day, the prerendered page shows the same header
+  the app does, and past weeks show none.

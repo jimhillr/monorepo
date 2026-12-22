@@ -771,3 +771,68 @@ stages = ["ci", "cd"]
 kind = "playwright"
 grep = "one menu on every page"
 description = "The app shows the menu once, changes place without reloading, keeps each place in the address and follows Back, fits a phone, and the live static pages carry the same menu."
+
+# BEAR-023: A win gets a celebration
+[[eval]]
+id = "banner-only-after-a-win"
+requirement = "BEAR-023"
+stages = ["ci"]
+kind = "cargo"
+filter = "no_banner_after_a_loss_a_tie_or_before_any_game"
+description = "No banner after a loss, a tie or before any game, and the latest game decides."
+
+[[eval]]
+id = "banner-score-then-notes-in-order"
+requirement = "BEAR-023"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_win_leads_with_the_score_and_the_most_notable_context"
+description = "A win leads with the score, then the division race and an odds move, and a small move gives way to the record."
+
+[[eval]]
+id = "banner-streak-and-clinched-division"
+requirement = "BEAR-023"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_long_winning_streak_and_a_clinched_division_are_mentioned"
+description = "A clinched division and a streak of three or more wins are the notes."
+
+[[eval]]
+id = "banner-playoff-next-round"
+requirement = "BEAR-023"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_playoff_win_says_where_they_go_next"
+description = "A playoff win names the next round, and a Super Bowl win says champions."
+
+[[eval]]
+id = "banner-any-team"
+requirement = "BEAR-023"
+stages = ["ci"]
+kind = "cargo"
+filter = "any_team_gets_its_own_banner"
+description = "The Chiefs get their own banner in their words, and the Bears get none for a Chiefs win."
+
+[[eval]]
+id = "banner-real-season"
+requirement = "BEAR-023"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_banner_follows_a_bears_win_with_current_context"
+description = "Built from a real season, a regular-season and a playoff win each get the right headline and at most two notes."
+
+[[eval]]
+id = "banner-shows-for-three-days"
+requirement = "BEAR-023"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_win_banner_shows_for_a_few_days_then_the_next_game"
+description = "The header shows the win for a few days, then the next game."
+
+[[eval]]
+id = "banner-in-the-prerendered-page"
+requirement = "BEAR-023"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_header_is_the_one_the_app_shows_when_the_guide_was_built"
+description = "The prerendered page carries the same win banner the app shows."

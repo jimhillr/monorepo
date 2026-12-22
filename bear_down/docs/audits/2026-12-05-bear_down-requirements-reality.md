@@ -79,7 +79,7 @@ Issue: `bear-001-evals-check-every-game-once` (done, closed 2026-12-21).
 
 The post-win banner (`cli/src/banner.rs`, `rooting-json.md`, the user
 guide) is shipped and tested, but no requirement covers it.
-Issue: [banner-requirement](../../issues/banner-requirement.md).
+Issue: `banner-requirement` (done, closed 2026-12-22: BEAR-023).
 
 ## Smaller notes
 
