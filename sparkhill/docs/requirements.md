@@ -4,12 +4,15 @@ What sparkhill promises its users. The format and the rules are in
 [standards/docs/evals.md](../../standards/docs/evals.md); the evals that
 check each requirement are in [evals.toml](../evals.toml).
 
-So far these cover **Blue Eel** (`blue_eel`, deployed by `blue_eel_cloudflare`
+SPRK-001 to SPRK-018 cover **Blue Eel** (`blue_eel`, deployed by `blue_eel_cloudflare`
 to <https://blue-eel.jimhillr.com>), the letter and word
 tracing app that helps learners, including children with dyslexia, learn
 to write. Jim made it top priority on 2026-11-27, with the goal of parity
-with the live app at <https://blue.eel.education>. The Perseus `website`
-has no requirements yet.
+with the live app at <https://blue.eel.education>. SPRK-019 to SPRK-023
+cover the **Spark Hill website** (`website`, deployed by `cloudflare` to
+<https://sparkhill.jimhillr.com>), the public page for Spark Hill's reading
+tutoring. An agent drafted those on 2026-12-22 from the site, its README
+and its e2e tests.
 
 Drafted by an agent on 2026-11-27 from the web app's README, the "Blue Eel
 parity" epic in [issues/README.md](../issues/README.md), the parity PRs
@@ -271,3 +274,66 @@ load it since 2026-11-27; the gaps that turned up are in
   or the wrong-page screen; the deployed site answers `robots.txt`
   (training crawlers blocked, the sitemap named), `sitemap.xml` and
   `llms.txt` with 200 (WEB-105, WEB-202, WEB-206).
+
+## SPRK-019: A family can see what Spark Hill offers and who teaches
+
+- Priority: must
+- Why: The website is how a parent or teacher who hears of Spark Hill
+  checks it out before getting in touch: what the tutoring is, who
+  teaches it and how it works, on whatever phone or computer they have.
+- Accept: <https://sparkhill.jimhillr.com> opens the home page
+  (`/en-US/`), titled "Spark Hill - Reading Instruction" with a
+  description for search results and link previews; it shows "Everyone
+  deserves to read" and the sections What we do, Who we are, How we do it
+  and Testimonials, and those words are in the HTML before any script
+  runs. It loads with no errors, its images, fonts and stylesheets load,
+  the app takes over the page without changing it, and nothing scrolls
+  sideways on a phone.
+
+## SPRK-020: A family can get in touch from any page
+
+- Priority: must
+- Why: The site has no server and no form, so its one job after
+  explaining Spark Hill is to send a family somewhere that takes
+  messages; a dead or missing Contact Us loses them.
+- Accept: Contact Us shows in the header at desktop and phone widths and
+  again at the foot of the home page, and the wrong-page screen links to
+  it too. Each goes to Spark Hill's Nextdoor page
+  (<https://nextdoor.com/pages/private-reading-tutor-oceanside-ca/>),
+  where families can message and read reviews, in a new tab that can't
+  reach back into the site.
+
+## SPRK-021: A section link lands on its section
+
+- Priority: should
+- Why: The header's What we do, Who we are and How we do it links, and
+  shared links such as `/en-US/#how-we-do-it`, should show that section,
+  not leave the reader partway down the page.
+- Accept: on a desktop, each header link scrolls its section to the top
+  of the window, keeps the page styled while it does, and puts the
+  section in the address; a link opened directly lands its section at the
+  top, even after the app replaces the exported page. On a phone the
+  header shows only the name and Contact Us.
+
+## SPRK-022: A wrong address says so and leads home
+
+- Priority: should
+- Why: An old or mistyped link should tell the visitor it went wrong and
+  take them home, not quietly show the home page, which also tells search
+  engines the address is real (WEB-106).
+- Accept: an address the site has no page for, at the root or under
+  `/en-US/`, answers with status 404 and a page titled "Page not found"
+  whose "Go to the home page" link goes home.
+
+## SPRK-023: The website keeps its visitors' browsers safe
+
+- Priority: must
+- Why: Visitors are parents, often on their phones; the site must not be
+  framed by another site, load scripts from anywhere it didn't choose, or
+  ask for the camera, microphone or location it never uses.
+- Accept: every page is served over HTTPS with Strict-Transport-Security,
+  a Content-Security-Policy that allows only the site's own files (and
+  Cloudflare Web Analytics) and no framing (`frame-ancestors 'none'`),
+  `X-Content-Type-Options: nosniff`, a Referrer-Policy, a
+  Permissions-Policy that turns off camera, microphone, location, payment
+  and USB, and `Cross-Origin-Opener-Policy: same-origin`.

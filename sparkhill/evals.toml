@@ -1,7 +1,7 @@
 # How each requirement in docs/requirements.md is checked.
 # Format: standards/docs/evals.md.
 #
-# The cargo and playwright evals read the reports of the blue_eel and
+# Blue Eel's cargo and playwright evals read the reports of the blue_eel and
 # blue_eel_cloudflare jobs (each reports its share, --partial). The cd evals run
 # against https://blue-eel.jimhillr.com after blue_eel_cloudflare
 # deploys: the http evals (each says `deploy = "blue_eel_cloudflare"`, so
@@ -938,3 +938,247 @@ deploy = "blue_eel_cloudflare"
 path = "/llms.txt"
 body_contains = "# Blue Eel"
 description = "The live llms.txt answers 200 with Blue Eel's summary."
+
+# The Spark Hill website (SPRK-019 to SPRK-023). The cargo and playwright
+# evals read the reports of the website job (--partial), whose tests are named
+# below. The http evals say `deploy = "cloudflare"`, so only the cd job of
+# sparkhill/cloudflare, whose DEPLOY_URL is https://sparkhill.jimhillr.com,
+# runs them. The site is a static export with its own 404.html, so a page
+# that answers 200 is that page; each eval still checks what it says.
+
+# SPRK-019: A family can see what Spark Hill offers and who teaches
+
+[[eval]]
+id = "website-home-page-shows"
+requirement = "SPRK-019"
+stages = ["ci"]
+kind = "playwright"
+grep = "a visitor arriving at / sees the home page with no errors"
+description = "In desktop and phone Chromium, / goes to /en-US/, titled Spark Hill - Reading Instruction with a description and link preview, one main, one h1 and every section, with no page or console errors and no failed requests."
+
+[[eval]]
+id = "website-hydrates-unchanged"
+requirement = "SPRK-019"
+stages = ["ci"]
+kind = "playwright"
+grep = "the page hydrates into the Perseus app without changing it"
+
+[[eval]]
+id = "website-styles-load"
+requirement = "SPRK-019"
+stages = ["ci"]
+kind = "playwright"
+grep = "every stylesheet loads and styles the page"
+
+[[eval]]
+id = "website-images-load"
+requirement = "SPRK-019"
+stages = ["ci"]
+kind = "playwright"
+grep = "every image loads"
+
+[[eval]]
+id = "website-fits-the-screen"
+requirement = "SPRK-019"
+stages = ["ci"]
+kind = "playwright"
+grep = "the page fits the screen width"
+
+[[eval]]
+id = "website-tagline-and-sections"
+requirement = "SPRK-019"
+stages = ["ci"]
+kind = "cargo"
+filter = "shows_the_tagline_and_every_section"
+
+[[eval]]
+id = "website-head-describes-the-page"
+requirement = "SPRK-019"
+stages = ["ci"]
+kind = "cargo"
+filter = "head_has_a_description_and_link_preview"
+
+[[eval]]
+id = "website-home-page-live"
+requirement = "SPRK-019"
+stages = ["cd"]
+kind = "http"
+deploy = "cloudflare"
+path = "/en-US/"
+body_contains = "Everyone deserves to read"
+max_ms = 1500
+description = "The live home page's exported HTML holds its tagline, so the release export was deployed."
+
+[[eval]]
+id = "website-title-live"
+requirement = "SPRK-019"
+stages = ["cd"]
+kind = "http"
+deploy = "cloudflare"
+path = "/en-US/"
+body_contains = "<title>Spark Hill - Reading Instruction</title>"
+
+# SPRK-020: A family can get in touch from any page
+
+[[eval]]
+id = "website-contact-goes-to-nextdoor"
+requirement = "SPRK-020"
+stages = ["ci"]
+kind = "cargo"
+filter = "contact_us_goes_somewhere_that_takes_messages"
+description = "The home page links Contact Us to Spark Hill's Nextdoor page at least twice (header and foot)."
+
+[[eval]]
+id = "website-new-tabs-keep-the-opener"
+requirement = "SPRK-020"
+stages = ["ci"]
+kind = "cargo"
+filter = "new_tab_links_dont_expose_the_opener"
+
+[[eval]]
+id = "website-error-pages-link-contact"
+requirement = "SPRK-020"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_view_links_home_and_to_contact"
+
+[[eval]]
+id = "website-phone-header-contact"
+requirement = "SPRK-020"
+stages = ["ci"]
+kind = "playwright"
+grep = "shows the name and Contact Us but not the section links"
+
+[[eval]]
+id = "website-contact-live"
+requirement = "SPRK-020"
+stages = ["cd"]
+kind = "http"
+deploy = "cloudflare"
+path = "/en-US/"
+body_contains = "https://nextdoor.com/pages/private-reading-tutor-oceanside-ca/"
+description = "The live home page links to Spark Hill's Nextdoor page."
+
+# SPRK-021: A section link lands on its section
+
+[[eval]]
+id = "website-nav-links-scroll"
+requirement = "SPRK-021"
+stages = ["ci"]
+kind = "playwright"
+grep = "the nav link to #"
+description = "Each of the three header links scrolls its section to the top of the window and puts it in the address."
+
+[[eval]]
+id = "website-nav-keeps-styles"
+requirement = "SPRK-021"
+stages = ["ci"]
+kind = "playwright"
+grep = "a section link keeps the stylesheets it has"
+
+[[eval]]
+id = "website-section-link-opened-directly"
+requirement = "SPRK-021"
+stages = ["ci"]
+kind = "playwright"
+grep = "a section link opened directly lands on its section"
+
+[[eval]]
+id = "website-section-link-after-redraw"
+requirement = "SPRK-021"
+stages = ["ci"]
+kind = "playwright"
+grep = "a section link still lands on its section when the app replaces the page"
+
+[[eval]]
+id = "website-anchors-have-sections"
+requirement = "SPRK-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_page_anchor_has_a_section"
+
+# SPRK-022: A wrong address says so and leads home
+
+[[eval]]
+id = "website-wrong-address"
+requirement = "SPRK-022"
+stages = ["ci"]
+kind = "playwright"
+grep = "answers 404 with a way back home"
+description = "/no-such-page and /en-US/no-such-page answer 404 with Page not found, and Go to the home page goes home."
+
+[[eval]]
+id = "website-not-found-says-so"
+requirement = "SPRK-022"
+stages = ["ci"]
+kind = "cargo"
+filter = "not_found_says_so"
+
+[[eval]]
+id = "website-wrong-address-live"
+requirement = "SPRK-022"
+stages = ["cd"]
+kind = "http"
+deploy = "cloudflare"
+path = "/no-such-page"
+status = 404
+body_contains = "Page not found"
+
+# SPRK-023: The website keeps its visitors' browsers safe
+
+[[eval]]
+id = "website-headers-file"
+requirement = "SPRK-023"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_headers_file_sends_the_security_headers"
+
+[[eval]]
+id = "website-csp-live"
+requirement = "SPRK-023"
+stages = ["cd"]
+kind = "http"
+deploy = "cloudflare"
+path = "/en-US/"
+header = "content-security-policy: frame-ancestors 'none'"
+body_contains = "Everyone deserves to read"
+
+[[eval]]
+id = "website-hsts-live"
+requirement = "SPRK-023"
+stages = ["cd"]
+kind = "http"
+deploy = "cloudflare"
+path = "/en-US/"
+header = "strict-transport-security: max-age=31536000"
+body_contains = "Everyone deserves to read"
+
+[[eval]]
+id = "website-nosniff-live"
+requirement = "SPRK-023"
+stages = ["cd"]
+kind = "http"
+deploy = "cloudflare"
+path = "/en-US/"
+header = "x-content-type-options: nosniff"
+body_contains = "Everyone deserves to read"
+
+[[eval]]
+id = "website-permissions-policy-live"
+requirement = "SPRK-023"
+stages = ["cd"]
+kind = "http"
+deploy = "cloudflare"
+path = "/en-US/"
+header = "permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+body_contains = "Everyone deserves to read"
+
+[[eval]]
+id = "website-coop-live"
+requirement = "SPRK-023"
+stages = ["cd"]
+kind = "http"
+deploy = "cloudflare"
+path = "/en-US/"
+header = "cross-origin-opener-policy: same-origin"
+body_contains = "Everyone deserves to read"

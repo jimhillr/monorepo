@@ -67,8 +67,7 @@ informs when they go on for everyone. Those flags need
 4. Cleanup and chores, last:
    [API folder name](blue-eel-api-folder-name.md),
    [CSP without style attributes](blue-eel-csp-without-style-attributes.md), and the Spark
-   Hill website's [requirements](website-requirements.md) and
-   [evals](website-requirements-and-evals.md).
+   Hill website's [smoke tests after deploy](website-smoke-after-deploy.md).
 
 ## Expert feedback
 
