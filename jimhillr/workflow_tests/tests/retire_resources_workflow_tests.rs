@@ -127,3 +127,40 @@ fn approved_container_apps_are_deleted_by_id_only_from_the_default_branch() {
     assert!(run.contains(r#"-X DELETE"#) && run.contains(r#""$api/$id""#));
     assert!(run.contains(r#"[ "$left" = "0" ]"#));
 }
+
+#[test]
+fn approved_workers_go_after_their_container_apps_and_custom_domains() {
+    let (content, yaml) = workflow();
+    // An empty Workers list must not read as "every retired Worker is gone".
+    assert!(content.contains("workers_listed: $workers_listed"));
+    assert!(content.contains("namespace_id: (.durable_objects.namespace_id"));
+    let steps = yaml["jobs"]["temporary"]["steps"]
+        .as_sequence()
+        .expect("temporary job has steps");
+    let at = |name: &str| {
+        steps
+            .iter()
+            .position(|s| s["name"] == name)
+            .unwrap_or_else(|| panic!("no step named {name}"))
+    };
+    assert!(
+        at("Delete approved Containers applications") < at("Delete approved Workers"),
+        "A Worker goes only after the applications bound to its namespaces"
+    );
+    let s = step(&yaml, "Delete approved Workers");
+    assert_eq!(
+        s["env"]["ON_DEFAULT"],
+        "${{ github.ref_name == github.event.repository.default_branch }}"
+    );
+    assert_eq!(s["env"]["DRY_RUN"], "${{ steps.plan.outputs.dry-run }}");
+    let run = s["run"].as_str().expect("run script");
+    assert!(run.contains(r#"[ "$ON_DEFAULT" != "true" ]"#));
+    // Only worker entries; custom domains first, then the script, verified.
+    assert!(run.contains(r#"select(.kind == "worker")"#));
+    let domains = run.find(r#""$api/domains/$id""#).expect("removes domains");
+    let script = run
+        .find(r#""$api/scripts/$name?force=true""#)
+        .expect("deletes the script");
+    assert!(domains < script);
+    assert!(run.contains("404"));
+}

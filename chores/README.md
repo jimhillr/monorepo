@@ -310,7 +310,7 @@ project with no baseline yet, saying how to write one.
 | `main-deploy` | none (the `decide` job in Push Main CI/CD) | Running the full `ci` again on main for every project a landed PR already checked, about 6,900 billed minutes a week |
 | `deploy-envs` | none (the `plan` job of `mise-projects.yml`) | Every deploy job holding the one account-wide Cloudflare token (iam decision 0002) |
 | `retire-temporary` | none (the `All Retire Resources` workflow) | Deciding by hand which previews and branches are old enough to delete |
-| `retire-approved` | none (the `All Retire Resources` workflow) | A person deleting each retired Pages project or Containers application in the dashboard by following a runbook |
+| `retire-approved` | none (the `All Retire Resources` workflow) | A person deleting each retired Pages project, Containers application or Worker in the dashboard by following a runbook |
 | `user-docs` | `mise run //:audit` (any skill's hooks) | A bash check, and a reviewer noticing a project has no user guide |
 | `plans-check` | `mise run //:audit` (any skill's hooks) | A reviewer noticing a plan in `standards/` that belongs to one project |
 | `favicons` | `mise run //:audit` (any skill's hooks) | A new project shipping with no icon, or one that drifts from the shared look |

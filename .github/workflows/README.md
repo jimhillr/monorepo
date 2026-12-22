@@ -377,9 +377,13 @@ resource sweep, following "Temporary resources" in
 
 It also deletes approved `[[retired]]` entries in
 [standards/resources.toml](../../standards/resources.toml) past their
-`delete_after` (Pages projects and Containers applications), planned by
-`chores retire-approved` ("Safe deletion order" in resources.md), and only
-from the default branch.
+`delete_after` (Pages projects, Containers applications and Workers),
+planned by `chores retire-approved` ("Safe deletion order" in resources.md),
+and only from the default branch. A Worker goes last: first the Containers
+applications bound to its Durable Object namespaces (each must be retired
+and deleted in the same run), then its custom domains (each must be a due
+`[[retired]]` entry of its own), then the Worker with `force=true`, which
+deletes its Durable Object namespaces too.
 
 Branches with no PR are only counted: the sweep lists them and the weekly
 digest asks Jim. The rules are `chores retire-temporary`
@@ -387,7 +391,7 @@ digest asks Jim. The rules are `chores retire-temporary`
 the Cloudflare API, and deletes what the plan names. A scheduled run deletes;
 a manual run (Actions tab) is a dry run unless `dry_run` is set to `false`.
 Without the Cloudflare secrets it warns and checks branches only. It uses the
-existing `CLOUDFLARE_API_TOKEN` (Pages and Containers edit, which deploys already need) and
+existing `CLOUDFLARE_API_TOKEN` (Pages, Containers and Workers Scripts edit, which deploys already need) and
 costs a few Actions minutes a week.
 
 ### Permissions

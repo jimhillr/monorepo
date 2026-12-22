@@ -152,12 +152,17 @@ sign-in codes.
 
 The weekly
 [All Retire Resources](../../.github/workflows/all-retire-resources.yml)
-run does steps 3 and 5 for Pages projects and Containers applications,
-the kinds the deploy token may delete (Pages Write, Containers Write;
-`chores retire-approved` plans it, the workflow deletes). It
-deletes only `[[retired]]` entries past `delete_after`, only from the
-default branch (a manual run is a dry run unless `dry_run` is false), and
-holds an entry, as a hard stop, while:
+run does steps 3 and 5 for Pages projects, Containers applications
+and Workers, the kinds the deploy token may delete (Pages Write,
+Containers Write, Workers Scripts Write; `chores retire-approved` plans
+it, the workflow deletes). For a Worker it also does step 2 for its
+custom domains, and goes in this order: the Containers applications
+bound to its Durable Object namespaces, then its custom domains, then the
+Worker with `force=true`, which deletes its Durable Object namespaces
+with it (so retire a Worker only when its Durable Objects hold nothing
+to keep). It deletes only `[[retired]]` entries past `delete_after`,
+only from the default branch (a manual run is a dry run unless `dry_run`
+is false), and holds an entry, as a hard stop, while:
 
 - its `name` is still claimed on `main` for the same kind (a Worker of the
   same name is no claim on the Pages project; a `[[containers]]` `name` in
@@ -167,14 +172,22 @@ holds an entry, as a hard stop, while:
   production deployment's date can't be read;
 - the Containers application still has an instance active, starting or
   scheduling, or the listing doesn't say how many;
+- the Worker has a custom domain that isn't a `[[retired]]` entry of its
+  own (matched by its `url` host) past `delete_after`, or a Containers
+  application bound to its namespaces that isn't deleted in the same run,
+  or it has Durable Objects and an application's namespace can't be read;
 - any open human task (an `issues/human/` file) names its `url` or host,
   or its `name` as a whole word unless `match_name = false`. This is how
   step 2 waits for a person: the retirement PR adds a human task to remove
   the Auth0 URLs, and deletion starts once that file is deleted;
-- its kind's resources (Pages projects, Containers applications) couldn't
-  be listed at all.
+- its kind's resources (Pages projects, Containers applications, Workers
+  with their custom domains and Durable Object namespaces) couldn't be
+  listed at all.
 
-Every other kind (Worker, D1, KV, DNS) is listed in the run summary as
+A retired custom domain (`cloudflare_workers_custom_domain`) is removed
+with its Worker, or by the infra apply that stops defining it; the run
+lists it as gone once no Worker has its host. Every other kind (D1, KV,
+DNS) is listed in the run summary as
 "delete by hand" and follows a runbook, such as
 [Delete old Pages projects](runbooks/delete-old-pages-projects.md), until
 the token gets that permission. Step 4 (Access applications) is by hand

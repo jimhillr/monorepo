@@ -15,13 +15,15 @@ name: All Retire Resources
 # Also deletes approved resources ("Safe deletion order" in
 # standards/docs/resources.md): `[[retired]]` entries in
 # standards/resources.toml past their delete_after date. Jim approving the
-# PR that added an entry is the approval. Only Pages projects and
-# Containers applications today (the deploy token has Pages Write and
-# Containers Write); `chores retire-approved`
+# PR that added an entry is the approval. Only Pages projects, Containers
+# applications and Workers today (the deploy token has Pages Write,
+# Containers Write and Workers Scripts Write); `chores retire-approved`
 # (chores/src/retire_approved.rs) holds an entry that is still claimed on
 # main, had a production deploy in the last 7 days, still has a running
-# container instance or is still named by an open human task, and never
-# deletes anything only because it is unclaimed.
+# container instance, is a Worker with a custom domain that isn't itself
+# retired and due or a Containers application not deleted in the same
+# run, or is still named by an open human task, and never deletes
+# anything only because it is unclaimed.
 #
 # Weekly an hour after the sweep in all-free-tier-usage.yml, for real. A
 # manual run is a dry run unless dry_run is set to false, and approved
@@ -135,7 +137,8 @@ jobs:
             if body=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
                   "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/containers/applications") \
                 && [ "$(jq -r '.success' <<<"$body")" = "true" ]; then
-              jq '[.result[] | {id, name, live_instances: (.health.instances // null
+              jq '[.result[] | {id, name, namespace_id: (.durable_objects.namespace_id // ""),
+                    live_instances: (.health.instances // null
                     | if . == null then null else ((.active // 0) + (.starting // 0) + (.scheduling // 0)) end)}]' \
                 <<<"$body" >"$out/containers.json"
               containers_listed=true
@@ -144,12 +147,42 @@ jobs:
             fi
           fi
 
+          # Workers, their custom domains and Durable Object namespaces,
+          # for approved `worker` deletions: a Worker's custom domains go
+          # first, and it waits for every Containers application bound to
+          # its namespaces. Any failed listing leaves workers_listed false.
+          echo '[]' >"$out/workers.json"; echo '[]' >"$out/domains.json"; echo '[]' >"$out/namespaces.json"
+          workers_listed=false
+          if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            acct="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers"
+            cfok() { body=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$1") \
+                && [ "$(jq -r '.success' <<<"$body")" = "true" ]; }
+            if cfok "$acct/scripts" && jq '[.result[] | {name: .id}]' <<<"$body" >"$out/workers.json" \
+                && cfok "$acct/domains" && jq '[.result[] | {id, hostname, service}]' <<<"$body" >"$out/domains.json"; then
+              : >"$out/namespaces.jsonl"
+              page=1; ns_ok=true
+              while :; do
+                if ! cfok "$acct/durable_objects/namespaces?per_page=100&page=$page"; then ns_ok=false; break; fi
+                jq -c '.result[] | {id, script: (.script // "")}' <<<"$body" >>"$out/namespaces.jsonl"
+                [ "$(jq '.result | length' <<<"$body")" -eq 100 ] || break
+                page=$((page + 1))
+              done
+              if [ "$ns_ok" = "true" ]; then
+                jq -s . "$out/namespaces.jsonl" >"$out/namespaces.json"
+                workers_listed=true
+              fi
+            fi
+            [ "$workers_listed" = "true" ] || echo "::warning::Workers, custom domains or Durable Object namespaces couldn't be listed: approved Worker deletions are held"
+          fi
+
           jq -n --arg default_branch "$DEFAULT_BRANCH" --argjson pages_listed "$pages_listed" \
-            --argjson containers_listed "$containers_listed" \
+            --argjson containers_listed "$containers_listed" --argjson workers_listed "$workers_listed" \
             --slurpfile branches "$out/branches.json" --slurpfile pulls "$out/pulls.json" --slurpfile pages "$out/pages.json" \
-            --slurpfile containers "$out/containers.json" \
+            --slurpfile containers "$out/containers.json" --slurpfile workers "$out/workers.json" \
+            --slurpfile domains "$out/domains.json" --slurpfile namespaces "$out/namespaces.json" \
             '{default_branch: $default_branch, pages_listed: $pages_listed, branches: $branches[0], pulls: $pulls[0], pages: $pages[0],
-              containers_listed: $containers_listed, containers: $containers[0]}' >"$out/live.json"
+              containers_listed: $containers_listed, containers: $containers[0],
+              workers_listed: $workers_listed, workers: $workers[0], worker_domains: $domains[0], namespaces: $namespaces[0]}' >"$out/live.json"
 
       - name: Plan
         id: plan
@@ -294,6 +327,62 @@ jobs:
           verb=$([ "$DRY_RUN" = "true" ] && echo "Would delete" || echo "Deleted")
           {
             echo "### Approved Containers applications"
+            echo "- $verb: $deleted"
+            echo "- Failed: $failed"
+          } >>"$GITHUB_STEP_SUMMARY"
+          [ "$failed" -eq 0 ]
+
+      # Steps 2 and 3 for a Worker, after its bound Containers applications
+      # (the step above; a failure there stops this one): remove its custom
+      # domains, each a due `[[retired]]` entry of its own, then delete the
+      # Worker with force=true, which also deletes its Durable Object
+      # namespaces, and check it is gone. Never the Pages project of the
+      # same name (a different API path).
+      - name: Delete approved Workers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DRY_RUN: ${{ steps.plan.outputs.dry-run }}
+          ON_DEFAULT: ${{ github.ref_name == github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          plan="$RUNNER_TEMP/retire/approved.json"
+          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:-}/workers"
+          if [ "$ON_DEFAULT" != "true" ] && [ "$DRY_RUN" != "true" ]; then
+            echo "::warning::Approved resources are deleted only from the default branch; this run only reports"
+            DRY_RUN=true
+          fi
+          auth=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN:-}")
+          deleted=0; failed=0
+          while IFS=$'\t' read -r name domains; do
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "Would delete: Worker $name (custom domains first: ${domains:-none})"
+              deleted=$((deleted + 1)); continue
+            fi
+            ok=true
+            for pair in $domains; do
+              id=${pair%%=*}; hostname=${pair#*=}
+              if curl -fsS -X DELETE "${auth[@]}" "$api/domains/$id" >/dev/null; then
+                echo "Removed: custom domain $hostname from Worker $name"
+              else
+                echo "::error::Failed to remove custom domain $hostname from Worker $name"
+                ok=false
+              fi
+            done
+            if [ "$ok" = "true" ] \
+                && curl -fsS -X DELETE "${auth[@]}" "$api/scripts/$name?force=true" >/dev/null \
+                && [ "$(curl -sS -o /dev/null -w '%{http_code}' "${auth[@]}" "$api/scripts/$name")" = "404" ]; then
+              echo "Deleted: Worker $name"
+              deleted=$((deleted + 1))
+            else
+              echo "::error::Failed to delete Worker $name"
+              failed=$((failed + 1))
+            fi
+          done < <(jq -r '.delete[] | select(.kind == "worker")
+                    | [.name, ([.domains[] | "\(.id)=\(.hostname)"] | join(" "))] | @tsv' "$plan")
+          verb=$([ "$DRY_RUN" = "true" ] && echo "Would delete" || echo "Deleted")
+          {
+            echo "### Approved Workers"
             echo "- $verb: $deleted"
             echo "- Failed: $failed"
           } >>"$GITHUB_STEP_SUMMARY"

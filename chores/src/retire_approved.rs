@@ -10,11 +10,11 @@
 //!
 //! | Outcome | When |
 //! | --- | --- |
-//! | `delete` | A Pages project or Containers application past `delete_after` that is live and passes every guard |
-//! | `held` | A guard stops it: the name is claimed on `main`, its `replaced_by` isn't, a production deploy in the last 7 days (Pages), a running instance or unreadable instance count (container), an open human issue still names it, its deployments can't be read, or its kind couldn't be listed |
+//! | `delete` | A Pages project, Containers application or Worker past `delete_after` that is live and passes every guard |
+//! | `held` | A guard stops it: the name is claimed on `main`, its `replaced_by` isn't, a production deploy in the last 7 days (Pages), a running instance or unreadable instance count (container), a custom domain not itself retired and due or a Containers application not deleted in the same run (Worker), an open human issue still names it, its deployments can't be read, or its kind couldn't be listed |
 //! | `pending` | `delete_after` is today or later |
 //! | `gone` | Past `delete_after` and no longer live: the sweep sets `deleted` |
-//! | `manual` | A kind this workflow can't delete yet (only Pages and containers today: the deploy token has Pages Write and Containers Write, and nothing else that deletes) |
+//! | `manual` | A kind this workflow can't delete yet (Pages, containers and Workers today: the deploy token has Pages Write, Containers Write and Workers Scripts Write, and nothing else that deletes) |
 //!
 //! Entries with `deleted` set are done and skipped. Nothing is ever deleted
 //! because it is unclaimed: only entries Jim approved are looked at.
@@ -36,7 +36,11 @@ use crate::sweep;
 pub const RECENT_DEPLOY_DAYS: i64 = 7;
 
 /// The kinds this workflow deletes.
-pub const DELETABLE: &[&str] = &["pages", "container"];
+pub const DELETABLE: &[&str] = &["pages", "container", "worker"];
+
+/// A Workers custom domain's kind: infra's OpenTofu type. Removed with
+/// the Worker it points at, never on its own.
+pub const DOMAIN_KIND: &str = "cloudflare_workers_custom_domain";
 
 /// One `[[retired]]` entry, as `standards/resources.toml` has it.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -84,6 +88,49 @@ pub struct Live {
     pub containers_listed: bool,
     #[serde(default)]
     pub containers: Vec<ContainerApp>,
+    /// False when the Workers, their custom domains or the Durable Object
+    /// namespaces couldn't all be listed, so an empty `workers` means
+    /// "unknown", not "none".
+    #[serde(default)]
+    pub workers_listed: bool,
+    #[serde(default)]
+    pub workers: Vec<WorkerScript>,
+    #[serde(default)]
+    pub worker_domains: Vec<WorkerDomain>,
+    #[serde(default)]
+    pub namespaces: Vec<Namespace>,
+}
+
+/// One Worker, as `GET .../workers/scripts` lists it (its `id` is the name).
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct WorkerScript {
+    #[serde(default)]
+    pub name: String,
+}
+
+/// One Workers custom domain, as `GET .../workers/domains` lists it.
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub struct WorkerDomain {
+    /// The id the delete call takes.
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub hostname: String,
+    /// The Worker it points at.
+    #[serde(default)]
+    #[serde(skip_serializing)]
+    pub service: String,
+}
+
+/// One Durable Object namespace, as
+/// `GET .../workers/durable_objects/namespaces` lists it.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Namespace {
+    #[serde(default)]
+    pub id: String,
+    /// The Worker that holds its class.
+    #[serde(default)]
+    pub script: String,
 }
 
 /// One Containers application, as `GET .../containers/applications`
@@ -99,6 +146,10 @@ pub struct ContainerApp {
     /// none when the listing didn't say: then it is held.
     #[serde(default)]
     pub live_instances: Option<u64>,
+    /// The Durable Object namespace it is bound to
+    /// (`durable_objects.namespace_id`), empty when the listing didn't say.
+    #[serde(default)]
+    pub namespace_id: String,
 }
 
 /// An open human task file and its text.
@@ -117,6 +168,9 @@ pub struct Item {
     /// The live id the delete call takes (a Containers application id);
     /// empty for kinds deleted by name.
     pub id: String,
+    /// A Worker's custom domains, removed before the Worker (step 2 of the
+    /// safe order): each is itself a due `[[retired]]` entry.
+    pub domains: Vec<WorkerDomain>,
     pub reason: String,
 }
 
@@ -161,11 +215,20 @@ pub fn plan(inputs: &Inputs<'_>, today: &str) -> Result<Plan> {
         } else {
             String::new()
         };
+        let domains = if e.kind == "worker" && matches!(bucket, Bucket::Delete) {
+            domains_of(inputs.live, &e.name)
+                .into_iter()
+                .cloned()
+                .collect()
+        } else {
+            Vec::new()
+        };
         let item = Item {
             kind: e.kind.clone(),
             name: e.name.clone(),
             url: e.url.clone(),
             id,
+            domains,
             reason,
         };
         match bucket {
@@ -176,7 +239,43 @@ pub fn plan(inputs: &Inputs<'_>, today: &str) -> Result<Plan> {
             Bucket::Manual => out.manual.push(item),
         }
     }
+    hold_workers_with_bound_apps(&mut out, inputs.live);
     Ok(out)
+}
+
+/// A Worker goes only after every Containers application bound to its
+/// Durable Object namespaces: the workflow deletes applications first, so
+/// each must be in this run's `delete` list, or the Worker waits.
+fn hold_workers_with_bound_apps(out: &mut Plan, live: &Live) {
+    let deleting: BTreeSet<String> = out
+        .delete
+        .iter()
+        .filter(|i| i.kind == "container")
+        .map(|i| i.name.clone())
+        .collect();
+    let mut kept = Vec::new();
+    for mut item in std::mem::take(&mut out.delete) {
+        let waiting: Vec<String> = if item.kind == "worker" {
+            bound_apps(live, &item.name)
+                .into_iter()
+                .filter(|a| !deleting.contains(&a.name))
+                .map(|a| format!("`{}`", a.name))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        if waiting.is_empty() {
+            kept.push(item);
+        } else {
+            item.reason = format!(
+                "Containers application {} is still bound to it: it must be retired and deleted first",
+                waiting.join(", ")
+            );
+            item.domains.clear();
+            out.held.push(item);
+        }
+    }
+    out.delete = kept;
 }
 
 enum Bucket {
@@ -196,6 +295,19 @@ fn judge(e: &Retired, inputs: &Inputs<'_>, now: i64) -> (Bucket, String) {
     };
     if now <= after {
         return (Bucket::Pending, format!("deleted after {}", e.delete_after));
+    }
+    if e.kind == DOMAIN_KIND && inputs.live.workers_listed {
+        let gone = !inputs
+            .live
+            .worker_domains
+            .iter()
+            .any(|d| d.hostname.eq_ignore_ascii_case(host(&e.url)));
+        if gone {
+            return (
+                Bucket::Gone,
+                "no longer live: the sweep sets `deleted`".into(),
+            );
+        }
     }
     if !DELETABLE.contains(&e.kind.as_str()) {
         return (
@@ -233,7 +345,101 @@ fn judge(e: &Retired, inputs: &Inputs<'_>, now: i64) -> (Bucket, String) {
     if e.kind == "container" {
         return judge_container(e, inputs.live);
     }
+    if e.kind == "worker" {
+        return judge_worker(e, inputs, now);
+    }
     judge_pages(e, inputs.live, now)
+}
+
+fn domains_of<'a>(live: &'a Live, worker: &str) -> Vec<&'a WorkerDomain> {
+    live.worker_domains
+        .iter()
+        .filter(|d| d.service == worker)
+        .collect()
+}
+
+/// The Containers applications bound to a Worker's Durable Object
+/// namespaces.
+fn bound_apps<'a>(live: &'a Live, worker: &str) -> Vec<&'a ContainerApp> {
+    let ids: BTreeSet<&str> = live
+        .namespaces
+        .iter()
+        .filter(|n| n.script == worker)
+        .map(|n| n.id.as_str())
+        .collect();
+    live.containers
+        .iter()
+        .filter(|c| ids.contains(c.namespace_id.as_str()))
+        .collect()
+}
+
+/// The host of a url, without scheme, path or port.
+fn host(url: &str) -> &str {
+    let rest = url.trim().split_once("://").map_or(url.trim(), |(_, r)| r);
+    let rest = rest.split(['/', '?', '#']).next().unwrap_or(rest);
+    rest.split(':').next().unwrap_or(rest)
+}
+
+/// A Worker is deleted with `force=true`, which also deletes its Durable
+/// Object namespaces, so it goes only when nothing outside it points at it:
+/// each custom domain on it must be a due `[[retired]]` entry of its own
+/// (the workflow removes those first), and no Containers application of
+/// unknown binding may be listed while it has namespaces. Bound
+/// applications are checked against the whole run afterwards.
+fn judge_worker(e: &Retired, inputs: &Inputs<'_>, now: i64) -> (Bucket, String) {
+    let live = inputs.live;
+    if !live.workers_listed {
+        return (
+            Bucket::Held,
+            "Workers, their custom domains or Durable Object namespaces couldn't be listed, so nothing is deleted".into(),
+        );
+    }
+    if !live.workers.iter().any(|w| w.name == e.name) {
+        return (
+            Bucket::Gone,
+            "no longer live: the sweep sets `deleted`".into(),
+        );
+    }
+    for d in domains_of(live, &e.name) {
+        let retired = inputs.entries.iter().any(|r| {
+            r.deleted.is_empty()
+                && !r.url.is_empty()
+                && host(&r.url).eq_ignore_ascii_case(&d.hostname)
+                && retire::day_number(&r.delete_after).is_some_and(|after| now > after)
+        });
+        if !retired {
+            return (
+                Bucket::Held,
+                format!(
+                    "its custom domain {} isn't a retired entry past delete_after: retire the domain first",
+                    d.hostname
+                ),
+            );
+        }
+    }
+    let has_namespaces = live.namespaces.iter().any(|n| n.script == e.name);
+    if has_namespaces {
+        if !live.containers_listed {
+            return (
+                Bucket::Held,
+                "it has Durable Objects and Containers applications couldn't be listed".into(),
+            );
+        }
+        if live.containers.iter().any(|c| c.namespace_id.is_empty()) {
+            return (
+                Bucket::Held,
+                "it has Durable Objects and a Containers application's namespace couldn't be read"
+                    .into(),
+            );
+        }
+    }
+    let n = domains_of(live, &e.name).len();
+    let reason = if n == 0 {
+        "no custom domains".to_string()
+    } else {
+        format!("its {n} retired custom domains go first")
+    };
+    (Bucket::Delete, reason)
 }
 
 fn container<'a>(live: &'a Live, name: &str) -> Option<&'a ContainerApp> {
@@ -489,6 +695,7 @@ mod tests {
                     id: format!("id-{name}"),
                     name: (*name).into(),
                     live_instances: *live,
+                    namespace_id: String::new(),
                 })
                 .collect(),
             ..Live::default()
@@ -552,6 +759,192 @@ mod tests {
         .unwrap();
         assert_eq!(names(&p.held), ["jhr-old"]);
         assert!(p.held[0].reason.contains("claimed"));
+    }
+
+    const OLD_WORKER: &str = "https://old-live.example.workers.dev";
+
+    /// One Worker `old-live` with a Durable Object namespace `ns-old`, a
+    /// custom domain on `old-live.example.com`, and the application
+    /// `jhr-app` bound to its namespace.
+    fn worker_live(app_instances: Option<u64>) -> Live {
+        Live {
+            containers_listed: true,
+            containers: vec![ContainerApp {
+                id: "id-jhr-app".into(),
+                name: "jhr-app".into(),
+                live_instances: app_instances,
+                namespace_id: "ns-old".into(),
+            }],
+            workers_listed: true,
+            workers: vec![
+                WorkerScript {
+                    name: "old-live".into(),
+                },
+                WorkerScript {
+                    name: "new-live".into(),
+                },
+            ],
+            worker_domains: vec![
+                WorkerDomain {
+                    id: "dom-1".into(),
+                    hostname: "old-live.example.com".into(),
+                    service: "old-live".into(),
+                },
+                WorkerDomain {
+                    id: "dom-2".into(),
+                    hostname: "api.example.com".into(),
+                    service: "new-live".into(),
+                },
+            ],
+            namespaces: vec![
+                Namespace {
+                    id: "ns-old".into(),
+                    script: "old-live".into(),
+                },
+                Namespace {
+                    id: "ns-new".into(),
+                    script: "new-live".into(),
+                },
+            ],
+            ..Live::default()
+        }
+    }
+
+    fn worker_entries(domain_after: &str, app_after: &str) -> Vec<Retired> {
+        vec![
+            entry("worker", "old-live", OLD_WORKER, "2026-12-01"),
+            entry(
+                DOMAIN_KIND,
+                "example_com_old_live",
+                "https://old-live.example.com",
+                domain_after,
+            ),
+            entry("container", "jhr-app", "", app_after),
+        ]
+    }
+
+    #[test]
+    fn a_due_worker_goes_after_its_bound_app_with_its_retired_domains() {
+        let p = run_plan(
+            &worker_entries("2026-12-01", "2026-12-01"),
+            &worker_live(Some(0)),
+            &[],
+        );
+        assert_eq!(names(&p.delete), ["old-live", "jhr-app"]);
+        let w = &p.delete[0];
+        assert_eq!(w.domains.len(), 1);
+        assert_eq!(w.domains[0].id, "dom-1");
+        assert_eq!(w.domains[0].hostname, "old-live.example.com");
+        // The domain itself is removed with its Worker, not on its own.
+        assert_eq!(names(&p.manual), ["example_com_old_live"]);
+        let json = serde_json::to_value(&p).unwrap();
+        assert!(json["delete"][0]["domains"][0].get("service").is_none());
+    }
+
+    #[test]
+    fn a_worker_waits_for_a_bound_app_that_isnt_deleted_this_run() {
+        // The application is still running.
+        let p = run_plan(
+            &worker_entries("2026-12-01", "2026-12-01"),
+            &worker_live(Some(1)),
+            &[],
+        );
+        assert_eq!(names(&p.held), ["jhr-app", "old-live"]);
+        assert!(p.held[1].reason.contains("`jhr-app` is still bound"));
+        assert!(p.held[1].domains.is_empty());
+        // The application isn't due yet.
+        let p = run_plan(
+            &worker_entries("2026-12-01", "2026-12-30"),
+            &worker_live(Some(0)),
+            &[],
+        );
+        assert_eq!(names(&p.held), ["old-live"]);
+        // The application was never retired.
+        let p = run_plan(
+            &worker_entries("2026-12-01", "2026-12-01")[..2],
+            &worker_live(Some(0)),
+            &[],
+        );
+        assert_eq!(names(&p.held), ["old-live"]);
+    }
+
+    #[test]
+    fn a_worker_with_a_custom_domain_not_retired_and_due_is_held() {
+        let p = run_plan(
+            &worker_entries("2026-12-30", "2026-12-01"),
+            &worker_live(Some(0)),
+            &[],
+        );
+        assert_eq!(names(&p.held), ["old-live"]);
+        assert!(p.held[0].reason.contains("old-live.example.com"));
+        let mut entries = worker_entries("2026-12-01", "2026-12-01");
+        entries.remove(1);
+        let p = run_plan(&entries, &worker_live(Some(0)), &[]);
+        assert_eq!(names(&p.held), ["old-live"]);
+    }
+
+    #[test]
+    fn workers_not_listed_hold_and_a_missing_worker_is_gone() {
+        let mut live = worker_live(Some(0));
+        live.workers_listed = false;
+        let p = run_plan(&worker_entries("2026-12-01", "2026-12-01"), &live, &[]);
+        assert_eq!(names(&p.held), ["old-live"]);
+        assert!(p.held[0].reason.contains("couldn't be listed"));
+        let mut live = worker_live(Some(0));
+        live.workers.retain(|w| w.name != "old-live");
+        live.worker_domains.retain(|d| d.service != "old-live");
+        let p = run_plan(&worker_entries("2026-12-01", "2026-12-01"), &live, &[]);
+        assert_eq!(names(&p.gone), ["old-live", "example_com_old_live"]);
+        assert_eq!(names(&p.delete), ["jhr-app"]);
+    }
+
+    #[test]
+    fn a_worker_with_durable_objects_holds_when_bindings_are_unknown() {
+        let mut live = worker_live(Some(0));
+        live.containers_listed = false;
+        let p = run_plan(&worker_entries("2026-12-01", "2026-12-01"), &live, &[]);
+        assert!(names(&p.held).contains(&"old-live"));
+        let mut live = worker_live(Some(0));
+        live.containers[0].namespace_id.clear();
+        let p = run_plan(&worker_entries("2026-12-01", "2026-12-01"), &live, &[]);
+        assert!(names(&p.held).contains(&"old-live"));
+        assert!(p.held[0].reason.contains("namespace couldn't be read"));
+    }
+
+    #[test]
+    fn a_worker_named_in_an_open_human_task_or_claimed_is_held() {
+        let human = [HumanIssue {
+            path: "issues/human/move-key.md".into(),
+            text: "Delete the key on `old-live` first.".into(),
+        }];
+        let p = run_plan(
+            &worker_entries("2026-12-01", "2026-12-01"),
+            &worker_live(Some(0)),
+            &human,
+        );
+        assert!(names(&p.held).contains(&"old-live"));
+        let claimed = BTreeSet::from([("worker".to_string(), "old-live".to_string())]);
+        let entries = worker_entries("2026-12-01", "2026-12-01");
+        let live = worker_live(Some(0));
+        let p = plan(
+            &Inputs {
+                entries: &entries,
+                claimed: &claimed,
+                live: &live,
+                human: &[],
+            },
+            "2026-12-07",
+        )
+        .unwrap();
+        assert!(names(&p.held).contains(&"old-live"));
+        assert!(p.held[0].reason.contains("claimed"));
+    }
+
+    #[test]
+    fn host_strips_scheme_path_and_port() {
+        assert_eq!(host("https://a.example.com/x?y"), "a.example.com");
+        assert_eq!(host("a.example.com:443"), "a.example.com");
+        assert_eq!(host(" http://b.example.com "), "b.example.com");
     }
 
     fn run_plan(entries: &[Retired], live: &Live, human: &[HumanIssue]) -> Plan {
