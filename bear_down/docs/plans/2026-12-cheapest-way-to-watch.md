@@ -102,9 +102,25 @@ with no vendor to pay:
 | SaaS A | ESPN's public scoreboard JSON (`site.api.espn.com`), which lists each game's broadcasts, as a nightly cross-check only | $0 | Out since 2026-12-12: Disney's terms forbid automated access ([decision 0015](../decisions/0015-live-data-apart-from-the-simulation.md#espn-dropped-2026-12-12)) |
 | SaaS B | NFL.com's published schedule pages | $0 | Out since 2026-12-12: its terms allow only individual non-commercial use (decision 0015) |
 
-No SaaS seat is filled now. A source whose own terms allow an automated
-check of each game's network is tracked in
-[watch-broadcast-cross-check.md](../../issues/watch-broadcast-cross-check.md).
+No SaaS seat is filled now, and none will be while Jim keeps to free
+sources (2026-12-22: "free sources only ... No paid source"). On
+2026-12-22 the free sources whose terms allow an automated nightly check
+were read for a per-game network, and none carries one:
+
+- **BALLDONTLIE** (already in use for live scores): its NFL game has the
+  teams, date, week, season, status, venue, summary and scores, and no
+  broadcast or network field.
+- **nflverse schedules** (already the guide's schedule): `games.csv` has
+  kickoff, stadium, roof, lines and coaches, and no network column.
+- **Wikipedia** (CC BY-SA): its prime-time results lists name the network
+  for Thursday, Sunday and Monday night games only, not each game, and
+  not the Sunday afternoon cross-flexes this file records.
+
+So the cross-check to-do was closed. The season file stays checked by
+hand when the league announces a flex, and the
+[freshness evals](../watch-freshness-json.md) still catch a game that
+nothing gives an outlet (`games_without_outlet`), such as week 18 before
+its slots are added.
 
 Paid listing feeds (Gracenote, SportsDataIO) were left out: they cost
 hundreds of dollars a month and the free sources cover a schedule that
