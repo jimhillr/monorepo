@@ -78,8 +78,8 @@ put garbled text on the page fans see at `/help`.
    `/help`, no contents, no pictures; a phone user scrolls past the watch
    guide and stats to reach Getting help.
    Split into pages with a contents list and the watch plan's screenshot
-   (Dec 20); the game card screenshots are
-   [user-guide-card-screenshots](../../issues/user-guide-card-screenshots.md).
+   (Dec 20); the rooting guide got its game card screenshots on
+   Dec 21.
 
 ## Smaller notes
 

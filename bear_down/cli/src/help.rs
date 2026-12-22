@@ -67,10 +67,20 @@ pub static PAGES: [GuidePage; 4] = [
 ];
 
 /// The screenshots the guide shows, served beside its pages.
-pub static IMAGES: [(&str, &[u8]); 1] = [(
-    "phone-watch-plan.png",
-    include_bytes!("../../docs/user/phone-watch-plan.png"),
-)];
+pub static IMAGES: [(&str, &[u8]); 3] = [
+    (
+        "phone-rooting-list.png",
+        include_bytes!("../../docs/user/phone-rooting-list.png"),
+    ),
+    (
+        "phone-lean-pick.png",
+        include_bytes!("../../docs/user/phone-lean-pick.png"),
+    ),
+    (
+        "phone-watch-plan.png",
+        include_bytes!("../../docs/user/phone-watch-plan.png"),
+    ),
+];
 
 /// The front page's sections the contents list also names, because fans
 /// look for them (and the footer links to them).

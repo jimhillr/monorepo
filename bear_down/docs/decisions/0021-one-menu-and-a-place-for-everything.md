@@ -177,8 +177,8 @@ there, in its one place.
 
 The help page is split into pages (`/help`, `/help/rooting-guide`,
 `/help/watching`, `/help/standings-injuries-stats`) by its own to-do,
-which already existed; its game card screenshots are
-[user-guide-card-screenshots](../../issues/user-guide-card-screenshots.md).
+which already existed; the rooting guide shows the game cards in
+phone screenshots (Dec 21).
 
 After step 1, on a phone, the rooting guide is 4,460 px and 656 words
 (from 6,835 and 1,268) and the schedule 2,581 px and 478 words (from

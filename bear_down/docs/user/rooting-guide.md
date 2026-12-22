@@ -6,6 +6,8 @@ are, and how to tell us a verdict is wrong. Back to the
 
 ## How to read this week's rooting list
 
+![This week's rooting list on a phone: the Seahawks at 49ers game first, with Root for the Seattle Seahawks, +1.5% Super Bowl odds and −1.4% playoff odds, then the Falcons at Vikings and Chiefs at Bills games](phone-rooting-list.png)
+
 Each game in the list shows:
 
 - **The matchup**, written "away team at home team", with the day and
@@ -36,6 +38,9 @@ Each game in the list shows:
   reason under it says which. Treat a lean as a gentle nudge, not a sure
   thing. Every pick is checked this way, so one that still says "Root for"
   held up under all of them.
+
+  ![A lean on a phone: Broncos at Steelers says Probably the Pittsburgh Steelers in a dashed outline, and its first reason says the answer changes if teams are further from their ratings than we assume](phone-lean-pick.png)
+
 - **Why it matters**, with its number of reasons, one tap away on every game: how the game reaches the Bears (a division
   rival, the wild-card race, a tiebreaker such as strength of victory, or
   who the Bears might meet in the Super Bowl), which way each effect pulls
