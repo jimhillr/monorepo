@@ -221,10 +221,10 @@ impl Assessment {
 /// taps **Send** (decision 0020 point 4: explicit send, nothing else).
 pub fn what_is_sent(guide: &str, matchup: &str, shown: &str) -> String {
     format!(
-        "Send sends only this to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev: \
+        "Send sends only this to our feedback service, jimhillr-telemetry.jim-hill-r.workers.dev: \
          the game ({matchup}), the verdict shown (\u{201c}{shown}\u{201d}), the {guide} guide, \
          the ranking you are on and what you write. No id, no cookie, no tracking. \
-         What you write stays private and is kept about 90 days; only counts are published."
+         What you write stays private and is kept about 90 days; only weekly counts are kept longer."
     )
 }
 
@@ -293,7 +293,8 @@ mod tests {
             "\u{201c}Doesn't matter\u{201d}",
             "Bears guide",
             "No id, no cookie, no tracking",
-            "only counts are published",
+            "our feedback service",
+            "only weekly counts are kept longer",
         ] {
             assert!(text.contains(fact), "{fact}: {text}");
         }
