@@ -149,6 +149,9 @@ fn scripts_come_only_from_files() {
         !script_src.contains("'unsafe-inline'"),
         "{script_src} should allow no inline script"
     );
+    // Nor JavaScript from a string: Blue Eel's own JavaScript is module
+    // files (../blue_eel/src/device.rs), so only wasm is compiled (SPK-T15).
+    assert_eq!(script_src, "script-src 'self' 'wasm-unsafe-eval'");
     let index = read("../blue_eel/index.html");
     for tag in index.split("<script").skip(1) {
         let opening = tag.split('>').next().unwrap_or_default();

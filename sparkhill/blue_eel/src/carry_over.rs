@@ -19,7 +19,7 @@
 
 #[cfg(test)]
 use crate::progress::DEFAULT_LEARNER;
-use crate::progress::{SESSION_LEARNER, js_string, session_learner};
+use crate::progress::{SESSION_LEARNER, session_learner};
 
 /// The guest name a `key` keeps practice for, if it is a guest's progress
 /// or place. Session learners (`@<id>`) aren't guests. [`names_js`] runs
@@ -37,30 +37,12 @@ pub fn guest_of(key: &str) -> Option<String> {
     (!name.is_empty() && !name.starts_with(SESSION_LEARNER)).then_some(name)
 }
 
-/// JavaScript that returns, as a JSON array, every guest name with
-/// practice on this device, sorted, each once.
+/// The call that returns, as a JSON array, every guest name with
+/// practice on this device, sorted, each once (`carry.names` in
+/// `device.js`).
 #[must_use]
 pub fn names_js() -> String {
-    format!(
-        r"try {{
-  const names = new Set();
-  for (let i = 0; i < localStorage.length; i++) {{
-    const key = localStorage.key(i) || '';
-    let name = '';
-    if (key.startsWith('blueeel.place.')) {{
-      name = key.slice('blueeel.place.'.length);
-    }} else if (key.startsWith('blueeel.progress.')) {{
-      const rest = key.slice('blueeel.progress.'.length);
-      const dot = rest.indexOf('.');
-      if (dot < 0) continue;
-      name = rest.slice(dot + 1).split('#')[0];
-    }}
-    if (name && !name.startsWith({session})) names.add(name);
-  }}
-  return JSON.stringify([...names].sort());
-}} catch (e) {{ return '[]'; }}",
-        session = js_string(&SESSION_LEARNER.to_string()),
-    )
+    crate::device::call("carry.names", SESSION_LEARNER.to_string())
 }
 
 /// The names [`names_js`] returned; none when it returned nothing usable.
@@ -113,46 +95,12 @@ pub fn copied_key(key: &str, from: &str, to: &str) -> Option<String> {
     None
 }
 
-/// JavaScript that copies `from`'s practice to the learner with ID `to`,
+/// The call that copies `from`'s practice to the learner with ID `to`,
 /// never over a key they already have, and returns how many keys it
-/// copied.
+/// copied (`carry.copy` in `device.js`, which [`copied_key`] mirrors).
 #[must_use]
 pub fn copy_js(from: &str, to: &str) -> String {
-    format!(
-        r"let copied = 0;
-try {{
-  const from = {from};
-  const to = {to};
-  const target = (key) => {{
-    if (key === 'blueeel.place.' + from) return 'blueeel.place.' + to;
-    for (const prefix of ['blueeel.progress.', 'blueeel.mode.']) {{
-      if (!key.startsWith(prefix)) continue;
-      const rest = key.slice(prefix.length);
-      const dot = rest.indexOf('.');
-      if (dot < 0) continue;
-      const what = rest.slice(0, dot);
-      const who = rest.slice(dot + 1);
-      if (who === from) return prefix + what + '.' + to;
-      if (prefix === 'blueeel.progress.' && who.startsWith(from + '#')) return prefix + what + '.' + to + who.slice(from.length);
-    }}
-    return null;
-  }};
-  const pairs = [];
-  for (let i = 0; i < localStorage.length; i++) {{
-    const key = localStorage.key(i) || '';
-    const next = target(key);
-    if (next) pairs.push([key, next]);
-  }}
-  for (const [key, next] of pairs) {{
-    if (localStorage.getItem(next) !== null) continue;
-    localStorage.setItem(next, localStorage.getItem(key));
-    copied++;
-  }}
-}} catch (e) {{}}
-return String(copied);",
-        from = js_string(from),
-        to = js_string(&session_learner(to)),
-    )
+    crate::device::call("carry.copy", (from, session_learner(to)))
 }
 
 /// Which guest's practice the third step brings over before the guardian
@@ -238,11 +186,12 @@ mod tests {
     #[test]
     fn the_scripts_quote_names_and_never_overwrite() {
         let js = copy_js("O'Brien \"Bo\"", "l1");
-        assert!(js.contains(r#"const from = "O'Brien \"Bo\"";"#), "{js}");
-        assert!(js.contains(r#"const to = "@l1";"#));
-        assert!(js.contains("if (localStorage.getItem(next) !== null) continue;"));
-        assert!(!js.contains("fetch") && !names_js().contains("fetch"));
-        assert!(names_js().contains(r#"!name.startsWith("@")"#));
+        assert_eq!(js, r#"[["carry.copy","O'Brien \"Bo\"","@l1"]]"#);
+        assert_eq!(names_js(), r#"[["carry.names","@"]]"#);
+        let device = include_str!("device.js");
+        let copy = &device[device.find("'carry.copy'").unwrap_or(0)..];
+        assert!(copy.contains("if (localStorage.getItem(next) !== null) continue;"));
+        assert!(!copy[..copy.find("'forget.learner'").unwrap_or(copy.len())].contains("fetch"));
     }
 
     #[test]

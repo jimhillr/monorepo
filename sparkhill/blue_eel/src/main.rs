@@ -4,6 +4,7 @@ mod bevy_js;
 mod canvas_js;
 mod carry_over;
 mod components;
+mod device;
 mod experts;
 #[cfg(test)]
 mod flow_tests;
@@ -188,6 +189,10 @@ impl Route {
 #[component]
 fn App() -> Element {
     use_hook(|| {
+        // Every `eval` below runs Blue Eel's own JavaScript files, never
+        // code from a string (src/device.rs, SPK-T15).
+        #[cfg(target_arch = "wasm32")]
+        provide_context(Rc::new(device::WebDevice) as Rc<dyn dioxus::document::Document>);
         let history = dioxus::history::history();
         dioxus::history::provide_history_context(Rc::new(query_history::QueryKeeping(history)));
     });

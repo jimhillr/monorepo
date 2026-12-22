@@ -18,7 +18,7 @@
 //! deletes it on the learner's Data page and under Sharing (sparkhill
 //! rights phases 2 and 3).
 
-use crate::progress::{LEARNER_KEY, js_string};
+use crate::progress::LEARNER_KEY;
 
 /// Whether `key` holds something of `learner`'s. [`forget_js`] runs the
 /// same test in the browser.
@@ -48,39 +48,12 @@ pub fn belongs(key: &str, learner: &str) -> bool {
     false
 }
 
-/// JavaScript that removes every key [`belongs`] to `learner`, and the
-/// saved name when it is theirs, and returns how many keys it removed.
+/// The call that removes every key [`belongs`] to `learner`, and the
+/// saved name when it is theirs, and returns how many keys it removed
+/// (`forget.learner` in `device.js`).
 #[must_use]
 pub fn forget_js(learner: &str) -> String {
-    format!(
-        r"let removed = 0;
-try {{
-  const learner = {learner};
-  const mine = (key) => {{
-    if (key === 'blueeel.place.' + learner || key === 'blueeel.share.' + learner) return true;
-    for (const prefix of ['blueeel.progress.', 'blueeel.mode.']) {{
-      if (!key.startsWith(prefix)) continue;
-      const rest = key.slice(prefix.length);
-      const dot = rest.indexOf('.');
-      if (dot < 0) continue;
-      const who = rest.slice(dot + 1);
-      if (who === learner || (prefix === 'blueeel.progress.' && who.startsWith(learner + '#'))) return true;
-    }}
-    return false;
-  }};
-  const keys = [];
-  for (let i = 0; i < localStorage.length; i++) {{
-    const key = localStorage.key(i) || '';
-    if (mine(key)) keys.push(key);
-  }}
-  const current = localStorage.getItem({current});
-  if (current === learner) keys.push({current});
-  for (const key of keys) {{ localStorage.removeItem(key); removed++; }}
-}} catch (e) {{}}
-return String(removed);",
-        learner = js_string(learner),
-        current = js_string(LEARNER_KEY),
-    )
+    crate::device::call("forget.learner", (learner, LEARNER_KEY))
 }
 
 #[cfg(test)]
@@ -127,16 +100,22 @@ mod tests {
         assert!(belongs("blueeel.mode.font.A. O'Brien", "A. O'Brien"));
         assert!(!belongs("blueeel.progress.letter.A. O'Brien", "O'Brien"));
         let js = forget_js("O'Brien \"Bo\"");
-        assert!(js.contains(r#"const learner = "O'Brien \"Bo\"";"#), "{js}");
+        assert_eq!(
+            js,
+            r#"[["forget.learner","O'Brien \"Bo\"","blueeel.learner"]]"#
+        );
     }
 
     #[test]
     fn the_saved_name_goes_only_when_it_is_theirs() {
-        let js = forget_js("Ada");
-        assert!(js.contains(r#"localStorage.getItem("blueeel.learner")"#));
+        // device.js removes the saved name only when it is the learner's.
+        let device = include_str!("device.js");
+        let forget = &device[device.find("'forget.learner'").unwrap_or(0)..];
         assert!(
-            js.contains("if (current === learner) keys.push(\"blueeel.learner\")"),
-            "{js}"
+            forget.contains(
+                "if (localStorage.getItem(currentKey) === learner) keys.push(currentKey);"
+            )
         );
+        assert!(forget_js("Ada").contains(r#""blueeel.learner""#));
     }
 }

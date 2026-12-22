@@ -61,7 +61,7 @@ fn a_new_learner_watches_then_traces_the_first_letter() {
         ],
     );
     // The demonstration plays, and the learner's place is kept.
-    assert!(screen.ran_containing("window.eelCanvas.init('eel-canvas'"));
+    assert!(screen.ran_containing(r#"["canvas.init","eel-canvas"]"#));
     assert!(
         screen.ran(
             &Place::round("letter", Technique::Tracing)
@@ -78,7 +78,7 @@ fn a_new_learner_watches_then_traces_the_first_letter() {
             "aria-label=\"Done\"><span class=\"eel-icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" class=\"ds-icon ds-icon-check\"",
         ],
     );
-    assert!(screen.ran_containing("window.eelCanvas.startRecording();"));
+    assert!(screen.ran_containing(r#"["canvas.startRecording"]"#));
 
     screen.click("Hide dots");
     assert_has(
@@ -97,15 +97,15 @@ fn a_tracing_that_misses_asks_for_another_try_and_is_saved() {
     // Still on b, asked to try again.
     assert_has(&html, &["<b>b</b>", "aria-label=\"Done\""]);
     assert!(!html.contains("<span>Begin!</span>"), "{html}");
-    assert!(screen.ran_containing("performance.mark('eel-check-tapped')"));
-    assert!(screen.ran_containing("performance.measure('eel-check'"));
+    assert!(screen.ran_containing(r#"["speed.checkTapped"]"#));
+    assert!(screen.ran_containing(r#"["speed.checkAnswered"]"#));
     assert!(screen.ran_containing("blueeel.progress"));
 }
 
 #[test]
 fn practicing_a_link_s_letters_saves_nothing() {
     let mut screen = practice(&[(
-        "return window.location.search;".to_string(),
+        r#"[["address.search"]]"#.to_string(),
         "?practice=hi".to_string(),
     )]);
     screen.click("Start");
@@ -117,7 +117,7 @@ fn practicing_a_link_s_letters_saves_nothing() {
 #[test]
 fn a_single_letter_missed_three_times_is_shown_again() {
     let mut screen = practice(&[(
-        "return window.location.search;".to_string(),
+        r#"[["address.search"]]"#.to_string(),
         "?practice=d".to_string(),
     )]);
     screen.click("Start");
@@ -177,7 +177,7 @@ fn an_expert_comparing_checks_sees_both_and_saves_the_tracing() {
         (CHECK_STARTED_JS.to_string(), scribble.to_string()),
     ]);
     screen.click("Start");
-    assert!(screen.ran_containing("window.eelCanvas.setLive(true,"));
+    assert!(screen.ran_containing(r#"["canvas.setLive",true,"#));
     assert_has(
         &screen.html(),
         &["Press <span class=\"eel-icon\"><svg", "ds-icon-check"],
@@ -199,7 +199,7 @@ fn an_expert_comparing_checks_sees_both_and_saves_the_tracing() {
         &screen.html(),
         &["role=\"status\">Saved b as Right.</span>"],
     );
-    assert!(screen.ran_containing("download"));
+    assert!(screen.ran_containing(r#"["file.saveText","blue-eel-b-right.json","#));
 }
 
 /// The Practice settings form, shown until it saves, and how often it saved.

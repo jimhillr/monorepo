@@ -60,28 +60,16 @@ pub fn progress_key(learner: &str, level: &str, sequence: Option<&[String]>) -> 
     }
 }
 
-/// `value` as a JavaScript string literal.
-pub fn js_string(value: &str) -> String {
-    serde_json::to_string(value).unwrap_or_else(|_| "\"\"".to_string())
-}
-
-/// JavaScript that returns the progress saved under `key`, or "" when there
+/// The call that returns the progress saved under `key`, or "" when there
 /// is none or storage is blocked (private windows).
 pub fn load_js(key: &str) -> String {
-    format!(
-        "try {{ return localStorage.getItem({}) || ''; }} catch (e) {{ return ''; }}",
-        js_string(key)
-    )
+    crate::device::local_get(key)
 }
 
-/// JavaScript that saves `state` under `key`.
+/// The call that saves `state` under `key`.
 pub fn save_js(key: &str, state: &AppState) -> Option<String> {
     let json = serde_json::to_string(state).ok()?;
-    Some(format!(
-        "try {{ localStorage.setItem({}, {}); }} catch (e) {{}}",
-        js_string(key),
-        js_string(&json)
-    ))
+    Some(crate::device::local_set(key, &json))
 }
 
 /// The saved progress `load_js` returned, if it can be carried on (it
@@ -170,7 +158,7 @@ mod tests {
         let state = AppState::new("letter");
         let js = save_js(&progress_key("x\"y", "letter", None), &state).expect("saves");
         assert!(js.contains(r#""blueeel.progress.letter.x\"y""#));
-        assert!(load_js("a'b").contains(r#"getItem("a'b")"#));
+        assert_eq!(load_js("a'b"), r#"[["store.get","local","a'b"]]"#);
         assert!(!js.contains("fetch"));
     }
 }

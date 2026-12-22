@@ -236,7 +236,10 @@ it to true, and with splitting that left the wasm name sections in
 Built with:
 - [Dioxus](https://dioxuslabs.com/) - A React-like framework for Rust
 - Dioxus Router for client-side navigation
-- Canvas JavaScript interop for drawing
+- Blue Eel's own JavaScript (the drawing canvas, the device's storage,
+  sign-in) in module files, `src/device.js`, `src/canvas.js` and
+  `src/bevy.js`, called by name from `src/device.rs`: never `eval`, so the
+  Content Security Policy has no `'unsafe-eval'` (SPK-T15)
 - Rust Edition 2024
 
 ## Building

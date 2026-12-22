@@ -124,9 +124,10 @@ fn with_no_learners_the_account_can_still_be_exported_and_deleted() {
 #[test]
 fn an_export_downloads_the_workers_zip_as_its_file_name() {
     let js = download_js(&rights().export);
-    assert!(js.contains("\"blue-eel-robin-2026-12-12.zip\""));
-    assert!(js.contains("atob(\"UEsFBg") && js.contains("application/zip"));
-    assert!(js.contains("revokeObjectURL"));
+    assert!(js.starts_with(r#"[["file.saveBase64","blue-eel-robin-2026-12-12.zip","UEsFBg"#));
+    assert!(js.ends_with(r#","application/zip"]]"#));
+    let device = include_str!("../../device.js");
+    assert!(device.contains("setTimeout(() => URL.revokeObjectURL(url), 1000);"));
 }
 
 #[test]

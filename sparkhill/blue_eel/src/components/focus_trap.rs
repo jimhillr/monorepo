@@ -8,18 +8,13 @@ use dioxus::prelude::*;
 /// What can take focus with Tab.
 const FOCUSABLE: &str = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])";
 
-/// JavaScript that moves focus to the next (or, `backwards`, the previous)
+/// The call that moves focus to the next (or, `backwards`, the previous)
 /// focusable element inside the element whose `data-trap` is `trap`,
-/// wrapping round at either end.
+/// wrapping round at either end (`focus.tab` in `device.js`).
 pub fn tab_js(trap: &str, backwards: bool) -> String {
-    let trap = serde_json::to_string(&format!("[data-trap=\"{trap}\"]")).unwrap_or_default();
-    let focusable = serde_json::to_string(FOCUSABLE).unwrap_or_default();
-    format!(
-        "(function() {{ const c = document.querySelector({trap}); if (!c) return; \
-         const f = Array.from(c.querySelectorAll({focusable})); if (!f.length) return; \
-         let i = f.indexOf(document.activeElement); \
-         i = {backwards} ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i === f.length - 1 ? 0 : i + 1); \
-         f[i].focus(); }})();"
+    crate::device::call(
+        "focus.tab",
+        (format!("[data-trap=\"{trap}\"]"), FOCUSABLE, backwards),
     )
 }
 
@@ -43,8 +38,10 @@ mod tests {
     #[test]
     fn tab_wraps_round_inside_the_drawer() {
         let forward = tab_js("menu", false);
-        assert!(forward.contains("document.querySelector(\"[data-trap=\\\"menu\\\"]\")"));
-        assert!(forward.contains("false ? (i <= 0"));
-        assert!(tab_js("settings", true).contains("true ? (i <= 0 ? f.length - 1"));
+        assert!(forward.starts_with(r#"[["focus.tab","[data-trap=\"menu\"]","#));
+        assert!(forward.ends_with(",false]]"));
+        assert!(tab_js("settings", true).ends_with(",true]]"));
+        let device = include_str!("../device.js");
+        assert!(device.contains("i = backwards ? (i <= 0 ? f.length - 1 : i - 1)"));
     }
 }

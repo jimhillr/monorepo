@@ -1,8 +1,9 @@
 use crate::Route;
 use crate::SettingsSaved;
 use crate::bevy_js;
-use crate::canvas_js::CANVAS_JS;
+use crate::canvas_js;
 use crate::components::icon::Icon;
+use crate::device::{call, then};
 use crate::labelled::{self, Label, LabelledTracing};
 use crate::letters::Letters;
 use crate::modes::{self, CheckMode};
@@ -19,14 +20,13 @@ use dioxus::prelude::*;
 
 /// Marks the tap on ✓ (`performance.mark`), then stops the recording and
 /// returns it.
-pub(crate) const CHECK_STARTED_JS: &str =
-    "performance.mark('eel-check-tapped'); return window.eelCanvas.stopRecording();";
+pub(crate) const CHECK_STARTED_JS: &str = r#"[["speed.checkTapped"],["canvas.stopRecording"]]"#;
 
 /// Marks the answer once it is on screen: after the next frame is painted
 /// (a timeout queued from inside `requestAnimationFrame` runs after that
 /// paint), and measures `eel-check` from the tap. `e2e/speed.spec.ts`
 /// reads the measure (SPRK-013, PERF-301).
-const CHECK_ANSWERED_JS: &str = "requestAnimationFrame(() => setTimeout(() => { performance.mark('eel-check-answered'); performance.measure('eel-check', 'eel-check-tapped', 'eel-check-answered'); }));";
+const CHECK_ANSWERED_JS: &str = r#"[["speed.checkAnswered"]]"#;
 
 const CANVAS_ID: &str = "eel-canvas";
 
@@ -64,7 +64,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     // Initialize the canvas JS library once
     use_effect(move || {
         if !canvas_initialized() {
-            eval(CANVAS_JS);
+            eval(canvas_js::INSTALL);
             canvas_initialized.set(true);
         }
     });
@@ -77,7 +77,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         let now = saved();
         if now != *seen.peek() {
             seen.set(now);
-            eval("window.eelCanvas && window.eelCanvas.clear();");
+            eval(&call("canvas.clear", ()));
             state.set(AppState::new(&level_name.peek()));
             phase.set(PracticePhase::Start);
             feedback.set("Have fun!".to_string());
@@ -107,7 +107,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     // technique once the level has been finished with the one before.
     let begin = move |again: Option<Technique>| async move {
         // `?practice=b,c` practices only those letters or words.
-        let query = eval("return window.location.search;")
+        let query = eval(&call("address.search", ()))
             .join::<String>()
             .await
             .unwrap_or_default();
@@ -160,10 +160,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         .await
         .unwrap_or_default();
         eval(&bevy_js::use_js(&screen));
-        eval(&format!(
-            "window.eelCanvas.setLive({}, {});",
-            modes::live_on(&live),
-            tracing_check::LEASH
+        eval(&call(
+            "canvas.setLive",
+            (modes::live_on(&live), tracing_check::LEASH),
         ));
         compared.set(Vec::new());
         dots_hidden.set(false);
@@ -234,10 +233,11 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             let letter = letter.clone();
             feedback.set("Have fun!".to_string());
             phase.set(PracticePhase::Watching);
-            eval(&format!(
-                "window.eelCanvas.clear(); window.eelCanvas.init('{CANVAS_ID}', function() {{ window._eelAnimDone = true; }}); {}",
-                demonstration_js(letter_set(), &letter, technique())
-            ));
+            eval(&then(&[
+                call("canvas.clear", ()),
+                call("canvas.init", CANVAS_ID),
+                demonstration_js(letter_set(), &letter, technique()),
+            ]));
         }
     };
 
@@ -247,10 +247,10 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         // User indicates they're ready to try - enable recording
         phase.set(PracticePhase::Drawing);
         feedback.set("Begin!".to_string());
-        eval(&format!(
-            "{} window.eelCanvas.startRecording();",
-            technique().drawing_canvas_js(dots_hidden())
-        ));
+        eval(&then(&[
+            technique().drawing_canvas_js(dots_hidden()).to_owned(),
+            call("canvas.startRecording", ()),
+        ]));
     };
 
     // "Hide dots" or "Show dots": the learner starts this letter again on a
@@ -258,10 +258,10 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     let on_toggle_dots = move |_| {
         let hidden = !dots_hidden();
         dots_hidden.set(hidden);
-        eval(&format!(
-            "{} window.eelCanvas.startRecording();",
-            technique().drawing_canvas_js(hidden)
-        ));
+        eval(&then(&[
+            technique().drawing_canvas_js(hidden).to_owned(),
+            call("canvas.startRecording", ()),
+        ]));
     };
 
     let on_done = move |_| async move {
@@ -309,18 +309,18 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             feedback.set("Amazing!".to_string());
         } else if try_again {
             feedback.set(hint.to_string());
-            eval(&format!(
-                "{} window.eelCanvas.startRecording();",
-                technique().drawing_canvas_js(dots_hidden())
-            ));
+            eval(&then(&[
+                technique().drawing_canvas_js(dots_hidden()).to_owned(),
+                call("canvas.startRecording", ()),
+            ]));
         } else if let Some(next) = next_expr {
             dots_hidden.set(false);
             feedback.set(next_letter_message(success, &expr, &next).to_string());
             phase.set(PracticePhase::Watching);
-            eval(&format!(
-                "window.eelCanvas.clear(); {}",
-                demonstration_js(letter_set(), &next, technique())
-            ));
+            eval(&then(&[
+                call("canvas.clear", ()),
+                demonstration_js(letter_set(), &next, technique()),
+            ]));
         }
     };
 
@@ -329,7 +329,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         // Freeform; after Freeform "Go" opens the next level, back with
         // Tracing (SPRK-004). The round is the learner's own (`place.rs`),
         // so Settings keeps the teacher's choice.
-        eval("window.eelCanvas.clear();");
+        eval(&call("canvas.clear", ()));
         match technique().next() {
             Some(next) => begin(Some(next)).await,
             None => {
@@ -445,7 +445,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 aria_label: "Writing area",
                 style: "touch-action: none; background-color: #F9F7F0;",
                 onmounted: move |_| {
-                    eval(&format!("window.eelCanvas && window.eelCanvas.init('{CANVAS_ID}', function() {{ window._eelAnimDone = true; }});"));
+                    eval(&call("canvas.init", CANVAS_ID));
                 }
             }
 
@@ -479,8 +479,12 @@ pub(crate) fn ComparePanel(
         };
         let file = LabelledTracing::new(&expr, technique.as_str(), label(), &recording)
             .map(|t| t.with_lettering(version.clone()));
-        if let Some(js) = file.as_ref().and_then(labelled::download_js) {
-            eval(&js);
+        if let Some((name, json)) = file.as_ref().and_then(labelled::download) {
+            // Saved on the device with the time in its name; nothing is sent.
+            eval(&call(
+                "file.saveText",
+                (name, json, "application/json", true),
+            ));
             saved.set(Some(format!("Saved {expr} as {}.", label().words())));
         }
     };

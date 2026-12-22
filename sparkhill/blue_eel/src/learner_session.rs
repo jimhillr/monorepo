@@ -42,7 +42,6 @@
 //! on with `localStorage["blueeel.dev.guardian"] = "on"`; release builds
 //! never read that key.
 
-use crate::progress::js_string;
 use crate::share::API_ORIGIN;
 use serde::{Deserialize, Serialize};
 
@@ -359,115 +358,65 @@ fn encode(value: &str) -> String {
         .collect()
 }
 
-/// JavaScript that reads the stored session and, on the page load that
+/// The `sessionStorage` and `localStorage` keys `session.boot` and
+/// `session.signOut` in `device.js` use.
+fn keys() -> serde_json::Value {
+    serde_json::json!({
+        "store": STORAGE_KEY,
+        "dev": DEV_KEY,
+        "pending": PENDING_KEY,
+        "signedIn": SIGNED_IN_KEY,
+    })
+}
+
+/// The call that reads the stored session and, on the page load that
 /// comes back from Auth0, swaps the code for a token (PKCE) and takes the
-/// code out of the address. Returns a [`Boot`] as JSON. Sends nothing
-/// unless this tablet started a sign-in.
+/// code out of the address (`session.boot` in `device.js`). Returns a
+/// [`Boot`] as JSON. Sends nothing unless this tablet started a sign-in.
 #[must_use]
 pub fn boot_js() -> String {
-    let token_url = js_string(&format!("{AUTH0_DOMAIN}oauth/token"));
-    format!(
-        r#"const out = {{stored: null, token: null, error: null, dev: false, back: null, reloaded: false}};
-try {{ out.stored = JSON.parse(localStorage.getItem({store}) || 'null'); }} catch (e) {{}}
-if ({debug}) {{ try {{ out.dev = localStorage.getItem({dev}) === 'on'; }} catch (e) {{}} }}
-let pending = null;
-let was = false;
-try {{ pending = JSON.parse(sessionStorage.getItem({pending}) || 'null'); sessionStorage.removeItem({pending}); }} catch (e) {{}}
-try {{ was = sessionStorage.getItem({signed_in}) === '1'; sessionStorage.removeItem({signed_in}); }} catch (e) {{}}
-const params = new URLSearchParams(location.search);
-const state = params.get('state');
-if (pending && state) {{
-  out.back = typeof pending.back === 'string' ? pending.back : null;
-  const code = params.get('code');
-  const error = params.get('error');
-  for (const k of ['code', 'state', 'error', 'error_description']) params.delete(k);
-  const rest = params.toString();
-  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-  if (state !== pending.state) out.error = 'state';
-  else if (error) out.error = error === 'access_denied' ? 'denied' : 'failed';
-  else if (code) {{
-    try {{
-      const response = await fetch({token_url}, {{
-        method: 'POST',
-        headers: {{'content-type': 'application/json'}},
-        body: JSON.stringify({{grant_type: 'authorization_code', client_id: {client}, code_verifier: pending.verifier, code, redirect_uri: location.origin + '/'}}),
-        credentials: 'omit',
-        referrerPolicy: 'no-referrer',
-      }});
-      const body = await response.json();
-      if (response.ok && typeof body.access_token === 'string') out.token = body.access_token;
-      else out.error = 'failed';
-    }} catch (e) {{ out.error = 'failed'; }}
-  }}
-}}
-if (out.token) {{ try {{ sessionStorage.setItem({signed_in}, '1'); }} catch (e) {{}} }}
-else out.reloaded = was && !pending;
-return JSON.stringify(out);"#,
-        store = js_string(STORAGE_KEY),
-        debug = cfg!(debug_assertions),
-        dev = js_string(DEV_KEY),
-        pending = js_string(PENDING_KEY),
-        signed_in = js_string(SIGNED_IN_KEY),
-        client = js_string(CLIENT_ID),
+    crate::device::call(
+        "session.boot",
+        (
+            keys(),
+            cfg!(debug_assertions),
+            format!("{AUTH0_DOMAIN}oauth/token"),
+            CLIENT_ID,
+        ),
     )
 }
 
-/// JavaScript that sends the browser to Auth0 to sign an adult in, with a
+/// The call that sends the browser to Auth0 to sign an adult in, with a
 /// fresh PKCE verifier, state and nonce kept in `sessionStorage`, with the
 /// page to come back to (`back`, through [`return_to`]).
 #[must_use]
 pub fn sign_in_js(back: &str) -> String {
-    format!(
-        r#"const word = () => {{
-  const bytes = new Uint8Array(32);
-  crypto.getRandomValues(bytes);
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}};
-const verifier = word();
-const state = word();
-const nonce = word();
-const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-try {{ sessionStorage.setItem({pending}, JSON.stringify({{state, verifier, back: {back}}})); }} catch (e) {{ return 'no-storage'; }}
-const base = {base_path} + '&redirect_uri=' + encodeURIComponent(location.origin + '/');
-location.assign(base + '&state=' + state + '&nonce=' + nonce + '&code_challenge=' + challenge);
-return 'ok';"#,
-        pending = js_string(PENDING_KEY),
-        base_path = js_string(&authorize_base("").replace("&redirect_uri=%2F", "")),
-        back = js_string(&return_to(back)),
+    crate::device::call(
+        "session.signIn",
+        (
+            PENDING_KEY,
+            authorize_base("").replace("&redirect_uri=%2F", ""),
+            return_to(back),
+        ),
     )
 }
 
-/// JavaScript that calls [`SESSION_PATH`] with the guardian's token:
+/// The call that calls [`SESSION_PATH`] with the guardian's token:
 /// `GET` with no `action`, else `POST` it. Returns an [`Answer`].
 #[must_use]
 pub fn call_js(token: &str, action: Option<&str>) -> String {
     call_path_js(SESSION_PATH, token, action)
 }
 
-/// JavaScript that calls the API Worker's `path` with the
-/// guardian's token, as [`call_js`] does for sessions.
+/// The call that calls the API Worker's `path` with the guardian's token,
+/// as [`call_js`] does for sessions, with no cookie and no referrer
+/// (`api.call` in `device.js`).
 #[must_use]
 pub fn call_path_js(path: &str, token: &str, action: Option<&str>) -> String {
-    let (method, body) = match action {
-        Some(json) => ("POST", js_string(json)),
-        None => ("GET", "null".to_owned()),
-    };
-    format!(
-        r#"try {{
-  const response = await fetch({url}, {{
-    method: '{method}',
-    headers: {{'authorization': 'Bearer ' + {token}, 'content-type': 'application/json'}},
-    body: {body},
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-  }});
-  return JSON.stringify({{status: response.status, body: await response.text()}});
-}} catch (e) {{
-  return JSON.stringify({{status: -1, body: ''}});
-}}"#,
-        url = js_string(&format!("{API_ORIGIN}{path}")),
-        token = js_string(token),
+    let method = if action.is_some() { "POST" } else { "GET" };
+    crate::device::call(
+        "api.call",
+        (format!("{API_ORIGIN}{path}"), method, Some(token), action),
     )
 }
 
@@ -501,63 +450,46 @@ pub fn page(body: &str) -> Option<Page> {
     serde_json::from_str(body).ok()
 }
 
-/// JavaScript that keeps `session` on the device.
+/// The call that keeps `session` on the device.
 #[must_use]
 pub fn save_js(session: &Session) -> String {
     let json = serde_json::to_string(session).unwrap_or_default();
-    format!(
-        "try {{ localStorage.setItem({}, {}); }} catch (e) {{}}",
-        js_string(STORAGE_KEY),
-        js_string(&json)
-    )
+    crate::device::local_set(STORAGE_KEY, &json)
 }
 
-/// JavaScript that forgets the session and signs out at Auth0, which sends
+/// The call that forgets the session and signs out at Auth0, which sends
 /// the browser back to this site's start.
 #[must_use]
 pub fn sign_out_js() -> String {
-    format!(
-        "try {{ localStorage.removeItem({store}); sessionStorage.removeItem({pending}); sessionStorage.removeItem({signed_in}); }} catch (e) {{}}
-location.assign({logout_base} + encodeURIComponent(location.origin));
-return 'ok';",
-        store = js_string(STORAGE_KEY),
-        pending = js_string(PENDING_KEY),
-        signed_in = js_string(SIGNED_IN_KEY),
-        logout_base = js_string(logout_url("").trim_end_matches("%2F")),
+    crate::device::call(
+        "session.signOut",
+        (keys(), logout_url("").trim_end_matches("%2F")),
     )
 }
 
-/// JavaScript that notes, for this tab only, that a learner session just
+/// The call that notes, for this tab only, that a learner session just
 /// ended, before [`sign_out_js`] leaves for Auth0 and comes back.
 #[must_use]
 pub fn ended_js() -> String {
-    format!(
-        "try {{ sessionStorage.setItem({}, '1'); }} catch (e) {{}} return 'ok';",
-        js_string(ENDED_KEY)
-    )
+    crate::device::tab_set(ENDED_KEY, "1")
 }
 
-/// JavaScript that returns "1", once, if a learner session just ended in
+/// The call that returns "1", once, if a learner session just ended in
 /// this tab, and forgets it, or else "".
 #[must_use]
 pub fn take_ended_js() -> String {
-    format!(
-        "try {{ const k = {}; const v = sessionStorage.getItem(k) || ''; sessionStorage.removeItem(k); return v; }} catch (e) {{ return ''; }}",
-        js_string(ENDED_KEY)
-    )
+    crate::device::tab_take(ENDED_KEY)
 }
 
-/// JavaScript that waits `millis` (or until the tab wakes, whichever is
+/// The call that waits `millis` (or until the tab wakes, whichever is
 /// later) and returns the time, in seconds, as a string.
 #[must_use]
 pub fn wait_js(millis: u64) -> String {
-    format!(
-        "await new Promise(r => setTimeout(r, {millis})); return String(Math.floor(Date.now() / 1000));"
-    )
+    crate::device::call("clock.wait", millis)
 }
 
-/// JavaScript that returns the time, in seconds, as a string.
-pub const NOW_JS: &str = "return String(Math.floor(Date.now() / 1000));";
+/// The call that returns the time, in seconds, as a string.
+pub const NOW_JS: &str = r#"[["clock.now"]]"#;
 
 /// How long to wait before looking at the clock again: until the end, but
 /// at most 15 seconds, so the minutes left stay right.
@@ -569,6 +501,20 @@ pub fn tick(ends_at: u64, now: u64) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `name`'s code in `device.js`, up to the next call.
+    fn device_call(name: &str) -> &'static str {
+        let device = include_str!("device.js");
+        let at = device.find(&format!("'{name}'(")).unwrap_or(0);
+        let rest = &device[at + 1..];
+        let end = rest
+            .find("\n  '")
+            .into_iter()
+            .chain(rest.find("\n  async '"))
+            .min()
+            .unwrap_or(rest.len());
+        &device[at..at + 1 + end]
+    }
 
     fn session(ends_at: u64) -> Session {
         Session {
@@ -605,7 +551,7 @@ mod tests {
         assert!(!url.contains("offline_access"));
         let js = sign_in_js("/learners");
         assert!(js.contains("prompt=login&max_age=0"));
-        assert!(js.contains("crypto.subtle.digest('SHA-256'"));
+        assert!(device_call("session.signIn").contains("crypto.subtle.digest('SHA-256'"));
         assert!(!js.contains("redirect_uri=%2F"));
     }
 
@@ -616,18 +562,25 @@ mod tests {
             "https://account.jimhillr.com/oidc/logout?client_id=n9xLJ1kQfqMVt7KJknTYv0FfMRf67qfE&post_logout_redirect_uri=https%3A%2F%2Fblue-eel.jimhillr.com"
         );
         let js = sign_out_js();
-        assert!(js.contains("localStorage.removeItem(\"blueeel.learner_session\")"));
-        assert!(js.contains("post_logout_redirect_uri=\" + encodeURIComponent(location.origin)"));
+        assert!(js.contains(r#""store":"blueeel.learner_session""#));
+        assert!(js.contains(r#"post_logout_redirect_uri="]]"#), "{js}");
+        let sign_out = device_call("session.signOut");
+        assert!(sign_out.contains("localStorage.removeItem(keys.store)"));
+        assert!(
+            sign_out.contains("location.assign(logoutBase + encodeURIComponent(location.origin))")
+        );
     }
 
     #[test]
     fn an_ended_session_is_noted_for_this_tab_only_and_read_once() {
-        let note = ended_js();
-        assert!(note.contains("sessionStorage.setItem(\"blueeel.session_ended\""));
-        assert!(!note.contains("localStorage"));
-        let take = take_ended_js();
-        assert!(take.contains("sessionStorage.getItem(k)"));
-        assert!(take.contains("sessionStorage.removeItem(k)"));
+        assert_eq!(
+            ended_js(),
+            r#"[["store.write","session",[["blueeel.session_ended","1"]]]]"#
+        );
+        assert_eq!(
+            take_ended_js(),
+            r#"[["store.take","session","blueeel.session_ended"]]"#
+        );
     }
 
     #[test]
@@ -696,7 +649,8 @@ mod tests {
         assert!(!url.contains("profile") && !url.contains("email"));
         // No ID token is read: the Worker says who the account is.
         assert!(!boot_js().contains("id_token"));
-        assert!(sign_in_js("/experts").contains(r#"back: "/experts""#));
+        assert!(!device_call("session.boot").contains("id_token"));
+        assert!(sign_in_js("/experts").ends_with(r#","/experts"]]"#));
         let back = |b: &str| Boot {
             token: Some("t".into()),
             back: Some(b.into()),
@@ -747,10 +701,14 @@ mod tests {
             ..Boot::default()
         };
         assert_eq!(next(failed, 100), Next::Stay(Phase::Off));
-        let js = boot_js();
-        assert!(js.contains("sessionStorage.setItem(\"blueeel.signed_in\", '1')"));
-        assert!(js.contains("out.reloaded = was && !pending"));
-        assert!(sign_out_js().contains("sessionStorage.removeItem(\"blueeel.signed_in\")"));
+        assert!(boot_js().contains(r#""signedIn":"blueeel.signed_in""#));
+        let boot = device_call("session.boot");
+        assert!(boot.contains("sessionStorage.setItem(keys.signedIn, '1')"));
+        assert!(boot.contains("out.reloaded = was && !pending"));
+        assert!(sign_out_js().contains(r#""signedIn":"blueeel.signed_in""#));
+        assert!(
+            device_call("session.signOut").contains("sessionStorage.removeItem(keys.signedIn)")
+        );
     }
 
     #[test]
@@ -768,9 +726,17 @@ mod tests {
     #[test]
     fn calls_carry_the_token_and_nothing_else() {
         let js = call_js("abc", Some(&start_action("l1", 30)));
-        assert!(js.contains("'Bearer ' + \"abc\""));
-        assert!(js.contains("https://api.blue-eel.jimhillr.com/api/learner/session"));
-        assert!(js.contains("credentials: 'omit'"));
+        assert_eq!(
+            js,
+            r#"[["api.call","https://api.blue-eel.jimhillr.com/api/learner/session","POST","abc","{\"action\":\"start\",\"learner\":\"l1\",\"minutes\":30}"]]"#
+        );
+        assert_eq!(
+            call_js("abc", None),
+            r#"[["api.call","https://api.blue-eel.jimhillr.com/api/learner/session","GET","abc",null]]"#
+        );
+        let device = include_str!("device.js");
+        assert!(device.contains("credentials: 'omit', referrerPolicy: 'no-referrer'"));
+        assert!(device_call("api.call").contains("headers.authorization = 'Bearer ' + token"));
         assert_eq!(
             start_action("l1", 30),
             r#"{"action":"start","learner":"l1","minutes":30}"#
@@ -785,7 +751,7 @@ mod tests {
 
     #[test]
     fn boot_only_reads_the_device_unless_a_sign_in_is_coming_back() {
-        let js = boot_js();
+        let js = device_call("session.boot");
         // The one request is inside the branch that needs this tablet's own
         // pending sign-in.
         let fetch = js.find("fetch(").unwrap_or(0);

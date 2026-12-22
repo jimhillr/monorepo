@@ -15,7 +15,6 @@ use crate::guardian_mode::wire::{
 };
 use crate::guardian_mode::{self};
 use crate::learner_session::{Answer, call_path_js};
-use crate::progress::js_string;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::AVATARS;
@@ -37,28 +36,14 @@ async fn send<T: serde::de::DeserializeOwned>(
     guardian_mode::read_as(answer.status, &answer.body)
 }
 
-/// JavaScript that saves `file` as a download: the zip the Worker built,
+/// The call that saves `file` as a download: the zip the Worker built,
 /// from base64, through a short-lived object URL. Nothing is kept on the
 /// device beyond the file the guardian saves.
 #[must_use]
 pub fn download_js(file: &ExportFile) -> String {
-    format!(
-        r"try {{
-  const bytes = Uint8Array.from(atob({data}), (c) => c.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], {{ type: 'application/zip' }}));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = {name};
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return 'saved';
-}} catch (e) {{
-  return '';
-}}",
-        data = js_string(&file.zip_base64),
-        name = js_string(&file.file_name),
+    crate::device::call(
+        "file.saveBase64",
+        (&file.file_name, &file.zip_base64, "application/zip"),
     )
 }
 

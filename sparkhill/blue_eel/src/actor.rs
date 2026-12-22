@@ -15,28 +15,20 @@
 use crate::Route;
 use crate::account::{Account, Role};
 use crate::learner_session::Phase;
-use crate::progress::js_string;
 
 /// `localStorage` key for the role last picked from the chip.
 pub const ROLE_KEY: &str = "blueeel.role";
 
-/// JavaScript that returns the role last picked on this device, or "".
+/// The call that returns the role last picked on this device, or "".
 #[must_use]
 pub fn load_role_js() -> String {
-    format!(
-        "try {{ return localStorage.getItem({}) || ''; }} catch (e) {{ return ''; }}",
-        js_string(ROLE_KEY)
-    )
+    crate::device::local_get(ROLE_KEY)
 }
 
-/// JavaScript that keeps `role` as the one picked on this device.
+/// The call that keeps `role` as the one picked on this device.
 #[must_use]
 pub fn save_role_js(role: &str) -> String {
-    format!(
-        "try {{ localStorage.setItem({}, {}); }} catch (e) {{}}",
-        js_string(ROLE_KEY),
-        js_string(role)
-    )
+    crate::device::local_set(ROLE_KEY, role)
 }
 
 /// The role the header's chip names, with the person's name where Blue Eel

@@ -15,8 +15,6 @@
 //! Either way the choice is kept in this browser's `localStorage` under
 //! the learner's name ([`key_for`]). Nothing is sent anywhere (SPRK-006).
 
-use crate::progress::js_string;
-
 pub use sparkhill_tracing::check_mode::{CheckMode, ModeDeclaration, TRACING_CHECK};
 pub use sparkhill_tracing::letters::{ALIGNED, LETTER_SET, LetterSet, Letters};
 pub use sparkhill_tracing::modes::{LETTERS_FONT, LIVE_FEEDBACK, PRACTICE_SCREEN};
@@ -84,31 +82,25 @@ pub fn key_for(mode: &ModeDeclaration, learner: &str) -> String {
     format!("blueeel.mode.{}.{learner}", mode.key)
 }
 
-/// JavaScript that returns `learner`'s saved choice for `mode`, or "" when
+/// The call that returns `learner`'s saved choice for `mode`, or "" when
 /// there is none or storage is blocked.
 pub fn load_choice_js(mode: &ModeDeclaration, learner: &str) -> String {
-    format!(
-        "try {{ return localStorage.getItem({}) || ''; }} catch (e) {{ return ''; }}",
-        js_string(&key_for(mode, learner))
-    )
+    crate::device::local_get(&key_for(mode, learner))
 }
 
-/// JavaScript that returns `learner`'s saved check mode choice.
+/// The call that returns `learner`'s saved check mode choice.
 pub fn load_js(learner: &str) -> String {
     load_choice_js(&TRACING_CHECK, learner)
 }
 
-/// JavaScript that saves `choice` in `mode` for `learner`; the default is
+/// The call that saves `choice` in `mode` for `learner`; the default is
 /// removed, so a learner left on it keeps nothing.
 pub fn save_choice_js(mode: &ModeDeclaration, learner: &str, choice: &str) -> String {
-    let key = js_string(&key_for(mode, learner));
+    let key = key_for(mode, learner);
     if choice == mode.default {
-        format!("try {{ localStorage.removeItem({key}); }} catch (e) {{}}")
+        crate::device::local_remove(&key)
     } else {
-        format!(
-            "try {{ localStorage.setItem({key}, {}); }} catch (e) {{}}",
-            js_string(choice)
-        )
+        crate::device::local_set(&key, choice)
     }
 }
 
@@ -122,8 +114,8 @@ mod tests {
         assert!(live_on("on") && live_on(" On "));
         assert!(!live_on("") && !live_on("off") && !live_on("<script>"));
         let js = save_choice_js(&LIVE_FEEDBACK, "Ada", "on");
-        assert!(js.contains(r#"localStorage.setItem("blueeel.mode.live-feedback.Ada", "on")"#));
-        assert!(save_choice_js(&LIVE_FEEDBACK, "Ada", "off").contains("removeItem"));
+        assert!(js.contains(r#"["blueeel.mode.live-feedback.Ada","on"]"#));
+        assert!(save_choice_js(&LIVE_FEEDBACK, "Ada", "off").contains(",null]"));
         assert_ne!(
             key_for(&LIVE_FEEDBACK, "Ada"),
             key_for(&TRACING_CHECK, "Ada")
@@ -140,9 +132,9 @@ mod tests {
         assert_eq!(chosen(&LETTERS_FONT, "<script>"), "system");
         assert!(
             save_choice_js(&LETTERS_FONT, "Ada", "letters")
-                .contains(r#"localStorage.setItem("blueeel.mode.font.Ada", "letters")"#)
+                .contains(r#"["blueeel.mode.font.Ada","letters"]"#)
         );
-        assert!(save_choice_js(&LETTERS_FONT, "Ada", "system").contains("removeItem"));
+        assert!(save_choice_js(&LETTERS_FONT, "Ada", "system").contains(",null]"));
     }
 
     #[test]
@@ -155,7 +147,7 @@ mod tests {
         assert_eq!(choice_label(&LIVE_FEEDBACK, "on"), "on");
         assert!(
             save_choice_js(&LETTER_SET, "Ada", "v1")
-                .contains(r#"localStorage.setItem("blueeel.mode.letters.Ada", "v1")"#)
+                .contains(r#"["blueeel.mode.letters.Ada","v1"]"#)
         );
         let families: std::collections::BTreeSet<&str> =
             every_letters().map(letters_font_family).collect();
@@ -169,10 +161,8 @@ mod tests {
     #[test]
     fn a_choice_stays_on_the_device_under_the_learner() {
         let js = save_js("Ada", CheckMode::Compare);
-        assert!(
-            js.contains(r#"localStorage.setItem("blueeel.mode.tracing-check.Ada", "compare")"#)
-        );
-        assert!(save_js("Ada", CheckMode::Points).contains("removeItem"));
+        assert!(js.contains(r#"["blueeel.mode.tracing-check.Ada","compare"]"#));
+        assert!(save_js("Ada", CheckMode::Points).contains(",null]"));
         assert!(load_js("a\"b").contains(r#""blueeel.mode.tracing-check.a\"b""#));
         for js in [load_js("Ada"), save_js("Ada", CheckMode::Curves)] {
             assert!(!js.contains("fetch") && !js.contains("XMLHttpRequest"));

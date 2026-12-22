@@ -201,6 +201,7 @@ dependencies = [
  "design_system_pretend_device",
  "dioxus",
  "dioxus-ssr",
+ "js-sys",
  "kurbo",
  "qrcodegen",
  "reqwest 0.13.5",
@@ -208,6 +209,8 @@ dependencies = [
  "serde_json",
  "sparkhill_tracing",
  "toml",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
  "wasm-splitter",
  "write-fonts",
 ]

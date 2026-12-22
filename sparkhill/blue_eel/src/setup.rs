@@ -12,34 +12,23 @@ use crate::progress::{DEFAULT_LEARNER, LEARNER_KEY, SESSION_LEARNER, learner_nam
 
 pub use sparkhill_tracing::setup_link::Setup;
 
-/// JavaScript that returns the address's fragment, `#` and all.
-pub const READ_FRAGMENT_JS: &str = "return window.location.hash || '';";
+/// The call that returns the address's fragment, `#` and all.
+pub const READ_FRAGMENT_JS: &str = r#"[["address.fragment"]]"#;
 
-/// JavaScript that waits for the fragment to change, as it does when a
+/// The call that waits for the fragment to change, as it does when a
 /// setup link is opened in a tab Blue Eel is already open in, and returns
 /// the new one.
-pub const NEXT_FRAGMENT_JS: &str = "await new Promise((done) => window.addEventListener('hashchange', done, { once: true })); return window.location.hash || '';";
+pub const NEXT_FRAGMENT_JS: &str = r#"[["address.nextFragment"]]"#;
 
-/// JavaScript that takes the fragment off the address once the link has
+/// The call that takes the fragment off the address once the link has
 /// been answered, so a reload or a shared screenshot doesn't carry it.
-pub const CLEAR_FRAGMENT_JS: &str = "try { history.replaceState(history.state, '', window.location.pathname + window.location.search); } catch (e) {}";
+pub const CLEAR_FRAGMENT_JS: &str = r#"[["address.clearFragment"]]"#;
 
-/// JavaScript that returns, as JSON, the names of the learners this device
+/// The call that returns, as JSON, the names of the learners this device
 /// keeps anything for: the current one, and each name in a progress,
 /// place or mode key (`progress.rs`, `place.rs`, `modes.rs`).
 pub fn known_learners_js() -> String {
-    let current = crate::progress::js_string(LEARNER_KEY);
-    format!(
-        r"try {{
-  const names = [localStorage.getItem({current}) || ''];
-  for (let i = 0; i < localStorage.length; i++) {{
-    const key = localStorage.key(i) || '';
-    let m = key.match(/^blueeel\.(?:progress|mode)\.[^.]+\.([^#]+)/) || key.match(/^blueeel\.place\.(.+)$/);
-    if (m) names.push(m[1]);
-  }}
-  return JSON.stringify(names);
-}} catch (e) {{ return '[]'; }}"
-    )
+    crate::device::call("setup.knownLearners", LEARNER_KEY)
 }
 
 /// The learners in `known_learners_js`'s answer, each once, the current
@@ -120,9 +109,14 @@ mod tests {
 
     #[test]
     fn the_learner_scan_reads_only_blue_eel_keys() {
-        let js = known_learners_js();
-        assert!(js.contains(r#"localStorage.getItem("blueeel.learner")"#));
-        assert!(js.contains("blueeel\\.(?:progress|mode)"));
-        assert!(!js.contains("fetch"));
+        assert_eq!(
+            known_learners_js(),
+            r#"[["setup.knownLearners","blueeel.learner"]]"#
+        );
+        let device = include_str!("device.js");
+        let scan = &device[device.find("'setup.knownLearners'").unwrap_or(0)..];
+        let scan = &scan[..scan.find("// The address.").unwrap_or(scan.len())];
+        assert!(scan.contains("blueeel\\.(?:progress|mode)"));
+        assert!(!scan.contains("fetch"));
     }
 }

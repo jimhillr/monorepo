@@ -95,7 +95,7 @@ fn a_new_learner_is_named_before_saving() {
 fn not_now_saves_nothing_but_clears_the_link() {
     let mut screen = opened_at(LINK);
     screen.click("Not now");
-    assert!(!screen.ran_containing("localStorage.setItem"));
+    assert!(!screen.ran_containing(r#""store.write""#));
     assert!(screen.ran(setup::CLEAR_FRAGMENT_JS));
     let html = screen.html();
     assert_has(&html, &["saved 0 times"]);

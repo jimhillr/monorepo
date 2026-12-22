@@ -16,7 +16,6 @@ use crate::components::sign_in_here::SignInHere;
 use crate::learner_session::{self as session, Learner, Phase, Session};
 use crate::modes::{self, ModeDeclaration};
 use crate::programs::wire::{Program, ProgramLearner};
-use crate::progress::js_string;
 use crate::settings::{self, Settings};
 use crate::technique::Technique;
 use crate::{SettingsSaved, place, progress};
@@ -97,15 +96,11 @@ pub fn choices_key(id: &str) -> String {
 }
 
 impl LastChoices {
-    /// JavaScript that keeps these choices for the learner with ID `id`.
+    /// The call that keeps these choices for the learner with ID `id`.
     #[must_use]
     pub fn save_js(&self, id: &str) -> String {
         let json = serde_json::to_string(self).unwrap_or_default();
-        format!(
-            "try {{ localStorage.setItem({}, {}); }} catch (e) {{}}",
-            js_string(&choices_key(id)),
-            js_string(&json)
-        )
+        crate::device::local_set(&choices_key(id), &json)
     }
 
     /// The choices [`load_choices_js`] returned, if any were kept.
@@ -115,29 +110,22 @@ impl LastChoices {
     }
 }
 
-/// JavaScript that returns the learner with ID `id`'s kept choices, or "".
+/// The call that returns the learner with ID `id`'s kept choices, or "".
 #[must_use]
 pub fn load_choices_js(id: &str) -> String {
     progress::load_js(&choices_key(id))
 }
 
-/// JavaScript that names the learner with ID `id` for the form to pick.
+/// The call that names the learner with ID `id` for the form to pick.
 #[must_use]
 pub fn pick_js(id: &str) -> String {
-    format!(
-        "try {{ sessionStorage.setItem({}, {}); }} catch (e) {{}}",
-        js_string(PICKED_KEY),
-        js_string(id)
-    )
+    crate::device::tab_set(PICKED_KEY, id)
 }
 
-/// JavaScript that returns the learner [`pick_js`] named, once, or "".
+/// The call that returns the learner [`pick_js`] named, once, or "".
 #[must_use]
 pub fn take_pick_js() -> String {
-    format!(
-        "try {{ const k = {}; const id = sessionStorage.getItem(k) || ''; sessionStorage.removeItem(k); return id; }} catch (e) {{ return ''; }}",
-        js_string(PICKED_KEY)
-    )
+    crate::device::tab_take(PICKED_KEY)
 }
 
 /// The line that says which expert setup a learner's session applies:
@@ -611,21 +599,28 @@ mod tests {
         };
         assert_eq!(choices_key("l1"), "blueeel.session_choices.@l1");
         let js = last.save_js("l1");
-        assert!(js.contains(r#"localStorage.setItem("blueeel.session_choices.@l1""#));
+        assert!(js.starts_with(r#"[["store.write","local",[["blueeel.session_choices.@l1","#));
         let json = serde_json::to_string(&last).unwrap_or_default();
         assert_eq!(LastChoices::parse(&json), Some(last));
         assert_eq!(LastChoices::parse(""), None);
         assert_eq!(Level::parse("Words"), Some(Level::Words));
         assert_eq!(Level::parse("Moon"), None);
-        assert!(load_choices_js("l1").contains(r#"getItem("blueeel.session_choices.@l1")"#));
+        assert_eq!(
+            load_choices_js("l1"),
+            r#"[["store.get","local","blueeel.session_choices.@l1"]]"#
+        );
     }
 
     #[test]
     fn start_names_the_learner_once_in_session_storage() {
-        assert!(pick_js("l'1").contains(r#"sessionStorage.setItem("blueeel.start_for", "l'1")"#));
-        let take = take_pick_js();
-        assert!(take.contains("sessionStorage.removeItem(k)"));
-        assert!(!take.contains("fetch"));
+        assert_eq!(
+            pick_js("l'1"),
+            r#"[["store.write","session",[["blueeel.start_for","l'1"]]]]"#
+        );
+        assert_eq!(
+            take_pick_js(),
+            r#"[["store.take","session","blueeel.start_for"]]"#
+        );
     }
 
     #[test]

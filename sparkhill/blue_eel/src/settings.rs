@@ -8,7 +8,7 @@
 //! live app's Upload Practice switch, which sends tracings to S3, is left
 //! out (SPRK-006).
 
-use crate::progress::{DEFAULT_LEARNER, LEARNER_KEY, js_string};
+use crate::progress::{DEFAULT_LEARNER, LEARNER_KEY};
 use crate::state::known_expressions;
 use crate::technique::{TECHNIQUE_KEY, Technique};
 
@@ -54,61 +54,37 @@ impl Settings {
         }
     }
 
-    /// JavaScript that saves these settings. A blank name or sequence is
+    /// The call that saves these settings. A blank name or sequence is
     /// removed, so the default learner and the whole course come back.
     pub fn save_js(&self) -> String {
         let student = self.student.trim();
         let sequence: String = self.sequence.trim().chars().take(MAX_SEQUENCE).collect();
-        let mut js = String::from("try {");
-        js.push_str(&set_or_remove(
-            LEARNER_KEY,
-            &crate::progress::learner_name(student),
-            student.is_empty(),
-        ));
-        js.push_str(&set_or_remove(SEQUENCE_KEY, &sequence, sequence.is_empty()));
-        js.push_str(&format!(
-            " localStorage.setItem({}, {});",
-            js_string(TECHNIQUE_KEY),
-            js_string(self.technique.as_str())
-        ));
-        js.push_str(" } catch (e) {}");
-        js
+        let name = crate::progress::learner_name(student);
+        crate::device::local_write(&[
+            (LEARNER_KEY, (!student.is_empty()).then_some(name.as_str())),
+            (
+                SEQUENCE_KEY,
+                (!sequence.is_empty()).then_some(sequence.as_str()),
+            ),
+            (TECHNIQUE_KEY, Some(self.technique.as_str())),
+        ])
     }
 }
 
-/// One `localStorage` call: set `key` to `value`, or remove it.
-fn set_or_remove(key: &str, value: &str, remove: bool) -> String {
-    if remove {
-        format!(" localStorage.removeItem({});", js_string(key))
-    } else {
-        format!(
-            " localStorage.setItem({}, {});",
-            js_string(key),
-            js_string(value)
-        )
-    }
-}
-
-/// JavaScript that returns the saved settings as JSON
+/// The call that returns the saved settings as JSON
 /// (`{"student": ..., "sequence": ..., "technique": ..., "session": ...}`),
 /// with empty values when storage is blocked (private windows). `session`
 /// is the learner of a guardian's session on this device that hasn't
 /// ended, or `null`.
 pub fn load_js() -> String {
-    format!(
-        r#"let student = '', sequence = '', technique = '', session = null;
-try {{
-  student = localStorage.getItem({learner}) || '';
-  sequence = localStorage.getItem({sequence}) || '';
-  technique = localStorage.getItem({technique}) || '';
-  const running = JSON.parse(localStorage.getItem({running}) || 'null');
-  if (running && typeof running.learner === 'string' && running.ends_at * 1000 > Date.now()) session = running.learner;
-}} catch (e) {{}}
-return JSON.stringify({{ student, sequence, technique, session }});"#,
-        learner = js_string(LEARNER_KEY),
-        sequence = js_string(SEQUENCE_KEY),
-        technique = js_string(TECHNIQUE_KEY),
-        running = js_string(crate::learner_session::STORAGE_KEY),
+    crate::device::call(
+        "settings.load",
+        (
+            LEARNER_KEY,
+            SEQUENCE_KEY,
+            TECHNIQUE_KEY,
+            crate::learner_session::STORAGE_KEY,
+        ),
     )
 }
 
@@ -227,8 +203,8 @@ mod tests {
             "Ada"
         );
         let js = load_js();
-        assert!(js.contains(r#"localStorage.getItem("blueeel.learner_session")"#));
-        assert!(js.contains("ends_at * 1000 > Date.now()"));
+        assert!(js.contains(r#""settings.load""#));
+        assert!(js.contains(r#""blueeel.learner_session""#));
     }
 
     #[test]
@@ -240,18 +216,18 @@ mod tests {
             session: None,
         };
         let js = settings.save_js();
-        assert!(js.contains(r#"localStorage.setItem("blueeel.learner", "a'); alert(1); ('")"#));
-        assert!(js.contains(r#"localStorage.setItem("blueeel.sequence", "b, c")"#));
-        assert!(js.contains(r#"localStorage.setItem("blueeel.technique", "Freeform")"#));
-        assert!(!js.contains("fetch"));
-        assert!(!js.contains("XMLHttpRequest"));
+        // A name is an argument of the call, never code.
+        assert_eq!(
+            js,
+            r#"[["store.write","local",[["blueeel.learner","a'); alert(1); ('"],["blueeel.sequence","b, c"],["blueeel.technique","Freeform"]]]]"#
+        );
     }
 
     #[test]
     fn a_blank_name_or_sequence_is_removed() {
         let js = Settings::default().save_js();
-        assert!(js.contains(r#"localStorage.removeItem("blueeel.learner")"#));
-        assert!(js.contains(r#"localStorage.removeItem("blueeel.sequence")"#));
+        assert!(js.contains(r#"["blueeel.learner",null]"#));
+        assert!(js.contains(r#"["blueeel.sequence",null]"#));
     }
 
     #[test]
@@ -262,7 +238,7 @@ mod tests {
         };
         let js = settings.save_js();
         let saved = js
-            .split(r#"setItem("blueeel.sequence", ""#)
+            .split(r#"["blueeel.sequence",""#)
             .nth(1)
             .and_then(|rest| rest.split('"').next())
             .expect("the sequence is saved");

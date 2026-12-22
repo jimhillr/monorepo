@@ -14,7 +14,6 @@ use base64::engine::general_purpose::STANDARD;
 
 use super::wire::{Kind, MAX_FORM_BYTES, Scope};
 use super::{kind_word, scope_words};
-use crate::progress::js_string;
 
 /// The form's words, with `{...}` for what [`fill`] puts in.
 pub const TEMPLATE: &str = include_str!("../../../docs/privacy/consent-form.txt");
@@ -95,26 +94,13 @@ pub fn file_name(nickname: &str, kind: Kind) -> String {
     format!("blue-eel-consent-form-{who}-{}.txt", kind_word(kind))
 }
 
-/// JavaScript that saves `text` as the download `name`, through a
+/// The call that saves `text` as the download `name`, through a
 /// short-lived object URL.
 #[must_use]
 pub fn download_js(name: &str, text: &str) -> String {
-    format!(
-        r"try {{
-  const url = URL.createObjectURL(new Blob([{text}], {{ type: 'text/plain;charset=utf-8' }}));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = {name};
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return 'saved';
-}} catch (e) {{
-  return '';
-}}",
-        text = js_string(text),
-        name = js_string(name),
+    crate::device::call(
+        "file.saveText",
+        (name, text, "text/plain;charset=utf-8", false),
     )
 }
 

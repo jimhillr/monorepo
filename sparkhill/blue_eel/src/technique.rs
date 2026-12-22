@@ -95,14 +95,14 @@ impl Technique {
         self != Technique::Freeform && !dots_hidden
     }
 
-    /// JavaScript that sets the canvas up for the learner's drawing: a clean
+    /// The call that sets the canvas up for the learner's drawing: a clean
     /// canvas, with the stroke dots put back unless the learner draws
     /// freeform (`draws_on_dots`).
     pub fn drawing_canvas_js(self, dots_hidden: bool) -> &'static str {
         if self.draws_on_dots(dots_hidden) {
-            "window.eelCanvas.showMarks();"
+            r#"[["canvas.showMarks"]]"#
         } else {
-            "window.eelCanvas.clear();"
+            r#"[["canvas.clear"]]"#
         }
     }
 }

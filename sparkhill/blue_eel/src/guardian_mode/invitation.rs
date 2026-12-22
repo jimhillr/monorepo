@@ -7,7 +7,6 @@
 //! ([`super::wire::JOIN_PATH`]), and accepts it signed in.
 
 use super::wire::{Invitation, InvitationKind, JOIN_PATH, JoinAsk};
-use crate::progress::js_string;
 use crate::share::API_ORIGIN;
 
 pub use crate::experts::setup::{BLUE_EEL, qr_path};
@@ -25,47 +24,27 @@ pub fn link(code: &str) -> String {
     format!("{BLUE_EEL}/join{FRAGMENT}{code}")
 }
 
-/// JavaScript that returns the code this page was opened with: from the
+/// The call that returns the code this page was opened with: from the
 /// fragment, kept in `sessionStorage` and dropped from the address bar, or
 /// the one kept before a sign-in. Empty when there is none.
 #[must_use]
 pub fn take_js() -> String {
-    format!(
-        r"let code = '';
-if (location.hash.startsWith({fragment})) {{
-  code = location.hash.slice({len});
-  try {{ sessionStorage.setItem({key}, code); }} catch (e) {{}}
-  history.replaceState(history.state, '', location.pathname);
-}} else {{
-  try {{ code = sessionStorage.getItem({key}) || ''; }} catch (e) {{}}
-}}
-return code;",
-        fragment = js_string(FRAGMENT),
-        len = FRAGMENT.len(),
-        key = js_string(STORAGE_KEY),
-    )
+    crate::device::call("invitation.take", (FRAGMENT, STORAGE_KEY))
 }
 
-/// JavaScript that keeps a typed `code` for the sign-in.
+/// The call that keeps a typed `code` for the sign-in.
 #[must_use]
 pub fn keep_js(code: &str) -> String {
-    format!(
-        "try {{ sessionStorage.setItem({}, {}); }} catch (e) {{}}",
-        js_string(STORAGE_KEY),
-        js_string(code)
-    )
+    crate::device::tab_set(STORAGE_KEY, code)
 }
 
-/// JavaScript that forgets the code once the invitation is answered.
+/// The call that forgets the code once the invitation is answered.
 #[must_use]
 pub fn forget_js() -> String {
-    format!(
-        "try {{ sessionStorage.removeItem({}); }} catch (e) {{}}",
-        js_string(STORAGE_KEY)
-    )
+    crate::device::tab_remove(STORAGE_KEY)
 }
 
-/// JavaScript that asks the Worker what `code` opens: a `POST` with no
+/// The call that asks the Worker what `code` opens: a `POST` with no
 /// token, no cookie and no referrer. Returns `{status, body}`.
 #[must_use]
 pub fn preview_js(code: &str) -> String {
@@ -73,21 +52,14 @@ pub fn preview_js(code: &str) -> String {
         code: code.to_owned(),
     })
     .unwrap_or_default();
-    format!(
-        r"try {{
-  const response = await fetch({url}, {{
-    method: 'POST',
-    headers: {{'content-type': 'application/json'}},
-    body: {body},
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-  }});
-  return JSON.stringify({{status: response.status, body: await response.text()}});
-}} catch (e) {{
-  return JSON.stringify({{status: -1, body: ''}});
-}}",
-        url = js_string(&format!("{API_ORIGIN}{JOIN_PATH}")),
-        body = js_string(&ask),
+    crate::device::call(
+        "api.call",
+        (
+            format!("{API_ORIGIN}{JOIN_PATH}"),
+            "POST",
+            None::<&str>,
+            ask,
+        ),
     )
 }
 
@@ -152,16 +124,27 @@ mod tests {
 
     #[test]
     fn the_scripts_keep_the_code_in_this_tab_and_ask_with_no_token() {
-        let take = take_js();
-        assert!(take.contains("sessionStorage.setItem(\"blueeel.invitation\""));
+        assert_eq!(
+            take_js(),
+            r##"[["invitation.take","#code=","blueeel.invitation"]]"##
+        );
+        let device = include_str!("../device.js");
+        let take = &device[device.find("'invitation.take'").unwrap_or(0)..];
+        let take = &take[..take.find("// The page.").unwrap_or(take.len())];
+        assert!(take.contains("sessionStorage.setItem(key, code)"));
         assert!(take.contains("history.replaceState"));
         assert!(!take.contains("localStorage"));
-        assert!(forget_js().contains("removeItem(\"blueeel.invitation\")"));
+        assert_eq!(
+            forget_js(),
+            r#"[["store.write","session",[["blueeel.invitation",null]]]]"#
+        );
+        // No token: `api.call` sends an authorization header only with one.
         let ask = preview_js("K7M2QX9PWR");
-        assert!(ask.contains("https://api.blue-eel.jimhillr.com/api/join"));
-        assert!(ask.contains("'POST'") && ask.contains("credentials: 'omit'"));
-        assert!(!ask.contains("authorization"));
-        assert!(ask.contains(r#"{\"code\":\"K7M2QX9PWR\"}"#), "{ask}");
+        assert_eq!(
+            ask,
+            r#"[["api.call","https://api.blue-eel.jimhillr.com/api/join","POST",null,"{\"code\":\"K7M2QX9PWR\"}"]]"#
+        );
+        assert!(device.contains("if (token !== null) headers.authorization"));
     }
 
     #[test]

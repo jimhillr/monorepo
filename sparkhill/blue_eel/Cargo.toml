@@ -42,6 +42,12 @@ dioxus-ssr = "0.7.10"
 # shared access pages already use it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 reqwest = { version = "0.13", default-features = false }
+# Blue Eel's own JavaScript files (src/device.rs), loaded as modules
+# instead of run with eval, so the CSP needs no 'unsafe-eval' (SPK-T15).
+# The versions Dioxus already uses.
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
+js-sys = "0.3.107"
 
 # Reads the learner notice for the privacy page (build.rs), on the build
 # machine only.

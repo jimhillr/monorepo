@@ -118,10 +118,7 @@ pub const NOT_FOUND: Head = Head {
 #[component]
 pub fn PageHead(head: Head) -> Element {
     use_effect(move || {
-        let description = serde_json::to_string(head.description).unwrap_or_default();
-        eval(&format!(
-            "document.querySelector('meta[name=\"description\"]')?.setAttribute('content', {description});"
-        ));
+        eval(&crate::device::call("page.description", head.description));
     });
     rsx! {
         document::Title { "{head.title}" }

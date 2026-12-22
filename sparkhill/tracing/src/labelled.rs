@@ -179,25 +179,17 @@ impl LabelledTracing {
     }
 }
 
-/// JavaScript that downloads `tracing` to the device as a file. Nothing is
-/// sent anywhere: the file is made in the browser.
-pub fn download_js(tracing: &LabelledTracing) -> Option<String> {
+/// The file `tracing` downloads as on the device: its name (Blue Eel adds
+/// the time before `.json`) and its JSON. Nothing is sent anywhere: the
+/// browser makes the file.
+pub fn download(tracing: &LabelledTracing) -> Option<(String, String)> {
     let json = serde_json::to_string(tracing).ok()?;
     let name: String = tracing
         .expression
         .chars()
         .filter(char::is_ascii_alphabetic)
         .collect();
-    let stem = serde_json::to_string(&format!("blue-eel-{name}-{}", tracing.label)).ok()?;
-    let body = serde_json::to_string(&json).ok()?;
-    Some(format!(
-        "const blob = new Blob([{body}], {{ type: 'application/json' }});
-const a = document.createElement('a');
-a.href = URL.createObjectURL(blob);
-a.download = {stem} + '-' + Date.now() + '.json';
-document.body.appendChild(a); a.click(); a.remove();
-setTimeout(() => URL.revokeObjectURL(a.href), 1000);"
-    ))
+    Some((format!("blue-eel-{name}-{}.json", tracing.label), json))
 }
 
 #[cfg(test)]
@@ -262,9 +254,8 @@ mod tests {
     fn the_download_is_made_on_the_device() {
         let t = LabelledTracing::new("hi", "Tracing", Label::Right, RECORDING)
             .unwrap_or_else(|| panic!("parses"));
-        let js = download_js(&t).unwrap_or_default();
-        assert!(js.contains("new Blob("));
-        assert!(js.contains(r#""blue-eel-hi-right""#));
-        assert!(!js.contains("fetch") && !js.contains("XMLHttpRequest"));
+        let (name, json) = download(&t).unwrap_or_default();
+        assert_eq!(name, "blue-eel-hi-right.json");
+        assert_eq!(json, serde_json::to_string(&t).unwrap_or_default());
     }
 }

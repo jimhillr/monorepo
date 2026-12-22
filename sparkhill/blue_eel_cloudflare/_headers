@@ -3,12 +3,13 @@
 # output, and adds a year of caching for each hashed bundle file to it.
 # Every Blue Eel end-to-end test runs under this policy and fails on any
 # report of the page breaking it (../blue_eel/e2e/csp.ts, SPK-T15).
-# script-src allows no inline script: Dioxus 0.7 starts the app from a
-# script file, and index.html's first paint runs from
-# /assets/first-paint.js (tests/config.rs checks both). It needs
-# 'unsafe-eval': Dioxus's document::eval, which the practice canvas, the
-# modes and the saved progress use, runs its JavaScript with
-# new Function() (sparkhill/issues/blue-eel-csp-without-eval.md removes it).
+# script-src allows no inline script and no JavaScript from a string:
+# Dioxus 0.7 starts the app from a script file, index.html's first paint
+# runs from /assets/first-paint.js, and Blue Eel's own JavaScript (the
+# practice canvas, the device's storage, sign-in) is module files that
+# wasm-bindgen bundles, never run with eval (../blue_eel/src/device.rs).
+# 'wasm-unsafe-eval' lets the browser compile the app's wasm, and nothing
+# else (tests/config.rs checks all of it).
 # style-src allows style sheet files only, no <style> element: index.html's
 # styles are /assets/app.css and the design system look links its sheets
 # (../blue_eel/src/look.rs). style-src-attr still allows the style=""
@@ -26,7 +27,7 @@
 # it. Cross-Origin-Opener-Policy keeps any window another site opens from
 # reaching this one (sign-in is a redirect, not a popup).
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self' https://api.blue-eel.jimhillr.com https://account.jimhillr.com; img-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://api.blue-eel.jimhillr.com https://account.jimhillr.com; img-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

@@ -56,14 +56,11 @@ pub fn teaches(page: &GuardianPage) -> bool {
     page.adult.as_ref().is_some_and(|a| a.educator)
 }
 
-/// JavaScript that copies `text` to the clipboard, answering whether it
-/// could.
+/// The call that copies `text` to the clipboard, answering whether it
+/// could (`clipboard.copy` in `device.js`).
 #[must_use]
 pub fn copy_js(text: &str) -> String {
-    format!(
-        "try {{ await navigator.clipboard.writeText({}); return 'yes'; }} catch (e) {{ return 'no'; }}",
-        crate::progress::js_string(text)
-    )
+    crate::device::call("clipboard.copy", text)
 }
 
 /// My class for the adult with `token`.
@@ -80,7 +77,7 @@ pub fn MyClass(token: String) -> Element {
         let token = loading.clone();
         async move {
             origin.set(
-                eval("return window.location.origin;")
+                eval(&crate::device::call("address.origin", ()))
                     .join::<String>()
                     .await
                     .unwrap_or_default(),

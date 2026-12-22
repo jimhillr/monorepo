@@ -4,18 +4,14 @@
 use crate::letters::Letters;
 use crate::technique::Technique;
 
-/// JavaScript that demonstrates `expression` on the canvas the way
+/// The call that demonstrates `expression` on the canvas the way
 /// `technique` shows it (`technique.rs`), drawn from the letter files of
 /// `set` (the `letters` and `aligned` modes), or marks the demonstration done at once when
 /// a letter has none.
 pub fn demonstration_js(set: impl Into<Letters>, expression: &str, technique: Technique) -> String {
     match crate::letters::demonstration_json(set, expression) {
-        // A JSON object is a valid JavaScript literal.
-        Some(json) => format!(
-            "window.eelCanvas.drawLetter(JSON.stringify({json}), '{}');",
-            technique.as_str()
-        ),
-        None => "window._eelAnimDone = true;".to_string(),
+        Some(json) => crate::device::call("canvas.drawLetter", (json, technique.as_str())),
+        None => crate::device::call("canvas.demonstrated", ()),
     }
 }
 
@@ -44,11 +40,11 @@ mod tests {
     fn unknown_characters_fall_back() {
         assert_eq!(
             demonstration_js(LetterSet::Traced, "?", Technique::Tracing),
-            "window._eelAnimDone = true;"
+            r#"[["canvas.demonstrated"]]"#
         );
         assert!(
             demonstration_js(LetterSet::Traced, "a", Technique::Tracing)
-                .starts_with("window.eelCanvas.drawLetter(")
+                .starts_with(r#"[["canvas.drawLetter","{"#)
         );
     }
 
@@ -57,7 +53,7 @@ mod tests {
         for t in Technique::ALL {
             assert!(
                 demonstration_js(LetterSet::Rigid, "a", t)
-                    .ends_with(&format!(", '{}');", t.as_str())),
+                    .ends_with(&format!(r#"","{}"]]"#, t.as_str())),
                 "{t:?}"
             );
         }

@@ -22,8 +22,6 @@
 
 use dioxus::prelude::{Asset, asset, manganis};
 
-use crate::progress::js_string;
-
 /// The look mode's declaration, shown with the other experts' modes. It
 /// lives with the others in `sparkhill_tracing::modes`, so the management
 /// app's setup links can set it.
@@ -60,43 +58,13 @@ fn sheets() -> Vec<String> {
     out
 }
 
-/// JavaScript that turns the design system look on (linking its
+/// The call that turns the design system look on (linking its
 /// stylesheets once, in order: tokens, base, Blue Eel's theme, then
 /// `look.css`) or off (removing them and the attributes), so the page
-/// changes without a reload.
+/// changes without a reload (`look.apply` in `device.js`).
 pub fn apply_js(on: bool) -> String {
-    let sheets = if on {
-        sheets()
-            .iter()
-            .map(|href| js_string(href))
-            .collect::<Vec<_>>()
-            .join(", ")
-    } else {
-        String::new()
-    };
-    format!(
-        r"const root = document.documentElement;
-const added = document.querySelectorAll('[data-blueeel-look]');
-if ({on}) {{
-  if (added.length === 0) {{
-    for (const href of [{sheets}]) {{
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = href;
-      link.setAttribute('data-blueeel-look', '');
-      document.head.appendChild(link);
-    }}
-  }}
-  root.setAttribute('data-theme', {theme});
-  root.setAttribute('data-blueeel-look', 'design-system');
-}} else {{
-  for (const el of added) if (el !== root) el.remove();
-  root.removeAttribute('data-theme');
-  root.removeAttribute('data-blueeel-look');
-}}
-if (window.eelCanvas && window.eelCanvas.restyle) window.eelCanvas.restyle();",
-        theme = js_string(THEME),
-    )
+    let sheets = if on { sheets() } else { Vec::new() };
+    crate::device::call("look.apply", (on, sheets, THEME))
 }
 
 #[cfg(test)]
@@ -113,9 +81,9 @@ mod tests {
         assert!(design_system_on(" Design-System "));
         assert!(
             save_choice_js(&LOOK, "Ada", "design-system")
-                .contains(r#"localStorage.setItem("blueeel.mode.look.Ada", "design-system")"#)
+                .contains(r#"["blueeel.mode.look.Ada","design-system"]"#)
         );
-        assert!(save_choice_js(&LOOK, "Ada", "classic").contains("removeItem"));
+        assert!(save_choice_js(&LOOK, "Ada", "classic").contains(",null]"));
         assert_ne!(
             key_for(&LOOK, "Ada"),
             key_for(&crate::modes::LETTERS_FONT, "Ada")
@@ -125,32 +93,34 @@ mod tests {
     #[test]
     fn turning_it_on_adds_the_styles_and_names_the_theme() {
         let on = apply_js(true);
-        assert!(on.contains("if (true)"));
         // Linked files in order, never a <style> element (SPK-T15).
         let sheets = sheets();
         assert_eq!(sheets.len(), 4);
         assert_eq!(sheets[3], LOOK_CSS);
-        let quoted: Vec<String> = sheets.iter().map(|s| js_string(s)).collect();
-        assert!(on.contains(&format!("[{}]", quoted.join(", "))));
-        assert!(!on.contains("createElement('style')"));
-        assert!(on.contains(r#"'data-theme', "blueeel""#));
+        let named = serde_json::to_string(&sheets).unwrap_or_default();
+        assert_eq!(on, format!(r#"[["look.apply",true,{named},"blueeel"]]"#));
         let off = apply_js(false);
-        assert!(off.contains("if (false)"));
         // Turning it off links none of the sheets.
-        assert!(!off.contains(LOOK_CSS));
+        assert_eq!(off, r#"[["look.apply",false,[],"blueeel"]]"#);
         // Nothing fetched from anywhere else, and nothing sent (SPRK-006).
-        for js in [on, off] {
-            assert!(!js.contains("fetch(") && !js.contains("XMLHttpRequest"));
-        }
+        let apply = look_apply_js();
+        assert!(!apply.contains("createElement('style')"));
+        assert!(!apply.contains("fetch(") && !apply.contains("XMLHttpRequest"));
     }
 
     #[test]
     fn the_look_follows_the_devices_scheme_and_repaints_the_canvas() {
-        for on in [true, false] {
-            let js = apply_js(on);
-            assert!(!js.contains("'data-scheme', 'light'"));
-            assert!(js.contains("window.eelCanvas.restyle()"));
-        }
+        let apply = look_apply_js();
+        assert!(!apply.contains("'data-scheme', 'light'"));
+        assert!(apply.contains("window.eelCanvas.restyle()"));
+    }
+
+    /// `look.apply` in `device.js`.
+    fn look_apply_js() -> &'static str {
+        let device = include_str!("device.js");
+        let at = device.find("'look.apply'").unwrap_or(0);
+        let rest = &device[at..];
+        &rest[..rest.find("'focus.tab'").unwrap_or(rest.len())]
     }
 
     /// The canvas's parts and the `--ds-color-` token each takes in the

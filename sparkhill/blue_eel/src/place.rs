@@ -8,7 +8,6 @@
 //! their own; the technique in Settings is only where a level starts.
 
 use crate::Route;
-use crate::progress::js_string;
 use crate::technique::Technique;
 use serde::{Deserialize, Serialize};
 
@@ -70,14 +69,10 @@ impl Place {
             .filter(|place| level_route(&place.level).is_some())
     }
 
-    /// JavaScript that saves this place under `key`.
+    /// The call that saves this place under `key`.
     pub fn save_js(&self, key: &str) -> String {
         let json = serde_json::to_string(self).unwrap_or_default();
-        format!(
-            "try {{ localStorage.setItem({}, {}); }} catch (e) {{}}",
-            js_string(key),
-            js_string(&json)
-        )
+        crate::device::local_set(key, &json)
     }
 
     /// Where the home page's main button goes for a learner at this place.
@@ -102,23 +97,16 @@ pub fn key(learner: &str) -> String {
     format!("blueeel.place.{learner}")
 }
 
-/// JavaScript that forgets `learner`'s place, once they have graduated, so
+/// The call that forgets `learner`'s place, once they have graduated, so
 /// the home page offers **Try a letter** again.
 pub fn clear_js(key: &str) -> String {
-    format!(
-        "try {{ localStorage.removeItem({}); }} catch (e) {{}}",
-        js_string(key)
-    )
+    crate::device::local_remove(key)
 }
 
-/// JavaScript that puts the learner back on the technique chosen in
+/// The call that puts the learner back on the technique chosen in
 /// Settings, as when a teacher picks a new one there.
 pub fn reset_round_js(key: &str) -> String {
-    format!(
-        "try {{ const k = {}; const p = JSON.parse(localStorage.getItem(k) || 'null'); \
-         if (p) {{ p.round = null; p.finished = false; localStorage.setItem(k, JSON.stringify(p)); }} }} catch (e) {{}}",
-        js_string(key)
-    )
+    crate::device::call("place.resetRound", key)
 }
 
 /// The practice page for a level's name.
@@ -190,6 +178,9 @@ mod tests {
         assert_eq!(key("Ada"), "blueeel.place.Ada");
         let js = Place::at("word").save_js(&key("O'Brien \"Bo\""));
         assert!(js.contains("\"blueeel.place.O'Brien \\\"Bo\\\"\""));
-        assert!(clear_js(&key("Ada")).contains("removeItem(\"blueeel.place.Ada\")"));
+        assert_eq!(
+            clear_js(&key("Ada")),
+            r#"[["store.write","local",[["blueeel.place.Ada",null]]]]"#
+        );
     }
 }
