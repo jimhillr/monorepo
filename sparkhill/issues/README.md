@@ -64,9 +64,8 @@ informs when they go on for everyone. Those flags need
    [API folder name](blue-eel-api-folder-name.md),
    [CSP without eval](blue-eel-csp-without-eval.md),
    [experts' lazy bundle](blue-eel-experts-lazy-bundle.md), and the Spark
-   Hill website's [requirements](website-requirements.md),
-   [evals](website-requirements-and-evals.md) and
-   [agent files](website-web-standard-agent-files.md).
+   Hill website's [requirements](website-requirements.md) and
+   [evals](website-requirements-and-evals.md).
 
 ## Blue Eel parity
 

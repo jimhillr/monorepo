@@ -1,4 +1,5 @@
 mod error_views;
+mod site;
 mod templates;
 
 use perseus::prelude::*;
@@ -7,7 +8,7 @@ use perseus::prelude::*;
 // served by Cloudflare Pages, so it needs no server at runtime.
 #[perseus::main_export]
 pub fn main<G: Html>() -> PerseusApp<G> {
-    PerseusApp::new()
+    let app = PerseusApp::new()
         .index_view(crate::templates::index::shell)
         .template(crate::templates::index::get_template())
         .error_views(crate::error_views::get_error_views())
@@ -16,5 +17,11 @@ pub fn main<G: Html>() -> PerseusApp<G> {
         .static_alias("/favicon.ico", "static/favicon.ico")
         .locales_and_translations_manager("en-US", &[])
         // The security headers Cloudflare Pages sends, at the export's root.
-        .static_alias("/_headers", "_headers")
+        .static_alias("/_headers", "_headers");
+    // robots.txt, sitemap.xml and llms.txt, written into the export once it
+    // succeeds (src/site.rs). The browser never runs it.
+    #[cfg(engine)]
+    let app =
+        app.plugins(perseus::plugins::Plugins::new().plugin(crate::site::agent_files_plugin, ()));
+    app
 }

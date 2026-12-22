@@ -199,3 +199,28 @@ test.describe('a page that does not exist', () => {
     });
   }
 });
+
+test.describe('files for search engines and agents', () => {
+  test('robots.txt, sitemap.xml and llms.txt are served from the root', async ({ request }) => {
+    const robots = await request.get('/robots.txt');
+    expect(robots.status()).toBe(200);
+    expect(await robots.text()).toContain('User-agent: GPTBot\nDisallow: /');
+    expect(await robots.text()).toContain('Sitemap: https://sparkhill.jimhillr.com/sitemap.xml');
+    const sitemap = await request.get('/sitemap.xml');
+    expect(sitemap.status()).toBe(200);
+    expect(await sitemap.text()).toContain('<loc>https://sparkhill.jimhillr.com/en-US/</loc>');
+    const llms = await request.get('/llms.txt');
+    expect(llms.status()).toBe(200);
+    expect(await llms.text()).toMatch(/^# Spark Hill\n\n> /);
+  });
+
+  test('the home page keeps one canonical link and its JSON-LD after the app loads', async ({ page }) => {
+    const problems = await openHome(page);
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://sparkhill.jimhillr.com/en-US/');
+    const json = await page.locator('script[type="application/ld+json"]').textContent();
+    const graph = JSON.parse(json ?? '{}')['@graph'] as { '@type': string }[];
+    expect(graph.map((node) => node['@type'])).toEqual(['WebSite', 'Organization']);
+    expect(problems).toEqual([]);
+  });
+});

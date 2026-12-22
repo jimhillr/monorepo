@@ -45,3 +45,13 @@ scroll stopped short of the section. Images carry their `width` and
 `height` so the page keeps its layout while they load. The e2e tests check
 that a section ends at the top of the window, not just on screen, and "a
 section link keeps the stylesheets it has".
+
+Search engines and agents get what
+[web.md](../../standards/docs/web.md) asks of a public site, all from
+`src/site.rs`: the page's canonical link (WEB-103) and its `WebSite` and
+`Organization` JSON-LD (WEB-205) in its head, and `robots.txt` (the AI
+crawler stance, WEB-105 and WEB-206), `sitemap.xml` (WEB-105) and
+`llms.txt` (WEB-202) at the export's root. A Perseus plugin writes the three
+files into `dist/exported` once `perseus export` succeeds, so they are made
+at build time, never by hand; the sitemap's `lastmod` is the build date
+that `build.rs` sets.

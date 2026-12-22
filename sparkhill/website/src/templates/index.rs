@@ -189,26 +189,22 @@ fn page<G: Html>(cx: Scope, tagline: String, home: String) -> View<G> {
     }
 }
 
-/// Where the site is served, for the absolute URLs link previews need.
-const SITE_URL: &str = "https://sparkhill.jimhillr.com";
-
-/// The summary search results and link previews show.
-const DESCRIPTION: &str = "Spark Hill helps struggling readers and readers with dyslexia, \
-with one-on-one tutoring, assessments and support for parents and teachers, online and in \
-Oceanside, CA.";
-
 #[engine_only_fn]
 fn head(cx: Scope) -> View<SsrNode> {
+    use crate::site::{json_ld, DESCRIPTION, HOME_URL, SITE_URL};
     let image = format!("{SITE_URL}/.perseus/static/images/Classroom.e9004107.jpg");
-    let url = format!("{SITE_URL}/en-US/");
     view! { cx,
         title { "Spark Hill - Reading Instruction" }
         meta(name="description", content=DESCRIPTION)
+        // One canonical URL (WEB-103): the locale page `/` redirects to.
+        link(rel="canonical", href=HOME_URL)
         meta(property="og:type", content="website")
         meta(property="og:title", content="Spark Hill - Reading Instruction")
         meta(property="og:description", content=DESCRIPTION)
-        meta(property="og:url", content=url)
+        meta(property="og:url", content=HOME_URL)
         meta(property="og:image", content=image)
+        // The site and who runs it, for search engines and agents (WEB-205).
+        script(type="application/ld+json", dangerously_set_inner_html=&json_ld())
     }
 }
 
@@ -250,7 +246,8 @@ pub fn get_template<G: Html>() -> Template<G> {
 
 #[cfg(test)]
 mod tests {
-    use super::{head, page, shell, CONTACT_URL, SITE_URL};
+    use super::{head, page, shell, CONTACT_URL};
+    use crate::site::{HOME_URL, SECTIONS, SITE_URL};
     use std::collections::HashSet;
     use std::path::Path;
 
@@ -357,9 +354,53 @@ mod tests {
 
     #[test]
     fn the_page_head_loads_no_stylesheets() {
-        // Perseus swaps the page's head on every redraw; see `shell`.
+        // Perseus swaps the page's head on every redraw; see `shell`. Its
+        // only link is the canonical one.
         let html = sycamore::render_to_string(head);
-        assert!(!html.contains("<link"), "{html}");
+        let links: Vec<_> = tags(&html)
+            .into_iter()
+            .filter(|t| t.starts_with("link"))
+            .collect();
+        assert_eq!(links.len(), 1, "{html}");
+        assert!(
+            links[0].contains(&format!("rel=\"canonical\" href=\"{HOME_URL}\"")),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn head_names_one_canonical_url_that_og_url_matches() {
+        let html = sycamore::render_to_string(head);
+        assert_eq!(html.matches("rel=\"canonical\"").count(), 1, "{html}");
+        assert!(
+            html.contains(&format!("property=\"og:url\" content=\"{HOME_URL}\"")),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn head_has_the_json_ld_unescaped() {
+        let html = sycamore::render_to_string(head);
+        let json = html
+            .split("type=\"application/ld+json\">")
+            .nth(1)
+            .and_then(|rest| rest.split("</script>").next())
+            .unwrap_or_else(|| panic!("no JSON-LD in {html}"));
+        let value: serde_json::Value =
+            serde_json::from_str(json).unwrap_or_else(|e| panic!("{e}: {json}"));
+        assert_eq!(value["@graph"][0]["@type"], "WebSite");
+    }
+
+    #[test]
+    fn llms_txt_sections_are_the_page_sections() {
+        let ids: HashSet<_> = attr_values(&render(), "id").into_iter().collect();
+        for (id, heading, _) in SECTIONS {
+            assert!(
+                ids.contains(id),
+                "llms.txt links #{id}, which the page lacks"
+            );
+            assert!(render().contains(heading), "no {heading} on the page");
+        }
     }
 
     #[test]
