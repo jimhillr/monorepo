@@ -1,0 +1,23 @@
+# The feedback project's Cargo workspace. Phase 1 has the model only; the
+# later crates (help, widget, dioxus, worker, manage) join as members:
+# standards/docs/plans/2026-11-user-feedback.md#how-it-is-built.
+[workspace]
+resolver = "2"
+members = ["model"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+pedantic = { level = "warn", priority = -1 }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"

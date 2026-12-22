@@ -1,0 +1,27 @@
+//! The shared model for user feedback, support and review comments
+//! ([plan](../../../standards/docs/plans/2026-11-user-feedback.md),
+//! [decision 0020](../../../standards/docs/decisions/0020-user-feedback-and-support.md)).
+//!
+//! Pure logic with no I/O, so it builds the same for a product's Worker,
+//! a browser widget, pane and the `evals` engine:
+//!
+//! - [`scrub`]: emails and phone numbers out of free text (from telemetry).
+//! - [`UserFeedback`], [`Vote`], [`SupportRequest`] and [`SupportReply`]:
+//!   what a person sends from a product, checked so that only what they
+//!   typed or picked is kept (FDBK-003).
+//! - [`review`]: the staff review toolbar's comments and the
+//!   `feedback.jsonl` line format shared with pane's ratings.
+//! - [`anchor`]: where a review pin lands on a later build.
+
+pub mod anchor;
+mod check;
+mod error;
+pub mod review;
+pub mod scrub;
+mod support;
+mod user;
+
+pub use error::Error;
+pub use scrub::clean;
+pub use support::{From, MAX_QUESTION, MAX_SUPPORT_BODY, SupportReply, SupportRequest};
+pub use user::{MAX_FEEDBACK_BODY, MAX_NOTE, MAX_VOTE_NOTE, UserFeedback, Vote};

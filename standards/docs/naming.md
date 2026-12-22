@@ -74,6 +74,7 @@ row here before a project's first `docs/requirements.md`.
 | cookbook | `COOK` |
 | design_system | `DSGN` |
 | evals | `EVAL` |
+| feedback | `FDBK` |
 | homer | `HOME` |
 | jimhillr | `JIMH` |
 | luggage | `LUGG` |

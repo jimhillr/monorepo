@@ -1,0 +1,3 @@
+# feedback: cost analysis. Format and rules: standards/docs/cost.md
+reviewed = "2026-12-22"
+summary = "Rust libraries. They run inside each product's own Worker and pages, whose cost files count them; phase 1 is the model alone, with no deploy. $0 a month."

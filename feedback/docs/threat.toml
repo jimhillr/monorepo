@@ -1,0 +1,34 @@
+# feedback: risk model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-22"
+summary = "Rust libraries each product embeds so its users can read its guide, ask for help and send feedback to the product's own origin (decision 0020). Phase 1 is feedback_model: the types, the checks and the scrubbing that every product's Worker and widget share. It holds what people wrote, which can contain personal details."
+
+[[surface]]
+name = "library"
+kind = "library"
+access = "none"
+data = "personal"
+notes = "Not published and not deployed. Each product's Worker that mounts the feedback routes lists them in its own risk model (phase 4 on)."
+
+[[threat]]
+id = "FDBK-T1"
+stride = "information-disclosure"
+what = "A form sends or a Worker keeps more than the person typed or picked: an id, a cookie, a page's query string, a screenshot or error text that names them."
+mitigation = "UserFeedback, Vote and SupportRequest refuse any field they don't declare (serde deny_unknown_fields), drop the page's query string and fragment, and serialize to the same body the preview shows (FDBK-002, FDBK-003). Tested with extra fields such as id, screenshot and errors."
+
+[[threat]]
+id = "FDBK-T2"
+stride = "information-disclosure"
+what = "A person types an email address or a phone number into a note or a question, and it is stored and later read in triage."
+mitigation = "Every note and question passes scrub::clean, which replaces emails and runs of 7 or more phone digits and drops control characters (moved from telemetry, which uses the same function). Staff review text is not scrubbed: only signed-in staff write it, through pane."
+
+[[threat]]
+id = "FDBK-T3"
+stride = "tampering"
+what = "A crafted review line in feedback.jsonl points a screenshot at another file or breaks a reader."
+mitigation = "review::parse_lines checks every line: a screenshot path must be feedback/<comment id>.webp, ids, times, commits and requirements have fixed shapes, unknown fields and types are refused with the line number."
+
+[[threat]]
+id = "FDBK-T4"
+stride = "denial-of-service"
+what = "A huge body or note uses a Worker's CPU or a product's D1 write budget."
+mitigation = "Bodies are refused past 4 KB (feedback and votes) or 8 KB (support) before parsing, and notes, questions and errors are cut to their limits. The per-product write budget is product_db's (PDB-T3)."

@@ -4,6 +4,9 @@
 
 use serde::Deserialize;
 
+/// Free-text scrubbing is shared with every product's feedback Worker.
+pub use feedback_model::clean;
+
 /// The largest request body accepted, in bytes.
 pub const MAX_BODY: usize = 4096;
 
@@ -337,51 +340,6 @@ fn finite(field: &str, value: f64) -> Result<f64, String> {
         Ok(value)
     } else {
         Err(format!("{field} must be a finite number"))
-    }
-}
-
-/// Free text with anything that looks like an email address or a phone
-/// number replaced, control characters dropped, and cut to `max`
-/// characters.
-pub fn clean(value: &str, max: usize) -> String {
-    let words: Vec<&str> = value.split_whitespace().collect();
-    let mut out: Vec<String> = Vec::new();
-    let mut i = 0;
-    while i < words.len() {
-        // A run of words made only of phone characters, such as
-        // "(312) 555-1234" or "+1 312 555 1234".
-        let mut end = i;
-        let mut digits = 0;
-        while end < words.len() && is_phone_part(words[end]) {
-            digits += words[end].bytes().filter(u8::is_ascii_digit).count();
-            end += 1;
-        }
-        if digits >= 7 {
-            out.push("[number]".to_string());
-            i = end;
-            continue;
-        }
-        let word = words[i];
-        if looks_like_email(word) {
-            out.push("[email]".to_string());
-        } else {
-            out.push(word.chars().filter(|c| !c.is_control()).collect());
-        }
-        i += 1;
-    }
-    out.join(" ").chars().take(max).collect()
-}
-
-fn is_phone_part(word: &str) -> bool {
-    word.bytes()
-        .all(|byte| byte.is_ascii_digit() || matches!(byte, b'(' | b')' | b'+' | b'-' | b'.'))
-        && word.bytes().any(|byte| byte.is_ascii_digit())
-}
-
-fn looks_like_email(word: &str) -> bool {
-    match word.split_once('@') {
-        Some((user, domain)) => !user.is_empty() && domain.contains('.'),
-        None => false,
     }
 }
 

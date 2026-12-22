@@ -1,0 +1,55 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md. Phase 1 builds only the model, so the
+# browser and Worker evals (Playwright, http) come with phases 3 to 5.
+
+prefix = "FDBK"
+
+# FDBK-002: The user sees exactly what is sent
+
+[[eval]]
+id = "feedback-body-is-the-preview"
+requirement = "FDBK-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_body_is_the_preview_and_parses_back_the_same"
+description = "The feedback body the preview shows parses back to the same value."
+
+[[eval]]
+id = "support-body-is-the-preview"
+requirement = "FDBK-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_request_keeps_its_subject_and_scrubbed_question"
+description = "A support request's body parses back to the same value."
+
+# FDBK-003: Only what the user typed or picked is sent
+
+[[eval]]
+id = "no-other-fields"
+requirement = "FDBK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "feedback_with_any_other_field_is_refused"
+description = "A feedback body with an id, screenshot or errors field is refused."
+
+[[eval]]
+id = "page-without-query"
+requirement = "FDBK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "feedback_keeps_only_what_the_person_picked_and_typed"
+description = "The page loses its query string and the note loses an email address."
+
+[[eval]]
+id = "emails-scrubbed"
+requirement = "FDBK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "emails_become_a_marker"
+
+[[eval]]
+id = "phone-numbers-scrubbed"
+requirement = "FDBK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "phone_numbers_become_a_marker"

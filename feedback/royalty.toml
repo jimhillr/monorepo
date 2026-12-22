@@ -1,0 +1,3 @@
+[project]
+name = "feedback"
+description = "The libraries products embed for user feedback, support and in-app user guides."

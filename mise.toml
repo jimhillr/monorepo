@@ -42,6 +42,7 @@ config_roots = [
   "design_system",
   "design_system/preview",
   "evals",
+  "feedback",
   "forge",
   "forge/ci/gate",
   "forge/commit",

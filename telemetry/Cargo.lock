@@ -60,6 +60,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "feedback_model"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "form_urlencoded"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -515,6 +523,7 @@ dependencies = [
 name = "telemetry"
 version = "0.1.0"
 dependencies = [
+ "feedback_model",
  "serde",
  "serde_json",
  "worker",

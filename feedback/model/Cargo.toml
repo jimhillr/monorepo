@@ -1,0 +1,14 @@
+[package]
+name = "feedback_model"
+description = "User feedback, votes, support requests and review comments: types, checks and scrubbing. No I/O."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
