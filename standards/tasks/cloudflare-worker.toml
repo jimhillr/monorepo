@@ -78,6 +78,9 @@ description = "Build the image of the Worker's one [[containers]] entry, if any,
 # build/container-image for deploy. `wrangler dev` still builds from the
 # Dockerfile itself.
 shell = "bash -c"
+# mise renders run scripts as Tera templates, so Docker's Go templates
+# ({{.Size}}) sit in {% raw %} blocks; without them every Worker's release
+# failed to parse (Dec 22, the merger's deploy of PR 1884).
 run = '''
 set -euo pipefail
 n=$(grep -c '^\[\[containers\]\]' wrangler.toml || true)
@@ -106,7 +109,7 @@ docker buildx build --platform linux/amd64 --load -f "$dockerfile" -t "$name:$co
   "$context"
 mkdir -p build
 echo "$name:$commit" > build/container-image
-echo "release: built $name:$commit ($(docker image inspect -f '{{.Size}}' "$name:$commit") bytes)"
+echo "release: built $name:$commit ($(docker image inspect -f '{% raw %}{{.Size}}{% endraw %}' "$name:$commit") bytes)"
 '''
 
 [deploy]
@@ -160,7 +163,7 @@ if grep -q '^\[\[containers\]\]' wrangler.toml; then
       # Durable Object scheduling runs only a digest-pinned image from the
       # managed registry, so point the one image at the digest just pushed.
       repo="registry.cloudflare.com/$CLOUDFLARE_ACCOUNT_ID/${image%%:*}"
-      digest=$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$repo:${image#*:}" | grep -m 1 -E "^$repo@sha256:[0-9a-f]{64}$") ||
+      digest=$(docker image inspect -f '{% raw %}{{range .RepoDigests}}{{println .}}{{end}}{% endraw %}' "$repo:${image#*:}" | grep -m 1 -E "^$repo@sha256:[0-9a-f]{64}$") ||
         { echo "deploy: no registry digest for $repo after the push"; exit 1; }
       sed -i -E "/^\[\[containers\]\]/,/^\[/{s|^images *= *\{ *([a-z0-9_-]+) *=.*|images = { \1 = { image = \"$digest\" } }|;}" .wrangler.deploy.toml
       grep -qF "image = \"$digest\"" .wrangler.deploy.toml || { echo "deploy: couldn't point the [[containers]] image at $digest"; exit 1; }
