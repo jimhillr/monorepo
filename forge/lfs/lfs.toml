@@ -1,0 +1,16 @@
+# forge/lfs limits (forge decision 0021 points 3 and 5). Every host of the
+# store (the Worker, the relay, the self-hosted binary) reads this file
+# through `forge_lfs::Limits::committed()`.
+
+[limits]
+# One object at most: a Worker request body is capped at 100 MB on our
+# plan, so 95 MB leaves room for headers. Bigger files are split.
+max_object_bytes = 95_000_000
+
+# Our own hard cap, inside R2's free 10 GB, because R2 has no spending cap.
+# Raising it is a one-line PR that names the new monthly cost at
+# $0.015 per GB-month past 10 GB (cost decision 0002 budget).
+quota_bytes = 8_000_000_000
+
+# Objects in one batch request. git-lfs sends at most 100 at a time.
+max_batch_objects = 1000

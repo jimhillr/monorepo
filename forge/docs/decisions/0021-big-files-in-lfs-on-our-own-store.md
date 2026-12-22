@@ -218,7 +218,7 @@ One file each in `forge/issues/` (epic "Big files in LFS (forge decision
 
 | Order | To-do | Point |
 | --- | --- | --- |
-| 10 | [lfs-store-library](../../issues/lfs-store-library.md) | 2, 3, 5 |
+| 10 | lfs-store-library, done: [forge/lfs](../../lfs/README.md) | 2, 3, 5 |
 | 20 | [lfs-worker-and-bucket](../../issues/lfs-worker-and-bucket.md) | 2, 4, 5, 6 |
 | 30 | [lfs-through-the-relay](../../issues/lfs-through-the-relay.md) | 4 |
 | 40 | [lfs-move-existing-objects](../../issues/lfs-move-existing-objects.md) | Migration 1 |

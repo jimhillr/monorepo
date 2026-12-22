@@ -1,0 +1,3 @@
+[project]
+name = "lfs"
+description = "forge's own Git LFS store: the batch API over R2, S3 (Backblaze B2, Garage) and memory backends, one store for both forges."

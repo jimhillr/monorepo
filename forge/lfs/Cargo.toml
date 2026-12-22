@@ -1,0 +1,40 @@
+[package]
+name = "forge_lfs"
+description = "Our own Git LFS store (forge decision 0021): the batch API over a storage trait with R2, S3 (B2, Garage) and memory backends"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: the repo has no root Rust workspace (standards/docs/mise.md).
+[workspace]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[features]
+# The R2-binding backend (src/r2.rs); builds only for wasm32.
+r2 = ["dep:worker"]
+# A blocking native HTTP client for the S3 backend (src/s3/ureq_transport.rs).
+ureq = ["dep:ureq"]
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+# Object IDs and SigV4 (src/oid.rs, src/s3/sigv4.rs).
+sha2 = { version = "0.11.3", default-features = false }
+hmac = { version = "0.13.0", default-features = false }
+# lfs.toml (src/limits.rs).
+toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
+# rustls on aws-lc-rs: hybrid post-quantum TLS (security rule 6).
+ureq = { version = "3.6.0", default-features = false, features = ["rustls"], optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = { version = "0.9.0", optional = true }
+
+[dev-dependencies]
+pollster = "0.4"
+tiny_http = "0.12"

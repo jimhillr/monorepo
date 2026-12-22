@@ -1,0 +1,13 @@
+# forge/lfs: rust library, our own Git LFS store (forge decision 0021).
+# Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy" }
+
+[task_config]
+includes = ["../../standards/tasks/rust.toml"]
+
+[tasks."test:garage"]
+description = "Real git lfs push and fetch through the S3 backend against Garage in a container (needs Docker)"
+run = "cargo test --features ureq --test git_lfs -- --ignored garage_round_trip"

@@ -46,6 +46,7 @@ config_roots = [
   "forge",
   "forge/ci/gate",
   "forge/commit",
+  "forge/lfs",
   "forge/merger",
   "forge/probe",
   "forge/reviewer",
