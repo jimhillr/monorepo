@@ -36,9 +36,9 @@ use crate::fetch::{Ask, fetch_request, parse_fetch, unpack};
 use crate::github_api::{self, Made, Step};
 use crate::github_glue::Hub;
 use crate::land::{
-    AGENT, Base, MAIN, Node, Outcome, SUBREQUESTS, WALK_DEPTH, another, base, basic_auth,
-    before_push, branch_update, header, landing_commit, merge_base, nodes, objects, outcome,
-    summary, tree_of, update,
+    AGENT, API_PAGE, Base, MAIN, Node, Outcome, SUBREQUESTS, WALK_DEPTH, another, api_pages, base,
+    basic_auth, before_push, branch_update, header, landing_commit, merge_base, nodes, objects,
+    outcome, summary, tree_of, update,
 };
 use crate::stack::{stack_base, stacked_on};
 use crate::trees::{Entry, Merged, merge, parse_tree};
@@ -319,14 +319,37 @@ impl Api {
             .and_then(|v| v["object"]["sha"].as_str().map(str::to_string)))
     }
 
-    /// Up to [`WALK_DEPTH`] commits of `head`'s history in one call; empty
-    /// when GitHub doesn't have it.
+    /// Up to [`WALK_DEPTH`] commits of `sha`'s history from GitHub's
+    /// commit list, [`API_PAGE`] a call, stopping at a short page; `None`
+    /// when GitHub doesn't have `sha`.
+    async fn commit_list(&self, sha: &str) -> Result<Option<Vec<Value>>> {
+        let mut out = vec![];
+        for page in 1..=api_pages() {
+            let Some(v) = self
+                .get(&format!(
+                    "commits?sha={sha}&per_page={API_PAGE}&page={page}"
+                ))
+                .await?
+            else {
+                return Ok((page > 1).then_some(out));
+            };
+            let batch = v
+                .as_array()
+                .ok_or_else(|| err("GitHub's commit list isn't a list"))?;
+            let n = batch.len();
+            out.extend(batch.iter().cloned());
+            if n < API_PAGE as usize {
+                break;
+            }
+        }
+        Ok(Some(out))
+    }
+
+    /// Up to [`WALK_DEPTH`] commits of `head`'s history; empty when GitHub
+    /// doesn't have it.
     async fn history(&self, head: &str) -> Result<Vec<Node>> {
-        match self
-            .get(&format!("commits?sha={head}&per_page={WALK_DEPTH}"))
-            .await?
-        {
-            Some(v) => github_api::history(&v).map_err(err),
+        match self.commit_list(head).await? {
+            Some(list) => github_api::history(&Value::Array(list)).map_err(err),
             None => Ok(vec![]),
         }
     }
@@ -517,13 +540,10 @@ impl Api {
     /// is behind: the gate's own commits rebuilt from GitHub's commit list
     /// ([`github_api::gate_commit`]) and the trees and files each one adds.
     async fn since(&self, main: &str, old: &str) -> Result<Vec<Object>> {
-        let list = self
-            .get(&format!("commits?sha={main}&per_page={WALK_DEPTH}"))
+        let items = self
+            .commit_list(main)
             .await?
             .ok_or_else(|| err(format!("GitHub has no commit {main}")))?;
-        let items = list
-            .as_array()
-            .ok_or_else(|| err("GitHub's commit list isn't a list"))?;
         let by_sha: HashMap<&str, &Value> = items
             .iter()
             .filter_map(|c| Some((c["sha"].as_str()?, c)))
@@ -845,11 +865,16 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
         .iter()
         .filter(|r| lease.forges.contains(&r.forge))
         .collect();
-    // The head's history from the first forge that has it: the change's
-    // own forge (its branch is there), and GitLab's git before GitHub's
-    // API, the scarcer allowance, when the branch is on both.
+    // The head's history from the first forge that has it: a forge that
+    // speaks git first (GitLab), then the change's own forge. A git forge
+    // that holds the head holds every object under it, so the forges that
+    // speak the API are sent only the gate's new commit and trees, and no
+    // file of the change is read one API call each for GitLab. A head
+    // GitLab lacks costs one refused fetch there. Dec 22, 2026: #1881's
+    // 703 new files would have taken about 700 GitHub reads, past
+    // `SUBREQUESTS`, had GitLab not been sent its branch.
     let mut readers = in_lease.clone();
-    readers.sort_by_key(|r| (!lease.branches.contains_key(&r.forge), !r.is_git()));
+    readers.sort_by_key(|r| (!r.is_git(), !lease.branches.contains_key(&r.forge)));
     let mut found = None;
     for r in &readers {
         match r.history(&head).await {

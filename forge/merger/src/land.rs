@@ -40,8 +40,21 @@ use std::collections::{HashMap, HashSet};
 pub const MAIN: &str = "refs/heads/main";
 
 /// How many commits of the head's history a land fetches to find main.
-/// A branch further from main than this goes to the CI fallback.
-pub const WALK_DEPTH: u32 = 100;
+/// A branch further from main than this is held: update it onto main.
+/// GitLab's git sends them in one fetch (commits only); GitHub's commit
+/// list sends [`API_PAGE`] a call, so a walk there takes up to three calls,
+/// and only a branch over 100 commits takes more than one. It was 100
+/// until #1881 (104 commits, Dec 22, 2026) couldn't meet main.
+pub const WALK_DEPTH: u32 = 300;
+
+/// The most commits GitHub's commit list sends in one call.
+pub const API_PAGE: u32 = 100;
+
+/// Calls one walk of GitHub's commit list may take.
+#[must_use]
+pub const fn api_pages() -> u32 {
+    WALK_DEPTH.div_ceil(API_PAGE)
+}
 
 /// The agent string in every git request.
 pub const AGENT: &str = "jimhillr-gate";
@@ -111,12 +124,12 @@ fn by_id(commits: &[Node]) -> HashMap<String, Header> {
 pub const LEASES_PER_RUN: u32 = 3;
 /// The most one lease is planned to use: lease and report, two forges'
 /// main reads and pushes, GitHub's object, commit and branch calls, the
-/// head's history, a swap (main's history and 8 tree rounds) and objects
-/// for a forge missing them, read one GitHub API call per changed tree and
+/// head's history (up to [`api_pages`] calls on GitHub), a swap (main's
+/// history and 8 tree rounds) and objects for a forge missing them, read one GitHub API call per changed tree and
 /// new file before any main moves (a 36-file change took about 80). A
 /// lease past this stops at the run's budget while it still reads, so
 /// nothing moved, and is tried again.
-pub const LEASE_WORST: u32 = 120;
+pub const LEASE_WORST: u32 = 124;
 /// The gate's own cap on one run's subrequests. Workers Paid (on since
 /// 2026-12-15) allows 10,000 an invocation; Workers Free allowed 50, which
 /// a change only GitHub holds could outrun while GitLab was sent its new
@@ -458,6 +471,50 @@ mod tests {
         assert!(another(1, SUBREQUESTS - LEASE_WORST));
         assert!(!another(1, SUBREQUESTS - LEASE_WORST + 1));
         assert!(!another(LEASES_PER_RUN, 0));
+    }
+
+    /// A chain of `len` commits on top of `main`, newest first.
+    fn chain(len: usize, main: &str) -> Vec<Node> {
+        let id = |i: usize| format!("{i:040x}");
+        (1..=len)
+            .rev()
+            .map(|i| Node {
+                id: id(i),
+                header: Header {
+                    tree: TREE.into(),
+                    parents: vec![if i == 1 { main.into() } else { id(i - 1) }],
+                },
+            })
+            .chain(std::iter::once(Node {
+                id: main.into(),
+                header: Header {
+                    tree: TREE.into(),
+                    parents: vec![],
+                },
+            }))
+            .collect()
+    }
+
+    #[test]
+    fn a_branch_of_104_commits_meets_main() {
+        // #1881, Dec 22, 2026: 104 commits from main, past the old 100.
+        let walk: Vec<Node> = chain(104, MAIN_SHA)
+            .into_iter()
+            .take(WALK_DEPTH as usize)
+            .collect();
+        let head = format!("{:040x}", 104);
+        assert_eq!(
+            base(&walk, &head, MAIN_SHA),
+            Base::OnMain { tree: TREE.into() }
+        );
+        let cut: Vec<Node> = chain(104, MAIN_SHA).into_iter().take(100).collect();
+        assert_eq!(base(&cut, &head, MAIN_SHA), Base::TooDeep);
+    }
+
+    #[test]
+    fn a_github_walk_takes_at_most_three_calls() {
+        assert_eq!(api_pages(), 3);
+        assert!(WALK_DEPTH <= api_pages() * API_PAGE);
     }
     use super::*;
     use crate::coord::{COMMITTER_EMAIL, COMMITTER_NAME, LeaseKind};

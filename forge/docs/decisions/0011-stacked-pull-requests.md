@@ -122,7 +122,7 @@ Eel).
 ## Downsides
 
 - A stack is found only when the gate first tries the upper change, so
-  that one try is spent. A stack deeper than 100 commits isn't found.
+  that one try is spent. A stack deeper than 300 commits (100 until 2026-12-22) isn't found.
 - If a lower change is pushed again and the upper branch isn't merged
   forward, the old lower head is no longer open, so the upper change can
   land with the lower change's old commits. Its own approval covered them,

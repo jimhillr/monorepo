@@ -90,6 +90,12 @@ pub fn counted_approvals(
 /// check runs were some small workflow would look green.
 pub const REQUIRED_CHECK: &str = "CI result";
 
+/// Pages of 100 the gate reads of a pull request's changed files: all of
+/// them, since GitHub lists at most 3,000. Three pages (300 files) held
+/// #1881 (703 new files) with "more than 300 entries" on Dec 22, 2026, so
+/// its approval never counted. The CI gate (`forge/ci/gate`) reads the same.
+pub const FILE_PAGES: u32 = 30;
+
 /// Deduplication key for a check run: `(app.slug, name)` when `name` is
 /// present, or the run's array index when `name` is missing so unnamed
 /// entries never hide each other.

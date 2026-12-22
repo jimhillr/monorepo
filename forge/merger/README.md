@@ -316,9 +316,15 @@ addresses with no documented rule, so every GitHub read and write goes
 through the REST API as the gate App
 ([`src/github_api.rs`](src/github_api.rs)). For a landing it:
 
-1. Reads the head's commits (up to 100 deep) from the first forge that
-   has them, starting with the change's own forge: over git from GitLab
-   (`tree:0`), or one `GET /commits?sha=<head>&per_page=100` from GitHub, and checks the lease's main is the head or an
+1. Reads the head's commits (up to 300 deep, `WALK_DEPTH`) from the first
+   forge that has them, GitLab's git first, then the change's own forge:
+   over git from GitLab (`tree:0`, one fetch), or
+   `GET /commits?sha=<head>&per_page=100&page=<n>` from GitHub (up to three
+   calls, the second only for a branch over 100 commits). A GitLab that
+   holds the head holds every file under it, so nothing of the change is
+   read through GitHub's API for it (2026-12-22: #1881, 703 new files and
+   104 commits, couldn't land through GitHub's API alone). Then it checks
+   the lease's main is the head or an
    ancestor. The squash's tree is then the head's own tree. If main moved
    since the branch's base, it also fetches main's commits, finds the merge
    base (the newest commit both histories share that no other shared commit
@@ -337,8 +343,8 @@ through the REST API as the gate App
    note to update the branch.
 2. Builds the commit from the lease with `forge_commit`, the same bytes
    `chores land` makes.
-3. Reads first: for a forge that doesn't hold the change's branch (GitLab,
-   for a branch the relay sent to GitHub), reads everything it lacks
+3. Reads first: for a forge that doesn't hold the head (GitLab, for a
+   branch the relay sent to GitHub only), reads everything it lacks
    through GitHub's API before any main moves. If those reads can't finish
    (the run's subrequests, a limit answer), the lease fails as that forge
    refusing main, with the reason, and no forge's main moves; it is retried

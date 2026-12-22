@@ -855,7 +855,9 @@ pub(crate) async fn github_change(
         *collaborators = Some(c);
     }
     let detail = hub.get(&format!("pulls/{number}")).await?;
-    let files = hub.pages(&format!("pulls/{number}/files"), 3).await?;
+    let files = hub
+        .pages(&format!("pulls/{number}/files"), crate::hub::FILE_PAGES)
+        .await?;
     if let Some(pol) = policy.as_mut() {
         hub.load_planes(pol, &ci_gate::github::listed_paths(&files))
             .await?;
@@ -1058,7 +1060,12 @@ async fn post_pr_summary(env: &Env, ev: &crate::pr_summary::SummaryEvent) -> Res
         json!({"checks": "write", "pull_requests": "read", "metadata": "read"}),
     )
     .await?;
-    let files = gh.pages(&format!("pulls/{}/files", ev.number), 3).await?;
+    let files = gh
+        .pages(
+            &format!("pulls/{}/files", ev.number),
+            crate::hub::FILE_PAGES,
+        )
+        .await?;
     let changed: Vec<String> = files
         .iter()
         .filter(|f| s(f, "status") != "removed")
@@ -1114,7 +1121,9 @@ async fn handle_human_review(env: &Env, number: u64) -> Result<()> {
                 .collect()
         })
         .unwrap_or_default();
-    let files = hub.pages(&format!("pulls/{number}/files"), 3).await?;
+    let files = hub
+        .pages(&format!("pulls/{number}/files"), crate::hub::FILE_PAGES)
+        .await?;
     let paths: Vec<String> = files
         .iter()
         .filter_map(|f| {
