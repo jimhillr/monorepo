@@ -825,7 +825,7 @@ fn test_usage_takes_the_busiest_day_from_analytics() {
     // Workers and Pages Functions requests on the same day add up.
     assert!(
         summary.contains(
-            "| Workers requests, busiest day of 7 | 60000 | 50000 | 80000 | 100000 | yellow |"
+            "| Workers requests, busiest day of 7 | 60000 | 166500 | 266400 | 333000 | green |"
         ),
         "{summary}"
     );
@@ -924,7 +924,7 @@ fn test_usage_runs_daily_and_the_security_scans_weekly() {
         .keys()
         .filter_map(|k| k.as_str())
         .collect();
-    assert_eq!(jobs, ["usage", "billing", "ci-minutes"]);
+    assert_eq!(jobs, ["usage", "billing", "ci-minutes", "health"]);
     let security = read("all-security-scans.yml");
     assert_eq!(security["on"]["schedule"][0]["cron"], "0 15 * * 1");
     for job in ["secrets-history", "repo-security", "threat-live"] {
@@ -1130,4 +1130,29 @@ fn test_ci_minutes_reads_only_and_compiles_nothing() {
     assert!(steps.contains("forge minutes"));
     assert!(steps.contains("--check"));
     assert!(!steps.contains("cargo "), "no cargo build in the daily job");
+}
+
+/// The runway bar's health job (cost/docs/health.md) runs after usage and
+/// billing even when they go red, only on main, with the full history
+/// `cost money` needs, and sees no secret.
+#[test]
+fn test_health_runs_after_usage_and_billing_without_secrets() {
+    let content =
+        fs::read_to_string(get_workflow_path("all-free-tier-usage.yml")).expect("read workflow");
+    let yaml: serde_yaml::Value = serde_yaml::from_str(&content).expect("parse workflow");
+    let job = &yaml["jobs"]["health"];
+    assert_eq!(job["needs"][0], "usage");
+    assert_eq!(job["needs"][1], "billing");
+    let cond = job["if"].as_str().unwrap_or_default();
+    assert!(cond.contains("always()") && cond.contains("refs/heads/main"));
+    let job_text = serde_yaml::to_string(job).unwrap_or_default();
+    assert!(job_text.contains("fetch-depth: 0"));
+    assert!(job_text.contains("cost money") && job_text.contains("cost health"));
+    assert!(
+        !job_text.contains("secrets."),
+        "the health job reads no secret"
+    );
+    assert!(job.get("environment").is_none());
+    let billing = serde_yaml::to_string(&yaml["jobs"]["billing"]).unwrap_or_default();
+    assert!(billing.contains("BILLING_JSON"));
 }

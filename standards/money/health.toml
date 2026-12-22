@@ -1,0 +1,23 @@
+# Manual runway bar levels (design_system decision 0004 point 9, DEG-109).
+# `cost health` reads this when it writes each product's health.json
+# (cost/docs/health.md). Only Jim changes it, in a PR; agents never add,
+# change or extend an override.
+#
+# Each override needs:
+#   product  a product's top-level folder (say "bear_down"), or "*" for all
+#   level    "good", "watch" or "critical"
+#   reason   why, in a sentence
+#   until    the last day it applies (UTC), YYYY-MM-DD
+#
+# While one is on, the product's mode follows it instead of capacity
+# (watch = conserve, critical = shed, good = normal). The bar shows the
+# worst of money, capacity and the override, so an override can make the
+# bar worse but never hide a real problem. Unknown fields are errors.
+#
+# Example (not active):
+#
+# [[override]]
+# product = "bear_down"
+# level = "critical"
+# reason = "Planned move of the live scores Worker"
+# until = "2027-01-03"

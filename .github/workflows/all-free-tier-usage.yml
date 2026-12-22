@@ -107,7 +107,20 @@ jobs:
           GITHUB_BILLING_USER: ${{ github.repository_owner }}
           POSTHOG_BILLING_READ_KEY: ${{ secrets.POSTHOG_BILLING_READ_KEY }}
           POSTHOG_API_HOST: ${{ vars.POSTHOG_API_HOST || 'https://us.posthog.com' }}
+          # One JSON line per amount checked against a budget, for the
+          # runway bar's budget meters (the health job below).
+          BILLING_JSON: ${{ runner.temp }}/billing-check.jsonl
         run: bash standards/scripts/billing-check.sh all
+
+      - name: Keep the budget lines as JSON Lines
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: billing-check
+          path: ${{ runner.temp }}/billing-check.jsonl
+          if-no-files-found: ignore
+          # RES-003: read by the health job of the same run.
+          retention-days: 1
 
   # CI minutes: yesterday's GitHub Actions jobs by workflow, job,
   # event and week, checked against forge/ci-budgets.toml (`chores forge
@@ -165,3 +178,62 @@ jobs:
           if-no-files-found: ignore
           # RES-003: a month of daily files is enough for the trend.
           retention-days: 35
+
+  # Runway bar health (design_system decision 0004, cost/docs/health.md):
+  # the ledger's runway (`cost money`, which needs the full history), then
+  # one health.json per product from it, today's usage and the budget
+  # lines (`cost health`). It runs even when usage or billing went red,
+  # since that is when the bar matters most; a missing file just leaves
+  # those meters out. Reads only; the apps pick up health.json when they
+  # adopt the bar (design_system runway bar phases 5 to 7). Moves to the
+  # job engine with this workflow (operate/issues/jobs-free-tier-usage.md).
+  health:
+    name: Runway bar health
+    needs: [usage, billing]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read  # this run's artifacts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # cost money splits shared costs by merged PRs
+
+      - name: Get today's usage
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: free-tier-usage
+          path: ${{ runner.temp }}/in
+
+      - name: Get today's budget lines
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: billing-check
+          path: ${{ runner.temp }}/in
+
+      - name: Runway and health.json per product
+        env:
+          IN: ${{ runner.temp }}/in
+        run: |
+          set -euo pipefail
+          cost() { cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli -- "$@"; }
+          cost money --out target/money
+          cost health --runway target/money/runway.json \
+            --usage "$IN/free-tier-usage.json" --billing "$IN/billing-check.jsonl" \
+            --out target/health | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep health.json and the runway
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runway-health
+          path: |
+            target/health
+            target/money/runway.json
+          if-no-files-found: error
+          # RES-003: daily, so it only has to outlive the day until the next run.
+          retention-days: 2

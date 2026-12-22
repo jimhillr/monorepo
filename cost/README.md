@@ -13,7 +13,7 @@ are in the [cost check plan](docs/plans/2026-11-cost-check.md).
 
 | Crate | Job |
 | --- | --- |
-| `model` (`cost_model`) | Serde types for `docs/cost.toml`, `limits.toml`, `detectors.toml` and the radar's vendor blips; the rules (COST-001 to COST-010), each product API's `docs/api.toml` and its rules (API-001 to API-009, [api.md](docs/api.md)), the detectors, the PR summary, the renewals list, and the financial ledger and runway ([money.md](docs/money.md)) as pure functions. No I/O, so pane and the eval engine can use the same rules and money maths. |
+| `model` (`cost_model`) | Serde types for `docs/cost.toml`, `limits.toml`, `detectors.toml` and the radar's vendor blips; the rules (COST-001 to COST-010), each product API's `docs/api.toml` and its rules (API-001 to API-009, [api.md](docs/api.md)), the detectors, the PR summary, the renewals list, the financial ledger and runway ([money.md](docs/money.md)) and each product's runway bar health ([health.md](docs/health.md)) as pure functions. No I/O, so pane and the eval engine can use the same rules and money maths. |
 | `cli` (`cost_cli`) | The `cost` binary. It reads files through git (tracked files only), and at a commit through one `git cat-file --batch`. |
 
 ## Commands
@@ -45,6 +45,10 @@ cargo run -p cost_cli -- summary --base origin/main --json cost.json
 # target/money/ (needs full git history). See standards/docs/money.md.
 cargo run -p cost_cli -- money
 cargo run -p cost_cli -- money --month 2026-11 --out standards/money
+
+# Each product's health.json for the runway bar, from the runway, the
+# usage and billing files and standards/money/health.toml. See docs/health.md.
+cargo run -p cost_cli -- health --usage free-tier-usage.json --billing billing-check.jsonl
 
 # Rewrite the limit tables in standards/docs/free-tiers.md from limits.toml,
 # or (--check) fail when they are out of date.

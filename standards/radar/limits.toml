@@ -190,8 +190,10 @@ source = "https://developers.cloudflare.com/pages/platform/limits"
 checked = "2026-11-26"
 
 # ---------------------------------------------------- Cloudflare Workers ----
-# The Workers Free plan has no billing: past a limit, requests fail or data
-# stops being ingested until the daily reset at 00:00 UTC.
+# The account is on Workers Paid since 2026-12-15 ($5 a month, for
+# Cloudflare Email Service; cost/budgets/cloudflare.toml). Some limits below
+# are still the Free plan's, which are lower and so safe to hold to.
+# Requests are the Paid plan's included allowance.
 
 [[limit]]
 key = "workers"
@@ -210,13 +212,14 @@ checked = "2026-11-26"
 key = "workers_requests_per_day"
 blip = "Cloudflare Workers"
 item = "Workers requests (includes Pages Functions)"
-free = 100000
+free = 333000
+free_note = "Workers Paid includes 10 million a month, about 333,000 a day on average; no daily cap (the Free plan's 100,000 a day no longer applies)"
 budget_note = "rate-limit public endpoints such as `telemetry`"
 scope = "account"
 unit = "requests a day"
-past = "Error 1027 until 00:00 UTC"
+past = "Billed at $0.30 a million past 10 million a month, inside the $10 Cloudflare budget"
 source = "https://developers.cloudflare.com/workers/platform/pricing/"
-checked = "2026-11-26"
+checked = "2026-12-22"
 
 [[limit]]
 key = "workers_cpu_ms_per_request"

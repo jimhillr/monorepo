@@ -89,13 +89,20 @@ budget_field() {
 }
 budget_mode() { local m; m=$(budget_field "$1" mode); echo "${m:-free}"; }
 
-# against_budget LABEL VENDOR WHAT AMOUNT: red over the budget, yellow past
-# its alert_usd (from 80% of it when the file sets none), else a row.
+# against_budget LABEL VENDOR WHAT AMOUNT KIND: red over the budget, yellow
+# past its alert_usd (from 80% of it when the file sets none), else a row.
+# KIND is `billed` or `committed`. With BILLING_JSON set it also appends one
+# JSON line (vendor, kind, amount_usd, budget_usd, period) there, which
+# `cost health` turns into the runway bar's budget meters (cost/docs/health.md).
 against_budget() {
-  local label=$1 vendor=$2 what=$3 amount=$4 budget per alert
+  local label=$1 vendor=$2 what=$3 amount=$4 kind=$5 budget per alert
   budget=$(budget_field "$vendor" usd)
   budget=${budget:-0}
   per=$(budget_field "$vendor" period)
+  if [ -n "${BILLING_JSON:-}" ]; then
+    jq -nc --arg v "$vendor" --arg k "$kind" --argjson a "$amount" --argjson b "$budget" --arg p "${per:-month}" \
+      '{vendor: $v, kind: $k, amount_usd: $a, budget_usd: $b, period: $p}' >>"$BILLING_JSON"
+  fi
   alert=$(budget_field "$vendor" alert_usd)
   alert=${alert:-$(jq -n --argjson b "$budget" '0.8 * $b')}
   if jq -e -n --argjson a "$amount" --argjson b "$budget" '$a > $b' >/dev/null; then
@@ -173,8 +180,8 @@ cloudflare() {
     | ((.frequency // "monthly") | ascii_downcase) as $f
     | (if $f == "yearly" then $p / 12 elif $f == "quarterly" then $p / 3 elif $f == "weekly" then $p * 52 / 12 else $p end)
     | if $per == "year" then . * 12 else . end] | add // 0' <<<"$subs")
-  against_budget Cloudflare cloudflare "billed $prefix" "$billed"
-  against_budget Cloudflare cloudflare "subscriptions commit a ${period:-month}" "$committed"
+  against_budget Cloudflare cloudflare "billed $prefix" "$billed" billed
+  against_budget Cloudflare cloudflare "subscriptions commit a ${period:-month}" "$committed" committed
 }
 
 github() {
@@ -192,7 +199,7 @@ github() {
   fi
   net=$(jq '[.usageItems // [] | .[] | (.netAmount // 0)] | add // 0' <<<"$out")
   if [ "$(budget_mode github)" = billed ]; then
-    against_budget GitHub github "net billing usage $year-$month" "$net"
+    against_budget GitHub github "net billing usage $year-$month" "$net" billed
   elif jq -e --argjson n "$net" -n '$n > 0' >/dev/null; then
     problem GitHub "\$$net billed so far in $year-$month: $(jq -r '[.usageItems[] | select((.netAmount // 0) > 0) | "\(.product)/\(.sku) $\(.netAmount)"] | join(", ")' <<<"$out")"
   else
@@ -212,7 +219,7 @@ posthog() {
   fi
   amount=$(jq -r '(.current_total_amount_usd // "0") | tostring | tonumber? // 0' <<<"$out")
   if [ "$(budget_mode posthog)" = billed ]; then
-    against_budget PostHog posthog "billed this period" "$amount"
+    against_budget PostHog posthog "billed this period" "$amount" billed
   elif [ "$(jq -r '.has_active_subscription // false' <<<"$out")" = true ]; then
     problem PostHog "an active paid subscription (plan $(jq -r '.billing_plan // .subscription_level // "?"' <<<"$out")); adding a card starts one, so remove it"
   elif jq -e --argjson a "$amount" -n '$a > 0' >/dev/null; then

@@ -4,6 +4,7 @@ mod api_check;
 mod check;
 mod evals;
 mod git;
+mod health;
 mod money;
 mod render;
 mod summary;
@@ -99,6 +100,35 @@ enum Command {
         month: Option<cost_model::Month>,
         /// Where to write. The monthly statement PR uses standards/money.
         #[arg(long, default_value = "target/money")]
+        out: PathBuf,
+    },
+    /// Write <out>/<product>/health.json for every product, for the
+    /// runway bar (design_system decision 0004): the suite's money level
+    /// from runway.json (money in hand only), the capacity meters from the
+    /// usage and billing files, and Jim's manual levels in
+    /// standards/money/health.toml. See cost/docs/health.md.
+    Health {
+        /// Repo root. Defaults as for `check`.
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// The runway `cost money` wrote. Required: a bar without the
+        /// money signal would hide it.
+        #[arg(long, default_value = "target/money/runway.json")]
+        runway: PathBuf,
+        /// The All Free Tier Usage JSON (`free-tiers.sh usage` with
+        /// FREE_TIERS_JSON). Missing means no usage meters.
+        #[arg(long)]
+        usage: Option<PathBuf>,
+        /// The Billing check's JSON Lines (`billing-check.sh` with
+        /// BILLING_JSON). Missing means no budget meters.
+        #[arg(long)]
+        billing: Option<PathBuf>,
+        /// The time to stamp as `as_of`, RFC 3339 or YYYY-MM-DD. Defaults
+        /// to now (UTC).
+        #[arg(long)]
+        now: Option<String>,
+        /// Where to write.
+        #[arg(long, default_value = "target/health")]
         out: PathBuf,
     },
     /// Check every product's docs/api.toml (API-001 to API-009): each
@@ -231,6 +261,38 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 r.position.owed_to_jim_cents,
                 r.burn_cents
             );
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Health {
+            root,
+            runway,
+            usage,
+            billing,
+            now,
+            out,
+        } => {
+            let root = find_root(root)?;
+            let in_root = |p: PathBuf| if p.is_absolute() { p } else { root.join(p) };
+            let now = match now {
+                Some(text) => health::parse_now(&text)?,
+                None => chrono::Utc::now(),
+            };
+            let (runway, usage, billing) =
+                (in_root(runway), usage.map(in_root), billing.map(in_root));
+            let inputs = health::Inputs {
+                runway: &runway,
+                usage: usage.as_deref(),
+                billing: billing.as_deref(),
+                now,
+            };
+            for (path, h) in health::write_all(&root, &inputs, &in_root(out))? {
+                println!(
+                    "cost health: wrote {}: level {}, mode {}",
+                    path.display(),
+                    h.level,
+                    h.mode
+                );
+            }
             Ok(ExitCode::SUCCESS)
         }
         Command::ApiCheck { root, today } => {

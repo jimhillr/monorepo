@@ -13,3 +13,4 @@ regex = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 toml = { workspace = true }
+design_system_health = { path = "../../design_system/health" }

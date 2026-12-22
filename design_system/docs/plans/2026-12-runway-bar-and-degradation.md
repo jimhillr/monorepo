@@ -125,7 +125,7 @@ otherwise, and lands in its own PR.
 | Phase | Issue | What | Effort |
 | --- | --- | --- | --- |
 | 1 | [design_system](../../health/) (done) | `design_system_health` crate: levels, thresholds, modes, the `health.json` reader and the response body helpers (reusing `pay402`'s type once it exists), with tests | 1 session |
-| 2 | [cost](../../../cost/issues/runway-bar-phase-2-cost-health.md) | `cost health`: money in hand only (Jim's answer), capacity per product from the usage and billing jobs, `health.toml` overrides, `health.json` per product | 1 to 2 sessions |
+| 2 | [cost](../../../cost/docs/health.md) (done) | `cost health`: money in hand only (Jim's answer), capacity per product from the usage and billing jobs, `health.toml` overrides, `health.json` per product | 1 to 2 sessions |
 | 3 | [design_system](../../issues/runway-bar-phase-3-bar-component.md) | `RunwayBar`, the explainer, health tokens in every theme, the no-JS CSS version, the preview sheet with screenshots for Jim; `Runway` and `FundingBanner` move onto it | 1 session |
 | 4 | [deploy](../../../deploy/issues/runway-bar-phase-4-ship-health-json.md) | Ship `health.json` in every app build and rebuild each app daily from main, so the level is at most a day old | Half a session |
 | 5 | [design_system](../../issues/runway-bar-phase-5-degradation-check.md) | `docs/degradation.toml` format and a `chores degradation` check for DEG-102, DEG-103 and DEG-106 | 1 session |

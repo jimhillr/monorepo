@@ -164,9 +164,12 @@ the same wherever the money landed.
 
 While Jim pays for everything and there is no revenue, the status is `out`
 as soon as any spend is recorded: it is the honest answer (the project owes
-Jim more than it has). Phase 2 of the revenue plan, which makes `out`
-pause new agent work, has to decide with Jim whether money owed to him
-counts for that pause.
+Jim more than it has). **Money owed to Jim counts toward `out`** (Jim,
+2026-12-13, on the runway bar: "No, only money in hand"): what he fronts is
+owed back, so it is not funding. The runway bar reads this status, so every
+app's bar is red until sponsors cover the costs, while degradation follows
+capacity only and slows nothing for money ([health.md](health.md),
+[design_system decision 0004](../../design_system/docs/decisions/0004-runway-bar-and-graceful-degradation.md)).
 
 ## What comes next
 

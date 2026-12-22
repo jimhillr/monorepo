@@ -507,6 +507,8 @@ usage_check() {
     else
       row "R2 buckets" "?" "$R2_BUCKETS_BUDGET" "$R2_BUCKETS_LIMIT" "token cannot list R2 buckets (needs Workers R2 Storage: Read)"
     fi
+    # `cost health` (cost/docs/health.md) reads the next three rows and D1
+    # storage by their item names: rename them there too.
     local busiest rows_read rows_written
     if busiest=$(cf_busiest_day 2>/dev/null) && [ -n "$busiest" ]; then
       read -r value rows_read rows_written <<<"$busiest"

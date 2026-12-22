@@ -186,6 +186,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "toml",
 ]
 
 [[package]]
@@ -193,11 +194,16 @@ name = "cost_model"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "design_system_health",
  "regex",
  "serde",
  "serde_json",
  "toml",
 ]
+
+[[package]]
+name = "design_system_health"
+version = "0.1.0"
 
 [[package]]
 name = "equivalent"

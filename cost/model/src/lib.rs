@@ -13,6 +13,7 @@ mod api_rules;
 mod cost_file;
 mod detectors;
 mod finding;
+mod health;
 mod limits;
 mod money;
 mod month;
@@ -31,6 +32,10 @@ pub use detectors::{
     ThreatHint, UNKNOWN_HOST, UnknownHost, check_drift, parse_detectors,
 };
 pub use finding::{Code, Finding};
+pub use health::{
+    BillingLine, HEALTH_OVERRIDES_FILE, Health, Meter, MoneySignal, Override, OverridesFile,
+    USAGE_METERS, billing_meters, health, parse_overrides, usage_meters,
+};
 pub use limits::{Limit, LimitsFile, Scope, parse_limits};
 pub use money::{
     ACTUALS_FILE, Actuals, BANK, Books, Deposit, HELD_BY_JIM, Line, OWED_JIM, OWED_LOANS,
