@@ -1,0 +1,87 @@
+# 0001. The Psy-Ents is a series of science picture books for ages 3 to 5
+
+- Status: Accepted (Jim, 2026-12-21 and 2026-12-22, in the Claude project
+  thread "Plan the Psy-Ents book series")
+- Date: 2026-12-22
+- Plan: [2026-12-ten-book-series.md](../plans/2026-12-ten-book-series.md)
+- How the books are made: [series-production.md](../series-production.md)
+
+## Context
+
+The project held two Marp decks with two lines of verse each. On
+2026-12-21 Jim started the first full book, "The Psy-Ents Go Climbing!",
+and the same evening widened it to a series. This record keeps his
+choices in his own words so that later work does not have to ask again.
+
+## Decision
+
+Jim's brief for book 1 (2026-12-21):
+
+> Lets write it in "Iambic meter". It should be 24-32 pages with
+> approximately 450 words. [...] The goal of this children story is to
+> teach science through real world scenarios. [...] The art should be
+> playful and childish targeting a 3-5 year old. [...] The output should
+> be the pages for a small cardboard book to be printed at a later date.
+
+His answers and later rules, in the order he gave them:
+
+1. **Cast.** Psy-ents are a species, "so they don't need to be siblings
+   but can be friends". Humans cannot see them. "Each ent gets one power."
+   Books use "a permutation mix of psy-ents", picked by the powers a
+   story needs. "Most characters are children just like my target
+   audience. adults are only there to guide". There are three grown-up
+   ents: "Miss Willow. Miss Maeve and Mr Rowan".
+2. **Nothing scary.** "No falls should actually be dangerous or scary
+   (but rather the psy-ents caught them when it was unnecessary because
+   the rope would have caught them)." Book 1 is lead climbing, one lead
+   climber with a belayer below.
+3. **Verse.** Rhyming iambic lines.
+4. **Format.** 6 to 7 inches square, covers not counted in the page
+   count, Jim's name on the cover, PDF, with "all the copy and images
+   [...] separate as well so we can reuse them".
+5. **Series.** Ten science topics per book. A topic is one named idea,
+   "things that can be introduced in a single spread. big topics are okay
+   but not big explanations". "One topic per spread." "Mix subjects."
+6. **Real against pretend.** "Powers are just for fun. we should be very
+   clear when something is fictional versus a real science topic."
+7. **Nature.** "Nature and being outside is good and keeping the
+   environment healthy and clean is a good way to live", "shown with very
+   limited text devoted. At most one spread per book, but ideally just
+   threaded into the other parts".
+8. **Activities, not places.** "Rather than a beach, it would be
+   'psy-ents go swimming'." "I don't want anything taking place inside."
+   Book 5 is "go stormchasing" and book 8 is "cook dinner! (somehow make
+   it outside)".
+9. **Order of work.** Jim chose all the manuscripts first, then said
+   "Let's do the art now" without commenting on the words.
+10. **Book 11 (2026-12-22).** Pressure was not among the first 100
+    words, so Jim asked for a scuba diving book that brings in "pressure
+    and 9 more science words", and to "add one more kid as well".
+11. **Names and style** are "okay for now. we may rework them later".
+    There is no series catchphrase yet: "That will evolve as we start to
+    write the whole series."
+
+## Choices Claude made that Jim has not confirmed
+
+- The names: kids Twig, Fern, Pip, Moss, Burr, Reed, Maple and Kelp, and
+  every human in the books. Jim named only the three grown-up ents.
+- The eleven powers and which ent has which.
+- "One more kid" was read as a new kid psy-ent (Kelp, feel-along), not a
+  third human child. Asked on 2026-12-22, not yet answered.
+- The cover credit "by Jim Hill".
+- The spelling "The Psy-Ents". The older decks and this project's docs
+  say "The Psy Ents". Asked on 2026-12-22, not yet answered.
+- About 360 words a book instead of 450, because each spread carries one
+  four-line verse.
+- The ten words of each book, beyond the ones Jim named (gravity,
+  momentum, tension and pulleys for book 1, pressure for book 11).
+
+## Consequences
+
+- The series is eleven books, 110 science words, eleven ents.
+- Every book has the same shape: 12 spreads, one word per spread, and a
+  "Real or pretend?" list on the last spread.
+- The older writing notes in the README (a 5, 5, 7, 7 syllable cadence)
+  describe the two Marp decks, not this series.
+- The words and pictures are draft 1. Jim has sent the review copy to
+  reviewers and has not yet given notes of his own.

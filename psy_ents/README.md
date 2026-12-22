@@ -18,6 +18,10 @@ Jim's plan for a series of eleven picture books for ages 3 to 5, each teaching
 ten science words through an outdoor activity, 110 words in all. In these
 drafts the name is written "The Psy-Ents".
 
+- [Decision 0001](docs/decisions/0001-picture-book-series.md): what Jim chose,
+  in his words, and what is still open.
+- [How the books are made](docs/series-production.md): page sizes, the layout
+  rules, the PDF kinds and what has been checked.
 - [The series plan](docs/plans/2026-12-ten-book-series.md): the rules, the
   eleven ents and their powers, and the eleven books with their 110 topics.
 - [The eleven manuscripts](manuscripts/README.md): the words, in rhyming iambic
