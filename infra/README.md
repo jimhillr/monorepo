@@ -234,6 +234,7 @@ To move to a new provider version, change `version` in
 
 ## terrars fixes
 
-Bugs in terrars are fixed upstream (Jim, 2026-11-26). Patches waiting to be
-opened or released are in `upstream/`; the spike note says what each one
-fixes and what `infra` does meanwhile.
+Our fixes to terrars are kept as patches in `upstream/`, which the
+`terrars-generate` build applies; the spike note says what each one fixes and
+what `infra` does instead of waiting for a release. Nobody opens them
+upstream for us (HUM-21V3 dropped 2026-12-22).
