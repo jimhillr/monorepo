@@ -1,0 +1,248 @@
+//! The feedback form for our Dioxus 0.7 web apps
+//! ([plan](../../../standards/docs/plans/2026-11-user-feedback.md#how-it-is-built)).
+//!
+//! - [`FeedbackForm`] keeps what the person picks and types and sends it
+//!   with `feedback_widget::send` when they press Send, and only then
+//!   (FDBK-001).
+//! - [`FeedbackFormView`] draws the form with no I/O, so it is tested with
+//!   server-side rendering: every control has a label, and the preview is
+//!   the exact body Send sends (FDBK-002, FDBK-008).
+//!
+//! Styled only with `design_system` tokens, from a linked stylesheet, so a
+//! host's Content Security Policy needs no inline style or script
+//! (FDBK-004).
+
+use dioxus::prelude::*;
+pub use feedback_widget::{Form, Product, Sent, Topic};
+
+#[cfg(test)]
+mod tests;
+
+/// The form's stylesheet, in the design system's tokens. Linked as a file
+/// so an app's Content Security Policy needs no inline styles.
+pub const FEEDBACK_CSS: Asset = asset!("/assets/feedback.css");
+
+/// The most characters a note keeps; the box stops there.
+pub const MAX_NOTE: usize = feedback_model::MAX_NOTE;
+
+/// What the person can do with the form at a moment.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Status {
+    /// Filling it in.
+    Ready,
+    /// Send was pressed and the answer hasn't come.
+    Sending,
+    /// How the last send ended.
+    Done(Sent),
+}
+
+/// The feedback form, wired to `/api/feedback` on the page's own origin.
+/// `page` overrides the page's own path (for tests); `on_close` adds a
+/// Cancel button that closes the form without sending anything.
+#[component]
+pub fn FeedbackForm(
+    product: Product,
+    page: Option<String>,
+    on_close: Option<EventHandler<()>>,
+) -> Element {
+    let mut form = use_signal(Form::default);
+    let mut status = use_signal(|| Status::Ready);
+    let page = page.unwrap_or_else(current_page);
+    let preview = form.read().preview(&product, &page).ok();
+
+    let on_send = {
+        let preview = preview.clone();
+        move |()| {
+            let Some(body) = preview.clone() else { return };
+            status.set(Status::Sending);
+            spawn(async move {
+                let sent = send(&body).await;
+                if sent.is_sent() {
+                    form.set(Form::default());
+                }
+                status.set(Status::Done(sent));
+            });
+        }
+    };
+
+    rsx! {
+        document::Link { rel: "stylesheet", href: FEEDBACK_CSS }
+        FeedbackFormView {
+            product,
+            form: form(),
+            preview,
+            status: status(),
+            on_change: move |next| {
+                form.set(next);
+                if !matches!(*status.peek(), Status::Sending) {
+                    status.set(Status::Ready);
+                }
+            },
+            on_send,
+            on_close,
+        }
+    }
+}
+
+/// The form for `form`, with no I/O. `preview` is the exact body Send
+/// sends, or `None` until a topic is picked.
+#[component]
+pub fn FeedbackFormView(
+    product: Product,
+    form: Form,
+    preview: Option<String>,
+    status: Status,
+    on_change: EventHandler<Form>,
+    on_send: EventHandler<()>,
+    on_close: Option<EventHandler<()>>,
+) -> Element {
+    let sending = status == Status::Sending;
+    let can_send = preview.is_some() && !sending;
+    let left = MAX_NOTE.saturating_sub(form.note.chars().count());
+    let note_form = form.clone();
+    let none_form = form.clone();
+    rsx! {
+        form {
+            class: "feedback-form",
+            aria_labelledby: "feedback-title",
+            aria_busy: if sending { "true" } else { "false" },
+            onsubmit: move |event| {
+                event.prevent_default();
+                if can_send {
+                    on_send.call(());
+                }
+            },
+            h2 { id: "feedback-title", "Send feedback" }
+            p { class: "feedback-intro",
+                "Only what you pick and type here is sent, and nothing is sent until you press Send."
+            }
+
+            fieldset { class: "feedback-choices",
+                legend { "What is it about?" }
+                for topic in product.topics.iter().cloned() {
+                    TopicChoice { key: "{topic.id}", topic, form: form.clone(), on_change }
+                }
+            }
+
+            fieldset { class: "feedback-choices feedback-rating",
+                legend { "How was it? (optional)" }
+                label { class: "feedback-choice",
+                    input {
+                        r#type: "radio",
+                        name: "feedback-rating",
+                        value: "",
+                        checked: form.rating.is_none(),
+                        onchange: move |_| on_change.call(Form { rating: None, ..none_form.clone() }),
+                    }
+                    span { "No rating" }
+                }
+                for n in 1..=5u8 {
+                    RatingChoice { key: "{n}", n, form: form.clone(), on_change }
+                }
+            }
+
+            label { r#for: "feedback-note", class: "feedback-label", "Anything to add? (optional)" }
+            textarea {
+                id: "feedback-note",
+                class: "feedback-note",
+                aria_describedby: "feedback-note-hint",
+                maxlength: "{MAX_NOTE}",
+                rows: "4",
+                value: "{form.note}",
+                oninput: move |event| on_change.call(Form { note: event.value(), ..note_form.clone() }),
+            }
+            p { id: "feedback-note-hint", class: "feedback-hint",
+                "{left} characters left. Please leave out names; email addresses and phone numbers are removed before sending."
+            }
+
+            section { class: "feedback-preview", aria_labelledby: "feedback-preview-title",
+                h3 { id: "feedback-preview-title", "What Send sends" }
+                match &preview {
+                    Some(body) => rsx! { pre { class: "feedback-body", "{body}" } },
+                    None => rsx! { p { class: "feedback-hint", "Pick what it is about to see exactly what will be sent." } },
+                }
+            }
+
+            div { class: "feedback-actions",
+                button { r#type: "submit", class: "feedback-send", disabled: !can_send,
+                    if sending { "Sending…" } else { "Send" }
+                }
+                if let Some(on_close) = on_close {
+                    button { r#type: "button", class: "feedback-cancel", onclick: move |_| on_close.call(()),
+                        "Cancel"
+                    }
+                }
+            }
+            p { class: "feedback-status", role: "status", aria_live: "polite",
+                {status_text(&status)}
+            }
+        }
+    }
+}
+
+#[component]
+fn TopicChoice(topic: Topic, form: Form, on_change: EventHandler<Form>) -> Element {
+    let checked = form.topic.as_deref() == Some(topic.id.as_str());
+    let id = topic.id.clone();
+    rsx! {
+        label { class: "feedback-choice",
+            input {
+                r#type: "radio",
+                name: "feedback-topic",
+                value: "{topic.id}",
+                required: true,
+                checked,
+                onchange: move |_| on_change.call(Form { topic: Some(id.clone()), ..form.clone() }),
+            }
+            span { "{topic.label}" }
+        }
+    }
+}
+
+#[component]
+fn RatingChoice(n: u8, form: Form, on_change: EventHandler<Form>) -> Element {
+    let checked = form.rating == Some(n);
+    rsx! {
+        label { class: "feedback-choice",
+            input {
+                r#type: "radio",
+                name: "feedback-rating",
+                value: "{n}",
+                aria_label: "{n} out of 5",
+                checked,
+                onchange: move |_| on_change.call(Form { rating: Some(n), ..form.clone() }),
+            }
+            span { aria_hidden: "true", "{n}" }
+        }
+    }
+}
+
+fn status_text(status: &Status) -> String {
+    match status {
+        Status::Done(sent) => sent.message(),
+        Status::Sending => "Sending…".to_owned(),
+        Status::Ready => String::new(),
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn current_page() -> String {
+    feedback_widget::page_path()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn current_page() -> String {
+    "/".to_owned()
+}
+
+#[cfg(target_arch = "wasm32")]
+async fn send(body: &str) -> Sent {
+    feedback_widget::send(body).await
+}
+
+/// Off the web there is no page to send from.
+#[cfg(not(target_arch = "wasm32"))]
+#[allow(clippy::unused_async)]
+async fn send(_body: &str) -> Sent {
+    Sent::Failed("not in a browser".to_owned())
+}

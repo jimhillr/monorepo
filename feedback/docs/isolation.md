@@ -5,8 +5,8 @@ other projects ([project isolation](../../standards/docs/project-isolation.md)).
 
 ## Moving out
 
-feedback is a Cargo workspace of Rust libraries (phase 1: `model`). A copy
-of this folder needs:
+feedback is a Cargo workspace of Rust libraries (`model`, `widget`,
+`dioxus`, `worker`). A copy of this folder needs:
 
 1. **Tasks.** `mise.toml` includes `../standards/tasks/rust.toml`; copy
    that file into the new repo or inline its tasks.
@@ -16,6 +16,8 @@ of this folder needs:
 3. **Users.** `telemetry` depends on `feedback/model` by path for its
    scrubbing; it would take the crate from the new repo by git or a
    registry instead.
+4. **product_db.** `worker` depends on `product_db` by path; it would take
+   that crate by git or a registry too.
 
 ## Shared resources
 

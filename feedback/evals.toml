@@ -1,6 +1,7 @@
 # How each requirement in docs/requirements.md is checked.
-# Format: standards/docs/evals.md. Phase 1 builds only the model, so the
-# browser and Worker evals (Playwright, http) come with phases 3 to 5.
+# Format: standards/docs/evals.md. The browser evals (Playwright) come
+# with the first products that mount the form (Blue Eel phase 6, Bear Down
+# phase 7); here the form is drawn on the server and the route runs natively.
 
 prefix = "FDBK"
 
@@ -53,3 +54,97 @@ requirement = "FDBK-003"
 stages = ["ci"]
 kind = "cargo"
 filter = "phone_numbers_become_a_marker"
+
+# FDBK-001: Nothing is sent until the user presses Send
+
+[[eval]]
+id = "form-draws-without-a-request"
+requirement = "FDBK-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_wired_form_draws_with_no_request"
+description = "Drawing the wired form makes no request; only Send calls the widget's send."
+
+[[eval]]
+id = "send-waits-for-a-topic"
+requirement = "FDBK-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "nothing_can_be_sent_until_a_topic_is_picked"
+description = "Send is off and there is no preview until a topic is picked."
+
+[[eval]]
+id = "one-send-per-thirty-seconds"
+requirement = "FDBK-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "one_send_per_thirty_seconds"
+
+# FDBK-002 (form): the preview is the body
+
+[[eval]]
+id = "form-preview-is-the-body"
+requirement = "FDBK-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_preview_shows_the_exact_body"
+description = "The drawn preview is, character for character, the body Send sends, already scrubbed."
+
+[[eval]]
+id = "widget-preview-is-the-body"
+requirement = "FDBK-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_preview_is_the_body_and_holds_only_what_was_picked_and_typed"
+
+# FDBK-003 (route): only what the user typed or picked is kept
+
+[[eval]]
+id = "route-refuses-other-fields"
+requirement = "FDBK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "feedback_with_any_other_field_is_refused_by_the_route"
+
+[[eval]]
+id = "row-holds-only-what-was-sent"
+requirement = "FDBK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_row_holds_only_what_the_person_sent"
+
+[[eval]]
+id = "table-has-no-address"
+requirement = "FDBK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_migration_makes_the_feedback_table"
+description = "The feedback table's columns are the person's choices, the build and the time: no address, cookie or id of theirs."
+
+# FDBK-004: It works under a same-origin-only CSP
+
+[[eval]]
+id = "route-takes-same-origin-only"
+requirement = "FDBK-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_same_origin_posts_are_accepted"
+description = "The route refuses another origin and cross-site requests; the form posts to a relative path with mode same-origin."
+
+# FDBK-008: Everyone can use it
+
+[[eval]]
+id = "form-controls-have-labels"
+requirement = "FDBK-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_control_has_a_label"
+
+# FDBK-011: One product can never read or fill another's data
+
+[[eval]]
+id = "route-refuses-another-product"
+requirement = "FDBK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "feedback_for_another_product_is_refused"

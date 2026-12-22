@@ -1,13 +1,13 @@
 # feedback: risk model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-22"
-summary = "Rust libraries each product embeds so its users can read its guide, ask for help and send feedback to the product's own origin (decision 0020). Phase 1 is feedback_model: the types, the checks and the scrubbing that every product's Worker and widget share. It holds what people wrote, which can contain personal details."
+summary = "Rust libraries each product embeds so its users can read its guide, ask for help and send feedback to the product's own origin (decision 0020). feedback_model holds the types, checks and scrubbing; feedback_widget and feedback_dioxus are the form that sends only on Send; feedback_worker is the /api/feedback route a product mounts in its own Worker. It holds what people wrote, which can contain personal details."
 
 [[surface]]
 name = "library"
 kind = "library"
 access = "none"
 data = "personal"
-notes = "Not published and not deployed. Each product's Worker that mounts the feedback routes lists them in its own risk model (phase 4 on)."
+notes = "Not published and not deployed. feedback_worker is mounted by each product, whose own risk model lists /api/feedback as a surface."
 
 [[threat]]
 id = "FDBK-T1"
@@ -32,3 +32,15 @@ id = "FDBK-T4"
 stride = "denial-of-service"
 what = "A huge body or note uses a Worker's CPU or a product's D1 write budget."
 mitigation = "Bodies are refused past 4 KB (feedback and votes) or 8 KB (support) before parsing, and notes, questions and errors are cut to their limits. The per-product write budget is product_db's (PDB-T3)."
+
+[[threat]]
+id = "FDBK-T5"
+stride = "spoofing"
+what = "Another site, or a script, posts feedback to a product's /api/feedback in its users' browsers, or floods it."
+mitigation = "feedback_worker::check refuses any request whose Origin isn't the product's own or whose Sec-Fetch-Site isn't same-origin (403), anything but a JSON POST (405, 415), and feedback naming another product (400). The product's own rate-limit binding answers 429, the form allows one send per 30 seconds, and product_db's daily budget answers 503 without retrying."
+
+[[threat]]
+id = "FDBK-T6"
+stride = "information-disclosure"
+what = "The route or the form keeps or sends something about the person beyond what they picked and typed: an address, a cookie, a session or a learner's details."
+mitigation = "The form sends with credentials omitted, mode same-origin and no cache, and its preview is the exact body. The feedback table has only id (random), build, page, topic, rating, note and created_at; the address keys the rate limiter and is never written. Synthetic traffic is checked and answered but never kept."

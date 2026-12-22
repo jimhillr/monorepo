@@ -13,10 +13,12 @@ keeps the data in its own D1 database through [product_db](../product_db/README.
 
 | Crate | Side | What it is | Phase |
 | --- | --- | --- | --- |
-| [`model`](model/) (`feedback_model`) | Both | `UserFeedback`, `Vote`, `SupportRequest`, `SupportReply`; the review toolbar's `Comment`, `Reply`, `Resolve` and `Anchor`; the `feedback.jsonl` line format shared with pane's ratings; re-anchoring; email and phone scrubbing | 1 (here) |
+| [`model`](model/) (`feedback_model`) | Both | `UserFeedback`, `Vote`, `SupportRequest`, `SupportReply`; the review toolbar's `Comment`, `Reply`, `Resolve` and `Anchor`; the `feedback.jsonl` line format shared with pane's ratings; re-anchoring; email and phone scrubbing | 1 |
 | `help` | Browser | In-app user guides | 3 |
-| `widget`, `dioxus` | Browser | The forms, the exact preview, one send per 30 seconds | 4, 5 |
-| `worker` | Server | `/api/feedback` and `/api/support` for a product's Worker | 4, 5 |
+| [`widget`](widget/) (`feedback_widget`) | Browser | The feedback form with no UI framework: what was picked and typed, the exact preview, one send per 30 seconds, the same-origin send | 4 |
+| [`dioxus`](dioxus/) (`feedback_dioxus`) | Browser | `FeedbackForm` for Dioxus 0.7 apps (every app is on 0.7, so there is no 0.6 feature) | 4 |
+| [`worker`](worker/) (`feedback_worker`) | Server | `/api/feedback` for a product's Worker; `/api/support` comes in phase 5 | 4 |
+| `widget`, `dioxus`, `worker` | Both | Support requests and their private link | 5 |
 | `manage` | Both | The Feedback and Support inbox in a product's app | 5 |
 
 The later phases are issue files with `epic: "User feedback / ..."` in the
@@ -38,6 +40,21 @@ root [issues/](../issues/).
   its replies.
 - **Re-anchoring.** `anchor::reanchor` finds a pin's element on a later
   build by selector, then text, then position, or says it moved.
+
+## The form and the route
+
+- **Nothing until Send.** `FeedbackForm` draws, takes choices and shows
+  its preview with no request; Send makes one `POST /api/feedback` on
+  the page's own origin, with no cookies and nothing cached (FDBK-001,
+  FDBK-004). A page sends at most once per 30 seconds.
+- **The preview is the body.** The preview is `Form::preview`, the same
+  string Send posts, with emails and phone numbers already replaced.
+- **The route keeps only that.** `feedback_worker::check` refuses another
+  origin (403), anything but a JSON `POST` under 4 KB, fields the model
+  doesn't declare and feedback for another product; it answers synthetic
+  traffic without keeping it. The product's own rate-limit binding then
+  answers 429, and `product_db`'s daily budget 503. The row is the
+  person's choices, the build and the time: no address, cookie or id.
 
 ## Develop
 

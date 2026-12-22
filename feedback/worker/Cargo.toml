@@ -1,0 +1,29 @@
+[package]
+name = "feedback_worker"
+description = "The /api/feedback route a product mounts in its own Worker: checks with feedback_model, rate-limits, drops synthetic traffic and keeps the feedback in the product's own D1 database."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# The default build is the route's logic with no Workers types, so
+# `cargo test` runs it natively. `worker` adds `handle_feedback` for a
+# product's Worker; the `worker` crate only builds for wasm32.
+[features]
+default = []
+worker = ["dep:worker", "dep:web-sys", "product_db/d1"]
+
+[dependencies]
+feedback_model = { workspace = true }
+product_db = { path = "../../product_db" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = { version = "0.9", optional = true }
+# The global scope's crypto.getRandomValues for row ids.
+web-sys = { version = "0.3", features = ["WorkerGlobalScope", "Crypto"], optional = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

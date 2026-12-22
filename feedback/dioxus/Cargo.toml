@@ -1,0 +1,21 @@
+[package]
+name = "feedback_dioxus"
+description = "The Dioxus feedback form (FeedbackForm) for our web apps, styled only with design_system tokens."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# Every web app is on Dioxus 0.7 (bear_down, sparkhill, cookbook, pane,
+# cahokia), so there is no 0.6 feature: the plan's `dioxus06` had no user
+# left by phase 4.
+[dependencies]
+feedback_model = { workspace = true }
+feedback_widget = { workspace = true }
+dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "signals", "hooks", "document", "asset"] }
+
+[dev-dependencies]
+dioxus-ssr = "0.7"

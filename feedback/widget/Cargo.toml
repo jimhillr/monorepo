@@ -1,0 +1,21 @@
+[package]
+name = "feedback_widget"
+description = "The feedback form's state, its exact preview, one send per 30 seconds and the same-origin send. No UI framework."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+feedback_model = { workspace = true }
+
+# The send and the page's path only exist in a browser, so `cargo test`
+# checks the form and the throttle natively without them.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["Window", "Location", "Request", "RequestInit", "RequestMode", "RequestCredentials", "RequestCache", "Headers", "Response"] }

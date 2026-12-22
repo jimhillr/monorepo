@@ -1,0 +1,92 @@
+/* feedback_dioxus: the feedback form. Only the design system's tokens
+   (design_system/tokens), so the form takes each app's theme and mode. */
+
+.feedback-form {
+  display: grid;
+  gap: var(--ds-space-3);
+  max-width: 40rem;
+  min-width: 0;
+}
+
+.feedback-intro,
+.feedback-hint {
+  color: var(--ds-color-text-muted);
+  margin: 0;
+}
+
+.feedback-choices {
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding: var(--ds-space-2) var(--ds-space-3) var(--ds-space-3);
+}
+
+.feedback-choices legend,
+.feedback-label {
+  font-weight: var(--ds-weight-strong);
+}
+
+/* 44 px targets on touch screens (WCAG 2.2 target size, AA and AAA). */
+.feedback-choice {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  gap: var(--ds-space-1);
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.feedback-note {
+  background: var(--ds-color-surface);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  color: var(--ds-color-text);
+  font: inherit;
+  padding: var(--ds-space-2);
+  resize: vertical;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.feedback-preview {
+  display: grid;
+  gap: var(--ds-space-1);
+}
+
+.feedback-preview h3 {
+  margin: 0;
+}
+
+/* The exact body, wrapped so it fits a 360 px wide screen. */
+.feedback-body {
+  background: var(--ds-color-surface);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: var(--ds-space-2);
+  white-space: pre-wrap;
+}
+
+.feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+
+.feedback-actions button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.feedback-form :focus-visible {
+  outline: 2px solid var(--ds-color-focus);
+  outline-offset: 2px;
+}
+
+.feedback-status:empty {
+  display: none;
+}
