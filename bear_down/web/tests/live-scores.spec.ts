@@ -6,6 +6,8 @@ import { test, expect, type Page } from './app';
  * Delayed past 30 seconds, takes live scores down past 2 minutes, says
  * "Final, being checked" when sources disagree, and shows nothing when
  * the Worker is paused or has no source. The sample guide is 2026 week 12.
+ * What the page shows in the other cases is checked on the pretend device
+ * (`src/screens.rs`, E2E-001); these need the browser.
  */
 const NOW = new Date('2026-11-29T17:00:00-05:00'); // Sunday, 4:05 and 4:25 games on.
 
@@ -67,42 +69,5 @@ test.describe('Live scores', { tag: '@req:BEAR-015' }, () => {
     await expect(card(page, 'Saints at Bengals').locator('.live-score')).toHaveText('Saints 20, Bengals 23 · Final');
     await expect(page.locator('.live-status')).toHaveText('Live scores updated 8 seconds ago, from BALLDONTLIE.');
     await expect(page.locator('.delayed')).toHaveCount(0);
-  });
-
-  test('scores over 30 seconds old say Delayed', async ({ page }) => {
-    await open(page, 45);
-    await expect(card(page, 'Seahawks at 49ers').locator('.live-score .delayed')).toHaveText('Delayed');
-    await expect(page.locator('.live-status .delayed')).toHaveText('Delayed');
-  });
-
-  test('scores over 2 minutes old come down, finals stay', async ({ page }) => {
-    await open(page, 150);
-    const sea = card(page, 'Seahawks at 49ers');
-    await expect(card(page, 'Saints at Bengals').locator('.live-score')).toHaveText('Saints 20, Bengals 23 · Final');
-    await expect(sea.locator('.live-score')).toHaveCount(0);
-    await expect(sea.locator('.live')).toHaveText('In progress');
-    await expect(page.locator('.live-status')).toContainText('hidden until they catch up');
-  });
-
-  test('a disputed final says it is being checked', async ({ page }) => {
-    await open(page, 5, 'live', [
-      game('2026_12_SEA_SF', 'in_progress', 3, 0),
-      game('2026_12_NO_CIN', 'final', 20, 23, { period: 4, clock: '', final_check: 'disputed' }),
-    ]);
-    await expect(card(page, 'Saints at Bengals').locator('.live-score')).toHaveText('Saints 20, Bengals 23 · Final, being checked');
-  });
-
-  test('a paused Worker shows no scores and says so', async ({ page }) => {
-    await open(page, 5, 'paused', []);
-    await expect(page.locator('.live-status')).toHaveText('Live scores are paused until midnight UTC.');
-    await expect(page.locator('.live-score')).toHaveCount(0);
-    await expect(card(page, 'Seahawks at 49ers').locator('.live')).toHaveText('In progress');
-  });
-
-  test('no live source means the kickoff clock alone', async ({ page }) => {
-    await open(page, 5, 'no_source', []);
-    await expect(card(page, 'Seahawks at 49ers').locator('.live')).toHaveText('In progress');
-    await expect(page.locator('.live-status')).toHaveCount(0);
-    await expect(page.locator('.live-score')).toHaveCount(0);
   });
 });

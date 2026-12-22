@@ -7,6 +7,8 @@ import { join } from 'node:path';
  * its round, and the page drops the goals that are already decided. The
  * fixture is the 2020 wild card round, written by the CLI with
  * `--games core/fixtures/seasons.csv --season 2020 --week 18`.
+ * What the page shows in the other cases is checked on the pretend device
+ * (`src/screens.rs`, E2E-001); these need the browser.
  */
 const wildCard = readFileSync(join(__dirname, 'fixtures', 'rooting-wild-card.json'), 'utf8');
 
@@ -36,17 +38,6 @@ test(
     await info.attach('wild-card-round', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
   },
 );
-
-test('after the wild card round only the Super Bowl goal is left', { tag: '@req:BEAR-011' }, async ({ page }) => {
-  const later = JSON.parse(wildCard);
-  later.round = 'divisional';
-  await serve(page, JSON.stringify(later));
-  await page.goto('/');
-  await expect(page.locator('p.week')).toHaveText('Divisional round, 2020 season');
-  await expect(page.getByRole('button', { name: 'Bears Super Bowl' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'NFC North' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Make the playoffs' })).toHaveCount(0);
-});
 
 test(
   'once the Bears are knocked out the page says there is nothing to root for',

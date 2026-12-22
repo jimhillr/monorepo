@@ -8,6 +8,8 @@ import { test, expect, type Page } from './app';
  * their place, and the picks don't change. The sample guide is 2026 week 12
  * (Bears 11% to win the Super Bowl); Seahawks at 49ers swings it most
  * (1.5 points, 49ers 59% before kickoff, no betting line).
+ * What the page shows in the other cases is checked on the pretend device
+ * (`src/screens.rs`, E2E-001); these need the browser.
  */
 const NOW = new Date('2026-11-29T17:00:00-05:00'); // Sunday, 4:05 and 4:25 games on, clock fixed.
 
@@ -44,21 +46,6 @@ async function open(page: Page, ageSeconds: number, games: Game[], state = 'live
   await page.goto('/?arm=a');
 }
 
-/**
- * Each game's pick, which an estimate must never change. (Its place in the
- * list can: a game on now moves by what it can still change, see
- * live-stakes.spec.ts.)
- */
-async function ranking(page: Page): Promise<string[]> {
-  await expect(page.locator('li.game').first()).toBeVisible();
-  const picks = await page
-    .locator('li.game')
-    .evaluateAll((cards) =>
-      cards.map((c) => `${c.getAttribute('data-game') ?? ''}: ${c.querySelector('.root')?.textContent ?? ''}`),
-    );
-  return picks.sort();
-}
-
 // The Seahawks up 28 with two minutes left: the 49ers' loss is all but
 // certain, which moves the Bears' Super Bowl odds from 11.0% to about 11.9%.
 const blowout = [game('2026_12_SEA_SF', 'in_progress', 31, 3)];
@@ -75,30 +62,5 @@ test.describe('Live odds', { tag: '@req:BEAR-015' }, () => {
     await expect(estimate.locator('.live-odds-note')).toHaveText(
       'Estimate from 1 live game, updated 8 seconds ago. The next full simulation replaces it, and it never changes a pick.',
     );
-  });
-
-  test('the estimate never changes the picks', async ({ page }) => {
-    await open(page, 8, [], 'idle');
-    await expect(page.locator('.live-odds')).toHaveCount(0);
-    const before = await ranking(page);
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await open(page, 8, blowout);
-    await expect(page.locator('.live-odds')).toBeVisible();
-    expect(await ranking(page)).toEqual(before);
-  });
-
-  test('finals and games not yet on make no estimate', async ({ page }) => {
-    await open(page, 8, [
-      game('2026_12_SEA_SF', 'scheduled', 0, 0, { period: 0, clock: '', possession: '' }),
-      game('2026_12_NO_CIN', 'final', 20, 23, { clock: '', possession: '' }),
-    ]);
-    await expect(page.locator('li.game[data-game="2026_12_NO_CIN"] .live-score')).toHaveText('Saints 20, Bengals 23 · Final');
-    await expect(page.locator('.live-odds')).toHaveCount(0);
-  });
-
-  test('scores over 2 minutes old take the estimate down', async ({ page }) => {
-    await open(page, 150, blowout);
-    await expect(page.locator('.live-status')).toContainText('hidden until they catch up');
-    await expect(page.locator('.live-odds')).toHaveCount(0);
   });
 });

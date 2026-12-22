@@ -47,14 +47,14 @@ pub fn address(search: &str, place: Place) -> String {
 
 /// The page's path.
 fn pathname() -> String {
-    web_sys::window()
+    crate::window()
         .and_then(|window| window.location().pathname().ok())
         .unwrap_or_else(|| "/".to_string())
 }
 
 /// The page's query string.
 pub fn search() -> String {
-    web_sys::window()
+    crate::window()
         .and_then(|window| window.location().search().ok())
         .unwrap_or_default()
 }

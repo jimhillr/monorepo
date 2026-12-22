@@ -166,12 +166,14 @@ pub fn WeekAhead(
     goal: Goal,
     /// The page's "doesn't matter" line for this browser's A/B arm.
     line: f64,
+    /// Now, in ms since the epoch, to tell whether the guide is stale.
+    now: f64,
 ) -> Element {
     let rows = kickoff_order(&rooting.games, &rooting.played);
     let days = by_day(&rows);
     let built = timestamp(&rooting.generated_at);
-    let built_ms = js_sys::Date::parse(&rooting.generated_at);
-    let stale = is_stale(built_ms, js_sys::Date::now());
+    let built_ms = crate::live::rfc3339_ms(&rooting.generated_at).unwrap_or(f64::NAN);
+    let stale = is_stale(built_ms, now);
     rsx! {
         document::Stylesheet { href: STYLE }
         section { class: "week-ahead", id: "week-ahead", aria_labelledby: "week-ahead-title",

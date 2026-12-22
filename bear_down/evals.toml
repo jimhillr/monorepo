@@ -382,7 +382,15 @@ id = "live-scores-on-the-cards"
 requirement = "BEAR-015"
 stages = ["ci"]
 kind = "playwright"
-description = "Against a stubbed live Worker, the game cards show score, quarter and clock, and the Delayed, taken-down, disputed, paused and no-source states."
+description = "Against a stubbed live Worker, the game cards show score, quarter and clock, with their age and source."
+
+[[eval]]
+id = "live-score-states-on-the-cards"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "screens::"
+description = "On the pretend device, the guide's cards show the Delayed, taken-down, disputed, paused and no-source states, the live estimate never changes a pick, and games on now move by what they can still change."
 
 [[eval]]
 id = "live-scoreboard-answers"
@@ -584,8 +592,8 @@ filter = "a_pick_that_flips_under_a_second_opinion_is_never_firm"
 id = "page-shows-leans"
 requirement = "BEAR-017"
 stages = ["ci"]
-kind = "playwright"
-grep = "a lean says it is a lean and why"
+kind = "cargo"
+filter = "a_lean_says_it_is_a_lean_and_why"
 description = "A pick whose direction didn't hold under every second opinion reads \"Probably the ...\" with the reason first; firm picks keep \"Root for\"."
 
 [[eval]]
@@ -611,8 +619,8 @@ description = "The build adds each game's betting line, and says nothing about c
 id = "week-ahead-section"
 requirement = "BEAR-018"
 stages = ["ci"]
-kind = "playwright"
-grep = "the week ahead lists every game in kickoff order"
+kind = "cargo"
+filter = "the_week_ahead_lists_every_game_in_kickoff_order"
 description = "The menu's Schedule shows the week's games in kickoff order, each with its time, line, win chance, channel and source, and what it means for the fan's team."
 
 [[eval]]
@@ -637,8 +645,8 @@ description = "The guide keeps the week's finished games with their final scores
 id = "week-ahead-finished-on-page"
 requirement = "BEAR-018"
 stages = ["ci"]
-kind = "playwright"
-grep = "finished games show the final score"
+kind = "cargo"
+filter = "finished_games_show_the_final_score_and_whether_it_was_good_or_bad"
 description = "A finished game shows its score and whether it was good or bad for the team, collapsed, opening onto what we said before it."
 
 # BEAR-019: The full standings in one place

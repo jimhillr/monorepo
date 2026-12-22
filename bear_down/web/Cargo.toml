@@ -20,3 +20,4 @@ web-sys = { version = "0.3.107", features = ["Window", "Document", "Element", "R
 
 [dev-dependencies]
 design_system_privacy = { path = "../../design_system/privacy" }
+design_system_pretend_device = { path = "../../design_system/pretend_device" }

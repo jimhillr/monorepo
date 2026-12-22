@@ -6,6 +6,8 @@ import { join } from 'node:path';
  * BEAR-007: games with a betting line use it, only games without one use
  * Elo, and the page says which. The sample guide's games all had a line;
  * one is relabelled as an Elo estimate here.
+ * What the page shows in the other cases is checked on the pretend device
+ * (`src/screens.rs`, E2E-001); these need the browser.
  */
 const sample = JSON.parse(readFileSync(join(__dirname, '..', 'public', 'rooting.json'), 'utf8'));
 
@@ -26,11 +28,4 @@ test('each game says whether its win chance is from the betting line or Elo', { 
   await expect(meta).toHaveCount(games.length);
   await expect(meta.filter({ hasText: /to win \(betting line\)$/ })).toHaveCount(games.length - 1);
   await expect(meta.filter({ hasText: /to win \(Elo, no line yet\)$/ })).toHaveCount(1);
-});
-
-test('an older guide without a source still shows the win chance', { tag: '@req:BEAR-007' }, async ({ page }) => {
-  const games = sample.games.map(({ odds_source: _, ...game }: Record<string, unknown>) => game);
-  await serve(page, { ...sample, games });
-  await page.goto('/');
-  await expect(page.locator('li.game .meta').first()).toHaveText(/\d+% to win$/);
 });

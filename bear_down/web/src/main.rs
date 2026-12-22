@@ -16,6 +16,8 @@ mod live_odds;
 mod odds;
 mod picture;
 mod said_then;
+#[cfg(test)]
+mod screens;
 mod sitepass;
 mod teams;
 mod view;
@@ -231,13 +233,13 @@ fn App() -> Element {
                     p { class: "status error", "Couldn't load this week's rooting guide. {e}" }
                 },
                 Some(Ok(r)) if place == Place::Schedule => rsx! {
-                    week_ahead::WeekAhead { key: "{r.team}", goal: r.offered(goal()), rooting: r.clone(), line: current_arm().line() }
+                    week_ahead::WeekAhead { key: "{r.team}", goal: r.offered(goal()), rooting: r.clone(), line: current_arm().line(), now: js_sys::Date::now() }
                 },
                 Some(Ok(r)) if place == Place::Watch => rsx! {
                     watch_view::WatchView { key: "{r.team}", prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
                 },
                 Some(Ok(r)) => {
-                    rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, goal, live_feed, clock, weeks: weeks.clone(), showing, stale: stale.clone() } }
+                    rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, arm: current_arm(), prefs, goal, live_feed, clock, weeks: weeks.clone(), showing, stale: stale.clone() } }
                 }
             };
             // Only the rooting guide has a footer for the note: elsewhere
@@ -254,7 +256,7 @@ fn App() -> Element {
             let label = week.label();
             let guide = match &*past.read() {
                 Some(Some((loaded, Ok(r)))) if *loaded == week => {
-                    rsx! { Guide { key: "{r.team}-{label}", rooting: r.clone(), archived: true, prefs, goal, live_feed, clock, weeks: weeks.clone(), showing } }
+                    rsx! { Guide { key: "{r.team}-{label}", rooting: r.clone(), archived: true, arm: current_arm(), prefs, goal, live_feed, clock, weeks: weeks.clone(), showing } }
                 }
                 Some(Some((loaded, Err(e)))) if *loaded == week => rsx! {
                     p { class: "status error", "Couldn't load the guide for {label}. {e}" }
@@ -517,7 +519,7 @@ async fn fetch_text(path: &str) -> Result<String, String> {
     use wasm_bindgen_futures::JsFuture;
 
     let js = |e: wasm_bindgen::JsValue| format!("{e:?}");
-    let window = web_sys::window().ok_or("no browser window")?;
+    let window = window().ok_or("no browser window")?;
     let init = web_sys::RequestInit::new();
     init.set_cache(web_sys::RequestCache::NoCache);
     let response: web_sys::Response = JsFuture::from(window.fetch_with_str_and_init(path, &init))
@@ -730,6 +732,8 @@ fn Guide(
     weeks: Vec<ArchiveWeek>,
     /// The past week being shown, or `None` for this week's guide.
     showing: Signal<Option<ArchiveWeek>>,
+    /// This page load's A/B arm (`current_arm`), the same everywhere on the page.
+    arm: Arm,
     /// Says how old the guide is when the odds API couldn't be read (`odds.rs`).
     #[props(default)]
     stale: Option<String>,
@@ -741,7 +745,6 @@ fn Guide(
     let nfc_north = rooting.nfc_north_team();
     let offered = rooting.goals();
     let nick = teams::nickname(&rooting.team).to_string();
-    let arm = use_hook(current_arm);
     // The season's finals, read once a game is on: the playoff picture and
     // each game's "What if" seed (picture.rs).
     let results = picture::use_results(live_feed);
@@ -777,12 +780,13 @@ fn Guide(
     let mut games = rooting.ranked(goal_now);
     let inside = (prefs.in_market)();
     let live_watch = rooting.watch.as_ref().filter(|_| !archived);
+    // The page's clock: the time it loaded, moved on while a game is on.
+    let now = clock();
     // Gameday hype, a recent win or the next game; none on a past week.
     let header = (!archived)
-        .then(|| gameday::header(&rooting, js_sys::Date::now()))
+        .then(|| gameday::header(&rooting, now))
         .flatten();
     // Live scores only on this week's guide, never on a past week's.
-    let now = clock();
     let feed = live_feed.read().clone().filter(|_| !archived);
     let live_status = feed.as_ref().and_then(|f| f.status(now));
     // The team's odds moved by the games on now: an estimate beside the
@@ -884,6 +888,7 @@ fn Guide(
                 arm,
                 team: rooting.team.clone(),
                 live: !archived,
+                now,
                 score,
                 stake,
                 what_if,
@@ -1132,6 +1137,8 @@ fn GameRow(
     /// This week's guide, not a past week's: says whether a game has
     /// kicked off.
     live: bool,
+    /// The page's clock, in ms since the epoch, which says whether it has.
+    now: f64,
     /// The live score, quarter and clock, when the live Worker has a fresh
     /// one (BEAR-015).
     score: Option<live::Score>,
@@ -1157,7 +1164,7 @@ fn GameRow(
     let s = goal.swing(&game);
     let when = kickoff::label(&game.gameday, game.gametime.as_deref());
     let status = if live {
-        kickoff::status(&game.gameday, game.gametime.as_deref(), js_sys::Date::now())
+        kickoff::status(&game.gameday, game.gametime.as_deref(), now)
     } else {
         kickoff::Status::Upcoming
     };
@@ -1492,6 +1499,17 @@ fn DisagreeBox(assessment: Assessment, matchup: String, shown: String) -> Elemen
                 span { class: "disagree-thanks", "{disagree_text::THANKS}" }
             }
         },
+    }
+}
+
+/// The browser window, or `None` off the browser: a screen test on the
+/// pretend device (`screens.rs`) runs natively, where `web_sys` can't be
+/// called.
+pub(crate) fn window() -> Option<web_sys::Window> {
+    if cfg!(target_arch = "wasm32") {
+        web_sys::window()
+    } else {
+        None
     }
 }
 

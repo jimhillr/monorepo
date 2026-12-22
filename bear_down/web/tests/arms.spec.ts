@@ -4,6 +4,8 @@ import { test, expect, consent, type Page } from './app';
  * The A/B test of the "doesn't matter" line (fan feedback plan, step 4).
  * Arm A uses the published 0.05-point line, arm B 0.02 points. The
  * telemetry Worker is stubbed.
+ * What the page shows in the other cases is checked on the pretend device
+ * (`src/screens.rs`, E2E-001); these need the browser.
  */
 async function stubTelemetry(page: Page): Promise<Record<string, unknown>[]> {
   const events: Record<string, unknown>[] = [];
@@ -12,11 +14,6 @@ async function stubTelemetry(page: Page): Promise<Record<string, unknown>[]> {
     await route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } });
   });
   return events;
-}
-
-async function picks(page: Page): Promise<number> {
-  await expect(page.locator('li.game').first()).toBeVisible();
-  return page.locator('li.game:not(.neutral)').count();
 }
 
 for (const arm of ['a', 'b']) {
@@ -50,15 +47,6 @@ for (const arm of ['a', 'b']) {
     },
   );
 }
-
-test('arm B never has fewer picks than arm A', async ({ page }) => {
-  await stubTelemetry(page);
-  await page.goto('/?arm=a');
-  const a = await picks(page);
-  await page.goto('/?arm=b');
-  const b = await picks(page);
-  expect(b).toBeGreaterThanOrEqual(a);
-});
 
 test('without ?arm= the arm comes from the id kept in this browser', async ({ page }) => {
   await consent(page, ['experiment', 'measurement']);
