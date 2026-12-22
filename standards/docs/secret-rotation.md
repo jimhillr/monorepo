@@ -28,6 +28,11 @@ state").
   ([rotate-a-secret.md](runbooks/rotate-a-secret.md)).
 - **A new long-lived secret adds its row here** in the PR that introduces
   it, with a cadence and who rotates it.
+- **One key per workload, named after it at the vendor** (Jim,
+  2026-12-22, [secrets decision 0006](../../secrets/docs/decisions/0006-one-key-per-workload-named-after-it.md)).
+  A row names the key as the vendor shows it (the workload's resource ID)
+  and its one user, and when a key is remade, the date and what it
+  replaced.
 
 ## Every long-lived secret
 
@@ -64,7 +69,7 @@ state").
 | `STRIPE_LEDGER_READ_KEY` (Stripe restricted key: Charges, Balance, Disputes and Invoices read), once made | the money run's holder, named when it is made | Jim, the same runbook | 365 days | settings check `rotate-stripe-keys` |
 | `STRIPE_INFRA_READ_KEY`, `STRIPE_INFRA_APPLY_KEY` (Stripe restricted keys: Products and Prices read, and write), once made | the `stripe` stack's holder, named when it is made | Jim, the same runbook | 365 days | settings check `rotate-stripe-keys` |
 | `MERGE_TOKEN` (GitLab project access token `forge-gate-merge`, Maintainer, api) | Worker `jimhillr-forge-merger` | Jim, [forge-merger-token.md](../../forge/docs/runbooks/forge-merger-token.md); it expires after 365 days | 365 days | settings check `rotate-forge-merge-token` |
-| `BALLDONTLIE_API_KEY` (BALLDONTLIE free plan, Bear Down's live scores) | Worker secret on Bear Down's live Worker `jhr-sv-p1-q190wfq5` | Jim, [add-balldontlie-key.md](runbooks/add-balldontlie-key.md) | 365 days | settings check `balldontlie-api-key` |
+| `BALLDONTLIE_API_KEY` (BALLDONTLIE free plan, Bear Down's live scores; the key is named `jhr-sv-p1-q190wfq5` at BALLDONTLIE, made 2026-12-22 for the move to `api.bear-down`, replacing the first Worker's key, which Jim revoked) | Worker secret on Bear Down's live Worker `jhr-sv-p1-q190wfq5`, its only user | Jim, [add-balldontlie-key.md](runbooks/add-balldontlie-key.md) | 365 days | settings check `balldontlie-api-key` |
 
 These aren't secrets, or aren't ours to rotate:
 

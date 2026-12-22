@@ -59,6 +59,21 @@ Rules the `secrets` domain owns. They apply to every project, not only to work i
   one on its own, everything kept has a plain record beside it (what,
   who, when, SHA-256), and a key whose loss would lose data is archived
   at a second vendor before anything is sealed to it.
+- **One key per workload, named after it at the vendor (Jim,
+  2026-12-22).** "In general, a secret key/token should be 1-to-1 with
+  it's user, so we should try to always name our keys in the vendor as
+  the workload on our platform using it. That should make it very easy to
+  find." Every vendor key or token is used by exactly one workload (a
+  Worker, a Container app, a CI job), never shared, and its name or label
+  at the vendor is that workload's resource ID (NAM-202), or the
+  workload's current name until it has one. A runbook that has a person
+  make a key says what to name it, and the key's row in
+  [secret-rotation.md](../standards/docs/secret-rotation.md) and its
+  `vendor_name` in `docs/secrets.toml` give that name. A replaced
+  workload gets a new key and its old key is revoked
+  ([decision 0006](docs/decisions/0006-one-key-per-workload-named-after-it.md)).
+  This is the name **at the vendor**; the name of the slot the value sits
+  in follows [decision 0003](docs/decisions/0003-declared-secrets-named-by-kind.md).
 - **Bitwarden holds account recovery only, and every item is listed
   (Jim, 2026-12-08).** "I will store some secrets in my bitwarden
   account. Let's document exactly what secrets are there and when they

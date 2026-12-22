@@ -2,8 +2,9 @@
 
 - **Kind:** one-time, then on demand (rotate when the key may have leaked,
   or when the live Worker is replaced)
-- **Status:** done 2026-12-13 for the first Worker; to do again for the
-  Worker on `api.bear-down.jimhillr.com`, which replaced it on 2026-12-22
+- **Status:** done 2026-12-13 for the first Worker; Jim made a new key
+  named `jhr-sv-p1-q190wfq5` on 2026-12-22 for the Worker on
+  `api.bear-down.jimhillr.com`, which replaced it, and revoked the old key
   ([human task](../../../issues/human/move-balldontlie-key-to-api-host.md))
 - **Time:** about 5 minutes
 - **Cost:** $0. BALLDONTLIE's free plan (signed off by Jim on 2026-12-12,
@@ -48,8 +49,11 @@ over its 5 requests a minute.
    version's settings, and the deploy fails on a `_KEY` binding that isn't
    a Secret), name `BALLDONTLIE_API_KEY`.
 2. In another tab sign in at <https://app.balldontlie.io> (or sign up for
-   the free plan), copy the API key from the dashboard, paste it into the
-   secret's value and press **Deploy**. Close the BALLDONTLIE tab.
+   the free plan), make a new API key named after the Worker,
+   `jhr-sv-p1-q190wfq5` (one key per workload, named after it:
+   [secrets decision 0006](../../../secrets/docs/decisions/0006-one-key-per-workload-named-after-it.md)),
+   copy it, paste it into the secret's value and press **Deploy**. Close
+   the BALLDONTLIE tab.
 
 ## Where secrets go
 
@@ -69,7 +73,8 @@ the source's own failure).
 
 ## Undo or rotate
 
-To rotate: on the BALLDONTLIE dashboard make a new key (or regenerate it),
+To rotate: on the BALLDONTLIE dashboard make a new key named after the
+Worker that will hold it (or regenerate it),
 then in the same sitting **edit** `BALLDONTLIE_API_KEY` on the Worker with
 the new value and deploy, and delete the old key at BALLDONTLIE. To turn
 live scores off, delete the secret: the Worker goes back to `no_source` and

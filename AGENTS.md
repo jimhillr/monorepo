@@ -180,8 +180,11 @@ repo, rather than in any one agent tool's settings.
 - **No secrets in git or state, and a second approval for credentials
   (Jim, 2026-11-26).** No secret value is ever committed or put in
   OpenTofu state, not even encrypted, and agents never approve a
-  credential change. Read [secrets/AGENTS.md](secrets/AGENTS.md) before
-  adding, minting or changing any secret or credential.
+  credential change. Every vendor key or token is 1-to-1 with the workload
+  using it and named at the vendor after that workload's resource ID
+  (Jim, 2026-12-22, secrets decision 0006). Read
+  [secrets/AGENTS.md](secrets/AGENTS.md) before adding, minting or
+  changing any secret or credential.
 - **Every permission is approved and reviewed (Jim, 2026-12-12).** "We
   should add a IAM domain and ensure that all permission changes have an
   approval gate in pane." Every scope, role and Access policy a token or
