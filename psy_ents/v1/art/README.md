@@ -1,8 +1,8 @@
 # Art for the picture book series
 
-Draft 1, drawn 2026-12-21. One folder per book. Each holds the pictures
-without words: `00-front-cover.svg`, `01-spread.svg` to `12-spread.svg` (one
-file per two-page spread) and `13-back-cover.svg`.
+Version 1, drawn 2026-12-21. One folder per book. Each holds the pictures
+without words, as SVG and as 300 dpi PNG: `00-front-cover`, `01-spread` to `12-spread` (one
+per two-page spread) and `13-back-cover`.
 
 - A spread is 1325 by 675 units at 100 units to the inch: two 6.5 inch square
   pages side by side with 0.125 inch bleed on every edge. The fold is at

@@ -12,7 +12,7 @@ Each story is a [Marp](https://marp.app/) slide deck, one deck per story:
 - [The Psy Ents](The%20Psy%20Ents.md)
 - [The Psy Ents Go Climbing](The%20Psy%20Ents%20Go%20Climbing.md)
 
-## The picture book series (draft 1, December 2026)
+## The picture book series: version 1 (December 2026)
 
 Jim's plan for a series of eleven picture books for ages 3 to 5, each teaching
 ten science words through an outdoor activity, 110 words in all. In these
@@ -22,17 +22,19 @@ drafts the name is written "The Psy-Ents".
   in his words, and what is still open.
 - [How the books are made](docs/series-production.md): page sizes, the layout
   rules, the PDF kinds and what has been checked.
-- [The series plan](docs/plans/2026-12-ten-book-series.md): the rules, the
+- [The series plan](docs/plans/2026-12-series-v1.md): the rules, the
   eleven ents and their powers, and the eleven books with their 110 topics.
-- [The eleven manuscripts](manuscripts/README.md): the words, in rhyming iambic
+- [The eleven manuscripts](v1/manuscripts/README.md): the words, in rhyming iambic
   verse, about 360 words and 12 spreads each.
-- [The art](art/): the pictures without words, one SVG per two-page spread
-  plus the two covers, in one folder per book.
+- [The art](v1/art/): the pictures without words, one SVG and one 300 dpi PNG
+  per two-page spread plus the two covers, in one folder per book.
+- [The books](v1/books/): per book the print PDF, the review PDF with whole
+  spreads, and the fold-and-staple booklet PDF.
 
-The two Marp decks above are the earlier start and are unchanged. The print
-PDFs are not in the repo yet
-([decide-where-print-files-live](issues/decide-where-print-files-live.md)),
-and the [Node scripts that drew the art](tools/draw/README.md) are a marked
+Everything a version produces lives in its own folder (`v1/`). Later versions
+get their own folder and the old ones are kept (Jim, 2026-12-22).
+
+The two Marp decks above are the earlier start and are unchanged. The [Node scripts that drew the art](v1/tools/draw/README.md) are a marked
 exception until they are ported to Rust
 ([port-drawing-tool-to-rust](issues/port-drawing-tool-to-rust.md)).
 

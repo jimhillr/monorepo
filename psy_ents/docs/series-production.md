@@ -1,17 +1,18 @@
 # How the series books are made
 
-State on 2026-12-22, after draft 1 of all eleven books. The choices
+State on 2026-12-22, after version 1 (v1) of all eleven books. Jim, 2026-12-22: everything made so far is version 1 and lives under `v1/`; later versions get their own folder and old ones are kept. The PDFs are ordinary git files, not Git LFS (`psy_ents/.gitattributes`), because agent pushes go through a relay with no LFS upload. The choices
 behind it are in [decision 0001](decisions/0001-picture-book-series.md).
 
 ## Where things are
 
 | What | Where |
 | --- | --- |
-| The plan: rules, ents, books, 110 words | [docs/plans/2026-12-ten-book-series.md](plans/2026-12-ten-book-series.md) |
-| The words, one file per book | [manuscripts/](../manuscripts/README.md) |
-| The pictures without words, one SVG per spread | [art/](../art/README.md) |
-| The drawing scripts (Node, a marked exception) | [tools/draw/](../tools/draw/README.md) |
-| Print, review and booklet PDFs, 300 dpi PNG images | Not in the repo. In the Claude project files under `psy-ents/books/` ([why](../issues/decide-where-print-files-live.md)) |
+| The plan: rules, ents, books, 110 words | [docs/plans/2026-12-series-v1.md](plans/2026-12-series-v1.md) |
+| The words, one file per book | [manuscripts/](../v1/manuscripts/README.md) |
+| The pictures without words, one SVG and one 300 dpi PNG per spread | [art/](../v1/art/README.md) |
+| The drawing scripts (Node, a marked exception) | [tools/draw/](../v1/tools/draw/README.md) |
+| Print, review and booklet PDFs, one folder per book | [v1/books/](../v1/books/) |
+| The two joined PDFs (all spreads, all booklets) | Not in the repo. Join the per-book files with `pdfunite` |
 
 ## The page
 
@@ -61,7 +62,7 @@ page number.
 A Node script drew every picture as SVG from a shared kit (the ents, the
 people, the powers and the props) and one file of scenes per book.
 Headless Chrome turned the pages into PDF and `pdftoppm` made the PNG
-images. The scripts are in [tools/draw/](../tools/draw/README.md) as an exception
+images. The scripts are in [tools/draw/](../v1/tools/draw/README.md) as an exception
 to the Rust-only rule that Jim allowed on 2026-12-22. They are to be ported
 ([port-drawing-tool-to-rust](../issues/port-drawing-tool-to-rust.md)).
 

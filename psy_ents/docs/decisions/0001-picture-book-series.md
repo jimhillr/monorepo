@@ -3,7 +3,7 @@
 - Status: Accepted (Jim, 2026-12-21 and 2026-12-22, in the Claude project
   thread "Plan the Psy-Ents book series")
 - Date: 2026-12-22
-- Plan: [2026-12-ten-book-series.md](../plans/2026-12-ten-book-series.md)
+- Plan: [2026-12-series-v1.md](../plans/2026-12-series-v1.md)
 - How the books are made: [series-production.md](../series-production.md)
 
 ## Context
