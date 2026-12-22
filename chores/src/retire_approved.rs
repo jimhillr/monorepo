@@ -10,11 +10,11 @@
 //!
 //! | Outcome | When |
 //! | --- | --- |
-//! | `delete` | A Pages entry past `delete_after` that is live and passes every guard |
-//! | `held` | A guard stops it: the name is claimed on `main`, its `replaced_by` isn't, a production deploy in the last 7 days, an open human issue still names it, its deployments can't be read, or Pages couldn't be listed |
+//! | `delete` | A Pages project or Containers application past `delete_after` that is live and passes every guard |
+//! | `held` | A guard stops it: the name is claimed on `main`, its `replaced_by` isn't, a production deploy in the last 7 days (Pages), a running instance or unreadable instance count (container), an open human issue still names it, its deployments can't be read, or its kind couldn't be listed |
 //! | `pending` | `delete_after` is today or later |
 //! | `gone` | Past `delete_after` and no longer live: the sweep sets `deleted` |
-//! | `manual` | A kind this workflow can't delete yet (only Pages today: the deploy token has Pages Write and nothing else that deletes) |
+//! | `manual` | A kind this workflow can't delete yet (only Pages and containers today: the deploy token has Pages Write and Containers Write, and nothing else that deletes) |
 //!
 //! Entries with `deleted` set are done and skipped. Nothing is ever deleted
 //! because it is unclaimed: only entries Jim approved are looked at.
@@ -36,7 +36,7 @@ use crate::sweep;
 pub const RECENT_DEPLOY_DAYS: i64 = 7;
 
 /// The kinds this workflow deletes.
-pub const DELETABLE: &[&str] = &["pages"];
+pub const DELETABLE: &[&str] = &["pages", "container"];
 
 /// One `[[retired]]` entry, as `standards/resources.toml` has it.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -78,6 +78,27 @@ pub struct Live {
     pub pages_listed: bool,
     #[serde(default)]
     pub pages: Vec<PagesProject>,
+    /// False when the Containers applications couldn't be listed, so an
+    /// empty `containers` means "unknown", not "none".
+    #[serde(default)]
+    pub containers_listed: bool,
+    #[serde(default)]
+    pub containers: Vec<ContainerApp>,
+}
+
+/// One Containers application, as `GET .../containers/applications`
+/// lists it.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct ContainerApp {
+    /// The application id the delete call takes.
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    /// Instances active, starting or scheduling (`health.instances`), or
+    /// none when the listing didn't say: then it is held.
+    #[serde(default)]
+    pub live_instances: Option<u64>,
 }
 
 /// An open human task file and its text.
@@ -93,6 +114,9 @@ pub struct Item {
     pub kind: String,
     pub name: String,
     pub url: String,
+    /// The live id the delete call takes (a Containers application id);
+    /// empty for kinds deleted by name.
+    pub id: String,
     pub reason: String,
 }
 
@@ -132,10 +156,16 @@ pub fn plan(inputs: &Inputs<'_>, today: &str) -> Result<Plan> {
             continue;
         }
         let (bucket, reason) = judge(e, inputs, now);
+        let id = if e.kind == "container" {
+            container(inputs.live, &e.name).map_or_else(String::new, |c| c.id.clone())
+        } else {
+            String::new()
+        };
         let item = Item {
             kind: e.kind.clone(),
             name: e.name.clone(),
             url: e.url.clone(),
+            id,
             reason,
         };
         match bucket {
@@ -200,7 +230,43 @@ fn judge(e: &Retired, inputs: &Inputs<'_>, now: i64) -> (Bucket, String) {
             ),
         );
     }
+    if e.kind == "container" {
+        return judge_container(e, inputs.live);
+    }
     judge_pages(e, inputs.live, now)
+}
+
+fn container<'a>(live: &'a Live, name: &str) -> Option<&'a ContainerApp> {
+    live.containers.iter().find(|c| c.name == name)
+}
+
+/// A Containers application is deleted only while nothing runs on it: an
+/// instance still active, starting or scheduling means something still
+/// starts it, and an unreadable count holds it the same way.
+fn judge_container(e: &Retired, live: &Live) -> (Bucket, String) {
+    if !live.containers_listed {
+        return (
+            Bucket::Held,
+            "Containers applications couldn't be listed, so nothing is deleted".into(),
+        );
+    }
+    let Some(app) = container(live, &e.name) else {
+        return (
+            Bucket::Gone,
+            "no longer live: the sweep sets `deleted`".into(),
+        );
+    };
+    if app.id.is_empty() {
+        return (Bucket::Held, "the listing gave no application id".into());
+    }
+    match app.live_instances {
+        None => (Bucket::Held, "its instance count couldn't be read".into()),
+        Some(0) => (Bucket::Delete, "no running instances".into()),
+        Some(n) => (
+            Bucket::Held,
+            format!("{n} instances still running: something still starts it"),
+        ),
+    }
 }
 
 fn judge_pages(e: &Retired, live: &Live, now: i64) -> (Bucket, String) {
@@ -410,7 +476,82 @@ mod tests {
         Live {
             pages_listed: true,
             pages,
+            ..Live::default()
         }
+    }
+
+    fn with_apps(apps: &[(&str, Option<u64>)]) -> Live {
+        Live {
+            containers_listed: true,
+            containers: apps
+                .iter()
+                .map(|(name, live)| ContainerApp {
+                    id: format!("id-{name}"),
+                    name: (*name).into(),
+                    live_instances: *live,
+                })
+                .collect(),
+            ..Live::default()
+        }
+    }
+
+    #[test]
+    fn an_idle_due_container_app_is_deleted_by_id() {
+        let p = run_plan(
+            &[entry("container", "jhr-old", "", "2026-12-01")],
+            &with_apps(&[("jhr-old", Some(0)), ("jhr-new", Some(1))]),
+            &[],
+        );
+        assert_eq!(names(&p.delete), ["jhr-old"]);
+        assert_eq!(p.delete[0].id, "id-jhr-old");
+        assert!(p.manual.is_empty());
+    }
+
+    #[test]
+    fn a_running_or_unreadable_container_app_is_held() {
+        let p = run_plan(
+            &[entry("container", "jhr-old", "", "2026-12-01")],
+            &with_apps(&[("jhr-old", Some(2))]),
+            &[],
+        );
+        assert_eq!(names(&p.held), ["jhr-old"]);
+        assert!(p.held[0].reason.contains("2 instances still running"));
+        let p = run_plan(
+            &[entry("container", "jhr-old", "", "2026-12-01")],
+            &with_apps(&[("jhr-old", None)]),
+            &[],
+        );
+        assert_eq!(names(&p.held), ["jhr-old"]);
+    }
+
+    #[test]
+    fn containers_not_listed_hold_and_a_missing_app_is_gone() {
+        let e = [entry("container", "jhr-old", "", "2026-12-01")];
+        let p = run_plan(&e, &listed(vec![]), &[]);
+        assert_eq!(names(&p.held), ["jhr-old"]);
+        assert!(p.held[0].reason.contains("couldn't be listed"));
+        let p = run_plan(&e, &with_apps(&[]), &[]);
+        assert_eq!(names(&p.gone), ["jhr-old"]);
+        assert!(p.gone[0].id.is_empty());
+    }
+
+    #[test]
+    fn a_container_app_still_claimed_on_main_is_held() {
+        let claimed = BTreeSet::from([("container".to_string(), "jhr-old".to_string())]);
+        let entries = [entry("container", "jhr-old", "", "2026-12-01")];
+        let live = with_apps(&[("jhr-old", Some(0))]);
+        let p = plan(
+            &Inputs {
+                entries: &entries,
+                claimed: &claimed,
+                live: &live,
+                human: &[],
+            },
+            "2026-12-07",
+        )
+        .unwrap();
+        assert_eq!(names(&p.held), ["jhr-old"]);
+        assert!(p.held[0].reason.contains("claimed"));
     }
 
     fn run_plan(entries: &[Retired], live: &Live, human: &[HumanIssue]) -> Plan {

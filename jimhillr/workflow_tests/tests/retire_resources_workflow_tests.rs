@@ -108,3 +108,22 @@ fn approved_resources_are_deleted_only_from_the_default_branch() {
     assert!(run.contains(r#"[ "$kind" = "pages" ] || continue"#));
     assert!(run.contains("404"));
 }
+
+#[test]
+fn approved_container_apps_are_deleted_by_id_only_from_the_default_branch() {
+    let (content, yaml) = workflow();
+    // An empty Containers list must not read as "every retired app is gone".
+    assert!(content.contains("containers_listed: $containers_listed"));
+    let s = step(&yaml, "Delete approved Containers applications");
+    assert_eq!(
+        s["env"]["ON_DEFAULT"],
+        "${{ github.ref_name == github.event.repository.default_branch }}"
+    );
+    assert_eq!(s["env"]["DRY_RUN"], "${{ steps.plan.outputs.dry-run }}");
+    let run = s["run"].as_str().expect("run script");
+    assert!(run.contains(r#"[ "$ON_DEFAULT" != "true" ]"#));
+    // Only container entries, by the planned id, and the deletion is verified.
+    assert!(run.contains(r#"[ "$kind" = "container" ] || continue"#));
+    assert!(run.contains(r#"-X DELETE"#) && run.contains(r#""$api/$id""#));
+    assert!(run.contains(r#"[ "$left" = "0" ]"#));
+}

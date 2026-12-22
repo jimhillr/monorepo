@@ -15,11 +15,13 @@ name: All Retire Resources
 # Also deletes approved resources ("Safe deletion order" in
 # standards/docs/resources.md): `[[retired]]` entries in
 # standards/resources.toml past their delete_after date. Jim approving the
-# PR that added an entry is the approval. Only Pages projects today (the
-# deploy token has Pages Write); `chores retire-approved`
+# PR that added an entry is the approval. Only Pages projects and
+# Containers applications today (the deploy token has Pages Write and
+# Containers Write); `chores retire-approved`
 # (chores/src/retire_approved.rs) holds an entry that is still claimed on
-# main, had a production deploy in the last 7 days or is still named by an
-# open human task, and never deletes anything only because it is unclaimed.
+# main, had a production deploy in the last 7 days, still has a running
+# container instance or is still named by an open human task, and never
+# deletes anything only because it is unclaimed.
 #
 # Weekly an hour after the sweep in all-free-tier-usage.yml, for real. A
 # manual run is a dry run unless dry_run is set to false, and approved
@@ -123,9 +125,31 @@ jobs:
             pages_listed=true
           fi
 
+          # Containers applications, for approved `container` deletions:
+          # id, name and the instances still active, starting or
+          # scheduling (null when the listing has no health, which holds
+          # it). A failed listing leaves containers_listed false.
+          echo '[]' >"$out/containers.json"
+          containers_listed=false
+          if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            if body=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+                  "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/containers/applications") \
+                && [ "$(jq -r '.success' <<<"$body")" = "true" ]; then
+              jq '[.result[] | {id, name, live_instances: (.health.instances // null
+                    | if . == null then null else ((.active // 0) + (.starting // 0) + (.scheduling // 0)) end)}]' \
+                <<<"$body" >"$out/containers.json"
+              containers_listed=true
+            else
+              echo "::warning::Containers applications couldn't be listed: approved container deletions are held"
+            fi
+          fi
+
           jq -n --arg default_branch "$DEFAULT_BRANCH" --argjson pages_listed "$pages_listed" \
+            --argjson containers_listed "$containers_listed" \
             --slurpfile branches "$out/branches.json" --slurpfile pulls "$out/pulls.json" --slurpfile pages "$out/pages.json" \
-            '{default_branch: $default_branch, pages_listed: $pages_listed, branches: $branches[0], pulls: $pulls[0], pages: $pages[0]}' >"$out/live.json"
+            --slurpfile containers "$out/containers.json" \
+            '{default_branch: $default_branch, pages_listed: $pages_listed, branches: $branches[0], pulls: $pulls[0], pages: $pages[0],
+              containers_listed: $containers_listed, containers: $containers[0]}' >"$out/live.json"
 
       - name: Plan
         id: plan
@@ -222,6 +246,54 @@ jobs:
           verb=$([ "$DRY_RUN" = "true" ] && echo "Would delete" || echo "Deleted")
           {
             echo "### Approved Pages projects"
+            echo "- $verb: $deleted"
+            echo "- Failed: $failed"
+          } >>"$GITHUB_STEP_SUMMARY"
+          [ "$failed" -eq 0 ]
+
+      # Step 3 for a Containers application: delete it by the id the plan
+      # listed (held while any instance runs), then check no application
+      # of that name is left. Its Durable Object class goes later, in a
+      # PR with a deleted_classes migration.
+      - name: Delete approved Containers applications
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DRY_RUN: ${{ steps.plan.outputs.dry-run }}
+          ON_DEFAULT: ${{ github.ref_name == github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          plan="$RUNNER_TEMP/retire/approved.json"
+          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:-}/containers/applications"
+          if [ "$ON_DEFAULT" != "true" ] && [ "$DRY_RUN" != "true" ]; then
+            echo "::warning::Approved resources are deleted only from the default branch; this run only reports"
+            DRY_RUN=true
+          fi
+          deleted=0; failed=0
+          while IFS=$'\t' read -r kind name id; do
+            [ "$kind" = "container" ] || continue
+            if [ -z "$id" ]; then
+              echo "::error::No application id for Containers application $name"
+              failed=$((failed + 1)); continue
+            fi
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "Would delete: Containers application $name ($id)"
+              deleted=$((deleted + 1)); continue
+            fi
+            if curl -fsS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/$id" >/dev/null \
+                && left=$(curl -fsS -G -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --data-urlencode "name=$name" "$api" \
+                  | jq --arg name "$name" '[.result[] | select(.name == $name)] | length') \
+                && [ "$left" = "0" ]; then
+              echo "Deleted: Containers application $name ($id)"
+              deleted=$((deleted + 1))
+            else
+              echo "::error::Failed to delete Containers application $name ($id)"
+              failed=$((failed + 1))
+            fi
+          done < <(jq -r '.delete[] | [.kind, .name, .id] | @tsv' "$plan")
+          verb=$([ "$DRY_RUN" = "true" ] && echo "Would delete" || echo "Deleted")
+          {
+            echo "### Approved Containers applications"
             echo "- $verb: $deleted"
             echo "- Failed: $failed"
           } >>"$GITHUB_STEP_SUMMARY"

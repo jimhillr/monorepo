@@ -112,7 +112,8 @@ c retire-temporary --live live.json --json plan.json
 
 # Which approved [[retired]] entries in standards/resources.toml are due and
 # pass every guard (not claimed on main, replacement claimed, no production
-# deploy in 7 days, no open human task naming them). Prints the run summary;
+# deploy in 7 days, no running container instance, no open human task naming
+# them). Prints the run summary;
 # never deletes anything itself.
 c retire-approved --live live.json --claims claims.tsv --json approved.json
 
@@ -300,7 +301,7 @@ project with no baseline yet, saying how to write one.
 | `main-deploy` | none (the `decide` job in Push Main CI/CD) | Running the full `ci` again on main for every project a landed PR already checked, about 6,900 billed minutes a week |
 | `deploy-envs` | none (the `plan` job of `mise-projects.yml`) | Every deploy job holding the one account-wide Cloudflare token (iam decision 0002) |
 | `retire-temporary` | none (the `All Retire Resources` workflow) | Deciding by hand which previews and branches are old enough to delete |
-| `retire-approved` | none (the `All Retire Resources` workflow) | A person deleting each retired Pages project in the dashboard by following a runbook |
+| `retire-approved` | none (the `All Retire Resources` workflow) | A person deleting each retired Pages project or Containers application in the dashboard by following a runbook |
 | `user-docs` | `mise run //:audit` (any skill's hooks) | A bash check, and a reviewer noticing a project has no user guide |
 | `plans-check` | `mise run //:audit` (any skill's hooks) | A reviewer noticing a plan in `standards/` that belongs to one project |
 | `favicons` | `mise run //:audit` (any skill's hooks) | A new project shipping with no icon, or one that drifts from the shared look |

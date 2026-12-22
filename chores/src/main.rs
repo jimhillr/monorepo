@@ -308,7 +308,8 @@ enum Command {
     /// summary and never deletes anything itself.
     RetireApproved {
         /// The live list as JSON: `pages_listed` and `pages` (name,
-        /// deployments).
+        /// deployments), `containers_listed` and `containers` (id, name,
+        /// live_instances).
         #[arg(long)]
         live: PathBuf,
         /// The claims, `kind<TAB>name` per line, from `resources.sh claims`.

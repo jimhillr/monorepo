@@ -157,6 +157,9 @@ def claims(at):
                         out.add(("queue", e["queue"]))
             for c in w.get("triggers", {}).get("crons", []):
                 out.add(("cron", f"{name}/{c}"))
+            for c in w.get("containers", []):
+                if c.get("name"):
+                    out.add(("container", c["name"]))
         elif IAC_OUT.match(p):
             out |= iac_claims(p, at)
         elif base == "mise.toml":

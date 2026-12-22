@@ -373,13 +373,19 @@ resource sweep, following "Temporary resources" in
 - Branches whose newest PR closed more than 7 days ago, through
   `all-delete-branches.yml`.
 
+It also deletes approved `[[retired]]` entries in
+[standards/resources.toml](../../standards/resources.toml) past their
+`delete_after` (Pages projects and Containers applications), planned by
+`chores retire-approved` ("Safe deletion order" in resources.md), and only
+from the default branch.
+
 Branches with no PR are only counted: the sweep lists them and the weekly
 digest asks Jim. The rules are `chores retire-temporary`
 (`chores/src/retire.rs`); the workflow lists what is live with `gh api` and
 the Cloudflare API, and deletes what the plan names. A scheduled run deletes;
 a manual run (Actions tab) is a dry run unless `dry_run` is set to `false`.
 Without the Cloudflare secrets it warns and checks branches only. It uses the
-existing `CLOUDFLARE_API_TOKEN` (Pages edit, which deploys already need) and
+existing `CLOUDFLARE_API_TOKEN` (Pages and Containers edit, which deploys already need) and
 costs a few Actions minutes a week.
 
 ### Permissions
@@ -389,7 +395,7 @@ costs a few Actions minutes a week.
 - `contents: write` (branches job only) - Passed to `all-delete-branches.yml`
 
 Tests: `jimhillr/workflow_tests/tests/retire_resources_workflow_tests.rs`
-and the unit tests in `chores/src/retire.rs`.
+and the unit tests in `chores/src/retire.rs` and `chores/src/retire_approved.rs`.
 
 ## pull-request-closed-cleanup.yml
 
