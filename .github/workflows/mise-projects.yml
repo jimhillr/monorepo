@@ -294,14 +294,24 @@ jobs:
       # keyed on the Playwright version and the project's
       # PLAYWRIGHT_BROWSERS, so projects on the same ones share an entry.
       # Only main saves it, so a PR can't change what main restores; old
-      # versions go when idle (all-prune-actions-storage.yml).
+      # versions go when idle (all-prune-actions-storage.yml). A deploying
+      # project with no Playwright of its own but a SMOKE_DIR (bear_down/
+      # cloudflare runs ../web's @smoke tests after its deploy) restores
+      # that folder's entry, so the smoke step doesn't download the browser
+      # again (bear_down/issues/fast-guide-refresh.md step 3b). It only
+      # restores: the entry is saved by the SMOKE_DIR project's own run.
       - name: Find the Playwright cache
         id: pw
         run: |
-          [ -f package-lock.json ] || exit 0
-          version=$(jq -r '.packages["node_modules/playwright-core"].version // empty' package-lock.json)
+          dir=.
+          if [ ! -f package-lock.json ]; then
+            dir=$(mise exec -- bash -c 'printf %s "${SMOKE_DIR:-}"')
+            [ -n "$dir" ] && [ -f "$dir/package-lock.json" ] || exit 0
+            echo "restore_only=true" >> "$GITHUB_OUTPUT"
+          fi
+          version=$(jq -r '.packages["node_modules/playwright-core"].version // empty' "$dir/package-lock.json")
           [ -n "$version" ] || exit 0
-          browsers=$(mise exec -- bash -c 'printf %s "${PLAYWRIGHT_BROWSERS:-all}"')
+          browsers=$(cd "$dir" && mise exec -- bash -c 'printf %s "${PLAYWRIGHT_BROWSERS:-all}"')
           echo "key=playwright-${ImageOS:-linux}-$version-${browsers// /-}" >> "$GITHUB_OUTPUT"
 
       - name: Restore Playwright's browsers
@@ -381,6 +391,7 @@ jobs:
         id: pw-check
         if: >-
           ${{ !cancelled() && steps.pw.outputs.key && github.ref == 'refs/heads/main'
+          && steps.pw.outputs.restore_only != 'true'
           && steps.pw-restore.outputs.cache-hit != 'true' }}
         run: |
           if [ -d ~/.cache/ms-playwright ]; then

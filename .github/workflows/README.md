@@ -41,7 +41,9 @@ Called by the three workflows below.
    restores the latest one. When no commit since it affects the project
    (`affected.sh`), that run skips `mise run ci` and its evals, and the
    release task sees `RELEASE_REUSED=1` and keeps the bundle, so deploy
-   refreshes only its data (Bear Down's game-day runs).
+   refreshes only its data (Bear Down's game-day runs). A project with no
+   Playwright of its own restores the Playwright cache of its `SMOKE_DIR`
+   for its smoke tests, and never saves it.
 
 ### evals-store.yml (reusable)
 

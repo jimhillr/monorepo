@@ -32,8 +32,9 @@ On NFL game days,
 redeploys it once a game the live guide lists has gone final. Each deploy
 from `main` that passes its `cd` evals saves `../web/dist` in the Actions
 cache (`RELEASE_CACHE` in [mise.toml](mise.toml)); a game-day run restores
-the latest one when no commit since it affects bear_down, skips CI and the
-app bundle, and simulates only the guides and any past week a final just
+the latest one when no commit since it affects bear_down, skips CI, the
+app bundle and the CLI's compile (release keeps the binary in `../web/dist/cli`),
+and simulates only the guides and any past week a final just
 completed: about 20 seconds of data on 4 cores, 40 when a week completes,
 instead of 6 minutes. It is still a deploy of the same `main` commit.
 

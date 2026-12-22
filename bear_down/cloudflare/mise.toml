@@ -33,7 +33,11 @@ includes = ["../../standards/tasks/cloudflare-pages.toml"]
 # last release of the same code (RELEASE_CACHE above; RELEASE_REUSED=1 from
 # mise-projects.yml): it skips the bundle and keeps the past weeks already
 # in it, so only the guides and a week a final just completed are simulated
-# (issues/fast-guide-refresh.md step 2).
+# (issues/fast-guide-refresh.md step 2). The CLI binary rides along in the
+# same cache, in web/dist/cli (outside dist/public, so never deployed), so a
+# reused run skips its release compile too, about a minute (step 3b). Both
+# were built from the same commit, and the cache is only reused when no
+# commit since affects bear_down (cli and core included).
 [tasks.release]
 description = "Build the web app this project deploys and the CLI that writes the guides into it"
 dir = "{{config_root}}/.."
@@ -42,6 +46,8 @@ run = """
 set -euo pipefail
 mkdir -p target
 rm -f target/release-reused
+cli="${CARGO_TARGET_DIR:-$PWD/target}/release/bear_down"
+kept=web/dist/cli/bear_down
 if [ -n "${RELEASE_REUSED:-}" ] && [ -f web/dist/public/index.html ]; then
   echo "release: reusing the bundled app in web/dist/public"
   # deploy:data keeps its past weeks (--archive-keep).
@@ -49,7 +55,16 @@ if [ -n "${RELEASE_REUSED:-}" ] && [ -f web/dist/public/index.html ]; then
 else
   (cd web && mise run release)
 fi
-cargo build --release -p bear_down_cli
+if [ -f target/release-reused ] && [ -x "$kept" ]; then
+  echo "release: reusing the CLI built with that release ($kept)"
+  mkdir -p "$(dirname "$cli")"
+  cp "$kept" "$cli"
+else
+  cargo build --release -p bear_down_cli
+  # Kept with the bundle for the next reused run (the release cache).
+  mkdir -p "$(dirname "$kept")"
+  cp "$cli" "$kept"
+fi
 """
 
 # Write today's data into the bundle: simulate the season (the CLI
