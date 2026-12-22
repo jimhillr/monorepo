@@ -1,7 +1,7 @@
 ---
 kind: todo
 priority: backlog
-tags: [agent-generated, needs-human]
+tags: [agent-generated]
 added: 2026-12-22
 ---
 
