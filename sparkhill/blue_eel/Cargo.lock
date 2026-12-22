@@ -198,8 +198,8 @@ dependencies = [
  "base64 0.23.1",
  "design_system_dioxus",
  "design_system_icons",
+ "design_system_pretend_device",
  "dioxus",
- "dioxus-html",
  "dioxus-ssr",
  "kurbo",
  "qrcodegen",
@@ -600,6 +600,16 @@ dependencies = [
 [[package]]
 name = "design_system_icons"
 version = "0.1.0"
+
+[[package]]
+name = "design_system_pretend_device"
+version = "0.1.0"
+dependencies = [
+ "dioxus",
+ "dioxus-html",
+ "dioxus-ssr",
+ "serde_json",
+]
 
 [[package]]
 name = "digest"

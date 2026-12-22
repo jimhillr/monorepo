@@ -213,6 +213,14 @@ IconName::Menu }` from `design_system_dioxus`; static sites use the
 dependency-free `design_system_icons` crate. The rules, accessible names
 and how to add an icon are in [docs/icons.md](docs/icons.md).
 
+## Testing a screen in Rust
+
+A Dioxus app tests its screens without a browser on the pretend device,
+the `design_system_pretend_device` dev-dependency: it renders the screen,
+answers its JavaScript from a table, presses and fills it by its words
+and reads it by role and name. See its
+[README](pretend_device/README.md).
+
 ## Runway bar and graceful degradation
 
 Planned ([design_system 0004](docs/decisions/0004-runway-bar-and-graceful-degradation.md),

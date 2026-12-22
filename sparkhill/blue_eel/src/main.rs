@@ -36,8 +36,6 @@ mod state;
 mod technique;
 #[cfg(test)]
 mod test_device;
-#[cfg(test)]
-mod test_targets;
 
 // Blue Eel's letters and checks live in their own crate (../tracing), with
 // no Dioxus in them; these names keep `crate::letters` and the rest working.

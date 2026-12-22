@@ -50,8 +50,8 @@ serde = { version = "1", features = ["derive"] }
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 
 [dev-dependencies]
-# Its serialized events, which src/test_device.rs presses buttons with.
-dioxus-html = { version = "0.7.10", features = ["serialize"] }
+# The pretend device the screen tests run on (src/test_device.rs).
+design_system_pretend_device = { path = "../../design_system/pretend_device" }
 # Only for the test that builds the letters font (src/font.rs).
 kurbo = "0.13"
 write-fonts = "0.56"

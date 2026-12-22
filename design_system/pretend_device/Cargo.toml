@@ -1,0 +1,20 @@
+[package]
+name = "design_system_pretend_device"
+description = "A pretend device for Rust tests of Dioxus 0.7 screens: a VirtualDom with no browser, its JavaScript answered from a table, buttons pressed and fields filled by their words, and the markup read by role and name. Tests only: add it as a dev-dependency."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# Every app that uses it pins Dioxus 0.7 and locks 0.7.10 (README:
+# "Dioxus versions"). The internals it leans on are listed there too.
+[dependencies]
+dioxus = { version = "0.7.10", default-features = false, features = ["macro", "html", "signals", "hooks", "document"] }
+# Its serialized events, which the screen presses buttons and fills fields with.
+dioxus-html = { version = "0.7.10", features = ["serialize"] }
+# The screen as HTML.
+dioxus-ssr = "0.7.10"
+serde_json = { workspace = true }

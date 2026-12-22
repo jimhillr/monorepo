@@ -69,13 +69,59 @@ coverage.
 
 ### Rust tests of a screen
 
-Render the component and read its markup with `dioxus-ssr`, or run the
-screen on Blue Eel's pretend device
-([`test_device.rs`](../../sparkhill/blue_eel/src/test_device.rs)): the
-app's components run in a `VirtualDom` with no browser, the JavaScript
-they call is answered from a table, and the test presses buttons and
-fills fields by their words. It moves to a shared crate under
-[this issue](../../design_system/issues/shared-pretend-device-crate.md).
+A screen test runs on the pretend device,
+[`design_system_pretend_device`](../../design_system/pretend_device/README.md),
+added as a dev-dependency: the app's components run in a `VirtualDom` with
+no browser, the JavaScript they call is answered from a table, and the
+test presses buttons and fills fields by their words and reads the screen
+by role and name, the way a Playwright test uses `getByRole`. A screen
+with no presses can also be rendered with `dioxus-ssr` alone. Blue Eel's
+tests ([`test_device.rs`](../../sparkhill/blue_eel/src/test_device.rs))
+show it on a whole app with a router. What needs a real browser stays a
+browser test (E2E-001).
+
+Render it and read it by role and name:
+
+```rust
+use design_system_pretend_device::{Screen, assert_has};
+
+let screen = Screen::new(SignUp, (), &[]);
+screen.assert_role("heading", "Sign up");
+screen.assert_role("textbox", "Your name");
+assert_has(&screen.html(), &["<h1>Sign up</h1>"]);
+```
+
+Press a button by its words (its text, `aria-label` or `name`):
+
+```rust
+let mut screen = Screen::new(Counter, (), &[]);
+screen.click("Add one");
+screen.assert_role("heading", "Count 1");
+```
+
+Fill a field, pick in a select and submit a form:
+
+```rust
+screen.type_in("name", "Ada");
+screen.pick("team", "Lions");
+screen.submit("Save");
+screen.assert_role("status", "Saved Ada for Lions");
+```
+
+Saved state: the device answers each script from the table it was given,
+and keeps every script the app runs, so a test can start from what was
+saved and check what is saved next:
+
+```rust
+const SAVED: &str = "localStorage.getItem('name')";
+let screen = Screen::new(SignUp, (), &[(SAVED.into(), "Ada".into())]);
+screen.assert_role("paragraph", "Welcome back, Ada");
+// ...after a submit:
+assert!(screen.ran("localStorage.setItem('name', 'Ada')"));
+```
+
+These come from the crate's own tests
+([`tests/screen.rs`](../../design_system/pretend_device/tests/screen.rs)).
 
 ### Playwright tests
 
