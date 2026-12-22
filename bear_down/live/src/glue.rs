@@ -19,6 +19,7 @@ use crate::crosscheck;
 use crate::format::{FORMAT, FeedState, Scoreboard as File};
 use crate::gate::{self, Keys, Limiter};
 use crate::routes::{self, Route, SECURITY_HEADERS};
+use crate::sample::{self, Kept, Samples};
 use crate::schedule;
 use crate::source::{self, Source, SourceError};
 
@@ -30,6 +31,13 @@ mod retired_oddsmaker;
 const BOARD: &str = "board";
 const BUDGET: &str = "budget";
 const SECOND_AT: &str = "second_at";
+/// The kept replies' index, the latest reply, and each status-change reply
+/// at `sample/<slot>` (`src/sample.rs`).
+const SAMPLES: &str = "samples";
+const SAMPLE_LATEST: &str = "sample/latest";
+const SAMPLE_SLOT: &str = "sample/";
+/// The var naming the one game day the replies are kept for; empty is off.
+const SAMPLE_DAY: &str = "RECORD_REPLY_DAY";
 /// The least time between two asks of the second source, in seconds, so a
 /// keyed free plan's limit holds whatever its seat is.
 const SECOND_EVERY: u64 = 60;
@@ -215,6 +223,13 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             // Per pass, so never a shared cache.
             from_board(&req, &env, "/serve", Some(token), "private, max-age=5").await
         }
+        Route::Samples => {
+            let header = req.headers().get("Authorization")?;
+            let Some(token) = pay_gate::bearer(header.as_deref()) else {
+                return site_only(&req, &env);
+            };
+            from_board(&req, &env, "/samples", Some(token), "no-store").await
+        }
         Route::OddsCurrent { team } => odds::serve_current(&req, &env, team).await,
         Route::OddsAt { team, inputs } => odds::serve_at(&req, &env, team, inputs).await,
         Route::Pass => mint_pass(req, &env).await,
@@ -270,15 +285,12 @@ fn seat_named(env: &Env, var_name: &str) -> Option<Box<dyn Source>> {
     source::named(&var(env, var_name), key)
 }
 
-/// Fetches one seat's reply and reads it.
+/// Fetches one seat's reply, as it came.
 #[expect(
     clippy::disallowed_methods,
     reason = "fetches live scores from the score seat's URL"
 )]
-async fn poll(
-    seat: &dyn Source,
-    now: u64,
-) -> std::result::Result<Vec<crate::format::Game>, SourceError> {
+async fn fetch_reply(seat: &dyn Source, now: u64) -> std::result::Result<String, SourceError> {
     let fail = |e: worker::Error| SourceError(e.to_string());
     let body = match seat.url(now) {
         None => seat.built_in().to_owned(),
@@ -298,7 +310,15 @@ async fn poll(
             res.text().await.map_err(fail)?
         }
     };
-    seat.parse(&body)
+    Ok(body)
+}
+
+/// Fetches one seat's reply and reads it.
+async fn poll(
+    seat: &dyn Source,
+    now: u64,
+) -> std::result::Result<Vec<crate::format::Game>, SourceError> {
+    seat.parse(&fetch_reply(seat, now).await?)
 }
 
 /// The one poller (decision 0015, point 2).
@@ -363,6 +383,75 @@ impl Scoreboard {
             serde_json::to_string(value).map_err(|e| worker::Error::RustError(e.to_string()))?;
         self.state.storage().put(key, text).await
     }
+
+    /// Keeps a real reply while the one-game-day switch is on
+    /// (`src/sample.rs`), and drops every kept reply once it is off. A
+    /// failure is only logged: keeping replies never stops the scores.
+    async fn sample(&self, seat: &dyn Source, body: Option<&str>, now: u64) {
+        let day = var(&self.env, SAMPLE_DAY);
+        let kept = if sample::on(&day, now) && seat.url(now).is_some() {
+            match body {
+                Some(body) => self.keep_sample(&day, body, now).await,
+                None => Ok(()),
+            }
+        } else {
+            self.drop_samples().await
+        };
+        if let Err(e) = kept {
+            console_log!("keeping the seat's reply failed: {e}");
+        }
+    }
+
+    async fn keep_sample(&self, day: &str, body: &str, now: u64) -> Result<()> {
+        let mut samples: Samples = self.load(SAMPLES).await?.unwrap_or_default();
+        if samples.day != day {
+            self.drop_samples().await?;
+        }
+        let Some(keep) = samples.keep(day, body, now) else {
+            return Ok(());
+        };
+        if let Some(slot) = keep.slot {
+            self.save(&format!("{SAMPLE_SLOT}{slot}"), &keep.latest)
+                .await?;
+        }
+        self.save(SAMPLE_LATEST, &keep.latest).await?;
+        self.save(SAMPLES, &samples).await
+    }
+
+    async fn drop_samples(&self) -> Result<()> {
+        let Some(samples) = self.load::<Samples>(SAMPLES).await? else {
+            return Ok(());
+        };
+        let storage = self.state.storage();
+        for slot in 0..samples.kept {
+            storage.delete(&format!("{SAMPLE_SLOT}{slot}")).await?;
+        }
+        storage.delete(SAMPLE_LATEST).await?;
+        storage.delete(SAMPLES).await?;
+        Ok(())
+    }
+
+    /// `/samples`: the kept replies while the switch is on, else 404.
+    async fn serve_samples(&self, now: u64) -> Result<Response> {
+        let day = var(&self.env, SAMPLE_DAY);
+        if !sample::on(&day, now) {
+            self.drop_samples().await?;
+            return Ok(Response::ok("not found")?.with_status(404));
+        }
+        let samples: Samples = self
+            .load::<Samples>(SAMPLES)
+            .await?
+            .filter(|s| s.day == day)
+            .unwrap_or_default();
+        let latest: Option<Kept> = self.load(SAMPLE_LATEST).await?;
+        let mut kept = Vec::with_capacity(samples.kept);
+        for slot in 0..samples.kept {
+            if let Some(k) = self.load::<Kept>(&format!("{SAMPLE_SLOT}{slot}")).await? {
+                kept.push(k);
+            }
+        }
+        Response::from_json(&sample::answer(&samples, latest.as_ref(), &kept))
+    }
 }
 
 impl DurableObject for Scoreboard {
@@ -395,6 +484,16 @@ impl DurableObject for Scoreboard {
             }
             return Response::ok("ok");
         }
+        if path == "/samples" {
+            let Some(token) = req.headers().get(PASS_HEADER)? else {
+                let docs = format!("{}/", var(&self.env, "ALLOWED_ORIGIN"));
+                return Ok(Response::ok(answer::site_only(&docs))?.with_status(403));
+            };
+            if let Some(refusal) = self.refuse(&token, now).await? {
+                return Ok(refusal);
+            }
+            return self.serve_samples(now).await;
+        }
         if let Some(token) = req.headers().get(PASS_HEADER)?
             && let Some(refusal) = self.refuse(&token, now).await?
         {
@@ -426,7 +525,9 @@ impl DurableObject for Scoreboard {
             return Response::ok("no source");
         };
         let previous: Option<File> = self.load(BOARD).await?;
-        let fetched = poll(seat.as_ref(), now).await;
+        let reply = fetch_reply(seat.as_ref(), now).await;
+        self.sample(seat.as_ref(), reply.as_deref().ok(), now).await;
+        let fetched = reply.and_then(|body| seat.parse(&body));
         if let Err(e) = &fetched {
             // The source's failure only: nothing about any fan.
             console_log!("{} poll failed: {e}", seat.seat());

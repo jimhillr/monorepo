@@ -20,6 +20,7 @@ pub mod odds;
 pub mod oddsmaker;
 pub mod record;
 pub mod routes;
+pub mod sample;
 pub mod schedule;
 pub mod source;
 pub mod time;

@@ -405,6 +405,17 @@ status = 403
 body_contains = "\"error\":\"site_only\""
 description = "A script without a site pass gets 403 site_only from the live Worker's gated address (cost decision 0005): the feed is never open."
 
+[[eval]]
+id = "live-samples-site-only"
+requirement = "BEAR-015"
+stages = ["cd"]
+kind = "http"
+path = "/v1/live/samples.json"
+deploy = "live"
+status = 403
+body_contains = "\"error\":\"site_only\""
+description = "The one-game-day real-reply route needs a site pass like the scores, on or off: BALLDONTLIE's replies are never an open feed (live/src/sample.rs, BEAR-T14)."
+
 # BEAR-013: The cheapest way to watch every game (freshness, phase 4 of
 # docs/plans/2026-12-cheapest-way-to-watch.md). `bear_down freshness`
 # writes /watch-freshness.json in each build (docs/watch-freshness-json.md);

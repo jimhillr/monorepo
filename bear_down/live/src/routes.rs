@@ -22,6 +22,10 @@ pub enum Route<'a> {
         team: Team,
         inputs: &'a str,
     },
+    /// `GET /v1/live/samples.json`: the score seat's real replies, kept while
+    /// the one-game-day switch `RECORD_REPLY_DAY` is on, for a valid site
+    /// pass only (`src/sample.rs`).
+    Samples,
     /// `POST /v1/pass`: a Turnstile token in, a 15-minute site pass out.
     Pass,
     /// `/livez`, `/readyz`, `/healthz`, `/startupz`.
@@ -75,6 +79,7 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
         path,
         "/live/scoreboard.json"
             | "/v1/live/scoreboard.json"
+            | "/v1/live/samples.json"
             | "/v1/pass"
             | "/livez"
             | "/readyz"
@@ -84,10 +89,15 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
             | "/version.json"
     );
     match (method, path) {
-        ("OPTIONS", "/live/scoreboard.json" | "/v1/live/scoreboard.json" | "/v1/pass") => {
-            Route::Preflight
-        }
+        (
+            "OPTIONS",
+            "/live/scoreboard.json"
+            | "/v1/live/scoreboard.json"
+            | "/v1/live/samples.json"
+            | "/v1/pass",
+        ) => Route::Preflight,
         ("GET" | "HEAD", "/v1/live/scoreboard.json") => Route::PassedScoreboard,
+        ("GET" | "HEAD", "/v1/live/samples.json") => Route::Samples,
         ("POST", "/v1/pass") => Route::Pass,
         ("GET" | "HEAD", "/live/scoreboard.json") => Route::Scoreboard,
         ("GET" | "HEAD", "/livez" | "/readyz" | "/healthz" | "/startupz") => Route::Health,
@@ -139,6 +149,12 @@ mod tests {
         assert_eq!(
             route("GET", "/v1/live/scoreboard.json"),
             Route::PassedScoreboard
+        );
+        assert_eq!(route("GET", "/v1/live/samples.json"), Route::Samples);
+        assert_eq!(route("OPTIONS", "/v1/live/samples.json"), Route::Preflight);
+        assert_eq!(
+            route("POST", "/v1/live/samples.json"),
+            Route::MethodNotAllowed
         );
         assert_eq!(route("POST", "/v1/pass"), Route::Pass);
         assert_eq!(route("GET", "/v1/pass"), Route::MethodNotAllowed);

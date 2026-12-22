@@ -47,6 +47,13 @@ LEGACY_OPEN = "false"
 # can't reach Containers yet ships the Worker without its Container and
 # with the seat "off" (standards/tasks/cloudflare-worker.toml, deploy).
 ODDS_SEAT = "container"
+# The one game day the Durable Object keeps BALLDONTLIE's real replies for,
+# `YYYY-MM-DD`, or "" for off (issue live-recorded-reply-fixture, Jim's
+# choice of 2026-12-22). On only from 10:00 UTC that day to 16:00 UTC the
+# next, so a day left here turns itself off; then every kept reply is
+# dropped. The site's pass reads them at GET /v1/live/samples.json
+# (src/sample.rs, threat model BEAR-T14). Set to the Sunday of week 17.
+RECORD_REPLY_DAY = "2026-12-27"
 
 # The scoreboard: one SQLite-backed Durable Object, free on Workers Free.
 [[durable_objects.bindings]]
