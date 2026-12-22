@@ -25,6 +25,7 @@ mod letters;
 pub mod routes;
 pub(crate) mod setup;
 mod sheets;
+mod split;
 mod tracings;
 mod views;
 
@@ -120,7 +121,9 @@ pub fn ExpertsAt(page: Page) -> Element {
                     }
                 }
             } else {
-                views::Shell { access: access.unwrap_or(Access::SignedOut), page, on_sign_in, on_sign_out }
+                split::ExpertsFrame {
+                    frame: split::Frame { access: access.unwrap_or(Access::SignedOut), page, on_sign_in, on_sign_out },
+                }
             }
         }
     }

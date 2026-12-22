@@ -37,3 +37,13 @@ run = [
   "cd ../blue_eel_bevy && mise run release:web",
   "mkdir -p public/bevy && cp ../blue_eel_bevy/dist/web/game.js ../blue_eel_bevy/dist/web/game_bg.wasm public/bevy/",
 ]
+
+# The experts' pages come in their own wasm file, fetched only when an adult
+# opens one (src/experts/split.rs, standards decision 0044 item 5), so a
+# learner's download leaves them out. `--wasm-split` splits the bundle at
+# the `experts-split` feature's lazy loader; `--debug-symbols=false` lets
+# wasm-opt strip the name section that splitting keeps until then (dx
+# defaults it to true, which left about 750 KB of names in the files).
+[tasks.release]
+description = "Release bundle into dist/, the experts' pages split out"
+run = "dx bundle --platform web --release --wasm-split --debug-symbols=false --features experts-split --out-dir dist"

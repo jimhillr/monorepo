@@ -27,6 +27,10 @@ qrcodegen = "1.8"
 # A signed consent form travels to the API Worker as base64 in JSON
 # (src/grants/consent_form.rs), as the Worker's own export does.
 base64 = "0.23"
+# Splits the experts' pages into their own wasm file (src/experts/split.rs,
+# standards decision 0044 item 5). Dioxus's own `wasm-split` feature would
+# split every route, so the app uses the splitter directly, for that one part.
+wasm_split = { package = "wasm-splitter", version = "0.7.10", optional = true }
 
 # Renders the app's pages to HTML: at release, into each page of the
 # bundle (src/prerender.rs), and in tests (src/render_tests.rs). Only on the
@@ -55,6 +59,9 @@ write-fonts = "0.56"
 [features]
 default = ["web"]
 web = []
+# The release build fetches the experts' pages from their own wasm file
+# (src/experts/split.rs); `dx bundle --wasm-split` must build it.
+experts-split = ["dep:wasm_split"]
 
 [profile]
 

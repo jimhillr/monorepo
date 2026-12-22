@@ -61,8 +61,7 @@ informs when they go on for everyone. Those flags need
      (user feedback phases 4 and 5), and Cedar (`auth_sdk/issues/cedar-3-blue-eel.md`).
 4. Cleanup and chores, last:
    [API folder name](blue-eel-api-folder-name.md),
-   [CSP without eval](blue-eel-csp-without-eval.md),
-   [experts' lazy bundle](blue-eel-experts-lazy-bundle.md), and the Spark
+   [CSP without eval](blue-eel-csp-without-eval.md), and the Spark
    Hill website's [requirements](website-requirements.md) and
    [evals](website-requirements-and-evals.md).
 
