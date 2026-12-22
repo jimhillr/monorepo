@@ -29,6 +29,9 @@ builds.
   past week, from what was known then. It can differ a little from what the
   site showed that week, for example after the Elo tuning or a fix to the
   explanations. The archive page says so in one line.
+  Since the record started (BEAR-016, 2026-12-13), a past week the record
+  holds also shows what the site published then, with the model version
+  (`archive/published.json`, [format](../rooting-json.md#the-archive)).
 - **Known then.** `Schedule::as_of(year, week)` clears every result from
   that week on and drops later playoff games, whose matchups would give
   the field away. It keeps betting lines only for that week and the next,

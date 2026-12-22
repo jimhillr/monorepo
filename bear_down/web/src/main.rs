@@ -14,6 +14,7 @@ use bear_down_core::kickoff;
 mod live;
 mod live_odds;
 mod odds;
+mod said_then;
 mod sitepass;
 mod teams;
 mod view;
@@ -241,9 +242,7 @@ fn App() -> Element {
             };
             rsx! {
                 div { class: "archived", role: "note",
-                    p {
-                        "You're looking at {label}, rebuilt with today's model from the results known before that week. It can differ a little from what this page showed then."
-                    }
+                    said_then::ArchivedNote { week, team: team() }
                     button { class: "back", onclick: move |_| showing.set(None), "Back to this week" }
                 }
                 {guide}

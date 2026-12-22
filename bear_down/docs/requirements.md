@@ -234,6 +234,10 @@ net is, including when the net is close to zero.
   line links to it. The odds stay calibrated: the backtest's calibration
   slope for playoff odds stays between 0.85 and 1.15 and its Brier score
   under 0.131 and the base rate's (`season_odds_do_not_get_worse`).
+  A past week in the archive, rebuilt with today's model, also shows what
+  the page published that week when the record holds it: the team's season
+  odds and each game's last win chance, with the model version that made
+  each.
 
 ## BEAR-017: A pick that rests on an assumption says so
 

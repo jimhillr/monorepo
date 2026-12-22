@@ -124,3 +124,57 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await expect(picker(page)).toHaveCount(0);
   });
 });
+
+/**
+ * "We said then" (BEAR-016): a recorded week shows what the page published
+ * beside the rebuilt guide, from archive/published.json; a week from before
+ * the record keeps the note alone.
+ */
+test.describe('What the page said then @req:BEAR-016', () => {
+  const published = {
+    weeks: [
+      {
+        season: 2026,
+        week: 11,
+        published_at: '2026-11-17T06:00:00Z',
+        model: '2026-11-15',
+        teams: { CHI: { playoffs: 0.41, champion: 0.031 }, GB: { playoffs: 0.8, champion: 0.1 } },
+        games: [
+          { id: '2026_11_CHI_GB', away: 'CHI', home: 'GB', home_win_probability: 0.62, odds_source: 'line', published_at: '2026-11-17T06:00:00Z', model: '2026-11-15' },
+          { id: '2026_11_DET_MIN', away: 'DET', home: 'MIN', home_win_probability: 0.3, odds_source: 'elo', published_at: '2026-11-20T06:00:00Z', model: '2026-11-19' },
+        ],
+      },
+    ],
+  };
+
+  test('a recorded week shows the odds published then, with their model', async ({ page }, info) => {
+    await stubTelemetry(page);
+    await stubArchive(page, [10, 11]);
+    await page.route('**/archive/published.json', (route) => route.fulfill({ json: published }));
+    await page.goto('/?arm=a');
+    await picker(page).selectOption({ label: 'Week 11, 2026 season' });
+    const note = page.getByRole('note');
+    await expect(note).toContainText("rebuilt with today's model");
+    await expect(note).toContainText('We said then: Bears: 41% to make the playoffs, 3.1% to win the Super Bowl.');
+    await expect(note).toContainText('Published 2026-11-17 06:00 UTC by model 2026-11-15.');
+    await note.getByText("Each game's win chance then (2)").click();
+    await expect(note.locator('li')).toHaveText(['Packers 62% to beat the Bears', 'Lions 70% to beat the Vikings (model 2026-11-19)']);
+    await info.attach('said-then-phone', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+
+    await picker(page).selectOption({ label: 'Week 10, 2026 season' });
+    await expect(page.locator('.bears .week')).toHaveText('Week 10, 2026 season');
+    await expect(note).toContainText("rebuilt with today's model");
+    await expect(note.locator('.said-then')).toHaveCount(0);
+  });
+
+  test('without the file every week keeps the note alone', async ({ page }) => {
+    await stubTelemetry(page);
+    await stubArchive(page, [11]);
+    await page.route('**/archive/published.json', (route) => route.fulfill({ status: 404, body: 'Not found' }));
+    await page.goto('/?arm=a');
+    await picker(page).selectOption({ label: 'Week 11, 2026 season' });
+    await expect(page.locator('.bears .week')).toHaveText('Week 11, 2026 season');
+    await expect(page.getByRole('note')).toContainText("rebuilt with today's model");
+    await expect(page.locator('.said-then')).toHaveCount(0);
+  });
+});

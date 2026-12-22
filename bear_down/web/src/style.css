@@ -585,6 +585,11 @@ main {
   justify-content: space-between;
 }
 .archived p { flex: 1 1 280px; margin: 0; }
+.archived-text { display: grid; flex: 1 1 280px; gap: var(--ds-space-2); }
+.said-then { border-top: var(--ds-border-width) solid var(--ds-color-border); padding-top: var(--ds-space-2); }
+.said-then-stamp { color: var(--ds-color-text-muted); }
+.said-then summary { cursor: pointer; font-weight: var(--ds-weight-strong); line-height: var(--ds-target-min); min-height: var(--ds-target-min); }
+.said-then ul { margin: var(--ds-space-1) 0 0; padding-left: 1.25em; }
 .back {
   background: var(--ds-color-surface-raised);
   border: var(--ds-border-width) solid var(--ds-color-border-strong);

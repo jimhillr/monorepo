@@ -254,7 +254,8 @@ file in [`../../issues/`](../../issues/).
    Follow-ups are issue files: the section in the prerendered page
    (`record-in-prerender`, done 2026-12-21: How it works is its own
    prerendered page, `/how-it-works`), the published odds on past weeks
-   (`archive-shows-published-odds`) and a check that no build goes
+   (`archive-shows-published-odds`, done 2026-12-21: `archive/published.json`
+   and "We said then" on a past week) and a check that no build goes
    unrecorded (done 2026-12-21: `health` in `record.json` and the `cd` eval
    `live-record-keeps-up`; the page's line and Elo split is
    `record-page-splits-line-and-elo`).

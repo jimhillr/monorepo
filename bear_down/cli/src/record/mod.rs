@@ -4,10 +4,14 @@
 //! accurate is this?" section.
 //!
 //! Usage: `bear_down record score --entries <path or URL> --out <path>
-//! [--games <path or URL>] [--backtest <path>] [--live <path or URL>]`.
+//! [--games <path or URL>] [--backtest <path>] [--live <path or URL>]
+//! [--published <path>]`.
 //! With `--live`, the guide the site shows before this deploy, it checks
-//! the recorder kept that build (`health` in `record.json`). It logs, per
-//! build, what moved its odds from the build before: a model change, a simulator
+//! the recorder kept that build (`health` in `record.json`).
+//! `--published` also writes `archive/published.json`, what the site
+//! published for each recorded week, for the archive's "We said then"
+//! ([`published`]). It logs, per build, what
+//! moved its odds from the build before: a model change, a simulator
 //! change, a different simulation count or the schedule (decision 0019
 //! point 3). The live Worker keeps the record in Bear Down's own D1
 //! database (decision 0016); the deploy reads it with `wrangler d1 execute
@@ -19,6 +23,7 @@
 //! Formats: `docs/rooting-json.md`, "The record".
 
 pub mod health;
+pub mod published;
 pub mod report;
 
 use std::time::SystemTime;
@@ -34,6 +39,7 @@ pub struct Args {
     out: String,
     games: String,
     backtest: String,
+    published: Option<String>,
     /// The `rooting.json` the site shows before this deploy, path or URL,
     /// for the health check; `None` skips it.
     live: Option<String>,
@@ -43,7 +49,7 @@ pub struct Args {
 pub const DEFAULT_BACKTEST: &str = "docs/model-scorecard.json";
 
 fn usage() -> String {
-    "usage: bear_down record score --entries <path or URL> --out <path> [--games <path or URL>] [--backtest <path>] [--live <rooting.json path or URL>]"
+    "usage: bear_down record score --entries <path or URL> --out <path> [--games <path or URL>] [--backtest <path>] [--live <rooting.json path or URL>] [--published <path>]"
         .to_string()
 }
 
@@ -56,6 +62,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
     let mut out = None;
     let mut games = crate::GAMES_URL.to_string();
     let mut backtest = DEFAULT_BACKTEST.to_string();
+    let mut published = None;
     let mut live = None;
     while let Some(arg) = args.next() {
         let mut value = || args.next().with_context(|| format!("{arg} needs a value"));
@@ -64,6 +71,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
             "--out" => out = Some(value()?),
             "--games" => games = value()?,
             "--backtest" => backtest = value()?,
+            "--published" => published = Some(value()?),
             "--live" => live = Some(value()?),
             other => bail!("unknown argument {other:?}\n{}", usage()),
         }
@@ -73,6 +81,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
         out: out.with_context(usage)?,
         games,
         backtest,
+        published,
         live,
     })
 }
@@ -120,6 +129,16 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     }
     let generated_at = crate::rfc3339(SystemTime::now());
     let entries = read_entries(&args.entries);
+    if let Some(path) = &args.published {
+        // Without a record every week keeps the archive's own note.
+        let weeks = entries
+            .as_deref()
+            .map(published::weeks)
+            .unwrap_or(published::Published { weeks: Vec::new() });
+        std::fs::write(path, serde_json::to_string(&weeks)?)
+            .with_context(|| format!("couldn't write {path}"))?;
+        eprintln!("bear_down: wrote {path} ({} weeks)", weeks.weeks.len());
+    }
     let mut report = match &entries {
         Ok(entries) => report::score(entries, &schedule, backtest, generated_at.clone()),
         Err(error) => {
@@ -187,8 +206,22 @@ mod tests {
                 out: "o.json".into(),
                 games: "g.csv".into(),
                 backtest: DEFAULT_BACKTEST.into(),
+                published: None,
                 live: None,
             })
+        );
+        assert_eq!(
+            args(&[
+                "score",
+                "--entries",
+                "e",
+                "--out",
+                "o",
+                "--published",
+                "p.json"
+            ])
+            .map(|a| a.published),
+            Ok(Some("p.json".into()))
         );
         assert_eq!(
             args(&[
@@ -229,6 +262,7 @@ mod tests {
                 out: out.display().to_string(),
                 games: "../core/fixtures/seasons.csv".to_string(),
                 backtest: "../docs/model-scorecard.json".to_string(),
+                published: Some(dir.join("published.json").display().to_string()),
                 live: None,
             })
         };
@@ -242,6 +276,11 @@ mod tests {
             serde_json::from_str(&written).unwrap_or_else(|error| panic!("{error}"));
         assert!(report.error.is_some());
         assert_eq!(report.started, None);
+        let published = std::fs::read_to_string(dir.join("published.json")).unwrap_or_default();
+        assert_eq!(
+            published, r#"{"weeks":[]}"#,
+            "every week keeps today's note"
+        );
         assert_eq!(
             (report.health.ok, report.health.recording),
             (false, health::Recording::Unread)

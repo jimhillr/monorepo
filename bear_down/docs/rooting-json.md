@@ -267,6 +267,19 @@ The site also serves past weeks' guides for the archive
   The page reads it (`ArchiveIndex` in `web/src/data.rs`), lists the weeks
   newest first without the current one, and shows no picker when the file
   is missing or isn't valid.
+- `archive/published.json`: what the site published for each past
+  regular-season week the [record](#the-record) holds, so a rebuilt week can
+  show "We said then" beside it (BEAR-016). `weeks` holds, oldest first,
+  `season`, `week`, `published_at` and `model` of the week's first recorded
+  build, `teams` (every team's `playoffs` and `champion` odds in that
+  build, as the record scores them) and `games` (`id`, `away`, `home`,
+  `home_win_probability`, `odds_source`, and the `published_at` and `model`
+  of the last build that showed the game before kickoff). Weeks from before
+  the record started and playoff rounds aren't there; without the record
+  (a PR's build, or D1 not answering) the file is `{"weeks":[]}`. The page
+  reads it in `web/src/said_then.rs` and, for a week it lists, shows the
+  team's odds and each game's win chance then, naming the model; any other
+  week keeps the "rebuilt with today's model" note alone.
 
 `bear_down --teams-dir <site>/teams --archive <site>/archive` writes them
 on every deploy, into the bundled site, simulating each week once for all
@@ -275,6 +288,8 @@ weeks not there yet):
 a file for each team and each regular-season week of the latest season whose games have all
 been played, oldest first in the index. The week the live guide shows still
 has games left, so it is never there, and playoff rounds are left out.
+`bear_down record score --published <site>/archive/published.json`, the
+same run that scores the record, writes `published.json` (`cli/src/record/published.rs`).
 
 ## Running the CLI
 

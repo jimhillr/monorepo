@@ -114,7 +114,9 @@ fi
 # The published record (BEAR-016, decision 0016): every build the site
 # showed, which the live Worker keeps in Bear Down's own D1 database, read
 # with the deploy's own Cloudflare token (never served to anyone) and scored
-# into record.json for "How accurate is this?". Without the token (a PR's
+# into record.json for "How accurate is this?", and what each past week
+# published into archive/published.json for the archive's "We said then"
+# (docs/rooting-json.md, "The archive"). Without the token (a PR's
 # ci, a local build) or when D1 doesn't answer, record.json says so and the
 # build goes on.
 mkdir -p target
@@ -126,9 +128,11 @@ if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
 fi
 # --live is the guide the site shows before this deploy: record.json's
 # `health` says whether the recorder kept it (the cd eval
-# live-record-keeps-up), so a recorder that stopped shows red.
+# live-record-keeps-up), so a recorder that stopped shows red. --published
+# writes what the site said each recorded week, for the archive's "We said then".
 "$cli" record score --entries target/record-d1.json --out "$site/record.json" \\
-  --live "${DEPLOY_URL:-https://bear-down.jimhillr.com}/rooting.json"
+  --live "${DEPLOY_URL:-https://bear-down.jimhillr.com}/rooting.json" \\
+  --published "$site/archive/published.json"
 # The guide into index.html, and each of the app's other places (schedule,
 # watch, how it works with the record just scored) into a page of its own
 # (decision 0021 step 5).

@@ -510,6 +510,22 @@ grep = "How accurate is this"
 description = "How it works shows what the model uses and can't see, the record and the 2005 to 2025 tables, and the guide's footer and the menu link to it."
 
 [[eval]]
+id = "archive-said-then"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "playwright"
+grep = "What the page said then"
+description = "A past week the record holds shows what the page published then (the team's season odds and each game's win chance, with the model version) beside the rebuilt guide; a week from before the record keeps the note alone."
+
+[[eval]]
+id = "archive-published-weeks"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "season_odds_come_from_the_weeks_first_build_and_games_from_their_last"
+description = "archive/published.json takes each week's season odds from its first recorded build and each game's last chance before kickoff, with the model that made it."
+
+[[eval]]
 id = "live-record-json"
 requirement = "BEAR-016"
 stages = ["cd"]
