@@ -134,8 +134,9 @@ pub fn WatchView(
                 .collect()
         })
         .unwrap_or_default();
-    // Flex risk (phase 5): the expected cost, each likely move with its
-    // game, and the plan that covers them now.
+    // Flex risk (phase 5): how many games could move and the most that
+    // would cost, each move with its odds,
+    // and the plan that covers them now.
     let flex_text = flex_line(&plan);
     let flex_games: Vec<(String, String)> = plan
         .flex

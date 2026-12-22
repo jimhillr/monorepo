@@ -142,16 +142,20 @@ first. The Rust types are in `cli/src/watch.rs`.
     before it was added.
   - `flex`: on the cheapest plan only, what flexes could add (phase 5 of
     the plan): the league moving a Sunday afternoon game to Sunday,
-    Monday or Thursday night, and so to NBC, ESPN or Prime Video.
+    Monday or Thursday night, and so to NBC, ESPN or Prime Video, or a
+    night game out to a Sunday afternoon on CBS or FOX to make room.
     `expected_cents` is the sum over every game and window of the chance
     times what reacting would add to the plan (a move that would save money
-    counts as nothing). `games` lists each move over a 10% chance that
-    adds something, most likely first, with `id` (in `games`), `window`
-    (`SNF`, `MNF` or `TNF`), `outlet`, `gameday` (the day it would be
-    played), `chance` (0 to 1, two places) and `added_cents`. `robust` is
-    the plan that covers those moves up front, with `total_cents` and
-    `subscriptions` (a game id ending `@TNF`, `@SNF` or `@MNF` is that game
-    if it moves), or null unless it costs at most twice `expected_cents`
+    counts as nothing). `games` lists each move over a 5% chance (1 in 20) that
+    adds something or that the plan as bought would no longer show, most
+    likely first, with `id` (in `games`), `window` (`SNF`, `MNF` or `TNF`,
+    or `SUN` for a move out to a Sunday afternoon), `outlet`, `gameday`
+    (the day it would be played), `chance` (0 to 1, two places),
+    `added_cents` and `lost` (true when the plan as bought wouldn't show
+    it; missing in files written before it was added). `robust` is the
+    plan that covers those moves up front, with `total_cents` and
+    `subscriptions` (a game id ending `@TNF`, `@SNF`, `@MNF` or `@SUN` is
+    that game if it moves), or null unless it costs at most twice `expected_cents`
     more. `seasons` are the seasons the model learned from. Missing until
     `data/flex/seasons.toml` marks at least three seasons complete, and in
     files written before it was added.

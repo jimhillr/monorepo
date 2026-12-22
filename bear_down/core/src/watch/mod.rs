@@ -21,11 +21,14 @@ pub use choices::{Choices, MAX_OFFERS, RUNNER_UP_WITHIN_CENTS, choices};
 pub use cover::{FanMarket, is_free, shows};
 pub use deals::{Deal, StaleDeal, parse_deals, stale_deals};
 pub use flex::{
-    Candidate, Flex, FlexModel, HeldOut, MAX_CHANCE, MIN_COMPLETE_SEASONS, STAKES_EDGES,
-    STAKES_WEEKS_AHEAD, Window, candidates, fit, held_out, parse_complete_seasons, parse_history,
-    simulated_playoff_odds, stakes_bin,
+    Candidate, Flex, FlexModel, HeldOut, HeldOutScores, MAX_CHANCE, MIN_COMPLETE_SEASONS,
+    STAKES_EDGES, STAKES_WEEKS_AHEAD, Window, candidates, fit, held_out, parse_complete_seasons,
+    parse_history, rule_network, simulated_playoff_odds, stakes_bin,
 };
-pub use flex_risk::{FanGames, FlexRisk, GameRisk, RobustPlan, WARN_ABOVE, flex_risk, moved_date};
+pub use flex_risk::{
+    FanGames, FlexRisk, GameRisk, RobustPlan, WARN_ABOVE, flex_risk, moved_date, plan_shows,
+    sunday_of,
+};
 pub use freshness::{Freshness, MAX_PRICE_AGE_DAYS, PRESEASON_DAYS, StaleOffer, freshness};
 pub use markets::{Market, parse_markets};
 pub use offers::{Offer, Period, parse_offers};

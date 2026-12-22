@@ -1,9 +1,10 @@
 //! Flex risk (phase 5 of `docs/plans/2026-12-cheapest-way-to-watch.md`):
 //! the chance the league moves a Sunday afternoon game into a night
-//! window, and so to another outlet, learned from past flexes.
+//! window, or a night game out of its window to a Sunday afternoon to make
+//! room, and so to another outlet, learned from past flexes.
 //!
 //! The model is the plan's first step: a base rate for each window and
-//! band of weeks, times a stakes factor for how much the game matters,
+//! band of weeks, each way, times a stakes factor for how much the game matters,
 //! measured as the smaller of the two teams' playoff odds two weeks ahead
 //! (about when a flex is announced). It learns only from seasons that
 //! `data/flex/seasons.toml` marks complete, and is scored on held-out
@@ -18,10 +19,10 @@ use serde::Deserialize;
 use super::outlet::{Outlet, Weekday, weekday};
 use crate::elo::EloParams;
 use crate::error::Error;
-use crate::games::{Date, GameType, Schedule};
+use crate::games::{Date, Game, GameType, Schedule};
 use crate::market::market_ratings;
 use crate::sim::{SimConfig, simulate};
-use crate::standings::Team;
+use crate::standings::{Conference, Team};
 
 /// The fewest complete seasons the guide needs before it shows a flex
 /// estimate: fewer, and the base rates are mostly noise.
@@ -81,6 +82,23 @@ impl Window {
             Window::SundayNight => Outlet::Nbc,
             Window::MondayNight => Outlet::Espn,
             Window::ThursdayNight => Outlet::Prime,
+        }
+    }
+
+    /// The night window `game` is scheduled in, the one it could be flexed
+    /// out of: Sunday night, Monday night, or Thursday night other than
+    /// Thanksgiving (NBC's, never flexed). `None` for any other slot or a
+    /// game with no kickoff time.
+    #[must_use]
+    pub fn of(game: &Game) -> Option<Window> {
+        let hour = game.gametime?.hour;
+        let day = game.gameday;
+        let thanksgiving = day.month == 11 && (22..=28).contains(&day.day);
+        match weekday(day) {
+            Weekday::Sunday if hour >= 18 => Some(Window::SundayNight),
+            Weekday::Monday => Some(Window::MondayNight),
+            Weekday::Thursday if hour >= 18 && !thanksgiving => Some(Window::ThursdayNight),
+            _ => None,
         }
     }
 
@@ -181,6 +199,12 @@ pub struct Flex {
     pub source: String,
     /// When the row was last checked, `YYYY-MM-DD`.
     pub checked: String,
+    /// The game the flex took the place of, the one moved out of the
+    /// window, when the source names it (every complete season does).
+    pub replaced: Option<String>,
+    /// The network the replaced game moved to, a Sunday afternoon on `CBS`
+    /// or `FOX`.
+    pub replaced_to: Option<Outlet>,
 }
 
 /// Parses and checks `history.csv`: a known window the game could be
@@ -205,6 +229,16 @@ pub fn parse_history(text: &str) -> Result<Vec<Flex>, String> {
         }
         if !matches!(row.from, Outlet::Cbs | Outlet::Fox) {
             return Err(format!("{id}: from must be CBS or FOX"));
+        }
+        match (&row.replaced, row.replaced_to) {
+            (None, None) => {}
+            (Some(replaced), Some(Outlet::Cbs | Outlet::Fox))
+                if replaced.starts_with(&format!("{}_{:02}_", row.season, row.week)) => {}
+            _ => {
+                return Err(format!(
+                    "{id}: replaced needs a game that week and CBS or FOX"
+                ));
+            }
         }
         if !row.source.starts_with("http") {
             return Err(format!("{id}: no source"));
@@ -255,6 +289,10 @@ pub struct Candidate {
     /// The smaller of the two teams' playoff odds [`STAKES_WEEKS_AHEAD`]
     /// weeks before.
     pub stakes: f64,
+    /// `None` for a Sunday afternoon game, which could be flexed into a
+    /// night window; the window for a game scheduled in one, which could be
+    /// flexed out of it.
+    pub scheduled: Option<Window>,
 }
 
 /// The bin `stakes` falls in.
@@ -271,6 +309,15 @@ pub struct FlexModel {
     pub base: HashMap<(Window, u8), f64>,
     /// How much likelier than the base rate a game in each stakes bin is.
     pub factor: [f64; 4],
+    /// The share of games scheduled in each window, by band of weeks, that
+    /// were flexed out of it to a Sunday afternoon.
+    pub out_base: HashMap<(Window, u8), f64>,
+    /// How much likelier than `out_base` a scheduled game in each stakes
+    /// bin is to be flexed out (low stakes, likelier).
+    pub out_factor: [f64; 4],
+    /// The share of games flexed out that went to the other network than
+    /// the Sunday afternoon rule says ([`rule_network`]).
+    pub out_cross: f64,
     /// The seasons it learned from.
     pub seasons: Vec<u16>,
 }
@@ -295,35 +342,42 @@ impl FlexModel {
             .and_then(|band| self.base.get(&(window, band)).copied())
             .unwrap_or(0.0)
     }
+
+    /// The chance a game scheduled in `window` in `week` with `stakes` is
+    /// flexed out of it to a Sunday afternoon.
+    #[must_use]
+    pub fn chance_out(&self, window: Window, week: u8, stakes: f64) -> f64 {
+        (self.out_base_rate(window, week) * self.out_factor[stakes_bin(stakes)]).min(MAX_CHANCE)
+    }
+
+    /// [`FlexModel::chance_out`] with the stakes factor left out.
+    #[must_use]
+    pub fn out_base_rate(&self, window: Window, week: u8) -> f64 {
+        window
+            .band(week)
+            .and_then(|band| self.out_base.get(&(window, band)).copied())
+            .unwrap_or(0.0)
+    }
 }
 
-/// Fits the model on `seasons`: base rates from the flexes in `history`
-/// over the `candidates` of those seasons, then a stakes factor for each
-/// bin, the flexes seen over those expected from the base rate, each with
-/// one flex of prior weight so a thin bin stays near 1.
-#[must_use]
-pub fn fit(history: &[Flex], candidates: &[Candidate], seasons: &[u16]) -> FlexModel {
-    let flexed: HashMap<&str, Window> = history
-        .iter()
-        .filter(|flex| seasons.contains(&flex.season))
-        .map(|flex| (flex.game_id.as_str(), flex.to))
-        .collect();
-    let used: Vec<&Candidate> = candidates
-        .iter()
-        .filter(|candidate| seasons.contains(&candidate.season))
-        .collect();
+/// Base rates by window and band, then a stakes factor for each bin: the
+/// hits seen over those the base rate expects, each with one hit of prior
+/// weight so a thin bin stays near 1. `windows` lists the windows each
+/// candidate could go to, `hit` whether it went to that one.
+fn rates_and_factor(
+    used: &[&Candidate],
+    windows: impl Fn(&Candidate) -> Vec<Window>,
+    hit: impl Fn(&Candidate, Window) -> bool,
+) -> (HashMap<(Window, u8), f64>, [f64; 4]) {
     let mut counts: HashMap<(Window, u8), (f64, f64)> = HashMap::new();
-    for candidate in &used {
-        for window in Window::ALL {
+    for candidate in used {
+        for window in windows(candidate) {
             let Some(band) = window.band(candidate.week) else {
                 continue;
             };
-            if candidate.season < window.since() {
-                continue;
-            }
             let entry = counts.entry((window, band)).or_default();
             entry.1 += 1.0;
-            if flexed.get(candidate.game_id.as_str()) == Some(&window) {
+            if hit(candidate, window) {
                 entry.0 += 1.0;
             }
         }
@@ -334,24 +388,100 @@ pub fn fit(history: &[Flex], candidates: &[Candidate], seasons: &[u16]) -> FlexM
         .collect();
     let mut seen = [0.0; 4];
     let mut expected = [0.0; 4];
-    for candidate in &used {
+    for candidate in used {
         let bin = stakes_bin(candidate.stakes);
-        for window in Window::ALL {
-            if candidate.season < window.since() {
-                continue;
-            }
+        for window in windows(candidate) {
             if let Some(band) = window.band(candidate.week) {
                 expected[bin] += base.get(&(window, band)).copied().unwrap_or(0.0);
+                if hit(candidate, window) {
+                    seen[bin] += 1.0;
+                }
             }
-        }
-        if flexed.contains_key(candidate.game_id.as_str()) {
-            seen[bin] += 1.0;
         }
     }
     let factor = std::array::from_fn(|bin| (seen[bin] + 1.0) / (expected[bin] + 1.0));
+    (base, factor)
+}
+
+/// The windows a Sunday afternoon candidate could be flexed into that
+/// season, or the one a scheduled night game could be flexed out of.
+fn could_go(candidate: &Candidate, out: bool) -> Vec<Window> {
+    match (candidate.scheduled, out) {
+        (None, false) => Window::ALL
+            .into_iter()
+            .filter(|window| candidate.season >= window.since())
+            .collect(),
+        (Some(window), true) if candidate.season >= window.since() => vec![window],
+        _ => Vec::new(),
+    }
+}
+
+/// The network a Sunday afternoon game goes to by the league's rule: CBS
+/// when the road team `away` is in the AFC, FOX when it is in the NFC.
+#[must_use]
+pub fn rule_network(away: &str) -> Option<Outlet> {
+    Some(match Team::from_abbr(away)?.conference() {
+        Conference::Afc => Outlet::Cbs,
+        Conference::Nfc => Outlet::Fox,
+    })
+}
+
+/// The share of the replaced games of `seasons` that went to the other
+/// network than [`rule_network`] says, 0 when none are known.
+fn cross_share(history: &[Flex], seasons: &[u16]) -> f64 {
+    let (mut cross, mut known) = (0_u32, 0_u32);
+    for flex in history.iter().filter(|flex| seasons.contains(&flex.season)) {
+        let (Some(id), Some(to)) = (&flex.replaced, flex.replaced_to) else {
+            continue;
+        };
+        let Some(rule) = id.split('_').nth(2).and_then(rule_network) else {
+            continue;
+        };
+        known += 1;
+        cross += u32::from(rule != to);
+    }
+    if known == 0 {
+        0.0
+    } else {
+        f64::from(cross) / f64::from(known)
+    }
+}
+
+/// Fits the model on `seasons`. Into a window: base rates from the flexes
+/// in `history` over the Sunday afternoon `candidates` of those seasons,
+/// then a stakes factor for each bin. Out of a window: the same over the
+/// candidates scheduled in a night window, from the games each flex
+/// replaced.
+#[must_use]
+pub fn fit(history: &[Flex], candidates: &[Candidate], seasons: &[u16]) -> FlexModel {
+    let in_seasons = history.iter().filter(|flex| seasons.contains(&flex.season));
+    let flexed: HashMap<&str, Window> = in_seasons
+        .clone()
+        .map(|flex| (flex.game_id.as_str(), flex.to))
+        .collect();
+    let replaced: HashSet<&str> = in_seasons
+        .filter_map(|flex| flex.replaced.as_deref())
+        .collect();
+    let used: Vec<&Candidate> = candidates
+        .iter()
+        .filter(|candidate| seasons.contains(&candidate.season))
+        .collect();
+    let (base, factor) = rates_and_factor(
+        &used,
+        |candidate| could_go(candidate, false),
+        |candidate, window| flexed.get(candidate.game_id.as_str()) == Some(&window),
+    );
+    let (out_base, out_factor) = rates_and_factor(
+        &used,
+        |candidate| could_go(candidate, true),
+        |candidate, _| replaced.contains(candidate.game_id.as_str()),
+    );
     FlexModel {
         base,
         factor,
+        out_base,
+        out_factor,
+        out_cross: cross_share(history, seasons),
         seasons: seasons.to_vec(),
     }
 }
@@ -367,50 +497,92 @@ pub struct HeldOut {
     pub base_rate: f64,
 }
 
+/// Brier scores on held-out seasons, into night windows and out of them.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HeldOutScores {
+    /// Sunday afternoon games and the windows they could go to.
+    pub into: HeldOut,
+    /// Night games and the window they could leave.
+    pub out: HeldOut,
+}
+
+#[derive(Default)]
+struct Sums {
+    scored: usize,
+    model: f64,
+    base: f64,
+}
+
+impl Sums {
+    fn add(&mut self, said: f64, base: f64, happened: bool) {
+        let happened = if happened { 1.0 } else { 0.0 };
+        self.model += (said - happened) * (said - happened);
+        self.base += (base - happened) * (base - happened);
+        self.scored += 1;
+    }
+
+    fn scores(&self) -> HeldOut {
+        let count = f64::from(u32::try_from(self.scored).unwrap_or(u32::MAX)).max(1.0);
+        HeldOut {
+            scored: self.scored,
+            model: self.model / count,
+            base_rate: self.base / count,
+        }
+    }
+}
+
 /// Scores each of `seasons` after the first two with a model fitted on the
 /// seasons before it, as `docs/elo-tuning.md` checks Elo: every candidate
-/// and window it could go to, against whether it went.
+/// and window it could go to (or leave), against whether it did.
 #[must_use]
-pub fn held_out(history: &[Flex], candidates: &[Candidate], seasons: &[u16]) -> HeldOut {
+pub fn held_out(history: &[Flex], candidates: &[Candidate], seasons: &[u16]) -> HeldOutScores {
     let flexed: HashMap<&str, Window> = history
         .iter()
         .map(|flex| (flex.game_id.as_str(), flex.to))
         .collect();
-    let (mut scored, mut model_sum, mut base_sum) = (0, 0.0, 0.0);
+    let replaced: HashSet<&str> = history
+        .iter()
+        .filter_map(|flex| flex.replaced.as_deref())
+        .collect();
+    let (mut into, mut out) = (Sums::default(), Sums::default());
     for (index, &season) in seasons.iter().enumerate().skip(2) {
         let model = fit(history, candidates, &seasons[..index]);
         for candidate in candidates.iter().filter(|c| c.season == season) {
-            for window in Window::ALL {
-                if season < window.since() || window.band(candidate.week).is_none() {
-                    continue;
+            let (week, stakes) = (candidate.week, candidate.stakes);
+            for window in could_go(candidate, false) {
+                if window.band(week).is_some() {
+                    into.add(
+                        model.chance(window, week, stakes),
+                        model.base_rate(window, week),
+                        flexed.get(candidate.game_id.as_str()) == Some(&window),
+                    );
                 }
-                let happened = if flexed.get(candidate.game_id.as_str()) == Some(&window) {
-                    1.0
-                } else {
-                    0.0
-                };
-                let said = model.chance(window, candidate.week, candidate.stakes);
-                let base = model.base_rate(window, candidate.week);
-                model_sum += (said - happened) * (said - happened);
-                base_sum += (base - happened) * (base - happened);
-                scored += 1;
+            }
+            for window in could_go(candidate, true) {
+                if window.band(week).is_some() {
+                    out.add(
+                        model.chance_out(window, week, stakes),
+                        model.out_base_rate(window, week),
+                        replaced.contains(candidate.game_id.as_str()),
+                    );
+                }
             }
         }
     }
-    let count = f64::from(u32::try_from(scored).unwrap_or(u32::MAX)).max(1.0);
-    HeldOut {
-        scored,
-        model: model_sum / count,
-        base_rate: base_sum / count,
+    HeldOutScores {
+        into: into.scores(),
+        out: out.scores(),
     }
 }
 
-/// Every Sunday regular-season game of `seasons` in a week some window can
-/// be flexed into, with its stakes from `playoff_odds(season, week)`: each
-/// team's playoff odds as they stood before that week (the caller runs the
-/// simulator). Games are as the schedule ended up, so a flexed-in game is
-/// a Sunday game, and the game it replaced counts as one too; a game
-/// flexed to Monday or Thursday night (from `history`) is added back.
+/// Every regular-season game of `seasons` in a week some window can be
+/// flexed into or out of, with its stakes from `playoff_odds(season,
+/// week)`: each team's playoff odds as they stood before that week (the
+/// caller runs the simulator). Games are as the schedule ended up, so each
+/// flex in `history` is put back where it was scheduled: the flexed game
+/// as a Sunday afternoon game, the game it replaced in the night window.
+/// Every other game is a Sunday afternoon one, or scheduled in the night
+/// window its slot is in ([`Window::of`]).
 ///
 /// # Errors
 ///
@@ -423,6 +595,20 @@ pub fn candidates<E>(
 ) -> Result<Vec<Candidate>, E> {
     let first = Window::ALL.iter().map(|w| w.weeks().0).min().unwrap_or(1);
     let last = Window::ALL.iter().map(|w| w.weeks().1).max().unwrap_or(17);
+    let flexed: HashSet<&str> = history.iter().map(|flex| flex.game_id.as_str()).collect();
+    let replaced: HashMap<&str, Window> = history
+        .iter()
+        .filter_map(|flex| Some((flex.replaced.as_deref()?, flex.to)))
+        .collect();
+    let scheduled = |game: &Game| {
+        if flexed.contains(game.id.as_str()) {
+            None
+        } else if let Some(&window) = replaced.get(game.id.as_str()) {
+            Some(window)
+        } else {
+            Window::of(game)
+        }
+    };
     let mut all = Vec::new();
     for &year in seasons {
         let Some(season) = schedule.season(year) else {
@@ -437,7 +623,8 @@ pub fn candidates<E>(
                 .filter(|game| game.week == week && game.game_type == GameType::Regular)
                 .filter(|game| {
                     weekday(game.gameday) == Weekday::Sunday
-                        || history.iter().any(|flex| flex.game_id == game.id)
+                        || flexed.contains(game.id.as_str())
+                        || scheduled(game).is_some()
                 })
                 .collect();
             if games.is_empty() {
@@ -450,6 +637,7 @@ pub fn candidates<E>(
                 week,
                 game_id: game.id.clone(),
                 stakes: of(&game.away_team).min(of(&game.home_team)),
+                scheduled: scheduled(game),
             }));
         }
     }

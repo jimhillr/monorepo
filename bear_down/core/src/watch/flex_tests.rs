@@ -2,6 +2,31 @@ use super::*;
 use crate::watch::{FLEX_HISTORY, FLEX_SEASONS};
 
 const SEASONS: &str = include_str!("../../fixtures/seasons.csv");
+const KICKOFFS: &str = include_str!("../../fixtures/kickoffs.csv");
+
+/// `seasons.csv` with the 2014 to 2025 kickoff times from `kickoffs.csv`, so
+/// night games can be told from Sunday afternoon ones.
+fn timed_schedule() -> Result<Schedule, String> {
+    let schedule = Schedule::parse(SEASONS).map_err(|error| error.to_string())?;
+    let mut times = HashMap::new();
+    for line in KICKOFFS.lines().skip(1) {
+        let (id, time) = line.split_once(',').ok_or("a kickoffs row")?;
+        times.insert(
+            id,
+            time.parse::<crate::games::Kickoff>()
+                .map_err(|error| format!("{id}: {error}"))?,
+        );
+    }
+    let games = schedule
+        .games()
+        .iter()
+        .map(|game| Game {
+            gametime: times.get(game.id.as_str()).copied().or(game.gametime),
+            ..game.clone()
+        })
+        .collect();
+    Ok(Schedule::from_games(games))
+}
 
 /// The seasons the eval scores while fewer than
 /// [`MIN_COMPLETE_SEASONS`] are marked complete: those since the 2016 rule
@@ -23,6 +48,8 @@ fn flex(season: u16, week: u8, id: &str, to: Window) -> Flex {
         announced: None,
         source: "https://example.com".into(),
         checked: "2026-12-21".into(),
+        replaced: None,
+        replaced_to: None,
     }
 }
 
@@ -32,6 +59,14 @@ fn candidate(season: u16, week: u8, id: &str, stakes: f64) -> Candidate {
         week,
         game_id: id.into(),
         stakes,
+        scheduled: None,
+    }
+}
+
+fn night(season: u16, week: u8, id: &str, stakes: f64) -> Candidate {
+    Candidate {
+        scheduled: Some(Window::SundayNight),
+        ..candidate(season, week, id, stakes)
     }
 }
 
@@ -39,7 +74,7 @@ fn candidate(season: u16, week: u8, id: &str, stakes: f64) -> Candidate {
 fn committed_history_parses_and_names_real_games() -> Result<(), String> {
     let history = parse_history(FLEX_HISTORY)?;
     assert!(history.len() >= 20);
-    let schedule = Schedule::parse(SEASONS).map_err(|error| error.to_string())?;
+    let schedule = timed_schedule()?;
     for row in history.iter().filter(|row| row.season <= 2025) {
         let game = schedule
             .games()
@@ -144,7 +179,7 @@ fn stakes_bins_split_at_the_edges() {
 /// provisional ones.
 #[test]
 fn flex_model_beats_the_base_rate_on_held_out_seasons() -> Result<(), String> {
-    let schedule = Schedule::parse(SEASONS).map_err(|error| error.to_string())?;
+    let schedule = timed_schedule()?;
     let history = parse_history(FLEX_HISTORY)?;
     let complete = parse_complete_seasons(FLEX_SEASONS)?;
     let seasons: Vec<u16> = if complete.len() >= MIN_COMPLETE_SEASONS {
@@ -160,22 +195,32 @@ fn flex_model_beats_the_base_rate_on_held_out_seasons() -> Result<(), String> {
     })
     .map_err(|error| error.to_string())?;
     let scores = held_out(&history, &candidates, &seasons);
-    eprintln!(
-        "flex held out on {seasons:?}: {} chances, model {:.5}, base rate {:.5}",
-        scores.scored, scores.model, scores.base_rate
-    );
+    for (way, held) in [("into", scores.into), ("out of", scores.out)] {
+        eprintln!(
+            "flex {way} held out on {seasons:?}: {} chances, model {:.5}, base rate {:.5}",
+            held.scored, held.model, held.base_rate
+        );
+    }
     let all = fit(&history, &candidates, &seasons);
     let mut base: Vec<_> = all.base.iter().collect();
     base.sort_by_key(|(key, _)| **key);
     eprintln!("base rates {base:?}, stakes factors {:?}", all.factor);
-    assert!(scores.scored > 1_000, "{}", scores.scored);
-    assert!(scores.model <= scores.base_rate, "{scores:?}");
+    let mut out: Vec<_> = all.out_base.iter().collect();
+    out.sort_by_key(|(key, _)| **key);
+    eprintln!(
+        "out base rates {out:?}, stakes factors {:?}, other network {:.3}",
+        all.out_factor, all.out_cross
+    );
+    assert!(scores.into.scored > 1_000, "{}", scores.into.scored);
+    assert!(scores.into.model <= scores.into.base_rate, "{scores:?}");
+    assert!(scores.out.scored > 100, "{}", scores.out.scored);
+    assert!(scores.out.model <= scores.out.base_rate, "{scores:?}");
     Ok(())
 }
 
 #[test]
 fn candidates_leave_out_week_17_while_it_was_the_last_week() -> Result<(), String> {
-    let schedule = Schedule::parse(SEASONS).map_err(|error| error.to_string())?;
+    let schedule = timed_schedule()?;
     let found = candidates(&schedule, &[2020, 2021], &[], |_, _| {
         Ok::<_, String>(HashMap::new())
     })?;
@@ -187,5 +232,120 @@ fn candidates_leave_out_week_17_while_it_was_the_last_week() -> Result<(), Strin
     };
     assert_eq!(week_17(2020), 0);
     assert!(week_17(2021) > 10, "{}", week_17(2021));
+    Ok(())
+}
+
+#[test]
+fn history_names_the_game_each_flex_replaced_in_complete_seasons() -> Result<(), String> {
+    let history = parse_history(FLEX_HISTORY)?;
+    let complete = parse_complete_seasons(FLEX_SEASONS)?;
+    let schedule = timed_schedule()?;
+    for row in history.iter().filter(|row| complete.contains(&row.season)) {
+        let replaced = row
+            .replaced
+            .as_ref()
+            .ok_or_else(|| format!("{}: no replaced game", row.game_id))?;
+        let game = schedule
+            .games()
+            .iter()
+            .find(|game| &game.id == replaced)
+            .ok_or_else(|| format!("{replaced}: not in seasons.csv"))?;
+        // As the schedule ended up, the replaced game is a Sunday
+        // afternoon game.
+        assert!(crate::watch::is_sunday_afternoon(game), "{replaced}");
+    }
+    Ok(())
+}
+
+#[test]
+fn history_rejects_a_replaced_game_from_another_week() {
+    let header = "season,week,game_id,from,to,announced,source,checked,replaced,replaced_to\n";
+    let good = "2024,11,2024_11_CIN_LAC,CBS,SNF,,https://x,2026-12-22,2024_11_IND_NYJ,CBS";
+    assert!(parse_history(&format!("{header}{good}\n")).is_ok());
+    let bad = [
+        "2024,11,2024_11_CIN_LAC,CBS,SNF,,https://x,2026-12-22,2024_12_IND_NYJ,CBS",
+        "2024,11,2024_11_CIN_LAC,CBS,SNF,,https://x,2026-12-22,2024_11_IND_NYJ,NBC",
+        "2024,11,2024_11_CIN_LAC,CBS,SNF,,https://x,2026-12-22,2024_11_IND_NYJ,",
+    ];
+    for row in bad {
+        assert!(parse_history(&format!("{header}{row}\n")).is_err(), "{row}");
+    }
+}
+
+#[test]
+fn out_rate_is_games_moved_out_over_games_scheduled_and_low_stakes_lift_it() {
+    // Two seasons of week 15 Sunday nights; each season's low-stakes game
+    // was moved out for a flex, the high-stakes one never.
+    let mut candidates = Vec::new();
+    let mut history = Vec::new();
+    for season in [2023, 2024] {
+        for (game, stakes) in [(0, 0.1), (1, 0.9)] {
+            candidates.push(night(season, 15, &format!("{season}_15_N{game}"), stakes));
+        }
+        candidates.push(candidate(season, 15, &format!("{season}_15_A0"), 0.9));
+        let mut row = flex(season, 15, &format!("{season}_15_A0"), Window::SundayNight);
+        row.replaced = Some(format!("{season}_15_N0"));
+        row.replaced_to = Some(Outlet::Cbs);
+        history.push(row);
+    }
+    let model = fit(&history, &candidates, &[2023, 2024]);
+    assert!((model.out_base_rate(Window::SundayNight, 15) - 0.5).abs() < 1e-9);
+    assert!(model.out_base_rate(Window::MondayNight, 15).abs() < 1e-9);
+    let low = model.chance_out(Window::SundayNight, 15, 0.1);
+    let high = model.chance_out(Window::SundayNight, 15, 0.9);
+    assert!(low > 0.5 && high < 0.5, "{low} {high}");
+    // Night games don't count toward flexes in.
+    assert!((model.base_rate(Window::SundayNight, 15) - 1.0).abs() < 1e-9);
+    // Made-up ids name no team, so no network share is known.
+    assert!(model.out_cross.abs() < 1e-9);
+}
+
+#[test]
+fn cross_share_counts_replaced_games_sent_to_the_other_network() {
+    let mut rows = Vec::new();
+    for (id, to) in [
+        ("2018_14_PIT_OAK", Outlet::Fox),
+        ("2018_14_SF_SEA", Outlet::Fox),
+    ] {
+        let mut row = flex(2018, 14, "2018_14_LA_CHI", Window::SundayNight);
+        row.replaced = Some(id.into());
+        row.replaced_to = Some(to);
+        rows.push(row);
+    }
+    let model = fit(&rows, &[], &[2018]);
+    assert!((model.out_cross - 0.5).abs() < 1e-9);
+    assert_eq!(rule_network("OAK"), Some(Outlet::Cbs));
+    assert_eq!(rule_network("SF"), Some(Outlet::Fox));
+}
+
+#[test]
+fn candidates_put_flexes_back_where_they_were_scheduled() -> Result<(), String> {
+    let schedule = timed_schedule()?;
+    let history = parse_history(FLEX_HISTORY)?;
+    let found = candidates(&schedule, &[2024], &history, |_, _| {
+        Ok::<_, String>(HashMap::new())
+    })?;
+    let scheduled = |id: &str| {
+        found
+            .iter()
+            .find(|candidate| candidate.game_id == id)
+            .map(|candidate| candidate.scheduled)
+    };
+    // Flexed into Sunday night in week 11, replacing Colts at Jets.
+    assert_eq!(scheduled("2024_11_CIN_LAC"), Some(None));
+    assert_eq!(
+        scheduled("2024_11_IND_NYJ"),
+        Some(Some(Window::SundayNight))
+    );
+    // Flexed into Thursday night in week 16, replacing Browns at Bengals.
+    assert_eq!(scheduled("2024_16_DEN_LAC"), Some(None));
+    assert_eq!(
+        scheduled("2024_16_CLE_CIN"),
+        Some(Some(Window::ThursdayNight))
+    );
+    // A Monday night game; Thanksgiving night is never flexed, so it isn't
+    // a candidate.
+    assert_eq!(scheduled("2024_15_ATL_LV"), Some(Some(Window::MondayNight)));
+    assert_eq!(scheduled("2024_13_MIA_GB"), None);
     Ok(())
 }

@@ -25,4 +25,10 @@
 # flexes started at week 10 or 11 then, and in 2006 the league didn't name
 # the game a flex replaced, so some of its rows may be the planned game.
 # 2026 is complete once the season ends.
+#
+# replaced, replaced_to: the game each flex took the place of (as nflverse
+# lists it, now a Sunday afternoon game) and the network it went to, from
+# the same Wikipedia sections (2026-12-22). Every row of a complete season
+# names one (a test checks); the model learns moves out of a night window
+# from them.
 complete = [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]

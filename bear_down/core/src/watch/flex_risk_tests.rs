@@ -59,6 +59,9 @@ fn model(thursday: f64) -> FlexModel {
             ((Window::MondayNight, 0), 0.0),
         ]),
         factor: [1.0; 4],
+        out_base: HashMap::new(),
+        out_factor: [1.0; 4],
+        out_cross: 0.0,
         seasons: vec![2023, 2024, 2025],
     }
 }
@@ -166,4 +169,125 @@ fn moved_dates_follow_the_window() {
         moved_date(Window::ThursdayNight, sunday),
         date("2026-12-17")
     );
+}
+
+/// A Bears game on CBS on a Sunday afternoon in week 15, then Bills at
+/// Bears on Sunday night in week 16.
+const NIGHT_CSV: &str = "game_id,season,game_type,week,gameday,gametime,away_team,away_score,home_team,home_score,location,result,spread_line,div_game
+2026_15_CLE_CHI,2026,REG,15,2026-12-20,13:00,CLE,,CHI,,Home,,,0
+2026_16_BUF_CHI,2026,REG,16,2026-12-27,20:20,BUF,,CHI,,Home,,,0
+";
+
+/// A model where every week-14-to-17 Sunday night game moves out with
+/// chance `out`, to the other network than the rule says half the time.
+fn out_model(out: f64) -> FlexModel {
+    FlexModel {
+        out_base: HashMap::from([((Window::SundayNight, 2), out)]),
+        out_cross: 0.5,
+        ..model(0.0)
+    }
+}
+
+#[test]
+fn a_sunday_night_game_moved_out_can_be_lost_from_the_plan() -> Result<(), String> {
+    let schedule = Schedule::parse(NIGHT_CSV).map_err(|error| error.to_string())?;
+    let season = schedule.latest_season().ok_or("no season")?;
+    let games: Vec<&Game> = season.games().iter().collect();
+    let watch = vec![
+        on_cbs(games[0]),
+        WatchGame {
+            id: games[1].id.clone(),
+            date: games[1].gameday,
+            broadcasts: vec![Broadcast {
+                outlet: Outlet::Nbc,
+                reach: Reach::National,
+            }],
+        },
+    ];
+    let mut offers = offers();
+    offers.push(offer("fox", &[Outlet::Fox], 1999));
+    let plan = cheapest(&watch, &offers, FanMarket::In)?;
+    // Paramount+ from Dec 20 and Peacock from Dec 27.
+    assert_eq!(plan.total_cents, 899 + 1299);
+    let risk = flex_risk(
+        &out_model(0.4),
+        &FanGames {
+            games: &watch,
+            schedule: &games,
+            offers: &offers,
+            fan: FanMarket::In,
+        },
+        &plan,
+        date("2026-12-01"),
+        |_| 0.5,
+    )?;
+    assert_eq!(risk.risks.len(), 2);
+    let to = |outlet| {
+        risk.risks
+            .iter()
+            .find(|game| game.outlet == outlet)
+            .ok_or("no such move")
+    };
+    // Buffalo is in the AFC, so the rule says CBS: Paramount+ still runs
+    // that day, and the game needs nothing more.
+    let cbs = to(Outlet::Cbs)?;
+    assert!(cbs.out && !cbs.lost);
+    assert_eq!((cbs.game, cbs.window), (1, Window::SundayNight));
+    assert_eq!(cbs.date, date("2026-12-27"));
+    assert!((cbs.chance - 0.2).abs() < 1e-9);
+    assert_eq!(cbs.added_cents, 0);
+    assert!(!cbs.worth_a_warning());
+    // On FOX the plan as bought loses it: FOX for the month instead of
+    // Peacock is $7.00 more.
+    let fox = to(Outlet::Fox)?;
+    assert!(fox.out && fox.lost);
+    assert_eq!(fox.added_cents, 700);
+    assert!(fox.worth_a_warning());
+    assert_eq!(risk.expected_cents, 140);
+    Ok(())
+}
+
+#[test]
+fn no_move_out_once_the_notice_period_has_passed() -> Result<(), String> {
+    let schedule = Schedule::parse(NIGHT_CSV).map_err(|error| error.to_string())?;
+    let season = schedule.latest_season().ok_or("no season")?;
+    let games: Vec<&Game> = season.games().iter().collect();
+    let watch: Vec<WatchGame> = games.iter().map(|game| on_cbs(game)).collect();
+    let offers = offers();
+    let plan = cheapest(&watch, &offers, FanMarket::In)?;
+    // Dec 22: inside Sunday night's 6 days for week 16.
+    let risk = flex_risk(
+        &out_model(0.4),
+        &FanGames {
+            games: &watch,
+            schedule: &games,
+            offers: &offers,
+            fan: FanMarket::In,
+        },
+        &plan,
+        date("2026-12-22"),
+        |_| 0.5,
+    )?;
+    assert!(risk.risks.is_empty());
+    Ok(())
+}
+
+#[test]
+fn the_plan_as_bought_shows_a_game_only_while_a_pass_runs() -> Result<(), String> {
+    let schedule = Schedule::parse(CSV).map_err(|error| error.to_string())?;
+    let season = schedule.latest_season().ok_or("no season")?;
+    let watch: Vec<WatchGame> = season.games().iter().map(on_cbs).collect();
+    let offers = offers();
+    let plan = cheapest(&watch[..1], &offers, FanMarket::In)?;
+    assert!(plan_shows(&plan, &offers, FanMarket::In, &watch[0]));
+    // A week later is inside the same 30-day pass.
+    assert!(plan_shows(&plan, &offers, FanMarket::In, &watch[1]));
+    let later = WatchGame {
+        date: date("2027-01-25"),
+        ..watch[1].clone()
+    };
+    assert!(!plan_shows(&plan, &offers, FanMarket::In, &later));
+    // Out of market, CBS's regional games need Sunday Ticket.
+    assert!(!plan_shows(&plan, &offers, FanMarket::Out, &watch[0]));
+    Ok(())
 }

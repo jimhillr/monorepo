@@ -1,4 +1,4 @@
-//! What flexes could add to one fan's plan (phase 5 of
+//! What flexes could do to one fan's plan (phase 5 of
 //! `docs/plans/2026-12-cheapest-way-to-watch.md`, "Into the estimate").
 //!
 //! Flexes are announced 6 to 21 days ahead and monthly passes can be
@@ -7,31 +7,56 @@
 //! could move to, the chance times what reacting would add: the cheapest
 //! plan with that one game moved, less the plan. A flex that would save
 //! money (out of market, a Sunday Ticket game moving to NBC) counts as
-//! adding nothing, so the estimate leans high. Flexes out of Sunday night
-//! aren't modeled yet.
+//! adding nothing, so the estimate leans high.
+//!
+//! A game moves two ways: a Sunday afternoon game into a night window, or
+//! a night game out of its window to a Sunday afternoon on CBS or FOX, to
+//! make room for one. Fans buy only what the plan says (Jim, 2026-12-22:
+//! "If a game gets flexed they might lose a game they were counting on
+//! watching"), so each move also says whether the plan as bought would
+//! still show the game.
 
 use super::calendar::add_days;
-use super::cover::FanMarket;
+use super::cover::{FanMarket, is_free, shows};
 use super::flex::{FlexModel, Window};
-use super::offers::Offer;
-use super::outlet::{Reach, is_sunday_afternoon, with_local_simulcast};
+use super::offers::{Offer, Period};
+use super::outlet::{Broadcast, Outlet, Reach, is_sunday_afternoon, with_local_simulcast};
 use super::solver::{Plan, WatchGame, cheapest};
 use crate::games::{Date, Game};
 
-/// A game named on the page when its chance of moving is over this.
-pub const WARN_ABOVE: f64 = 0.10;
+/// A game named on the page when its chance of moving is over this: 1 in
+/// 20 (Jim, 2026-12-22: a fan lives one season, so an unlikely move that
+/// costs a month of a service still matters).
+pub const WARN_ABOVE: f64 = 0.05;
 
-/// One game that could move to a window, and what that would add.
+/// One game that could move, and what that would do to the plan.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GameRisk {
     /// The game, as an index into the games passed in.
     pub game: usize,
-    /// Where it could go.
+    /// The night window it could move into, or out of when `out`.
     pub window: Window,
-    /// The chance it does.
+    /// Whether it would move out of `window` to a Sunday afternoon.
+    pub out: bool,
+    /// The outlet it would be on after the move.
+    pub outlet: Outlet,
+    /// The day it would be played after the move.
+    pub date: Date,
+    /// The chance it moves.
     pub chance: f64,
     /// What reacting to the move would add to the plan, in US cents.
     pub added_cents: u64,
+    /// Whether the plan as bought would no longer show the game.
+    pub lost: bool,
+}
+
+impl GameRisk {
+    /// Whether the page names it: likely enough, and it costs the fan
+    /// money or the game.
+    #[must_use]
+    pub fn worth_a_warning(&self) -> bool {
+        self.chance > WARN_ABOVE && (self.added_cents > 0 || self.lost)
+    }
 }
 
 /// The plan built to cover the likely flexes up front.
@@ -40,7 +65,8 @@ pub struct RobustPlan {
     /// The plan; its game indices are into `games`.
     pub plan: Plan,
     /// The games it was solved for: every game, plus each likely flex as
-    /// a game of its own on its new day (id ending `@SNF`, `@MNF`, `@TNF`).
+    /// a game of its own on its new day (id ending `@SNF`, `@MNF`, `@TNF`,
+    /// or `@SUN` for a game moved out to a Sunday afternoon).
     pub games: Vec<WatchGame>,
 }
 
@@ -49,11 +75,11 @@ pub struct RobustPlan {
 pub struct FlexRisk {
     /// The expected cost of reacting to flexes, in US cents, rounded.
     pub expected_cents: u64,
-    /// Every game and window with a chance and a cost, most likely first.
+    /// Every game and move with a chance, most likely first.
     pub risks: Vec<GameRisk>,
-    /// The plan that covers every flex over [`WARN_ABOVE`] up front, when
-    /// it costs more than the plan but at most twice the expected flex
-    /// cost more: close enough that certainty may be worth it.
+    /// The plan that covers every flex worth a warning up front, when it
+    /// costs more than the plan but at most twice the expected flex cost
+    /// more: close enough that certainty may be worth it.
     pub robust: Option<RobustPlan>,
 }
 
@@ -67,20 +93,73 @@ pub fn moved_date(window: Window, sunday: Date) -> Date {
     }
 }
 
-/// `games` with the game at `index` moved into `window`, in date order.
-fn moved(games: &[WatchGame], index: usize, window: Window) -> Vec<WatchGame> {
+/// The Sunday of the week of a game played in `window` on `date`.
+#[must_use]
+pub fn sunday_of(window: Window, date: Date) -> Date {
+    match window {
+        Window::SundayNight => date,
+        Window::MondayNight => add_days(date, -1),
+        Window::ThursdayNight => add_days(date, 3),
+    }
+}
+
+/// The network a game moved out of a night window goes to by the Sunday
+/// afternoon rule: CBS when the road team is in the AFC, FOX when NFC.
+/// The league sends some to the other one ([`FlexModel::out_cross`]).
+fn afternoon_network(game: &Game) -> Option<Outlet> {
+    super::flex::rule_network(&game.away_team)
+}
+
+/// `games` with the game at `index` replaced by `copy`, in date order.
+fn moved(games: &[WatchGame], index: usize, copy: WatchGame) -> Vec<WatchGame> {
     let mut moved = games.to_vec();
-    moved[index] = flexed_copy(&games[index], window);
+    moved[index] = copy;
     moved.sort_by_key(|game| game.date);
     moved
 }
 
-fn flexed_copy(game: &WatchGame, window: Window) -> WatchGame {
+/// The game as it would be after the move.
+fn moved_copy(game: &WatchGame, risk: &GameRisk) -> WatchGame {
+    let (suffix, broadcasts) = if risk.out {
+        let broadcast = Broadcast {
+            outlet: risk.outlet,
+            reach: Reach::Regional,
+        };
+        ("SUN".to_owned(), vec![broadcast])
+    } else {
+        (
+            risk.window.to_string(),
+            with_local_simulcast(&[risk.outlet], Reach::National),
+        )
+    };
     WatchGame {
-        id: format!("{}@{window}", game.id),
-        date: moved_date(window, game.date),
-        broadcasts: with_local_simulcast(&[window.outlet()], Reach::National),
+        id: format!("{}@{suffix}", game.id),
+        date: risk.date,
+        broadcasts,
     }
+}
+
+/// Whether `plan`, as bought, shows `game` to a fan in `fan`'s market: a
+/// free broadcast, or a subscription running that day whose offer shows
+/// one of its broadcasts.
+#[must_use]
+pub fn plan_shows(plan: &Plan, offers: &[Offer], fan: FanMarket, game: &WatchGame) -> bool {
+    if game.broadcasts.iter().any(|&broadcast| is_free(broadcast)) {
+        return true;
+    }
+    plan.subscriptions.iter().any(|subscription| {
+        let offer = &offers[subscription.offer];
+        let running = subscription.start <= game.date
+            && match offer.period {
+                Period::Season => true,
+                Period::Month => subscription.cancel_by.is_some_and(|last| game.date <= last),
+            };
+        running
+            && game
+                .broadcasts
+                .iter()
+                .any(|&broadcast| shows(offer, broadcast, fan))
+    })
 }
 
 /// One fan's games and what they can buy: what [`flex_risk`] re-plans with.
@@ -96,12 +175,60 @@ pub struct FanGames<'a> {
     pub fan: FanMarket,
 }
 
+/// The moves `game` could make, each with its chance, before the cost.
+fn possible_moves(
+    model: &FlexModel,
+    game: &Game,
+    index: usize,
+    today: Date,
+    stakes: f64,
+) -> Vec<GameRisk> {
+    let risk = |window, out, outlet, date, chance| GameRisk {
+        game: index,
+        window,
+        out,
+        outlet,
+        date,
+        chance,
+        added_cents: 0,
+        lost: false,
+    };
+    let mut moves = Vec::new();
+    if is_sunday_afternoon(game) {
+        for window in Window::ALL {
+            let chance = model.chance(window, game.week, stakes);
+            let deadline = add_days(game.gameday, -window.notice_days(game.week));
+            if chance > 0.0 && today <= deadline {
+                let date = moved_date(window, game.gameday);
+                moves.push(risk(window, false, window.outlet(), date, chance));
+            }
+        }
+    } else if let (Some(window), Some(outlet)) = (Window::of(game), afternoon_network(game)) {
+        let chance = model.chance_out(window, game.week, stakes);
+        let deadline = add_days(game.gameday, -window.notice_days(game.week));
+        if chance > 0.0 && today <= deadline {
+            let date = sunday_of(window, game.gameday);
+            let other = if outlet == Outlet::Cbs {
+                Outlet::Fox
+            } else {
+                Outlet::Cbs
+            };
+            for (outlet, share) in [(outlet, 1.0 - model.out_cross), (other, model.out_cross)] {
+                if share > 0.0 {
+                    moves.push(risk(window, true, outlet, date, chance * share));
+                }
+            }
+        }
+    }
+    moves
+}
+
 /// The flex risk on `plan`, the cheapest plan for `games` (in date order,
 /// each with its schedule entry in `schedule`) for a fan in `fan`'s
-/// market. A game can move only from Sunday afternoon, only in a week its
-/// window takes flexes, and only while the league's notice period hasn't
-/// passed on `today`. `stakes` gives a game's stakes as in
-/// [`super::flex::Candidate`].
+/// market. A Sunday afternoon game can move into a night window, and a
+/// night game out of its window, only in a week the window takes flexes,
+/// and only while the league's notice period hasn't passed on `today`.
+/// `stakes` gives a game's stakes as in [`super::flex::Candidate`].
 ///
 /// # Errors
 ///
@@ -121,22 +248,16 @@ pub fn flex_risk(
     } = *fan_games;
     let mut risks = Vec::new();
     for (index, (watch_game, game)) in games.iter().zip(schedule).enumerate() {
-        if !is_sunday_afternoon(game) || watch_game.broadcasts.is_empty() {
+        if watch_game.broadcasts.is_empty() {
             continue;
         }
-        for window in Window::ALL {
-            let chance = model.chance(window, game.week, stakes(game));
-            let deadline = add_days(game.gameday, -window.notice_days(game.week));
-            if chance <= 0.0 || today > deadline {
-                continue;
-            }
-            let after = cheapest(&moved(games, index, window), offers, fan)?;
-            risks.push(GameRisk {
-                game: index,
-                window,
-                chance,
-                added_cents: after.total_cents.saturating_sub(plan.total_cents),
-            });
+        for mut risk in possible_moves(model, game, index, today, stakes(game)) {
+            let copy = moved_copy(watch_game, &risk);
+            risk.lost =
+                plan_shows(plan, offers, fan, watch_game) && !plan_shows(plan, offers, fan, &copy);
+            let after = cheapest(&moved(games, index, copy), offers, fan)?;
+            risk.added_cents = after.total_cents.saturating_sub(plan.total_cents);
+            risks.push(risk);
         }
     }
     risks.sort_by(|a, b| b.chance.total_cmp(&a.chance).then(a.game.cmp(&b.game)));
@@ -145,7 +266,7 @@ pub fn flex_risk(
         .map(|risk| risk.chance * cents(risk.added_cents))
         .sum();
     let expected_cents = whole_cents(expected);
-    let robust = robust_plan(games, offers, fan, plan, &risks, expected_cents)?;
+    let robust = robust_plan(fan_games, plan, &risks, expected_cents)?;
     Ok(FlexRisk {
         expected_cents,
         risks,
@@ -154,28 +275,24 @@ pub fn flex_risk(
 }
 
 fn robust_plan(
-    games: &[WatchGame],
-    offers: &[Offer],
-    fan: FanMarket,
+    fan_games: &FanGames,
     plan: &Plan,
     risks: &[GameRisk],
     expected_cents: u64,
 ) -> Result<Option<RobustPlan>, String> {
-    let likely: Vec<&GameRisk> = risks
-        .iter()
-        .filter(|risk| risk.chance > WARN_ABOVE && risk.added_cents > 0)
-        .collect();
+    let likely: Vec<&GameRisk> = risks.iter().filter(|risk| risk.worth_a_warning()).collect();
     if likely.is_empty() {
         return Ok(None);
     }
+    let games = fan_games.games;
     let mut all = games.to_vec();
     all.extend(
         likely
             .iter()
-            .map(|risk| flexed_copy(&games[risk.game], risk.window)),
+            .map(|risk| moved_copy(&games[risk.game], risk)),
     );
     all.sort_by_key(|game| game.date);
-    let robust = cheapest(&all, offers, fan)?;
+    let robust = cheapest(&all, fan_games.offers, fan_games.fan)?;
     let extra = robust.total_cents.saturating_sub(plan.total_cents);
     Ok(
         (extra > 0 && extra <= 2 * expected_cents).then_some(RobustPlan {

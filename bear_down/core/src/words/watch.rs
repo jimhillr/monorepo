@@ -244,24 +244,45 @@ pub fn runner_up_line(extra_cents: u64, services: &[&str], now: usize, then: usi
     format!("{price}: {services}, {compare}")
 }
 
-/// The line under the total with the expected cost of flexes: "About $3.00
-/// more expected from flexes". `None` when flexes can't add anything.
-pub fn flex_line(expected_cents: u64) -> Option<String> {
-    (expected_cents > 0).then(|| {
-        format!(
-            "About {} more expected from flexes",
-            dollars(expected_cents)
-        )
+/// The line under the total when some of the fan's games could move to a
+/// service the plan doesn't cover: how many, and the most it could cost if
+/// every one moved (Jim, 2026-12-22: an average hides that one flex can
+/// cost a whole month of a service). "2 of your games could move to a
+/// service this plan doesn't cover. If both did, up to $27.98 more".
+/// `None` when no game could.
+pub fn flex_line(games: usize, worst_cents: u64) -> Option<String> {
+    let (count, all) = match games {
+        0 => return None,
+        1 => ("1 of your games could".to_owned(), "it did"),
+        2 => ("2 of your games could".to_owned(), "both did"),
+        n => (format!("{n} of your games could"), "they all did"),
+    };
+    let start = format!("{count} move to a service this plan doesn't cover");
+    Some(if worst_cents == 0 {
+        start
+    } else {
+        format!("{start}. If {all}, up to {} more", dollars(worst_cents))
     })
 }
 
 /// What follows [`flex_line`].
-pub const FLEX_TAIL: &str =
-    ": the league can move a Sunday afternoon game to a night slot on another service.";
+pub const FLEX_TAIL: &str = ". The league can move (\"flex\") a game into or out of a night slot, and so to another service, 6 to 21 days ahead.";
+
+/// A chance as plain odds: "1 in 4", or "3 in 5" from even odds up.
+pub fn odds(chance: f64) -> String {
+    if chance < 0.5 {
+        let one_in = (1.0 / chance.max(0.01)).round();
+        format!("1 in {one_in}")
+    } else {
+        let in_ten = (chance * 10.0).round().min(9.0);
+        format!("{in_ten} in 10")
+    }
+}
 
 /// The night slot a flex moves a game to, in words.
 pub fn window_name(code: &str) -> &str {
     match code {
+        "SUN" => "Sunday afternoon",
         "SNF" => "Sunday night",
         "MNF" => "Monday night",
         "TNF" => "Thursday night",
@@ -269,16 +290,31 @@ pub fn window_name(code: &str) -> &str {
     }
 }
 
-/// What could happen to one game: "about 30% chance it moves to Thursday
-/// night on Prime Video (+$8.99)".
-pub fn flex_warning(chance: f64, window: &str, outlet: &str, added_cents: u64) -> String {
-    let percent = (chance * 100.0).round();
-    format!(
-        "about {percent}% chance it moves to {} on {} (+{})",
+/// What could happen to one game: "a 1 in 3 chance it moves to Thursday
+/// night on Prime Video (+$8.99)". When the plan as bought (`lost`) would
+/// no longer show it, says so: "a 1 in 5 chance it moves to Sunday
+/// afternoon on FOX, which your plan doesn't show (+$7.00 to keep it)".
+pub fn flex_warning(
+    chance: f64,
+    window: &str,
+    outlet: &str,
+    added_cents: u64,
+    lost: bool,
+) -> String {
+    let moves = format!(
+        "a {} chance it moves to {} on {}",
+        odds(chance),
         window_name(window),
-        outlet_name(outlet),
-        dollars(added_cents)
-    )
+        outlet_name(outlet)
+    );
+    match (lost, added_cents) {
+        (false, _) => format!("{moves} (+{})", dollars(added_cents)),
+        (true, 0) => format!("{moves}, which your plan doesn't show"),
+        (true, _) => format!(
+            "{moves}, which your plan doesn't show (+{} to keep it)",
+            dollars(added_cents)
+        ),
+    }
 }
 
 /// The summary of the plan that covers the likely flexes now: "Or cover
@@ -381,14 +417,31 @@ mod tests {
             runner_up_line(0, &["Peacock"], 1, 1),
             "For the same price: Peacock, 1 subscription, the same number"
         );
-        assert_eq!(flex_line(0), None);
+        assert_eq!(flex_line(0, 0), None);
         assert_eq!(
-            flex_line(300).as_deref(),
-            Some("About $3.00 more expected from flexes")
+            flex_line(2, 2798).as_deref(),
+            Some(
+                "2 of your games could move to a service this plan doesn't cover. If both did, up to $27.98 more"
+            )
         );
         assert_eq!(
-            flex_warning(0.3, "TNF", "PRIME", 899),
-            "about 30% chance it moves to Thursday night on Prime Video (+$8.99)"
+            flex_line(1, 0).as_deref(),
+            Some("1 of your games could move to a service this plan doesn't cover")
+        );
+        assert_eq!(odds(0.3), "1 in 3");
+        assert_eq!(odds(0.06), "1 in 17");
+        assert_eq!(odds(0.6), "6 in 10");
+        assert_eq!(
+            flex_warning(0.3, "TNF", "PRIME", 899, false),
+            "a 1 in 3 chance it moves to Thursday night on Prime Video (+$8.99)"
+        );
+        assert_eq!(
+            flex_warning(0.2, "SUN", "FOX", 700, true),
+            "a 1 in 5 chance it moves to Sunday afternoon on FOX, which your plan doesn't show (+$7.00 to keep it)"
+        );
+        assert_eq!(
+            flex_warning(0.2, "SUN", "CBS", 0, true),
+            "a 1 in 5 chance it moves to Sunday afternoon on CBS, which your plan doesn't show"
         );
         assert_eq!(
             robust_line(5696, 4797),

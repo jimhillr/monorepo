@@ -26,6 +26,14 @@ with today's divisions.
 To refresh or add a season, filter a new download to those seasons and
 columns.
 
+## kickoffs.csv
+
+`kickoffs.csv` holds the kickoff time (`gametime`, US Eastern) of every 2014
+to 2025 regular-season game, from the same download (2026-12-22).
+`seasons.csv` leaves times out, and the tests that read it count on that;
+the flex model's eval adds these to tell a Sunday, Monday or Thursday night
+game from a Sunday afternoon one.
+
 ## live-snapshots.csv
 
 `live-snapshots.csv` holds every 2011 to 2025 game's score at nine points

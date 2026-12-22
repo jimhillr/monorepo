@@ -31,14 +31,18 @@ regular-season games at home, without an antenna.
    When another plan costs at most $10 more (fewer subscriptions, say),
    a line under the total names it, such as "For $7.04 more: FOX One and
    YouTube TV, 3 subscriptions instead of 7". Tap it to see its steps.
-   The league can still move ("flex") a Sunday afternoon game to Sunday,
-   Monday or Thursday night, on a service your plan may not have. When
-   that could cost you, a line under the total says about how much more
-   to expect, such as "About $3.00 more expected from flexes", names any
-   game with over a 10% chance of moving, and may offer a plan that
-   covers those games now. Bear Down learns the chances from every flex
-   since 2014 and how much each game matters to the playoff race. Once a
-   flex is announced, the plan simply follows the new schedule.
+   The league can still move ("flex") a game between a Sunday afternoon
+   and Sunday, Monday or Thursday night, onto a service your plan may not
+   have. When that could cost you, a line under the total says how many
+   of your games could move and the most it would cost if they all did,
+   such as "2 of your games could move to a service this plan doesn't
+   cover. If both did, up to $28.98 more". It lists each game with better
+   than a 1 in 20 chance of moving, with its odds, where it would go and
+   what keeping it would cost, says when the plan as you bought it would
+   miss the game, and may offer a plan that covers those games now. Bear
+   Down learns the chances from every flex since 2014 and how much each
+   game matters to the playoff race. Once a flex is announced, the plan
+   simply follows the new schedule.
 4. **Prices** lists each price with the date we last checked it and a link
    to where we found it. Prices are before tax, with ads, and without
    trials or deals, and they change often, so check before you buy. Bear

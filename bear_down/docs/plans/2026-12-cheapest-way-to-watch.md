@@ -228,7 +228,7 @@ What a flex costs a fan depends on where the game goes:
 1. **History.** `bear_down/data/flex/history.csv` lists every flexed game
    since Sunday night flexing began in 2006: season, week, nflverse
    `game_id`, the window it left and the one it went to, the announcement
-   date and a source. nflverse's `games.csv` keeps only the final slot,
+   date and a source, and the game it replaced and where that went. nflverse's `games.csv` keeps only the final slot,
    so the rows come from the league's announcements, entered by an agent
    and checked the same way as the broadcast file.
 2. **Chance of a flex.** For each remaining game and each window it could
@@ -251,7 +251,8 @@ What a flex costs a fan depends on where the game goes:
    example "$47.97 for the schedule today, about $3 more expected from
    flexes", and names any game with a real chance (over 10%) of moving
    to an outlet the plan lacks: "Bears at Packers, week 16: 30% chance it
-   moves to Thursday on Prime Video (+$8.99)".
+   moves to Thursday on Prime Video (+$8.99)". (Changed 2026-12-22: the
+   page shows the worst case and plain odds instead, see "What landed".)
 5. **Robust option.** When the expected flex cost is close to a
    subscription's price, the solver also reports the plan that covers
    the likely flexes up front, so a fan can pick certainty over the
@@ -270,11 +271,53 @@ shows the expected cost, the warnings and the robust plan. Choices made:
 - **Stakes** are the smaller of the two teams' playoff odds two weeks
   before the game, in four bins (0.25, 0.5, 0.75); each bin's factor is
   the flexes seen over those the base rate expects, with one flex of
-  prior weight. Candidates are every Sunday game of the week as the
-  schedule ended up, plus the games moved to Monday or Thursday.
-- **The robust plan** covers every move over 10% that adds a cost, and is
+  prior weight. Candidates are the week's games where they were
+  scheduled: every Sunday afternoon game (flexed ones put back) for
+  flexes in, and every Sunday, Monday or Thursday night game (replaced
+  ones put back; never Thanksgiving night) for moves out.
+- **The robust plan** covers every move over 10% that adds a cost or loses
+  a game from the plan as bought, and is
   shown when it costs at most twice the expected flex cost more.
-- **Flexes out of Sunday night** aren't modeled yet.
+- **Flexes out of a night window** (added 2026-12-22). Each flex in takes
+  the place of the game scheduled in that window, which moves to a
+  Sunday afternoon on CBS or FOX: 25 games in 2014 to 2025, 23 out of
+  Sunday night and one each out of Monday and Thursday night.
+  `history.csv` names each one (`replaced`, `replaced_to`), and the model
+  learns the chance a scheduled night game is moved out the same way as
+  the chance in: a base rate by window and band, times a stakes factor
+  (low-stakes games are the ones moved). The network follows the Sunday
+  afternoon rule (CBS when the road team is AFC), except that 8 of the 25
+  went to the other one, so the model splits the chance by that share.
+  Re-planning for the move rarely costs more: run through the solver for
+  both teams' fans in and out of market (100 plans), 9 cost more ($7.00
+  to $19.99 in market, Sunday Ticket once out of market) and 80 cost less,
+  since the night outlet was no longer needed. Jim (2026-12-22) asked for
+  it anyway: "Dont assume a user will buy everything we say to. they are
+  using the information to buy the most economical option.. so most games
+  for [minimum] cost. ... If a game gets flexed they might lose a game they
+  were counting on watching if they didn't purchase a particular
+  streaming service." So every move, in or out, also says whether the
+  plan as bought (its passes and the days they run) would still show the
+  game, and the page names a likely move that loses it even when
+  re-planning would cost nothing more: "about 20% chance it moves to
+  Sunday afternoon on FOX, which your plan doesn't show (+$7.00 to keep
+  it)". Plans built for the most games at the least money, rather than
+  every game, are a separate to-do
+  ([watch-most-games-for-least-money](../../issues/watch-most-games-for-least-money.md)).
+- **Worst case and plain odds, not an average** (2026-12-22). Jim, on the
+  live page's "About $0.11 more expected from flexes": "I think you are
+  using averages but in any given season a game could cost a user the
+  full price of a streaming service right?" A fan lives one season, so
+  the page no longer shows the expected cost. It says how many of the
+  fan's games could move to a service the plan doesn't cover and the
+  most that would cost if every one did ("2 of your games could move to
+  a service this plan doesn't cover. If both did, up to $28.98 more"),
+  then lists each move better than 1 in 20 (was 10%) with its odds ("a
+  1 in 5 chance it moves to Sunday afternoon on FOX, which your plan
+  doesn't show (+$7.00 to keep it)"). `expected_cents` stays in the JSON
+  for the robust plan's rule. Sunday afternoon cross-flexes between CBS
+  and FOX aren't predicted yet
+  ([watch-predict-cross-flexes](../../issues/watch-predict-cross-flexes.md)).
 
 The history in `data/flex/history.csv` was started from news reports found
 by search, then checked on 2026-12-22 against the "Scheduling changes"
@@ -284,12 +327,17 @@ terms allow only personal use): two networks were fixed and the 2006 to
 from 2014 Sunday night could take flexes from week 5, as the model
 assumes. A season's last-week Sunday night game, picked rather than
 flexed (week 17 through 2020), isn't a flex, so the model leaves those
-weeks out. On those 12 seasons the model scores 0.01091 against the base
-rate's 0.01102 (1,885 chances, 100 simulations a week). Sunday night runs
-about 0.3% of Sunday games a week in weeks 5 to 10, 1.8% in 11 to 13 and
-2.4% in 14 to 17; Monday night 0.5% and Thursday night 0.6% since 2023.
-Games where both teams are at 25% or better to make the playoffs are 1.8
-to 2.7 times as likely, and games below that a third as likely. The
+weeks out. On those 12 seasons (100 simulations a week) the model of
+flexes in scores 0.01193 against the base rate's 0.01207 (1,719 chances),
+and the model of moves out 0.0971 against 0.1123 (161 chances). Sunday
+night takes about 0.4% of Sunday afternoon games a week in weeks 5 to 10,
+2.0% in 11 to 13 and 2.7% in 14 to 17; Monday night 0.5% and Thursday
+night 0.6% since 2023. Games where both teams are at 25% or better to
+make the playoffs are 1.9 to 2.8 times as likely, and games below that a
+third as likely. A scheduled Sunday night game is moved out about 4% of
+the time in weeks 5 to 10, 22% in 11 to 13 and 30% in 14 to 17 (Monday
+night 5%, Thursday night 8%), about 1.8 times that when either team is
+below 25% to make the playoffs and a fifth to a half of it otherwise. The
 guide shows the flex estimate from the first build with this history.
 
 Once a flex is announced it is just the schedule: the season file picks it

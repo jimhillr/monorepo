@@ -59,12 +59,17 @@ pub struct Flex {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct FlexGame {
     pub id: String,
-    /// `SNF`, `MNF` or `TNF`.
+    /// `SNF`, `MNF` or `TNF`, or `SUN` for a night game moved out to a
+    /// Sunday afternoon.
     pub window: String,
     pub outlet: String,
     pub gameday: String,
     pub chance: f64,
     pub added_cents: u64,
+    /// Whether the plan as bought would no longer show it; missing in
+    /// files written before it was added.
+    #[serde(default)]
+    pub lost: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -194,16 +199,31 @@ pub fn runner_up_line(plan: &Plan, offers: &[Offer]) -> Option<String> {
     ))
 }
 
-/// The line under the total with the expected cost of flexes. `None`
-/// without an estimate or when flexes can't add anything.
+/// The line under the total: how many of the fan's games could move to a
+/// service the plan doesn't cover, and the most that could cost if every
+/// one did (for a game that could go two ways, the dearer). `None` without
+/// an estimate or when no game could.
 pub fn flex_line(plan: &Plan) -> Option<String> {
-    words::flex_line(plan.flex.as_ref()?.expected_cents)
+    let mut worst: Vec<(&str, u64)> = Vec::new();
+    for game in &plan.flex.as_ref()?.games {
+        match worst.iter_mut().find(|(id, _)| *id == game.id) {
+            Some((_, cents)) => *cents = (*cents).max(game.added_cents),
+            None => worst.push((&game.id, game.added_cents)),
+        }
+    }
+    words::flex_line(worst.len(), worst.iter().map(|(_, cents)| cents).sum())
 }
 
-/// What could happen to one game: "about 30% chance it moves to Thursday
+/// What could happen to one game: "a 1 in 3 chance it moves to Thursday
 /// night on Prime Video (+$8.99)".
 pub fn flex_warning(game: &FlexGame) -> String {
-    words::flex_warning(game.chance, &game.window, &game.outlet, game.added_cents)
+    words::flex_warning(
+        game.chance,
+        &game.window,
+        &game.outlet,
+        game.added_cents,
+        game.lost,
+    )
 }
 
 /// The summary of the plan that covers the likely flexes now.
@@ -363,17 +383,28 @@ mod tests {
     fn words_the_flex_estimate() -> Result<(), serde_json::Error> {
         let json = r#"{"total_cents":4797,"subscriptions":[],"games":[],
             "flex":{"expected_cents":270,"seasons":[2023,2024,2025],
-              "games":[{"id":"2026_16_CHI_GB","window":"TNF","outlet":"PRIME","gameday":"2026-12-24","chance":0.3,"added_cents":899}],
+              "games":[{"id":"2026_16_CHI_GB","window":"TNF","outlet":"PRIME","gameday":"2026-12-24","chance":0.3,"added_cents":899},
+                {"id":"2026_17_BUF_CHI","window":"SUN","outlet":"FOX","gameday":"2027-01-03","chance":0.2,"added_cents":1999,"lost":true},
+                {"id":"2026_17_BUF_CHI","window":"SUN","outlet":"CBS","gameday":"2027-01-03","chance":0.1,"added_cents":0,"lost":true}],
               "robust":{"total_cents":5696,"subscriptions":[]}}}"#;
         let plan: Plan = serde_json::from_str(json)?;
         assert_eq!(
             flex_line(&plan).as_deref(),
-            Some("About $2.70 more expected from flexes")
+            Some(
+                "2 of your games could move to a service this plan doesn't cover. If both did, up to $28.98 more"
+            )
         );
         let flex = plan.flex.as_ref().map(|flex| flex_warning(&flex.games[0]));
         assert_eq!(
             flex.as_deref(),
-            Some("about 30% chance it moves to Thursday night on Prime Video (+$8.99)")
+            Some("a 1 in 3 chance it moves to Thursday night on Prime Video (+$8.99)")
+        );
+        let lost: FlexGame = serde_json::from_str(
+            r#"{"id":"2026_16_BUF_CHI","window":"SUN","outlet":"FOX","gameday":"2026-12-27","chance":0.2,"added_cents":700,"lost":true}"#,
+        )?;
+        assert_eq!(
+            flex_warning(&lost),
+            "a 1 in 5 chance it moves to Sunday afternoon on FOX, which your plan doesn't show (+$7.00 to keep it)"
         );
         assert_eq!(
             robust_line(&plan).as_deref(),

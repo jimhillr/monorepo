@@ -7,9 +7,9 @@ use std::collections::{BTreeSet, HashMap};
 use bear_down_core::watch::{
     BROADCASTS_2026, Choices, Coverage, DEALS, Deal, FLEX_HISTORY, FLEX_SEASONS, FanGames,
     FanMarket, FlexModel, FlexRisk, MARKETS, MIN_COMPLETE_SEASONS, Offer, Period, Plan, SERVICES,
-    SeasonFile, WARN_ABOVE, WatchGame, candidates, choices, fit, flex_risk, moved_date,
-    parse_complete_seasons, parse_deals, parse_history, parse_markets, parse_offers,
-    remaining_games, simulated_playoff_odds,
+    SeasonFile, WatchGame, candidates, choices, fit, flex_risk, parse_complete_seasons,
+    parse_deals, parse_history, parse_markets, parse_offers, remaining_games,
+    simulated_playoff_odds,
 };
 use bear_down_core::{Date, Game, Schedule, Season, Team};
 use serde::{Deserialize, Serialize};
@@ -137,7 +137,7 @@ pub struct DealEntry {
 pub struct FlexEntry {
     /// The expected cost of reacting to flexes, in US cents.
     pub expected_cents: u64,
-    /// The games over a 10% chance of moving to an outlet the plan lacks,
+    /// The games over a 1 in 20 chance of moving to an outlet the plan lacks,
     /// most likely first.
     pub games: Vec<FlexGameEntry>,
     /// The plan that covers those games up front, when it costs at most
@@ -152,7 +152,8 @@ pub struct FlexEntry {
 pub struct FlexGameEntry {
     /// The game id, in `games`.
     pub id: String,
-    /// `SNF`, `MNF` or `TNF`.
+    /// Where it would move: `SNF`, `MNF` or `TNF`, or `SUN` for a night
+    /// game moved out to a Sunday afternoon.
     pub window: String,
     /// The outlet it would move to, as a data file code such as `PRIME`.
     pub outlet: String,
@@ -162,6 +163,9 @@ pub struct FlexGameEntry {
     pub chance: f64,
     /// What it would add to the plan, in US cents.
     pub added_cents: u64,
+    /// Whether the plan as bought would no longer show it.
+    #[serde(default)]
+    pub lost: bool,
 }
 
 /// The plan that covers the likely flexes up front.
@@ -230,14 +234,19 @@ fn flex_entry(
         games: risk
             .risks
             .iter()
-            .filter(|game| game.chance > WARN_ABOVE && game.added_cents > 0)
+            .filter(|game| game.worth_a_warning())
             .map(|game| FlexGameEntry {
                 id: games[game.game].id.clone(),
-                window: game.window.code().to_owned(),
-                outlet: game.window.outlet().code().to_owned(),
-                gameday: moved_date(game.window, games[game.game].date).to_string(),
+                window: if game.out {
+                    "SUN".to_owned()
+                } else {
+                    game.window.code().to_owned()
+                },
+                outlet: game.outlet.code().to_owned(),
+                gameday: game.date.to_string(),
                 chance: (game.chance * 100.0).round() / 100.0,
                 added_cents: game.added_cents,
+                lost: game.lost,
             })
             .collect(),
         robust: risk.robust.as_ref().map(|robust| RobustEntry {
@@ -644,6 +653,9 @@ mod tests {
                     ((bear_down_core::watch::Window::SundayNight, 2), 0.0),
                 ]),
                 factor: [1.0; 4],
+                out_base: HashMap::new(),
+                out_factor: [1.0; 4],
+                out_cross: 0.0,
                 seasons: vec![2023, 2024, 2025],
             },
             playoff_odds: HashMap::new(),
