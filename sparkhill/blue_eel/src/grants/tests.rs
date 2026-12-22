@@ -17,7 +17,7 @@ struct Wire {
 fn the_wire_file_reads_as_blue_eels_types_both_ways() {
     let wire: Wire =
         serde_json::from_str(WIRE).unwrap_or_else(|e| panic!("tests/grants-wire.json: {e}"));
-    assert_eq!(wire.actions.len(), 11, "every action the Worker takes");
+    assert_eq!(wire.actions.len(), 12, "every action the Worker takes");
     for action in &wire.actions {
         let json = serde_json::to_string(action).unwrap_or_default();
         assert_eq!(

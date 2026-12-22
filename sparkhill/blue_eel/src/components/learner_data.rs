@@ -105,6 +105,9 @@ pub fn event_words(e: &DataEvent) -> String {
         "grant_renewed" => "renewed a share of this learner".to_owned(),
         "grant_revoked" => "ended a share of this learner".to_owned(),
         "grant_opened" => "opened this learner's shared practice".to_owned(),
+        "grant_form_confirmed" => {
+            "uploaded the signed consent form, and the share began".to_owned()
+        }
         other => other.replace('_', " "),
     };
     let who = match who {
@@ -113,6 +116,24 @@ pub fn event_words(e: &DataEvent) -> String {
         other => other,
     };
     format!("{} {who} {what}.", date(e.at))
+}
+
+/// A kept consent form in plain words: which share, when, what kind of
+/// file, and its fingerprint to check a copy against.
+#[must_use]
+pub fn form_words(form: &crate::guardian_mode::wire::DataForm) -> String {
+    let kind = match form.content_type.as_str() {
+        "application/pdf" => "a PDF",
+        "image/jpeg" => "a JPEG photo",
+        "image/png" => "a PNG photo",
+        _ => "a file",
+    };
+    let kb = form.bytes.div_ceil(1000);
+    let short: String = form.sha256.chars().take(12).collect();
+    format!(
+        "Signed consent form, uploaded {} by the expert or educator: {kind} of {kb} KB, kept encrypted so Blue Eel can't read it back. Fingerprint {short}….",
+        date(form.confirmed_at)
+    )
 }
 
 /// A grant's scopes in plain words: `progress, drawings`.
@@ -335,6 +356,9 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
                 }
                 for (i, grant) in data.grants.iter().enumerate() {
                     li { key: "g{i}", "Shared with {grant.email} as an {grant.kind}: {scope_words(&grant.scopes)}, until {date(grant.expires_at)}." }
+                }
+                for (i, form) in data.consent_forms.iter().enumerate() {
+                    li { key: "f{i}", "{form_words(form)}" }
                 }
                 li { "Practice and drawings: none. They stay on the tablet they were practiced on." }
             }

@@ -216,6 +216,7 @@ pub async fn data<D: Db>(db: &D, sub: &str, learner: &str) -> Result<DataPage, A
             })
             .collect(),
         grants: crate::grants::for_data(db, learner).await?,
+        consent_forms: crate::grants::forms_for_data(db, learner).await?,
         history: events
             .iter()
             .map(|e| DataEvent {
@@ -236,6 +237,11 @@ learners/<nickname>.json holds each learner's nickname, picture,\n\
 guardians, invitations waiting, shares and history. account.json, in an\n\
 account export, holds what you confirmed about yourself and your own\n\
 history. Other adults are named by their part, never by their account.\n\
+\n\
+Consent forms: each signed consent form behind a share is listed under\n\
+consent_forms, with its date, kind, size and SHA-256 fingerprint. Blue\n\
+Eel keeps the form itself encrypted and can't read it back, so it isn't\n\
+in this file; keep your own copy.\n\
 \n\
 Drawings: Blue Eel keeps no drawings for learners you look after yet.\n\
 Once a learner shares with an expert, their newest drawings come here\n\

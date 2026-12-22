@@ -1,27 +1,30 @@
 {
   "actions": [
-    { "action": "share", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "email": "ana@example.com", "scopes": ["progress", "drawings"], "notice": 5 },
-    { "action": "share_link", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "kind": "educator", "scopes": ["progress", "programs"], "notice": 5 },
+    { "action": "share", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "email": "ana@example.com", "scopes": ["progress", "drawings"], "notice": 6 },
+    { "action": "share_link", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "kind": "educator", "scopes": ["progress", "programs"], "notice": 6 },
     { "action": "follow_link", "kind": "expert", "scopes": ["progress"] },
     { "action": "accept_share", "code": "ABCDE-FGHJK" },
-    { "action": "accept_follow", "code": "ABCDEFGHJK", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "notice": 5 },
+    { "action": "accept_follow", "code": "ABCDEFGHJK", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "notice": 6 },
     { "action": "ask", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "email": "ana@example.com", "scopes": ["drawings"] },
-    { "action": "approve", "request": "r1", "notice": 5 },
+    { "action": "approve", "request": "r1", "notice": 6 },
     { "action": "decline", "request": "r1" },
-    { "action": "renew", "grant": "g1", "notice": 5 },
+    { "action": "renew", "grant": "g1", "notice": 6 },
     { "action": "revoke", "grant": "g1" },
-    { "action": "open", "grant": "g1" }
+    { "action": "open", "grant": "g1" },
+    { "action": "confirm_consent", "grant": "g4", "form": "JVBERi0xLjcgc2lnbmVk" }
   ],
   "page": {
-    "notice": 5,
+    "notice": 6,
     "waiting": [
       { "id": "r1", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "nickname": "Robin", "email": "ana@example.com", "kind": "expert", "scopes": ["drawings"], "expires_at": 1798243200 }
     ],
     "given": [
-      { "id": "g1", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "nickname": "Robin", "email": "ana@example.com", "kind": "expert", "scopes": ["progress", "drawings"], "approved_at": 1797033600, "expires_at": 1804809600 }
+      { "id": "g1", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "nickname": "Robin", "email": "ana@example.com", "kind": "expert", "scopes": ["progress", "drawings"], "approved_at": 1797033600, "expires_at": 1804809600 },
+      { "id": "g3", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "nickname": "Robin", "email": "tea@example.com", "kind": "educator", "scopes": ["progress"], "approved_at": 1797033600, "expires_at": 1798243200, "waiting_for_form": true }
     ],
     "held": [
-      { "id": "g2", "nickname": "Kit", "avatar": "fox", "kind": "educator", "scopes": ["progress"], "expires_at": 1817078400 }
+      { "id": "g2", "nickname": "Kit", "avatar": "fox", "kind": "educator", "scopes": ["progress"], "expires_at": 1817078400 },
+      { "id": "g4", "nickname": "Robin", "avatar": "otter", "kind": "expert", "scopes": ["progress", "drawings"], "expires_at": 1798243200, "waiting_for_form": true }
     ],
     "code": { "kind": "follow_learner", "code": "ABCDEFGHJK", "expires_at": 1798243200 }
   }

@@ -26,7 +26,7 @@ auth_sdk_token_check = { path = "../../auth_sdk/token_check" }
 # What they may do: ../authz/schema.zed, the admin's sealed grant and the
 # experts the admin appointed (sparkhill decision 0002, auth_sdk decision
 # 0002). `d1` keeps the appointments in D1; it builds nothing extra natively.
-auth_sdk_authz = { path = "../../auth_sdk/authz", features = ["levels", "d1"] }
+auth_sdk_authz = { path = "../../auth_sdk/authz", features = ["levels", "d1", "seal"] }
 # The Experts page's routes, shared by every management app.
 auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["server"] }
 # The experts' notes, in Blue Eel's own D1 database (decision 0021): typed
@@ -42,6 +42,16 @@ base64 = "0.23"
 # A learner is the SHA-256 of the random key on their device (sparkhill
 # decision 0005): the Worker never keeps the key itself.
 sha2 = "0.11"
+# Signed consent forms (src/grants/forms.rs): each is sealed with
+# AES-256-GCM under a key used once, and that key with `seal` above
+# (X-Wing, X25519 with ML-KEM-768) to Blue Eel's public recipient, so the
+# Worker keeps a form it can't read back (risk decision 0002). ChaCha20
+# stretches the 32 bytes from `crypto.getRandomValues` into the key and
+# the sealing's randomness. All RustCrypto, pure Rust, for wasm32.
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
+chacha20 = { version = "0.10", default-features = false, features = ["rng"] }
+rand_core = { version = "0.10", default-features = false }
+zeroize = "1.8"
 # Blue Eel's consent rules and learner notice (../authz/consent.toml,
 # ../docs/privacy/learner-notice.toml), compiled in (sparkhill decision 0006).
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }

@@ -297,7 +297,7 @@ them, ask the expert for a new link.
 
 Blue Eel keeps everything on your device. A guardian can share one
 learner with one of Blue Eel's experts or with a teacher, and nothing is
-shared until a guardian approves:
+shared until a guardian approves and signs Blue Eel's consent form:
 
 1. Sign in as a guardian and open **Sharing** in the left bar.
 2. Under **Share with an expert**, pick the learner, type the email the
@@ -307,21 +307,36 @@ shared until a guardian approves:
    other email is refused.
 3. Read **What sharing keeps**, tick that you are their parent or legal
    guardian and approve, and press **Share**.
+4. The share now **waits for the signed form**. Press **Download the
+   consent form**, print it, read it, sign it and give it to the expert.
+   They upload it to Blue Eel, and only then is anything shared. If they
+   don't within 14 days, the share ends by itself.
+
+The consent form says what is shared, with whom, for how long and how
+to stop. Blue Eel keeps the signed copy encrypted so its own servers
+can't read it back, only to show your consent if it is ever questioned;
+the learner's **Data** page and export list it, and it is deleted when
+you stop the share or delete the learner.
 
 For a teacher, or an expert whose email you don't know, use **Make a
 share link** instead: pick the learner, who it's for and what to share,
 approve, and send them the link, the QR code or the short code. They
 open it on **/join**, sign in and accept. It works once, for 14 days.
+Then they ask you to sign the consent form, as above.
 
 An expert or teacher can also hand you their **follow link**. Open it,
 sign in, pick the learner, read what sharing keeps and press
 **Approve**, or **Decline**. A request made from a learner session waits
 at the top of **My learners** and **Sharing** until you approve or
-decline it, and ends by itself after 14 days.
+decline it, and ends by itself after 14 days. Every approval still waits
+for the signed consent form.
 
 **Shared now** lists each learner's shares and when each ends: 90 days
-for an expert, the next 31 July for a teacher. Press **Renew** for
-another term, or **Stop sharing** to end it at once. Each share, open and
+for an expert, the next 31 July for a teacher, counted from when the
+signed form is uploaded. A share still waiting for its form says so,
+with the form to download again. Press **Renew** for another term (the
+form covers each renewal you approve), or **Stop sharing** to end it at
+once. Each share, open and
 stop is in the learner's history on **Data**. Sharing is not open yet:
 until it is, **Sharing** says so and nothing is sent.
 

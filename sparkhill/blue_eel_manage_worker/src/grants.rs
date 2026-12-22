@@ -18,10 +18,13 @@
 //!   learner's ID, never a device key; the guardian approves or declines
 //!   it later in guardian mode.
 //!
-//! Nothing is shared before a guardian approves, and every approval
-//! checks the learner's consent level and the guardian's consent method
-//! against `../authz/consent.toml` (item 3) and names the learner notice
-//! version. A request or link nobody answers ends after 14 days. A
+//! Nothing is shared before a guardian approves, and not even then: an
+//! approval checks `../authz/consent.toml` lets a signed consent form
+//! reach level 2 (item 3), names the learner notice version, and makes
+//! the grant wait until the expert or educator uploads the form the
+//! guardian signed ([`forms`], Jim 2026-12-21). Only that confirmation
+//! makes a grant live. A request, link or wait nobody answers ends after
+//! 14 days. A
 //! guardian renews a grant, and a guardian, the grantee, or the admin
 //! removing an expert ends it at once ([`end_for_removed`]). An expert
 //! receives and opens a grant only while they still `tune` and have
@@ -36,6 +39,7 @@
 
 pub mod check;
 pub mod cleanup;
+pub mod forms;
 pub mod give;
 pub mod route;
 mod rules;
@@ -52,7 +56,7 @@ use crate::api::ApiResponse;
 use crate::asks;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::consent::{Consent, Notice};
-use crate::guardians::tables::{ADULTS, LEARNERS};
+use crate::guardians::tables::LEARNERS;
 use crate::guardians::wire::DataGrant;
 use crate::guardians::{TOO_MANY_WRONG, WRONG_CODES};
 use crate::guardians::{
@@ -62,10 +66,11 @@ use crate::guardians::{
 use tables::{GRANTS, REQUESTS};
 use wire::{Given, GrantCode, GrantsAction, GrantsPage, Held, Kind, MAX_GRANTS, Scope, Waiting};
 
-pub use cleanup::{delete_for_learner, delete_held, delete_left, end_for_removed, for_data};
-pub(crate) use rules::{
-    current_notice, expert_by_email, guardian, may_receive, may_share, room_for,
+pub use cleanup::{
+    delete_for_learner, delete_held, delete_left, end_for_removed, for_data, forms_for_data,
 };
+pub(crate) use forms::may_ask;
+pub(crate) use rules::{current_notice, expert_by_email, guardian, may_receive, room_for};
 
 /// The history events grants write. Each detail is a grant's or a
 /// request's ID, never a person. `restore/replay-deletes.sql` reads
@@ -79,6 +84,9 @@ pub mod event {
     pub const RENEWED: &str = "grant_renewed";
     pub const REVOKED: &str = "grant_revoked";
     pub const OPENED: &str = "grant_opened";
+    /// The expert or educator confirmed the guardian signed the consent
+    /// form, and uploaded it: the grant went live.
+    pub const FORM_CONFIRMED: &str = "grant_form_confirmed";
 }
 
 /// What the route says while sharing is switched off.
@@ -87,10 +95,10 @@ pub const SHARING_OFF: &str = "sharing a learner isn't open yet";
 /// What a grant someone may not see answers, as one that doesn't exist.
 pub const NOT_SHARED: &str = "that learner isn't shared with you";
 
-/// What an approval says while the learner or guardian hasn't the consent
-/// `consent.toml` asks for sharing (level 2).
+/// What an approval says while `consent.toml` names no way to consent to
+/// sharing (level 2).
 pub const NO_CONSENT: &str =
-    "sharing this learner needs a guardian's consent to share (level 2) first";
+    "sharing a learner isn't open: Blue Eel's consent rules name no way to consent to it yet";
 
 /// The relation an expert holds (`../authz/schema.zed`).
 const DOMAIN_EXPERT: &str = "domain_expert";
@@ -134,6 +142,7 @@ pub(crate) struct RequestRow {
     pub(crate) kind: String,
     pub(crate) scopes: String,
     pub(crate) asked_by: String,
+    pub(crate) made_at: i64,
     pub(crate) expires_at: i64,
 }
 
@@ -141,12 +150,6 @@ pub(crate) struct RequestRow {
 struct LearnerRow {
     nickname: String,
     avatar: String,
-    consent_level: i64,
-}
-
-#[derive(Debug, Deserialize)]
-struct MethodRow {
-    consent_method: String,
 }
 
 /// What an action writes and what the page shows once, or why it was
@@ -179,7 +182,7 @@ const GRANT_COLUMNS: [&str; 9] = [
     "expires_at",
 ];
 
-const REQUEST_COLUMNS: [&str; 8] = [
+const REQUEST_COLUMNS: [&str; 9] = [
     "request_id",
     "learner_id",
     "grantee_sub",
@@ -187,6 +190,7 @@ const REQUEST_COLUMNS: [&str; 8] = [
     "kind",
     "scopes",
     "asked_by",
+    "made_at",
     "expires_at",
 ];
 
@@ -373,7 +377,7 @@ async fn learner_row<D: Db>(db: &D, learner: &str) -> Result<Option<LearnerRow>,
     let rows: Vec<LearnerRow> = db
         .all(
             &Select::all(&LEARNERS)
-                .columns(&["nickname", "avatar", "consent_level"])
+                .columns(&["nickname", "avatar"])
                 .filter("learner_id", Op::Eq, learner)
                 .limit(1),
         )
@@ -391,7 +395,56 @@ pub(crate) async fn held<D: Db>(db: &D, row: &GrantRow) -> Result<Option<Held>, 
         kind: kind_of(&row.kind),
         scopes: check::read(&row.scopes),
         expires_at: seconds(row.expires_at),
+        waiting_for_form: false,
     }))
+}
+
+/// The grants on `learner` waiting for their signed form at `now`, oldest
+/// first.
+async fn waits_on<D: Db>(db: &D, learner: &str, now: u64) -> Result<Vec<RequestRow>, ApiResponse> {
+    db.all(
+        &Select::all(&REQUESTS)
+            .columns(&REQUEST_COLUMNS)
+            .filter("learner_id", Op::Eq, learner)
+            .filter("via", Op::Eq, forms::VIA)
+            .filter("expires_at", Op::Gt, at(now))
+            .order_by("made_at", Order::Asc)
+            .limit(50),
+    )
+    .await
+    .map_err(|_| unreadable())
+}
+
+/// The grants waiting for `sub` to confirm their signed form at `now`,
+/// as the grantee sees them.
+async fn waits_for<D: Db>(db: &D, sub: &str, now: u64) -> Result<Vec<Held>, ApiResponse> {
+    let rows: Vec<RequestRow> = db
+        .all(
+            &Select::all(&REQUESTS)
+                .columns(&REQUEST_COLUMNS)
+                .filter("grantee_sub", Op::Eq, sub)
+                .filter("via", Op::Eq, forms::VIA)
+                .filter("expires_at", Op::Gt, at(now))
+                .order_by("made_at", Order::Asc)
+                .limit(200),
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    let mut held_list = Vec::with_capacity(rows.len());
+    for row in rows {
+        if let Some(l) = learner_row(db, &row.learner_id).await? {
+            held_list.push(Held {
+                id: row.request_id,
+                nickname: l.nickname,
+                avatar: l.avatar,
+                kind: kind_of(&row.kind),
+                scopes: check::read(&row.scopes),
+                expires_at: seconds(row.expires_at),
+                waiting_for_form: true,
+            });
+        }
+    }
+    Ok(held_list)
 }
 
 /// How many requests wait for the guardian `sub` at `now`, for `/api/me`'s
@@ -446,6 +499,22 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> Result<GrantsPa
             expires_at: seconds(r.expires_at),
         }));
         given.extend(
+            waits_on(db, &learner, now)
+                .await?
+                .into_iter()
+                .map(|w| Given {
+                    id: w.request_id,
+                    learner: learner.clone(),
+                    nickname: row.nickname.clone(),
+                    email: w.email,
+                    kind: kind_of(&w.kind),
+                    scopes: check::read(&w.scopes),
+                    approved_at: seconds(w.made_at),
+                    expires_at: seconds(w.expires_at),
+                    waiting_for_form: true,
+                }),
+        );
+        given.extend(
             grants_on(db, &learner, now)
                 .await?
                 .into_iter()
@@ -458,6 +527,7 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> Result<GrantsPa
                     scopes: check::read(&g.scopes),
                     approved_at: seconds(g.approved_at),
                     expires_at: seconds(g.expires_at),
+                    waiting_for_form: false,
                 }),
         );
     }
@@ -472,7 +542,7 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> Result<GrantsPa
         )
         .await
         .map_err(|_| unreadable())?;
-    let mut held_list = Vec::with_capacity(mine.len());
+    let mut held_list = waits_for(db, sub, now).await?;
     for row in &mine {
         if let Some(h) = held(db, row).await? {
             held_list.push(h);
@@ -551,6 +621,9 @@ pub async fn handle<S: AccessStore, D: Db>(
             }
             GrantsAction::Open { grant } => take::open(access, db, req, &grant).await,
             GrantsAction::Revoke { grant } => take::revoke(db, req, &grant).await,
+            GrantsAction::ConfirmConsent { grant, form } => {
+                forms::confirm(access, db, consent, req, &grant, &form).await
+            }
         };
         let (writes, once) = match outcome {
             Ok(done) => done,

@@ -10,6 +10,7 @@
 //! links accepted on `/join`, and the expert's follow link and held
 //! grants on Learners shared with me.
 
+pub mod consent_form;
 pub mod wire;
 
 use dioxus::document::eval;

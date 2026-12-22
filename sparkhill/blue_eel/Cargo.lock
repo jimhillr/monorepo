@@ -189,6 +189,7 @@ name = "blue_eel"
 version = "0.1.0"
 dependencies = [
  "auth_sdk_access_ui",
+ "base64 0.23.1",
  "design_system_dioxus",
  "design_system_icons",
  "dioxus",

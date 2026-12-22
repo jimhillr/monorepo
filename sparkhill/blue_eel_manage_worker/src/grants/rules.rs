@@ -1,11 +1,10 @@
-//! The rules every grant meets: the current notice, a guardian, the
-//! consent `consent.toml` asks for, who may receive one, and at most
-//! [`MAX_GRANTS`] a learner.
+//! The rules every grant meets: the current notice, a guardian, who may
+//! receive one, and at most [`MAX_GRANTS`] a learner. The consent
+//! `consent.toml` asks for is [`super::forms`]'s.
 
 use super::{
-    ADULTS, Access, AccessStore, Consent, DOMAIN_EXPERT, Db, Kind, MAX_GRANTS, MethodRow,
-    NO_CONSENT, Notice, Op, Select, adult_of, asks, grants_on, learner_row, permissions,
-    unreadable,
+    Access, AccessStore, DOMAIN_EXPERT, Db, Kind, MAX_GRANTS, Notice, adult_of, asks, grants_on,
+    permissions, unreadable,
 };
 use crate::api::ApiResponse;
 
@@ -32,38 +31,6 @@ pub(crate) async fn guardian<D: Db>(db: &D, sub: &str) -> Result<(), ApiResponse
             403,
             "answer the adult question as a guardian first",
         ))
-    }
-}
-
-/// Refuses unless `learner` may be shared under `consent`: their consent
-/// level is 2 (share) and `guardian`'s consent method meets it (decision
-/// 0006 item 3).
-pub(crate) async fn may_share<D: Db>(
-    db: &D,
-    consent: &Consent,
-    guardian: &str,
-    learner: &str,
-) -> Result<(), ApiResponse> {
-    let level = learner_row(db, learner)
-        .await?
-        .map_or(0, |l| l.consent_level);
-    let methods: Vec<MethodRow> = db
-        .all(
-            &Select::all(&ADULTS)
-                .columns(&["consent_method"])
-                .filter("sub", Op::Eq, guardian)
-                .limit(1),
-        )
-        .await
-        .map_err(|_| unreadable())?;
-    let method = methods
-        .into_iter()
-        .next()
-        .map_or_default(|m| m.consent_method);
-    if level >= 2 && consent.allows(2, &method) {
-        Ok(())
-    } else {
-        Err(ApiResponse::error(403, NO_CONSENT))
     }
 }
 

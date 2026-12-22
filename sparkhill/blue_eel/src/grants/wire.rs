@@ -15,6 +15,9 @@ pub const GRANTS_PATH: &str = "/api/grants";
 /// The most live grants one learner has, as decision 0005 allowed experts.
 pub const MAX_GRANTS: usize = 5;
 
+/// The largest signed consent form the Worker keeps, in bytes.
+pub const MAX_FORM_BYTES: usize = 1_000_000;
+
 /// Who receives a grant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -84,6 +87,13 @@ pub enum GrantsAction {
     Revoke { grant: String },
     /// The grantee opens a learner shared with them: in the history.
     Open { grant: String },
+    /// The expert or educator confirms the guardian signed the consent
+    /// form, uploading it: the grant waiting for it goes live.
+    ConfirmConsent {
+        grant: String,
+        /// The signed form (a PDF, JPEG or PNG) in base64.
+        form: String,
+    },
 }
 
 /// What the grants part of guardian mode, and an expert's or educator's
@@ -130,6 +140,10 @@ pub struct Given {
     pub scopes: Vec<Scope>,
     pub approved_at: u64,
     pub expires_at: u64,
+    /// Approved, waiting for the expert or educator to upload the signed
+    /// consent form; `expires_at` is when the wait ends by itself.
+    #[serde(default)]
+    pub waiting_for_form: bool,
 }
 
 /// A learner shared with this adult. Their practice joins it once Blue
@@ -143,6 +157,10 @@ pub struct Held {
     pub kind: Kind,
     pub scopes: Vec<Scope>,
     pub expires_at: u64,
+    /// A guardian wants to share: nothing is shared until this adult
+    /// uploads the consent form the guardian signed.
+    #[serde(default)]
+    pub waiting_for_form: bool,
 }
 
 /// A link's code, shown once: `/join#code=...`.

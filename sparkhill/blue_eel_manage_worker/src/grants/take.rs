@@ -5,11 +5,12 @@
 use auth_sdk_authz::access::{Access, AccessStore};
 use product_db::{Delete, Op};
 
-use super::tables::{GRANTS, REQUESTS};
+use super::forms::{self, wait_for_form};
+use super::tables::{FORMS, GRANTS, REQUESTS};
 use super::wire::{Kind, Scope};
 use super::{
-    NOT_SHARED, Once, Outcome, Request, RequestFields, approve, check, event, held, link,
-    live_grant, may_receive, may_share, new_link, room_for,
+    NOT_SHARED, Once, Outcome, Request, RequestFields, check, event, held, link, live_grant,
+    live_request, may_ask, may_receive, new_link, room_for,
 };
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
@@ -47,7 +48,8 @@ pub(crate) async fn follow_link<S: AccessStore, D: Db>(
 
 /// The expert or educator accepts a guardian's share link. The guardian
 /// who made it must still look after the learner, and the consent must
-/// still allow it. The link works once.
+/// still allow it. The link works once, and the grant then waits for the
+/// signed consent form ([`forms::confirm`]).
 pub(crate) async fn accept_share<S: AccessStore, D: Db>(
     access: &Access<S>,
     db: &D,
@@ -62,7 +64,7 @@ pub(crate) async fn accept_share<S: AccessStore, D: Db>(
     must_guard(db, &shared.asked_by, learner)
         .await
         .map_err(|_| ApiResponse::error(404, crate::guardians::WRONG_CODE))?;
-    may_share(db, consent, &shared.asked_by, learner).await?;
+    may_ask(consent)?;
     room_for(db, learner, req.sub, req.now).await?;
     let email = req.email.unwrap_or_default().trim().to_lowercase();
     let scopes = check::read(&shared.scopes);
@@ -73,7 +75,7 @@ pub(crate) async fn accept_share<S: AccessStore, D: Db>(
         kind,
         scopes: &scopes,
     };
-    let mut writes = approve(row, &shared.asked_by, req.sub, event::ACCEPTED, req.now);
+    let mut writes = wait_for_form(row, &shared.asked_by, req.sub, event::ACCEPTED, req.now);
     writes.push(
         Delete::rows(&REQUESTS)
             .filter("request_id", Op::Eq, shared.request_id.as_str())
@@ -118,21 +120,31 @@ pub(crate) async fn open<S: AccessStore, D: Db>(
 }
 
 /// A guardian of the learner, or the grantee, ends the grant `id` at
-/// once. Nothing else is kept only for a grant yet; practice kept on the
-/// server joins this batch when it is built.
+/// once, with its signed form, or a grant still waiting for its form.
+/// Nothing else is kept only for a grant yet; practice kept on the server
+/// joins this batch when it is built.
 pub(crate) async fn revoke<D: Db>(db: &D, req: Request<'_>, id: &str) -> Outcome {
-    let grant = live_grant(db, id, req.now)
-        .await?
-        .ok_or_else(|| ApiResponse::error(404, NOT_SHARED))?;
-    if grant.grantee_sub != req.sub {
-        must_guard(db, req.sub, &grant.learner_id)
+    let (learner, grantee) = match live_grant(db, id, req.now).await? {
+        Some(grant) => (grant.learner_id, grant.grantee_sub),
+        None => live_request(db, id, forms::VIA, req.now)
+            .await?
+            .map(|w| (w.learner_id, w.grantee_sub))
+            .ok_or_else(|| ApiResponse::error(404, NOT_SHARED))?,
+    };
+    if grantee != req.sub {
+        must_guard(db, req.sub, &learner)
             .await
             .map_err(|_| ApiResponse::error(404, NOT_SHARED))?;
     }
     Ok((
         vec![
             Delete::rows(&GRANTS).filter("grant_id", Op::Eq, id).into(),
-            history(&grant.learner_id, req.sub, event::REVOKED, id, req.now),
+            Delete::rows(&FORMS).filter("form_id", Op::Eq, id).into(),
+            Delete::rows(&REQUESTS)
+                .filter("request_id", Op::Eq, id)
+                .filter("via", Op::Eq, forms::VIA)
+                .into(),
+            history(&learner, req.sub, event::REVOKED, id, req.now),
         ],
         Once::default(),
     ))

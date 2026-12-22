@@ -12,6 +12,7 @@
 
 use crate::components::learner_data::date;
 use crate::components::my_learners::{BUTTON, CARD, FAILED, FIELD, INPUT, NOTE, QUIET_BUTTON};
+use crate::grants::consent_form::{self, Share};
 use crate::grants::wire::{
     Given, GrantCode, GrantsAction, GrantsPage, Kind, MAX_GRANTS, Scope, Waiting,
 };
@@ -152,7 +153,7 @@ pub fn WaitingList(
             if let Some(words) = error {
                 p { role: "alert", style: FAILED, "{words}" }
             }
-            p { style: NOTE, "Nothing is shared until you approve. A request you don't answer ends by itself." }
+            p { style: NOTE, "Nothing is shared until you approve and sign Blue Eel's consent form. A request you don't answer ends by itself." }
             for waiting in page.waiting.clone() {
                 WaitingCard { key: "{waiting.id}", waiting, notice: page.notice, busy, on_action }
             }
@@ -228,6 +229,9 @@ fn GivenCard(
     busy: bool,
     on_action: EventHandler<GrantsAction>,
 ) -> Element {
+    if grant.waiting_for_form {
+        return rsx! { WaitingForForm { grant, busy, on_action } };
+    }
     let renew = grant.id.clone();
     let stop = grant.id.clone();
     let kind = kind_word(grant.kind);
@@ -258,6 +262,94 @@ fn GivenCard(
                     "Stop sharing"
                 }
             }
+        }
+    }
+}
+
+/// A share the guardian approved that waits for the signed consent form
+/// (Jim, 2026-12-21): the guardian downloads the form, signs it and gives
+/// it to the expert or educator, who uploads it. Nothing is shared before.
+#[component]
+fn WaitingForForm(grant: Given, busy: bool, on_action: EventHandler<GrantsAction>) -> Element {
+    let stop = grant.id.clone();
+    let kind = kind_word(grant.kind);
+    let scopes = scope_list(&grant.scopes);
+    let ends = date(grant.expires_at);
+    rsx! {
+        article { class: "grant-given grant-waiting-form", style: "display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #D4E6EA; padding-top: 8px;",
+            p { style: "margin: 0;",
+                strong { "{grant.nickname}" }
+                " is waiting for the signed form: you approved sharing {scopes} with {grant.email}, an {kind}."
+            }
+            p { style: NOTE,
+                "Download the consent form, print and sign it, and give it to {grant.email}. They upload it to Blue Eel, and only then is anything shared. If they don't by {ends}, it ends by itself."
+            }
+            div { style: "display: flex; gap: 8px; flex-wrap: wrap;",
+                DownloadForm {
+                    nickname: grant.nickname.clone(),
+                    grantee: Some(grant.email.clone()),
+                    kind: grant.kind,
+                    scopes: grant.scopes.clone(),
+                    style: BUTTON.to_owned(),
+                }
+                button {
+                    r#type: "button",
+                    style: QUIET_BUTTON,
+                    disabled: busy,
+                    aria_label: "Stop sharing {grant.nickname} with {grant.email}",
+                    onclick: move |_| on_action.call(GrantsAction::Revoke { grant: stop.clone() }),
+                    "Stop sharing"
+                }
+            }
+        }
+    }
+}
+
+/// A button that downloads the consent form for one share, filled in
+/// (`grants/consent_form.rs`). The guardian and the expert or educator
+/// get the same words.
+#[component]
+pub fn DownloadForm(
+    nickname: String,
+    grantee: Option<String>,
+    kind: Kind,
+    scopes: Vec<Scope>,
+    #[props(default)] class: String,
+    #[props(default)] style: String,
+) -> Element {
+    let mut failed = use_signal(|| false);
+    let label = format!("Download the consent form for {nickname}");
+    rsx! {
+        button {
+            r#type: "button",
+            class: "{class}",
+            style: "{style}",
+            aria_label: "{label}",
+            onclick: move |_| {
+                let nickname = nickname.clone();
+                let grantee = grantee.clone();
+                let scopes = scopes.clone();
+                spawn(async move {
+                    let today = date(crate::components::learner_session::now().await);
+                    let text = consent_form::fill(&Share {
+                        nickname: &nickname,
+                        grantee: grantee.as_deref(),
+                        kind,
+                        scopes: &scopes,
+                        today: &today,
+                    });
+                    let name = consent_form::file_name(&nickname, kind);
+                    let done = dioxus::document::eval(&consent_form::download_js(&name, &text))
+                        .join::<String>()
+                        .await
+                        .unwrap_or_default();
+                    failed.set(done != "saved");
+                });
+            },
+            "Download the consent form"
+        }
+        if failed() {
+            p { role: "alert", style: FAILED, "The form couldn't be saved on this device. Try another browser." }
         }
     }
 }
@@ -366,7 +458,7 @@ fn ShareByEmail(
                 agreed.set(false);
             },
             h2 { style: "margin: 0; font-size: 1.1rem;", "Share with an expert" }
-            p { style: NOTE, "Blue Eel's experts are people we appointed to help learners trace. Type the email they sign in with." }
+            p { style: NOTE, "Blue Eel's experts are people we appointed to help learners trace. Type the email they sign in with. Then sign the consent form Blue Eel gives you and hand it to them: nothing is shared until they upload it." }
             PickLearner { learners, picked }
             label { style: FIELD,
                 "Expert's email"
@@ -416,7 +508,7 @@ fn ShareLinkForm(
                 agreed.set(false);
             },
             h2 { style: "margin: 0; font-size: 1.1rem;", "Make a share link" }
-            p { style: NOTE, "For a teacher, or an expert whose email you don't know: they open the link, sign in and accept. It works once, for 14 days." }
+            p { style: NOTE, "For a teacher, or an expert whose email you don't know: they open the link, sign in and accept. It works once, for 14 days. Then they ask you to sign Blue Eel's consent form, and nothing is shared until they upload it." }
             PickLearner { learners, picked }
             fieldset { style: "border: none; margin: 0; padding: 0; display: flex; gap: 12px; flex-wrap: wrap;",
                 legend { style: "font-weight: 600; margin-bottom: 4px;", "Who it's for" }

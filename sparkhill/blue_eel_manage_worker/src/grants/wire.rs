@@ -25,6 +25,14 @@ pub const LONGEST_SECONDS: u64 = 365 * DAY;
 /// The most live grants one learner has, as decision 0005 allowed experts.
 pub const MAX_GRANTS: usize = 5;
 
+/// The consent method a signed consent form meets, as `consent.toml`
+/// names it for level 2 (Jim, 2026-12-21).
+pub const SIGNED_FORM: &str = "signed-form";
+
+/// The largest signed form kept: a scan or a phone photo at a modest
+/// size. D1 keeps a row up to 2 MB, and the form travels as base64.
+pub const MAX_FORM_BYTES: usize = 1_000_000;
+
 /// Who receives a grant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -94,6 +102,14 @@ pub enum GrantsAction {
     Revoke { grant: String },
     /// The grantee opens a learner shared with them: in the history.
     Open { grant: String },
+    /// The expert or educator confirms the guardian signed the consent
+    /// form, uploading it: the grant waiting for it goes live.
+    ConfirmConsent {
+        grant: String,
+        /// The signed form (a PDF, JPEG or PNG) in base64, at most
+        /// [`MAX_FORM_BYTES`] once decoded.
+        form: String,
+    },
 }
 
 /// What the grants part of guardian mode, and an expert's or educator's
@@ -140,6 +156,11 @@ pub struct Given {
     pub scopes: Vec<Scope>,
     pub approved_at: u64,
     pub expires_at: u64,
+    /// The guardian approved it, and it waits for the expert or educator
+    /// to confirm the signed consent form; `expires_at` is when the wait
+    /// ends by itself.
+    #[serde(default)]
+    pub waiting_for_form: bool,
 }
 
 /// A learner shared with this adult. Their practice joins it once Blue
@@ -153,6 +174,12 @@ pub struct Held {
     pub kind: Kind,
     pub scopes: Vec<Scope>,
     pub expires_at: u64,
+    /// A guardian wants to share, and nothing is shared until this adult
+    /// gets their signed consent form and uploads it
+    /// ([`GrantsAction::ConfirmConsent`]); `expires_at` is when the wait
+    /// ends by itself.
+    #[serde(default)]
+    pub waiting_for_form: bool,
 }
 
 /// A link's code, shown once: `/join#code=...`.

@@ -194,6 +194,10 @@ pub struct DataPage {
     /// expired ones too until rights phase 4 deletes them.
     #[serde(default)]
     pub grants: Vec<DataGrant>,
+    /// The signed consent forms kept behind the learner's grants (consent
+    /// level 2, Jim 2026-12-21), sealed: what each is, never the form.
+    #[serde(default)]
+    pub consent_forms: Vec<DataForm>,
     /// The learner's history, oldest first.
     pub history: Vec<DataEvent>,
 }
@@ -234,6 +238,23 @@ pub struct DataGrant {
     /// Seconds since the Unix epoch.
     #[serde(default)]
     pub approved_at: u64,
+}
+
+/// A signed consent form Blue Eel keeps, sealed, for one grant.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataForm {
+    /// The grant it confirms, as [`DataGrant::id`].
+    pub grant: String,
+    /// `signed-form`.
+    pub method: String,
+    /// When the expert or educator uploaded it, in seconds since the Unix
+    /// epoch.
+    pub confirmed_at: u64,
+    /// `application/pdf`, `image/jpeg` or `image/png`.
+    pub content_type: String,
+    pub bytes: u64,
+    /// The SHA-256 of the form as uploaded, to check a copy against.
+    pub sha256: String,
 }
 
 /// One row of the learner's history.

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './csp';
+import { readFileSync } from 'node:fs';
 import { mockAccount } from './account';
 import { mockExpert } from './expert';
 import { goToView } from './settings-panel';
@@ -163,4 +164,65 @@ test('an expert makes their follow link on Learners shared with me', async ({ pa
   await held.getByRole('button', { name: 'Make my follow link' }).click();
   await expect(held).toContainText('/join#code=K7M2QX9PWR');
   expect(actions).toEqual([{ action: 'follow_link', kind: 'expert', scopes: ['progress', 'drawings'] }]);
+});
+
+test('a share waits for the signed form: the guardian downloads it, and nothing opens yet', async ({ page }) => {
+  await mock(page, ['guardian']);
+  await page.route(`${API}/grants`, async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    await route.fulfill(
+      json(200, {
+        notice: 6,
+        waiting: [],
+        given: [
+          { id: 'g3', learner: 'l-robin', nickname: 'Robin', email: 'ana@example.com', kind: 'expert', scopes: ['progress', 'drawings'], approved_at: 1797033600, expires_at: END, waiting_for_form: true },
+        ],
+        held: [],
+      }),
+    );
+  });
+  await signIn(page, '/sharing');
+  const waiting = page.locator('.grant-waiting-form');
+  await expect(waiting).toContainText('Robin is waiting for the signed form: you approved sharing progress and drawings with ana@example.com, an expert.');
+  await expect(waiting.getByRole('button', { name: /Renew/ })).toHaveCount(0);
+  const download = page.waitForEvent('download');
+  await waiting.getByRole('button', { name: 'Download the consent form for Robin' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('blue-eel-consent-form-robin-expert.txt');
+  const text = readFileSync(await file.path(), 'utf8');
+  expect(text).toContain('Learner (the nickname you gave them on Blue Eel): Robin');
+  expect(text).toContain("Shared with: ana@example.com, one of Blue Eel's experts");
+  expect(text).toContain('Signature:');
+});
+
+test('an expert uploads the signed consent form, and only then opens the learner', async ({ page }) => {
+  const actions: unknown[] = [];
+  const signed = Buffer.from('%PDF-1.7 signed by the guardian');
+  let held = [
+    { id: 'g4', nickname: 'Robin', avatar: 'otter', kind: 'expert', scopes: ['progress', 'drawings'], expires_at: END, waiting_for_form: true },
+  ];
+  await page.goto('/');
+  await mockExpert(page);
+  await page.route(`${API}/grants`, async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (request.method() === 'POST') {
+      const action = request.postDataJSON();
+      actions.push(action);
+      if (action.action === 'confirm_consent') held = [{ ...held[0], waiting_for_form: false, expires_at: 1804809600 }];
+    }
+    await route.fulfill(json(200, { notice: 6, waiting: [], given: [], held }));
+  });
+  await goToView(page, /Sign in/);
+  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await goToView(page, /Learners shared with me/);
+  const card = page.locator('.held-waiting-form');
+  await expect(card).toContainText('A guardian wants to share Robin with you: progress and drawings.');
+  await expect(page.getByRole('button', { name: 'Open Robin' })).toHaveCount(0);
+  // A file that isn't a form is refused before it is sent.
+  await card.getByLabel('Upload the signed consent form for Robin').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('just words') });
+  await expect(card.getByRole('alert')).toContainText('Upload the signed form as a PDF');
+  await card.getByLabel('Upload the signed consent form for Robin').setInputFiles({ name: 'signed.pdf', mimeType: 'application/pdf', buffer: signed });
+  await expect(page.getByRole('button', { name: 'Open Robin' })).toBeVisible();
+  expect(actions).toEqual([{ action: 'confirm_consent', grant: 'g4', form: signed.toString('base64') }]);
 });

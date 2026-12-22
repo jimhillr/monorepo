@@ -20,17 +20,23 @@ const TEA: &str = "auth0|tea";
 const ADMIN: &str = "auth0|owner";
 const DAY: u64 = 86_400;
 
-/// `consent.toml` once the review names a method for sharing.
+/// `consent.toml` as committed: a signed form opens sharing (level 2)
+/// while the lawyer review is pending (Jim, 2026-12-21).
 fn consent() -> Consent {
-    let mut consent = Consent::committed().unwrap();
-    consent.reviewed = true;
-    consent.countries = vec!["US".into()];
-    for level in &mut consent.level {
-        if level.level > 0 {
-            level.methods = vec!["email-plus".into()];
-        }
+    Consent::committed().unwrap()
+}
+
+/// A signed form as an expert uploads it: a small PDF, in base64.
+fn form() -> String {
+    use base64::Engine as _;
+    base64::engine::general_purpose::STANDARD.encode(b"%PDF-1.7 signed by Pat on 2026-12-12")
+}
+
+fn confirm_form(grant: &str) -> GrantsAction {
+    GrantsAction::ConfirmConsent {
+        grant: grant.into(),
+        form: form(),
     }
-    consent
 }
 
 fn notice() -> u32 {
@@ -72,7 +78,8 @@ fn confirm(db: &Sqlite, sub: &str, role: &str) {
     assert_eq!(guardian_post(db, sub, &body, 1).0, 200);
 }
 
-/// `sub` as a guardian with a learner named `name`, consented to share.
+/// `sub` as a guardian with a learner named `name`, at consent level 0
+/// until a signed form is confirmed.
 fn learner(db: &Sqlite, sub: &str, name: &str, seed: u8) -> String {
     if !db.dump("blue_eel_adults").contains(sub) {
         confirm(db, sub, "guardian");
@@ -81,18 +88,12 @@ fn learner(db: &Sqlite, sub: &str, name: &str, seed: u8) -> String {
     let (status, body) = guardian_post(db, sub, &body, seed);
     assert_eq!(status, 200, "{body}");
     let page: GuardianPage = serde_json::from_str(&body).unwrap();
-    let id = page
-        .learners
+    page.learners
         .iter()
         .find(|l| l.nickname == name)
         .unwrap()
         .id
-        .clone();
-    db.batch(&format!(
-        "UPDATE blue_eel_learners SET consent_level = 2 WHERE learner_id = '{id}';
-         UPDATE blue_eel_adults SET consent_method = 'email-plus', consent_at = {NOW} WHERE sub = '{sub}';"
-    ));
-    id
+        .clone()
 }
 
 fn post_at(
@@ -178,14 +179,25 @@ fn data(db: &Sqlite, sub: &str, learner: &str) -> DataPage {
     serde_json::from_str(&body).unwrap()
 }
 
-/// Pat shares Robin with Ana; the grant's ID.
+/// Pat shares Robin with Ana, and Ana uploads the form Pat signed; the
+/// grant's ID.
 fn shared(access: &Access<MemoryStore>, db: &Sqlite) -> (String, String) {
     let robin = learner(db, PAT, "Robin", 3);
     let (status, body) = post(access, db, PAT, &share(&robin));
     assert_eq!(status, 200, "{body}");
     let given = page(&body).given;
     assert_eq!(given.len(), 1);
-    (robin, given[0].id.clone())
+    assert!(given[0].waiting_for_form, "nothing shared before the form");
+    let grant = given[0].id.clone();
+    let (status, body) = post(access, db, EXPERT, &confirm_form(&grant));
+    assert_eq!(status, 200, "{body}");
+    (robin, grant)
+}
+
+fn consent_level(db: &Sqlite, learner: &str) -> i64 {
+    db.query_i64(&format!(
+        "SELECT consent_level FROM blue_eel_learners WHERE learner_id = '{learner}'"
+    ))
 }
 
 #[test]
@@ -194,6 +206,11 @@ fn the_committed_migration_is_the_tables() {
         include_str!("../../migrations/0009_blue_eel_grants.sql"),
         tables::migration().unwrap(),
         "regenerate migrations/0009_blue_eel_grants.sql from grants::tables::migration()"
+    );
+    assert_eq!(
+        include_str!("../../migrations/0010_blue_eel_consent_forms.sql"),
+        tables::forms_migration().unwrap(),
+        "regenerate migrations/0010_blue_eel_consent_forms.sql from grants::tables::forms_migration()"
     );
     let db = Sqlite::new();
     for table in tables::ALL {
@@ -233,6 +250,17 @@ fn a_guardian_shares_with_an_expert_who_opens_the_learner_into_the_history() {
         events.contains(&(event::OPENED, "an expert or educator")),
         "{events:?}"
     );
+    // Ana confirmed the signed form: kept sealed, listed, level 2.
+    assert!(
+        events.contains(&(event::FORM_CONFIRMED, "an expert or educator")),
+        "{events:?}"
+    );
+    assert_eq!(data.consent_forms.len(), 1);
+    assert_eq!(data.consent_forms[0].grant, grant);
+    assert_eq!(data.consent_forms[0].method, "signed-form");
+    assert_eq!(data.consent_forms[0].content_type, "application/pdf");
+    assert_eq!(consent_level(&db, &robin), 2);
+    assert!(!db.dump("blue_eel_consent_forms").contains("signed by Pat"));
     // Nobody else opens it, and an unknown grant looks the same.
     for (who, id) in [(PAT, grant.as_str()), (EXPERT, "no-such-grant")] {
         let (status, body) = post(&access, &db, who, &open(id));
@@ -245,13 +273,16 @@ fn nothing_is_shared_without_consent_or_the_current_notice() {
     let db = Sqlite::new();
     let access = access(&db);
     let robin = learner(&db, PAT, "Robin", 3);
-    // The committed consent.toml names no method for sharing yet.
+    // With level 2 closed (no signed form while the review is pending),
+    // nothing is approved.
+    let mut closed = Consent::committed().unwrap();
+    closed.level[2].open_while_review_pending = false;
     let body = serde_json::to_string(&share(&robin)).unwrap();
     let random = [7; 32];
-    let committed = run(handle(
+    let refused = run(handle(
         &access,
         &db,
-        &Consent::committed().unwrap(),
+        &closed,
         Request {
             sub: PAT,
             email: Some("pat@example.com"),
@@ -261,16 +292,8 @@ fn nothing_is_shared_without_consent_or_the_current_notice() {
             random: &random,
         },
     ));
-    assert_eq!(committed.status, 403, "{}", committed.body);
-    assert!(committed.body.contains(NO_CONSENT));
-    // A learner at level 0 isn't shared either.
-    db.batch(&format!(
-        "UPDATE blue_eel_learners SET consent_level = 0 WHERE learner_id = '{robin}';"
-    ));
-    assert_eq!(post(&access, &db, PAT, &share(&robin)).0, 403);
-    db.batch(&format!(
-        "UPDATE blue_eel_learners SET consent_level = 2 WHERE learner_id = '{robin}';"
-    ));
+    assert_eq!(refused.status, 403, "{}", refused.body);
+    assert!(refused.body.contains(NO_CONSENT));
     let stale = GrantsAction::Share {
         learner: robin.clone(),
         email: ANA.into(),
@@ -278,7 +301,75 @@ fn nothing_is_shared_without_consent_or_the_current_notice() {
         notice: notice() - 1,
     };
     assert_eq!(post(&access, &db, PAT, &stale).0, 409);
+    // Approved, it only waits: Ana can't open Robin and Robin stays at
+    // level 0 until Ana uploads the signed form.
+    let (_, body) = post(&access, &db, PAT, &share(&robin));
+    let grant = page(&body).given[0].id.clone();
     assert_eq!(db.count("blue_eel_access_grants"), 0);
+    assert_eq!(post(&access, &db, EXPERT, &open(&grant)).0, 404);
+    let held = get(&access, &db, EXPERT, NOW).held;
+    assert!(held[0].waiting_for_form && held[0].nickname == "Robin");
+    assert_eq!(held[0].expires_at, NOW + REQUEST_SECONDS);
+    assert_eq!(consent_level(&db, &robin), 0);
+    // A renewal needs a live grant with its form.
+    let renew = GrantsAction::Renew {
+        grant: grant.clone(),
+        notice: notice(),
+    };
+    assert_eq!(post(&access, &db, PAT, &renew).0, 404);
+}
+
+#[test]
+fn only_the_grantee_confirms_with_a_pdf_jpeg_or_png_of_1_mb_or_less() {
+    use base64::Engine as _;
+    let b64 = |bytes: &[u8]| base64::engine::general_purpose::STANDARD.encode(bytes);
+    let db = Sqlite::new();
+    let access = access(&db);
+    let robin = learner(&db, PAT, "Robin", 3);
+    let (_, body) = post(&access, &db, PAT, &share(&robin));
+    let grant = page(&body).given[0].id.clone();
+    // Pat can't confirm their own form; nor can a stranger.
+    confirm(&db, SAM, "guardian");
+    for who in [PAT, SAM] {
+        let (status, body) = post(&access, &db, who, &confirm_form(&grant));
+        assert_eq!(status, 404, "{body}");
+    }
+    let with = |form: String| GrantsAction::ConfirmConsent {
+        grant: grant.clone(),
+        form,
+    };
+    let (status, body) = post(&access, &db, EXPERT, &with(b64(b"just words")));
+    assert_eq!((status, body.contains(forms::NOT_A_FORM)), (400, true));
+    assert_eq!(
+        post(&access, &db, EXPERT, &with("not base64!".into())).0,
+        400
+    );
+    let mut big = b"%PDF-".to_vec();
+    big.resize(super::wire::MAX_FORM_BYTES + 1, b' ');
+    assert_eq!(post(&access, &db, EXPERT, &with(b64(&big))).0, 413);
+    assert_eq!(db.count("blue_eel_consent_forms"), 0);
+    // A JPEG or a PNG photo of the signed form will do.
+    let (status, body) = post(&access, &db, EXPERT, &with(b64(b"\xFF\xD8\xFF\xE0photo")));
+    assert_eq!(status, 200, "{body}");
+    assert!(!page(&body).held[0].waiting_for_form);
+    assert_eq!(
+        forms::content_type(b"\x89PNG\r\n\x1a\nscan"),
+        Some("image/png")
+    );
+    // Confirmed once: the wait is gone.
+    assert_eq!(post(&access, &db, EXPERT, &confirm_form(&grant)).0, 404);
+    // A wait nobody confirms ends after 14 days.
+    let kit = learner(&db, PAT, "Kit", 9);
+    let (_, body) = post(&access, &db, PAT, &share(&kit));
+    let kit_grant = page(&body).given[0].id.clone();
+    let late = post_at(
+        &access,
+        &db,
+        EXPERT,
+        &confirm_form(&kit_grant),
+        NOW + REQUEST_SECONDS,
+    );
+    assert_eq!(late.0, 404, "{}", late.1);
 }
 
 #[test]
@@ -348,6 +439,7 @@ fn an_expert_follow_link_is_approved_once_by_a_guardian_on_join() {
     let given = page(&body).given;
     assert_eq!(given[0].email, ANA);
     assert_eq!(given[0].scopes, [Scope::Progress]);
+    assert!(given[0].waiting_for_form);
     // The link worked once, and a wrong code counts toward the limit.
     assert_eq!(post(&access, &db, PAT, &accept).0, 404);
     assert!(db.events().iter().any(|e| e == "invite_code_wrong"));
@@ -387,6 +479,10 @@ fn an_educator_accepts_a_guardians_share_link_until_the_school_year_ends() {
     assert_eq!(post(&access, &db, SAM, &accept).0, 403);
     confirm(&db, TEA, "educator");
     let (status, body) = post(&access, &db, TEA, &accept);
+    assert_eq!(status, 200, "{body}");
+    let waiting = page(&body).held;
+    assert!(waiting[0].waiting_for_form);
+    let (status, body) = post(&access, &db, TEA, &confirm_form(&waiting[0].id));
     assert_eq!(status, 200, "{body}");
     let held = page(&body).held;
     assert_eq!(held[0].kind, Kind::Educator);
@@ -470,7 +566,7 @@ fn the_share_panel_asks_during_a_session_and_the_guardian_answers() {
 fn a_guardian_renews_and_a_guardian_or_the_expert_revokes() {
     let db = Sqlite::new();
     let access = access(&db);
-    let (_, grant) = shared(&access, &db);
+    let (robin, grant) = shared(&access, &db);
     let renew = GrantsAction::Renew {
         grant: grant.clone(),
         notice: notice(),
@@ -490,7 +586,20 @@ fn a_guardian_renews_and_a_guardian_or_the_expert_revokes() {
     assert_eq!(post(&access, &db, SAM, &revoke).0, 404);
     assert_eq!(post(&access, &db, EXPERT, &revoke).0, 200);
     assert_eq!(db.count("blue_eel_access_grants"), 0);
+    assert_eq!(
+        db.count("blue_eel_consent_forms"),
+        0,
+        "the form goes with it"
+    );
     assert_eq!(post(&access, &db, EXPERT, &open(&grant)).0, 404);
+    // A share still waiting for its form can be stopped too.
+    let (_, body) = post_at(&access, &db, PAT, &share(&robin), NOW + 1);
+    let waiting = page(&body).given[0].id.clone();
+    let stop = GrantsAction::Revoke { grant: waiting };
+    let (status, body) = post_at(&access, &db, PAT, &stop, NOW + 2);
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(page(&body).given, Vec::<super::wire::Given>::new());
+    assert_eq!(get(&access, &db, EXPERT, NOW).held, Vec::<Held>::new());
 }
 
 #[test]
@@ -517,6 +626,7 @@ fn a_deleted_learners_grants_stop_working_at_once() {
     let delete = format!(r#"{{"action":"delete_learner","learner":"{robin}"}}"#);
     assert_eq!(guardian_post(&db, PAT, &delete, 1).0, 200);
     assert_eq!(db.count("blue_eel_access_grants"), 0);
+    assert_eq!(db.count("blue_eel_consent_forms"), 0);
     assert_eq!(post(&access, &db, EXPERT, &open(&grant)).0, 404);
     assert_eq!(get(&access, &db, EXPERT, NOW).held, Vec::<Held>::new());
 }
@@ -547,10 +657,8 @@ fn leaving_or_deleting_an_account_takes_its_grants() {
     );
     assert_eq!(db.count("blue_eel_learners"), 1);
     assert_eq!(db.count("blue_eel_access_grants"), 0);
+    assert_eq!(db.count("blue_eel_consent_forms"), 0);
     // An educator who deletes their account takes what they hold.
-    db.batch(&format!(
-        "UPDATE blue_eel_adults SET consent_method = 'email-plus' WHERE sub = '{SAM}';"
-    ));
     let link = GrantsAction::ShareLink {
         learner: robin,
         kind: Kind::Educator,
@@ -560,16 +668,17 @@ fn leaving_or_deleting_an_account_takes_its_grants() {
     let (_, body) = post(&access, &db, SAM, &link);
     let code = page(&body).code.unwrap().code;
     confirm(&db, TEA, "educator");
-    assert_eq!(
-        post(&access, &db, TEA, &GrantsAction::AcceptShare { code }).0,
-        200
-    );
+    let (_, body) = post(&access, &db, TEA, &GrantsAction::AcceptShare { code });
+    let waiting = page(&body).held[0].id.clone();
+    assert_eq!(post(&access, &db, TEA, &confirm_form(&waiting)).0, 200);
     assert_eq!(db.count("blue_eel_access_grants"), 1);
+    assert_eq!(db.count("blue_eel_consent_forms"), 1);
     assert_eq!(
         guardian_post(&db, TEA, r#"{"action":"delete_account"}"#, 7).0,
         200
     );
     assert_eq!(db.count("blue_eel_access_grants"), 0);
+    assert_eq!(db.count("blue_eel_consent_forms"), 0);
 }
 
 #[test]
@@ -580,6 +689,7 @@ fn removing_an_expert_ends_every_grant_they_hold() {
     let remove = format!(r#"{{"action":"remove","sub":"{EXPERT}"}}"#);
     run(crate::asks::after_admin(Some(&db), &remove, NOW + 1));
     assert_eq!(db.count("blue_eel_access_grants"), 0);
+    assert_eq!(db.count("blue_eel_consent_forms"), 0);
     assert!(db.dump("blue_eel_learner_history").contains(&grant));
 }
 
@@ -603,7 +713,9 @@ fn a_restore_replays_ended_grants_and_declined_requests() {
         "INSERT INTO blue_eel_access_grants VALUES ('{grant}', '{robin}', '{EXPERT}', '{ANA}', 'expert', 'progress', '{PAT}', {NOW}, {}, 5);
          INSERT INTO blue_eel_access_grants VALUES ('{kit_grant}', '{kit}', '{EXPERT}', '{ANA}', 'expert', 'progress', '{PAT}', {NOW}, {}, 5);
          INSERT INTO blue_eel_grant_requests VALUES ('r1', 'ask', '{robin}', '{EXPERT}', '{ANA}', 'expert', 'progress', '{PAT}', {NOW}, {});
-         INSERT INTO blue_eel_learner_history VALUES ('h1', {NOW}, '{robin}', '{PAT}', 'grant_declined', 'r1');",
+         INSERT INTO blue_eel_learner_history VALUES ('h1', {NOW}, '{robin}', '{PAT}', 'grant_declined', 'r1');
+         INSERT INTO blue_eel_consent_forms VALUES ('{grant}', '{robin}', '{EXPERT}', '{PAT}', 'signed-form', {NOW}, 'application/pdf', 3, 'x', 'k', 'f');
+         INSERT INTO blue_eel_consent_forms VALUES ('{kit_grant}', '{kit}', '{EXPERT}', '{PAT}', 'signed-form', {NOW}, 'application/pdf', 3, 'x', 'k', 'f');",
         NOW + DAY,
         NOW + DAY,
         NOW + DAY
@@ -612,11 +724,15 @@ fn a_restore_replays_ended_grants_and_declined_requests() {
     db.batch(replay);
     assert_eq!(db.count("blue_eel_access_grants"), 0);
     assert_eq!(db.count("blue_eel_grant_requests"), 0);
-    // Approved again after the revoke, a grant stays.
+    assert_eq!(db.count("blue_eel_consent_forms"), 0);
+    // Approved and confirmed again after the revoke, a grant stays.
     let (status, _) = post_at(&access, &db, PAT, &share(&robin), NOW + 5);
+    assert_eq!(status, 200);
+    let (status, _) = post_at(&access, &db, EXPERT, &confirm_form(&grant), NOW + 6);
     assert_eq!(status, 200);
     db.batch(replay);
     assert_eq!(db.count("blue_eel_access_grants"), 1);
+    assert_eq!(db.count("blue_eel_consent_forms"), 1);
 }
 
 #[test]
@@ -682,7 +798,7 @@ fn the_grants_wire_file_is_what_the_worker_reads_and_writes() {
         page: GrantsPage,
     }
     let wire: Wire = serde_json::from_str(include_str!("../../tests/grants-wire.json")).unwrap();
-    assert_eq!(wire.actions.len(), 11);
+    assert_eq!(wire.actions.len(), 12);
     assert_eq!(wire.page.notice, notice());
     assert_eq!(wire.page.held[0].kind, Kind::Educator);
 }

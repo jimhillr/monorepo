@@ -11,8 +11,9 @@
 use dioxus::prelude::*;
 
 use super::client;
-use crate::components::grants::GrantCodeCard;
+use crate::components::grants::{DownloadForm, GrantCodeCard};
 use crate::experts::feedback::date;
+use crate::grants::consent_form;
 use crate::grants::wire::{GRANTS_PATH, GrantsAction, GrantsPage, Held, Kind, Scope};
 use crate::grants::{kind_word, scope_list};
 
@@ -101,6 +102,9 @@ pub fn HeldList(
 
 #[component]
 fn HeldCard(held: Held, on_action: EventHandler<GrantsAction>) -> Element {
+    if held.waiting_for_form {
+        return rsx! { WaitingForForm { held, on_action } };
+    }
     let open = held.id.clone();
     let stop = held.id.clone();
     let kind = kind_word(held.kind);
@@ -122,6 +126,87 @@ fn HeldCard(held: Held, on_action: EventHandler<GrantsAction>) -> Element {
                     aria_label: "Stop following {held.nickname}",
                     onclick: move |_| on_action.call(GrantsAction::Revoke { grant: stop.clone() }),
                     "Stop following"
+                }
+            }
+        }
+    }
+}
+
+/// A guardian approved sharing and the grant waits for the signed
+/// consent form (Jim, 2026-12-21): the expert downloads it, gets the
+/// guardian to sign it outside Blue Eel, and uploads it here. Only then
+/// is the learner shared.
+#[component]
+fn WaitingForForm(held: Held, on_action: EventHandler<GrantsAction>) -> Element {
+    let mut refused = use_signal(|| None::<&'static str>);
+    let mut reading = use_signal(|| false);
+    let grant = held.id.clone();
+    let stop = held.id.clone();
+    let scopes = scope_list(&held.scopes);
+    let ends = date::day(held.expires_at);
+    let on_pick = move |event: FormEvent| {
+        let grant = grant.clone();
+        let picked = event.files().into_iter().next();
+        spawn(async move {
+            refused.set(None);
+            let Some(file) = picked else { return };
+            if usize::try_from(file.size()).unwrap_or(usize::MAX)
+                > crate::grants::wire::MAX_FORM_BYTES
+            {
+                refused.set(Some(consent_form::TOO_BIG));
+                return;
+            }
+            reading.set(true);
+            let bytes = file
+                .read_bytes()
+                .await
+                .map(|b| b.to_vec())
+                .unwrap_or_default();
+            reading.set(false);
+            match consent_form::encode(&bytes) {
+                Ok(form) => on_action.call(GrantsAction::ConfirmConsent { grant, form }),
+                Err(words) => refused.set(Some(words)),
+            }
+        });
+    };
+    rsx! {
+        article { class: "manage-card held-card held-waiting-form",
+            h3 { "{held.nickname}" }
+            p { class: "manage-note",
+                "A guardian wants to share {held.nickname} with you: {scopes}. Get their signed consent form, then upload it here. Nothing is shared until you do, and the request ends by itself on {ends}."
+            }
+            ol { class: "held-form-steps", style: "margin: 0 0 8px; padding-left: 1.5em;",
+                li { "Download the consent form and give it to the guardian." }
+                li { "They print it, read it and sign it." }
+                li { "Upload a scan (PDF) or a photo (JPEG or PNG) of the signed form, up to 1 MB." }
+            }
+            if let Some(words) = refused() {
+                p { class: "learners-failed", role: "alert", "{words}" }
+            }
+            div { class: "learner-hide",
+                DownloadForm {
+                    nickname: held.nickname.clone(),
+                    grantee: None,
+                    kind: held.kind,
+                    scopes: held.scopes.clone(),
+                    class: "manage-link-button".to_owned(),
+                }
+                label { class: "manage-button held-form-pick",
+                    if reading() { "Reading the form…" } else { "Upload the signed form" }
+                    input {
+                        r#type: "file",
+                        class: "tracings-input",
+                        accept: ".pdf,application/pdf,image/jpeg,image/png",
+                        aria_label: "Upload the signed consent form for {held.nickname}",
+                        disabled: reading(),
+                        onchange: on_pick,
+                    }
+                }
+                button {
+                    class: "manage-link-button",
+                    aria_label: "Decline sharing {held.nickname}",
+                    onclick: move |_| on_action.call(GrantsAction::Revoke { grant: stop.clone() }),
+                    "Decline"
                 }
             }
         }
@@ -162,6 +247,18 @@ mod tests {
         assert!(html.contains("<h3>Kit</h3>"));
         assert!(html.contains("Shared with you as an educator: progress, until"));
         assert!(html.contains(">Open</button>") && html.contains(">Stop following</button>"));
+    }
+
+    #[test]
+    fn a_share_waiting_for_its_form_asks_for_the_signed_form_first() {
+        let html = render(page());
+        assert!(html.contains("A guardian wants to share Robin with you: progress and drawings."));
+        assert!(html.contains("Get their signed consent form, then upload it here."));
+        assert!(html.contains(">Download the consent form</button>"));
+        assert!(html.contains("Upload the signed form"));
+        assert!(html.contains(r#"accept=".pdf,application/pdf,image/jpeg,image/png""#));
+        // Not openable while it waits: one Open, for Kit.
+        assert_eq!(html.matches(">Open</button>").count(), 1);
     }
 
     #[test]

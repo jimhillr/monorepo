@@ -6,11 +6,12 @@
 use auth_sdk_authz::access::{Access, AccessStore};
 use product_db::{Delete, Op, Update};
 
+use super::forms::{has_form, wait_for_form};
 use super::wire::{Kind, Scope};
 use super::{
-    Once, Outcome, Request, RequestFields, approve, check, current_notice, event, expert_by_email,
-    grant_id, guardian, link, live_grant, live_request, may_receive, may_share, new_link,
-    request_row, room_for,
+    Once, Outcome, Request, RequestFields, check, current_notice, event, expert_by_email, grant_id,
+    guardian, link, live_grant, live_request, may_ask, may_receive, new_link, request_row,
+    room_for,
 };
 use crate::api::ApiResponse;
 use crate::feedback::check::id as row_id;
@@ -22,7 +23,8 @@ use crate::sessions;
 use super::tables::{GRANTS, REQUESTS};
 
 /// The guardian shares `learner` with the expert who signs in with
-/// `email`, approving it as they do.
+/// `email`, approving it as they do: the grant waits for the expert to
+/// upload the consent form the guardian signs.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn share<S: AccessStore, D: Db>(
     access: &Access<S>,
@@ -40,7 +42,7 @@ pub(crate) async fn share<S: AccessStore, D: Db>(
     let scopes = check::scopes(Kind::Expert, scopes).map_err(|w| ApiResponse::error(400, w))?;
     let expert = expert_by_email(access, email).await?;
     may_receive(access, db, &expert, Kind::Expert).await?;
-    may_share(db, consent, req.sub, learner).await?;
+    may_ask(consent)?;
     room_for(db, learner, &expert, req.now).await?;
     let email = email.trim().to_lowercase();
     let row = RequestFields {
@@ -51,7 +53,7 @@ pub(crate) async fn share<S: AccessStore, D: Db>(
         scopes: &scopes,
     };
     Ok((
-        approve(row, req.sub, req.sub, event::APPROVED, req.now),
+        wait_for_form(row, req.sub, req.sub, event::APPROVED, req.now),
         Once::default(),
     ))
 }
@@ -71,7 +73,7 @@ pub(crate) async fn share_link<D: Db>(
     must_guard(db, req.sub, learner).await?;
     current_notice(notice)?;
     let scopes = check::scopes(kind, scopes).map_err(|w| ApiResponse::error(400, w))?;
-    may_share(db, consent, req.sub, learner).await?;
+    may_ask(consent)?;
     let row = RequestFields {
         learner,
         grantee: "",
@@ -109,7 +111,7 @@ pub(crate) async fn accept_follow<S: AccessStore, D: Db>(
     current_notice(notice)?;
     let kind = check::kind(&asked.kind).ok_or_else(unreadable)?;
     may_receive(access, db, &asked.grantee_sub, kind).await?;
-    may_share(db, consent, req.sub, learner).await?;
+    may_ask(consent)?;
     room_for(db, learner, &asked.grantee_sub, req.now).await?;
     let scopes = check::read(&asked.scopes);
     let row = RequestFields {
@@ -119,7 +121,7 @@ pub(crate) async fn accept_follow<S: AccessStore, D: Db>(
         kind,
         scopes: &scopes,
     };
-    let mut writes = approve(row, req.sub, req.sub, event::APPROVED, req.now);
+    let mut writes = wait_for_form(row, req.sub, req.sub, event::APPROVED, req.now);
     writes.push(
         Delete::rows(&REQUESTS)
             .filter("request_id", Op::Eq, asked.request_id.as_str())
@@ -190,7 +192,7 @@ pub(crate) async fn approve_request<S: AccessStore, D: Db>(
     current_notice(notice)?;
     let kind = check::kind(&asked.kind).ok_or_else(unreadable)?;
     may_receive(access, db, &asked.grantee_sub, kind).await?;
-    may_share(db, consent, req.sub, &asked.learner_id).await?;
+    may_ask(consent)?;
     room_for(db, &asked.learner_id, &asked.grantee_sub, req.now).await?;
     let scopes = check::read(&asked.scopes);
     let row = RequestFields {
@@ -200,7 +202,7 @@ pub(crate) async fn approve_request<S: AccessStore, D: Db>(
         kind,
         scopes: &scopes,
     };
-    let mut writes = approve(row, req.sub, req.sub, event::APPROVED, req.now);
+    let mut writes = wait_for_form(row, req.sub, req.sub, event::APPROVED, req.now);
     writes.push(
         Delete::rows(&REQUESTS)
             .filter("request_id", Op::Eq, id)
@@ -226,7 +228,9 @@ pub(crate) async fn decline<D: Db>(db: &D, req: Request<'_>, id: &str) -> Outcom
     ))
 }
 
-/// The guardian renews the grant `id` for another term from now.
+/// The guardian renews the grant `id` for another term from now. Its
+/// signed form covers each renewal the guardian approves, as the form
+/// says, so it must still be kept.
 pub(crate) async fn renew<S: AccessStore, D: Db>(
     access: &Access<S>,
     db: &D,
@@ -242,7 +246,13 @@ pub(crate) async fn renew<S: AccessStore, D: Db>(
     current_notice(notice)?;
     let kind = check::kind(&grant.kind).ok_or_else(unreadable)?;
     may_receive(access, db, &grant.grantee_sub, kind).await?;
-    may_share(db, consent, req.sub, &grant.learner_id).await?;
+    may_ask(consent)?;
+    if !has_form(db, id).await? {
+        return Err(ApiResponse::error(
+            403,
+            "this share has no signed consent form kept; stop it and share again",
+        ));
+    }
     Ok((
         vec![
             Update::rows(&GRANTS)

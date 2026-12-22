@@ -130,7 +130,7 @@ fn the_notice_names_every_column_the_worker_keeps_about_learners() {
 }
 
 #[test]
-fn consent_opens_level_0_only_while_the_review_is_pending() {
+fn consent_opens_level_0_and_signed_form_sharing_while_the_review_is_pending() {
     let committed = Consent::committed().unwrap();
     assert!(
         !committed.reviewed,
@@ -143,6 +143,15 @@ fn consent_opens_level_0_only_while_the_review_is_pending() {
     assert!(!committed.open_in(Some("GB")) && !committed.open_in(None));
     assert!(committed.allows(0, ""));
     assert!(!committed.allows(1, "email-plus"));
+    // Jim, 2026-12-21: a signed consent form opens sharing (level 2)
+    // while the review is pending; it meets level 1 too, which stays
+    // closed on its own.
+    assert!(committed.allows(2, "signed-form"));
+    assert!(!committed.allows(1, "signed-form"));
+    assert!(!committed.allows(2, "email-plus"));
+    let mut shut = committed.clone();
+    shut.open_while_review_pending = false;
+    assert!(!shut.allows(2, "signed-form"));
     // Levels 1 and 2 need the review even when a method is listed.
     let mut pending = committed.clone();
     pending.level[1].methods = vec!["email-plus".into()];

@@ -16,6 +16,7 @@
     ],
     "invites": [{ "made_by": "you", "expires_at": 1798243200 }],
     "grants": [],
+    "consent_forms": [],
     "history": [
       { "at": 1797033600, "who": "you", "event": "learner_created", "detail": "" },
       { "at": 1797033660, "who": "you", "event": "invite_made", "detail": "" },

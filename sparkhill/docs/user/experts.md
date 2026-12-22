@@ -205,6 +205,20 @@ learner's history), and **Stop following** ends the share at once. A
 guardian can also share with you by your email or a share link, which
 you accept on **/join**.
 
+Once a guardian approves, the learner shows **A guardian wants to
+share**, and nothing is shared yet. Blue Eel only tells you; getting
+consent is up to you, outside the app:
+
+1. Press **Download the consent form** and give it to the guardian.
+2. They print it, read it and sign it.
+3. Press **Upload the signed form** and pick a scan (PDF) or a photo
+   (JPEG or PNG) of it, up to 1 MB.
+
+Only then does the learner open for you, and the share runs from that
+day. Blue Eel keeps the form encrypted with the share. If you don't
+upload it within 14 days the request ends by itself; **Decline** ends it
+now.
+
 Below, the older list shows learners whose grown-up shared from a
 device, each as a code such as `9f86-d081`, never a name, until that
 sharing moves to the guardian's approval.

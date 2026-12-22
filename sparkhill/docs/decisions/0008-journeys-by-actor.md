@@ -304,8 +304,8 @@ set on 2026-12-20:
 4. Invitations (item 8), built for the second guardian: Blue Eel's
    `/join` page (`blue_eel/src/pages/join.rs`) and the API Worker's
    `/api/join` (`src/guardians/join.rs`); its to-do is closed. Follow
-   and share a learner come with the grants of
-   [rights phase 3](../../issues/blue-eel-rights-3-consent-form.md), and the
+   and share a learner come with the grants of rights phase 3
+   ([`grants.rs`](../../blue_eel_manage_worker/src/grants.rs)), and the
    claim with [schools](../../issues/blue-eel-accounts-schools.md).
 5. The expert's first run (item 7), built: **Ask to join** with a note
    and the request's state (`blue_eel/src/experts/ask.rs`), the API

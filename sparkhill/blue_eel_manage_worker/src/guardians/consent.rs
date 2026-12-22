@@ -17,6 +17,11 @@ pub struct Level {
     pub level: u8,
     pub name: String,
     pub methods: Vec<String>,
+    /// Whether this level opens while the lawyer review is pending, when
+    /// the file's own [`Consent::open_while_review_pending`] is set too:
+    /// level 2's signed consent form (Jim, 2026-12-21).
+    #[serde(default)]
+    pub open_while_review_pending: bool,
 }
 
 /// `consent.toml`.
@@ -61,13 +66,20 @@ impl Consent {
 
     /// Whether an adult who completed `method` may keep data at `level`.
     /// Level 0 needs nothing; a level nobody listed a method for is
-    /// reached by nobody.
+    /// reached by nobody. Every level up to `level` must list `method`
+    /// (decision 0006 item 3), and `level` must be open: reviewed, or
+    /// itself open while the review is pending.
     #[must_use]
     pub fn allows(&self, level: u8, method: &str) -> bool {
         if level == 0 {
             return true;
         }
-        self.reviewed
+        let open_now = self.open_while_review_pending
+            && self
+                .level
+                .iter()
+                .any(|l| l.level == level && l.open_while_review_pending);
+        (self.reviewed || open_now)
             && !method.is_empty()
             && self
                 .level

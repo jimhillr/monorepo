@@ -67,6 +67,23 @@ fn the_data_page_shows_everything_kept_and_every_right() {
 }
 
 #[test]
+fn a_kept_consent_form_is_listed_never_shown() {
+    let mut data = rights().data;
+    data.consent_forms = vec![crate::guardian_mode::wire::DataForm {
+        grant: "g1".into(),
+        method: "signed-form".into(),
+        confirmed_at: 1_797_033_600,
+        content_type: "application/pdf".into(),
+        bytes: 182_400,
+        sha256: "9f86d081884c7d659a2feaa0c55ad015".into(),
+    }];
+    let html = render(page(), Some(data));
+    assert!(html.contains(
+        "Signed consent form, uploaded 2026-12-12 by the expert or educator: a PDF of 183 KB, kept encrypted so Blue Eel can't read it back. Fingerprint 9f86d081884c…."
+    ), "{html}");
+}
+
+#[test]
 fn a_paused_learner_offers_resume() {
     let mut data = rights().data;
     data.learner.paused = true;

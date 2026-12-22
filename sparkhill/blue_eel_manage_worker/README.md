@@ -225,10 +225,18 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   A guardian shares a learner with an appointed expert (by email) or an
   educator (by a share link), or approves an expert's or educator's
   follow link, or a request Blue Eel's Share panel made during their
-  learner session. Every approval checks the learner's consent level and
-  the guardian's consent method against `consent.toml` (level 2, which
-  names no method until the lawyer review does, so none succeeds today)
-  and names the notice version. An expert's grant lasts 90 days, an
+  learner session. Every approval checks `consent.toml` lets a signed
+  consent form reach level 2 and names the notice version, and then the
+  grant **waits for the signed form**: the expert or educator downloads
+  the consent form in Blue Eel, has the guardian sign it, and uploads it
+  ([`src/grants/forms.rs`](src/grants/forms.rs),
+  [`migrations/0010_blue_eel_consent_forms.sql`](migrations/0010_blue_eel_consent_forms.sql)).
+  Only then does the grant go live and the learner's consent level
+  become 2. The form (a PDF, JPEG or PNG up to 1 MB) is kept sealed:
+  AES-256-GCM under a key made for it alone, that key sealed with X-Wing
+  to `../authz/recipient.pub`, so the Worker can't read a form back. It
+  goes with its grant, the learner, a leaving guardian and a deleted
+  account, and the restore replay deletes it again. An expert's grant lasts 90 days, an
   educator's until the next 31 July, never past a year; requests and
   links end after 14 days and work once. An expert receives and opens a
   grant only while they `tune` and accepted the agreement, and the

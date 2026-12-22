@@ -52,6 +52,12 @@ trust, privacy and safety first).
       Blue Eel) make the expert our service provider rather than a third
       party? Draft that agreement.
    3. What does sharing with an educator the guardian names need?
+      Jim chose a signed consent form for sharing with experts and
+      educators (2026-12-21), which the expert or educator collects
+      outside Blue Eel and uploads: is that form
+      ([consent-form.txt](../../../sparkhill/docs/privacy/consent-form.txt))
+      and that flow enough, what must its wording change, and how long
+      should Blue Eel keep the signed copy?
    4. Is a neutral year-of-birth question enough to confirm adults, for
       guardians and educators?
    5. Are the retention periods in decision 0006 item 8 acceptable, and

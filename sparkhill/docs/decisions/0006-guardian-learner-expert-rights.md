@@ -169,6 +169,21 @@ flowchart LR
    consent doesn't meet it. A stronger method later means a file change
    and re-consent, not new code.
 
+   **Amended 2026-12-21: level 2 is a signed consent form.** Jim: "Let's
+   verify consent via a consent form. So the app should merely inform
+   the expert or the educator that a guardian is wanting to share, the
+   expert or educator then does a process outside of the app and returns
+   to the app to approve that consent has been given." So a guardian's
+   approval makes a grant wait; the expert or educator gets the guardian
+   to sign [the form](../privacy/consent-form.txt) and uploads it, and
+   only that makes the grant live and the learner level 2. Jim chose
+   that Blue Eel keeps the uploaded form (sealed, with the grant), since
+   Blue Eel, not the expert, answers for the consent. `consent.toml`
+   opens level 2 by `signed-form` while the lawyer review is pending
+   (`open_while_review_pending` on the level); the form meets level 1
+   too, which stays closed. Built in rights phase 3's consent form step
+   (`blue_eel_manage_worker/src/grants/forms.rs`).
+
 4. **No devices in the access model: a guardian signs in on the tablet.**
    Jim, 2026-12-13: "I don't think we need anything related to device
    in our auth model." So nothing is paired, locked or keyed to a device,

@@ -1,0 +1,48 @@
+BLUE EEL CONSENT FORM: SHARING A LEARNER
+Form version {form_version}, made {today}
+
+A parent or legal guardian signs this form to let one expert or educator
+see a learner's practice on Blue Eel (blue-eel.jimhillr.com). The expert
+or educator uploads the signed form to Blue Eel, and nothing is shared
+until they do.
+
+Learner (the nickname you gave them on Blue Eel): {nickname}
+Shared with: {grantee}, {kind}
+
+WHAT IS SHARED
+
+{shares}
+
+They also see the learner's nickname and the picture they tap to start.
+Never your name or email, any other learner you look after, or anything
+you didn't pick above. Every time they open the learner is written in
+the learner's history, which you see on their Data page.
+
+FOR HOW LONG
+
+{term}
+You can renew it in Blue Eel; this form covers each renewal you approve
+there, until you stop it.
+
+HOW TO STOP
+
+At any time, open Blue Eel, sign in, and choose Stop sharing next to the
+learner under Sharing. It ends at once, and this form is deleted with
+it. Deleting the learner, or your account, stops it too.
+
+HOW BLUE EEL KEEPS THIS FORM
+
+Blue Eel keeps this signed form, encrypted so its own servers can't read
+it back, only to show your consent if it is ever questioned. Its date,
+size and a fingerprint appear on the learner's Data page and in their
+export. What Blue Eel keeps and why: blue-eel.jimhillr.com/privacy
+
+CONSENT
+
+I am the parent or legal guardian of the learner named above, I am 18 or
+older, and I consent to Blue Eel sharing what is listed above with the
+expert or educator named above, as this form says.
+
+Parent or legal guardian's name (printed): ______________________________
+
+Signature: ______________________________   Date: ____________________

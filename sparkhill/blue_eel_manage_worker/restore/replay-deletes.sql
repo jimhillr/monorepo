@@ -109,6 +109,43 @@ DELETE FROM blue_eel_access_grants WHERE EXISTS (
     AND h.detail = blue_eel_access_grants.grant_id
     AND h.at >= blue_eel_access_grants.approved_at
 );
-DELETE FROM blue_eel_grant_requests WHERE request_id IN (
-  SELECT detail FROM blue_eel_learner_history WHERE event = 'grant_declined'
+DELETE FROM blue_eel_grant_requests WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'grant_declined'
+    AND h.detail = blue_eel_grant_requests.request_id
+    AND h.at >= blue_eel_grant_requests.made_at
+);
+-- A grant still waiting for its signed form, stopped: its ID is the
+-- grant's, so a later wait for the same pair stays.
+DELETE FROM blue_eel_grant_requests WHERE via = 'consent' AND EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'grant_revoked'
+    AND h.detail = blue_eel_grant_requests.request_id
+    AND h.at >= blue_eel_grant_requests.made_at
+);
+
+-- Signed consent forms (consent level 2, Jim 2026-12-21): they go with
+-- their grant, the learner, a leaving guardian and a deleted account.
+DELETE FROM blue_eel_consent_forms WHERE learner_id IN (
+  SELECT learner_id FROM blue_eel_learner_history WHERE event = 'learner_deleted'
+);
+DELETE FROM blue_eel_consent_forms WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'guardian_left'
+    AND h.learner_id = blue_eel_consent_forms.learner_id
+    AND h.actor = blue_eel_consent_forms.guardian_sub
+    AND h.at >= blue_eel_consent_forms.confirmed_at
+);
+DELETE FROM blue_eel_consent_forms WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_consent_forms.grantee_sub
+    AND h.at >= blue_eel_consent_forms.confirmed_at
+);
+DELETE FROM blue_eel_consent_forms WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'grant_revoked'
+    AND h.detail = blue_eel_consent_forms.form_id
+    AND h.at >= blue_eel_consent_forms.confirmed_at
 );

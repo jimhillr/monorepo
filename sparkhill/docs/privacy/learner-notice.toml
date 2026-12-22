@@ -9,7 +9,7 @@
 # until the lawyer review (HUM-EQXE) approves it; it is live in the
 # management app meanwhile (Jim, 2026-12-14).
 
-version = 5
+version = 6
 
 [[item]]
 level = 0
@@ -75,7 +75,13 @@ says = "Each expert or educator a guardian shares a learner with: their account 
 level = 2
 table = "blue_eel_grant_requests"
 fields = ["request_id", "via", "learner_id", "grantee_sub", "email", "kind", "scopes", "asked_by", "made_at", "expires_at"]
-says = "Requests to share a learner while they wait for an answer: a one-way fingerprint of a link's code (never the code), how it came (a request from a learner session, an expert's or educator's follow link, or a guardian's share link), the learner and the expert or educator once known, the email, what would be shared, who asked and when, and when it ends by itself (14 days). Nothing is shared until a guardian approves."
+says = "Requests to share a learner while they wait for an answer: a one-way fingerprint of a link's code (never the code), how it came (a request from a learner session, an expert's or educator's follow link, a guardian's share link, or a guardian's approval waiting for the signed consent form), the learner and the expert or educator once known, the email, what would be shared, who asked or approved and when, and when it ends by itself (14 days). Nothing is shared until a guardian approves and the expert or educator uploads the consent form the guardian signed."
+
+[[item]]
+level = 2
+table = "blue_eel_consent_forms"
+fields = ["form_id", "learner_id", "grantee_sub", "guardian_sub", "method", "confirmed_at", "content_type", "bytes", "sha256", "sealed_key", "sealed_form"]
+says = "The consent form you signed to share a learner, which the expert or educator uploads to confirm your consent: the file itself (a PDF or a photo, up to 1 MB), encrypted so that Blue Eel's servers can't read it back, with which share it belongs to, the learner, who uploaded it, which guardian it is from, when, what kind of file it is, its size and a fingerprint to check a copy against. Only Blue Eel's owner can open it, to show the consent if it is ever questioned. It is deleted at once when the share is stopped, when the learner is deleted, or when you or the expert or educator delete your account; backups keep copies for up to a year, and restoring one first deletes it again. The learner's Data page and export list it."
 
 # What each kind of invitation says on Blue Eel's /join page (sparkhill
 # decision 0008 item 8), before anyone signs in: what kind of person asks

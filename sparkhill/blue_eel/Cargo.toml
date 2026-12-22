@@ -24,6 +24,9 @@ design_system_dioxus = { path = "../../design_system/dioxus" }
 # links' QR codes, drawn here so no QR service sees a link.
 auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["ui"] }
 qrcodegen = "1.8"
+# A signed consent form travels to the API Worker as base64 in JSON
+# (src/grants/consent_form.rs), as the Worker's own export does.
+base64 = "0.23"
 
 # Renders the app's pages to HTML: at release, into each page of the
 # bundle (src/prerender.rs), and in tests (src/render_tests.rs). Only on the

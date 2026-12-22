@@ -51,6 +51,10 @@ impl Sqlite {
         .unwrap();
         db.execute_batch(include_str!("../../migrations/0009_blue_eel_grants.sql"))
             .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0010_blue_eel_consent_forms.sql"
+        ))
+        .unwrap();
         Self { db, budget }
     }
 
@@ -120,6 +124,11 @@ impl Sqlite {
     /// Runs `sql` as is, to try what the triggers refuse.
     pub fn raw(&self, sql: &str) -> rusqlite::Result<usize> {
         self.db.execute(sql, [])
+    }
+
+    /// The one integer `sql` selects.
+    pub fn query_i64(&self, sql: &str) -> i64 {
+        self.db.query_row(sql, [], |r| r.get(0)).unwrap()
     }
 
     /// Runs every statement in `sql`, as `wrangler d1 execute --file` does.

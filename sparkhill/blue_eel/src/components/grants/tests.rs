@@ -54,7 +54,22 @@ fn a_waiting_request_comes_first_with_approve_and_decline() {
     assert!(waits < shared, "requests come first");
     assert!(html.contains("ana@example.com, as an expert, asks to see Robin's drawings."));
     assert!(html.contains(">Approve</button>") && html.contains(">Decline</button>"));
-    assert!(html.contains("Nothing is shared until you approve."));
+    assert!(html.contains("Nothing is shared until you approve and sign Blue Eel's consent form."));
+}
+
+#[test]
+fn a_share_waiting_for_the_signed_form_says_so_with_the_form_and_no_renew() {
+    let html = render(grants_page());
+    assert!(html.contains(
+        "<strong>Robin</strong> is waiting for the signed form: you approved sharing progress with tea@example.com, an educator."
+    ));
+    assert!(html.contains(
+        "give it to tea@example.com. They upload it to Blue Eel, and only then is anything shared."
+    ));
+    assert!(html.contains(">Download the consent form</button>"));
+    // Renew is for live shares only; both can be stopped.
+    assert_eq!(html.matches(">Renew</button>").count(), 1);
+    assert_eq!(html.matches(">Stop sharing</button>").count(), 2);
 }
 
 #[test]

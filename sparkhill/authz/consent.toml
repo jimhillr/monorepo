@@ -10,9 +10,11 @@
 # Opening sign-up takes three things: `reviewed = true` naming the
 # review (or `open_while_review_pending = true`), a country below, and
 # GUARDIAN_SIGN_UP = "on" in the Worker's wrangler.toml. Levels 1 and 2
-# need `reviewed = true` and their methods whatever else is set, since
-# they keep or share a learner's practice (COPPA verifiable parental
-# consent). Each change is a one-line PR labeled needs-human.
+# need their methods, and `reviewed = true` unless the level itself says
+# `open_while_review_pending = true` (level 2's signed form, Jim,
+# 2026-12-21), since they keep or share a learner's practice (COPPA
+# verifiable parental consent). Each change is a one-line PR labeled
+# needs-human.
 
 # The consent rules' version. A guardian who consented under an older one
 # is asked again before anything new is kept.
@@ -45,14 +47,26 @@ methods = []
 
 # Progress (and drawings, if the guardian picks them) kept for the
 # guardians only. Candidate method: "email-plus" (the FTC's email plus,
-# for collection with no disclosure).
+# for collection with no disclosure). A signed consent form meets it too,
+# so a learner shared at level 2 has the level before it (decision 0006
+# item 3); level 1 itself stays closed until the review, and nothing
+# keeps practice on the server yet.
 [[level]]
 level = 1
 name = "Family"
-methods = []
+methods = ["signed-form"]
 
-# A grant to an expert or educator. The method is the review's answer.
+# A grant to an expert or educator: a signed consent form, the FTC's
+# first listed method of verifiable parental consent. Jim, 2026-12-21:
+# "Let's verify consent via a consent form. So the app should merely
+# inform the expert or the educator that a guardian is wanting to share,
+# the expert or educator then does a process outside of the app and
+# returns to the app to approve that consent has been given." The
+# expert or educator uploads the signed form (docs/privacy/consent-form.toml)
+# and Blue Eel keeps it, sealed, with the grant. Open while the review is
+# pending, as level 0 is; the review still checks the form's wording.
 [[level]]
 level = 2
 name = "Share"
-methods = []
+methods = ["signed-form"]
+open_while_review_pending = true

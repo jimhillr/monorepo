@@ -77,14 +77,61 @@ pub static REQUESTS: Table = Table {
     }],
 };
 
-/// Every table this module writes.
-pub static ALL: [&Table; 2] = [&GRANTS, &REQUESTS];
+/// The signed consent form behind each grant (consent level 2's method,
+/// `signed-form`, Jim 2026-12-21; `super::forms`). One row a grant, kept
+/// as long as the grant's row and deleted with it, with the learner and
+/// in the restore replay. The form itself is sealed: AES-256-GCM under a
+/// key used once, and that key sealed with X-Wing (X25519 with
+/// ML-KEM-768) to Blue Eel's public recipient, so the Worker can keep a
+/// form but never read one back. `migrations/0010_blue_eel_consent_forms.sql`.
+pub static FORMS: Table = Table {
+    name: "blue_eel_consent_forms",
+    columns: &[
+        // The grant's ID: one form a grant.
+        Column::new("form_id", Kind::Text),
+        Column::new("learner_id", Kind::Text),
+        // The expert or educator who confirmed consent and uploaded it.
+        Column::new("grantee_sub", Kind::Text),
+        // The guardian whose approval it confirms.
+        Column::new("guardian_sub", Kind::Text),
+        // `signed-form`, the consent method it meets (`consent.toml`).
+        Column::new("method", Kind::Text),
+        Column::new("confirmed_at", Kind::Integer),
+        // `application/pdf`, `image/jpeg` or `image/png`, read from the
+        // file's first bytes.
+        Column::new("content_type", Kind::Text),
+        Column::new("bytes", Kind::Integer),
+        // The SHA-256 of the form as uploaded, so a copy can be checked.
+        Column::new("sha256", Kind::Text),
+        // The form's one-use key, sealed to Blue Eel's recipient.
+        Column::new("sealed_key", Kind::Text),
+        // The form, AES-256-GCM, in base64.
+        Column::new("sealed_form", Kind::Text),
+    ],
+    key: &["form_id"],
+    indexes: &[Index {
+        name: "blue_eel_consent_forms_by_learner",
+        columns: &["learner_id"],
+    }],
+};
 
-/// The migration that makes the grant tables.
+/// Every table this module writes.
+pub static ALL: [&Table; 3] = [&GRANTS, &REQUESTS, &FORMS];
+
+/// The migration that made the grant tables (`0009`).
 ///
 /// # Errors
 ///
 /// A table `product_db` refuses.
 pub fn migration() -> Result<String, product_db::Error> {
-    product_db::migration(&ALL)
+    product_db::migration(&[&GRANTS, &REQUESTS])
+}
+
+/// The migration that makes the consent forms' table (`0010`).
+///
+/// # Errors
+///
+/// A table `product_db` refuses.
+pub fn forms_migration() -> Result<String, product_db::Error> {
+    product_db::migration(&[&FORMS])
 }
