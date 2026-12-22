@@ -79,24 +79,45 @@ class_name = "Oddsmaker"
 tag = "v3"
 new_sqlite_classes = ["Oddsmaker"]
 
-# The odds Container (phase 3): `bear_down compute serve` from
-# ../cli/Dockerfile, built from the repository root. `wrangler dev` builds
-# it with the local Docker. In Push Main CI/CD the release step builds it
-# with no secrets and the deploy pushes that image to Cloudflare's registry
-# and points this entry at it, so the deploy builds nothing (SEC-008,
-# standards/tasks/cloudflare-worker.toml). `standard-4` (4 vCPU, 12 GiB,
-# 20 GB disk) and at most one instance: the one Oddsmaker is its only
-# caller. Container logs follow [observability] above: off. Workers Paid
-# only (approved for this by Jim, 2026-12-19); its allowance and our
-# budget are in standards/radar/limits.toml (FT-007).
+# The first Oddsmaker's namespace, renamed out of the way so the new
+# Oddsmaker below gets a namespace of its own: Cloudflare can't move a
+# Container application to Durable Object scheduling, and the replacement
+# application can't share the old one's namespace. Its old application
+# (standards/resources.toml, [[retired]]) stays bound to it until deleted;
+# RetiredOddsmaker starts nothing (src/glue/retired_oddsmaker.rs).
+[[migrations]]
+tag = "v4"
+renamed_classes = [{ from = "Oddsmaker", to = "RetiredOddsmaker" }]
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["Oddsmaker"]
+
+# The odds Container: `bear_down compute serve` from ../cli/Dockerfile,
+# built from the repository root, on Durable Object scheduling (the policy
+# Cloudflare moved Containers to; the default one is deprecated). The
+# Oddsmaker picks the image by its name here, `odds`, and starts it on
+# `standard-4` (4 vCPU, 12 GiB, 20 GB disk): with this policy the instance
+# type is in the start call (src/oddsmaker.rs, IMAGE and INSTANCE), not
+# here. At most one instance runs: the one Oddsmaker (id_from_name("odds"))
+# is its only caller, which FT-007 reads from the resource record
+# (max_instances there). `wrangler dev` builds the image with the local
+# Docker. In Push Main CI/CD the release step builds it with no secrets
+# and the deploy pushes that image to Cloudflare's registry and points
+# `images` at its digest, so the deploy builds nothing (SEC-008,
+# standards/tasks/cloudflare-worker.toml). Container logs: off, as
+# [observability] above. Workers Paid only (approved for this by Jim,
+# 2026-12-19); its allowance and our budget are in
+# standards/radar/limits.toml (FT-007).
 [[containers]]
-# A resource ID, not a purpose (NAM-202): docs/resources/jhr-cp-p1-vkhaar0b.toml.
-name = "jhr-cp-p1-vkhaar0b"
+# A resource ID, not a purpose (NAM-202): docs/resources/jhr-cp-p1-ewebtgfx.toml.
+name = "jhr-cp-p1-ewebtgfx"
 class_name = "Oddsmaker"
-image = "../cli/Dockerfile"
-image_build_context = "../.."
-instance_type = "standard-4"
-max_instances = 1
+scheduling_policy = "durable_object"
+# One image, on one line, so the release and deploy steps can read and
+# rewrite it.
+images = { odds = { dockerfile = "../cli/Dockerfile", build_context = "../.." } }
+observability = { logs = { enabled = false } }
 
 # Bear Down's own D1 database (one database per product, decision 0021).
 # The deploy finds or creates it within the free D1 budget, writes its ID

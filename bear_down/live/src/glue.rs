@@ -25,6 +25,7 @@ use crate::source::{self, Source, SourceError};
 mod odds;
 mod oddsmaker;
 mod recorder;
+mod retired_oddsmaker;
 
 const BOARD: &str = "board";
 const BUDGET: &str = "budget";

@@ -50,6 +50,39 @@ pub const MAX_PENDING: usize = 300;
 /// The biggest guide the `Oddsmaker` writes, in bytes of JSON.
 pub const MAX_GUIDE: usize = 100_000;
 
+/// The odds Container's image: its name under `images` in the
+/// `[[containers]]` entry of `wrangler.toml`. Durable Object scheduling
+/// hands the `Oddsmaker` every image by name (`ctx.container.images`) and
+/// it picks this one when it starts the Container.
+pub const IMAGE: &str = "odds";
+
+/// The odds Container's instance type: 4 vCPU, 12 GiB, 20 GB disk.
+/// Durable Object scheduling takes it in the start call rather than the
+/// config, so it lives here.
+pub const INSTANCE: &str = "standard-4";
+
+/// The start options for the odds Container, as the runtime's
+/// `ctx.container.start()` takes them: the [`IMAGE`] reference out of
+/// `images` (what `ctx.container.images` holds), the [`INSTANCE`] type and
+/// the internet on, said outright rather than left to the runtime's
+/// default (its one outbound call is nflverse's `games.csv`).
+///
+/// # Errors
+///
+/// When `images` has no [`IMAGE`]: the deploy left it out of the
+/// `[[containers]]` entry, so nothing is started.
+pub fn start_options(images: &BTreeMap<String, String>) -> Result<serde_json::Value, String> {
+    let image = images
+        .get(IMAGE)
+        .filter(|image| !image.is_empty())
+        .ok_or_else(|| format!("the Container has no image named {IMAGE}"))?;
+    Ok(serde_json::json!({
+        "image": image,
+        "instance": INSTANCE,
+        "enableInternet": true,
+    }))
+}
+
 /// Where the odds are computed when a game goes final: the live Worker's
 /// `ODDS_SEAT` var, switched by PR like `SOURCE`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

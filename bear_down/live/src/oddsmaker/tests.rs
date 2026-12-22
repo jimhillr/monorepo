@@ -376,3 +376,32 @@ fn a_season_over_guide_writes_null_week() {
         .unwrap();
     assert_eq!(nulls, 32);
 }
+
+#[test]
+fn the_container_starts_from_its_named_image_on_standard_4() {
+    let mut images = BTreeMap::new();
+    images.insert(
+        IMAGE.to_owned(),
+        "registry.cloudflare.com/acct/jimhillr-bear-down-live@sha256:00".to_owned(),
+    );
+    images.insert("other".to_owned(), "elsewhere".to_owned());
+    let options = start_options(&images).unwrap();
+    assert_eq!(
+        options,
+        serde_json::json!({
+            "image": "registry.cloudflare.com/acct/jimhillr-bear-down-live@sha256:00",
+            "instance": "standard-4",
+            "enableInternet": true,
+        })
+    );
+}
+
+#[test]
+fn no_named_image_starts_nothing() {
+    let mut images = BTreeMap::new();
+    assert!(start_options(&images).is_err());
+    images.insert(IMAGE.to_owned(), String::new());
+    assert!(start_options(&images).is_err());
+    images.insert("other".to_owned(), "elsewhere".to_owned());
+    assert!(start_options(&images).unwrap_err().contains("odds"));
+}

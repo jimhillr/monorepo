@@ -20,7 +20,9 @@
 #                 *.pages.dev names are global (standards/docs/naming.md).
 #         FT-007  Cloudflare Containers (Workers Paid only) stay within the
 #                 container_instances budget: every [[containers]] entry sets
-#                 max_instances, and they sum to at most the budget.
+#                 max_instances (one on Durable Object scheduling states it
+#                 in its docs/resources/<name>.toml record instead), and
+#                 they sum to at most the budget.
 #
 #   free-tiers.sh pages-project
 #       Run from a Cloudflare project directory (the deploy task does this).
@@ -164,16 +166,30 @@ check() {
       err FT-005 "$f turns on logpush, which needs Workers Paid"
     fi
     # [[containers]] entries, each up to the next table: each must cap its
-    # instances (wrangler's default is far more than our budget).
-    local block
+    # instances (wrangler's default is far more than our budget). An entry
+    # on Durable Object scheduling can't set max_instances (the Durable
+    # Objects that start it are the cap), so its resource record,
+    # <project>/docs/resources/<name>.toml, states the cap its code keeps.
+    local block app record
     while IFS= read -r block; do
       [ -n "$block" ] || continue
-      n=$(sed -nE 's/.*max_instances[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' <<<"$block" | head -n1)
+      if grep -qE 'scheduling_policy[[:space:]]*=[[:space:]]*"durable_object"' <<<"$block"; then
+        app=$(sed -nE 's/.* name[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' <<<"$block" | head -n1)
+        record=$( [ -n "$app" ] && git ls-files -- "*docs/resources/$app.toml" | head -n1)
+        if [ -z "$record" ]; then
+          err FT-007 "$f has a Durable Object-managed [[containers]] entry${app:+ ($app)} without a docs/resources/<name>.toml record stating max_instances"
+          continue
+        fi
+        n=$(sed -nE 's/^max_instances[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' "$record" | head -n1)
+      else
+        n=$(sed -nE 's/.*max_instances[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' <<<"$block" | head -n1)
+      fi
       if [ -z "$n" ]; then
-        err FT-007 "$f has a [[containers]] entry without max_instances"
+        err FT-007 "$f has a [[containers]] entry without max_instances${record:+ (in $record)}"
       else
         containers=$((containers + n))
       fi
+      record=
     done < <(awk '/^\[\[containers\]\]/ { if (b != "") print b; b = "c"; next } /^\[/ { if (b != "") print b; b = ""; next } b != "" { b = b " " $0 } END { if (b != "") print b }' "$f")
     if grep -qE '"containers"[[:space:]]*:' "$f"; then
       err FT-007 "$f declares containers in JSON; use wrangler.toml so FT-007 can count them"

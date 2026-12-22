@@ -19,7 +19,7 @@
 # review = "2027-05-26"
 #
 # [[retired]]
-# kind = "pages"   # pages | worker | d1 | kv | queue | cron | dns | auth0-url | branch | release
+# kind = "pages"   # pages | worker | d1 | kv | queue | cron | dns | container | auth0-url | branch | release
 # name = "old-name"
 # url = "https://old-name.pages.dev"
 # replaced_by = "jimhillr-new-name"
@@ -126,4 +126,13 @@ match_name = false
 why = "The management app's own Auth0 application (blue-eel-manage), unused since its pages moved into Blue Eel, which signs adults in with its own application (standards decision 0044 item 6). Holds no data; its callbacks were the retired manage hosts."
 retired = "2026-12-19"
 delete_after = "2026-12-26"
+deleted = ""
+
+[[retired]]
+kind = "container"
+name = "jhr-cp-p1-vkhaar0b"
+replaced_by = "jhr-cp-p1-ewebtgfx"
+why = "Bear Down's odds Container on the deprecated default scheduling policy. Cloudflare can't move an application to Durable Object scheduling, so jhr-cp-p1-ewebtgfx replaces it with a Durable Object namespace of its own (bear_down/issues/odds-retired-oddsmaker-class.md). Holds no data, has no address, and nothing starts it once the replacement deploys (its class is renamed RetiredOddsmaker, which starts nothing). Deleted through the Containers API once All Retire Resources handles the container kind (that to-do)."
+retired = "2026-12-22"
+delete_after = "2026-12-29"
 deleted = ""

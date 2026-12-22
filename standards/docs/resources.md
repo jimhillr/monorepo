@@ -73,7 +73,7 @@ why = "Jim's hand-made landing page, not in the repo."
 review = "2027-05-26"              # the sweep fails after this date
 
 [[retired]]
-kind = "pages"                     # pages | worker | d1 | kv | queue | cron | dns | auth0-url | branch | release
+kind = "pages"                     # pages | worker | d1 | kv | queue | cron | dns | container | auth0-url | branch | release
 name = "cahokia-web"
 url = "https://cahokia-web.pages.dev"   # every address it answered on
 replaced_by = "jimhillr-cahokia"   # empty when nothing replaces it

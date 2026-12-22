@@ -331,6 +331,59 @@ fn test_check_counts_container_instances() {
     );
 }
 
+#[test]
+fn test_check_reads_durable_object_container_caps_from_the_record() {
+    let wrangler = "name = \"w\"\n[[containers]]\nname = \"jhr-cp-p1-aaaaaaaa\"\nclass_name = \"A\"\nscheduling_policy = \"durable_object\"\nimages = { odds = { dockerfile = \"./Dockerfile\" } }\n\n[[d1_databases]]\nbinding = \"DB\"\n";
+    let record = "id = \"jhr-cp-p1-aaaaaaaa\"\nmax_instances = 1\n";
+    let repo = fixture_repo(&[
+        ("w/wrangler.toml", wrangler),
+        ("docs/resources/jhr-cp-p1-aaaaaaaa.toml", record),
+    ]);
+    let out = run_check(&repo);
+    assert!(out.status.success(), "{}", stdout(&out));
+    assert!(
+        stdout(&out).contains("1 Container instances"),
+        "{}",
+        stdout(&out)
+    );
+
+    // Past the budget of one.
+    let repo = fixture_repo(&[
+        ("w/wrangler.toml", wrangler),
+        (
+            "docs/resources/jhr-cp-p1-aaaaaaaa.toml",
+            &record.replace("max_instances = 1", "max_instances = 2"),
+        ),
+    ]);
+    let out = run_check(&repo);
+    assert!(!out.status.success());
+    assert!(stdout(&out).contains("FT-007"), "{}", stdout(&out));
+
+    // No record, or a record without a cap, is rejected.
+    let repo = fixture_repo(&[("w/wrangler.toml", wrangler)]);
+    let out = run_check(&repo);
+    assert!(!out.status.success());
+    assert!(
+        stdout(&out).contains("record stating max_instances"),
+        "{}",
+        stdout(&out)
+    );
+    let repo = fixture_repo(&[
+        ("w/wrangler.toml", wrangler),
+        (
+            "docs/resources/jhr-cp-p1-aaaaaaaa.toml",
+            "id = \"jhr-cp-p1-aaaaaaaa\"\n",
+        ),
+    ]);
+    let out = run_check(&repo);
+    assert!(!out.status.success());
+    assert!(
+        stdout(&out).contains("without max_instances"),
+        "{}",
+        stdout(&out)
+    );
+}
+
 /// A PATH with stub `curl` and `wrangler`. The stub curl answers Cloudflare
 /// requests with `pages.json` / `workers.json` from `dir`, and wrangler logs
 /// its arguments to `wrangler.log`.

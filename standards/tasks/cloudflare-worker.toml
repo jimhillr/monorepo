@@ -69,7 +69,10 @@ run = [
 description = "Build the image of the Worker's one [[containers]] entry, if any, for deploy to push"
 # Runs in the release step, with no secrets (SEC-008): the image's own
 # build (cargo, build scripts) never shares a step with the Cloudflare
-# token. Builds for linux/amd64, the platform Cloudflare Containers run,
+# token. The entry is on Durable Object scheduling (the default policy is
+# deprecated) with its one image on one line,
+# `images = { <name> = { dockerfile = "...", build_context = "..." } }`.
+# Builds for linux/amd64, the platform Cloudflare Containers run,
 # tagged `<worker>:<commit>` and labeled with the commit, source and time
 # (IMG-007), into the local Docker, and writes the tag to
 # build/container-image for deploy. `wrangler dev` still builds from the
@@ -81,10 +84,15 @@ n=$(grep -c '^\[\[containers\]\]' wrangler.toml || true)
 [ "$n" -eq 0 ] && exit 0
 [ "$n" -eq 1 ] || { echo "release: one [[containers]] entry per Worker, found $n"; exit 1; }
 block=$(sed -n '/^\[\[containers\]\]/,/^\[/p' wrangler.toml)
-field() { sed -nE "s/^$1 *= *\"(.*)\"/\1/p" <<<"$block" | head -n 1; }
-dockerfile=$(field image)
-[ -f "$dockerfile" ] || { echo "release: [[containers]] image $dockerfile is not a Dockerfile here"; exit 1; }
-context=$(field image_build_context)
+grep -qE '^scheduling_policy *= *"durable_object"' <<<"$block" ||
+  { echo "release: the [[containers]] entry must set scheduling_policy = \"durable_object\" (the default policy is deprecated)"; exit 1; }
+[ "$(grep -c '^images *=' <<<"$block")" -eq 1 ] || { echo "release: the [[containers]] entry needs one images = { ... } line"; exit 1; }
+images=$(sed -nE 's/^images *= *\{ *[a-z0-9_-]+ *= *\{(.*)\} *\}$/\1/p' <<<"$block")
+[ -n "$images" ] || { echo "release: write the one image on one line: images = { <name> = { dockerfile = \"...\", build_context = \"...\" } }"; exit 1; }
+field() { sed -nE "s/.*(^|[ ,])$1 *= *\"([^\"]*)\".*/\2/p" <<<"$images" | head -n 1; }
+dockerfile=$(field dockerfile)
+[ -f "$dockerfile" ] || { echo "release: [[containers]] image dockerfile $dockerfile is not a Dockerfile here"; exit 1; }
+context=$(field build_context)
 context=${context:-$(dirname "$dockerfile")}
 name=$(sed -n 's/^name *= *"\(.*\)"/\1/p' wrangler.toml | head -n 1)
 commit=$(git rev-parse HEAD)
@@ -149,8 +157,14 @@ if grep -q '^\[\[containers\]\]' wrangler.toml; then
   case "$probe" in
     200)
       wrangler containers push "$image" || exit 1
-      sed -i -e "/^\[\[containers\]\]/,/^\[/{s|^image = .*|image = \"registry.cloudflare.com/$image\"|;/^image_build_context/d;}" .wrangler.deploy.toml
-      echo "deploy: pushed $image to Cloudflare's registry" ;;
+      # Durable Object scheduling runs only a digest-pinned image from the
+      # managed registry, so point the one image at the digest just pushed.
+      repo="registry.cloudflare.com/$CLOUDFLARE_ACCOUNT_ID/${image%%:*}"
+      digest=$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$repo:${image#*:}" | grep -m 1 -E "^$repo@sha256:[0-9a-f]{64}$") ||
+        { echo "deploy: no registry digest for $repo after the push"; exit 1; }
+      sed -i -E "/^\[\[containers\]\]/,/^\[/{s|^images *= *\{ *([a-z0-9_-]+) *=.*|images = { \1 = { image = \"$digest\" } }|;}" .wrangler.deploy.toml
+      grep -qF "image = \"$digest\"" .wrangler.deploy.toml || { echo "deploy: couldn't point the [[containers]] image at $digest"; exit 1; }
+      echo "deploy: pushed $image to Cloudflare's registry as $digest" ;;
     401|403)
       sed -i '/^\[\[containers\]\]/,/^\[/{/^\[\[containers\]\]/d;/^\[/!d;}' .wrangler.deploy.toml
       for v in ${CONTAINER_OFF_VARS:-}; do extra+=(--var "$v"); done

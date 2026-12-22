@@ -10,9 +10,11 @@
 use std::time::Duration;
 
 use product_db::ProductDb;
+use wasm_bindgen::{JsCast, JsValue, prelude::wasm_bindgen};
+use worker::js_sys::JSON;
 use worker::{
-    ContainerStartupOptions, Delay, DurableObject, Env, Headers, Method, Request, RequestInit,
-    Response, Result, State, console_log, durable_object,
+    Container, Delay, DurableObject, Env, Headers, Method, Request, RequestInit, Response, Result,
+    State, console_log, durable_object,
 };
 
 use super::{now, var};
@@ -65,6 +67,39 @@ pub async fn hand_off(env: &Env, games: Vec<String>) {
     }
 }
 
+// The two parts of the runtime's Container that Durable Object scheduling
+// needs and workers-rs 0.9 doesn't bind: `images` (every image of the
+// `[[containers]]` entry, by name) and `start` with an image and instance
+// type, which `worker::ContainerStartupOptions` can't carry.
+#[wasm_bindgen]
+extern "C" {
+    type ScheduledContainer;
+
+    #[wasm_bindgen(method, getter)]
+    fn images(this: &ScheduledContainer) -> JsValue;
+
+    #[wasm_bindgen(method, catch)]
+    fn start(this: &ScheduledContainer, options: &JsValue) -> std::result::Result<(), JsValue>;
+}
+
+fn js_text(value: &JsValue) -> String {
+    value.as_string().unwrap_or_else(|| format!("{value:?}"))
+}
+
+/// Starts the odds Container from its named image on its instance type
+/// ([`oddsmaker::start_options`]).
+fn start(container: &Container) -> std::result::Result<(), String> {
+    let runtime: &ScheduledContainer = container.as_ref().unchecked_ref();
+    let images = JSON::stringify(&runtime.images())
+        .ok()
+        .and_then(|text| text.as_string())
+        .unwrap_or_default();
+    let images = serde_json::from_str(&images).unwrap_or_default();
+    let options = oddsmaker::start_options(&images)?;
+    let options = JSON::parse(&options.to_string()).map_err(|e| js_text(&e))?;
+    runtime.start(&options).map_err(|e| js_text(&e))
+}
+
 /// Starts the Container when it isn't running and asks it to compute,
 /// trying its port while it starts. The Container is reachable only
 /// through this Durable Object. (`worker::Fetcher::fetch` isn't on the
@@ -74,11 +109,7 @@ async fn ask_container(state: &State, ask: &Ask) -> std::result::Result<Answer, 
         .container()
         .ok_or("no container is configured for the Oddsmaker")?;
     if !container.running() {
-        // Internet on, said outright rather than left to the runtime's
-        // default: its one outbound call is nflverse's games.csv.
-        let mut options = ContainerStartupOptions::new();
-        options.enable_internet(true);
-        container.start(Some(options)).map_err(|e| e.to_string())?;
+        start(&container)?;
     }
     let port = container.get_tcp_port(PORT).map_err(|e| e.to_string())?;
     let body = serde_json::to_string(ask).map_err(|e| e.to_string())?;

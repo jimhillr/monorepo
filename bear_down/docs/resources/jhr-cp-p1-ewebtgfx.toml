@@ -1,0 +1,13 @@
+# What jhr-cp-p1-ewebtgfx is for (standards/docs/name-mutability.md).
+id = "jhr-cp-p1-ewebtgfx"
+type = "cp"
+lifecycle = "p1"
+purpose = "Bear Down's odds Container on Durable Object scheduling: bear_down compute serve, started by the live Worker's Oddsmaker Durable Object on each final (decision 0019 point 7)"
+created = "2026-12-22"
+# Where it is bound, so a reader can find the code that uses it.
+bound_in = ["bear_down/live/wrangler.toml"]
+# The most instances at once. Durable Object scheduling has no
+# max_instances setting: the one Oddsmaker (id_from_name("odds")) is its
+# only caller, so one runs at most. FT-007 (standards/scripts/free-tiers.sh)
+# reads this line.
+max_instances = 1

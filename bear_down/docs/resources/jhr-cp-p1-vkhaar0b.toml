@@ -1,8 +1,0 @@
-# What jhr-cp-p1-vkhaar0b is for (standards/docs/name-mutability.md).
-id = "jhr-cp-p1-vkhaar0b"
-type = "cp"
-lifecycle = "p1"
-purpose = "Bear Down's odds Container: bear_down compute serve, started by the live Worker's Oddsmaker Durable Object on each final (decision 0019 point 7)"
-created = "2026-12-21"
-# Where it is bound, so a reader can find the code that uses it.
-bound_in = ["bear_down/live/wrangler.toml"]

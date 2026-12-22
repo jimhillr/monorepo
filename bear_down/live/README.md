@@ -68,8 +68,13 @@ until then the file says `no_source`. What's left is in
   to 6 hours), starts the odds Container (`bear_down compute serve`), asks
   it for a computation, checks the answer and writes a new key to D1 as
   one batch through the `DB` binding. It logs only counts. `ODDS_SEAT`
-  switches it: `off` (as it ships, so finals aren't handed off) until
-  phase 3 adds the Container (`src/oddsmaker.rs`, `src/glue/oddsmaker.rs`).
+  switches it: `container` since phase 3, or `off` so finals aren't handed
+  off (`src/oddsmaker.rs`, `src/glue/oddsmaker.rs`). The Container runs on
+  Durable Object scheduling: the `Oddsmaker` starts the image named `odds`
+  in `wrangler.toml` on `standard-4`. The first `Oddsmaker`'s namespace,
+  bound to the Container's old application, is renamed `RetiredOddsmaker`
+  and starts nothing (`src/glue/retired_oddsmaker.rs`) until that
+  application is deleted (`../issues/odds-retired-oddsmaker-class.md`).
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
   `odds_inputs`, read by the game-day workflow's `bear_down stale --current`,
   and `odds_seat`)

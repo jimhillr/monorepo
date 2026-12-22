@@ -71,7 +71,7 @@ import datetime, json, os, re, subprocess, sys, tomllib
 cmd = os.environ["RES_CMD"]
 ref = os.environ.get("RES_REF", "")
 RESOURCES = "standards/resources.toml"
-KINDS = {"pages", "worker", "d1", "kv", "queue", "r2", "cron", "dns",
+KINDS = {"pages", "worker", "d1", "kv", "queue", "r2", "cron", "dns", "container",
          "auth0-url", "branch", "release"}
 # Kinds the sweep lists live, which `[iac] managed` and `[[iac.exempt]]` name.
 SWEEP_KINDS = {"pages", "worker", "d1", "kv", "queue", "cron", "dns", "branch",

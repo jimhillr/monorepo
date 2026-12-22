@@ -315,7 +315,10 @@ local runs; the Container uses the defaults. The module docs in
 Its one caller is the live Worker's `Oddsmaker` Durable Object
 (`live/src/oddsmaker.rs`), which starts it on a final, checks its answer
 (32 guides of distinct teams under one key, each under 100 KB) and writes
-the rows and the new current key to D1 as one batch.
+the rows and the new current key to D1 as one batch. The Container runs
+on Cloudflare's Durable Object scheduling: `live/wrangler.toml` names its
+one image `odds`, and the `Oddsmaker` starts it from that image on a
+`standard-4` instance (`IMAGE` and `INSTANCE` in `live/src/oddsmaker.rs`).
 
 The image is `cli/Dockerfile` (rules in
 [standards/docs/containers.md](../../standards/docs/containers.md)), built
