@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-22T19:05:45.038270578Z",
+  "generated_at": "2026-12-22T19:17:38.849562467Z",
   "coverage": {
     "projects": 40,
     "projects_with_requirements": 16,
-    "percent": 11.0,
+    "percent": 10.9,
     "musts_percent": 25.0,
     "judged_percent": 11.2,
     "warn_below": 80.0,
@@ -116,8 +116,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 14,
-        "percent": 60.9,
+        "met": 13,
+        "percent": 56.5,
         "musts_met": 5,
         "musts_percent": 71.4,
         "warning": true
@@ -208,7 +208,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-22 18:16:25.562350964 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-22 19:16:04.594334891 UTC"
           ]
         },
         {
@@ -217,7 +217,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-22 18:16:25.562350964 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-22 19:16:04.594334891 UTC"
           ]
         },
         {
@@ -226,7 +226,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-22 18:16:25.562350964 UTC"
+            "live-archive-index failed in cd at 2026-12-22 19:16:04.594334891 UTC"
           ]
         },
         {
@@ -239,7 +239,10 @@
           "requirement": "BEAR-016",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "accuracy-section failed in cd at 2026-12-22 19:16:04.594334891 UTC"
+          ]
         },
         {
           "requirement": "BEAR-017",
@@ -259,7 +262,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "guide-links-the-standings failed in cd at 2026-12-22 18:16:25.562350964 UTC"
+            "guide-links-the-standings failed in cd at 2026-12-22 19:16:04.594334891 UTC"
           ]
         },
         {
