@@ -464,6 +464,17 @@ deploy = "cloudflare"
 body_contains = "\"stale_deals\":[]"
 description = "No deal in data/watch/deals.toml is over 45 days old or past its end in season. On a miss, the file names the deals: recheck each on its source and update `checked`, or delete one that is over."
 
+# BEAR-013 flex risk (phase 5): the flex model, fitted on the seasons before
+# each held-out season, scores better than the base rate alone (Brier).
+
+[[eval]]
+id = "watch-flex-model-beats-base-rate"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "flex_model_beats_the_base_rate_on_held_out_seasons"
+description = "Fitted on the seasons before each one in data/flex/history.csv and scored on it, the flex model (base rate by window and week times a stakes factor from the simulator's playoff odds) has a Brier score no worse than the base rate alone. Scores the complete seasons once data/flex/seasons.toml lists three, the provisional 2016 to 2025 rows until then."
+
 # BEAR-016: The odds are calibrated and the record is shown
 
 [[eval]]

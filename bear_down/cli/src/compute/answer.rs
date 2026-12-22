@@ -130,8 +130,9 @@ fn guides(
     let built = crate::guides::build_each(schedule, simulations, &generated_at, &teams)?;
     let mut values = Vec::with_capacity(teams.len());
     let mut rows = Vec::with_capacity(teams.len());
+    let flex = crate::watch::flex_inputs(schedule)?;
     for (&team, guide) in teams.iter().zip(built) {
-        let guide = crate::finish_guide(schedule, guide, team)?;
+        let guide = crate::finish_guide(schedule, guide, team, flex.as_ref())?;
         let value = serde_json::to_value(&guide)?;
         rows.push(Row::from_guide(&value.to_string()).with_context(|| format!("{team}"))?);
         values.push(value);

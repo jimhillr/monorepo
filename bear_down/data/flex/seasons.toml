@@ -1,0 +1,10 @@
+# Which seasons history.csv lists in full: every game flexed into Sunday,
+# Monday or Thursday night that season, checked against a full season
+# list. The flex model learns only from these seasons, and the guide
+# shows no flex estimate until there are at least three
+# (bear_down_core::watch::MIN_COMPLETE_SEASONS).
+#
+# 2026-12-21: none yet. history.csv was started from news reports found by
+# search (the session couldn't open a full season list), so a season may
+# be missing flexes. issues/watch-flex-history-complete.md finishes it.
+complete = []

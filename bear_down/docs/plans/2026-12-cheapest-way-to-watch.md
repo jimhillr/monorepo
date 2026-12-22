@@ -192,7 +192,11 @@ Sunday night (NBC) in weeks 5 to 17, at most two in weeks 5 to 10,
 announced at least 12 days ahead (6 days late in the season); Monday
 night (ESPN) in weeks 12 to 17, 12 days ahead; Thursday night (Prime
 Video) at most twice in weeks 13 to 17, about 21 days ahead; and week 18
-set only after week 17. Phase 5 rechecks them for the season.
+set only after week 17. Phase 5 rechecked them on 2026-12-21 for the
+2026 season: unchanged (the NFL's 2026 procedures page, and NBC's
+stations for the notice periods: 12 days for Sunday night through week
+13 and 6 days after, 12 for Monday, 21 for Thursday). `Window` in
+`core/src/watch/flex.rs` holds them.
 
 What a flex costs a fan depends on where the game goes:
 
@@ -236,6 +240,36 @@ What a flex costs a fan depends on where the game goes:
    subscription's price, the solver also reports the plan that covers
    the likely flexes up front, so a fan can pick certainty over the
    lowest expected cost.
+
+### What landed (2026-12-21)
+
+Everything above is in `bear_down_core::watch` (`flex.rs`, `flex_risk.rs`),
+the CLI writes it as `flex` on each cheapest plan
+([format](../rooting-json.md#the-cheapest-way-to-watch)), and the page
+shows the expected cost, the warnings and the robust plan. Choices made:
+
+- **Base rates by band of weeks**, not single weeks: Sunday night 5 to 10,
+  11 to 13 and 14 to 17, Monday 12 to 17, Thursday 13 to 17. A flex a
+  season per window is too few to learn each week.
+- **Stakes** are the smaller of the two teams' playoff odds two weeks
+  before the game, in four bins (0.25, 0.5, 0.75); each bin's factor is
+  the flexes seen over those the base rate expects, with one flex of
+  prior weight. Candidates are every Sunday game of the week as the
+  schedule ended up, plus the games moved to Monday or Thursday.
+- **The robust plan** covers every move over 10% that adds a cost, and is
+  shown when it costs at most twice the expected flex cost more.
+- **Flexes out of Sunday night** aren't modeled yet.
+
+The history in `data/flex/history.csv` was started from news reports found
+by search, since the session couldn't open a full season list, so seasons
+may be missing flexes. Until `data/flex/seasons.toml` marks three seasons
+complete, the guide shows no flex estimate and the eval scores the
+provisional 2016 to 2025 rows: there the model scores 0.01240 against the
+base rate's 0.01254 (1,648 chances, 100 simulations a week). Sunday night
+runs about 0.3% of Sunday games a week in weeks 5 to 10, 1.9% in 11 to 13
+and 2.6% in 14 to 17; games where both teams are at 25% or better to make
+the playoffs are 1.5 to 3 times as likely. Finishing the history is
+[watch-flex-history-complete](../../issues/watch-flex-history-complete.md).
 
 Once a flex is announced it is just the schedule: the season file picks it
 up (by hand until a cross-check source is found), and the chance for that game drops to

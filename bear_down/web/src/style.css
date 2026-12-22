@@ -709,6 +709,11 @@ footer p { margin: var(--ds-space-1) 0; }
 .watch-runner-up { font-size: var(--ds-text-sm); margin: 0 0 var(--ds-space-3); }
 .watch-runner-up summary { cursor: pointer; }
 .watch-runner-up .watch-plan { margin-top: var(--ds-space-2); }
+.watch-flex { font-size: var(--ds-text-sm); margin: 0 0 var(--ds-space-3); }
+.watch-flex-total { margin: 0 0 var(--ds-space-2); }
+.watch-flex-games { margin: 0 0 var(--ds-space-2); padding-left: var(--ds-space-4); }
+.watch-flex-robust summary { cursor: pointer; }
+.watch-flex-robust .watch-plan { margin-top: var(--ds-space-2); }
 .watch .status { font-size: var(--ds-text-sm); }
 .sponsor-link {
   align-items: center;

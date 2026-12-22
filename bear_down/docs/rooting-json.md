@@ -140,7 +140,23 @@ first. The Rust types are in `cli/src/watch.rs`.
     streamers, say). Same shape, without a `runner_up` of its own, and it
     shows the same games. Missing when there is none, and in files written
     before it was added.
-- `offers`: every offer any of the plans buys, from `data/watch/services.toml`,
+  - `flex`: on the cheapest plan only, what flexes could add (phase 5 of
+    the plan): the league moving a Sunday afternoon game to Sunday,
+    Monday or Thursday night, and so to NBC, ESPN or Prime Video.
+    `expected_cents` is the sum over every game and window of the chance
+    times what reacting would add to the plan (a move that would save money
+    counts as nothing). `games` lists each move over a 10% chance that
+    adds something, most likely first, with `id` (in `games`), `window`
+    (`SNF`, `MNF` or `TNF`), `outlet`, `gameday` (the day it would be
+    played), `chance` (0 to 1, two places) and `added_cents`. `robust` is
+    the plan that covers those moves up front, with `total_cents` and
+    `subscriptions` (a game id ending `@TNF`, `@SNF` or `@MNF` is that game
+    if it moves), or null unless it costs at most twice `expected_cents`
+    more. `seasons` are the seasons the model learned from. Missing until
+    `data/flex/seasons.toml` marks at least three seasons complete, and in
+    files written before it was added.
+- `offers`: every offer any of the plans (or a robust flex plan) buys,
+  from `data/watch/services.toml`,
   with `id`, `name`, `price_cents`, `period` (`month` or `season`),
   `source`, `vendor_page`, `checked` and `note`, so the page can show each
   price's source and date.

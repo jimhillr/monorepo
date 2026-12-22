@@ -228,6 +228,7 @@ fn run(args: &Args) -> anyhow::Result<()> {
     if let Some(dir) = &args.teams_dir {
         std::fs::create_dir_all(dir).with_context(|| format!("couldn't create {dir}"))?;
     }
+    let flex = watch::flex_inputs(&schedule)?;
     for (&team, guide) in teams.iter().zip(guides) {
         let out = match &args.teams_dir {
             Some(dir) if team != args.team => Path::new(dir)
@@ -236,7 +237,7 @@ fn run(args: &Args) -> anyhow::Result<()> {
                 .into_owned(),
             _ => args.out.clone(),
         };
-        write_guide(&schedule, guide, team, &out)?;
+        write_guide(&schedule, guide, team, &out, flex.as_ref())?;
     }
     if let Some(dir) = &args.archive {
         // Every team's past weeks with `--teams-dir`, each week simulated
@@ -273,9 +274,10 @@ fn finish_guide(
     schedule: &Schedule,
     mut guide: rooting::Guide,
     team: Team,
+    flex: Option<&watch::FlexInputs>,
 ) -> anyhow::Result<rooting::Guide> {
     if let Some(season) = schedule.latest_season() {
-        guide.watch = watch::section(&season, team, freshness::today())?;
+        guide.watch = watch::section(&season, team, freshness::today(), flex)?;
         week_ahead::fill(&mut guide, &season)?;
     }
     Ok(guide)
@@ -287,8 +289,9 @@ fn write_guide(
     guide: rooting::Guide,
     team: Team,
     out: &str,
+    flex: Option<&watch::FlexInputs>,
 ) -> anyhow::Result<()> {
-    let guide = finish_guide(schedule, guide, team)?;
+    let guide = finish_guide(schedule, guide, team, flex)?;
     let json = to_json(&guide)?;
     std::fs::write(out, json).with_context(|| format!("couldn't write {out}"))?;
     eprintln!(

@@ -6,6 +6,8 @@ mod calendar;
 mod choices;
 mod cover;
 mod deals;
+mod flex;
+mod flex_risk;
 mod freshness;
 mod markets;
 mod offers;
@@ -18,6 +20,12 @@ pub use calendar::{add_days, day_number, from_day_number};
 pub use choices::{Choices, MAX_OFFERS, RUNNER_UP_WITHIN_CENTS, choices};
 pub use cover::{FanMarket, is_free, shows};
 pub use deals::{Deal, StaleDeal, parse_deals, stale_deals};
+pub use flex::{
+    Candidate, Flex, FlexModel, HeldOut, MAX_CHANCE, MIN_COMPLETE_SEASONS, STAKES_EDGES,
+    STAKES_WEEKS_AHEAD, Window, candidates, fit, held_out, parse_complete_seasons, parse_history,
+    simulated_playoff_odds, stakes_bin,
+};
+pub use flex_risk::{FanGames, FlexRisk, GameRisk, RobustPlan, WARN_ABOVE, flex_risk, moved_date};
 pub use freshness::{Freshness, MAX_PRICE_AGE_DAYS, PRESEASON_DAYS, StaleOffer, freshness};
 pub use markets::{Market, parse_markets};
 pub use offers::{Offer, Period, parse_offers};
@@ -40,6 +48,12 @@ pub const DEALS: &str = include_str!("../../../data/watch/deals.toml");
 
 /// The committed markets file.
 pub const MARKETS: &str = include_str!("../../../data/watch/markets.toml");
+
+/// The committed flex history.
+pub const FLEX_HISTORY: &str = include_str!("../../../data/flex/history.csv");
+
+/// The committed list of seasons the flex history lists in full.
+pub const FLEX_SEASONS: &str = include_str!("../../../data/flex/seasons.toml");
 
 #[cfg(test)]
 mod tests {

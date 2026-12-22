@@ -2,14 +2,16 @@
 //! team's remaining games, in market and out (BEAR-013). The format is in
 //! `docs/rooting-json.md`; change both together.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use bear_down_core::watch::{
-    BROADCASTS_2026, Choices, Coverage, DEALS, Deal, FanMarket, MARKETS, Offer, Period, Plan,
-    SERVICES, SeasonFile, WatchGame, choices, parse_deals, parse_markets, parse_offers,
-    remaining_games,
+    BROADCASTS_2026, Choices, Coverage, DEALS, Deal, FLEX_HISTORY, FLEX_SEASONS, FanGames,
+    FanMarket, FlexModel, FlexRisk, MARKETS, MIN_COMPLETE_SEASONS, Offer, Period, Plan, SERVICES,
+    SeasonFile, WARN_ABOVE, WatchGame, candidates, choices, fit, flex_risk, moved_date,
+    parse_complete_seasons, parse_deals, parse_history, parse_markets, parse_offers,
+    remaining_games, simulated_playoff_odds,
 };
-use bear_down_core::{Date, Game, Season, Team};
+use bear_down_core::{Date, Game, Schedule, Season, Team};
 use serde::{Deserialize, Serialize};
 
 /// The whole section.
@@ -53,6 +55,11 @@ pub struct PlanEntry {
     /// its own). Missing when there is none, and in older files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runner_up: Option<Box<PlanEntry>>,
+    /// What flexes could add (phase 5), on the cheapest plan only. Missing
+    /// until the flex history lists enough seasons in full, and in older
+    /// files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flex: Option<FlexEntry>,
 }
 
 /// One subscription in a plan.
@@ -123,14 +130,138 @@ pub struct DealEntry {
     pub ends: Option<String>,
 }
 
+/// What reacting to flexes could add to a plan (phase 5 of the plan). Only
+/// on the cheapest plan, and only once the flex history lists enough
+/// seasons in full ([`MIN_COMPLETE_SEASONS`]).
+#[derive(Debug, Serialize, Deserialize)]
+pub struct FlexEntry {
+    /// The expected cost of reacting to flexes, in US cents.
+    pub expected_cents: u64,
+    /// The games over a 10% chance of moving to an outlet the plan lacks,
+    /// most likely first.
+    pub games: Vec<FlexGameEntry>,
+    /// The plan that covers those games up front, when it costs at most
+    /// twice the expected flex cost more. Null otherwise.
+    pub robust: Option<RobustEntry>,
+    /// The seasons the model learned from.
+    pub seasons: Vec<u16>,
+}
+
+/// One game that could move.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct FlexGameEntry {
+    /// The game id, in `games`.
+    pub id: String,
+    /// `SNF`, `MNF` or `TNF`.
+    pub window: String,
+    /// The outlet it would move to, as a data file code such as `PRIME`.
+    pub outlet: String,
+    /// The day it would be played, `YYYY-MM-DD`.
+    pub gameday: String,
+    /// The chance it moves, 0 to 1.
+    pub chance: f64,
+    /// What it would add to the plan, in US cents.
+    pub added_cents: u64,
+}
+
+/// The plan that covers the likely flexes up front.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct RobustEntry {
+    pub total_cents: u64,
+    /// What to subscribe to and when; a game id ending `@TNF` (or `@SNF`,
+    /// `@MNF`) is that game if it moves.
+    pub subscriptions: Vec<SubscriptionEntry>,
+}
+
+/// What the flex estimate is built from: the fitted model and each team's
+/// playoff odds now, for the stakes.
+pub struct FlexInputs {
+    pub model: FlexModel,
+    pub playoff_odds: HashMap<String, f64>,
+}
+
+/// Simulated seasons for the flex model's stakes, past and present: enough
+/// to sort games into stakes bins.
+pub const FLEX_SIMULATIONS: u32 = 200;
+
+/// Fits the flex model on the complete seasons of the committed history
+/// that `schedule` has, or `None` while there are too few of them.
+///
+/// # Errors
+///
+/// When a committed flex file doesn't parse or the simulator fails.
+pub fn flex_inputs(schedule: &Schedule) -> anyhow::Result<Option<FlexInputs>> {
+    let history = parse_history(FLEX_HISTORY).map_err(anyhow::Error::msg)?;
+    let complete: Vec<u16> = parse_complete_seasons(FLEX_SEASONS)
+        .map_err(anyhow::Error::msg)?
+        .into_iter()
+        .filter(|&year| {
+            schedule
+                .season(year)
+                .is_some_and(|season| season.remaining().next().is_none())
+        })
+        .collect();
+    if complete.len() < MIN_COMPLETE_SEASONS {
+        return Ok(None);
+    }
+    let Some(season) = schedule.latest_season() else {
+        return Ok(None);
+    };
+    let Some(week) = season.current_week().map(|week| week.number) else {
+        return Ok(None);
+    };
+    let candidates = candidates(schedule, &complete, &history, |year, week| {
+        simulated_playoff_odds(schedule, year, week, FLEX_SIMULATIONS)
+    })?;
+    Ok(Some(FlexInputs {
+        model: fit(&history, &candidates, &complete),
+        playoff_odds: simulated_playoff_odds(schedule, season.year, week, FLEX_SIMULATIONS)?,
+    }))
+}
+
+fn flex_entry(
+    risk: &FlexRisk,
+    offers: &[Offer],
+    seasons: &[u16],
+    games: &[WatchGame],
+) -> FlexEntry {
+    FlexEntry {
+        expected_cents: risk.expected_cents,
+        games: risk
+            .risks
+            .iter()
+            .filter(|game| game.chance > WARN_ABOVE && game.added_cents > 0)
+            .map(|game| FlexGameEntry {
+                id: games[game.game].id.clone(),
+                window: game.window.code().to_owned(),
+                outlet: game.window.outlet().code().to_owned(),
+                gameday: moved_date(game.window, games[game.game].date).to_string(),
+                chance: (game.chance * 100.0).round() / 100.0,
+                added_cents: game.added_cents,
+            })
+            .collect(),
+        robust: risk.robust.as_ref().map(|robust| RobustEntry {
+            total_cents: robust.plan.total_cents,
+            subscriptions: subscription_entries(&robust.plan, &robust.games, offers),
+        }),
+        seasons: seasons.to_vec(),
+    }
+}
+
 /// `team`'s watch section for `season`, or `None` when no broadcast file
-/// covers that season. Deals are those open on `today`, the build day.
+/// covers that season. Deals are those open on `today`, the build day. With
+/// `flex`, each cheapest plan carries its flex estimate.
 ///
 /// # Errors
 ///
 /// When a committed data file doesn't parse or the solver refuses the
 /// schedule.
-pub fn section(season: &Season, team: Team, today: Date) -> anyhow::Result<Option<Watch>> {
+pub fn section(
+    season: &Season,
+    team: Team,
+    today: Date,
+    flex: Option<&FlexInputs>,
+) -> anyhow::Result<Option<Watch>> {
     let file = SeasonFile::parse(BROADCASTS_2026).map_err(anyhow::Error::msg)?;
     if file.season != season.year {
         return Ok(None);
@@ -148,12 +279,38 @@ pub fn section(season: &Season, team: Team, today: Date) -> anyhow::Result<Optio
         .collect();
     let in_market = choices(&games, &offers, FanMarket::In).map_err(anyhow::Error::msg)?;
     let out_of_market = choices(&games, &offers, FanMarket::Out).map_err(anyhow::Error::msg)?;
-    let used: BTreeSet<usize> = [&in_market, &out_of_market]
+    let in_flex = plan_flex(
+        flex,
+        &in_market.best,
+        &games,
+        &schedule,
+        &offers,
+        FanMarket::In,
+        today,
+    )?;
+    let out_flex = plan_flex(
+        flex,
+        &out_of_market.best,
+        &games,
+        &schedule,
+        &offers,
+        FanMarket::Out,
+        today,
+    )?;
+    let mut used: BTreeSet<usize> = [&in_market, &out_of_market]
         .iter()
         .flat_map(|choices| [Some(&choices.best), choices.runner_up.as_ref()])
         .flatten()
         .flat_map(|plan| plan.subscriptions.iter().map(|s| s.offer))
         .collect();
+    // The offers a robust plan buys get their prices listed too.
+    for robust in [&in_flex, &out_flex]
+        .into_iter()
+        .flatten()
+        .filter_map(|(_, robust)| robust.as_ref())
+    {
+        used.extend(robust.subscriptions.iter().map(|s| s.offer));
+    }
     Ok(Some(Watch {
         market: MarketEntry {
             name: market.name.clone(),
@@ -161,8 +318,14 @@ pub fn section(season: &Season, team: Team, today: Date) -> anyhow::Result<Optio
             source: market.source.clone(),
             checked: market.checked.clone(),
         },
-        in_market: choices_entry(&in_market, &games, &schedule, &offers, &file),
-        out_of_market: choices_entry(&out_of_market, &games, &schedule, &offers, &file),
+        in_market: PlanEntry {
+            flex: in_flex.map(|(entry, _)| entry),
+            ..choices_entry(&in_market, &games, &schedule, &offers, &file)
+        },
+        out_of_market: PlanEntry {
+            flex: out_flex.map(|(entry, _)| entry),
+            ..choices_entry(&out_of_market, &games, &schedule, &offers, &file)
+        },
         deals: deals
             .iter()
             .filter(|deal| deal.open_on(today))
@@ -205,22 +368,9 @@ fn plan_entry(
 ) -> PlanEntry {
     PlanEntry {
         runner_up: None,
+        flex: None,
         total_cents: plan.total_cents,
-        subscriptions: plan
-            .subscriptions
-            .iter()
-            .map(|subscription| SubscriptionEntry {
-                offer: offers[subscription.offer].id.clone(),
-                start: subscription.start.to_string(),
-                cancel_by: subscription.cancel_by.map(|date| date.to_string()),
-                price_cents: offers[subscription.offer].price_cents,
-                games: subscription
-                    .games
-                    .iter()
-                    .map(|&game| games[game].id.clone())
-                    .collect(),
-            })
-            .collect(),
+        subscriptions: subscription_entries(plan, games, offers),
         games: games
             .iter()
             .zip(schedule)
@@ -249,6 +399,56 @@ fn plan_entry(
             })
             .collect(),
     }
+}
+
+fn subscription_entries(
+    plan: &Plan,
+    games: &[WatchGame],
+    offers: &[Offer],
+) -> Vec<SubscriptionEntry> {
+    plan.subscriptions
+        .iter()
+        .map(|subscription| SubscriptionEntry {
+            offer: offers[subscription.offer].id.clone(),
+            start: subscription.start.to_string(),
+            cancel_by: subscription.cancel_by.map(|date| date.to_string()),
+            price_cents: offers[subscription.offer].price_cents,
+            games: subscription
+                .games
+                .iter()
+                .map(|&game| games[game].id.clone())
+                .collect(),
+        })
+        .collect()
+}
+
+/// The flex estimate on `plan`, when there is a model, with its robust plan
+/// (whose offers the section lists).
+fn plan_flex(
+    flex: Option<&FlexInputs>,
+    plan: &Plan,
+    games: &[WatchGame],
+    schedule: &[&Game],
+    offers: &[Offer],
+    fan: FanMarket,
+    today: Date,
+) -> anyhow::Result<Option<(FlexEntry, Option<Plan>)>> {
+    let Some(flex) = flex else {
+        return Ok(None);
+    };
+    let odds = |team: &str| flex.playoff_odds.get(team).copied().unwrap_or(0.0);
+    let fan_games = FanGames {
+        games,
+        schedule,
+        offers,
+        fan,
+    };
+    let risk = flex_risk(&flex.model, &fan_games, plan, today, |game| {
+        odds(&game.away_team).min(odds(&game.home_team))
+    })
+    .map_err(anyhow::Error::msg)?;
+    let entry = flex_entry(&risk, offers, &flex.model.seasons, games);
+    Ok(Some((entry, risk.robust.map(|robust| robust.plan))))
 }
 
 fn deal_entry(deal: &Deal) -> DealEntry {
@@ -308,6 +508,7 @@ mod tests {
             &season,
             Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?,
             today(),
+            None,
         )?
         .ok_or_else(|| anyhow::anyhow!("no section"))?;
         assert!(watch.market.description.contains("Chicago"));
@@ -346,7 +547,7 @@ mod tests {
             .ok_or_else(|| anyhow::anyhow!("no season"))?;
         let team = Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?;
         let watch =
-            section(&season, team, today())?.ok_or_else(|| anyhow::anyhow!("no section"))?;
+            section(&season, team, today(), None)?.ok_or_else(|| anyhow::anyhow!("no section"))?;
         let mut seen = 0;
         for plan in [&watch.in_market, &watch.out_of_market] {
             let Some(runner_up) = &plan.runner_up else {
@@ -374,7 +575,7 @@ mod tests {
             .ok_or_else(|| anyhow::anyhow!("no season"))?;
         let team = Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?;
         let watch =
-            section(&season, team, today())?.ok_or_else(|| anyhow::anyhow!("no section"))?;
+            section(&season, team, today(), None)?.ok_or_else(|| anyhow::anyhow!("no section"))?;
         let games = &watch.in_market.games;
         // Christmas night is listed in the season file.
         assert_eq!(games[1].id, "2026_16_GB_CHI");
@@ -406,7 +607,7 @@ mod tests {
             .ok_or_else(|| anyhow::anyhow!("no season"))?;
         let team = Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?;
         let watch =
-            section(&season, team, today())?.ok_or_else(|| anyhow::anyhow!("no section"))?;
+            section(&season, team, today(), None)?.ok_or_else(|| anyhow::anyhow!("no section"))?;
         for deal in &watch.deals {
             assert!(!deal.text.is_empty() && deal.source.starts_with("https://"));
             for id in &deal.offers {
@@ -428,6 +629,68 @@ mod tests {
     }
 
     #[test]
+    fn a_flex_model_adds_an_estimate_to_each_cheapest_plan() -> anyhow::Result<()> {
+        let schedule = Schedule::parse(CSV)?;
+        let season = schedule
+            .latest_season()
+            .ok_or_else(|| anyhow::anyhow!("no season"))?;
+        let team = Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?;
+        // Every week 14 to 17 Sunday game moves to Monday night a third of
+        // the time; nothing else moves.
+        let flex = FlexInputs {
+            model: FlexModel {
+                base: HashMap::from([
+                    ((bear_down_core::watch::Window::MondayNight, 0), 1.0 / 3.0),
+                    ((bear_down_core::watch::Window::SundayNight, 2), 0.0),
+                ]),
+                factor: [1.0; 4],
+                seasons: vec![2023, 2024, 2025],
+            },
+            playoff_odds: HashMap::new(),
+        };
+        let watch = section(&season, team, today(), Some(&flex))?
+            .ok_or_else(|| anyhow::anyhow!("no section"))?;
+        let mut named = 0;
+        for plan in [&watch.in_market, &watch.out_of_market] {
+            let estimate = plan
+                .flex
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("no flex"))?;
+            assert_eq!(estimate.seasons, vec![2023, 2024, 2025]);
+            // Only the week 17 Sunday afternoon game at San Francisco can
+            // still move; week 14 is past its notice.
+            for game in &estimate.games {
+                assert_eq!(game.id, "2026_17_CHI_SF");
+                assert_eq!(
+                    (game.window.as_str(), game.outlet.as_str()),
+                    ("MNF", "ESPN")
+                );
+                assert_eq!(game.gameday, "2026-12-28");
+                assert!((game.chance - 0.33).abs() < 1e-9);
+                assert!(game.added_cents > 0);
+            }
+            let added: u64 = estimate.games.iter().map(|game| game.added_cents).sum();
+            assert_eq!(estimate.expected_cents, (added + 1) / 3);
+            named += estimate.games.len();
+            if let Some(robust) = &estimate.robust {
+                assert!(robust.total_cents > plan.total_cents);
+                assert!(robust.total_cents <= plan.total_cents + 2 * estimate.expected_cents);
+                for subscription in &robust.subscriptions {
+                    assert!(watch.offers.iter().any(|o| o.id == subscription.offer));
+                }
+            }
+            assert!(plan.runner_up.as_ref().is_none_or(|r| r.flex.is_none()));
+        }
+        assert!(named > 0);
+        // Without a model there is no estimate, and older readers see no key.
+        let plain =
+            section(&season, team, today(), None)?.ok_or_else(|| anyhow::anyhow!("no section"))?;
+        assert!(plain.in_market.flex.is_none());
+        assert!(!serde_json::to_string(&plain)?.contains("\"flex\""));
+        Ok(())
+    }
+
+    #[test]
     fn no_section_without_a_broadcast_file() -> anyhow::Result<()> {
         let schedule = Schedule::parse(
             &CSV.replace("2026,REG", "2025,REG")
@@ -437,7 +700,7 @@ mod tests {
             .latest_season()
             .ok_or_else(|| anyhow::anyhow!("no season"))?;
         let team = Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?;
-        assert!(section(&season, team, today())?.is_none());
+        assert!(section(&season, team, today(), None)?.is_none());
         Ok(())
     }
 }

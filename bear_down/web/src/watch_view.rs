@@ -11,8 +11,8 @@ use crate::kickoff;
 use crate::teams;
 use crate::view::{self, Place};
 use crate::watch::{
-    ChannelSource, Market, Offer, Watch, channel_source, dollars, game_line, plan, plan_deals,
-    price, runner_up_line, save_in_market, step,
+    ChannelSource, Market, Offer, Watch, channel_source, dollars, flex_line, flex_warning,
+    game_line, plan, plan_deals, price, robust_line, runner_up_line, save_in_market, step,
 };
 
 /// The page-wide choices the views share, from `App`.
@@ -135,6 +135,34 @@ pub fn WatchView(
                 .collect()
         })
         .unwrap_or_default();
+    // Flex risk (phase 5): the expected cost, each likely move with its
+    // game, and the plan that covers them now.
+    let flex_text = flex_line(&plan);
+    let flex_games: Vec<(String, String)> = plan
+        .flex
+        .iter()
+        .flat_map(|flex| flex.games.iter())
+        .map(|moved| {
+            let game = plan.games.iter().find(|game| game.id == moved.id);
+            let matchup = game.map_or_else(
+                || moved.id.clone(),
+                |game| {
+                    format!(
+                        "{} at {}, {}",
+                        teams::nickname(&game.away),
+                        teams::nickname(&game.home),
+                        kickoff::label(&game.gameday, None)
+                    )
+                },
+            );
+            (
+                format!("{}-{}", moved.id, moved.window),
+                format!("{matchup}: {}", flex_warning(moved)),
+            )
+        })
+        .collect();
+    let robust = plan.flex.as_ref().and_then(|flex| flex.robust.clone());
+    let robust_text = robust_line(&plan);
     let place = if inside {
         format!("in the {} home market", watch.market.name)
     } else {
@@ -156,6 +184,33 @@ pub fn WatchView(
                 p { class: "watch-total",
                     span { class: "ds-num ds-stat", "{dollars(plan.total_cents)}" }
                     " for {counted} of {plan.games.len()} games"
+                }
+                if let Some(text) = flex_text {
+                    div { class: "watch-flex",
+                        p { class: "watch-flex-total",
+                            "{text}: the league can move a Sunday afternoon game to a night slot on another service."
+                        }
+                        if !flex_games.is_empty() {
+                            ul { class: "watch-flex-games",
+                                for (key, line) in flex_games.iter() {
+                                    li { key: "{key}", "{line}" }
+                                }
+                            }
+                        }
+                        if let (Some(other), Some(text)) = (robust, robust_text) {
+                            details { class: "watch-flex-robust",
+                                summary { "{text}" }
+                                ol { class: "watch-plan robust-plan",
+                                    for subscription in other.subscriptions.iter() {
+                                        li { key: "{subscription.offer}-{subscription.start}",
+                                            strong { "{kickoff::label(&subscription.start, None)}: " }
+                                            "{step(subscription, &offers)}"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 if let (Some(other), Some(text)) = (runner_up, runner_up_text) {
                     details { class: "watch-runner-up",

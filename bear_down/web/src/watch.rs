@@ -38,6 +38,37 @@ pub struct Plan {
     /// The next cheapest plan with other services, at most $10 more.
     #[serde(default)]
     pub runner_up: Option<Box<Plan>>,
+    /// What flexes could add (phase 5); missing until the model is on.
+    #[serde(default)]
+    pub flex: Option<Flex>,
+}
+
+/// The flex estimate on a plan: the league moving a Sunday afternoon game to
+/// a night slot, and so to another service.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Flex {
+    pub expected_cents: u64,
+    /// Games over a 10% chance of moving to a service the plan lacks.
+    pub games: Vec<FlexGame>,
+    /// The plan that covers those games up front, when close in price.
+    pub robust: Option<RobustPlan>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct FlexGame {
+    pub id: String,
+    /// `SNF`, `MNF` or `TNF`.
+    pub window: String,
+    pub outlet: String,
+    pub gameday: String,
+    pub chance: f64,
+    pub added_cents: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct RobustPlan {
+    pub total_cents: u64,
+    pub subscriptions: Vec<Subscription>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -254,6 +285,50 @@ pub fn runner_up_line(plan: &Plan, offers: &[Offer]) -> Option<String> {
     Some(format!("{price}: {services}, {compare}"))
 }
 
+/// The line under the total with the expected cost of flexes: "About $3.00
+/// more expected from flexes". `None` without an estimate or when flexes
+/// can't add anything.
+pub fn flex_line(plan: &Plan) -> Option<String> {
+    let flex = plan.flex.as_ref().filter(|flex| flex.expected_cents > 0)?;
+    Some(format!(
+        "About {} more expected from flexes",
+        dollars(flex.expected_cents)
+    ))
+}
+
+/// The night slot a flex moves a game to, in words.
+pub fn window_name(code: &str) -> &str {
+    match code {
+        "SNF" => "Sunday night",
+        "MNF" => "Monday night",
+        "TNF" => "Thursday night",
+        other => other,
+    }
+}
+
+/// What could happen to one game: "about 30% chance it moves to Thursday
+/// night on Prime Video (+$8.99)".
+pub fn flex_warning(game: &FlexGame) -> String {
+    let percent = (game.chance * 100.0).round();
+    format!(
+        "about {percent}% chance it moves to {} on {} (+{})",
+        window_name(&game.window),
+        outlet_name(&game.outlet),
+        dollars(game.added_cents)
+    )
+}
+
+/// The summary of the plan that covers the likely flexes now: "Or cover
+/// them now for $8.99 more ($56.96 in all)".
+pub fn robust_line(plan: &Plan) -> Option<String> {
+    let robust = plan.flex.as_ref()?.robust.as_ref()?;
+    Some(format!(
+        "Or cover them now for {} more ({} in all)",
+        dollars(robust.total_cents.saturating_sub(plan.total_cents)),
+        dollars(robust.total_cents)
+    ))
+}
+
 /// One line of the subscribe-and-cancel plan.
 pub fn step(subscription: &Subscription, offers: &[Offer]) -> String {
     let name = offers
@@ -430,6 +505,34 @@ mod tests {
     }
 
     #[test]
+    fn words_the_flex_estimate() -> Result<(), serde_json::Error> {
+        let json = r#"{"total_cents":4797,"subscriptions":[],"games":[],
+            "flex":{"expected_cents":270,"seasons":[2023,2024,2025],
+              "games":[{"id":"2026_16_CHI_GB","window":"TNF","outlet":"PRIME","gameday":"2026-12-24","chance":0.3,"added_cents":899}],
+              "robust":{"total_cents":5696,"subscriptions":[]}}}"#;
+        let plan: Plan = serde_json::from_str(json)?;
+        assert_eq!(
+            flex_line(&plan).as_deref(),
+            Some("About $2.70 more expected from flexes")
+        );
+        let flex = plan.flex.as_ref().map(|flex| flex_warning(&flex.games[0]));
+        assert_eq!(
+            flex.as_deref(),
+            Some("about 30% chance it moves to Thursday night on Prime Video (+$8.99)")
+        );
+        assert_eq!(
+            robust_line(&plan).as_deref(),
+            Some("Or cover them now for $8.99 more ($56.96 in all)")
+        );
+        // No estimate, or nothing to add: no line.
+        let plain: Plan =
+            serde_json::from_str(r#"{"total_cents":0,"subscriptions":[],"games":[]}"#)?;
+        assert_eq!(flex_line(&plain), None);
+        assert_eq!(robust_line(&plain), None);
+        Ok(())
+    }
+
+    #[test]
     fn names_the_runner_up_plan() {
         let subscription = |offer: &str| Subscription {
             offer: offer.into(),
@@ -455,6 +558,7 @@ mod tests {
             subscriptions: (0..7).map(|_| subscription("prime")).collect(),
             games: Vec::new(),
             runner_up: None,
+            flex: None,
         };
         assert_eq!(runner_up_line(&plan, &offers), None);
         plan.runner_up = Some(Box::new(Plan {
@@ -466,6 +570,7 @@ mod tests {
             ],
             games: Vec::new(),
             runner_up: None,
+            flex: None,
         }));
         assert_eq!(
             runner_up_line(&plan, &offers).as_deref(),
@@ -504,6 +609,7 @@ mod tests {
             subscriptions: Vec::new(),
             games: vec![game(watch, &["FOX"])],
             runner_up: None,
+            flex: None,
         };
         Watch {
             market: Market {
