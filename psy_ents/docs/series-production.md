@@ -10,7 +10,8 @@ behind it are in [decision 0001](decisions/0001-picture-book-series.md).
 | The plan: rules, ents, books, 110 words | [docs/plans/2026-12-ten-book-series.md](plans/2026-12-ten-book-series.md) |
 | The words, one file per book | [manuscripts/](../manuscripts/README.md) |
 | The pictures without words, one SVG per spread | [art/](../art/README.md) |
-| Print, review and booklet PDFs, 300 dpi PNG images, the drawing scripts | Not in the repo. In the Claude project files under `psy-ents/books/` ([why](../issues/decide-where-print-files-live.md)) |
+| The drawing scripts (Node, a marked exception) | [tools/draw/](../tools/draw/README.md) |
+| Print, review and booklet PDFs, 300 dpi PNG images | Not in the repo. In the Claude project files under `psy-ents/books/` ([why](../issues/decide-where-print-files-live.md)) |
 
 ## The page
 
@@ -60,8 +61,8 @@ page number.
 A Node script drew every picture as SVG from a shared kit (the ents, the
 people, the powers and the props) and one file of scenes per book.
 Headless Chrome turned the pages into PDF and `pdftoppm` made the PNG
-images. The script is not in the repo because all code here is Rust. To
-bring the tool into the repo it has to be ported
+images. The scripts are in [tools/draw/](../tools/draw/README.md) as an exception
+to the Rust-only rule that Jim allowed on 2026-12-22. They are to be ported
 ([port-drawing-tool-to-rust](../issues/port-drawing-tool-to-rust.md)).
 
 The words came from two data files (title, cast, and for each spread the

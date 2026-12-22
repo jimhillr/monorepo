@@ -32,7 +32,8 @@ drafts the name is written "The Psy-Ents".
 The two Marp decks above are the earlier start and are unchanged. The print
 PDFs are not in the repo yet
 ([decide-where-print-files-live](issues/decide-where-print-files-live.md)),
-and the tool that drew the art still has to be ported to Rust
+and the [Node scripts that drew the art](tools/draw/README.md) are a marked
+exception until they are ported to Rust
 ([port-drawing-tool-to-rust](issues/port-drawing-tool-to-rust.md)).
 
 The [user guide](docs/user/README.md) says how to read the stories, and
