@@ -36,6 +36,7 @@ fn session(db: &Sqlite, sub: &str, action: &str, now: u64) -> (u16, String) {
         sessions::Request {
             sub,
             verified: true,
+            sharing: true,
             method: "POST",
             body: action,
             now,

@@ -4,7 +4,7 @@
 use super::tables::FORMS;
 use super::{
     DataGrant, Db, Delete, GRANT_COLUMNS, GRANTS, GrantRow, Op, Order, REQUESTS, Select, Write,
-    check, event, forms, history, seconds, unreadable,
+    check, event, forms, history, practice, seconds, unreadable,
 };
 use crate::api::ApiResponse;
 use crate::guardians::wire::DataForm;
@@ -64,13 +64,11 @@ pub async fn forms_for_data<D: Db>(db: &D, learner: &str) -> Result<Vec<DataForm
         .collect())
 }
 
-/// Every grant, request and signed form on `learner`, for the delete
-/// batch. Nothing
-/// else is kept only for a grant yet: practice kept on the server joins
-/// here when it is built.
+/// Every grant, request and signed form on `learner`, and the practice
+/// their grants kept, for the delete batch.
 #[must_use]
 pub fn delete_for_learner(learner: &str) -> Vec<Write> {
-    vec![
+    let mut writes = vec![
         Delete::rows(&GRANTS)
             .filter("learner_id", Op::Eq, learner)
             .into(),
@@ -80,15 +78,17 @@ pub fn delete_for_learner(learner: &str) -> Vec<Write> {
         Delete::rows(&FORMS)
             .filter("learner_id", Op::Eq, learner)
             .into(),
-    ]
+    ];
+    writes.extend(practice::delete_where(&[("learner_id", learner)]));
+    writes
 }
 
-/// The grants `guardian` approved, with their signed forms, and the
-/// requests, links and waits they made for `learner`, when they leave a
-/// learner who stays with another guardian.
+/// The grants `guardian` approved, with their signed forms and the
+/// practice they kept, and the requests, links and waits they made for
+/// `learner`, when they leave a learner who stays with another guardian.
 #[must_use]
 pub fn delete_left(learner: &str, guardian: &str) -> Vec<Write> {
-    vec![
+    let mut writes = vec![
         Delete::rows(&GRANTS)
             .filter("learner_id", Op::Eq, learner)
             .filter("approved_by", Op::Eq, guardian)
@@ -101,15 +101,20 @@ pub fn delete_left(learner: &str, guardian: &str) -> Vec<Write> {
             .filter("learner_id", Op::Eq, learner)
             .filter("guardian_sub", Op::Eq, guardian)
             .into(),
-    ]
+    ];
+    writes.extend(practice::delete_where(&[
+        ("learner_id", learner),
+        ("guardian_sub", guardian),
+    ]));
+    writes
 }
 
-/// The grants `sub` holds with their signed forms, and the requests,
-/// links and waits naming them or made by them, when their account is
-/// deleted.
+/// The grants `sub` holds with their signed forms and the practice they
+/// kept, and the requests, links and waits naming them or made by them,
+/// when their account is deleted.
 #[must_use]
 pub fn delete_held(sub: &str) -> Vec<Write> {
-    vec![
+    let mut writes = vec![
         Delete::rows(&GRANTS)
             .filter("grantee_sub", Op::Eq, sub)
             .into(),
@@ -122,7 +127,9 @@ pub fn delete_held(sub: &str) -> Vec<Write> {
         Delete::rows(&FORMS)
             .filter("grantee_sub", Op::Eq, sub)
             .into(),
-    ]
+    ];
+    writes.extend(practice::delete_where(&[("grantee_sub", sub)]));
+    writes
 }
 
 /// After the admin removed `expert` on the Experts page: every grant they
@@ -144,17 +151,16 @@ pub async fn end_for_removed<D: Db>(db: &D, expert: &str, now: u64) {
     else {
         return;
     };
-    let mut writes: Vec<Write> = rows
-        .iter()
-        .flat_map(|g| {
-            [
-                history(&g.learner_id, "", event::REVOKED, &g.grant_id, now),
-                Delete::rows(&FORMS)
-                    .filter("form_id", Op::Eq, g.grant_id.as_str())
-                    .into(),
-            ]
-        })
-        .collect();
+    let mut writes: Vec<Write> = Vec::new();
+    for g in &rows {
+        writes.push(history(&g.learner_id, "", event::REVOKED, &g.grant_id, now));
+        writes.push(
+            Delete::rows(&FORMS)
+                .filter("form_id", Op::Eq, g.grant_id.as_str())
+                .into(),
+        );
+        writes.extend(practice::delete_grant(&g.grant_id));
+    }
     writes.push(
         Delete::rows(&GRANTS)
             .filter("grantee_sub", Op::Eq, expert)

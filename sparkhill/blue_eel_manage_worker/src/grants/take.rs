@@ -6,6 +6,7 @@ use auth_sdk_authz::access::{Access, AccessStore};
 use product_db::{Delete, Op};
 
 use super::forms::{self, wait_for_form};
+use super::practice;
 use super::tables::{FORMS, GRANTS, REQUESTS};
 use super::wire::{Kind, Scope};
 use super::{
@@ -41,7 +42,7 @@ pub(crate) async fn follow_link<S: AccessStore, D: Db>(
         vec![write, history("", req.sub, event::LINK_MADE, &id, req.now)],
         Once {
             code: Some(code),
-            opened: None,
+            ..Once::default()
         },
     ))
 }
@@ -104,6 +105,7 @@ pub(crate) async fn open<S: AccessStore, D: Db>(
     let shown = held(db, &grant)
         .await?
         .ok_or_else(|| ApiResponse::error(404, NOT_SHARED))?;
+    let practice = practice::for_grant(db, id, &shown.scopes).await?;
     Ok((
         vec![history(
             &grant.learner_id,
@@ -115,14 +117,14 @@ pub(crate) async fn open<S: AccessStore, D: Db>(
         Once {
             code: None,
             opened: Some(shown),
+            practice: Some(practice),
         },
     ))
 }
 
 /// A guardian of the learner, or the grantee, ends the grant `id` at
-/// once, with its signed form, or a grant still waiting for its form.
-/// Nothing else is kept only for a grant yet; practice kept on the server
-/// joins this batch when it is built.
+/// once, with its signed form and the practice it kept, or a grant still
+/// waiting for its form.
 pub(crate) async fn revoke<D: Db>(db: &D, req: Request<'_>, id: &str) -> Outcome {
     let (learner, grantee) = match live_grant(db, id, req.now).await? {
         Some(grant) => (grant.learner_id, grant.grantee_sub),
@@ -136,16 +138,15 @@ pub(crate) async fn revoke<D: Db>(db: &D, req: Request<'_>, id: &str) -> Outcome
             .await
             .map_err(|_| ApiResponse::error(404, NOT_SHARED))?;
     }
-    Ok((
-        vec![
-            Delete::rows(&GRANTS).filter("grant_id", Op::Eq, id).into(),
-            Delete::rows(&FORMS).filter("form_id", Op::Eq, id).into(),
-            Delete::rows(&REQUESTS)
-                .filter("request_id", Op::Eq, id)
-                .filter("via", Op::Eq, forms::VIA)
-                .into(),
-            history(&learner, req.sub, event::REVOKED, id, req.now),
-        ],
-        Once::default(),
-    ))
+    let mut writes: Vec<product_db::Write> = vec![
+        Delete::rows(&GRANTS).filter("grant_id", Op::Eq, id).into(),
+        Delete::rows(&FORMS).filter("form_id", Op::Eq, id).into(),
+        Delete::rows(&REQUESTS)
+            .filter("request_id", Op::Eq, id)
+            .filter("via", Op::Eq, forms::VIA)
+            .into(),
+    ];
+    writes.extend(practice::delete_grant(id));
+    writes.push(history(&learner, req.sub, event::REVOKED, id, req.now));
+    Ok((writes, Once::default()))
 }

@@ -51,6 +51,7 @@ fn call(db: &Sqlite, sub: &str, method: &str, body: &str, now: u64) -> ApiRespon
         Request {
             sub,
             verified: true,
+            sharing: true,
             method,
             body,
             now,
@@ -176,6 +177,7 @@ fn only_the_offered_lengths_and_verified_guardians() {
         Request {
             sub: PAT,
             verified: false,
+            sharing: true,
             method: "GET",
             body: "",
             now: NOW,

@@ -11,6 +11,7 @@ use crate::patterns::demonstration_js;
 use crate::place::{self, Place};
 use crate::progress;
 use crate::settings::{self, Settings};
+use crate::share;
 use crate::state::{AppState, PracticePhase, next_level, practice_from_query};
 use crate::technique::Technique;
 use crate::tracing_check::{self, Verdict};
@@ -43,6 +44,11 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     // Where the learner's place in the course is saved (`place.rs`), or
     // `None` while practicing `?practice=` only.
     let mut place_key = use_signal(|| None::<String>);
+    // Whether this round's finished tracings may go to the grants on the
+    // session's learner (`learner_session::Phase::sends_practice`): the
+    // course only, never `?practice=` or a typed sequence, which could
+    // hold a name.
+    let mut sends = use_signal(|| false);
     // The level is fixed for the page, so a signal lets each handler read it.
     let level_name = use_signal(|| level.clone());
     // How the demonstration shows each letter, chosen on Start.
@@ -171,6 +177,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         if let Some(expressions) = practice_from_query(&query) {
             progress_key.set(None);
             place_key.set(None);
+            sends.set(false);
             state.set(AppState::new(&level));
             state.write().practice_only(expressions);
             state.write().start_practice();
@@ -182,6 +189,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             let key = progress::progress_key(&learner, &level, sequence.as_deref());
             let here = place::key(&learner);
             place_key.set(Some(here.clone()));
+            sends.set(sequence.is_none());
             if again.is_none() {
                 let saved_place = eval(&progress::load_js(&here))
                     .join::<String>()
@@ -275,6 +283,25 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         let judgment = tracing_check::judge(check_mode(), letter_set(), &expr, &recording);
         let success = judgment.passed;
         let hint = judgment.hint;
+        // During a guardian's learner session, to the grants that keep
+        // this learner's practice; nothing is waited for.
+        if sends()
+            && let Some(state) = session
+            && let Some((learner, token)) = (state.phase)()
+                .sends_practice()
+                .map(|(l, t)| (l.to_owned(), t.to_owned()))
+            && let Some(action) = share::tracing_json(
+                &level_name.peek(),
+                &expr,
+                success,
+                technique().as_str(),
+                &letter_set().version(),
+                &recording,
+            )
+            .and_then(|tracing| crate::learner_session::practice_action(&learner, &tracing))
+        {
+            eval(&crate::learner_session::call_js(&token, Some(&action)));
+        }
         if check_mode() == CheckMode::Compare {
             last_tracing.set(Some((expr.clone(), technique(), recording)));
         }

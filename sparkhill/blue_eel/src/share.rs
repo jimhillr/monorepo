@@ -12,6 +12,10 @@
 //! shares, and the expert then confirms the consent form the guardian
 //! signed. Nothing is shared before both.
 //!
+//! Once a share is live, the learner's practice goes to it during the
+//! guardian's learner sessions: [`tracing_json`] is what each finished
+//! tracing sends.
+//!
 //! The calls go to [`API_ORIGIN`] only, which the Content Security
 //! Policy names in `connect-src` (`../blue_eel_cloudflare/_headers`).
 
@@ -35,6 +39,53 @@ pub fn ask(learner: &str, email: &str) -> GrantsAction {
     }
 }
 
+/// One finished tracing, as the Worker takes it during a learner session
+/// (`learner_session::practice_action`). `recording` is the canvas's
+/// recording JSON; only its guide lines and points are sent. `None` when
+/// there is nothing to send (the recording doesn't parse or is empty).
+#[must_use]
+pub fn tracing_json(
+    level: &str,
+    expression: &str,
+    passed: bool,
+    technique: &str,
+    lettering: &str,
+    recording: &str,
+) -> Option<String> {
+    let recording: serde_json::Value = serde_json::from_str(recording).ok()?;
+    let boundary = recording.get("boundary")?;
+    let path = recording.get("path")?.as_array()?;
+    if path.is_empty() {
+        return None;
+    }
+    let keep = |v: &serde_json::Value, fields: &[&str]| {
+        let mut out = serde_json::Map::new();
+        for field in fields {
+            if let Some(value) = v.get(*field) {
+                out.insert((*field).to_owned(), value.clone());
+            }
+        }
+        serde_json::Value::Object(out)
+    };
+    let boundary = keep(
+        boundary,
+        &["capLine", "meanLine", "baseLine", "beardLine", "bottom"],
+    );
+    let path: Vec<_> = path
+        .iter()
+        .map(|p| keep(p, &["x", "y", "type", "t"]))
+        .collect();
+    serde_json::to_string(&serde_json::json!({
+        "level": level,
+        "expression": expression,
+        "passed": passed,
+        "technique": technique,
+        "lettering": lettering,
+        "recording": { "boundary": boundary, "path": path },
+    }))
+    .ok()
+}
+
 /// What the panel says once the Worker took the request.
 pub const ASKED: &str = "Asked. Nothing is shared yet: approve it under Sharing, then the expert confirms your signed consent form.";
 
@@ -42,6 +93,22 @@ pub const ASKED: &str = "Asked. Nothing is shared yet: approve it under Sharing,
 mod tests {
     use super::*;
     use crate::grants::wire::Scope;
+
+    const RECORDING: &str = r#"{"boundary":{"top":0,"capLine":10,"meanLine":40,"baseLine":70,"beardLine":100,"bottom":120},
+        "path":[{"x":1,"y":2,"type":"start","t":0,"name":"Ada"},{"x":3,"y":4,"t":9}],"student":"Ada"}"#;
+
+    #[test]
+    fn a_tracing_sends_only_the_lines_and_the_points() {
+        let json = tracing_json("letter", "a", true, "Tracing", "v2 (ideal)", RECORDING)
+            .unwrap_or_default();
+        assert!(!json.contains("Ada"), "{json}");
+        assert!(!json.contains("top"));
+        assert!(json.contains(r#""capLine":10"#) && json.contains(r#""type":"start""#));
+        assert!(json.contains(r#""expression":"a""#) && json.contains(r#""passed":true"#));
+        assert!(tracing_json("letter", "a", true, "T", "v2", "not json").is_none());
+        let empty = r#"{"boundary":{},"path":[]}"#;
+        assert!(tracing_json("letter", "a", true, "T", "v2", empty).is_none());
+    }
 
     #[test]
     fn an_ask_names_the_learner_by_id_and_asks_for_progress_and_drawings() {

@@ -89,7 +89,7 @@ pub(crate) async fn share_link<D: Db>(
         ],
         Once {
             code: Some(code),
-            opened: None,
+            ..Once::default()
         },
     ))
 }

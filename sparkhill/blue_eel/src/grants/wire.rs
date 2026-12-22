@@ -98,7 +98,7 @@ pub enum GrantsAction {
 
 /// What the grants part of guardian mode, and an expert's or educator's
 /// learners, show.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GrantsPage {
     /// The learner notice version an approval must name.
     pub notice: u32,
@@ -114,6 +114,9 @@ pub struct GrantsPage {
     /// The learner just opened.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opened: Option<Held>,
+    /// What the grant just opened kept since it went live.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub practice: Option<crate::experts::learners::wire::Practice>,
 }
 
 /// A request a guardian answers.
@@ -146,9 +149,8 @@ pub struct Given {
     pub waiting_for_form: bool,
 }
 
-/// A learner shared with this adult. Their practice joins it once Blue
-/// Eel keeps practice on the server (consent level 1), which nothing
-/// builds yet.
+/// A learner shared with this adult. Opening it shows the practice the
+/// grant kept ([`GrantsPage::practice`]).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Held {
     pub id: String,

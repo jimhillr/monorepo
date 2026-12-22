@@ -218,6 +218,7 @@ pub async fn data<D: Db>(db: &D, sub: &str, learner: &str) -> Result<DataPage, A
         grants: crate::grants::for_data(db, learner).await?,
         consent_forms: crate::grants::forms_for_data(db, learner).await?,
         program: crate::programs::for_data(db, learner, sub).await?,
+        practice: crate::grants::practice::for_data(db, learner).await?,
         history: events
             .iter()
             .map(|e| DataEvent {
@@ -244,9 +245,10 @@ consent_forms, with its date, kind, size and SHA-256 fingerprint. Blue\n\
 Eel keeps the form itself encrypted and can't read it back, so it isn't\n\
 in this file; keep your own copy.\n\
 \n\
-Drawings: Blue Eel keeps no drawings for learners you look after yet.\n\
-Once a learner shares with an expert, their newest drawings come here\n\
-as SVG files.\n\
+Practice shared: while a share carries progress or drawings, Blue Eel\n\
+keeps the learner's practice for it from when it started, listed under\n\
+practice. Each drawing kept is also here as an SVG file, in\n\
+learners/<nickname>-drawings/.\n\
 \n\
 What Blue Eel keeps and why: https://blue-eel.jimhillr.com/privacy\n";
 
@@ -262,6 +264,27 @@ fn slug(nickname: &str) -> String {
     } else {
         words.join("-")
     }
+}
+
+/// Each drawing a share kept for the learner `name`, as an SVG file:
+/// `learners/<name>-drawings/<share>-<letter or word>-<n>.svg`, `<share>`
+/// the first 8 characters of the grant's ID.
+fn drawing_files(name: &str, practice: &[crate::progress::DataPractice]) -> Vec<(String, Vec<u8>)> {
+    let mut files = Vec::new();
+    for kept in practice {
+        let share: String = kept.grant.chars().take(8).collect();
+        for (n, drawing) in kept.drawings.iter().enumerate() {
+            files.push((
+                format!(
+                    "learners/{name}-drawings/{share}-{}-{}.svg",
+                    drawing.expression,
+                    n + 1
+                ),
+                crate::progress::svg::svg(&drawing.recording).into_bytes(),
+            ));
+        }
+    }
+    files
 }
 
 /// The export of one learner (`Some`) or of `sub`'s whole account
@@ -291,6 +314,7 @@ pub async fn export<D: Db>(
         names.push(name.clone());
         let json = serde_json::to_vec_pretty(&page).map_err(|_| unreadable())?;
         files.push((format!("learners/{name}.json"), json));
+        files.extend(drawing_files(&name, &page.practice));
         let what = if learner.is_some() {
             "learner"
         } else {
@@ -426,8 +450,7 @@ pub async fn pause<D: Db>(
 
 /// Every row about `learner`, deleted, and the history row that records
 /// it: their grants and requests too (rights phase 3), so a deleted
-/// learner's grants stop working at once. Practice kept on the server
-/// adds its tables here when it is built.
+/// learner's grants stop working at once, with the practice they kept.
 fn delete_rows(learner: &str, sub: &str, now: u64) -> Vec<Write> {
     let mut writes = crate::grants::delete_for_learner(learner);
     writes.extend(crate::programs::delete_for_learner(learner));

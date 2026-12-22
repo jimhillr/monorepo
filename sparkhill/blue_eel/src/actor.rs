@@ -417,6 +417,7 @@ mod tests {
             nickname: "Ava".into(),
             avatar: "fox".into(),
             ends_at: 10,
+            shares: false,
         }
     }
 

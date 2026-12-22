@@ -30,7 +30,13 @@
 //!
 //! While a session runs, the learner's practice (progress, place and
 //! modes) is kept under their ID (`settings::learner`), so two learners
-//! sharing a tablet never mix.
+//! sharing a tablet never mix. When the Worker's answer to Start says a
+//! live grant keeps the learner's practice ([`Session::shares`]), Blue Eel
+//! also sends each finished tracing of the course, with the guardian's
+//! token and the learner's ID, never their nickname
+//! ([`Phase::sends_practice`], [`practice_action`]); the Worker keeps it
+//! only for the grants that carry it (sparkhill decision 0006 item 5).
+//! Without the token (after a reload) nothing is sent.
 //!
 //! The guardian's sign-in asks for a second factor (the tenant's MFA
 //! Action) at every session start and unlock, and a session lasts at most
@@ -89,6 +95,10 @@ pub struct Session {
     pub avatar: String,
     /// Seconds since the Unix epoch.
     pub ends_at: u64,
+    /// The Worker said a live grant on the learner keeps their practice:
+    /// Blue Eel sends each finished tracing ([`practice_action`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shares: bool,
 }
 
 /// One learner's picture to tap, as the Worker sends it.
@@ -189,6 +199,26 @@ impl Phase {
         match self {
             Phase::Locked { session, .. } | Phase::Unlocked { session, .. } => Some(session),
             Phase::Off | Phase::Choosing { .. } => None,
+        }
+    }
+
+    /// Where a finished tracing goes: the running session's learner and
+    /// the guardian's token, while this page load has it and the Worker
+    /// said a live grant keeps the learner's practice. `None` otherwise,
+    /// and nothing is sent.
+    #[must_use]
+    pub fn sends_practice(&self) -> Option<(&str, &str)> {
+        match self {
+            Phase::Locked {
+                session,
+                token: Some(token),
+            }
+            | Phase::Unlocked { session, token }
+                if session.shares =>
+            {
+                Some((session.learner.as_str(), token.as_str()))
+            }
+            _ => None,
         }
     }
 
@@ -444,6 +474,30 @@ pub fn started_until(body: &str) -> Option<u64> {
         .map(|s| s.ends_at)
 }
 
+/// Whether the Worker's answer to a start or a check says a live grant
+/// keeps the learner's practice.
+#[must_use]
+pub fn started_shares(body: &str) -> bool {
+    #[derive(Deserialize)]
+    struct Started {
+        #[serde(default)]
+        shares: bool,
+    }
+    serde_json::from_str::<Started>(body).is_ok_and(|s| s.shares)
+}
+
+/// The `POST` body that sends one finished tracing (`share::tracing_json`)
+/// of the session's `learner`, by their ID. The Worker keeps it only for
+/// the live grants on them that carry it.
+#[must_use]
+pub fn practice_action(learner: &str, tracing: &str) -> Option<String> {
+    let tracing: serde_json::Value = serde_json::from_str(tracing).ok()?;
+    Some(
+        serde_json::json!({ "action": "practice", "learner": learner, "tracing": tracing })
+            .to_string(),
+    )
+}
+
 /// The learners the Worker sent, if `body` is its page.
 #[must_use]
 pub fn page(body: &str) -> Option<Page> {
@@ -522,7 +576,60 @@ mod tests {
             nickname: "Robin".into(),
             avatar: "otter".into(),
             ends_at,
+            shares: false,
         }
+    }
+
+    #[test]
+    fn practice_goes_only_with_a_token_to_a_learner_shared_with_someone() {
+        let shared = Session {
+            shares: true,
+            ..session(100)
+        };
+        let unlocked = Phase::Unlocked {
+            session: shared.clone(),
+            token: "t".into(),
+        };
+        assert_eq!(unlocked.sends_practice(), Some(("l1", "t")));
+        let locked = Phase::Locked {
+            session: shared.clone(),
+            token: Some("t".into()),
+        };
+        assert_eq!(locked.sends_practice(), Some(("l1", "t")));
+        // After a reload the token is gone: nothing is sent.
+        let reloaded = Phase::Locked {
+            session: shared,
+            token: None,
+        };
+        assert_eq!(reloaded.sends_practice(), None);
+        // Nobody keeps this learner's practice: nothing is sent.
+        let not_shared = Phase::Locked {
+            session: session(100),
+            token: Some("t".into()),
+        };
+        assert_eq!(not_shared.sends_practice(), None);
+        assert_eq!(Phase::Off.sends_practice(), None);
+        // The Worker's answer says which.
+        assert!(started_shares(
+            r#"{"learner":"l1","ends_at":5,"shares":true}"#
+        ));
+        assert!(!started_shares(r#"{"learner":"l1","ends_at":5}"#));
+        // Kept on the device only when true, so older sessions read the same.
+        assert!(
+            !serde_json::to_string(&session(1))
+                .unwrap_or_default()
+                .contains("shares")
+        );
+    }
+
+    #[test]
+    fn a_practice_call_names_the_learner_by_id_and_carries_the_tracing() {
+        let body = practice_action("l1", r#"{"expression":"a"}"#).unwrap_or_default();
+        assert_eq!(
+            body,
+            r#"{"action":"practice","learner":"l1","tracing":{"expression":"a"}}"#
+        );
+        assert!(practice_action("l1", "not json").is_none());
     }
 
     #[test]

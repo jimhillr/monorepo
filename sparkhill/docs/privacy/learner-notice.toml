@@ -9,7 +9,7 @@
 # until the lawyer review (HUM-EQXE) approves it; it is live in the
 # management app meanwhile (Jim, 2026-12-14).
 
-version = 7
+version = 8
 
 [[item]]
 level = 0
@@ -71,6 +71,18 @@ table = "blue_eel_consent_forms"
 fields = ["form_id", "learner_id", "grantee_sub", "guardian_sub", "method", "confirmed_at", "content_type", "bytes", "sha256", "sealed_key", "sealed_form"]
 says = "The consent form you signed to share a learner, which the expert or educator uploads to confirm your consent: the file itself (a PDF or a photo, up to 1 MB), encrypted so that Blue Eel's servers can't read it back, with which share it belongs to, the learner, who uploaded it, which guardian it is from, when, what kind of file it is, its size and a fingerprint to check a copy against. Only Blue Eel's owner can open it, to show the consent if it is ever questioned. It is deleted at once when the share is stopped, when the learner is deleted, or when you or the expert or educator delete your account; backups keep copies for up to a year, and restoring one first deletes it again. The learner's Data page and export list it."
 
+[[item]]
+level = 2
+table = "blue_eel_grant_letters"
+fields = ["grant_id", "learner_id", "grantee_sub", "guardian_sub", "expression", "level", "tries", "passes", "last_at"]
+says = "For each share that includes progress: which letters and words the learner practiced during your learner sessions, how many tries, how many Blue Eel's check passed, and when they last practiced each, with which share, expert or educator and guardian it belongs to. Only from when the share started, never before, and nothing when no share includes progress. The expert or educator sees it when they open the learner. It is deleted at once with the share, the learner, or your or their account."
+
+[[item]]
+level = 2
+table = "blue_eel_grant_drawings"
+fields = ["id", "grant_id", "learner_id", "grantee_sub", "guardian_sub", "expression", "at", "passed", "technique", "lettering", "recording"]
+says = "For each share that includes drawings: the newest 3 drawings of each letter or word practiced during your learner sessions, as the points the learner drew and the guide lines, with when, whether Blue Eel's check passed it, the technique and the lettering, and which share it belongs to. Only from when the share started. The expert or educator sees them when they open the learner; you see them on the learner's Data page and in the export. They are deleted at once with the share, the learner, or your or their account."
+
 # What each kind of invitation says on Blue Eel's /join page (sparkhill
 # decision 0008 item 8), before anyone signs in: what kind of person asks
 # for what, what accepting would share, what it never shares and when the
@@ -91,7 +103,7 @@ shares = [
 ]
 never = [
   "Your email or name, or theirs: neither guardian sees the other's.",
-  "The learner's practice and drawings, which stay on the tablet they practiced on.",
+  "The learner's practice and drawings, which stay on the tablet unless a guardian shares the learner with an expert or educator.",
   "Any other learner either of you looks after.",
 ]
 days = 14

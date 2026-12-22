@@ -181,3 +181,54 @@ DELETE FROM blue_eel_programs WHERE EXISTS (
 DELETE FROM blue_eel_learner_programs WHERE program_id NOT IN (
   SELECT program_id FROM blue_eel_programs
 );
+
+-- Practice kept for a grant (blue_eel_grant_letters and
+-- blue_eel_grant_drawings, src/grants/practice.rs): it goes with the
+-- learner, the grant, a leaving guardian who approved it and a deleted
+-- grantee's account. Only what was kept before the delete.
+DELETE FROM blue_eel_grant_letters WHERE learner_id IN (
+  SELECT learner_id FROM blue_eel_learner_history WHERE event = 'learner_deleted'
+);
+DELETE FROM blue_eel_grant_drawings WHERE learner_id IN (
+  SELECT learner_id FROM blue_eel_learner_history WHERE event = 'learner_deleted'
+);
+DELETE FROM blue_eel_grant_letters WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'grant_revoked'
+    AND h.detail = blue_eel_grant_letters.grant_id
+    AND h.at >= blue_eel_grant_letters.last_at
+);
+DELETE FROM blue_eel_grant_drawings WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'grant_revoked'
+    AND h.detail = blue_eel_grant_drawings.grant_id
+    AND h.at >= blue_eel_grant_drawings.at
+);
+DELETE FROM blue_eel_grant_letters WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'guardian_left'
+    AND h.learner_id = blue_eel_grant_letters.learner_id
+    AND h.actor = blue_eel_grant_letters.guardian_sub
+    AND h.at >= blue_eel_grant_letters.last_at
+);
+DELETE FROM blue_eel_grant_drawings WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'guardian_left'
+    AND h.learner_id = blue_eel_grant_drawings.learner_id
+    AND h.actor = blue_eel_grant_drawings.guardian_sub
+    AND h.at >= blue_eel_grant_drawings.at
+);
+DELETE FROM blue_eel_grant_letters WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_grant_letters.grantee_sub
+    AND h.at >= blue_eel_grant_letters.last_at
+);
+DELETE FROM blue_eel_grant_drawings WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_grant_drawings.grantee_sub
+    AND h.at >= blue_eel_grant_drawings.at
+);

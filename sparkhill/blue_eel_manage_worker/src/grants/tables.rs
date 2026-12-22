@@ -4,9 +4,9 @@
 //! and a test keeps the two equal. Every column is named in
 //! `../docs/privacy/learner-notice.toml`, and a test keeps that true too.
 //!
-//! Decision 0005's `blue_eel_learner_grants`, keyed to a device's key,
-//! stays as it is until its Share panel moves to these tables
-//! (`issues/blue-eel-rights-3-retire-device-sharing.md`).
+//! The practice a live grant carries is kept per grant ([`LETTERS`],
+//! [`DRAWINGS`], `super::practice`), so a grant never sees what was
+//! practiced before it went live and its practice goes when it does.
 
 use product_db::{Column, Index, Kind, Table};
 
@@ -115,8 +115,69 @@ pub static FORMS: Table = Table {
     }],
 };
 
+/// A learner's tries and passes on each letter or word, kept for one grant
+/// that carries `progress` (`super::practice`), from when it went live.
+/// One row a grant and letter or word; deleted with the grant.
+/// `migrations/0013_blue_eel_grant_practice.sql`.
+pub static LETTERS: Table = Table {
+    name: "blue_eel_grant_letters",
+    columns: &[
+        Column::new("grant_id", Kind::Text),
+        Column::new("learner_id", Kind::Text),
+        // The expert or educator who holds the grant.
+        Column::new("grantee_sub", Kind::Text),
+        // The guardian who approved the grant.
+        Column::new("guardian_sub", Kind::Text),
+        Column::new("expression", Kind::Text),
+        // `letter`, `word` or `capital`.
+        Column::new("level", Kind::Text),
+        Column::new("tries", Kind::Integer),
+        // Tries Blue Eel's check passed.
+        Column::new("passes", Kind::Integer),
+        Column::new("last_at", Kind::Integer),
+    ],
+    key: &["grant_id", "expression"],
+    indexes: &[Index {
+        name: "blue_eel_grant_letters_by_learner",
+        columns: &["learner_id"],
+    }],
+};
+
+/// The newest few drawings of each letter or word
+/// ([`crate::progress::KEEP_PER_EXPRESSION`]), kept for one grant that
+/// carries `drawings`, from when it went live; deleted with the grant.
+pub static DRAWINGS: Table = Table {
+    name: "blue_eel_grant_drawings",
+    columns: &[
+        Column::new("id", Kind::Text),
+        Column::new("grant_id", Kind::Text),
+        Column::new("learner_id", Kind::Text),
+        Column::new("grantee_sub", Kind::Text),
+        Column::new("guardian_sub", Kind::Text),
+        Column::new("expression", Kind::Text),
+        Column::new("at", Kind::Integer),
+        Column::new("passed", Kind::Integer),
+        Column::new("technique", Kind::Text),
+        Column::new("lettering", Kind::Text),
+        // The guide lines and the points as JSON, written by the Worker
+        // from the typed fields only (`crate::progress::Recording`).
+        Column::new("recording", Kind::Text),
+    ],
+    key: &["id"],
+    indexes: &[
+        Index {
+            name: "blue_eel_grant_drawings_by_grant",
+            columns: &["grant_id", "expression"],
+        },
+        Index {
+            name: "blue_eel_grant_drawings_by_learner",
+            columns: &["learner_id"],
+        },
+    ],
+};
+
 /// Every table this module writes.
-pub static ALL: [&Table; 3] = [&GRANTS, &REQUESTS, &FORMS];
+pub static ALL: [&Table; 5] = [&GRANTS, &REQUESTS, &FORMS, &LETTERS, &DRAWINGS];
 
 /// The migration that made the grant tables (`0009`).
 ///
@@ -134,4 +195,13 @@ pub fn migration() -> Result<String, product_db::Error> {
 /// A table `product_db` refuses.
 pub fn forms_migration() -> Result<String, product_db::Error> {
     product_db::migration(&[&FORMS])
+}
+
+/// The migration that makes the tables for a grant's practice (`0013`).
+///
+/// # Errors
+///
+/// A table `product_db` refuses.
+pub fn practice_migration() -> Result<String, product_db::Error> {
+    product_db::migration(&[&LETTERS, &DRAWINGS])
 }

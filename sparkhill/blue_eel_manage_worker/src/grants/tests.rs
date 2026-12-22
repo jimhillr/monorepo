@@ -212,6 +212,11 @@ fn the_committed_migration_is_the_tables() {
         tables::forms_migration().unwrap(),
         "regenerate migrations/0010_blue_eel_consent_forms.sql from grants::tables::forms_migration()"
     );
+    assert_eq!(
+        include_str!("../../migrations/0013_blue_eel_grant_practice.sql"),
+        tables::practice_migration().unwrap(),
+        "regenerate migrations/0013_blue_eel_grant_practice.sql from grants::tables::practice_migration()"
+    );
     let db = Sqlite::new();
     for table in tables::ALL {
         let named: Vec<&str> = table.columns.iter().map(|c| c.name).collect();
@@ -519,6 +524,7 @@ fn the_share_panel_asks_during_a_session_and_the_guardian_answers() {
         sessions::Request {
             sub: PAT,
             verified: true,
+            sharing: true,
             method: "POST",
             body: &start,
             now: NOW,
@@ -802,3 +808,5 @@ fn the_grants_wire_file_is_what_the_worker_reads_and_writes() {
     assert_eq!(wire.page.notice, notice());
     assert_eq!(wire.page.held[0].kind, Kind::Educator);
 }
+
+mod practice;

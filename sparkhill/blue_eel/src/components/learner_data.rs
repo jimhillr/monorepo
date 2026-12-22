@@ -123,6 +123,30 @@ pub fn program_words(program: &crate::guardian_mode::wire::DataProgram) -> Strin
     )
 }
 
+/// What one share kept, in a sentence: whom for, how many letters and
+/// words, how many drawings.
+#[must_use]
+pub fn practice_words(
+    kept: &crate::guardian_mode::wire::DataPractice,
+    grants: &[crate::guardian_mode::wire::DataGrant],
+) -> String {
+    let whom = grants.iter().find(|g| g.id == kept.grant).map_or_else(
+        || "a share that has ended".to_owned(),
+        |g| format!("the share with {}", g.email),
+    );
+    let letters = match kept.letters.len() {
+        1 => "1 letter or word".to_owned(),
+        n => format!("{n} letters and words"),
+    };
+    let drawings = match kept.drawings.len() {
+        1 => "1 drawing".to_owned(),
+        n => format!("{n} drawings"),
+    };
+    format!(
+        "Practice kept for {whom} since it started: {letters} practiced, {drawings}. It is in the export, and goes when the share does."
+    )
+}
+
 /// A kept consent form in plain words: which share, when, what kind of
 /// file, and its fingerprint to check a copy against.
 #[must_use]
@@ -368,7 +392,12 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
                 if let Some(program) = &data.program {
                     li { class: "data-program", "{program_words(program)}" }
                 }
-                li { "Practice and drawings: none. They stay on the tablet they were practiced on." }
+                if data.practice.is_empty() {
+                    li { "Practice and drawings: none kept by Blue Eel. They stay on the tablet, unless a share includes them." }
+                }
+                for (i, kept) in data.practice.iter().enumerate() {
+                    li { key: "p{i}", "{practice_words(kept, &data.grants)}" }
+                }
             }
             details {
                 summary { "History ({data.history.len()})" }

@@ -32,7 +32,7 @@ use crate::guardians::tables::{HISTORY, LEARNERS};
 use crate::guardians::{
     LearnerRow, adult_of, history, learner_ids, must_guard, not_saved, unreadable,
 };
-use wire::{LENGTHS, LiveSession, SessionAction, SessionLearner, SessionPage};
+use wire::{Kept, LENGTHS, LiveSession, SessionAction, SessionLearner, SessionPage};
 
 /// The history event a session starts with; its detail is `ends <seconds>`.
 /// What starting a session says to an adult with no learners yet.
@@ -55,6 +55,8 @@ pub struct Request<'a> {
     pub sub: &'a str,
     /// Whether the token carried a verified email (decision 0006 item 2).
     pub verified: bool,
+    /// Whether `LEARNER_SHARING` is on: only then is practice kept.
+    pub sharing: bool,
     /// Upper case.
     pub method: &'a str,
     pub body: &'a str,
@@ -172,21 +174,58 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
     match action {
         SessionAction::Start { learner, minutes } => start(db, req, &learner, minutes).await,
         SessionAction::Check { learner } => match check(db, req.sub, &learner, req.now).await {
-            Ok(ends_at) => running(&learner, ends_at),
+            Ok(ends_at) => running(db, req, &learner, ends_at).await,
             Err(refusal) => refusal,
         },
         SessionAction::End { learner } => end(db, req, &learner).await,
+        SessionAction::Practice { learner, tracing } => practice(db, req, &learner, &tracing).await,
     }
 }
 
-fn running(learner: &str, ends_at: u64) -> ApiResponse {
-    ApiResponse::json(
-        200,
-        &serde_json::json!(LiveSession {
-            learner: learner.to_owned(),
-            ends_at,
-        }),
-    )
+/// Whether Blue Eel should send `learner`'s finished tracings now.
+async fn shares<D: Db>(db: &D, req: Request<'_>, learner: &str) -> Result<bool, ApiResponse> {
+    if !req.sharing {
+        return Ok(false);
+    }
+    crate::grants::practice::kept_for(db, learner, req.now).await
+}
+
+async fn running<D: Db>(db: &D, req: Request<'_>, learner: &str, ends_at: u64) -> ApiResponse {
+    match shares(db, req, learner).await {
+        Ok(shares) => ApiResponse::json(
+            200,
+            &serde_json::json!(LiveSession {
+                learner: learner.to_owned(),
+                ends_at,
+                shares,
+            }),
+        ),
+        Err(refusal) => refusal,
+    }
+}
+
+/// One finished tracing, during `req.sub`'s running session with
+/// `learner`: kept for the grants that carry it, and nothing else.
+async fn practice<D: Db>(
+    db: &D,
+    req: Request<'_>,
+    learner: &str,
+    tracing: &crate::progress::Tracing,
+) -> ApiResponse {
+    if let Err(refusal) = check(db, req.sub, learner, req.now).await {
+        return refusal;
+    }
+    let kept = if req.sharing {
+        crate::grants::practice::keep(db, learner, tracing, req.now).await
+    } else {
+        crate::progress::tracing(tracing)
+            .map(|()| 0)
+            .map_err(|w| ApiResponse::error(400, w))
+    };
+    match kept {
+        Ok(kept) => ApiResponse::json(200, &serde_json::json!(Kept { kept })),
+        Err(refusal) => refusal,
+    }
 }
 
 async fn page<D: Db>(db: &D, sub: &str, now: u64) -> Result<SessionPage, product_db::Error> {
@@ -209,9 +248,12 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64) -> Result<SessionPage, product
             continue;
         }
         if let Some(ends_at) = live(db, sub, &id, now).await? {
+            // Whether it shares is said on Start and Check, which Blue Eel
+            // asks before a learner practices.
             running.push(LiveSession {
                 learner: id.clone(),
                 ends_at,
+                shares: false,
             });
         }
         learners.push(SessionLearner {
@@ -249,7 +291,7 @@ async fn start<D: Db>(db: &D, req: Request<'_>, learner: &str, minutes: u16) -> 
         req.now,
     );
     match db.write(&[row]).await {
-        Ok(()) => running(learner, ends_at),
+        Ok(()) => running(db, req, learner, ends_at).await,
         Err(error) => not_saved(&error),
     }
 }

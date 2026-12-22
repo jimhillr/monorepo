@@ -104,6 +104,32 @@ fn a_learners_program_says_what_it_practices_and_who_set_it() {
 }
 
 #[test]
+fn practice_a_share_kept_is_counted_and_named_by_whom() {
+    let mut data = rights().data;
+    let html = render(page(), Some(data.clone()));
+    assert!(
+        html.contains("Practice and drawings: none kept by Blue Eel."),
+        "{html}"
+    );
+    let grant = data.grants.first().map(|g| (g.id.clone(), g.email.clone()));
+    let (id, email) = grant.unwrap_or_else(|| ("g-ended".into(), String::new()));
+    data.practice = vec![crate::guardian_mode::wire::DataPractice {
+        grant: id,
+        letters: Vec::new(),
+        drawings: Vec::new(),
+    }];
+    let html = render(page(), Some(data));
+    assert!(!html.contains("none kept by Blue Eel"));
+    assert!(
+        html.contains("since it started: 0 letters and words practiced, 0 drawings."),
+        "{html}"
+    );
+    if !email.is_empty() {
+        assert!(html.contains(&format!("Practice kept for the share with {email}")));
+    }
+}
+
+#[test]
 fn a_paused_learner_offers_resume() {
     let mut data = rights().data;
     data.learner.paused = true;

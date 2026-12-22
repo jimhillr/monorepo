@@ -42,7 +42,7 @@ use zeroize::Zeroizing;
 use super::tables::{FORMS, REQUESTS};
 use super::wire::{MAX_FORM_BYTES, REQUEST_SECONDS, SIGNED_FORM};
 use super::{
-    NO_CONSENT, Once, Outcome, Request, RequestFields, approve, check, event, grant_id,
+    NO_CONSENT, Once, Outcome, Request, RequestFields, approve, check, event, grant_id, live_grant,
     live_request, may_receive, room_for,
 };
 use crate::api::ApiResponse;
@@ -323,6 +323,11 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
             ])
             .into(),
     ];
+    // A grant going live starts with no practice: none from an earlier
+    // grant to the same expert or educator that ended.
+    if live_grant(db, grant, req.now).await?.is_none() {
+        writes.extend(super::practice::delete_grant(grant));
+    }
     writes.extend(approve(
         row,
         &waiting.asked_by,

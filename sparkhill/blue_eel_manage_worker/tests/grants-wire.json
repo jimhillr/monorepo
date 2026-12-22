@@ -1,20 +1,20 @@
 {
   "actions": [
-    { "action": "share", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "email": "ana@example.com", "scopes": ["progress", "drawings"], "notice": 7 },
-    { "action": "share_link", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "kind": "educator", "scopes": ["progress", "programs"], "notice": 7 },
+    { "action": "share", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "email": "ana@example.com", "scopes": ["progress", "drawings"], "notice": 8 },
+    { "action": "share_link", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "kind": "educator", "scopes": ["progress", "programs"], "notice": 8 },
     { "action": "follow_link", "kind": "expert", "scopes": ["progress"] },
     { "action": "accept_share", "code": "ABCDE-FGHJK" },
-    { "action": "accept_follow", "code": "ABCDEFGHJK", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "notice": 7 },
+    { "action": "accept_follow", "code": "ABCDEFGHJK", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "notice": 8 },
     { "action": "ask", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "email": "ana@example.com", "scopes": ["drawings"] },
-    { "action": "approve", "request": "r1", "notice": 7 },
+    { "action": "approve", "request": "r1", "notice": 8 },
     { "action": "decline", "request": "r1" },
-    { "action": "renew", "grant": "g1", "notice": 7 },
+    { "action": "renew", "grant": "g1", "notice": 8 },
     { "action": "revoke", "grant": "g1" },
     { "action": "open", "grant": "g1" },
     { "action": "confirm_consent", "grant": "g4", "form": "JVBERi0xLjcgc2lnbmVk" }
   ],
   "page": {
-    "notice": 7,
+    "notice": 8,
     "waiting": [
       { "id": "r1", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "nickname": "Robin", "email": "ana@example.com", "kind": "expert", "scopes": ["drawings"], "expires_at": 1798243200 }
     ],

@@ -376,6 +376,7 @@ fn SessionForm(token: String) -> Element {
             nickname: chosen.nickname,
             avatar: chosen.avatar,
             ends_at,
+            shares: session::started_shares(&answer.body),
         };
         let _ = eval(&session::save_js(&running)).join::<String>().await;
         // Kept for this learner's next Start on My learners.

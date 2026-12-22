@@ -380,6 +380,17 @@ nothing: the request waits for you under **Sharing**, where you approve
 or decline it. Without a session, that panel says sharing is under
 **Sharing**; nothing is ever shared from the device itself.
 
+Once a share is live, what it shares comes from your learner sessions:
+each letter or word the learner finishes in a session you started on
+the tablet, with you still signed in, goes to Blue Eel for that share
+by the learner's ID, never their nickname. Blue Eel keeps only what the
+share includes (progress, and the newest 3 drawings of each letter or
+word if you chose drawings), only from when the share went live, and
+deletes it when the share ends. Practice outside a session, or after
+the tablet reloads, stays on the tablet. The expert or teacher sees it
+when they press **Open** on **Learners shared with me**; you see it on
+the learner's **Data** page and in their export.
+
 ## How a guardian starts a learner session
 
 A parent or guardian can add their learners and let one of them

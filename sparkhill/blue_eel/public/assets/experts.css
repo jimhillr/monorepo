@@ -551,6 +551,47 @@
   margin: 0;
 }
 
+.learner-letters {
+  border-collapse: collapse;
+  margin: 0.5rem 0 1rem;
+}
+
+.learner-letters th,
+.learner-letters td {
+  padding: var(--ds-space-1) var(--ds-space-3);
+  text-align: left;
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
+}
+
+.learner-drawings {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 1rem;
+}
+
+.learner-drawing svg {
+  width: 100%;
+  height: 8rem;
+  background: var(--ds-color-surface-raised);
+  border-radius: var(--ds-radius-md);
+}
+
+.learner-guide {
+  stroke: var(--ds-color-accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.learner-stroke {
+  fill: none;
+  stroke: var(--ds-color-text);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* The Guardian page, My learners (sparkhill decision 0006). */
 .guardian-field {
   display: flex;

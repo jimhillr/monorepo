@@ -179,7 +179,7 @@ pub struct NoticeItem {
 /// for the guardian's Data page and inside an export. Other adults are
 /// named by their part (`you`, `another guardian`), never by their
 /// account ID or email.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DataPage {
     pub learner: LearnerProfile,
     /// Seconds since the Unix epoch.
@@ -202,6 +202,10 @@ pub struct DataPage {
     /// (sparkhill decision 0002 item 7).
     #[serde(default)]
     pub program: Option<DataProgram>,
+    /// The practice each grant kept (its counts and drawings), ended
+    /// grants' too until they are deleted.
+    #[serde(default)]
+    pub practice: Vec<crate::progress::DataPractice>,
     /// The learner's history, oldest first.
     pub history: Vec<DataEvent>,
 }

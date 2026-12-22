@@ -179,7 +179,7 @@ pub struct NoticeItem {
 /// for the guardian's Data page and inside an export. Other adults are
 /// named by their part (`you`, `another guardian`), never by their
 /// account ID or email.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DataPage {
     pub learner: LearnerProfile,
     /// Seconds since the Unix epoch.
@@ -202,6 +202,10 @@ pub struct DataPage {
     /// (sparkhill decision 0002 item 7).
     #[serde(default)]
     pub program: Option<DataProgram>,
+    /// The practice each share kept since it started (its counts and
+    /// drawings), ended shares' too until they are deleted.
+    #[serde(default)]
+    pub practice: Vec<DataPractice>,
     /// The learner's history, oldest first.
     pub history: Vec<DataEvent>,
 }
@@ -218,6 +222,15 @@ pub struct DataProgram {
     pub set_by: String,
     /// Seconds since the Unix epoch.
     pub set_at: u64,
+}
+
+/// What one share kept: as the Worker's `progress::DataPractice`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DataPractice {
+    /// The share, as [`DataGrant::id`].
+    pub grant: String,
+    pub letters: Vec<crate::experts::learners::wire::LetterProgress>,
+    pub drawings: Vec<crate::experts::learners::wire::SharedTracing>,
 }
 
 /// One of a learner's guardians.

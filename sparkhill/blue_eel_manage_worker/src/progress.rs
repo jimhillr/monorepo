@@ -1,13 +1,13 @@
-//! The shape of a learner's practice as an expert or educator will see
-//! it: one finished tracing, its drawing, and the tries and passes on each
-//! letter or word. Decision 0005's device-keyed sharing used it, and the
-//! retired routes are gone (sparkhill decision 0006 items 4 and 5); the
-//! shape stays for the session progress work
-//! (`../issues/blue-eel-session-progress.md`), which sends practice under
-//! a guardian's learner session to the grants that cover it.
+//! The shape of a learner's practice as an expert or educator sees it:
+//! one finished tracing, its drawing, and the tries and passes on each
+//! letter or word. Blue Eel sends each finished tracing during a
+//! guardian's learner session, and `grants::practice` keeps it for the
+//! live grants that carry it (sparkhill decision 0006 item 5).
 //! `tests/progress-wire.json` holds an example of each.
 
 use serde::{Deserialize, Serialize};
+
+pub mod svg;
 
 /// How many drawings of each letter or word are kept: the newest.
 pub const KEEP_PER_EXPRESSION: usize = 3;
@@ -82,6 +82,26 @@ pub struct SharedTracing {
     pub technique: String,
     pub lettering: String,
     pub recording: Recording,
+}
+
+/// What one grant keeps of a learner's practice, as its grantee sees it
+/// when they open the learner: the counts with `progress`, the drawings
+/// with `drawings`, each empty otherwise.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct Practice {
+    /// Newest practiced first.
+    pub letters: Vec<LetterProgress>,
+    /// Newest first.
+    pub drawings: Vec<SharedTracing>,
+}
+
+/// What one grant keeps, on the guardian's Data page and in the export.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DataPractice {
+    /// The grant, as the Data page's grants name it.
+    pub grant: String,
+    pub letters: Vec<LetterProgress>,
+    pub drawings: Vec<SharedTracing>,
 }
 
 /// A tracing Blue Eel may send: a known level, a letter or word of up to

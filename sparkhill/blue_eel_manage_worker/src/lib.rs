@@ -198,7 +198,8 @@ mod worker_glue {
             body: &body,
             now: worker::Date::now().as_millis() / 1000,
         };
-        let answer = sessions::route::answer_session(call, user, db.as_ref(), on).await;
+        let sharing = switch(env, "LEARNER_SHARING");
+        let answer = sessions::route::answer_session(call, user, db.as_ref(), on, sharing).await;
         respond(answer, &headers)
     }
 

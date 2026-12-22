@@ -23,10 +23,10 @@
 //! reach level 2 (item 3), names the learner notice version, and makes
 //! the grant wait until the expert or educator uploads the form the
 //! guardian signed ([`forms`], Jim 2026-12-21). Only that confirmation
-//! makes a grant live. A request, link or wait nobody answers ends after
-//! 14 days. A
-//! guardian renews a grant, and a guardian, the grantee, or the admin
-//! removing an expert ends it at once ([`end_for_removed`]). An expert
+//! makes a grant live, and only a live grant keeps the learner's practice
+//! from then on ([`practice`]). A request, link or wait nobody answers
+//! ends after 14 days. A guardian renews a grant, and a guardian, the
+//! grantee, or the admin removing an expert ends it at once ([`end_for_removed`]). An expert
 //! receives and opens a grant only while they still `tune` and have
 //! accepted the expert agreement; the admin never receives one. Each
 //! time a grantee opens a learner is a row in the learner's history.
@@ -43,6 +43,7 @@ pub mod check;
 pub mod cleanup;
 pub mod forms;
 pub mod give;
+pub mod practice;
 pub mod route;
 mod rules;
 pub mod tables;
@@ -163,6 +164,7 @@ pub(crate) type Outcome = Result<(Vec<Write>, Once), ApiResponse>;
 pub(crate) struct Once {
     pub(crate) code: Option<GrantCode>,
     pub(crate) opened: Option<Held>,
+    pub(crate) practice: Option<crate::progress::Practice>,
 }
 
 /// A grant's ID: the SHA-256 of its learner and grantee, so each pair has
@@ -557,6 +559,7 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> Result<GrantsPa
         held: held_list,
         code: once.code,
         opened: once.opened,
+        practice: once.practice,
     })
 }
 

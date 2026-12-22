@@ -29,9 +29,9 @@ informs when they go on for everyone. Those flags need
       page).
    4. Guardian, expert and learner sharing: rights phase 3's API
       and Blue Eel pages and the signed consent form are built, and
-      decision 0005's device sharing is retired (2026-12-22);
-      [practice for grant holders](blue-eel-session-progress.md) remains
-      before `LEARNER_SHARING` turns on.
+      decision 0005's device sharing is retired (2026-12-22), and grant
+      holders see the practice their grant keeps (2026-12-22).
+      `LEARNER_SHARING` can turn on.
    5. Expert: the [expert feedback](#expert-feedback) build-out, phases
       1 to 4 in order (Jim, 2026-12-22: the Bevy experiment and the other
       experts' to-dos wait for real feedback from the experts).

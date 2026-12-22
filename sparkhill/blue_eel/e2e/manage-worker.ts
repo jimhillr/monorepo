@@ -159,6 +159,17 @@ export class ManageWorker {
     return JSON.parse(out)[0].results;
   }
 
+  /** Runs the SQL statements `sql` on the Worker's local D1, to set up a test. */
+  execute(sql: string): void {
+    const file = join(this.dir, 'setup.sql');
+    writeFileSync(file, sql);
+    execFileSync(
+      'wrangler',
+      ['d1', 'execute', 'DB', '--local', '--persist-to', join(this.dir, 'state'), '--file', file],
+      { cwd: WORKER_DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+  }
+
   /** Stops `wrangler dev` (SIGTERM first, so it stops its workerd) and removes the folder. */
   async stop(): Promise<void> {
     if (this.child.exitCode === null) {

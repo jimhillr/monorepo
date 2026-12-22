@@ -16,6 +16,7 @@ fn robin(ends_at: u64) -> Session {
         nickname: "Robin".into(),
         avatar: "otter".into(),
         ends_at,
+        shares: false,
     }
 }
 
@@ -203,6 +204,7 @@ fn a_signed_in_guardian_sets_the_session_up_and_the_learner_only_practices() {
         nickname: "Sky".into(),
         avatar: "owl".into(),
         ends_at,
+        shares: false,
     };
     assert!(screen.ran(&session::save_js(&sky)));
     assert!(screen.ran_containing("hi, at"));

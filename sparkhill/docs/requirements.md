@@ -258,8 +258,12 @@ load it since 2026-11-27; the gaps that turned up are in
   learner's ID; the guardian approves under Sharing. Any other email is
   refused. A share lasts 90 days, and a guardian or the expert ends it at
   once; every request, approval, opening and end is in the learner's
-  history. Sharing stays off (`LEARNER_SHARING`) until Jim turns it on;
-  the lawyer review (HUM-EQXE) is pending, not blocking.
+  history. A live share receives only what it carries (progress,
+  drawings) of the learner's practice in the guardian's learner
+  sessions from when it went live, never earlier and never the
+  learner's name, and that practice is deleted with the share. Sharing
+  stays off (`LEARNER_SHARING`) until Jim turns it on; the lawyer review
+  (HUM-EQXE) is pending, not blocking.
 
 ## SPRK-018: Search engines and agents can read every page
 

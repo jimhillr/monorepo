@@ -154,11 +154,26 @@ tracing with it to `/api/learner/grants`, `/api/learner/tracings` and
 the experts' `/api/learners`, was retired on 2026-12-22 with its
 per-key and per-IP rate limits; its four tables were dropped by
 [`migrations/0011_blue_eel_no_device_sharing.sql`](migrations/0011_blue_eel_no_device_sharing.sql)
-(they held nothing: `LEARNER_SHARING` was never on). The shape a
-learner's practice will take for grant holders stays in
+(they held nothing: `LEARNER_SHARING` was never on).
+
+A live grant's practice comes from the guardian's learner sessions
+instead ([`src/grants/practice.rs`](src/grants/practice.rs)): during a
+session Blue Eel `POST`s each finished tracing to `/api/learner/session`
+(`{"action":"practice","learner":<ID>,"tracing":...}`, in the shape of
 [`src/progress.rs`](src/progress.rs) and
-[`tests/progress-wire.json`](tests/progress-wire.json)
-([to-do](../issues/blue-eel-session-progress.md)).
+[`tests/progress-wire.json`](tests/progress-wire.json)), with the
+guardian's token. The Worker keeps it only for the live grants on that
+learner that carry `progress` (tries and passes per letter or word,
+`blue_eel_grant_letters`) or `drawings` (the newest 3 of each,
+`blue_eel_grant_drawings`), approved under learner notice 8 or later,
+and only while `LEARNER_SHARING` is on; Start and Check answer
+`shares` so Blue Eel sends nothing when no grant keeps it. Each grant's
+rows start when it goes live
+([`migrations/0013_blue_eel_grant_practice.sql`](migrations/0013_blue_eel_grant_practice.sql)).
+The grantee sees them in the answer to `open`; the guardian on the Data
+page and in the export (each drawing also as an SVG file); they go with
+the grant, the learner, the approving guardian leaving, the grantee's
+account, and in [`restore/replay-deletes.sql`](restore/replay-deletes.sql).
 
 ## Guardians and their learners
 

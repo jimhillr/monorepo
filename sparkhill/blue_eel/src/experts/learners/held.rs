@@ -3,7 +3,8 @@
 //! expert's follow link, which they hand to a family so a guardian can
 //! approve one learner on `/join`, and the learners they hold, each
 //! opened with **Open**, which the Worker writes into the learner's
-//! history. [`HeldList`] only renders what it is given, so the SSR tests
+//! history and answers with the practice the grant kept
+//! (`practice.rs`). [`HeldList`] only renders what it is given, so the SSR tests
 //! check it natively; [`HeldGrants`] loads it and sends what the expert
 //! does. While sharing is off the Worker answers 503 and this part shows
 //! nothing, so the page reads as before.
@@ -11,6 +12,7 @@
 use dioxus::prelude::*;
 
 use super::client;
+use super::practice::PracticeView;
 use crate::components::grants::{DownloadForm, GrantCodeCard};
 use crate::experts::feedback::date;
 use crate::grants::consent_form;
@@ -101,9 +103,7 @@ pub fn HeldList(
                 }
             }
             if let Some(opened) = page.opened.clone() {
-                p { class: "manage-note", role: "status",
-                    "You opened {opened.nickname}. Their practice joins here once Blue Eel keeps practice for families that choose it; until then their guardian's approval shows you their nickname and picture."
-                }
+                PracticeView { held: opened, practice: page.practice.clone().unwrap_or_default() }
             }
             for held in page.held {
                 HeldCard { key: "{held.id}", held, on_action }
@@ -271,6 +271,17 @@ mod tests {
         assert!(html.contains(r#"accept=".pdf,application/pdf,image/jpeg,image/png""#));
         // Not openable while it waits: one Open, for Kit.
         assert_eq!(html.matches(">Open</button>").count(), 1);
+    }
+
+    #[test]
+    fn an_opened_learner_shows_what_the_grant_kept() {
+        let mut opened = page();
+        opened.opened = Some(opened.held[0].clone());
+        opened.practice = Some(crate::experts::learners::wire::Practice::default());
+        let html = render(opened);
+        assert!(html.contains("Kit's practice"), "{html}");
+        assert!(html.contains("Nothing practiced since the share started."));
+        assert!(!html.contains("joins here once"));
     }
 
     #[test]

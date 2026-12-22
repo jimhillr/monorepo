@@ -11,11 +11,14 @@ use crate::guardians::SIGN_UP_OFF;
 
 /// `GET` or `POST` [`super::wire::SESSION_PATH`]: a 503 while the switch
 /// is off, whoever asks, then the token's rejection, then the session.
+/// `sharing` is `LEARNER_SHARING`: only while it is on is a learner's
+/// practice kept for the grants on them.
 pub async fn answer_session<D: Db>(
     call: Call<'_>,
     user: Result<User, Rejection>,
     db: Option<&D>,
     on: bool,
+    sharing: bool,
 ) -> ApiResponse {
     if !on {
         return ApiResponse::error(503, SIGN_UP_OFF);
@@ -33,6 +36,7 @@ pub async fn answer_session<D: Db>(
     let request = Request {
         sub: &user.sub,
         verified: user.email.is_some(),
+        sharing,
         method: call.method,
         body: call.body,
         now: call.now,
@@ -73,6 +77,7 @@ mod tests {
                 Ok(pat()),
                 Some(&db),
                 false,
+                true,
             ));
             assert_eq!(off.status, 503);
             assert!(off.body.contains(SIGN_UP_OFF));
@@ -88,16 +93,30 @@ mod tests {
             Err(Rejection::Expired),
             Some(&db),
             true,
+            true,
         ));
         assert_eq!(refused.status, 401);
         let no_db: Option<&Sqlite> = None;
         assert_eq!(
-            run(answer_session(call("GET", ""), Ok(pat()), no_db, true)).status,
+            run(answer_session(
+                call("GET", ""),
+                Ok(pat()),
+                no_db,
+                true,
+                true
+            ))
+            .status,
             503
         );
         // Signed in, but not a guardian yet: an empty picker to add
         // learners from, and no session to start.
-        let not_yet = run(answer_session(call("GET", ""), Ok(pat()), Some(&db), true));
+        let not_yet = run(answer_session(
+            call("GET", ""),
+            Ok(pat()),
+            Some(&db),
+            true,
+            true,
+        ));
         assert_eq!(not_yet.status, 200, "{}", not_yet.body);
         assert!(not_yet.body.contains(r#""learners":[]"#));
     }

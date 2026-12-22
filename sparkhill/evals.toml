@@ -848,6 +848,38 @@ filter = "a_guardian_renews_and_a_guardian_or_the_expert_revokes"
 description = "A guardian or the expert ends a share at once."
 
 [[eval]]
+id = "sharing-practice-only-from-when-live"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "practice_is_kept_only_once_a_grant_is_live_and_the_grantee_sees_it_on_open"
+description = "A learner's practice is kept only for a live share, from when it went live, and its grantee sees the counts and newest drawings when they open the learner."
+
+[[eval]]
+id = "sharing-practice-only-what-it-carries"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_grant_keeps_only_what_it_carries"
+description = "A share that carries progress only keeps no drawing."
+
+[[eval]]
+id = "sharing-practice-goes-with-the-share"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "practice_goes_with_its_grant"
+description = "A share's practice is deleted when the share ends, the learner is deleted, the admin removes the expert or the expert deletes their account."
+
+[[eval]]
+id = "session-progress"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:session-progress"
+description = "Against the real API Worker: a shared learner traces a letter in the guardian's learner session, Blue Eel sends it by the learner's ID with no nickname in any request, the Worker keeps it for the live share, and the expert opens the learner to see the progress table and the drawing."
+
+[[eval]]
 id = "sharing-plain-list-before-share"
 requirement = "SPRK-017"
 stages = ["ci"]
