@@ -1,0 +1,4 @@
+# The picture book PDFs are stored as ordinary files, not through Git LFS
+# (the root .gitattributes), because agent pushes go through the relay,
+# which has no LFS upload route. Jim asked for them in the repo, 2026-12-22.
+*.pdf -filter -diff -merge -text
