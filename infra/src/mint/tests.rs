@@ -547,7 +547,15 @@ fn an_existing_deploy_token_is_rolled_not_duplicated() -> anyhow::Result<()> {
         .unwrap_or_default();
     assert_eq!(
         policy_ids(deploy_put),
-        vec![vec!["p1", "w1", "d1", "r2w1", "a1", "acct-access-read", "cw1"]]
+        vec![vec![
+            "p1",
+            "w1",
+            "d1",
+            "r2w1",
+            "a1",
+            "acct-access-read",
+            "cw1"
+        ]]
     );
     assert!(
         deploy_put.contains(r#""expires_on":"20"#),
