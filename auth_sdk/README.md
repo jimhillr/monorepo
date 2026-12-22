@@ -11,7 +11,8 @@ Currently targeting auth0 API's, but is designed to be as generic as possible in
 ## Platform Support
 
 What works today:
-- **Web (WebAssembly)**: `web::WebAuthProvider`, the full browser redirect flow.
+- **Web (WebAssembly)**: `web::WebAuthProvider`, the full browser redirect flow,
+  and `flags`, the per-user flags reader ([below](#flags-in-the-browser)).
 - **Desktop and mobile (native)**: `native::NativeAuthClient`, the platform-free
   half of RFC 8252 sign-in. `begin_login()` gives the authorize URL to open in
   the system browser, and `complete_login()` finishes from the callback URL
@@ -101,6 +102,41 @@ The SDK automatically extracts user information from the ID token claims returne
 - `preferred_username` - Preferred username (optional)
 
 This approach eliminates the need for separate API calls to fetch user information, as recommended by OIDC best practices. The user information is extracted directly from the validated ID token claims during the authentication flow.
+
+## Flags in the browser
+
+`auth_sdk::flags` reads an app's per-user flags and persona from
+`GET /v1/flags` on its product's API host
+([decision 0007](docs/decisions/0007-per-user-flags-and-personas.md)
+item 2), the answer `auth_sdk_authz::flags::api::body` writes, so an app
+rendered in the browser gets the same choices as the edge.
+
+```rust
+// build.rs: the list from authz/flags.toml, or none without the file
+let text = std::fs::read_to_string("authz/flags.toml").ok();
+let code = auth_sdk_authz::flags::codegen::rust_for(text.as_deref())?;
+std::fs::write(std::path::Path::new(&std::env::var("OUT_DIR")?).join("flags.rs"), code)?;
+println!("cargo::rerun-if-changed=authz/flags.toml");
+
+// the app
+mod flags { include!(concat!(env!("OUT_DIR"), "/flags.rs")); }
+let choices = flags::READER.load("https://api.bear-down.jimhillr.com", token).await;
+if choices.is("sponsor", "on") { /* show it */ }
+```
+
+- **Zero flags, zero calls.** With no flags declared, `READER` is
+  `NoFlags`, whose `load` gives no choices and calls nothing, so the
+  request code is never built into the app (standards decision 0018
+  amendment of 2026-12-13, item 4).
+- **Once per session.** `ApiReader::load` keeps the answer for the token
+  it was read with; another token (sign-in, sign-out) reads again, and
+  `forget()` drops it after the persona switcher turns a persona on or off.
+- **Fails closed.** A failed request, a non-2xx status or an answer of the
+  wrong shape gives every flag its code default for the session; an
+  unknown choice gives that flag its default; undeclared flags are ignored.
+- **Tested natively** in `src/flags/tests.rs`: the parse against the API
+  Worker's own `body`, the fallbacks, the session hold, and the generated
+  zero-flags and two-flags lists in `src/flags/testdata/`.
 
 ## Documentation
 

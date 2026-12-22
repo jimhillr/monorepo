@@ -16,9 +16,12 @@
 //!   persona's level is intersected with the account's real levels, and a
 //!   persona session touches only `sample` rows.
 //! - **Served as `GET /v1/flags`** ([`api`]) by the product's API Worker.
+//! - **Read in the browser** by `auth_sdk::flags`, from the list
+//!   [`codegen`] writes at build time: none when the app declares none.
 
 pub mod api;
 mod chain;
+pub mod codegen;
 #[cfg(all(feature = "d1", target_arch = "wasm32"))]
 mod d1;
 pub mod decl;

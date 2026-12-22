@@ -26,6 +26,9 @@ webbrowser = { version = "1.2.7", features = ["hardened"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt"] }
+# The flags reader is tested against the API Worker's own `body` and the
+# list `codegen` writes.
+auth_sdk_authz = { path = "authz", features = ["flags"] }
 
 # The native tests run a fake OpenID provider on 127.0.0.1.
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]

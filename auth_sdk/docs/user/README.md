@@ -156,6 +156,12 @@ persona don't count in the app's numbers.
    `FlagsAdmin`, `PersonasAdmin` and `PersonaSwitcher`, and show
    `design_system_dioxus::PersonaBanner` while a persona is on
    ([how](../../access_ui/README.md#flags-and-personas)).
+5. To read the flags in the app, generate its list from
+   `authz/flags.toml` in `build.rs` with
+   `auth_sdk_authz::flags::codegen::rust_for`, `include!` it, and call
+   `READER.load(api, token)` once the person is signed in (or with no
+   token when they aren't). An app with no flags gets a reader that never
+   calls anything ([how](../../README.md#flags-in-the-browser)).
 
 ## Getting help
 

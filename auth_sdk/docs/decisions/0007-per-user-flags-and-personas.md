@@ -225,8 +225,9 @@ Issue files, one per phase (epic "Flags and personas"):
 
 1. auth_sdk: flags and personas library and API: done, in
    [`auth_sdk_authz::flags`](../../authz/README.md#flags-and-personas) and
-   `chores personas`; its browser reader is
-   [phase 1b](../../issues/flags-personas-1b-browser-reader.md)
+   `chores personas`; its browser reader (phase 1b): done, in
+   [`auth_sdk::flags`](../../README.md#flags-in-the-browser) and
+   `auth_sdk_authz::flags::codegen`
 2. auth_sdk: Flags and Personas pages, the banner and the tester level:
    done, in [`access_ui`](../../access_ui/README.md#flags-and-personas)
    and `design_system_dioxus::PersonaBanner`

@@ -228,8 +228,9 @@ someone else would. Behind the `flags` feature (on top of `levels`); with
 `d1` it adds `flags::D1FlagStore`. The Flags and Personas pages, the
 switcher and the tester level are phase 2
 ([`access_ui`](../access_ui/README.md#flags-and-personas)), the test
-personas phase 3, and the browser reader
-[phase 1b](../issues/flags-personas-1b-browser-reader.md).
+personas phase 3, and the browser reader (phase 1b) is
+[`auth_sdk::flags`](../README.md#flags-in-the-browser), fed by
+`flags::codegen` here.
 
 ```text
 bear_down/authz/
@@ -309,6 +310,10 @@ sample = "sample_family"    # optional: the sample rows it runs on
   rule API-009 in [cost/docs/api.md](../../cost/docs/api.md)) answers
   `flags::api::PATH` with `flags::api::body(&resolved)` and
   `flags::api::HEADERS` (`Cache-Control: private, no-store`).
+- **`flags::codegen`.** `rust_for(Some(text))` turns an app's `flags.toml`
+  into the Rust its `build.rs` writes for the browser reader: `DECLARED`
+  and `READER`, which is `auth_sdk::flags::NoFlags` when the app declares
+  nothing, so a flagless app makes no flag calls.
 - **Tested on real SQLite.** `src/flags/tests.rs` runs the same story on
   the memory store and on SQLite with the D1 store's statements, and
   covers each PER rule, the resolver order, failing closed, the cache,
