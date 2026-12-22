@@ -160,3 +160,82 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
     await expect(page.locator('.odds-stale')).toHaveCount(0);
   });
 });
+
+/**
+ * A tab left open through a Sunday: a game going final on the live feed
+ * reads the odds API again a few minutes later and swaps the newer guide in
+ * where the fan is (`odds::Refresh`). The page's clock is Playwright's, so
+ * the minutes pass at once.
+ */
+test.describe('Odds refresh while the page is open', { tag: '@req:BEAR-008' }, () => {
+  test('a final in the live feed brings a newer key in, in place', async ({ page, baseURL }) => {
+    const base = baseURL ?? 'http://localhost:8080';
+    const original = await copy(page, base);
+    let odds: object = original;
+    let reads = 0;
+    let state = 'in_progress';
+    let served = '';
+    await page.clock.install();
+    await routeSite(page, base);
+    const preflight = { ...cors, 'access-control-allow-headers': 'Content-Type, Authorization', 'access-control-allow-methods': 'GET, HEAD, POST' };
+    await page.route('**/v1/pass', (route) =>
+      route.request().method() === 'OPTIONS'
+        ? route.fulfill({ status: 204, headers: preflight })
+        : route.fulfill({
+          status: 200, contentType: 'application/json', headers: cors,
+          body: JSON.stringify({ pass: PASS, expires_at: Date.now() / 1000 + 3600 }),
+        }),
+    );
+    await page.route('**/v1/live/scoreboard.json', (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: preflight });
+      served = state;
+      return route.fulfill({
+        status: 200, contentType: 'application/json', headers: cors,
+        body: JSON.stringify({
+          format: 'bear-down-live/1', state: 'live', source: 'balldontlie',
+          fetched_at: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), next_poll_seconds: 15,
+          games: [{
+            id: '2099_01_SEA_SF', state, away: 'SEA', home: 'SF', away_score: 17, home_score: 14,
+            period: 4, clock: state === 'final' ? '' : '2:00', possession: '', final_check: 'unchecked',
+          }],
+        }),
+      });
+    });
+    await page.route('**/v1/odds/**', (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: preflight });
+      reads += 1;
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(odds) });
+    });
+
+    await page.goto(`${SITE}/?arm=a`);
+    const at = String(original.generated_at);
+    await expect(updated(page).locator('summary')).toHaveText(`Updated ${at.slice(0, 10)} ${at.slice(11, 16)} UTC`);
+    await expect.poll(() => served).toBe('in_progress');
+    const openingReads = reads;
+    expect(openingReads).toBe(1);
+    // The game goes final; the computation it starts writes a new key.
+    state = 'final';
+    odds = { ...original, inputs: NEW_KEY, generated_at: '2099-01-01T12:00:00Z' };
+    await page.clock.fastForward('00:16');
+    await expect.poll(() => served).toBe('final');
+    await page.clock.fastForward('00:06');
+    // The fan has scrolled down the guide.
+    await page.evaluate(() => window.scrollTo(0, 600));
+    const scrolled = await page.evaluate(() => window.scrollY);
+    // Not at once: the computation takes a minute or two.
+    await page.clock.fastForward('01:00');
+    expect(reads).toBe(openingReads);
+
+    await page.clock.fastForward('02:10');
+    await page.clock.fastForward('00:06');
+    await expect.poll(() => reads).toBe(openingReads + 1);
+    await expect(updated(page).locator('summary')).toHaveText('Updated 2099-01-01 12:00 UTC');
+    await expect(page.locator('.odds-stale')).toHaveCount(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+
+    // The key changed, so the page stops asking until the next final.
+    await page.clock.fastForward('10:00');
+    await page.clock.fastForward('00:06');
+    expect(reads).toBe(openingReads + 1);
+  });
+});

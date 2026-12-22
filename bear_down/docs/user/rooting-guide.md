@@ -145,9 +145,13 @@ new result and keeps the new odds on its own odds service. The page opens
 with the odds the site was built with, so it shows something at once, then
 asks the odds service for newer ones and switches to them in place if
 there are any. Today the odds are worked out again when the site is
-rebuilt, so a final usually shows within the hour on a game day; open the
-page again or pick your team again to check for newer odds. The footer
-says when the odds you see were worked out ("Updated ...").
+rebuilt, so a final usually shows within the hour on a game day. If you
+leave the page open, it asks again about 3 minutes after a game on the
+live scores goes final, then every 5 minutes until newer odds are in (at
+most 3 times for one final, and 6 times however long the page stays
+open), and switches them in where you are. You can also open the page
+again or pick your team again to check. The footer says when the odds you
+see were worked out ("Updated ...").
 
 The site checks for new final scores every 10 minutes during these
 windows, US Eastern time (an hour later from September to early

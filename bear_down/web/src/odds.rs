@@ -4,11 +4,17 @@
 //! then reads `GET /v1/odds/<team>.json` from the live Worker with its site
 //! pass and swaps in the API's guide when its inputs key is newer, so a
 //! final can reach fans without a deploy. When the API doesn't answer the
-//! page keeps the copy and says how old it is. [`choose`] and [`stale_note`]
-//! are pure and tested natively; [`fetch`] does the reading.
+//! page keeps the copy and says how old it is. While the page stays open,
+//! a game going final on the live feed asks the API again a few minutes
+//! later, and then until the key changes ([`Refresh`]), so a tab left open
+//! through a Sunday picks up each final. [`choose`], [`overlay`],
+//! [`Refresh`] and [`stale_note`] are pure and tested natively; [`fetch`]
+//! does the reading.
+
+use std::collections::BTreeSet;
 
 use crate::data::{Rooting, timestamp};
-use crate::live::{self, rfc3339_ms};
+use crate::live::{self, Feed, rfc3339_ms};
 use crate::sitepass;
 
 /// The odds routes on the live Worker; `public/_headers` already allows
@@ -73,6 +79,89 @@ pub fn choose(
             stale_since: None,
         }),
         None => None,
+    }
+}
+
+/// What the page shows once a re-read while it was open ([`Refresh`]) found
+/// `refreshed`: that guide when it is newer than what `shown` has, with no
+/// stale note (the API just answered), else `shown` as it is. Another
+/// team's guide never replaces the picked team's ([`newer`]).
+pub fn overlay(shown: Option<Shown>, refreshed: Option<&Rooting>) -> Option<Shown> {
+    match (shown, refreshed) {
+        (Some(Shown { guide: Ok(now), .. }), Some(r)) if newer(&now, r) => Some(Shown {
+            guide: Ok(r.clone()),
+            stale_since: None,
+        }),
+        (shown, _) => shown,
+    }
+}
+
+/// The first re-read after a final: the computation the final starts takes
+/// a minute or two (decision 0019 point 7), so asking at once would only
+/// find the old key.
+pub const FIRST_READ_AFTER_MS: f64 = 3.0 * 60_000.0;
+/// Then again this often while the key hasn't changed, for a computation
+/// that waits on nflverse (point 5).
+pub const RETRY_EVERY_MS: f64 = 5.0 * 60_000.0;
+/// Reads after one burst of finals before giving up until the next final:
+/// 3, 8 and 13 minutes after it.
+pub const READS_PER_BURST: u32 = 3;
+/// Re-reads in one page load, whatever happens: a tab open through a whole
+/// Sunday's three windows of finals stays near the per-fan budget of
+/// decision 0019 (about 32 Worker requests a month).
+pub const READS_PER_OPEN: u32 = 6;
+
+/// When to read the odds API again while the page is open. It watches the
+/// live feed for games going final; finals close together share one burst
+/// of reads, which starts [`FIRST_READ_AFTER_MS`] after the latest of them
+/// and ends when a read finds a newer key or after [`READS_PER_BURST`].
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Refresh {
+    /// Games seen final; `None` until the first feed, whose finals the
+    /// page's opening read already covers.
+    finals: Option<BTreeSet<String>>,
+    /// When the next read is due, if one is.
+    due_ms: Option<f64>,
+    /// Reads in this burst.
+    burst: u32,
+    /// Reads in this page load.
+    total: u32,
+}
+
+impl Refresh {
+    /// Takes in a feed read at `now_ms`; a game final for the first time
+    /// (re)starts the burst.
+    pub fn on_feed(&mut self, feed: &Feed, now_ms: f64) {
+        let finals: BTreeSet<String> = feed
+            .games
+            .iter()
+            .filter(|g| g.state == "final")
+            .map(|g| g.id.clone())
+            .collect();
+        let Some(seen) = &mut self.finals else {
+            self.finals = Some(finals);
+            return;
+        };
+        let before = seen.len();
+        seen.extend(finals);
+        if seen.len() > before && self.total < READS_PER_OPEN {
+            self.due_ms = Some(now_ms + FIRST_READ_AFTER_MS);
+            self.burst = 0;
+        }
+    }
+
+    /// Whether a read is due at `now_ms`.
+    pub fn due(&self, now_ms: f64) -> bool {
+        self.due_ms.is_some_and(|at| now_ms >= at)
+    }
+
+    /// Takes in a read at `now_ms` that did (`found`) or didn't find a newer
+    /// key, or failed, and plans the next one.
+    pub fn after_read(&mut self, found: bool, now_ms: f64) {
+        self.burst += 1;
+        self.total += 1;
+        self.due_ms = (!found && self.burst < READS_PER_BURST && self.total < READS_PER_OPEN)
+            .then_some(now_ms + RETRY_EVERY_MS);
     }
 }
 
@@ -272,5 +361,117 @@ mod tests {
             stale_note("soon", now),
             "Couldn't check for newer odds. These are from soon."
         );
+    }
+
+    /// A feed with `finals` final and one game still on.
+    fn feed(finals: &[&str]) -> Feed {
+        let game = |id: &str, state: &str| {
+            format!(
+                r#"{{"id":"{id}","state":"{state}","away":"SEA","home":"SF","away_score":1,"home_score":2,"period":4}}"#
+            )
+        };
+        let mut games: Vec<String> = finals.iter().map(|id| game(id, "final")).collect();
+        games.push(game("on", "in_progress"));
+        Feed::parse(&format!(
+            r#"{{"format":"bear-down-live/1","state":"live","source":"balldontlie","next_poll_seconds":15,"games":[{}]}}"#,
+            games.join(",")
+        ))
+        .expect("feed parses")
+    }
+
+    const MIN: f64 = 60_000.0;
+
+    #[test]
+    fn a_newer_refresh_replaces_what_is_shown_and_its_note() {
+        let shown = Shown {
+            guide: Ok(copy()),
+            stale_since: Some("2026-12-14T13:05:00Z".to_string()),
+        };
+        let fresh = api(&"b".repeat(32), "2026-12-14T16:00:00Z");
+        assert_eq!(
+            overlay(Some(shown.clone()), Some(&fresh)),
+            Some(Shown {
+                guide: Ok(fresh.clone()),
+                stale_since: None
+            })
+        );
+        // Nothing read, the same key, or another team's: as it was.
+        assert_eq!(overlay(Some(shown.clone()), None), Some(shown.clone()));
+        assert_eq!(
+            overlay(Some(shown.clone()), Some(&copy())),
+            Some(shown.clone())
+        );
+        let mut other = fresh.clone();
+        other.team = "GB".to_string();
+        assert_eq!(overlay(Some(shown.clone()), Some(&other)), Some(shown));
+        assert_eq!(overlay(None, Some(&fresh)), None);
+    }
+
+    #[test]
+    fn finals_on_the_first_feed_ask_nothing() {
+        let mut r = Refresh::default();
+        r.on_feed(&feed(&["a", "b"]), 0.0);
+        assert!(!r.due(60.0 * MIN));
+        r.on_feed(&feed(&["a", "b"]), MIN);
+        assert!(!r.due(60.0 * MIN));
+    }
+
+    #[test]
+    fn a_new_final_asks_a_few_minutes_later_then_until_the_key_changes() {
+        let mut r = Refresh::default();
+        r.on_feed(&feed(&[]), 0.0);
+        r.on_feed(&feed(&["a"]), MIN);
+        assert!(!r.due(3.9 * MIN));
+        assert!(r.due(4.0 * MIN));
+        r.after_read(false, 4.0 * MIN);
+        assert!(!r.due(8.9 * MIN));
+        assert!(r.due(9.0 * MIN));
+        r.after_read(true, 9.0 * MIN);
+        assert!(!r.due(600.0 * MIN));
+        assert_eq!(r.total, 2);
+    }
+
+    #[test]
+    fn a_burst_gives_up_after_three_reads() {
+        let mut r = Refresh::default();
+        r.on_feed(&feed(&[]), 0.0);
+        r.on_feed(&feed(&["a"]), 0.0);
+        let mut now = 0.0;
+        for _ in 0..READS_PER_BURST {
+            now += 5.0 * MIN;
+            assert!(r.due(now));
+            r.after_read(false, now);
+        }
+        assert!(!r.due(600.0 * MIN));
+    }
+
+    #[test]
+    fn finals_close_together_share_one_burst() {
+        let mut r = Refresh::default();
+        r.on_feed(&feed(&[]), 0.0);
+        r.on_feed(&feed(&["a"]), 0.0);
+        // Another final before the first read moves the read after it.
+        r.on_feed(&feed(&["a", "b"]), 2.0 * MIN);
+        assert!(!r.due(3.0 * MIN));
+        assert!(r.due(5.0 * MIN));
+    }
+
+    #[test]
+    fn one_page_load_reads_at_most_six_times() {
+        let mut r = Refresh::default();
+        r.on_feed(&feed(&[]), 0.0);
+        let mut now = 0.0;
+        let mut finals: Vec<String> = Vec::new();
+        for i in 0..20 {
+            finals.push(format!("g{i}"));
+            let ids: Vec<&str> = finals.iter().map(String::as_str).collect();
+            r.on_feed(&feed(&ids), now);
+            now += 10.0 * MIN;
+            if r.due(now) {
+                r.after_read(false, now);
+            }
+        }
+        assert_eq!(r.total, READS_PER_OPEN);
+        assert!(!r.due(now + 600.0 * MIN));
     }
 }

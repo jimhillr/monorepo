@@ -138,10 +138,17 @@ fn App() -> Element {
     use_effect(move || set_team_colors(&team()));
     use_effect(move || set_title(&cries::title(&team())));
     // The build's copy at first paint, then the odds API's guide when its
-    // key is newer (decision 0019 point 6, `odds.rs`).
+    // key is newer (decision 0019 point 6, `odds.rs`), then any newer one a
+    // final brings in while the page is open (`refresh_odds`).
     let copy = use_resource(move || load(team()));
     let api = use_resource(move || odds::fetch(team()));
-    let rooting = use_memo(move || odds::choose(copy.read().as_ref(), api.read().as_ref()));
+    let refreshed = use_signal(|| None::<Rooting>);
+    let rooting = use_memo(move || {
+        odds::overlay(
+            odds::choose(copy.read().as_ref(), api.read().as_ref()),
+            refreshed.read().as_ref(),
+        )
+    });
     // The place the deploy wrote into the page for before the app runs
     // (`bear_down page`, WEB-201) stays, and hides the app (style.css),
     // until the app has its own guide, then goes in the same frame the
@@ -163,6 +170,7 @@ fn App() -> Element {
     let clock = use_signal(js_sys::Date::now);
     use_future(move || poll_live(live_feed));
     use_future(move || tick_clock(live_feed, clock));
+    use_future(move || refresh_odds(live_feed, team, rooting, refreshed));
     let archive = use_resource(load_archive);
     // The past week being shown, or `None` for this week's guide.
     let mut showing = use_signal(|| None::<ArchiveWeek>);
@@ -552,6 +560,46 @@ async fn tick_clock(feed: Signal<Option<live::Feed>>, mut clock: Signal<f64>) {
         if feed.read().as_ref().is_some_and(live::Feed::any_on) {
             clock.set(js_sys::Date::now());
         }
+    }
+}
+
+/// Reads the odds API again while the page is open: a few minutes after a
+/// game on the live feed goes final, then until the key changes, within
+/// the page's read caps (`odds::Refresh`). A newer guide goes in
+/// `refreshed`, which the page shows in place (`odds::overlay`); the guide
+/// keeps its component key, so the fan's tab, goal and scroll stay. A
+/// failed read says nothing: the guide on screen is still the latest the
+/// page knows.
+async fn refresh_odds(
+    feed: Signal<Option<live::Feed>>,
+    team: Signal<String>,
+    shown: Memo<Option<odds::Shown>>,
+    mut refreshed: Signal<Option<Rooting>>,
+) {
+    let mut plan = odds::Refresh::default();
+    loop {
+        sleep_ms(5000).await;
+        let now = js_sys::Date::now();
+        if let Some(f) = feed.peek().as_ref() {
+            plan.on_feed(f, now);
+        }
+        if !plan.due(now) || !page_visible_and_online() {
+            continue;
+        }
+        let read = odds::fetch(team.peek().clone()).await;
+        let on_screen = shown
+            .peek()
+            .as_ref()
+            .and_then(|s| s.guide.as_ref().ok())
+            .cloned();
+        let found = match (read, on_screen) {
+            (Ok(Some(r)), Some(now_shown)) if odds::newer(&now_shown, &r) => {
+                refreshed.set(Some(r));
+                true
+            }
+            _ => false,
+        };
+        plan.after_read(found, js_sys::Date::now());
     }
 }
 
