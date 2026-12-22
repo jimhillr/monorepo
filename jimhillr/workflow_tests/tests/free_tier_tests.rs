@@ -143,7 +143,13 @@ fn test_check_rejects_too_many_projects_and_crons() {
         .collect();
     let repo = fixture_repo(&refs);
 
-    let out = run_check(&repo);
+    let out = Command::new("bash")
+        .arg(script())
+        .arg("check")
+        .env("FREE_TIERS_ROOT", &repo)
+        .env("FREE_TIERS_CRON_TRIGGERS_BUDGET", "3")
+        .output()
+        .expect("run free-tiers.sh");
     assert!(!out.status.success());
     assert!(stdout(&out).contains("FT-004"), "{}", stdout(&out));
 
@@ -161,7 +167,7 @@ fn test_check_rejects_too_many_projects_and_crons() {
 
 #[test]
 fn test_budgets_cannot_be_raised_past_the_free_limit() {
-    // Six cron triggers is over the free limit of five, whatever the budget says.
+    // Six cron triggers is over a limits file whose free limit is 5, whatever the budget says.
     let files: Vec<(String, String)> = (0..6)
         .map(|i| {
             (
@@ -175,10 +181,17 @@ fn test_budgets_cannot_be_raised_past_the_free_limit() {
         .map(|(a, b)| (a.as_str(), b.as_str()))
         .collect();
     let repo = fixture_repo(&refs);
+    let real = std::fs::read_to_string(get_repo_root().join("standards/radar/limits.toml"))
+        .expect("read limits.toml");
+    let tight = real.replacen("key = \"cron_triggers\"\nblip = \"Cloudflare Workers\"\nitem = \"Cron Triggers\"\nfree = 250", "key = \"cron_triggers\"\nblip = \"Cloudflare Workers\"\nitem = \"Cron Triggers\"\nfree = 5", 1);
+    assert_ne!(real, tight, "cron_triggers free line moved; update test");
+    let limits = repo.join("limits.toml");
+    write(&limits, &tight);
     let out = Command::new("bash")
         .arg(script())
         .arg("check")
         .env("FREE_TIERS_ROOT", &repo)
+        .env("FREE_TIERS_LIMITS_FILE", &limits)
         .env("FREE_TIERS_CRON_TRIGGERS_BUDGET", "99")
         .output()
         .expect("run free-tiers.sh");
@@ -672,9 +685,9 @@ fn test_usage_counts_cron_triggers_on_every_worker() {
     let dir = temp_dir("usage-crons");
     let (out, summary) = run_usage(&dir, 1);
     assert!(out.status.success(), "{}", stdout(&out));
-    // One Worker (telemetry) with one schedule, budget 3 of the free 5.
+    // One Worker (telemetry) with one schedule, budget 25 (yellow 20) of the Paid 250.
     assert!(
-        summary.contains("| Cron Triggers | 1 | 3 | 3 | 5 | green |"),
+        summary.contains("| Cron Triggers | 1 | 20 | 25 | 250 | green |"),
         "{summary}"
     );
 }

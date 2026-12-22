@@ -1,0 +1,7 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-os-p1-qkefkb4y"
+type = "os"
+lifecycle = "p1"
+purpose = "R2 bucket storing scheduled job JSON reports (`reports/<job>.json`, 30-day lifecycle retention per decision 0047) written by jimhillr-operate-jobs."
+created = "2026-12-22"
+bound_in = ["operate/job_engine/wrangler.toml"]

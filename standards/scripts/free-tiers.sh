@@ -354,7 +354,7 @@ cf_r2_set_lifecycle() {
 
 r2_bucket() {
   local name=${1:-} days=${2:-30} buckets count wrangler=(npx --yes wrangler@4)
-  [[ "$name" =~ ^jimhillr-[a-z0-9-]+$ ]] || die "R2 bucket names are jimhillr-<name>, not '$name'"
+  [[ "$name" =~ ^(jimhillr-[a-z0-9-]+|jhr-os-[a-z0-9-]+)$ ]] || die "R2 bucket names are jimhillr-<name> or jhr-os-<lifecycle>-<id>, not '$name'"
   [[ "$days" =~ ^[1-9][0-9]*$ ]] || die "R2 retention days must be a positive integer, not '$days' (decision 0047)"
   need_cf
   if command -v wrangler >/dev/null 2>&1; then

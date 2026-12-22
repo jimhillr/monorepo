@@ -234,14 +234,14 @@ checked = "2026-11-26"
 key = "cron_triggers"
 blip = "Cloudflare Workers"
 item = "Cron Triggers"
-free = 5
-free_note = "per account"
-budget = 3
+free = 250
+free_note = "per account on Workers Paid ($5/mo)"
+budget = 25
 scope = "account"
 unit = "triggers"
 past = "Deploy fails"
 source = "https://developers.cloudflare.com/workers/platform/limits/"
-checked = "2026-11-26"
+checked = "2026-12-22"
 
 [[limit]]
 key = "container_instances"

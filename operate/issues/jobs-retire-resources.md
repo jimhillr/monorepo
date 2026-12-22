@@ -7,4 +7,6 @@ order: 22
 added: 2026-12-19
 ---
 
-Move `all-retire-resources.yml` (weekly list and delete of approved temporary resources) to the job engine ([plan](../docs/plans/2026-12-off-github-actions.md)). `chores retire-approved` / `retire-temporary` logic already is Rust; replace `resources.sh claims` and call the library from the engine. Deletes use a per-run credential from secret management and follow infra decision 0003 (no data loss, no downtime). Done when one dry run lists the same resources and the workflow is deleted.
+Move `all-retire-resources.yml` (weekly list and delete of approved temporary resources) to the private Cloudflare Cron Worker (`operate/job_engine`, [plan](../docs/plans/2026-12-off-github-actions.md)).
+
+**Status (2026-12-22):** `retire.rs` (#1871) is already ported to pure Rust in `operate/job_engine` (Cloudflare Pages >14d previews / >30d non-canonical production deployments; branch deletion stays on `all-delete-branches.yml` per PR #1701 so the Worker holds zero GitHub write credentials), writing `reports/retire-resources.json` to R2 (`jhr-os-p1-qkefkb4y`). **Remaining:** bind `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` on `jimhillr-operate-jobs`, add `"0 16 * * 1"` to `[triggers] crons`, verify one run, and delete `all-retire-resources.yml`.

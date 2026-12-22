@@ -144,6 +144,10 @@ if [ -n "$d1_names" ]; then
   d1_binding=$(sed -n 's/^binding *= *"\(.*\)"/\1/p' wrangler.toml | head -n 1)
   wrangler d1 migrations apply "$d1_binding" --remote -c .wrangler.deploy.toml || exit 1
 fi
+r2_names=$(sed -n 's/^bucket_name *= *"\(.*\)"/\1/p' wrangler.toml)
+for r2_name in $r2_names; do
+  bash "$root/standards/scripts/free-tiers.sh" r2-bucket "$r2_name" || exit 1
+done
 # A Worker with a [[containers]] entry: push the image the release step
 # built to Cloudflare's registry and point the copy at it, so deploy builds
 # nothing. Pushing needs the token's Containers Write

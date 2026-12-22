@@ -1,6 +1,6 @@
 # operate: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-16"
-summary = "Job engine Worker (`jimhillr-operate-jobs`) on Cloudflare Workers Free, starting in DRY_RUN=1 with no write secrets until Phase 3."
+reviewed = "2026-12-22"
+summary = "Private Cloudflare Cron Worker (`jimhillr-operate-jobs`, `workers_dev = false`, zero public HTTP routes) running deterministic scheduled jobs and writing reports to R2."
 
 [[surface]]
 name = "docs"
@@ -12,22 +12,14 @@ notes = "Files in the repo only."
 [[surface]]
 name = "job-engine"
 kind = "worker"
-url = "https://jimhillr-operate-jobs.jim-hill-r.workers.dev"
-access = "public"
-data = "public"
-notes = "Durable Object alarm scheduler (operate decision 0003). Starts in DRY_RUN=1 with no write secrets; mutating routes will be gated behind Cloudflare Access before live credentials are added in Phase 3."
+access = "none"
+data = "private"
+notes = "Private Cron Worker (`workers_dev = false`, `preview_urls = false`, no `fetch` handler). Triggered only by Cloudflare native Cron Triggers; writes JSON reports to `jhr-os-p1-qkefkb4y` R2."
 
-[[surface.endpoint]]
-methods = ["GET"]
-path = "/health"
-access = "public"
-
-[[surface.endpoint]]
-methods = ["GET"]
-path = "/version.json"
-access = "public"
-
-[[surface.endpoint]]
-methods = ["GET"]
-path = "/v1/jobs"
-access = "public"
+[[threat]]
+id = "OP-001"
+stride = "information-disclosure"
+surface = "job-engine"
+covers = ["cloudflare-r2"]
+what = "Job reports written to R2 (`jhr-os-p1-qkefkb4y`) could be exposed if the bucket were made public."
+mitigation = "The R2 bucket has no public domain or r2.dev access and holds only internal operational summaries (zero secrets or user PII), with 30-day lifecycle expiration (decision 0047)."

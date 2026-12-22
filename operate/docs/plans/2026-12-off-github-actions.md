@@ -52,6 +52,18 @@ Landed:
 - Job engine: decision 0003 (#1618), the Worker (#1690), live GitHub
   cleanup jobs (#1694), then those moved back to Actions as GitHub-only
   housekeeping (#1701).
+- Ported to pure Rust in `operate/job_engine` (2026-12-21): `free-tier-usage`
+  (#1843), `billing-check` (#1857), `public-surfaces` (#1868),
+  `retire-resources` (#1871), and `dependency-audit` over OSV (#1874).
+- **First live cutover (2026-12-21, #1878):** `dependency-audit` flipped live
+  (2,165 packages audited in 3s via `api.osv.dev`, 0 GHA minutes) and the
+  daily `schedule:` was removed from `.github/workflows/all-dependency-audit.yml`.
+- **Simplified to native Cron Worker (2026-12-22, #1905):** Jim amended
+  decision 0003 to drop the Durable Object scheduler and public URL in favor
+  of a private native Cloudflare Cron Worker (`workers_dev = false`, 250 Cron
+  Triggers on Workers Paid) writing reports to private R2 bucket
+  `jhr-os-p1-qkefkb4y` (30-day retention, decision 0047). Separation by plane
+  or project will follow as needed.
 
 Planned elsewhere, which this plan follows rather than repeats:
 

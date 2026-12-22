@@ -1,4 +1,4 @@
-# operate/job_engine: cloudflare-worker project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# operate/job_engine: private Cloudflare Cron Worker. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
 
 [tools]
@@ -6,20 +6,5 @@ rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-un
 node = "24"
 "npm:wrangler" = "4"
 
-[env]
-DEPLOY_URL = "https://jimhillr-operate-jobs.jim-hill-r.workers.dev"
-
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker.toml"]
-
-[tasks.sync]
-description = "Sync every <project>/jobs/*.toml into jimhillr-operate-jobs via POST /v1/jobs/sync"
-shell = "bash -c"
-run = '''
-set -euo pipefail
-if command -v chores >/dev/null 2>&1; then
-  chores schedules --sync-jobs "$DEPLOY_URL"
-else
-  cargo run --quiet --manifest-path ../../chores/Cargo.toml -- schedules --sync-jobs "$DEPLOY_URL"
-fi
-'''

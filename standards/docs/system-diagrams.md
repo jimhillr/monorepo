@@ -36,14 +36,14 @@ flowchart TB
       merger["jimhillr-forge-merger (forge/merger Worker + DO)"]
       reviewer["jimhillr-forge-reviewer (forge/reviewer Worker)"]
       secrets["jimhillr-secrets (secrets/service Worker + DO)"]
-      jobs["jimhillr-operate-jobs (operate/job_engine Worker + DO, live)"]
+      jobs["jimhillr-operate-jobs (private Cron Worker, workers_dev=false)"]
       tofu_w["jimhillr-tofu-state (tofu_state Worker)"]
       ds_prev["jimhillr-design-system-preview (Worker)"]
     end
 
     subgraph cf_store["Location: Cloudflare Storage (US / Auto)"]
       tofu_d1["D1 Database (jimhillr-tofu-state: OpenTofu state)"]
-      dl_r2["R2 Bucket (jimhillr-artifacts: game downloads + prebuilt tools)"]
+      dl_r2["R2 Buckets (jimhillr-artifacts + jhr-os-p1-qkefkb4y job reports)"]
     end
   end
 
@@ -86,6 +86,7 @@ flowchart TB
   secrets -->|"mint agt-app installation token"| gh_apps
   pane -->|"read-only pane App JWT (/api/github/*)"| gh_repo
   jobs -->|"daily OSV lockfile audit"| osv_api
+  jobs -->|"write job reports (30d retention)"| dl_r2
 
   gh_repo -->|"PR / check / review webhooks"| merger
   gh_repo -->|"PR webhooks"| reviewer

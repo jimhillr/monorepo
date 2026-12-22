@@ -125,3 +125,15 @@ it, the weekly check is off (below).
 
 - If more than one job needs Linux, put B's $5 a month to Jim.
 - When the self-hosted host exists, turn seat C on for a drill.
+
+## Amendment (2026-12-22, Jim): native Cron Triggers on Workers Paid
+
+The original Durable Object alarm scheduler existed primarily to work around
+Cloudflare Workers Free's 5-Cron-Trigger account limit. With Workers Paid
+(\$5/month, 250 Cron Triggers per account) active, Jim chose to drop the
+generic Durable Object engine, HTTP sync API, and public URL in favor of a
+**private native Cloudflare Cron Worker** (`operate/job_engine`, `workers_dev = false`,
+no `fetch` handler, `[triggers] crons` in `wrangler.toml`, JSON reports written
+to private R2 bucket `jhr-os-p1-qkefkb4y` with 30-day retention per decision 0047).
+Start with one private Cron Worker for now (Option A); split into separate
+Workers by plane or project later when isolation or secret scoping requires it.

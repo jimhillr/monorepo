@@ -1,11 +1,11 @@
-# operate/job_engine: Cloudflare Workers job engine (operate decision 0003).
-# Free plan only: no usage_model, no [limits], no Cron Triggers (uses one
-# SQLite Durable Object alarm for scheduling).
+# operate/job_engine: private Cloudflare Cron Worker for deterministic scheduled
+# jobs (operate decision 0003, simplified to native Cron Triggers on Workers Paid).
+# Zero public URL (workers_dev = false), zero Durable Objects; reports go to R2.
 
 name = "jimhillr-operate-jobs"
 main = "build/worker/shim.mjs"
 compatibility_date = "2026-11-01"
-workers_dev = true
+workers_dev = false
 preview_urls = false
 
 [build]
@@ -14,16 +14,19 @@ command = "cargo install -q worker-build --version 0.9.0 --locked && worker-buil
 [observability]
 enabled = true
 
-[vars]
-# "0" runs state = "live" jobs; jobs with state = "off" never run on alarms.
-DRY_RUN = "0"
+[triggers]
+# Native Cloudflare Cron Triggers (250/account on Workers Paid):
+# - "30 10 * * *": dependency-audit (daily OSV lockfile audit, no credentials)
+crons = ["30 10 * * *"]
 
-# One SQLite-backed Durable Object whose alarms schedule every job-engine job
-# (free on Workers Free, zero Cron Triggers used).
-[[durable_objects.bindings]]
-name = "SCHEDULER"
-class_name = "Scheduler"
+[[r2_buckets]]
+binding = "ARTIFACTS"
+bucket_name = "jhr-os-p1-qkefkb4y"
 
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Scheduler"]
+
+[[migrations]]
+tag = "v2"
+deleted_classes = ["Scheduler"]
