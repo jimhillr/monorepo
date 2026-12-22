@@ -46,10 +46,29 @@ export async function mockExpert(page: Page, { admin = false } = {}): Promise<vo
     const body =
       path === '/api/me'
         ? { sub, email: 'ana@example.com', roles: [admin ? 'admin' : 'expert'], waiting: admin ? { expert_requests: 0 } : {} }
-        : {};
+        : path === '/api/flags'
+          ? FLAGS_PAGE
+          : {};
     await route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   });
 }
+
+/** The admin's Flags page as the Worker answers it: Blue Eel's one flag, off for everyone. */
+const FLAGS_PAGE = {
+  flags: [
+    {
+      key: 'learner_sharing',
+      description: 'Learner sharing: guardians share practice with an expert or educator.',
+      choices: ['off', 'on'],
+      default: 'off',
+      on: 'on',
+      state: 'off',
+      people: [],
+    },
+  ],
+  people: [],
+  history: [],
+};
 
 /** Signs in from the left bar's Sign in, which opens the expert's home (decision 0008 item 9). */
 export async function signInAsExpert(page: Page, { admin = false } = {}): Promise<void> {

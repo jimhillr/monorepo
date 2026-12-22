@@ -1,0 +1,13 @@
+# Blue Eel's per-user flags (auth_sdk decision 0007; sparkhill
+# issues/flags-personas-4-blue-eel.md). The admin sets each one on the
+# Flags page (/flags): off for everyone, on for everyone, or
+# only for the people listed (the admin and the experts they appointed).
+# Per-learner modes are not flags: they stay setup links (decision 0004).
+# `chores personas` checks this file (PER-001) in the audit.
+
+# learner_sharing: on for someone opens /api/grants for them even while
+# LEARNER_SHARING is off for everyone (sparkhill decision 0006 item 5,
+# ../blue_eel_manage_worker/src/flags.rs); both ends of a share need it.
+[[flag]]
+key = "learner_sharing"
+description = "Learner sharing: guardians share practice with an expert or educator."

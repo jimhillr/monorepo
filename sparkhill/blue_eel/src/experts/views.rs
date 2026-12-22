@@ -4,7 +4,7 @@
 //! item 2). The pages only render what they are given, so the SSR tests
 //! below check them natively.
 
-use auth_sdk_access_ui::ui::{PeopleAndAccess, WaitingNotice};
+use auth_sdk_access_ui::ui::{FlagsAdmin, PeopleAndAccess, WaitingNotice};
 use auth_sdk_access_ui::wire;
 use dioxus::prelude::*;
 use sparkhill_tracing::letters::{LetterSet, Letters};
@@ -28,6 +28,9 @@ use crate::experts::tracings::TracingsView;
 pub enum Page {
     /// Who may use the pages: the admin only (`appoint`).
     Experts,
+    /// Blue Eel's per-user flags (`auth_sdk` decision 0007): the admin
+    /// only (`appoint`).
+    Flags,
     /// The learners who shared their practice with this expert.
     Learners,
     /// The experts' uploaded tracings, for the scorecard.
@@ -43,8 +46,9 @@ pub enum Page {
 
 impl Page {
     #[cfg(test)]
-    pub const ALL: [Page; 8] = [
+    pub const ALL: [Page; 9] = [
         Page::Experts,
+        Page::Flags,
         Page::Learners,
         Page::Tracings,
         Page::Feedback,
@@ -60,6 +64,7 @@ impl Page {
     pub fn view(self) -> View {
         match self {
             Page::Experts => View::Experts,
+            Page::Flags => View::Flags,
             Page::Learners => View::SharedLearners,
             Page::Tracings => View::Tracings,
             Page::Feedback => View::Feedback,
@@ -75,6 +80,7 @@ impl Page {
     pub fn head(self) -> Head {
         match self {
             Page::Experts => page_head::EXPERTS,
+            Page::Flags => page_head::FLAGS,
             Page::Learners => page_head::SHARED_LEARNERS,
             Page::Tracings => page_head::TRACINGS,
             Page::Feedback => page_head::FEEDBACK,
@@ -91,6 +97,7 @@ impl Page {
         use crate::Route;
         match self {
             Page::Experts => Route::Experts {},
+            Page::Flags => Route::Flags {},
             Page::Learners => Route::SharedLearners {},
             Page::Tracings => Route::Tracings {},
             Page::Feedback => Route::Feedback {},
@@ -106,6 +113,7 @@ impl Page {
     pub fn name(self) -> &'static str {
         match self {
             Page::Experts => "Experts",
+            Page::Flags => "Flags",
             Page::Learners => "Learners shared with me",
             Page::Tracings => "Tracings",
             Page::Feedback => "Feedback",
@@ -123,6 +131,9 @@ impl Page {
         match self {
             Page::Experts => {
                 "Where Blue Eel's admin appoints its domain experts, and where anyone can ask to be one."
+            }
+            Page::Flags => {
+                "Where Blue Eel's admin turns a feature on for everyone, for no one, or only for the experts listed."
             }
             Page::Learners => {
                 "Practice that learners' guardians chose to share with you, one of Blue Eel's domain experts."
@@ -142,12 +153,13 @@ impl Page {
         }
     }
 
-    /// What an expert gets at this address: the Experts page is the
-    /// admin's, so an expert who opens it sees the learners shared with
-    /// them (the server refuses them the appointments anyway).
+    /// What an expert gets at this address: the Experts and Flags pages
+    /// are the admin's, so an expert who opens one sees the learners shared
+    /// with them (the server refuses them the appointments and flags
+    /// anyway).
     #[must_use]
     pub fn for_role(self, admin: bool) -> Page {
-        if self == Page::Experts && !admin {
+        if matches!(self, Page::Experts | Page::Flags) && !admin {
             Page::Learners
         } else {
             self
@@ -228,7 +240,7 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
     let letters = try_use_context::<crate::experts::ExpertState>().map_or(own, |s| s.letters);
     rsx! {
         div { class: "manage-main",
-            if admin && page != Page::Experts {
+            if admin && !matches!(page, Page::Experts | Page::Flags) {
                 WaitingNotice { waiting }
             }
             match page {
@@ -241,6 +253,9 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
                 Page::Learners => rsx! { LearnersView { token: token.0.clone() } },
                 Page::Experts => rsx! {
                     PeopleAndAccess { url: crate::experts::api_url(wire::PATH), token: token.0.clone() }
+                },
+                Page::Flags => rsx! {
+                    FlagsAdmin { url: crate::experts::api_url(wire::flags::FLAGS_PATH), token: token.0.clone() }
                 },
             }
         }
@@ -369,6 +384,7 @@ mod tests {
             assert!(html.contains(words), "{page:?} should say {words}");
         };
         contains(Page::Experts, "People and access");
+        contains(Page::Flags, ">Flags</h1>");
         contains(Page::Sheets, "<h1>Contact sheets</h1>");
         contains(Page::Setup, "<h1>Setup links</h1>");
         contains(Page::Lab, "Practice lab");
@@ -411,6 +427,8 @@ mod tests {
     fn only_the_admin_gets_the_experts_page() {
         assert_eq!(Page::Experts.for_role(false), Page::Learners);
         assert_eq!(Page::Experts.for_role(true), Page::Experts);
+        assert_eq!(Page::Flags.for_role(false), Page::Learners);
+        assert_eq!(Page::Flags.for_role(true), Page::Flags);
         assert_eq!(Page::Lab.for_role(false), Page::Lab);
         assert!(!render_at(expert(false, 0), Page::Experts).contains("People and access"));
         assert!(!render(expert(true, 0)).contains("asking for access"));

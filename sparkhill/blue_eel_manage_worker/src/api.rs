@@ -122,6 +122,13 @@ pub enum Route {
     /// Blue Eel's browser asking first, because it calls from another
     /// origin.
     Preflight,
+    /// `GET` or `POST` [`crate::flags::FLAGS_PATH`]: the admin's Flags
+    /// section on the Experts page (`auth_sdk` decision 0007), answered by
+    /// [`crate::flags::admin`].
+    Flags,
+    /// `GET` [`auth_sdk_authz::flags::api::PATH`]: the caller's own flag
+    /// choices, signed in or not, answered by [`crate::flags::for_caller`].
+    CallerFlags,
     /// A known path with the wrong method.
     WrongMethod,
     NotFound,
@@ -140,6 +147,7 @@ impl Route {
                 | Route::Tracings
                 | Route::Guardian
                 | Route::Grants
+                | Route::Flags
         )
     }
 
@@ -155,6 +163,7 @@ impl Route {
                 | Route::Tracings
                 | Route::Guardian
                 | Route::Grants
+                | Route::Flags
         )
     }
 
@@ -170,6 +179,7 @@ impl Route {
                 | Route::Tracings
                 | Route::Guardian
                 | Route::Grants
+                | Route::Flags
         )
     }
 }
@@ -177,7 +187,7 @@ impl Route {
 /// Whether `path` is one the Worker answers rather than the static assets.
 #[must_use]
 pub fn is_api(path: &str) -> bool {
-    path.starts_with(PREFIX) || path == "/api"
+    path.starts_with(PREFIX) || path == "/api" || path == auth_sdk_authz::flags::api::PATH
 }
 
 /// Which route `method` (upper case) and `path` ask for.
@@ -192,6 +202,8 @@ pub fn route(method: &str, path: &str) -> Route {
         wire::REQUEST_PATH if read_or_write => Route::AccessRequest,
         feedback::wire::PATH if read_or_write => Route::Feedback,
         tracings::wire::PATH if read_or_write => Route::Tracings,
+        crate::flags::FLAGS_PATH if read_or_write => Route::Flags,
+        auth_sdk_authz::flags::api::PATH if read => Route::CallerFlags,
         "/api/me"
         | wire::PATH
         | wire::REQUEST_PATH
@@ -202,6 +214,8 @@ pub fn route(method: &str, path: &str) -> Route {
         | grants::GRANTS_PATH
         | programs::PROGRAMS_PATH
         | guardian::JOIN_PATH
+        | crate::flags::FLAGS_PATH
+        | auth_sdk_authz::flags::api::PATH
             if method == "OPTIONS" =>
         {
             Route::Preflight
@@ -221,6 +235,8 @@ pub fn route(method: &str, path: &str) -> Route {
         | grants::GRANTS_PATH
         | programs::PROGRAMS_PATH
         | guardian::JOIN_PATH
+        | crate::flags::FLAGS_PATH
+        | auth_sdk_authz::flags::api::PATH
         | session::SESSION_PATH => Route::WrongMethod,
         _ => Route::NotFound,
     }
@@ -260,6 +276,8 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Guardian
         | Route::Grants
         | Route::Programs
+        | Route::Flags
+        | Route::CallerFlags
         | Route::Join => {
             return ApiResponse::error(404, "no such API route");
         }
@@ -297,6 +315,8 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Guardian
         | Route::Grants
         | Route::Programs
+        | Route::Flags
+        | Route::CallerFlags
         | Route::Join => ApiResponse::error(404, "no such API route"),
     }
 }
@@ -397,6 +417,15 @@ mod tests {
         assert_eq!(route("POST", "/api/feedback"), Route::Feedback);
         assert_eq!(route("DELETE", "/api/feedback"), Route::WrongMethod);
         assert!(Route::Feedback.takes_body());
+        assert_eq!(route("GET", "/api/flags"), Route::Flags);
+        assert_eq!(route("POST", "/api/flags"), Route::Flags);
+        assert_eq!(route("DELETE", "/api/flags"), Route::WrongMethod);
+        assert_eq!(route("GET", "/v1/flags"), Route::CallerFlags);
+        assert_eq!(route("POST", "/v1/flags"), Route::WrongMethod);
+        assert_eq!(route("OPTIONS", "/v1/flags"), Route::Preflight);
+        assert!(Route::Flags.needs_user() && Route::Flags.takes_body());
+        assert!(!Route::CallerFlags.needs_user());
+        assert!(is_api("/v1/flags") && !is_api("/v1/other"));
         for r in [
             Route::Me,
             Route::Access,

@@ -1,6 +1,7 @@
 //! The JSON Blue Eel and the Worker exchange about grants (sparkhill
 //! decision 0006 item 5, rights phase 3). Nothing here is reachable while
-//! `LEARNER_SHARING` or `GUARDIAN_SIGN_UP` is off.
+//! `GUARDIAN_SIGN_UP` is off, or while `LEARNER_SHARING` is off for
+//! someone the admin hasn't turned the `learner_sharing` flag on for.
 
 use serde::{Deserialize, Serialize};
 

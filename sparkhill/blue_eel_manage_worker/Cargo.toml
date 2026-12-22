@@ -26,7 +26,7 @@ auth_sdk_token_check = { path = "../../auth_sdk/token_check" }
 # What they may do: ../authz/schema.zed, the admin's sealed grant and the
 # experts the admin appointed (sparkhill decision 0002, auth_sdk decision
 # 0002). `d1` keeps the appointments in D1; it builds nothing extra natively.
-auth_sdk_authz = { path = "../../auth_sdk/authz", features = ["levels", "d1", "seal"] }
+auth_sdk_authz = { path = "../../auth_sdk/authz", features = ["levels", "d1", "seal", "flags"] }
 # The Experts page's routes, shared by every management app.
 auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["server"] }
 # The experts' notes, in Blue Eel's own D1 database (decision 0021): typed

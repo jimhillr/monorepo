@@ -43,8 +43,10 @@ informs when they go on for everyone. Those flags need
 2. Admin, after auth_sdk is ready:
    - [Admin in the app](admin-in-app-2-blue-eel.md), after auth_sdk's
      `admin-in-app-1`.
-   - [Flags and personas](flags-personas-4-blue-eel.md), after auth_sdk
-     phases 1b to 3.
+   - [Flags and personas](flags-personas-4-blue-eel.md): the flags and
+     the admin's Flags page are built (2026-12-22), so the experts can
+     try learner sharing before it is on for everyone; the personas
+     remain.
 3. Waiting on people or on other projects. No agent can start these yet:
    - Waiting on the domain experts, who join through the app (they ask
      to join, the admin approves under **Experts**); the

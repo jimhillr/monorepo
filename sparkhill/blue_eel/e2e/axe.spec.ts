@@ -104,7 +104,11 @@ test('no serious accessibility problem on the experts\' views @req:SPRK-007 @eva
 
   await page.goto('/');
   await signInAsExpert(page, { admin: true });
-  for (const [view, heading] of [[/^Experts/, 'People and access'] as [RegExp, string], ...EXPERT_VIEWS]) {
+  for (const [view, heading] of [
+    [/^Experts/, 'People and access'] as [RegExp, string],
+    [/^Flags/, 'Flags'] as [RegExp, string],
+    ...EXPERT_VIEWS,
+  ]) {
     await goToView(page, view);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     // The (mocked, empty) lists finish loading before axe looks.

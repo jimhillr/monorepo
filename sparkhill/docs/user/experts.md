@@ -157,6 +157,26 @@ are asking for access, a note on every other page says how many.
 Today there is one level, **Domain expert**: reviews the letters and
 leaves feedback, and later sets Blue Eel's defaults.
 
+## How to turn a feature on for a few people (Flags, the admin)
+
+Only the admin has **Flags**, under **Experts** in the left bar. It turns
+a feature that is off for everyone on for the experts who should try it
+first. Today there is one flag, **learner_sharing**: sharing a learner's
+practice with an expert or educator.
+
+1. Under the flag, pick **Only the people listed**, **On for everyone** or
+   **Off for everyone**, and say why. **Only the people listed** changes
+   nothing until you add someone.
+2. To add someone, pick them from the list (you and the experts you
+   appointed), pick **on**, optionally an end date, say why, and select
+   **Give**. **Clear** takes their own choice away again.
+3. **History** lists every change, who made it and why, newest first.
+
+A share needs the feature on at both ends: for the guardian who approves
+it and for the expert who receives it. While **learner_sharing** is on
+for you, everything else about a share stays the same: a guardian of the
+learner approves it, and you upload the consent form they signed.
+
 ## How to try the experts' modes (the Practice lab)
 
 The experts' modes (the check, feedback while drawing, the lettering

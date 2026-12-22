@@ -743,6 +743,75 @@ fn status(port: u16, failures: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
+/// The retired device-sharing routes, then the flags.
+fn no_device_sharing_and_flags(
+    port: u16,
+    dir: &Path,
+    owner: &serde_json::Value,
+    failures: &mut Vec<String>,
+) -> Result<()> {
+    no_device_sharing(port, failures)?;
+    flags(port, dir, owner, failures)
+}
+
+/// Blue Eel's flags (`auth_sdk` decision 0007, src/flags.rs): only the
+/// admin opens the Flags page, `/v1/flags` gives a signed-out caller
+/// the defaults and is never kept by a shared cache, and the admin turning
+/// `learner_sharing` on for an expert reaches only that expert.
+fn flags(
+    port: u16,
+    dir: &Path,
+    owner: &serde_json::Value,
+    failures: &mut Vec<String>,
+) -> Result<()> {
+    let admin = adult(dir, owner, "auth0|owner", None)?;
+    let expert = adult(dir, owner, "auth0|expert", None)?;
+    let parent = adult(dir, owner, "auth0|parent", None)?;
+    for (name, headers, want) in [
+        ("admin", &admin, 200),
+        ("expert", &expert, 403),
+        ("parent", &parent, 403),
+        ("no token", &Vec::new(), 401),
+    ] {
+        let (status, body) = request(port, "GET", "/api/flags", headers)?;
+        if status != want || (want == 200 && !body.contains("learner_sharing")) {
+            failures.push(format!(
+                "/api/flags as {name}: got {status} '{body}', want {want}"
+            ));
+        }
+    }
+    let off = r#"{"flags":{"learner_sharing":"off"},"persona":null}"#;
+    let raw = raw_answer(port, "/v1/flags")?;
+    if !raw.contains(off)
+        || !raw
+            .to_ascii_lowercase()
+            .contains("cache-control: private, no-store")
+    {
+        failures.push(format!(
+            "/v1/flags signed out: want the defaults, private, in\n{raw}"
+        ));
+    }
+    let set = r#"{"action":"set_for","sub":"auth0|expert","flag":"learner_sharing","choice":"on","why":"trying sharing","ends_at":null}"#;
+    let (status, body) = send(port, "POST", "/api/flags", &admin, set)?;
+    if status != 200 {
+        failures.push(format!(
+            "admin sets the expert's flag: got {status} '{body}'"
+        ));
+    }
+    for (name, headers, want) in [
+        ("expert", &expert, r#""learner_sharing":"on""#),
+        ("parent", &parent, r#""learner_sharing":"off""#),
+    ] {
+        let (status, body) = request(port, "GET", "/v1/flags", headers)?;
+        if status != 200 || !body.contains(want) {
+            failures.push(format!(
+                "/v1/flags as {name}: got {status} '{body}', want {want}"
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// The whole answer to `GET path`, headers included.
 fn raw_answer(port: u16, path: &str) -> Result<String> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
@@ -759,7 +828,6 @@ fn raw_answer(port: u16, path: &str) -> Result<String> {
 fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
     let dir = std::env::temp_dir().join(format!("blue-eel-manage-e2e-{}", std::process::id()));
     std::fs::create_dir_all(&dir)?;
-
     let tenant = make_key(&dir, "tenant", "k1")?;
     // Signed by a key the tenant doesn't publish, under a published key ID.
     make_key(&dir, "forger", "k1")?;
@@ -854,7 +922,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
     feedback(port, &dir, &owner, &mut failures)?;
     let accept = guardians(port, &dir, &owner, &mut failures)?;
     wrong_codes(port, &dir, &owner, &accept, &mut failures)?;
-    no_device_sharing(port, &mut failures)?;
+    no_device_sharing_and_flags(port, &dir, &owner, &mut failures)?;
     status(port, &mut failures)?;
     assert!(
         failures.is_empty(),

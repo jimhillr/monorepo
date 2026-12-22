@@ -23,8 +23,11 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 # The status paths (deploy decision 0002, src/status.rs) run the Worker
 # too, so the single-page fallback never answers them with a page.
+# /v1/flags is each person's flag choices (auth_sdk decision 0007, rule
+# API-009, src/flags.rs).
 run_worker_first = [
   "/api/*",
+  "/v1/flags",
   "/livez",
   "/livez/*",
   "/readyz",
@@ -51,7 +54,9 @@ AUTH0_AUDIENCE = "https://jimhillr-blue-eel-manage.pages.dev/api"
 # which needs verifiable parental consent (COPPA): a consent form the
 # guardian signs (Jim, 2026-12-21). The lawyer review (HUM-EQXE) is
 # pending, not blocking. While off, /api/grants answers 503 and nothing
-# about a learner is shared.
+# about a learner is shared, except for the people the admin turned the
+# learner_sharing flag on for (../authz/flags.toml, src/flags.rs), so the
+# experts can try sharing before it is on for everyone.
 # LEARNER_ORIGINS are the only sites whose browsers may call this Worker:
 # sessions, grants, guardian mode (sparkhill decision 0006
 # item 13) and the experts' pages (standards decision 0044). Blue Eel's

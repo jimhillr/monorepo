@@ -31,8 +31,10 @@
 //! accepted the expert agreement; the admin never receives one. Each
 //! time a grantee opens a learner is a row in the learner's history.
 //!
-//! The Worker answers 503 unless both `LEARNER_SHARING` and
-//! `GUARDIAN_SIGN_UP` are on ([`route::answer_grants`]). A learner's
+//! The Worker answers 503 unless `GUARDIAN_SIGN_UP` is on and sharing is
+//! on for the caller: `LEARNER_SHARING` is on, or the admin turned the
+//! `learner_sharing` flag on for them ([`crate::flags::sharing_on`],
+//! [`route::answer_grants`]). A learner's
 //! grants join the guardian's Data page, the delete batch and the restore
 //! replay ([`for_data`], [`delete_for_learner`], [`delete_left`],
 //! [`delete_held`], `restore/replay-deletes.sql`).

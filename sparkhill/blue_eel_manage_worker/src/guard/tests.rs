@@ -68,6 +68,8 @@ fn every_route_that_reads_a_token_is_limited_and_no_other() {
         Route::Guardian,
         Route::Grants,
         Route::LearnerSession,
+        Route::Flags,
+        Route::CallerFlags,
     ] {
         assert!(signed_in(route), "{route:?}");
     }

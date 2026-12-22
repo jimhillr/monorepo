@@ -222,7 +222,7 @@ impl Actor {
             Actor::Admin { .. } => vec![
                 Section {
                     title: "Admin",
-                    views: vec![View::Experts],
+                    views: vec![View::Experts, View::Flags],
                 },
                 expert,
             ],
@@ -258,6 +258,8 @@ pub enum View {
     /// The admin's page that appoints the experts (also where an expert
     /// signs in).
     Experts,
+    /// The admin's per-user flags (auth_sdk decision 0007).
+    Flags,
     /// What an account adds (sparkhill decision 0008 item 9).
     GrownUps,
     SignIn,
@@ -295,12 +297,13 @@ impl View {
 
     /// Every view, for the tests that check each has words and a route.
     #[cfg(test)]
-    pub const ALL: [View; 20] = [
+    pub const ALL: [View; 21] = [
         View::Letter,
         View::Word,
         View::Capital,
         View::Settings,
         View::Experts,
+        View::Flags,
         View::GrownUps,
         View::SignIn,
         View::Welcome,
@@ -326,6 +329,7 @@ impl View {
             View::Capital => Route::Capital {},
             View::Settings => Route::PracticeSettings {},
             View::Experts => Route::Experts {},
+            View::Flags => Route::Flags {},
             View::GrownUps => Route::GrownUps {},
             View::SignIn => Route::SignIn {},
             View::Welcome => Route::Welcome {},
@@ -353,6 +357,7 @@ impl View {
             View::Capital => "Capital Practice",
             View::Settings => "Practice settings",
             View::Experts => "Experts",
+            View::Flags => "Flags",
             View::GrownUps => "What an account adds",
             View::SignIn => "Sign in",
             View::Welcome => "Add a role",
@@ -380,6 +385,7 @@ impl View {
             View::Capital => "Practice writing capital letters",
             View::Settings => "Who is practicing, what and how",
             View::Experts => "Appoint Blue Eel's domain experts",
+            View::Flags => "Turn features on for everyone or a few",
             View::GrownUps => "For parents, educators and experts",
             View::SignIn => "One sign-in, or a free account, for every grown-up",
             View::Welcome => "Guardian, educator or expert: pick what brings you here",
@@ -473,10 +479,10 @@ mod tests {
         assert_eq!(Actor::pick(&open, Some("Guardian")), Actor::Guardian);
         assert_eq!(Actor::pick(&open, Some("Learner")).role(), "Admin");
         let admin = Actor::pick(&open, None);
-        assert_eq!(views(&admin)[0], View::Experts);
+        assert_eq!(views(&admin)[..2], [View::Experts, View::Flags]);
         assert_eq!(admin.first_route(), Route::Experts {});
         // Then every expert view, and no practice or settings.
-        assert_eq!(views(&admin)[1..], View::EXPERT);
+        assert_eq!(views(&admin)[2..], View::EXPERT);
         assert!(!views(&admin).contains(&View::Settings));
         assert_eq!(
             views(&Actor::Guardian),
@@ -567,6 +573,7 @@ mod tests {
         // (decision 0007 item 3), and no expert gets the admin's Experts.
         assert!(!views(&expert).contains(&View::Settings));
         assert!(!views(&expert).contains(&View::Experts));
+        assert!(!views(&expert).contains(&View::Flags));
         assert_eq!(expert.first_route(), Route::SharedLearners {});
         assert_eq!(Actor::Guest.first_route(), Route::Letter {});
     }

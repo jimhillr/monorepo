@@ -132,7 +132,19 @@ path = "/api/grants"
 methods = ["GET", "POST", "OPTIONS"]
 access = "auth0"
 data = "personal"
-notes = "Guardian-approved grants (src/grants.rs, sparkhill decision 0006 item 5, rights phase 3). 503 unless LEARNER_SHARING and GUARDIAN_SIGN_UP are both on. Only from LEARNER_ORIGINS (CORS), with an adult's token and a verified email, behind the signed-in per-IP limit. A guardian shares one of their learners, makes a share link, or approves, declines, renews or ends; Blue Eel's Share panel only asks, during the guardian's live learner session, by the learner's ID; an appointed expert past the agreement, or an educator, makes a follow link, accepts a share link, opens a held learner (in the history) and uploads the signed consent form that makes a grant live. Anyone else's grant answers the same 404 as none. Replaces decision 0005's device-keyed /api/learner/grants, /api/learner/tracings and /api/learners, retired on 2026-12-22."
+notes = "Guardian-approved grants (src/grants.rs, sparkhill decision 0006 item 5, rights phase 3). 503 unless GUARDIAN_SIGN_UP is on and sharing is on for the caller: LEARNER_SHARING is on, or the admin turned the learner_sharing flag on for them (SPK-T26). Only from LEARNER_ORIGINS (CORS), with an adult's token and a verified email, behind the signed-in per-IP limit. A guardian shares one of their learners, makes a share link, or approves, declines, renews or ends; Blue Eel's Share panel only asks, during the guardian's live learner session, by the learner's ID; an appointed expert past the agreement, or an educator, makes a follow link, accepts a share link, opens a held learner (in the history) and uploads the signed consent form that makes a grant live. Anyone else's grant answers the same 404 as none. Replaces decision 0005's device-keyed /api/learner/grants, /api/learner/tracings and /api/learners, retired on 2026-12-22."
+[[surface.endpoint]]
+path = "/api/flags"
+methods = ["GET", "POST", "OPTIONS"]
+access = "auth0"
+data = "personal"
+notes = "Blue Eel's Flags page (src/flags.rs, auth_sdk decision 0007): the admin only (appoint), everyone else gets a 403 before the body is read. Lists each flag, its state for everyone, the people with their own choice (by email, never a typed ID) and the history; POST sets a state, gives the admin or an appointed expert their own choice, or clears it, each with a reason, in the append-only, hash-chained blue_eel_flag_history."
+[[surface.endpoint]]
+path = "/v1/flags"
+methods = ["GET", "OPTIONS"]
+access = "public"
+data = "personal"
+notes = "The caller's own flag choices (src/flags.rs, rule API-009): theirs with a token that passes, the defaults with none or one that fails, so it never says anything about anyone else. Only from LEARNER_ORIGINS (CORS), behind the signed-in per-IP limit, Cache-Control: private, no-store."
 [[surface.endpoint]]
 path = "/api/programs"
 methods = ["GET", "POST", "OPTIONS"]
@@ -352,5 +364,13 @@ id = "SPK-T23"
 stride = "elevation-of-privilege"
 what = "Someone sets or reads a learner's program who shouldn't (sparkhill decision 0002 item 7, decision 0006 items 5 and 10): an educator whose grant ended, lacks the programs scope or never existed, a guardian using another adult's program, or a stranger changing someone's program; or a practice link names a teacher or a learner."
 mitigation = "/api/programs checks, on every call, that the caller is a confirmed adult with a verified email, that a program they change, remove or set is their own, and that they may set the learner's program: one of the learner's guardians, or an educator named by a live (unexpired) educator grant that carries the programs scope, which a guardian approved and confirmed with a signed form (SPK-T22). Anyone else gets the same 404 as for a learner or program that doesn't exist, and a paused learner's program doesn't change. The programs page lists only learners the caller guards or holds such a grant for. A program names no learner; a learner's program is on their Data page with who set it (another adult only as another guardian or an educator), goes with the learner, the program and the account that made it in one batch, and the restore replay deletes it again. History rows hold a program's ID, never its name. Practice links carry only the letters, words and technique. Tests: blue_eel_manage_worker/src/programs/tests.rs, blue_eel/src/components/my_class/tests.rs, e2e/journey-educator.spec.ts."
+surface = "api"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T26"
+stride = "elevation-of-privilege"
+what = "Someone turns learner sharing on for themselves, or for a guardian, before Jim turns it on for everyone (auth_sdk decision 0007): a guardian or expert setting the learner_sharing flag, the admin giving it to a guardian by a typed ID, a shared cache serving one person's /v1/flags to another, or a flag store outage opening sharing."
+mitigation = "Only the admin (appoint) reads or changes flags: /api/flags answers 403 before the body is read for anyone else, and the admin can give someone their own choice only by picking them from the admin and the appointed experts (auth_sdk_access_ui PICK_FROM_LIST), never by a typed ID; every change needs a reason and is in the append-only, hash-chained history. A flag only opens /api/grants for that person; everything else about sharing is unchanged (a guardian of the learner approves, the signed consent form, SPK-T22). A store error, an expired setting or an undeclared flag leaves the default, off, so an outage closes sharing. /v1/flags answers only the caller's own choices, Cache-Control: private, no-store. Tests: blue_eel_manage_worker/src/flags/tests.rs, tests/e2e.rs (flags)."
 surface = "api"
 covers = ["cloudflare-d1"]

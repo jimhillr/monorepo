@@ -25,6 +25,7 @@ pub mod account;
 pub mod api;
 pub mod asks;
 pub mod feedback;
+pub mod flags;
 pub mod grants;
 pub mod guard;
 pub mod guardians;
@@ -37,8 +38,9 @@ pub mod tracings;
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
-    use crate::{access, api, grants, guard, guardians, programs, sessions, status};
+    use crate::{access, api, flags, grants, guard, guardians, programs, sessions, status};
     use auth_sdk_authz::access::{Access, D1Store};
+    use auth_sdk_authz::flags::D1FlagStore;
     use auth_sdk_token_check::{Policy, Rejection, User};
     use product_db::ProductDb;
     use worker::{Context, Env, Headers, Request, Response, Result, event};
@@ -80,6 +82,9 @@ mod worker_glue {
         }
         if route == api::Route::Join {
             return join_call(req, &env, ip.as_deref()).await;
+        }
+        if matches!(route, api::Route::Flags | api::Route::CallerFlags) {
+            return flags_call(req, &env, route, &method).await;
         }
         if route == api::Route::Preflight {
             return preflight(&req, &env);
@@ -298,12 +303,29 @@ mod worker_glue {
         {
             return Ok(refused);
         }
-        let on = switch(env, "LEARNER_SHARING") && switch(env, "GUARDIAN_SIGN_UP");
-        let user = if on {
+        // On for everyone by the switch, or for this adult by the
+        // learner_sharing flag the admin set (src/flags.rs). Without
+        // either, the same 503 as before, and the token is never kept.
+        let guardians_on = switch(env, "GUARDIAN_SIGN_UP");
+        let checked = if guardians_on {
             check(&req, env).await
         } else {
             Err(Rejection::NoToken)
         };
+        let on = match &checked {
+            Ok(user) => {
+                guardians_on
+                    && flags::sharing_on(
+                        switch(env, "LEARNER_SHARING"),
+                        flag_store(env).as_ref(),
+                        &user.sub,
+                        worker::Date::now().as_millis() / 1000,
+                    )
+                    .await
+            }
+            Err(_) => guardians_on && switch(env, "LEARNER_SHARING"),
+        };
+        let user = if on { checked } else { Err(Rejection::NoToken) };
         if let Err(rejection) = &user
             && on
         {
@@ -343,6 +365,63 @@ mod worker_glue {
         )
         .await;
         respond(answer, &headers)
+    }
+
+    /// The admin's Flags section (`/api/flags`) and anyone's own choices
+    /// (`GET /v1/flags`), `auth_sdk` decision 0007. From Blue Eel, with the
+    /// CORS headers. `/v1/flags` answers the defaults to a caller with no
+    /// token or one that fails, and is never kept by a shared cache.
+    async fn flags_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(&req)
+            && let Some(refused) = cors(&req, env, &headers)?
+        {
+            return Ok(refused);
+        }
+        let now = worker::Date::now().as_millis() / 1000;
+        let store = flag_store(env);
+        if route == api::Route::CallerFlags {
+            let sub = if req.headers().has("authorization").unwrap_or(false) {
+                check(&req, env).await.ok().map(|u| u.sub)
+            } else {
+                None
+            };
+            let answer = flags::for_caller(store.as_ref(), sub.as_deref(), now).await;
+            let response = respond(answer, &headers)?;
+            for (name, value) in auth_sdk_authz::flags::api::HEADERS {
+                response.headers().set(name, value)?;
+            }
+            return Ok(response);
+        }
+        let user = match check(&req, env).await {
+            Ok(user) => user,
+            Err(rejection) => {
+                worker::console_log!("refused the flags route: {}", rejection.reason());
+                return respond(api::ApiResponse::refused(rejection), &headers);
+            }
+        };
+        let body = if method == "POST" {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let Some(access) = load(env) else {
+            return respond(api::ApiResponse::error(503, api::UNREADABLE), &headers);
+        };
+        let answer = flags::admin(&access, store.as_ref(), &user.sub, method, &body, now).await;
+        respond(answer, &headers)
+    }
+
+    /// Blue Eel's flags on the `DB` binding, `None` when it is missing.
+    fn flag_store(env: &Env) -> Option<auth_sdk_authz::flags::FlagService<D1FlagStore>> {
+        let db = env.d1("DB").ok()?;
+        let store = D1FlagStore::new(db, access::TENANT).ok()?;
+        flags::service(store)
     }
 
     /// Programs (sparkhill decision 0002 item 7): a signed-in educator's

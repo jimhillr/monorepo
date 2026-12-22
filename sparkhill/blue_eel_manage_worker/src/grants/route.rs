@@ -1,5 +1,6 @@
 //! The grants route's gates, before [`super::handle`]: the
-//! `LEARNER_SHARING` and `GUARDIAN_SIGN_UP` switches, the token, the
+//! `GUARDIAN_SIGN_UP` switch and whether sharing is on for the caller
+//! (`LEARNER_SHARING`, or their `learner_sharing` flag), the token, the
 //! access list and the database. Kept here so `api.rs` only names them.
 
 use auth_sdk_authz::access::{Access, AccessStore};

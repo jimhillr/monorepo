@@ -47,12 +47,12 @@ test('an expert gets their own views and starts on the learners shared with them
   await expect(page).toHaveURL(/\/shared-learners$/);
 });
 
-test('the admin gets Experts above every expert view', async ({ page }) => {
+test('the admin gets Experts and Flags above every expert view', async ({ page }) => {
   await page.goto('/');
   await signInAsExpert(page, { admin: true });
   await expect(page).toHaveURL(/\/experts$/);
   await expect(page.getByRole('heading', { name: 'People and access' })).toBeVisible();
-  expect(await viewNames(page)).toEqual(['Experts', ...EXPERT_VIEWS, 'Privacy', 'Sign out']);
+  expect(await viewNames(page)).toEqual(['Experts', 'Flags', ...EXPERT_VIEWS, 'Privacy', 'Sign out']);
 });
 
 test('a guest no longer sees the experts\' modes, and an expert finds them in the Practice lab @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
@@ -129,7 +129,7 @@ for (const width of [390, 1280]) {
     test('every expert view fits the screen, and its selects are big enough to tap', async ({ page }) => {
       await page.goto('/');
       await signInAsExpert(page, { admin: true });
-      for (const view of ['Experts', ...EXPERT_VIEWS]) {
+      for (const view of ['Experts', 'Flags', ...EXPERT_VIEWS]) {
         await goToView(page, new RegExp(`^${view}`));
         // The view draws its heading, or says the (mocked, empty) server failed.
         const main = page.getByRole('main').first();

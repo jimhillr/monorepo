@@ -31,6 +31,18 @@ sources = []
 notes = "Sign-in pass, the admin only: the Experts page."
 
 [[endpoint]]
+path = "/api/flags"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, the admin only: the Flags page, Blue Eel's per-user flags (auth_sdk decision 0007)."
+
+[[endpoint]]
+path = "/v1/flags"
+access = "flags"
+sources = []
+notes = "The caller's own flag choices for Blue Eel's pages (auth_sdk decision 0007 item 2): theirs with a sign-in token, the defaults without one. Only Blue Eel's origins (CORS); private, no-store."
+
+[[endpoint]]
 path = "/api/access/request"
 access = "site-only"
 sources = []

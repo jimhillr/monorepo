@@ -7,6 +7,11 @@ use super::views::Page;
 use dioxus::prelude::*;
 
 #[component]
+pub fn Flags() -> Element {
+    rsx! { ExpertsAt { page: Page::Flags } }
+}
+
+#[component]
 pub fn SharedLearners() -> Element {
     rsx! { ExpertsAt { page: Page::Learners } }
 }

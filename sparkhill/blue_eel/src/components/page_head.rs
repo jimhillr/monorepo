@@ -104,6 +104,10 @@ pub const SETUP_LINKS: Head = Head {
     title: "Setup links · Blue Eel experts",
     description: "For a Blue Eel expert: pick how Blue Eel checks and shows letters, then share a link and QR code that sets it for a learner.",
 };
+pub const FLAGS: Head = Head {
+    title: "Flags · Blue Eel experts",
+    description: "For Blue Eel's admin: turn a feature on for everyone, for no one, or only for the experts listed, with a reason for each change.",
+};
 pub const PRACTICE_LAB: Head = Head {
     title: "Practice lab · Blue Eel experts",
     description: "For a Blue Eel expert: try the tracing check, live feedback, lettering versions and other modes on this device.",
@@ -129,7 +133,7 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 25] = [
+    const ALL: [Head; 26] = [
         DATA,
         MY_CLASS,
         SHARED_LEARNERS,
@@ -139,6 +143,7 @@ mod tests {
         CONTACT_SHEETS,
         SETUP_LINKS,
         PRACTICE_LAB,
+        FLAGS,
         SETTINGS,
         SIGN_IN,
         WELCOME,
