@@ -270,8 +270,8 @@ net is, including when the net is close to zero.
   come shows its kickoff time, the betting line when nflverse has one,
   our win chance, who shows it (with where that comes from: the date we
   checked it and a link, or the Sunday afternoon rule), and how much it
-  matters to the fan's team on the Super Bowl goal, the team's own game
-  marked. The section names its sources and build time and says when the
+  matters to the fan's team on the goal tab picked in the guide (the
+  Super Bowl until the fan picks another), the team's own game marked. The section names its sources and build time and says when the
   guide is more than 26 hours old. It reads only `rooting.json`, so the
   guide's first paint doesn't grow.
 

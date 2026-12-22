@@ -328,6 +328,16 @@ impl Rooting {
         }
         goals
     }
+
+    /// `goal` when this guide offers it ([`Rooting::goals`]), or the Super
+    /// Bowl goal: the tab a goal picked on another guide or week shows here.
+    pub fn offered(&self, goal: Goal) -> Goal {
+        if self.goals().contains(&goal) {
+            goal
+        } else {
+            Goal::default()
+        }
+    }
 }
 
 impl Record {
@@ -790,6 +800,10 @@ mod tests {
         later.round = Some("divisional".to_string());
         assert_eq!(later.when(), "Divisional round, 2020 season");
         assert_eq!(later.goals(), vec![Goal::SuperBowl]);
+        // A goal picked earlier shows here only while it is still offered.
+        assert_eq!(r.offered(Goal::NfcNorth), Goal::NfcNorth);
+        assert_eq!(r.offered(Goal::Playoffs), Goal::SuperBowl);
+        assert_eq!(later.offered(Goal::NfcNorth), Goal::SuperBowl);
         // Knocked out: in the playoffs, but no Super Bowl chance left.
         later.focus.odds.champion = 0.0;
         assert!(later.eliminated());

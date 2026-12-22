@@ -151,6 +151,11 @@ fn App() -> Element {
             remove_prerender();
         }
     });
+    // The goal tab the fan picked in the guide. It lives here, not in the
+    // guide, so the week ahead follows it and it outlasts a trip to
+    // another place in the menu (BEAR-018). A goal a guide doesn't offer
+    // falls back to the Super Bowl there (`Rooting::offered`).
+    let goal = use_signal(Goal::default);
     // Live scores from the live Worker (BEAR-015), polled at the interval
     // the file names, only while the tab is visible and the fan is online.
     let live_feed = use_signal(|| None::<live::Feed>);
@@ -210,13 +215,13 @@ fn App() -> Element {
                     p { class: "status error", "Couldn't load this week's rooting guide. {e}" }
                 },
                 Some(Ok(r)) if place == Place::Schedule => rsx! {
-                    week_ahead::WeekAhead { key: "{r.team}", rooting: r.clone(), line: current_arm().line() }
+                    week_ahead::WeekAhead { key: "{r.team}", goal: r.offered(goal()), rooting: r.clone(), line: current_arm().line() }
                 },
                 Some(Ok(r)) if place == Place::Watch => rsx! {
                     watch_view::WatchView { key: "{r.team}", prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
                 },
                 Some(Ok(r)) => {
-                    rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, live_feed, clock, weeks: weeks.clone(), showing, stale: stale.clone() } }
+                    rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, goal, live_feed, clock, weeks: weeks.clone(), showing, stale: stale.clone() } }
                 }
             };
             // Only the rooting guide has a footer for the note: elsewhere
@@ -233,7 +238,7 @@ fn App() -> Element {
             let label = week.label();
             let guide = match &*past.read() {
                 Some(Some((loaded, Ok(r)))) if *loaded == week => {
-                    rsx! { Guide { key: "{r.team}-{label}", rooting: r.clone(), archived: true, prefs, live_feed, clock, weeks: weeks.clone(), showing } }
+                    rsx! { Guide { key: "{r.team}-{label}", rooting: r.clone(), archived: true, prefs, goal, live_feed, clock, weeks: weeks.clone(), showing } }
                 }
                 Some(Some((loaded, Err(e)))) if *loaded == week => rsx! {
                     p { class: "status error", "Couldn't load the guide for {label}. {e}" }
@@ -660,6 +665,8 @@ fn Guide(
     rooting: Rooting,
     archived: bool,
     prefs: watch_view::Prefs,
+    /// The goal tab picked, shared with the week ahead (`App`).
+    goal: Signal<Goal>,
     live_feed: Signal<Option<live::Feed>>,
     clock: Signal<f64>,
     /// The archive's past weeks, newest first, for the picker beside the
@@ -671,12 +678,12 @@ fn Guide(
     #[props(default)]
     stale: Option<String>,
 ) -> Element {
-    let mut goal = use_signal(Goal::default);
+    let mut goal = goal;
+    // A goal this guide doesn't offer, such as NFC North picked on the
+    // Lions' guide and kept on the Bills', shows the Super Bowl instead.
+    let goal_now = rooting.offered(goal());
     let nfc_north = rooting.nfc_north_team();
-    let goal_now = match goal() {
-        Goal::NfcNorth if !nfc_north => Goal::default(),
-        goal => goal,
-    };
+    let offered = rooting.goals();
     let nick = teams::nickname(&rooting.team).to_string();
     let arm = use_hook(current_arm);
     // One exposure per arm, week and tab in each visit.
@@ -686,7 +693,13 @@ fn Guide(
     let week_now = rooting.week.filter(|_| !archived);
     let team_now = rooting.team.clone();
     use_effect(move || {
+        // The tab on screen, not one picked on a guide that offered more.
         let goal = goal();
+        let goal = if offered.contains(&goal) {
+            goal
+        } else {
+            Goal::default()
+        };
         // Only with `measurement` consent, which Do Not Track and Global
         // Privacy Control count as refused (design_system decision 0001).
         let measured = consent_given(ConsentPurpose::Measurement, CONSENT_HASH);

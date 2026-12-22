@@ -91,8 +91,8 @@ put garbled text on the page fans see at `/help`.
   `/money`, DNT/GPC turning off the ranking event, and notes kept out of
   the public feedback export.
 - "Your choice resets to Bears Super Bowl when you reload" is true today;
-  [week-ahead-follows-the-goal-tab](../../issues/week-ahead-follows-the-goal-tab.md)
-  may change it, and should update the guide.
+  week-ahead-follows-the-goal-tab (done 2026-12-21) kept that and added
+  that the choice follows you to the Schedule, which the guide now says.
 - The Turnstile pass is described as 15 minutes in two places; the code
   takes the pass's lifetime from the live service, so keep the guide in
   step if that changes.

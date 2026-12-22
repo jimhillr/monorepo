@@ -173,11 +173,10 @@ pub fn tv_source(tv: Option<&Tv>) -> Option<(String, Option<String>)> {
     }
 }
 
-/// How much the game matters to `team` on the Super Bowl goal (the
-/// guide's default), at the page's "doesn't matter" `line`: the pick and
-/// its swing, or why there is none.
-pub fn matters_label(game: &Game, line: f64) -> (String, bool) {
-    let goal = Goal::SuperBowl;
+/// How much the game matters to `team` on `goal`, the guide's goal tab,
+/// at the page's "doesn't matter" `line`: the pick and its swing, or why
+/// there is none.
+pub fn matters_label(game: &Game, goal: Goal, line: f64) -> (String, bool) {
     let (root, tier) = goal.verdict(game, line);
     let swing = goal.swing(game);
     match root {
@@ -207,6 +206,8 @@ pub fn is_stale(built_ms: f64, now_ms: f64) -> bool {
 #[component]
 pub fn WeekAhead(
     rooting: Rooting,
+    /// The goal tab picked in the guide, one this guide offers (`App`).
+    goal: Goal,
     /// The page's "doesn't matter" line for this browser's A/B arm.
     line: f64,
 ) -> Element {
@@ -231,7 +232,7 @@ pub fn WeekAhead(
                     for row in list {
                         match row {
                             Row::Upcoming(game) => rsx! {
-                                WeekGame { key: "{game.id}", game: game.clone(), team: rooting.team.clone(), line }
+                                WeekGame { key: "{game.id}", game: game.clone(), team: rooting.team.clone(), goal, line }
                             },
                             Row::Final(game) => rsx! {
                                 FinalGame { key: "{game.id}", game: game.clone(), team: rooting.team.clone() }
@@ -254,7 +255,7 @@ pub fn WeekAhead(
 
 /// One game of the week.
 #[component]
-fn WeekGame(game: Game, team: String, line: f64) -> Element {
+fn WeekGame(game: Game, team: String, goal: Goal, line: f64) -> Element {
     let away = teams::nickname(&game.away);
     let home = teams::nickname(&game.home);
     let own = game.away == team || game.home == team;
@@ -262,7 +263,7 @@ fn WeekGame(game: Game, team: String, line: f64) -> Element {
     let chance = chance_label(&game);
     let tv = tv_label(game.tv.as_ref());
     let source = tv_source(game.tv.as_ref());
-    let (matters, pick) = matters_label(&game, line);
+    let (matters, pick) = matters_label(&game, goal, line);
     rsx! {
         li { class: if own { "week-game own" } else { "week-game" }, "data-game": "{game.id}",
             span { class: "ds-num week-time", "{time_label(&game)}" }
@@ -422,14 +423,21 @@ mod tests {
     }
 
     #[test]
-    fn matters_follows_the_guides_verdict() {
+    fn matters_follows_the_guides_verdict_for_each_goal() {
         let rooting = sample();
-        for game in &rooting.games {
-            let (label, pick) = matters_label(game, bear_down_core::NEGLIGIBLE_SWING);
-            assert_eq!(pick, game.champion.root_for.is_some(), "{}", game.id);
-            if let Some(team) = &game.champion.root_for {
-                assert!(label.contains(teams::nickname(team)), "{label}");
-                assert!(label.ends_with("Super Bowl odds"), "{label}");
+        let line = bear_down_core::NEGLIGIBLE_SWING;
+        for goal in [Goal::SuperBowl, Goal::Playoffs, Goal::NfcNorth] {
+            for game in &rooting.games {
+                let (label, pick) = matters_label(game, goal, line);
+                let (root, _) = goal.verdict(game, line);
+                assert_eq!(pick, root.is_some(), "{goal:?} {}", game.id);
+                match root {
+                    Some(team) => {
+                        assert!(label.contains(teams::nickname(&team)), "{label}");
+                        assert!(label.ends_with(goal.odds_label()), "{label}");
+                    }
+                    None => assert!(!label.contains(" odds"), "{label}"),
+                }
             }
         }
     }

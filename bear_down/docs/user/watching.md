@@ -66,8 +66,9 @@ day, so you don't need another site to follow your week.
   league's Sunday afternoon rule. Week 18 and playoff channels say
   "not set yet" until the league sets them, and a game missing from our
   channel list says "not listed".
-- The pill says what the game means for your team's Super Bowl odds:
-  who to root for and by how much, or that it doesn't matter. Your
+- The pill says what the game means for your team on the goal you
+  picked under **Picks** (Super Bowl odds until you pick another): who
+  to root for and by how much, or that it doesn't matter. Your
   team's own game has a colored edge.
 - The small print names the sources (nflverse for the schedule and
   lines; the win chances and picks are ours) and when the page was

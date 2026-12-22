@@ -154,3 +154,44 @@ test(
     await expect(section(page).locator('li.week-game:not(.final) .week-matters')).toHaveCount(sample.games.length - 2);
   },
 );
+
+test(
+  'the week ahead follows the goal tab picked in the guide',
+  { tag: ['@req:BEAR-018'] },
+  async ({ page }) => {
+    await serve(page, weekAhead());
+    await page.goto('/?arm=a');
+    const menu = page.getByRole('navigation', { name: 'Site menu' });
+    const picks = section(page).locator('.week-matters.pick');
+    const pill = (id: string) => section(page).locator(`li[data-game="${id}"] .week-matters`);
+    const schedule = () => menu.getByRole('link', { name: 'Schedule' }).click();
+    const guide = () => menu.getByRole('link', { name: 'Picks' }).click();
+
+    // The Super Bowl goal until the fan picks another.
+    await schedule();
+    await expect(pill('2026_12_SEA_SF')).toContainText('Seahawks');
+    for (const each of await picks.all()) await expect(each).toContainText(/Super Bowl odds$/);
+
+    // Make the playoffs in the guide: the schedule ranks nothing, but its
+    // pills now say what each game means for the playoffs.
+    await guide();
+    await page.getByRole('button', { name: 'Make the playoffs' }).click();
+    await schedule();
+    await expect(pill('2026_12_SEA_SF')).toContainText('49ers');
+    await expect(pill('2026_12_KC_BUF')).not.toContainText('Chiefs');
+    await expect(picks).not.toHaveCount(0);
+    for (const each of await picks.all()) await expect(each).toContainText(/playoff odds$/);
+
+    // The NFC North goal, offered on the Bears' guide.
+    await guide();
+    await expect(page.getByRole('button', { name: 'Make the playoffs' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'NFC North' }).click();
+    await schedule();
+    await expect(pill('2026_12_NYG_IND')).toContainText(/Colts.*NFC North odds$/);
+    for (const each of await picks.all()) await expect(each).toContainText(/NFC North odds$/);
+
+    // The guide still shows the tab the fan picked.
+    await guide();
+    await expect(page.getByRole('button', { name: 'NFC North' })).toHaveAttribute('aria-pressed', 'true');
+  },
+);
