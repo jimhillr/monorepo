@@ -64,6 +64,7 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0051](0051-no-automatic-sign-in-redirect.md) | Never redirect to sign-in on its own; every app has a landing page with a Sign in button | Accepted |
 | [0052](0052-search-presence-and-reputation.md) | Watch search presence and site reputation with Search Console, Bing Webmaster Tools and a daily job | Proposed |
 | [0053](0053-e2e-ui-testing.md) | Keep Playwright for what needs a browser, test the rest in Rust; one browser matrix and shared config; rustwright on Hold | Proposed |
+| [0054](0054-one-file-per-requirement.md) | One file per requirement, `<project>/docs/requirements/<ID>.md`, moved by a checked split | Proposed |
 | [0031](0031-jimhillr-com.md) | Every web app lands on a jimhillr.com subdomain, with DNS on a free Cloudflare zone | Accepted |
 | 0023 | Observability: moved before merging to the operate domain as its [decision 0002](../../../operate/docs/decisions/0002-observability.md) | Moved |
 | 0032 | Performance testing: moved before merging to the performance domain as its [decision 0002](../../../performance/docs/decisions/0002-performance-testing.md) | Moved |
