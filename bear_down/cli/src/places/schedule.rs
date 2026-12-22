@@ -1,17 +1,20 @@
 //! Schedule (BEAR-018, decision 0021) as the app first draws it, for
 //! `schedule.html`: every game of the week in kickoff order, with its
 //! time, line, win chance, channel and how much it matters, finished games
-//! as their score with what we said before them. Keep it in step with
-//! `WeekAhead` in `web/src/week_ahead.rs` and `FinalGame` in
-//! `web/src/week_final.rs`; `web/tests/prerender.spec.ts` checks that the
-//! app's rows land where these were and read the same.
+//! as their score with what we said before them. The words are
+//! `bear_down_core::words::schedule`, shared with `WeekAhead` in
+//! `web/src/week_ahead.rs` and `FinalGame` in `web/src/week_final.rs`;
+//! only the markup is here, and it mirrors the app's.
+//! `web/tests/prerender.spec.ts` checks that the app's rows land where
+//! these were and read the same.
 
 use std::fmt::Write as _;
 
 use bear_down_core::names::nickname;
-use bear_down_core::{Setting, kickoff, lean_line};
+use bear_down_core::words::schedule::{self as words, Outcome};
+use bear_down_core::{Setting, Tier, kickoff, lean_line};
 
-use crate::prerender::{escape, percent, timestamp, when};
+use crate::prerender::{escape, timestamp, when};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 use crate::week_ahead::{PlayedEntry, Tv};
 
@@ -59,11 +62,12 @@ pub fn body(guide: &Guide) -> String {
     );
     let _ = write!(
         html,
-        "<h2 id=\"week-ahead-title\">Schedule: {}</h2><p class=\"explain\">Tap a finished game for what we said before it.</p>",
-        escape(&when(guide)),
+        "<h2 id=\"week-ahead-title\">{}</h2><p class=\"explain\">{}</p>",
+        escape(&words::heading(&when(guide))),
+        escape(words::EXPLAIN),
     );
     if rows.is_empty() {
-        html += "<p class=\"status\">No games this week.</p>";
+        let _ = write!(html, "<p class=\"status\">{}</p>", escape(words::NO_GAMES));
     }
     let mut day = None;
     for row in &rows {
@@ -89,8 +93,8 @@ pub fn body(guide: &Guide) -> String {
     }
     let _ = writeln!(
         html,
-        "<p class=\"week-source privacy\">Games, times and lines: nflverse (CC-BY-4.0). Chances and picks: ours. Updated {}.</p></section>",
-        escape(&timestamp(&guide.generated_at))
+        "<p class=\"week-source privacy\">{}</p></section>",
+        escape(&words::source_line(&timestamp(&guide.generated_at)))
     );
     html
 }
@@ -99,25 +103,24 @@ pub fn body(guide: &Guide) -> String {
 fn upcoming(game: &GameEntry, team: &str) -> String {
     let own = game.away == team || game.home == team;
     let mut html = format!(
-        "<li class=\"{}\" data-game=\"{}\"><span class=\"ds-num week-time\">{}</span><span class=\"teams\">{} at {}</span><span class=\"ds-num meta\">",
+        "<li class=\"{}\" data-game=\"{}\"><span class=\"ds-num week-time\">{}</span><span class=\"teams\">{}</span><span class=\"ds-num meta\">",
         if own { "week-game own" } else { "week-game" },
         escape(&game.id),
-        escape(&time_label(game)),
-        escape(nickname(&game.away)),
-        escape(nickname(&game.home)),
+        escape(&words::time_label(&game.gameday, game.gametime.as_deref())),
+        escape(&words::matchup(&game.away, &game.home)),
     );
-    if let Some(line) = line_label(game.spread_line, &game.home, &game.away) {
-        let _ = write!(html, "Line: {} \u{b7} ", escape(&line));
+    if let Some(line) = words::line_label(game.spread_line, &game.home, &game.away) {
+        html += &escape(&words::line_prefix(&line));
     }
     let _ = write!(
         html,
-        "{}</span><span class=\"week-tv\">TV: {}{}</span>",
-        escape(&chance_label(
+        "{}</span><span class=\"week-tv\">{}{}</span>",
+        escape(&words::chance_label(
             game.home_win_probability,
             &game.home,
             &game.away
         )),
-        escape(&tv_label(game.tv.as_ref())),
+        escape(&words::tv_line(&tv_label(game.tv.as_ref()))),
         source(game.tv.as_ref()),
     );
     let (matters, pick) = matters_label(&game.champion);
@@ -144,135 +147,59 @@ fn finished(game: &PlayedEntry, team: &str) -> String {
         std::cmp::Ordering::Less => Some(game.away.as_str()),
         std::cmp::Ordering::Equal => None,
     };
-    let (pill, label) = match (game.champion.root_for.as_deref(), winner) {
-        (Some(root), Some(won)) if root == won => (
-            "ds-pill week-matters week-good",
-            format!("Good for the {nick}"),
-        ),
-        (Some(_), Some(_)) => (
-            "ds-pill week-matters week-bad",
-            format!("Bad for the {nick}"),
-        ),
-        (Some(_), None) => (
-            "ds-pill week-matters",
-            "A tie: neither result we measured".to_string(),
-        ),
-        (None, _) if game.champion.tier == "none" => (
-            "ds-pill week-matters",
-            format!("Couldn't affect the {nick}"),
-        ),
-        (None, _) => (
-            "ds-pill week-matters",
-            format!("Barely mattered to the {nick}"),
-        ),
+    let outcome = Outcome::of(game.champion.root_for.as_deref(), winner);
+    let pill = match outcome {
+        Outcome::Good => "ds-pill week-matters week-good",
+        Outcome::Bad => "ds-pill week-matters week-bad",
+        Outcome::Tie | Outcome::NoMatter => "ds-pill week-matters",
     };
-    let away = (nickname(&game.away), game.away_score);
-    let home = (nickname(&game.home), game.home_score);
-    let (first, second) = if game.away_score > game.home_score {
-        (away, home)
-    } else {
-        (home, away)
-    };
-    let said = match &game.champion.root_for {
-        Some(root) => format!(
-            "We rooted for the {}: +{} Super Bowl odds.",
-            nickname(root),
-            percent(game.champion.swing.abs())
-        ),
-        None if game.champion.tier == "none" => "We said it couldn't matter.".to_string(),
-        None => "We said it didn't matter.".to_string(),
-    };
+    let label = words::outcome_label(outcome, &game.champion.tier, nick);
+    let said = words::said_before(
+        game.champion.root_for.as_deref(),
+        game.champion.swing,
+        &game.champion.tier,
+    );
     let mut html = format!(
-        "<li class=\"{}\" data-game=\"{}\"><details class=\"week-final\"><summary><span class=\"ds-num week-time\">Final</span><span class=\"ds-num teams\">{} {}, {} {}</span><span class=\"{pill}\">{}</span></summary><div class=\"week-before\"><p>{}</p><p class=\"meta\">",
+        "<li class=\"{}\" data-game=\"{}\"><details class=\"week-final\"><summary><span class=\"ds-num week-time\">{}</span><span class=\"ds-num teams\">{}</span><span class=\"{pill}\">{}</span></summary><div class=\"week-before\"><p>{}</p><p class=\"meta\">",
         if own {
             "week-game final own"
         } else {
             "week-game final"
         },
         escape(&game.id),
-        escape(first.0),
-        first.1,
-        escape(second.0),
-        second.1,
+        escape(words::FINAL),
+        escape(&words::score_line(
+            &game.away,
+            game.away_score,
+            &game.home,
+            game.home_score
+        )),
         escape(&label),
         escape(&said),
     );
-    if let Some(line) = line_label(game.spread_line, &game.home, &game.away) {
-        let _ = write!(html, "The line was {}. ", escape(&line));
+    if let Some(line) = words::line_label(game.spread_line, &game.home, &game.away) {
+        html += &escape(&words::line_was(&line));
     }
     let _ = write!(
         html,
-        "We had the {}.</p><p class=\"week-tv\">Was on {}{}</p></div></details></li>",
-        escape(&chance_label(
+        "{}</p><p class=\"week-tv\">{}{}</p></div></details></li>",
+        escape(&words::chance_before(
             game.home_win_probability,
             &game.home,
             &game.away
         )),
-        escape(&tv_label(game.tv.as_ref())),
+        escape(&words::was_on(&tv_label(game.tv.as_ref()))),
         source(game.tv.as_ref()),
     );
     html
 }
 
-/// The kickoff time alone ("1:00 PM ET"), or "Time not set".
-fn time_label(game: &GameEntry) -> String {
-    let full = kickoff::label(&game.gameday, game.gametime.as_deref());
-    match full.split_once(" \u{b7} ") {
-        Some((_, time)) => time.to_string(),
-        None => "Time not set".to_string(),
-    }
-}
-
-/// The betting line in words: "Chiefs by 3.5", "Pick'em", or `None`
-/// without one. nflverse gives the home team's expected margin.
-fn line_label(spread_line: Option<f64>, home: &str, away: &str) -> Option<String> {
-    let line = spread_line?;
-    if line == 0.0 {
-        return Some("Pick'em".to_string());
-    }
-    let favorite = if line > 0.0 { home } else { away };
-    Some(format!("{} by {}", nickname(favorite), line.abs()))
-}
-
-/// The favorite's win chance: "Chiefs 62% to win".
-fn chance_label(home_win_probability: f64, home: &str, away: &str) -> String {
-    let (team, chance) = if home_win_probability >= 0.5 {
-        (home, home_win_probability)
-    } else {
-        (away, 1.0 - home_win_probability)
-    };
-    format!("{} {} to win", nickname(team), percent(chance))
-}
-
-/// Who shows the game: "CBS, in some markets", "Prime Video", or why it
-/// isn't known.
+/// Who shows the game (`words::tv_label`).
 fn tv_label(tv: Option<&Tv>) -> String {
-    let Some(tv) = tv else {
-        return "not listed".to_string();
-    };
-    if tv.outlets.is_empty() {
-        return "not set yet".to_string();
-    }
-    let names: Vec<&str> = tv.outlets.iter().map(|code| outlet_name(code)).collect();
-    let names = names.join(", ");
-    if tv.regional {
-        format!("{names}, in some markets")
-    } else {
-        names
-    }
-}
-
-/// A channel or stream code from the data files, in words (`outlet_name`
-/// in `web/src/watch.rs`).
-pub fn outlet_name(code: &str) -> &str {
-    match code {
-        "NFLN" => "NFL Network",
-        "PRIME" => "Prime Video",
-        "NETFLIX" => "Netflix",
-        "YOUTUBE" => "YouTube",
-        "LOCAL" => "local station",
-        other => other,
-    }
+    words::tv_label(
+        tv.map(|tv| tv.outlets.as_slice()),
+        tv.is_some_and(|tv| tv.regional),
+    )
 }
 
 /// Where the channel comes from, in small print after it: the season
@@ -281,18 +208,7 @@ fn source(tv: Option<&Tv>) -> String {
     let Some(tv) = tv.filter(|tv| !tv.outlets.is_empty()) else {
         return String::new();
     };
-    let (text, url) = match &tv.source {
-        None => ("Sunday afternoon rule".to_string(), None),
-        Some(source) => (
-            tv.checked.as_deref().map_or_else(
-                || "checked".to_string(),
-                |day| format!("checked {}", kickoff::label(day, None)),
-            ),
-            source
-                .find("https://")
-                .map(|at| source[at..].trim().to_string()),
-        ),
-    };
+    let (text, url) = words::tv_source(tv.source.as_deref(), tv.checked.as_deref());
     let link = url.map_or_else(String::new, |url| {
         format!(", <a href=\"{}\" rel=\"noopener\">source</a>", escape(&url))
     });
@@ -312,27 +228,19 @@ fn matters_label(swing: &SwingEntry) -> (String, bool) {
                 .iter()
                 .filter_map(|name| Setting::from_name(name))
                 .collect();
-            let verb = if lean_line(&flips).is_some() {
-                "Probably the"
-            } else {
-                "Root for the"
-            };
             (
-                format!(
-                    "{verb} {} \u{b7} +{} Super Bowl odds",
+                words::matters_label(
                     nickname(team),
-                    percent(swing.swing.abs())
+                    lean_line(&flips).is_some(),
+                    swing.swing,
+                    "Super Bowl odds",
                 ),
                 true,
             )
         }
         None => (
-            match swing.tier.as_str() {
-                "none" => "Can't matter",
-                "small" => "Too close to call",
-                _ => "Doesn't matter",
-            }
-            .to_string(),
+            words::no_pick_label(Tier::from_name(&swing.tier).unwrap_or(Tier::Negligible))
+                .to_string(),
             false,
         ),
     }
@@ -371,20 +279,7 @@ mod tests {
     }
 
     #[test]
-    fn labels_read_like_the_apps() {
-        assert_eq!(
-            line_label(Some(-3.5), "CHI", "KC").as_deref(),
-            Some("Chiefs by 3.5")
-        );
-        assert_eq!(
-            line_label(Some(7.0), "CHI", "KC").as_deref(),
-            Some("Bears by 7")
-        );
-        assert_eq!(
-            line_label(Some(0.0), "CHI", "KC").as_deref(),
-            Some("Pick'em")
-        );
-        assert_eq!(chance_label(0.38, "CHI", "KC"), "Chiefs 62% to win");
+    fn tv_and_its_source_read_like_the_apps() {
         let rule = Tv {
             outlets: vec!["CBS".to_string()],
             regional: true,

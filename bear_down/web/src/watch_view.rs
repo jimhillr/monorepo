@@ -1,9 +1,12 @@
 //! The watch plan (BEAR-013): its own place in the menu (`/watch`,
 //! decision 0021, prerendered into `watch.html` by `cli/src/places/watch.rs`,
-//! which keeps its markup), with the in-market or out-of-market choice at
+//! which keeps its markup; both take their words from
+//! `bear_down_core::words::watch`), with the in-market or out-of-market choice at
 //! its top, and the link to it from the team's own game in the rooting
 //! guide.
 
+use bear_down_core::words::schedule::matchup;
+use bear_down_core::words::watch as words;
 use design_system_dioxus::{Icon, IconName};
 use dioxus::prelude::*;
 
@@ -33,31 +36,27 @@ pub fn MarketPicker(prefs: Prefs, market: Option<Market>, team: String) -> Eleme
     let nick = teams::nickname(&team).to_string();
     rsx! {
         label { class: "market-picker",
-            span { class: "market-picker-label", "TV " }
+            span { class: "market-picker-label", "{words::MARKET_LABEL}" }
             select {
                 value: if inside { "in" } else { "out" },
-                aria_label: "Are you in the {nick}' home TV market?",
+                aria_label: "{words::market_question(&nick)}",
                 onchange: move |event| {
                     let value = event.value() == "in";
                     save_in_market(value);
                     in_market.set(value);
                 },
-                option { value: "in", selected: inside, "In market" }
-                option { value: "out", selected: !inside, "Out of market" }
+                option { value: "in", selected: inside, "{words::IN_MARKET}" }
+                option { value: "out", selected: !inside, "{words::OUT_OF_MARKET}" }
             }
         }
         details { class: "market-help",
-            summary { aria_label: "Am I in market?", Icon { name: IconName::Help } }
+            summary { aria_label: "{words::MARKET_HELP_LABEL}", Icon { name: IconName::Help } }
             div { class: "market-help-body",
-                p {
-                    "In market: your local CBS and FOX carry the {nick}' Sunday afternoon games. Elsewhere in the US: out."
-                }
+                p { "{words::market_help(&nick)}" }
                 if let Some(market) = market {
                     p { "{market.description}" }
                 }
-                p { class: "secondary",
-                    "We never ask for your address or location; the answer stays in this browser."
-                }
+                p { class: "secondary", "{words::NEVER_ASK}" }
             }
         }
     }
@@ -99,8 +98,8 @@ pub fn WatchView(
     let Some(watch) = watch else {
         return rsx! {
             section { class: "watch", id: "watch",
-                h2 { "Watch the {nick}" }
-                p { class: "status", "The watch plan isn't ready for this season yet." }
+                h2 { "{words::heading(&nick)}" }
+                p { class: "status", "{words::NOT_READY}" }
             }
         };
     };
@@ -144,51 +143,44 @@ pub fn WatchView(
         .flat_map(|flex| flex.games.iter())
         .map(|moved| {
             let game = plan.games.iter().find(|game| game.id == moved.id);
-            let matchup = game.map_or_else(
+            let game_words = game.map_or_else(
                 || moved.id.clone(),
                 |game| {
                     format!(
-                        "{} at {}, {}",
-                        teams::nickname(&game.away),
-                        teams::nickname(&game.home),
+                        "{}, {}",
+                        matchup(&game.away, &game.home),
                         kickoff::label(&game.gameday, None)
                     )
                 },
             );
             (
                 format!("{}-{}", moved.id, moved.window),
-                format!("{matchup}: {}", flex_warning(moved)),
+                format!("{game_words}: {}", flex_warning(moved)),
             )
         })
         .collect();
     let robust = plan.flex.as_ref().and_then(|flex| flex.robust.clone());
     let robust_text = robust_line(&plan);
-    let place = if inside {
-        format!("in the {} home market", watch.market.name)
-    } else {
-        "out of market".to_string()
-    };
+    let explain = words::explain(inside.then_some(watch.market.name.as_str()));
 
     rsx! {
         section { class: "watch", id: "watch", aria_labelledby: "watch-title",
             div { class: "watch-head",
-                h2 { id: "watch-title", "Watch the {nick}" }
+                h2 { id: "watch-title", "{words::heading(&nick)}" }
                 {picker}
             }
-            p { class: "explain",
-                "The cheapest way to see every regular-season game left, no antenna, {place}."
-            }
+            p { class: "explain", "{explain}" }
             if plan.games.is_empty() {
-                p { class: "status", "No regular-season games left." }
+                p { class: "status", "{words::NO_GAMES_LEFT}" }
             } else {
                 p { class: "watch-total",
                     span { class: "ds-num ds-stat", "{dollars(plan.total_cents)}" }
-                    " for {counted} of {plan.games.len()} games"
+                    "{words::total_tail(counted, plan.games.len())}"
                 }
                 if let Some(text) = flex_text {
                     div { class: "watch-flex",
                         p { class: "watch-flex-total",
-                            "{text}: the league can move a Sunday afternoon game to a night slot on another service."
+                            "{text}{words::FLEX_TAIL}"
                         }
                         if !flex_games.is_empty() {
                             ul { class: "watch-flex-games",
@@ -203,7 +195,7 @@ pub fn WatchView(
                                 ol { class: "watch-plan robust-plan",
                                     for subscription in other.subscriptions.iter() {
                                         li { key: "{subscription.offer}-{subscription.start}",
-                                            strong { "{kickoff::label(&subscription.start, None)}: " }
+                                            strong { "{words::step_date(&subscription.start)}" }
                                             "{step(subscription, &offers)}"
                                         }
                                     }
@@ -218,7 +210,7 @@ pub fn WatchView(
                         ol { class: "watch-plan runner-up-plan",
                             for subscription in other.subscriptions.iter() {
                                 li { key: "{subscription.offer}-{subscription.start}",
-                                    strong { "{kickoff::label(&subscription.start, None)}: " }
+                                    strong { "{words::step_date(&subscription.start)}" }
                                     "{step(subscription, &offers)}"
                                 }
                             }
@@ -227,7 +219,7 @@ pub fn WatchView(
                             ul { class: "watch-prices runner-up-prices",
                                 for offer in runner_up_prices.iter() {
                                     li { key: "{offer.id}",
-                                        "{offer.name}: {price(offer)}, checked {kickoff::label(&offer.checked, None)} ("
+                                        "{words::price_line(&offer.name, &price(offer), &offer.checked)} ("
                                         a { href: "{offer.source}", rel: "noopener", "source" }
                                         ")"
                                     }
@@ -238,12 +230,12 @@ pub fn WatchView(
                 }
                 div { class: "watch-columns",
                     div { class: "watch-schedule",
-                        h3 { "Game by game" }
+                        h3 { "{words::GAMES_HEADING}" }
                         ul { class: "watch-games",
                             for game in plan.games.iter() {
                                 li { key: "{game.id}",
                                     span { class: "watch-when", "{kickoff::label(&game.gameday, game.gametime.as_deref())}" }
-                                    span { class: "teams", "{teams::nickname(&game.away)} at {teams::nickname(&game.home)}" }
+                                    span { class: "teams", "{matchup(&game.away, &game.home)}" }
                                     span { class: "meta", "{game_line(game, inside, &offers)}" }
                                     match channel_source(game) {
                                         Some(ChannelSource::Checked { text, url: Some(url) }) => rsx! {
@@ -257,7 +249,7 @@ pub fn WatchView(
                                             span { class: "watch-source", "{text}" }
                                         },
                                         Some(ChannelSource::Rule) => rsx! {
-                                            span { class: "watch-source", "Set by the CBS and FOX rule" }
+                                            span { class: "watch-source", "{words::RULE_SOURCE}" }
                                         },
                                         None => rsx! {},
                                     }
@@ -265,18 +257,16 @@ pub fn WatchView(
                             }
                         }
                         if unknown {
-                            p { class: "status",
-                                "Week 18 channels come after week 17, so it isn't counted yet."
-                            }
+                            p { class: "status", "{words::WEEK_18_UNKNOWN}" }
                         }
                     }
                     if !plan.subscriptions.is_empty() {
                         div { class: "watch-steps",
-                            h3 { "Subscribe and cancel" }
+                            h3 { "{words::STEPS_HEADING}" }
                             ol { class: "watch-plan",
                                 for subscription in plan.subscriptions.iter() {
                                     li { key: "{subscription.offer}-{subscription.start}",
-                                        strong { "{kickoff::label(&subscription.start, None)}: " }
+                                        strong { "{words::step_date(&subscription.start)}" }
                                         "{step(subscription, &offers)}"
                                     }
                                 }
@@ -284,11 +274,11 @@ pub fn WatchView(
                         }
                     }
                     div { class: "watch-costs",
-                        h3 { "Prices" }
+                        h3 { "{words::PRICES_HEADING}" }
                         ul { class: "watch-prices",
                             for offer in used.iter() {
                                 li { key: "{offer.id}",
-                                    "{offer.name}: {price(offer)}, checked {kickoff::label(&offer.checked, None)} ("
+                                    "{words::price_line(&offer.name, &price(offer), &offer.checked)} ("
                                     a { href: "{offer.source}", rel: "noopener", "source" }
                                     ")"
                                     if !offer.note.is_empty() {
@@ -298,29 +288,23 @@ pub fn WatchView(
                             }
                         }
                         if !deals.is_empty() {
-                            h4 { class: "watch-deals-title", "Possible deals" }
+                            h4 { class: "watch-deals-title", "{words::DEALS_HEADING}" }
                             ul { class: "watch-deals",
                                 for deal in deals.iter() {
                                     li { key: "{deal.id}",
-                                        "{deal.text} Checked {kickoff::label(&deal.checked, None)}"
-                                        if let Some(ends) = &deal.ends {
-                                            ", ends {kickoff::label(ends, None)}"
-                                        }
-                                        " ("
+                                        "{words::deal_line(&deal.text, &deal.checked, deal.ends.as_deref())} ("
                                         a { href: "{deal.source}", rel: "noopener", "source" }
                                         ")."
                                     }
                                 }
                             }
                         }
-                        p { class: "privacy",
-                            "Before tax, with ads, no free trials; a monthly plan runs 30 days. Deals aren't in the total: who gets them depends on you. Prices change: check before you buy."
-                        }
+                        p { class: "privacy", "{words::PRICES_NOTE}" }
                         if let Some(url) = sponsor {
                             p { class: "privacy sponsor-note",
-                                "Bear Down earns nothing from these services. Saved money? You can "
-                                a { href: "{url}", rel: "noopener", "sponsor Bear Down" }
-                                "."
+                                "{words::SPONSOR_BEFORE}"
+                                a { href: "{url}", rel: "noopener", "{words::SPONSOR_LINK}" }
+                                "{words::SPONSOR_AFTER}"
                             }
                         }
                     }

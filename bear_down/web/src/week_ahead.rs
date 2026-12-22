@@ -3,19 +3,18 @@
 //! win chance, where to watch it and how much it matters to the fan's team.
 //! It is the menu's Schedule (`/schedule`, decision 0021), drawn by the app
 //! and prerendered into `schedule.html` by `cli/src/places/schedule.rs`, which
-//! keeps its markup; it reads only `rooting.json`: the
+//! keeps its markup; both take their words from
+//! `bear_down_core::words::schedule`. It reads only `rooting.json`: the
 //! schedule and lines from nflverse, the channels from our broadcast file
 //! or the league's Sunday afternoon rule (`docs/rooting-json.md`).
 
+use bear_down_core::words::schedule as words;
 use dioxus::prelude::*;
 use serde::Deserialize;
 
-use crate::data::{
-    Game, Goal, Rooting, no_pick_label, percent, pick_label, swing_percent, timestamp,
-};
+use crate::data::{Game, Goal, Rooting, timestamp};
 use crate::kickoff;
 use crate::teams;
-use crate::watch::outlet_name;
 use crate::week_final::{FinalGame, Played};
 
 /// Its own styles, loaded only when the schedule view shows, so the
@@ -100,77 +99,37 @@ pub fn by_day<'a>(rows: &[Row<'a>]) -> Vec<(String, Vec<Row<'a>>)> {
 
 /// The kickoff time alone ("1:00 PM ET"), or "Time not set".
 pub fn time_label(game: &Game) -> String {
-    let full = kickoff::label(&game.gameday, game.gametime.as_deref());
-    match full.split_once(" · ") {
-        Some((_, time)) => time.to_string(),
-        None => "Time not set".to_string(),
-    }
+    words::time_label(&game.gameday, game.gametime.as_deref())
 }
 
 /// The betting line in words: "Chiefs by 3.5", "Pick'em", or `None`
-/// without one. nflverse gives the home team's expected margin.
+/// without one.
 pub fn line_label(game: &Game) -> Option<String> {
-    line_label_for(game.spread_line, &game.home, &game.away)
+    words::line_label(game.spread_line, &game.home, &game.away)
 }
 
-/// [`line_label`] for any game's line and teams.
-pub fn line_label_for(spread_line: Option<f64>, home: &str, away: &str) -> Option<String> {
-    let line = spread_line?;
-    if line == 0.0 {
-        return Some("Pick'em".to_string());
-    }
-    let favorite = if line > 0.0 { home } else { away };
-    let points = format!("{}", line.abs());
-    Some(format!("{} by {points}", teams::nickname(favorite)))
-}
-
-/// The favorite's win chance and where it comes from: "Chiefs 62% to win".
+/// The favorite's win chance: "Chiefs 62% to win".
 pub fn chance_label(game: &Game) -> String {
-    let home = game.home_win_probability;
-    let (team, chance) = if home >= 0.5 {
-        (&game.home, home)
-    } else {
-        (&game.away, 1.0 - home)
-    };
-    format!("{} {} to win", teams::nickname(team), percent(chance))
+    words::chance_label(game.home_win_probability, &game.home, &game.away)
 }
 
 /// Who shows the game: "CBS, in some markets", "Prime Video", or why it
 /// isn't known.
 pub fn tv_label(tv: Option<&Tv>) -> String {
-    let Some(tv) = tv else {
-        return "not listed".to_string();
-    };
-    if tv.outlets.is_empty() {
-        return "not set yet".to_string();
-    }
-    let names: Vec<&str> = tv.outlets.iter().map(|code| outlet_name(code)).collect();
-    let names = names.join(", ");
-    if tv.regional {
-        format!("{names}, in some markets")
-    } else {
-        names
-    }
+    words::tv_label(
+        tv.map(|tv| tv.outlets.as_slice()),
+        tv.is_some_and(|tv| tv.regional),
+    )
 }
 
 /// Where the channel comes from, for the small print: the season file's
 /// date and link, or the league's rule.
 pub fn tv_source(tv: Option<&Tv>) -> Option<(String, Option<String>)> {
     let tv = tv.filter(|tv| !tv.outlets.is_empty())?;
-    match &tv.source {
-        None => Some(("Sunday afternoon rule".to_string(), None)),
-        Some(source) => {
-            let date = tv
-                .checked
-                .as_deref()
-                .map(|day| format!("checked {}", kickoff::label(day, None)))
-                .unwrap_or_else(|| "checked".to_string());
-            let url = source
-                .find("https://")
-                .map(|at| source[at..].trim().to_string());
-            Some((date, url))
-        }
-    }
+    Some(words::tv_source(
+        tv.source.as_deref(),
+        tv.checked.as_deref(),
+    ))
 }
 
 /// How much the game matters to `team` on `goal`, the guide's goal tab,
@@ -180,19 +139,16 @@ pub fn matters_label(game: &Game, goal: Goal, line: f64) -> (String, bool) {
     let (root, tier) = goal.verdict(game, line);
     let swing = goal.swing(game);
     match root {
-        Some(pick) => {
-            let lean = swing.lean().is_some();
-            (
-                format!(
-                    "{} · {} {}",
-                    pick_label(teams::nickname(&pick), lean),
-                    swing_percent(swing.swing),
-                    goal.odds_label()
-                ),
-                true,
-            )
-        }
-        None => (no_pick_label(tier).to_string(), false),
+        Some(pick) => (
+            words::matters_label(
+                teams::nickname(&pick),
+                swing.lean().is_some(),
+                swing.swing,
+                goal.odds_label(),
+            ),
+            true,
+        ),
+        None => (words::no_pick_label(tier).to_string(), false),
     }
 }
 
@@ -219,12 +175,10 @@ pub fn WeekAhead(
     rsx! {
         document::Stylesheet { href: STYLE }
         section { class: "week-ahead", id: "week-ahead", aria_labelledby: "week-ahead-title",
-            h2 { id: "week-ahead-title", "Schedule: {rooting.when()}" }
-            p { class: "explain",
-                "Tap a finished game for what we said before it."
-            }
+            h2 { id: "week-ahead-title", "{words::heading(&rooting.when())}" }
+            p { class: "explain", "{words::EXPLAIN}" }
             if days.is_empty() {
-                p { class: "status", "No games this week." }
+                p { class: "status", "{words::NO_GAMES}" }
             }
             for (day, list) in days {
                 h3 { class: "week-day", key: "{day}", "{day}" }
@@ -241,13 +195,9 @@ pub fn WeekAhead(
                     }
                 }
             }
-            p { class: "week-source privacy",
-                "Games, times and lines: nflverse (CC-BY-4.0). Chances and picks: ours. Updated {built}."
-            }
+            p { class: "week-source privacy", "{words::source_line(&built)}" }
             if stale {
-                p { class: "status week-stale",
-                    "Not updated since {built}: times or channels may have changed."
-                }
+                p { class: "status week-stale", "{words::stale_line(&built)}" }
             }
         }
     }
@@ -256,8 +206,7 @@ pub fn WeekAhead(
 /// One game of the week.
 #[component]
 fn WeekGame(game: Game, team: String, goal: Goal, line: f64) -> Element {
-    let away = teams::nickname(&game.away);
-    let home = teams::nickname(&game.home);
+    let matchup = words::matchup(&game.away, &game.home);
     let own = game.away == team || game.home == team;
     let line_text = line_label(&game);
     let chance = chance_label(&game);
@@ -267,15 +216,15 @@ fn WeekGame(game: Game, team: String, goal: Goal, line: f64) -> Element {
     rsx! {
         li { class: if own { "week-game own" } else { "week-game" }, "data-game": "{game.id}",
             span { class: "ds-num week-time", "{time_label(&game)}" }
-            span { class: "teams", "{away} at {home}" }
+            span { class: "teams", "{matchup}" }
             span { class: "ds-num meta",
                 if let Some(text) = line_text {
-                    "Line: {text} · "
+                    "{words::line_prefix(&text)}"
                 }
                 "{chance}"
             }
             span { class: "week-tv",
-                "TV: {tv}"
+                "{words::tv_line(&tv)}"
                 if let Some((text, url)) = source {
                     span { class: "watch-source",
                         " ({text}"

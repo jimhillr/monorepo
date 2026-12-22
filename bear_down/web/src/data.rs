@@ -206,22 +206,7 @@ impl Swing {
 
 /// The verdict pill for a pick: firm, or a lean when its direction didn't
 /// hold under every second opinion.
-pub fn pick_label(name: &str, lean: bool) -> String {
-    if lean {
-        format!("Probably the {name}")
-    } else {
-        format!("Root for the {name}")
-    }
-}
-
-/// The verdict shown when there is no team to root for.
-pub fn no_pick_label(tier: Tier) -> &'static str {
-    match tier {
-        Tier::None => "Can't matter",
-        Tier::Small => "Too close to call",
-        Tier::Matters | Tier::Negligible => "Doesn't matter",
-    }
-}
+pub use bear_down_core::words::schedule::{no_pick_label, pick_label};
 
 /// What the rankings optimize.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -352,32 +337,13 @@ impl Record {
 }
 
 /// A probability as a percentage, with more decimals as it gets smaller so
-/// tiny NFC North odds still show (decision 0007).
-pub fn percent(p: f64) -> String {
-    let pct = p * 100.0;
-    let a = pct.abs();
-    if a == 0.0 {
-        "0%".to_string()
-    } else if a >= 10.0 {
-        format!("{pct:.0}%")
-    } else if a >= 1.0 {
-        format!("{pct:.1}%")
-    } else if a >= 0.1 {
-        format!("{pct:.2}%")
-    } else if a >= 0.001 {
-        format!("{pct:.3}%")
-    } else if pct > 0.0 {
-        "<0.001%".to_string()
-    } else {
-        "-<0.001%".to_string()
-    }
-}
+/// tiny NFC North odds still show (decision 0007); shared with the app and
+/// the prerendered pages.
+pub use bear_down_core::words::percent;
 
 /// A swing in favor of the team to root for: always shown as a gain, as in
 /// "+1.8%".
-pub fn swing_percent(swing: f64) -> String {
-    format!("+{}", percent(swing.abs()))
-}
+pub use bear_down_core::words::gain as swing_percent;
 
 /// What `team` winning does to the odds, from a swing measured as home win
 /// minus away win.

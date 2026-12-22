@@ -1,43 +1,51 @@
 //! Watch (BEAR-013, decision 0021) as the app first draws it, for
 //! `watch.html`: the cheapest way to watch the team's remaining games, in
 //! market (the app's answer until a fan picks out of market), with the
-//! in-or-out choice disabled until the app runs. Keep it in step with
-//! `WatchView` in `web/src/watch_view.rs` and the helpers in
-//! `web/src/watch.rs`; `web/tests/prerender.spec.ts` checks that the app's
-//! plan lands where this was and reads the same.
+//! in-or-out choice disabled until the app runs. The words are
+//! `bear_down_core::words::watch`, shared with `WatchView` in
+//! `web/src/watch_view.rs` and the helpers in `web/src/watch.rs`; only the
+//! markup is here, and it mirrors the app's. `web/tests/prerender.spec.ts`
+//! checks that the app's plan lands where this was and reads the same.
 
 use std::fmt::Write as _;
 
 use bear_down_core::kickoff;
 use bear_down_core::names::nickname;
+use bear_down_core::words::schedule::matchup;
+use bear_down_core::words::watch::{self as words, ChannelSource, dollars};
 use design_system_icons::{IconName, svg};
 
-use super::schedule::outlet_name;
 use crate::prerender::escape;
 use crate::rooting::Guide;
 use crate::watch::{GameEntry, OfferEntry, PlanEntry, SubscriptionEntry, Watch};
 
 /// The watch plan's section, for a fan in the team's home market.
 pub fn body(guide: &Guide) -> String {
-    let nick = escape(nickname(&guide.team));
+    let nick = nickname(&guide.team);
+    let heading = escape(&words::heading(nick));
     let Some(watch) = &guide.watch else {
         return format!(
-            "<section class=\"watch\" id=\"watch\"><h2>Watch the {nick}</h2><p class=\"status\">The watch plan isn't ready for this season yet.</p></section>\n"
+            "<section class=\"watch\" id=\"watch\"><h2>{heading}</h2><p class=\"status\">{}</p></section>\n",
+            escape(words::NOT_READY)
         );
     };
     let plan = &watch.in_market;
     let offers = &watch.offers;
     let mut html = format!(
-        "<section class=\"watch\" id=\"watch\" aria-labelledby=\"watch-title\"><div class=\"watch-head\"><h2 id=\"watch-title\">Watch the {nick}</h2><div class=\"watch-market\">{}</div></div>",
-        market_picker(watch, &nick)
+        "<section class=\"watch\" id=\"watch\" aria-labelledby=\"watch-title\"><div class=\"watch-head\"><h2 id=\"watch-title\">{heading}</h2><div class=\"watch-market\">{}</div></div>",
+        market_picker(watch, nick)
     );
     let _ = write!(
         html,
-        "<p class=\"explain\">The cheapest way to see every regular-season game left, no antenna, in the {} home market.</p>",
-        escape(&watch.market.name)
+        "<p class=\"explain\">{}</p>",
+        escape(&words::explain(Some(&watch.market.name)))
     );
     if plan.games.is_empty() {
-        html += "<p class=\"status\">No regular-season games left.</p></section>\n";
+        let _ = writeln!(
+            html,
+            "<p class=\"status\">{}</p></section>",
+            escape(words::NO_GAMES_LEFT)
+        );
         return html;
     }
     let counted = plan
@@ -47,9 +55,9 @@ pub fn body(guide: &Guide) -> String {
         .count();
     let _ = write!(
         html,
-        "<p class=\"watch-total\"><span class=\"ds-num ds-stat\">{}</span> for {counted} of {} games</p>",
+        "<p class=\"watch-total\"><span class=\"ds-num ds-stat\">{}</span>{}</p>",
         dollars(plan.total_cents),
-        plan.games.len()
+        escape(&words::total_tail(counted, plan.games.len()))
     );
     let used: Vec<&OfferEntry> = offers
         .iter()
@@ -78,32 +86,51 @@ pub fn body(guide: &Guide) -> String {
         }
         html += "</details>";
     }
-    html += "<div class=\"watch-columns\"><div class=\"watch-schedule\"><h3>Game by game</h3><ul class=\"watch-games\">";
+    let _ = write!(
+        html,
+        "<div class=\"watch-columns\"><div class=\"watch-schedule\"><h3>{}</h3><ul class=\"watch-games\">",
+        escape(words::GAMES_HEADING)
+    );
     for game in &plan.games {
         let _ = write!(
             html,
-            "<li><span class=\"watch-when\">{}</span><span class=\"teams\">{} at {}</span><span class=\"meta\">{}</span>{}</li>",
+            "<li><span class=\"watch-when\">{}</span><span class=\"teams\">{}</span><span class=\"meta\">{}</span>{}</li>",
             escape(&kickoff::label(&game.gameday, game.gametime.as_deref())),
-            escape(nickname(&game.away)),
-            escape(nickname(&game.home)),
-            escape(&game_line(game, offers)),
+            escape(&matchup(&game.away, &game.home)),
+            escape(&words::game_line(
+                &game.watch,
+                offers
+                    .iter()
+                    .find(|offer| offer.id == game.watch)
+                    .map(|offer| offer.name.as_str()),
+                &game.outlets,
+                true
+            )),
             channel_source(game)
         );
     }
     html += "</ul>";
     if plan.games.iter().any(|game| game.watch == "unknown") {
-        html +=
-            "<p class=\"status\">Week 18 channels come after week 17, so it isn't counted yet.</p>";
+        let _ = write!(
+            html,
+            "<p class=\"status\">{}</p>",
+            escape(words::WEEK_18_UNKNOWN)
+        );
     }
     html += "</div>";
     if !plan.subscriptions.is_empty() {
         let _ = write!(
             html,
-            "<div class=\"watch-steps\"><h3>Subscribe and cancel</h3><ol class=\"watch-plan\">{}</ol></div>",
+            "<div class=\"watch-steps\"><h3>{}</h3><ol class=\"watch-plan\">{}</ol></div>",
+            escape(words::STEPS_HEADING),
             steps(&plan.subscriptions, offers)
         );
     }
-    html += "<div class=\"watch-costs\"><h3>Prices</h3><ul class=\"watch-prices\">";
+    let _ = write!(
+        html,
+        "<div class=\"watch-costs\"><h3>{}</h3><ul class=\"watch-prices\">",
+        escape(words::PRICES_HEADING)
+    );
     for offer in &used {
         html += &price_item(offer, true);
     }
@@ -118,17 +145,21 @@ pub fn body(guide: &Guide) -> String {
         })
         .collect();
     if !deals.is_empty() {
-        html += "<h4 class=\"watch-deals-title\">Possible deals</h4><ul class=\"watch-deals\">";
+        let _ = write!(
+            html,
+            "<h4 class=\"watch-deals-title\">{}</h4><ul class=\"watch-deals\">",
+            escape(words::DEALS_HEADING)
+        );
         for deal in deals {
             let _ = write!(
                 html,
-                "<li>{} Checked {}",
-                escape(&deal.text),
-                escape(&kickoff::label(&deal.checked, None))
+                "<li>{}",
+                escape(&words::deal_line(
+                    &deal.text,
+                    &deal.checked,
+                    deal.ends.as_deref()
+                ))
             );
-            if let Some(ends) = &deal.ends {
-                let _ = write!(html, ", ends {}", escape(&kickoff::label(ends, None)));
-            }
             let _ = write!(
                 html,
                 " (<a href=\"{}\" rel=\"noopener\">source</a>).</li>",
@@ -137,7 +168,11 @@ pub fn body(guide: &Guide) -> String {
         }
         html += "</ul>";
     }
-    html += "<p class=\"privacy\">Before tax, with ads, no free trials; a monthly plan runs 30 days. Deals aren't in the total: who gets them depends on you. Prices change: check before you buy.</p>";
+    let _ = write!(
+        html,
+        "<p class=\"privacy\">{}</p>",
+        escape(words::PRICES_NOTE)
+    );
     html += "</div></div></section>\n";
     html
 }
@@ -146,9 +181,16 @@ pub fn body(guide: &Guide) -> String {
 /// help on which one you are (`MarketPicker`).
 fn market_picker(watch: &Watch, nick: &str) -> String {
     format!(
-        "<label class=\"market-picker\"><span class=\"market-picker-label\">TV </span><select aria-label=\"Are you in the {nick}' home TV market?\" disabled><option value=\"in\" selected>In market</option><option value=\"out\">Out of market</option></select></label><details class=\"market-help\"><summary aria-label=\"Am I in market?\">{}</summary><div class=\"market-help-body\"><p>In market: your local CBS and FOX carry the {nick}' Sunday afternoon games. Elsewhere in the US: out.</p><p>{}</p><p class=\"secondary\">We never ask for your address or location; the answer stays in this browser.</p></div></details>",
+        "<label class=\"market-picker\"><span class=\"market-picker-label\">{}</span><select aria-label=\"{}\" disabled><option value=\"in\" selected>{}</option><option value=\"out\">{}</option></select></label><details class=\"market-help\"><summary aria-label=\"{}\">{}</summary><div class=\"market-help-body\"><p>{}</p><p>{}</p><p class=\"secondary\">{}</p></div></details>",
+        escape(words::MARKET_LABEL),
+        escape(&words::market_question(nick)),
+        escape(words::IN_MARKET),
+        escape(words::OUT_OF_MARKET),
+        escape(words::MARKET_HELP_LABEL),
         svg(IconName::Help, None),
-        escape(&watch.market.description)
+        escape(&words::market_help(nick)),
+        escape(&watch.market.description),
+        escape(words::NEVER_ASK),
     )
 }
 
@@ -157,8 +199,8 @@ fn steps(subscriptions: &[SubscriptionEntry], offers: &[OfferEntry]) -> String {
     subscriptions.iter().fold(String::new(), |mut html, s| {
         let _ = write!(
             html,
-            "<li><strong>{}: </strong>{}</li>",
-            escape(&kickoff::label(&s.start, None)),
+            "<li><strong>{}</strong>{}</li>",
+            escape(&words::step_date(&s.start)),
             escape(&step(s, offers))
         );
         html
@@ -168,10 +210,12 @@ fn steps(subscriptions: &[SubscriptionEntry], offers: &[OfferEntry]) -> String {
 /// One offer's price, checked date and source.
 fn price_item(offer: &OfferEntry, note: bool) -> String {
     let mut html = format!(
-        "<li>{}: {}, checked {} (<a href=\"{}\" rel=\"noopener\">source</a>)",
-        escape(&offer.name),
-        escape(&price(offer)),
-        escape(&kickoff::label(&offer.checked, None)),
+        "<li>{} (<a href=\"{}\" rel=\"noopener\">source</a>)",
+        escape(&words::price_line(
+            &offer.name,
+            &words::price(offer.price_cents, &offer.period),
+            &offer.checked
+        )),
         escape(&offer.source)
     );
     if note && !offer.note.is_empty() {
@@ -179,21 +223,6 @@ fn price_item(offer: &OfferEntry, note: bool) -> String {
     }
     html += "</li>";
     html
-}
-
-/// "$37.97".
-fn dollars(cents: u64) -> String {
-    format!("${}.{:02}", cents / 100, cents % 100)
-}
-
-/// "$8.99 a month" or "$108.00 for the season".
-fn price(offer: &OfferEntry) -> String {
-    let amount = dollars(u64::from(offer.price_cents));
-    if offer.period == "season" {
-        format!("{amount} for the season")
-    } else {
-        format!("{amount} a month")
-    }
 }
 
 /// An offer's name, or its id when the file doesn't list it.
@@ -206,114 +235,56 @@ fn offer_name<'a>(id: &'a str, offers: &'a [OfferEntry]) -> &'a str {
 
 /// One line of the subscribe-and-cancel plan.
 fn step(subscription: &SubscriptionEntry, offers: &[OfferEntry]) -> String {
-    let name = offer_name(&subscription.offer, offers);
-    let price = dollars(u64::from(subscription.price_cents));
-    let games = match subscription.games.len() {
-        1 => "1 game".to_string(),
-        n => format!("{n} games"),
-    };
-    match &subscription.cancel_by {
-        Some(date) => format!(
-            "{name}, {price}: cancel by {} ({games})",
-            kickoff::label(date, None)
-        ),
-        None => format!("{name}, {price} for the rest of the season ({games})"),
-    }
-}
-
-/// The line under a game, in market: its outlets and what the plan
-/// watches it on.
-fn game_line(game: &GameEntry, offers: &[OfferEntry]) -> String {
-    let on = match game.watch.as_str() {
-        "free" => "Free",
-        "unavailable" => "No plan shows it",
-        "unknown" => return "Channel not set yet".to_string(),
-        id => offers
-            .iter()
-            .find(|offer| offer.id == id)
-            .map_or("", |offer| offer.name.as_str()),
-    };
-    let names: Vec<&str> = game.outlets.iter().map(|code| outlet_name(code)).collect();
-    let outlets = if names.is_empty() {
-        "Not set yet".to_string()
-    } else {
-        names.join(", ")
-    };
-    format!("{outlets} \u{b7} {on}")
+    words::step(
+        offer_name(&subscription.offer, offers),
+        subscription.price_cents,
+        subscription.games.len(),
+        subscription.cancel_by.as_deref(),
+    )
 }
 
 /// Where a game's channel comes from, in small print, or nothing when the
 /// page has nothing to say.
 fn channel_source(game: &GameEntry) -> String {
-    if game.watch == "unknown" || game.outlets.is_empty() {
-        return String::new();
-    }
-    let Some(source) = &game.source else {
-        return "<span class=\"watch-source\">Set by the CBS and FOX rule</span>".to_string();
-    };
-    let date = game
-        .checked
-        .as_deref()
-        .map(|day| kickoff::label(day, None))
-        .unwrap_or_default();
-    let (words, url) = match source.find("https://") {
-        Some(at) => (
-            source[..at].trim().trim_end_matches(':').trim(),
-            Some(source[at..].trim()),
+    match words::channel_source(
+        &game.watch,
+        &game.outlets,
+        game.source.as_deref(),
+        game.checked.as_deref(),
+    ) {
+        None => String::new(),
+        Some(ChannelSource::Rule) => format!(
+            "<span class=\"watch-source\">{}</span>",
+            escape(words::RULE_SOURCE)
         ),
-        None => (source.trim(), None),
-    };
-    let mut text = if date.is_empty() {
-        "Checked".to_string()
-    } else {
-        format!("Checked {date}")
-    };
-    if !words.is_empty() {
-        text = format!("{text}: {words}");
-    }
-    match url {
-        Some(url) => format!(
+        Some(ChannelSource::Checked {
+            text,
+            url: Some(url),
+        }) => format!(
             "<span class=\"watch-source\">{} (<a href=\"{}\" rel=\"noopener\">source</a>)</span>",
             escape(&text),
-            escape(url)
+            escape(&url)
         ),
-        None => format!("<span class=\"watch-source\">{}</span>", escape(&text)),
+        Some(ChannelSource::Checked { text, url: None }) => {
+            format!("<span class=\"watch-source\">{}</span>", escape(&text))
+        }
     }
 }
 
-/// The line that names the runner-up plan: "For $7.04 more: FOX One and
-/// YouTube TV, 3 subscriptions instead of 7".
+/// The line that names the runner-up plan (`words::runner_up_line`).
 fn runner_up_line(plan: &PlanEntry, offers: &[OfferEntry]) -> Option<String> {
     let runner_up = plan.runner_up.as_deref()?;
-    let extra = runner_up.total_cents.saturating_sub(plan.total_cents);
-    let mut names: Vec<&str> = Vec::new();
-    for subscription in &runner_up.subscriptions {
-        let name = offer_name(&subscription.offer, offers);
-        if !names.contains(&name) {
-            names.push(name);
-        }
-    }
-    let services = match names.as_slice() {
-        [] => String::new(),
-        [one] => (*one).to_string(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-    };
-    let count = |n: usize| match n {
-        1 => "1 subscription".to_string(),
-        n => format!("{n} subscriptions"),
-    };
-    let (now, then) = (plan.subscriptions.len(), runner_up.subscriptions.len());
-    let compare = if now == then {
-        format!("{}, the same number", count(then))
-    } else {
-        format!("{} instead of {now}", count(then))
-    };
-    let price = if extra == 0 {
-        "For the same price".to_string()
-    } else {
-        format!("For {} more", dollars(extra))
-    };
-    Some(format!("{price}: {services}, {compare}"))
+    let services: Vec<&str> = runner_up
+        .subscriptions
+        .iter()
+        .map(|subscription| offer_name(&subscription.offer, offers))
+        .collect();
+    Some(words::runner_up_line(
+        runner_up.total_cents.saturating_sub(plan.total_cents),
+        &services,
+        plan.subscriptions.len(),
+        runner_up.subscriptions.len(),
+    ))
 }
 
 #[cfg(test)]

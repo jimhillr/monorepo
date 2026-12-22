@@ -8,9 +8,11 @@
 use dioxus::prelude::*;
 use serde::Deserialize;
 
-use crate::data::{percent, swing_percent};
+use bear_down_core::words::schedule as words;
+pub use bear_down_core::words::schedule::{Outcome, outcome_label};
+
 use crate::teams;
-use crate::week_ahead::{Tv, line_label_for, tv_label, tv_source};
+use crate::week_ahead::{Tv, tv_label, tv_source};
 
 /// One finished game, as the CLI writes it (`cli/src/week_ahead.rs`).
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -40,19 +42,6 @@ pub struct Verdict {
     pub swing: f64,
 }
 
-/// What the result meant for the fan's team.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Outcome {
-    /// The team we rooted for won.
-    Good,
-    /// The other team won.
-    Bad,
-    /// It ended in a tie, so neither result we measured happened.
-    Tie,
-    /// We said it didn't matter, or couldn't.
-    NoMatter,
-}
-
 impl Played {
     /// The winner's abbreviation, or `None` for a tie.
     pub fn winner(&self) -> Option<&str> {
@@ -65,65 +54,28 @@ impl Played {
 
     /// "Chiefs 27, Bills 20", the winner first.
     pub fn score_line(&self) -> String {
-        let away = (teams::nickname(&self.away), self.away_score);
-        let home = (teams::nickname(&self.home), self.home_score);
-        let (first, second) = if self.away_score > self.home_score {
-            (away, home)
-        } else {
-            (home, away)
-        };
-        format!("{} {}, {} {}", first.0, first.1, second.0, second.1)
+        words::score_line(&self.away, self.away_score, &self.home, self.home_score)
     }
 
     /// Whether the result was good or bad for the team, on the Super Bowl
     /// goal.
     pub fn outcome(&self) -> Outcome {
-        match (&self.champion.root_for, self.winner()) {
-            (None, _) => Outcome::NoMatter,
-            (Some(_), None) => Outcome::Tie,
-            (Some(root), Some(winner)) if root == winner => Outcome::Good,
-            (Some(_), Some(_)) => Outcome::Bad,
-        }
-    }
-}
-
-/// The pill on a finished game: "Good for the Bears".
-pub fn outcome_label(outcome: Outcome, tier: &str, nick: &str) -> String {
-    match outcome {
-        Outcome::Good => format!("Good for the {nick}"),
-        Outcome::Bad => format!("Bad for the {nick}"),
-        Outcome::Tie => "A tie: neither result we measured".to_string(),
-        Outcome::NoMatter if tier == "none" => format!("Couldn't affect the {nick}"),
-        Outcome::NoMatter => format!("Barely mattered to the {nick}"),
+        Outcome::of(self.champion.root_for.as_deref(), self.winner())
     }
 }
 
 /// What we said before the game, in the past tense.
 pub fn said_before(game: &Played) -> String {
-    match &game.champion.root_for {
-        Some(team) => format!(
-            "We rooted for the {}: {} Super Bowl odds.",
-            teams::nickname(team),
-            swing_percent(game.champion.swing)
-        ),
-        None if game.champion.tier == "none" => "We said it couldn't matter.".to_string(),
-        None => "We said it didn't matter.".to_string(),
-    }
+    words::said_before(
+        game.champion.root_for.as_deref(),
+        game.champion.swing,
+        &game.champion.tier,
+    )
 }
 
 /// "We had the Bills 59% to win."
 pub fn chance_before(game: &Played) -> String {
-    let home = game.home_win_probability;
-    let (team, chance) = if home >= 0.5 {
-        (&game.home, home)
-    } else {
-        (&game.away, 1.0 - home)
-    };
-    format!(
-        "We had the {} {} to win.",
-        teams::nickname(team),
-        percent(chance)
-    )
+    words::chance_before(game.home_win_probability, &game.home, &game.away)
 }
 
 /// A finished game: the score and what it meant, opening onto what we
@@ -139,14 +91,14 @@ pub fn FinalGame(game: Played, team: String) -> Element {
         Outcome::Bad => "ds-pill week-matters week-bad",
         Outcome::Tie | Outcome::NoMatter => "ds-pill week-matters",
     };
-    let line = line_label_for(game.spread_line, &game.home, &game.away);
+    let line = words::line_label(game.spread_line, &game.home, &game.away);
     let tv = tv_label(game.tv.as_ref());
     let source = tv_source(game.tv.as_ref());
     rsx! {
         li { class: if own { "week-game final own" } else { "week-game final" }, "data-game": "{game.id}",
             details { class: "week-final",
                 summary {
-                    span { class: "ds-num week-time", "Final" }
+                    span { class: "ds-num week-time", "{words::FINAL}" }
                     span { class: "ds-num teams", "{game.score_line()}" }
                     span { class: "{pill}", "{label}" }
                 }
@@ -154,12 +106,12 @@ pub fn FinalGame(game: Played, team: String) -> Element {
                     p { "{said_before(&game)}" }
                     p { class: "meta",
                         if let Some(text) = line {
-                            "The line was {text}. "
+                            "{words::line_was(&text)}"
                         }
                         "{chance_before(&game)}"
                     }
                     p { class: "week-tv",
-                        "Was on {tv}"
+                        "{words::was_on(&tv)}"
                         if let Some((text, url)) = source {
                             span { class: "watch-source",
                                 " ({text}"

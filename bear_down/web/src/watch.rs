@@ -3,11 +3,13 @@
 //! `watch` section of `rooting.json`, `docs/rooting-json.md`); the page
 //! only asks whether the fan is in the team's home market, keeps the
 //! answer in this browser and shows that plan. Never an address or a
-//! location (Jim, 2026-12-05), and no antenna is counted.
+//! location (Jim, 2026-12-05), and no antenna is counted. The words are
+//! `bear_down_core::words::watch`, shared with `cli/src/places/watch.rs`.
 
+use bear_down_core::words::watch as words;
 use serde::{Deserialize, Deserializer};
 
-use crate::kickoff;
+pub use bear_down_core::words::watch::{ChannelSource, dollars};
 
 /// Where the in-market answer is kept, in this browser only.
 const MARKET_KEY: &str = "bear_down.watch_market";
@@ -142,221 +144,87 @@ pub fn plan_deals(watch: &Watch, plan: &Plan) -> Vec<Deal> {
         .collect()
 }
 
-/// "$37.97".
-pub fn dollars(cents: u64) -> String {
-    format!("${}.{:02}", cents / 100, cents % 100)
-}
-
-/// A channel or stream code from the data files, in words.
-pub fn outlet_name(code: &str) -> &str {
-    match code {
-        "NFLN" => "NFL Network",
-        "PRIME" => "Prime Video",
-        "NETFLIX" => "Netflix",
-        "YOUTUBE" => "YouTube",
-        "LOCAL" => "local station",
-        other => other,
-    }
-}
-
-/// The outlets a fan reads for a game: the local simulcast only matters in
-/// market, so it is left out of the list otherwise.
-pub fn outlets_label(game: &WatchGame, in_market: bool) -> String {
-    let names: Vec<&str> = game
-        .outlets
+/// An offer's name, or its id when the file doesn't list it.
+fn offer_name<'a>(id: &'a str, offers: &'a [Offer]) -> &'a str {
+    offers
         .iter()
-        .filter(|code| in_market || code.as_str() != "LOCAL")
-        .map(|code| outlet_name(code))
-        .collect();
-    if names.is_empty() {
-        "Not set yet".to_string()
-    } else {
-        names.join(", ")
-    }
-}
-
-/// How a game is watched under the plan, in words.
-pub fn watched_on<'a>(game: &WatchGame, offers: &'a [Offer]) -> &'a str {
-    match game.watch.as_str() {
-        "free" => "Free",
-        "unavailable" => "No plan shows it",
-        "unknown" => "Channel not set yet",
-        id => offers
-            .iter()
-            .find(|offer| offer.id == id)
-            .map_or("", |offer| offer.name.as_str()),
-    }
+        .find(|offer| offer.id == id)
+        .map_or(id, |offer| offer.name.as_str())
 }
 
 /// The line under a game: its outlets and what the plan watches it on.
 pub fn game_line(game: &WatchGame, in_market: bool, offers: &[Offer]) -> String {
-    if game.watch == "unknown" {
-        return watched_on(game, offers).to_string();
-    }
-    format!(
-        "{} · {}",
-        outlets_label(game, in_market),
-        watched_on(game, offers)
+    words::game_line(
+        &game.watch,
+        offers
+            .iter()
+            .find(|offer| offer.id == game.watch)
+            .map(|offer| offer.name.as_str()),
+        &game.outlets,
+        in_market,
     )
-}
-
-/// Where a game's channel comes from (BEAR-013): a dated source for a game
-/// the season file lists, or the league's rule for Sunday afternoons.
-#[derive(Clone, Debug, PartialEq)]
-pub enum ChannelSource {
-    /// `text` ("Checked Dec 5" plus any words before the link) and the
-    /// link, when the source has one.
-    Checked { text: String, url: Option<String> },
-    /// Set by the league's CBS and FOX rule.
-    Rule,
 }
 
 /// Where `game`'s channel comes from, or `None` when the page has nothing
 /// to say: not set yet, or a file written before sources were added.
 pub fn channel_source(game: &WatchGame) -> Option<ChannelSource> {
-    if game.watch == "unknown" || game.outlets.is_empty() {
-        return None;
-    }
-    match &game.source {
-        None => None,
-        Some(None) => Some(ChannelSource::Rule),
-        Some(Some(source)) => {
-            let date = game
-                .checked
-                .as_deref()
-                .map(|day| kickoff::label(day, None))
-                .unwrap_or_default();
-            let (words, url) = match source.find("https://") {
-                Some(at) => (
-                    source[..at].trim().trim_end_matches(':').trim(),
-                    Some(source[at..].trim().to_string()),
-                ),
-                None => (source.trim(), None),
-            };
-            let mut text = if date.is_empty() {
-                "Checked".to_string()
-            } else {
-                format!("Checked {date}")
-            };
-            if !words.is_empty() {
-                text = format!("{text}: {words}");
-            }
-            Some(ChannelSource::Checked { text, url })
-        }
-    }
+    let source = game.source.as_ref()?;
+    words::channel_source(
+        &game.watch,
+        &game.outlets,
+        source.as_deref(),
+        game.checked.as_deref(),
+    )
 }
 
-/// The line under the total that names the runner-up plan: "For $7.04
-/// more: FOX One and YouTube TV, 3 subscriptions instead of 7". `None`
-/// when the plan has none.
+/// The line under the total that names the runner-up plan. `None` when the
+/// plan has none.
 pub fn runner_up_line(plan: &Plan, offers: &[Offer]) -> Option<String> {
     let runner_up = plan.runner_up.as_deref()?;
-    let extra = runner_up.total_cents.saturating_sub(plan.total_cents);
-    let mut names: Vec<&str> = Vec::new();
-    for subscription in &runner_up.subscriptions {
-        let name = offers
-            .iter()
-            .find(|offer| offer.id == subscription.offer)
-            .map_or(subscription.offer.as_str(), |offer| offer.name.as_str());
-        if !names.contains(&name) {
-            names.push(name);
-        }
-    }
-    let services = match names.as_slice() {
-        [] => String::new(),
-        [one] => (*one).to_string(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-    };
-    let count = |n: usize| match n {
-        1 => "1 subscription".to_string(),
-        n => format!("{n} subscriptions"),
-    };
-    let (now, then) = (plan.subscriptions.len(), runner_up.subscriptions.len());
-    let compare = if now == then {
-        format!("{}, the same number", count(then))
-    } else {
-        format!("{} instead of {now}", count(then))
-    };
-    let price = if extra == 0 {
-        "For the same price".to_string()
-    } else {
-        format!("For {} more", dollars(extra))
-    };
-    Some(format!("{price}: {services}, {compare}"))
-}
-
-/// The line under the total with the expected cost of flexes: "About $3.00
-/// more expected from flexes". `None` without an estimate or when flexes
-/// can't add anything.
-pub fn flex_line(plan: &Plan) -> Option<String> {
-    let flex = plan.flex.as_ref().filter(|flex| flex.expected_cents > 0)?;
-    Some(format!(
-        "About {} more expected from flexes",
-        dollars(flex.expected_cents)
+    let services: Vec<&str> = runner_up
+        .subscriptions
+        .iter()
+        .map(|subscription| offer_name(&subscription.offer, offers))
+        .collect();
+    Some(words::runner_up_line(
+        runner_up.total_cents.saturating_sub(plan.total_cents),
+        &services,
+        plan.subscriptions.len(),
+        runner_up.subscriptions.len(),
     ))
 }
 
-/// The night slot a flex moves a game to, in words.
-pub fn window_name(code: &str) -> &str {
-    match code {
-        "SNF" => "Sunday night",
-        "MNF" => "Monday night",
-        "TNF" => "Thursday night",
-        other => other,
-    }
+/// The line under the total with the expected cost of flexes. `None`
+/// without an estimate or when flexes can't add anything.
+pub fn flex_line(plan: &Plan) -> Option<String> {
+    words::flex_line(plan.flex.as_ref()?.expected_cents)
 }
 
 /// What could happen to one game: "about 30% chance it moves to Thursday
 /// night on Prime Video (+$8.99)".
 pub fn flex_warning(game: &FlexGame) -> String {
-    let percent = (game.chance * 100.0).round();
-    format!(
-        "about {percent}% chance it moves to {} on {} (+{})",
-        window_name(&game.window),
-        outlet_name(&game.outlet),
-        dollars(game.added_cents)
-    )
+    words::flex_warning(game.chance, &game.window, &game.outlet, game.added_cents)
 }
 
-/// The summary of the plan that covers the likely flexes now: "Or cover
-/// them now for $8.99 more ($56.96 in all)".
+/// The summary of the plan that covers the likely flexes now.
 pub fn robust_line(plan: &Plan) -> Option<String> {
     let robust = plan.flex.as_ref()?.robust.as_ref()?;
-    Some(format!(
-        "Or cover them now for {} more ({} in all)",
-        dollars(robust.total_cents.saturating_sub(plan.total_cents)),
-        dollars(robust.total_cents)
-    ))
+    Some(words::robust_line(robust.total_cents, plan.total_cents))
 }
 
 /// One line of the subscribe-and-cancel plan.
 pub fn step(subscription: &Subscription, offers: &[Offer]) -> String {
-    let name = offers
-        .iter()
-        .find(|offer| offer.id == subscription.offer)
-        .map_or(subscription.offer.as_str(), |offer| offer.name.as_str());
-    let price = dollars(u64::from(subscription.price_cents));
-    let games = match subscription.games.len() {
-        1 => "1 game".to_string(),
-        n => format!("{n} games"),
-    };
-    match &subscription.cancel_by {
-        Some(date) => format!(
-            "{name}, {price}: cancel by {} ({games})",
-            kickoff::label(date, None)
-        ),
-        None => format!("{name}, {price} for the rest of the season ({games})"),
-    }
+    words::step(
+        offer_name(&subscription.offer, offers),
+        subscription.price_cents,
+        subscription.games.len(),
+        subscription.cancel_by.as_deref(),
+    )
 }
 
 /// "$8.99 a month" or "$108.00 for the season".
 pub fn price(offer: &Offer) -> String {
-    let amount = dollars(u64::from(offer.price_cents));
-    if offer.period == "season" {
-        format!("{amount} for the season")
-    } else {
-        format!("{amount} a month")
-    }
+    words::price(offer.price_cents, &offer.period)
 }
 
 /// Whether this browser's answer is "in market" (the default).
@@ -436,25 +304,8 @@ mod tests {
     }
 
     #[test]
-    fn names_outlets_and_hides_the_local_station_out_of_market() {
-        let netflix = game("netflix-ads", &["NETFLIX", "LOCAL"]);
-        assert_eq!(outlets_label(&netflix, true), "Netflix, local station");
-        assert_eq!(outlets_label(&netflix, false), "Netflix");
-        assert_eq!(outlets_label(&game("unknown", &[]), true), "Not set yet");
-    }
-
-    #[test]
     fn says_how_each_game_is_watched() {
         let offers = [offer("prime", "month")];
-        assert_eq!(
-            watched_on(&game("prime", &["PRIME"]), &offers),
-            "Prime Video"
-        );
-        assert_eq!(watched_on(&game("free", &["YOUTUBE"]), &offers), "Free");
-        assert_eq!(
-            watched_on(&game("unknown", &[]), &offers),
-            "Channel not set yet"
-        );
         assert_eq!(
             game_line(&game("unknown", &[]), true, &offers),
             "Channel not set yet"
@@ -462,6 +313,10 @@ mod tests {
         assert_eq!(
             game_line(&game("prime", &["PRIME"]), true, &offers),
             "Prime Video · Prime Video"
+        );
+        assert_eq!(
+            game_line(&game("free", &["NETFLIX", "LOCAL"]), false, &offers),
+            "Netflix · Free"
         );
     }
 

@@ -533,27 +533,10 @@ fn footer(guide: &Guide) -> String {
     html
 }
 
-/// A probability as the app shows it (`percent` in `web/src/data.rs`):
-/// more decimals as it gets smaller.
-pub fn percent(p: f64) -> String {
-    let pct = p * 100.0;
-    let a = pct.abs();
-    if a == 0.0 {
-        "0%".to_string()
-    } else if a >= 10.0 {
-        format!("{pct:.0}%")
-    } else if a >= 1.0 {
-        format!("{pct:.1}%")
-    } else if a >= 0.1 {
-        format!("{pct:.2}%")
-    } else if a >= 0.001 {
-        format!("{pct:.3}%")
-    } else if pct > 0.0 {
-        "<0.001%".to_string()
-    } else {
-        "-<0.001%".to_string()
-    }
-}
+/// A probability as a percentage, with more decimals as it gets smaller so
+/// tiny NFC North odds still show (decision 0007); shared with the app and
+/// the prerendered pages.
+pub use bear_down_core::words::percent;
 
 /// "2026-11-24T13:05:00Z" as "2026-11-24 13:05 UTC"; anything else as given.
 pub fn timestamp(rfc3339: &str) -> String {
