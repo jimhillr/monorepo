@@ -151,12 +151,14 @@ are a new version ("Adding a lettering version" in
 
 `public/assets/fonts/blue-eel-letters.ttf`, `blue-eel-letters-rigid.ttf` and
 `blue-eel-letters-ideal.ttf` are
-Blue Eel's own fonts, one per set, built from the letter files by
+Blue Eel's own fonts, one per set, each with an `-aligned` twin built from
+the set's letters aligned to the guide lines (the `aligned` mode), built from the letter files by
 `src/font.rs` (a test, so it adds nothing to the app's download): each
 stroke widened with round ends, `a` to `z`, `A` to `Z` and the space, about
 10 KB each, with the set's lettering version in the font's version string.
-The `font` mode switches all of the app's words to the learner's set's font;
-the browser fetches it only then. Rebuild them after a letter changes with
+The `font` mode switches all of the app's words to the learner's set's font,
+the aligned one when the `aligned` mode is on too; the browser fetches it
+only then. Rebuild them after a letter changes with
 `UPDATE_LETTERS_FONT=1 cargo test letters_font`; a test fails while one is
 out of date.
 

@@ -39,8 +39,7 @@ informs when they go on for everyone. Those flags need
    7. Educator: [schools](blue-eel-accounts-schools.md), built behind a
       per-user flag.
 2. Can run in parallel with step 1, because they share no files with it:
-   - Expert tools: [aligned letters in the font](aligned-letters-in-the-font.md),
-     and the [Bevy practice screen](bevy-practice-screen-experiment.md)
+   - Expert tools: the [Bevy practice screen](bevy-practice-screen-experiment.md)
      mode.
 3. Admin, after auth_sdk is ready:
    - [Admin in the app](admin-in-app-2-blue-eel.md), after auth_sdk's

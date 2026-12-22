@@ -21,13 +21,27 @@ pub use sparkhill_tracing::check_mode::{CheckMode, ModeDeclaration, TRACING_CHEC
 pub use sparkhill_tracing::letters::{ALIGNED, LETTER_SET, LetterSet, Letters};
 pub use sparkhill_tracing::modes::{LETTERS_FONT, LIVE_FEEDBACK, PRACTICE_SCREEN};
 
-/// The letters font's family name for `set`, as `index.html`'s
-/// `@font-face` rules name them.
-pub fn letters_font_family(set: LetterSet) -> &'static str {
-    match set {
-        LetterSet::Traced => "Blue Eel Letters",
-        LetterSet::Rigid => "Blue Eel Letters Rigid",
-        LetterSet::Ideal => "Blue Eel Letters Ideal",
+/// Every letters a font is built for: each set as drawn, then each set
+/// aligned to the guide lines (the `aligned` mode).
+#[cfg(test)]
+pub fn every_letters() -> impl Iterator<Item = Letters> {
+    LetterSet::ALL
+        .into_iter()
+        .map(Letters::of)
+        .chain(LetterSet::ALL.into_iter().map(Letters::aligned))
+}
+
+/// The letters font's family name for `letters`, as the `@font-face`
+/// rules in `public/assets/app.css` name them: one per set, and one per
+/// set aligned to the guide lines.
+pub fn letters_font_family(letters: Letters) -> &'static str {
+    match (letters.set, letters.aligned) {
+        (LetterSet::Traced, false) => "Blue Eel Letters",
+        (LetterSet::Rigid, false) => "Blue Eel Letters Rigid",
+        (LetterSet::Ideal, false) => "Blue Eel Letters Ideal",
+        (LetterSet::Traced, true) => "Blue Eel Letters Aligned",
+        (LetterSet::Rigid, true) => "Blue Eel Letters Rigid Aligned",
+        (LetterSet::Ideal, true) => "Blue Eel Letters Ideal Aligned",
     }
 }
 
@@ -143,10 +157,9 @@ mod tests {
             save_choice_js(&LETTER_SET, "Ada", "v1")
                 .contains(r#"localStorage.setItem("blueeel.mode.letters.Ada", "v1")"#)
         );
-        assert_ne!(
-            letters_font_family(LetterSet::Traced),
-            letters_font_family(LetterSet::Rigid)
-        );
+        let families: std::collections::BTreeSet<&str> =
+            every_letters().map(letters_font_family).collect();
+        assert_eq!(families.len(), 6, "{families:?}");
     }
 
     fn save_js(learner: &str, mode: CheckMode) -> String {

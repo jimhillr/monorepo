@@ -25,6 +25,22 @@ body { margin: 0; }
   src: url('/assets/fonts/blue-eel-letters-ideal.ttf') format('truetype');
   font-display: swap;
 }
+/* Each set aligned to the guide lines (the aligned mode). */
+@font-face {
+  font-family: 'Blue Eel Letters Aligned';
+  src: url('/assets/fonts/blue-eel-letters-aligned.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Blue Eel Letters Rigid Aligned';
+  src: url('/assets/fonts/blue-eel-letters-rigid-aligned.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Blue Eel Letters Ideal Aligned';
+  src: url('/assets/fonts/blue-eel-letters-ideal-aligned.ttf') format('truetype');
+  font-display: swap;
+}
 .letters-font button, .letters-font input, .letters-font select { font-family: inherit; }
 /* The left bar (sparkhill decision 0007 item 2): the drawer behind
    the menu button on narrow screens, a rail beside the page from

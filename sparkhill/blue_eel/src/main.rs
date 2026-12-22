@@ -206,13 +206,13 @@ pub struct LastPractice(pub Signal<Route>);
 /// app, so a teacher reporting a problem can say which one they have.
 pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// The font stack for the app's words: the letters font of a letter set
-/// (it has only the letters and the space) before the device's own, or the
-/// device's.
-fn shell_font(letters: Option<modes::LetterSet>) -> String {
+/// The font stack for the app's words: the letters font of a letter set,
+/// aligned or not (it has only the letters and the space), before the
+/// device's own, or the device's.
+fn shell_font(letters: Option<modes::Letters>) -> String {
     const DEVICE: &str = "system-ui, -apple-system, sans-serif";
     match letters {
-        Some(set) => format!("'{}', {DEVICE}", modes::letters_font_family(set)),
+        Some(letters) => format!("'{}', {DEVICE}", modes::letters_font_family(letters)),
         None => DEVICE.to_string(),
     }
 }
@@ -262,8 +262,9 @@ fn Shell() -> Element {
         }
     }));
     let locked = (session.phase)().locked();
-    // The font and letters modes (src/modes.rs): the letters font of the
-    // learner's letter set, if they chose it, read again after every save
+    // The font, letters and aligned modes (src/modes.rs): the letters font
+    // of the learner's letter set, aligned to the guide lines when they
+    // chose that too, if they chose the font, read again after every save
     // of the settings panel.
     let letters_font = use_resource(move || async move {
         let _ = saved();
@@ -282,8 +283,12 @@ fn Shell() -> Element {
             .join::<String>()
             .await
             .unwrap_or_default();
+        let aligned = eval(&modes::load_choice_js(&modes::ALIGNED, &learner))
+            .join::<String>()
+            .await
+            .unwrap_or_default();
         (modes::chosen(&modes::LETTERS_FONT, &font) == "letters")
-            .then(|| modes::LetterSet::parse(&set))
+            .then(|| modes::Letters::parse(&set, &aligned))
     });
     let letters_font = letters_font().flatten();
     // The look mode (src/look.rs): the design system, if the learner chose

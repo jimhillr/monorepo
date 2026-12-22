@@ -102,12 +102,12 @@ To try new shapes, add the next version rather than editing one:
    and `letter_files!("v3-letters")` in `src/letters/files.rs`. The
    compiler points at every match that needs it.
 3. Run `UPDATE_LETTERING=1 cargo test lettering`, then add its contact
-   sheet (`src/letters/sheet.rs`) and scorecard column
-   (`src/tracing_scorecard/mod.rs`) and rewrite them
+   sheet (`src/letters/sheet.rs`) and scorecard columns, as drawn and
+   aligned (`src/tracing_scorecard/mod.rs`), and rewrite them
    (`UPDATE_LETTER_SHEET=1`, `UPDATE_TRACING_SCORECARD=1`).
-4. In `../blue_eel`, give it a font family (`letters_font_family` in
-   `src/modes.rs`), a font file (`src/font.rs`) and an `@font-face`
-   rule (`index.html`), and run `UPDATE_LETTERS_FONT=1 cargo test
+4. In `../blue_eel`, give it two font families, as drawn and aligned
+   (`letters_font_family` in `src/modes.rs`), two font files
+   (`src/font.rs`) and two `@font-face` rules (`public/assets/app.css`), and run `UPDATE_LETTERS_FONT=1 cargo test
    letters_font`.
 
 The new version becomes "latest" in the picker; learners stay on `v0`

@@ -15,8 +15,10 @@ use cases::{Rng, Strokes, letters, recording, strokes};
 use std::fmt::Write as _;
 
 /// The checks scored, in column order, each with its column's name: the
-/// `curves` check once per letter set.
-const CHECKS: [(&str, &dyn TracingCheck); 4] = [
+/// `curves` check once per letter set, then once per set aligned to the
+/// guide lines (the `aligned` mode), so the experts see whether snapping
+/// the letters to the lines changes how tracings score.
+const CHECKS: [(&str, &dyn TracingCheck); 7] = [
     ("`points`", &Points),
     (
         "`curves` on v0 (traced)",
@@ -29,6 +31,18 @@ const CHECKS: [(&str, &dyn TracingCheck); 4] = [
     (
         "`curves` on v2 (ideal)",
         &Curves(Letters::of(LetterSet::Ideal)),
+    ),
+    (
+        "`curves` on v0 (traced) aligned",
+        &Curves(Letters::aligned(LetterSet::Traced)),
+    ),
+    (
+        "`curves` on v1 (rigid) aligned",
+        &Curves(Letters::aligned(LetterSet::Rigid)),
+    ),
+    (
+        "`curves` on v2 (ideal) aligned",
+        &Curves(Letters::aligned(LetterSet::Ideal)),
     ),
 ];
 

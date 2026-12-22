@@ -364,6 +364,23 @@ fn the_letters_font_shows_the_apps_words_in_the_chosen_letters() {
 }
 
 #[test]
+fn the_letters_font_is_aligned_when_the_letters_are() {
+    let screen = app_at(
+        "/",
+        &[
+            ada("Tracing"),
+            ada_chose(&LETTERS_FONT, "letters"),
+            ada_chose(&LETTER_SET, "v2"),
+            ada_chose(&ALIGNED, "on"),
+        ],
+    );
+    assert_has(
+        &screen.html(),
+        &["font-family: &#39;Blue Eel Letters Ideal Aligned&#39;, system-ui"],
+    );
+}
+
+#[test]
 fn the_design_system_look_is_applied_for_a_learner_who_chose_it() {
     let screen = app_at("/", &[ada("Tracing"), ada_chose(&LOOK, "design-system")]);
     assert!(screen.ran(&look::apply_js(true)));
