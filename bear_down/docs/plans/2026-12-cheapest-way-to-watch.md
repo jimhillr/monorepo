@@ -302,8 +302,7 @@ shows the expected cost, the warnings and the robust plan. Choices made:
   re-planning would cost nothing more: "about 20% chance it moves to
   Sunday afternoon on FOX, which your plan doesn't show (+$7.00 to keep
   it)". Plans built for the most games at the least money, rather than
-  every game, are a separate to-do
-  ([watch-most-games-for-least-money](../../issues/watch-most-games-for-least-money.md)).
+  every game, landed next: see "Most games for the least money" below.
 - **Worst case and plain odds, not an average** (2026-12-22). Jim, on the
   live page's "About $0.11 more expected from flexes": "I think you are
   using averages but in any given season a game could cost a user the
@@ -343,6 +342,51 @@ guide shows the flex estimate from the first build with this history.
 Once a flex is announced it is just the schedule: the season file picks it
 up (by hand until a cross-check source is found), and the chance for that game drops to
 zero.
+
+## Most games for the least money
+
+Added 2026-12-22. Jim: "Dont assume a user will buy everything we say to.
+they are using the information to buy the most economical option.. so
+most games for [minimum] cost. We should probably add features to help
+them do that and flex games matter."
+
+**How the page asks.** It doesn't: no budget box and no slider, since
+each would be one more thing to fill in, and a slider of services hides
+that dropping one service can lose several games or none. Under the
+total, a closed **Pay less, miss some games** lists up to four cheaper
+plans, most games first, each the most games a fan can see for its
+price: "$28.98 for 4 of 6 games: Paramount+ Essential and FOX One",
+the games it misses, its subscribe-and-cancel steps, and the flexes
+that could take one of its games. A fan who'd drop Peacock reads which
+plan leaves Peacock out and what it misses, without a control to learn.
+
+**How the solver finds them.** The same exact search over which games
+are still uncovered, with one more branch at the earliest uncovered
+game: skip it. Each state keeps the cheapest way to cover the rest for
+every number of games skipped, so one search gives, for each number of
+games, the cheapest plan that shows at least that many. The page lists
+those cheaper than every plan that shows more (the frontier of games
+against price), never one that buys nothing. With 17 games in September
+that is at most 2^17 states of 18 prices each, a few milliseconds; in
+December, with three or four games left, nothing. A test checks it
+against the cheapest plan for every subset of a random season's games
+(`core/src/watch/fewer.rs`).
+
+**Flexes.** A cheaper plan buys fewer services, so a move is likelier to
+take a game it shows. Each plan lists every move over 1 in 20 that the
+plan as bought wouldn't show, with its odds and the cheapest pass that
+would keep the game (`flex_losses`), worded like the full plan's
+warnings. Re-planning costs aren't added: the fan chose to miss games,
+and the warning says what keeping one would cost. A missed game that
+moves onto a service the plan has is a bonus the page doesn't count.
+Choosing among equal-price plans by flex risk is left for later: today
+ties go to fewer subscriptions.
+
+The CLI writes them as `fewer` on each cheapest plan
+([format](../rooting-json.md#the-cheapest-way-to-watch)), and the
+prerendered `watch.html` draws the same closed list (without the flex
+lines, as for the full plan). Cost: nothing new to run; about 1 KB more
+per team file, and the cost at scale below is unchanged.
 
 ## Keeping it right
 

@@ -43,6 +43,25 @@ pub struct Plan {
     /// What flexes could add (phase 5); missing until the model is on.
     #[serde(default)]
     pub flex: Option<Flex>,
+    /// Plans that show fewer games for less, most games first; missing
+    /// when there are none and in older files.
+    #[serde(default)]
+    pub fewer: Vec<Fewer>,
+}
+
+/// A plan that shows fewer of the games for less: the most games for its
+/// price.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Fewer {
+    pub total_cents: u64,
+    /// How many of the plan's games it shows.
+    pub shows: usize,
+    pub subscriptions: Vec<Subscription>,
+    /// The ids of the games it leaves out.
+    pub missed: Vec<String>,
+    /// Likely moves that take a game it shows off it.
+    #[serde(default)]
+    pub flex: Vec<FlexGame>,
 }
 
 /// The flex estimate on a plan: the league moving a Sunday afternoon game to
@@ -224,6 +243,39 @@ pub fn flex_warning(game: &FlexGame) -> String {
         game.added_cents,
         game.lost,
     )
+}
+
+/// The line that opens one plan for fewer games: "$8.99 for 1 of 3
+/// games: Prime Video".
+pub fn fewer_line(fewer: &Fewer, plan: &Plan, offers: &[Offer]) -> String {
+    let services: Vec<&str> = fewer
+        .subscriptions
+        .iter()
+        .map(|subscription| offer_name(&subscription.offer, offers))
+        .collect();
+    words::fewer_line(fewer.total_cents, fewer.shows, plan.games.len(), &services)
+}
+
+/// "Misses Chiefs at 49ers, Sun, Dec 27, on FOX", from the plan's games.
+pub fn misses_line(fewer: &Fewer, plan: &Plan, in_market: bool) -> String {
+    let games: Vec<String> = fewer
+        .missed
+        .iter()
+        .map(|id| {
+            plan.games.iter().find(|game| &game.id == id).map_or_else(
+                || id.clone(),
+                |game| {
+                    words::missed_game(
+                        &bear_down_core::words::schedule::matchup(&game.away, &game.home),
+                        &game.gameday,
+                        &game.outlets,
+                        in_market,
+                    )
+                },
+            )
+        })
+        .collect();
+    words::misses(&games)
 }
 
 /// The summary of the plan that covers the likely flexes now.
@@ -445,6 +497,7 @@ mod tests {
             games: Vec::new(),
             runner_up: None,
             flex: None,
+            fewer: Vec::new(),
         };
         assert_eq!(runner_up_line(&plan, &offers), None);
         plan.runner_up = Some(Box::new(Plan {
@@ -457,10 +510,50 @@ mod tests {
             games: Vec::new(),
             runner_up: None,
             flex: None,
+            fewer: Vec::new(),
         }));
         assert_eq!(
             runner_up_line(&plan, &offers).as_deref(),
             Some("For $7.04 more: FOX One and YouTube TV, 3 subscriptions instead of 7")
+        );
+    }
+
+    #[test]
+    fn names_a_plan_for_fewer_games_and_what_it_misses() {
+        let offers = [offer("prime", "month")];
+        let mut skipped = game("fox-one", &["FOX"]);
+        skipped.id = "2026_16_KC_SF".into();
+        skipped.away = "KC".into();
+        skipped.home = "SF".into();
+        skipped.gameday = "2026-12-27".into();
+        let plan = Plan {
+            total_cents: 2898,
+            subscriptions: Vec::new(),
+            games: vec![skipped, game("prime", &["PRIME"])],
+            runner_up: None,
+            flex: None,
+            fewer: Vec::new(),
+        };
+        let fewer = Fewer {
+            total_cents: 899,
+            shows: 1,
+            subscriptions: vec![Subscription {
+                offer: "prime".into(),
+                start: "2026-12-25".into(),
+                cancel_by: Some("2027-01-23".into()),
+                price_cents: 899,
+                games: vec!["2026_16_GB_CHI".into()],
+            }],
+            missed: vec!["2026_16_KC_SF".into()],
+            flex: Vec::new(),
+        };
+        assert_eq!(
+            fewer_line(&fewer, &plan, &offers),
+            "$8.99 for 1 of 2 games: Prime Video"
+        );
+        assert_eq!(
+            misses_line(&fewer, &plan, true),
+            "Misses Chiefs at 49ers, Sun, Dec 27, on FOX"
         );
     }
 
@@ -496,6 +589,7 @@ mod tests {
             games: vec![game(watch, &["FOX"])],
             runner_up: None,
             flex: None,
+            fewer: Vec::new(),
         };
         Watch {
             market: Market {

@@ -726,6 +726,14 @@ footer p { margin: var(--ds-space-1) 0; }
 .watch-flex-games { margin: 0 0 var(--ds-space-2); padding-left: var(--ds-space-4); }
 .watch-flex-robust summary { cursor: pointer; }
 .watch-flex-robust .watch-plan { margin-top: var(--ds-space-2); }
+.watch-fewer { font-size: var(--ds-text-sm); margin: 0 0 var(--ds-space-3); }
+.watch-fewer summary { cursor: pointer; }
+.watch-fewer-plans { list-style: none; margin: var(--ds-space-2) 0 0; padding: 0; }
+.watch-fewer-plan { margin: 0 0 var(--ds-space-3); }
+.watch-fewer-plan p { margin: 0; }
+.watch-fewer-flex { margin: var(--ds-space-1) 0 0; padding-left: var(--ds-space-4); }
+.fewer-plan { margin: var(--ds-space-1) 0 0; padding-left: var(--ds-space-5); }
+.fewer-plan li { margin: var(--ds-space-1) 0; }
 .watch .status { font-size: var(--ds-text-sm); }
 .sponsor-link {
   align-items: center;

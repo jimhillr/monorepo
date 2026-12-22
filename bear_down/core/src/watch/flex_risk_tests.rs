@@ -291,3 +291,31 @@ fn the_plan_as_bought_shows_a_game_only_while_a_pass_runs() -> Result<(), String
     assert!(!plan_shows(&plan, &offers, FanMarket::Out, &watch[0]));
     Ok(())
 }
+
+#[test]
+fn a_cheaper_plan_hears_which_of_its_games_a_flex_would_take() -> Result<(), String> {
+    let schedule = Schedule::parse(CSV).map_err(|error| error.to_string())?;
+    let season = schedule.latest_season().ok_or("no season")?;
+    let games: Vec<&Game> = season.games().iter().collect();
+    let watch: Vec<WatchGame> = games.iter().map(|game| on_cbs(game)).collect();
+    let offers = offers();
+    let plan = cheapest(&watch, &offers, FanMarket::In)?;
+    let fan_games = FanGames {
+        games: &watch,
+        schedule: &games,
+        offers: &offers,
+        fan: FanMarket::In,
+    };
+    // Paramount+ shows both; each could go to Prime Video on a Thursday,
+    // which Paramount+ doesn't show: $8.99 to keep it.
+    let losses = flex_losses(&model(0.3), &fan_games, &plan, date("2026-11-20"), |_| 0.5);
+    assert_eq!(losses.len(), 2);
+    for loss in &losses {
+        assert!(loss.lost && loss.worth_a_warning());
+        assert_eq!(loss.added_cents, 899);
+    }
+    // A move at 1 in 20 or less isn't named.
+    let unlikely = flex_losses(&model(0.05), &fan_games, &plan, date("2026-11-20"), |_| 0.5);
+    assert!(unlikely.is_empty());
+    Ok(())
+}

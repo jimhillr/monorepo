@@ -211,22 +211,66 @@ pub fn channel_source(
     Some(ChannelSource::Checked { text, url })
 }
 
-/// The line that names the runner-up plan: "For $7.04 more: FOX One and
-/// YouTube TV, 3 subscriptions instead of 7", from what it costs on top
-/// (`extra_cents`), its services' names in order (repeats are dropped),
-/// and how many subscriptions each plan takes.
-pub fn runner_up_line(extra_cents: u64, services: &[&str], now: usize, then: usize) -> String {
+/// Services' names in order, repeats dropped: "FOX One, Peacock and
+/// Prime Video".
+pub fn services_list(services: &[&str]) -> String {
     let mut names: Vec<&str> = Vec::new();
     for name in services {
         if !names.contains(name) {
             names.push(name);
         }
     }
-    let services = match names.as_slice() {
+    match names.as_slice() {
         [] => String::new(),
         [one] => (*one).to_string(),
         [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-    };
+    }
+}
+
+/// The summary that opens the plans for fewer games (Jim, 2026-12-22:
+/// fans buy "the most economical option.. so most games for [minimum]
+/// cost"): "Pay less, miss some games: 2 cheaper plans".
+pub fn fewer_summary(plans: usize) -> String {
+    match plans {
+        1 => "Pay less, miss some games: 1 cheaper plan".to_string(),
+        n => format!("Pay less, miss some games: {n} cheaper plans"),
+    }
+}
+
+/// One plan for fewer games: "$8.99 for 1 of 3 games: Prime Video".
+pub fn fewer_line(total_cents: u64, shows: usize, games: usize, services: &[&str]) -> String {
+    format!(
+        "{}{}: {}",
+        dollars(total_cents),
+        total_tail(shows, games),
+        services_list(services)
+    )
+}
+
+/// One game a plan for fewer games leaves out: "Chiefs at 49ers, Sun,
+/// Dec 27, on FOX".
+pub fn missed_game(matchup: &str, gameday: &str, outlets: &[String], in_market: bool) -> String {
+    format!(
+        "{matchup}, {}, on {}",
+        kickoff::label(gameday, None),
+        outlets_label(outlets, in_market)
+    )
+}
+
+/// The line that lists what a plan for fewer games leaves out.
+pub fn misses(games: &[String]) -> String {
+    format!("Misses {}", games.join("; "))
+}
+
+/// Under the plans for fewer games.
+pub const FEWER_NOTE: &str = "Each is the most games you can see for its price. A flex can still move a game it shows to a service it doesn't buy.";
+
+/// The line that names the runner-up plan: "For $7.04 more: FOX One and
+/// YouTube TV, 3 subscriptions instead of 7", from what it costs on top
+/// (`extra_cents`), its services' names in order (repeats are dropped),
+/// and how many subscriptions each plan takes.
+pub fn runner_up_line(extra_cents: u64, services: &[&str], now: usize, then: usize) -> String {
+    let services = services_list(services);
     let count = |n: usize| match n {
         1 => "1 subscription".to_string(),
         n => format!("{n} subscriptions"),
@@ -459,5 +503,26 @@ mod tests {
         assert_eq!(heading("Bears"), "Watch the Bears");
         assert!(explain(Some("Chicago")).ends_with("in the Chicago home market."));
         assert!(explain(None).ends_with("out of market."));
+    }
+
+    #[test]
+    fn plans_for_fewer_games_read_plainly() {
+        assert_eq!(
+            fewer_summary(1),
+            "Pay less, miss some games: 1 cheaper plan"
+        );
+        assert_eq!(
+            fewer_summary(3),
+            "Pay less, miss some games: 3 cheaper plans"
+        );
+        assert_eq!(
+            fewer_line(1798, 2, 3, &["Prime Video", "Netflix", "Prime Video"]),
+            "$17.98 for 2 of 3 games: Prime Video and Netflix"
+        );
+        assert_eq!(
+            missed_game("Chiefs at 49ers", "2026-12-27", &["FOX".to_string()], true),
+            "Chiefs at 49ers, Sun, Dec 27, on FOX"
+        );
+        assert_eq!(misses(&["a".to_string(), "b".to_string()]), "Misses a; b");
     }
 }

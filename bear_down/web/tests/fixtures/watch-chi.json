@@ -116,6 +116,100 @@
         "source": null,
         "checked": null
       }
+    ],
+    "fewer": [
+      {
+        "total_cents": 2898,
+        "shows": 4,
+        "subscriptions": [
+          {
+            "offer": "paramount-plus-essential",
+            "start": "2026-12-06",
+            "cancel_by": "2027-01-04",
+            "price_cents": 899,
+            "games": [
+              "2026_13_JAX_CHI",
+              "2026_15_CHI_BUF"
+            ]
+          },
+          {
+            "offer": "fox-one",
+            "start": "2026-12-13",
+            "cancel_by": "2027-01-11",
+            "price_cents": 1999,
+            "games": [
+              "2026_14_CHI_MIA",
+              "2026_17_DET_CHI"
+            ]
+          }
+        ],
+        "missed": [
+          "2026_16_GB_CHI"
+        ],
+        "flex": []
+      },
+      {
+        "total_cents": 1798,
+        "shows": 3,
+        "subscriptions": [
+          {
+            "offer": "paramount-plus-essential",
+            "start": "2026-12-06",
+            "cancel_by": "2027-01-04",
+            "price_cents": 899,
+            "games": [
+              "2026_13_JAX_CHI",
+              "2026_15_CHI_BUF"
+            ]
+          },
+          {
+            "offer": "netflix-ads",
+            "start": "2026-12-25",
+            "cancel_by": "2027-01-23",
+            "price_cents": 899,
+            "games": [
+              "2026_16_GB_CHI"
+            ]
+          }
+        ],
+        "missed": [
+          "2026_14_CHI_MIA",
+          "2026_17_DET_CHI"
+        ],
+        "flex": [
+          {
+            "id": "2026_15_CHI_BUF",
+            "window": "SNF",
+            "outlet": "NBC",
+            "gameday": "2026-12-20",
+            "chance": 0.2,
+            "added_cents": 1299,
+            "lost": true
+          }
+        ]
+      },
+      {
+        "total_cents": 899,
+        "shows": 2,
+        "subscriptions": [
+          {
+            "offer": "paramount-plus-essential",
+            "start": "2026-12-06",
+            "cancel_by": "2027-01-04",
+            "price_cents": 899,
+            "games": [
+              "2026_13_JAX_CHI",
+              "2026_15_CHI_BUF"
+            ]
+          }
+        ],
+        "missed": [
+          "2026_14_CHI_MIA",
+          "2026_16_GB_CHI",
+          "2026_17_DET_CHI"
+        ],
+        "flex": []
+      }
     ]
   },
   "out_of_market": {
@@ -228,6 +322,112 @@
         "watch": "unknown",
         "source": null,
         "checked": null
+      }
+    ],
+    "fewer": [
+      {
+        "total_cents": 11699,
+        "shows": 4,
+        "subscriptions": [
+          {
+            "offer": "sunday-ticket-new",
+            "start": "2026-12-06",
+            "cancel_by": null,
+            "price_cents": 10800,
+            "games": [
+              "2026_13_JAX_CHI",
+              "2026_14_CHI_MIA",
+              "2026_17_DET_CHI"
+            ]
+          },
+          {
+            "offer": "paramount-plus-essential",
+            "start": "2026-12-19",
+            "cancel_by": "2027-01-17",
+            "price_cents": 899,
+            "games": [
+              "2026_15_CHI_BUF"
+            ]
+          }
+        ],
+        "missed": [
+          "2026_16_GB_CHI"
+        ],
+        "flex": []
+      },
+      {
+        "total_cents": 10800,
+        "shows": 3,
+        "subscriptions": [
+          {
+            "offer": "sunday-ticket-new",
+            "start": "2026-12-06",
+            "cancel_by": null,
+            "price_cents": 10800,
+            "games": [
+              "2026_13_JAX_CHI",
+              "2026_14_CHI_MIA",
+              "2026_17_DET_CHI"
+            ]
+          }
+        ],
+        "missed": [
+          "2026_15_CHI_BUF",
+          "2026_16_GB_CHI"
+        ],
+        "flex": []
+      },
+      {
+        "total_cents": 1798,
+        "shows": 2,
+        "subscriptions": [
+          {
+            "offer": "paramount-plus-essential",
+            "start": "2026-12-19",
+            "cancel_by": "2027-01-17",
+            "price_cents": 899,
+            "games": [
+              "2026_15_CHI_BUF"
+            ]
+          },
+          {
+            "offer": "netflix-ads",
+            "start": "2026-12-25",
+            "cancel_by": "2027-01-23",
+            "price_cents": 899,
+            "games": [
+              "2026_16_GB_CHI"
+            ]
+          }
+        ],
+        "missed": [
+          "2026_13_JAX_CHI",
+          "2026_14_CHI_MIA",
+          "2026_17_DET_CHI"
+        ],
+        "flex": []
+      },
+      {
+        "total_cents": 899,
+        "shows": 1,
+        "subscriptions": [
+          {
+            "offer": "paramount-plus-essential",
+            "start": "2026-12-19",
+            "cancel_by": "2027-01-17",
+            "price_cents": 899,
+            "games": [
+              "2026_15_CHI_BUF"
+            ]
+          }
+        ],
+        "missed": [
+          "2026_13_JAX_CHI",
+          "2026_14_CHI_MIA",
+          "2026_16_GB_CHI",
+          "2026_17_DET_CHI"
+        ],
+        "flex": []
       }
     ]
   },

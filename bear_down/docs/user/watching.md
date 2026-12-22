@@ -43,6 +43,13 @@ regular-season games at home, without an antenna.
    Down learns the chances from every flex since 2014 and how much each
    game matters to the playoff race. Once a flex is announced, the plan
    simply follows the new schedule.
+   If you'd rather miss a game or two than pay for every one, open
+   **Pay less, miss some games** under the total. It lists up to four
+   cheaper plans, each the most games you can see for its price, such as
+   "$28.98 for 4 of 6 games: Paramount+ Essential and FOX One", with the
+   games it misses, its steps, and any game it shows that a flex could
+   move to a service it doesn't buy, with the odds and what keeping it
+   would cost.
 4. **Prices** lists each price with the date we last checked it and a link
    to where we found it. Prices are before tax, with ads, and without
    trials or deals, and they change often, so check before you buy. Bear

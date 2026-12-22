@@ -274,6 +274,54 @@ pub fn flex_risk(
     })
 }
 
+/// The likely moves that would take a game `plan` shows off it, for a
+/// plan that shows fewer games than the fan has ([`super::fewer_games`]).
+/// Each says what the cheapest pass that shows the game after its move
+/// costs (`added_cents`, "to keep it"), and only moves over [`WARN_ABOVE`]
+/// are listed, most likely first. A missed game that moves onto a service
+/// the plan has isn't counted.
+#[must_use]
+pub fn flex_losses(
+    model: &FlexModel,
+    fan_games: &FanGames,
+    plan: &Plan,
+    today: Date,
+    stakes: impl Fn(&Game) -> f64,
+) -> Vec<GameRisk> {
+    let FanGames {
+        games,
+        schedule,
+        offers,
+        fan,
+    } = *fan_games;
+    let mut losses = Vec::new();
+    for (index, (watch_game, game)) in games.iter().zip(schedule).enumerate() {
+        if watch_game.broadcasts.is_empty() || !plan_shows(plan, offers, fan, watch_game) {
+            continue;
+        }
+        for mut risk in possible_moves(model, game, index, today, stakes(game)) {
+            let copy = moved_copy(watch_game, &risk);
+            if risk.chance <= WARN_ABOVE || plan_shows(plan, offers, fan, &copy) {
+                continue;
+            }
+            risk.lost = true;
+            risk.added_cents = offers
+                .iter()
+                .filter(|offer| {
+                    copy.broadcasts
+                        .iter()
+                        .any(|&broadcast| shows(offer, broadcast, fan))
+                })
+                .map(|offer| u64::from(offer.price_cents))
+                .min()
+                .unwrap_or(0);
+            losses.push(risk);
+        }
+    }
+    losses.sort_by(|a, b| b.chance.total_cmp(&a.chance).then(a.game.cmp(&b.game)));
+    losses
+}
+
 fn robust_plan(
     fan_games: &FanGames,
     plan: &Plan,

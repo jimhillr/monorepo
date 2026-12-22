@@ -159,6 +159,19 @@ first. The Rust types are in `cli/src/watch.rs`.
     more. `seasons` are the seasons the model learned from. Missing until
     `data/flex/seasons.toml` marks at least three seasons complete, and in
     files written before it was added.
+  - `fewer`: on the cheapest plan only, plans that show fewer of the
+    games for less, for fans who'd rather miss some than pay for all
+    (Jim, 2026-12-22: "most games for [minimum] cost"). Each is the
+    cheapest plan that shows its number of games and costs less than any
+    plan showing more; most games first, at most four, never one that
+    buys nothing. Each has `total_cents`, `shows` (how many of `games`
+    it shows, free ones included), `subscriptions`, `missed` (the ids of
+    the games it leaves out) and `flex`: the moves over a 1 in 20 chance
+    that would take a game it shows onto a service it doesn't buy, in the
+    shape of `flex.games` above, with `lost` true and `added_cents` the
+    cheapest pass that shows the moved game (missing without a flex
+    model). Missing when there are none, and in files written before it
+    was added.
 - `offers`: every offer any of the plans (or a robust flex plan) buys,
   from `data/watch/services.toml`,
   with `id`, `name`, `price_cents`, `period` (`month` or `season`),

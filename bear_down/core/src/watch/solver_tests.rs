@@ -4,12 +4,12 @@
 use super::*;
 use crate::watch::outlet::{Outlet, Reach, with_local_simulcast};
 
-fn date(month: u8, day: u8) -> Date {
+pub(in crate::watch) fn date(month: u8, day: u8) -> Date {
     let year = if month >= 8 { 2026 } else { 2027 };
     Date { year, month, day }
 }
 
-fn offer(id: &str, carries: &[Outlet], cents: u32, period: Period) -> Offer {
+pub(in crate::watch) fn offer(id: &str, carries: &[Outlet], cents: u32, period: Period) -> Offer {
     Offer {
         id: id.into(),
         name: id.into(),
@@ -25,7 +25,7 @@ fn offer(id: &str, carries: &[Outlet], cents: u32, period: Period) -> Offer {
 }
 
 /// The committed offers, in the shape that matters to the solver.
-fn offers() -> Vec<Offer> {
+pub(in crate::watch) fn offers() -> Vec<Offer> {
     let mut ticket = offer("sunday-ticket", &[], 10_800, Period::Season);
     ticket.out_of_market_sundays = true;
     vec![
@@ -53,7 +53,7 @@ fn offers() -> Vec<Offer> {
     ]
 }
 
-fn regional(id: &str, on: Date, outlet: Outlet) -> WatchGame {
+pub(in crate::watch) fn regional(id: &str, on: Date, outlet: Outlet) -> WatchGame {
     WatchGame {
         id: id.into(),
         date: on,
@@ -64,7 +64,7 @@ fn regional(id: &str, on: Date, outlet: Outlet) -> WatchGame {
     }
 }
 
-fn national(id: &str, on: Date, outlets: &[Outlet]) -> WatchGame {
+pub(in crate::watch) fn national(id: &str, on: Date, outlets: &[Outlet]) -> WatchGame {
     WatchGame {
         id: id.into(),
         date: on,
@@ -81,7 +81,7 @@ fn names(plan: &Plan, offers: &[Offer]) -> Vec<String> {
 
 /// Four December games: FOX Sunday, Prime Thursday, Netflix Christmas and a
 /// CBS Sunday in January.
-fn december() -> Vec<WatchGame> {
+pub(in crate::watch) fn december() -> Vec<WatchGame> {
     vec![
         regional("fox", date(12, 13), Outlet::Fox),
         national("prime", date(12, 17), &[Outlet::Prime]),
@@ -206,10 +206,10 @@ fn rejects_games_out_of_order() {
 }
 
 /// A small deterministic random number generator for the random seasons.
-struct Lcg(u64);
+pub(in crate::watch) struct Lcg(pub u64);
 
 impl Lcg {
-    fn below(&mut self, n: u64) -> u64 {
+    pub(in crate::watch) fn below(&mut self, n: u64) -> u64 {
         self.0 = self
             .0
             .wrapping_mul(6_364_136_223_846_793_005)
@@ -218,7 +218,7 @@ impl Lcg {
     }
 }
 
-fn random_season(rng: &mut Lcg, games: usize) -> (Vec<WatchGame>, Vec<Offer>) {
+pub(in crate::watch) fn random_season(rng: &mut Lcg, games: usize) -> (Vec<WatchGame>, Vec<Offer>) {
     let outlets = [Outlet::Prime, Outlet::Netflix, Outlet::Espn, Outlet::Nbc];
     let mut day = 0;
     let mut schedule = Vec::new();

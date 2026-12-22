@@ -6,10 +6,10 @@ use std::collections::{BTreeSet, HashMap};
 
 use bear_down_core::watch::{
     BROADCASTS_2026, Choices, Coverage, DEALS, Deal, FLEX_HISTORY, FLEX_SEASONS, FanGames,
-    FanMarket, FlexModel, FlexRisk, MARKETS, MIN_COMPLETE_SEASONS, Offer, Period, Plan, SERVICES,
-    SeasonFile, WatchGame, candidates, choices, fit, flex_risk, parse_complete_seasons,
-    parse_deals, parse_history, parse_markets, parse_offers, remaining_games,
-    simulated_playoff_odds,
+    FanMarket, FlexModel, FlexRisk, GameRisk, MARKETS, MIN_COMPLETE_SEASONS, Offer, Period, Plan,
+    SERVICES, SeasonFile, WatchGame, candidates, choices, fewer_games, fit, flex_losses, flex_risk,
+    games_shown, parse_complete_seasons, parse_deals, parse_history, parse_markets, parse_offers,
+    remaining_games, simulated_playoff_odds,
 };
 use bear_down_core::{Date, Game, Schedule, Season, Team};
 use serde::{Deserialize, Serialize};
@@ -60,6 +60,31 @@ pub struct PlanEntry {
     /// files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flex: Option<FlexEntry>,
+    /// Plans that show fewer games for less, on the cheapest plan only:
+    /// each the most games for its price, most games first. Empty (and
+    /// missing) when there are none, and in older files.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fewer: Vec<FewerEntry>,
+}
+
+/// A plan that shows fewer of the games for less (Jim, 2026-12-22: "most
+/// games for [minimum] cost").
+#[derive(Debug, Serialize, Deserialize)]
+pub struct FewerEntry {
+    /// The total in US cents, before tax.
+    pub total_cents: u64,
+    /// How many of the plan's `games` it shows, free ones included.
+    pub shows: usize,
+    /// What to subscribe to and when, in date order.
+    pub subscriptions: Vec<SubscriptionEntry>,
+    /// The games it leaves out, by id, in date order.
+    pub missed: Vec<String>,
+    /// The moves over a 1 in 20 chance that would take a game it shows
+    /// onto a service it doesn't buy (`lost` is always true;
+    /// `added_cents` is the cheapest pass that shows the moved game).
+    /// Empty (and missing) without a flex model.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flex: Vec<FlexGameEntry>,
 }
 
 /// One subscription in a plan.
@@ -235,19 +260,7 @@ fn flex_entry(
             .risks
             .iter()
             .filter(|game| game.worth_a_warning())
-            .map(|game| FlexGameEntry {
-                id: games[game.game].id.clone(),
-                window: if game.out {
-                    "SUN".to_owned()
-                } else {
-                    game.window.code().to_owned()
-                },
-                outlet: game.outlet.code().to_owned(),
-                gameday: game.date.to_string(),
-                chance: (game.chance * 100.0).round() / 100.0,
-                added_cents: game.added_cents,
-                lost: game.lost,
-            })
+            .map(|game| flex_game_entry(game, games))
             .collect(),
         robust: risk.robust.as_ref().map(|robust| RobustEntry {
             total_cents: robust.plan.total_cents,
@@ -255,6 +268,63 @@ fn flex_entry(
         }),
         seasons: seasons.to_vec(),
     }
+}
+
+fn flex_game_entry(game: &GameRisk, games: &[WatchGame]) -> FlexGameEntry {
+    FlexGameEntry {
+        id: games[game.game].id.clone(),
+        window: if game.out {
+            "SUN".to_owned()
+        } else {
+            game.window.code().to_owned()
+        },
+        outlet: game.outlet.code().to_owned(),
+        gameday: game.date.to_string(),
+        chance: (game.chance * 100.0).round() / 100.0,
+        added_cents: game.added_cents,
+        lost: game.lost,
+    }
+}
+
+/// The plans for fewer games, with the offers they buy (which the section
+/// lists), each carrying the flexes that would take one of its games.
+fn fewer(
+    flex: Option<&FlexInputs>,
+    fan_games: &FanGames,
+    today: Date,
+) -> anyhow::Result<(Vec<FewerEntry>, BTreeSet<usize>)> {
+    let FanGames {
+        games, offers, fan, ..
+    } = *fan_games;
+    let plans = fewer_games(games, offers, fan).map_err(anyhow::Error::msg)?;
+    let used = plans
+        .iter()
+        .flat_map(|plan| plan.subscriptions.iter().map(|s| s.offer))
+        .collect();
+    let entries = plans
+        .iter()
+        .map(|plan| FewerEntry {
+            total_cents: plan.total_cents,
+            shows: games_shown(plan),
+            subscriptions: subscription_entries(plan, games, offers),
+            missed: games
+                .iter()
+                .zip(&plan.coverage)
+                .filter(|(_, coverage)| **coverage == Coverage::Missed)
+                .map(|(game, _)| game.id.clone())
+                .collect(),
+            flex: flex.map_or_else(Vec::new, |flex| {
+                let odds = |team: &str| flex.playoff_odds.get(team).copied().unwrap_or(0.0);
+                flex_losses(&flex.model, fan_games, plan, today, |game| {
+                    odds(&game.away_team).min(odds(&game.home_team))
+                })
+                .iter()
+                .map(|game| flex_game_entry(game, games))
+                .collect()
+            }),
+        })
+        .collect();
+    Ok((entries, used))
 }
 
 /// `team`'s watch section for `season`, or `None` when no broadcast file
@@ -306,6 +376,14 @@ pub fn section(
         FanMarket::Out,
         today,
     )?;
+    let fan_games = |fan| FanGames {
+        games: &games,
+        schedule: &schedule,
+        offers: &offers,
+        fan,
+    };
+    let (in_fewer, in_fewer_used) = fewer(flex, &fan_games(FanMarket::In), today)?;
+    let (out_fewer, out_fewer_used) = fewer(flex, &fan_games(FanMarket::Out), today)?;
     let mut used: BTreeSet<usize> = [&in_market, &out_of_market]
         .iter()
         .flat_map(|choices| [Some(&choices.best), choices.runner_up.as_ref()])
@@ -320,6 +398,8 @@ pub fn section(
     {
         used.extend(robust.subscriptions.iter().map(|s| s.offer));
     }
+    used.extend(in_fewer_used);
+    used.extend(out_fewer_used);
     Ok(Some(Watch {
         market: MarketEntry {
             name: market.name.clone(),
@@ -329,10 +409,12 @@ pub fn section(
         },
         in_market: PlanEntry {
             flex: in_flex.map(|(entry, _)| entry),
+            fewer: in_fewer,
             ..choices_entry(&in_market, &games, &schedule, &offers, &file)
         },
         out_of_market: PlanEntry {
             flex: out_flex.map(|(entry, _)| entry),
+            fewer: out_fewer,
             ..choices_entry(&out_of_market, &games, &schedule, &offers, &file)
         },
         deals: deals
@@ -378,6 +460,7 @@ fn plan_entry(
     PlanEntry {
         runner_up: None,
         flex: None,
+        fewer: Vec::new(),
         total_cents: plan.total_cents,
         subscriptions: subscription_entries(plan, games, offers),
         games: games
@@ -402,6 +485,7 @@ fn plan_entry(
                     }
                     Coverage::Unavailable => "unavailable".to_owned(),
                     Coverage::Unknown => "unknown".to_owned(),
+                    Coverage::Missed => "missed".to_owned(),
                 },
                 source: file.entry(&game.id).map(|entry| entry.source.clone()),
                 checked: file.entry(&game.id).map(|entry| entry.checked.clone()),
@@ -699,6 +783,49 @@ mod tests {
             section(&season, team, today(), None)?.ok_or_else(|| anyhow::anyhow!("no section"))?;
         assert!(plain.in_market.flex.is_none());
         assert!(!serde_json::to_string(&plain)?.contains("\"flex\""));
+        Ok(())
+    }
+
+    #[test]
+    fn cheaper_plans_show_fewer_games_and_list_their_offers() -> anyhow::Result<()> {
+        let schedule = Schedule::parse(CSV)?;
+        let season = schedule
+            .latest_season()
+            .ok_or_else(|| anyhow::anyhow!("no season"))?;
+        let team = Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?;
+        let watch =
+            section(&season, team, today(), None)?.ok_or_else(|| anyhow::anyhow!("no section"))?;
+        let mut seen = 0;
+        for plan in [&watch.in_market, &watch.out_of_market] {
+            let shown = plan
+                .games
+                .iter()
+                .filter(|game| game.watch != "unknown" && game.watch != "unavailable")
+                .count();
+            let (mut cents, mut games) = (plan.total_cents, shown);
+            for fewer in &plan.fewer {
+                seen += 1;
+                assert!(fewer.total_cents < cents && fewer.shows < games);
+                assert_eq!(fewer.shows + fewer.missed.len(), shown);
+                for subscription in &fewer.subscriptions {
+                    assert!(watch.offers.iter().any(|o| o.id == subscription.offer));
+                }
+                for id in &fewer.missed {
+                    assert!(plan.games.iter().any(|game| &game.id == id));
+                }
+                assert!(fewer.flex.is_empty());
+                (cents, games) = (fewer.total_cents, fewer.shows);
+            }
+        }
+        // Out of market, Sunday Ticket ($108) for one Sunday game is the
+        // dearest part; at least one plan leaves it out.
+        assert!(watch.out_of_market.fewer.iter().any(|fewer| {
+            fewer
+                .subscriptions
+                .iter()
+                .all(|s| !s.offer.starts_with("sunday-ticket"))
+        }));
+        assert!(seen > 0);
         Ok(())
     }
 

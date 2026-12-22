@@ -14,8 +14,9 @@ use crate::kickoff;
 use crate::teams;
 use crate::view::{self, Place};
 use crate::watch::{
-    ChannelSource, Market, Offer, Watch, channel_source, dollars, flex_line, flex_warning,
-    game_line, plan, plan_deals, price, robust_line, runner_up_line, save_in_market, step,
+    ChannelSource, Fewer, Market, Offer, Plan, Watch, channel_source, dollars, fewer_line,
+    flex_line, flex_warning, game_line, misses_line, plan, plan_deals, price, robust_line,
+    runner_up_line, save_in_market, step,
 };
 
 /// The page-wide choices the views share, from `App`.
@@ -160,6 +161,9 @@ pub fn WatchView(
             )
         })
         .collect();
+    // Plans that show fewer games for less (Jim, 2026-12-22: "most games
+    // for [minimum] cost").
+    let fewer: Vec<Fewer> = plan.fewer.clone();
     let robust = plan.flex.as_ref().and_then(|flex| flex.robust.clone());
     let robust_text = robust_line(&plan);
     let explain = words::explain(inside.then_some(watch.market.name.as_str()));
@@ -227,6 +231,17 @@ pub fn WatchView(
                                 }
                             }
                         }
+                    }
+                }
+                if !fewer.is_empty() {
+                    details { class: "watch-fewer",
+                        summary { "{words::fewer_summary(fewer.len())}" }
+                        ul { class: "watch-fewer-plans",
+                            for (index, other) in fewer.iter().enumerate() {
+                                FewerPlan { key: "{index}", fewer: other.clone(), plan: plan.clone(), offers: offers.clone(), inside }
+                            }
+                        }
+                        p { class: "secondary", "{words::FEWER_NOTE}" }
                     }
                 }
                 div { class: "watch-columns",
@@ -308,6 +323,54 @@ pub fn WatchView(
                                 "{words::SPONSOR_AFTER}"
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One plan for fewer games: its price, games and services, what it
+/// misses, the flexes that would take one of its games, and its steps.
+#[component]
+fn FewerPlan(fewer: Fewer, plan: Plan, offers: Vec<Offer>, inside: bool) -> Element {
+    let flexes: Vec<(String, String)> = fewer
+        .flex
+        .iter()
+        .map(|moved| {
+            let game = plan.games.iter().find(|game| game.id == moved.id);
+            let game_words = game.map_or_else(
+                || moved.id.clone(),
+                |game| {
+                    format!(
+                        "{}, {}",
+                        matchup(&game.away, &game.home),
+                        kickoff::label(&game.gameday, None)
+                    )
+                },
+            );
+            (
+                format!("{}-{}-{}", moved.id, moved.window, moved.outlet),
+                format!("{game_words}: {}", flex_warning(moved)),
+            )
+        })
+        .collect();
+    rsx! {
+        li { class: "watch-fewer-plan",
+            p { class: "watch-fewer-line", strong { "{fewer_line(&fewer, &plan, &offers)}" } }
+            p { class: "watch-fewer-misses", "{misses_line(&fewer, &plan, inside)}" }
+            if !flexes.is_empty() {
+                ul { class: "watch-fewer-flex",
+                    for (key, line) in flexes.iter() {
+                        li { key: "{key}", "{line}" }
+                    }
+                }
+            }
+            ol { class: "fewer-plan",
+                for subscription in fewer.subscriptions.iter() {
+                    li { key: "{subscription.offer}-{subscription.start}",
+                        strong { "{words::step_date(&subscription.start)}" }
+                        "{step(subscription, &offers)}"
                     }
                 }
             }

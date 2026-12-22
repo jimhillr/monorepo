@@ -17,7 +17,7 @@ use design_system_icons::{IconName, svg};
 
 use crate::prerender::escape;
 use crate::rooting::Guide;
-use crate::watch::{GameEntry, OfferEntry, PlanEntry, SubscriptionEntry, Watch};
+use crate::watch::{FewerEntry, GameEntry, OfferEntry, PlanEntry, SubscriptionEntry, Watch};
 
 /// The watch plan's section, for a fan in the team's home market.
 pub fn body(guide: &Guide) -> String {
@@ -86,6 +86,7 @@ pub fn body(guide: &Guide) -> String {
         }
         html += "</details>";
     }
+    html += &fewer(plan, offers);
     let _ = write!(
         html,
         "<div class=\"watch-columns\"><div class=\"watch-schedule\"><h3>{}</h3><ul class=\"watch-games\">",
@@ -174,6 +175,69 @@ pub fn body(guide: &Guide) -> String {
         escape(words::PRICES_NOTE)
     );
     html += "</div></div></section>\n";
+    html
+}
+
+/// The plans for fewer games (`WatchView`'s `watch-fewer`), closed, for a
+/// fan in market. Flexes are the app's alone, as on the plan above.
+fn fewer(plan: &PlanEntry, offers: &[OfferEntry]) -> String {
+    if plan.fewer.is_empty() {
+        return String::new();
+    }
+    let mut html = format!(
+        "<details class=\"watch-fewer\"><summary>{}</summary><ul class=\"watch-fewer-plans\">",
+        escape(&words::fewer_summary(plan.fewer.len()))
+    );
+    for other in &plan.fewer {
+        html += &fewer_item(other, plan, offers);
+    }
+    let _ = write!(
+        html,
+        "</ul><p class=\"secondary\">{}</p></details>",
+        escape(words::FEWER_NOTE)
+    );
+    html
+}
+
+/// One plan for fewer games (`FewerPlan`).
+fn fewer_item(other: &FewerEntry, plan: &PlanEntry, offers: &[OfferEntry]) -> String {
+    let services: Vec<&str> = other
+        .subscriptions
+        .iter()
+        .map(|subscription| offer_name(&subscription.offer, offers))
+        .collect();
+    let missed: Vec<String> = other
+        .missed
+        .iter()
+        .map(|id| {
+            plan.games.iter().find(|game| &game.id == id).map_or_else(
+                || id.clone(),
+                |game| {
+                    words::missed_game(
+                        &matchup(&game.away, &game.home),
+                        &game.gameday,
+                        &game.outlets,
+                        true,
+                    )
+                },
+            )
+        })
+        .collect();
+    let mut html = format!(
+        "<li class=\"watch-fewer-plan\"><p class=\"watch-fewer-line\"><strong>{}</strong></p><p class=\"watch-fewer-misses\">{}</p>",
+        escape(&words::fewer_line(
+            other.total_cents,
+            other.shows,
+            plan.games.len(),
+            &services
+        )),
+        escape(&words::misses(&missed))
+    );
+    let _ = write!(
+        html,
+        "<ol class=\"fewer-plan\">{}</ol></li>",
+        steps(&other.subscriptions, offers)
+    );
     html
 }
 

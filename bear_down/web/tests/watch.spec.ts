@@ -179,6 +179,44 @@ test(
   },
 );
 
+test(
+  'plans for fewer games: the most games for each lower price, what they miss and what a flex could take',
+  { tag: ['@req:BEAR-013'] },
+  async ({ page }, info) => {
+    await serve(page);
+    await page.goto('/watch');
+    const fewer = section(page).locator('details.watch-fewer');
+    await expect(fewer.locator('summary')).toHaveText('Pay less, miss some games: 3 cheaper plans');
+    await expect(fewer.locator('.watch-fewer-plan').first()).toBeHidden();
+    await fewer.locator('summary').click();
+    const plans = fewer.locator('.watch-fewer-plan');
+    await expect(plans).toHaveCount(3);
+    // The test adds the team's own game to the fixture's six.
+    await expect(plans.nth(0).locator('.watch-fewer-line')).toHaveText(
+      '$28.98 for 4 of 7 games: Paramount+ Essential and FOX One',
+    );
+    await expect(plans.nth(0).locator('.watch-fewer-misses')).toHaveText(
+      'Misses Packers at Bears, Fri, Dec 25, on Netflix, local station',
+    );
+    await expect(plans.nth(1).locator('.watch-fewer-flex')).toContainText(
+      "Bears at Bills, Sat, Dec 19: a 1 in 5 chance it moves to Sunday night on NBC, which your plan doesn't show (+$12.99 to keep it)",
+    );
+    await expect(plans.nth(2).locator('.fewer-plan')).toContainText('Paramount+ Essential, $8.99: cancel by');
+    await expect(fewer).toContainText('Each is the most games you can see for its price.');
+    // The full plan's total is unchanged.
+    await expect(section(page).locator('.watch-total')).toContainText('$37.97');
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(axe.violations).toEqual([]);
+    await info.attach('fewer-games-in-market', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+    // Out of market, one plan skips Sunday Ticket.
+    await market(page).selectOption('out');
+    await expect(fewer.locator('summary')).toHaveText('Pay less, miss some games: 4 cheaper plans');
+    await expect(fewer.locator('.watch-fewer-line').nth(2)).toHaveText(
+      '$17.98 for 2 of 7 games: Paramount+ Essential and Netflix Standard with ads',
+    );
+  },
+);
+
 // Apps never link to GitHub: no sponsor link until Bear Down's own
 // sponsor page exists (sponsorship portal phase 3).
 test('the masthead and watch plan have no sponsor link yet', async ({ page }) => {

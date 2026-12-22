@@ -61,6 +61,8 @@ pub enum Coverage {
     Unavailable,
     /// Its outlet isn't known yet.
     Unknown,
+    /// A plan for fewer games leaves it out, though an offer shows it.
+    Missed,
 }
 
 /// The cheapest plan for one fan.
@@ -77,9 +79,9 @@ pub struct Plan {
 /// A pass the search can buy: an offer started on a game, and the games it
 /// then shows, as a mask over the games that need a subscription.
 #[derive(Debug, Clone, Copy)]
-struct Pass {
-    offer: usize,
-    shows: u32,
+pub(super) struct Pass {
+    pub offer: usize,
+    pub shows: u32,
 }
 
 /// The best way to cover a set of games: price, then number of passes, and
@@ -114,14 +116,14 @@ pub fn cheapest(games: &[WatchGame], offers: &[Offer], fan: FanMarket) -> Result
 /// The games one fan needs a subscription for, and every pass that could
 /// show them: what each search over a set of offers starts from.
 pub(super) struct Search<'a> {
-    games: &'a [WatchGame],
-    offers: &'a [Offer],
+    pub games: &'a [WatchGame],
+    pub offers: &'a [Offer],
     /// How each game is seen before anything is bought.
-    coverage: Vec<Coverage>,
+    pub coverage: Vec<Coverage>,
     /// The games that need a subscription, as indices into `games`.
-    needy: Vec<usize>,
+    pub needy: Vec<usize>,
     /// For each game in `needy`, the passes that start on it.
-    passes: Vec<Vec<Pass>>,
+    pub passes: Vec<Vec<Pass>>,
 }
 
 /// A plan the search found with the offers it was allowed.
@@ -333,4 +335,4 @@ fn solve(
 
 #[cfg(test)]
 #[path = "solver_tests.rs"]
-mod tests;
+pub(super) mod tests;
