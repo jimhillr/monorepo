@@ -109,6 +109,18 @@ His answers and later rules, in the order he gave them:
     plan was good to write from, Jim said "I think so". Asked about
     renaming Go Scuba Diving and Go Storm Chasing: "No I like them as they
     are."
+19. **Version 2 art (2026-12-22).** The brief: "the mood was good last
+    time, but the ents should have a little more detail so they dont look
+    like poop. I think the humans can have slightly more detail as well.
+    We want it to look a bit more hand drawn or even toward watercolor
+    without moving too far from the old style and mood." The first style
+    sample was turned down: "the ents still don't clearly look like trees.
+    The people have weird geometry.. they don't look exactly human. And
+    over the entire scene looks like it was made in MS paint in 1990s. We
+    should add more details and make it more immersive while still being
+    whimsical and playful for kids." The second sample was accepted:
+    "This is good enough for version 2. We can revisit the artwork in
+    version 3." All sixteen books were then drawn in that look.
 
 ## Choices Claude made that Jim has not confirmed
 
@@ -129,6 +141,8 @@ His answers and later rules, in the order he gave them:
   appear in which book, and where each hidden thing sits.
 - The ten words of each book, beyond the ones Jim named (gravity,
   momentum, tension and pulleys for book 1, pressure for book 11).
+- In the version 2 art: every scene, how the people look, where the
+  hidden things sit, and the size of the figures on the page.
 
 ## Consequences
 

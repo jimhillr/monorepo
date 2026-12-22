@@ -18,3 +18,5 @@ covers replacing them.
   each word marked in its verse. Its syllable count is rough and over-counts
   words such as "reached", so its warnings are a prompt to read the line
   aloud, not a failure.
+- `draw/`: the scripts that drew the version 2 pictures and built the
+  books. See [draw/README.md](draw/README.md).

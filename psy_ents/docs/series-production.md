@@ -96,3 +96,29 @@ is marked in its verse.
   added to each SVG on every write, so copying unchanged art into the
   repo again shows changes that are not real. Copy only the books that
   changed.
+
+## Version 2 (art draft 1, 2026-12-22)
+
+Version 2 keeps the page, the three files per book and the booklet page
+order described above. What changed:
+
+- Sixteen books, so the cover badge says "N of 16" and the booklet's
+  "More Psy-Ents adventures" page lists sixteen titles.
+- The pictures are JPEG, not SVG and PNG. The watercolor look comes from
+  SVG filters that only a browser draws, so Chrome takes a screenshot of
+  each spread at 200 dots per inch and the words are laid over it as
+  sharp text. The scripts are in
+  [v2/tools/draw/](../v2/tools/draw/README.md).
+- A round zoom with an orange ring is a real close-up. Purple dotted
+  rings and windows are still only for the pretend powers.
+- The hidden things are added by the build script from a short list per
+  book, so they are not part of each scene's own drawing.
+- Where things are: [v2/books/](../v2/books/README.md),
+  [v2/art/](../v2/art/README.md),
+  [v2/manuscripts/](../v2/manuscripts/README.md).
+
+What was checked: every spread was looked at as a small image, first
+without words and then the covers and last spreads with words. The print
+PDFs have 26 pages of 486 points, the spreads PDFs 13 pages and the
+booklets 14 sides. Nobody has printed one. The known gaps are listed in
+[v2/books/README.md](../v2/books/README.md).
