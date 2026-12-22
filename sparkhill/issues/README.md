@@ -32,9 +32,12 @@ informs when they go on for everyone. Those flags need
       decision 0005's device sharing is retired (2026-12-22);
       [practice for grant holders](blue-eel-session-progress.md) remains
       before `LEARNER_SHARING` turns on.
-   5. Guardian: [rights phase 4](blue-eel-rights-4-retention.md),
+   5. Expert: the [expert feedback](#expert-feedback) build-out, phases
+      1 to 4 in order (Jim, 2026-12-22: the Bevy experiment and the other
+      experts' to-dos wait for real feedback from the experts).
+   6. Guardian: [rights phase 4](blue-eel-rights-4-retention.md),
       retention and guardian emails.
-   6. Educator: [schools](blue-eel-accounts-schools.md), built behind a
+   7. Educator: [schools](blue-eel-accounts-schools.md), built behind a
       per-user flag. (Educators, programs and the educator's first run
       landed 2026-12-22.)
 2. Admin, after auth_sdk is ready:
@@ -43,7 +46,9 @@ informs when they go on for everyone. Those flags need
    - [Flags and personas](flags-personas-4-blue-eel.md), after auth_sdk
      phases 1b to 3.
 3. Waiting on people or on other projects. No agent can start these yet:
-   - Waiting on the domain experts:
+   - Waiting on the domain experts, who join through the app (they ask
+     to join, the admin approves under **Experts**); the
+     [expert feedback](#expert-feedback) build-out asks them about these:
      the [Bevy practice screen](bevy-practice-screen-experiment.md) on
      their own devices (HUM-Y5EJ),
      [letter shapes](letter-shapes-expert-review.md),
@@ -64,6 +69,45 @@ informs when they go on for everyone. Those flags need
    [CSP without style attributes](blue-eel-csp-without-style-attributes.md), and the Spark
    Hill website's [requirements](website-requirements.md) and
    [evals](website-requirements-and-evals.md).
+
+## Expert feedback
+
+Jim (2026-12-22), on holding the Bevy experiment: "We leave it until we
+get real feedback from our experts. I think starting a build-out on our
+feedback platform is likely a need very soon." Blue Eel's experts can
+already sign in, review the letters, leave notes on a letter, try the
+Practice lab and upload labeled tracings
+([experts' guide](../docs/user/experts.md)). What is missing is that
+nothing tells an expert what we need from them, and there is nowhere to
+say how practice feels. The build-out, in order, one at a time (each
+changes the API Worker):
+
+0. Experts join through the app, not a human task (Jim, 2026-12-22:
+   "Experts should be able to request access and an admin can grant it
+   via our app workflows"). That workflow is built: an expert signs in,
+   picks **I'm a reading or handwriting expert** and selects **Ask to
+   join**, and the admin approves under **Experts**
+   ([experts' guide](../docs/user/experts.md#asking-to-join)). Feedback
+   starts once the first experts are approved.
+1. [Questions for the experts](blue-eel-expert-questions.md): questions
+   kept in the repo, answered in the app, each tied to the to-do it
+   unblocks.
+2. [Notes on the practice](blue-eel-expert-note-on-practice.md): a note
+   from any practice page opened from the Practice lab, with the modes
+   attached.
+3. [What's new](blue-eel-expert-whats-new.md) and
+   [Start here](blue-eel-expert-start-here.md): counts of new questions,
+   answers and notes, and one page that walks a new expert through it.
+4. [Outcomes reach the work](blue-eel-expert-outcomes-reach-the-work.md):
+   counts to pane and evals, and the admin's outcomes to a thread,
+   while the experts' words stay in Blue Eel. Has a question for Jim.
+5. Later, [on the feedback platform](blue-eel-expert-feedback-on-the-platform.md):
+   the same pieces move into the shared `feedback` crates as the plan's
+   app manager role, so other products can have expert reviewers.
+
+Each phase is $0: tens of rows a week in Blue Eel's own D1 database,
+inside its daily write budget, and no new vendor. Nothing about a
+learner is ever part of a note or an answer.
 
 ## Blue Eel parity
 
