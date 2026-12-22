@@ -61,6 +61,12 @@ sources = []
 notes = "Sign-in pass with a verified email: a guardian's timed learner session."
 
 [[endpoint]]
+path = "/api/programs"
+access = "site-only"
+sources = []
+notes = "Sign-in pass with a verified email, while GUARDIAN_SIGN_UP is on: an educator's or guardian's programs, and setting the program of a learner they guard or hold an educator grant with programs for."
+
+[[endpoint]]
 path = "/api/grants"
 access = "site-only"
 sources = []

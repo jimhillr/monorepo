@@ -16,7 +16,7 @@ pub fn LearnersView(token: String) -> Element {
         section { class: "learners", "aria-labelledby": "learners-title",
             h1 { id: "learners-title", "Learners shared with me" }
             LearnersIntro { on: grants_on() }
-            HeldGrants { token, on: grants_on }
+            HeldGrants { token, on: grants_on, kind: crate::grants::wire::Kind::Expert }
         }
     }
 }

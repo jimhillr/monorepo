@@ -17,16 +17,23 @@ use crate::grants::consent_form;
 use crate::grants::wire::{GRANTS_PATH, GrantsAction, GrantsPage, Held, Kind, Scope};
 use crate::grants::{kind_word, scope_list};
 
-/// What an expert's follow link asks for: progress and drawings, the
-/// most an expert's grant carries. The guardian still sees both before
+/// What a follow link asks for: for an expert, progress and drawings,
+/// the most an expert's grant carries; for an educator, progress and
+/// programs (decision 0006 item 10). The guardian still sees each before
 /// approving.
-const FOLLOW_SCOPES: [Scope; 2] = [Scope::Progress, Scope::Drawings];
+#[must_use]
+pub fn follow_scopes(kind: Kind) -> Vec<Scope> {
+    match kind {
+        Kind::Expert => vec![Scope::Progress, Scope::Drawings],
+        Kind::Educator => vec![Scope::Progress, Scope::Programs],
+    }
+}
 
-/// The held grants and follow link for the expert with `token`. `on`
-/// turns true once the Worker answers, so the page drops the words for
-/// sharing that is off.
+/// The held grants and follow link for the expert or educator (`kind`)
+/// with `token`. `on` turns true once the Worker answers, so the page
+/// drops the words for sharing that is off.
 #[component]
-pub fn HeldGrants(token: String, on: Signal<bool>) -> Element {
+pub fn HeldGrants(token: String, on: Signal<bool>, kind: Kind) -> Element {
     let mut on = on;
     let mut page = use_signal(|| None::<Result<GrantsPage, String>>);
     let mut error = use_signal(|| None::<String>);
@@ -55,7 +62,7 @@ pub fn HeldGrants(token: String, on: Signal<bool>) -> Element {
     let loaded = page.read().clone();
     rsx! {
         if let Some(Ok(page)) = loaded {
-            HeldList { page, error: error(), on_action }
+            HeldList { page, error: error(), kind, on_action }
         }
     }
 }
@@ -66,8 +73,13 @@ pub fn HeldGrants(token: String, on: Signal<bool>) -> Element {
 pub fn HeldList(
     page: GrantsPage,
     error: Option<String>,
+    kind: Kind,
     on_action: EventHandler<GrantsAction>,
 ) -> Element {
+    let (link_word, button) = match kind {
+        Kind::Expert => ("follow link", "Make my follow link"),
+        Kind::Educator => ("invitation", "Make my invitation"),
+    };
     rsx! {
         section { class: "held-grants", "aria-labelledby": "held-title",
             h2 { id: "held-title", "Shared by their guardian" }
@@ -76,7 +88,7 @@ pub fn HeldList(
             }
             if page.held.is_empty() {
                 p { class: "learners-quiet",
-                    "No guardian shares a learner with you yet. Make your follow link and hand it to a learner's guardian: they open it, sign in, pick the learner and approve. Nothing is shared before they do."
+                    "No guardian shares a learner with you yet. Make your {link_word} and hand it to a learner's guardian: they open it, sign in, pick the learner and approve. Nothing is shared before they do."
                 }
             }
             if let Some(code) = page.code.clone() {
@@ -84,8 +96,8 @@ pub fn HeldList(
             } else {
                 button {
                     class: "manage-button",
-                    onclick: move |_| on_action.call(GrantsAction::FollowLink { kind: Kind::Expert, scopes: FOLLOW_SCOPES.to_vec() }),
-                    "Make my follow link"
+                    onclick: move |_| on_action.call(GrantsAction::FollowLink { kind, scopes: follow_scopes(kind) }),
+                    "{button}"
                 }
             }
             if let Some(opened) = page.opened.clone() {
@@ -232,7 +244,7 @@ mod tests {
 
     #[component]
     fn Harness(page: GrantsPage) -> Element {
-        rsx! { HeldList { page, error: None, on_action: |_| {} } }
+        rsx! { HeldList { page, error: None, kind: Kind::Expert, on_action: |_| {} } }
     }
 
     fn render(page: GrantsPage) -> String {

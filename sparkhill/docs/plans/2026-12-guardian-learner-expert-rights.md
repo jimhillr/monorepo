@@ -99,7 +99,7 @@ sequenceDiagram
 | 2 | Done 2026-12-21 (was blue-eel-rights-2-data-rights) | Data page, export zip, correct, pause, delete learner, delete account, restore replay | Phase 1 |
 | 3 | API Worker built 2026-12-21 (`/api/grants`, was blue-eel-rights-3-grants); Blue Eel grant pages built 2026-12-21; the signed consent form built 2026-12-22 (Jim: level 2 = a signed form the grantee uploads; [`forms.rs`](../../blue_eel_manage_worker/src/grants/forms.rs)); device sharing retired 2026-12-22 (the Share panel only asks); then [practice for grant holders](../../issues/blue-eel-session-progress.md) | Requests, approve, decline, renew, expiry, revoke, grantee views logged; decision 0005's Share panel becomes a request; then `LEARNER_SHARING` can turn on | Phases 1 and 2 |
 | 4 | [blue-eel-rights-4-retention](../../issues/blue-eel-rights-4-retention.md) | The daily cron: drawings at 12 months, requests at 14 days, inactive guardians at 21 and 24 months, history at 3 years; guardian emails | Phase 3, plan question 2 |
-| 5 | [blue-eel-accounts-educators-and-programs](../../issues/blue-eel-accounts-educators-and-programs.md) | Educator grants with `programs`, programs applied on the device | Phase 3 |
+| 5 | Done 2026-12-22 (was blue-eel-accounts-educators-and-programs): `/api/programs` ([`programs.rs`](../../blue_eel_manage_worker/src/programs.rs)), My class and the educator's first run in Blue Eel | Educator grants with `programs`, programs applied on the device | Phase 3 |
 | 6 | [blue-eel-accounts-schools](../../issues/blue-eel-accounts-schools.md) | School terms, class learners, guardian claim codes | Phase 5 and the legal review's school answer |
 
 Turning anything on (a mode for sign-up in a country, `LEARNER_SHARING`)

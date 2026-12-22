@@ -1,7 +1,8 @@
 // Who may do what in Blue Eel (sparkhill decision 0002, item 2), checked by
 // auth_sdk_authz. The admin is the one sealed grant in grants/admin/; domain
-// experts are appointed in the management app; learners, schools and
-// programs are written by the app in later phases.
+// experts are appointed in the management app; learners and programs are
+// written by the app (programs: blue_eel_manage_worker/src/programs.rs),
+// schools in a later phase.
 definition user {}
 
 definition blue_eel {
@@ -36,6 +37,9 @@ definition learner {
   permission assign_program = guardian + program_setter
 }
 
+// A program's owner is the adult who made it (`blue_eel_programs.owner_sub`);
+// only they change or remove it, and only `assign_program` on a learner
+// sets one on them.
 definition program {
   relation owner: user
   permission edit = owner

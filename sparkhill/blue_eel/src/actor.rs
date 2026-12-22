@@ -56,6 +56,9 @@ pub enum Actor {
     Learner { name: String, avatar: String },
     /// A domain expert the admin appointed.
     Expert { name: String },
+    /// Someone who teaches (sparkhill decision 0008 item 6): their
+    /// programs, and the learners families share with them.
+    Educator { name: String },
     /// Blue Eel's admin.
     Admin { name: String },
 }
@@ -84,6 +87,11 @@ impl Actor {
             }
             if account.offers(Role::Guardian) {
                 open.push(Actor::Guardian);
+            }
+            if account.offers(Role::Educator) {
+                open.push(Actor::Educator {
+                    name: account.name(),
+                });
             }
         }
         if matches!(phase, Phase::Unlocked { .. }) && !open.contains(&Actor::Guardian) {
@@ -120,6 +128,7 @@ impl Actor {
             Actor::Account { .. } => "Signed in",
             Actor::Learner { .. } => "Learner",
             Actor::Expert { .. } => "Expert",
+            Actor::Educator { .. } => "Educator",
             Actor::Admin { .. } => "Admin",
         }
     }
@@ -133,6 +142,7 @@ impl Actor {
             Actor::Learner { name, .. }
             | Actor::Account { name }
             | Actor::Expert { name }
+            | Actor::Educator { name }
             | Actor::Admin { name } => {
                 if name.trim().is_empty() {
                     self.role().into()
@@ -205,6 +215,18 @@ impl Actor {
                 sections
             }
             Actor::Expert { .. } => vec![expert],
+            // An educator's home is My class; Practice settings and the
+            // practice pages are where a program is tried.
+            Actor::Educator { .. } => vec![
+                Section {
+                    title: "Educator",
+                    views: vec![View::MyClass],
+                },
+                Section {
+                    title: "Practice",
+                    views: vec![View::Letter, View::Word, View::Capital, View::Settings],
+                },
+            ],
             Actor::Admin { .. } => vec![
                 Section {
                     title: "Admin",
@@ -255,6 +277,8 @@ pub enum View {
     Sharing,
     /// Everything kept about each learner (decision 0006 item 7).
     Data,
+    /// An educator's home (decision 0008 item 6).
+    MyClass,
     /// The expert's views (decision 0007 item 2).
     SharedLearners,
     Tracings,
@@ -279,7 +303,7 @@ impl View {
 
     /// Every view, for the tests that check each has words and a route.
     #[cfg(test)]
-    pub const ALL: [View; 19] = [
+    pub const ALL: [View; 20] = [
         View::Letter,
         View::Word,
         View::Capital,
@@ -292,6 +316,7 @@ impl View {
         View::MyLearners,
         View::Sharing,
         View::Data,
+        View::MyClass,
         View::SharedLearners,
         View::Tracings,
         View::Feedback,
@@ -316,6 +341,7 @@ impl View {
             View::MyLearners => Route::MyLearners {},
             View::Sharing => Route::Sharing {},
             View::Data => Route::Data {},
+            View::MyClass => Route::MyClass {},
             View::SharedLearners => Route::SharedLearners {},
             View::Tracings => Route::Tracings {},
             View::Feedback => Route::Feedback {},
@@ -342,6 +368,7 @@ impl View {
             View::MyLearners => "My learners",
             View::Sharing => "Sharing",
             View::Data => "Data",
+            View::MyClass => "My class",
             View::SharedLearners => "Learners shared with me",
             View::Tracings => "Tracings",
             View::Feedback => "Feedback",
@@ -368,6 +395,7 @@ impl View {
             View::MyLearners => "Add learners and invite another guardian",
             View::Sharing => "Share a learner's practice with an expert",
             View::Data => "See, save, correct, pause or delete what is kept",
+            View::MyClass => "Programs to practice, and families who share",
             View::SharedLearners => "Practice that learners' guardians shared with you",
             View::Tracings => "Upload tracings for the check's scorecard",
             View::Feedback => "Every note on every letter",
@@ -494,11 +522,19 @@ mod tests {
             Actor::open(&signed_in, Some(&picked)),
             vec![Actor::Guardian]
         );
-        // An educator has no pages yet, so is offered nothing more.
-        assert_eq!(
-            Actor::open(&signed_in, Some(&holding(&[Role::Educator])))[0].role(),
-            "Signed in"
+        // An educator's home is My class (decision 0008 item 6), with
+        // practice to try a program on.
+        let educator = Actor::open(&signed_in, Some(&holding(&[Role::Educator])));
+        assert_eq!(educator[0].role(), "Educator");
+        assert_eq!(educator[0].first_route(), Route::MyClass {});
+        assert!(views(&educator[0]).contains(&View::Letter));
+        // A guardian who also teaches has both.
+        let both = Actor::open(
+            &signed_in,
+            Some(&holding(&[Role::Guardian, Role::Educator])),
         );
+        assert_eq!(both.len(), 2);
+        assert_eq!(Actor::pick(&both, Some("Educator")).role(), "Educator");
         // Signed in to a phase that no longer says guardian is not one.
         assert_eq!(Actor::open(&signed_in, None), vec![Actor::Guest]);
         // A guardian who turned features back on during a session.

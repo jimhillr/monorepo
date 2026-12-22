@@ -5,6 +5,7 @@ pub mod grown_ups;
 pub mod home;
 pub mod join;
 pub mod letter;
+pub mod my_class;
 pub mod my_learners;
 pub mod not_found;
 pub mod practice_settings;

@@ -34,10 +34,9 @@ informs when they go on for everyone. Those flags need
       before `LEARNER_SHARING` turns on.
    5. Guardian: [rights phase 4](blue-eel-rights-4-retention.md),
       retention and guardian emails.
-   6. Educator: [educators and programs](blue-eel-accounts-educators-and-programs.md),
-      with the educator's first run.
-   7. Educator: [schools](blue-eel-accounts-schools.md), built behind a
-      per-user flag.
+   6. Educator: [schools](blue-eel-accounts-schools.md), built behind a
+      per-user flag. (Educators, programs and the educator's first run
+      landed 2026-12-22.)
 2. Admin, after auth_sdk is ready:
    - [Admin in the app](admin-in-app-2-blue-eel.md), after auth_sdk's
      `admin-in-app-1`.

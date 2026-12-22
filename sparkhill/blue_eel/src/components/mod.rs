@@ -7,6 +7,7 @@ pub mod icon;
 pub mod learner_data;
 pub mod learner_session;
 pub mod left_bar;
+pub mod my_class;
 pub mod my_learners;
 pub mod page_head;
 pub mod practice;

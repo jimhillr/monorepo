@@ -97,21 +97,54 @@ guardian, a teacher, or a reading or handwriting expert) signs in once:
    makes a free one. Blue Eel asks for your passkey or password every
    time, even if you signed in a minute ago.
 2. A new account is asked **What brings you here?**: **I'm a parent or
-   guardian** opens **Set up your family** on **My learners**, **I teach** opens **Practice
-   settings** (pick the letters or words, then share that page's address
-   with your class; class pages are on their way), and **I'm a reading or
+   guardian** opens **Set up your family** on **My learners**, **I teach** opens **Set
+   up your class** on **My class** (see [For teachers](#for-teachers-my-class)), and **I'm a reading or
    handwriting expert** opens the page where you ask to join. **Carry on
    as a guest** goes back to practice. **Add a role**, in the round
    button's menu, asks the same question later.
 3. After that, signing in opens your role's home: **My learners** for a
-   guardian, **Learners shared with me** for an expert, **Experts** for
-   the admin. Signing in from a page (**My learners**, say) brings you
+   guardian, **My class** for a teacher, **Learners shared with me** for
+   an expert, **Experts** for the admin. Signing in from a page (**My learners**, say) brings you
    back to that page.
 
 Blue Eel keeps your sign-in only in the open page, never on the device.
 Reloading the page signs you out, and Blue Eel says so ("You were signed
 out when the page reloaded") with a **Sign in** button that brings you
 back to the same page.
+
+## For teachers: My class
+
+**My class** is a teacher's home. The first time, **Set up your class**
+asks the year you were born (to check you are an adult; it is never
+kept) and shows what Blue Eel keeps, then asks for your first program.
+
+- **Make a program**: a name ("Week 1 letters"), the letters and words
+  (small letters, capitals or whole words, separated by commas or
+  spaces, up to 30), and a technique, or the learner's own. You keep up
+  to 20 programs, and **Change** or **Remove** them at any time.
+- **Try it here** opens the program's practice in a new tab, so you see
+  what your class will.
+- **Share it as a link** gives the address that practices the program
+  on any device, with no account, such as
+  `https://blue-eel.jimhillr.com/letter?practice=b,d&tech=Freeform`.
+  It carries only the letters and the technique, never your name or a
+  learner's. **Copy the link** puts it on the clipboard.
+- **Your class** lists the learners whose program you can set: your own
+  learners, if you are also their guardian, and learners whose guardian
+  shared them with you for programs. Pick a program under **Program
+  for** a learner, or **Blue Eel's usual course** to take it off.
+- **Families who share with you** gives you your invitation to hand to
+  a family. Their guardian opens it, picks the learner and approves; you
+  upload the consent form they signed, and the learner joins your class.
+  Inviting families opens when Blue Eel opens sharing a learner.
+
+When a guardian starts a session for a learner with a program, the
+session form fills in its letters, words and technique; the guardian
+can still change them for that session. A learner's program is on their
+**Data** page, with who set it and when, and goes when the learner, the
+program or the account that made it is deleted. Once a share ends, the
+teacher can no longer change the learner's program; the guardian can
+take it off.
 
 ## What an account adds
 

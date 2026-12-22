@@ -59,6 +59,8 @@ impl Sqlite {
             "../../migrations/0011_blue_eel_no_device_sharing.sql"
         ))
         .unwrap();
+        db.execute_batch(include_str!("../../migrations/0012_blue_eel_programs.sql"))
+            .unwrap();
         Self { db, budget }
     }
 

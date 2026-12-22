@@ -149,3 +149,35 @@ DELETE FROM blue_eel_consent_forms WHERE EXISTS (
     AND h.detail = blue_eel_consent_forms.form_id
     AND h.at >= blue_eel_consent_forms.confirmed_at
 );
+
+-- Programs (sparkhill decision 0002 item 7). A deleted learner's.
+DELETE FROM blue_eel_learner_programs WHERE learner_id IN (
+  SELECT learner_id FROM blue_eel_learner_history WHERE event = 'learner_deleted'
+);
+
+-- A program taken off a learner, unless set again afterwards.
+DELETE FROM blue_eel_learner_programs WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'program_cleared'
+    AND h.learner_id = blue_eel_learner_programs.learner_id
+    AND h.at >= blue_eel_learner_programs.set_at
+);
+
+-- A program its maker removed.
+DELETE FROM blue_eel_programs WHERE program_id IN (
+  SELECT detail FROM blue_eel_learner_history WHERE event = 'program_removed'
+);
+
+-- Every program of an account deleted, unless made afterwards.
+DELETE FROM blue_eel_programs WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_programs.owner_sub
+    AND h.at >= blue_eel_programs.made_at
+);
+
+-- And off every learner practicing a program that is gone.
+DELETE FROM blue_eel_learner_programs WHERE program_id NOT IN (
+  SELECT program_id FROM blue_eel_programs
+);

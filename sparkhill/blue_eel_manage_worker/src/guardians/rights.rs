@@ -217,6 +217,7 @@ pub async fn data<D: Db>(db: &D, sub: &str, learner: &str) -> Result<DataPage, A
             .collect(),
         grants: crate::grants::for_data(db, learner).await?,
         consent_forms: crate::grants::forms_for_data(db, learner).await?,
+        program: crate::programs::for_data(db, learner, sub).await?,
         history: events
             .iter()
             .map(|e| DataEvent {
@@ -429,6 +430,7 @@ pub async fn pause<D: Db>(
 /// adds its tables here when it is built.
 fn delete_rows(learner: &str, sub: &str, now: u64) -> Vec<Write> {
     let mut writes = crate::grants::delete_for_learner(learner);
+    writes.extend(crate::programs::delete_for_learner(learner));
     writes.extend([
         Delete::rows(&CODES)
             .filter("learner_id", Op::Eq, learner)
@@ -498,6 +500,7 @@ pub async fn delete_account<D: Db>(db: &D, req: Request<'_>) -> Result<Vec<Write
         }
     }
     writes.extend(crate::grants::delete_held(req.sub));
+    writes.extend(crate::programs::delete_owned(db, req.sub).await?);
     writes.push(Delete::rows(&ADULTS).filter("sub", Op::Eq, req.sub).into());
     writes.push(history("", req.sub, event::ACCOUNT_DELETED, "", req.now));
     Ok(writes)

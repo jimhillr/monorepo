@@ -105,6 +105,8 @@ pub fn event_words(e: &DataEvent) -> String {
         "grant_renewed" => "renewed a share of this learner".to_owned(),
         "grant_revoked" => "ended a share of this learner".to_owned(),
         "grant_opened" => "opened this learner's shared practice".to_owned(),
+        "program_set" => "set this learner's program".to_owned(),
+        "program_cleared" => "took this learner's program off".to_owned(),
         "grant_form_confirmed" => {
             "uploaded the signed consent form, and the share began".to_owned()
         }
@@ -116,6 +118,24 @@ pub fn event_words(e: &DataEvent) -> String {
         other => other,
     };
     format!("{} {who} {what}.", date(e.at))
+}
+
+/// A learner's program in plain words: its name, what it practices, and
+/// who set it when.
+#[must_use]
+pub fn program_words(program: &crate::guardian_mode::wire::DataProgram) -> String {
+    let technique = if program.technique.is_empty() {
+        String::new()
+    } else {
+        format!(", with {}", program.technique)
+    };
+    format!(
+        "Program: {} ({}{technique}), set by {} on {}.",
+        program.name,
+        program.practice.join(", "),
+        program.set_by,
+        date(program.set_at)
+    )
 }
 
 /// A kept consent form in plain words: which share, when, what kind of
@@ -359,6 +379,9 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
                 }
                 for (i, form) in data.consent_forms.iter().enumerate() {
                     li { key: "f{i}", "{form_words(form)}" }
+                }
+                if let Some(program) = &data.program {
+                    li { class: "data-program", "{program_words(program)}" }
                 }
                 li { "Practice and drawings: none. They stay on the tablet they were practiced on." }
             }

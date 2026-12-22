@@ -68,6 +68,10 @@ pub const MY_LEARNERS: Head = Head {
     title: "My learners · Blue Eel",
     description: "A guardian's learners: add a learner with a nickname and a picture to tap, and invite a second guardian.",
 };
+pub const MY_CLASS: Head = Head {
+    title: "My class · Blue Eel",
+    description: "A teacher's home: make programs of letters and words, try them, share them as a practice link, and invite families to share.",
+};
 pub const DATA: Head = Head {
     title: "Data · Blue Eel",
     description: "Everything Blue Eel keeps about each learner you look after: see it, save a copy, correct it, pause sessions or delete it.",
@@ -128,8 +132,9 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 24] = [
+    const ALL: [Head; 25] = [
         DATA,
+        MY_CLASS,
         SHARED_LEARNERS,
         TRACINGS,
         FEEDBACK,

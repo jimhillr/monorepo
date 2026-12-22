@@ -314,6 +314,7 @@ set on 2026-12-20:
    expert agreement before any learner's practice, walked by
    `e2e/journey-expert.spec.ts`.
 
-The educator's first run (item 6) is part of the
-[educators and programs to-do](../../issues/blue-eel-accounts-educators-and-programs.md),
-and each to-do adds its actor's journey test (item 12).
+The educator's first run (item 6) was built with programs on 2026-12-22
+(`blue_eel/src/components/my_class.rs`), walked by
+`e2e/journey-educator.spec.ts`; each to-do adds its actor's journey test
+(item 12).

@@ -66,7 +66,10 @@ nickname or picture changed after the restore point shows its older
 value until the guardian corrects it again. Grants approved or renewed
 after the restore point are not replayed either: the guardian approves
 them again. Deletes, a guardian leaving, account deletes, pauses, ended
-grants and declined requests (rights phase 3) are replayed.
+grants and declined requests (rights phase 3) are replayed, and so are
+programs: a deleted learner's, one taken off a learner, one its maker
+removed, and every program of a deleted account (a renamed or changed
+program is not, as corrections aren't).
 
 ## Tested
 

@@ -1,0 +1,23 @@
+{
+  "actions": [
+    { "action": "make", "name": "Week 1", "practice": ["b", "d", "bed"], "technique": "Freeform" },
+    { "action": "change", "program": "p1", "name": "Week 1 letters", "practice": ["p", "q"], "technique": "" },
+    { "action": "remove", "program": "p1" },
+    { "action": "assign", "learner": "l1", "program": null }
+  ],
+  "page": {
+    "programs": [
+      { "id": "p1", "name": "Week 1", "practice": ["b", "d", "bed"], "technique": "Freeform", "mine": true }
+    ],
+    "learners": [
+      {
+        "id": "l1",
+        "nickname": "Robin",
+        "avatar": "otter",
+        "via": "guardian",
+        "program": { "id": "p1", "name": "Week 1", "practice": ["b", "d", "bed"], "technique": "Freeform", "mine": true }
+      },
+      { "id": "l2", "nickname": "Kit", "avatar": "fox", "via": "grant", "program": null }
+    ]
+  }
+}

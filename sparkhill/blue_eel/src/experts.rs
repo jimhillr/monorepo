@@ -20,7 +20,7 @@ mod ask;
 mod feedback;
 mod glyph;
 pub mod lab;
-mod learners;
+pub(crate) mod learners;
 mod letters;
 pub mod routes;
 pub(crate) mod setup;

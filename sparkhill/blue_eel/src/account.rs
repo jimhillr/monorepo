@@ -29,8 +29,7 @@ pub enum Role {
     Expert,
     /// A learner's parent or legal guardian.
     Guardian,
-    /// Someone who teaches. Blue Eel has no educator pages yet (the
-    /// educators to-do), so the chip doesn't offer it.
+    /// Someone who teaches: their home is My class (decision 0008 item 6).
     Educator,
 }
 
@@ -151,8 +150,7 @@ impl Account {
     /// item 9): the home of the role picked on this device (`chosen`, from
     /// the chip) if the account still holds it, or of its first role; for
     /// an account with no role yet, the request page while one waits or
-    /// says "Not this time" (item 7), and otherwise the welcome page. An educator, with no pages yet, lands
-    /// at the start rather than being asked again.
+    /// says "Not this time" (item 7), and otherwise the welcome page.
     #[must_use]
     pub fn home(&self, chosen: Option<&str>) -> Route {
         let open = Actor::open(&Phase::Off, Some(self));
@@ -163,7 +161,6 @@ impl Account {
             {
                 Route::Experts {}
             }
-            Actor::Account { .. } if self.holds(Role::Educator) => Route::Home {},
             actor => actor.first_route(),
         }
     }
@@ -220,9 +217,9 @@ pub(crate) mod tests {
             parse(r#"{"sub":"auth0|1","roles":["expert"],"waiting":{"expert_agreement":true}}"#)
                 .unwrap();
         assert!(agreement.waiting.expert_agreement);
-        // An educator has no pages yet: home, not asked again.
+        // An educator lands on My class (decision 0008 item 9).
         let educator = parse(r#"{"sub":"auth0|1","roles":["educator"],"waiting":{}}"#).unwrap();
-        assert_eq!(educator.home(None), Route::Home {});
+        assert_eq!(educator.home(None), Route::MyClass {});
     }
 
     #[test]

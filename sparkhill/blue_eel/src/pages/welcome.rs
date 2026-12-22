@@ -4,8 +4,8 @@
 //! role** opens the same page later. A choice starts that role's first
 //! run: a guardian's is Set up your family on My learners
 //! (`components/set_up_family.rs`), an expert's is asking to join on
-//! the Experts page, and an educator, who has no pages of their own yet,
-//! makes a practice link from Practice settings.
+//! the Experts page, and an educator's is Set up your class on My class
+//! (`pages/my_class.rs`, item 6).
 
 use crate::Route;
 use crate::account::Role;
@@ -48,7 +48,7 @@ impl Choice {
                 "Set up your family in four short steps: about you, what Blue Eel keeps, your first learner, then their first session."
             }
             Choice::Educator => {
-                "Pick the letters or words in Practice settings, then share that page's address with your class. Class pages are on their way."
+                "Set up your class: make a program of letters and words, try it here, and share it as a link. Families can share their learners with you later."
             }
             Choice::Expert => {
                 "Ask to join. Blue Eel appoints its experts, and you'll see where your request stands each time you sign in."
@@ -61,18 +61,19 @@ impl Choice {
     pub fn route(self) -> Route {
         match self {
             Choice::Guardian => Route::MyLearners {},
-            Choice::Educator => Route::PracticeSettings {},
+            Choice::Educator => Route::MyClass {},
             Choice::Expert => Route::Experts {},
         }
     }
 
     /// The role it starts, kept for this page load so its views open
-    /// before its first run is done; an educator's has no views yet.
+    /// before its first run is done. An expert's waits for the admin.
     #[must_use]
     pub fn role(self) -> Option<(Role, &'static str)> {
         match self {
             Choice::Guardian => Some((Role::Guardian, "Guardian")),
-            Choice::Educator | Choice::Expert => None,
+            Choice::Educator => Some((Role::Educator, "Educator")),
+            Choice::Expert => None,
         }
     }
 }
@@ -145,6 +146,8 @@ mod tests {
         assert_eq!(Choice::Guardian.route(), Route::MyLearners {});
         assert_eq!(Choice::Expert.route(), Route::Experts {});
         assert_eq!(Choice::Guardian.role().map(|r| r.1), Some("Guardian"));
-        assert_eq!(Choice::Educator.role(), None);
+        assert_eq!(Choice::Educator.route(), Route::MyClass {});
+        assert_eq!(Choice::Educator.role().map(|r| r.1), Some("Educator"));
+        assert_eq!(Choice::Expert.role(), None);
     }
 }

@@ -172,7 +172,7 @@ test('a share waits for the signed form: the guardian downloads it, and nothing 
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     await route.fulfill(
       json(200, {
-        notice: 6,
+        notice: 7,
         waiting: [],
         given: [
           { id: 'g3', learner: 'l-robin', nickname: 'Robin', email: 'ana@example.com', kind: 'expert', scopes: ['progress', 'drawings'], approved_at: 1797033600, expires_at: END, waiting_for_form: true },
@@ -211,7 +211,7 @@ test('an expert uploads the signed consent form, and only then opens the learner
       actions.push(action);
       if (action.action === 'confirm_consent') held = [{ ...held[0], waiting_for_form: false, expires_at: 1804809600 }];
     }
-    await route.fulfill(json(200, { notice: 6, waiting: [], given: [], held }));
+    await route.fulfill(json(200, { notice: 7, waiting: [], given: [], held }));
   });
   await goToView(page, /Sign in/);
   await page.getByRole('button', { name: 'Sign in or create an account' }).click();

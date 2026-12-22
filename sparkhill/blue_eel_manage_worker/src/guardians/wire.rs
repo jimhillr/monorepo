@@ -198,8 +198,26 @@ pub struct DataPage {
     /// level 2, Jim 2026-12-21), sealed: what each is, never the form.
     #[serde(default)]
     pub consent_forms: Vec<DataForm>,
+    /// The program they practice, if a guardian or an educator set one
+    /// (sparkhill decision 0002 item 7).
+    #[serde(default)]
+    pub program: Option<DataProgram>,
     /// The learner's history, oldest first.
     pub history: Vec<DataEvent>,
+}
+
+/// A learner's program on their Data page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataProgram {
+    pub name: String,
+    /// The letters and words, in order.
+    pub practice: Vec<String>,
+    /// `Tracing`, `Pattern`, `Freeform`, or empty for the learner's own.
+    pub technique: String,
+    /// `you`, `another guardian` or `an educator`.
+    pub set_by: String,
+    /// Seconds since the Unix epoch.
+    pub set_at: u64,
 }
 
 /// One of a learner's guardians.

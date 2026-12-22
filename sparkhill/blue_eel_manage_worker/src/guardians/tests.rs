@@ -109,6 +109,7 @@ fn the_notice_names_every_column_the_worker_keeps_about_learners() {
     let notice = Notice::committed().unwrap();
     let mut tables: Vec<&product_db::Table> = tables::ALL.to_vec();
     tables.extend(crate::grants::tables::ALL);
+    tables.extend(crate::programs::tables::ALL);
     // And names no table the Worker no longer keeps (decision 0005's
     // device-keyed sharing, retired 2026-12-22).
     for item in &notice.item {

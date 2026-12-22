@@ -18,6 +18,7 @@ use crate::access::{Permissions, permissions};
 use crate::feedback::{self, Author, store::FeedbackDb};
 use crate::grants::wire as grants;
 use crate::guardians::wire as guardian;
+use crate::programs::wire as programs;
 use crate::sessions::wire as session;
 use crate::{asks, tracings};
 
@@ -107,6 +108,11 @@ pub enum Route {
     /// decision 0006 item 5), answered by
     /// [`crate::grants::route::answer_grants`].
     Grants,
+    /// `GET` or `POST` [`programs::PROGRAMS_PATH`]: a signed-in educator or
+    /// guardian making programs and setting the one a learner practices
+    /// (sparkhill decision 0002 item 7), answered by
+    /// [`crate::programs::handle`].
+    Programs,
     /// `POST` [`guardian::JOIN_PATH`]: anyone, signed in or not, asking
     /// what kind of invitation a code opens (sparkhill decision 0008 item
     /// 8), answered by [`crate::guardians::join::preview`].
@@ -194,6 +200,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | session::SESSION_PATH
         | guardian::GUARDIAN_PATH
         | grants::GRANTS_PATH
+        | programs::PROGRAMS_PATH
         | guardian::JOIN_PATH
             if method == "OPTIONS" =>
         {
@@ -202,6 +209,7 @@ pub fn route(method: &str, path: &str) -> Route {
         session::SESSION_PATH if read_or_write => Route::LearnerSession,
         guardian::GUARDIAN_PATH if read_or_write => Route::Guardian,
         grants::GRANTS_PATH if read_or_write => Route::Grants,
+        programs::PROGRAMS_PATH if read_or_write => Route::Programs,
         guardian::JOIN_PATH if method == "POST" => Route::Join,
         "/api/health"
         | "/api/me"
@@ -211,6 +219,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | tracings::wire::PATH
         | guardian::GUARDIAN_PATH
         | grants::GRANTS_PATH
+        | programs::PROGRAMS_PATH
         | guardian::JOIN_PATH
         | session::SESSION_PATH => Route::WrongMethod,
         _ => Route::NotFound,
@@ -250,6 +259,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::LearnerSession
         | Route::Guardian
         | Route::Grants
+        | Route::Programs
         | Route::Join => {
             return ApiResponse::error(404, "no such API route");
         }
@@ -286,6 +296,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::LearnerSession
         | Route::Guardian
         | Route::Grants
+        | Route::Programs
         | Route::Join => ApiResponse::error(404, "no such API route"),
     }
 }

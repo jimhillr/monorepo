@@ -28,6 +28,7 @@ pub mod feedback;
 pub mod grants;
 pub mod guard;
 pub mod guardians;
+pub mod programs;
 pub mod progress;
 pub mod sessions;
 pub mod status;
@@ -36,7 +37,7 @@ pub mod tracings;
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
-    use crate::{access, api, grants, guard, guardians, sessions, status};
+    use crate::{access, api, grants, guard, guardians, programs, sessions, status};
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
     use product_db::ProductDb;
@@ -70,6 +71,9 @@ mod worker_glue {
         }
         if route == api::Route::Grants {
             return grants_call(req, &env, route, &method).await;
+        }
+        if route == api::Route::Programs {
+            return programs_call(req, &env, &method).await;
         }
         if route == api::Route::LearnerSession {
             return session_call(req, &env, route, &method).await;
@@ -339,6 +343,51 @@ mod worker_glue {
         )
         .await;
         respond(answer, &headers)
+    }
+
+    /// Programs (sparkhill decision 0002 item 7): a signed-in educator's
+    /// or guardian's Auth0 token, while `GUARDIAN_SIGN_UP` is `on`. From
+    /// Blue Eel, with the CORS headers.
+    async fn programs_call(mut req: Request, env: &Env, method: &str) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(&req)
+            && let Some(refused) = cors(&req, env, &headers)?
+        {
+            return Ok(refused);
+        }
+        if !switch(env, "GUARDIAN_SIGN_UP") {
+            return respond(
+                api::ApiResponse::error(503, programs::PROGRAMS_OFF),
+                &headers,
+            );
+        }
+        let user = match check(&req, env).await {
+            Ok(user) => user,
+            Err(rejection) => {
+                worker::console_log!("refused the programs route: {}", rejection.reason());
+                return respond(api::ApiResponse::refused(rejection), &headers);
+            }
+        };
+        let body = if method == "POST" {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let (Some(db), Some(random)) = (open_db(env), random()) else {
+            return respond(
+                api::ApiResponse::error(503, "try again in a minute"),
+                &headers,
+            );
+        };
+        let request = programs::Request {
+            sub: &user.sub,
+            verified: user.email.is_some(),
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+            random: &random,
+        };
+        respond(programs::handle(&db, request).await, &headers)
     }
 
     /// What a code opens, for Blue Eel's `/join` page (sparkhill decision

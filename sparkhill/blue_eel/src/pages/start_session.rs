@@ -3,6 +3,11 @@
 //! the sequence, the technique and the length, sees which expert setup is
 //! applied, and taps Start. The learner then sees only practice (item 5)
 //! until the time is up (decision 0006 item 4).
+//!
+//! A learner with a program (sparkhill decision 0002 item 7, set by their
+//! guardian or an educator they share with) starts from it: the form
+//! fills in its letters, words and technique over the last choices, and
+//! anything the guardian changes here wins for this session.
 
 use crate::Route;
 use crate::components::learner_session::{Picture, SessionState, call};
@@ -10,6 +15,7 @@ use crate::components::page_head::{self, PageHead};
 use crate::components::sign_in_here::SignInHere;
 use crate::learner_session::{self as session, Learner, Phase, Session};
 use crate::modes::{self, ModeDeclaration};
+use crate::programs::wire::{Program, ProgramLearner};
 use crate::progress::js_string;
 use crate::settings::{self, Settings};
 use crate::technique::Technique;
@@ -154,6 +160,57 @@ pub fn expert_setup(saved: &[(&ModeDeclaration, String)]) -> String {
     }
 }
 
+/// The level a program starts on: its first letter or word's.
+#[must_use]
+pub fn level_for(program: &Program) -> Level {
+    match program.practice.first() {
+        Some(w) if w.chars().count() == 1 && w.chars().all(|c| c.is_ascii_uppercase()) => {
+            Level::Capitals
+        }
+        Some(w) if w.chars().count() == 1 => Level::Letters,
+        Some(_) => Level::Words,
+        None => Level::Letters,
+    }
+}
+
+/// The program the learner with ID `id` practices, if `learners` says.
+#[must_use]
+pub fn program_of(id: &str, learners: &[ProgramLearner]) -> Option<Program> {
+    learners
+        .iter()
+        .find(|l| l.id == id)
+        .and_then(|l| l.program.clone())
+}
+
+/// What the form says about a learner's program.
+#[must_use]
+pub fn program_line(program: &Program) -> String {
+    format!(
+        "Their program: {}. It is filled in below; change anything for today's session.",
+        program.name
+    )
+}
+
+/// Fills the form from `program`, over the last choices.
+fn apply(
+    program: Option<&Program>,
+    mut level: Signal<Level>,
+    mut sequence: Signal<String>,
+    mut technique: Signal<Technique>,
+    mut line: Signal<Option<String>>,
+) {
+    let Some(program) = program else {
+        line.set(None);
+        return;
+    };
+    level.set(level_for(program));
+    sequence.set(program.practice.join(", "));
+    if let Some(t) = Technique::parse(&program.technique) {
+        technique.set(t);
+    }
+    line.set(Some(program_line(program)));
+}
+
 /// The length to start on: 30 minutes, or the nearest the Worker offers.
 #[must_use]
 pub fn default_length(lengths: &[u16]) -> u16 {
@@ -243,6 +300,9 @@ fn SessionForm(token: String) -> Element {
     // The settings saved on this device: the sequence and technique start
     // from them, and the student's name is kept as it is.
     let mut saved = use_signal(Settings::default);
+    // The learners' programs, when the Worker has programs open.
+    let mut programs = use_signal(Vec::<ProgramLearner>::new);
+    let program_note = use_signal(|| None::<String>);
 
     // Read the learners again, since the guardian may have added one in My
     // learners, and the device's settings.
@@ -274,8 +334,18 @@ fn SessionForm(token: String) -> Element {
                 if !fresh.lengths.contains(&minutes()) {
                     minutes.set(default_length(&fresh.lengths));
                 }
+                if let Ok(found) = crate::programs::send(&token, None).await {
+                    programs.set(found.learners);
+                }
                 if let Some(id) = learner() {
                     fill(&id, &fresh.lengths, level, sequence, technique, minutes).await;
+                    apply(
+                        program_of(&id, &programs.peek()).as_ref(),
+                        level,
+                        sequence,
+                        technique,
+                        program_note,
+                    );
                 }
                 phase.set(Phase::Choosing { token, page: fresh });
             }
@@ -408,6 +478,7 @@ fn SessionForm(token: String) -> Element {
                                         let (id, lengths) = (id.clone(), lengths.clone());
                                         spawn(async move {
                                             fill(&id, &lengths, level, sequence, technique, minutes).await;
+                                            apply(program_of(&id, &programs.peek()).as_ref(), level, sequence, technique, program_note);
                                         });
                                     }
                                 },
@@ -416,6 +487,9 @@ fn SessionForm(token: String) -> Element {
                             span { "{l.nickname}" }
                         }
                     }
+                }
+                if let Some(line) = program_note() {
+                    p { class: "session-program", style: HINT, "{line}" }
                 }
                 fieldset { style: GROUP,
                     legend { style: LEGEND, "What to practice" }
@@ -503,6 +577,28 @@ mod tests {
             live,
             format!("Expert setup applied: {} on.", LIVE_FEEDBACK.name)
         );
+    }
+
+    #[test]
+    fn a_learners_program_fills_the_form_on_its_level() {
+        let wire: crate::programs::wire::ProgramsPage = serde_json::from_value(
+            serde_json::from_str::<serde_json::Value>(include_str!(
+                "../../../blue_eel_manage_worker/tests/programs-wire.json"
+            ))
+            .unwrap()["page"]
+                .clone(),
+        )
+        .unwrap();
+        let program = program_of("l1", &wire.learners).unwrap();
+        assert_eq!(program.name, "Week 1");
+        assert_eq!(program_of("l2", &wire.learners), None);
+        assert_eq!(level_for(&program), Level::Letters);
+        let mut words = program.clone();
+        words.practice = vec!["bed".into(), "b".into()];
+        assert_eq!(level_for(&words), Level::Words);
+        words.practice = vec!["B".into()];
+        assert_eq!(level_for(&words), Level::Capitals);
+        assert!(program_line(&program).starts_with("Their program: Week 1."));
     }
 
     #[test]

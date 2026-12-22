@@ -41,6 +41,22 @@ grep = "@eval:guardian-journey"
 description = "Decision 0008 items 5 and 12, against the real API Worker: a guest family tries a letter, a grown-up makes an account from the landing page, sets up the family in four steps, brings the guest practice over to the new learner on the device only, and starts that learner's first session."
 
 [[eval]]
+id = "educator-journey"
+requirement = "SPRK-008"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:educator-journey"
+description = "Decision 0008 items 6 and 12, against the real API Worker: a teacher makes an account from the landing page, picks I teach, sets up their class, makes a program, gets its practice link with no name in it, and tries it in a new tab, before any family is linked."
+
+[[eval]]
+id = "program-fills-session"
+requirement = "SPRK-008"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:program-fills-session"
+description = "Decision 0002 item 7, against the real API Worker: a guardian who also teaches sets their learner's program on My class, and the session form starts from its letters and technique."
+
+[[eval]]
 id = "expert-journey"
 requirement = "SPRK-015"
 stages = ["ci"]

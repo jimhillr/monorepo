@@ -20,6 +20,7 @@ mod patterns;
 mod place;
 #[cfg(not(target_arch = "wasm32"))]
 mod prerender;
+mod programs;
 mod progress;
 mod query_history;
 #[cfg(test)]
@@ -58,9 +59,9 @@ use experts::routes::{
 };
 use pages::{
     capital::Capital, congratulations::Congratulations, data::Data, grown_ups::GrownUps,
-    home::Home, join::Join, letter::Letter, my_learners::MyLearners, not_found::NotFound,
-    practice_settings::PracticeSettings, privacy::Privacy, sharing::Sharing, sign_in::SignIn,
-    start_session::StartSession, welcome::Welcome, word::Word,
+    home::Home, join::Join, letter::Letter, my_class::MyClass, my_learners::MyLearners,
+    not_found::NotFound, practice_settings::PracticeSettings, privacy::Privacy, sharing::Sharing,
+    sign_in::SignIn, start_session::StartSession, welcome::Welcome, word::Word,
 };
 use settings::Settings;
 use std::rc::Rc;
@@ -142,6 +143,10 @@ mod routes {
         /// Everything kept about each learner (decision 0006 item 7).
         #[route("/data")]
         Data {},
+        /// An educator's home, My class (sparkhill decision 0008 item 6):
+        /// their programs and the families who share with them.
+        #[route("/class")]
+        MyClass {},
         #[route("/sharing")]
         Sharing {},
         /// What an account adds, for the grown-ups (sparkhill decision
@@ -489,6 +494,7 @@ mod tests {
             ("/session", Route::StartSession {}),
             ("/learners", Route::MyLearners {}),
             ("/data", Route::Data {}),
+            ("/class", Route::MyClass {}),
             ("/sharing", Route::Sharing {}),
             ("/grown-ups", Route::GrownUps {}),
             ("/join", Route::Join {}),
