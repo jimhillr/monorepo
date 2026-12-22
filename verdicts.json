@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-22T18:17:45.670907494Z",
+  "generated_at": "2026-12-22T19:05:45.038270578Z",
   "coverage": {
     "projects": 40,
     "projects_with_requirements": 16,
-    "percent": 11.1,
+    "percent": 11.0,
     "musts_percent": 25.0,
     "judged_percent": 11.2,
     "warn_below": 80.0,
@@ -115,9 +115,9 @@
       "musts": 7,
       "musts_in_production": 7,
       "coverage": {
-        "requirements": 22,
+        "requirements": 23,
         "met": 14,
-        "percent": 63.6,
+        "percent": 60.9,
         "musts_met": 5,
         "musts_percent": 71.4,
         "warning": true
@@ -279,6 +279,15 @@
           "title": "One menu on every page",
           "priority": "must",
           "verdict": "met"
+        },
+        {
+          "requirement": "BEAR-023",
+          "title": "A win gets a celebration",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
         }
       ]
     },
@@ -1820,7 +1829,7 @@
         },
         {
           "requirement": "SPRK-017",
-          "title": "A grown-up chooses which expert sees a learner's practice",
+          "title": "A guardian chooses which expert sees a learner's practice",
           "priority": "must",
           "verdict": "met"
         },
