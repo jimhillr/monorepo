@@ -73,6 +73,7 @@ config_roots = [
   "performance",
   "product_db",
   "psy_ents",
+  "psy_ents/cli",
   "reliability",
   "risk",
   "royalty",

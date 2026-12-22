@@ -1,6 +1,6 @@
 # psy_ents: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-11-27"
-summary = "Writing project; no code, nothing deployed, no secrets."
+reviewed = "2026-12-22"
+summary = "Writing project plus a local admin CLI (psy_ents/cli) that reads and writes repo files; nothing deployed, no secrets, no network."
 
 [[surface]]
 name = "writing"

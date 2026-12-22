@@ -1,0 +1,34 @@
+[package]
+name = "psy_ents_cli"
+description = "Psy-Ents admin CLI: the version 4 art pipeline around Flow (psy_ents decision 0002)"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "psy-ents"
+path = "src/main.rs"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4", features = ["derive"] }
+# PNG only: the seats trade PNG files, nothing else is decoded.
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.11"
+toml = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+# Decoding and tinting full-size spreads is slow in a debug build of `image`
+# (standards/docs/rust.md, "Admin CLIs").
+[profile.dev.package."*"]
+opt-level = 3
