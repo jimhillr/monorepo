@@ -540,7 +540,7 @@ async fn write(
     clippy::disallowed_methods,
     reason = "the relay's job: one allowlisted call to the forge API"
 )]
-async fn send(
+pub(crate) async fn send(
     env: &Env,
     forge: Forge,
     token: &str,

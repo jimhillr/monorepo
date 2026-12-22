@@ -113,7 +113,11 @@ pub fn change_path(branch: &str, suffix: &str) -> String {
     format!("/changes/{branch}{suffix}")
 }
 
-fn call(method: &str, path: &str, body: Option<&serde_json::Value>) -> Result<serde_json::Value> {
+pub(crate) fn call(
+    method: &str,
+    path: &str,
+    body: Option<&serde_json::Value>,
+) -> Result<serde_json::Value> {
     let url = format!("{}{path}", secrets_url());
     let body = body.map(serde_json::Value::to_string);
     let mut child = Command::new("curl")

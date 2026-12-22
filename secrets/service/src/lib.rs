@@ -24,6 +24,7 @@ pub mod log_format;
 pub mod pack;
 pub mod policy;
 pub mod routing;
+pub mod runs;
 pub mod sessions;
 pub mod ui;
 
@@ -61,5 +62,7 @@ mod glue_github_push;
 mod glue_probe;
 #[cfg(target_arch = "wasm32")]
 mod glue_relay;
+#[cfg(target_arch = "wasm32")]
+mod glue_runs;
 #[cfg(target_arch = "wasm32")]
 mod glue_sessions;

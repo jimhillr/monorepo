@@ -41,6 +41,7 @@ mod repo_health;
 mod repo_root;
 mod retire;
 mod retire_approved;
+mod runs;
 mod schedules;
 mod screenshots;
 mod secret_builds;
@@ -783,6 +784,23 @@ enum CredsAction {
         #[arg(long)]
         direct: bool,
     },
+    /// Read CI runs on main through the relay (read only): the latest runs,
+    /// one run's jobs and failed steps (`--run`), or the tail of its failed
+    /// jobs' logs (`--run <id> --log`).
+    Runs {
+        #[arg(long)]
+        run: Option<u64>,
+        #[arg(long, requires = "run")]
+        log: bool,
+        #[arg(long, requires = "log")]
+        lines: Option<u32>,
+        #[arg(long, conflicts_with = "run")]
+        workflow: Option<String>,
+        #[arg(long, conflicts_with = "run")]
+        limit: Option<u32>,
+        #[arg(long, conflicts_with = "run")]
+        failed: bool,
+    },
     /// Read, edit or comment on a branch's change through the relay.
     Change {
         #[command(subcommand)]
@@ -857,6 +875,21 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
             }
         }
         CredsAction::Change { action } => relay::run(action)?,
+        CredsAction::Runs {
+            run,
+            log,
+            lines,
+            workflow,
+            limit,
+            failed,
+        } => runs::run(&runs::Ask {
+            run,
+            log,
+            lines,
+            workflow,
+            limit,
+            failed,
+        })?,
         CredsAction::Pr {
             branch,
             direct,
