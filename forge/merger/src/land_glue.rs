@@ -471,8 +471,10 @@ impl Api {
     /// What another forge needs to take a commit with tree `root` onto a
     /// main whose tree is `main_root`, which it has: the trees along changed
     /// paths and their new files, read from GitHub and rebuilt as git
-    /// objects. Trees in `local` (the gate's own, merged ones) aren't read.
+    /// objects. Trees and files in `local` (the gate's own, merged ones)
+    /// aren't read: GitHub doesn't have them yet.
     async fn missing(&self, root: Id, main_root: Id, local: &[Object]) -> Result<Vec<Object>> {
+        let ours = local;
         let local: HashMap<Id, &Object> = local
             .iter()
             .filter(|o| o.kind == Kind::Tree)
@@ -505,11 +507,8 @@ impl Api {
             todo.extend(trees);
             blobs.extend(files);
         }
-        let mut read: HashSet<Id> = HashSet::new();
-        for b in blobs {
-            if read.insert(b) {
-                out.push(self.blob(&b).await?);
-            }
+        for b in github_api::files_to_read(&blobs, ours) {
+            out.push(self.blob(&b).await?);
         }
         Ok(out)
     }

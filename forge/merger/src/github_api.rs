@@ -628,6 +628,26 @@ pub fn tree_diff(new: &[Entry], old: &[Entry]) -> (Vec<(Id, Option<Id>)>, Vec<Id
     (trees, blobs)
 }
 
+/// The files among `wanted` to read from GitHub, each once, leaving out
+/// the ones in `local`: files the gate made itself, such as one whose lines
+/// it merged, which GitHub doesn't have until the landing makes them.
+/// 2026-12-22: asking GitHub for those ("GitHub has no file") held every
+/// change whose landing merged a file's lines.
+#[must_use]
+pub fn files_to_read(wanted: &[Id], local: &[Object]) -> Vec<Id> {
+    let made: HashSet<Id> = local
+        .iter()
+        .filter(|o| o.kind == Kind::Blob)
+        .map(Object::id)
+        .collect();
+    let mut seen: HashSet<Id> = HashSet::new();
+    wanted
+        .iter()
+        .copied()
+        .filter(|b| !made.contains(b) && seen.insert(*b))
+        .collect()
+}
+
 /// The commit `c` from GitHub's commit list, rebuilt as git bytes. Only the
 /// gate's own commits can be (one parent or more, no signature, author and
 /// committer times in UTC, as every landing writes them): GitHub's answer
@@ -686,6 +706,20 @@ mod tests {
             kind: Kind::Blob,
             data: text.as_bytes().to_vec(),
         }
+    }
+
+    #[test]
+    fn files_the_gate_merged_are_not_read_from_github() {
+        let merged = blob_obj("merged lines\n");
+        let on_github = blob_obj("from the branch\n");
+        let tree = Object {
+            kind: Kind::Tree,
+            data: vec![],
+        };
+        let wanted = [on_github.id(), merged.id(), on_github.id()];
+        let read = files_to_read(&wanted, &[merged.clone(), tree]);
+        assert_eq!(read, vec![on_github.id()]);
+        assert!(files_to_read(&[merged.id()], &[merged]).is_empty());
     }
 
     fn entry(mode: &str, name: &str, id: Id) -> Entry {
