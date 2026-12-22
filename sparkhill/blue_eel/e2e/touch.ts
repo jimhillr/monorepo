@@ -16,7 +16,7 @@ type Point = { x: number; y: number; type?: string };
  * (standards/issues/shared-playwright-config-and-matrix.md).
  */
 export class Fingers {
-  private down = new Map<number, { x: number; y: number }>();
+  private down = new Map<number, { x: number; y: number; radius: number }>();
 
   private constructor(private cdp: CDPSession) {}
 
@@ -27,15 +27,21 @@ export class Fingers {
     return new Fingers(await page.context().newCDPSession(page));
   }
 
-  /** Puts finger `id` down at page point (x, y). */
-  async press(id: number, x: number, y: number): Promise<void> {
-    this.down.set(id, { x, y });
+  /**
+   * Puts finger `id` down at page point (x, y). `radius` is the touch's
+   * size in CSS px, as the browser reports it in `Touch.radiusX` and
+   * `radiusY`: a fingertip's is small, a palm's large.
+   */
+  async press(id: number, x: number, y: number, radius = 4): Promise<void> {
+    this.down.set(id, { x, y, radius });
     await this.send('touchStart');
   }
 
   /** Moves finger `id`, which is down, to page point (x, y). */
   async move(id: number, x: number, y: number): Promise<void> {
-    this.down.set(id, { x, y });
+    const at = this.down.get(id);
+    if (!at) throw new Error(`finger ${id} is not down`);
+    this.down.set(id, { ...at, x, y });
     await this.send('touchMove');
   }
 
@@ -49,7 +55,7 @@ export class Fingers {
   }
 
   private async send(type: 'touchStart' | 'touchMove'): Promise<void> {
-    const touchPoints = [...this.down].map(([id, p]) => ({ id, x: p.x, y: p.y, radiusX: 4, radiusY: 4, force: 1 }));
+    const touchPoints = [...this.down].map(([id, p]) => ({ id, x: p.x, y: p.y, radiusX: p.radius, radiusY: p.radius, force: 1 }));
     await this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   }
 }
@@ -62,13 +68,20 @@ export const PEN = 1;
  * `trace` in trace.ts does with the mouse, then presses ✓. `between`, if
  * given, runs after each stroke's first point, with the finger still down,
  * so a test can rest a second finger on the screen or check the page.
+ * `ready`, if given, runs once the demonstration has ended, before the
+ * first stroke, so a test can rest a palm on the canvas first.
  */
 export async function traceByTouch(
   page: Page,
   fingers: Fingers,
-  { done = true, between }: { done?: boolean; between?: (stroke: number) => Promise<void> } = {},
+  {
+    done = true,
+    between,
+    ready,
+  }: { done?: boolean; between?: (stroke: number) => Promise<void>; ready?: () => Promise<void> } = {},
 ): Promise<void> {
   await page.getByRole('button', { name: "I'm Ready to Try" }).tap();
+  if (ready) await ready();
   const path = await page.evaluate(() => (window as any).eelCanvas.demonstrationPath() as Point[]);
   const box = await page.locator('#eel-canvas').boundingBox();
   if (!box) throw new Error('the canvas is not on the page');

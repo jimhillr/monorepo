@@ -449,26 +449,82 @@ window.eelCanvas = (function() {
       // screen or a second finger, draws nothing and ends nothing. A stroke
       // also ends where that finger leaves the canvas, as with the mouse,
       // and does not start again if it comes back before lifting.
+      //
+      // A child often rests a hand on the screen before the finger touches
+      // it (SPRK-007), so two rules keep a palm that lands first from
+      // taking the stroke:
+      // - A touch the browser reports as broad (Touch.radiusX or radiusY
+      //   past PALM_RADIUS CSS px) is a palm, and never draws.
+      // - While the drawing touch has not yet moved STILL_PX from where it
+      //   landed, a touch that lands after it may take the stroke over: if
+      //   that later touch moves STILL_PX, or lifts, before the first one
+      //   moves, it is the finger. The first touch's start and any ink it
+      //   drew are wiped, and the first touch draws nothing until it lifts.
+      //   Once the first touch moves, it keeps the stroke.
+      const PALM_RADIUS = 40;
+      const STILL_PX = 10;
       let touchId = null;
-      const ownTouch = list => {
-        for (let i = 0; i < list.length; i++) if (list[i].identifier === touchId) return list[i];
-        return null;
+      // Where the drawing touch landed, in client px, and whether it has
+      // since moved STILL_PX from there.
+      let touchFrom = null;
+      let touchMoved = false;
+      // Touches that landed while the drawing touch was still: where each
+      // landed, by identifier.
+      const contenders = new Map();
+      // The canvas and the recording as they were before the drawing touch
+      // landed, so its marks can be wiped if another touch takes over.
+      let before = null;
+      const broad = t => (t.radiusX || 0) > PALM_RADIUS || (t.radiusY || 0) > PALM_RADIUS;
+      const far = (t, from) => Math.hypot(t.clientX - from.x, t.clientY - from.y) > STILL_PX;
+      const snapshot = () => {
+        const bitmap = document.createElement('canvas');
+        bitmap.width = canvas.width;
+        bitmap.height = canvas.height;
+        if (bitmap.width > 0 && bitmap.height > 0) bitmap.getContext('2d').drawImage(canvas, 0, 0);
+        return {
+          bitmap, recorded: recordedPoints.length,
+          off: offPoints, wrong: wrongWayPoints, times: liveTimes.length,
+        };
       };
-      canvas.addEventListener('touchstart', e => {
-        e.preventDefault();
-        if (isAnimating || touchId !== null) return;
-        const t = e.changedTouches[0];
-        touchId = t.identifier;
+      const restore = s => {
+        if (s.bitmap.width === canvas.width && s.bitmap.height === canvas.height) {
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (canvas.width > 0 && canvas.height > 0) ctx.drawImage(s.bitmap, 0, 0);
+          ctx.restore();
+        }
+        recordedPoints.length = Math.min(recordedPoints.length, s.recorded);
+        offPoints = s.off;
+        wrongWayPoints = s.wrong;
+        liveTimes.length = Math.min(liveTimes.length, s.times);
+      };
+      // Starts a stroke for touch `id` at client point (x, y).
+      const beginTouch = (id, x, y) => {
+        before = snapshot();
+        touchId = id;
+        touchFrom = {x, y};
+        touchMoved = false;
+        contenders.clear();
         drawing = true;
         const r = canvas.getBoundingClientRect();
-        const pt = {x: t.clientX - r.left, y: t.clientY - r.top, type: 'start'};
+        const pt = {x: x - r.left, y: y - r.top, type: 'start'};
         prevPoint = pt;
         startInk(pt);
         if (isRecording) recordedPoints.push(stamp(pt));
-      }, {passive: false});
-      canvas.addEventListener('touchmove', e => {
-        const t = ownTouch(e.changedTouches);
-        if (!drawing || !t) return;
+      };
+      // Touch `id`, which landed at `from` while the drawing touch was
+      // still, is the finger: wipe the drawing touch's marks and start the
+      // stroke where `id` landed.
+      const handOver = (id, from) => {
+        if (before) restore(before);
+        drawing = false;
+        beginTouch(id, from.x, from.y);
+      };
+      // Draws the stroke on to touch `t`'s point, or ends it if `t` has left
+      // the canvas.
+      const moveTouch = t => {
+        if (!drawing) return;
         const r = canvas.getBoundingClientRect();
         if (t.clientX < r.left || t.clientX > r.right || t.clientY < r.top || t.clientY > r.bottom) {
           endStroke();
@@ -478,11 +534,45 @@ window.eelCanvas = (function() {
         paintInk(prevPoint, pt);
         if (isRecording) recordedPoints.push(stamp(pt));
         prevPoint = pt;
+      };
+      canvas.addEventListener('touchstart', e => {
+        e.preventDefault();
+        if (isAnimating) return;
+        for (const t of e.changedTouches) {
+          if (broad(t)) continue;
+          if (touchId === null) beginTouch(t.identifier, t.clientX, t.clientY);
+          else if (!touchMoved) contenders.set(t.identifier, {x: t.clientX, y: t.clientY});
+        }
+      }, {passive: false});
+      canvas.addEventListener('touchmove', e => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === touchId) {
+            if (!touchMoved && far(t, touchFrom)) { touchMoved = true; contenders.clear(); }
+            moveTouch(t);
+          } else if (!touchMoved && contenders.has(t.identifier) && far(t, contenders.get(t.identifier))) {
+            handOver(t.identifier, contenders.get(t.identifier));
+            touchMoved = true;
+            moveTouch(t);
+          }
+        }
       }, {passive: true});
       const liftTouch = e => {
-        if (!ownTouch(e.changedTouches)) return;
-        touchId = null;
-        endStroke();
+        for (const t of e.changedTouches) {
+          if (t.identifier === touchId) {
+            touchId = null;
+            contenders.clear();
+            endStroke();
+          } else if (contenders.has(t.identifier)) {
+            // A tap (dotting an i) by the later touch while the first one
+            // rested: the tap is the stroke.
+            if (!touchMoved && touchId !== null) {
+              handOver(t.identifier, contenders.get(t.identifier));
+              touchId = null;
+              endStroke();
+            }
+            contenders.delete(t.identifier);
+          }
+        }
       };
       canvas.addEventListener('touchend',    liftTouch);
       canvas.addEventListener('touchcancel', liftTouch);

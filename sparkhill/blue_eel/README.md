@@ -257,10 +257,12 @@ path, which the canvas hands out as `window.eelCanvas.demonstrationPath()`.
 `e2e/touch.spec.ts` traces with a finger instead of the mouse (SPRK-007,
 E2E-004): in the phone-size project, `e2e/touch.ts` sends real touches
 through Chromium DevTools, one finger or several, so the tests trace a
-letter, rest a palm on the canvas while tracing, run a stroke off the
-canvas, and check the page neither scrolls nor zooms. Nothing free drives
+letter, rest a palm on the canvas before or while tracing (a broad touch,
+or one that lands first and stays still while a later one moves or taps,
+never draws), run a stroke off the canvas, and check the page neither scrolls nor zooms. Nothing free drives
 Safari on a real iPhone or iPad, so when a touch feature ships, someone
-checks it by hand on one before calling it done.
+checks it by hand on one before calling it done (human task HUM-8HB7,
+[runbook](../../standards/docs/runbooks/check-blue-eel-touch-on-iphone.md)).
 `mise run e2e` runs `npm ci`, installs Playwright's Chromium (the
 `PLAYWRIGHT_BROWSERS` in `mise.toml`), builds the app with `dx build`, and
 runs `npm test`, which starts `mise run dev` (dx serve on port 8080) itself
