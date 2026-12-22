@@ -166,7 +166,9 @@ team on a fast core). What changes is when and how fast it runs:
    them, instead of 32 separate runs; reuse the app bundle already built
    for the current `main` commit and regenerate only the data; take
    finals from our own live feed as soon as two sources agree, without
-   waiting for nflverse.
+   waiting for nflverse (built 2026-12-22 as provisional odds for our own
+   page; on once a second live source exists, see
+   [live/README.md](../../live/README.md)).
 
 A data refresh is still a deploy of the same `main` commit, so
 `/version.json` keeps naming the commit and the deploy time

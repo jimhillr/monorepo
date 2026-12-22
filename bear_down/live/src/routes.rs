@@ -22,6 +22,15 @@ pub enum Route<'a> {
         team: Team,
         inputs: &'a str,
     },
+    /// `GET /v1/site/odds/<team>.json`: the rooting guide our own page shows,
+    /// for a valid site pass only: the newest provisional computation while
+    /// nflverse lacks a final both live sources agree on, else the current
+    /// one (fast-guide-refresh step 4). Site-only forever, never monetized,
+    /// because a provisional final comes from BALLDONTLIE (decision 0019
+    /// point 5).
+    SiteOdds {
+        team: Team,
+    },
     /// `GET /v1/live/samples.json`: the score seat's real replies, kept while
     /// the one-game-day switch `RECORD_REPLY_DAY` is on, for a valid site
     /// pass only (`src/sample.rs`).
@@ -40,8 +49,15 @@ pub enum Route<'a> {
     NotFound,
 }
 
-/// Parses `/v1/odds/<team>.json` or `/v1/odds/<team>/<inputs>.json`.
+/// Parses `/v1/odds/<team>.json`, `/v1/odds/<team>/<inputs>.json` or
+/// `/v1/site/odds/<team>.json`.
 fn parse_odds_path(path: &str) -> Option<Route<'_>> {
+    if let Some(team_str) = path
+        .strip_prefix("/v1/site/odds/")
+        .and_then(|rest| rest.strip_suffix(".json"))
+    {
+        return Team::from_abbr(team_str).map(|team| Route::SiteOdds { team });
+    }
     let rest = path.strip_prefix("/v1/odds/")?;
     if let Some(team_str) = rest.strip_suffix(".json")
         && !team_str.contains('/')
@@ -206,6 +222,21 @@ mod tests {
         assert_eq!(route("GET", "/v1/odds/CHI/bad key.json"), Route::NotFound);
         assert_eq!(route("GET", "/v1/odds/CHI/a/b.json"), Route::NotFound);
         assert_eq!(route("GET", "/v1/odds/CHI"), Route::NotFound);
+    }
+
+    #[test]
+    fn the_site_odds_route() {
+        let site = Route::SiteOdds { team: Team::BEARS };
+        assert_eq!(route("GET", "/v1/site/odds/CHI.json"), site);
+        assert_eq!(route("HEAD", "/v1/site/odds/CHI.json"), site);
+        assert_eq!(route("OPTIONS", "/v1/site/odds/CHI.json"), Route::Preflight);
+        assert_eq!(
+            route("POST", "/v1/site/odds/CHI.json"),
+            Route::MethodNotAllowed
+        );
+        assert_eq!(route("GET", "/v1/site/odds/NOPE.json"), Route::NotFound);
+        assert_eq!(route("GET", "/v1/site/odds/CHI/x.json"), Route::NotFound);
+        assert_eq!(route("GET", "/v1/site/odds/CHI"), Route::NotFound);
     }
 
     #[test]

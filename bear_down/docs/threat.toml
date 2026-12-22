@@ -74,6 +74,10 @@ path = "/v1/odds/{team}/{inputs}.json"
 methods = ["GET", "HEAD", "OPTIONS"]
 notes = "Past computation's rooting guide for one team by inputs key from D1 (append-only, immutable), for a valid site pass only. Never serves provisional rows."
 [[surface.endpoint]]
+path = "/v1/site/odds/{team}.json"
+methods = ["GET", "HEAD", "OPTIONS"]
+notes = "The guide our own page shows, for a valid site pass only (403 site_only otherwise, 12 calls/min per pass): the newest provisional computation from D1 (bear_down_odds_provisional, finals both live sources agree on before nflverse has them) while it is newer than the current one, else the current one. Site-only forever, never monetized (decision 0019 point 5)."
+[[surface.endpoint]]
 path = "/livez"
 methods = ["GET", "HEAD"]
 notes = "Also /readyz, /healthz, /startupz, /infoz (includes current odds_inputs key) and /version.json."

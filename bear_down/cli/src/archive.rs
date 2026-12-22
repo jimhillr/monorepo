@@ -6,7 +6,7 @@
 //! of each week (decision 0011). With `--archive-keep`, a week whose guides
 //! are all in the folder already is kept, not rebuilt: a past week never
 //! changes, so a game-day rebuild only simulates the week a final just
-//! completed (step 2 of `issues/fast-guide-refresh.md`). The formats are in
+//! completed (step 2 of `docs/retros/2026-12-22-fast-guide-refresh.md`). The formats are in
 //! `docs/rooting-json.md`.
 
 use std::path::Path;

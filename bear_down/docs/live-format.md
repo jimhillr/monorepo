@@ -34,7 +34,7 @@ All times are RFC 3339 in UTC (`2026-12-13T19:42:10Z`).
 | `clock` | Game clock in the period (`"4:12"`), empty when it isn't running. |
 | `possession` | Team with the ball, empty when unknown. |
 | `changed_at` | When the source last changed this game. |
-| `final_check` | For a final: `confirmed` (the second source agrees), `disputed` (it doesn't: the page says "Final, being checked" and the simulation waits) or `unchecked`. |
+| `final_check` | For a final: `confirmed` (the second source agrees; the odds may then use the score before nflverse has it, as provisional odds for our own page only, live/README.md), `disputed` (it doesn't: the page says "Final, being checked" and the simulation waits) or `unchecked`. |
 
 ## What the page does with it
 

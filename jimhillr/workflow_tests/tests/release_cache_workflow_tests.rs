@@ -1,7 +1,7 @@
 //! Tests for the release cache in .github/workflows/mise-projects.yml: a
 //! deploy from main keeps a project's release build, and a `reuse_release`
 //! run (Bear Down's game day) starts from it when no commit since affects
-//! the project (bear_down/issues/fast-guide-refresh.md step 2).
+//! the project (bear_down/docs/retros/2026-12-22-fast-guide-refresh.md step 2).
 
 use serde_yaml::Value;
 use std::fs;

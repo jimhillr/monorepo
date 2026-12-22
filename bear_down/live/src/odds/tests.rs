@@ -324,3 +324,139 @@ fn etag_formatting_and_matching() {
     assert!(!etag_matches(Some("abc123"), "abc123"));
     assert!(!etag_matches(None, "abc123"));
 }
+
+const PROVISIONAL_MIGRATION: &str =
+    include_str!("../../migrations/0004_bear_down_odds_provisional.sql");
+
+/// [`database`] with the provisional table too.
+fn database_with_provisional() -> Connection {
+    let db = database();
+    db.execute_batch(PROVISIONAL_MIGRATION).unwrap();
+    db
+}
+
+#[test]
+fn the_provisional_migration_is_its_table() {
+    assert_eq!(
+        PROVISIONAL_MIGRATION,
+        provisional_migration().unwrap(),
+        "regenerate migrations/0004_bear_down_odds_provisional.sql from odds::provisional_migration()"
+    );
+    database_with_provisional()
+        .execute_batch(PROVISIONAL_MIGRATION)
+        .unwrap();
+}
+
+fn provisional_computation(key: &str) -> Computation {
+    let mut rows = computation(key).rows().to_vec();
+    for row in &mut rows {
+        row.provisional = true;
+    }
+    Computation::new(rows).unwrap()
+}
+
+fn set_provisional(db: &Connection, key: &str, at: &str) -> rusqlite::Result<usize> {
+    db.execute(
+        "INSERT INTO bear_down_odds_provisional (slot, inputs, set_at) VALUES (1, ?1, ?2) ON CONFLICT (slot) DO UPDATE SET inputs = excluded.inputs, set_at = excluded.set_at",
+        [key, at],
+    )
+}
+
+#[test]
+fn the_provisional_pointer_names_only_a_whole_provisional_computation() {
+    let db = database_with_provisional();
+    publish(&db, &computation("aaa"));
+    // An ordinary computation can't be named provisional.
+    assert!(set_provisional(&db, "aaa", "2026-12-14T06:00:00Z").is_err());
+    // Nor half a provisional one.
+    let rows = insert_rows(&provisional_computation("ppp")).unwrap();
+    let half: String = rows.lines().take(17).collect::<Vec<_>>().join("\n");
+    db.execute_batch(&half).unwrap();
+    assert!(set_provisional(&db, "ppp", "2026-12-14T06:00:00Z").is_err());
+    db.execute_batch(&rows).unwrap();
+    assert_eq!(set_provisional(&db, "ppp", "2026-12-14T06:00:00Z"), Ok(1));
+    assert!(
+        db.execute("DELETE FROM bear_down_odds_provisional", [])
+            .is_err()
+    );
+}
+
+fn pointer_at(inputs: &str, set_at: &str) -> Pointer {
+    Pointer {
+        inputs: inputs.into(),
+        set_at: set_at.into(),
+    }
+}
+
+#[test]
+fn the_site_sees_provisional_odds_only_until_a_newer_current_key() {
+    let current = Some(pointer_at("aaa", "2026-12-20T18:00:00Z"));
+    let provisional = Some(pointer_at("ppp", "2026-12-20T21:15:00Z"));
+    assert_eq!(
+        site_pick(current.clone(), provisional.clone()),
+        Some(("ppp".into(), true))
+    );
+    // nflverse's final made a new current key after it: that wins.
+    let newer = Some(pointer_at("bbb", "2026-12-20T22:40:00Z"));
+    assert_eq!(
+        site_pick(newer, provisional.clone()),
+        Some(("bbb".into(), false))
+    );
+    assert_eq!(
+        site_pick(current.clone(), None),
+        Some(("aaa".into(), false))
+    );
+    assert_eq!(site_pick(None, provisional), Some(("ppp".into(), true)));
+    assert_eq!(site_pick(None, None), None);
+    // An unreadable time keeps the current key.
+    assert_eq!(
+        site_pick(current, Some(pointer_at("ppp", "soon"))),
+        Some(("aaa".into(), false))
+    );
+}
+
+fn query_site_guide(db: &Connection, inputs: &str, provisional: bool) -> Option<GuideRow> {
+    let stmt =
+        product_db::Statement::select(&site_guide_query(inputs, Team::BEARS, provisional)).unwrap();
+    let params: Vec<_> = stmt.values().iter().map(to_rusqlite).collect();
+    let mut prepared = db.prepare(stmt.sql()).unwrap();
+    let mut rows = prepared
+        .query_map(rusqlite::params_from_iter(params), |r| {
+            Ok(GuideRow {
+                inputs: r.get(0)?,
+                provisional: r.get(1)?,
+                guide: r.get(2)?,
+            })
+        })
+        .unwrap();
+    rows.next().map(Result::unwrap)
+}
+
+#[test]
+fn site_queries_read_the_kind_of_row_asked_for_without_a_scan() {
+    let db = database_with_provisional();
+    publish(&db, &computation("aaa"));
+    db.execute_batch(&insert_rows(&provisional_computation("ppp")).unwrap())
+        .unwrap();
+    assert_eq!(
+        query_site_guide(&db, "ppp", true).map(|row| row.provisional),
+        Some(1)
+    );
+    assert_eq!(query_site_guide(&db, "ppp", false), None);
+    assert_eq!(
+        query_site_guide(&db, "aaa", false).map(|row| row.provisional),
+        Some(0)
+    );
+    assert_eq!(query_site_guide(&db, "aaa", true), None);
+    // The monetized-bound read never answers the provisional rows.
+    assert_eq!(query_guide(&db, "ppp", Team::BEARS), None);
+    for select in [
+        pointer(&CURRENT),
+        pointer(&PROVISIONAL),
+        site_guide_query("ppp", Team::BEARS, true),
+    ] {
+        for plan in explain(&db, &select) {
+            assert!(!plan.contains("SCAN"), "a site query did a SCAN: {plan}");
+        }
+    }
+}

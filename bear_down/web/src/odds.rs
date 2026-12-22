@@ -1,15 +1,18 @@
 //! The odds API on the page (Bear Down decision 0019 point 6). The page
 //! shows the build's copy of the guide (`rooting.json` or
 //! `teams/<team>.json`, and the prerender in `index.html`) at first paint,
-//! then reads `GET /v1/odds/<team>.json` from the live Worker with its site
-//! pass and swaps in the API's guide when its inputs key is newer, so a
-//! final can reach fans without a deploy. When the API doesn't answer the
-//! page keeps the copy and says how old it is. While the page stays open,
-//! a game going final on the live feed asks the API again a few minutes
-//! later, and then until the key changes ([`Refresh`]), so a tab left open
-//! through a Sunday picks up each final. [`choose`], [`overlay`],
-//! [`Refresh`] and [`stale_note`] are pure and tested natively; [`fetch`]
-//! does the reading.
+//! then reads `GET /v1/site/odds/<team>.json` from the live Worker with its
+//! site pass and swaps in the API's guide when its inputs key is newer, so a
+//! final can reach fans without a deploy. That site-only route may answer a
+//! provisional guide, made on a final both live sources agree on before
+//! nflverse has it, and [`provisional_note`] says so (fast-guide-refresh
+//! step 4, decision 0019 point 5). When the API doesn't answer the page keeps
+//! the copy and says how old it is. While the page stays open, a game going
+//! final on the live feed asks the API again a few minutes later, and then
+//! until the key changes ([`Refresh`]), so a tab left open through a Sunday
+//! picks up each final. [`choose`], [`overlay`], [`Refresh`], [`stale_note`]
+//! and [`provisional_note`] are pure and tested natively; [`fetch`] does the
+//! reading.
 
 use std::collections::BTreeSet;
 
@@ -19,9 +22,9 @@ use crate::sitepass;
 
 /// The odds routes on the live Worker; `public/_headers` already allows
 /// its origin in `connect-src`.
-const ODDS_URL: &str = "https://api.bear-down.jimhillr.com/v1/odds/";
+const ODDS_URL: &str = "https://api.bear-down.jimhillr.com/v1/site/odds/";
 
-/// `GET /v1/odds/<team>.json` for `team`.
+/// `GET /v1/site/odds/<team>.json` for `team`.
 pub fn url(team: &str) -> String {
     format!("{ODDS_URL}{team}.json")
 }
@@ -178,6 +181,22 @@ pub fn stale_note(generated_at: &str, now_ms: f64) -> String {
     }
 }
 
+/// What the page says under a provisional guide: these odds already count
+/// a final from live scores that the official results (nflverse) don't
+/// have yet. `None` for an ordinary guide.
+pub fn provisional_note(guide: &Rooting) -> Option<String> {
+    match guide.provisional.len() {
+        0 => None,
+        1 => Some(
+            "These odds include a final score from live scores that the official results don't have yet."
+                .to_string(),
+        ),
+        n => Some(format!(
+            "These odds include {n} final scores from live scores that the official results don't have yet."
+        )),
+    }
+}
+
 /// `seconds` as "just now", "5 minutes ago", "3 hours ago" or "2 days ago".
 fn age_words(seconds: f64) -> String {
     // Whole units; an age past u32::MAX seconds isn't a real page.
@@ -275,14 +294,14 @@ mod tests {
     fn url_names_the_team() {
         assert_eq!(
             url("CHI"),
-            "https://api.bear-down.jimhillr.com/v1/odds/CHI.json"
+            "https://api.bear-down.jimhillr.com/v1/site/odds/CHI.json"
         );
     }
 
     #[test]
     fn odds_origin_is_allowed_by_the_csp() {
         let headers = include_str!("../public/_headers");
-        let origin = ODDS_URL.trim_end_matches("/v1/odds/");
+        let origin = ODDS_URL.trim_end_matches("/v1/site/odds/");
         assert!(headers.contains(origin), "connect-src lacks {origin}");
     }
 
@@ -360,6 +379,22 @@ mod tests {
         assert_eq!(
             stale_note("soon", now),
             "Couldn't check for newer odds. These are from soon."
+        );
+    }
+    #[test]
+    fn a_provisional_guide_says_so() {
+        let mut guide = copy();
+        assert_eq!(provisional_note(&guide), None);
+        guide.provisional = vec!["2026_15_GB_CHI".to_string()];
+        assert_eq!(
+            provisional_note(&guide).as_deref(),
+            Some(
+                "These odds include a final score from live scores that the official results don't have yet."
+            )
+        );
+        guide.provisional.push("2026_15_DAL_PHI".to_string());
+        assert!(
+            provisional_note(&guide).is_some_and(|note| note.contains("include 2 final scores"))
         );
     }
 

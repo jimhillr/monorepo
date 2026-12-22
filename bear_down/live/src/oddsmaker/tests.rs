@@ -166,6 +166,8 @@ fn ask(current: Option<&str>) -> Ask {
     Ask {
         current: current.map(str::to_owned),
         pending: ids(&["2026_15_GB_CHI", "2026_15_DAL_PHI"]),
+        live: Vec::new(),
+        known: None,
     }
 }
 
@@ -174,6 +176,7 @@ fn answer(key: &str, guides: Option<Vec<serde_json::Value>>) -> Answer {
         key: key.into(),
         scored: ids(&["2026_15_GB_CHI"]),
         waiting: ids(&["2026_15_DAL_PHI"]),
+        provisional: Vec::new(),
         guides,
     }
 }
@@ -264,6 +267,10 @@ fn database() -> Connection {
         .unwrap();
     db.execute_batch(include_str!("../../migrations/0002_bear_down_odds.sql"))
         .unwrap();
+    db.execute_batch(include_str!(
+        "../../migrations/0004_bear_down_odds_provisional.sql"
+    ))
+    .unwrap();
     db
 }
 
@@ -404,4 +411,209 @@ fn no_named_image_starts_nothing() {
     assert!(start_options(&images).is_err());
     images.insert("other".to_owned(), "elsewhere".to_owned());
     assert!(start_options(&images).unwrap_err().contains("odds"));
+}
+
+const CHI_GB: &str = "2026_15_GB_CHI";
+const DAL_PHI: &str = "2026_15_DAL_PHI";
+const PROVISIONAL_KEY: &str = "00000000000000000000000000000abc";
+
+fn confirmed(id: &str) -> Game {
+    let mut game = game(id, GameState::Final);
+    game.final_check = FinalCheck::Confirmed;
+    game
+}
+
+fn live_final(id: &str) -> LiveFinal {
+    LiveFinal {
+        id: id.into(),
+        away_score: 17,
+        home_score: 24,
+    }
+}
+
+#[test]
+fn a_final_the_second_source_confirms_is_handed_off_with_its_score() {
+    let checking = board(vec![game(CHI_GB, GameState::Final)]);
+    let agreed = board(vec![confirmed(CHI_GB)]);
+    assert_eq!(
+        confirmations(Some(&checking), &agreed),
+        (vec![live_final(CHI_GB)], Vec::new())
+    );
+    // Once only, and nothing on the first poll.
+    assert_eq!(
+        confirmations(Some(&agreed), &agreed),
+        (Vec::new(), Vec::new())
+    );
+    assert_eq!(confirmations(None, &agreed), (Vec::new(), Vec::new()));
+    // Unchecked (no second source, as in production today): nothing.
+    assert_eq!(
+        confirmations(Some(&checking), &checking),
+        (Vec::new(), Vec::new())
+    );
+}
+
+#[test]
+fn a_disputed_or_corrected_final_withdraws_or_replaces_its_score() {
+    let agreed = board(vec![confirmed(CHI_GB)]);
+    let mut disputed = confirmed(CHI_GB);
+    disputed.final_check = FinalCheck::Disputed;
+    assert_eq!(
+        confirmations(Some(&agreed), &board(vec![disputed])),
+        (Vec::new(), ids(&[CHI_GB]))
+    );
+    let mut corrected = confirmed(CHI_GB);
+    corrected.home_score = 27;
+    assert_eq!(
+        confirmations(Some(&agreed), &board(vec![corrected])),
+        (
+            vec![LiveFinal {
+                home_score: 27,
+                ..live_final(CHI_GB)
+            }],
+            Vec::new()
+        )
+    );
+}
+
+#[test]
+fn pending_keeps_confirmed_scores_only_for_pending_games() {
+    let mut pending = Pending::default();
+    pending.take(
+        &Handoff {
+            games: ids(&[CHI_GB]),
+            confirmed: Vec::new(),
+            withdrawn: Vec::new(),
+        },
+        100,
+    );
+    assert_eq!(pending.live_finals(), Vec::new());
+    let confirm = |id: &str| Handoff {
+        games: Vec::new(),
+        confirmed: vec![live_final(id)],
+        withdrawn: Vec::new(),
+    };
+    pending.take(&confirm(CHI_GB), 200);
+    // A confirmation of a game not yet pending makes it pending.
+    pending.take(&confirm(DAL_PHI), 300);
+    assert_eq!(pending.games.get(CHI_GB), Some(&100));
+    assert_eq!(pending.games.get(DAL_PHI), Some(&300));
+    assert_eq!(pending.live_finals().len(), 2);
+    pending.take(
+        &Handoff {
+            games: Vec::new(),
+            confirmed: Vec::new(),
+            withdrawn: ids(&[DAL_PHI]),
+        },
+        400,
+    );
+    assert_eq!(pending.live_finals(), vec![live_final(CHI_GB)]);
+    // nflverse has it: no longer pending, the live score goes too.
+    pending.clear(&ids(&[CHI_GB]));
+    assert!(pending.live.is_empty());
+    pending.take(&confirm(CHI_GB), 500);
+    assert_eq!(pending.give_up(500 + GIVE_UP), 2);
+    assert!(pending.live.is_empty());
+    // Storage written before step 4 still reads.
+    let old: Pending = serde_json::from_str(r#"{"games":{"2026_15_GB_CHI":5}}"#).unwrap();
+    assert_eq!(old.live, BTreeMap::new());
+    assert_eq!(old.provisional, None);
+}
+
+fn provisional_guides(key: &str) -> Vec<serde_json::Value> {
+    let mut list = guides(key);
+    for guide in &mut list {
+        guide["provisional"] = serde_json::json!([DAL_PHI]);
+    }
+    list
+}
+
+fn provisional_ask() -> Ask {
+    Ask {
+        live: vec![live_final(DAL_PHI)],
+        known: None,
+        ..ask(Some(KEY))
+    }
+}
+
+fn provisional_answer(key: &str, guides: Option<Vec<serde_json::Value>>) -> Answer {
+    Answer {
+        provisional: ids(&[DAL_PHI]),
+        ..answer(key, guides)
+    }
+}
+
+#[test]
+fn a_provisional_answer_is_a_provisional_computation() {
+    let Ok(Outcome::Provisional(computation)) = check(
+        &provisional_ask(),
+        &provisional_answer(PROVISIONAL_KEY, Some(provisional_guides(PROVISIONAL_KEY))),
+    ) else {
+        panic!("not a provisional computation");
+    };
+    assert!(computation.is_provisional());
+    // The one already written: nothing to do.
+    let known = Ask {
+        known: Some(PROVISIONAL_KEY.into()),
+        ..provisional_ask()
+    };
+    assert_eq!(
+        check(&known, &provisional_answer(PROVISIONAL_KEY, None)),
+        Ok(Outcome::Unchanged)
+    );
+    let sent = serde_json::to_value(&known).unwrap();
+    assert_eq!(sent["live"][0]["id"], DAL_PHI);
+    assert_eq!(sent["known"], PROVISIONAL_KEY);
+}
+
+#[test]
+fn provisional_answers_that_dont_add_up_are_refused() {
+    // A provisional game not confirmed live, or already scored by nflverse.
+    assert_eq!(
+        check(
+            &ask(Some(KEY)),
+            &provisional_answer(PROVISIONAL_KEY, Some(provisional_guides(PROVISIONAL_KEY)))
+        ),
+        Err(Refusal::NotLive)
+    );
+    let mut scored = provisional_answer(PROVISIONAL_KEY, None);
+    scored.provisional = ids(&[CHI_GB]);
+    assert_eq!(check(&provisional_ask(), &scored), Err(Refusal::NotLive));
+    // Ordinary guides in a provisional answer, and the other way round.
+    assert_eq!(
+        check(
+            &provisional_ask(),
+            &provisional_answer(PROVISIONAL_KEY, Some(guides(PROVISIONAL_KEY)))
+        ),
+        Err(Refusal::ProvisionalMismatch)
+    );
+    assert_eq!(
+        check(
+            &provisional_ask(),
+            &answer(PROVISIONAL_KEY, Some(provisional_guides(PROVISIONAL_KEY)))
+        ),
+        Err(Refusal::ProvisionalMismatch)
+    );
+}
+
+#[test]
+fn a_provisional_computation_is_written_but_never_made_current() {
+    let db = database();
+    write(&db, &writes(&computation(KEY), "2026-12-21T21:00:00Z")).unwrap();
+    let Ok(Outcome::Provisional(done)) = check(
+        &provisional_ask(),
+        &provisional_answer(PROVISIONAL_KEY, Some(provisional_guides(PROVISIONAL_KEY))),
+    ) else {
+        panic!("not a provisional computation");
+    };
+    write(&db, &writes(&done, "2026-12-21T21:20:00Z")).unwrap();
+    assert_eq!(rows(&db), 64);
+    assert_eq!(current(&db).as_deref(), Some(KEY));
+    let (named, provisional): (String, i64) = db
+        .query_row(
+            "SELECT p.inputs, (SELECT MIN(provisional) FROM bear_down_odds WHERE inputs = p.inputs) FROM bear_down_odds_provisional p WHERE slot = 1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!((named.as_str(), provisional), (PROVISIONAL_KEY, 1));
 }

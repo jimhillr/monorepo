@@ -40,6 +40,12 @@ pub struct Guide {
     /// older files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub simulator: Option<String>,
+    /// The games whose finals this guide took from our live feed, both live
+    /// sources agreeing, before nflverse had them (fast-guide-refresh step
+    /// 4, decision 0019 point 5). Empty, and left out, for a guide built
+    /// only from nflverse.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub provisional: Vec<String>,
     /// How many seasons each second opinion simulated (`flips_under`), or
     /// 0 when none was run. Missing in older files.
     #[serde(default)]
@@ -234,6 +240,7 @@ impl Guide {
             model: Some(bear_down_core::MODEL_VERSION.to_string()),
             inputs: None,
             simulator: None,
+            provisional: Vec::new(),
             second_opinion_simulations: others.first().map_or(0, |(_, other)| other.simulations),
             latest_game: latest.and_then(LatestGame::new),
             team: team(focus),

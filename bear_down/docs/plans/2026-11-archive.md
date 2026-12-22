@@ -62,7 +62,7 @@ from 2 min 30 s (the Bears only) to 5 min 48 s on 4 cores: a close game
 gets more simulations when any team's swing is near the line, so most
 weeks pay for the extra runs. About 17 weeks at the end of the regular
 season adds about 7 minutes, still on free minutes. Rebuilding only the
-week a new final completes ([fast guide refresh](../../issues/fast-guide-refresh.md),
+week a new final completes ([fast guide refresh](../retros/2026-12-22-fast-guide-refresh.md),
 step 2) takes most of it away.
 
 ## Phases

@@ -232,6 +232,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         }
         Route::OddsCurrent { team } => odds::serve_current(&req, &env, team).await,
         Route::OddsAt { team, inputs } => odds::serve_at(&req, &env, team, inputs).await,
+        Route::SiteOdds { team } => odds::serve_site(&req, &env, team).await,
         Route::Pass => mint_pass(req, &env).await,
         Route::Preflight => {
             let h = headers("text/plain; charset=utf-8", "public, max-age=7200")?;
@@ -545,10 +546,17 @@ impl DurableObject for Scoreboard {
                 }
             }
         }
-        let finals = crate::oddsmaker::finals(previous.as_ref(), &file);
+        let (confirmed, withdrawn) = crate::oddsmaker::confirmations(previous.as_ref(), &file);
+        let handoff = crate::oddsmaker::Handoff {
+            games: crate::oddsmaker::finals(previous.as_ref(), &file),
+            confirmed,
+            withdrawn,
+        };
         self.save(BOARD, &file).await?;
-        // Games that just went final start the odds (decision 0019 point 7).
-        oddsmaker::hand_off(&self.env, finals).await;
+        // Games that just went final start the odds (decision 0019 point 7);
+        // finals both sources agree on carry their scores (fast-guide-refresh
+        // step 4).
+        oddsmaker::hand_off(&self.env, handoff).await;
         let wait = schedule::next_alarm(&file.games, now, seat.poll_seconds());
         let wait_ms = i64::try_from(wait * 1000).unwrap_or(i64::MAX);
         self.state.storage().set_alarm(wait_ms).await?;

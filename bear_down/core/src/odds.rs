@@ -44,7 +44,8 @@ pub struct Row {
     /// The guide's `generated_at`, RFC 3339 UTC.
     pub computed_at: String,
     /// Computed on a final from our live feed rather than nflverse
-    /// (decision 0019 point 5); never served on a monetized endpoint.
+    /// (decision 0019 point 5): the guide names those games in its
+    /// `provisional` list. Never served on a monetized endpoint.
     pub provisional: bool,
     /// The guide, compact JSON in the shape of `teams/<team>.json`.
     pub guide: String,
@@ -67,14 +68,17 @@ pub enum OddsError {
     UnknownTeam(String),
     #[error("there are {found} guides, one for each of the {expected} teams is needed")]
     Missing { found: usize, expected: usize },
+    #[error("{team}'s guide is provisional and others aren't, or the other way round")]
+    MixedProvisional { team: String },
     #[error("{team}'s row is {bytes} bytes of SQL, past D1's {MAX_STATEMENT}")]
     TooLong { team: String, bytes: usize },
 }
 
 impl Row {
     /// The row for one guide's JSON text (`rooting.json` or
-    /// `teams/<team>.json`). `provisional` is false: every guide we build
-    /// today is from nflverse finals.
+    /// `teams/<team>.json`). It is `provisional` when the guide lists games
+    /// whose finals came from our live feed and not nflverse (its
+    /// `provisional` field, fast-guide-refresh step 4).
     ///
     /// # Errors
     ///
@@ -88,6 +92,8 @@ impl Row {
             team: String,
             model: Option<String>,
             inputs: Option<String>,
+            #[serde(default)]
+            provisional: Vec<String>,
         }
         let value: serde_json::Value =
             serde_json::from_str(text).map_err(|error| OddsError::NotAGuide(error.to_string()))?;
@@ -106,7 +112,7 @@ impl Row {
             week: head.week,
             model: head.model,
             computed_at: head.generated_at,
-            provisional: false,
+            provisional: !head.provisional.is_empty(),
             guide: value.to_string(),
         })
     }
@@ -142,6 +148,12 @@ impl Computation {
                 expected: key,
             });
         }
+        let provisional = rows[0].provisional;
+        if let Some(other) = rows.iter().find(|row| row.provisional != provisional) {
+            return Err(OddsError::MixedProvisional {
+                team: other.team.clone(),
+            });
+        }
         Ok(Computation { rows })
     }
 
@@ -149,6 +161,13 @@ impl Computation {
     #[must_use]
     pub fn key(&self) -> &str {
         &self.rows[0].inputs
+    }
+
+    /// Computed on finals from our live feed that nflverse doesn't have yet
+    /// (decision 0019 point 5): every row is, or none is.
+    #[must_use]
+    pub fn is_provisional(&self) -> bool {
+        self.rows[0].provisional
     }
 
     #[must_use]
@@ -326,6 +345,36 @@ mod tests {
         assert_eq!(row.computed_at, "2026-12-14T04:27:37Z");
         assert!(!row.provisional);
         assert!(!row.guide.contains('\n'), "kept compact");
+        Ok(())
+    }
+
+    /// `guide` with its `provisional` list naming `games`.
+    fn provisional_guide(team: &str, key: &str, games: &[&str]) -> Result<String, OddsError> {
+        let mut value: serde_json::Value = serde_json::from_str(&guide(team, key))
+            .map_err(|error| OddsError::NotAGuide(error.to_string()))?;
+        value["provisional"] = serde_json::json!(games);
+        Ok(value.to_string())
+    }
+
+    #[test]
+    fn a_guide_listing_live_finals_is_a_provisional_row() -> Test {
+        let row = Row::from_guide(&provisional_guide("CHI", "abc", &["2026_15_CHI_GB"])?)?;
+        assert!(row.provisional);
+        // An empty list is an ordinary guide.
+        assert!(!Row::from_guide(&provisional_guide("CHI", "abc", &[])?)?.provisional);
+        let rows = Team::all()
+            .map(|team| provisional_guide(team.abbr(), "abc", &["2026_15_CHI_GB"]))
+            .map(|text| Row::from_guide(&text?))
+            .collect::<Result<Vec<_>, _>>()?;
+        assert!(Computation::new(rows.clone())?.is_provisional());
+        assert!(!computation("abc")?.is_provisional());
+        // One ordinary guide among provisional ones isn't one computation.
+        let mut mixed = rows;
+        mixed[5] = Row::from_guide(&guide(&mixed[5].team, "abc"))?;
+        assert!(matches!(
+            Computation::new(mixed),
+            Err(OddsError::MixedProvisional { .. })
+        ));
         Ok(())
     }
 

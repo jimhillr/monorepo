@@ -67,6 +67,21 @@ until then the file says `no_source`. What's left is in
   set to the key (`If-None-Match` -> `304`), gated by a valid site pass
   (verified via the `Scoreboard` Durable Object's `/check` without spending
   the scoreboard's daily budget), and never answering a `provisional` row.
+- **Provisional odds for our own page** (fast-guide-refresh step 4,
+  decision 0019 point 5). When a final both sources agree on (`confirmed`)
+  is still missing from nflverse's `games.csv`, the `Scoreboard` hands its
+  score to the `Oddsmaker` and the Container simulates with it. Those 32
+  guides list the game in `provisional`, carry a provisional key nflverse's
+  own `games.csv` never makes, and are written as `provisional` rows named
+  by `bear_down_odds_provisional`, never by the current key
+  (`migrations/0004_bear_down_odds_provisional.sql`, triggers allowing only
+  a whole provisional computation). `GET /v1/site/odds/<team>.json`, the
+  route the page reads, serves them while they are newer than the current
+  key, and the current guide otherwise, so nflverse's final replaces them as
+  soon as it is in. It is site-only for good: the score came from
+  BALLDONTLIE. **It fires only once a second source exists:** production
+  has no `SECOND_SOURCE`, so no final is ever `confirmed` and the route
+  serves the current guide (see [Sources](#sources)).
 - **The Oddsmaker** (decision 0019 point 7,
   [plan](../docs/plans/2026-12-odds-compute-on-final.md)): when a poll
   moves a game to final, the `Scoreboard` hands its nflverse id to the one
@@ -124,7 +139,9 @@ The widget, the page, closing the old open address and the move to
 
 ESPN and NFL.com are not seats: their terms forbid our use (decision 0015,
 "ESPN dropped"). No second seat checks finals for now; nflverse does that
-in the build.
+in the build. So provisional odds (above) stay off in practice: they start
+the day a second seat is named in `SECOND_SOURCE`, with no code change.
+Adding one is Jim's call (a paid seat, decision 0015).
 
 ## Commands
 

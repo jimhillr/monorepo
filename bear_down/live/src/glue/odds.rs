@@ -2,14 +2,16 @@
 //! `GET /v1/odds/<team>.json` (current key) and
 //! `GET /v1/odds/<team>/<inputs>.json` (past key) from Bear Down's own D1
 //! database (`ProductDb`) for a valid site pass only, with `ETag`,
-//! `If-None-Match` (304) and `Cache-Control`. Never serves a `provisional`
-//! row (decision 0019 point 5).
+//! `If-None-Match` (304) and `Cache-Control`. Those two never serve a
+//! `provisional` row (decision 0019 point 5); `GET /v1/site/odds/<team>.json`,
+//! for our own page only, serves the newest provisional computation while
+//! nflverse catches up (fast-guide-refresh step 4).
 
 use bear_down_core::Team;
 use product_db::ProductDb;
 use worker::{Env, Request, Response, Result, console_log};
 
-use crate::odds::{self, CurrentRow, GuideRow};
+use crate::odds::{self, CurrentRow, GuideRow, Pointer};
 
 use super::{cors, from_board, headers, json_status, site_only};
 
@@ -82,6 +84,11 @@ async fn serve_guide(
     let Some(row) = row else {
         return not_found(req, env);
     };
+    respond(req, env, &row, cache)
+}
+
+/// Answers `row`'s guide with `ETag`, `If-None-Match` (304) and `cache`.
+fn respond(req: &Request, env: &Env, row: &GuideRow, cache: &str) -> Result<Response> {
     let h = headers("application/json", cache)?;
     h.set("ETag", &odds::etag(&row.inputs))?;
     cors(&h, req, env)?;
@@ -89,7 +96,53 @@ async fn serve_guide(
     if odds::etag_matches(if_none_match.as_deref(), &row.inputs) {
         return Ok(Response::empty()?.with_status(304).with_headers(h));
     }
-    Ok(Response::ok(row.guide)?.with_headers(h))
+    Ok(Response::ok(row.guide.clone())?.with_headers(h))
+}
+
+/// `GET /v1/site/odds/<team>.json`: the guide our own page shows, the
+/// newest provisional computation while it is newer than the current one,
+/// else the current one ([`odds::site_pick`], fast-guide-refresh step 4).
+/// Site-only, like every odds route today, and it stays so: a provisional
+/// final comes from BALLDONTLIE (decision 0019 point 5).
+pub async fn serve_site(req: &Request, env: &Env, team: Team) -> Result<Response> {
+    if let Some(refusal) = check_pass(req, env).await? {
+        return Ok(refusal);
+    }
+    let Ok(db) = ProductDb::open(env) else {
+        return unavailable(req, env);
+    };
+    let current = db.first::<Pointer>(&odds::pointer(&odds::CURRENT)).await;
+    let provisional = db
+        .first::<Pointer>(&odds::pointer(&odds::PROVISIONAL))
+        .await;
+    let current = match current {
+        Ok(row) => row,
+        Err(e) => {
+            console_log!("odds current pointer read failed: {e}");
+            return unavailable(req, env);
+        }
+    };
+    // Before the provisional table's migration has run, or when it can't
+    // be read, the site gets the current odds.
+    let provisional = provisional.unwrap_or_else(|e| {
+        console_log!("odds provisional pointer read failed: {e}");
+        None
+    });
+    let Some((inputs, is_provisional)) = odds::site_pick(current, provisional) else {
+        return not_found(req, env);
+    };
+    let query = odds::site_guide_query(&inputs, team, is_provisional);
+    let row = match db.first::<GuideRow>(&query).await {
+        Ok(row) => row,
+        Err(e) => {
+            console_log!("odds site guide read failed: {e}");
+            return unavailable(req, env);
+        }
+    };
+    let Some(row) = row else {
+        return not_found(req, env);
+    };
+    respond(req, env, &row, odds::CURRENT_CACHE)
 }
 
 /// `GET /v1/odds/<team>.json`: the current computation's guide for `team`.

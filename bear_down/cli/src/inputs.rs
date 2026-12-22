@@ -70,19 +70,38 @@ impl<'a> Inputs<'a> {
         for game in self.schedule.games() {
             let _ = writeln!(text, "game {game:?}");
         }
-        Sha384::digest(text.as_bytes())
-            .iter()
-            .take(16)
-            .fold(String::new(), |mut hex, byte| {
-                let _ = write!(hex, "{byte:02x}");
-                hex
-            })
+        hex(&text)
     }
 }
 
 /// The key `bear_down` writes into every guide it builds from `schedule`.
 pub fn key(schedule: &Schedule, simulations: Option<u32>) -> String {
     Inputs::now(schedule, simulations).key()
+}
+
+/// The key of a provisional computation (fast-guide-refresh step 4): `key`
+/// is the key of the schedule with our live feed's finals filled in, and
+/// `games` names those finals. It is never the key nflverse's own
+/// `games.csv` makes once it has the same scores, so the provisional rows
+/// and the later nflverse-only rows are two computations, and only the
+/// second can become current (decision 0019 point 5).
+pub fn provisional_key(key: &str, games: &[String]) -> String {
+    let mut text = format!("bear_down provisional 1\nkey {key}\n");
+    for game in games {
+        let _ = writeln!(text, "live final {game}");
+    }
+    hex(&text)
+}
+
+/// The first 128 bits of the SHA-384 of `text`, as 32 lowercase hex digits.
+fn hex(text: &str) -> String {
+    Sha384::digest(text.as_bytes())
+        .iter()
+        .take(16)
+        .fold(String::new(), |mut hex, byte| {
+            let _ = write!(hex, "{byte:02x}");
+            hex
+        })
 }
 
 #[cfg(test)]
@@ -150,6 +169,18 @@ mod tests {
         let final_ = "2026_13_JAX_CHI,2026,REG,13,2026-12-06,13:00,JAX,13,CHI,27,Home,-3.5,0";
         let corrected = "2026_13_JAX_CHI,2026,REG,13,2026-12-06,13:00,JAX,13,CHI,24,Home,-3.5,0";
         assert_ne!(key_of(final_), key_of(corrected));
+    }
+
+    #[test]
+    fn a_provisional_key_is_never_the_nflverse_key_for_the_same_scores() {
+        let final_ = "2026_13_JAX_CHI,2026,REG,13,2026-12-06,13:00,JAX,13,CHI,27,Home,-3.5,0";
+        let nflverse = key_of(final_);
+        let games = vec!["2026_13_JAX_CHI".to_string()];
+        let provisional = provisional_key(&nflverse, &games);
+        assert_ne!(provisional, nflverse);
+        assert_eq!(provisional.len(), 32);
+        assert_eq!(provisional, provisional_key(&nflverse, &games));
+        assert_ne!(provisional, provisional_key(&key_of(UNPLAYED), &games));
     }
 
     #[test]

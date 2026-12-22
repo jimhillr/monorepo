@@ -12,6 +12,12 @@ pub struct Rooting {
     /// have the same odds. Missing in older files.
     #[serde(default)]
     pub inputs: Option<String>,
+    /// The games whose finals came from our live feed, both live sources
+    /// agreeing, before nflverse had them: a provisional guide, which the
+    /// page says (fast-guide-refresh step 4). Empty in an ordinary guide
+    /// and in older files.
+    #[serde(default)]
+    pub provisional: Vec<String>,
     pub season: u16,
     pub week: Option<u8>,
     /// The playoff round this week is (`wild_card`, `divisional`,

@@ -33,7 +33,7 @@ includes = ["../../standards/tasks/cloudflare-pages.toml"]
 # last release of the same code (RELEASE_CACHE above; RELEASE_REUSED=1 from
 # mise-projects.yml): it skips the bundle and keeps the past weeks already
 # in it, so only the guides and a week a final just completed are simulated
-# (issues/fast-guide-refresh.md step 2). The CLI binary rides along in the
+# (docs/retros/2026-12-22-fast-guide-refresh.md step 2). The CLI binary rides along in the
 # same cache, in web/dist/cli (outside dist/public, so never deployed), so a
 # reused run skips its release compile too, about a minute (step 3b). Both
 # were built from the same commit, and the cache is only reused when no

@@ -3,7 +3,7 @@ import { test, expect, type Page, type Route } from '@playwright/test';
 /**
  * The page reads the odds API (Bear Down decision 0019 point 6). It shows
  * the build's copy (`rooting.json`, and the prerender) at first paint, then
- * reads `/v1/odds/<team>.json` from the live Worker with its site pass and
+ * reads `/v1/site/odds/<team>.json` from the live Worker with its site pass and
  * swaps in the API's guide when its inputs key is newer. When the API
  * doesn't answer it keeps the copy and says how old it is. The page's own
  * host is routed to the local dev server; Turnstile and the Worker are
@@ -60,7 +60,7 @@ async function stubWorker(page: Page, answer: Answer): Promise<(string | null)[]
       ? route.fulfill({ status: 204, headers: preflight })
       : route.fulfill({ status: 503, headers: cors }),
   );
-  await page.route('**/v1/odds/**', (route) => {
+  await page.route('**/v1/site/odds/**', (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: preflight });
     passed.push(route.request().headers()['authorization'] ?? null);
     if ('status' in answer) {
@@ -132,6 +132,23 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
     await expect(updated(page)).toContainText(`Updated ${when}`);
   });
 
+  test('a provisional guide says it counts a final the official results lack', async ({ page, baseURL }) => {
+    const base = baseURL ?? 'http://localhost:8080';
+    const guide = {
+      ...(await copy(page, base)),
+      inputs: NEW_KEY,
+      generated_at: '2099-01-01T12:00:00Z',
+      provisional: ['2099_15_GB_CHI'],
+    };
+    await routeSite(page, base);
+    await stubWorker(page, { guide });
+    await page.goto(`${SITE}/`);
+    await expect(updated(page).locator('summary')).toHaveText('Updated 2099-01-01 12:00 UTC');
+    await expect(page.locator('.odds-stale')).toHaveText(
+      "These odds include a final score from live scores that the official results don't have yet.",
+    );
+  });
+
   test('the same key keeps the copy and says nothing', async ({ page, baseURL }) => {
     const base = baseURL ?? 'http://localhost:8080';
     const original = await copy(page, base);
@@ -146,7 +163,7 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
 
   test('other hosts never ask the odds API', async ({ page }) => {
     let asked = 0;
-    await page.route('**/v1/odds/**', (route) => {
+    await page.route('**/v1/site/odds/**', (route) => {
       asked += 1;
       return route.abort();
     });
@@ -201,7 +218,7 @@ test.describe('Odds refresh while the page is open', { tag: '@req:BEAR-008' }, (
         }),
       });
     });
-    await page.route('**/v1/odds/**', (route) => {
+    await page.route('**/v1/site/odds/**', (route) => {
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: preflight });
       reads += 1;
       return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(odds) });

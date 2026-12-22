@@ -60,7 +60,7 @@ name: mise projects
           Reuse a deploying project's last release build from main when no
           commit since it affects the project: skip `mise run ci` and let
           the release task refresh only its data. Bear Down's game-day runs
-          use it (bear_down/issues/fast-guide-refresh.md).
+          use it (bear_down/docs/retros/2026-12-22-fast-guide-refresh.md).
         type: boolean
         default: false
     # CLOUDFLARE_API_TOKEN is a secret of the `production` environment only.
@@ -298,7 +298,7 @@ jobs:
       # project with no Playwright of its own but a SMOKE_DIR (bear_down/
       # cloudflare runs ../web's @smoke tests after its deploy) restores
       # that folder's entry, so the smoke step doesn't download the browser
-      # again (bear_down/issues/fast-guide-refresh.md step 3b). It only
+      # again (bear_down/docs/retros/2026-12-22-fast-guide-refresh.md step 3b). It only
       # restores: the entry is saved by the SMOKE_DIR project's own run.
       - name: Find the Playwright cache
         id: pw

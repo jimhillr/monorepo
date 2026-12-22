@@ -20,8 +20,8 @@ use bear_down_core::odds::{Computation, Row};
 use product_db::{Insert, Write};
 use serde::{Deserialize, Serialize};
 
-use crate::format::{Game, GameState, Scoreboard};
-use crate::odds::{CURRENT, ODDS};
+use crate::format::{FinalCheck, Game, GameState, Scoreboard};
+use crate::odds::{CURRENT, ODDS, PROVISIONAL};
 
 /// When a pending final is tried again, in seconds after the live feed saw
 /// it: 2, 5, 10, 20 and 30 minutes, then hourly up to 6 hours. A game still
@@ -152,10 +152,84 @@ pub fn finals(previous: Option<&Scoreboard>, next: &Scoreboard) -> Vec<String> {
         .collect()
 }
 
+/// A final from our live feed that its second source agrees on (the
+/// cross-check says `confirmed`): what fast-guide-refresh step 4 lets the
+/// odds use before nflverse has it, as provisional odds for our own site
+/// only (decision 0019 point 5). The Container reads the same shape
+/// (`cli/src/compute/answer.rs`, `LiveFinal`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LiveFinal {
+    pub id: String,
+    pub away_score: u16,
+    pub home_score: u16,
+}
+
+impl LiveFinal {
+    fn of(game: &Game) -> Self {
+        LiveFinal {
+            id: game.id.clone(),
+            away_score: game.away_score,
+            home_score: game.home_score,
+        }
+    }
+}
+
+/// A confirmed final as `next` shows it: final, `confirmed`, well named.
+fn confirmed_final(game: &Game) -> Option<LiveFinal> {
+    (game.state == GameState::Final
+        && game.final_check == FinalCheck::Confirmed
+        && is_game_id(&game.id))
+    .then(|| LiveFinal::of(game))
+}
+
+/// What changed in the second source's word on finals between two polls:
+/// the finals `next` shows confirmed that `previous` didn't (or showed with
+/// another score), and the games `previous` showed confirmed that `next`
+/// no longer does (disputed, a changed score, or gone). Nothing on the
+/// first poll, like [`finals`]. Production has no second source today
+/// (`SECOND_SOURCE` is unset), so no final is ever `confirmed` and both
+/// lists stay empty until one is added.
+#[must_use]
+pub fn confirmations(
+    previous: Option<&Scoreboard>,
+    next: &Scoreboard,
+) -> (Vec<LiveFinal>, Vec<String>) {
+    let Some(previous) = previous else {
+        return (Vec::new(), Vec::new());
+    };
+    let before: Vec<LiveFinal> = previous.games.iter().filter_map(confirmed_final).collect();
+    let now: Vec<LiveFinal> = next.games.iter().filter_map(confirmed_final).collect();
+    let confirmed = now
+        .iter()
+        .filter(|final_| !before.contains(final_))
+        .cloned()
+        .collect();
+    let withdrawn = before
+        .iter()
+        .filter(|old| !now.contains(old))
+        .filter(|old| !now.iter().any(|new| new.id == old.id))
+        .map(|old| old.id.clone())
+        .collect();
+    (confirmed, withdrawn)
+}
+
 /// What the `Scoreboard` sends the `Oddsmaker`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Handoff {
     pub games: Vec<String>,
+    /// Finals the second source just confirmed, with their scores.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub confirmed: Vec<LiveFinal>,
+    /// Games whose confirmation was withdrawn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub withdrawn: Vec<String>,
+}
+
+impl Handoff {
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.games.is_empty() && self.confirmed.is_empty() && self.withdrawn.is_empty()
+    }
 }
 
 /// What a try did, kept as counts only (the `Oddsmaker` logs nothing else).
@@ -163,6 +237,10 @@ pub struct Handoff {
 pub struct Counts {
     /// Computations written to D1.
     pub written: u64,
+    /// Of those, provisional ones (fast-guide-refresh step 4). Missing in
+    /// storage written before it.
+    #[serde(default)]
+    pub provisional: u64,
     /// Tries that found the key unchanged.
     pub unchanged: u64,
     /// Tries the Container didn't answer.
@@ -176,10 +254,19 @@ pub struct Counts {
 }
 
 /// The finals waiting for `games.csv`: each game id with when the live
-/// feed saw it final, in seconds since the epoch.
+/// feed saw it final, in seconds since the epoch; the confirmed live
+/// scores of those still waiting; and the provisional key last written.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pending {
     pub games: BTreeMap<String, u64>,
+    /// Confirmed live finals of pending games, by id (fast-guide-refresh
+    /// step 4). Missing in storage written before it.
+    #[serde(default)]
+    pub live: BTreeMap<String, LiveFinal>,
+    /// The provisional computation's key the `Oddsmaker` last wrote, sent as
+    /// `known` so the Container doesn't make it again.
+    #[serde(default)]
+    pub provisional: Option<String>,
 }
 
 impl Pending {
@@ -194,11 +281,29 @@ impl Pending {
         }
     }
 
+    /// Takes in what a [`Handoff`] says at `now`: new finals, finals the
+    /// second source confirmed (pending too, if they weren't), and
+    /// confirmations withdrawn.
+    pub fn take(&mut self, handoff: &Handoff, now: u64) {
+        self.add(&handoff.games, now);
+        for final_ in &handoff.confirmed {
+            self.add(std::slice::from_ref(&final_.id), now);
+            if self.games.contains_key(&final_.id) {
+                self.live.insert(final_.id.clone(), final_.clone());
+            }
+        }
+        for id in &handoff.withdrawn {
+            self.live.remove(id);
+        }
+    }
+
     /// Drops the games pending for [`GIVE_UP`] or longer at `now`, and says
     /// how many.
     pub fn give_up(&mut self, now: u64) -> u64 {
         let before = self.games.len();
         self.games.retain(|_, &mut seen| now < seen + GIVE_UP);
+        let games = &self.games;
+        self.live.retain(|id, _| games.contains_key(id));
         (before - self.games.len()) as u64
     }
 
@@ -206,6 +311,7 @@ impl Pending {
     pub fn clear(&mut self, scored: &[String]) {
         for id in scored {
             self.games.remove(id);
+            self.live.remove(id);
         }
     }
 
@@ -213,6 +319,16 @@ impl Pending {
     #[must_use]
     pub fn ids(&self) -> Vec<String> {
         self.games.keys().cloned().collect()
+    }
+
+    /// The confirmed live finals of pending games, for an [`Ask`].
+    #[must_use]
+    pub fn live_finals(&self) -> Vec<LiveFinal> {
+        self.live
+            .values()
+            .filter(|final_| self.games.contains_key(&final_.id))
+            .cloned()
+            .collect()
     }
 
     /// Seconds from `now` to the next try: each game's next step after
@@ -241,6 +357,12 @@ pub struct Ask {
     pub current: Option<String>,
     /// The pending games.
     pub pending: Vec<String>,
+    /// The confirmed live finals of pending games.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub live: Vec<LiveFinal>,
+    /// The provisional key last written.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub known: Option<String>,
 }
 
 /// What the Container answers (`cli/src/compute/mod.rs` has the shape).
@@ -249,16 +371,24 @@ pub struct Answer {
     pub key: String,
     pub scored: Vec<String>,
     pub waiting: Vec<String>,
+    /// The waiting games the Container simulated with their live score:
+    /// a provisional computation when not empty.
+    #[serde(default)]
+    pub provisional: Vec<String>,
     pub guides: Option<Vec<serde_json::Value>>,
 }
 
 /// What a checked answer asks of D1.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Outcome {
-    /// The key is the current one: nothing to write.
+    /// The key is the current one, or the provisional one already written:
+    /// nothing to write.
     Unchanged,
-    /// A whole new computation to write.
+    /// A whole new computation to write and make current.
     New(Computation),
+    /// A whole provisional computation: written, never made current
+    /// (decision 0019 point 5).
+    Provisional(Computation),
 }
 
 /// Why an answer is dropped.
@@ -268,6 +398,10 @@ pub enum Refusal {
     BadKey,
     #[error("a scored or waiting game wasn't asked about")]
     NotAsked,
+    #[error("a provisional game wasn't a confirmed live final still waiting")]
+    NotLive,
+    #[error("the guides' provisional mark doesn't match the answer's")]
+    ProvisionalMismatch,
     #[error("a new key came with no guides")]
     NoGuides,
     #[error("a guide is {0} bytes, past {MAX_GUIDE}")]
@@ -285,7 +419,10 @@ fn is_key(text: &str) -> bool {
 /// Checks the Container's `answer` to `ask` before anything reaches D1: a
 /// well-formed key; `scored` and `waiting` only name games it was asked
 /// about; and for a new key, 32 well-formed guides of distinct teams, each
-/// under [`MAX_GUIDE`] bytes, all naming that key.
+/// under [`MAX_GUIDE`] bytes, all naming that key. A provisional answer
+/// names only confirmed live finals it was asked about that `games.csv`
+/// still lacks, and its guides are all provisional; any other answer's are
+/// all not.
 ///
 /// # Errors
 ///
@@ -298,7 +435,18 @@ pub fn check(ask: &Ask, answer: &Answer) -> Result<Outcome, Refusal> {
     if !answer.scored.iter().chain(&answer.waiting).all(asked) {
         return Err(Refusal::NotAsked);
     }
-    if ask.current.as_deref() == Some(answer.key.as_str()) {
+    let provisional = !answer.provisional.is_empty();
+    let live =
+        |id: &String| answer.waiting.contains(id) && ask.live.iter().any(|final_| &final_.id == id);
+    if !answer.provisional.iter().all(live) {
+        return Err(Refusal::NotLive);
+    }
+    let made = if provisional {
+        &ask.known
+    } else {
+        &ask.current
+    };
+    if made.as_deref() == Some(answer.key.as_str()) {
         return Ok(Outcome::Unchanged);
     }
     let Some(guides) = &answer.guides else {
@@ -328,12 +476,20 @@ pub fn check(ask: &Ask, answer: &Answer) -> Result<Outcome, Refusal> {
             expected: answer.key.clone(),
         });
     }
-    Ok(Outcome::New(computation))
+    if computation.is_provisional() != provisional {
+        return Err(Refusal::ProvisionalMismatch);
+    }
+    Ok(if provisional {
+        Outcome::Provisional(computation)
+    } else {
+        Outcome::New(computation)
+    })
 }
 
 /// The one D1 batch for `computation`, made current at `at` (RFC 3339
 /// UTC): a row a team, added unless the release step already added it,
-/// then the current key. The migration's triggers refuse a current key
+/// then the current key, or for a provisional computation the provisional
+/// key (decision 0019 point 5: it never becomes current). The migration's triggers refuse a current key
 /// without all 32 rows, and the batch is one transaction, so a failure
 /// leaves the old key current.
 #[must_use]
@@ -361,8 +517,13 @@ pub fn writes(computation: &Computation, at: &str) -> Vec<Write> {
             insert.or_update(&[]).into()
         })
         .collect();
+    let pointer = if computation.is_provisional() {
+        &PROVISIONAL
+    } else {
+        &CURRENT
+    };
     writes.push(
-        Insert::row(&CURRENT)
+        Insert::row(pointer)
             .value("slot", 1_i64)
             .value("inputs", computation.key())
             .value("set_at", at)

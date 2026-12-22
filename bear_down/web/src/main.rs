@@ -217,7 +217,14 @@ fn App() -> Element {
             let stale = shown
                 .as_ref()
                 .and_then(|s| s.stale_since.as_deref())
-                .map(|at| odds::stale_note(at, js_sys::Date::now()));
+                .map(|at| odds::stale_note(at, js_sys::Date::now()))
+                .or_else(|| {
+                    // Odds made on a live final nflverse doesn't have yet.
+                    shown
+                        .as_ref()
+                        .and_then(|s| s.guide.as_ref().ok())
+                        .and_then(odds::provisional_note)
+                });
             let guide = match shown.map(|s| s.guide) {
                 None => rsx! { p { class: "status", "Loading this week's games…" } },
                 Some(Err(e)) => rsx! {

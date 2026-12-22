@@ -10,7 +10,7 @@
 - Keeps: [0016](0016-track-record-in-bear-downs-own-database.md) (the
   record in Bear Down's own D1 database)
 - Related: [odds-compute-container-seat](../../issues/odds-compute-container-seat.md),
-  [fast-guide-refresh](../../issues/fast-guide-refresh.md),
+  [fast-guide-refresh](../retros/2026-12-22-fast-guide-refresh.md),
   [paid-live-predictions-api](../../issues/paid-live-predictions-api.md),
   [cost decision 0004](../../../cost/docs/decisions/0004-per-user-cost-estimates.md)
   (scales are users), [cost decision 0005](../../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)
@@ -40,7 +40,7 @@ What happens today:
   CI/CD. But Nightly CD rebuilds every night whatever changed (about 6
   minutes of data on 4 cores, 14 for the whole archive when it is not
   reused), and GitHub starts scheduled runs hours late or not at all
-  (measured 2026-12-13 in [fast-guide-refresh](../../issues/fast-guide-refresh.md)
+  (measured 2026-12-13 in [fast-guide-refresh](../retros/2026-12-22-fast-guide-refresh.md)
   step 3). A new final reaches fans only through a whole deploy.
 - **Where.** The odds are static files in the site's Workers static
   assets: `rooting.json` (about 43 KB a team), `teams/<team>.json` and
@@ -108,10 +108,15 @@ reads also lets new odds reach fans without a deploy.
    guide on a provisional final from our live feed, those odds are kept
    apart (a `provisional` flag on the row) and served only `site-only`,
    never on a `monetized` endpoint; the monetized answer stays on the last
-   nflverse-only computation until nflverse has the final.
+   nflverse-only computation until nflverse has the final. Built
+   2026-12-22 for finals both live sources agree on: the rows are named by
+   their own pointer, `bear_down_odds_provisional`, and served only by the
+   site-only `/v1/site/odds/<team>.json`, which the page reads; it fires
+   once a second live source exists ([live/README.md](../../live/README.md)).
 6. **The page reads the API, and the build keeps a copy.** The page
    fetches the current guide from `/v1/odds/<team>.json` with its site
-   pass, so a final reaches fans within minutes with no deploy. The build
+   pass (since 2026-12-22 from `/v1/site/odds/<team>.json`, the same guide
+   unless a provisional one is newer, point 5), so a final reaches fans within minutes with no deploy. The build
    still prerenders the guide into `index.html` and keeps
    `teams/<team>.json` as a static copy (WEB-201, Jim's prerender rule),
    read from D1 like the record. The page shows that copy at first paint

@@ -21,6 +21,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `model` | string | The prediction model's version, `bear_down_core::MODEL_VERSION`: the day of the last change that moves a published number. The record keeps it with every prediction (BEAR-016). Missing in older files. |
 | `inputs` | string | The inputs key: 32 hex digits hashing everything the numbers come from, so two guides with the same key have the same odds ([decision 0019](decisions/0019-odds-computed-on-events-served-by-the-api.md) point 1, `cli/src/inputs.rs`). It covers every game in `games.csv` as the simulator reads it (a new final, a corrected score, a moved betting line or a moved game each change it), `model`, the hash of the `bear_down/core` source the CLI was built from, and `simulations`. `bear_down stale` rebuilds exactly when the live guide's key differs from the key the inputs make now, or it has none. Every `teams/<team>.json` and archived week has its own. Missing in older files. |
 | `simulator` | string | The first 32 hex digits of the hash of the `bear_down/core` source the CLI was built from, the same hash the inputs key covers. The record keeps it so `bear_down record score` can tell a simulator change from a new final. Missing in older files. |
+| `provisional` | array of strings | The nflverse ids of games whose finals this guide took from our live feed, both live sources agreeing, before nflverse had them: a provisional guide, made only by the odds Container, kept apart in D1 and served only to our own site by `/v1/site/odds/<team>.json`, which says so under the guide ([decision 0019](decisions/0019-odds-computed-on-events-served-by-the-api.md) point 5). Its `inputs` is a provisional key. Left out of every guide built from nflverse alone. |
 | `second_opinion_simulations` | number | How many seasons each second opinion simulated (a fifth of `simulations`), or 0 when none was run ([decision 0017](decisions/0017-second-opinions-on-each-pick.md)). Missing in older files. |
 | `latest_game` | object or null | The latest game with a final score: `id`, `gameday`, `away`, `home`, `away_score`, `home_score`. Shows how fresh the data is (decision 0006). |
 | `team` | string | The team the guide is for: `CHI` in `rooting.json`. Missing in older files, which are the Bears'. |
@@ -381,8 +382,18 @@ inputs key or null>, "pending": [<nflverse game ids>]}`: it downloads
 `waiting`, and returns the inputs `key` with all 32 `guides` (each in the
 shape of `teams/<team>.json`), or `guides: null` when the key is the
 current one. The guides are the ones the release step builds for the same
-code and `games.csv`. `--games` and `--simulations` work as above, for
-local runs; the Container uses the defaults. The module docs in
+code and `games.csv`.
+
+A request may also name `live` (`[{"id", "away_score", "home_score"}]`,
+finals both live sources agree on) and `known` (the provisional key last
+written). A pending game `games.csv` still lacks is then simulated with
+its live score: the answer lists it in `provisional`, its `key` is a
+provisional key that is never the one nflverse's own `games.csv` makes
+(`inputs::provisional_key`), and every guide carries both, so the
+`Oddsmaker` writes them as provisional rows that never become current
+(fast-guide-refresh step 4, [decision 0019](decisions/0019-odds-computed-on-events-served-by-the-api.md)
+point 5). `--games` and `--simulations` work as above, for local runs; the
+Container uses the defaults. The module docs in
 `cli/src/compute/` describe the requests it refuses.
 
 Its one caller is the live Worker's `Oddsmaker` Durable Object

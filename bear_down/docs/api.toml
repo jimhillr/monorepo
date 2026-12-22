@@ -50,3 +50,9 @@ path = "/v1/live/samples.json"
 access = "site-only"
 sources = ["balldontlie"]
 notes = "BALLDONTLIE's real replies, kept only for the one game day RECORD_REPLY_DAY names, to check our adapter against (live/src/sample.rs); a 404 when off."
+
+[[endpoint]]
+path = "/v1/site/odds/{team}.json"
+access = "site-only"
+sources = ["nflverse", "balldontlie"]
+notes = "The rooting guide our own page shows: the newest provisional computation (bear_down_odds_provisional, made on a final both live sources agree on before nflverse has it, fast-guide-refresh step 4) while it is newer than the current one, else the current one. Site-only forever: a provisional final comes from BALLDONTLIE, whose terms forbid any substitute feed (bear_down decision 0019 point 5)."

@@ -9,7 +9,7 @@
   (the live `Scoreboard`) and [0016](../decisions/0016-track-record-in-bear-downs-own-database.md)
   (Bear Down's own D1 database)
 - Related: the [real-time plan](2026-12-real-time.md),
-  [fast-guide-refresh](../../issues/fast-guide-refresh.md),
+  [fast-guide-refresh](../retros/2026-12-22-fast-guide-refresh.md),
   [iam decision 0001](../../../iam/docs/decisions/0001-iam-domain.md),
   [vendor register row 23](../../../reliability/docs/vendors.md#23-compute-for-bear-downs-odds),
   [operate decision 0003](../../../operate/docs/decisions/0003-job-engine.md)

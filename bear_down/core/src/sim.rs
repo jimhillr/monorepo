@@ -25,7 +25,7 @@
 //!
 //! [`simulate_each`] measures many focus teams from the same seasons: a pair
 //! of seasons doesn't depend on the team, only what is read from it does, so
-//! all 32 teams' guides cost about one simulation (`issues/fast-guide-refresh.md`).
+//! all 32 teams' guides cost about one simulation (`docs/retros/2026-12-22-fast-guide-refresh.md`).
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};

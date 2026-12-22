@@ -12,7 +12,7 @@
 # rebuild starts from the last release of the same code (mise-projects.yml's
 # release cache), so it skips CI and the app bundle and simulates only the
 # guides and a past week a final just completed: about 20 seconds of data
-# instead of the whole archive (bear_down/issues/fast-guide-refresh.md
+# instead of the whole archive (bear_down/docs/retros/2026-12-22-fast-guide-refresh.md
 # step 2). GitHub starts scheduled runs late or not at all when it is busy
 # (on 2026-12-13 it started 1 of this workflow's 10 runs, 8 hours late), so
 # the schedule is a best effort; bear_down/issues/odds-compute-container-seat.md

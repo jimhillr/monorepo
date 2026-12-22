@@ -98,6 +98,49 @@ pub fn migration() -> Result<String, product_db::Error> {
     Ok(sql)
 }
 
+/// The newest provisional computation (fast-guide-refresh step 4): one
+/// row, `slot` 1, naming a computation made on finals from our live feed
+/// that nflverse doesn't have yet. Only `/v1/site/odds/<team>.json` reads
+/// it, and only while it is newer than [`CURRENT`] (decision 0019 point 5).
+pub static PROVISIONAL: Table = Table {
+    name: "bear_down_odds_provisional",
+    columns: &[
+        Column::new("slot", Kind::Integer),
+        Column::new("inputs", Kind::Text),
+        // When this key was written, RFC 3339 UTC.
+        Column::new("set_at", Kind::Text),
+    ],
+    key: &["slot"],
+    indexes: &[],
+};
+
+/// The triggers that keep [`PROVISIONAL`] pointing at a whole provisional
+/// computation: 32 rows, every one marked `provisional`.
+const PROVISIONAL_GUARDS: &str = "CREATE TRIGGER IF NOT EXISTS bear_down_odds_provisional_whole_insert
+BEFORE INSERT ON bear_down_odds_provisional
+WHEN NEW.slot <> 1 OR (SELECT COUNT(*) FROM bear_down_odds WHERE inputs = NEW.inputs AND provisional = 1) <> 32
+BEGIN SELECT RAISE(ABORT, 'the provisional odds must be a whole provisional computation'); END;
+CREATE TRIGGER IF NOT EXISTS bear_down_odds_provisional_whole_update
+BEFORE UPDATE ON bear_down_odds_provisional
+WHEN NEW.slot <> 1 OR (SELECT COUNT(*) FROM bear_down_odds WHERE inputs = NEW.inputs AND provisional = 1) <> 32
+BEGIN SELECT RAISE(ABORT, 'the provisional odds must be a whole provisional computation'); END;
+CREATE TRIGGER IF NOT EXISTS bear_down_odds_provisional_no_delete
+BEFORE DELETE ON bear_down_odds_provisional
+BEGIN SELECT RAISE(ABORT, 'the provisional odds are only ever replaced'); END;
+";
+
+/// `migrations/0004_bear_down_odds_provisional.sql`: the [`PROVISIONAL`]
+/// table and its triggers, beside the tables `0002` made.
+///
+/// # Errors
+///
+/// A table `product_db` refuses.
+pub fn provisional_migration() -> Result<String, product_db::Error> {
+    let mut sql = product_db::migration(&[&PROVISIONAL])?;
+    sql.push_str(PROVISIONAL_GUARDS);
+    Ok(sql)
+}
+
 /// The row returned by [`current_key`].
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct CurrentRow {
@@ -139,6 +182,57 @@ pub fn guide_query(inputs: &str, team: Team) -> Select {
 #[must_use]
 pub fn non_provisional(row: GuideRow) -> Option<GuideRow> {
     (row.provisional == 0).then_some(row)
+}
+
+/// A pointer row with when it was set: [`CURRENT`]'s or [`PROVISIONAL`]'s,
+/// read by [`pointer`].
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Pointer {
+    pub inputs: String,
+    pub set_at: String,
+}
+
+/// Reads `table`'s one pointer (slot 1) with its `set_at`.
+#[must_use]
+pub fn pointer(table: &'static Table) -> Select {
+    Select::all(table)
+        .columns(&["inputs", "set_at"])
+        .filter("slot", Op::Eq, 1_i64)
+        .limit(1)
+}
+
+/// Which computation our own site is shown (`/v1/site/odds/<team>.json`):
+/// the provisional one while it was written after the current one became
+/// current, else the current one. Answers the key and whether it is
+/// provisional. A newer nflverse computation always wins, so provisional
+/// odds go away as soon as nflverse's finals are in (decision 0019
+/// point 5).
+#[must_use]
+pub fn site_pick(current: Option<Pointer>, provisional: Option<Pointer>) -> Option<(String, bool)> {
+    let at = |pointer: &Pointer| crate::time::parse(&pointer.set_at);
+    match (current, provisional) {
+        (Some(current), Some(provisional)) => match (at(&current), at(&provisional)) {
+            (Some(current_at), Some(provisional_at)) if provisional_at > current_at => {
+                Some((provisional.inputs, true))
+            }
+            _ => Some((current.inputs, false)),
+        },
+        (Some(current), None) => Some((current.inputs, false)),
+        (None, Some(provisional)) => Some((provisional.inputs, true)),
+        (None, None) => None,
+    }
+}
+
+/// Reads one team's guide for `inputs`, a provisional row when
+/// `provisional` and an ordinary one otherwise: for our own site only.
+#[must_use]
+pub fn site_guide_query(inputs: &str, team: Team, provisional: bool) -> Select {
+    Select::all(&ODDS)
+        .columns(&["inputs", "provisional", "guide"])
+        .filter("inputs", Op::Eq, inputs)
+        .filter("team", Op::Eq, team.abbr())
+        .filter("provisional", Op::Eq, i64::from(provisional))
+        .limit(1)
 }
 
 /// The strong `ETag` header value for `inputs` (RFC 9110).

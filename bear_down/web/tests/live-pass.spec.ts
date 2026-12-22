@@ -89,7 +89,7 @@ async function stubWorker(page: Page, mode: 'pass' | 'refuse' | 'stub' = 'pass')
     return route.fulfill({ status: 200, contentType: 'application/json', headers: allow, body: scoreboard() });
   });
   // The odds API (odds-api.spec.ts) has no current odds here, so the page keeps its copy.
-  await page.route('**/v1/odds/**', (route) =>
+  await page.route('**/v1/site/odds/**', (route) =>
     route.fulfill({ status: 404, contentType: 'application/json', headers: cors, body: '{"error":"not_found"}' }),
   );
   await page.route('**/live/scoreboard.json', async (route) => {

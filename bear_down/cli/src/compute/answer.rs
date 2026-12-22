@@ -1,17 +1,29 @@
 //! What `POST /compute` answers, apart from HTTP: the request's checks, the
 //! key, which pending finals `games.csv` has, and the 32 guides when the
 //! key is new.
+//!
+//! A request may also carry `live`: finals our live feed has and its second
+//! source agrees on (fast-guide-refresh step 4). A pending game `games.csv`
+//! doesn't have a score for yet is then simulated with the live score, and
+//! the guides are a **provisional** computation: their key is
+//! [`crate::inputs::provisional_key`], they list those games in
+//! `provisional`, and the live Worker serves them to our own site only,
+//! never as current (decision 0019 point 5).
 
 use std::time::SystemTime;
 
 use anyhow::{Context, bail};
 use bear_down_core::odds::{Computation, Row};
-use bear_down_core::{Schedule, Team};
+use bear_down_core::{Schedule, Score, Team};
 use serde::{Deserialize, Serialize};
 
 /// The most pending games one request may name: more than a season's
 /// worth, so a real hand-off never comes near it.
 pub const MAX_PENDING: usize = 300;
+
+/// The highest score a live final may give a team: well past any NFL
+/// game's, so only a broken feed is refused.
+pub const MAX_SCORE: u16 = 200;
 
 /// What `Oddsmaker` sends.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -22,33 +34,64 @@ pub struct Request {
     /// The nflverse ids of the games the live feed saw go final.
     #[serde(default)]
     pub pending: Vec<String>,
+    /// Pending finals both live sources agree on, with their scores.
+    #[serde(default)]
+    pub live: Vec<LiveFinal>,
+    /// The provisional key the `Oddsmaker` last wrote, so the same
+    /// provisional computation isn't made twice.
+    #[serde(default)]
+    pub known: Option<String>,
+}
+
+/// A final from our live feed, confirmed by its second source.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LiveFinal {
+    pub id: String,
+    pub away_score: u16,
+    pub home_score: u16,
 }
 
 /// What `bear_down compute` answers.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Answer {
-    /// The inputs key of `games.csv` as it is now, with this binary.
+    /// The inputs key of `games.csv` as it is now, with this binary; a
+    /// provisional key when `provisional` names games.
     pub key: String,
     /// The pending games `games.csv` has a score for.
     pub scored: Vec<String>,
     /// The pending games it has no score for yet, or doesn't list.
     pub waiting: Vec<String>,
-    /// All 32 guides when `key` isn't the current one; `None` otherwise.
+    /// The waiting games simulated with their live score instead.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub provisional: Vec<String>,
+    /// All 32 guides when `key` isn't the current or known one; `None`
+    /// otherwise.
     pub guides: Option<Vec<serde_json::Value>>,
 }
 
+fn is_key(text: &str) -> bool {
+    text.len() == 32
+        && text
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
 impl Request {
-    /// Refuses a request no `Oddsmaker` would send: a current key that
-    /// isn't 32 lowercase hex digits, too many pending games, or an id that
-    /// isn't an nflverse game id's shape.
+    /// Refuses a request no `Oddsmaker` would send: a current or known key
+    /// that isn't 32 lowercase hex digits, too many pending games, an id
+    /// that isn't an nflverse game id's shape, or a live final that isn't
+    /// pending, is named twice or has an impossible score.
     pub fn check(&self) -> anyhow::Result<()> {
         if let Some(current) = &self.current
-            && !(current.len() == 32
-                && current
-                    .bytes()
-                    .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')))
+            && !is_key(current)
         {
             bail!("current must be an inputs key, 32 lowercase hex digits");
+        }
+        if let Some(known) = &self.known
+            && !is_key(known)
+        {
+            bail!("known must be an inputs key, 32 lowercase hex digits");
         }
         if self.pending.len() > MAX_PENDING {
             bail!(
@@ -58,6 +101,17 @@ impl Request {
         }
         if let Some(id) = self.pending.iter().find(|id| !is_game_id(id)) {
             bail!("{id:?} is not an nflverse game id");
+        }
+        for (index, live) in self.live.iter().enumerate() {
+            if !self.pending.contains(&live.id) {
+                bail!("live final {:?} isn't pending", live.id);
+            }
+            if self.live[..index].iter().any(|other| other.id == live.id) {
+                bail!("live final {:?} is named twice", live.id);
+            }
+            if live.away_score > MAX_SCORE || live.home_score > MAX_SCORE {
+                bail!("live final {:?} has an impossible score", live.id);
+            }
         }
         Ok(())
     }
@@ -82,19 +136,59 @@ fn is_game_id(id: &str) -> bool {
 pub fn answer(csv: &str, request: &Request, simulations: Option<u32>) -> anyhow::Result<Answer> {
     request.check()?;
     let schedule = Schedule::parse(csv)?;
-    let key = crate::inputs::key(&schedule, simulations);
     let (scored, waiting) = sort_pending(&schedule, &request.pending);
-    let guides = if request.current.as_deref() == Some(key.as_str()) {
+    let (schedule, provisional) = fill_in(schedule, &request.live, &waiting);
+    let mut key = crate::inputs::key(&schedule, simulations);
+    if !provisional.is_empty() {
+        key = crate::inputs::provisional_key(&key, &provisional);
+    }
+    let made = [&request.current, &request.known]
+        .iter()
+        .any(|done| done.as_deref() == Some(key.as_str()));
+    let guides = if made {
         None
     } else {
-        Some(guides(&schedule, simulations, &key)?)
+        Some(guides(&schedule, simulations, &key, &provisional)?)
     };
     Ok(Answer {
         key,
         scored,
         waiting,
+        provisional,
         guides,
     })
+}
+
+/// `schedule` with each `waiting` game it lists unplayed given its score
+/// from `live`, and the ids of the games filled in, in schedule order.
+fn fill_in(schedule: Schedule, live: &[LiveFinal], waiting: &[String]) -> (Schedule, Vec<String>) {
+    if live.is_empty() {
+        return (schedule, Vec::new());
+    }
+    let mut filled = Vec::new();
+    let games = schedule
+        .games()
+        .iter()
+        .cloned()
+        .map(|mut game| {
+            let final_ = live.iter().find(|live| live.id == game.id);
+            if let Some(final_) = final_
+                && game.score.is_none()
+                && waiting.contains(&game.id)
+            {
+                game.score = Some(Score {
+                    away: final_.away_score,
+                    home: final_.home_score,
+                });
+                filled.push(game.id.clone());
+            }
+            game
+        })
+        .collect();
+    if filled.is_empty() {
+        return (schedule, filled);
+    }
+    (Schedule::from_games(games), filled)
 }
 
 /// Splits `pending` into the games `schedule` has a score for and the rest,
@@ -120,10 +214,13 @@ fn sort_pending(schedule: &Schedule, pending: &[String]) -> (Vec<String>, Vec<St
 
 /// Every team's finished guide from one simulation, checked the way
 /// `Oddsmaker` and D1 will take them: 32 teams, one key, rows D1 accepts.
+/// A provisional computation names `key` and its live `provisional` games
+/// in every guide.
 fn guides(
     schedule: &Schedule,
     simulations: Option<u32>,
     key: &str,
+    provisional: &[String],
 ) -> anyhow::Result<Vec<serde_json::Value>> {
     let generated_at = crate::rfc3339(SystemTime::now());
     let teams: Vec<Team> = Team::all().collect();
@@ -132,7 +229,11 @@ fn guides(
     let mut rows = Vec::with_capacity(teams.len());
     let flex = crate::watch::flex_inputs(schedule)?;
     for (&team, guide) in teams.iter().zip(built) {
-        let guide = crate::finish_guide(schedule, guide, team, flex.as_ref())?;
+        let mut guide = crate::finish_guide(schedule, guide, team, flex.as_ref())?;
+        if !provisional.is_empty() {
+            guide.inputs = Some(key.to_string());
+            guide.provisional = provisional.to_vec();
+        }
         let value = serde_json::to_value(&guide)?;
         rows.push(Row::from_guide(&value.to_string()).with_context(|| format!("{team}"))?);
         values.push(value);
@@ -177,6 +278,16 @@ mod tests {
         Request {
             current: current.map(str::to_string),
             pending: pending.iter().map(|id| id.to_string()).collect(),
+            live: Vec::new(),
+            known: None,
+        }
+    }
+
+    fn live(id: &str, away_score: u16, home_score: u16) -> LiveFinal {
+        LiveFinal {
+            id: id.to_string(),
+            away_score,
+            home_score,
         }
     }
 
@@ -246,6 +357,73 @@ mod tests {
     }
 
     #[test]
+    fn a_confirmed_live_final_nflverse_lacks_is_a_provisional_computation() {
+        let current = key_of(GAMES);
+        let ask = Request {
+            live: vec![live(CAR_TB, 14, 16)],
+            ..request(Some(&current), &[CAR_TB])
+        };
+        let answer = ok(answer(GAMES, &ask, SIMULATIONS));
+        // Still waiting for nflverse, so the Oddsmaker keeps asking.
+        assert_eq!(answer.waiting, vec![CAR_TB.to_string()]);
+        assert_eq!(answer.provisional, vec![CAR_TB.to_string()]);
+        // Neither the current key nor the key nflverse will make for the
+        // same score.
+        let nflverse = key_of(&with_car_tb_final());
+        assert_eq!(
+            answer.key,
+            crate::inputs::provisional_key(&nflverse, &answer.provisional)
+        );
+        assert_ne!(answer.key, nflverse);
+        let guides = answer.guides.unwrap_or_default();
+        assert_eq!(guides.len(), 32);
+        for guide in &guides {
+            assert_eq!(guide["inputs"], answer.key.as_str());
+            assert_eq!(guide["provisional"], serde_json::json!([CAR_TB]));
+        }
+        let rows: Vec<Row> = guides
+            .iter()
+            .map(|guide| ok(Row::from_guide(&guide.to_string()).map_err(Into::into)))
+            .collect();
+        assert!(ok(Computation::new(rows).map_err(Into::into)).is_provisional());
+
+        // Asked again with that key known: nothing to compute.
+        let again = Request {
+            known: Some(answer.key.clone()),
+            ..ask
+        };
+        let answer_again = ok(answer_fn(GAMES, &again));
+        assert_eq!(answer_again.key, answer.key);
+        assert_eq!(answer_again.guides, None);
+    }
+
+    fn answer_fn(csv: &str, request: &Request) -> anyhow::Result<Answer> {
+        answer(csv, request, SIMULATIONS)
+    }
+
+    #[test]
+    fn once_nflverse_has_the_final_the_live_score_is_ignored() {
+        let current = key_of(GAMES);
+        let csv = with_car_tb_final();
+        // The live feed agreeing or not, nflverse's score is the one used.
+        let ask = Request {
+            live: vec![live(CAR_TB, 99, 0)],
+            ..request(Some(&current), &[CAR_TB])
+        };
+        let answer = ok(answer_fn(&csv, &ask));
+        assert_eq!(answer.scored, vec![CAR_TB.to_string()]);
+        assert!(answer.provisional.is_empty());
+        assert_eq!(answer.key, key_of(&csv));
+        let guides = answer.guides.unwrap_or_default();
+        assert_eq!(guides.len(), 32);
+        assert!(
+            guides
+                .iter()
+                .all(|guide| guide.get("provisional").is_none())
+        );
+    }
+
+    #[test]
     fn no_current_key_computes() {
         let answer = ok(answer(GAMES, &request(None, &[]), Some(20)));
         assert_eq!(answer.guides.map(|guides| guides.len()), Some(32));
@@ -261,8 +439,25 @@ mod tests {
             request(None, &["2025_18_car_tb"]),
             request(None, &["'; DROP TABLE bear_down_odds; --"]),
             Request {
-                current: None,
                 pending: too_many,
+                ..request(None, &[])
+            },
+            Request {
+                known: Some("nope".to_string()),
+                ..request(None, &[CAR_TB])
+            },
+            // A live final that isn't pending, named twice, or impossible.
+            Request {
+                live: vec![live(CAR_TB, 14, 16)],
+                ..request(None, &[])
+            },
+            Request {
+                live: vec![live(CAR_TB, 14, 16), live(CAR_TB, 14, 16)],
+                ..request(None, &[CAR_TB])
+            },
+            Request {
+                live: vec![live(CAR_TB, 14, 999)],
+                ..request(None, &[CAR_TB])
             },
         ];
         for request in bad {

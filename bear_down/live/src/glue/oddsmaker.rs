@@ -42,28 +42,29 @@ fn stub(env: &Env) -> Result<worker::Stub> {
         .get_stub()
 }
 
-/// Hands `games` that just went final to the `Oddsmaker`, when the seat is
-/// on. Quick, so the `Scoreboard`'s poll stays fast; a failure is only
+/// Hands `handoff` (games that just went final, and finals the second
+/// source confirmed or stopped confirming) to the `Oddsmaker`, when the
+/// seat is on. Quick, so the `Scoreboard`'s poll stays fast; a failure is only
 /// logged (the game-day workflow still computes the odds).
 #[expect(
     clippy::disallowed_methods,
     reason = "builds a request to the Oddsmaker Durable Object (no network)"
 )]
-pub async fn hand_off(env: &Env, games: Vec<String>) {
-    if games.is_empty() || seat(env) == Seat::Off {
+pub async fn hand_off(env: &Env, handoff: Handoff) {
+    if handoff.is_empty() || seat(env) == Seat::Off {
         return;
     }
-    let count = games.len();
+    let count = handoff.games.len() + handoff.confirmed.len() + handoff.withdrawn.len();
     let sent = async {
-        let body = serde_json::to_string(&Handoff { games })
-            .map_err(|e| worker::Error::RustError(e.to_string()))?;
+        let body =
+            serde_json::to_string(&handoff).map_err(|e| worker::Error::RustError(e.to_string()))?;
         let mut init = RequestInit::new();
         init.with_method(Method::Post).with_body(Some(body.into()));
         let req = Request::new_with_init("https://oddsmaker/final", &init)?;
         stub(env)?.fetch_with_request(req).await.map(drop)
     };
     if let Err(e) = sent.await {
-        console_log!("odds hand-off of {count} finals failed: {e}");
+        console_log!("odds hand-off of {count} games failed: {e}");
     }
 }
 
@@ -181,9 +182,9 @@ impl Oddsmaker {
         }
     }
 
-    /// One try: ask, check, write. Says which count it adds to and which
-    /// games `games.csv` now has.
-    async fn attempt(&self, ids: Vec<String>, counts: &mut Counts) -> Vec<String> {
+    /// One try: ask, check, write. Says which count it adds to, which
+    /// games `games.csv` now has, and the provisional key it wrote, if any.
+    async fn attempt(&self, pending: &Pending, counts: &mut Counts) -> Tried {
         let db = ProductDb::open(&self.env).ok();
         let current = match &db {
             Some(db) => db
@@ -196,53 +197,72 @@ impl Oddsmaker {
         };
         let ask = Ask {
             current,
-            pending: ids,
+            pending: pending.ids(),
+            live: pending.live_finals(),
+            known: pending.provisional.clone(),
         };
         let answer = match ask_container(&self.state, &ask).await {
             Ok(answer) => answer,
             Err(e) => {
                 console_log!("odds: {e}");
                 counts.unanswered += 1;
-                return Vec::new();
+                return Tried::default();
             }
         };
         if let Some(container) = self.state.container() {
             // Stopped as soon as it answers; a failure here only costs time.
             let _ = container.destroy(None).await;
         }
-        match oddsmaker::check(&ask, &answer) {
+        let computation = match oddsmaker::check(&ask, &answer) {
             Err(e) => {
                 console_log!("odds: answer refused: {e}");
                 counts.refused += 1;
-                Vec::new()
+                return Tried::default();
             }
             Ok(Outcome::Unchanged) => {
                 counts.unchanged += 1;
-                answer.scored
-            }
-            Ok(Outcome::New(computation)) => {
-                let at = time::format(now());
-                let written = match &db {
-                    Some(db) => db
-                        .write(&oddsmaker::writes(&computation, &at))
-                        .await
-                        .map_err(|e| e.to_string()),
-                    None => Err("no DB binding".to_owned()),
+                return Tried {
+                    scored: answer.scored,
+                    provisional: None,
                 };
-                match written {
-                    Ok(()) => {
-                        counts.written += 1;
-                        answer.scored
-                    }
-                    Err(e) => {
-                        console_log!("odds: D1 write failed: {e}");
-                        counts.unwritten += 1;
-                        Vec::new()
-                    }
+            }
+            Ok(Outcome::New(computation) | Outcome::Provisional(computation)) => computation,
+        };
+        let at = time::format(now());
+        let written = match &db {
+            Some(db) => db
+                .write(&oddsmaker::writes(&computation, &at))
+                .await
+                .map_err(|e| e.to_string()),
+            None => Err("no DB binding".to_owned()),
+        };
+        match written {
+            Ok(()) => {
+                counts.written += 1;
+                let provisional = computation.is_provisional().then(|| {
+                    counts.provisional += 1;
+                    computation.key().to_owned()
+                });
+                Tried {
+                    scored: answer.scored,
+                    provisional,
                 }
+            }
+            Err(e) => {
+                console_log!("odds: D1 write failed: {e}");
+                counts.unwritten += 1;
+                Tried::default()
             }
         }
     }
+}
+
+/// What one try found: the games `games.csv` now has, and the provisional
+/// key written, if any.
+#[derive(Default)]
+struct Tried {
+    scored: Vec<String>,
+    provisional: Option<String>,
 }
 
 impl DurableObject for Oddsmaker {
@@ -262,7 +282,7 @@ impl DurableObject for Oddsmaker {
         };
         let now = now();
         let mut pending = self.pending().await?;
-        pending.add(&handoff.games, now);
+        pending.take(&handoff, now);
         self.save(PENDING, &pending).await?;
         if self.state.storage().get_alarm().await?.is_none() {
             self.schedule(&pending, now).await?;
@@ -277,19 +297,23 @@ impl DurableObject for Oddsmaker {
         let mut counts: Counts = self.load(COUNTS).await?;
         let mut pending = self.pending().await?;
         counts.gave_up += pending.give_up(now());
-        let ids = pending.ids();
-        if !ids.is_empty() {
-            let scored = self.attempt(ids, &mut counts).await;
+        if !pending.games.is_empty() {
+            let tried = self.attempt(&pending, &mut counts).await;
             // Read again: finals handed off during the try are kept.
             pending = self.pending().await?;
-            pending.clear(&scored);
+            pending.clear(&tried.scored);
+            if tried.provisional.is_some() {
+                pending.provisional = tried.provisional;
+            }
         }
         self.save(PENDING, &pending).await?;
         self.save(COUNTS, &counts).await?;
         console_log!(
-            "odds: {} pending; written {}, unchanged {}, unanswered {}, refused {}, unwritten {}, gave up {}",
+            "odds: {} pending, {} confirmed live; written {} ({} provisional), unchanged {}, unanswered {}, refused {}, unwritten {}, gave up {}",
             pending.games.len(),
+            pending.live.len(),
             counts.written,
+            counts.provisional,
             counts.unchanged,
             counts.unanswered,
             counts.refused,

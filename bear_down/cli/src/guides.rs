@@ -1,4 +1,4 @@
-//! Builds many teams' guides from one simulation (`issues/fast-guide-refresh.md`,
+//! Builds many teams' guides from one simulation (`docs/retros/2026-12-22-fast-guide-refresh.md`,
 //! step 1). The seasons are played once and every team's swings are read
 //! from them ([`bear_down_core::simulate_each`]), so all 32 guides cost
 //! about as much as one did. Each guide is the same as building it alone.
