@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:42:52.190150342Z",
+  "generated_at": "2026-12-22T23:45:09.337859795Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
@@ -884,7 +884,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no production-stage results yet"
+            "no evals"
           ]
         },
         {
@@ -911,7 +911,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no production-stage results yet"
+            "no evals"
           ]
         },
         {
@@ -947,7 +947,7 @@
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
-            "no production-stage results yet"
+            "no evals"
           ]
         },
         {
@@ -974,7 +974,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no production-stage results yet"
+            "no evals"
           ]
         }
       ]
