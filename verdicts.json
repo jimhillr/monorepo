@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-22T23:18:34.391782112Z",
+  "generated_at": "2026-12-22T23:30:32.790226819Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 10.7,
+    "percent": 10.3,
     "musts_percent": 25.0,
     "judged_percent": 11.3,
     "warn_below": 80.0,
@@ -116,8 +116,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 16,
-        "percent": 69.6,
+        "met": 15,
+        "percent": 65.2,
         "musts_met": 7,
         "musts_percent": 100.0,
         "warning": false
@@ -226,7 +226,10 @@
           "requirement": "BEAR-015",
           "title": "Live scores say how old they are",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "live-score-states-on-the-cards has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-016",
@@ -540,8 +543,8 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 9,
-        "met": 3,
-        "percent": 33.3,
+        "met": 2,
+        "percent": 22.2,
         "musts_met": 0,
         "musts_percent": 0.0,
         "warning": true
@@ -611,7 +614,10 @@
           "requirement": "CHAOS-008",
           "title": "Desktop and Android builds can be downloaded",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "nightly-downloads-are-fresh failed in cd at 2026-12-22 23:26:42.932752895 UTC"
+          ]
         },
         {
           "requirement": "CHAOS-009",
@@ -1816,7 +1822,7 @@
     {
       "project": "sparkhill",
       "musts": 12,
-      "musts_in_production": 9,
+      "musts_in_production": 12,
       "coverage": {
         "requirements": 22,
         "met": 10,
@@ -1913,7 +1919,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-22 22:31:59.398745088 UTC"
+            "first-load-weight failed in cd at 2026-12-22 23:23:20.774300006 UTC"
           ]
         },
         {
@@ -1946,25 +1952,34 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "pages-prerendered failed in cd at 2026-12-22 22:31:59.398745088 UTC"
+            "pages-prerendered failed in cd at 2026-12-22 23:23:20.774300006 UTC"
           ]
         },
         {
           "requirement": "SPRK-019",
           "title": "A family can see what Spark Hill offers and who teaches",
           "priority": "must",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "website-fits-the-screen has no ci results yet",
+            "website-head-describes-the-page has no ci results yet",
+            "website-home-page-shows has no ci results yet",
+            "website-hydrates-unchanged has no ci results yet",
+            "website-images-load has no ci results yet",
+            "website-styles-load has no ci results yet",
+            "website-tagline-and-sections has no ci results yet"
           ]
         },
         {
           "requirement": "SPRK-020",
           "title": "A family can get in touch from any page",
           "priority": "must",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "website-contact-goes-to-nextdoor has no ci results yet",
+            "website-error-pages-link-contact has no ci results yet",
+            "website-new-tabs-keep-the-opener has no ci results yet",
+            "website-phone-header-contact has no ci results yet"
           ]
         },
         {
@@ -1980,18 +1995,19 @@
           "requirement": "SPRK-022",
           "title": "A wrong address says so and leads home",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "website-not-found-says-so has no ci results yet",
+            "website-wrong-address has no ci results yet"
           ]
         },
         {
           "requirement": "SPRK-023",
           "title": "The website keeps its visitors' browsers safe",
           "priority": "must",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "website-headers-file has no ci results yet"
           ]
         }
       ]
