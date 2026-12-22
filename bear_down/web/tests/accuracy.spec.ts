@@ -62,6 +62,27 @@ test.describe('How accurate is this @req:BEAR-016', () => {
     await expect(accuracy).toContainText('playoffs when the field is set (64 waiting)');
   });
 
+  test('splits the game picks into the betting line and Elo once Elo has 30 scored', async ({ page }) => {
+    const games = (scored: number, pending: number) => ({ ...sample.games, scored, pending });
+    const split = {
+      ...sample,
+      games: games(42, 4),
+      by_source: [
+        { source: 'line', games: games(10, 3) },
+        { source: 'elo', games: games(30, 1) },
+        { source: 'unknown', games: games(2, 0) },
+      ],
+    };
+    await page.route('**/record.json', (route) => route.fulfill({ json: split }));
+    await page.goto('/how-it-works?arm=a');
+    const accuracy = section(page);
+    await accuracy.getByText("This season's record").click();
+    await expect(accuracy.getByRole('table', { name: /^Our game picks: / })).toHaveCount(0);
+    await expect(accuracy.getByRole('table', { name: 'Our game picks from the betting line: 10 played, 3 still to play.' })).toBeVisible();
+    await expect(accuracy.getByRole('table', { name: 'Our game picks from Elo ratings, before a line was posted: 30 played, 1 still to play.' })).toBeVisible();
+    await expect(accuracy).toContainText('2 played games are in neither table');
+  });
+
   test('says the record is starting when there is none yet', async ({ page }) => {
     const empty = {
       ...sample,

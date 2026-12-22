@@ -24,6 +24,7 @@ pub mod sim;
 pub mod standings;
 pub mod stats;
 pub mod watch;
+pub mod words;
 
 pub use elo::{EloParams, Ratings};
 pub use error::Error;

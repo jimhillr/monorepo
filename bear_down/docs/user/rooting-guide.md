@@ -248,7 +248,10 @@ model uses and what it can't see, and two rows open the tables:
   of the page is saved exactly as it was published, never rebuilt. Each
   game is scored on the last win chance we showed before it was played:
   the table shows, for example, how often the favorite won when we gave
-  it 60 to 70%. Playoff odds are scored once the playoff field is set and
+  it 60 to 70%. Once at least 30 games called from Elo ratings alone
+  (before a betting line was posted) have been played, the game picks
+  show as two tables, one for chances from the betting line and one for
+  Elo's, since the two are right at very different rates. Playoff odds are scored once the playoff field is set and
   Super Bowl odds once it has been played. While there are only a few
   results it says they are too few to judge by.
 - **Tested on 2005 to 2025.** The same model run on every past season

@@ -257,8 +257,9 @@ file in [`../../issues/`](../../issues/).
    (`archive-shows-published-odds`, done 2026-12-21: `archive/published.json`
    and "We said then" on a past week) and a check that no build goes
    unrecorded (done 2026-12-21: `health` in `record.json` and the `cd` eval
-   `live-record-keeps-up`; the page's line and Elo split is
-   `record-page-splits-line-and-elo`).
+   `live-record-keeps-up`; the page's game picks split into a betting-line
+   table and an Elo table once 30 Elo-only games are scored, done
+   2026-12-21).
 5. **Only call a pick firm when it survives a second opinion.** Done
    2026-12-13 ([decision 0017](../decisions/0017-second-opinions-on-each-pick.md),
    [BEAR-017](../requirements.md#bear-017-a-pick-that-rests-on-an-assumption-says-so)):

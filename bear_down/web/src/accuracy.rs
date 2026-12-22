@@ -2,9 +2,11 @@
 //! model uses and can't see, then the published record of past predictions
 //! scored against what happened and the 2005 to 2025 backtest beside it.
 //! The deploy writes `record.json` (`bear_down record score`); its format is
-//! in `docs/rooting-json.md`, "The record". `cli/src/places/how.rs` writes
-//! the same section into `how-it-works.html`; keep the two in step.
+//! in `docs/rooting-json.md`, "The record". The words are
+//! `bear_down_core::words::how`, shared with `cli/src/places/how.rs`, which
+//! writes the same section into `how-it-works.html` in the same markup.
 
+use bear_down_core::words::how::{self as words, Columns, Picks, Score};
 use dioxus::prelude::*;
 use serde::Deserialize;
 
@@ -19,10 +21,21 @@ pub struct Report {
     /// Why the record couldn't be read for this build, when it couldn't.
     #[serde(default)]
     pub error: Option<String>,
+    /// The game picks scored by where each last chance came from (`line`,
+    /// `elo`, `unknown`). Missing in older files.
+    #[serde(default)]
+    pub by_source: Vec<SourceRecord>,
     pub games: Goal,
     pub playoffs: Goal,
     pub champion: Goal,
     pub backtest: Option<Backtest>,
+}
+
+/// One of `by_source`.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct SourceRecord {
+    pub source: String,
+    pub games: Goal,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -56,102 +69,49 @@ impl Report {
     pub fn parse(json: &str) -> Result<Self, String> {
         serde_json::from_str(json).map_err(|e| format!("record.json is not valid: {e}"))
     }
+
+    /// Whether this build read the record.
+    fn read(&self) -> bool {
+        self.error.is_none()
+    }
+
+    /// The game picks `by_source` scored from `source`, when it has any.
+    fn source(&self, source: &str) -> Option<&Goal> {
+        self.by_source
+            .iter()
+            .find(|record| record.source == source)
+            .map(|record| &record.games)
+    }
 }
 
-/// Fewer scored games than this and the page says they are too few to
-/// judge by.
-pub const FEW_GAMES: usize = 100;
-
-/// A share as a whole percent, as in "70%".
-pub fn whole(share: f64) -> String {
-    format!("{:.0}%", share * 100.0)
-}
-
-/// A bin's range, as in "60 to 70%".
-pub fn range(bin: &Bin) -> String {
-    format!("{:.0} to {}", bin.low * 100.0, whole(bin.high))
-}
-
-/// The day of an RFC 3339 time, as "December 13, 2026"; anything else as
-/// given.
-pub fn day(rfc3339: &str) -> String {
-    const MONTHS: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ];
-    let part =
-        |range: std::ops::Range<usize>| rfc3339.get(range).and_then(|s| s.parse::<usize>().ok());
-    match (part(0..4), part(5..7), part(8..10)) {
-        (Some(year), Some(month @ 1..=12), Some(day)) => {
-            format!("{} {day}, {year}", MONTHS[month - 1])
+impl Goal {
+    /// The plain values, for the shared words.
+    fn score(&self) -> Score {
+        Score {
+            scored: self.scored,
+            pending: self.pending,
+            brier: self.brier,
+            base_rate_brier: self.base_rate_brier,
         }
-        _ => rfc3339.to_string(),
     }
 }
 
-/// The record's opening line.
-pub fn record_line(report: &Report) -> String {
-    match &report.started {
-        None => "We save every build as published, starting now; the record shows once a game we called is played.".to_string(),
-        Some(started) => format!(
-            "Since {}, every build is saved as published, never rebuilt ({} {}). Games are scored on our last chance before kickoff, season odds on each week's start.",
-            day(started),
-            report.builds,
-            if report.builds == 1 { "build" } else { "builds" },
-        ),
-    }
-}
-
-/// What the section says when this build couldn't read the record.
-pub fn unread_line(error: &str) -> String {
-    format!(
-        "The record couldn't be read for this update ({error}). Nothing is lost: it is kept apart and returns with the next update."
-    )
-}
-
-/// What a Brier score means, beside the bar it has to clear.
-pub fn brier_line(what: &str, goal: &Goal) -> Option<String> {
-    let brier = goal.brier?;
-    let base = goal.base_rate_brier?;
-    let verdict = if brier < base {
-        "better than"
-    } else {
-        "no better than"
-    };
-    Some(format!(
-        "{what}: Brier score {brier:.3}, {verdict} the {base:.3} of always guessing the average (lower is better)."
-    ))
-}
-
-/// The one number How it works leads with: this season's game picks once
-/// any is scored, else the same model's game picks on past seasons.
+/// The one number How it works leads with (`words::headline`).
 pub fn headline(report: &Report) -> Option<String> {
-    if report.error.is_none()
-        && let Some(line) = brier_line("Game picks this season", &report.games)
-    {
-        return Some(line);
-    }
-    let backtest = report.backtest.as_ref()?;
-    brier_line(
-        &format!("Game picks, {} to {}", backtest.from, backtest.to),
-        &backtest.games,
+    words::headline(
+        report.read(),
+        report.games.score(),
+        report
+            .backtest
+            .as_ref()
+            .map(|past| (past.from, past.to, past.games.score())),
     )
 }
 
 /// Whether the headline is this season's game picks, so the record below
 /// doesn't say it again.
 fn headline_is_this_season(report: &Report) -> bool {
-    report.error.is_none() && brier_line("", &report.games).is_some()
+    words::headline_is_this_season(report.read(), report.games.score())
 }
 
 /// Fetches `/record.json`. Until a deploy writes it there is none, and the
@@ -181,32 +141,25 @@ pub fn Accuracy() -> Element {
         .cloned();
     rsx! {
         section { class: "accuracy", id: "accuracy", aria_labelledby: "accuracy-title",
-            h2 { id: "accuracy-title", "How it works" }
-            p { class: "accuracy-lead",
-                "We play out the season 100,000 times to see which results help your team."
-            }
+            h2 { id: "accuracy-title", "{words::TITLE}" }
+            p { class: "accuracy-lead", "{words::LEAD}" }
             if let Some(line) = loaded.as_ref().and_then(headline) {
                 p { class: "accuracy-headline", "{line}" }
             }
-            h3 { "What the model uses" }
+            h3 { "{words::USES_HEADING}" }
             ul {
-                li {
-                    "Win chances: the betting line when posted (this week, usually next), then Elo ratings moved three quarters toward the lines."
-                }
-                li {
-                    "Season odds: 100,000 seasons with those chances, each team better or worse than its rating, NFL tiebreakers and bracket."
+                for item in words::USES {
+                    li { "{item}" }
                 }
             }
-            h3 { "What it can't see" }
+            h3 { "{words::CANT_SEE_HEADING}" }
             ul {
-                li {
-                    "Injuries, rest and weather, beyond what the betting line counts; later weeks see them only through this and next week's lines."
+                for item in words::CANT_SEE {
+                    li { "{item}" }
                 }
-                li { "News after the line we read: lines move before kickoff." }
-                li { "Late-season changes, like resting starters once a seed is settled." }
             }
-            h3 { id: "how-accurate", "How accurate is it?" }
-            p { "A chance, not a promise: a team at 70% still loses about three times in ten." }
+            h3 { id: "how-accurate", "{words::ACCURATE_HEADING}" }
+            p { "{words::ACCURATE_LEAD}" }
             if let Some(report) = loaded {
                 Record { report: report.clone() }
                 if let Some(backtest) = report.backtest.clone() {
@@ -216,63 +169,78 @@ pub fn Accuracy() -> Element {
                 p { class: "status", "The record of past predictions couldn't be loaded. {e}" }
             }
             if let Some(Ok(report)) = &*report.read() {
-                p { class: "model-version", "Model version {report.model}." }
+                p { class: "model-version", "{words::model_line(&report.model)}" }
             }
         }
     }
+}
+
+/// The season's game picks as tables (`words::pick_tables`): one, or the
+/// betting line's and Elo's once Elo has enough, with the goal each shows.
+fn pick_tables(report: &Report) -> Vec<(String, Goal)> {
+    let (line, elo) = (report.source("line"), report.source("elo"));
+    words::pick_tables(
+        report.games.score(),
+        line.map(Goal::score),
+        elo.map(Goal::score),
+    )
+    .into_iter()
+    .map(|table| {
+        let goal = match table.picks {
+            Picks::All => &report.games,
+            Picks::Line => line.unwrap_or(&report.games),
+            Picks::Elo => elo.unwrap_or(&report.games),
+        };
+        (table.caption, goal.clone())
+    })
+    .collect()
 }
 
 /// What the site published this season, scored, behind a tap.
 #[component]
 fn Record(report: Report) -> Element {
     let games = report.games.clone();
-    let few = games.scored < FEW_GAMES;
     if let Some(error) = &report.error {
         return rsx! {
-            h3 { "This season's record" }
-            p { class: "status", "{unread_line(error)}" }
+            h3 { "{words::RECORD_HEADING}" }
+            p { class: "status", "{words::unread_line(error)}" }
         };
     }
+    let tables = pick_tables(&report);
+    let unsplit = (tables.len() > 1)
+        .then(|| words::unsplit_line(report.source("unknown").map_or(0, |goal| goal.scored)))
+        .flatten();
     rsx! {
         details { class: "fold accuracy-more",
-            summary { h3 { "This season's record" } }
-            p { "{record_line(&report)}" }
+            summary { h3 { "{words::RECORD_HEADING}" } }
+            p { "{words::record_line(report.started.as_deref(), report.builds)}" }
             if games.scored > 0 {
-                Calibration {
-                    caption: format!(
-                        "Our game picks: {} played, {} still to play.",
-                        games.scored,
-                        games.pending,
-                    ),
-                    said: "We said the favorite wins",
-                    unit: "Games",
-                    happened: "Favorite won",
-                    goal: games.clone(),
+                for (caption , goal) in tables {
+                    Calibration { key: "{caption}", caption, columns: words::GAME_COLUMNS, goal }
                 }
-                if few {
-                    p { "Too few games to judge yet; the past seasons are the better guide." }
+                if let Some(line) = unsplit {
+                    p { "{line}" }
+                }
+                if games.scored < words::FEW_GAMES {
+                    p { "{words::FEW_LINE}" }
                 }
             } else if games.pending > 0 {
-                p { "None of the {games.pending} games we've given a chance for has been played yet." }
+                p { "{words::none_played_line(games.pending)}" }
             }
             if report.playoffs.scored > 0 {
                 Calibration {
-                    caption: "Our playoff odds, by what we said at the start of each week.".to_string(),
-                    said: "We said a team makes the playoffs",
-                    unit: "Team-weeks",
-                    happened: "Made it",
+                    caption: words::PLAYOFFS_CAPTION.to_string(),
+                    columns: words::PLAYOFF_COLUMNS,
                     goal: report.playoffs.clone(),
                 }
             }
             if report.playoffs.pending > 0 || report.champion.pending > 0 {
                 p {
-                    "Season odds are scored once settled: playoffs when the field is set ({report.playoffs.pending} waiting), the Super Bowl once played ({report.champion.pending} waiting)."
+                    "{words::season_waiting_line(report.playoffs.pending, report.champion.pending)}"
                 }
             }
-            if report.models.len() > 1 {
-                p {
-                    "Spans model versions {report.models.join(\", \")}; each prediction keeps the version that made it."
-                }
+            if let Some(line) = words::spans_line(&report.models) {
+                p { "{line}" }
             }
         }
     }
@@ -282,36 +250,28 @@ fn Record(report: Report) -> Element {
 /// game picks' Brier score here when the headline didn't.
 #[component]
 fn PastSeasons(backtest: Backtest, games_line: bool) -> Element {
+    let (from, to) = (backtest.from, backtest.to);
+    let lines = words::past_lines(
+        backtest.playoffs.score(),
+        backtest.champion.score(),
+        backtest.games.score(),
+        games_line,
+    );
     rsx! {
         details { class: "fold accuracy-more",
-            summary { h3 { "Tested on {backtest.from} to {backtest.to}" } }
-            p { "The same model on every season, using only what was known before each week." }
+            summary { h3 { "{words::past_heading(from, to)}" } }
+            p { "{words::PAST_LEAD}" }
             Calibration {
-                caption: format!(
-                    "Playoff odds, {} to {}, at the start of every week.",
-                    backtest.from,
-                    backtest.to,
-                ),
-                said: "We said a team makes the playoffs",
-                unit: "Team-weeks",
-                happened: "Made it",
+                caption: words::past_playoffs_caption(from, to),
+                columns: words::PLAYOFF_COLUMNS,
                 goal: backtest.playoffs.clone(),
             }
             Calibration {
-                caption: "Game win chances from the betting line, from the favorite's side.".to_string(),
-                said: "We said the favorite wins",
-                unit: "Games",
-                happened: "Favorite won",
+                caption: words::PAST_GAMES_CAPTION.to_string(),
+                columns: words::GAME_COLUMNS,
                 goal: backtest.games.clone(),
             }
-            for line in [
-                brier_line("Playoff odds", &backtest.playoffs),
-                brier_line("Super Bowl odds", &backtest.champion),
-                brier_line("Game win chances", &backtest.games).filter(|_| games_line),
-            ]
-                .into_iter()
-                .flatten()
-            {
+            for line in lines {
                 p { class: "brier", "{line}" }
             }
         }
@@ -320,32 +280,26 @@ fn PastSeasons(backtest: Backtest, games_line: bool) -> Element {
 
 /// What was said against what happened, range by range.
 #[component]
-fn Calibration(
-    caption: String,
-    said: &'static str,
-    unit: &'static str,
-    happened: &'static str,
-    goal: Goal,
-) -> Element {
+fn Calibration(caption: String, columns: Columns, goal: Goal) -> Element {
     rsx! {
         div { class: "calibration-wrap",
             table { class: "calibration",
                 caption { "{caption}" }
                 thead {
                     tr {
-                        th { scope: "col", "{said}" }
-                        th { scope: "col", "{unit}" }
-                        th { scope: "col", "Average said" }
-                        th { scope: "col", "{happened}" }
+                        th { scope: "col", "{columns.said}" }
+                        th { scope: "col", "{columns.unit}" }
+                        th { scope: "col", "{columns.average}" }
+                        th { scope: "col", "{columns.happened}" }
                     }
                 }
                 tbody {
                     for bin in goal.bins.iter() {
                         tr { key: "{bin.low}",
-                            th { scope: "row", "{range(bin)}" }
+                            th { scope: "row", "{words::range(bin.low, bin.high)}" }
                             td { "{bin.count}" }
-                            td { "{whole(bin.said)}" }
-                            td { "{whole(bin.happened)}" }
+                            td { "{words::whole(bin.said)}" }
+                            td { "{words::whole(bin.happened)}" }
                         }
                     }
                 }
@@ -367,47 +321,7 @@ mod tests {
         let report = report();
         assert_eq!(report.model, "2026-12-05");
         assert!(report.backtest.is_some());
-    }
-
-    #[test]
-    fn ranges_days_and_percents_read_plainly() {
-        let bin = Bin {
-            low: 0.6,
-            high: 0.7,
-            count: 3,
-            said: 0.634,
-            happened: 0.667,
-        };
-        assert_eq!(range(&bin), "60 to 70%");
-        assert_eq!(whole(bin.happened), "67%");
-        assert_eq!(day("2026-12-13T06:00:00Z"), "December 13, 2026");
-        assert_eq!(day("soon"), "soon");
-        assert_eq!(day("2026-13-01"), "2026-13-01");
-    }
-
-    #[test]
-    fn the_record_line_says_when_it_started_or_that_it_is_starting() {
-        let mut report = report();
-        assert!(record_line(&report).starts_with("Since December 13, 2026,"));
-        report.started = None;
-        assert!(record_line(&report).contains("starting now"));
-    }
-
-    #[test]
-    fn a_brier_score_is_judged_against_its_base_rate() {
-        let mut goal = report().games;
-        goal.brier = Some(0.21);
-        goal.base_rate_brier = Some(0.2216);
-        assert_eq!(
-            brier_line("Game picks", &goal).as_deref(),
-            Some(
-                "Game picks: Brier score 0.210, better than the 0.222 of always guessing the average (lower is better)."
-            )
-        );
-        goal.brier = Some(0.23);
-        assert!(brier_line("x", &goal).is_some_and(|line| line.contains("no better than")));
-        goal.brier = None;
-        assert_eq!(brier_line("x", &goal), None);
+        assert!(report.by_source.is_empty());
     }
 
     #[test]
@@ -428,11 +342,42 @@ mod tests {
     }
 
     #[test]
+    fn the_game_picks_split_into_line_and_elo_once_elo_has_enough() {
+        let mut report = report();
+        assert_eq!(pick_tables(&report).len(), 1);
+        let goal = |scored| Goal {
+            scored,
+            ..report.games.clone()
+        };
+        report.by_source = vec![
+            SourceRecord {
+                source: "line".to_string(),
+                games: goal(9),
+            },
+            SourceRecord {
+                source: "elo".to_string(),
+                games: goal(words::SPLIT_AT - 1),
+            },
+        ];
+        let one = pick_tables(&report);
+        assert_eq!(one.len(), 1);
+        assert!(one[0].0.starts_with("Our game picks: 12 played"));
+        report.by_source[1].games = goal(words::SPLIT_AT);
+        let two = pick_tables(&report);
+        assert_eq!(
+            two.iter().map(|(_, goal)| goal.scored).collect::<Vec<_>>(),
+            [9, words::SPLIT_AT]
+        );
+        assert!(two[0].0.starts_with("Our game picks from the betting line"));
+        assert!(two[1].0.starts_with("Our game picks from Elo ratings"));
+    }
+
+    #[test]
     fn a_record_the_build_couldnt_read_says_so() {
         assert_eq!(report().error, None);
         let unread = Report::parse(r#"{"model":"m","started":null,"builds":0,"error":"HTTP 503","games":{"scored":0,"pending":0,"brier":null,"base_rate_brier":null,"bins":[]},"playoffs":{"scored":0,"pending":0,"brier":null,"base_rate_brier":null,"bins":[]},"champion":{"scored":0,"pending":0,"brier":null,"base_rate_brier":null,"bins":[]},"backtest":null}"#)
             .unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(unread.error.as_deref(), Some("HTTP 503"));
-        assert!(unread_line("HTTP 503").contains("couldn't be read for this update (HTTP 503)"));
+        assert!(!unread.read());
     }
 }

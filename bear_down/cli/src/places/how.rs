@@ -2,102 +2,156 @@
 //! record has loaded, for `how-it-works.html`: what the model uses and
 //! can't see, then the published record (`record.json`, written by
 //! `bear_down record score` just before `bear_down page`) and the backtest
-//! beside it. Keep it in step with `Accuracy` in `web/src/accuracy.rs`;
-//! `web/tests/prerender.spec.ts` checks that the app's section lands where
-//! this was and reads the same.
+//! beside it. The words are `bear_down_core::words::how`, shared with
+//! `Accuracy` in `web/src/accuracy.rs`; only the markup is here, and it
+//! mirrors the app's. `web/tests/prerender.spec.ts` checks that the app's
+//! section lands where this was and reads the same.
 
 use std::fmt::Write as _;
 
-use crate::prerender::escape;
-use crate::record::report::{Backtest, Bin, Goal, Report};
+use bear_down_core::words::how::{self as words, Columns, Picks, Score};
 
-/// Fewer scored games than this and the page says they are too few to
-/// judge by (`FEW_GAMES` in `web/src/accuracy.rs`).
-const FEW_GAMES: usize = 100;
+use crate::prerender::escape;
+use crate::record::report::{Backtest, Goal, Report};
+
+/// A goal's plain values, for the shared words.
+fn score(goal: &Goal) -> Score {
+    Score {
+        scored: goal.scored,
+        pending: goal.pending,
+        brier: goal.brier,
+        base_rate_brier: goal.base_rate_brier,
+    }
+}
+
+/// The game picks `by_source` scored from `source`, when the record has any.
+fn source<'a>(report: &'a Report, source: &str) -> Option<&'a Goal> {
+    report
+        .by_source
+        .iter()
+        .find(|record| record.source == source)
+        .map(|record| &record.games)
+}
+
+/// The headline (`words::headline`) for `report`.
+fn headline(report: &Report) -> Option<String> {
+    words::headline(
+        report.error.is_none(),
+        score(&report.games),
+        report
+            .backtest
+            .as_ref()
+            .map(|past| (past.from, past.to, score(&past.games))),
+    )
+}
 
 /// The section, with the record when the build has one.
 pub fn body(report: Option<&Report>) -> String {
-    let mut html = String::from(
-        "<section class=\"accuracy\" id=\"accuracy\" aria-labelledby=\"accuracy-title\"><h2 id=\"accuracy-title\">How it works</h2>",
+    let mut html = format!(
+        "<section class=\"accuracy\" id=\"accuracy\" aria-labelledby=\"accuracy-title\"><h2 id=\"accuracy-title\">{}</h2><p class=\"accuracy-lead\">{}</p>",
+        words::TITLE,
+        escape(words::LEAD)
     );
-    html += "<p class=\"accuracy-lead\">We play out the season 100,000 times to see which results help your team.</p>";
     if let Some(line) = report.and_then(headline) {
         let _ = write!(html, "<p class=\"accuracy-headline\">{}</p>", escape(&line));
     }
-    html += "<h3>What the model uses</h3><ul><li>Win chances: the betting line when posted (this week, usually next), then Elo ratings moved three quarters toward the lines.</li><li>Season odds: 100,000 seasons with those chances, each team better or worse than its rating, NFL tiebreakers and bracket.</li></ul>";
-    html += "<h3>What it can't see</h3><ul><li>Injuries, rest and weather, beyond what the betting line counts; later weeks see them only through this and next week's lines.</li><li>News after the line we read: lines move before kickoff.</li><li>Late-season changes, like resting starters once a seed is settled.</li></ul>";
-    html += "<h3 id=\"how-accurate\">How accurate is it?</h3><p>A chance, not a promise: a team at 70% still loses about three times in ten.</p>";
+    let _ = write!(html, "<h3>{}</h3>", escape(words::USES_HEADING));
+    html += &list(&words::USES);
+    let _ = write!(html, "<h3>{}</h3>", escape(words::CANT_SEE_HEADING));
+    html += &list(&words::CANT_SEE);
+    let _ = write!(
+        html,
+        "<h3 id=\"how-accurate\">{}</h3><p>{}</p>",
+        escape(words::ACCURATE_HEADING),
+        escape(words::ACCURATE_LEAD)
+    );
     if let Some(report) = report {
         html += &record(report);
         if let Some(backtest) = &report.backtest {
-            html += &past_seasons(backtest, !headline_is_this_season(report));
+            let games_line =
+                !words::headline_is_this_season(report.error.is_none(), score(&report.games));
+            html += &past_seasons(backtest, games_line);
         }
         let _ = write!(
             html,
-            "<p class=\"model-version\">Model version {}.</p>",
-            escape(&report.model)
+            "<p class=\"model-version\">{}</p>",
+            escape(&words::model_line(&report.model))
         );
     }
     html += "</section>\n";
     html
 }
 
+/// `items` as a list.
+fn list(items: &[&str]) -> String {
+    let mut html = String::from("<ul>");
+    for item in items {
+        let _ = write!(html, "<li>{}</li>", escape(item));
+    }
+    html + "</ul>"
+}
+
+/// `line` as a paragraph.
+fn para(line: &str) -> String {
+    format!("<p>{}</p>", escape(line))
+}
+
 /// What the site published this season, scored, behind a tap (`Record`).
 fn record(report: &Report) -> String {
     if let Some(error) = &report.error {
         return format!(
-            "<h3>This season's record</h3><p class=\"status\">The record couldn't be read for this update ({}). Nothing is lost: it is kept apart and returns with the next update.</p>",
-            escape(error)
+            "<h3>{}</h3><p class=\"status\">{}</p>",
+            escape(words::RECORD_HEADING),
+            escape(&words::unread_line(error))
         );
     }
-    let mut html = String::from(
-        "<details class=\"fold accuracy-more\"><summary><h3>This season's record</h3></summary>",
+    let mut html = format!(
+        "<details class=\"fold accuracy-more\"><summary><h3>{}</h3></summary>",
+        escape(words::RECORD_HEADING)
     );
-    let _ = write!(html, "<p>{}</p>", escape(&record_line(report)));
+    html += &para(&words::record_line(
+        report.started.as_deref(),
+        report.builds,
+    ));
     let games = &report.games;
     if games.scored > 0 {
-        html += &calibration(
-            &format!(
-                "Our game picks: {} played, {} still to play.",
-                games.scored, games.pending
-            ),
-            "We said the favorite wins",
-            "Games",
-            "Favorite won",
-            games,
-        );
-        if games.scored < FEW_GAMES {
-            html += "<p>Too few games to judge yet; the past seasons are the better guide.</p>";
+        let (line, elo) = (source(report, "line"), source(report, "elo"));
+        let tables = words::pick_tables(score(games), line.map(score), elo.map(score));
+        for table in &tables {
+            let goal = match table.picks {
+                Picks::All => games,
+                Picks::Line => line.unwrap_or(games),
+                Picks::Elo => elo.unwrap_or(games),
+            };
+            html += &calibration(&table.caption, words::GAME_COLUMNS, goal);
+        }
+        if tables.len() > 1
+            && let Some(line) =
+                words::unsplit_line(source(report, "unknown").map_or(0, |goal| goal.scored))
+        {
+            html += &para(&line);
+        }
+        if games.scored < words::FEW_GAMES {
+            html += &para(words::FEW_LINE);
         }
     } else if games.pending > 0 {
-        let _ = write!(
-            html,
-            "<p>None of the {} games we've given a chance for has been played yet.</p>",
-            games.pending
-        );
+        html += &para(&words::none_played_line(games.pending));
     }
     if report.playoffs.scored > 0 {
         html += &calibration(
-            "Our playoff odds, by what we said at the start of each week.",
-            "We said a team makes the playoffs",
-            "Team-weeks",
-            "Made it",
+            words::PLAYOFFS_CAPTION,
+            words::PLAYOFF_COLUMNS,
             &report.playoffs,
         );
     }
     if report.playoffs.pending > 0 || report.champion.pending > 0 {
-        let _ = write!(
-            html,
-            "<p>Season odds are scored once settled: playoffs when the field is set ({} waiting), the Super Bowl once played ({} waiting).</p>",
-            report.playoffs.pending, report.champion.pending
-        );
+        html += &para(&words::season_waiting_line(
+            report.playoffs.pending,
+            report.champion.pending,
+        ));
     }
-    if report.models.len() > 1 {
-        let _ = write!(
-            html,
-            "<p>Spans model versions {}; each prediction keeps the version that made it.</p>",
-            escape(&report.models.join(", "))
-        );
+    if let Some(line) = words::spans_line(&report.models) {
+        html += &para(&line);
     }
     html += "</details>";
     html
@@ -109,30 +163,26 @@ fn record(report: &Report) -> String {
 fn past_seasons(backtest: &Backtest, games_line: bool) -> String {
     let (from, to) = (backtest.from, backtest.to);
     let mut html = format!(
-        "<details class=\"fold accuracy-more\"><summary><h3>Tested on {from} to {to}</h3></summary><p>The same model on every season, using only what was known before each week.</p>"
+        "<details class=\"fold accuracy-more\"><summary><h3>{}</h3></summary>{}",
+        escape(&words::past_heading(from, to)),
+        para(words::PAST_LEAD)
     );
     html += &calibration(
-        &format!("Playoff odds, {from} to {to}, at the start of every week."),
-        "We said a team makes the playoffs",
-        "Team-weeks",
-        "Made it",
+        &words::past_playoffs_caption(from, to),
+        words::PLAYOFF_COLUMNS,
         &backtest.playoffs,
     );
     html += &calibration(
-        "Game win chances from the betting line, from the favorite's side.",
-        "We said the favorite wins",
-        "Games",
-        "Favorite won",
+        words::PAST_GAMES_CAPTION,
+        words::GAME_COLUMNS,
         &backtest.games,
     );
-    for line in [
-        brier_line("Playoff odds", &backtest.playoffs),
-        brier_line("Super Bowl odds", &backtest.champion),
-        brier_line("Game win chances", &backtest.games).filter(|_| games_line),
-    ]
-    .into_iter()
-    .flatten()
-    {
+    for line in words::past_lines(
+        score(&backtest.playoffs),
+        score(&backtest.champion),
+        score(&backtest.games),
+        games_line,
+    ) {
         let _ = write!(html, "<p class=\"brier\">{}</p>", escape(&line));
     }
     html += "</details>";
@@ -140,127 +190,33 @@ fn past_seasons(backtest: &Backtest, games_line: bool) -> String {
 }
 
 /// What was said against what happened, range by range (`Calibration`).
-fn calibration(caption: &str, said: &str, unit: &str, happened: &str, goal: &Goal) -> String {
+fn calibration(caption: &str, columns: Columns, goal: &Goal) -> String {
     let mut html = format!(
-        "<div class=\"calibration-wrap\"><table class=\"calibration\"><caption>{}</caption><thead><tr><th scope=\"col\">{said}</th><th scope=\"col\">{unit}</th><th scope=\"col\">Average said</th><th scope=\"col\">{happened}</th></tr></thead><tbody>",
-        escape(caption)
+        "<div class=\"calibration-wrap\"><table class=\"calibration\"><caption>{}</caption><thead><tr><th scope=\"col\">{}</th><th scope=\"col\">{}</th><th scope=\"col\">{}</th><th scope=\"col\">{}</th></tr></thead><tbody>",
+        escape(caption),
+        escape(columns.said),
+        escape(columns.unit),
+        escape(columns.average),
+        escape(columns.happened),
     );
     for bin in &goal.bins {
         let _ = write!(
             html,
             "<tr><th scope=\"row\">{}</th><td>{}</td><td>{}</td><td>{}</td></tr>",
-            range(bin),
+            escape(&words::range(bin.low, bin.high)),
             bin.count,
-            whole(bin.said),
-            whole(bin.happened)
+            escape(&words::whole(bin.said)),
+            escape(&words::whole(bin.happened))
         );
     }
     html += "</tbody></table></div>";
     html
 }
 
-/// A share as a whole percent, as in "70%".
-fn whole(share: f64) -> String {
-    format!("{:.0}%", share * 100.0)
-}
-
-/// A bin's range, as in "60 to 70%".
-fn range(bin: &Bin) -> String {
-    format!("{:.0} to {}", bin.low * 100.0, whole(bin.high))
-}
-
-/// The day of an RFC 3339 time, as "December 13, 2026"; anything else as
-/// given.
-fn day(rfc3339: &str) -> String {
-    const MONTHS: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ];
-    let part =
-        |range: std::ops::Range<usize>| rfc3339.get(range).and_then(|s| s.parse::<usize>().ok());
-    match (part(0..4), part(5..7), part(8..10)) {
-        (Some(year), Some(month @ 1..=12), Some(day)) => {
-            format!("{} {day}, {year}", MONTHS[month - 1])
-        }
-        _ => rfc3339.to_string(),
-    }
-}
-
-/// The record's opening line.
-fn record_line(report: &Report) -> String {
-    match &report.started {
-        None => "We save every build as published, starting now; the record shows once a game we called is played.".to_string(),
-        Some(started) => format!(
-            "Since {}, every build is saved as published, never rebuilt ({} {}). Games are scored on our last chance before kickoff, season odds on each week's start.",
-            day(started),
-            report.builds,
-            if report.builds == 1 { "build" } else { "builds" },
-        ),
-    }
-}
-
-/// What a Brier score means, beside the bar it has to clear.
-fn brier_line(what: &str, goal: &Goal) -> Option<String> {
-    let brier = goal.brier?;
-    let base = goal.base_rate_brier?;
-    let verdict = if brier < base {
-        "better than"
-    } else {
-        "no better than"
-    };
-    Some(format!(
-        "{what}: Brier score {brier:.3}, {verdict} the {base:.3} of always guessing the average (lower is better)."
-    ))
-}
-
-/// The one number How it works leads with: this season's game picks once
-/// any is scored, else the same model's game picks on past seasons
-/// (`headline` in `web/src/accuracy.rs`).
-fn headline(report: &Report) -> Option<String> {
-    if report.error.is_none()
-        && let Some(line) = brier_line("Game picks this season", &report.games)
-    {
-        return Some(line);
-    }
-    let backtest = report.backtest.as_ref()?;
-    brier_line(
-        &format!("Game picks, {} to {}", backtest.from, backtest.to),
-        &backtest.games,
-    )
-}
-
-/// Whether the headline is this season's game picks, so the record below
-/// doesn't say it again.
-fn headline_is_this_season(report: &Report) -> bool {
-    report.error.is_none() && brier_line("", &report.games).is_some()
-}
-
 /// The line about the record for `llms.txt`: how accurate the game picks
 /// have been, or `None` before any has been scored.
 pub fn llms_line(report: &Report) -> Option<String> {
-    let games = &report.games;
-    let (brier, base) = (games.brier?, games.base_rate_brier?);
-    (games.scored > 0 && report.error.is_none()).then(|| {
-        let verdict = if brier < base {
-            "better than"
-        } else {
-            "no better than"
-        };
-        format!(
-            "{} of our published game picks have been played; their Brier score is {brier:.3}, {verdict} the {base:.3} of always saying how often the favorite wins (lower is better).",
-            games.scored
-        )
-    })
+    words::llms_line(report.error.is_none(), score(&report.games))
 }
 
 #[cfg(test)]
@@ -308,6 +264,44 @@ mod tests {
         unread.error = Some("HTTP 503".to_string());
         assert!(record(&unread).contains("couldn't be read for this update (HTTP 503)"));
         assert_eq!(llms_line(&unread), None);
+    }
+
+    #[test]
+    fn the_game_picks_split_into_line_and_elo_once_elo_has_enough() {
+        use crate::record::report::SourceRecord;
+        let mut report = sample();
+        let goal = |scored| Goal {
+            scored,
+            ..report.games.clone()
+        };
+        report.by_source = vec![
+            SourceRecord {
+                source: "line".to_string(),
+                games: goal(9),
+            },
+            SourceRecord {
+                source: "elo".to_string(),
+                games: goal(words::SPLIT_AT - 1),
+            },
+        ];
+        let one = record(&report);
+        assert_eq!(one.matches("<table").count(), 1);
+        assert!(one.contains("<caption>Our game picks: 12 played"));
+        report.by_source[1].games = goal(words::SPLIT_AT);
+        report.by_source.push(SourceRecord {
+            source: "unknown".to_string(),
+            games: goal(2),
+        });
+        let two = record(&report);
+        assert_eq!(two.matches("<table").count(), 2);
+        let line = two
+            .find("<caption>Our game picks from the betting line: 9 played")
+            .unwrap_or_else(|| panic!("no line table: {two}"));
+        let elo = two
+            .find("<caption>Our game picks from Elo ratings, before a line was posted: 30 played")
+            .unwrap_or_else(|| panic!("no Elo table: {two}"));
+        assert!(line < elo);
+        assert!(two.contains("<p>2 played games are in neither table"));
     }
 
     #[test]
