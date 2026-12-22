@@ -78,6 +78,22 @@ His answers and later rules, in the order he gave them:
     but aren't really explained much but are cute things kids will like
     and might want to try and find in each book". Ideas to pick from:
     [the version 2 brainstorm](../plans/2026-12-series-v2-brainstorm.md).
+14. **Version 2 picks (2026-12-22).** "I want the adventures to be normal
+    activities that most kids could actually try. So let's do raft a
+    canyon for the next one." All eight Easter eggs from the brainstorm
+    are in, plus "two otters in every book. One that is easy to find and
+    one that is super hard. It is the otter half of the puzzle."
+15. **One discipline leads each book (2026-12-22).** "A maximum of 5 in
+    any discipline is okay... So 5 of one discipline and 1 each of 5 other
+    disciplines." So each book has a target discipline, and "we should
+    build a discipline to book mapping". That gives one more Easter egg:
+    on a page that is not the book's own discipline, hide something from
+    the book that owns that discipline. Jim's example: a physics page in
+    Go Swimming has "a rock climber in the background", because Go
+    Climbing is the physics book. The mapping, the words and the story
+    outlines are in
+    [the version 2 plan](../plans/2026-12-series-v2-plan.md), which Jim
+    has not checked yet.
 
 ## Choices Claude made that Jim has not confirmed
 
@@ -91,6 +107,9 @@ His answers and later rules, in the order he gave them:
   say "The Psy Ents". Asked on 2026-12-22, not yet answered.
 - About 360 words a book instead of 450, because each spread carries one
   four-line verse.
+- In the version 2 plan: which discipline leads which book, the sixteen
+  discipline names, the 25 new words, the 15 benched words, every story
+  outline and the nod each book lends to the crossover Easter egg.
 - The ten words of each book, beyond the ones Jim named (gravity,
   momentum, tension and pulleys for book 1, pressure for book 11).
 
