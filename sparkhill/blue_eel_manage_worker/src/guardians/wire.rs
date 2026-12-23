@@ -197,7 +197,7 @@ pub struct DataPage {
     #[serde(default)]
     pub grants: Vec<DataGrant>,
     /// The signed consent forms kept behind the learner's grants (consent
-    /// level 2, Jim 2026-12-21), sealed: what each is, never the form.
+    /// level 2, Jim 2026-12-21): what each is, never the form.
     #[serde(default)]
     pub consent_forms: Vec<DataForm>,
     /// The program they practice, if a guardian or an educator set one
@@ -264,7 +264,7 @@ pub struct DataGrant {
     pub approved_at: u64,
 }
 
-/// A signed consent form Blue Eel keeps, sealed, for one grant.
+/// A signed consent form Blue Eel keeps for one grant.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DataForm {
     /// The grant it confirms, as [`DataGrant::id`].
@@ -279,6 +279,9 @@ pub struct DataForm {
     pub bytes: u64,
     /// The SHA-256 of the form as uploaded, to check a copy against.
     pub sha256: String,
+    /// The version of the consent form's wording.
+    #[serde(default)]
+    pub wording: u32,
 }
 
 /// One row of the learner's history.

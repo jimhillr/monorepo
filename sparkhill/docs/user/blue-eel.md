@@ -385,10 +385,10 @@ shared until a guardian approves and signs Blue Eel's consent form:
    don't within 14 days, the share ends by itself.
 
 The consent form says what is shared, with whom, for how long and how
-to stop. Blue Eel keeps the signed copy encrypted so its own servers
-can't read it back, only to show your consent if it is ever questioned;
-the learner's **Data** page and export list it, and it is deleted when
-you stop the share or delete the learner.
+to stop. Blue Eel keeps the signed copy only to show your consent if it
+is ever questioned; the learner's **Data** page and export list it, and
+it is deleted when you stop the share or delete the learner. The learner's history keeps a
+record that you signed it, without the form, for three years.
 
 For a teacher, or an expert whose email you don't know, use **Make a
 share link** instead: pick the learner, who it's for and what to share,

@@ -62,8 +62,8 @@ methods = ["signed-form"]
 # inform the expert or the educator that a guardian is wanting to share,
 # the expert or educator then does a process outside of the app and
 # returns to the app to approve that consent has been given." The
-# expert or educator uploads the signed form (docs/privacy/consent-form.toml)
-# and Blue Eel keeps it, sealed, with the grant. Open while the review is
+# expert or educator uploads the signed form (docs/privacy/consent-form.txt)
+# and Blue Eel keeps it with the grant. Open while the review is
 # pending, as level 0 is; the review still checks the form's wording.
 [[level]]
 level = 2

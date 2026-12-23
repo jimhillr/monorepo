@@ -1,5 +1,5 @@
 BLUE EEL CONSENT FORM: SHARING A LEARNER
-Form version {form_version}, made {today}
+Form version 2, made {today}
 
 A parent or legal guardian signs this form to let one expert or educator
 see a learner's practice on Blue Eel (blue-eel.jimhillr.com). The expert
@@ -28,12 +28,14 @@ HOW TO STOP
 
 At any time, open Blue Eel, sign in, and choose Stop sharing next to the
 learner under Sharing. It ends at once, and this form is deleted with
-it. Deleting the learner, or your account, stops it too.
+it. Deleting the learner, or your account, stops it too. For three years
+Blue Eel still keeps a record that this form was signed (when, its size
+and a fingerprint), without the form.
 
 HOW BLUE EEL KEEPS THIS FORM
 
-Blue Eel keeps this signed form, encrypted so its own servers can't read
-it back, only to show your consent if it is ever questioned. Its date,
+Blue Eel keeps this signed form with the rest of its data, only to show
+your consent if it is ever questioned. No page shows the form. Its date,
 size and a fingerprint appear on the learner's Data page and in their
 export. What Blue Eel keeps and why: blue-eel.jimhillr.com/privacy
 

@@ -271,7 +271,7 @@ consent is up to you, outside the app:
    (JPEG or PNG) of it, up to 1 MB.
 
 Only then does the learner open for you, and the share runs from that
-day. Blue Eel keeps the form encrypted with the share. If you don't
+day. Blue Eel keeps the form with the share. If you don't
 upload it within 14 days the request ends by itself; **Decline** ends it
 now.
 

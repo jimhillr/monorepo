@@ -196,7 +196,7 @@ pub struct DataPage {
     /// rights phase 3 builds grants.
     #[serde(default)]
     pub grants: Vec<DataGrant>,
-    /// The signed consent forms Blue Eel keeps, sealed, behind the
+    /// The signed consent forms Blue Eel keeps behind the
     /// learner's grants: what each is, never the form.
     #[serde(default)]
     pub consent_forms: Vec<DataForm>,

@@ -155,7 +155,8 @@ the learner data beside them, which already relies on Cloudflare.
   [stance](../stance.md) get the exception (items 5 to 7).
 - [Reliability decision 0004](../../../reliability/docs/decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)
   is amended: no age key; the backups phase 0 to-do loses its key step.
-- [sparkhill/issues/blue-eel-consent-forms-own-key.md](../../../sparkhill/issues/blue-eel-consent-forms-own-key.md)
+- Blue Eel's consent forms to-do (done 2026-12-23,
+  [forms.rs](../../../sparkhill/blue_eel_manage_worker/src/grants/forms.rs))
   becomes "keep forms unsealed in D1, with the wording version in their
   plain record", and removes the `sparkhill-data-key` declaration. Its Infra Mint run, waiting since
   [PR 1915](https://github.com/jimhillr/monorepo/pull/1915), can be

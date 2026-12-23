@@ -102,9 +102,10 @@ pub static HISTORY: Table = Table {
         // An Auth0 `sub`.
         Column::new("actor", Kind::Text),
         Column::new("event", Kind::Text),
-        // The notice version, a consent method, another `sub` or a wrong
-        // invite code's try number;
-        // never personal data.
+        // The notice version, a consent method, another `sub`, a wrong
+        // invite code's try number or a signed consent form's record
+        // (`crate::grants::forms::Record`); never an email, a nickname or
+        // practice.
         Column::new("detail", Kind::Text),
     ],
     key: &["id"],

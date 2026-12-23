@@ -124,14 +124,12 @@ dependencies = [
 name = "blue_eel_manage_worker"
 version = "0.1.0"
 dependencies = [
- "aes-gcm",
  "auth_sdk_access_ui",
  "auth_sdk_authz",
  "auth_sdk_token_check",
  "base64",
  "chacha20",
  "product_db",
- "rand_core",
  "rusqlite",
  "serde",
  "serde_json",
@@ -139,7 +137,6 @@ dependencies = [
  "sparkhill_tracing",
  "toml",
  "worker",
- "zeroize",
 ]
 
 [[package]]

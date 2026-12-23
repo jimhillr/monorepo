@@ -44,8 +44,7 @@ pub async fn for_data<D: Db>(db: &D, learner: &str) -> Result<Vec<DataGrant>, Ap
 }
 
 /// Every signed consent form kept for `learner`, for their Data page and
-/// export: what it is and when it was confirmed, never the form, which
-/// Blue Eel keeps sealed and can't read back.
+/// export: what it is and when it was confirmed, never the form.
 ///
 /// # Errors
 ///
@@ -61,6 +60,7 @@ pub async fn forms_for_data<D: Db>(db: &D, learner: &str) -> Result<Vec<DataForm
             content_type: f.content_type,
             bytes: u64::try_from(f.bytes).unwrap_or(0),
             sha256: f.sha256,
+            wording: u32::try_from(f.wording).unwrap_or(0),
         })
         .collect())
 }

@@ -56,6 +56,10 @@ impl Sqlite {
         ))
         .unwrap();
         db.execute_batch(include_str!(
+            "../../migrations/0021_blue_eel_consent_forms_plain.sql"
+        ))
+        .unwrap();
+        db.execute_batch(include_str!(
             "../../migrations/0011_blue_eel_no_device_sharing.sql"
         ))
         .unwrap();
@@ -74,6 +78,11 @@ impl Sqlite {
         db.execute_batch(include_str!("../../migrations/0017_blue_eel_schools.sql"))
             .unwrap();
         Self { db, budget }
+    }
+
+    /// As [`Self::batch`], for SQL that may refuse.
+    pub fn try_batch(&self, sql: &str) -> rusqlite::Result<()> {
+        self.db.execute_batch(sql)
     }
 
     /// Runs `sql` as is, to set up a case the routes can't reach.

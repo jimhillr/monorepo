@@ -12,32 +12,27 @@
 //! the form** ([`wait_for_form`]), a row in the requests table that ends
 //! after 14 days like any request. Nothing is shared meanwhile and `open`
 //! finds no grant. The expert or educator downloads the form in Blue Eel
-//! (`../docs/privacy/consent-form.toml`, filled in with the learner's
+//! (`../docs/privacy/consent-form.txt`, filled in with the learner's
 //! nickname, what is shared, with whom and how to stop), has the guardian
 //! sign it, and uploads it ([`confirm`]). Then, in one batch, the form is
-//! kept sealed ([`seal`]), the grant goes live, the learner's consent
-//! level becomes 2, and the history records who confirmed and when.
+//! kept, the grant goes live, the learner's consent level becomes 2, and
+//! the history records who confirmed and when, with the form's
+//! [`Record`].
 //!
-//! The form is sealed for keeping: AES-256-GCM under a key made for this
-//! form only, and that key sealed with X-Wing (X25519 with ML-KEM-768, the
-//! same seal as `auth_sdk` decision 0001's grants) to Blue Eel's public
-//! recipient (`../authz/recipient.pub`). The Worker holds no opening key,
-//! so a leaked database or Worker reads no form; only the opening key,
-//! a secret in the deploy environment, opens one. Moving forms to their
-//! own data key is `../issues/blue-eel-consent-forms-own-key.md`.
+//! The form is kept as uploaded, protected like the rest of Blue Eel's
+//! data (secrets decision 0005 item 2): Cloudflare's encryption, the
+//! deploy token and the Worker's checks. No route answers it. Beside it,
+//! its row says in plain columns what it is, down to the version of the
+//! wording and the SHA-256, and the history event carries the same facts
+//! for three years, so proof that a form was signed outlives the form and
+//! its row (item 6).
 
-use aes_gcm::Aes256Gcm;
-use aes_gcm::aead::{Aead, KeyInit as _, Payload};
 use auth_sdk_authz::access::{Access, AccessStore};
-use auth_sdk_authz::seal::Recipient;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as B64;
-use chacha20::ChaCha20Rng;
 use product_db::{Delete, Insert, Op, Select, Update, Write};
-use rand_core::{Rng as _, SeedableRng as _};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
-use zeroize::Zeroizing;
 
 use super::tables::{FORMS, REQUESTS};
 use super::wire::{MAX_FORM_BYTES, REQUEST_SECONDS, SIGNED_FORM};
@@ -57,8 +52,8 @@ use crate::retention::mail::{About, Notice as MailNotice, queue_for_guardians};
 /// expert or educator have at most one wait.
 pub const VIA: &str = "consent";
 
-/// Blue Eel's public recipient, which seals every form's key.
-pub const RECIPIENT: &str = include_str!("../../../authz/recipient.pub");
+/// The form's words, which guardians sign (`blue_eel` fills them in).
+const TEMPLATE: &str = include_str!("../../../docs/privacy/consent-form.txt");
 
 /// What a wait that ended, or isn't this adult's, answers.
 pub const ENDED: &str = "that share has ended or was stopped; ask the guardian to share again";
@@ -70,9 +65,64 @@ pub const NOT_A_FORM: &str = "upload the signed form as a PDF, a JPEG or a PNG";
 pub const TOO_BIG: &str =
     "that file is bigger than 1 MB; scan the signed form as a PDF or take a smaller photo";
 
-/// Each form's sealed key starts so, so it is never mistaken for a sealed
-/// grant's subject (an Auth0 `sub`).
-const KEY_SUBJECT: &str = "blue-eel-consent-form-key ";
+/// The version of the consent form's wording Blue Eel gives out, read from
+/// the form's own `Form version N` line, or 0 if it has none (a test keeps
+/// it above 0). A form downloaded before the words last changed prints its
+/// own, older version.
+#[must_use]
+pub fn wording() -> u32 {
+    TEMPLATE
+        .lines()
+        .find_map(|line| line.strip_prefix("Form version "))
+        .and_then(|rest| rest.split(',').next())
+        .and_then(|version| version.parse().ok())
+        .unwrap_or(0)
+}
+
+/// The plain record of a signed form, as the [`event::FORM_CONFIRMED`]
+/// history row's detail holds it (JSON): with that row's own learner,
+/// actor (the expert or educator) and time, every fact the form's row in
+/// [`FORMS`] has but the form.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Record {
+    /// The grant's ID.
+    pub form_id: String,
+    /// The `sub` of the guardian whose approval it confirms.
+    pub guardian: String,
+    pub method: String,
+    pub wording: u32,
+    pub content_type: String,
+    pub bytes: usize,
+    pub sha256: String,
+}
+
+impl Record {
+    /// The record of `form`, confirming `guardian`'s approval of `grant`.
+    #[must_use]
+    pub fn new(grant: &str, guardian: &str, form: &Form) -> Self {
+        Self {
+            form_id: grant.to_owned(),
+            guardian: guardian.to_owned(),
+            method: SIGNED_FORM.to_owned(),
+            wording: wording(),
+            content_type: form.content_type.to_owned(),
+            bytes: form.bytes.len(),
+            sha256: crate::guardians::check::hex(&Sha256::digest(&form.bytes)),
+        }
+    }
+
+    /// The record as a history row's detail.
+    #[must_use]
+    pub fn detail(&self) -> String {
+        serde_json::json!(self).to_string()
+    }
+
+    /// The record in a history row's detail, if it holds one.
+    #[must_use]
+    pub fn read(detail: &str) -> Option<Self> {
+        serde_json::from_str(detail).ok()
+    }
+}
 
 /// Refuses unless `consent.toml` lets a signed form reach level 2.
 pub(crate) fn may_ask(consent: &Consent) -> Result<(), ApiResponse> {
@@ -138,7 +188,7 @@ pub fn content_type(form: &[u8]) -> Option<&'static str> {
 /// An uploaded form, read.
 #[derive(Debug)]
 pub struct Form {
-    pub bytes: Zeroizing<Vec<u8>>,
+    pub bytes: Vec<u8>,
     /// As [`content_type`] read it.
     pub content_type: &'static str,
 }
@@ -156,7 +206,7 @@ pub fn read(base64: &str) -> Result<Form, Refusal> {
     if base64.len() > MAX_FORM_BYTES.div_ceil(3) * 4 {
         return Err((413, TOO_BIG));
     }
-    let bytes = Zeroizing::new(B64.decode(base64.trim()).map_err(|_| (400, NOT_A_FORM))?);
+    let bytes = B64.decode(base64.trim()).map_err(|_| (400, NOT_A_FORM))?;
     if bytes.len() > MAX_FORM_BYTES {
         return Err((413, TOO_BIG));
     }
@@ -165,93 +215,6 @@ pub fn read(base64: &str) -> Result<Form, Refusal> {
         bytes,
         content_type,
     })
-}
-
-/// A form sealed for keeping, as [`FORMS`] holds it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Sealed {
-    /// The form's one-use key, sealed to the recipient.
-    pub sealed_key: String,
-    /// The form, AES-256-GCM, base64.
-    pub sealed_form: String,
-}
-
-/// What binds a sealed form to its row, so a form moved to another grant
-/// doesn't open.
-fn associated_data(form_id: &str) -> String {
-    format!("jimhillr blue-eel consent-form v1 {form_id}")
-}
-
-/// Seals `form` for the grant `form_id` to `recipient`. `random` is 32
-/// bytes from `crypto.getRandomValues`, which `ChaCha20` stretches into the
-/// form's key and the seal's randomness.
-///
-/// # Errors
-///
-/// When AES-256-GCM or the seal refuse, which they don't for a form of
-/// [`MAX_FORM_BYTES`] or less.
-pub fn seal(
-    recipient: &Recipient,
-    form_id: &str,
-    form: &[u8],
-    random: &[u8; 32],
-) -> Result<Sealed, auth_sdk_authz::Error> {
-    let refused = || auth_sdk_authz::Error::Seal {
-        message: "AES-256-GCM refused the form".into(),
-    };
-    let mut rng = ChaCha20Rng::from_seed(*random);
-    let mut key = Zeroizing::new([0u8; 32]);
-    rng.fill_bytes(key.as_mut_slice());
-    let aad = associated_data(form_id);
-    // The key seals this one form only, so the all-zero nonce is never
-    // used twice under it.
-    let sealed_form = Aes256Gcm::new_from_slice(key.as_slice())
-        .map_err(|_| refused())?
-        .encrypt(
-            &aes_gcm::Nonce::default(),
-            Payload {
-                msg: form,
-                aad: aad.as_bytes(),
-            },
-        )
-        .map_err(|_| refused())?;
-    let subject = Zeroizing::new(format!("{KEY_SUBJECT}{}", B64.encode(key.as_slice())));
-    let sealed_key = recipient.seal(&subject, &mut rng)?;
-    Ok(Sealed {
-        sealed_key,
-        sealed_form: B64.encode(sealed_form),
-    })
-}
-
-/// Opens a sealed form with Blue Eel's opening key: what an audit of a
-/// consent does, never the Worker, which holds no opening key.
-///
-/// # Errors
-///
-/// When the key, the form or its ID don't match.
-pub fn open(
-    key: &auth_sdk_authz::seal::OpeningKey,
-    form_id: &str,
-    sealed: &Sealed,
-) -> Result<Vec<u8>, auth_sdk_authz::Error> {
-    let wrong = || auth_sdk_authz::Error::Seal {
-        message: "not a sealed consent form".into(),
-    };
-    let subject = Zeroizing::new(key.open(&sealed.sealed_key)?);
-    let form_key = subject.strip_prefix(KEY_SUBJECT).ok_or_else(wrong)?;
-    let form_key = Zeroizing::new(B64.decode(form_key).map_err(|_| wrong())?);
-    let sealed_form = B64.decode(&sealed.sealed_form).map_err(|_| wrong())?;
-    let aad = associated_data(form_id);
-    Aes256Gcm::new_from_slice(&form_key)
-        .map_err(|_| wrong())?
-        .decrypt(
-            &aes_gcm::Nonce::default(),
-            Payload {
-                msg: &sealed_form,
-                aad: aad.as_bytes(),
-            },
-        )
-        .map_err(|_| wrong())
 }
 
 /// The expert or educator confirms consent for the grant `grant` waiting
@@ -278,15 +241,8 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
         .await
         .map_err(|_| ApiResponse::error(404, ENDED))?;
     room_for(db, learner, req.sub, req.now).await?;
-    let Form {
-        bytes,
-        content_type,
-    } = read(form).map_err(|(status, words)| ApiResponse::error(status, words))?;
-    let sealed = Recipient::parse(RECIPIENT)
-        .and_then(|r| seal(&r, grant, &bytes, req.random))
-        .map_err(|_| {
-            ApiResponse::error(503, "the form could not be kept; try again in a minute")
-        })?;
+    let form = read(form).map_err(|(status, words)| ApiResponse::error(status, words))?;
+    let record = Record::new(grant, &waiting.asked_by, &form);
     let scopes = check::read(&waiting.scopes);
     // Every guardian is told the share started (decision 0006 item 8).
     let about = About {
@@ -311,16 +267,13 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
             .value("learner_id", learner)
             .value("grantee_sub", req.sub)
             .value("guardian_sub", waiting.asked_by.as_str())
-            .value("method", SIGNED_FORM)
+            .value("method", record.method.as_str())
             .value("confirmed_at", at(req.now))
-            .value("content_type", content_type)
-            .value("bytes", i64::try_from(bytes.len()).unwrap_or(i64::MAX))
-            .value(
-                "sha256",
-                crate::guardians::check::hex(&Sha256::digest(bytes.as_slice())),
-            )
-            .value("sealed_key", sealed.sealed_key.as_str())
-            .value("sealed_form", sealed.sealed_form.as_str())
+            .value("content_type", record.content_type.as_str())
+            .value("bytes", i64::try_from(record.bytes).unwrap_or(i64::MAX))
+            .value("sha256", record.sha256.as_str())
+            .value("wording", i64::from(record.wording))
+            .value("form", B64.encode(&form.bytes))
             .or_update(&[
                 "grantee_sub",
                 "guardian_sub",
@@ -329,8 +282,8 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
                 "content_type",
                 "bytes",
                 "sha256",
-                "sealed_key",
-                "sealed_form",
+                "wording",
+                "form",
             ])
             .into(),
     ];
@@ -344,6 +297,7 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
         &waiting.asked_by,
         req.sub,
         event::FORM_CONFIRMED,
+        &record.detail(),
         req.now,
     ));
     writes.push(
@@ -371,7 +325,7 @@ pub(crate) async fn has_form<D: Db>(db: &D, grant: &str) -> Result<bool, ApiResp
 }
 
 /// One kept form, as the guardian's Data page and export list it: never
-/// the form itself, which Blue Eel can't read back.
+/// the form itself.
 #[derive(Debug, Deserialize)]
 pub(crate) struct KeptRow {
     pub(crate) form_id: String,
@@ -380,6 +334,7 @@ pub(crate) struct KeptRow {
     pub(crate) content_type: String,
     pub(crate) bytes: i64,
     pub(crate) sha256: String,
+    pub(crate) wording: i64,
 }
 
 /// Every form kept for `learner`, oldest first.
@@ -393,6 +348,7 @@ pub(crate) async fn kept_for<D: Db>(db: &D, learner: &str) -> Result<Vec<KeptRow
                 "content_type",
                 "bytes",
                 "sha256",
+                "wording",
             ])
             .filter("learner_id", Op::Eq, learner)
             .order_by("confirmed_at", product_db::Order::Asc)
@@ -404,50 +360,38 @@ pub(crate) async fn kept_for<D: Db>(db: &D, learner: &str) -> Result<Vec<KeptRow
 
 #[cfg(test)]
 mod tests {
-    use auth_sdk_authz::seal::OpeningKey;
-
     use super::*;
 
     const FORM: &[u8] = b"%PDF-1.7 I, Pat, consent to sharing Robin";
 
-    fn key(seed: u8) -> OpeningKey {
-        OpeningKey::generate("sparkhill", &mut ChaCha20Rng::from_seed([seed; 32])).unwrap()
-    }
-
     #[test]
-    fn a_kept_form_opens_only_with_the_key_for_its_own_grant() {
-        let key = key(1);
-        let sealed = seal(&key.recipient(), "g1", FORM, &[2; 32]).unwrap();
-        assert_eq!(open(&key, "g1", &sealed).unwrap(), FORM);
-        assert!(!sealed.sealed_form.contains("Pat"));
-        assert!(
-            B64.decode(&sealed.sealed_form)
-                .unwrap()
-                .windows(3)
-                .all(|w| w != b"Pat")
+    fn the_record_says_what_was_signed_without_the_form() {
+        let form = read(&B64.encode(FORM)).unwrap();
+        let record = Record::new("g1", "auth0|pat", &form);
+        assert_eq!(record.form_id, "g1");
+        assert_eq!(record.guardian, "auth0|pat");
+        assert_eq!(record.method, "signed-form");
+        assert_eq!(record.wording, wording());
+        assert_eq!(record.content_type, "application/pdf");
+        assert_eq!(record.bytes, FORM.len());
+        // `printf '%PDF-1.7 I, Pat, consent to sharing Robin' | sha256sum`
+        assert_eq!(
+            record.sha256,
+            "ad6e841899441ea25692304a8940d8929e95c6e9e2738b30f8f9acf8b2c38baf"
         );
-        // Moved to another grant, or opened with another key, it doesn't open.
-        assert!(open(&key, "g2", &sealed).is_err());
-        assert!(open(&self::key(3), "g1", &sealed).is_err());
-        // Each form has its own key: the same bytes seal differently.
-        let again = seal(&key.recipient(), "g1", FORM, &[4; 32]).unwrap();
-        assert_ne!(again, sealed);
-        // A sealed grant's subject is never a form's key.
-        let grant = key
-            .recipient()
-            .seal("auth0|pat", &mut ChaCha20Rng::from_seed([5; 32]));
-        let not_a_form = Sealed {
-            sealed_key: grant.unwrap(),
-            sealed_form: sealed.sealed_form,
-        };
-        assert!(open(&key, "g1", &not_a_form).is_err());
+        let detail = record.detail();
+        assert_eq!(Record::read(&detail), Some(record));
+        assert!(!detail.contains("Robin"), "{detail}");
+        // Other events' details are no record.
+        for other in ["", "10", "ends 1797041700", "auth0|pat", "{}"] {
+            assert_eq!(Record::read(other), None, "{other}");
+        }
     }
 
     #[test]
-    fn the_committed_recipient_seals_forms() {
-        let recipient = Recipient::parse(RECIPIENT).unwrap();
-        assert_eq!(recipient.product(), "sparkhill");
-        assert!(seal(&recipient, "g1", FORM, &[6; 32]).is_ok());
+    fn the_wording_version_is_the_one_the_form_prints() {
+        assert!(wording() > 0);
+        assert!(TEMPLATE.contains(&format!("\nForm version {}, made ", wording())));
     }
 
     #[test]

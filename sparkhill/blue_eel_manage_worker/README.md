@@ -259,11 +259,14 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   ([`src/grants/forms.rs`](src/grants/forms.rs),
   [`migrations/0010_blue_eel_consent_forms.sql`](migrations/0010_blue_eel_consent_forms.sql)).
   Only then does the grant go live and the learner's consent level
-  become 2. The form (a PDF, JPEG or PNG up to 1 MB) is kept sealed:
-  AES-256-GCM under a key made for it alone, that key sealed with X-Wing
-  to `../authz/recipient.pub`, so the Worker can't read a form back. It
-  goes with its grant, the learner, a leaving guardian and a deleted
-  account, and the restore replay deletes it again. An expert's grant lasts 90 days, an
+  become 2. The form (a PDF, JPEG or PNG up to 1 MB) is kept as
+  uploaded, like the rest of Blue Eel's data (secrets decision 0005,
+  [`migrations/0021_blue_eel_consent_forms_plain.sql`](migrations/0021_blue_eel_consent_forms_plain.sql)),
+  and no route answers it. Its row and the history's
+  `grant_form_confirmed` event both record what it is: the guardian,
+  method, wording version, type, size and SHA-256. The form goes with
+  its grant, the learner, a leaving guardian and a deleted account, and
+  the restore replay deletes it again. An expert's grant lasts 90 days, an
   educator's until the next 31 July, never past a year; requests and
   links end after 14 days and work once. An expert receives and opens a
   grant only while they `tune` and accepted the agreement, and the
