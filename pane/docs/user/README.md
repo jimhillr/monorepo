@@ -91,8 +91,22 @@ file that declares it.
 - **Deliverables** and **Reviews** list the live sites, downloads, review
   decks, plans, decisions and retros. A deck opens as slides in the page.
 
-**Health** and **Add** are placeholders for later phases of the
+- **Health** lists every check that guards the whole repo, the same ones
+  as the README's Repo health tables, each with a traffic light and a word:
+  Healthy (green), Look soon (amber: it passed, but longer ago than its
+  schedule allows), Failing (red) or Unknown (grey: no run yet, or pane
+  couldn't read the forge). Each says why and links to the run behind it.
+  Today shows the same lights by domain at the top.
+
+**Add** is a placeholder for a later phase of the
 [review dashboard plan](../plans/2026-11-review-dashboard.md).
+
+## How to read pane from a script or an agent
+
+Pane has a read-only API behind the same sign-in: `GET /api/v1` lists its
+routes, and `GET /api/v1/checks` returns every light as JSON
+([decision 0003](../decisions/0003-traffic-lights-and-read-only-api.md)).
+Nothing in `/api/v1` changes anything.
 
 ## How to switch between light and dark
 

@@ -582,7 +582,9 @@ h1 {
   font-weight: bold;
 }
 
-/* Repo health: the README's badges by domain (src/repo_health.rs). */
+/* Repo health: a traffic light per check, by domain (src/repo_health.rs,
+ * pane decision 0003). The word beside each dot keeps colour from being the
+ * only cue. */
 .domains {
   list-style: none;
   padding: 0;
@@ -598,27 +600,77 @@ h1 {
   border-radius: 8px;
 }
 
-.domain-name {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 0.4rem;
-}
-
-.badges {
+/* Name on the left, its light on the right, so long names wrap in their
+ * own column. */
+.domain-name,
+.lights li {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
 }
 
-.badge img {
-  display: block;
-  max-width: 100%;
+.domain-name {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--ds-color-border);
 }
 
-.row-text .badge {
-  display: inline-block;
-  vertical-align: middle;
-  margin-right: 0.3rem;
+.lights {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.light {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 0.35rem;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-color-text-muted);
+}
+
+.light .dot {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  flex: none;
+  background: var(--ds-color-text-muted);
+}
+
+.light-green .dot {
+  background: var(--ds-color-success);
+}
+
+.light-amber .dot {
+  background: var(--ds-color-warning);
+}
+
+.light-red {
+  color: var(--ds-color-danger);
+  font-weight: 600;
+}
+
+.light-red .dot {
+  background: var(--ds-color-danger);
+}
+
+.light-grey .dot {
+  background: transparent;
+  border: 2px solid var(--ds-color-text-muted);
+}
+
+.lights-error p {
+  margin: 0.25rem 0;
+}
+
+.overall .light {
+  font-size: inherit;
+  min-width: 0;
 }
 
 .domain-index {

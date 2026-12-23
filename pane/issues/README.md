@@ -20,6 +20,15 @@ job engine Worker (operate 0003 phase 2) first; phase 3 moves one row per
 PR as each job moves onto the engine. The domain scorecards in Simple
 dashboard phase 3 roll up from these.
 
+## Traffic lights and read-only API
+
+Pane's Repo health shows a traffic light per check instead of GitHub's
+badge images, from pane's read-only API `GET /api/v1/checks`, which agents
+read too (Jim, 2026-12-22,
+[decision 0003](../docs/decisions/0003-traffic-lights-and-read-only-api.md)).
+Phase 1 confirms the lights read live; phase 2 lets agents reach the API
+through secret management; phase 3 is only needed at about 1,000 workflows.
+
 ## Review dashboard epic
 
 Pane becomes one place for Jim to review the monorepo: deliverables and

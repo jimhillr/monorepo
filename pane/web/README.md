@@ -20,7 +20,8 @@ one column under 720 px.
 | `/docs/<path>` | One plan, decision or retro rendered from its Markdown (`src/markdown.rs`), with a link to the file on GitHub |
 | `/reviews` | The review rotation from `docs/reviews/README.md`, newest first: date, project, the deck's slides and PDF, its scorecard's ratings counted (such as 2 Good · 4 Fair · 1 Poor), and its pull request |
 | `/review/<folder>` | One review deck, such as `/review/2026-11-25-cookbook`: its slides in the page (arrow keys, `f` or the Full screen button), its PDF, its pull request for comments, `deck.md` on GitHub, and its scorecard as a table (area, rating, why) |
-| `/health`, `/add` | Placeholders naming the phase that fills them in |
+| `/health` | Health: every repo health check by domain with its traffic light, why it has it and a link to the run, from `GET /api/v1/checks` ([pane decision 0003](../docs/decisions/0003-traffic-lights-and-read-only-api.md)) |
+| `/add` | Placeholder naming the phase that fills it in |
 
 It uses the [design system](../../design_system/README.md)'s professional
 theme: `design_system_dioxus::Stylesheets` loads the tokens, and

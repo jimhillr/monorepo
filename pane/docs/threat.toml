@@ -1,5 +1,5 @@
 # pane: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-13"
+reviewed = "2026-12-22"
 summary = "Jim's dashboard of the repo, a Worker (jimhillr-pane) with run_worker_first = true enforcing fail-closed Cloudflare Access across static assets and /api/* (RS256 JWKS, Cf-Access-Jwt-Assertion header or CF_Authorization cookie) with only GET/HEAD /version.json bypassed for deploy verification."
 
 [[surface]]
@@ -22,6 +22,14 @@ notes = "Verifies the Access JWT itself too."
 path = "/api/github/*"
 methods = ["GET"]
 notes = "Strict 5-route read-only allowlist (pulls, ready, merged, commits, reviews) authenticated via Pane's read-only GitHub App (GITHUB_APP_ID / GITHUB_APP_KEY) after Cloudflare Access verification."
+[[surface.endpoint]]
+path = "/api/v1"
+methods = ["GET", "HEAD"]
+notes = "pane's read-only API index (pane decision 0003), behind Access like every route. Lists the /api/v1 routes; no route changes state, and any other method answers 405."
+[[surface.endpoint]]
+path = "/api/v1/checks"
+methods = ["GET", "HEAD"]
+notes = "Repo health traffic lights as JSON (pane decision 0003), behind Access. Built from the latest finished run on main of each workflow in the deployed standards/repo-health.toml, read with an installation token of pane's read-only GitHub App scoped to Actions and metadata read on one repository, minted per build and never stored. Reused for five minutes per isolate (and by the Cache API once pane is on pane.jimhillr.com); stops reading at the first 403 or 429. /api/v1/checks/<id> takes only a lowercase slug."
 [[surface.endpoint]]
 path = "/version.json"
 methods = ["GET"]

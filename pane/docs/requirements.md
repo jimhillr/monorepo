@@ -143,16 +143,34 @@ later phases and have no evals until they are built.
   to `standards`), so nothing is left unattributed; each project's net is
   its revenue less its costs.
 
-## PANE-014: Pane's repo health matches the README badges
+## PANE-014: Pane's repo health shows a traffic light for every README check
 
 - Priority: should
 - Why: Jim, 2026-11-28: "The badges on the readme have somewhat different
   information than pane. A top level pane summary should have the same
-  information as those badges and allow a drill down."
-- Accept: Today opens with a Repo health summary that shows every badge
-  in the README's Repo health tables, grouped into the same domains, as
-  GitHub's live badge images; both are read from
-  `standards/repo-health.toml`, so a check added to one is in the other.
-  A domain opens the Health page, which shows each check's badges with
-  links to its runs, when it runs, what it checks, what red means and the
-  pane page with the detail behind it.
+  information as those badges and allow a drill down." Jim, 2026-12-22:
+  "we don't really need to use badges, we just want a nice dashboard with
+  'traffic-lights' saying if our stuff is healthy."
+- Accept: Today opens with a Repo health summary that lists every check
+  in the README's Repo health tables, grouped into the same domains, each
+  with a green, amber, red or grey light and a word (Healthy, Look soon,
+  Failing, Unknown); both are read from `standards/repo-health.toml`, so a
+  check added to one is in the other. A domain shows its worst light and
+  opens the Health page, which shows each check's light, why it has it,
+  a link to the run behind it, when it runs, what it checks, what red
+  means and the pane page with the detail behind it. When the lights
+  can't be read, every check shows Unknown and the page says why
+  ([pane decision 0003](decisions/0003-traffic-lights-and-read-only-api.md)).
+
+## PANE-015: Agents read pane through a read-only API
+
+- Priority: should
+- Why: Jim, 2026-12-22: "I suppose we could also build a read-only API for
+  your to interact with for pane. So stuff you need, we build an api for
+  pane."
+- Accept: pane serves `GET /api/v1`, which lists its read-only routes, and
+  `GET /api/v1/checks[/<id>]`, the same lights the web app shows, as JSON,
+  behind the same Cloudflare Access sign-in as every pane page. Every
+  `/api/v1` route answers only `GET` and `HEAD`, changes nothing, and
+  reads the forge at most once per workflow every five minutes
+  ([pane decision 0003](decisions/0003-traffic-lights-and-read-only-api.md)).

@@ -1,11 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * Today's Repo health summary and the Health page: the badges from
- * standards/repo-health.toml, the same file the README's Repo health tables
- * are written from. The snapshot is served with a fixed `repo_health` block
- * so the tests don't depend on the real file's rows; the smoke test checks
- * the real snapshot has some.
+ * Today's Repo health summary and the Health page: a traffic light for each
+ * check in standards/repo-health.toml, the same file the README's Repo health
+ * tables are written from (pane decision 0003). The snapshot is served with a
+ * fixed `repo_health` block and /api/v1/checks with fixed lights, so the
+ * tests don't depend on the real file's rows or GitHub; the smoke test checks
+ * the real site shows some.
  */
 
 const badge = (name: string, alt = name) => ({
@@ -48,31 +49,61 @@ const REPO_HEALTH = {
   ],
 };
 
-async function serveRepoHealth(page: Page) {
+/** The read-only API's lights for REPO_HEALTH's checks. */
+const light = (id: string, name: string, domain: string, value: string, reason: string, run_url?: string) => ({
+  id,
+  name,
+  domain,
+  light: value,
+  reason,
+  runs: 'Daily',
+  red_means: 'it broke',
+  source: 'forge-runs',
+  ...(run_url ? { run_url, finished_at: '2026-12-22T12:00:00Z' } : {}),
+});
+
+const LIGHTS = {
+  generated_at: '2026-12-22T12:05:00Z',
+  overall: 'red',
+  checks: [
+    light('main-ci-cd', 'Main CI/CD', 'Build and deploy', 'green', 'passed 5 minutes ago', 'https://github.com/jimhillr/monorepo/actions/runs/1'),
+    light('nightly-ci', 'Nightly CI', 'Build and deploy', 'red', 'failed 3 hours ago', 'https://github.com/jimhillr/monorepo/actions/runs/2'),
+    light('secrets-and-free-tiers', 'Secrets and free tiers', 'Risk', 'amber', 'last passed 9 days ago, longer ago than its schedule allows (over 8 days)'),
+  ],
+};
+
+async function serveRepoHealth(page: Page, lights: 'ok' | 'down' = 'ok') {
   await page.route('**/data/snapshot.json', async (route) => {
     const response = await route.fetch();
     const snapshot = await response.json();
     snapshot.repo_health = REPO_HEALTH;
     await route.fulfill({ response, json: snapshot });
   });
+  await page.route('**/api/v1/checks', (route) =>
+    lights === 'ok'
+      ? route.fulfill({ json: LIGHTS })
+      : route.fulfill({ status: 503, json: { error: 'down' } }),
+  );
 }
 
-test('Today opens with the README badges by domain @req:PANE-014', async ({ page }) => {
+test('Today opens with a traffic light per check, by domain @req:PANE-014', async ({ page }) => {
   await serveRepoHealth(page);
   await page.goto('/');
 
   const summary = page.getByTestId('today-health');
   await expect(summary.getByRole('heading', { name: /Repo health/ })).toContainText('3 checks');
+  await expect(summary.getByTestId('health-overall')).toContainText('1 healthy, 1 to look at soon, 1 failing, 0 unknown');
   const domains = summary.getByTestId('health-domain');
   await expect(domains).toHaveCount(2);
+  // A domain is as bad as its worst check, and the word goes with the colour.
+  await expect(domains.nth(0).getByRole('link', { name: /Build and deploy/ })).toContainText('Failing');
   await expect(domains.nth(1)).toContainText('Risk');
-  await expect(domains.nth(1).getByRole('img')).toHaveCount(2);
-  await expect(domains.nth(0).getByRole('link', { name: 'Main CI/CD' })).toHaveAttribute(
-    'href',
-    'https://github.com/jimhillr/monorepo/actions/workflows/push-main.yml',
-  );
+  await expect(domains.nth(1).getByTestId('health-light')).toHaveCount(1);
+  await expect(domains.nth(1).getByTestId('health-light')).toContainText('Look soon');
+  await expect(domains.nth(0).getByTestId('health-light').nth(0)).toContainText('Healthy');
+  await expect(summary.getByRole('img')).toHaveCount(0);
 
-  await domains.nth(0).getByRole('link', { name: 'Build and deploy' }).click();
+  await domains.nth(0).getByRole('link', { name: /Build and deploy/ }).click();
   await expect(page).toHaveURL(/\/health$/);
   await expect(page.getByRole('heading', { name: 'Health', level: 1 })).toBeVisible();
 });
@@ -86,6 +117,13 @@ test('the Health page drills into each check @req:PANE-014', async ({ page }) =>
   await expect(page.locator('#risk')).toContainText('Scans and secrets.');
 
   const main = page.locator('#main-ci-cd');
+  await expect(main).toContainText('Healthy');
+  await expect(main).toContainText('passed 5 minutes ago');
+  await expect(main.getByRole('link', { name: 'Latest run' })).toHaveAttribute(
+    'href',
+    'https://github.com/jimhillr/monorepo/actions/runs/1',
+  );
+  await expect(page.locator('#nightly-ci')).toContainText('Failing');
   await expect(main).toContainText('Runs: Every push to main');
   await expect(main).toContainText('Red means: the audit failed');
   await expect(main.getByRole('link', { name: 'evals.md' })).toHaveAttribute(
@@ -96,14 +134,31 @@ test('the Health page drills into each check @req:PANE-014', async ({ page }) =>
   await expect(page).toHaveURL(/\/projects$/);
 
   await page.goto('/health');
-  await expect(page.locator('#secrets-and-free-tiers').getByRole('link', { name: 'Money' })).toBeVisible();
+  const secrets = page.locator('#secrets-and-free-tiers');
+  await expect(secrets.getByRole('link', { name: 'Money' })).toBeVisible();
+  await expect(secrets).toContainText('Look soon');
+  await expect(secrets.getByRole('link', { name: 'Latest run' })).toHaveCount(0);
   // Nightly CI has no pane page.
   await expect(page.locator('#nightly-ci')).not.toContainText('In pane');
 });
 
-test('Today and Health show the real repo health badges @smoke @req:PANE-014', async ({ page }) => {
+test('every light shows Unknown when the API is down @req:PANE-014', async ({ page }) => {
+  await serveRepoHealth(page, 'down');
+  await page.goto('/health');
+
+  await expect(page.getByTestId('lights-error')).toContainText("Couldn't read the lights");
+  // The rest of the page is fine, so it isn't an alert.
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByTestId('health-check')).toHaveCount(3);
+  for (const check of await page.getByTestId('health-check').all()) {
+    await expect(check).toContainText('Unknown');
+  }
+});
+
+test('Today and Health show the real repo health lights @smoke @req:PANE-014', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('health-domain').first()).toBeVisible();
+  await expect(page.getByTestId('health-light').first()).toBeVisible();
   await page.goto('/health');
   await expect(page.getByTestId('health-check').first()).toBeVisible();
 });

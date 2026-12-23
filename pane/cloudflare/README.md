@@ -34,6 +34,10 @@ reaching any route:
 | Route | Answer (with verified Access JWT) |
 | --- | --- |
 | `GET /api/health` | `{"status":"ok"}` |
+| `GET /api/v1` | The read-only API's routes ([pane decision 0003](../docs/decisions/0003-traffic-lights-and-read-only-api.md)) |
+| `GET /api/v1/checks` | Every repo health check's traffic light (`pane_model::lights::Report`), rebuilt at most every five minutes from each workflow's latest finished run on `main` |
+| `GET /api/v1/checks/<id>` | One check's light, `404` for an unknown slug |
+| `GET /api/github/*` | The read-only GitHub allowlist (`src/github_app.rs`) |
 | Any other `/api/*` | `404` `{"error":"no such API route"}` |
 
 ## Cloudflare Access

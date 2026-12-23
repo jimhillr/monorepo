@@ -18,11 +18,16 @@ add pages: it puts a summary on top of them and makes the rest drill-downs.
 
 ### Now
 
-- **Repo health summary.** Today opens with the README's Repo health
-  badges, grouped into domains, and the Health page drills into each check:
+- **Repo health summary.** Today opens with a traffic light for each check
+  in the README's Repo health tables, grouped into domains, and the Health
+  page drills into each check: why it has its light, the run behind it,
   what it runs, what red means and the pane page with the detail. The README
   tables and pane both read `standards/repo-health.toml`, so they can't
-  disagree ([PANE-014](requirements.md)).
+  disagree ([PANE-014](requirements.md),
+  [decision 0003](decisions/0003-traffic-lights-and-read-only-api.md)).
+- **Read-only API.** `GET /api/v1` for people and agents, starting with the
+  lights at `/api/v1/checks`; agents reach it through secret management
+  ([PANE-015](requirements.md)).
 - **One list of actions on Today.** Human issues, PRs to approve, merged
   PRs to acknowledge and decks to sign off in one list, oldest first, each
   with one action ([today-one-needs-you-list](../issues/today-one-needs-you-list.md)).

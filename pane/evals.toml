@@ -341,7 +341,7 @@ stages = ["ci"]
 kind = "cargo"
 filter = "attribution_gaps_name_every_mismatch"
 
-# PANE-014: Pane's repo health matches the README badges
+# PANE-014: Pane's repo health shows a traffic light for every README check
 
 [[eval]]
 id = "repo-health-source"
@@ -355,4 +355,20 @@ id = "repo-health-pages"
 requirement = "PANE-014"
 stages = ["ci"]
 kind = "playwright"
-description = "Today's Repo health summary and the Health page show the snapshot's badges by domain, with drill-down links."
+description = "Today's Repo health summary and the Health page show a traffic light per check by domain, with why and drill-down links, and Unknown when the API is down."
+
+[[eval]]
+id = "repo-health-lights"
+requirement = "PANE-014"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_check_takes_its_worst_workflow"
+
+# PANE-015: Agents read pane through a read-only API
+
+[[eval]]
+id = "read-only-api-report"
+requirement = "PANE-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "report_round_trips_as_json"

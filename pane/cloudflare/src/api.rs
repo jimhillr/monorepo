@@ -1,11 +1,19 @@
 //! pane's `/api/*` routes, kept free of the Workers runtime so `cargo test`
 //! checks them natively. With `run_worker_first = true`, Cloudflare Access
 //! verification gates every route before [`route`] runs.
+//!
+//! `/api/v1/*` is pane's read-only API for people and agents (pane decision
+//! 0003): `GET` only, JSON only, nothing that changes state.
+
+use pane_model::lights::{CHECKS_URL, CheckLight, Report};
 
 /// The prefix for JSON API routes handled after Cloudflare Access
 /// verification (while `run_worker_first = true` routes all requests through
 /// the Worker first).
 pub const PREFIX: &str = "/api/";
+
+/// The read-only API's index.
+pub const V1: &str = "/api/v1";
 
 /// An HTTP response, before it is turned into a `worker::Response`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,13 +24,6 @@ pub struct ApiResponse {
 }
 
 impl ApiResponse {
-    fn json(status: u16, body: &str) -> Self {
-        Self {
-            status,
-            body: body.to_string(),
-        }
-    }
-
     #[must_use]
     pub fn error(status: u16, message: &str) -> Self {
         Self {
@@ -38,13 +39,68 @@ pub fn is_api(path: &str) -> bool {
     path.starts_with(PREFIX) || path == "/api"
 }
 
-/// Answer one `/api/*` request. `method` is the upper-case HTTP method.
-pub fn route(method: &str, path: &str) -> ApiResponse {
-    match path {
-        "/api/health" => match method {
-            "GET" | "HEAD" => ApiResponse::json(200, "{\"status\":\"ok\"}"),
-            _ => ApiResponse::error(405, "use GET"),
+/// What a `/api/v1/checks` request asks for: every light (`None`) or one
+/// check's (`Some(id)`). `None` when `path` isn't a checks route or the id
+/// isn't a slug.
+pub fn checks_target(path: &str) -> Option<Option<&str>> {
+    let rest = path.strip_prefix(CHECKS_URL)?;
+    if rest.is_empty() {
+        return Some(None);
+    }
+    let id = rest.strip_prefix('/')?;
+    let slug = !id.is_empty()
+        && id.len() <= 64
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    slug.then_some(Some(id))
+}
+
+/// The answer to a checks request, from a built [`Report`].
+pub fn checks_answer(report: &Report, id: Option<&str>) -> ApiResponse {
+    let body = match id {
+        None => serde_json::to_string(report),
+        Some(id) => match report.checks.iter().find(|c| c.id == id) {
+            Some(check) => serde_json::to_string::<CheckLight>(check),
+            None => return ApiResponse::error(404, "no such check"),
         },
+    };
+    match body {
+        Ok(body) => ApiResponse { status: 200, body },
+        Err(_) => ApiResponse::error(500, "couldn't write the report"),
+    }
+}
+
+/// The read-only API's routes, for agents to discover what pane serves.
+fn index() -> String {
+    serde_json::json!({
+        "api": "pane read-only API",
+        "version": 1,
+        "decision": "pane/docs/decisions/0003-health-lights-and-read-api.md",
+        "routes": [
+            {
+                "path": CHECKS_URL,
+                "returns": "every repo-wide check's light (green, amber, red or grey), why, and the run behind it",
+            },
+            {
+                "path": format!("{CHECKS_URL}/<id>"),
+                "returns": "one check's light, by its id such as main-ci-cd",
+            },
+        ],
+    })
+    .to_string()
+}
+
+/// Answer one `/api/*` request the Worker can answer without I/O. `method`
+/// is the upper-case HTTP method.
+pub fn route(method: &str, path: &str) -> ApiResponse {
+    let read_only = |body: String| match method {
+        "GET" | "HEAD" => ApiResponse { status: 200, body },
+        _ => ApiResponse::error(405, "use GET"),
+    };
+    match path {
+        "/api/health" => read_only("{\"status\":\"ok\"}".into()),
+        V1 => read_only(index()),
         _ => ApiResponse::error(404, "no such API route"),
     }
 }
@@ -52,6 +108,8 @@ pub fn route(method: &str, path: &str) -> ApiResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pane_model::Health;
+    use pane_model::lights::SOURCE_FORGE_RUNS;
 
     #[test]
     fn health_answers_ok() {
@@ -83,9 +141,67 @@ mod tests {
     fn only_api_paths_reach_the_worker() {
         assert!(is_api("/api/health"));
         assert!(is_api("/api"));
+        assert!(is_api("/api/v1/checks"));
         assert!(!is_api("/"));
         assert!(!is_api("/apis"));
         assert!(!is_api("/data/snapshot.json"));
         assert!(!is_api("/projects/pane"));
+    }
+
+    #[test]
+    fn the_index_lists_read_only_routes() -> Result<(), serde_json::Error> {
+        let response = route("GET", "/api/v1");
+        assert_eq!(response.status, 200);
+        let index: serde_json::Value = serde_json::from_str(&response.body)?;
+        assert_eq!(index["routes"][0]["path"], "/api/v1/checks");
+        assert_eq!(route("POST", "/api/v1").status, 405);
+        Ok(())
+    }
+
+    #[test]
+    fn checks_routes_take_only_slugs() {
+        assert_eq!(checks_target("/api/v1/checks"), Some(None));
+        assert_eq!(
+            checks_target("/api/v1/checks/main-ci-cd"),
+            Some(Some("main-ci-cd"))
+        );
+        for bad in [
+            "/api/v1/checks/",
+            "/api/v1/checks/Main",
+            "/api/v1/checks/a/b",
+            "/api/v1/checks/..",
+            "/api/v1/checksx",
+            "/api/v1",
+        ] {
+            assert_eq!(checks_target(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn answers_all_or_one_check() -> Result<(), serde_json::Error> {
+        let check = CheckLight {
+            id: "main-ci-cd".into(),
+            name: "Main CI/CD".into(),
+            domain: "Build and deploy".into(),
+            light: Health::Red,
+            reason: "failed 1 hour ago".into(),
+            runs: "Every push".into(),
+            red_means: "it broke".into(),
+            source: SOURCE_FORGE_RUNS.into(),
+            finished_at: None,
+            run_url: None,
+        };
+        let report = Report {
+            generated_at: "2026-12-22T12:00:00Z".into(),
+            overall: Health::Red,
+            checks: vec![check.clone()],
+        };
+        let all = checks_answer(&report, None);
+        assert_eq!(all.status, 200);
+        assert_eq!(serde_json::from_str::<Report>(&all.body)?, report);
+        let one = checks_answer(&report, Some("main-ci-cd"));
+        assert_eq!(serde_json::from_str::<CheckLight>(&one.body)?, check);
+        assert_eq!(checks_answer(&report, Some("nope")).status, 404);
+        Ok(())
     }
 }

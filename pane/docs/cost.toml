@@ -1,7 +1,7 @@
 # pane: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-13"
+reviewed = "2026-12-22"
 summary = "Dioxus review dashboard served by a Cloudflare Worker with static assets. $0 a month."
-notes = "run_worker_first = true runs the Worker across page and static-asset requests as well as /api/* for fail-closed Cloudflare Access enforcement; workers_requests_per_day = 500 stays $0/month (<0.5% of the 100,000/day Workers Free limit). Phase 3 adds the cached /api/github/* routes and Phase 7 /api/free-tiers. The old Pages project jimhillr-pane is retired; All Retire Resources deletes it (standards/resources.toml)."
+notes = "run_worker_first = true runs the Worker across page and static-asset requests as well as /api/* for fail-closed Cloudflare Access enforcement; workers_requests_per_day = 500 stays $0/month (<0.5% of the 100,000/day Workers Free limit). Phase 3 adds the cached /api/github/* routes and Phase 7 /api/free-tiers. The read-only /api/v1/checks route (pane decision 0003) adds at most 24 GitHub API calls per build, reused five minutes per isolate, on the App's own 5,000-an-hour limit: $0. The old Pages project jimhillr-pane is retired; All Retire Resources deletes it (standards/resources.toml)."
 
 [[service]]
 blip = "Cloudflare Workers"
