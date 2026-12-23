@@ -1,5 +1,5 @@
 # product_db: risk model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-13"
+reviewed = "2026-12-23"
 summary = "A Rust library that each product's Worker uses to read and write its own D1 database (decision 0021, one database per product). It handles what people wrote in feedback, support and access requests."
 
 [[surface]]
@@ -26,3 +26,9 @@ id = "PDB-T3"
 stride = "denial-of-service"
 what = "A spammed or buggy product uses the account's 100,000 D1 rows written a day, and every other product's writes fail until midnight UTC."
 mitigation = "Each write batch first charges product_db_usage, whose CHECK refuses a charge past the product's daily budget (10,000 rows, limits.toml), and D1 rolls back the whole batch. Updates and deletes that touch more rows are topped up after they run. Reads are not budgeted yet (5,000,000 a day free)."
+
+[[threat]]
+id = "PDB-T4"
+stride = "information-disclosure"
+what = "Data of a person who deleted their account is still served, or never erased (risk decision 0004, PRIV-301 to PRIV-303)."
+mitigation = "A table with an owner column gets deleted_at; every Select on it adds deleted_at IS NULL unless the caller asks including_deleted, and products can't name deleted_at. The daily sweep erases every row of each due owner and strips the account ID from the deletion record, keeping a SHA-256 for restores. Tests cover every Select shape, undo and the sweep's budget stop."

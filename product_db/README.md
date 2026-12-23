@@ -24,6 +24,13 @@ and inside the free plan:
   past the budget (`d1_product_rows_written_per_day` in
   [limits.toml](../standards/radar/limits.toml), 10,000 rows), and D1
   rolls back the whole batch.
+- **Soft delete** ([risk decision 0004](../risk/docs/decisions/0004-self-serve-data-deletion.md),
+  PRIV-301 to PRIV-303). A table that marks its account-ID column with
+  `Column::owner` gets a `deleted_at` column. Once that person deletes,
+  every `Select` leaves their rows out; **Keep my account** brings them
+  back within 90 days; a daily `sweep` then erases them in bounded
+  batches and keeps only a deletion record (a random ID, a SHA-256 of the
+  account ID and the dates).
 
 ## In a Worker
 

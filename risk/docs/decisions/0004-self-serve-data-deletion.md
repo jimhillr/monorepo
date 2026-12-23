@@ -101,8 +101,10 @@ backed by a feature, a sweep or a check, named in the app's
   protects other users, each listed under `[[kept_after_delete]]` in
   `privacy.toml` and shown on the privacy page: payment records in the
   financial ledger (no more than the law requires, with no product
-  data), and a deletion record holding a random ID, the product and the
-  dates, never a name or email, kept until the last backup that could
+  data), and a deletion record holding a random ID, the product, the
+  dates and a SHA-256 of the account ID (so a restore can find and erase
+  the rows again; amended 2026-12-23 with `product_db` soft delete),
+  never a name or email, kept until the last backup that could
   hold the data has expired (PRIV-304).
 - **Children's profiles erase at once.** A guardian deleting a learner,
   or an account whose only data is children's, has no undo window: the
@@ -142,7 +144,7 @@ decision only sets the rule.
 - The privacy policy's "Your rights" paragraph changes in this PR to
   point at the buttons and say 90 days.
 - The to-dos are, in order:
-  [product_db soft delete and sweep](../../../product_db/issues/soft-delete-and-sweep.md),
+  [product_db soft delete and sweep](../../../product_db/docs/user/README.md#soft-delete) (done),
   [auth_sdk Delete my account](../../../auth_sdk/issues/delete-my-account.md),
   [Blue Eel 90-day undo](../../../sparkhill/issues/blue-eel-delete-undo-window.md),
   [feedback deletes with the account](../../../feedback/issues/delete-with-the-account.md),

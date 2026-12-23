@@ -29,5 +29,9 @@ mise run fix    # format and apply safe clippy fixes
   letters, digits and `_`) from a `Table` are written into SQL.
 - **The budget comes from `standards/radar/limits.toml`.** Change
   `ROWS_WRITTEN_PER_DAY` only with that file; only Jim raises a budget.
-- **The host build has no dependencies.** `worker` and `serde` come only
-  with `d1`, on wasm32.
+- **The host build has one dependency,** `sha2`, for the account-ID hash
+  in deletion records. `worker` and `serde` come only with `d1`, on
+  wasm32.
+- **Owned tables never serve soft-deleted rows.** Only the library names
+  `deleted_at`; a new query shape on an owned table gets a case in
+  `every_select` in `src/tests/deletion.rs`.
