@@ -1,7 +1,9 @@
+use std::time::Duration;
+
 use openidconnect::core::CoreIdTokenClaims;
 use web_sys::UrlSearchParams;
 
-use crate::flow::{self, OidcClient, PendingLogin};
+use crate::flow::{self, OidcClient, PendingLogin, SignedIn};
 use crate::provider::{
     AccessToken, AppState, AuthError, AuthProvider, CsrfTokenState, CsrfTokenWrapper, NonceWrapper,
     PkceVerifierWrapper, ProviderConfig,
@@ -16,6 +18,7 @@ pub struct WebAuthProvider {
     issuer_url: String,
     client_id: String,
     access_token: Option<AccessToken>,
+    id_token: Option<String>,
     id_token_claims: Option<CoreIdTokenClaims>,
     return_to: Option<String>,
 }
@@ -41,7 +44,7 @@ impl WebAuthProvider {
             return Err(refusal);
         }
 
-        let (access_token, id_token_claims, return_to) =
+        let (signed_in, return_to) =
             if let Ok((authorization_code, state)) = fetch_code_and_state_from_browser() {
                 let result = handle_redirect(&client, authorization_code, state).await;
                 // The code is single-use: take it (and the state) out of the
@@ -50,19 +53,24 @@ impl WebAuthProvider {
                 clear_authorization_response_from_browser();
                 let app_state = fetch_app_state_from_browser().ok();
                 remove_app_state_from_browser();
-                let (token, claims) = result?;
+                let signed_in = result?;
                 let return_to =
                     safe_return_path(app_state.as_ref().and_then(|s| s.return_to.as_deref()));
-                (Some(token), claims, Some(return_to))
+                (Some(signed_in), Some(return_to))
             } else {
-                (None, None, None)
+                (None, None)
             };
 
+        let (access_token, id_token, id_token_claims) = match signed_in {
+            Some(s) => (Some(s.access_token), Some(s.id_token), Some(s.claims)),
+            None => (None, None, None),
+        };
         Ok(WebAuthProvider {
             client,
             issuer_url,
             client_id: config.client_id,
             access_token,
+            id_token,
             id_token_claims,
             return_to,
         })
@@ -87,13 +95,36 @@ impl WebAuthProvider {
     /// When session storage can't keep the sign-in state, or the browser
     /// can't be sent to the provider.
     pub fn login_to_api(&self, audience: &str) -> Result<(), AuthError> {
-        self.start_login(Some(audience))
+        self.start_login(Some(audience), None)
     }
 
-    fn start_login(&self, audience: Option<&str>) -> Result<(), AuthError> {
+    /// Like [`WebAuthProvider::login_to_api`], for a step that needs a
+    /// sign-in no older than `max_age`, such as deleting the
+    /// account (decision 0008). Auth0 asks for the password or passkey
+    /// again only when the last sign-in is older.
+    ///
+    /// # Errors
+    ///
+    /// As [`WebAuthProvider::login_to_api`].
+    pub fn sign_in_again(&self, audience: &str, max_age: Duration) -> Result<(), AuthError> {
+        self.start_login(Some(audience), Some(max_age))
+    }
+
+    /// The ID token of this page load's sign-in, for an API that has to
+    /// check when the person signed in. Never store it.
+    #[must_use]
+    pub fn id_token(&self) -> Option<&str> {
+        self.id_token.as_deref()
+    }
+
+    fn start_login(
+        &self,
+        audience: Option<&str>,
+        max_age: Option<Duration>,
+    ) -> Result<(), AuthError> {
         tracing::info!("Initiating OIDC login flow with nonce validation");
 
-        let (auth_url, pending) = flow::begin(&self.client, audience);
+        let (auth_url, pending) = flow::begin(&self.client, audience, max_age);
         tracing::debug!("Generated PKCE verifier, CSRF token and nonce for login");
 
         store_app_state_in_browser(&AppState {
@@ -129,7 +160,7 @@ impl AuthProvider for WebAuthProvider {
     }
 
     fn login(&self) -> Result<(), AuthError> {
-        self.start_login(None)
+        self.start_login(None, None)
     }
 
     /// Drop the stored sign-in state and send the browser to the
@@ -294,7 +325,7 @@ async fn handle_redirect(
     client: &OidcClient,
     authorization_code: String,
     state: CsrfTokenState,
-) -> Result<(AccessToken, Option<CoreIdTokenClaims>), AuthError> {
+) -> Result<SignedIn, AuthError> {
     tracing::info!("Processing OIDC redirect callback");
 
     let app_state = fetch_app_state_from_browser()?;
@@ -315,8 +346,7 @@ async fn handle_redirect(
 
     // flow::finish checks the state, sends the PKCE verifier, requires an
     // ID token and validates its nonce.
-    let signed_in = flow::finish(client, &authorization_code, &state.0, pending).await?;
-    Ok((signed_in.access_token, Some(signed_in.claims)))
+    flow::finish(client, &authorization_code, &state.0, pending).await
 }
 
 #[cfg(test)]

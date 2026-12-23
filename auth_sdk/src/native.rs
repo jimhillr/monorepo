@@ -85,7 +85,7 @@ impl NativeAuthClient {
     /// Start a sign-in with fresh PKCE, `state` and nonce values.
     #[must_use]
     pub fn begin_login(&self) -> LoginRequest {
-        let (url, pending) = flow::begin(&self.client, None);
+        let (url, pending) = flow::begin(&self.client, None, None);
         LoginRequest {
             authorize_url: url.to_string(),
             pending,
@@ -210,13 +210,23 @@ mod tests {
     #[tokio::test]
     async fn an_api_sign_in_asks_for_that_audience() {
         let client = client(200, "{}").await;
-        let (url, _) = flow::begin(&client.client, Some("https://manage.example/api"));
+        let (url, _) = flow::begin(&client.client, Some("https://manage.example/api"), None);
         assert_eq!(
             query(url.as_str())["audience"],
             "https://manage.example/api"
         );
-        let (url, _) = flow::begin(&client.client, None);
+        let (url, _) = flow::begin(&client.client, None, None);
         assert!(!query(url.as_str()).contains_key("audience"));
+    }
+
+    #[tokio::test]
+    async fn a_step_that_needs_a_recent_sign_in_asks_for_one() {
+        let client = client(200, "{}").await;
+        let hour = Some(std::time::Duration::from_secs(3600));
+        let (url, _) = flow::begin(&client.client, None, hour);
+        assert_eq!(query(url.as_str())["max_age"], "3600");
+        let (url, _) = flow::begin(&client.client, None, None);
+        assert!(!query(url.as_str()).contains_key("max_age"));
     }
 
     #[tokio::test]

@@ -18,6 +18,8 @@ config_roots = [
   "athenaeum/learning/computer_science/algorithms/neet_code_150",
   "auth_sdk",
   "auth_sdk/access_ui",
+  "auth_sdk/account",
+  "auth_sdk/account_worker",
   "auth_sdk/authz",
   "auth_sdk/edge_flags",
   "auth_sdk/token_check",

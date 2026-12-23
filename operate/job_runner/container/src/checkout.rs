@@ -141,7 +141,12 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let git = |args: &[&str]| {
+            // A commit hook exports the author of the commit being made, which
+            // would win over user.name.
             let out = std::process::Command::new("git")
+                .env_remove("GIT_AUTHOR_NAME")
+                .env_remove("GIT_AUTHOR_EMAIL")
+                .env_remove("GIT_AUTHOR_DATE")
                 .args(["-c", "user.name=Test", "-c", "user.email=test@example.com"])
                 .args([
                     "-c",

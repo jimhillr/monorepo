@@ -11,6 +11,8 @@
 //! audience and signature `openidconnect` validates, and (off wasm32) an HTTP
 //! client that never follows redirects.
 
+use std::time::Duration;
+
 use openidconnect::{
     AuthorizationCode, ClientId, CsrfToken, EndpointMaybeSet, EndpointNotSet, EndpointSet,
     IssuerUrl, Nonce, OAuth2TokenResponse, PkceCodeChallenge, PkceCodeVerifier, RedirectUrl, Scope,
@@ -67,6 +69,9 @@ impl std::fmt::Debug for PendingLogin {
 #[derive(Clone)]
 pub struct SignedIn {
     pub access_token: AccessToken,
+    /// The validated ID token as it came, for an API that has to check when
+    /// the person signed in (decision 0008). Keep it in memory only.
+    pub id_token: String,
     pub user: User,
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     pub(crate) claims: CoreIdTokenClaims,
@@ -152,7 +157,14 @@ pub(crate) async fn discover(config: &ProviderConfig) -> Result<OidcClient, Auth
 /// With an `audience` (Auth0's `audience` parameter) the access token is
 /// for that API: a signed JWT its server can verify, carrying the
 /// permissions the user holds there.
-pub(crate) fn begin(client: &OidcClient, audience: Option<&str>) -> (Url, PendingLogin) {
+///
+/// With `max_age`, somebody who signed in longer ago than that signs in
+/// again, and the ID token says when they did.
+pub(crate) fn begin(
+    client: &OidcClient,
+    audience: Option<&str>,
+    max_age: Option<Duration>,
+) -> (Url, PendingLogin) {
     let (pkce_challenge, pkce_verifier) = PkceCodeChallenge::new_random_sha256();
     let mut request = client.authorize_url(
         CoreAuthenticationFlow::AuthorizationCode,
@@ -164,6 +176,9 @@ pub(crate) fn begin(client: &OidcClient, audience: Option<&str>) -> (Url, Pendin
     }
     if let Some(audience) = audience {
         request = request.add_extra_param("audience", audience.to_string());
+    }
+    if let Some(max_age) = max_age {
+        request = request.set_max_age(max_age);
     }
     let (url, csrf_token, nonce) = request.set_pkce_challenge(pkce_challenge).url();
     (
@@ -208,6 +223,7 @@ pub(crate) async fn finish(
 
     Ok(SignedIn {
         access_token: AccessToken::new(token_response.access_token().secret().clone()),
+        id_token: id_token.to_string(),
         user: user_from_claims(&claims),
         claims,
     })

@@ -27,6 +27,7 @@ pub const GONE: &str = "someone who no longer has access";
 /// How the page names the admin.
 pub const ADMIN: &str = "The admin";
 
+pub mod account;
 pub mod flags;
 
 /// One level the admin can give, from the app's `authz/levels.toml`.

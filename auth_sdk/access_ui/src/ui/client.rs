@@ -3,6 +3,8 @@
 
 use serde::de::DeserializeOwned;
 
+use super::account::SignIn;
+use crate::wire::account::{self, AccountState, Refused};
 use crate::wire::{AccessPage, Action, ErrorBody, MyRequest};
 
 /// `GET` the page, or `POST` `action` and get the page after it. The error
@@ -114,4 +116,23 @@ pub fn read_page<T: DeserializeOwned>(
         403 => Err(forbidden.to_owned()),
         _ => read_any(status, body),
     }
+}
+
+/// Reads the account's state, or asks for `action` (decision 0008).
+pub async fn call_account(
+    sign_in: &SignIn,
+    action: Option<account::Action>,
+) -> Result<AccountState, Refused> {
+    let failed = |error: String| Refused {
+        error,
+        sign_in_again: false,
+    };
+    let body = action.and_then(|a| serde_json::to_string(&super::account::ask(sign_in, a)).ok());
+    let (status, body) = send(&sign_in.url, &sign_in.access_token, body)
+        .await
+        .map_err(failed)?;
+    if status == 200 {
+        return serde_json::from_str(&body).map_err(|_| failed(UNEXPECTED.to_owned()));
+    }
+    Err(serde_json::from_str(&body).unwrap_or_else(|_| failed(UNEXPECTED.to_owned())))
 }

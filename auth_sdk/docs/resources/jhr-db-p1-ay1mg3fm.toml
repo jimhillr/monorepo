@@ -1,0 +1,7 @@
+# What jhr-db-p1-ay1mg3fm is for (standards/docs/name-mutability.md).
+id = "jhr-db-p1-ay1mg3fm"
+type = "db"
+lifecycle = "p1"
+purpose = "The account service's own database: which accounts are being deleted and what each product has done about it (auth_sdk decision 0008)"
+created = "2026-12-23"
+bound_in = ["auth_sdk/account_worker/wrangler.toml"]

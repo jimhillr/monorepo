@@ -2,8 +2,9 @@
 
 ## Who it's for
 
-Two kinds of people use what auth_sdk ships:
+Three kinds of people use what auth_sdk ships:
 
+- **Anyone with a jimhillr account,** who can delete it from any app.
 - **The admin of a management app,** such as Blue Eel's or Cookbook's,
   who decides who else may use it. You don't need to know anything
   about code: you use the **People and access** page inside the app.
@@ -29,6 +30,7 @@ not published):
 | `auth_sdk_token_check` | `auth_sdk/token_check/` | Checking an access token in a Worker |
 | `auth_sdk_authz` | `auth_sdk/authz/` | The role check, and appointed levels with the `levels` and `d1` features |
 | `auth_sdk_access_ui` | `auth_sdk/access_ui/` | The People and access page (`ui`) and its Worker half (`server`) |
+| `auth_sdk_account` | `auth_sdk/account/` | **Delete my account**: what goes over the wire, and a product's delete handler (`product`) |
 
 Build the sign-in config from the tenant with
 `ProviderConfig::auth0(domain, client_id, redirect_url)` and follow the
@@ -51,6 +53,24 @@ Your password still works, so you can sign in on a device without your
 passkey. A passkey works only on `account.jimhillr.com`, the address it
 was made for. To remove one, delete it from your device or password
 manager.
+
+## How to delete your account
+
+1. Open the app's account page, or **Privacy choices**, and press
+   **Delete my account**.
+2. Read what goes and when. Your account and everything you made with it
+   go from every app you sign in to with it, not only this one. Press
+   **Download my data** first if you want a copy.
+3. Press **Delete my account** again. If you last signed in more than an
+   hour ago, you sign in again first.
+
+Everything is hidden at once. **To undo it,** sign in to any of the apps
+within 90 days and press **Keep my account**. After 90 days everything is
+erased for good.
+
+If you don't want to wait, press **Erase now instead**. You can't undo
+that, you can't sign in any more, and everything is erased within a few
+hours.
 
 ## How to give people access
 
@@ -162,6 +182,24 @@ persona don't count in the app's numbers.
    `READER.load(api, token)` once the person is signed in (or with no
    token when they aren't). An app with no flags gets a reader that never
    calls anything ([how](../../README.md#flags-in-the-browser)).
+
+## How to add Delete my account to an app
+
+Do this as soon as an app keeps something on our side for a signed-in
+person. It takes one pull request:
+
+1. In [account_worker/wrangler.toml](../../account_worker/wrangler.toml),
+   add the app to `PRODUCTS` (its name, binding, API audience and Auth0
+   client IDs) and a `[[services]]` entry for its Worker.
+2. In the app's Worker, add a `[[services]]` binding named `ACCOUNT` to
+   `jhr-sv-p1-aa57ecnj`, mount `auth_sdk_account::product::route` before
+   anything else, and answer 403 to every signed-in call of an account
+   that `OwnedTables::closed` says is closed
+   ([how](../../account/README.md)).
+3. In the app, wrap what signed-in people see in `AccountGate`, and put
+   `DeleteAccount` on the account page and under **Privacy choices**
+   ([how](../../access_ui/README.md#delete-my-account)).
+4. Say on the privacy page what is kept after a delete (PRIV-304).
 
 ## Getting help
 

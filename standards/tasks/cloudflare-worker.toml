@@ -205,6 +205,19 @@ if [ -n "${TURNSTILE_SECRET_KEY:-}" ]; then
   printf '%s' "$TURNSTILE_SECRET_KEY" | wrangler secret put TURNSTILE_SECRET_KEY >/dev/null || exit 1
   echo "deploy: set the Worker secret TURNSTILE_SECRET_KEY"
 fi
+# The Worker's other secrets Infra Mint made: WORKER_SECRETS in the
+# project's [env] names them, and the deploy step hands their values only to
+# that project. One not made yet is left alone, and the Worker has to refuse
+# what needs it.
+for secret in ${WORKER_SECRETS:-}; do
+  value=${!secret:-}
+  if [ -z "$value" ]; then
+    echo "::warning::deploy: $secret isn't set yet, so the Worker keeps what it has. Approve the Infra Mint run that makes it."
+    continue
+  fi
+  printf '%s' "$value" | wrangler secret put "$secret" >/dev/null || exit 1
+  echo "deploy: set the Worker secret $secret"
+done
 mise run deploy:secret-types
 '''
 

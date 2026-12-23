@@ -1,0 +1,36 @@
+[package]
+name = "auth_sdk_account"
+description = "Delete my account, shared by every product: what the browser, the product and the account service say to each other, and the product's delete handler (decision 0008)"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: each Worker that uses it builds it alone for wasm.
+[workspace]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+pedantic = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+# The default build is only what goes over the wire, for the browser.
+# `product` adds the product Worker's half.
+[features]
+default = []
+product = ["dep:product_db", "dep:serde_json", "dep:worker"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+product_db = { path = "../../product_db", features = ["d1"], optional = true }
+
+[dev-dependencies]
+futures-executor = "0.3"
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = { version = "0.9", optional = true }
+serde_json = { version = "1", optional = true }

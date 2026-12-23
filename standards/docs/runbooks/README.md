@@ -81,6 +81,7 @@ and apply tokens, the Auth0 read and apply apps and the Android release key.
 | Runbook | Now made by |
 | --- | --- |
 | [Create the Auth0 IaC applications](auth0-iac-credentials.md) | Infra Mint, `auth0` |
+| [Let the account service block and delete Auth0 users](auth0-account-service.md) | Infra Mint, `auth0-account`: **Delete my account** |
 | [Create the Cloudflare IaC tokens](cloudflare-iac-credentials.md) | Infra Mint, `cloudflare` |
 | [Make the OpenTofu state passwords](tofu-state-passwords.md) | Infra Mint, `state` |
 

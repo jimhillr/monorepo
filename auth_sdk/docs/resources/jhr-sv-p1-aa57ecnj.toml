@@ -1,0 +1,7 @@
+# What jhr-sv-p1-aa57ecnj is for (standards/docs/name-mutability.md).
+id = "jhr-sv-p1-aa57ecnj"
+type = "sv"
+lifecycle = "p1"
+purpose = "The account service: deletes a jimhillr account from every product, then from Auth0 (auth_sdk decision 0008). Its Auth0 Machine to Machine app has the same name."
+created = "2026-12-23"
+bound_in = ["auth_sdk/account_worker/wrangler.toml", "infra/docs/secrets.toml"]

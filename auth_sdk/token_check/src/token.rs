@@ -56,6 +56,9 @@ pub enum Rejection {
     Expired,
     NotYetValid,
     NoPermission,
+    /// The sign-in is older than the app allows for this step, or its ID
+    /// token doesn't say when it was: sign in again.
+    StaleSignIn,
     KeysUnavailable,
 }
 
@@ -85,6 +88,7 @@ impl Rejection {
             Rejection::NotYetValid => "the token is not valid yet",
             Rejection::NoPermission => "your account may not use this app",
             Rejection::KeysUnavailable => "the sign-in keys could not be fetched",
+            Rejection::StaleSignIn => "sign in again to do this",
         }
     }
 }
@@ -113,13 +117,13 @@ struct Header {
 
 #[derive(Deserialize)]
 #[serde(untagged)]
-enum Audience {
+pub(crate) enum Audience {
     One(String),
     Many(Vec<String>),
 }
 
 impl Audience {
-    fn contains(&self, audience: &str) -> bool {
+    pub(crate) fn contains(&self, audience: &str) -> bool {
         match self {
             Audience::One(one) => one == audience,
             Audience::Many(many) => many.iter().any(|a| a == audience),
@@ -128,11 +132,11 @@ impl Audience {
 }
 
 #[derive(Deserialize)]
-struct Claims {
-    iss: String,
-    sub: String,
-    aud: Audience,
-    exp: u64,
+pub(crate) struct Claims {
+    pub(crate) iss: String,
+    pub(crate) sub: String,
+    pub(crate) aud: Audience,
+    pub(crate) exp: u64,
     nbf: Option<u64>,
     #[serde(default)]
     permissions: Vec<String>,
@@ -140,6 +144,10 @@ struct Claims {
     /// (`infra`'s `verified-email-for-managers` Action).
     #[serde(rename = "https://jimhillr.com/email", default)]
     email: Option<String>,
+    /// When the person last proved who they are, in seconds. Auth0 puts it
+    /// on an ID token whose sign-in asked for a `max_age`.
+    #[serde(default)]
+    pub(crate) auth_time: Option<u64>,
 }
 
 /// A parsed token whose signature hasn't been checked yet.
@@ -228,6 +236,11 @@ impl Unverified {
 }
 
 impl Verified {
+    /// The checked claims, for the rules in [`crate::sign_in`].
+    pub(crate) fn into_claims(self) -> Claims {
+        self.0
+    }
+
     /// Checks the issuer, audience, lifetime and permission at `now`
     /// (seconds since the Unix epoch).
     ///

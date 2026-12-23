@@ -99,3 +99,18 @@ the sign-in flows still need theirs
   switcher, and never for anyone else; everyone else gets "no"; while
   one is on, a banner names it with a **Stop** button; it ends by itself
   after 8 hours.
+
+## AUTH-009: Anyone can delete their account from any app, and change their mind for 90 days
+
+- Priority: must
+- Why: Jim, 2026-12-23: "If it is one click to create an account, it
+  should be one click to remove it." (risk decision 0004, PRIV-201, 202,
+  302 and 303).
+- Accept: one button and one confirm screen that says what goes and when;
+  a sign-in older than an hour is made again first; every product hides
+  the person's data at once and refuses their calls; signing in within 90
+  days shows only **Keep my account** and **Erase now instead**, and
+  keeping it brings everything back; after 90 days, or two hours after
+  **Erase now instead**, every product erases its rows, and only then is
+  the Auth0 user deleted; a product or Auth0 being down delays that and
+  loses nothing.

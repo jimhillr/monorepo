@@ -1,0 +1,34 @@
+# auth_sdk/account_worker: private Cloudflare Worker. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+node = "24"
+"npm:wrangler" = "4"
+
+[env]
+# No public address, so no DEPLOY_URL; this deploys it all the same.
+DEPLOY_PRIVATE = "1"
+# Made by Infra Mint (infra/docs/secrets.toml, auth0-account); the deploy
+# puts them into the Worker's secrets.
+WORKER_SECRETS = "AUTH0_ACCOUNT_CLIENT_ID AUTH0_ACCOUNT_CLIENT_SECRET"
+
+[task_config]
+includes = ["../../standards/tasks/cloudflare-worker.toml"]
+
+# The shared ci, plus the stand-in product (a feature, never deployed) and
+# the end-to-end test: both Workers under wrangler dev, joined by service
+# bindings.
+[tasks.ci]
+description = "Everything CI checks, plus the end-to-end persona flow"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy --all-targets -- -D warnings",
+  "cargo clippy --target wasm32-unknown-unknown -- -D warnings",
+  "cargo clippy --target wasm32-unknown-unknown --features stand-in -- -D warnings",
+  "cargo build --target wasm32-unknown-unknown",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test",
+  "cargo install -q worker-build --version 0.9.0 --locked",
+  "cargo test --test e2e -- --ignored",
+]

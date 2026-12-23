@@ -9,6 +9,8 @@
 //!   **Request access** button; [`NoAccessView`] draws it with no I/O.
 //! - [`WaitingNotice`] tells the admin, anywhere in the app, that people
 //!   are asking for access.
+//! - [`DeleteAccount`] and [`AccountGate`]: **Delete my account** and
+//!   **Keep my account**, for any app with accounts (decision 0008).
 //!
 //! Every word is for a non-engineer: emails and level names, never
 //! account IDs or relation names. Nothing links off the app's own origin.
@@ -19,11 +21,15 @@ use crate::wire::{
     AccessPage, Action, MyRequest, PersonView, RequestView, TITLE, day, waiting_text,
 };
 
+mod account;
 mod client;
 mod flags;
 #[cfg(test)]
 mod tests;
 
+pub use account::{
+    AccountGate, DeleteAccount, DeleteAccountView, Gate, KeepAccountView, SignIn, Step,
+};
 pub use flags::{
     FlagsAdmin, FlagsView, PersonaSwitcher, PersonaSwitcherView, PersonasAdmin, PersonasView,
     stop_persona,

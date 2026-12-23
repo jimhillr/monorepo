@@ -10,6 +10,7 @@
 //! management app reuses one copy (sparkhill's management app plan,
 //! section 1).
 
+pub mod sign_in;
 pub mod token;
 
 #[cfg(feature = "test-identities")]
@@ -23,7 +24,8 @@ pub mod test_identities;
 #[cfg(target_arch = "wasm32")]
 pub mod webcrypto;
 
+pub use sign_in::{RECENT_SECONDS, RecentSignIn};
 pub use token::{EMAIL_CLAIM, LEEWAY_SECONDS, Policy, Rejection, User};
 
 #[cfg(target_arch = "wasm32")]
-pub use webcrypto::check;
+pub use webcrypto::{check, check_sign_in};

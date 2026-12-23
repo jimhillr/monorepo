@@ -1,0 +1,3 @@
+[project]
+name = "auth_sdk_account"
+description = "Delete my account, shared by every product: the wire format and a product's delete handler."

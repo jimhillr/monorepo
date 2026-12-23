@@ -56,3 +56,9 @@ id = "personas-only-for-yourself"
 requirement = "AUTH-008"
 stages = ["ci"]
 kind = "cargo"
+
+[[eval]]
+id = "delete-my-account-everywhere"
+requirement = "AUTH-009"
+stages = ["ci"]
+kind = "cargo"

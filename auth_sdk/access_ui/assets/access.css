@@ -167,3 +167,14 @@
   max-width: none;
   padding: 0;
 }
+
+/* Delete my account and Keep my account (src/ui/account.rs). */
+.access-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-3);
+}
+
+.access-account > button {
+  justify-self: start;
+}

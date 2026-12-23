@@ -10,7 +10,8 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{CryptoKey, SubtleCrypto, WorkerGlobalScope};
 
-use crate::token::{self, Jwk, Policy, Rejection, User};
+use crate::sign_in::RecentSignIn;
+use crate::token::{self, Jwk, Policy, Rejection, User, Verified};
 
 /// How long a fetched JWKS is reused before it is fetched again.
 const JWKS_TTL_MS: u64 = 10 * 60 * 1000;
@@ -137,7 +138,30 @@ pub async fn verify_rs256(key: &Jwk, data: &[u8], signature: &[u8]) -> bool {
 ///
 /// The first rule the token breaks, as a [`Rejection`] to answer with.
 pub async fn check(policy: &Policy, authorization: Option<&str>) -> Result<User, Rejection> {
-    let unverified = token::parse(token::bearer(authorization)?)?;
+    let token = token::bearer(authorization)?;
+    signed(policy, token).await?.check(policy, now_ms() / 1000)
+}
+
+/// Checks that `id_token` shows a recent sign-in by `who` (decision 0008):
+/// its signature against the keys of `policy`'s tenant, then the rules of
+/// [`RecentSignIn`]. Answers when they signed in, in seconds.
+///
+/// # Errors
+///
+/// The first rule the token breaks, as a [`Rejection`] to answer with.
+pub async fn check_sign_in(
+    policy: &Policy,
+    id_token: &str,
+    who: &RecentSignIn<'_>,
+) -> Result<u64, Rejection> {
+    signed(policy, id_token)
+        .await?
+        .signed_in_recently(who, now_ms() / 1000)
+}
+
+/// `token` once its signature checks out against the tenant's keys.
+async fn signed(policy: &Policy, token: &str) -> Result<Verified, Rejection> {
+    let unverified = token::parse(token)?;
     let key = key(policy, &unverified.kid).await?;
     let ok = verify_rs256(
         &key,
@@ -145,6 +169,5 @@ pub async fn check(policy: &Policy, authorization: Option<&str>) -> Result<User,
         &unverified.signature,
     )
     .await;
-    let now = now_ms() / 1000;
-    unverified.verified(ok)?.check(policy, now)
+    unverified.verified(ok)
 }

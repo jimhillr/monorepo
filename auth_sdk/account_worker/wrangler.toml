@@ -1,0 +1,43 @@
+# auth_sdk/account_worker: the account service (auth_sdk decision 0008).
+# Private: no public address at all. Products call it over a service
+# binding, and it calls them back over its own. Free plan features only
+# (standards/docs/free-tiers.md).
+name = "jhr-sv-p1-aa57ecnj"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[build]
+command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
+
+[observability]
+enabled = true
+
+# Hourly: retries what a product or Auth0 couldn't do, blocks sign-ins on
+# day 90, and erases two hours after a sign-in was blocked.
+[triggers]
+crons = ["17 * * * *"]
+
+# Public values, not secrets. AUTH0_ACCOUNT_DOMAIN is the tenant's own
+# domain, which the Management API answers on; AUTH0_ISSUER is the sign-in
+# domain as Auth0 writes `iss`. The one secret, AUTH0_ACCOUNT_CLIENT_SECRET,
+# is made by Infra Mint (infra/docs/secrets.toml) and set by the deploy.
+#
+# PRODUCTS lists the products that take part (src/registry.rs). To add one,
+# add its entry here and its [[services]] binding below in the same change
+# (docs/user/README.md in auth_sdk). Until the first one, this Worker does
+# nothing.
+[vars]
+AUTH0_ISSUER = "https://account.jimhillr.com/"
+AUTH0_ACCOUNT_DOMAIN = "dev-jdadpn4pckxevrv5.us.auth0.com"
+PRODUCTS = '[]'
+
+# The account records: who is being deleted and what each product has done.
+# The deploy finds or creates it within the free D1 budget, writes its ID in
+# a copy of this file and applies migrations/. The ID is a placeholder.
+[[d1_databases]]
+binding = "DB"
+database_name = "jhr-db-p1-ay1mg3fm"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

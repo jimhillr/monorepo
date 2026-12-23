@@ -991,3 +991,23 @@ fn test_push_main_is_deploy_only_after_one_landing() {
         Some("inputs.audit")
     );
 }
+
+/// The account service has no public address, and products bind to it, so
+/// its first landing has to deploy it: a deploy bound to a Worker that
+/// doesn't exist fails.
+#[test]
+fn test_the_account_service_deploys_after_one_landing() {
+    let (projects, _) = load("mise-projects.yml");
+    assert!(
+        projects.contains("sorted([*urls, *private])"),
+        "deploy-only keeps the private Workers"
+    );
+    let (push, _) = load("push-main.yml");
+    assert!(
+        push.contains(r"DEPLOY_(URL|PRIVATE)"),
+        "a landing that changes only a private Worker still deploys"
+    );
+    let dir = get_repo_root().join("auth_sdk/account_worker");
+    let mise = fs::read_to_string(dir.join("mise.toml")).unwrap_or_default();
+    assert_eq!(env_value(&mise, "DEPLOY_PRIVATE").as_deref(), Some("1"));
+}

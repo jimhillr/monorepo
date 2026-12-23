@@ -35,6 +35,7 @@ server = ["dep:auth_sdk_authz", "dep:serde_json"]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", optional = true }
 dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "signals", "hooks", "document", "asset"], optional = true }
+auth_sdk_account = { path = "../account" }
 auth_sdk_authz = { path = "../authz", features = ["levels", "flags"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]

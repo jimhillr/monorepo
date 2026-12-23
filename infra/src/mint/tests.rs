@@ -1198,7 +1198,7 @@ fn a_first_run_makes_the_turnstile_widget_with_a_token_it_then_deletes() -> anyh
     assert!(log.contains("::add-mask::cf-value-jimhillr-bear-down-mint"));
     assert_eq!(
         outcome.redeploy_projects,
-        vec!["bear_down/live".to_string()]
+        vec!["auth_sdk/account_worker", "bear_down/live"]
     );
     Ok(())
 }

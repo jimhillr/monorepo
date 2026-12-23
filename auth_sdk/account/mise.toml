@@ -1,0 +1,30 @@
+# auth_sdk/account: rust library. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+
+[task_config]
+includes = ["../../standards/tasks/rust.toml"]
+
+# A browser build takes the default (only what goes over the wire) and a
+# product's Worker takes `product`, both for wasm32, so the last steps lint
+# and build each there. auth_sdk/account_worker's end-to-end test runs the
+# product half in a real Worker.
+[tasks.ci]
+description = "Everything CI checks, with every feature, plus clippy and builds for wasm32"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy --all-targets --all-features -- -D warnings",
+  "cargo build --all-features",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test --all-features",
+  "cargo clippy --target wasm32-unknown-unknown -- -D warnings",
+  "cargo clippy --target wasm32-unknown-unknown --features product -- -D warnings",
+  "cargo build --target wasm32-unknown-unknown --features product",
+]
+
+# The handler and its tests are behind the `product` feature.
+[tasks.test]
+description = "Run the tests, with every feature"
+run = "cargo test --all-features"

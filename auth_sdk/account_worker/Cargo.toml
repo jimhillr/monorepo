@@ -1,0 +1,48 @@
+[package]
+name = "auth_sdk_account_worker"
+description = "The account service: carries out Delete my account across every product, and is the only holder of the Auth0 key that can block and delete a user (decision 0008)"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: the repo has no root Rust workspace (standards/docs/mise.md).
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+pedantic = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+# `stand-in` builds a small product Worker instead of the account service,
+# so the end-to-end test has a product to delete from. Never deployed.
+[features]
+default = []
+stand-in = ["auth_sdk_account/product"]
+
+[dependencies]
+auth_sdk_account = { path = "../account" }
+product_db = { path = "../../product_db", features = ["d1"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+auth_sdk_token_check = { path = "../token_check" }
+worker = "0.9"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+
+[dev-dependencies]
+auth_sdk_token_check = { path = "../token_check", features = ["test-identities"] }
+futures-executor = "0.3"
+rusqlite = { version = "0.44", features = ["bundled"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

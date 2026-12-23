@@ -54,9 +54,17 @@ dependencies = [
 name = "auth_sdk_access_ui"
 version = "0.1.0"
 dependencies = [
+ "auth_sdk_account",
  "auth_sdk_authz",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "auth_sdk_account"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

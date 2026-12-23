@@ -149,7 +149,8 @@ own copy of a workflow can't deploy
 ([runbook](../../standards/docs/runbooks/move-deploy-token-to-production.md)).
 A project with `DEPLOY_URL` in its `mise.toml` `[env]` is listed under
 Deployments with its URL, and the job summary shows the production URL, this deployment's URL and
-the commit. `workflow_dispatch` with no inputs checks and deploys every
+the commit. A Worker with no public address sets `DEPLOY_PRIVATE = "1"`
+instead and deploys with no URL. `workflow_dispatch` with no inputs checks and deploys every
 project; with `project` and `ref` it redeploys that one project at that ref,
 which is how to roll back (see `standards/docs/mise.md`).
 
@@ -158,7 +159,7 @@ which is how to roll back (see `standards/docs/mise.md`).
 **Nightly CI** runs `mise run ci` in every project at 2 AM Pacific, so new
 toolchain or dependency releases show up within a day, even in quiet
 projects. **Weekly CD** runs Sundays at 2:30 AM Pacific in every project that deploys (has
-`DEPLOY_URL`), running `mise run ci` then `mise run deploy`, so expired
+`DEPLOY_URL` or `DEPLOY_PRIVATE`), running `mise run ci` then `mise run deploy`, so expired
 secrets and broken deploys show up within a week. It needs the same
 Cloudflare secrets as `push-main.yml`. They are two workflows so the README
 has a separate badge for each.

@@ -174,6 +174,36 @@ While a persona is on, the app's telemetry sends
 visits never count in product numbers or money; each app wires that in
 its own adoption phase (Blue Eel, Bear Down).
 
+## Delete my account
+
+[Decision 0008](../docs/decisions/0008-delete-my-account.md). For any app
+with accounts, not only management ones. Both need the sign-in's ID token
+(`WebAuthProvider::id_token`), kept in memory only.
+
+```rust
+let sign_in = SignIn {
+    url: format!("{api}{}", auth_sdk_access_ui::wire::account::PATH),
+    access_token,
+    id_token,
+};
+rsx! {
+    AccountGate {
+        sign_in,
+        // Auth0 asks again only when the last sign-in is over an hour old.
+        on_sign_in_again: move |()| again(),
+        // Everything a signed-in person sees goes here.
+    }
+}
+```
+
+- `DeleteAccount` is the button and its confirm screen, for the account
+  page and **Privacy choices**. `export` is the app's **Download my data**
+  page, offered first when it has one.
+- `AccountGate` shows a deleted account only **Keep my account** and
+  **Erase now instead**.
+- `on_sign_in_again` calls `WebAuthProvider::sign_in_again(audience,
+  Duration::from_secs(3600))`.
+
 ## Development
 
 ```bash

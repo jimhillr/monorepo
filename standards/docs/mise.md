@@ -44,9 +44,9 @@ artifact ([evals.md](evals.md#in-ci)).
 | Workflow | Projects | Runs |
 | --- | --- | --- |
 | `pull-request-ci.yml` | changed since the PR base | `ci` |
-| `push-main.yml` | changed by the push; after one gate landing, only those with `DEPLOY_URL` | `ci`, then `deploy`; after one gate landing, `deploy` alone where the PR's `ci` covers it |
+| `push-main.yml` | changed by the push; after one gate landing, only those with `DEPLOY_URL` or `DEPLOY_PRIVATE` | `ci`, then `deploy`; after one gate landing, `deploy` alone where the PR's `ci` covers it |
 | `nightly-ci.yml` | all | `ci` |
-| `weekly-cd.yml` | those with `DEPLOY_URL` | `ci`, then `deploy` |
+| `weekly-cd.yml` | those with `DEPLOY_URL` or `DEPLOY_PRIVATE` | `ci`, then `deploy` |
 
 `standards/scripts/affected.sh` decides what a change touches: the deepest
 project holding a changed file; every project including a changed

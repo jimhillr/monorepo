@@ -181,7 +181,7 @@ jobs:
             affected=$(AFFECTED_BASE="$BEFORE" AFFECTED_CHANGED_ONLY=1 AFFECTED_DEPLOY=1 bash standards/scripts/affected.sh)
             has_deploys=false
             for p in $(jq -r '.[]' <<<"$affected"); do
-              if grep -qE '^\s*DEPLOY_URL\s*=' "$p/mise.toml" 2>/dev/null; then
+              if grep -qE '^\s*DEPLOY_(URL|PRIVATE)\s*=' "$p/mise.toml" 2>/dev/null; then
                 has_deploys=true
                 break
               fi
@@ -216,6 +216,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       SPARKHILL_AUTHZ_OPEN_KEY: ${{ secrets.SPARKHILL_AUTHZ_OPEN_KEY }}
       BEAR_DOWN_TURNSTILE_SECRET_KEY: ${{ secrets.BEAR_DOWN_TURNSTILE_SECRET_KEY }}
+      AUTH0_ACCOUNT_CLIENT_ID: ${{ secrets.AUTH0_ACCOUNT_CLIENT_ID }}
+      AUTH0_ACCOUNT_CLIENT_SECRET: ${{ secrets.AUTH0_ACCOUNT_CLIENT_SECRET }}
 
   # Commit the eval results to the evals-results branch, even when a
   # project failed, so failing evals are kept too.

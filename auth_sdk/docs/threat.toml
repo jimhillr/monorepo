@@ -1,6 +1,6 @@
 # auth_sdk: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-11-28"
-summary = "Rust library for OAuth2 and OpenID Connect sign-in, used by cahokia and cookbook in the browser, with a native (desktop and mobile) client in progress. Holds no secrets; apps pass in their public client id."
+reviewed = "2026-12-23"
+summary = "Rust library for OAuth2 and OpenID Connect sign-in, used by cahokia and cookbook in the browser, with a native (desktop and mobile) client in progress. The library holds no secrets; apps pass in their public client id. The account service (account_worker/) is a private Worker that holds one Auth0 key."
 
 [[surface]]
 name = "library"
@@ -8,6 +8,21 @@ kind = "library"
 access = "none"
 data = "public"
 notes = "Not published. Its users' surfaces and [auth] live in their own threat models."
+
+[[surface]]
+name = "account-service"
+kind = "worker"
+access = "none"
+data = "private"
+notes = "The account service (account_worker/, decision 0008), jhr-sv-p1-aa57ecnj: workers_dev = false, preview_urls = false and no route, so only product Workers with a service binding reach it, and an hourly cron. Keeps which accounts are being deleted in its own D1 database, and calls Auth0's Management API. RS256 and TLS to Auth0 are classical-only because Auth0 offers no post-quantum option."
+
+# The account service's Auth0 key (standards/docs/runbooks/auth0-account-service.md).
+[[secret]]
+name = "AUTH0_ACCOUNT_CLIENT_SECRET"
+where = "github"
+used_by = ["mise-projects.yml deploy step of auth_sdk/account_worker, which puts it into that Worker's secrets"]
+scope = "Auth0 Management API: update:users and delete:users on our one tenant, nothing else"
+setting = "rotate-infra-mint-quarterly"
 
 [[threat]]
 id = "AUTH-T1"
@@ -92,3 +107,32 @@ id = "AUTH-T14"
 stride = "information-disclosure"
 what = "The edge session cookie is stolen or replayed (from a shared computer, another subdomain, a script or a cache), so someone else sees the person's flags and persona or calls the product API as them; or one person's flagged page is cached and served to another."
 mitigation = "The cookie holds only the product API's access token and its end: __Host- (this exact host, HTTPS, Path=/, no other subdomain can set or read it), HttpOnly so no script reads it, SameSite=Lax, and it lasts as long as the token and never over an hour; the edge drops it once past its end, and the API, not the edge, verifies the token. The Auth0 application is a public client with no secret to leak and no refresh tokens. /signout clears it and ends the Auth0 session. Flagged pages get Cache-Control: private, no-store and lose ETag and Last-Modified (edge::for_one_person), so nothing revalidates one person's page into another's. The flags answer fails closed to the site's defaults. The page carries no JavaScript (WEB-201)."
+
+[[threat]]
+id = "AUTH-T15"
+stride = "denial-of-service"
+surface = "account-service"
+what = "Someone deletes or erases another person's account: with a borrowed open tablet, a stolen access token, a forged message to a product, or a product's Worker that was broken into."
+mitigation = "The account service checks the person's own access token (RS256, issuer, the named product's audience) itself, so no product can vouch for anybody. Deleting and erasing also need an ID token for one of that product's clients, for the same person, whose auth_time is within the hour (token_check/src/sign_in.rs, PRIV-201), so a stolen access token alone isn't enough. A message to a product says only whose standing changed and the product asks back over its own binding, so a forged one does nothing; it is also refused unless it came over the binding (host account.internal). A delete can be undone for 90 days. Erase now instead can't, which the screen says. Tested natively and in real Workers (account_worker/tests/e2e.rs)."
+
+[[threat]]
+id = "AUTH-T16"
+stride = "elevation-of-privilege"
+surface = "account-service"
+what = "The account service's Auth0 key leaks or is misused: update:users can change any user's email or password, and delete:users can remove anyone."
+mitigation = "Auth0 has no narrower scope that blocks a user. One Worker holds the key, with no public address (workers_dev and preview_urls off, no route), and its code makes two calls only: PATCH {blocked: true} and DELETE, on a percent-encoded user ID that came from a verified token (src/vendor.rs). Infra Mint makes the key after Jim approves, hands it to this Worker's deploy only, and rotates it each quarter (standards/docs/runbooks/auth0-account-service.md). It is never in git, OpenTofu state or a log. The tokens it buys last a day at most and stay in the Worker's memory."
+
+[[threat]]
+id = "AUTH-T17"
+stride = "information-disclosure"
+surface = "account-service"
+what = "Data the person thinks is gone stays or comes back: a product misses the message, a row is written after the erase, a late message reopens a closed account, or Auth0 forgets the person while a product still has rows."
+mitigation = "Each change has a revision that only grows, and a product counts as done only when it answers with the current one; the hourly cron asks the rest again. Erasing waits two hours after the sign-in is blocked, longer than an access token lives, so nothing can write a row afterward. The Auth0 user is deleted only when every registered product has answered. A list of products that doesn't parse, or a missing binding, stops the service instead of skipping a product. A product also refuses calls from its own database (OwnedTables::closed), so it stays closed when this service is down. Tested with each product and Auth0 down (account_worker/src/service/tests/journey.rs)."
+
+[[threat]]
+id = "AUTH-T18"
+stride = "information-disclosure"
+surface = "account-service"
+covers = ["cloudflare-d1"]
+what = "The deletion records say who deleted their account."
+mitigation = "The database holds the Auth0 ID only until the erase, then a SHA-256 of it and dates for 400 days (PRIV-304), and never a name or email. Only this Worker binds it. Logs name products and steps, never an account."

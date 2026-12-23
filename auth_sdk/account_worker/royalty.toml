@@ -1,0 +1,3 @@
+[project]
+name = "auth_sdk/account_worker"
+description = "The private account service that deletes a jimhillr account from every product (auth_sdk decision 0008)."
