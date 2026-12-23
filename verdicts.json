@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T18:28:30.340296671Z",
+  "generated_at": "2026-12-23T18:28:40.465490304Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
@@ -1927,8 +1927,7 @@
           "verdict": "at-risk",
           "reasons": [
             "api-programs-under-load has no ci results yet",
-            "api-schools-under-load has no ci results yet",
-            "class-practice has no ci results yet"
+            "api-schools-under-load has no ci results yet"
           ]
         },
         {
@@ -1958,7 +1957,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-23 17:36:36.424444130 UTC"
+            "first-load-weight failed in cd at 2026-12-23 18:16:31.278343062 UTC"
           ]
         },
         {
@@ -2011,7 +2010,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "pages-prerendered failed in cd at 2026-12-23 17:36:36.424444130 UTC"
+            "pages-prerendered failed in cd at 2026-12-23 18:16:31.278343062 UTC"
           ]
         },
         {
