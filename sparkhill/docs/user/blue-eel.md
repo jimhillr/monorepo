@@ -639,6 +639,20 @@ guardians read under **My learners**, item by item), and what sharing a
 learner's practice with an expert sends. The **Sign in** page links to
 it too.
 
+## How to see how Blue Eel is doing
+
+The thin strip across the very top of every page shows how Blue Eel is
+doing. Green means it is running well, yellow means it is running low, and
+red means either that its maker pays for it for now or that it may stop for
+a while. Gray means it isn't known. Press the strip to read which, and
+**Where the money goes** for what Blue Eel costs and who pays. Press the
+strip again, **Close** or the Escape key to put it away.
+
+Blue Eel is free and stays free whatever the color, and paying is never
+needed. The strip is the same for everyone and keeps nothing about you. A
+learner in a learner session doesn't see it. If your device asks for more
+contrast, the strip is taller and says its state in words.
+
 ## Where Blue Eel's experts sign in
 
 Blue Eel's domain experts and its admin have their own pages in the app,

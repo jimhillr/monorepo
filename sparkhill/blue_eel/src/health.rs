@@ -1,0 +1,105 @@
+//! How Blue Eel is doing, across the top of every page: the runway bar
+//! every jimhillr app shows (`design_system` decision 0004), a 4-pixel strip
+//! that is green, yellow, red, or gray when nobody knows. Pressing it says
+//! what the color means, that Blue Eel is free and stays free, and links
+//! **Where the money goes** (`pages/money.rs`).
+//!
+//! Blue Eel stays analytics-free (SPRK-006): the bar asks only for
+//! `/health.json` on Blue Eel's own origin, the same file for everyone, with
+//! no cookies, and stores nothing (`e2e/runway.spec.ts`). Until each build
+//! ships that file (`deploy/issues/runway-bar-phase-4-ship-health-json.md`)
+//! the strip is gray.
+//!
+//! Its look is the design system's `css/health.css`. The classic look links
+//! none of the design system's sheets (`look.rs`), so that one file is
+//! copied to `public/assets/runway.css`, and `app.css` sets the tokens it
+//! uses to the light values of Blue Eel's theme.
+
+use crate::Route;
+use design_system_dioxus::{RunwayBar, Support};
+use dioxus::prelude::*;
+
+/// The bar. The money page opens in the app: loading it afresh would sign
+/// an adult out, since a sign-in lives in memory only (decision 0006).
+#[component]
+pub fn HealthBar() -> Element {
+    let nav = navigator();
+    rsx! {
+        RunwayBar {
+            support: Support::new("Blue Eel"),
+            on_money: move |()| {
+                nav.push(Route::Money {});
+            },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::test_device::{app_at, assert_has};
+
+    const COPY: &str = include_str!("../public/assets/runway.css");
+    const APP_CSS: &str = include_str!("../public/assets/app.css");
+
+    #[test]
+    fn the_strip_is_first_in_the_header_and_opens_the_money_page() {
+        let mut screen = app_at("/letter", &[]);
+        assert_has(
+            &screen.html(),
+            &["<div class=\"ds-runway\" data-level=\"unknown\">"],
+        );
+        let html = screen.html();
+        let at = |part: &str| html.find(part).unwrap_or(usize::MAX);
+        assert!(at("<header") < at("ds-runway") && at("ds-runway") < at("aria-label=\"Menu\""));
+        screen.click("Blue Eel health");
+        assert_has(&screen.html(), &["Blue Eel is free and stays free."]);
+        screen.click("Where the money goes");
+        let html = screen.html();
+        assert_has(&html, &[">Where the money goes</h1>"]);
+        assert!(!html.contains("ds-runway-note"), "the explainer closed");
+    }
+
+    #[test]
+    fn the_sheet_is_the_design_systems() {
+        assert_eq!(
+            COPY,
+            include_str!("../../../design_system/css/health.css"),
+            "copy design_system/css/health.css to public/assets/runway.css"
+        );
+    }
+
+    /// The light value `design/theme.css` gives `token`.
+    fn theme(token: &str) -> &'static str {
+        let light = include_str!("../design/theme.css")
+            .split_once("[data-theme=\"blueeel\"] {")
+            .and_then(|(_, rest)| rest.split_once('}'))
+            .map_or("", |(block, _)| block);
+        declared(light, token).unwrap_or_else(|| panic!("theme.css has no {token}"))
+    }
+
+    /// The value `css` declares for `token`.
+    fn declared(css: &'static str, token: &str) -> Option<&'static str> {
+        css.lines()
+            .filter_map(|line| line.trim().strip_prefix(token)?.strip_prefix(": "))
+            .find_map(|value| value.split(';').next())
+    }
+
+    #[test]
+    fn the_classic_look_sets_every_token_the_strip_uses() {
+        let classic = APP_CSS
+            .split_once(":root:not([data-blueeel-look]) .ds-runway {")
+            .and_then(|(_, rest)| rest.split_once('}'))
+            .map_or("", |(block, _)| block);
+        let mut used = 0;
+        for part in COPY.split("var(").skip(1) {
+            let token = part.split([')', ',']).next().unwrap_or_default();
+            // Set by the sheet itself, and by app.css for both looks.
+            if ["--ds-runway-color", "--ds-target-min"].contains(&token) {
+                continue;
+            }
+            used += 1;
+            assert_eq!(declared(classic, token), Some(theme(token)), "{token}");
+        }
+        assert!(used > 10, "found only {used} tokens in runway.css");
+    }
+}

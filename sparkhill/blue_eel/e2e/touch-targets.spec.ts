@@ -7,7 +7,9 @@ import { openPracticeNote, signInAsExpert } from './expert';
  * page's words are at least 44 px tall (the design system's touch size,
  * `--ds-target-min`), and Tab's first stop is Skip to content, which moves
  * focus to the page past the rail's links (WCAG 2.4.1). The 2026-12-19
- * live UX audit found Menu 40 px, Start 41 and Save 38.
+ * live UX audit found Menu 40 px, Start 41 and Save 38. The runway bar's
+ * strip is the one exception, small on purpose: a press lands in the top
+ * 12 px, and runway.spec.ts checks it (design_system/docs/degradation.md).
  */
 
 const MIN_TARGET = 44;
@@ -21,13 +23,14 @@ const PAGES = [
   { path: '/sign-in', what: 'the sign-in page and its privacy link' },
   { path: '/privacy', what: 'Privacy\'s links' },
   { path: '/help', what: 'Help\'s search field and links' },
+  { path: '/money', what: 'Where the money goes\' link' },
 ];
 
 /** The controls inside `within` that show and are under 44 px tall. */
 async function smallControls(page: Page, within = '.shell'): Promise<string[]> {
   return page.evaluate(({ min, within }) => {
     const controls = document.querySelectorAll<HTMLElement>(
-      ['button', 'select', 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])', '.text-link'].map((control) => `${within} ${control}`).join(', '),
+      ['button:not(.ds-runway-bar)', 'select', 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])', '.text-link'].map((control) => `${within} ${control}`).join(', '),
     );
     return Array.from(controls)
       .map((el) => ({ el, box: el.getBoundingClientRect() }))

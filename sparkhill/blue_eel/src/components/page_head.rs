@@ -52,6 +52,10 @@ pub const PRIVACY: Head = Head {
     title: "Privacy · Blue Eel",
     description: "What Blue Eel keeps about learners and the adults around them, where it is kept, for how long, and what sharing with an expert sends.",
 };
+pub const MONEY: Head = Head {
+    title: "Where the money goes · Blue Eel",
+    description: "Blue Eel is free and stays free, with no ads. What it costs to run, who pays for it today, and why paying is never needed.",
+};
 pub const SETTINGS: Head = Head {
     title: "Practice settings · Blue Eel",
     description: "Choose who is practicing on this device, which letters or words they practice and the technique, kept on this device only.",
@@ -149,7 +153,7 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 28] = [
+    const ALL: [Head; 29] = [
         DATA,
         PERSONAS,
         MY_CLASS,
@@ -175,6 +179,7 @@ mod tests {
         EXPERTS,
         HELP,
         PRIVACY,
+        MONEY,
         JOIN,
         GROWN_UPS,
         NOT_FOUND,

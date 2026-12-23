@@ -262,6 +262,11 @@ rsx! {
 note_answer(status, health_header, &error_body);
 ```
 
+An app whose router has the money page passes `on_money: move |()| { nav.push(..); }`,
+so the link doesn't reload the app and lose a sign-in kept in memory. An app
+that doesn't link `base.css` copies `css/health.css` and sets the tokens it
+uses, as Blue Eel's classic look does (`sparkhill/blue_eel/src/health.rs`).
+
 It reads `/health.json` from the app's own origin once, without cookies,
 and stores nothing. `note_answer` turns it red at once when an answer says
 `x-jimhillr-health: critical` or is the host's daily limit error. An API

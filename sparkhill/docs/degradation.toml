@@ -1,0 +1,95 @@
+# What each of Blue Eel's features does when its free hosting runs short
+# (design_system decision 0004 point 5, design_system/docs/degradation.md
+# DEG-101 to DEG-110). `essential` never slows, `standard` is rate-limited
+# in shed mode, `optional` slows in conserve mode and stops in shed mode.
+# Every route in docs/api.toml, and the experts' and schools' routes the API
+# Worker's README lists, belongs to exactly one feature; a route that saves
+# someone's own work or protects a learner is essential, reads and all.
+#
+# The API Worker doesn't act on this yet: its limits come with
+# design_system/issues/runway-bar-phase-6-server-throttle.md, and the audit's
+# check of this file with runway-bar-phase-5-degradation-check.md.
+
+[[feature]]
+name = "Tracing practice"
+class = "essential"
+routes = []
+conserve = "Nothing changes: it runs on the device, with no request once the page has loaded."
+shed = "Nothing changes."
+
+[[feature]]
+name = "Help, Privacy and Where the money goes"
+class = "essential"
+routes = []
+conserve = "Nothing changes: the pages ship with the app."
+shed = "Nothing changes."
+
+[[feature]]
+name = "Signing in"
+class = "essential"
+routes = ["/api/me"]
+conserve = "Nothing changes."
+shed = "Nothing changes."
+
+[[feature]]
+name = "A guardian's learners and their data: see, correct, export, pause and delete"
+class = "essential"
+routes = ["/api/guardian"]
+conserve = "Nothing changes."
+shed = "Nothing changes."
+
+[[feature]]
+name = "Learner sessions, and saving each finished tracing during one"
+class = "essential"
+routes = ["/api/learner/session"]
+conserve = "Nothing changes."
+shed = "Nothing changes."
+
+[[feature]]
+name = "Sharing a learner's practice, and stopping a share"
+class = "essential"
+routes = ["/api/grants"]
+conserve = "Nothing changes."
+shed = "Nothing changes."
+
+[[feature]]
+name = "Programs and schools, an educator's or guardian's own work"
+class = "essential"
+routes = ["/api/programs", "/api/schools"]
+conserve = "Nothing changes."
+shed = "Nothing changes."
+
+[[feature]]
+name = "An expert's notes, tracings and answers, their own work"
+class = "essential"
+routes = ["/api/feedback", "/api/tracings", "/api/questions"]
+conserve = "Nothing changes."
+shed = "Nothing changes."
+
+[[feature]]
+name = "Asking to join as an expert"
+class = "standard"
+routes = ["/api/access/request"]
+conserve = "Nothing changes."
+shed = "Limited to a few requests a minute; past that, Blue Eel says it is busy and when to try again."
+
+[[feature]]
+name = "The admin's People and access, Flags and Personas"
+class = "standard"
+routes = ["/api/access", "/api/flags", "/api/personas"]
+conserve = "Nothing changes."
+shed = "Limited to a few requests a minute; past that, the page says when to try again."
+
+[[feature]]
+name = "Trying a feature early (the account's own flags)"
+class = "optional"
+routes = ["/v1/flags"]
+conserve = "Read once a visit."
+shed = "Not read: everyone gets the usual features."
+
+[[feature]]
+name = "The experts' Start here progress and What is new counts"
+class = "optional"
+routes = ["/api/start", "/api/whats-new"]
+conserve = "Read once a visit."
+shed = "Not read: the pages show without counts, and notes, tracings and answers still save."

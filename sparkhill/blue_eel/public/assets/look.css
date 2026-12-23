@@ -20,8 +20,8 @@
   font-family: var(--ds-font-body) !important;
 }
 
-/* The header keeps its fixed 56 px height, which the practice page's
- * height in index.html counts on. */
+/* The header keeps its fixed height, which the practice page's height in
+ * app.css counts on. */
 :root[data-blueeel-look] .app-header {
   background-color: var(--ds-color-hero) !important;
   color: var(--ds-color-on-hero);
@@ -50,7 +50,7 @@
 }
 
 /* Focus rings from the design system, on every control. */
-:root[data-blueeel-look] .shell :is(a, button, input, select, [tabindex]):focus-visible {
+:root[data-blueeel-look] .shell :is(a, button:not(.ds-runway-bar), input, select, [tabindex]):focus-visible {
   outline: var(--ds-focus-width) solid var(--ds-color-focus) !important;
   outline-offset: var(--ds-focus-offset) !important;
 }

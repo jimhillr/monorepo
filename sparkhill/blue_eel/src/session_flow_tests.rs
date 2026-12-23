@@ -303,6 +303,8 @@ fn a_reload_during_a_session_stays_locked() {
     let html = screen.html();
     assert_has(&html, &[">Robin</span>", "10 minutes left"]);
     assert!(!html.contains("href=\"/settings\""));
+    // Nor the runway bar, whose explainer is for grown-ups (health.rs).
+    assert!(!html.contains("ds-runway") && !html.contains("data-runway"));
     // Grown-up asks Auth0 for the password again.
     screen.click("Grown-up");
     assert!(screen.ran(&session::sign_in_js("/")));

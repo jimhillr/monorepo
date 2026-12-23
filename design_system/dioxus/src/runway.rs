@@ -49,11 +49,20 @@ pub fn note_answer(status: u16, health: Option<&str>, body: &str) {
 /// page starts with, if the build has one; without it the strip is neutral
 /// until `/health.json` arrives.
 ///
+/// `on_money` opens the money page inside the app, for an app whose router
+/// has it: without it the link loads the page afresh, which loses anything
+/// the app keeps only in memory, such as a sign-in. The explainer closes
+/// first. A press with Ctrl, Cmd or Shift stays the browser's own.
+///
 /// Escape, a second press or **Close** closes the explainer. It opens on
 /// its own only when the host's daily limit is hit, since parts of the page
 /// then stop loading.
 #[component]
-pub fn RunwayBar(support: Support, #[props(default)] report: HealthReport) -> Element {
+pub fn RunwayBar(
+    support: Support,
+    #[props(default)] report: HealthReport,
+    on_money: Option<EventHandler<()>>,
+) -> Element {
     #[allow(unused_mut)] // only the browser sets it
     let mut report = use_signal(|| report);
     let mut open = use_signal(|| false);
@@ -113,7 +122,15 @@ pub fn RunwayBar(support: Support, #[props(default)] report: HealthReport) -> El
                 span { class: "ds-runway-label", {showing().label()} }
             }
             if open() {
-                Explainer { support, showing: showing(), on_close: move |()| close() }
+                Explainer {
+                    support,
+                    showing: showing(),
+                    on_close: move |()| close(),
+                    on_money: on_money.map(|go| EventHandler::new(move |()| {
+                        open.set(false);
+                        go.call(());
+                    })),
+                }
             }
         }
     }
@@ -122,7 +139,12 @@ pub fn RunwayBar(support: Support, #[props(default)] report: HealthReport) -> El
 /// What the colour means today, that the app is free, and where the money
 /// goes.
 #[component]
-fn Explainer(support: Support, showing: Showing, on_close: EventHandler<()>) -> Element {
+fn Explainer(
+    support: Support,
+    showing: Showing,
+    on_close: EventHandler<()>,
+    on_money: Option<EventHandler<()>>,
+) -> Element {
     let lead = showing.lead(&support.app);
     let promise = showing.promise(support.sponsor_url.is_some());
     rsx! {
@@ -132,7 +154,19 @@ fn Explainer(support: Support, showing: Showing, on_close: EventHandler<()>) -> 
                 p { {promise} }
             }
             ul { class: "ds-runway-links",
-                li { a { href: "{support.ledger_url}", {MONEY_LABEL} } }
+                li {
+                    a {
+                        href: "{support.ledger_url}",
+                        onclick: move |event| {
+                            // Ctrl, Cmd or Shift: a new tab or window.
+                            if let Some(go) = on_money.filter(|_| event.modifiers().is_empty()) {
+                                event.prevent_default();
+                                go.call(());
+                            }
+                        },
+                        {MONEY_LABEL}
+                    }
+                }
                 if let Some(url) = &support.sponsor_url {
                     li { a { href: "{url}", rel: "noopener", {SPONSOR_LABEL} } }
                 }
@@ -196,7 +230,12 @@ mod tests {
 
     fn bar(report: HealthReport) -> Screen {
         let support = Support::new("Bear Down");
-        Screen::new(RunwayBar, RunwayBarProps { support, report }, &[])
+        let props = RunwayBarProps {
+            support,
+            report,
+            on_money: None,
+        };
+        Screen::new(RunwayBar, props, &[])
     }
 
     #[test]
@@ -251,6 +290,27 @@ mod tests {
         screen.click("Bear Down health");
         screen.click("Close");
         assert!(!open(&screen), "Close");
+    }
+
+    /// The bar in an app whose router has the money page.
+    #[component]
+    fn WithRouter() -> Element {
+        let mut page = use_signal(|| "practice");
+        rsx! {
+            RunwayBar { support: Support::new("Bear Down"), on_money: move |()| page.set("money") }
+            main { "On {page}" }
+        }
+    }
+
+    #[test]
+    fn an_app_can_open_its_money_page_itself() {
+        let mut screen = Screen::new(WithRouter, (), &[]);
+        screen.click("Bear Down health");
+        assert_has(&screen.html(), &["On practice", r#"href="/money""#]);
+        screen.click("Where the money goes");
+        let html = screen.html();
+        assert_has(&html, &["On money"]);
+        assert!(!html.contains("ds-runway-note"), "closes first: {html}");
     }
 
     /// The bar with buttons that pass it an answer.

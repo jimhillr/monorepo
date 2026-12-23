@@ -58,6 +58,20 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
 
 ## Technical Details
 
+### Runway bar
+
+The strip across the top of the header is the shared `RunwayBar`
+([design_system 0004](../../design_system/docs/decisions/0004-runway-bar-and-graceful-degradation.md)),
+set up in `src/health.rs`: it asks only for `/health.json` on Blue Eel's
+own origin, stores nothing (`e2e/runway.spec.ts`), and is left out while a
+learner is in a session. It is gray until the build ships that file
+([phase 4](../../deploy/issues/runway-bar-phase-4-ship-health-json.md)). Its
+sheet, `public/assets/runway.css`, is a copy of
+`design_system/css/health.css`; a test fails when the two differ, so copy it
+again after changing the original. `/money` (`src/pages/money.rs`) says
+where the money goes. What each feature does when the free hosting runs
+short is in [`../docs/degradation.toml`](../docs/degradation.toml).
+
 ### Canvas
 
 The canvas component faithfully replicates blue.eel.education's `EelCanvas`:

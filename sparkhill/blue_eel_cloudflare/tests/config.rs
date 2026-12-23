@@ -299,9 +299,11 @@ fn pages_and_bundle_are_cached_by_web_305() {
         "/",
         "/index.html",
         "/version.json",
+        "/health.json",
         "/assets/manifest.webmanifest",
         "/assets/first-paint.js",
         "/assets/app.css",
+        "/assets/runway.css",
     ]
     .map(String::from)
     .to_vec();

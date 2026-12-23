@@ -6,6 +6,50 @@ body { margin: 0; }
    nothing into #main. */
 #first-paint { display: none; }
 #main:empty + #first-paint { display: block; }
+/* The header: a 56 px row, under the runway bar (src/health.rs) unless a
+   learner is in a session. The strip is 4 px with a 2 px light line under
+   it, so its color stands out from the teal (3:1), and the row's 44 px
+   controls start 12 px down, clear of what a press on the strip hits
+   (design_system/docs/degradation.md). People who ask for more contrast get
+   a full-size strip with its words. */
+.shell { --header-height: 56px; --runway-height: 6px; --runway-target: 44px; }
+.shell[data-runway] { --header-height: calc(56px + var(--runway-height)); }
+@media (prefers-contrast: more), (forced-colors: active) {
+  .shell { --runway-height: calc(var(--runway-target) + 2px); }
+}
+.app-header .ds-runway {
+  --ds-target-min: var(--runway-target);
+  background: var(--ds-color-bg);
+  height: var(--runway-height);
+}
+/* A 44 px tall pill needs the wider ends to not read as a circle. */
+.app-header .ds-runway-close { padding-inline: 20px; }
+/* The strip's tokens in the classic look, which links none of the design
+   system's sheets: the light values of Blue Eel's own theme
+   (design/theme.css; src/health.rs checks they match). */
+:root:not([data-blueeel-look]) .ds-runway {
+  --ds-health-good: #2b8a3e; /* ds-allow-raw-colour: design/theme.css's own value */
+  --ds-health-watch: #c26a00; /* ds-allow-raw-colour: as above */
+  --ds-health-critical: #d02b20; /* ds-allow-raw-colour: as above */
+  --ds-health-unknown: #6f7782; /* ds-allow-raw-colour: as above */
+  --ds-color-bg: #f9f9f9; /* ds-allow-raw-colour: as above */
+  --ds-color-surface-raised: #ffffff; /* ds-allow-raw-colour: as above */
+  --ds-color-text: #072a40; /* ds-allow-raw-colour: as above */
+  --ds-color-border-strong: #7a8d9c; /* ds-allow-raw-colour: as above */
+  --ds-color-link: #0e7a80; /* ds-allow-raw-colour: as above */
+  --ds-color-focus: #072a40; /* ds-allow-raw-colour: as above */
+  --ds-border-width: 1px;
+  --ds-focus-width: 2px;
+  --ds-radius-sm: 8px;
+  --ds-radius-pill: 999px;
+  --ds-shadow-3: 0 12px 32px rgb(15 40 60 / 0.1); /* ds-allow-raw-colour: as above */
+  --ds-text-sm: 0.8rem;
+  --ds-weight-strong: 500;
+  --ds-space-1: 0.25rem;
+  --ds-space-2: 0.5rem;
+  --ds-space-3: 0.75rem;
+  --ds-space-4: 1rem;
+}
 /* Blue Eel's letters fonts, one per letter set, built from the letter
    files (src/font.rs). The browser fetches one only when the font and
    letters modes (src/modes.rs) put it in use, and draws anything but
@@ -55,17 +99,17 @@ body { margin: 0; }
   .shell-body { display: flex; align-items: flex-start; }
   .rail {
     display: flex; flex-direction: column; flex: none; width: 260px;
-    position: sticky; top: 0; height: calc(100vh - 56px); overflow-y: auto;
+    position: sticky; top: 0; height: calc(100vh - var(--header-height)); overflow-y: auto;
     background: #F9F7F0; border-right: 1px solid #E2DDD0; box-sizing: border-box; padding: 8px 0; /* ds-allow-raw-colour: the classic look's rail, moved unchanged from index.html */
   }
   .app-main { flex: 1; min-width: 0; }
 }
-/* The practice page fills the screen below the 56 px header and
-   main's 16 px padding, so it never scrolls (dvh: the space a phone's
+/* The practice page fills the screen below the header and main's 16 px
+   padding on each side, so it never scrolls (dvh: the space a phone's
    toolbars leave; vh where dvh isn't known). */
 .practice {
   display: flex; flex-direction: column; max-width: 800px; margin: 0 auto;
-  height: calc(100vh - 88px); height: calc(100dvh - 88px);
+  height: calc(100vh - var(--header-height) - 32px); height: calc(100dvh - var(--header-height) - 32px);
 }
 .practice-card { border-radius: 8px 8px 0 0; }
 .practice-canvas { flex: 1; min-height: 0; min-width: 0; width: 100%; border-radius: 0 0 8px 8px; }
@@ -92,7 +136,7 @@ body { margin: 0; }
    design system's touch size (--ds-target-min on a touch screen), on
    every screen, so a learner on a laptop's touch screen gets it too.
    Inline styles set padding, never a height, so this holds. */
-.shell :is(button, select, textarea, input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"])) {
+.shell :is(button:not(.ds-runway-bar), select, textarea, input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"])) {
   min-height: 44px;
   box-sizing: border-box;
 }

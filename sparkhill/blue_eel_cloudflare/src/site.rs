@@ -16,7 +16,7 @@ pub const ORIGIN: &str = "https://blue-eel.jimhillr.com";
 /// `<route>.html` (tests/config.rs checks this matches `../blue_eel`'s
 /// router), with whether it belongs in the sitemap. The congratulations
 /// screen is reached only by finishing a level, so it isn't listed.
-pub const ROUTES: [(&str, bool); 28] = [
+pub const ROUTES: [(&str, bool); 29] = [
     ("letter", true),
     ("word", true),
     ("capital", true),
@@ -48,6 +48,8 @@ pub const ROUTES: [(&str, bool); 28] = [
     // The user guide, compiled into the app (../blue_eel/src/pages/help.rs).
     ("help", true),
     ("privacy", true),
+    // Where the money goes, which the runway bar links (../blue_eel/src/health.rs).
+    ("money", true),
 ];
 
 /// Crawlers that collect training data, blocked by WEB-206 ("Agents yes,
@@ -78,8 +80,7 @@ pub fn robots() -> String {
 }
 
 /// `sitemap.xml`: the home page, the practice pages, what an account adds,
-/// the help page and the privacy page, each with
-/// `lastmod`, the date (`YYYY-MM-DD`) of the commit being deployed.
+/// the help, privacy and money pages, each with `lastmod`, the date (`YYYY-MM-DD`) of the commit being deployed.
 #[must_use]
 pub fn sitemap(lastmod: &str) -> String {
     let mut out = String::from(
@@ -254,9 +255,10 @@ mod tests {
     #[test]
     fn sitemap_lists_home_practice_and_public_pages_only() {
         let sitemap = sitemap("2026-12-08");
-        assert_eq!(sitemap.matches("<url>").count(), 7);
+        assert_eq!(sitemap.matches("<url>").count(), 8);
         assert!(sitemap.contains("/help</loc>"));
         assert!(sitemap.contains("/grown-ups</loc>"));
+        assert!(sitemap.contains("/money</loc>"));
         assert!(
             sitemap
                 .contains("<loc>https://blue-eel.jimhillr.com/</loc><lastmod>2026-12-08</lastmod>")

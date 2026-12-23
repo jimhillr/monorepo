@@ -1,0 +1,127 @@
+/* The runway bar (design_system decision 0004, docs/degradation.md): a
+ * 4-pixel strip across the top of the app header that opens a short
+ * explainer. Markup: RunwayBar in Dioxus, or design_system_health's bar_html
+ * with no JavaScript. render puts this after css/icons.css in dist/base.css.
+ * Use only --ds- tokens here. Nothing in it moves or animates. */
+
+.ds-runway {
+  --ds-runway-color: var(--ds-health-unknown);
+  position: relative;
+}
+.ds-runway[data-level="good"] { --ds-runway-color: var(--ds-health-good); }
+.ds-runway[data-level="watch"] { --ds-runway-color: var(--ds-health-watch); }
+.ds-runway[data-level="critical"] { --ds-runway-color: var(--ds-health-critical); }
+
+/* The strip is a border, so it stays when Windows high contrast drops
+ * backgrounds. */
+.ds-runway .ds-runway-bar {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-top: 4px solid var(--ds-runway-color);
+  color: var(--ds-color-text);
+  cursor: pointer;
+  display: block;
+  height: 4px;
+  list-style: none;
+  min-height: 0;
+  outline: none;
+  padding: 0;
+  position: relative;
+  width: 100%;
+}
+.ds-runway .ds-runway-bar::-webkit-details-marker { display: none; }
+
+/* What a finger or pointer can hit: 12 pixels from the top. Keep the
+ * header's own controls below it. */
+.ds-runway .ds-runway-bar::after {
+  content: "";
+  height: 12px;
+  inset: -4px 0 auto;
+  position: absolute;
+}
+.ds-runway .ds-runway-bar:focus-visible::after {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: calc(-1 * var(--ds-focus-width));
+}
+.ds-runway-label { display: none; }
+
+.ds-runway-note {
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-sm);
+  box-shadow: var(--ds-shadow-3);
+  color: var(--ds-color-text);
+  font-size: var(--ds-text-sm);
+  left: var(--ds-space-3);
+  margin: 0 auto;
+  max-width: 44ch;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  position: absolute;
+  right: var(--ds-space-3);
+  text-align: start;
+  top: calc(100% + var(--ds-space-3));
+  z-index: 45;
+}
+.ds-runway-note p { margin: 0 0 var(--ds-space-2); }
+.ds-runway-links {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1) var(--ds-space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ds-runway-links a {
+  align-items: center;
+  color: var(--ds-color-link);
+  display: inline-flex;
+  min-height: max(var(--ds-target-min), 24px);
+}
+.ds-runway-close {
+  background: transparent;
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-text);
+  cursor: pointer;
+  min-height: max(var(--ds-target-min), 24px);
+  padding: 0 var(--ds-space-3);
+}
+
+/* Accessible mode: 6 pixels, the level in words, and a full-size target. */
+[data-a11y="on"] .ds-runway .ds-runway-bar {
+  border-top-width: 6px;
+  height: auto;
+  min-height: var(--ds-target-min);
+  padding: 0 var(--ds-space-4);
+  text-align: start;
+}
+[data-a11y="on"] .ds-runway .ds-runway-bar::after { height: auto; inset: 0; }
+[data-a11y="on"] .ds-runway-label {
+  display: inline-block;
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-strong);
+  line-height: calc(var(--ds-target-min) - 6px);
+}
+[data-a11y="on"] .ds-runway-note { top: 100%; }
+
+/* The same for people whose device asks for more contrast, or shows its own
+ * colors, which drop the strip's. */
+@media (prefers-contrast: more), (forced-colors: active) {
+  :root:not([data-a11y="off"]) .ds-runway .ds-runway-bar {
+    border-top-width: 6px;
+    height: auto;
+    min-height: max(var(--ds-target-min), 24px);
+    padding: 0 var(--ds-space-4);
+    text-align: start;
+  }
+  :root:not([data-a11y="off"]) .ds-runway .ds-runway-bar::after { height: auto; inset: 0; }
+  :root:not([data-a11y="off"]) .ds-runway-label {
+    display: inline-block;
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-strong);
+    line-height: calc(max(var(--ds-target-min), 24px) - 6px);
+  }
+  :root:not([data-a11y="off"]) .ds-runway-note { top: 100%; }
+}

@@ -6,6 +6,7 @@ pub mod help;
 pub mod home;
 pub mod join;
 pub mod letter;
+pub mod money;
 pub mod my_class;
 pub mod my_learners;
 pub mod not_found;

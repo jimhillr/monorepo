@@ -13,6 +13,7 @@ mod font;
 mod forget;
 mod grants;
 mod guardian_mode;
+mod health;
 mod learner_session;
 mod look;
 mod modes;
@@ -59,11 +60,13 @@ use experts::routes::{
     ContactSheets, Feedback, Flags, Lettering, PracticeLab, Questions, SetupLinks, SharedLearners,
     StartHere, Tracings,
 };
+use health::HealthBar;
 use pages::{
     capital::Capital, congratulations::Congratulations, data::Data, grown_ups::GrownUps,
-    help::Help, home::Home, join::Join, letter::Letter, my_class::MyClass, my_learners::MyLearners,
-    not_found::NotFound, personas::Personas, practice_settings::PracticeSettings, privacy::Privacy,
-    sharing::Sharing, sign_in::SignIn, start_session::StartSession, welcome::Welcome, word::Word,
+    help::Help, home::Home, join::Join, letter::Letter, money::Money, my_class::MyClass,
+    my_learners::MyLearners, not_found::NotFound, personas::Personas,
+    practice_settings::PracticeSettings, privacy::Privacy, sharing::Sharing, sign_in::SignIn,
+    start_session::StartSession, welcome::Welcome, word::Word,
 };
 use settings::Settings;
 use std::rc::Rc;
@@ -178,6 +181,10 @@ mod routes {
         /// What Blue Eel keeps (sparkhill decision 0006 item 6).
         #[route("/privacy")]
         Privacy {},
+        /// Where the money goes, which the runway bar's explainer opens
+        /// (`health.rs`).
+        #[route("/money")]
+        Money {},
         /// Any other address, such as a mistyped link.
         #[route("/:..segments")]
         NotFound { segments: Vec<String> },
@@ -361,6 +368,9 @@ fn Shell() -> Element {
     rsx! {
         div {
             class: if letters_font.is_some() { "shell letters-font" } else { "shell" },
+            // A learner in a session has no strip, so the header is
+            // shorter (app.css).
+            "data-runway": if locked { None } else { Some("on") },
             style: "font-family: {shell_font(letters_font)}; min-height: 100vh; background-color: #f9f9f9;",
 
             // The first stop for Tab: on a wide screen the rail's links come
@@ -381,41 +391,52 @@ fn Shell() -> Element {
 
             header {
                 class: "app-header",
-                // One fixed height, which the practice page's height in
-                // index.html counts on.
-                style: "background-color: #178CA4; padding: 0 12px; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 8px;",
-                // The menu button opens the left bar as a drawer on narrow
-                // screens; index.html hides it where the rail shows. A
-                // learner has no left bar (decision 0007 item 5).
-                if !locked { button {
-                    r#type: "button",
-                    aria_label: "Menu",
-                    aria_expanded: "{menu_open}",
-                    class: "header-button menu-button",
-                    style: HEADER_BUTTON,
-                    onmounted: move |e| menu_button.set(Some(e.data())),
-                    onclick: move |_| menu_open.toggle(),
-                    Icon { name: IconName::Menu }
-                } }
-                if locked {
-                    span { class: "brand brand-learner", style: "color: white; font-size: 1.4rem; font-weight: 700; white-space: nowrap;", "Blue Eel" }
-                } else {
-                    Link {
-                        to: Route::Home {},
-                        class: "brand",
-                        style: "color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700;",
-                        "Blue Eel"
-                    }
+                style: "background-color: #178CA4;",
+                // How Blue Eel is doing (src/health.rs), across the top of
+                // the screen. Not for a learner in a session: the
+                // explainer and its link are for grown-ups, and a session
+                // has no way out of practice (decision 0007 item 5).
+                if !locked {
+                    HealthBar {}
                 }
-                div { style: "flex: 1;" }
-                LearnerHeader {}
-                ActorChip {
-                    actor: actor.clone(),
-                    open: open.clone(),
-                    on_pick: move |role: &'static str| {
-                        chosen_role.set(Some(role.to_string()));
-                        eval(&actor::save_role_js(role));
-                    },
+                div {
+                    class: "app-header-row",
+                    // One fixed height, which the practice page's height in
+                    // app.css counts on.
+                    style: "padding: 0 12px; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 8px;",
+                    // The menu button opens the left bar as a drawer on narrow
+                    // screens; index.html hides it where the rail shows. A
+                    // learner has no left bar (decision 0007 item 5).
+                    if !locked { button {
+                        r#type: "button",
+                        aria_label: "Menu",
+                        aria_expanded: "{menu_open}",
+                        class: "header-button menu-button",
+                        style: HEADER_BUTTON,
+                        onmounted: move |e| menu_button.set(Some(e.data())),
+                        onclick: move |_| menu_open.toggle(),
+                        Icon { name: IconName::Menu }
+                    } }
+                    if locked {
+                        span { class: "brand brand-learner", style: "color: white; font-size: 1.4rem; font-weight: 700; white-space: nowrap;", "Blue Eel" }
+                    } else {
+                        Link {
+                            to: Route::Home {},
+                            class: "brand",
+                            style: "color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700;",
+                            "Blue Eel"
+                        }
+                    }
+                    div { style: "flex: 1;" }
+                    LearnerHeader {}
+                    ActorChip {
+                        actor: actor.clone(),
+                        open: open.clone(),
+                        on_pick: move |role: &'static str| {
+                            chosen_role.set(Some(role.to_string()));
+                            eval(&actor::save_role_js(role));
+                        },
+                    }
                 }
             }
 
@@ -535,6 +556,7 @@ mod tests {
             ("/join", Route::Join {}),
             ("/shared-learners", Route::SharedLearners {}),
             ("/practice-lab", Route::PracticeLab {}),
+            ("/money", Route::Money {}),
         ] {
             assert_eq!(address.parse::<Route>().ok(), Some(route));
         }

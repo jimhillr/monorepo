@@ -159,7 +159,15 @@
 /privacy
   Cache-Control: public, max-age=0, must-revalidate
 
+/money
+  Cache-Control: public, max-age=0, must-revalidate
+
 /version.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+# The runway bar's health file (../blue_eel/src/health.rs), once each build
+# ships one (../../deploy/issues/runway-bar-phase-4-ship-health-json.md).
+/health.json
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/manifest.webmanifest
@@ -169,6 +177,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/app.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/runway.css
   Cache-Control: public, max-age=0, must-revalidate
 
 # Same names, new contents when a lettering version changes the font, so a
