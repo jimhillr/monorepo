@@ -102,8 +102,10 @@ changes the API Worker):
    [Start here](blue-eel-expert-start-here.md): counts of new questions,
    answers and notes, and one page that walks a new expert through it.
 4. [Outcomes reach the work](blue-eel-expert-outcomes-reach-the-work.md):
-   counts to pane and evals, and the admin's outcomes to a thread,
-   while the experts' words stay in Blue Eel. Has a question for Jim.
+   counts to pane and evals, and agents read notes, answers and
+   outcomes through the shared agent read API with a 1-hour grant the
+   admin approves ([feedback decision 0001](../../feedback/docs/decisions/0001-two-kinds-of-feedback-and-the-agent-read-api.md)).
+   The words stay stored in Blue Eel.
 5. Later, [on the feedback platform](blue-eel-expert-feedback-on-the-platform.md):
    the same pieces move into the shared `feedback` crates as the plan's
    app manager role, so other products can have expert reviewers.

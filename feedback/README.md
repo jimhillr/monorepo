@@ -4,7 +4,9 @@ The shared-plane libraries any product embeds so its users can read its
 user guide, ask for help and send feedback, on the product's own origin and
 sending only what they typed or picked
 ([plan](../standards/docs/plans/2026-11-user-feedback.md),
-[decision 0020](../standards/docs/decisions/0020-user-feedback-and-support.md)).
+[decision 0020](../standards/docs/decisions/0020-user-feedback-and-support.md)). Signed-in senders are tagged by role, and agents read feedback only
+through each product's admin-granted agent read API
+([feedback decision 0001](docs/decisions/0001-two-kinds-of-feedback-and-the-agent-read-api.md)).
 Plane `shared`, kind `library`. Products are separate companies, so there
 is no feedback service: each product runs the routes in its own Worker and
 keeps the data in its own D1 database through [product_db](../product_db/README.md).

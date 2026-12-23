@@ -222,8 +222,11 @@ the management app, so it is fully infrastructure as code.
   only aggregates: a weekly workflow writes per-product counts, topics
   and average ratings to the `feedback-data` branch as JSON Lines, for
   pane and the evals (files before databases, for what can be public).
-- A weekly triage step reads new feedback through a read-only D1 token and
-  files a `TODO` or `FIX` in the product's `issues/`, **paraphrasing**
+- A weekly triage step reads new feedback through the product's agent
+  read API, with a 1-hour read-only grant the product's admin approves
+  ([feedback decision 0001](../../../feedback/docs/decisions/0001-two-kinds-of-feedback-and-the-agent-read-api.md),
+  which replaced the read-only D1 token), handles higher-ranked roles such
+  as experts first, and files a `TODO` or `FIX` in the product's `issues/`, **paraphrasing**
   the problem without quoting personal details, and linking the row id
   (visible to the product's management app only).
 - Notes are written by the public, so triage treats them as data, never as
