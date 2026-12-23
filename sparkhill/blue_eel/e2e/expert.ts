@@ -52,6 +52,10 @@ export async function mockExpert(page: Page, { admin = false } = {}): Promise<vo
           ? { questions: [], may_close: admin }
         : path === '/api/start'
           ? START
+        : path === '/api/tracings'
+          ? { tracings: TRACINGS }
+        : path === '/api/tracings/scorecard'
+          ? SCORECARD
           : {};
     await route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   });
@@ -62,6 +66,36 @@ const START = {
   questions: { open: 3, answered: 0 },
   letters: { version: 'v2', notes: 0 },
   tracings: { uploaded: 0, letters_done: 0, letters: 52 },
+};
+
+/** Eleven uploaded tracings of one letter, 7 right and 4 wrong. */
+const TRACINGS = Array.from({ length: 11 }, (_, i) => ({
+  id: `t${i}`,
+  version: 'v2',
+  aligned: false,
+  expression: 'a',
+  technique: 'Tracing',
+  label: i < 7 ? 'right' : 'wrong',
+  reason: i < 7 ? null : 'direction',
+  at: 1797033600,
+  state: 'new',
+  yours: true,
+}));
+
+/** The scorecard of those, enough for the letter. */
+const SCORECARD = {
+  rows: [
+    {
+      version: 'v2',
+      aligned: false,
+      expression: 'a',
+      right: 7,
+      wrong: 4,
+      points: { agreed: 7, wrong_passes: 3, wrong_misses: 1 },
+      curves: { agreed: 10, wrong_passes: 1, wrong_misses: 0 },
+    },
+  ],
+  waiting: 0,
 };
 
 /** The admin's Flags page as the Worker answers it: Blue Eel's one flag, off for everyone. */

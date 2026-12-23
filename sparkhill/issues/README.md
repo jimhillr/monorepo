@@ -95,8 +95,8 @@ changes the API Worker):
 3. **Start here**, one page that walks a new expert through it (SPRK-026;
    done 2026-12-23), then **What's new**: counts of new
    questions, answers and notes (SPRK-030; done 2026-12-23). Beside them,
-   [uploaded tracings reach the scorecard](blue-eel-uploaded-tracings-reach-the-scorecard.md),
-   which doesn't count them today.
+   the scorecard on **Tracings** counts the uploads (SPRK-031; done
+   2026-12-23).
 4. [Outcomes reach the work](blue-eel-expert-outcomes-reach-the-work.md):
    counts to pane and evals, and agents read notes, answers and
    outcomes through the shared agent read API with a 1-hour grant the

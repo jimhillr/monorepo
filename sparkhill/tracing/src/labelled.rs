@@ -3,10 +3,11 @@
 //! plan, `docs/plans/2026-12-tracing-accuracy.md`).
 //!
 //! In the `compare` mode the experts' panel offers "Save this tracing",
-//! which downloads one small JSON file to the device. Nothing is uploaded:
-//! the expert hands the files to Jim, and they are committed, one batch a
-//! file, as JSON Lines in `tracing/tracings/` (its README has the format and
-//! whose tracings may be added). The tracing scorecard reads them.
+//! which downloads one small JSON file to the device. The expert uploads
+//! the files on **Tracings**; they stay in Blue Eel's database, where
+//! `agreement.rs` scores them. Files handed over on purpose are JSON Lines
+//! in `tracing/tracings/` (its README has the format and whose tracings may
+//! be added), which the tracing scorecard reads.
 //!
 //! A file holds the expression, the technique, the label, the canvas
 //! recording (guide lines and points, each with its time in ms), the app's

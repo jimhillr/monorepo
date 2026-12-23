@@ -801,6 +801,41 @@
   overflow-x: auto;
 }
 
+/* The scorecard (src/experts/tracings/scorecard.rs). */
+.tracings-scorecard {
+  margin-bottom: var(--ds-space-6);
+}
+
+.tracings-scorecard > p,
+.tracings-scorecard > ul {
+  max-width: 44rem;
+}
+
+.tracings-scorecard > ul {
+  margin: var(--ds-space-3) 0;
+  padding-left: var(--ds-space-5);
+}
+
+.tracings-scorecard h3 {
+  margin-top: var(--ds-space-5);
+}
+
+.scorecard-table {
+  margin-top: var(--ds-space-3);
+}
+
+.scorecard-table thead th {
+  vertical-align: bottom;
+}
+
+.scorecard-table td {
+  white-space: nowrap;
+}
+
+.scorecard-all > * {
+  font-weight: var(--ds-weight-strong);
+}
+
 /* The Practice lab (src/experts/lab.rs): the experts' modes. */
 .lab {
   max-width: 44rem;

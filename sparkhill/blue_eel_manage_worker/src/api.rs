@@ -20,7 +20,7 @@ use crate::grants::wire as grants;
 use crate::guardians::wire as guardian;
 use crate::programs::wire as programs;
 use crate::sessions::wire as session;
-use crate::{asks, questions, start, tracings, whats_new};
+use crate::{asks, questions, scorecard, start, tracings, whats_new};
 
 /// The prefix the Worker runs for (`run_worker_first` in `wrangler.toml`).
 /// Every other path is a static asset that never reaches the Worker.
@@ -98,6 +98,10 @@ pub enum Route {
     /// tracings (management app phase 5), for the admin and the experts
     /// (`tune`).
     Tracings,
+    /// `GET` [`scorecard::wire::PATH`]: how often each tracing check agrees
+    /// with the uploaded tracings' labels, for the admin and the experts
+    /// (`tune`), counts only.
+    Scorecard,
     /// `GET` [`start::wire::PATH`]: how far the signed-in expert has got
     /// with what Blue Eel needs from them (expert feedback phase 3), for
     /// the admin and the experts (`tune`), each their own counts only.
@@ -169,6 +173,7 @@ impl Route {
                 | Route::Feedback
                 | Route::Questions
                 | Route::Tracings
+                | Route::Scorecard
                 | Route::Start
                 | Route::WhatsNew
                 | Route::Guardian
@@ -190,6 +195,7 @@ impl Route {
                 | Route::Feedback
                 | Route::Questions
                 | Route::Tracings
+                | Route::Scorecard
                 | Route::Start
                 | Route::WhatsNew
                 | Route::Guardian
@@ -240,6 +246,7 @@ pub fn route(method: &str, path: &str) -> Route {
         feedback::wire::PATH if read_or_write => Route::Feedback,
         questions::wire::PATH if read_or_write => Route::Questions,
         tracings::wire::PATH if read_or_write => Route::Tracings,
+        scorecard::wire::PATH if read => Route::Scorecard,
         start::wire::PATH if read => Route::Start,
         whats_new::wire::PATH if read_or_write => Route::WhatsNew,
         crate::flags::FLAGS_PATH if read_or_write => Route::Flags,
@@ -251,6 +258,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | feedback::wire::PATH
         | questions::wire::PATH
         | tracings::wire::PATH
+        | scorecard::wire::PATH
         | start::wire::PATH
         | whats_new::wire::PATH
         | session::SESSION_PATH
@@ -279,6 +287,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | feedback::wire::PATH
         | questions::wire::PATH
         | tracings::wire::PATH
+        | scorecard::wire::PATH
         | start::wire::PATH
         | whats_new::wire::PATH
         | guardian::GUARDIAN_PATH
@@ -341,6 +350,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Feedback
         | Route::Questions
         | Route::Tracings
+        | Route::Scorecard
         | Route::Start
         | Route::WhatsNew => {}
     }
@@ -369,6 +379,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         Route::Feedback => notes_for(&user, access, notes, call).await,
         Route::Questions => questions_for(&user, access, notes, call).await,
         Route::Tracings => tracings_for(&user, access, notes, call).await,
+        Route::Scorecard => scorecard_for(&user, access, notes).await,
         Route::Start => start_for(&user, access, notes).await,
         Route::WhatsNew => news_for(&user, access, notes, call).await,
         Route::Health
@@ -446,6 +457,21 @@ async fn tracings_for<S: AccessStore, D: FeedbackDb>(
         return ApiResponse::error(503, "the tracings could not be read; try again in a minute");
     };
     tracings::handle(db, &user.sub, call.method, call.body, call.now).await
+}
+
+/// The scorecard route for an appointed `user`: a 403 for anyone else.
+async fn scorecard_for<S: AccessStore, D: FeedbackDb>(
+    user: &User,
+    access: &Access<S>,
+    db: Option<&D>,
+) -> ApiResponse {
+    if !permissions(access, &user.sub).await.tune {
+        return ApiResponse::error(403, NOT_APPOINTED);
+    }
+    let Some(db) = db else {
+        return ApiResponse::error(503, scorecard::UNREADABLE);
+    };
+    scorecard::handle(db).await
 }
 
 /// The start route for an appointed `user`: a 403 for anyone else.
@@ -950,6 +976,28 @@ mod tests {
         assert_eq!(expired.status, 401);
         let no_db = ask(get(Route::Start), "auth0|expert", Some(&access));
         assert_eq!(no_db.status, 503);
+    }
+
+    #[test]
+    fn experts_and_the_admin_see_the_scorecard_and_nobody_else_does() {
+        let path = "/api/tracings/scorecard";
+        assert_eq!(route("GET", path), Route::Scorecard);
+        assert_eq!(route("POST", path), Route::WrongMethod);
+        assert_eq!(route("OPTIONS", path), Route::Preflight);
+        let scorecard = Route::Scorecard;
+        assert!(scorecard.needs_user() && scorecard.uses_db() && !scorecard.takes_body());
+        let access = with_expert();
+        let db = Sqlite::new();
+        let send = |user| {
+            let call = get(Route::Scorecard);
+            run(answer(call, user, Some(&access), Some(&db))).status
+        };
+        assert_eq!(send(Ok(user("auth0|expert"))), 200);
+        assert_eq!(send(Ok(user("auth0|owner"))), 200);
+        assert_eq!(send(Ok(user("auth0|parent"))), 403);
+        assert_eq!(send(Err(Rejection::Expired)), 401);
+        let unbound = ask(get(Route::Scorecard), "auth0|expert", Some(&access));
+        assert_eq!(unbound.status, 503);
     }
 
     #[test]

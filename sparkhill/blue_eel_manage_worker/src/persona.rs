@@ -104,12 +104,15 @@ pub const SAMPLE_TABLES: &[&str] = &[
 
 /// The tables left out of [`SAMPLE_TABLES`] on purpose: the day's mail
 /// count, and when each expert last opened a view, keyed by their own sub
-/// (a persona's is its sample account's, so it never meets a real row).
+/// (a persona's is its sample account's, so it never meets a real row), and
+/// what the checks said of each tracing, found only through the tracings a
+/// call may read (`crate::scorecard`).
 pub const OUTSIDE: &[&str] = &[
     "blue_eel_mail_days",
     "blue_eel_expert_opened",
     "blue_eel_class_letters",
     "blue_eel_class_picture_codes",
+    "blue_eel_tracing_scores",
 ];
 
 /// The SQL that adds `sample` to every table in [`SAMPLE_TABLES`], for the

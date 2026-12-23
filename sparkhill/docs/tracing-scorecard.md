@@ -47,4 +47,8 @@ they are added). A wrong pass is a tracing the experts call wrong
 that the check passed; a wrong miss is one they call right that it
 failed.
 
-No labelled tracings yet.
+The tracings experts upload aren't here. They stay in Blue Eel's
+database, and the experts' **Tracings** page counts how each check
+agrees with them ([how to read it](user/experts.md#how-to-read-the-scorecard)).
+
+No labelled tracings here yet.

@@ -1113,6 +1113,21 @@ warn_until = "2026-12-30"
 description = "The newest 1,000 of 1,500 uploaded tracings, without their files."
 
 [[eval]]
+id = "api-tracings-scorecard-under-load"
+requirement = "SPRK-031"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/tracings/scorecard"
+header = "Authorization: Bearer ${PERF_TOKEN_EXPERT}"
+rate = [20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "Counts over 1,500 uploaded tracings that today's checks have scored."
+
+[[eval]]
 id = "api-experts-page-under-load"
 requirement = "SPRK-015"
 stages = ["ci"]
@@ -1615,3 +1630,30 @@ stages = ["ci"]
 kind = "playwright"
 grep = "@eval:whats-new-counts-and-marks"
 description = "Against the real API Worker: the admin hears of an expert's new note on the page they land on; the expert finds the admin's answer and move counted in the left bar and marked in the lists; opening a view clears its count, a reload and a new sign-in keep the marks, and the database holds one row a view for each account."
+
+# SPRK-031: Experts and the admin see how often each tracing check agrees with the experts
+# (blue_eel/src/experts/tracings/scorecard.rs and blue_eel_manage_worker/src/scorecard.rs).
+
+[[eval]]
+id = "tracing-scorecard-only-experts-and-the-admin"
+requirement = "SPRK-031"
+stages = ["ci"]
+kind = "cargo"
+filter = "experts_and_the_admin_see_the_scorecard_and_nobody_else_does"
+description = "/api/tracings/scorecard answers an expert and the admin, and refuses anyone else with 403 before anything is read."
+
+[[eval]]
+id = "tracing-scorecard-checks-version"
+requirement = "SPRK-031"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_checks_version_is_current"
+description = "A change to what decides a verdict fails until the checks' version is raised, which is what scores the kept tracings again."
+
+[[eval]]
+id = "tracing-scorecard-counts-uploads"
+requirement = "SPRK-031"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:tracing-scorecard-counts-uploads"
+description = "Against the real API Worker: an expert uploads a labeled tracing and the scorecard counts it at once; tracings kept before it was built are scored on the next read, a letter with ten, some right and some wrong, has enough, and the database holds one score a tracing."

@@ -63,6 +63,7 @@ never the token or who asked.
 | `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters and on the practice, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
 | `GET`, `POST /api/questions` | `tune` (closing or reopening a question: `appoint`) | The questions Blue Eel asks its experts, [`src/questions.rs`](src/questions.rs): every question from `../docs/expert-questions.toml` with its answers, replies and outcome; `POST` answers, replies, or closes or reopens a question |
 | `GET /api/start` | `tune` | How far the caller has got with the experts' **Start here** page, [`src/start.rs`](src/start.rs): counts of their own answers to the open questions, notes at the newest lettering version and uploaded tracings, and of the letters with 10 or more. It writes nothing |
+| `GET /api/tracings/scorecard` | `tune` | How often each tracing check agrees with the experts' labels, [`src/scorecard.rs`](src/scorecard.rs): for each letter and lettering version, how many tracings, and each check's `agreed`, `wrong_passes` and `wrong_misses`. Counts only. It scores up to 25 tracings that today's checks haven't scored, and `waiting` says how many are left |
 | `GET`, `POST /api/whats-new` | `tune` | What came in since the caller last looked, [`src/whats_new.rs`](src/whats_new.rs): `{"questions":2,"feedback":1,"answers":3,"notes":1}`, the questions and notes with anything new, and of those the new answers and notes themselves (the admin's line); `POST {"opened":"questions"}` (or `"feedback"`) keeps that they opened that view and answers the same |
 | `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one, and the data rights ([`src/guardians/rights.rs`](src/guardians/rights.rs)): a learner's Data page, an export zip, correct, pause, resume, delete a learner or the account |
 | `GET`, `POST /api/programs` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator or a guardian | Programs ([`src/programs.rs`](src/programs.rs), sparkhill decision 0002 item 7): the programs this adult made and the learners whose program they may set (their own, and those shared with them by an educator grant with `programs`); `POST` makes, changes or removes a program, or sets or clears a learner's |
@@ -160,6 +161,16 @@ The experts' uploaded tracings (management app phase 5,
 A file is kept only if it is exactly `sparkhill_tracing`'s labeled
 format, at most 64 KB, with no other field and no text in its recording
 (`src/tracings/check.rs`); an upload takes at most 20 files.
+
+`migrations/0027_blue_eel_tracing_scores.sql` adds what the checks said
+([`src/scorecard/tables.rs`](src/scorecard/tables.rs)):
+
+- `blue_eel_tracing_scores`: for each uploaded tracing, whether `points`
+  and `curves` passed it and the version of the checks that said so
+  (`sparkhill_tracing::agreement::CHECKS`). An upload is scored in the
+  same transaction; when the checks change, reads of
+  `/api/tracings/scorecard` score the kept ones again, 25 at a time.
+  Deleting a tracing deletes its score.
 
 The routes are tested natively in `src/feedback/tests.rs` on SQLite (the
 engine D1 runs) with the same `product_db` statements, and

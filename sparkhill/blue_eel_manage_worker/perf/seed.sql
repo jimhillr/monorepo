@@ -39,6 +39,10 @@ INSERT INTO blue_eel_tracings
 SELECT 'tracing' || i, 'v2', i % 2, char(97 + i % 26), 'Tracing',
   CASE i % 3 WHEN 0 THEN 'wrong' ELSE 'right' END, CASE i % 3 WHEN 0 THEN 'order' END,
   hex(randomblob(1000)), 'test|expert', 1797033600 + i * 60, 'new' FROM n;
+-- Scored already, as a read finds them; the checks version is
+-- sparkhill_tracing::agreement::CHECKS, and a test keeps it current.
+INSERT INTO blue_eel_tracing_scores (tracing_id, checks, points, curves)
+SELECT id, 'd4f00bb5a532d542', 1, label = 'right' FROM blue_eel_tracings;
 
 -- Adults: a guardian, an educator, and 2,000 other families.
 INSERT INTO blue_eel_adults

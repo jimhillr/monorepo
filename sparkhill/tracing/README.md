@@ -77,6 +77,9 @@ nothing about how a page looks.
   (`src/check_mode.rs`).
 - `src/labelled.rs` and `tracings/`: the experts' labelled tracings
   ([README](tracings/README.md)).
+- `src/agreement.rs`: whether each check passes a labelled tracing, which
+  the API Worker keeps for each upload with `CHECKS`, the version of the
+  checks. Its test says when to raise that.
 - `src/modes.rs`: every mode Blue Eel declares (`DECLARED`), and
   `src/setup_link.rs`: the learner setup links the management app writes
   and Blue Eel reads

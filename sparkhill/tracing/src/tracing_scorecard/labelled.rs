@@ -85,10 +85,13 @@ pub fn render(tracings: &[LabelledTracing]) -> String {
          labelled right or wrong (`tracing/tracings/`, whose README says how\n\
          they are added). A wrong pass is a tracing the experts call wrong\n\
          that the check passed; a wrong miss is one they call right that it\n\
-         failed.\n\n",
+         failed.\n\n\
+         The tracings experts upload aren't here. They stay in Blue Eel's\n\
+         database, and the experts' **Tracings** page counts how each check\n\
+         agrees with them ([how to read it](user/experts.md#how-to-read-the-scorecard)).\n\n",
     );
     if tracings.is_empty() {
-        out.push_str("No labelled tracings yet.\n");
+        out.push_str("No labelled tracings here yet.\n");
         return out;
     }
     out.push_str("| Check | Tracings | Agrees | Wrong passes | Wrong misses | Disagrees on |\n");
@@ -166,7 +169,7 @@ mod tests {
 
     #[test]
     fn with_no_tracings_it_says_so() {
-        assert!(render(&[]).contains("No labelled tracings yet."));
+        assert!(render(&[]).contains("No labelled tracings here yet."));
     }
 
     #[test]

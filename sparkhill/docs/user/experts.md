@@ -225,7 +225,7 @@ reviewed before it reaches you.
 
 ## How to upload labeled tracings
 
-Your labeled tracings will show how often each of Blue Eel's checks agrees
+Your labeled tracings show how often each of Blue Eel's checks agrees
 with you, letter by letter. About 10 of each letter is enough: some
 drawn well, and some with a mistake on purpose (a stroke backwards,
 strokes in the wrong order, too small, too big, off the lines, or a
@@ -245,9 +245,28 @@ different shape).
 Upload only adults' tracings, with no names: your own, or another
 adult's who agreed. Never upload a child's tracing. The list shows every
 uploaded tracing with its letters, label and version. Tracings stay in
-the app and are never copied anywhere else. Blue Eel's published
-scorecard doesn't count them yet.
+the app and are never copied anywhere else.
 Others see the tracings you upload, but not that they are yours.
+
+### How to read the scorecard
+
+**How often each check agrees with you**, on the same page, counts every
+expert's tracings as soon as they are uploaded. Each version of the
+letters has its own table, with a row for each letter:
+
+- **Points** is the check learners have today. **Curves** is the new one,
+  which also judges stroke order and direction.
+- **Agrees** is how many tracings the check and the expert judged alike.
+- **Wrong passes** is how many the check passed that an expert labeled
+  wrong.
+- **Wrong misses** is how many it didn't pass that an expert labeled
+  right.
+- **Enough?** says what a letter still needs: 10 tracings, with some
+  labeled right and some wrong. The line above the table says how many of
+  the 52 letters have enough.
+
+If it says some tracings are waiting to be scored, reload the page in a
+minute.
 
 ## How to see a whole version at once
 

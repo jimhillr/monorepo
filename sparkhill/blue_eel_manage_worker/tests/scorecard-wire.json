@@ -1,0 +1,32 @@
+{
+  "rows": [
+    {
+      "version": "v1",
+      "aligned": true,
+      "expression": "cat",
+      "right": 1,
+      "wrong": 0,
+      "points": { "agreed": 1, "wrong_passes": 0, "wrong_misses": 0 },
+      "curves": { "agreed": 0, "wrong_passes": 0, "wrong_misses": 1 }
+    },
+    {
+      "version": "v2",
+      "aligned": false,
+      "expression": "a",
+      "right": 7,
+      "wrong": 4,
+      "points": { "agreed": 6, "wrong_passes": 3, "wrong_misses": 2 },
+      "curves": { "agreed": 10, "wrong_passes": 1, "wrong_misses": 0 }
+    },
+    {
+      "version": "v2",
+      "aligned": false,
+      "expression": "b",
+      "right": 1,
+      "wrong": 1,
+      "points": { "agreed": 1, "wrong_passes": 1, "wrong_misses": 0 },
+      "curves": { "agreed": 2, "wrong_passes": 0, "wrong_misses": 0 }
+    }
+  ],
+  "waiting": 0
+}

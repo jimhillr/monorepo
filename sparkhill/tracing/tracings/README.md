@@ -24,10 +24,10 @@ and those stay in Blue Eel's database.
    field ([user guide](../../docs/user/experts.md#how-to-upload-labeled-tracings)).
    Uploaded tracings stay in Blue Eel's database and are not copied here
    (Jim, 2026-12-15: "I don't think we need the tracing data in the
-   repo"). So the
-   scorecard doesn't count them yet; the to-do is
-   [uploaded tracings reach the scorecard](../../issues/blue-eel-uploaded-tracings-reach-the-scorecard.md),
-   and the runbook for the experts' hour is
+   repo"). They are scored there, and **Tracings** shows how often each
+   check agrees with them
+   ([how to read it](../../docs/user/experts.md#how-to-read-the-scorecard)).
+   The runbook for the experts' hour is
    [label-blue-eel-tracings](../../../standards/docs/runbooks/label-blue-eel-tracings.md).
    This folder only grows when someone hands files to an agent in the
    project on purpose.

@@ -103,8 +103,9 @@ picks `points`, `curves` or `compare` under Check in Settings ("For domain
 experts"), and the choice is kept on the device for that student. In
 `compare`, today's check decides and a strip under the canvas shows both
 verdicts with their reasons and measures, and lets the expert save the
-tracing with a label as a file on the device (`../tracing/src/labelled.rs`); saved
-files are committed to `../tracing/tracings/` and scored by the scorecard.
+tracing with a label as a file on the device (`../tracing/src/labelled.rs`).
+The expert uploads the files on **Tracings**, which shows how often each
+check agrees with every expert's labels (`src/experts/tracings/scorecard.rs`).
 
 ### Letter Sequences
 

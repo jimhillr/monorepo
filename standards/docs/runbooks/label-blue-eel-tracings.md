@@ -55,13 +55,16 @@ the tablet, so the expert also has to upload it.
 
 ## How the scorecard gets them
 
-It doesn't yet. The [tracing scorecard](../../../sparkhill/docs/tracing-scorecard.md)
-is made from the files in `sparkhill/tracing/tracings/`, and uploaded
-tracings stay in Blue Eel's database (Jim, 2026-12-15: "I don't think we
-need the tracing data in the repo"). The to-do
-[uploaded tracings reach the scorecard](../../../sparkhill/issues/blue-eel-uploaded-tracings-reach-the-scorecard.md)
-closes that gap. The experts can start now: the database keeps every
-tracing whole, so nothing they upload before then has to be drawn again.
+By themselves. Uploaded tracings stay in Blue Eel's database (Jim,
+2026-12-15: "I don't think we need the tracing data in the repo"), and
+both checks score each one there as it is uploaded. **Tracings** shows the
+counts to Jim and the experts, for each letter and lettering version:
+[How to read the scorecard](../../../sparkhill/docs/user/experts.md#how-to-read-the-scorecard).
+When a check changes, the same tracings are scored again.
+
+The [published scorecard](../../../sparkhill/docs/tracing-scorecard.md)
+covers made-up tracings and files handed to an agent on purpose, never the
+uploads.
 
 ## Where secrets go
 
@@ -70,7 +73,8 @@ None: the task makes no secret.
 ## Verify
 
 **Tracings**, in Blue Eel's left bar for Jim and the experts, lists what
-was uploaded with each letter, label and lettering version. Tell the
+was uploaded with each letter, label and lettering version, and above the
+list says how many of the 52 letters have enough. Tell the
 thread "done" once each expert's **Start here** says **Done** beside the
 tracings, or Jim decides there are enough, so it deletes the issue.
 

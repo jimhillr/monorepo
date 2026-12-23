@@ -67,6 +67,12 @@ sources = []
 notes = "Sign-in pass, appointed experts and the admin: their uploaded tracings."
 
 [[endpoint]]
+path = "/api/tracings/scorecard"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, appointed experts and the admin: how often each tracing check agrees with the uploaded tracings' labels, as counts."
+
+[[endpoint]]
 path = "/api/guardian"
 access = "site-only"
 sources = []

@@ -12,10 +12,11 @@ with the live app at <https://blue.eel.education>. SPRK-019 to SPRK-023
 cover the **Spark Hill website** (`website`, deployed by `cloudflare` to
 <https://sparkhill.jimhillr.com>), the public page for Spark Hill's reading
 tutoring. An agent drafted those on 2026-12-22 from the site, its README
-and its e2e tests. SPRK-024 to SPRK-026 and
-SPRK-030 are Blue Eel again: its questions for the experts, their notes on
-the practice, the page a new expert starts on, and what is new since each
-expert last looked.
+and its e2e tests. SPRK-024 to SPRK-026,
+SPRK-030 and SPRK-031 are Blue Eel again: its questions for the experts,
+their notes on the practice, the page a new expert starts on, what is new
+since each expert last looked, and how often each tracing check agrees with
+them.
 
 
 Drafted by an agent on 2026-11-27 from the web app's README, the "Blue Eel
@@ -418,3 +419,18 @@ load it since 2026-11-27; the gaps that turned up are in
   agreement and the admin get any, and nothing leaves the app: no email and
   no push. Blue Eel keeps when each person last opened each view, and
   deletes it when the admin removes them as an expert.
+
+## SPRK-031: Experts and the admin see how often each tracing check agrees with the experts
+
+- Priority: should
+- Why: experts label tracings right or wrong so the new check can be judged
+  against today's, but the uploads changed no number, so the default check
+  couldn't be decided from them
+  ([issues/README.md](../issues/README.md#expert-feedback)).
+- Accept: **Tracings** counts every uploaded tracing, by letter and
+  lettering version: how many are labeled right and wrong and, for each
+  check, how many it agrees with, its wrong passes and its wrong misses. An
+  upload counts at once. It says which letters have enough: 10 tracings,
+  some right and some wrong. Only an expert past the agreement and the admin
+  get the counts, which never hold a recording, a file or who sent one. When
+  a check changes, the tracings are scored again by the new one.

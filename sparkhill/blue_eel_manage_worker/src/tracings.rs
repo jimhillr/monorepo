@@ -20,6 +20,7 @@ use serde::Deserialize;
 
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb;
+use crate::scorecard;
 use check::Checked;
 use tables::{HISTORY, TRACINGS};
 use wire::{
@@ -130,8 +131,8 @@ async fn upload<D: FeedbackDb>(
     Ok(results)
 }
 
-/// The tracing's row and its history line.
-fn rows(checked: &Checked, sub: &str, at: i64) -> [Write; 2] {
+/// The tracing's row, its history line and what the checks say of it.
+fn rows(checked: &Checked, sub: &str, at: i64) -> [Write; 3] {
     let tracing = Insert::row(&TRACINGS)
         .value("id", checked.id.as_str())
         .value("version", checked.version.as_str())
@@ -150,7 +151,13 @@ fn rows(checked: &Checked, sub: &str, at: i64) -> [Write; 2] {
         .value("actor_sub", sub)
         .value("tracing_id", checked.id.as_str())
         .value("change", "uploaded");
-    [tracing.into(), history.into()]
+    let score = scorecard::scored(
+        &checked.id,
+        &checked.version,
+        checked.aligned,
+        &checked.file,
+    );
+    [tracing.into(), history.into(), score]
 }
 
 /// Whether tracing `id` is already kept.

@@ -180,6 +180,7 @@ fn every_table_a_route_writes_is_pinned_or_left_out_on_purpose() {
             &crate::feedback::tables::HISTORY,
             &crate::tracings::tables::TRACINGS,
             &crate::tracings::tables::HISTORY,
+            &crate::scorecard::tables::SCORES,
             &crate::asks::tables::ASKS,
         ]
         .iter()

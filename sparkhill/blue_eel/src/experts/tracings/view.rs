@@ -4,10 +4,12 @@
 
 use dioxus::prelude::*;
 
+use super::letters_words;
+use super::scorecard::ScorecardSection;
 use super::wire::{
     File, FileResult, MAX_FILE_BYTES, MAX_FILES, Outcome, PATH, Tracing, TracingsPage, Upload,
 };
-use crate::experts::feedback::{date, version_label};
+use crate::experts::feedback::date;
 use crate::experts::learners::client;
 
 /// The page, for the expert with `token`.
@@ -26,6 +28,8 @@ pub fn TracingsView(token: String) -> Element {
     let mut busy = use_signal(|| false);
     let mut failed = use_signal(|| None::<String>);
     let mut results = use_signal(Vec::<FileResult>::new);
+    let mut uploads = use_signal(|| 0_u32);
+    let scorer = token.clone();
     let on_pick = move |event: FormEvent| {
         let token = token.clone();
         let picked = event.files();
@@ -54,6 +58,7 @@ pub fn TracingsView(token: String) -> Element {
                         all.extend(too_big);
                         results.set(all);
                         page.set(Some(Ok(after)));
+                        uploads += 1;
                     }
                     Err(error) => failed.set(Some(error)),
                 }
@@ -69,6 +74,7 @@ pub fn TracingsView(token: String) -> Element {
                 p { class: "feedback-notice feedback-failed", role: "alert", "{error}" }
             }
             Results { results: results() }
+            ScorecardSection { token: scorer, uploads }
             match page() {
                 None => rsx! { p { class: "feedback-quiet", role: "status", "Loading the tracings…" } },
                 Some(Err(error)) => rsx! { p { class: "feedback-notice feedback-failed", role: "alert", "{error}" } },
@@ -112,7 +118,7 @@ pub fn UploadForm(busy: bool, on_pick: EventHandler<FormEvent>) -> Element {
             p {
                 "Upload tracings you saved in Blue Eel with "
                 strong { "Save this tracing" }
-                " (Settings, Check: compare). Each is labeled right or wrong, and the tracing scorecard uses them to see how often each check agrees with you."
+                " (Settings, Check: compare). Each is labeled right or wrong, and the scorecard below shows how often each check agrees with you."
             }
             p { class: "tracings-rule",
                 strong { "Adults' tracings only, with no names." }
@@ -191,7 +197,12 @@ pub fn TracingsList(tracings: Vec<Tracing>) -> Element {
         return rsx! { p { class: "feedback-quiet", "No tracings uploaded yet." } };
     }
     rsx! {
-        div { class: "tracings-scroll",
+        // Focusable, so a keyboard can scroll it sideways on a small screen.
+        div {
+            class: "tracings-scroll",
+            role: "region",
+            "aria-label": "Uploaded tracings",
+            tabindex: "0",
         table { class: "tracings-table",
             caption { "Uploaded tracings, newest first" }
             thead {
@@ -208,7 +219,7 @@ pub fn TracingsList(tracings: Vec<Tracing>) -> Element {
                     tr { key: "{tracing.id}",
                         td { "{tracing.expression}" }
                         td { "{label_words(&tracing)}" }
-                        td { "{letters_words(&tracing)}" }
+                        td { "{letters_words(&tracing.version, tracing.aligned)}" }
                         td { "{tracing.technique}" }
                         td {
                             "{date::day(tracing.at)}"
@@ -228,15 +239,5 @@ fn label_words(tracing: &Tracing) -> String {
         ("right", _) => "Right".to_owned(),
         (_, Some(reason)) => format!("Wrong: {reason}"),
         (_, None) => "Wrong".to_owned(),
-    }
-}
-
-/// The lettering version, `v2 (ideal)`, with `aligned` when it was.
-fn letters_words(tracing: &Tracing) -> String {
-    let version = version_label(&tracing.version);
-    if tracing.aligned {
-        format!("{version} aligned")
-    } else {
-        version
     }
 }

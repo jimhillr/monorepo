@@ -7,7 +7,7 @@ runbook: standards/docs/runbooks/label-blue-eel-tracings.md
 
 ## Requirement
 
-Have Blue Eel's domain experts trace letters in compare mode on a tablet and save about 10 labeled tracings a letter, deliberate mistakes included (backwards strokes, wrong order, too small, off the lines), then upload the files on their **Tracings** page (their **Start here** page walks them through it). Once uploaded tracings reach the scorecard (sparkhill/issues/blue-eel-uploaded-tracings-reach-the-scorecard.md; they don't yet), it says how often each check agrees with the experts, which sets the curves check's tolerances (sparkhill/issues/tracing-default-becomes-curves.md) and decides whether the default can change. Only adults' tracings, with no names (Jim, 2026-12-06). Needs at least one expert who has joined Blue Eel.
+Have Blue Eel's domain experts trace letters in compare mode on a tablet and save about 10 labeled tracings a letter, deliberate mistakes included (backwards strokes, wrong order, too small, off the lines), then upload the files on their **Tracings** page (their **Start here** page walks them through it). The scorecard on **Tracings** then says how often each check agrees with the experts, which sets the curves check's tolerances (sparkhill/issues/tracing-default-becomes-curves.md) and decides whether the default can change. Only adults' tracings, with no names (Jim, 2026-12-06). Needs at least one expert who has joined Blue Eel.
 
 ## Why it can't be automated
 
