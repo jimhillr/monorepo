@@ -1,0 +1,153 @@
+//! The JSON Blue Eel and the API Worker exchange on [`SCHOOLS_PATH`]
+//! (sparkhill decision 0002 item 6, decision 0006 item 10): Blue Eel's own
+//! copy of `../../blue_eel_manage_worker/src/schools/wire.rs`, so no crate
+//! builds another. The tests read the Worker's `tests/schools-wire.json`.
+
+use serde::{Deserialize, Serialize};
+
+/// The route, with an educator's Auth0 token: `GET` their [`SchoolsPage`],
+/// `POST` a [`SchoolsAction`], answered with the page as it is after.
+pub const SCHOOLS_PATH: &str = "/api/schools";
+
+/// The most schools one educator acts for.
+pub const MAX_SCHOOLS: usize = 3;
+
+/// The most classes one school has at once.
+pub const MAX_CLASSES: usize = 20;
+
+/// The most learners one class has.
+pub const MAX_CLASS_LEARNERS: usize = 40;
+
+/// The most educators who act for one school.
+pub const MAX_SCHOOL_EDUCATORS: usize = 10;
+
+/// The longest a class may run from the day it is added: 13 months, so
+/// a school year and its summer at most.
+pub const MAX_CLASS_SECONDS: u64 = 396 * 24 * 60 * 60;
+
+/// What an educator asks for. Unknown fields are refused.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SchoolsAction {
+    /// Add a school they act for, agreeing to the school notice's
+    /// `terms` at `notice`, the version they were shown.
+    AddSchool { name: String, notice: u32 },
+    /// Agree to the school notice again at `notice` for `school`, after
+    /// it changed: no learner is added until they do.
+    AgreeTerms { school: String, notice: u32 },
+    /// Add a class at one of their schools, ending on `ends_on`
+    /// (`2027-06-15`).
+    AddClass {
+        school: String,
+        name: String,
+        ends_on: String,
+    },
+    /// Add a learner to one of their classes.
+    AddLearner {
+        class: String,
+        nickname: String,
+        avatar: String,
+    },
+    /// Make a code a guardian types to claim one of their learners.
+    ClaimCode { learner: String },
+    /// Take a learner out of the class: deleted at once, or, if a guardian
+    /// claimed them, the school's link ends and the guardian keeps them.
+    RemoveLearner { learner: String },
+    /// End the school's link: every class ends at once, as
+    /// [`SchoolsAction::RemoveLearner`] for each learner.
+    EndSchool { school: String },
+    /// Make a code another teacher at `school` types to act for it too.
+    InviteEducator { school: String },
+    /// Act for the school whose educator made `code`, confirming that they
+    /// teach there and agreeing to the school notice's `terms` at
+    /// `notice`, the version they were shown.
+    JoinSchool { code: String, notice: u32 },
+    /// Stop acting for `school`, which goes on with its other educators;
+    /// its only educator ends it instead.
+    LeaveSchool { school: String },
+}
+
+/// One learner in a class, as their educator sees them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClassLearner {
+    pub id: String,
+    pub nickname: String,
+    pub avatar: String,
+    /// Whether a guardian claimed them.
+    pub claimed: bool,
+}
+
+/// One class.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Class {
+    pub id: String,
+    pub name: String,
+    /// Seconds since the Unix epoch.
+    pub ends_at: u64,
+    /// When the learners no guardian claimed are deleted: the 31 August
+    /// after `ends_at`.
+    pub delete_at: u64,
+    pub learners: Vec<ClassLearner>,
+}
+
+/// One school the educator acts for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct School {
+    pub id: String,
+    pub name: String,
+    /// The school notice version agreed to for it.
+    pub terms: u32,
+    /// How many educators act for it, the caller included.
+    #[serde(default)]
+    pub educators: u32,
+    pub classes: Vec<Class>,
+}
+
+/// The plain list sent home (`school-notice.toml`'s `[home]`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Home {
+    pub title: String,
+    pub shares: Vec<String>,
+    pub who_sees: Vec<String>,
+    pub kept: String,
+    pub never: Vec<String>,
+}
+
+/// A claim code just made; shown once, only its SHA-256 is kept.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClaimCode {
+    pub learner: String,
+    pub code: String,
+    /// Seconds since the Unix epoch.
+    pub expires_at: u64,
+}
+
+/// An invitation for another teacher just made; shown once, only its
+/// SHA-256 is kept.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EducatorInvite {
+    pub school: String,
+    pub code: String,
+    /// Seconds since the Unix epoch.
+    pub expires_at: u64,
+}
+
+/// What `GET` answers.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SchoolsPage {
+    /// The school notice's version, which [`SchoolsAction::AddSchool`]
+    /// must name.
+    pub notice: u32,
+    /// What the educator confirms for each school.
+    pub terms: Vec<String>,
+    /// What they send home.
+    pub home: Home,
+    pub schools: Vec<School>,
+    /// A claim code made by this call.
+    #[serde(default)]
+    pub code: Option<ClaimCode>,
+    /// An invitation for another teacher made by this call.
+    #[serde(default)]
+    pub invite: Option<EducatorInvite>,
+}

@@ -26,6 +26,7 @@ mod progress;
 mod query_history;
 #[cfg(test)]
 mod render_tests;
+mod schools;
 #[cfg(test)]
 mod session_flow_tests;
 mod settings;

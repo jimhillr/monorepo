@@ -1,0 +1,192 @@
+//! Schools in Blue Eel (sparkhill decision 0002 items 6 and 11, decision
+//! 0006 item 10; rights phase 6): on My class, an educator acts for a
+//! school, adds its classes and learners under the school's consent, gives
+//! a family the code that claims their child, and brings in other teachers
+//! (`components/schools.rs`). The API Worker
+//! (`../blue_eel_manage_worker/src/schools.rs`) keeps schools and decides
+//! who may do what; the page shows only while the admin has the
+//! `school_accounts` flag on for the educator ([`open`]).
+
+pub mod wire;
+
+use dioxus::document::eval;
+use wire::{Home, SCHOOLS_PATH, SchoolsAction, SchoolsPage};
+
+use crate::learner_session::{Answer, call_path_js};
+use crate::programs::{UNREADABLE, sentence};
+
+/// The route that answers the caller's own flags
+/// (`auth_sdk_authz::flags::api::PATH`).
+pub const FLAGS_PATH: &str = "/v1/flags";
+
+/// The flag that opens schools for someone (`../authz/flags.toml`).
+pub const SCHOOL_ACCOUNTS: &str = "school_accounts";
+
+/// Why the Worker refused, for the page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refusal {
+    /// The sentence to show.
+    pub words: String,
+    /// Whether what the page shows is out of date (the school notice
+    /// changed, or a class ended), so it reads itself again.
+    pub stale: bool,
+}
+
+/// Whether schools are open for the adult with `token`. Anything but a
+/// clear yes leaves them off, as the Worker does.
+pub async fn open(token: &str) -> bool {
+    let answer = call(FLAGS_PATH, token, None).await;
+    answer.status == 200 && is_on(&answer.body)
+}
+
+/// Whether `/v1/flags`' `body` has [`SCHOOL_ACCOUNTS`] on.
+#[must_use]
+pub fn is_on(body: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(body)
+        .is_ok_and(|v| v["flags"][SCHOOL_ACCOUNTS] == "on")
+}
+
+/// `GET` (no `action`) or `POST` one to [`SCHOOLS_PATH`] with `token`.
+///
+/// # Errors
+///
+/// Why the Worker refused, or that it couldn't be reached.
+pub async fn send(token: &str, action: Option<&SchoolsAction>) -> Result<SchoolsPage, Refusal> {
+    let body = action.and_then(|a| serde_json::to_string(a).ok());
+    let answer = call(SCHOOLS_PATH, token, body.as_deref()).await;
+    read(answer.status, &answer.body)
+}
+
+async fn call(path: &str, token: &str, body: Option<&str>) -> Answer {
+    Answer::parse(
+        &eval(&call_path_js(path, token, body))
+            .join::<String>()
+            .await
+            .unwrap_or_default(),
+    )
+}
+
+/// What the Worker's `status` and `body` mean.
+///
+/// # Errors
+///
+/// The refusal to show.
+pub fn read(status: i64, body: &str) -> Result<SchoolsPage, Refusal> {
+    let words = match status {
+        200 => match serde_json::from_str(body) {
+            Ok(page) => return Ok(page),
+            Err(_) => UNREADABLE.to_owned(),
+        },
+        401 => "Your sign-in has run out. Sign in again.".to_owned(),
+        _ => serde_json::from_str::<serde_json::Value>(body)
+            .ok()
+            .and_then(|v| v["error"].as_str().map(sentence))
+            .unwrap_or_else(|| UNREADABLE.to_owned()),
+    };
+    Err(Refusal {
+        words,
+        stale: status == 409,
+    })
+}
+
+/// The list that goes home to each family as plain text, to paste into an
+/// email or a letter.
+#[must_use]
+pub fn home_text(home: &Home) -> String {
+    let list = |items: &[String]| -> String { items.iter().map(|i| format!("- {i}\n")).collect() };
+    format!(
+        "{}\n\n{KEPT}\n{}\n{SEES}\n{}\n{HOW_LONG}\n{}\n\n{NEVER}\n{}",
+        home.title,
+        list(&home.shares),
+        list(&home.who_sees),
+        home.kept,
+        list(&home.never),
+    )
+}
+
+/// The headings of the list that goes home, on the page and as text.
+pub const KEPT: &str = "What is kept";
+pub const SEES: &str = "Who sees it";
+pub const HOW_LONG: &str = "For how long";
+pub const NEVER: &str = "What is never kept";
+
+/// Where on the page an action's answer shows: the ID of the school or
+/// class it is about, or [`TOP`].
+#[must_use]
+pub fn place(page: &SchoolsPage, action: &SchoolsAction) -> String {
+    match action {
+        SchoolsAction::AgreeTerms { school, .. }
+        | SchoolsAction::AddClass { school, .. }
+        | SchoolsAction::InviteEducator { school } => school.clone(),
+        SchoolsAction::AddLearner { class, .. } => class.clone(),
+        SchoolsAction::ClaimCode { learner } | SchoolsAction::RemoveLearner { learner } => page
+            .schools
+            .iter()
+            .flat_map(|s| &s.classes)
+            .find(|c| c.learners.iter().any(|l| l.id == *learner))
+            .map_or_else(|| TOP.to_owned(), |c| c.id.clone()),
+        SchoolsAction::AddSchool { .. }
+        | SchoolsAction::JoinSchool { .. }
+        | SchoolsAction::EndSchool { .. }
+        | SchoolsAction::LeaveSchool { .. } => TOP.to_owned(),
+    }
+}
+
+/// The top of the schools on the page, for what is about no one school.
+pub const TOP: &str = "schools";
+
+/// What the page says once `action` is done, from the page `before` and
+/// `after` it.
+#[must_use]
+pub fn done(before: &SchoolsPage, action: &SchoolsAction, after: &SchoolsPage) -> String {
+    let school = |id: &str| {
+        before
+            .schools
+            .iter()
+            .find(|s| s.id == id)
+            .map_or("The school", |s| s.name.as_str())
+    };
+    let learner = |id: &str| {
+        before
+            .schools
+            .iter()
+            .flat_map(|s| &s.classes)
+            .flat_map(|c| &c.learners)
+            .find(|l| l.id == id)
+            .map_or("The learner", |l| l.nickname.as_str())
+    };
+    match action {
+        SchoolsAction::AddSchool { name, .. } => {
+            format!("{} is added. Now add a class.", name.trim())
+        }
+        SchoolsAction::AgreeTerms { .. } => "Thank you. You can add learners again.".to_owned(),
+        SchoolsAction::AddClass { name, .. } => {
+            format!("{} is added. Now add its learners.", name.trim())
+        }
+        SchoolsAction::AddLearner { nickname, .. } => format!("{} is added.", nickname.trim()),
+        SchoolsAction::ClaimCode { learner: id } => {
+            format!("The code for {}'s family is ready.", learner(id))
+        }
+        SchoolsAction::InviteEducator { .. } => {
+            "The code for another teacher is ready, below.".to_owned()
+        }
+        SchoolsAction::RemoveLearner { learner: id } => {
+            format!("{} is out of the class.", learner(id))
+        }
+        SchoolsAction::EndSchool { school: id } => format!("{} has ended.", school(id)),
+        SchoolsAction::LeaveSchool { school: id } => {
+            format!("You no longer act for {}.", school(id))
+        }
+        SchoolsAction::JoinSchool { .. } => after
+            .schools
+            .iter()
+            .find(|s| !before.schools.iter().any(|b| b.id == s.id))
+            .map_or_else(
+                || "You already act for that school.".to_owned(),
+                |s| format!("You now act for {} too.", s.name),
+            ),
+    }
+}
+
+#[cfg(test)]
+mod tests;

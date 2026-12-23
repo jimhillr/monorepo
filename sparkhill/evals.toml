@@ -49,6 +49,14 @@ grep = "@eval:educator-journey"
 description = "Decision 0008 items 6 and 12, against the real API Worker: a teacher makes an account from the landing page, picks I teach, sets up their class, makes a program, gets its practice link with no name in it, and tries it in a new tab, before any family is linked."
 
 [[eval]]
+id = "school-journey"
+requirement = "SPRK-008"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:school-journey"
+description = "Rights phase 6, against the real API Worker: a teacher with the school_accounts flag agrees to the school's terms, adds a school, a class and two learners, prints the list that goes home and makes a claim code; a guardian claims their child with it on /join; a second teacher joins with a code and leaves; and ending the school deletes the unclaimed learner and leaves the claimed one with their guardian."
+
+[[eval]]
 id = "program-fills-session"
 requirement = "SPRK-008"
 stages = ["ci"]

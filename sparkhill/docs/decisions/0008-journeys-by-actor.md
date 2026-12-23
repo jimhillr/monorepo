@@ -153,7 +153,7 @@ flowchart TD
    invitation (item 8); the educator's home, **My class**, says so in
    its empty state and gives the invitation to hand out. Classes made
    by a school stay behind their per-user flag
-   ([schools to-do](../../issues/blue-eel-schools-2-pages.md)).
+   ([`schools.rs`](../../blue_eel/src/components/schools.rs)).
 
 7. **An expert asks to join and can see where the request stands.**
    **Ask to join** says plainly that Blue Eel appoints its experts, and
@@ -306,7 +306,7 @@ set on 2026-12-20:
    `/api/join` (`src/guardians/join.rs`); its to-do is closed. Follow
    and share a learner come with the grants of rights phase 3
    ([`grants.rs`](../../blue_eel_manage_worker/src/grants.rs)), and the
-   claim with [schools](../../issues/blue-eel-schools-2-pages.md).
+   claim with schools ([`schools.rs`](../../blue_eel_manage_worker/src/schools.rs)).
 5. The expert's first run (item 7), built: **Ask to join** with a note
    and the request's state (`blue_eel/src/experts/ask.rs`), the API
    Worker's `asks.rs` (the note, "not this time" and the agreement, with

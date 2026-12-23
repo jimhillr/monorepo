@@ -38,8 +38,7 @@ informs when they go on for everyone. Those flags need
    6. Guardian: rights phase 4, retention and guardian emails, is built
       (2026-12-22).
    7. Educator: schools, behind the `school_accounts` flag. The API
-      Worker is built (2026-12-23); next the
-      [Blue Eel pages](blue-eel-schools-2-pages.md), then
+      Worker and Blue Eel's pages are built (2026-12-23); next is
       [classroom practice](blue-eel-schools-3-classroom-practice.md).
       (Educators, programs and the educator's first run landed
       2026-12-22.)

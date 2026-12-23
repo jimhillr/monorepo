@@ -242,6 +242,15 @@ const calls = {
     return 'ok';
   },
 
+  /** Opens the browser's print dialog for the part of the page app.css shows for `part` (`:root[data-print]`), and nothing else on it. */
+  'page.print'(part) {
+    const root = document.documentElement;
+    root.setAttribute('data-print', part);
+    window.addEventListener('afterprint', () => root.removeAttribute('data-print'), { once: true });
+    window.print();
+    return 'ok';
+  },
+
   /** Sets the page's description. */
   'page.description'(description) {
     document.querySelector('meta[name="description"]')?.setAttribute('content', description);

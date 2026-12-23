@@ -146,6 +146,45 @@ program or the account that made it is deleted. Once a share ends, the
 teacher can no longer change the learner's program; the guardian can
 take it off.
 
+### Your schools
+
+A few teachers are trying **Your schools** on **My class**, which adds a
+class's learners with the school's consent instead of each family's. You
+see it only if Blue Eel's admin turned it on for you.
+
+1. **Add a school.** Type its name, read the terms and the list you give
+   each family, tick that you agree for the school, and press **Add the
+   school**. You can act for up to 3 schools.
+2. **Send the list home.** **Print the list** or **Copy the words** of
+   **The list to send home**, and give it to each family before their
+   child practices. It says what Blue Eel keeps about their child, who
+   sees it, for how long, and what it never keeps.
+3. **Add a class**, with the day it ends, such as the last day of the
+   school year. A school has up to 20 classes at once.
+4. **Add a learner** to the class: a first name or a made-up name and a
+   picture, nothing else. A class has up to 40. Each one is then under
+   **Your class**, where you set their program. Learners can't start a
+   session at school yet; that is coming.
+5. **Make a code** for a learner's family if a parent or guardian wants to look
+   after their child on Blue Eel themselves. Give them the link, the QR
+   code or the short code. It works once, for 14 days, and Blue Eel shows
+   it only once. See
+   [How to claim your child from their class](#how-to-claim-your-child-from-their-class).
+
+**Take out** removes one learner from the class. If no guardian claimed
+them, everything Blue Eel keeps about them is deleted at once; if one
+did, the learner stays with their guardian. On the 31 August after a
+class ends, Blue Eel does the same for the whole class by itself.
+
+To bring in another teacher at your school, press **Invite another
+teacher** and give them the code. In their own **My class** they open
+**Join a school with another teacher's code**, type it and agree to the
+same terms. Teachers at a school all see and change the same classes and
+learners. A school has up to 10. **Leave**, on the school's card, takes
+only you off it; **End** ends every class there, for every teacher. If the
+school terms change, Blue Eel asks you to agree again before you add
+another learner.
+
 ## What an account adds
 
 Everything a learner does is free with no account: the whole course,
@@ -468,6 +507,19 @@ sees the other's name or email.
    is on their **My learners** too, or **Decline**, and nothing is shared.
 
 After 5 wrong codes in an hour, Blue Eel asks them to wait an hour.
+
+## How to claim your child from their class
+
+If your child's teacher added them to Blue Eel, the teacher can give you
+a code that makes you their guardian.
+
+1. Open the teacher's link, scan the QR code, or type the short code at
+   `blue-eel.jimhillr.com/join`.
+2. The page says what claiming your child gives you and what it never
+   shares. Press **Sign in**, which also makes a free jimhillr account.
+3. Press **Accept**. Your child is on your **My learners**, with
+   everything a guardian can do there, and stays with you when the class
+   ends. The teacher never sees your name or email.
 
 ## How to forget a learner on this device
 

@@ -98,6 +98,15 @@ body { margin: 0; }
    in the look's link color rather than the browser's blue. */
 .text-link { padding-block: 14px; align-self: flex-start; color: #0E7A80; } /* ds-allow-raw-colour: the classic look's link teal, as on the left bar */
 :root[data-blueeel-look] .text-link { color: var(--ds-color-link); }
+/* Printing one part of a page: `page.print` in src/device.js names it on
+   the root. The list a teacher sends home (components/schools/home_list.rs)
+   prints alone, from the top of the paper. */
+@media print {
+  :root[data-print="home-list"] body :not(.home-list, .home-list *, :has(.home-list)) { display: none !important; }
+  /* Its ancestors take no room of their own, or a blank sheet follows. */
+  :root[data-print="home-list"] body, :root[data-print="home-list"] :has(.home-list) { display: block !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: none !important; }
+  :root[data-print="home-list"] .home-list { border: none; }
+}
 /* Skip to content (WCAG 2.4.1): the first stop for Tab, out of sight
    until it has focus. */
 .skip-link {

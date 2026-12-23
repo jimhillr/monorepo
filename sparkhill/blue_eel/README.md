@@ -200,6 +200,20 @@ copy of the JSON checked against
 `../blue_eel_manage_worker/tests/guardians-wire.json`. It is reached only
 through the guardian sign-in, so it is off while `ON` is.
 
+### Schools
+
+`src/schools.rs` and `src/components/schools.rs` are **Your schools** on
+My class (sparkhill decision 0002 items 6 and 11, decision 0006 item 10,
+rights phase 6): an educator adds a school, its classes and learners,
+gives a family the code that claims their child (accepted on `/join`),
+prints or copies the list that goes home, and invites another teacher.
+The page asks `/v1/flags` first and shows only while the admin has the
+`school_accounts` flag on for them (`/flags`). Its copy of the JSON is
+held to the API Worker's by
+`../blue_eel_manage_worker/tests/schools-wire.json`, and
+`e2e/journey-school.spec.ts` runs it against the real Worker. The privacy
+page shows the same list, from `../docs/privacy/school-notice.toml`.
+
 ### The experts' pages
 
 `src/experts.rs` and `src/experts/` are the experts' and the admin's
