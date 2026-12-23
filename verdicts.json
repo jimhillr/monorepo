@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T05:25:08.787329034Z",
+  "generated_at": "2026-12-23T05:33:16.982579360Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
@@ -2086,7 +2086,7 @@
       "musts": 3,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 6,
+        "requirements": 5,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
@@ -2133,15 +2133,6 @@
         {
           "requirement": "TOFU-005",
           "title": "Errors and logs never show state",
-          "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "TOFU-006",
-          "title": "Plans and applies never wait on state",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
