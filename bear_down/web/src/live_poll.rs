@@ -68,6 +68,14 @@ thread_local! {
     static WAKE: RefCell<Option<Function>> = const { RefCell::new(None) };
 }
 
+/// Ends the current wait to look again: a [`rest`] goes on until its clock
+/// is over, a [`poked`] returns.
+pub fn poke() {
+    if let Some(resolve) = WAKE.with(|w| w.borrow_mut().take()) {
+        let _ = resolve.call1(&JsValue::NULL, &JsValue::FALSE);
+    }
+}
+
 /// Whether the tab is visible and the browser online.
 pub fn seen() -> bool {
     let Some(window) = web_sys::window() else {
@@ -84,10 +92,8 @@ pub fn listen() {
         return;
     };
     let wake = Closure::<dyn FnMut()>::new(|| {
-        if seen()
-            && let Some(resolve) = WAKE.with(|w| w.borrow_mut().take())
-        {
-            let _ = resolve.call1(&JsValue::NULL, &JsValue::FALSE);
+        if seen() {
+            poke();
         }
     })
     .into_js_value();
@@ -115,6 +121,11 @@ async fn timer_or_wake(timer: &Promise) -> bool {
     JsFuture::from(Promise::race(&Array::of2(timer, &wake)))
         .await
         .is_ok_and(|v| v.is_truthy())
+}
+
+/// Waits for a [`poke`], or `seconds` at most.
+pub async fn poked(seconds: u32) {
+    timer_or_wake(&timer(seconds)).await;
 }
 
 /// Waits until the page is visible and online, returning at once if it is.

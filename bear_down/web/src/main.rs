@@ -14,6 +14,7 @@ use bear_down_core::kickoff;
 mod live;
 mod live_odds;
 mod live_poll;
+mod live_socket;
 mod odds;
 mod picture;
 mod said_then;
@@ -188,7 +189,8 @@ fn App() -> Element {
     // falls back to the Super Bowl there (`Rooting::offered`).
     let goal = use_signal(Goal::default);
     // Live scores from the live Worker (BEAR-015), polled at the interval
-    // the file names, only while the tab is visible and the fan is online.
+    // the file names, or pushed when it offers that, only while the tab is
+    // visible and the fan is online.
     let live_feed = use_signal(|| None::<live::Feed>);
     let clock = use_signal(js_sys::Date::now);
     use_future(move || poll_live(live_feed));
@@ -591,21 +593,35 @@ async fn fetch_text(path: &str) -> Result<String, String> {
         .ok_or_else(|| format!("{path} is not text"))
 }
 
-/// Fetches the live Worker's file forever: at once when the page opens,
-/// then at the pace [`live_poll::Pace`] sets. A hidden tab or an offline
-/// browser asks nothing, and asks at once when it is back. A failed fetch
-/// keeps the last file, which ages out by the trust rules.
+/// Reads the live Worker's file forever: at once when the page opens, then
+/// at the pace [`live_poll::Pace`] sets, or over a socket the file is pushed
+/// on while it offers one ([`live_socket::Line`]). A hidden tab or an
+/// offline browser reads nothing, and asks at once when it is back. A failed
+/// read keeps the last file, which ages out by the trust rules.
 async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
     live_poll::listen();
     let mut pace = live_poll::Pace::default();
+    let mut line = live_socket::Line::default();
     loop {
         live_poll::until_seen().await;
+        if line.due(js_sys::Date::now()) {
+            let end = live_socket::watch(site_pass().await, |f| feed.set(Some(f))).await;
+            match line.after(end, js_sys::Date::now(), js_sys::Math::random()) {
+                live_socket::Next::Ask => {}
+                live_socket::Next::Wait(seconds) => live_poll::rest(seconds).await,
+            }
+            continue;
+        }
         let ask = fetch_live().await.map(|f| {
             let hint = f.next_poll_seconds();
+            line.on_file(f.pushes(live_socket::trying()));
             feed.set(Some(f));
             hint
         });
-        live_poll::rest(pace.after(&ask)).await;
+        let wait = pace.after(&ask);
+        if ask.is_err() || !line.due(js_sys::Date::now()) {
+            live_poll::rest(wait).await;
+        }
     }
 }
 
@@ -671,14 +687,7 @@ async fn refresh_odds(
 /// loop. No cookies or credentials: nothing about the fan goes to
 /// the live Worker.
 async fn fetch_live() -> Result<live::Feed, Miss> {
-    let host = web_sys::window()
-        .and_then(|w| w.location().hostname().ok())
-        .unwrap_or_default();
-    let pass = if live::uses_pass(&host) {
-        Some(sitepass::pass().await?)
-    } else {
-        None
-    };
+    let pass = site_pass().await?;
     let read = read_live(live::LIVE_URL, pass.as_deref()).await;
     let (Err(Miss::Refused), Some(refused)) = (&read, &pass) else {
         return read;
@@ -690,6 +699,19 @@ async fn fetch_live() -> Result<live::Feed, Miss> {
         sitepass::forget(&fresh);
     }
     again
+}
+
+/// The site pass this page reads with, or none on a host that uses none
+/// ([`live::uses_pass`]).
+async fn site_pass() -> Result<Option<String>, Miss> {
+    let host = web_sys::window()
+        .and_then(|w| w.location().hostname().ok())
+        .unwrap_or_default();
+    if live::uses_pass(&host) {
+        sitepass::pass().await.map(Some)
+    } else {
+        Ok(None)
+    }
 }
 
 /// One read of the live scores at `url`, with the pass when there is one.

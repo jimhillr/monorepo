@@ -100,6 +100,10 @@ pub struct Scoreboard {
     pub fetched_at: String,
     /// When the page should ask again.
     pub next_poll_seconds: u64,
+    /// Whether the page may have the file pushed (`src/push.rs`); set as it
+    /// is served, never stored.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub push: Option<crate::push::Offer>,
     pub games: Vec<Game>,
 }
 
@@ -113,6 +117,7 @@ impl Scoreboard {
             source: source.into(),
             fetched_at: String::new(),
             next_poll_seconds: crate::budget::DEFAULT_PAGE_POLL,
+            push: None,
             games: vec![],
         }
     }

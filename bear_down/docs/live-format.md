@@ -1,8 +1,9 @@
 # `bear-down-live/1`
 
 The file Bear Down's live Worker ([bear_down/live](../live/README.md))
-serves at `GET /v1/live/scoreboard.json` (to a site pass only), and the only shape the page reads
-for live scores ([decision 0015](decisions/0015-live-data-apart-from-the-simulation.md)).
+serves at `GET /v1/live/scoreboard.json` and sends over
+`GET /v1/live/socket` after every poll (both to a site pass only), and the
+only shape the page reads for live scores ([decision 0015](decisions/0015-live-data-apart-from-the-simulation.md)).
 Every source's reply is turned into it, so the page never sees a vendor's
 format. The Rust types are in
 [live/src/format.rs](../live/src/format.rs); an example is
@@ -19,6 +20,7 @@ All times are RFC 3339 in UTC (`2026-12-13T19:42:10Z`).
 | `source` | The seat the scores came from, named on the page. |
 | `fetched_at` | When the scores were last fetched successfully; empty if never. |
 | `next_poll_seconds` | When the page should ask again: 15 while a game is on, 60 once most of the day's budget is spent, until midnight UTC when paused, and up to an hour when nothing is on. |
+| `push` | Left out unless a game is on and the Worker's `LIVE_PUSH` switch allows it: `on` (the page should open the socket and stop asking) or `try` (only a page opened with `?push=on` should). The first file without it on a socket is the last one: nothing is on, and the page asks again after `next_poll_seconds`. |
 | `games` | The games the source knows this week, below. |
 
 ## A game

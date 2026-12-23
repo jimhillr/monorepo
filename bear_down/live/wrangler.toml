@@ -49,6 +49,12 @@ LEGACY_OPEN = "false"
 # can't reach Containers yet ships the Worker without its Container and
 # with the seat "off" (standards/tasks/cloudflare-worker.toml, deploy).
 ODDS_SEAT = "container"
+# Who gets the scores pushed over a WebSocket instead of asking for them
+# (src/push.rs, cost decision 0006 point 5): "off" (the socket is a 404 and
+# every page polls), "try" (only a page opened with ?push=on uses it) or
+# "on" (every page, polling as the fallback). "try" until push is proven on
+# a real game day (bear_down/issues/live-push-turn-on.md).
+LIVE_PUSH = "try"
 # The one game day the Durable Object keeps BALLDONTLIE's real replies for,
 # `YYYY-MM-DD`, or "" for off (issue live-recorded-reply-fixture, Jim's
 # choice of 2026-12-22). On only from 10:00 UTC that day to 16:00 UTC the

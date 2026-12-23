@@ -31,6 +31,9 @@ pub enum Route<'a> {
     SiteOdds {
         team: Team,
     },
+    /// `GET /v1/live/socket`: the same file pushed after every poll, over a
+    /// WebSocket, for a valid site pass only (`src/push.rs`).
+    Socket,
     /// `GET /v1/live/samples.json`: the score seat's real replies, kept while
     /// the one-game-day switch `RECORD_REPLY_DAY` is on, for a valid site
     /// pass only (`src/sample.rs`).
@@ -107,6 +110,7 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
         "/live/scoreboard.json"
             | "/v1/live/scoreboard.json"
             | "/v1/live/samples.json"
+            | "/v1/live/socket"
             | "/v1/pass"
             | "/livez"
             | "/readyz"
@@ -125,6 +129,7 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
         ) => Route::Preflight,
         ("GET" | "HEAD", "/v1/live/scoreboard.json") => Route::PassedScoreboard,
         ("GET" | "HEAD", "/v1/live/samples.json") => Route::Samples,
+        ("GET", "/v1/live/socket") => Route::Socket,
         ("POST", "/v1/pass") => Route::Pass,
         ("GET" | "HEAD", "/live/scoreboard.json") => Route::Scoreboard,
         ("GET" | "HEAD", "/livez" | "/readyz" | "/healthz" | "/startupz") => Route::Health,
@@ -183,6 +188,8 @@ mod tests {
             route("POST", "/v1/live/samples.json"),
             Route::MethodNotAllowed
         );
+        assert_eq!(route("GET", "/v1/live/socket"), Route::Socket);
+        assert_eq!(route("POST", "/v1/live/socket"), Route::MethodNotAllowed);
         assert_eq!(route("POST", "/v1/pass"), Route::Pass);
         assert_eq!(route("GET", "/v1/pass"), Route::MethodNotAllowed);
         assert_eq!(route("OPTIONS", "/v1/pass"), Route::Preflight);

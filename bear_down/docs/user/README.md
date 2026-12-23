@@ -137,8 +137,9 @@ for 15 minutes and holds a random number for rate limits and a scrambled
 code of your IP address, so it works only from where it was given; if you
 move from Wi-Fi to mobile data, the page gets a new one at once. Our service counts
 each address's requests for one day, also as a scrambled code and in memory
-only, so no one can use up live scores for everyone. It never stores your
-address.
+only, so no one can use up live scores for everyone. If scores are sent to your
+page over one open connection, the pass's code stays with that connection
+while it is open, about an hour at most. It never stores your address.
 
 ## How to support Bear Down
 

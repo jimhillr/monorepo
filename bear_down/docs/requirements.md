@@ -206,7 +206,9 @@ net is, including when the net is close to zero.
   disagrees. When the Worker is paused or has no source the page says so
   or shows only the kickoff clock. The page asks for the first score as
   it opens, and at the interval the file names only once it has an
-  answer; a first ask that fails is tried again within seconds. It asks
+  answer; a first ask that fails is tried again within seconds. While the file
+  offers push, the page opens one connection instead and each new file is
+  sent to it, and it goes back to asking when that connection fails. It asks
   only while the tab is visible and the fan is online, and at once when a
   hidden tab is seen again after its wait has run out, with no cookies or
   identifiers.

@@ -94,7 +94,7 @@ counts_only = true
 [[sent]]
 what = "Your IP address, which every request carries."
 to = "Our feedback service and our scoreboard service"
-why = "Only to stop one device from sending too many requests. The scoreboard service counts each address's requests for one day as a scrambled code it can't turn back into the address, in memory only, and starts afresh each day. The 15-minute pass your page holds for live scores carries another scrambled code of the address, so the pass works only from where it was given; without our key it can't be matched to an address. The address is never stored, and the scoreboard service doesn't pass it on when it checks Turnstile's answer."
+why = "Only to stop one device from sending too many requests. The scoreboard service counts each address's requests for one day as a scrambled code it can't turn back into the address, in memory only, and starts afresh each day. The 15-minute pass your page holds for live scores carries another scrambled code of the address, so the pass works only from where it was given; without our key it can't be matched to an address. If scores are sent to your page over one open connection, that code stays with the connection while it is open, about an hour at most. The address is never stored, and the scoreboard service doesn't pass it on when it checks Turnstile's answer."
 kept = "Never stored"
 purpose = "necessary"
 

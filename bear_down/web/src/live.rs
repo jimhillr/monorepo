@@ -17,6 +17,8 @@ pub const LIVE_ORIGIN: &str = "https://api.bear-down.jimhillr.com";
 /// The scoreboard, for a site pass only (cost decision 0005). The old open
 /// address, `/live/scoreboard.json`, is closed (`LEGACY_OPEN` off).
 pub const LIVE_URL: &str = "https://api.bear-down.jimhillr.com/v1/live/scoreboard.json";
+/// The same file, pushed after every poll of the source (`live_socket.rs`).
+pub const SOCKET_URL: &str = "wss://api.bear-down.jimhillr.com/v1/live/socket";
 /// Where the page trades a Turnstile token for a site pass.
 pub const PASS_URL: &str = "https://api.bear-down.jimhillr.com/v1/pass";
 /// The site the Turnstile widget and the pass are for.
@@ -79,6 +81,9 @@ pub struct Feed {
     #[serde(default)]
     pub fetched_at: String,
     pub next_poll_seconds: u32,
+    /// Whether the page may have the file pushed: `on`, `try` or none.
+    #[serde(default)]
+    pub push: Option<String>,
     #[serde(default)]
     pub games: Vec<LiveGame>,
 }
@@ -119,6 +124,16 @@ impl Feed {
     pub fn next_poll_seconds(&self) -> u32 {
         self.next_poll_seconds
             .clamp(MIN_POLL_SECONDS, MAX_POLL_SECONDS)
+    }
+
+    /// Whether this page should open a socket for the file; `trying` if it
+    /// was opened with `?push=on`.
+    pub fn pushes(&self, trying: bool) -> bool {
+        match self.push.as_deref() {
+            Some("on") => true,
+            Some("try") => trying,
+            _ => false,
+        }
     }
 
     /// How old the scores are, in seconds, at `now_ms`; `None` if they were
@@ -451,6 +466,21 @@ mod tests {
         assert_eq!(feed.next_poll_seconds(), 3600);
     }
 
+    #[test]
+    fn push_is_for_every_page_or_only_those_that_try_it() {
+        let mut feed = fixture();
+        assert!(!feed.pushes(true), "no offer, as from an older Worker");
+        for (offer, page, trying) in [
+            ("on", true, true),
+            ("try", false, true),
+            ("later", false, false),
+        ] {
+            feed.push = Some(offer.to_string());
+            assert_eq!(feed.pushes(false), page, "{offer}");
+            assert_eq!(feed.pushes(true), trying, "{offer}");
+        }
+    }
+
     /// Cloudflare Pages sends `public/_headers`; its CSP must let the page
     /// read the live Worker, or every score is silently blocked.
     #[test]
@@ -467,6 +497,9 @@ mod tests {
             .expect("_headers has a connect-src");
         let origin = LIVE_ORIGIN;
         assert!(connect.split(' ').any(|s| s == origin), "{connect}");
+        // `https:` in a CSP does not cover `wss:`.
+        let socket = SOCKET_URL.strip_suffix("/v1/live/socket").unwrap();
+        assert!(connect.split(' ').any(|s| s == socket), "{connect}");
     }
 
     #[test]

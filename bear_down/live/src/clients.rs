@@ -15,6 +15,8 @@
 
 use pay_gate::limits::Limits;
 
+use crate::push::CONNECTS_PER_HOUR;
+
 /// Files one client may be served in a minute. The page asks once every
 /// 15 seconds while a game is on (4 a minute); 12 is two screens in one
 /// home plus a reload each. Past it the client is answered `429 slow_down`.
@@ -36,6 +38,7 @@ pub const LIMITS: Limits = Limits {
     reads_per_minute: READS_PER_MINUTE,
     reads_per_day: CLIENT_DAILY_SHARE,
     passes_per_hour: PASSES_PER_HOUR,
+    connects_per_hour: CONNECTS_PER_HOUR,
     max_clients: MAX_CLIENTS,
 };
 

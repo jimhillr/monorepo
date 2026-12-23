@@ -4,6 +4,7 @@
 //! the Worker keeps no per-fan logs.
 
 use std::cell::RefCell;
+use std::future::{Future, ready};
 
 use pay_gate::client::Client;
 use pay_gate::limits::{Clients, Share};
@@ -12,8 +13,8 @@ use pay_gate::{answer, pass, turnstile};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use worker::{
-    Context, DurableObject, Env, Fetch, Headers, Request, RequestInit, Response, Result, State,
-    console_log, durable_object, event,
+    Context, DurableObject, Env, Error, Fetch, Headers, Request, RequestInit, Response, Result,
+    State, WebSocket, WebSocketIncomingMessage, console_log, durable_object, event,
 };
 
 use crate::board;
@@ -30,6 +31,7 @@ use crate::source::{self, Source, SourceError};
 mod fans;
 mod odds;
 mod oddsmaker;
+mod push;
 mod recorder;
 
 const BOARD: &str = "board";
@@ -157,7 +159,16 @@ async fn pass_keys(env: &Env, now: u64) -> Result<Vec<pass::Key>> {
 /// with `403 site_only` (cost decision 0006 point 6).
 async fn checked_pass(req: &Request, env: &Env) -> Result<std::result::Result<Pass, Response>> {
     let header = req.headers().get("Authorization")?;
-    let Some(token) = pay_gate::bearer(header.as_deref()) else {
+    checked_token(pay_gate::bearer(header.as_deref()), req, env).await
+}
+
+/// [`checked_pass`] for a token wherever the request carries it.
+async fn checked_token(
+    token: Option<&str>,
+    req: &Request,
+    env: &Env,
+) -> Result<std::result::Result<Pass, Response>> {
+    let Some(token) = token else {
         return Ok(Err(site_only(req, env)?));
     };
     let now = now();
@@ -282,6 +293,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             // Per pass, so never a shared cache.
             from_board(&req, &env, "/serve", Some(&pass), "private, max-age=5").await
         }
+        Route::Socket => push::connect(&req, &env).await,
         Route::Samples => {
             let pass = match checked_pass(&req, &env).await? {
                 Ok(pass) => pass,
@@ -313,6 +325,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                     "client_daily_share": CLIENT_DAILY_SHARE,
                     "client_reads_per_minute": READS_PER_MINUTE,
                     "access": "site",
+                    "live_push": var(&env, "LIVE_PUSH"),
                     "legacy_open": gate::legacy_open(&var(&env, "LEGACY_OPEN")),
                     "odds_inputs": odds_inputs,
                     "odds_seat": crate::oddsmaker::Seat::named(&var(&env, "ODDS_SEAT")).name(),
@@ -391,8 +404,10 @@ fn slow_down() -> Result<Response> {
     Ok(Response::ok(body)?.with_status(429))
 }
 
-/// The one poller (decision 0015, point 2).
-#[durable_object(alarm)]
+/// The one poller (decision 0015, point 2), and what holds the pages'
+/// sockets (`glue/push.rs`). The attribute is bare because naming `alarm`
+/// would leave the socket handlers out.
+#[durable_object]
 pub struct Scoreboard {
     state: State,
     env: Env,
@@ -565,9 +580,9 @@ impl DurableObject for Scoreboard {
     /// Worker above, which has already checked the pass. `/keys` answers the
     /// pass keys for that check; `/pass` mints a site pass bound to the
     /// client; `/check` counts a call by a pass without touching the
-    /// scoreboard's budget (used by `/v1/odds/`); `/serve` counts one
-    /// request against the pass, the client and the day's cap, and answers
-    /// the file. A client past its share of the day (`src/clients.rs`) costs
+    /// scoreboard's budget (used by `/v1/odds/`); `/socket` opens a
+    /// pushed connection (`glue/push.rs`); `/serve` counts one request
+    /// against the pass, the client and the day's cap, and answers the file. A client past its share of the day (`src/clients.rs`) costs
     /// no budget: it is told "paused" alone. A client asking faster than the
     /// page does, or past its passes for the hour, gets `429 slow_down`.
     async fn fetch(&self, req: Request) -> Result<Response> {
@@ -585,6 +600,9 @@ impl DurableObject for Scoreboard {
         }
         if let Some(refusal) = self.too_fast(&req, now)? {
             return Ok(refusal);
+        }
+        if path == "/socket" {
+            return self.socket(&req, &client, now).await;
         }
         if path == "/check" {
             return Response::ok("ok");
@@ -610,7 +628,10 @@ impl DurableObject for Scoreboard {
         if seat.is_some() && self.state.storage().get_alarm().await?.is_none() {
             self.state.storage().set_alarm(0).await?;
         }
-        let out = board::serve(&stored, allowance, now);
+        let mut out = board::serve(&stored, allowance, now);
+        if out.state != FeedState::Paused {
+            out.push = crate::push::offer(push::mode(&self.env), &out.games, now);
+        }
         Response::from_json(&out)
     }
 
@@ -650,6 +671,9 @@ impl DurableObject for Scoreboard {
             withdrawn,
         };
         self.save(BOARD, &file).await?;
+        if let Err(e) = self.push_all(&file, now) {
+            console_log!("pushing the scores failed: {e}");
+        }
         // Games that just went final start the odds (decision 0019 point 7);
         // finals both sources agree on carry their scores (fast-guide-refresh
         // step 4).
@@ -658,5 +682,28 @@ impl DurableObject for Scoreboard {
         let wait_ms = i64::try_from(wait * 1000).unwrap_or(i64::MAX);
         self.state.storage().set_alarm(wait_ms).await?;
         Response::ok("polled")
+    }
+
+    fn websocket_message(
+        &self,
+        ws: WebSocket,
+        _: WebSocketIncomingMessage,
+    ) -> impl Future<Output = Result<()>> {
+        ready(push::spoke(&ws))
+    }
+
+    /// Nothing to do: the runtime answers the close and forgets the socket.
+    fn websocket_close(
+        &self,
+        _: WebSocket,
+        _: usize,
+        _: String,
+        _: bool,
+    ) -> impl Future<Output = Result<()>> {
+        ready(Ok(()))
+    }
+
+    fn websocket_error(&self, _: WebSocket, _: Error) -> impl Future<Output = Result<()>> {
+        ready(Ok(()))
     }
 }

@@ -26,6 +26,19 @@ until then the file says `no_source`. What's left is in
 - **`GET /v1/live/scoreboard.json`** serves that file with when it was
   fetched, from which source, and `next_poll_seconds`, to Bear Down's own
   page only (see [Who may read it](#who-may-read-it)).
+- **`GET /v1/live/socket`** pushes that file over a WebSocket after every
+  poll, so a visit costs a few requests instead of 240 an hour
+  ([cost decision 0006](../../cost/docs/decisions/0006-site-only-apis-bounded-per-client.md)
+  point 5, `src/push.rs`, `src/glue/push.rs`). The page offers the
+  subprotocols `bear-down-live.1` and its site pass, and `Origin` must be
+  the site. One client gets 6 sockets and 30 connects an hour, everyone
+  20,000. Sockets are open only while a game is on, for an hour each (then
+  the page reconnects with a fresh pass), and one that sends anything is
+  closed. The object holds them with the Hibernation API, so it can sleep
+  while fans are connected. The daily cap counts connects, never pushes.
+  The `LIVE_PUSH` var is the switch: `off` (404, every page polls), `try`
+  (only a page opened with `?push=on` uses it; the setting until
+  [push is proven on a game day](../issues/live-push-turn-on.md)) or `on`.
 - **`GET /live/scoreboard.json`**, the old open address, is closed: it
   answers `403 site_only` like any call without a pass (`LEGACY_OPEN` is
   `false`, and stays so: BALLDONTLIE's terms forbid an open feed).

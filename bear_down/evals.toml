@@ -983,6 +983,21 @@ warn_until = "2026-12-30"
 description = "A script with a made-up pass is refused 403 site_only by the Worker itself, quickly: the Scoreboard Durable Object is asked for the pass keys at most once a minute."
 
 [[eval]]
+id = "live-socket-forged-pass-under-load"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/v1/live/socket"
+header = "Sec-WebSocket-Protocol: bear-down-live.1, v1.eyJwZXJmIjp0cnVlfQ.cGVyZg"
+status = 403
+duration = "10s"
+p95_ms = 75
+p99_ms = 150
+warn_until = "2026-12-30"
+description = "A script asking for pushed scores with a made-up pass is refused by the Worker itself, before any socket or Durable Object request."
+
+[[eval]]
 id = "live-samples-forged-pass-under-load"
 requirement = "BEAR-015"
 stages = ["ci"]

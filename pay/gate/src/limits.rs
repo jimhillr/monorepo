@@ -29,6 +29,8 @@ pub struct Limits {
     pub reads_per_day: u32,
     /// New site passes an hour.
     pub passes_per_hour: u32,
+    /// Pushed connections a client may open in an hour (`Clients::connect`).
+    pub connects_per_hour: u32,
     /// The most clients counted at once, which bounds the memory. Past it a
     /// new client is served uncounted: reaching it takes a botnet, not a
     /// script, and the product's own breaker still holds.
@@ -56,6 +58,9 @@ struct Count {
     passes: u32,
     /// Hours since 1970 that `passes` is for.
     pass_hour: u64,
+    connects: u32,
+    /// Hours since 1970 that `connects` is for.
+    connect_hour: u64,
 }
 
 /// Every client's counts for one UTC day, in memory only.
@@ -156,6 +161,25 @@ impl Clients {
         c.passes += 1;
         true
     }
+
+    /// Counts one pushed connection `client` opens at `now`; `false` once
+    /// it has had its connects for this hour. Call [`Self::due`] first.
+    pub fn connect(&mut self, client: &Client, now: u64) -> bool {
+        let hour = now / HOUR;
+        let limit = self.limits.connects_per_hour;
+        let Some(c) = self.count(client) else {
+            return true;
+        };
+        if c.connect_hour != hour {
+            c.connect_hour = hour;
+            c.connects = 0;
+        }
+        if c.connects >= limit {
+            return false;
+        }
+        c.connects += 1;
+        true
+    }
 }
 
 #[cfg(test)]
@@ -168,6 +192,7 @@ mod tests {
         reads_per_minute: 12,
         reads_per_day: 100,
         passes_per_hour: 3,
+        connects_per_hour: 5,
         max_clients: 50,
     };
 
@@ -224,6 +249,18 @@ mod tests {
         assert!(!c.mint(&a(), NOW + 60));
         assert!(c.mint(&b(), NOW + 60));
         assert!(c.mint(&a(), NOW + HOUR), "a new hour");
+    }
+
+    #[test]
+    fn connects_are_limited_per_client_per_hour_apart_from_passes() {
+        let mut c = clients();
+        for _ in 0..LIMITS.connects_per_hour {
+            assert!(c.connect(&a(), NOW));
+        }
+        assert!(!c.connect(&a(), NOW + 60));
+        assert!(c.mint(&a(), NOW + 60), "passes have their own count");
+        assert!(c.connect(&b(), NOW + 60));
+        assert!(c.connect(&a(), NOW + HOUR), "a new hour");
     }
 
     #[test]

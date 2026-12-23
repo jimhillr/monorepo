@@ -142,10 +142,11 @@ Each phase is one PR and one thread. Issue files carry the detail.
    the WAF custom rule for browser headers, the two bill-alert switches
    and their runbook, and the widget in Managed mode. $0.
 4. **Push.**
-   [live-push-scores](../../bear_down/issues/live-push-scores.md): the
+   Built (2026-12-23) and on trial for pages opened with `?push=on`; every
+   page gets it with
+   [live-push-turn-on](../../bear_down/issues/live-push-turn-on.md). The
    WebSocket from the `Scoreboard` object, the page's side, polling as the
-   fallback, the breaker counting connects only. Its first step confirms
-   the Hibernation API in workers-rs 0.9 with a spike. $0.
+   fallback, the breaker counting connects only. $0.
 5. **Every product API.**
    [api-page-need-limits](../issues/api-page-need-limits.md): the page's
    need in `docs/api.toml`, API-011 in `cost api-check`, and
@@ -169,17 +170,17 @@ Same working as the decision's
 
 ## Not verified
 
-- workers-rs 0.9's support for the WebSocket Hibernation API was not
-  checked in the crate's own source (docs.rs is out of reach from the
-  sandbox). A third-party summary of the crate lists
-  `State::accept_web_socket`, `get_websockets` and the `websocket_message`,
-  `websocket_close` and `websocket_error` handlers on the `DurableObject`
-  trait, so it is very likely there. Phase 4 starts with a spike that
-  proves it; without it, the fallback is server-sent events from the
-  object.
-- That messages the object sends are free is from third-party write-ups;
-  Cloudflare's pricing page lists what is billed and outgoing messages
-  are not on it. The spike reads one game window's bill to confirm.
+- workers-rs 0.9's support for the WebSocket Hibernation API is confirmed
+  (2026-12-23): `State::accept_websocket_with_tags`,
+  `get_websockets_with_tag` and the `websocket_message`,
+  `websocket_close` and `websocket_error` handlers are in the crate, and
+  the live Worker pushed to real sockets under `wrangler dev`. A Durable
+  Object must be declared with a bare `#[durable_object]`, since
+  `#[durable_object(alarm)]` leaves the socket handlers out.
+- Cloudflare's Durable Objects docs say outgoing WebSocket messages are not
+  charged (read through a web search, 2026-12-23). One game window's bill
+  with push on is still to be read
+  ([live-push-turn-on](../../bear_down/issues/live-push-turn-on.md)).
 - Whether the Free plan's WAF custom rules can read `Sec-Fetch-Site` was
   not confirmed on Cloudflare's docs. `Origin` alone is enough for the
   rule; phase 3 checks.

@@ -28,6 +28,12 @@ access = "site-only"
 sources = ["balldontlie"]
 
 [[endpoint]]
+path = "/v1/live/socket"
+access = "site-only"
+sources = ["balldontlie"]
+notes = "The same file pushed over a WebSocket after every poll (cost decision 0006 point 5). The site pass comes in Sec-WebSocket-Protocol and Origin must be the site; 6 sockets and 30 connects an hour a client. A 404 while LIVE_PUSH is off."
+
+[[endpoint]]
 path = "/live/scoreboard.json"
 access = "site-only"
 sources = ["balldontlie"]
