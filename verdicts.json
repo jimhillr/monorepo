@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-23T19:12:01.643704513Z",
+  "generated_at": "2026-12-23T19:20:19.533459939Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 18,
-    "percent": 9.8,
-    "musts_percent": 23.6,
-    "judged_percent": 11.0,
+    "percent": 8.9,
+    "musts_percent": 18.9,
+    "judged_percent": 9.9,
     "warn_below": 80.0,
     "warning": true
   },
@@ -216,7 +216,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-23 18:53:06.119785684 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-23 19:09:17.904688057 UTC"
           ]
         },
         {
@@ -225,7 +225,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-23 18:53:06.119785684 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-23 19:09:17.904688057 UTC"
           ]
         },
         {
@@ -234,7 +234,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-23 18:53:06.119785684 UTC"
+            "live-archive-index failed in cd at 2026-12-23 19:09:17.904688057 UTC"
           ]
         },
         {
@@ -278,7 +278,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "standings-page-in-a-browser failed in cd at 2026-12-23 18:53:06.119785684 UTC"
+            "standings-page-in-a-browser failed in cd at 2026-12-23 19:09:17.904688057 UTC"
           ]
         },
         {
@@ -639,9 +639,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "nightly-android-download failed in cd at 2026-12-23 16:51:37.082615497 UTC",
-            "nightly-downloads-are-fresh failed in cd at 2026-12-23 16:51:37.082615497 UTC",
-            "nightly-macos-download failed in cd at 2026-12-23 16:51:37.082615497 UTC"
+            "nightly-android-download failed in cd at 2026-12-23 19:10:04.129598065 UTC",
+            "nightly-downloads-are-fresh failed in cd at 2026-12-23 19:10:04.129598065 UTC",
+            "nightly-macos-download failed in cd at 2026-12-23 19:10:04.129598065 UTC"
           ]
         },
         {
@@ -1896,10 +1896,10 @@
       "musts_in_production": 12,
       "coverage": {
         "requirements": 26,
-        "met": 10,
-        "percent": 38.5,
-        "musts_met": 5,
-        "musts_percent": 41.7,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
       "requirements": [
@@ -1918,7 +1918,11 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "demonstrations-judged has no judge results yet"
+            "demonstrations-judged has no judge results yet",
+            "every-letter-has-a-pattern is failing in ci",
+            "every-practice-expression-has-patterns is failing in ci",
+            "every-stroke-starts-and-ends is failing in ci",
+            "patterns-are-bundled is failing in ci"
           ]
         },
         {
@@ -1927,14 +1931,34 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "tracing-judged has no judge results yet"
+            "a-shaky-tracing-passes is failing in ci",
+            "backwards-strokes-fail is failing in ci",
+            "extra-stroke-fails is failing in ci",
+            "missed-letter-returns-later is failing in ci",
+            "misses-retry-then-move-on is failing in ci",
+            "missing-stroke-fails is failing in ci",
+            "no-letter-passes-as-another is failing in ci",
+            "the-pattern-passes-anywhere is failing in ci",
+            "tracing-judged has no judge results yet",
+            "wrong-size-or-lines-fail is failing in ci"
           ]
         },
         {
           "requirement": "SPRK-004",
           "title": "Learners move from letters to words to capitals",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "a-reviewed-letter-leaves-again is failing in ci",
+            "learned-letters-come-back-for-review is failing in ci",
+            "letters-start-b-c-d-f is failing in ci",
+            "levels-end-when-stable is failing in ci",
+            "levels-in-order is failing in ci",
+            "misses-never-end-a-level is failing in ci",
+            "stable-letters-open-the-next-group is failing in ci",
+            "techniques-in-order is failing in ci",
+            "three-first-time-tracings-each is failing in ci"
+          ]
         },
         {
           "requirement": "SPRK-005",
@@ -1942,20 +1966,31 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "progress-judged has no judge results yet"
+            "blank-name-is-standard is failing in ci",
+            "place-kept-per-learner is failing in ci",
+            "progress-judged has no judge results yet",
+            "progress-saved-per-learner is failing in ci",
+            "saved-progress-carries-on is failing in ci"
           ]
         },
         {
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device unless a grown-up shares it",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no-outside-host-in-source is failing in ci",
+            "security-headers-in-release is failing in ci"
+          ]
         },
         {
           "requirement": "SPRK-007",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "page-heads-are-unique is failing in ci"
+          ]
         },
         {
           "requirement": "SPRK-008",
@@ -1964,27 +1999,40 @@
           "verdict": "at-risk",
           "reasons": [
             "api-programs-under-load has no ci results yet",
-            "api-schools-under-load has no ci results yet"
+            "api-schools-under-load has no ci results yet",
+            "practice-ends-when-stable is failing in ci",
+            "practice-query-drops-unknowns is failing in ci",
+            "practice-query-in-order is failing in ci",
+            "sequence-split-between-levels is failing in ci"
           ]
         },
         {
           "requirement": "SPRK-009",
           "title": "A learner can practise with less help",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "technique-query-and-default is failing in ci",
+            "technique-round-per-learner is failing in ci"
+          ]
         },
         {
           "requirement": "SPRK-010",
           "title": "The practice menu and settings panel work like the live app",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "menu-opens-each-level is failing in ci",
+            "settings-saved-on-device is failing in ci"
+          ]
         },
         {
           "requirement": "SPRK-012",
           "title": "Blue Eel says what to change",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
+            "miss-says-what-to-change is failing in ci",
             "no production-stage results yet"
           ]
         },
@@ -2001,7 +2049,10 @@
           "requirement": "SPRK-014",
           "title": "A wrong address and the version are shown as on the live app",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "unknown-address-routes-to-the-wrong-page is failing in ci"
+          ]
         },
         {
           "requirement": "SPRK-015",
@@ -2015,7 +2066,11 @@
             "api-health-under-load has no ci results yet",
             "api-me-refused-under-load has no ci results yet",
             "api-me-under-load has no ci results yet",
-            "api-ready-under-load has no ci results yet"
+            "api-ready-under-load has no ci results yet",
+            "manage-api-refuses-without-a-token is failing in ci",
+            "manage-only-experts-see-letters is failing in ci",
+            "manage-schema-decides-access is failing in ci",
+            "manage-server-answer-lets-only-experts-in is failing in ci"
           ]
         },
         {
@@ -2025,7 +2080,10 @@
           "verdict": "at-risk",
           "reasons": [
             "api-feedback-under-load has no ci results yet",
-            "api-tracings-under-load has no ci results yet"
+            "api-tracings-under-load has no ci results yet",
+            "manage-contact-sheets-match-the-repo is failing in ci",
+            "manage-every-letter-of-every-version-draws is failing in ci",
+            "manage-letters-page-names-the-version is failing in ci"
           ]
         },
         {
@@ -2038,7 +2096,16 @@
             "api-guardian-under-load has no ci results yet",
             "api-join-refused-under-load has no ci results yet",
             "api-learner-session-under-load has no ci results yet",
-            "api-own-flags-under-load has no ci results yet"
+            "api-own-flags-under-load has no ci results yet",
+            "sharing-nobody-else-sees-a-learner is failing in ci",
+            "sharing-nothing-until-a-grown-up-shares is failing in ci",
+            "sharing-only-appointed-experts-with-agreement is failing in ci",
+            "sharing-plain-list-before-share is failing in ci",
+            "sharing-practice-goes-with-the-share is failing in ci",
+            "sharing-practice-only-from-when-live is failing in ci",
+            "sharing-practice-only-what-it-carries is failing in ci",
+            "sharing-removal-deletes is failing in ci",
+            "sharing-sends-no-name is failing in ci"
           ]
         },
         {
@@ -2054,20 +2121,30 @@
           "requirement": "SPRK-019",
           "title": "A family can see what Spark Hill offers and who teaches",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "website-head-describes-the-page is failing in ci",
+            "website-tagline-and-sections is failing in ci"
+          ]
         },
         {
           "requirement": "SPRK-020",
           "title": "A family can get in touch from any page",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "website-contact-goes-to-nextdoor is failing in ci",
+            "website-error-pages-link-contact is failing in ci",
+            "website-new-tabs-keep-the-opener is failing in ci"
+          ]
         },
         {
           "requirement": "SPRK-021",
           "title": "A section link lands on its section",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
+            "website-anchors-have-sections is failing in ci",
             "no production-stage results yet"
           ]
         },
@@ -2075,20 +2152,30 @@
           "requirement": "SPRK-022",
           "title": "A wrong address says so and leads home",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "website-not-found-says-so is failing in ci"
+          ]
         },
         {
           "requirement": "SPRK-023",
           "title": "The website keeps its visitors' browsers safe",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "website-headers-file is failing in ci"
+          ]
         },
         {
           "requirement": "SPRK-024",
           "title": "Blue Eel's experts can answer what Blue Eel asks them",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
+            "questions-file-keeps-its-rules is failing in ci",
+            "questions-only-experts-and-the-admin is failing in ci",
+            "questions-only-the-admin-closes is failing in ci",
+            "questions-page-lists-open-then-answered is failing in ci",
             "no production-stage results yet"
           ]
         },
@@ -2096,8 +2183,9 @@
           "requirement": "SPRK-025",
           "title": "An expert can leave a note on what they just practised",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
+            "practice-note-only-from-the-lab is failing in ci",
             "no production-stage results yet"
           ]
         },
@@ -2105,8 +2193,9 @@
           "requirement": "SPRK-026",
           "title": "A new expert sees what Blue Eel needs from them, and how far they have got",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
+            "start-here-only-experts-and-the-admin is failing in ci",
             "no production-stage results yet"
           ]
         },
@@ -2114,8 +2203,9 @@
           "requirement": "SPRK-030",
           "title": "Experts and the admin see what is new since they last looked",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
+            "whats-new-only-experts-and-the-admin is failing in ci",
             "no production-stage results yet"
           ]
         }
