@@ -27,6 +27,8 @@ pub struct Deployable {
     pub name: String,
     /// A Pages project (`pages_build_output_dir`) rather than a Worker.
     pub pages: bool,
+    /// A Worker that serves static assets (an `[assets]` table).
+    pub assets: bool,
     pub workers_dev: Option<bool>,
     pub preview_urls: Option<bool>,
     /// Route patterns and custom domains.
@@ -34,6 +36,13 @@ pub struct Deployable {
 }
 
 impl Deployable {
+    /// Whether its deploy uploads a folder of static files, so it serves
+    /// `security.txt` (THR-014): a Pages project or a Worker with assets.
+    #[must_use]
+    pub fn serves_files(&self) -> bool {
+        self.pages || self.assets
+    }
+
     /// Whether the Worker answers on `workers.dev`: Wrangler's default is on
     /// unless the Worker has routes.
     #[must_use]
@@ -56,6 +65,7 @@ struct WranglerFile {
     pages_build_output_dir: Option<String>,
     workers_dev: Option<bool>,
     preview_urls: Option<bool>,
+    assets: Option<toml::Table>,
     route: Option<RouteSpec>,
     #[serde(default)]
     routes: Vec<RouteSpec>,
@@ -105,6 +115,7 @@ pub fn parse_wrangler(
         config: config.to_string(),
         name,
         pages,
+        assets: file.assets.is_some(),
         workers_dev: file.workers_dev,
         preview_urls: file.preview_urls,
         routes,
@@ -558,6 +569,7 @@ mod tests {
             config: "p/wrangler.toml".into(),
             name: name.into(),
             pages: false,
+            assets: false,
             workers_dev,
             preview_urls,
             routes: Vec::new(),

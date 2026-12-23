@@ -1,0 +1,9 @@
+# How to report a security problem in any jimhillr site or app.
+# Source: risk/docs/security.txt in the jimhillr monorepo. Every site's
+# deploy copies this file to /.well-known/security.txt (RFC 9116).
+# Bump Expires (at most a year out) before the weekly live check warns,
+# 30 days ahead, then redeploy every site.
+Contact: mailto:security@jimhillr.com
+Expires: 2027-11-30T00:00:00Z
+Preferred-Languages: en
+Policy: https://www.jimhillr.com/security

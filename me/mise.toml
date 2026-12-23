@@ -6,6 +6,8 @@
 # affected-by: ../*/docs/public.toml
 # affected-by: ../*/docs/project.toml
 # affected-by: ../*/docs/favicon*.svg
+# Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
+# affected-by: ../risk/docs/security.txt
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

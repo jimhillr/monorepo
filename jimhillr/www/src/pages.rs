@@ -14,6 +14,11 @@ pub const THEME: &str = "jimhillr";
 /// Jim's own site (the `me` product), linked from the footer.
 pub const ME_URL: &str = "https://me.jimhillr.com";
 
+/// Where security reports go: an address on our own domain, never a
+/// personal inbox. The same address is the `Contact` in
+/// `risk/docs/security.txt`.
+pub const SECURITY_CONTACT: &str = "security@jimhillr.com";
+
 /// The page's title and description, also used by `llms.txt`.
 pub const TITLE: &str = "jimhillr: free, honest apps, built to stay that way";
 pub const DESCRIPTION: &str = "Small, useful apps for learning, cooking, family history and football. Free, private, run for as little as possible, and paid for by sponsors, never by ads or your data.";
@@ -43,18 +48,22 @@ pub const PROMISES: [(&str, &str); 4] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
     Home,
+    /// How to report a security problem: the `Policy` of every site's
+    /// `/.well-known/security.txt` (`risk/docs/security.txt`, THR-014).
+    Security,
     NotFound,
 }
 
 impl Page {
     /// Every page, in sitemap order.
-    pub const ALL: [Page; 2] = [Page::Home, Page::NotFound];
+    pub const ALL: [Page; 3] = [Page::Home, Page::Security, Page::NotFound];
 
     /// The file it is written to in the build output.
     #[must_use]
     pub fn file(self) -> &'static str {
         match self {
             Page::Home => "index.html",
+            Page::Security => "security.html",
             Page::NotFound => "404.html",
         }
     }
@@ -62,7 +71,18 @@ impl Page {
     /// Whether search engines and the sitemap list it.
     #[must_use]
     pub fn indexed(self) -> bool {
-        self == Page::Home
+        matches!(self, Page::Home | Page::Security)
+    }
+
+    /// Its address on the site, for `<link rel="canonical">` and the
+    /// sitemap.
+    #[must_use]
+    pub fn path(self) -> &'static str {
+        match self {
+            Page::Home => "/",
+            Page::Security => "/security",
+            Page::NotFound => "/404",
+        }
     }
 }
 
@@ -88,6 +108,10 @@ pub fn document(page: Page, listings: &[Listing], favicon: &str) -> String {
         Page::Home => (
             TITLE.to_string(),
             dioxus_ssr::render_element(rsx! { HomePage { listings: items } }),
+        ),
+        Page::Security => (
+            format!("Report a security problem · {SITE_NAME}"),
+            dioxus_ssr::render_element(rsx! { SecurityPage {} }),
         ),
         Page::NotFound => (
             format!("Page not found · {SITE_NAME}"),
@@ -130,21 +154,29 @@ fn head(page: Page, title: &str, listings: &[Listing], icon_version: &str) -> Ve
     ];
     if page.indexed() {
         head.extend([
-            format!(r#"<link rel="canonical" href="{SITE_URL}/">"#),
+            format!(r#"<link rel="canonical" href="{SITE_URL}{}">"#, page.path()),
             format!(r#"<meta property="og:title" content="{}">"#, escape(title)),
             format!(
                 r#"<meta property="og:description" content="{}">"#,
                 escape(DESCRIPTION)
             ),
-            format!(r#"<meta property="og:url" content="{SITE_URL}/">"#),
+            format!(
+                r#"<meta property="og:url" content="{SITE_URL}{}">"#,
+                page.path()
+            ),
             r#"<meta property="og:type" content="website">"#.to_string(),
+        ]);
+    }
+    if page == Page::Home {
+        head.extend([
             r#"<link rel="alternate" type="text/markdown" href="/index.md">"#.to_string(),
             format!(
                 r#"<script type="application/ld+json">{}</script>"#,
                 json_ld(listings).replace("</", "<\\/")
             ),
         ]);
-    } else {
+    }
+    if !page.indexed() {
         head.push(r#"<meta name="robots" content="noindex">"#.to_string());
     }
     head
@@ -354,6 +386,51 @@ fn Card(listing: Listing) -> Element {
                 }
             }
         }
+    }
+}
+
+#[component]
+fn SecurityPage() -> Element {
+    let mailto = format!("mailto:{SECURITY_CONTACT}");
+    rsx! {
+        Header { flagged: false }
+        main { class: "page",
+            div { class: "wrap",
+                h1 { "Report a security problem" }
+                p {
+                    "If you find a way to see or change someone else's data, sign in as someone else, or take any of our apps down, please email "
+                    a { href: "{mailto}", "{SECURITY_CONTACT}" }
+                    ". Don't post it in public until it's fixed."
+                }
+                h2 { "What to send" }
+                ul {
+                    li { "Which app or address is affected." }
+                    li { "How to make it happen again, step by step." }
+                    li { "What someone could do with it." }
+                    li { "If you found a leaked password or key, where it is. Don't send the secret itself." }
+                }
+                h2 { "Please" }
+                ul {
+                    li { "Test only with your own accounts and data." }
+                    li { "Don't slow down or break the apps for other people." }
+                    li { "Give us a fair chance to fix it before you tell anyone else." }
+                }
+                h2 { "What we do" }
+                p {
+                    "Every report is read and answered. This is a small, free project, so there is no bounty today and no fixed response time. Problems that could hurt the people who use our apps come first."
+                }
+                h2 { "What's covered" }
+                p {
+                    "Every app and site on jimhillr.com. The services we build on, such as Cloudflare and Auth0, have their own reporting programs."
+                }
+                p { class: "fine",
+                    "Every site also lists this address at "
+                    code { "/.well-known/security.txt" }
+                    "."
+                }
+            }
+        }
+        Footer { flagged: false }
     }
 }
 

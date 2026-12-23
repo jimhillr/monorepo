@@ -36,6 +36,9 @@ pub enum Code {
     /// A Worker `wrangler.toml` that leaves `workers_dev` or `preview_urls`
     /// to Cloudflare's open defaults.
     Thr013,
+    /// `security.txt` (RFC 9116) is malformed, expired, points off our own
+    /// domains, or a site's deploy won't pick up a change to it.
+    Thr014,
 }
 
 impl Code {
@@ -54,6 +57,7 @@ impl Code {
             Code::Thr011 => "THR-011",
             Code::Thr012 => "THR-012",
             Code::Thr013 => "THR-013",
+            Code::Thr014 => "THR-014",
         }
     }
 

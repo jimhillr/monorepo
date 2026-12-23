@@ -2,6 +2,8 @@
 # Run with: mise run <task>
 # affected-by: ../blue_eel
 # affected-by: ../blue_eel_bevy
+# Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
+# affected-by: ../../risk/docs/security.txt
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

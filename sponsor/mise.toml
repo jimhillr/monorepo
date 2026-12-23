@@ -6,6 +6,8 @@
 # affected-by: ../bear_down/web/design
 # affected-by: ../sparkhill/blue_eel/design
 # affected-by: ../*/docs/favicon.svg
+# Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
+# affected-by: ../risk/docs/security.txt
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

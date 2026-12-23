@@ -12,6 +12,8 @@
 # affected-by: ../../*/docs/favicon.svg
 # The look is the design system's jimhillr theme, copied in at build time:
 # affected-by: ../../design_system
+# The security page's test reads security.txt, whose Policy is that page:
+# affected-by: ../../risk/docs/security.txt
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

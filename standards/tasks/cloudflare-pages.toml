@@ -77,6 +77,11 @@ run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_
 dir=$(sed -n 's/^pages_build_output_dir *= *"\(.*\)"/\1/p' wrangler.toml)
 [ -d "$dir" ] || { echo "deploy: pages_build_output_dir $dir from wrangler.toml is not a folder; run \`mise run release\` first"; exit 1; }
 printf '{"project":"%s","commit":"%s","deployed_at":"%s","run":"%s"}\n' "$project" "$commit" "$deployed_at" "$run" > "$dir/version.json"
+# security.txt (RFC 9116): every site serves the one copy in risk/docs
+# (THR-014). The project's mise.toml names it on an affected-by line, so a
+# new Expires redeploys the site.
+mkdir -p "$dir/.well-known"
+cp "$root/risk/docs/security.txt" "$dir/.well-known/security.txt"
 wrangler pages deploy
 '''
 

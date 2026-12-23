@@ -8,8 +8,8 @@ use std::path::Path;
 
 use anyhow::{Context as _, Result};
 use risk_model::{
-    Account, Model, Probe, THREAT_FILE, ThreatFile, check_live, parse_threat_file, render_live,
-    targets,
+    Account, Date, Model, Probe, THREAT_FILE, ThreatFile, check_live, parse_threat_file,
+    render_live, targets,
 };
 
 use crate::check::projects;
@@ -111,7 +111,8 @@ pub fn live(
         });
     };
     let probes: Vec<Probe> = read_json(probes)?;
-    let (findings, orphans) = check_live(&models, &account, &probes);
+    let date: Date = today.parse().map_err(|e: String| anyhow::anyhow!(e))?;
+    let (findings, orphans) = check_live(&models, &account, &probes, date);
     if let Some(dir) = issues_dir {
         for o in &orphans {
             let path = dir.join(o.issue_path());
@@ -157,7 +158,8 @@ mod tests {
         write(
             root,
             "probes.json",
-            r#"[{"url": "https://jimhillr-app.pages.dev", "status": 200, "headers": {"content-security-policy": "frame-ancestors 'none'", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "strict-transport-security": "max-age=1"}},
+            r#"[{"url": "https://jimhillr-app.pages.dev/.well-known/security.txt", "status": 308, "location": "https://www.jimhillr.com/.well-known/security.txt"},
+                {"url": "https://jimhillr-app.pages.dev", "status": 200, "headers": {"content-security-policy": "frame-ancestors 'none'", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "strict-transport-security": "max-age=1"}},
                 {"url": "https://abc.jimhillr-app.pages.dev", "status": 200, "location": null, "headers": {}}]"#,
         );
         dir
@@ -170,7 +172,7 @@ mod tests {
         let out = live(root, &root.join("account.json"), None, None, "2026-11-30").expect("live");
         assert_eq!(
             out.output,
-            "https://jimhillr-app.pages.dev\nhttps://abc.jimhillr-app.pages.dev\n"
+            "https://jimhillr-app.pages.dev/.well-known/security.txt\nhttps://jimhillr-app.pages.dev\nhttps://abc.jimhillr-app.pages.dev\n"
         );
         assert_eq!(out.findings, 0);
     }

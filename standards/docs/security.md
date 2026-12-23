@@ -342,6 +342,7 @@ and reports:
 | THR-011 | An endpoint answers with `access = "public"` but serves data that isn't `public` (rule 1, one route at a time). |
 | THR-012 | A host the IaC makes public (a Worker's workers.dev, a route or custom domain, a Pages project, a DNS record in an `infra` stack) is on no surface's `url` (see [Public surfaces](#public-surfaces)). |
 | THR-013 | A Worker's `wrangler.toml` doesn't set `workers_dev` explicitly, or doesn't set `preview_urls = false`: Cloudflare's defaults are open, and each uploaded version stays callable on its own public URL with today's secrets. |
+| THR-014 | `risk/docs/security.txt` has no `Contact`, or one that isn't on our own domain (never a personal inbox or a git host), not exactly one `Expires` (RFC 3339, not past, at most a year out), or no `Policy` on our own domain; or a project that deploys static files (a Pages project or a Worker with `[assets]`) has no `# affected-by:` line naming that file (see [security.txt](#securitytxt)). |
 
 Run it with `cargo run --quiet --manifest-path chores/Cargo.toml --
 threat-check` (every project, or `--projects a,b`); the audit passes it the affected projects in the hooks
@@ -396,10 +397,37 @@ what the threat models say, through `threat live`:
   whose `/` redirects to another host fails.
 - **Headers.** A public surface that answers `2xx` must send every header
   in rule 3.
+- **security.txt** (THR-014). Each `public` surface whose `url` is a whole
+  site (no path) has its `/.well-known/security.txt` requested too: it must
+  answer `200` with a file that passes THR-014, or redirect to another
+  `security.txt` on our own domains (`jimhillr.com` to `www`). Within 30
+  days of `Expires` it fails with a reminder: bump `Expires` in
+  `risk/docs/security.txt`; the `affected-by` lines redeploy every site.
 
 Requests send the `jimhillr-threat-live` user agent and
 `x-jimhillr-synthetic: 1`, so analytics can leave them out. A token that
 can't list Workers is a warning; the Pages checks still run.
+
+## security.txt
+
+Every site serves `/.well-known/security.txt`
+([RFC 9116](https://www.rfc-editor.org/rfc/rfc9116)), so a security
+report has a home we own once the repository is private and GitHub's
+private vulnerability reporting goes with it
+([private GitHub plan](../../forge/docs/plans/2026-12-private-github.md)).
+There is one source, [risk/docs/security.txt](../../risk/docs/security.txt):
+`Contact` is `security@jimhillr.com` (never a personal inbox), `Policy` is
+<https://www.jimhillr.com/security> (the `www` site's page), and `Expires`
+is at most a year out. The shared deploy tasks
+(`standards/tasks/cloudflare-pages.toml`, `cloudflare-worker-assets.toml`,
+`bevy-game.toml`) copy it into the static output beside `version.json`, so
+the text can't drift between sites, and each deploying project names it on
+an `# affected-by:` line, so a change redeploys them all. THR-014 checks
+the file and those lines in the audit; the [live check](#live-check) checks
+what each site answers. API-only Workers and hosts behind Access don't
+serve it yet ([to-do](../../risk/issues/security-txt-api-and-access-hosts.md)),
+and mail to `security@` waits on the inbox Email Worker
+([to-do](../../design_system/issues/privacy-inbox-worker.md)).
 
 ## Public surfaces
 

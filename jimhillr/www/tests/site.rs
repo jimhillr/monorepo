@@ -119,10 +119,40 @@ fn serves_status_files_and_agent_files() {
     assert!(read(&out, "404.html").contains("noindex"));
 }
 
+/// The security policy page is the `Policy` every site's
+/// `/.well-known/security.txt` names (`risk/docs/security.txt`), so both
+/// must agree on the address and the page.
+#[test]
+fn security_page_matches_security_txt() {
+    let out = build("security");
+    let html = read(&out, "security.html");
+    let txt =
+        fs::read_to_string(root().join("../../risk/docs/security.txt")).expect("security.txt");
+    let contact = format!("mailto:{}", www::pages::SECURITY_CONTACT);
+    assert!(txt.contains(&format!("Contact: {contact}")), "{txt}");
+    assert!(html.contains(&format!(r#"href="{contact}""#)), "{html}");
+    assert!(
+        txt.contains(&format!("Policy: {}/security", www::SITE_URL)),
+        "{txt}"
+    );
+    assert!(html.contains(&format!(
+        r#"<link rel="canonical" href="{}/security">"#,
+        www::SITE_URL
+    )));
+    assert!(!html.contains("<script"), "no JavaScript and no JSON-LD");
+    assert!(read(&out, "sitemap.xml").contains("/security</loc>"));
+}
+
 #[test]
 fn pages_follow_the_product_rules() {
     let out = build("rules");
-    for file in ["index.html", "404.html", "index.md", "llms.txt"] {
+    for file in [
+        "index.html",
+        "security.html",
+        "404.html",
+        "index.md",
+        "llms.txt",
+    ] {
         let text = read(&out, file).to_lowercase();
         for forge in ["github.com", "gitlab.com", "github.io"] {
             assert!(!text.contains(forge), "{file} links to a forge");
@@ -282,7 +312,7 @@ fn sponsor_buttons_show_only_where_the_flag_allows() {
 #[test]
 fn unflagged_files_have_no_sponsor_parts() {
     let out = build("public");
-    for file in ["404.html", "index.md", "llms.txt"] {
+    for file in ["404.html", "security.html", "index.md", "llms.txt"] {
         let text = read(&out, file);
         assert!(
             !text.contains(SPONSOR_URL),

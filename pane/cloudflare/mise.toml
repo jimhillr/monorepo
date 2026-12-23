@@ -2,6 +2,8 @@
 # Run with: mise run <task>
 # affected-by: ../web
 # Deploys when pane/ changes, on Weekly CD / pane-redeploy, or via workflow_dispatch (decision 0009).
+# Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
+# affected-by: ../../risk/docs/security.txt
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

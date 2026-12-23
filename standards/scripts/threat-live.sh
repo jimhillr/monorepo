@@ -11,7 +11,8 @@
 # 1. Lists every Pages project (with its domains and newest preview URL) and
 #    every Worker on the account into account.json.
 # 2. Asks `threat live` which URLs to request: each reachable web surface's
-#    `url` in every docs/threat.toml, and one preview per Pages project.
+#    `url` in every docs/threat.toml, each public site's
+#    /.well-known/security.txt (THR-014), and one preview per Pages project.
 # 3. Requests each once, without following redirects, into probes.json.
 # 4. `threat live` compares both with the threat models: a Pages project or
 #    Worker no surface claims (an orphan such as pane-dbc.pages.dev), a
@@ -124,15 +125,21 @@ urls=$(threat live --account "$out/account.json") || die "threat live could not 
 probes='[]'
 while IFS= read -r url; do
   [ -n "$url" ] || continue
-  code=$(curl -sS -o /dev/null -D "$out/headers" -w '%{http_code}' --max-time 20 --proto '=https' \
+  # A security.txt keeps its body (at most 4 KiB) for THR-014; every
+  # other answer only its status and headers.
+  body_to=/dev/null
+  case $url in */.well-known/security.txt) body_to="$out/body" ;; esac
+  code=$(curl -sS -o "$body_to" -D "$out/headers" -w '%{http_code}' --max-time 20 --proto '=https' \
     -A jimhillr-threat-live -H 'x-jimhillr-synthetic: 1' "$url" 2>/dev/null) || code=0
   [ -f "$out/headers" ] || : >"$out/headers"
-  probes=$(jq -c --arg url "$url" --argjson status "${code:-0}" --argjson acc "$probes" -R -s '
+  body=null
+  [ "$body_to" = /dev/null ] || [ ! -f "$out/body" ] || body=$(head -c 4096 "$out/body" | jq -Rs .)
+  probes=$(jq -c --arg url "$url" --argjson status "${code:-0}" --argjson body "$body" --argjson acc "$probes" -R -s '
     [split("\n")[] | sub("\r$"; "") | select(test("^[A-Za-z0-9-]+:"))
       | capture("^(?<k>[^:]+):\\s*(?<v>.*)$") | {key: (.k | ascii_downcase), value: .v}]
     | from_entries as $h
-    | $acc + [{url: $url, status: $status, location: ($h.location // null), headers: $h}]' <"$out/headers")
-  rm -f "$out/headers"
+    | $acc + [{url: $url, status: $status, location: ($h.location // null), headers: $h, body: $body}]' <"$out/headers")
+  rm -f "$out/headers" "$out/body"
 done <<<"$urls"
 printf '%s\n' "$probes" >"$out/probes.json"
 

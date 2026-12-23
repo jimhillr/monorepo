@@ -98,6 +98,11 @@ run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_
 dir=$(sed -n 's/^directory *= *"\(.*\)"/\1/p' wrangler.toml)
 [ -d "$dir" ] || { echo "deploy: directory $dir from wrangler.toml is not a folder"; exit 1; }
 printf '{"project":"%s","commit":"%s","deployed_at":"%s","run":"%s"}\n' "$project" "$commit" "$deployed_at" "$run" > "$dir/version.json"
+# security.txt (RFC 9116): every site serves the one copy in risk/docs
+# (THR-014). The project's mise.toml names it on an affected-by line, so a
+# new Expires redeploys the site.
+mkdir -p "$dir/.well-known"
+cp "$root/risk/docs/security.txt" "$dir/.well-known/security.txt"
 vars=(--var "DEPLOY_PROJECT:$project" --var "DEPLOY_COMMIT:$commit" --var "DEPLOY_TIME:$deployed_at" --var "DEPLOY_RUN:$run")
 if [ -n "${ACCESS_TEAM:-}" ] && [ -z "${ACCESS_AUD:-}" ] && [ -n "${ACCESS_DOMAIN:-}" ] && [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
   ACCESS_AUD=$(curl -sfS --max-time 15 -K - "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/access/apps?per_page=100" \

@@ -8,7 +8,8 @@ use std::fmt::Write as _;
 
 use serde::Deserialize;
 
-use crate::{Access, Kind, REQUIRED_HEADERS, Surface, ThreatFile};
+use crate::security_txt::{self, WELL_KNOWN};
+use crate::{Access, Date, Kind, REQUIRED_HEADERS, Surface, ThreatFile};
 
 /// What the Cloudflare account has, as `threat-live.sh` lists it.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -45,6 +46,9 @@ pub struct Probe {
     /// Response headers, names lowercase.
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
+    /// The body, only for `security.txt` requests (THR-014).
+    #[serde(default)]
+    pub body: Option<String>,
 }
 
 /// One project's parsed threat model.
@@ -65,6 +69,9 @@ pub struct Target {
     pub headers: bool,
     /// A Pages preview deployment rather than production.
     pub preview: bool,
+    /// The site's `/.well-known/security.txt` (THR-014), not the surface
+    /// itself.
+    pub security_txt: bool,
 }
 
 /// Something the live check found.
@@ -159,14 +166,40 @@ fn probed(surface: &Surface) -> bool {
             .is_some_and(|u| u.starts_with("https://") && !u.contains('*'))
 }
 
-/// Every URL to request: each reachable web surface's `url`, and the
-/// newest preview of each Pages project a surface claims.
+/// The origin (`https://host`) of a public surface whose `url` is a whole
+/// site rather than one route (no path, or `/`): the origins that serve
+/// `security.txt` (THR-014). API routes such as `/version.json` don't.
+fn site_origin(surface: &Surface) -> Option<String> {
+    if surface.access != Access::Public {
+        return None;
+    }
+    let url = surface.url.as_deref()?;
+    let rest = url.strip_prefix("https://")?;
+    let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+    (path.is_empty() && !host.is_empty()).then(|| format!("https://{host}"))
+}
+
+/// Every URL to request: each reachable web surface's `url`, the
+/// `security.txt` of each public site, and the newest preview of each
+/// Pages project a surface claims.
 pub fn targets(models: &[Model], account: &Account) -> Vec<Target> {
     let mut out = Vec::new();
     let mut seen = BTreeSet::new();
     for m in models {
         for s in m.file.surface.iter().filter(|s| probed(s)) {
             let Some(url) = s.url.clone() else { continue };
+            if let Some(origin) = site_origin(s).filter(|o| seen.insert(format!("{o}{WELL_KNOWN}")))
+            {
+                out.push(Target {
+                    url: format!("{origin}{WELL_KNOWN}"),
+                    project: m.project.to_string(),
+                    surface: s.name.clone(),
+                    access: Access::Public,
+                    headers: false,
+                    preview: false,
+                    security_txt: true,
+                });
+            }
             if seen.insert(url.clone()) {
                 out.push(Target {
                     url,
@@ -175,6 +208,7 @@ pub fn targets(models: &[Model], account: &Account) -> Vec<Target> {
                     access: s.access,
                     headers: s.access == Access::Public,
                     preview: false,
+                    security_txt: false,
                 });
             }
             if s.kind != Kind::Pages {
@@ -193,6 +227,7 @@ pub fn targets(models: &[Model], account: &Account) -> Vec<Target> {
                         access,
                         headers: access == Access::Public,
                         preview: true,
+                        security_txt: false,
                     });
                 }
             }
@@ -206,6 +241,7 @@ pub fn check_live(
     models: &[Model],
     account: &Account,
     probes: &[Probe],
+    today: Date,
 ) -> (Vec<LiveFinding>, Vec<Orphan>) {
     let mut findings = Vec::new();
     let mut orphans = Vec::new();
@@ -260,6 +296,12 @@ pub fn check_live(
         };
         if probe.status == 0 {
             add(format!("{what} didn't answer"));
+            continue;
+        }
+        if t.security_txt {
+            for problem in security_txt_problems(probe, today) {
+                add(format!("{what} {problem} (THR-014)"));
+            }
             continue;
         }
         let to_access = probe
@@ -321,6 +363,41 @@ pub fn check_live(
         }
     }
     (findings, orphans)
+}
+
+/// What is wrong with one origin's `security.txt` answer: a 200 whose body
+/// passes [`security_txt::live_problems`], or a redirect to another
+/// `security.txt` on our own domains (RFC 9116 section 3 allows one; the
+/// target is checked as its own origin).
+fn security_txt_problems(probe: &Probe, today: Date) -> Vec<String> {
+    match probe.status {
+        200 => match probe.body.as_deref() {
+            Some(body) => security_txt::live_problems(body, today),
+            None => vec!["answered 200 but its body wasn't kept".to_string()],
+        },
+        301 | 302 | 307 | 308 => {
+            let ok = probe.location.as_deref().is_some_and(|l| {
+                l.ends_with(WELL_KNOWN)
+                    && host_of(l).is_some_and(|h| {
+                        security_txt::OWN_DOMAINS
+                            .iter()
+                            .any(|d| h == *d || h.ends_with(&format!(".{d}")))
+                    })
+            });
+            if ok {
+                Vec::new()
+            } else {
+                vec![format!(
+                    "redirects to {}, not to a security.txt on our own domains",
+                    probe.location.as_deref().unwrap_or("nowhere")
+                )]
+            }
+        }
+        status => vec![format!(
+            "answered {status}: the site's deploy should copy {} there",
+            security_txt::SOURCE
+        )],
+    }
 }
 
 fn is_pages(models: &[Model], t: &Target) -> bool {
@@ -477,12 +554,31 @@ previews = "cloudflare-access"
             status,
             location: location.map(str::to_string),
             headers,
+            body: None,
         }
+    }
+
+    const SECURITY_TXT: &str = "Contact: mailto:security@jimhillr.com\nExpires: 2027-11-30T00:00:00Z\nPolicy: https://www.jimhillr.com/security\n";
+
+    fn today() -> Date {
+        "2026-12-23".parse().expect("date")
+    }
+
+    fn security_txt(status: u16, location: Option<&str>, body: Option<&str>) -> Probe {
+        let mut p = probe(
+            "https://jimhillr-app.pages.dev/.well-known/security.txt",
+            status,
+            location,
+            BTreeMap::new(),
+        );
+        p.body = body.map(str::to_string);
+        p
     }
 
     fn good() -> Vec<Probe> {
         let access = Some("https://team.cloudflareaccess.com/cdn-cgi/access/login/x");
         vec![
+            security_txt(200, None, Some(SECURITY_TXT)),
             probe("https://jimhillr-app.pages.dev", 200, None, headers()),
             probe("https://abc.jimhillr-app.pages.dev", 200, None, headers()),
             probe(
@@ -515,7 +611,7 @@ previews = "cloudflare-access"
                 file: f,
             })
             .collect();
-        let (findings, orphans) = check_live(&models, &account(), probes);
+        let (findings, orphans) = check_live(&models, &account(), probes, today());
         (findings.into_iter().map(|f| f.message).collect(), orphans)
     }
 
@@ -536,6 +632,12 @@ previews = "cloudflare-access"
         assert_eq!(
             urls,
             [
+                (
+                    "https://jimhillr-app.pages.dev/.well-known/security.txt".into(),
+                    Access::Public,
+                    false,
+                    false
+                ),
                 (
                     "https://jimhillr-app.pages.dev".into(),
                     Access::Public,
@@ -598,16 +700,16 @@ previews = "cloudflare-access"
     #[test]
     fn test_wrong_answers_are_findings() {
         let mut probes = good();
-        probes[0].headers.remove("strict-transport-security");
-        probes[1] = probe(
+        probes[1].headers.remove("strict-transport-security");
+        probes[2] = probe(
             "https://abc.jimhillr-app.pages.dev",
             302,
             Some("https://t.cloudflareaccess.com/x"),
             BTreeMap::new(),
         );
-        probes[2].status = 200;
-        probes[3] = probe("https://jimhillr-dash.pages.dev", 200, None, headers());
-        probes.remove(4);
+        probes[3].status = 200;
+        probes[4] = probe("https://jimhillr-dash.pages.dev", 200, None, headers());
+        probes.remove(5);
         let (findings, _) = run(&probes);
         assert_eq!(
             &findings[2..],
@@ -624,8 +726,8 @@ previews = "cloudflare-access"
     #[test]
     fn test_failed_requests_and_errors() {
         let mut probes = good();
-        probes[0].status = 0;
-        probes[2].status = 500;
+        probes[1].status = 0;
+        probes[3].status = 500;
         let (findings, _) = run(&probes);
         assert_eq!(
             &findings[2..],
@@ -633,6 +735,47 @@ previews = "cloudflare-access"
                 "surface `site` at https://jimhillr-app.pages.dev didn't answer",
                 "surface `api` at https://jimhillr-app-api.jim.workers.dev should refuse a request without a token (401 or 403), but answered 500",
             ]
+        );
+    }
+
+    #[test]
+    fn test_security_txt_answers() {
+        let url = "https://jimhillr-app.pages.dev/.well-known/security.txt";
+        let answer = |p: Probe| {
+            let mut probes = good();
+            probes[0] = p;
+            run(&probes).0[2..].to_vec()
+        };
+        assert!(
+            answer(security_txt(
+                308,
+                Some("https://www.jimhillr.com/.well-known/security.txt"),
+                None
+            ))
+            .is_empty()
+        );
+        assert_eq!(
+            answer(security_txt(404, None, None)),
+            [format!(
+                "surface `site` at {url} answered 404: the site's deploy should copy risk/docs/security.txt there (THR-014)"
+            )]
+        );
+        assert_eq!(
+            answer(security_txt(
+                301,
+                Some("https://github.com/x/.well-known/security.txt"),
+                None
+            )),
+            [format!(
+                "surface `site` at {url} redirects to https://github.com/x/.well-known/security.txt, not to a security.txt on our own domains (THR-014)"
+            )]
+        );
+        let late = SECURITY_TXT.replace("2027-11-30", "2027-01-10");
+        assert_eq!(
+            answer(security_txt(200, None, Some(&late))),
+            [format!(
+                "surface `site` at {url} expires in 18 days: bump Expires in risk/docs/security.txt and redeploy every site (THR-014)"
+            )]
         );
     }
 
@@ -648,7 +791,7 @@ previews = "cloudflare-access"
             .collect();
         let mut account = account();
         account.workers = None;
-        let (findings, _) = check_live(&models, &account, &good());
+        let (findings, _) = check_live(&models, &account, &good(), today());
         assert_eq!(findings.len(), 1, "{findings:?}");
         let report = render_live(&account, 5, &findings, &[], "2026-11-30");
         assert!(report.contains("not listed"), "{report}");

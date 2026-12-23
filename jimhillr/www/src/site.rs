@@ -177,11 +177,14 @@ pub fn sitemap(deployed_at: &str) -> String {
     let mut out = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
     );
-    let _ = write!(out, "  <url><loc>{SITE_URL}/</loc>");
-    if !date.is_empty() {
-        let _ = write!(out, "<lastmod>{date}</lastmod>");
+    for page in Page::ALL.into_iter().filter(|p| p.indexed()) {
+        let _ = write!(out, "  <url><loc>{SITE_URL}{}</loc>", page.path());
+        if !date.is_empty() {
+            let _ = write!(out, "<lastmod>{date}</lastmod>");
+        }
+        out.push_str("</url>\n");
     }
-    out.push_str("</url>\n</urlset>\n");
+    out.push_str("</urlset>\n");
     out
 }
 
@@ -189,7 +192,7 @@ pub fn sitemap(deployed_at: &str) -> String {
 #[must_use]
 pub fn llms(listings: &[Listing], features: Features) -> String {
     let mut out = format!(
-        "# {SITE_NAME}\n\n> {}\n\n## Pages\n\n- [Home]({SITE_URL}/index.md): every app, its stage and what's next\n\n## Apps\n\n",
+        "# {SITE_NAME}\n\n> {}\n\n## Pages\n\n- [Home]({SITE_URL}/index.md): every app, its stage and what's next\n- [Report a security problem]({SITE_URL}/security): where security reports go and what to send\n\n## Apps\n\n",
         pages::DESCRIPTION
     );
     for l in listings.iter().filter(|l| l.entry.url.is_some()) {

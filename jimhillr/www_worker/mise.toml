@@ -3,6 +3,8 @@
 # It serves ../dist, which the www crate prerenders, so a change there
 # deploys this Worker:
 # affected-by: ../www
+# Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
+# affected-by: ../../risk/docs/security.txt
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

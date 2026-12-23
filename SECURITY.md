@@ -2,9 +2,13 @@
 
 ## Reporting a vulnerability
 
-Please report security problems privately through GitHub's private
-vulnerability reporting: open the repository's **Security** tab and choose
-**Report a vulnerability**. Don't open a public issue or pull request for it.
+Please report security problems privately by email to
+**security@jimhillr.com**, the contact every site lists at
+`/.well-known/security.txt`. While this repository is public, GitHub's
+private vulnerability reporting works too: open the repository's
+**Security** tab and choose **Report a vulnerability**. Don't open a public
+issue or pull request for it. The policy is at
+<https://www.jimhillr.com/security>.
 
 Include what is affected (a project, a site URL or a workflow), how to
 reproduce it, and what an attacker could do with it. If you found a leaked

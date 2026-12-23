@@ -25,7 +25,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Check every project's docs/threat.toml (THR-001 to THR-013; THR-004
+    /// Check every project's docs/threat.toml (THR-001 to THR-014; THR-004
     /// runs the shared detectors in standards/radar/detectors.toml).
     Check {
         /// Repo root. Defaults to the nearest directory above the current

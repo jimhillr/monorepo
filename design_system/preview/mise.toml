@@ -3,6 +3,8 @@
 # The preview site: every design system token in every theme, scheme and
 # mode, built from ../tokens. Deployed to Cloudflare Pages (free plan).
 # affected-by: ..
+# Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
+# affected-by: ../../risk/docs/security.txt
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

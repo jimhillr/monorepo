@@ -3,6 +3,8 @@
 # affected-by: ../web
 # Its tests read README.md.
 # affected-by: README.md
+# Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
+# affected-by: ../../risk/docs/security.txt
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }
