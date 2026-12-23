@@ -103,16 +103,30 @@ pub fn page(
     Ok(html)
 }
 
-/// `html` with what follows the first `open`, up to `close`, set to
-/// `value`; unchanged when `open` isn't in it.
+/// `html` with what follows the first `open` outside a comment, up to
+/// `close`, set to `value`; unchanged when there is none. A comment that
+/// names a tag isn't the tag: writing there would cut off the comment's
+/// own end and hide the rest of the head.
 fn set_between(html: &str, open: &str, close: &str, value: &str) -> String {
-    let Some(at) = html.find(open).map(|at| at + open.len()) else {
+    let Some(at) = find_outside_comments(html, open).map(|at| at + open.len()) else {
         return html.to_string();
     };
     let Some(len) = html[at..].find(close) else {
         return html.to_string();
     };
     format!("{}{value}{}", &html[..at], &html[at + len..])
+}
+
+/// Where `needle` first is in `html`, leaving out comments.
+fn find_outside_comments(html: &str, needle: &str) -> Option<usize> {
+    let mut from = 0;
+    loop {
+        let comment = html[from..].find("<!--").map_or(html.len(), |at| from + at);
+        if let Some(at) = html[from..comment].find(needle) {
+            return Some(from + at);
+        }
+        from = comment + html[comment..].find("-->")? + "-->".len();
+    }
 }
 
 /// The bundled stylesheet in `dir/assets` whose name starts with `stem`
@@ -196,6 +210,49 @@ mod tests {
         assert!(pages[0].1.contains("id=\"week-ahead\""));
         assert!(pages[1].1.contains("id=\"watch\""));
         assert!(pages[2].1.contains("<h3>This season's record</h3>"));
+        Ok(())
+    }
+
+    /// What a browser or a crawler reads: `html` without its comments.
+    fn without_comments(html: &str) -> String {
+        let mut read = String::new();
+        let mut rest = html;
+        while let Some((before, comment)) = rest.split_once("<!--") {
+            read.push_str(before);
+            rest = comment.split_once("-->").map_or("", |(_, after)| after);
+        }
+        read + rest
+    }
+
+    #[test]
+    fn each_page_has_its_own_head_outside_comments() -> anyhow::Result<()> {
+        let bundled = include_str!("../../../web/index.html");
+        // The second index names a tag in a comment above the real one.
+        let commented = bundled.replacen(
+            "<title>",
+            "<!-- fills <title> and <link rel=\"canonical\" href=\" -->\n<title>",
+            1,
+        );
+        for index in [bundled, &commented] {
+            for place in places() {
+                let html = without_comments(&page(index, &guide(), place, None, None)?);
+                let (head, _) = html.split_once("</head>").context("no head")?;
+                let title = format!("{}: Bear Down", place.label());
+                let url = format!("{SITE_URL}{}", place.path());
+                let description = description(place);
+                for tag in [
+                    format!("<title>{title}</title>"),
+                    format!("<meta name=\"description\" content=\"{description}\">"),
+                    format!("<link rel=\"canonical\" href=\"{url}\">"),
+                    format!("<meta property=\"og:title\" content=\"{title}\">"),
+                    format!("<meta property=\"og:description\" content=\"{description}\">"),
+                    format!("<meta property=\"og:url\" content=\"{url}\">"),
+                    "<link rel=\"icon\" ".to_string(),
+                ] {
+                    assert_eq!(head.matches(&tag).count(), 1, "{place:?}: {tag}");
+                }
+            }
+        }
         Ok(())
     }
 
