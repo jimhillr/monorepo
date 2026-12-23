@@ -14,7 +14,8 @@ use worker::{
 };
 
 use crate::board;
-use crate::budget::{Budget, DAILY_CAP};
+use crate::budget::{Allowance, Budget, DAILY_CAP};
+use crate::clients::{CLIENT_DAILY_SHARE, Clients, READS_PER_MINUTE, Share};
 use crate::crosscheck;
 use crate::format::{FORMAT, FeedState, Scoreboard as File};
 use crate::gate::{self, Keys, Limiter};
@@ -50,6 +51,10 @@ const TURNSTILE_SECRET: &str = "TURNSTILE_SECRET_KEY";
 const PASS_KEYS: &str = "pass_keys";
 /// The pass travels from the Worker to the Durable Object in this header.
 const PASS_HEADER: &str = "X-Jimhillr-Pass";
+/// The caller's address travels from the Worker to the Durable Object in
+/// this header, only so the object can count the client's share
+/// (`src/clients.rs`); the object hashes it and never keeps it.
+const CLIENT_HEADER: &str = "X-Jimhillr-Client";
 /// The most a pass request body may be: a Turnstile token and its JSON.
 const MAX_PASS_BODY: usize = 4096;
 
@@ -135,6 +140,9 @@ async fn from_board(
     let h = Headers::new();
     if let Some(p) = pass {
         h.set(PASS_HEADER, p)?;
+    }
+    if let Some(ip) = req.headers().get("CF-Connecting-IP")? {
+        h.set(CLIENT_HEADER, &ip)?;
     }
     let mut init = RequestInit::new();
     init.with_headers(h);
@@ -248,6 +256,8 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                     "source": var(&env, "SOURCE"),
                     "second_source": var(&env, "SECOND_SOURCE"),
                     "daily_cap": DAILY_CAP,
+                    "client_daily_share": CLIENT_DAILY_SHARE,
+                    "client_reads_per_minute": READS_PER_MINUTE,
                     "access": "site",
                     "legacy_open": gate::legacy_open(&var(&env, "LEGACY_OPEN")),
                     "odds_inputs": odds_inputs,
@@ -328,6 +338,8 @@ pub struct Scoreboard {
     env: Env,
     /// Calls per pass id, in memory only.
     limiter: RefCell<Limiter>,
+    /// Each client's share of the day, in memory only (`src/clients.rs`).
+    clients: RefCell<Clients>,
 }
 
 impl Scoreboard {
@@ -369,6 +381,15 @@ impl Scoreboard {
             return Ok(Some(Response::ok(body)?.with_status(429)));
         }
         Ok(None)
+    }
+
+    /// Today's client counts, with a fresh salt when a new UTC day starts.
+    fn clients(&self, now: u64) -> Result<std::cell::RefMut<'_, Clients>> {
+        let mut c = self.clients.borrow_mut();
+        if c.due(now) {
+            c.start_day(now, random::<32>()?);
+        }
+        Ok(c)
     }
 
     async fn load<T: DeserializeOwned>(&self, key: &str) -> Result<Option<T>> {
@@ -460,6 +481,7 @@ impl DurableObject for Scoreboard {
             state,
             env,
             limiter: RefCell::new(Limiter::default()),
+            clients: RefCell::new(Clients::default()),
         }
     }
 
@@ -467,11 +489,19 @@ impl DurableObject for Scoreboard {
     /// mints a site pass; `/check` verifies a pass and its rate limit without
     /// touching the scoreboard's budget (used by `/v1/odds/`); `/serve` checks
     /// the pass when the Worker sent one, then counts one request against the
-    /// day's cap and answers the file. A refused pass costs no budget.
+    /// day's cap and answers the file. A refused pass costs no budget, and
+    /// neither does a client past its share of the day (`src/clients.rs`):
+    /// it is told "paused" alone. A client asking faster than the page does,
+    /// or past its passes for the hour, gets `429 slow_down`.
     async fn fetch(&self, req: Request) -> Result<Response> {
         let now = now();
         let path = req.path();
+        let client = req.headers().get(CLIENT_HEADER)?;
         if path == "/pass" {
+            if !self.clients(now)?.mint(client.as_deref(), now) {
+                let body = serde_json::json!({ "error": "slow_down" }).to_string();
+                return Ok(Response::ok(body)?.with_status(429));
+            }
             return self.mint(now).await;
         }
         if path == "/check" {
@@ -499,9 +529,22 @@ impl DurableObject for Scoreboard {
         {
             return Ok(refusal);
         }
-        let mut budget: Budget = self.load(BUDGET).await?.unwrap_or_default();
-        let allowance = budget.take(now);
-        self.save(BUDGET, &budget).await?;
+        let share = self.clients(now)?.serve(client.as_deref(), now);
+        let allowance = match share {
+            Share::Serve => {
+                let mut budget: Budget = self.load(BUDGET).await?.unwrap_or_default();
+                let allowance = budget.take(now);
+                self.save(BUDGET, &budget).await?;
+                allowance
+            }
+            Share::SlowDown => {
+                let body = serde_json::json!({ "error": "slow_down" }).to_string();
+                return Ok(Response::ok(body)?.with_status(429));
+            }
+            Share::DayDone => Allowance::Paused {
+                until_midnight: crate::time::until_midnight(now),
+            },
+        };
         let seat = seat_named(&self.env, "SOURCE");
         let stored: File = match (self.load(BOARD).await?, &seat) {
             (Some(file), Some(_)) => file,

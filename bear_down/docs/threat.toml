@@ -1,5 +1,5 @@
 # bear_down: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-21"
+reviewed = "2026-12-23"
 summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. No sign-in; a live scoreboard Worker (bear_down/live) serves scores from one score source (BALLDONTLIE's free plan, its key a Worker secret), read by the page with no cookies or identifiers; feedback a fan chooses to send ('Disagree? Tell us why') and tab views go to the telemetry Worker, and a weekly workflow publishes their counts."
 notes = """
 Fan feedback (BEAR-010, docs/plans/2026-11-fan-feedback.md) is the one flow
@@ -52,11 +52,11 @@ notes = "Live scores in our own bear-down-live/1 format (decision 0015), from on
 [[surface.endpoint]]
 path = "/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
-notes = "The old open address, closed: 403 site_only without a pass like the /v1 path (LEGACY_OPEN false, cost decision 0005). Counted against a hard cap of 30,000 a UTC day, then answers paused with no scores."
+notes = "The old open address, closed: 403 site_only without a pass like the /v1 path (LEGACY_OPEN false, cost decision 0005). Counted against a hard cap of 300,000 a UTC day and 6,000 per client, then answers paused with no scores."
 [[surface.endpoint]]
 path = "/v1/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
-notes = "The same file for a valid site pass (Authorization: Bearer) only, else 403 site_only; 12 calls a minute per pass, then 429. A refused call costs no budget."
+notes = "The same file for a valid site pass (Authorization: Bearer) only, else 403 site_only; 6 calls a minute per pass and 12 per client, then 429. A refused call costs no budget."
 [[surface.endpoint]]
 path = "/v1/pass"
 methods = ["POST", "OPTIONS"]
@@ -64,11 +64,11 @@ notes = "A Turnstile token from the site in, a 15-minute site pass out (HMAC-SHA
 [[surface.endpoint]]
 path = "/v1/live/samples.json"
 methods = ["GET", "HEAD", "OPTIONS"]
-notes = "BALLDONTLIE's real replies (games only, never meta or headers), kept for the one game day RECORD_REPLY_DAY names (10:00 UTC that day to 16:00 UTC the next), for a valid site pass only (403 site_only otherwise, 12 calls/min per pass); 404 and nothing kept while off (live/src/sample.rs, BEAR-T14)."
+notes = "BALLDONTLIE's real replies (games only, never meta or headers), kept for the one game day RECORD_REPLY_DAY names (10:00 UTC that day to 16:00 UTC the next), for a valid site pass only (403 site_only otherwise, 6 calls/min per pass); 404 and nothing kept while off (live/src/sample.rs, BEAR-T14)."
 [[surface.endpoint]]
 path = "/v1/odds/{team}.json"
 methods = ["GET", "HEAD", "OPTIONS"]
-notes = "Current computation's rooting guide for one team from D1 (bear_down_odds / bear_down_odds_current, decision 0019 point 4), for a valid site pass only (403 site_only otherwise, 12 calls/min per pass). Never serves provisional rows."
+notes = "Current computation's rooting guide for one team from D1 (bear_down_odds / bear_down_odds_current, decision 0019 point 4), for a valid site pass only (403 site_only otherwise, 6 calls/min per pass). Never serves provisional rows."
 [[surface.endpoint]]
 path = "/v1/odds/{team}/{inputs}.json"
 methods = ["GET", "HEAD", "OPTIONS"]
@@ -76,7 +76,7 @@ notes = "Past computation's rooting guide for one team by inputs key from D1 (ap
 [[surface.endpoint]]
 path = "/v1/site/odds/{team}.json"
 methods = ["GET", "HEAD", "OPTIONS"]
-notes = "The guide our own page shows, for a valid site pass only (403 site_only otherwise, 12 calls/min per pass): the newest provisional computation from D1 (bear_down_odds_provisional, finals both live sources agree on before nflverse has them) while it is newer than the current one, else the current one. Site-only forever, never monetized (decision 0019 point 5)."
+notes = "The guide our own page shows, for a valid site pass only (403 site_only otherwise, 6 calls/min per pass): the newest provisional computation from D1 (bear_down_odds_provisional, finals both live sources agree on before nflverse has them) while it is newer than the current one, else the current one. Site-only forever, never monetized (decision 0019 point 5)."
 [[surface.endpoint]]
 path = "/livez"
 methods = ["GET", "HEAD"]
@@ -159,8 +159,8 @@ surface = "site"
 [[threat]]
 id = "BEAR-T7"
 stride = "denial-of-service"
-what = "Fans, or a script, call the live scoreboard so often that it spends the Cloudflare account's shared daily Workers requests and takes down the merge gate and other Workers."
-mitigation = "The Durable Object stops serving at 30,000 requests a UTC day and answers paused, and tells every page to slow to one ask a minute past 80% (live/src/budget.rs). The cap protects the account from Bear Down's own fans, not from abuse; for that, the zone's rate limiting rule blocks an IP for 10 seconds after 20 requests in 10 seconds to its jimhillr.com host (infra's rate_limit.rs). workers.dev is off (workers_dev = false), so no address gets around the rule."
+what = "Fans, or a script, call the live scoreboard so often that it runs up the Cloudflare bill, or a script spends the day's cap so live scores pause for every fan until midnight UTC."
+mitigation = "The Durable Object stops serving at 300,000 requests a UTC day and answers paused, and tells every page to slow to one ask a minute past 80% (live/src/budget.rs); on Workers Paid that holds the worst month to about $1.40 of usage, under the Cloudflare budget's $5 alert (decision 0015, amendment 2026-12-23). No one client can spend the cap, and limits sit just above what the page needs (4 reads a minute; Jim, 2026-12-23): a client (IP address, or IPv6 /64) gets at most 12 files a minute (two screens), 6,000 a UTC day (two screens through a 10.5-hour Sunday, 2% of the cap) and 12 new site passes an hour; too fast it gets 429 slow_down, past its day it alone is told paused (live/src/clients.rs; a test runs ten clients flat out all day and a fan is still served). The address is counted as a SHA-256 hash with a random salt made each UTC day, in memory only, never stored or logged. Each pass also gets 6 calls a minute (live/src/gate.rs), and the zone's rate limiting rule blocks an IP for 10 seconds after 20 requests in 10 seconds to its jimhillr.com host (infra's rate_limit.rs). workers.dev is off (workers_dev = false), so no address gets around the rule. Left: about 50 addresses could still spend the cap together (cost decision 0006 plans the rest: a pass bound to its client, and push), and a refused or paused ask still costs a Worker and a Durable Object request."
 surface = "live"
 
 [[threat]]
@@ -188,7 +188,7 @@ surface = "live-workers-dev"
 id = "BEAR-T11"
 stride = "information-disclosure"
 what = "A script reads the live scoreboard as a free data feed, which BALLDONTLIE's terms (section 6) forbid whether or not we charge, and which would cost us the source."
-mitigation = "Scores are `site` only, never 402 (cost decision 0005): /v1/live/scoreboard.json answers only a valid site pass, minted by POST /v1/pass after Cloudflare Turnstile confirms a browser on bear-down.jimhillr.com with the api-pass action (pay_gate, live/src/gate.rs). The pass is HMAC-SHA-256 over {aud, scope, exp, id}, 15 minutes, checked in constant time against the Durable Object's current and previous key (made from crypto.getRandomValues, rotated daily, never leaving the object); a 256-bit MAC is post-quantum safe (security rule 6), for the cryptography inventory once its [[crypto]] table exists. Each pass gets 12 calls a minute. The pass names nothing about the fan, and siteverify is sent no IP address. Origin is only a first filter. The old open address is closed too (LEGACY_OPEN false), so no path answers without a pass."
+mitigation = "Scores are `site` only, never 402 (cost decision 0005): /v1/live/scoreboard.json answers only a valid site pass, minted by POST /v1/pass after Cloudflare Turnstile confirms a browser on bear-down.jimhillr.com with the api-pass action (pay_gate, live/src/gate.rs). The pass is HMAC-SHA-256 over {aud, scope, exp, id}, 15 minutes, checked in constant time against the Durable Object's current and previous key (made from crypto.getRandomValues, rotated daily, never leaving the object); a 256-bit MAC is post-quantum safe (security rule 6), for the cryptography inventory once its [[crypto]] table exists. Each pass gets 6 calls a minute. The pass names nothing about the fan, and siteverify is sent no IP address. Origin is only a first filter. The old open address is closed too (LEGACY_OPEN false), so no path answers without a pass."
 surface = "live"
 
 [[threat]]

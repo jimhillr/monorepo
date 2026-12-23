@@ -19,8 +19,9 @@ use serde::{Deserialize, Serialize};
 /// A new pass key after this many seconds.
 pub const KEY_EVERY: u64 = 86_400;
 /// Calls one pass may make in [`WINDOW`] seconds. The page asks every 15
-/// seconds at most; this leaves room for a reload or two.
-pub const CALLS_PER_WINDOW: u32 = 12;
+/// seconds at most (4 a minute); 6 leaves room for a reload, and no more
+/// (Jim, 2026-12-23: just above what the page needs).
+pub const CALLS_PER_WINDOW: u32 = 6;
 /// The rate-limit window, in seconds.
 pub const WINDOW: u64 = 60;
 
@@ -146,7 +147,7 @@ mod tests {
     }
 
     #[test]
-    fn each_pass_gets_a_dozen_calls_a_minute() {
+    fn each_pass_gets_six_calls_a_minute() {
         let mut l = Limiter::default();
         for _ in 0..CALLS_PER_WINDOW {
             assert!(l.allow("a", 120));

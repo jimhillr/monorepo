@@ -43,7 +43,9 @@ progress. The measurements are in the
    down after 2 minutes. A game is final only when the source says so.
 7. **A hard daily budget.** The live Worker stops at 30,000 requests a
    day and the page falls back to the kickoff clock, so Bear Down cannot
-   use up the allowance the merge gate and other Workers share.
+   use up the allowance the merge gate and other Workers share. (Changed
+   on 2026-12-23: 300,000 a day and a share per client, see the
+   [amendment](#amendment-2026-12-23-the-cap-on-workers-paid).)
 8. **The static site keeps working with no live feed at all.** That is
    the self-hosted seat: finals from nflverse through the build, and the
    kickoff clock in the page.
@@ -52,6 +54,62 @@ progress. The measurements are in the
    decision removes one of its reasons to wait (live updates fit the
    free plans at today's size) but not the others, and the paid API
    never resells a score from an unlicensed source.
+
+## Amendment 2026-12-23: the cap on Workers Paid
+
+The [risk audit of 2026-12-23](../audits/2026-12-23-bear_down-risk.md)
+found that a script can pause live scores for every fan: the cap counted
+everyone together, a site pass is cheap (Turnstile is invisible), and the
+only per-caller limits were on rate, not total. One address holding ten
+passes spent the 30,000 in about four hours. The cap's premise had also
+gone: the account is on Workers Paid since 2026-12-15, with no daily
+limit. Where the text above differs, these win.
+
+- **The cap is 300,000 requests a UTC day** (`live/src/budget.rs`),
+  sized so the worst month stays under the Cloudflare budget's $5 alert
+  ([cost/budgets/cloudflare.toml](../../../cost/budgets/cloudflare.toml)).
+  The worst month is the cap spent on all 31 days: 9.3 million served
+  files, each one Worker request, one Durable Object request and one row
+  written. Against Workers Paid's included 10 million Worker requests
+  (about 1.1 million a month already used by the other projects' declared
+  usage), 1 million Durable Object requests and 50 million rows written a
+  month, that is about 0.4 million Worker requests at $0.30 a million
+  and 8.4 million Durable Object requests at $0.15 a million: about $1.40.
+  Durable Object duration doesn't grow with the count: a busy day keeps
+  the one object awake either way. 300,000 is 1,250 fan-hours of
+  15-second asking, and past 80% every page slows to once a minute.
+- **Limits sit just above what the page needs** (Jim, 2026-12-23: "we
+  know what our site needs, so set the rate limit just above that"). The
+  page reads once every 15 seconds, 4 a minute. One site pass gets 6 calls
+  a minute (`live/src/gate.rs`, was 12). One client, an IP address or an
+  IPv6 /64, gets 12 files a minute (two screens in one home), 6,000 a UTC
+  day (two screens through a 10.5-hour Sunday, 2% of the cap) and 12 new
+  site passes an hour (`live/src/clients.rs`). Too fast gets `429
+  slow_down`; past its day that client alone is told `paused` until
+  midnight UTC. Neither costs budget. Spending the cap now takes about 50
+  addresses all day, not one. The zone's edge rule stays at 20 requests
+  in 10 seconds: a page load is 6 at once, and two devices starting
+  together must not be blocked. Cost decision 0006
+  ([PR 1970](https://github.com/jimhillr/monorepo/pull/1970)) is the
+  longer-term design (a pass bound to its client, push).
+- **Addresses are never kept.** The `Scoreboard` Durable Object counts
+  the first 16 bytes of SHA-256(salt, address), in memory only, with a
+  random salt made each UTC day and never stored. At most 100,000 clients
+  are counted (about 5 MB); past that a new one is served uncounted and
+  only the cap holds.
+
+### Cost at scale
+
+| Scale | Money | What binds | Build effort |
+| --- | --- | --- | --- |
+| Now (about 30 projects, up to about 40 fans at once) | $0: a normal Sunday is about 35,000 requests, inside Workers Paid's included use | Nothing near: the cap is 10 times a busy Sunday | This PR |
+| 5x (about 150 projects, about 200 fans at once) | About $0.10 a month: about 200,000 files on a Sunday, past the 1 million included Durable Object requests a month | Durable Object requests | None more |
+| 100x (about 3,000 projects, about 4,000 fans at once) | At most about $1.40 a month: the cap holds it | The cap itself, about 1,250 fan-hours a day, so fans see slower updates and then `paused` on a busy Sunday | Push, or one shared copy of the file per update ([live-push-and-game-detail](../../issues/live-push-and-game-detail.md)) |
+
+Durable Object prices here are from Cloudflare's pricing page as last
+read, not re-checked on 2026-12-23 (the page was out of reach from the
+sandbox); Workers request prices are from
+[limits.toml](../../../standards/radar/limits.toml), checked 2026-12-22.
 
 ## The live score source (Jim, 2026-12-06)
 

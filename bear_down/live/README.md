@@ -38,10 +38,17 @@ until then the file says `no_source`. What's left is in
 - **Finals are cross-checked.** With a `SECOND_SOURCE` set, a final is
   asked of the second source (at most once a minute) and marked
   `confirmed` or `disputed` (`src/crosscheck.rs`).
-- **A hard daily cap.** At most 30,000 requests a UTC day are served; then
-  the file says `paused` with no scores until midnight UTC, and the page
-  keeps its kickoff clock (`src/budget.rs`). Past 80% of the cap every
+- **A hard daily cap.** At most 300,000 requests a UTC day are served;
+  then the file says `paused` with no scores until midnight UTC, and the
+  page keeps its kickoff clock (`src/budget.rs`). Past 80% of the cap every
   page is told to ask once a minute instead of every 15 seconds.
+- **Limits just above what the page needs.** The page reads 4 times a
+  minute. One pass gets 6 calls a minute (`src/gate.rs`); one client (an
+  IP address, or an IPv6 /64) gets 12 files a minute, 6,000 a UTC day and
+  12 new site passes an hour. Too fast gets `429 slow_down`; past its day
+  only that client is told `paused` (`src/clients.rs`). The Durable Object
+  counts a salted hash of the address in memory only, with a new random
+  salt each UTC day, and never keeps the address.
 - **Nothing about fans.** No cookies, no identifiers, Workers Logs off,
   and the Worker logs only a source's own failures and the record's (the site or the database not answering).
 - **The published record** (BEAR-016,

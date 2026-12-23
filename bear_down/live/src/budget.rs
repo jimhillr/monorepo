@@ -1,14 +1,17 @@
-//! The hard daily cap (decision 0015, point 7). Workers Free gives the
-//! whole account 100,000 requests a UTC day, shared with the merge gate and
-//! every other Worker; the scoreboard hands out at most [`DAILY_CAP`] of
-//! them and then answers "paused until midnight UTC".
+//! The hard daily cap (decision 0015, point 7, as amended 2026-12-23). The
+//! account is on Workers Paid: no daily limit, 10 million Worker requests
+//! and 1 million Durable Object requests a month included, then billed. The
+//! cap holds the worst month, a cap spent every day of 31, under the
+//! Cloudflare budget's $5 alert; past it the scoreboard answers "paused
+//! until midnight UTC". One client gets only a small share of it
+//! (`src/clients.rs`), so no script can spend it for everyone.
 
 use serde::{Deserialize, Serialize};
 
 use crate::time;
 
 /// Requests the live Worker serves in one UTC day.
-pub const DAILY_CAP: u32 = 30_000;
+pub const DAILY_CAP: u32 = 300_000;
 /// How often the page asks while a game is on, in seconds.
 pub const DEFAULT_PAGE_POLL: u64 = 15;
 /// How often the page asks once most of the day's budget is spent.

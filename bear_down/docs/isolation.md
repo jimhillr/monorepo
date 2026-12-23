@@ -55,8 +55,9 @@ Container and its own D1 database `jimhillr-bear-down`
 (the published record, [decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md),
 and every computation's odds,
 [decision 0019](decisions/0019-odds-computed-on-events-served-by-the-api.md)),
-all on the free plan. The live Worker's daily cap (30,000 requests)
-keeps it to under a third of the account's 100,000 Worker requests a day.
+on Workers Paid. The live Worker's daily cap (300,000 requests, and
+6,000 for any one client) keeps its worst month inside the Cloudflare
+budget's $5 alert ([decision 0015](decisions/0015-live-data-apart-from-the-simulation.md#amendment-2026-12-23-the-cap-on-workers-paid)).
 
 Both are served from the account's `jimhillr.com` zone (infra's
 `zones.rs`): the site at `bear-down.jimhillr.com` (a Pages custom domain)

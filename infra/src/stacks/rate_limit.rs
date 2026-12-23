@@ -23,9 +23,9 @@ pub fn limited_hosts(zone: &str) -> &'static [&'static str] {
     match zone {
         // Bear Down's API Worker (live scores, on its API host; cost
         // decision 0005 point 9): every request it answers counts
-        // against the account's Workers budget, and its own 30,000-a-day
-        // cap only protects the score vendor's quota (bear_down decision
-        // 0015, docs/isolation.md).
+        // against the account's Workers budget; its own daily cap and
+        // per-client shares hold the total (bear_down decision 0015,
+        // docs/isolation.md), and this rule holds the rate.
         "jimhillr.com" => &["api.bear-down"],
         _ => &[],
     }
