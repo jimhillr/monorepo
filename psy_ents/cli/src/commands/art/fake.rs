@@ -124,7 +124,7 @@ mod tests {
         assert!(!out.join("spread-02-whole-try1.png").exists());
         let run = RunRecord::open(&runs, "go-climbing", "2026-12-22")?;
         let first = run
-            .item("spread-01")
+            .item(Flow::Whole, "spread-01")
             .ok_or_else(|| anyhow::anyhow!("no spread-01"))?;
         assert_eq!(first.tries.len(), 2);
         assert!(
@@ -134,7 +134,7 @@ mod tests {
                 .all(|t| t.verdict == Verdict::Unchecked && t.seat == "fake")
         );
         let second = run
-            .item("spread-02")
+            .item(Flow::Whole, "spread-02")
             .ok_or_else(|| anyhow::anyhow!("no spread-02"))?;
         assert_eq!(second.tries[0].verdict, Verdict::Refused);
         Ok(())

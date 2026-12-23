@@ -59,7 +59,9 @@ pub struct Try {
     pub changed_outside_seams: Option<f64>,
 }
 
-/// One item and every try at it.
+/// One item in one flow and every try at it. Items are keyed by flow and
+/// id together (`scene/spread-02`): the Pieces recipe sends the same spread
+/// through several flows, and each keeps its own prompt, inputs and tries.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ItemRecord {
     pub id: String,
@@ -119,6 +121,23 @@ fn check_date(date: &str) -> Result<()> {
         bail!("date {date:?} must be YYYY-MM-DD");
     }
     Ok(())
+}
+
+impl ItemRecord {
+    /// The item's key in messages: `<flow>/<id>`.
+    #[must_use]
+    pub fn key(&self) -> String {
+        key(self.flow, &self.id)
+    }
+
+    fn is(&self, flow: Flow, id: &str) -> bool {
+        self.flow == flow && self.id == id
+    }
+}
+
+/// An item's key in messages: `<flow>/<id>`.
+fn key(flow: Flow, id: &str) -> String {
+    format!("{flow}/{id}")
 }
 
 impl RunRecord {
@@ -188,15 +207,21 @@ impl RunRecord {
         Ok(path)
     }
 
-    /// The record for an item, by id.
+    /// The record for an item, by flow and id.
     #[must_use]
-    pub fn item(&self, id: &str) -> Option<&ItemRecord> {
-        self.items.iter().find(|i| i.id == id)
+    pub fn item(&self, flow: Flow, id: &str) -> Option<&ItemRecord> {
+        self.items.iter().find(|i| i.is(flow, id))
     }
 
-    /// Note one try at `item` and what the seat answered. The item's flow,
-    /// prompt and input hashes are (re)written from `item`, so the record
-    /// always shows what the latest try was sent. Returns the try's number.
+    fn item_mut(&mut self, flow: Flow, id: &str) -> Option<&mut ItemRecord> {
+        self.items.iter_mut().find(|i| i.is(flow, id))
+    }
+
+    /// Note one try at `item` in its flow and what the seat answered. The
+    /// item's prompt and input hashes are (re)written from `item`, so the
+    /// record always shows what the flow's latest try was sent; other flows
+    /// of the same id are left alone. Returns the try's number, counted
+    /// within the flow.
     ///
     /// # Errors
     ///
@@ -222,7 +247,7 @@ impl RunRecord {
             Reply::HandedOff => (Verdict::Waiting, None, None),
             Reply::Refused(why) => (Verdict::Refused, None, Some(why.clone())),
         };
-        let idx = if let Some(idx) = self.items.iter().position(|i| i.id == item.id) {
+        let idx = if let Some(idx) = self.items.iter().position(|i| i.is(item.flow, &item.id)) {
             idx
         } else {
             self.items.push(ItemRecord {
@@ -235,7 +260,6 @@ impl RunRecord {
             self.items.len() - 1
         };
         let record = &mut self.items[idx];
-        record.flow = item.flow;
         record.prompt.clone_from(&item.prompt);
         record.inputs = inputs;
         let number = u32::try_from(record.tries.len())
@@ -252,18 +276,24 @@ impl RunRecord {
         Ok(number)
     }
 
-    /// Note a picture that came back for `id` later, through ingest. It
-    /// fills the item's first waiting try; once none is waiting, it is one
+    /// Note a picture that came back for `id` in `flow` later, through
+    /// ingest. It fills the item's first waiting try; once none is waiting, it is one
     /// more try kept beside the others (Flow often gives several pictures
     /// for one prompt). A picture already recorded for the item is not
     /// counted twice, so ingest can run again over the same folder.
     ///
     /// # Errors
     ///
-    /// When the run has no item `id`.
-    pub fn record_result(&mut self, id: &str, seat: &str, picture: &[u8]) -> Result<Recorded> {
-        let Some(record) = self.items.iter_mut().find(|i| i.id == id) else {
-            bail!("the run has no item {id}");
+    /// When the run has no item `id` in `flow`.
+    pub fn record_result(
+        &mut self,
+        flow: Flow,
+        id: &str,
+        seat: &str,
+        picture: &[u8],
+    ) -> Result<Recorded> {
+        let Some(record) = self.item_mut(flow, id) else {
+            bail!("the run has no item {}", key(flow, id));
         };
         let sha = sha256_hex(picture);
         if let Some(t) = record
@@ -302,14 +332,12 @@ impl RunRecord {
     /// # Errors
     ///
     /// When the run has no such item or try.
-    pub fn note_change(&mut self, id: &str, number: u32, outside: f64) -> Result<()> {
+    pub fn note_change(&mut self, flow: Flow, id: &str, number: u32, outside: f64) -> Result<()> {
         let Some(t) = self
-            .items
-            .iter_mut()
-            .find(|i| i.id == id)
+            .item_mut(flow, id)
             .and_then(|i| i.tries.iter_mut().find(|t| t.number == number))
         else {
-            bail!("the run has no try {number} of {id}");
+            bail!("the run has no try {number} of {}", key(flow, id));
         };
         t.changed_outside_seams = Some((outside * 10_000.0).round() / 10_000.0);
         Ok(())
@@ -331,10 +359,14 @@ mod tests {
     use crate::seat::Shape;
 
     fn item(id: &str, picture: Option<PathBuf>) -> Item {
+        item_in(Flow::Whole, id, picture)
+    }
+
+    fn item_in(flow: Flow, id: &str, picture: Option<PathBuf>) -> Item {
         Item {
             id: id.into(),
-            flow: Flow::Whole,
-            prompt: "Repaint as a watercolor picture book spread.".into(),
+            flow,
+            prompt: format!("Repaint the {flow} as a watercolor picture book spread."),
             picture,
             references: vec![],
             shape: Shape::FLOW_PILOT,
@@ -389,7 +421,7 @@ mod tests {
             2
         );
         let rec = run
-            .item("spread-02")
+            .item(Flow::Whole, "spread-02")
             .ok_or_else(|| anyhow::anyhow!("no item"))?;
         assert_eq!(rec.inputs.len(), 1);
         assert_eq!(rec.inputs[0].sha256, sha256_hex(b"scaffold"));
@@ -451,24 +483,108 @@ mod tests {
         let mut run = RunRecord::new("go-climbing", "2026-12-22")?;
         run.record_try(&item("spread-02", None), "person-flow", &Reply::HandedOff)?;
         assert_eq!(
-            run.record_result("spread-02", "person-flow", b"a")?,
+            run.record_result(Flow::Whole, "spread-02", "person-flow", b"a")?,
             Recorded::New(1)
         );
         assert_eq!(
-            run.record_result("spread-02", "person-flow", b"a")?,
+            run.record_result(Flow::Whole, "spread-02", "person-flow", b"a")?,
             Recorded::Again(1)
         );
         assert_eq!(
-            run.record_result("spread-02", "person-gemini", b"b")?,
+            run.record_result(Flow::Whole, "spread-02", "person-gemini", b"b")?,
             Recorded::New(2)
         );
         let rec = run
-            .item("spread-02")
+            .item(Flow::Whole, "spread-02")
             .ok_or_else(|| anyhow::anyhow!("no item"))?;
         assert_eq!(rec.tries.len(), 2);
         assert!(rec.tries.iter().all(|t| t.verdict == Verdict::Unchecked));
         assert_eq!(rec.tries[1].seat, "person-gemini");
-        assert!(run.record_result("cover", "person-flow", b"c").is_err());
+        assert!(
+            run.record_result(Flow::Whole, "cover", "person-flow", b"c")
+                .is_err()
+        );
+        // The same id in another flow is another item.
+        assert!(
+            run.record_result(Flow::Scene, "spread-02", "person-flow", b"c")
+                .is_err()
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn flows_of_one_spread_keep_their_own_prompts_and_tries() -> Result<()> {
+        let mut run = RunRecord::new("go-climbing", "2026-12-22")?;
+        let scene = item_in(Flow::Scene, "spread-02", None);
+        let figures = item_in(Flow::Figures, "spread-02", None);
+        assert_eq!(run.record_try(&scene, "person-flow", &Reply::HandedOff)?, 1);
+        assert_eq!(
+            run.record_try(&figures, "person-flow", &Reply::HandedOff)?,
+            1
+        );
+        assert_eq!(
+            run.record_result(Flow::Figures, "spread-02", "person-flow", b"f")?,
+            Recorded::New(1)
+        );
+        assert_eq!(
+            run.record_result(Flow::Scene, "spread-02", "person-flow", b"s")?,
+            Recorded::New(1)
+        );
+        run.note_change(Flow::Figures, "spread-02", 1, 0.25)?;
+        assert!(run.note_change(Flow::Clean, "spread-02", 1, 0.25).is_err());
+        let rec = |flow| {
+            run.item(flow, "spread-02")
+                .ok_or_else(|| anyhow::anyhow!("no {flow} item"))
+        };
+        assert_eq!(rec(Flow::Scene)?.prompt, scene.prompt);
+        assert_eq!(rec(Flow::Figures)?.prompt, figures.prompt);
+        assert_eq!(rec(Flow::Scene)?.key(), "scene/spread-02");
+        assert_eq!(rec(Flow::Scene)?.tries.len(), 1);
+        assert_eq!(
+            rec(Flow::Scene)?.tries[0].result_sha256.as_deref(),
+            Some(sha256_hex(b"s").as_str())
+        );
+        assert_eq!(rec(Flow::Scene)?.tries[0].changed_outside_seams, None);
+        assert_eq!(
+            rec(Flow::Figures)?.tries[0].changed_outside_seams,
+            Some(0.25)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn reads_an_older_record_with_flows_mixed_in_one_item() -> Result<()> {
+        // Before items were keyed by flow, a figures batch rewrote the scene
+        // item and numbered its tries after the scene's. Such a record still
+        // reads, under the flow it was last written with.
+        let old = r#"
+book = "go-climbing"
+date = "2026-12-22"
+
+[[item]]
+id = "spread-02"
+flow = "figures"
+prompt = "Paint the figures."
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "unchecked"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+"#;
+        let mut run: RunRecord = toml::from_str(old)?;
+        assert!(run.item(Flow::Scene, "spread-02").is_none());
+        assert_eq!(
+            run.record_result(Flow::Figures, "spread-02", "person-flow", b"f")?,
+            Recorded::New(2)
+        );
+        let scene = item_in(Flow::Scene, "spread-02", None);
+        assert_eq!(run.record_try(&scene, "person-flow", &Reply::HandedOff)?, 1);
+        assert_eq!(run.items.len(), 2);
         Ok(())
     }
 }

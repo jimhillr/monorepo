@@ -93,7 +93,7 @@ impl Ingest {
                 }
             };
             let id = &ids[index];
-            match run.record_result(id, seat_name, &bytes)? {
+            match run.record_result(batch.flow, id, seat_name, &bytes)? {
                 Recorded::Again(n) => println!("{file}: already {id} try {n}"),
                 Recorded::New(n) => {
                     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("png");
@@ -147,7 +147,7 @@ impl Ingest {
             .with_context(|| format!("decoding {}", path.display()))?;
         let fitted = fit(picture, sent);
         let moved = change(sent, &fitted.picture, &seams);
-        run.note_change(id, n, moved.outside)?;
+        run.note_change(Flow::Clean, id, n, moved.outside)?;
         println!(
             "{id} try {n}: changed {:.1}% away from the seams, {:.1}% on them",
             moved.outside * 100.0,

@@ -203,7 +203,7 @@ fn batch_then_ingest_matches_pictures_by_layout() -> Result<()> {
     assert!(results.join("unsure/other.png").exists());
     let record = RunRecord::open(&runs, BOOK, DATE)?;
     let two = record
-        .item("spread-02")
+        .item(Flow::Whole, "spread-02")
         .ok_or_else(|| anyhow::anyhow!("no spread-02"))?;
     assert_eq!(two.tries.len(), 2);
     assert!(
@@ -375,6 +375,20 @@ fn pieces_stitch_then_clean_is_measured_away_from_the_seams() -> Result<()> {
     p.answer_all(&scene, &|u| repaint(u, Some(Flow::Scene)))?;
     let figures = p.batch("figures", None)?;
     p.answer_all(&figures, &|u| repaint(u, Some(Flow::Figures)))?;
+    // Each flow numbers its own tries and keeps its own prompt.
+    assert!(figures.join("results/spread-01/try-1.png").exists());
+    let run = RunRecord::open(&p.runs, BOOK, DATE)?;
+    for flow in [Flow::Scene, Flow::Figures] {
+        let item = run
+            .item(flow, "spread-01")
+            .ok_or_else(|| anyhow::anyhow!("no {flow}/spread-01"))?;
+        assert_eq!(item.tries.len(), 1, "{}", item.key());
+        assert_eq!(item.tries[0].number, 1, "{}", item.key());
+    }
+    assert_ne!(
+        run.item(Flow::Scene, "spread-01").map(|i| &i.prompt),
+        run.item(Flow::Figures, "spread-01").map(|i| &i.prompt)
+    );
     p.stitch(&scene, &figures, &stitched, &[])?;
     let done = stitched.join(BOOK);
     let record: crate::commands::art::stitch::StitchFile =
@@ -415,7 +429,7 @@ fn pieces_stitch_then_clean_is_measured_away_from_the_seams() -> Result<()> {
     let record = RunRecord::open(&p.runs, BOOK, DATE)?;
     let moved = |id: &str| {
         record
-            .item(id)
+            .item(Flow::Clean, id)
             .and_then(|i| i.tries.last())
             .and_then(|t| t.changed_outside_seams)
     };

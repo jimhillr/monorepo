@@ -21,7 +21,7 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
 | [src/seat.rs](src/seat.rs) | The `ImageSeat` port (decision 0002 point 5): an `Item` (flow, prompt, picture to edit, references, shape) goes out, a `Reply` comes back: a picture, handed off to a person, or refused. |
 | [src/fake_seat.rs](src/fake_seat.rs) | `FakeSeat`: tints its input, one tint per flow, so tests and CI never need a person or a model. It can be told to refuse an item. |
 | [src/person_seat.rs](src/person_seat.rs) | The person seats: SaaS A (Flow) and SaaS B (the Gemini app). Each item becomes a numbered folder for Jim; the picture comes back through ingest. |
-| [src/record.rs](src/record.rs) | The run record (point 7): `runs/<date>-<book>/run.toml` with every item's flow, prompt, input hashes and each try's seat, verdict and result hash. |
+| [src/record.rs](src/record.rs) | The run record (point 7): `runs/<date>-<book>/run.toml` with every item, keyed by flow and id (`scene/spread-02`), and its prompt, input hashes and each try's seat, verdict and result hash. |
 | [src/scaffold/](src/scaffold/) | The scaffold step: read `books.json` and the kit's SVG, split it into layers, compose the layered 21:9 SVG, render the picture and masks (resvg). |
 | [src/batch.rs](src/batch.rs) | The batch step: which layers each flow uploads, the prompts, the batch page. |
 | [src/ingest.rs](src/ingest.rs) | The ingest step: match a returned picture to its item by layout, and the side-by-side sheet of tries. |
