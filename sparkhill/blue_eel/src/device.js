@@ -422,13 +422,21 @@ const calls = {
     return 'ok';
   },
 
-  /** Forgets the session and signs out at Auth0, which sends the browser back to this site's start. */
+  /**
+   * Forgets the session and signs out at Auth0, which sends the browser
+   * back to this site's start. The browser may keep the page it leaves in
+   * memory, the adult's token and screens included, and bring it back with
+   * the Back button: that page is hidden as it leaves and reloads, signed
+   * out, if it ever comes back.
+   */
   'session.signOut'(keys, logoutBase) {
     try {
       localStorage.removeItem(keys.store);
       sessionStorage.removeItem(keys.pending);
       sessionStorage.removeItem(keys.signedIn);
     } catch (e) {}
+    addEventListener('pagehide', () => { document.documentElement.hidden = true; });
+    addEventListener('pageshow', (event) => { if (event.persisted) location.reload(); });
     location.assign(logoutBase + encodeURIComponent(location.origin));
     return 'ok';
   },

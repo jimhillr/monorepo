@@ -673,6 +673,8 @@ mod tests {
         assert!(js.contains(r#"post_logout_redirect_uri="]]"#), "{js}");
         let sign_out = device_call("session.signOut");
         assert!(sign_out.contains("localStorage.removeItem(keys.store)"));
+        // The page left behind never comes back signed in (Back button).
+        assert!(sign_out.contains("if (event.persisted) location.reload()"));
         assert!(
             sign_out.contains("location.assign(logoutBase + encodeURIComponent(location.origin))")
         );
