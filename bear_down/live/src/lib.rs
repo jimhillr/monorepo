@@ -7,7 +7,8 @@
 //! minutes before the next kickoff otherwise, turns the source's reply into
 //! our own `bear-down-live/1` file ([format](../../docs/live-format.md)) and
 //! hands it out at `GET /live/scoreboard.json`, at most 300,000 times a UTC
-//! day, and a small share of that to any one client. The rules live in plain-Rust modules that `cargo test` checks;
+//! day, and a small share of that to any one client. The rules live in
+//! plain-Rust modules that `cargo test` checks;
 //! `glue` only connects them to the Workers runtime.
 
 pub mod balldontlie;

@@ -89,9 +89,12 @@ limit. Where the text above differs, these win.
   midnight UTC. Neither costs budget. Spending the cap now takes about 50
   addresses all day, not one. The zone's edge rule stays at 20 requests
   in 10 seconds: a page load is 6 at once, and two devices starting
-  together must not be blocked. Cost decision 0006
-  ([PR 1970](https://github.com/jimhillr/monorepo/pull/1970)) is the
-  longer-term design (a pass bound to its client, push).
+  together must not be blocked. [Cost
+  decision 0006](../../../cost/docs/decisions/0006-site-only-apis-bounded-per-client.md)
+  is the longer-term design. Its phase 2 is in: a pass works only from
+  the client that got it, the Worker refuses a bad one without a Durable
+  Object request, and the cap's count is written at most once a minute
+  instead of on every read. Push is next.
 - **Addresses are never kept.** The `Scoreboard` Durable Object counts
   the first 16 bytes of SHA-256(salt, address), in memory only, with a
   random salt made each UTC day and never stored. At most 100,000 clients

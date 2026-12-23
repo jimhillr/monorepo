@@ -13,7 +13,7 @@ use worker::{Env, Request, Response, Result, console_log};
 
 use crate::odds::{self, CurrentRow, GuideRow, Pointer};
 
-use super::{cors, from_board, headers, json_status, site_only};
+use super::{checked_pass, cors, from_board, headers, json_status};
 
 /// Reads the current computation's inputs key from D1, or `None` when none
 /// is set or D1 can't be read. Used by `/infoz` so the game-day workflow's
@@ -30,15 +30,16 @@ pub async fn current_inputs(env: &Env) -> Option<String> {
     }
 }
 
-/// Checks the site pass via the `Scoreboard` Durable Object's `/check`
-/// route (constant-time MAC + per-pass rate limit, no scoreboard budget
-/// spent). Returns `Some(response)` when refused (403 or 429).
+/// Checks the site pass in the Worker, then counts the call against the
+/// pass's rate with the `Scoreboard` Durable Object's `/check` route, which
+/// spends no scoreboard budget. Returns `Some(response)` when refused (403,
+/// 429, or 503 when the pass keys can't be read).
 async fn check_pass(req: &Request, env: &Env) -> Result<Option<Response>> {
-    let header = req.headers().get("Authorization")?;
-    let Some(token) = pay_gate::bearer(header.as_deref()) else {
-        return Ok(Some(site_only(req, env)?));
+    let pass = match checked_pass(req, env).await? {
+        Ok(pass) => pass,
+        Err(refusal) => return Ok(Some(refusal)),
     };
-    let check = from_board(req, env, "/check", Some(token), "no-store").await?;
+    let check = from_board(req, env, "/check", Some(&pass), "no-store").await?;
     if check.status_code() == 200 {
         Ok(None)
     } else {

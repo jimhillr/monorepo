@@ -1,6 +1,6 @@
 [package]
 name = "pay_gate"
-description = "Who may call a product API: the signed site pass (HMAC-SHA-256, 15 minutes), the Turnstile siteverify checks and the site_only answer (cost decision 0005)."
+description = "Who may call a product API: the signed site pass (HMAC-SHA-256, 15 minutes, bound to its client), the per-client limits, the Turnstile siteverify checks and the site_only answer (cost decision 0005)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

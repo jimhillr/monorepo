@@ -5,6 +5,9 @@
 
 use std::cell::RefCell;
 
+use pay_gate::client::Client;
+use pay_gate::limits::{Clients, Share};
+use pay_gate::pass::Pass;
 use pay_gate::{answer, pass, turnstile};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -14,11 +17,11 @@ use worker::{
 };
 
 use crate::board;
-use crate::budget::{Allowance, Budget, DAILY_CAP};
-use crate::clients::{CLIENT_DAILY_SHARE, Clients, READS_PER_MINUTE, Share};
+use crate::budget::{Allowance, Budget, Counter, DAILY_CAP};
+use crate::clients::{CLIENT_DAILY_SHARE, LIMITS, READS_PER_MINUTE};
 use crate::crosscheck;
 use crate::format::{FORMAT, FeedState, Scoreboard as File};
-use crate::gate::{self, Keys, Limiter};
+use crate::gate::{self, KeyCache, Keys, Limiter};
 use crate::routes::{self, Route, SECURITY_HEADERS};
 use crate::sample::{self, Kept, Samples};
 use crate::schedule;
@@ -50,14 +53,25 @@ const KEY_SECRET: &str = "BALLDONTLIE_API_KEY";
 /// it `POST /v1/pass` answers `pass_unavailable`.
 const TURNSTILE_SECRET: &str = "TURNSTILE_SECRET_KEY";
 const PASS_KEYS: &str = "pass_keys";
-/// The pass travels from the Worker to the Durable Object in this header.
-const PASS_HEADER: &str = "X-Jimhillr-Pass";
+/// The id of a pass the Worker has checked travels to the Durable Object in
+/// this header, to count the pass's calls. Only this Worker can reach the
+/// object, so the object doesn't check the pass again.
+const PASS_ID_HEADER: &str = "X-Jimhillr-Pass-Id";
+/// Cloudflare's header with the caller's address, which a caller can't set.
+const ADDRESS_HEADER: &str = "CF-Connecting-IP";
 /// The caller's address travels from the Worker to the Durable Object in
-/// this header, only so the object can count the client's share
-/// (`src/clients.rs`); the object hashes it and never keeps it.
+/// this header, only so the object can bind a new pass to the client and
+/// count its share (`src/clients.rs`); the object hashes it and never keeps
+/// it.
 const CLIENT_HEADER: &str = "X-Jimhillr-Client";
 /// The most a pass request body may be: a Turnstile token and its JSON.
 const MAX_PASS_BODY: usize = 4096;
+
+thread_local! {
+    /// This Worker's copy of the pass keys, read from the `Scoreboard`
+    /// object at most once a minute (`src/gate.rs`).
+    static KEY_CACHE: RefCell<KeyCache> = RefCell::new(KeyCache::default());
+}
 
 fn now() -> u64 {
     worker::Date::now().as_millis() / 1000
@@ -125,8 +139,45 @@ fn scoreboard_stub(env: &Env) -> Result<worker::Stub> {
         .get_stub()
 }
 
-/// Asks the Durable Object at `path`, with a pass when there is one, and
-/// relays its answer and status with the page's CORS headers.
+/// The pass keys: this Worker's copy, or read from the Durable Object.
+async fn pass_keys(env: &Env, now: u64) -> Result<Vec<pass::Key>> {
+    if let Some(keys) = KEY_CACHE.with(|c| c.borrow_mut().get(now)) {
+        return Ok(keys);
+    }
+    let mut res = scoreboard_stub(env)?
+        .fetch_with_str("https://scoreboard/keys")
+        .await?;
+    let keys = res.json::<Keys>().await?.usable();
+    KEY_CACHE.with(|c| c.borrow_mut().put(keys.clone(), now));
+    Ok(keys)
+}
+
+/// Checks the request's pass here, before any Durable Object request: a
+/// missing or malformed pass, or one minted for another client, is refused
+/// with `403 site_only` (cost decision 0006 point 6).
+async fn checked_pass(req: &Request, env: &Env) -> Result<std::result::Result<Pass, Response>> {
+    let header = req.headers().get("Authorization")?;
+    let Some(token) = pay_gate::bearer(header.as_deref()) else {
+        return Ok(Err(site_only(req, env)?));
+    };
+    let now = now();
+    let keys = match pass_keys(env, now).await {
+        Ok(keys) => keys,
+        Err(e) => {
+            console_log!("reading the pass keys failed: {e}");
+            let body = answer::pass_unavailable();
+            return Ok(Err(json_status(body, 503, req, env)?));
+        }
+    };
+    let client = Client::of(req.headers().get(ADDRESS_HEADER)?.as_deref());
+    match pass::check(token, &keys, &var(env, "PASS_AUDIENCE"), &client, now) {
+        Ok(valid) => Ok(Ok(valid)),
+        Err(_) => Ok(Err(site_only(req, env)?)),
+    }
+}
+
+/// Asks the Durable Object at `path`, with a checked pass's id when there is
+/// one, and relays its answer and status with the page's CORS headers.
 #[expect(
     clippy::disallowed_methods,
     reason = "builds a request to the scoreboard Durable Object (no network)"
@@ -135,14 +186,14 @@ async fn from_board(
     req: &Request,
     env: &Env,
     path: &str,
-    pass: Option<&str>,
+    pass: Option<&Pass>,
     cache: &str,
 ) -> Result<Response> {
     let h = Headers::new();
     if let Some(p) = pass {
-        h.set(PASS_HEADER, p)?;
+        h.set(PASS_ID_HEADER, &p.id)?;
     }
-    if let Some(ip) = req.headers().get("CF-Connecting-IP")? {
+    if let Some(ip) = req.headers().get(ADDRESS_HEADER)? {
         h.set(CLIENT_HEADER, &ip)?;
     }
     let mut init = RequestInit::new();
@@ -224,19 +275,19 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             from_board(&req, &env, "/serve", None, "public, max-age=5").await
         }
         Route::PassedScoreboard => {
-            let header = req.headers().get("Authorization")?;
-            let Some(token) = pay_gate::bearer(header.as_deref()) else {
-                return site_only(&req, &env);
+            let pass = match checked_pass(&req, &env).await? {
+                Ok(pass) => pass,
+                Err(refusal) => return Ok(refusal),
             };
             // Per pass, so never a shared cache.
-            from_board(&req, &env, "/serve", Some(token), "private, max-age=5").await
+            from_board(&req, &env, "/serve", Some(&pass), "private, max-age=5").await
         }
         Route::Samples => {
-            let header = req.headers().get("Authorization")?;
-            let Some(token) = pay_gate::bearer(header.as_deref()) else {
-                return site_only(&req, &env);
+            let pass = match checked_pass(&req, &env).await? {
+                Ok(pass) => pass,
+                Err(refusal) => return Ok(refusal),
             };
-            from_board(&req, &env, "/samples", Some(token), "no-store").await
+            from_board(&req, &env, "/samples", Some(&pass), "no-store").await
         }
         Route::OddsCurrent { team } => odds::serve_current(&req, &env, team).await,
         Route::OddsAt { team, inputs } => odds::serve_at(&req, &env, team, inputs).await,
@@ -334,6 +385,12 @@ async fn poll(
     seat.parse(&fetch_reply(seat, now).await?)
 }
 
+/// `429 slow_down`, from the Durable Object.
+fn slow_down() -> Result<Response> {
+    let body = serde_json::json!({ "error": "slow_down" }).to_string();
+    Ok(Response::ok(body)?.with_status(429))
+}
+
 /// The one poller (decision 0015, point 2).
 #[durable_object(alarm)]
 pub struct Scoreboard {
@@ -343,6 +400,9 @@ pub struct Scoreboard {
     limiter: RefCell<Limiter>,
     /// Each client's share of the day, in memory only (`src/clients.rs`).
     clients: RefCell<Clients>,
+    /// The day's count, written at most once a minute (`src/budget.rs`);
+    /// `None` until the stored one is read.
+    served: RefCell<Option<Counter>>,
 }
 
 impl Scoreboard {
@@ -359,31 +419,43 @@ impl Scoreboard {
         Ok(keys)
     }
 
-    async fn mint(&self, now: u64) -> Result<Response> {
+    async fn mint(&self, client: &Client, now: u64) -> Result<Response> {
         let keys = self.keys(now).await?;
         let key = keys
-            .signing()
+            .signing(now)
             .ok_or_else(|| worker::Error::RustError("no pass key".into()))?;
-        let (token, minted) =
-            pass::mint(&key, &var(&self.env, "PASS_AUDIENCE"), now, random::<16>()?);
+        let aud = var(&self.env, "PASS_AUDIENCE");
+        let (token, minted) = pass::mint(&key, &aud, client, now, random::<16>()?);
         Response::ok(answer::pass(&token, &minted))
     }
 
-    /// `None` for a valid pass within its rate; otherwise the answer.
-    async fn refuse(&self, token: &str, now: u64) -> Result<Option<Response>> {
-        let keys: Keys = self.load(PASS_KEYS).await?.unwrap_or_default();
-        let aud = var(&self.env, "PASS_AUDIENCE");
-        let Ok(valid) = pass::check(token, &keys.usable(), &aud, now) else {
-            let docs = format!("{}/", var(&self.env, "ALLOWED_ORIGIN"));
-            return Ok(Some(
-                Response::ok(answer::site_only(&docs))?.with_status(403),
-            ));
-        };
-        if !self.limiter.borrow_mut().allow(&valid.id, now) {
-            let body = serde_json::json!({ "error": "slow_down" }).to_string();
-            return Ok(Some(Response::ok(body)?.with_status(429)));
+    /// `429 slow_down` when the checked pass the request names is past its
+    /// rate; `None` when it is within it, or the request names none.
+    fn too_fast(&self, req: &Request, now: u64) -> Result<Option<Response>> {
+        match req.headers().get(PASS_ID_HEADER)? {
+            Some(id) if !self.limiter.borrow_mut().allow(&id, now) => slow_down().map(Some),
+            _ => Ok(None),
         }
-        Ok(None)
+    }
+
+    /// Counts one served read against the day's cap, in memory, and writes
+    /// the count at most once a minute.
+    async fn count(&self, now: u64) -> Result<Allowance> {
+        if self.served.borrow().is_none() {
+            let stored: Budget = self.load(BUDGET).await?.unwrap_or_default();
+            self.served
+                .borrow_mut()
+                .get_or_insert_with(|| Counter::new(stored));
+        }
+        let (allowance, write) = self
+            .served
+            .borrow_mut()
+            .get_or_insert_with(|| Counter::new(Budget::default()))
+            .take(now);
+        if let Some(budget) = write {
+            self.save(BUDGET, &budget).await?;
+        }
+        Ok(allowance)
     }
 
     /// Today's client counts, with a fresh salt when a new UTC day starts.
@@ -484,66 +556,46 @@ impl DurableObject for Scoreboard {
             state,
             env,
             limiter: RefCell::new(Limiter::default()),
-            clients: RefCell::new(Clients::default()),
+            clients: RefCell::new(Clients::new(LIMITS)),
+            served: RefCell::new(None),
         }
     }
 
-    /// Internal only, reached through the `SCOREBOARD` binding. `/pass`
-    /// mints a site pass; `/check` verifies a pass and its rate limit without
-    /// touching the scoreboard's budget (used by `/v1/odds/`); `/serve` checks
-    /// the pass when the Worker sent one, then counts one request against the
-    /// day's cap and answers the file. A refused pass costs no budget, and
-    /// neither does a client past its share of the day (`src/clients.rs`):
-    /// it is told "paused" alone. A client asking faster than the page does,
-    /// or past its passes for the hour, gets `429 slow_down`.
+    /// Internal only, reached through the `SCOREBOARD` binding by the
+    /// Worker above, which has already checked the pass. `/keys` answers the
+    /// pass keys for that check; `/pass` mints a site pass bound to the
+    /// client; `/check` counts a call by a pass without touching the
+    /// scoreboard's budget (used by `/v1/odds/`); `/serve` counts one
+    /// request against the pass, the client and the day's cap, and answers
+    /// the file. A client past its share of the day (`src/clients.rs`) costs
+    /// no budget: it is told "paused" alone. A client asking faster than the
+    /// page does, or past its passes for the hour, gets `429 slow_down`.
     async fn fetch(&self, req: Request) -> Result<Response> {
         let now = now();
         let path = req.path();
-        let client = req.headers().get(CLIENT_HEADER)?;
+        if path == "/keys" {
+            return Response::from_json(&self.keys(now).await?);
+        }
+        let client = Client::of(req.headers().get(CLIENT_HEADER)?.as_deref());
         if path == "/pass" {
-            if !self.clients(now)?.mint(client.as_deref(), now) {
-                let body = serde_json::json!({ "error": "slow_down" }).to_string();
-                return Ok(Response::ok(body)?.with_status(429));
+            if !self.clients(now)?.mint(&client, now) {
+                return slow_down();
             }
-            return self.mint(now).await;
+            return self.mint(&client, now).await;
+        }
+        if let Some(refusal) = self.too_fast(&req, now)? {
+            return Ok(refusal);
         }
         if path == "/check" {
-            let Some(token) = req.headers().get(PASS_HEADER)? else {
-                let docs = format!("{}/", var(&self.env, "ALLOWED_ORIGIN"));
-                return Ok(Response::ok(answer::site_only(&docs))?.with_status(403));
-            };
-            if let Some(refusal) = self.refuse(&token, now).await? {
-                return Ok(refusal);
-            }
             return Response::ok("ok");
         }
         if path == "/samples" {
-            let Some(token) = req.headers().get(PASS_HEADER)? else {
-                let docs = format!("{}/", var(&self.env, "ALLOWED_ORIGIN"));
-                return Ok(Response::ok(answer::site_only(&docs))?.with_status(403));
-            };
-            if let Some(refusal) = self.refuse(&token, now).await? {
-                return Ok(refusal);
-            }
             return self.serve_samples(now).await;
         }
-        if let Some(token) = req.headers().get(PASS_HEADER)?
-            && let Some(refusal) = self.refuse(&token, now).await?
-        {
-            return Ok(refusal);
-        }
-        let share = self.clients(now)?.serve(client.as_deref(), now);
+        let share = self.clients(now)?.serve(&client, now);
         let allowance = match share {
-            Share::Serve => {
-                let mut budget: Budget = self.load(BUDGET).await?.unwrap_or_default();
-                let allowance = budget.take(now);
-                self.save(BUDGET, &budget).await?;
-                allowance
-            }
-            Share::SlowDown => {
-                let body = serde_json::json!({ "error": "slow_down" }).to_string();
-                return Ok(Response::ok(body)?.with_status(429));
-            }
+            Share::Serve => self.count(now).await?,
+            Share::SlowDown => return slow_down(),
             Share::DayDone => Allowance::Paused {
                 until_midnight: crate::time::until_midnight(now),
             },

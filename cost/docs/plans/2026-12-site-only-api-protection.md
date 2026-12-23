@@ -133,7 +133,7 @@ Each phase is one PR and one thread. Issue files carry the detail.
    300,000 breaker, the edge rule left at 20 in 10 seconds. Its thread,
    "Stop scripts from using up live scores", does this. $0.
 2. **Client-bound pass and shared limits in `pay_gate`.**
-   [pay-gate-client-bound-pass](../../pay/issues/pay-gate-client-bound-pass.md):
+   Done (2026-12-23, [`pay_gate`](../../../pay/gate/)):
    the pass carries a keyed hash of the client, the per-client counts move
    from Bear Down into `pay_gate`, the Worker checks the tag itself, and
    the breaker stops writing a row per read. $0.

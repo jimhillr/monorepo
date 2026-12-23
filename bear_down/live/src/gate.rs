@@ -6,10 +6,13 @@
 //! `GET /v1/live/scoreboard.json`. Plain Rust, so the rules are tested.
 //!
 //! The pass keys are made and kept by the `Scoreboard` Durable Object
-//! itself ([`Keys`]): the Worker that signs is the only one that checks, so
-//! no one, no workflow and no secret store ever holds them. A new key is
-//! made each day and the old one kept a day, so a pass never fails at the
-//! switch.
+//! ([`Keys`]), which signs each pass. The Worker in front checks passes
+//! itself with a copy of the keys it reads from the object at most once a
+//! minute and holds in memory only ([`KeyCache`]), so a call with no valid
+//! pass costs no Durable Object request (cost decision 0006 point 6). No
+//! person, workflow or secret store ever holds a key. A new key is made each
+//! day and the old one kept a day, and a new key signs nothing until every
+//! copy has it, so a pass never fails at the switch.
 
 use std::collections::HashMap;
 
@@ -18,6 +21,11 @@ use serde::{Deserialize, Serialize};
 
 /// A new pass key after this many seconds.
 pub const KEY_EVERY: u64 = 86_400;
+/// The Worker reads the keys again once its copy is this old, in seconds.
+pub const KEYS_FRESH: u64 = 60;
+/// A copy of the keys this old is never used, in seconds; and a new key
+/// starts signing only once it is this old, so every copy in use has it.
+pub const KEYS_STALE: u64 = 120;
 /// Calls one pass may make in [`WINDOW`] seconds. The page asks every 15
 /// seconds at most (4 a minute); 6 leaves room for a reload, and no more
 /// (Jim, 2026-12-23: just above what the page needs).
@@ -69,10 +77,51 @@ impl Keys {
             .collect()
     }
 
-    /// The key that signs new passes.
+    /// The key that signs new passes at `now`: the current one, or for its
+    /// first [`KEYS_STALE`] seconds the previous one, which every Worker's
+    /// copy of the keys already has.
     #[must_use]
-    pub fn signing(&self) -> Option<Key> {
-        Key::from_text(&self.current)
+    pub fn signing(&self, now: u64) -> Option<Key> {
+        let current = Key::from_text(&self.current);
+        if now < self.made_at + KEYS_STALE {
+            Key::from_text(&self.previous).or(current)
+        } else {
+            current
+        }
+    }
+}
+
+/// The Worker's own copy of the pass keys, in memory only.
+#[derive(Debug, Default)]
+pub struct KeyCache {
+    keys: Vec<Key>,
+    read_at: u64,
+    asked_at: u64,
+}
+
+impl KeyCache {
+    /// The keys to check a pass with at `now`, or `None` when the caller
+    /// must read them from the Durable Object and [`Self::put`] them. While
+    /// one call refreshes a copy that is due, the others go on with it.
+    pub fn get(&mut self, now: u64) -> Option<Vec<Key>> {
+        let age = now.saturating_sub(self.read_at);
+        if self.keys.is_empty() || age >= KEYS_STALE {
+            return None;
+        }
+        if age >= KEYS_FRESH && now >= self.asked_at + KEYS_FRESH {
+            self.asked_at = now;
+            return None;
+        }
+        Some(self.keys.clone())
+    }
+
+    /// Keeps the keys asked for at `now`.
+    pub fn put(&mut self, keys: Vec<Key>, now: u64) {
+        *self = Self {
+            keys,
+            read_at: now,
+            asked_at: now,
+        };
     }
 }
 
@@ -103,6 +152,8 @@ impl Limiter {
 
 #[cfg(test)]
 mod tests {
+    use pay_gate::client::Client;
+
     use super::*;
 
     fn key(n: u8) -> Key {
@@ -128,22 +179,66 @@ mod tests {
         assert_eq!(first.usable(), vec![key(1)]);
         let second = first.rotate(&key(2), 100 + KEY_EVERY);
         assert_eq!(second.usable(), vec![key(2), key(1)]);
-        assert_eq!(second.signing(), Some(key(2)));
+        assert_eq!(second.signing(100 + 2 * KEY_EVERY - 1), Some(key(2)));
         let third = second.rotate(&key(3), 100 + 2 * KEY_EVERY);
         assert_eq!(third.usable(), vec![key(3), key(2)]);
     }
 
     #[test]
     fn a_pass_made_with_yesterdays_key_still_checks_after_the_switch() {
+        let client = Client::of(Some("203.0.113.9"));
         let keys = Keys::default().rotate(&key(1), 0);
         let (token, _) = pay_gate::pass::mint(
-            &keys.signing().unwrap_or_else(|| unreachable!()),
+            &keys
+                .signing(KEY_EVERY - 10)
+                .unwrap_or_else(|| unreachable!()),
             "a",
+            &client,
             KEY_EVERY - 10,
             [3; 16],
         );
         let keys = keys.rotate(&key(2), KEY_EVERY);
-        assert!(pay_gate::pass::check(&token, &keys.usable(), "a", KEY_EVERY + 60).is_ok());
+        assert!(
+            pay_gate::pass::check(&token, &keys.usable(), "a", &client, KEY_EVERY + 60).is_ok()
+        );
+    }
+
+    #[test]
+    fn a_new_key_signs_only_once_every_copy_has_it() {
+        let first = Keys::default().rotate(&key(1), 0);
+        assert_eq!(first.signing(0), Some(key(1)), "the first key has no other");
+        // The Worker reads the keys just before the daily switch.
+        let mut copy = KeyCache::default();
+        copy.put(first.usable(), KEY_EVERY - 1);
+        let second = first.rotate(&key(2), KEY_EVERY);
+        for now in KEY_EVERY..KEY_EVERY + 2 * KEYS_STALE {
+            let signing = second.signing(now).unwrap_or_else(|| unreachable!());
+            // Its old copy, for as long as it may use it, knows the signer.
+            if let Some(keys) = copy.get(now) {
+                assert!(keys.contains(&signing), "{now}");
+            }
+        }
+        assert_eq!(second.signing(KEY_EVERY + KEYS_STALE), Some(key(2)));
+    }
+
+    #[test]
+    fn the_worker_asks_for_the_keys_at_most_once_a_minute() {
+        let mut copy = KeyCache::default();
+        assert_eq!(copy.get(1_000), None, "nothing read yet");
+        copy.put(vec![key(1)], 1_000);
+        let mut asked = 0;
+        for call in 0..600 {
+            // Ten calls a second for a minute, junk passes or not.
+            if copy.get(1_000 + call / 10).is_none() {
+                asked += 1;
+            }
+        }
+        assert_eq!(asked, 0);
+        assert_eq!(copy.get(1_060), None, "one call refreshes it");
+        assert_eq!(copy.get(1_060), Some(vec![key(1)]), "the rest go on");
+        copy.put(vec![key(2), key(1)], 1_060);
+        assert_eq!(copy.get(1_061), Some(vec![key(2), key(1)]));
+        assert_eq!(copy.get(1_060 + KEYS_STALE), None, "too old to use");
     }
 
     #[test]

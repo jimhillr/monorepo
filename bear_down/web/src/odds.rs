@@ -215,7 +215,8 @@ fn age_words(seconds: f64) -> String {
 /// Reads `team`'s current guide from the odds API with the site pass. Only
 /// on the Bear Down site itself, where the pass works (`live::uses_pass`);
 /// elsewhere, and when the API has no current odds (404), `Ok(None)`. After
-/// a 403 the pass is dropped so the next read gets a new one.
+/// a 403, which a pass gets once the fan's address changes, it reads again
+/// at once with a new pass, once.
 pub async fn fetch(team: String) -> Result<Option<Rooting>, String> {
     let host = web_sys::window()
         .and_then(|w| w.location().hostname().ok())
@@ -223,10 +224,14 @@ pub async fn fetch(team: String) -> Result<Option<Rooting>, String> {
     if !live::uses_pass(&host) {
         return Ok(None);
     }
-    let pass = sitepass::pass()
-        .await
-        .map_err(|e| format!("no site pass: {e:?}"))?;
-    let (status, text) = read(&url(&team), &pass).await?;
+    let no_pass = |e| format!("no site pass: {e:?}");
+    let mut pass = sitepass::pass().await.map_err(no_pass)?;
+    let (mut status, mut text) = read(&url(&team), &pass).await?;
+    if status == 403 {
+        sitepass::forget(&pass);
+        pass = sitepass::pass().await.map_err(no_pass)?;
+        (status, text) = read(&url(&team), &pass).await?;
+    }
     match status {
         200 => Rooting::parse(&text).map(Some),
         404 => Ok(None),

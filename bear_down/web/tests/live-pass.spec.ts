@@ -157,6 +157,44 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
     expect(seen.open).toBe(0);
   });
 
+  test('a pass refused mid-game, as when the fan leaves Wi-Fi, is replaced at once', async ({ page, baseURL }) => {
+    await page.clock.setFixedTime(NOW);
+    await routeSite(page, baseURL ?? 'http://localhost:8080');
+    await stubTurnstile(page);
+    await stubWorker(page);
+    // The pass each address gets, and the scores only for the current one.
+    let address = 'wifi';
+    const minted: string[] = [];
+    const asked: number[] = [];
+    await page.route('**/v1/pass', (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fallback();
+      minted.push(address);
+      return route.fulfill({
+        status: 200, contentType: 'application/json', headers: cors,
+        body: JSON.stringify({ pass: `v1.${address}.dGFn`, expires_at: NOW.getTime() / 1000 + 900 }),
+      });
+    });
+    await page.route('**/v1/live/scoreboard.json', (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fallback();
+      const ok = route.request().headers()['authorization'] === `Bearer v1.${address}.dGFn`;
+      asked.push(ok ? 200 : 403);
+      const body = address === 'wifi' ? scoreboard() : scoreboard().replace('"away_score":17', '"away_score":24');
+      return route.fulfill({
+        status: ok ? 200 : 403, contentType: 'application/json', headers: cors,
+        body: ok ? body : '{"error":"site_only"}',
+      });
+    });
+    await page.goto(`${SITE}/`);
+    await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
+    address = 'mobile';
+    // The page's next ask, 15 seconds on, meets the refusal. The new score
+    // comes with that same ask, not a minute later.
+    await expect.poll(() => asked.includes(403), { timeout: 20_000 }).toBe(true);
+    await expect(score(page)).toHaveText('Seahawks 24, 49ers 14 · Q3 4:12', { timeout: 3_000 });
+    expect(asked).toEqual([200, 403, 200]);
+    expect(minted).toEqual(['wifi', 'mobile']);
+  });
+
   test('other hosts ask the gated address with no Turnstile and no pass', async ({ page, baseURL }) => {
     await page.clock.setFixedTime(NOW);
     await routeSite(page, baseURL ?? 'http://localhost:8080');

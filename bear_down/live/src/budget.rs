@@ -18,8 +18,10 @@ pub const DEFAULT_PAGE_POLL: u64 = 15;
 pub const SLOW_PAGE_POLL: u64 = 60;
 /// Share of the cap after which every page slows down, in percent.
 pub const SLOW_AFTER_PERCENT: u32 = 80;
+/// How often the count is written to storage, in seconds.
+pub const SAVE_EVERY: u64 = 60;
 
-/// Requests served so far today. Kept in the Durable Object's storage.
+/// Requests served so far today, as the Durable Object stores it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Budget {
     /// Days since 1970-01-01 (UTC) the count is for.
@@ -60,6 +62,41 @@ impl Budget {
             DEFAULT_PAGE_POLL
         };
         Allowance::Serve { page_poll }
+    }
+}
+
+/// The day's count in the Durable Object's memory, written to storage at
+/// most once every [`SAVE_EVERY`] seconds instead of on every read (cost
+/// decision 0006 point 4). If the object is evicted between writes the count
+/// forgets under a minute of reads, which moves a 300,000 a day ceiling on
+/// the bill by next to nothing.
+#[derive(Debug, Clone, Copy)]
+pub struct Counter {
+    budget: Budget,
+    saved_at: Option<u64>,
+}
+
+impl Counter {
+    /// Goes on from the stored count.
+    #[must_use]
+    pub fn new(stored: Budget) -> Self {
+        Self {
+            budget: stored,
+            saved_at: None,
+        }
+    }
+
+    /// Counts one request at `now` ([`Budget::take`]), and gives the count
+    /// to store when a write is due.
+    pub fn take(&mut self, now: u64) -> (Allowance, Option<Budget>) {
+        let before = self.budget;
+        let allowance = self.budget.take(now);
+        let due = self.saved_at.is_none_or(|at| now >= at + SAVE_EVERY);
+        if !due || self.budget == before {
+            return (allowance, None);
+        }
+        self.saved_at = Some(now);
+        (allowance, Some(self.budget))
     }
 }
 
@@ -105,5 +142,35 @@ mod tests {
         let tomorrow = NOW + time::until_midnight(NOW);
         assert_eq!(b.take(tomorrow), Allowance::Serve { page_poll: 15 });
         assert_eq!(b.served, 1);
+    }
+
+    #[test]
+    fn the_count_is_written_at_most_once_a_minute_and_loses_nothing_in_memory() {
+        let start = NOW - NOW % time::DAY;
+        let mut c = Counter::new(Budget {
+            day: start / time::DAY,
+            served: 100,
+        });
+        let mut writes = Vec::new();
+        // Ten reads a second for five minutes.
+        for call in 0..3_000 {
+            let (allowance, write) = c.take(start + call / 10);
+            assert!(matches!(allowance, Allowance::Serve { .. }));
+            writes.extend(write);
+        }
+        assert_eq!(writes.len(), 5);
+        assert_eq!(writes[0].served, 101, "the first read is written at once");
+        assert_eq!(c.budget.served, 3_100);
+    }
+
+    #[test]
+    fn a_spent_breaker_pauses_and_writes_nothing_more() {
+        let mut c = Counter::new(Budget {
+            day: NOW / time::DAY,
+            served: DAILY_CAP,
+        });
+        let (allowance, write) = c.take(NOW);
+        assert!(matches!(allowance, Allowance::Paused { .. }));
+        assert_eq!(write, None);
     }
 }

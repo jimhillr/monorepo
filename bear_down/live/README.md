@@ -40,13 +40,15 @@ until then the file says `no_source`. What's left is in
   `confirmed` or `disputed` (`src/crosscheck.rs`).
 - **A hard daily cap.** At most 300,000 requests a UTC day are served;
   then the file says `paused` with no scores until midnight UTC, and the
-  page keeps its kickoff clock (`src/budget.rs`). Past 80% of the cap every
+  page keeps its kickoff clock (`src/budget.rs`). The count is kept in
+  memory and written at most once a minute. Past 80% of the cap every
   page is told to ask once a minute instead of every 15 seconds.
 - **Limits just above what the page needs.** The page reads 4 times a
   minute. One pass gets 6 calls a minute (`src/gate.rs`); one client (an
   IP address, or an IPv6 /64) gets 12 files a minute, 6,000 a UTC day and
   12 new site passes an hour. Too fast gets `429 slow_down`; past its day
-  only that client is told `paused` (`src/clients.rs`). The Durable Object
+  only that client is told `paused` (`src/clients.rs`, counted by
+  `pay_gate`'s [limits](../../pay/gate/src/limits.rs)). The Durable Object
   counts a salted hash of the address in memory only, with a new random
   salt each UTC day, and never keeps the address.
 - **Nothing about fans.** No cookies, no identifiers, Workers Logs off,
@@ -133,12 +135,19 @@ are for Bear Down's page only, never sold by 402
    `siteverify` with the `TURNSTILE_SECRET_KEY` Worker secret and no IP
    address, and requires the site's hostname and the action.
 3. The Durable Object mints a **site pass** (`pay_gate`): `v1.<payload>.<tag>`,
-   HMAC-SHA-256 over `{v, aud, scope, exp, id}`, 15 minutes, with a key it
-   made itself and keeps (a new one daily, the old one kept a day), so the
-   keys are no credential anyone holds.
-4. The page sends the pass as `Authorization: Bearer`; the object checks
-   it in constant time and allows 12 calls a minute per pass. Anything else
-   gets `403 {"error":"site_only"}` and costs no budget.
+   HMAC-SHA-256 over `{v, aud, scope, exp, id, cb}`, 15 minutes, with a key
+   it made itself and keeps (a new one daily, the old one kept a day), so
+   the keys are no credential anyone holds. `cb` is 8 bytes of a keyed hash
+   of the caller's address, so the pass works only from the client that got
+   it ([cost decision 0006](../../cost/docs/decisions/0006-site-only-apis-bounded-per-client.md)).
+4. The page sends the pass as `Authorization: Bearer`; the Worker checks it
+   in constant time, with a copy of the keys it reads from the object at
+   most once a minute, and the object allows 6 calls a minute per pass.
+   Anything else gets `403 {"error":"site_only"}` from the Worker, with no
+   Durable Object request. A new key signs nothing for its first two
+   minutes, so every copy has it by then (`src/gate.rs`). A fan who changes
+   network gets one `403`, and the page fetches a new pass and reads again
+   at once.
 
 Without the Turnstile secret, `/v1/pass` answers `503 pass_unavailable`
 and the page shows kickoff times without live scores.

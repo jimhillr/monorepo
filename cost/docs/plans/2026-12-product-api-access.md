@@ -128,15 +128,17 @@ sequenceDiagram
   storage and no database. Two keys (current and previous) let the key
   rotate with no failed calls. Bear Down, the first API, keeps them in its
   Durable Object (made from `crypto.getRandomValues`, a new one daily,
-  never leaving the object), so they are no credential to mint or store;
+  handed only to its own Worker, in memory), so they are no credential to mint or store;
   an API with no Durable Object of its own would use Worker secrets
   declared in `infra` and minted (`API_PASS_KEY_CURRENT`,
   `API_PASS_KEY_PREVIOUS`), never set by hand.
 - **Why a MAC, not a signature:** the Worker that mints the pass is the
   one that checks it, so no other party needs a public key. A 256-bit
   symmetric key is post-quantum safe, so no ML-DSA exception is needed.
-- **What it carries about the person:** nothing. No IP, no user agent, no
-  cookie. The random `id` lives at most 15 minutes and is used only as a
+- **What it carries about the person:** no IP, no user agent, no cookie.
+  Since [cost decision 0006](../decisions/0006-site-only-apis-bounded-per-client.md)
+  it also carries `cb`, 8 bytes of a keyed hash of the caller's address, so
+  it works only from the client that got it. The random `id` lives at most 15 minutes and is used only as a
   rate-limit key, never logged. The only per-address limit is on
   `POST /v1/pass` itself, kept in the Rate Limiting binding's memory.
 - **Turnstile:** one widget per product site (Turnstile's Free plan: 20

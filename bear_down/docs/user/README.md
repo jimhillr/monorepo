@@ -132,9 +132,13 @@ the latest odds come from our own scoreboard service: no cookie, no id,
 and it keeps no log of who asked. To keep them to this site, the page runs
 Cloudflare Turnstile once when it first reads them. Turnstile looks at signals from
 your browser to tell it from a script. Our service doesn't pass your IP
-address on when it checks the answer, and the pass holds only a random
-number for rate limits, nothing about you, and lives in the page's memory
-for 15 minutes.
+address on when it checks the answer. The pass lives in the page's memory
+for 15 minutes and holds a random number for rate limits and a scrambled
+code of your IP address, so it works only from where it was given; if you
+move from Wi-Fi to mobile data, the page gets a new one at once. Our service counts
+each address's requests for one day, also as a scrambled code and in memory
+only, so no one can use up live scores for everyone. It never stores your
+address.
 
 ## How to support Bear Down
 

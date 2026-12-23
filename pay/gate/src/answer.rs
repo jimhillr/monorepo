@@ -50,6 +50,7 @@ mod tests {
             scope: "site".into(),
             exp: 5,
             id: "0".repeat(32),
+            cb: String::new(),
         };
         let v: serde_json::Value = serde_json::from_str(&pass("v1.x.y", &p))?;
         assert_eq!(v["pass"], "v1.x.y");

@@ -3,9 +3,12 @@
 //! [plan](../../../cost/docs/plans/2026-12-product-api-access.md#the-site-pass)).
 //!
 //! - [`pass`]: the site pass, `v1.<payload>.<tag>`, an HMAC-SHA-256 tag over
-//!   `{v, aud, scope, exp, id}` with a 15-minute expiry, checked against the
-//!   current and the previous key in constant time. It carries nothing about
-//!   the person.
+//!   `{v, aud, scope, exp, id, cb}` with a 15-minute expiry, checked against the
+//!   current and the previous key in constant time. It works only for the
+//!   client that got it (`cb`, a keyed hash of its address).
+//! - [`client`]: who a caller is, an IPv4 address or an IPv6 /64.
+//! - [`limits`]: how many reads and passes one client may have, counted in
+//!   memory under a daily random salt, with no address kept.
 //! - [`turnstile`]: the `siteverify` request body and the checks on its
 //!   answer (success, the site's hostname, the `api-pass` action), with a
 //!   fake answer for tests.
@@ -18,6 +21,8 @@
 //! for `wasm32-unknown-unknown`.
 
 pub mod answer;
+pub mod client;
+pub mod limits;
 pub mod pass;
 pub mod turnstile;
 

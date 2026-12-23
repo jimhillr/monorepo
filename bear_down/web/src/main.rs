@@ -664,8 +664,11 @@ async fn refresh_odds(
 /// Reads the live scores. On the Bear Down site itself the page first gets
 /// a site pass (Turnstile, `sitepass.rs`) and sends it; the Worker answers
 /// nothing without one (cost decision 0005), so with no pass the cards keep
-/// their kickoff times. After a 403 the pass is dropped and the next read
-/// gets a new one. No cookies or credentials: nothing about the fan goes to
+/// their kickoff times. A pass works only from the address that got it (cost
+/// decision 0006), so when a fan's network changes the Worker answers 403:
+/// the page then gets a new pass and reads again at once, so the scores keep
+/// their pace. Once only, so a pass that never works isn't asked for in a
+/// loop. No cookies or credentials: nothing about the fan goes to
 /// the live Worker.
 async fn fetch_live() -> Result<live::Feed, Miss> {
     let host = web_sys::window()
@@ -677,10 +680,16 @@ async fn fetch_live() -> Result<live::Feed, Miss> {
         None
     };
     let read = read_live(live::LIVE_URL, pass.as_deref()).await;
-    if let (Err(Miss::Refused), Some(pass)) = (&read, &pass) {
-        sitepass::forget(pass);
+    let (Err(Miss::Refused), Some(refused)) = (&read, &pass) else {
+        return read;
+    };
+    sitepass::forget(refused);
+    let fresh = sitepass::pass().await?;
+    let again = read_live(live::LIVE_URL, Some(&fresh)).await;
+    if matches!(again, Err(Miss::Refused)) {
+        sitepass::forget(&fresh);
     }
-    read
+    again
 }
 
 /// One read of the live scores at `url`, with the pass when there is one.

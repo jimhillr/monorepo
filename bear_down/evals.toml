@@ -980,7 +980,7 @@ duration = "10s"
 p95_ms = 75
 p99_ms = 150
 warn_until = "2026-12-30"
-description = "A script with a made-up pass is refused 403 site_only by the Scoreboard Durable Object's pass check, quickly."
+description = "A script with a made-up pass is refused 403 site_only by the Worker itself, quickly: the Scoreboard Durable Object is asked for the pass keys at most once a minute."
 
 [[eval]]
 id = "live-samples-forged-pass-under-load"
