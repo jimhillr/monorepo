@@ -220,7 +220,8 @@ One file each in `forge/issues/` (epic "Big files in LFS (forge decision
 | --- | --- | --- |
 | 10 | lfs-store-library, done: [forge/lfs](../../lfs/README.md) | 2, 3, 5 |
 | 20 | lfs-worker-and-bucket, done: [forge/lfs_worker](../../lfs_worker/README.md); its live check is [lfs-worker-live-check](../../issues/lfs-worker-live-check.md) | 2, 4, 5, 6 |
-| 30 | lfs-through-the-relay, done: [`/lfs` on the relay](../../../secrets/service/README.md#relay); its live check is [lfs-relay-live-check](../../issues/lfs-relay-live-check.md) | 4 |
+| 30 | lfs-through-the-relay, done: [`/lfs` on the relay](../../../secrets/service/README.md#relay); checked live 2026-12-23 | 4 |
+| 37 | [lfs-gitlab-accepts-pointers](../../issues/lfs-gitlab-accepts-pointers.md) | 7 |
 | 40 | [lfs-move-existing-objects](../../issues/lfs-move-existing-objects.md) | Migration 1 |
 | 50 | big-files-check: done, `chores big-files` ([standards/docs/big-files.md](../../../standards/docs/big-files.md)) | 1, 8 |
 | 60 | gate-checks-lfs-objects: done, [Git LFS files](../../merger/README.md#git-lfs-files) in the gate | 7 |
