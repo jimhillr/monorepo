@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-23T21:40:41.831631295Z",
+  "generated_at": "2026-12-23T22:11:54.580790147Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 18,
-    "percent": 9.5,
+    "percent": 9.3,
     "musts_percent": 20.8,
     "judged_percent": 10.3,
     "warn_below": 80.0,
@@ -1895,9 +1895,9 @@
       "musts": 12,
       "musts_in_production": 12,
       "coverage": {
-        "requirements": 26,
-        "met": 6,
-        "percent": 23.1,
+        "requirements": 27,
+        "met": 5,
+        "percent": 18.5,
         "musts_met": 2,
         "musts_percent": 16.7,
         "warning": true
@@ -1956,7 +1956,10 @@
           "requirement": "SPRK-007",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no-serious-axe-findings failed in cd at 2026-12-23 22:03:17.375465424 UTC"
+          ]
         },
         {
           "requirement": "SPRK-008",
@@ -1995,7 +1998,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-23 21:27:56.961216830 UTC"
+            "first-load-weight failed in cd at 2026-12-23 22:03:17.375465424 UTC"
           ]
         },
         {
@@ -2051,7 +2054,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "pages-prerendered failed in cd at 2026-12-23 21:27:56.961216830 UTC"
+            "pages-prerendered failed in cd at 2026-12-23 22:03:17.375465424 UTC"
           ]
         },
         {
@@ -2133,6 +2136,15 @@
         {
           "requirement": "SPRK-030",
           "title": "Experts and the admin see what is new since they last looked",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-031",
+          "title": "Experts and the admin see how often each tracing check agrees with the experts",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
