@@ -58,6 +58,7 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0043](0043-project-subdomains.md) | Any deployed app may have a `<project>.jimhillr.com` host, added by PR as a `Host` in infra's zones.rs and never by hand | Accepted |
 | [0044](0044-one-app-per-product.md) | One app per product: every role's pages inside it, gated by the Worker's authorization; the management app folds in | Accepted |
 | [0045](0045-deterministic-project-reviews.md) | Project reviews: a deterministic weekly facts report, and an AI check only on request | Proposed |
+| [0046](0046-y2038-time-safety.md) | Keep every time in 64 bits, tested past 2038, with one date library (TIME rules) | Accepted |
 | [0048](0048-every-name-can-change.md) | Every name can change: fixed-name resources are named by a random ID with a record of what they are for, and a project renames in one PR | Proposed |
 | [0047](0047-cloudflare-r2-artifacts.md) | Use Cloudflare R2 for build artifacts, prebuilt tools, and game downloads within a 5 GB / 5-bucket budget | Accepted |
 | [0049](0049-formal-verification-with-kani.md) | Prove risk-critical code with Kani, starting at 5% of its functions per crate, on PRs and weekly | Proposed |
