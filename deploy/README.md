@@ -1,6 +1,6 @@
 # deploy
 
-A software-development-platform project. It owns everything that happens after a change lands on main: putting the right version of every jimhillr service live, one change at a time, in order, and undoing it when it breaks. It runs on its own Cloudflare compute, not on forge runners.
+A dev-plane project. It owns everything that happens after a change lands on main: putting the right version of every jimhillr service live, one change at a time, in order, and undoing it when it breaks. It runs on its own Cloudflare compute, not on forge runners.
 
 - Agent rules: [AGENTS.md](AGENTS.md) (every deploy serves `/version.json`)
 - Mission: [docs/mission.md](docs/mission.md)

@@ -1,12 +1,11 @@
 //! Which half of agent effort, product work or other work, a top-level
 //! folder is in, for the backlog's split.
 //!
-//! A folder's `docs/project.toml` decides: `plane = "product"` or
-//! `tier = "product"` is product work, any other plane or tier is other
-//! work. Most folders have no `project.toml` yet, so until they do the
-//! product tier comes from the table in decision 0019, the same list
-//! `chores next-task` uses (`chores/src/tiers.rs`). Both copies go when
-//! every project has its `project.toml` (product strategy phase 1).
+//! A folder's `docs/project.toml` decides: `plane = "product"` is product
+//! work, the dev and shared planes are other work
+//! (`standards/docs/planes.md`). A folder with no `project.toml` or no
+//! `plane` (the root `issues/` folder, root files) is in the root plane,
+//! the dev plane, so other work.
 
 use std::fs;
 use std::path::Path;
@@ -14,33 +13,16 @@ use std::path::Path;
 use pane_model::backlog::Half;
 use serde::Deserialize;
 
-/// Decision 0019's product tier.
-const FALLBACK_PRODUCTS: &[&str] = &[
-    "bear_down",
-    "bogan",
-    "cahokia",
-    "controlled_chaos",
-    "cookbook",
-    "homer",
-    "luggage",
-    "my_lang",
-    "profiles",
-    "psy_ents",
-    "sparkhill",
-    "starcraft",
-];
-
 #[derive(Deserialize)]
 struct ProjectToml {
     plane: Option<String>,
-    tier: Option<String>,
 }
 
 /// The half `contents` (a `docs/project.toml`) puts its project in, or
-/// `None` when it says neither a plane nor a tier.
+/// `None` when it names no plane.
 pub fn from_project_toml(contents: &str) -> Option<Half> {
     let p: ProjectToml = toml::from_str(contents).ok()?;
-    let value = p.plane.or(p.tier)?;
+    let value = p.plane?;
     Some(if value == "product" {
         Half::Product
     } else {
@@ -53,11 +35,7 @@ pub fn half(root: &Path, project: &str) -> Half {
     fs::read_to_string(root.join(project).join("docs/project.toml"))
         .ok()
         .and_then(|t| from_project_toml(&t))
-        .unwrap_or(if FALLBACK_PRODUCTS.contains(&project) {
-            Half::Product
-        } else {
-            Half::Other
-        })
+        .unwrap_or(Half::Other)
 }
 
 #[cfg(test)]
@@ -65,23 +43,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn plane_wins_over_tier_and_the_fallback() {
+    fn the_plane_decides() {
         assert_eq!(
-            from_project_toml("plane = \"product\"\ntier = \"x\"\n"),
+            from_project_toml("plane = \"product\"\nkind = \"app\"\n"),
             Some(Half::Product)
         );
-        assert_eq!(
-            from_project_toml("tier = \"software-development-platform\"\n"),
-            Some(Half::Other)
-        );
+        assert_eq!(from_project_toml("plane = \"shared\"\n"), Some(Half::Other));
+        assert_eq!(from_project_toml("plane = \"dev\"\n"), Some(Half::Other));
         assert_eq!(from_project_toml("name = \"x\"\n"), None);
     }
 
     #[test]
-    fn falls_back_to_the_product_tier_list() {
-        let none = Path::new("/nonexistent");
-        assert_eq!(half(none, "bear_down"), Half::Product);
-        assert_eq!(half(none, "pane"), Half::Other);
-        assert_eq!(half(none, "repo-wide"), Half::Other);
+    fn no_project_toml_is_other_work() -> Result<(), Box<dyn std::error::Error>> {
+        let root = std::env::temp_dir().join(format!("pane-halves-{}", std::process::id()));
+        fs::create_dir_all(root.join("bear_down/docs"))?;
+        fs::write(
+            root.join("bear_down/docs/project.toml"),
+            "plane = \"product\"\n",
+        )?;
+        assert_eq!(half(&root, "bear_down"), Half::Product);
+        assert_eq!(half(&root, "pane"), Half::Other);
+        assert_eq!(half(&root, "repo-wide"), Half::Other);
+        fs::remove_dir_all(&root)?;
+        Ok(())
     }
 }

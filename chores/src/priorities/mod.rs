@@ -17,7 +17,7 @@ use model::{Priorities, Status};
 
 use crate::issues::{self, ProjectLists};
 use crate::new_issue::today;
-use crate::tiers::{self, Side};
+use crate::planes::{self, Half};
 
 #[derive(Debug, clap::Args)]
 pub struct Args {
@@ -40,12 +40,12 @@ pub struct Args {
     pub threads_a_week: u32,
 }
 
-fn side_in(root: &Path) -> impl Fn(&str) -> Side + '_ {
+fn side_in(root: &Path) -> impl Fn(&str) -> Half + '_ {
     move |n: &str| {
         if n == report::REPO {
-            Side::Platform
+            Half::Other
         } else {
-            tiers::side(root, Some(n))
+            planes::half(root, Some(n))
         }
     }
 }

@@ -1,7 +1,5 @@
 # Project metadata (decision 0022). Field names copied from product_db/docs/project.toml.
 name = "feedback"
-tier = "technical-platform"
-# Glossary planes and kinds (2026-11-28). The tier line goes once the planes rename lands.
 plane = "shared"
 kind = "library"
 mission = "Any product lets its users read its guide, ask for help and send feedback, on its own origin, sending only what they typed or picked."

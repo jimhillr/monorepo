@@ -52,7 +52,7 @@ This page is the catalog and the rules every run follows.
 ## Catalog
 
 Each audit has an id, what it targets, and what it checks. "Product"
-audits target a product-tier project (decision 0019) and count toward
+audits target a product-plane project (planes.md) and count toward
 the product share (decision 0013).
 
 ### Product audits

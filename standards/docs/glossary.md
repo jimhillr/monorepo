@@ -121,9 +121,9 @@ source holds the full rule. Terms are in alphabetical order.
   `infra-credentials` environment and applied after Jim's second
   approval). Minting the credentials themselves sits above these, with its
   own `minting-reviewer`.
-- **Not:** a "tier". Older text (decision 0010's "two tiers", the secrets
-  plan, the deploy `credential-tier` issue) says tier; read it as
-  credential level. A project's layer of the stack is its **plane**.
+- **Not:** a "tier". Older text said tier (renamed 2026-12-23 in decision
+  0010, the secrets plan and the deploy credential-level issue); read it
+  as credential level. A project's layer of the stack is its **plane**.
 - **Source:** [decision 0010](decisions/0010-credential-second-approval.md),
   [decision 0011](decisions/0011-mint-secrets-by-workflow.md).
 
@@ -595,12 +595,12 @@ source holds the full rule. Terms are in alphabetical order.
   company). Dev-plane services are never called by shared-plane or
   product-plane services.
 - **Not:** "tier" (retired for this meaning), "platform" (retired), the
-  kind (service, library, tooling), stages, review domains or credential
+  kind (app, service, library, tooling), stages, review domains or credential
   levels. Old names: `software-development-platform` = dev plane,
   `technical-platform` = shared plane, `product` = product plane.
 - **Source:** Jim, 2026-11-28, [planes.md](planes.md),
-  [decision 0019](decisions/0019-review-roles.md) (still says tier until
-  renamed).
+  [decision 0019](decisions/0019-review-roles.md) (its original text says
+  tier; see its 2026-12-23 note).
 
 ## Platform
 
@@ -649,8 +649,10 @@ source holds the full rule. Terms are in alphabetical order.
 
 ## Reviewer roles
 
-- **Means:** one role per review domain: `change-reviewer` (named per plane;
-  decision 0019 still names them `software-development-platform-reviewer`,
+- **Means:** one role per review domain: `change-reviewer` (granted per plane in
+  `standards/reviewers.toml`; the per-plane names are `dev-plane-reviewer`,
+  `shared-plane-reviewer` and `product-reviewer`, which decision 0019's
+  original text calls `software-development-platform-reviewer`,
   `technical-platform-reviewer` and `product-reviewer`), `requirements-`,
   `cost-`, `risk-` (`threat-reviewer` until 2026-12-12), `quality-`,
   `credential-`, `minting-` and `docs-reviewer`. Jim

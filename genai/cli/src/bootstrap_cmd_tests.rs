@@ -186,10 +186,10 @@ const NEXT_TASK_JSON: &str = r#"{
   "picks": [
     {"issue": {"path": "chores/issues/split-main.md", "kind": "todo", "priority": "priority",
        "tags": [], "added": "2026-12-01", "body": "Split the Rust CLI dispatcher into modules."},
-     "key": "chores", "side": "platform", "reason": "oldest priority issue"},
+     "key": "chores", "plane": "dev", "reason": "oldest priority issue"},
     {"issue": {"path": "issues/fix-typo.md", "kind": "todo", "priority": "normal",
        "tags": ["docs"], "added": "2026-12-02", "body": "Fix a typo in the README."},
-     "key": "repo", "side": "platform", "reason": "next in line"}
+     "key": "repo", "side": "dev", "reason": "next in line"}
   ],
   "todos": [{"path": "genai/cli/src/main.rs", "line": 3, "text": "TODO: tidy"}]
 }"#;
@@ -273,8 +273,8 @@ fn text_report_lists_inventory_and_tasks() -> TestResult {
         "excluding projects: cookbook, repo",
         "hot files in flight: AGENTS.md (#12 x)",
         "skipping open-PR issues: genai/issues/a.md",
-        "task 1: chores/issues/split-main.md [priority todo | platform] -> model=opus",
-        "task 2: issues/fix-typo.md [normal todo | platform] -> model=sonnet",
+        "task 1: chores/issues/split-main.md [priority todo | dev] -> model=opus",
+        "task 2: issues/fix-typo.md [normal todo | dev] -> model=sonnet",
     ] {
         assert!(text.contains(want), "missing {want:?} in:\n{text}");
     }

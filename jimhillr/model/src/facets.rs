@@ -16,17 +16,6 @@ concept! {
 }
 
 impl Plane {
-    /// Reads a retired name (`tier = "software-development-platform"` and
-    /// friends, glossary "Plane") as its plane, or a current id.
-    #[must_use]
-    pub fn from_legacy(name: &str) -> Option<Self> {
-        match name {
-            "software-development-platform" => Some(Self::Dev),
-            "technical-platform" => Some(Self::Shared),
-            other => other.parse().ok(),
-        }
-    }
-
     /// Whether a service in this plane may call a service in `callee`.
     /// Dev-plane services are never called by shared-plane or product-plane
     /// services (planes.md).
@@ -40,6 +29,7 @@ concept! {
     /// What a project, or a part of one, is, separate from its plane
     /// (`kind` in `docs/project.toml`).
     Kind, "What a project, or a part of one, is, separate from its plane." {
+        App = "app": "A UI a person opens: a web or mobile app.",
         Service = "service": "Something running: a Worker API, a scheduled job.",
         Library = "library": "Code others import.",
         Tooling = "tooling": "Run by hand or by CI, such as chores. Never \"tool\".",
@@ -50,20 +40,6 @@ concept! {
 mod tests {
     use super::*;
     use crate::Concept;
-
-    #[test]
-    fn retired_plane_names_still_read() {
-        assert_eq!(
-            Plane::from_legacy("software-development-platform"),
-            Some(Plane::Dev)
-        );
-        assert_eq!(
-            Plane::from_legacy("technical-platform"),
-            Some(Plane::Shared)
-        );
-        assert_eq!(Plane::from_legacy("product"), Some(Plane::Product));
-        assert_eq!(Plane::from_legacy("tier"), None);
-    }
 
     #[test]
     fn nothing_outside_the_dev_plane_calls_into_it() {
@@ -78,7 +54,7 @@ mod tests {
         let err = Kind::parse("tool").unwrap_err();
         assert_eq!(
             err.to_string(),
-            "unknown kind `tool`; expected one of: service, library, tooling"
+            "unknown kind `tool`; expected one of: app, service, library, tooling"
         );
     }
 }

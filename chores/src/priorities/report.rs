@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use super::model::{Priorities, Status, half_name};
 use crate::issues::Issue;
-use crate::tiers::Side;
+use crate::planes;
 
 /// The name the root `issues/` folder (repo-wide work) goes by.
 pub const REPO: &str = "repo";
@@ -104,7 +104,7 @@ pub fn build(
     p: &Priorities,
     issues: &[Issue],
     inputs: &Inputs,
-    side: &dyn Fn(&str) -> Side,
+    side: &dyn Fn(&str) -> planes::Half,
 ) -> Report {
     let mut outstanding: BTreeMap<String, usize> = BTreeMap::new();
     for i in issues
@@ -127,7 +127,7 @@ pub fn build(
     let total_working: usize = working.values().sum();
     let total_merged: usize = inputs.merged.values().sum();
 
-    let halves = [Side::Product, Side::Platform]
+    let halves = [planes::Half::Product, planes::Half::Other]
         .into_iter()
         .map(|s| {
             let mine: Vec<&String> = names.iter().filter(|n| side(n) == s).collect();
@@ -333,11 +333,11 @@ mod tests {
         .unwrap()
     }
 
-    fn side(n: &str) -> Side {
+    fn side(n: &str) -> planes::Half {
         if ["bear_down", "cahokia", "homer", "psy_ents"].contains(&n) {
-            Side::Product
+            planes::Half::Product
         } else {
-            Side::Platform
+            planes::Half::Other
         }
     }
 

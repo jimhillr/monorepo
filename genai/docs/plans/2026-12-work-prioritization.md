@@ -252,7 +252,7 @@ size. Phase 5 replaces the thread count with measured usage per thread.
 ## 5. How `chores next-task` picks
 
 Phase 2 changes [chores/src/next_task.rs](../../../chores/src/next_task.rs)
-and [chores/src/tiers.rs](../../../chores/src/tiers.rs) (split into a new
+and [chores/src/planes.rs](../../../chores/src/planes.rs) (split into a new
 `priorities` module, so no file grows):
 
 - Read `genai/priorities.toml`; fall back to the `issues/README.md` lists

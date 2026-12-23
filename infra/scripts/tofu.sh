@@ -78,7 +78,7 @@ needed() {
       ;;
     github)
       # Every github change is a credential change (decision 0010), so it
-      # has no everyday apply tier. The tokens are minted per run from the
+      # has no everyday apply level. The tokens are minted per run from the
       # infra GitHub Apps by actions/create-github-app-token.
       [ "$r" != APPLY ] || die "the github stack applies only in infra-credentials (decision 0010)"
       echo "GH_INFRA_${r}_TOKEN"
@@ -121,7 +121,7 @@ cf_mint_ephemeral_token() {
   # (infra/docs/secrets.toml; a test in src/scopes.rs keeps them equal: on
   # 2026-12-22 this list lacked Email Routing and the apply got a 403). The
   # zone groups go on every zone in
-  # the account, so a credentials-tier apply of the cloudflare stack can
+  # the account, so a credential-level apply of the cloudflare stack can
   # also change its DNS records, zone settings, redirect rules, Workers
   # routes and rate limiting rules.
   for name in "Zone Read" "DNS Write" "Zone Settings Write" "Dynamic URL Redirects Write" "Workers Routes Write" "Zone WAF Write" "Email Routing Rules Write"; do

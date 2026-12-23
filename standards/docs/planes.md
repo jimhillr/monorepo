@@ -57,8 +57,9 @@ never ever be called by shared-plane services or product-plane services."
 ## Where the labels live
 
 Each project's `docs/project.toml` says `plane = "dev" | "shared" |
-"product"` (decision 0022; `kind` comes with the
-[planes rename](../../issues/planes-rename.md)). There is no central list
+"product"` and `kind = "app" | "service" | "library" | "tooling"`
+(decision 0022). `jimhillr_model` fails its repo test when a project
+lacks either or names one the enums don't have. There is no central list
 (Jim, 2026-12-08, agreeing that the gate should stop needing one).
 
 The merge gate (`forge/ci/gate`, the merger and the reviewer Worker) reads
@@ -81,6 +82,7 @@ a change to the project. So:
 `standards/reviewers.toml` keeps only what each plane means (`protection`,
 which one is `root`) and who holds which role over it.
 
-Until the rename lands, `chores/src/tiers.rs` still reads the old `tier`
-field. A check for rule 4 is in
+`chores next-task`, `chores priorities` and pane's backlog read `plane`
+(`chores/src/planes.rs`, `pane/snapshot/src/halves.rs`); the old `tier`
+field is gone. A check for rule 4 is in
 [issues/planes-dev-plane-call-check.md](../../issues/planes-dev-plane-call-check.md).

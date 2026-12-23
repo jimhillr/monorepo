@@ -220,7 +220,7 @@ grep -q "tofu state pull" "$work/tofu.log" && grep -q 'pushed: {"plain":"state"}
 grep -q "Rekey: auth0: re-encrypted with key_provider.pbkdf2.gen_2" "$work/summary.md" && ok "rekey writes a summary" || fail "rekey summary"
 
 # github: the read App's token for plans, the infra App's for credential
-# applies, and no everyday apply tier (decision 0010).
+# applies, and no everyday apply level (decision 0010).
 code=0
 base_env bash "$script" ready github read >/dev/null || code=$?
 [ "$code" = 3 ] && ok "github needs its read token" || fail "github ready without a token: code $code"

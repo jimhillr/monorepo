@@ -91,7 +91,8 @@ paths = ["infra/**", "tofu_state/**", "**/secrets.toml",
 
 # A project.toml names its plane, which decides who approves its changes,
 # so like reviewers.toml it is minting (decision 0022: "Adding a
-# project.toml or changing its tier counts as a [dev plane] change").
+# project.toml or changing its tier [now its plane] counts as a [dev plane]
+# change").
 # .gitlab-ci.yml decides what GitLab calls green, so it is Jim-only too
 # (forge decision 0012).
 [domains.minting]

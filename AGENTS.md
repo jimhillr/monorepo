@@ -282,7 +282,8 @@ repo, rather than in any one agent tool's settings.
   with tenant-scoped tables that one export can move out
   ([decision 0021](standards/docs/decisions/0021-tenant-scoped-product-data.md)).
 - **Planes and kinds (Jim, 2026-11-28).** Every project is in one plane
-  (dev, shared or product) and has one kind (service, library or tooling);
+  (dev, shared or product) and has one kind (app, service, library or
+  tooling), both set in its `docs/project.toml`;
   never say "tier" or "platform" for these. Keep shared-plane services to
   a minimum, only for good engineering reasons such as cost, risk or
   performance, and prefer shared-plane libraries; keep the product plane as
@@ -610,8 +611,8 @@ repo, rather than in any one agent tool's settings.
   50% of all of my claude credits are being used on product work, not to
   let the platform work overwhelm it." A soft heuristic: when new threads
   start, `chores next-task --working <one project per working thread>`
-  prefers product issues while products (decision 0019's `product` tier)
-  are under half of the working threads and last week's merged PRs. Pass
+  prefers product issues while the product plane (`plane` in each
+  `docs/project.toml`) is under half, against the dev and shared planes, of the working threads and last week's merged PRs. Pass
   `--working` whenever you pick for new threads. Details are under
   "Product share" in
   [decision 0013](standards/docs/decisions/0013-credit-window-scheduler.md).

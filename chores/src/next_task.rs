@@ -13,9 +13,9 @@
 //! `agent-ignore` issues and held projects are never picked; a `low` project
 //! gives only its `priority` fixes.
 //!
-//! Tier balance (Jim, 2026-11-28): when the product share of recent work
-//! (threads working now and PRs merged in the last week, see
-//! [`crate::tiers`]) is under half, each pick takes the first qualifying
+//! Product share (Jim, 2026-11-28): when the product plane's share of
+//! recent work (threads working now and PRs merged in the last week, against
+//! the dev and shared planes, see [`crate::planes`]) is under half, each pick takes the first qualifying
 //! product issue in that order instead, if there is one. A soft heuristic:
 //! with no product issue left it falls back to the plain order.
 
@@ -27,8 +27,8 @@ use anyhow::Result;
 use serde::Serialize;
 
 use crate::issues::{self, Issue, ProjectLists};
+use crate::planes::{self, Balance, Plane};
 use crate::priorities;
-use crate::tiers::{self, Balance, Side};
 
 /// What to leave out and how many to pick.
 #[derive(Debug, Default)]
@@ -45,11 +45,11 @@ pub struct Options {
     /// project (or, in the root folder, a different epic).
     pub count: usize,
     /// Projects (or `epic:` names, `repo`) of the threads working now, one
-    /// entry per thread, for the tier balance.
+    /// entry per thread, for the product share.
     pub working: Vec<String>,
     /// Days of `main` history to count merged PRs over (0: none).
     pub days: u32,
-    /// Turn the tier balance off and use the plain order.
+    /// Turn the product share off and use the plain order.
     pub no_balance: bool,
 }
 
@@ -59,8 +59,8 @@ pub struct Pick {
     /// Which project or epic this pick takes; pass it to `--exclude` to
     /// keep another thread off it.
     pub key: String,
-    /// Product or platform (decision 0019's tiers).
-    pub side: Side,
+    /// The plane of the pick's project (`standards/docs/planes.md`).
+    pub plane: Plane,
     /// Why it was chosen, in words.
     pub reason: String,
     /// The folder's README.md, when it has one.
@@ -80,7 +80,7 @@ pub struct Todo {
 #[derive(Debug, Serialize)]
 pub struct Outcome {
     pub picks: Vec<Pick>,
-    /// The product/platform split before these picks, when balancing.
+    /// The split by plane before these picks, when balancing.
     pub balance: Option<Balance>,
     /// Only filled when no issue file qualified.
     pub todos: Vec<Todo>,
@@ -91,14 +91,14 @@ pub fn run(root: &Path, options: &Options) -> Result<Outcome> {
     let all = issues::load(root)?;
     let balance = (options.projects.is_empty() && !options.no_balance).then(|| {
         let mut b = Balance::default();
-        tiers::count_working(root, &options.working, &mut b);
+        planes::count_working(root, &options.working, &mut b);
         if options.days > 0 {
-            tiers::count_merged(root, options.days, &mut b);
+            planes::count_merged(root, options.days, &mut b);
         }
         b
     });
-    let side = |i: &Issue| tiers::side(root, i.project());
-    let mut picks = pick_balanced(&all, &lists, options, balance.clone(), &side);
+    let plane = |i: &Issue| planes::plane(root, i.project());
+    let mut picks = pick_balanced(&all, &lists, options, balance.clone(), &plane);
     for p in &mut picks {
         let readme = format!("{}/README.md", p.issue.folder());
         if let Ok(text) = fs::read_to_string(root.join(&readme)) {
@@ -180,10 +180,10 @@ fn excluded(issue: &Issue, exclude: &[String]) -> bool {
     })
 }
 
-/// The plain order, with no tier balance.
+/// The plain order, with no product share.
 #[cfg(test)]
 pub fn pick(all: &[Issue], lists: &ProjectLists, options: &Options) -> Vec<Pick> {
-    pick_balanced(all, lists, options, None, &|_| Side::Platform)
+    pick_balanced(all, lists, options, None, &|_| Plane::Dev)
 }
 
 fn candidates<'a>(all: &'a [Issue], lists: &ProjectLists, options: &Options) -> Vec<&'a Issue> {
@@ -228,13 +228,13 @@ fn candidates<'a>(all: &'a [Issue], lists: &ProjectLists, options: &Options) -> 
 
 /// Picks in the plain order, except that while `balance` says products
 /// are under half, each pick is the first product issue left (if any).
-/// Each pick then counts as a working thread on its side.
+/// Each pick then counts as a working thread in its plane.
 pub fn pick_balanced(
     all: &[Issue],
     lists: &ProjectLists,
     options: &Options,
     mut balance: Option<Balance>,
-    side: &dyn Fn(&Issue) -> Side,
+    plane: &dyn Fn(&Issue) -> Plane,
 ) -> Vec<Pick> {
     let candidates = candidates(all, lists, options);
     let count = options.count.max(1);
@@ -246,7 +246,7 @@ pub fn pick_balanced(
             candidates
                 .iter()
                 .filter(free)
-                .find(|i| side(i) == Side::Product)
+                .find(|i| plane(i) == Plane::Product)
         } else {
             None
         };
@@ -254,13 +254,13 @@ pub fn pick_balanced(
         let Some(issue) = preferred.or(first) else {
             break;
         };
-        let s = side(issue);
+        let s = plane(issue);
         let mut why = reason(issue, lists);
         if let (Some(b), Some(f)) = (&balance, first)
             && wants_product
         {
             let share = b.product_share().unwrap_or(0.0) * 100.0;
-            if s == Side::Platform {
+            if s != Plane::Product {
                 why.push_str(" (no product issue left to prefer)");
             } else if f.path == issue.path {
                 let _ = write!(
@@ -281,7 +281,7 @@ pub fn pick_balanced(
         picks.push(Pick {
             reason: why,
             key: key(issue),
-            side: s,
+            plane: s,
             issue: (*issue).clone(),
             readme: None,
             epic_notes: None,
@@ -387,7 +387,7 @@ pub fn render(outcome: &Outcome) -> String {
         return s;
     }
     if let Some(b) = &outcome.balance {
-        let _ = writeln!(s, "Tier balance: {}\n", b.describe());
+        let _ = writeln!(s, "Product share: {}\n", b.describe());
     }
     for (n, p) in outcome.picks.iter().enumerate() {
         let i = &p.issue;
@@ -397,10 +397,7 @@ pub fn render(outcome: &Outcome) -> String {
             "   {} {} | {} | {} | key: {}",
             i.priority,
             i.kind.to_uppercase(),
-            match p.side {
-                Side::Product => "product",
-                Side::Platform => "platform",
-            },
+            p.plane.id(),
             p.reason,
             p.key
         );
@@ -588,10 +585,10 @@ mod tests {
         assert_eq!(paths(&pick(&all(), &lists(), &opts)), vec!["issues/r.md"]);
     }
 
-    fn product_side(i: &Issue) -> Side {
+    fn product_side(i: &Issue) -> Plane {
         match i.project() {
-            Some("cookbook" | "sparkhill" | "homer") => Side::Product,
-            _ => Side::Platform,
+            Some("cookbook" | "sparkhill" | "homer") => Plane::Product,
+            _ => Plane::Dev,
         }
     }
 
@@ -601,10 +598,13 @@ mod tests {
             count: 4,
             ..Options::default()
         };
-        // 1 product thread and 3 platform ones: 25%.
+        // 1 product thread and 3 dev-plane ones: 25%.
         let balance = Balance {
-            working_product: 1,
-            working_platform: 3,
+            working: planes::Counts {
+                product: 1,
+                dev: 3,
+                shared: 0,
+            },
             ..Balance::default()
         };
         let picks = pick_balanced(&all(), &lists(), &opts, Some(balance), &product_side);
@@ -624,7 +624,7 @@ mod tests {
                 .reason
                 .contains("product preferred over issues/r.md")
         );
-        assert_eq!(picks[2].side, Side::Platform);
+        assert_eq!(picks[2].plane, Plane::Dev);
     }
 
     #[test]
@@ -634,8 +634,11 @@ mod tests {
             ..Options::default()
         };
         let even = Balance {
-            working_product: 2,
-            working_platform: 2,
+            working: planes::Counts {
+                product: 2,
+                dev: 1,
+                shared: 1,
+            },
             ..Balance::default()
         };
         let plain = vec!["issues/r.md", "sparkhill/webapp/issues/s.md"];
@@ -662,20 +665,24 @@ mod tests {
     }
 
     #[test]
-    fn falls_back_to_platform_when_no_product_issue_is_left() {
-        let only_platform = vec![
+    fn falls_back_to_other_planes_when_no_product_issue_is_left() {
+        let only_other = vec![
             issue("issues/r.md", "priority", ""),
             issue("pane/issues/p.md", "backlog", ""),
         ];
         let behind = Balance {
-            working_platform: 5,
+            working: planes::Counts {
+                product: 0,
+                dev: 3,
+                shared: 2,
+            },
             ..Balance::default()
         };
         let opts = Options {
             count: 2,
             ..Options::default()
         };
-        let picks = pick_balanced(&only_platform, &lists(), &opts, Some(behind), &product_side);
+        let picks = pick_balanced(&only_other, &lists(), &opts, Some(behind), &product_side);
         assert_eq!(paths(&picks), vec!["issues/r.md", "pane/issues/p.md"]);
         assert!(picks[0].reason.contains("no product issue left"));
     }
@@ -728,9 +735,7 @@ mod tests {
         );
         let text = render(&outcome);
         assert!(text.contains("1. issues/x.md"));
-        assert!(
-            text.contains("priority FIX | platform | priority issue in the root issues/ folder")
-        );
+        assert!(text.contains("priority FIX | dev | priority issue in the root issues/ folder"));
         assert!(text.contains("   Make it strict."));
         assert!(text.contains("   > See the plan."));
         Ok(())

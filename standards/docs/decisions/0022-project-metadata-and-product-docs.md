@@ -3,6 +3,7 @@
 - Status: Accepted
 - Decided by: Jim (decision card, 2026-11-28: `docs/project.toml` per project)
 - Date: 2026-11-28
+- Note, 2026-12-23 ([planes rename](../planes.md)): `tier` below is now `plane` (`dev`, `shared` or `product`), and every `docs/project.toml` also sets `kind` (`app`, `service`, `library` or `tooling`). The tier lines are gone from every file; `chores`, pane and `jimhillr_model` read `plane`. A `software-development-platform` change below means a dev-plane change. Jim's quotes keep the old words.
 - Asked by: Jim
 - Plan: [2026-11-product-strategy.md](../plans/2026-11-product-strategy.md)
 - Builds on: [0006](0006-one-file-per-issue.md) (one file per thing),

@@ -8,7 +8,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
-use crate::tiers::Side;
+use crate::planes::Half;
 
 /// Where the file lives, from the repo root.
 pub const PATH: &str = "genai/priorities.toml";
@@ -135,24 +135,24 @@ impl Priorities {
     }
 
     /// A half's share of all usage, in percent.
-    pub fn half(&self, side: Side) -> u32 {
+    pub fn half(&self, side: Half) -> u32 {
         match side {
-            Side::Product => self.split.product,
-            Side::Platform => 100u32.saturating_sub(self.split.product),
+            Half::Product => self.split.product,
+            Half::Other => 100u32.saturating_sub(self.split.product),
         }
     }
 
-    pub fn spikes_of(&self, side: Side) -> u32 {
+    pub fn spikes_of(&self, side: Half) -> u32 {
         match side {
-            Side::Product => self.spikes.product,
-            Side::Platform => self.spikes.other,
+            Half::Product => self.spikes.product,
+            Half::Other => self.spikes.other,
         }
     }
 
     /// The rule breaks that fail `--check`: values out of range, unknown
     /// statuses, duplicates, and a half whose percentages plus spikes are
     /// over its cap. `side` says which half a project is in.
-    pub fn errors(&self, side: &dyn Fn(&str) -> Side) -> Vec<String> {
+    pub fn errors(&self, side: &dyn Fn(&str) -> Half) -> Vec<String> {
         let mut out = Vec::new();
         if self.split.product > 100 {
             out.push(format!(
@@ -193,7 +193,7 @@ impl Priorities {
                 out.push(format!("{} has max_threads = 0", e.name));
             }
         }
-        for s in [Side::Product, Side::Platform] {
+        for s in [Half::Product, Half::Other] {
             let used: u32 = self
                 .projects
                 .iter()
@@ -242,10 +242,10 @@ impl Priorities {
 }
 
 /// How the halves are named to people.
-pub fn half_name(side: Side) -> &'static str {
+pub fn half_name(side: Half) -> &'static str {
     match side {
-        Side::Product => "product",
-        Side::Platform => "other",
+        Half::Product => "product",
+        Half::Other => "other",
     }
 }
 
@@ -282,11 +282,11 @@ status = "hold"
 until = 2026-12-10
 "#;
 
-    fn side(name: &str) -> Side {
+    fn side(name: &str) -> Half {
         if ["bear_down", "homer", "luggage", "cookbook"].contains(&name) {
-            Side::Product
+            Half::Product
         } else {
-            Side::Platform
+            Half::Other
         }
     }
 
@@ -298,7 +298,7 @@ until = 2026-12-10
         assert_eq!(p.status_of("luggage", "2026-12-10"), Status::Hold);
         assert_eq!(p.status_of("luggage", "2026-12-11"), Status::Active);
         assert_eq!(p.status_of("cookbook", "2026-12-08"), Status::Active);
-        assert_eq!(p.half(Side::Platform), 50);
+        assert_eq!(p.half(Half::Other), 50);
         assert!(p.errors(&side).is_empty());
     }
 

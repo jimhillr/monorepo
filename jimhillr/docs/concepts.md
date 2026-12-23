@@ -24,6 +24,7 @@ What a project, or a part of one, is, separate from its plane.
 
 | Id | Meaning |
 | --- | --- |
+| `app` | A UI a person opens: a web or mobile app. |
 | `service` | Something running: a Worker API, a scheduled job. |
 | `library` | Code others import. |
 | `tooling` | Run by hand or by CI, such as chores. Never "tool". |

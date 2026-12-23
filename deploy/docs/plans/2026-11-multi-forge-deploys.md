@@ -29,7 +29,7 @@
 | Nightly redeploy of every deploying project | `weekly-cd.yml`, 10:30 UTC | `deploy-check.sh` | same |
 | Rollback | `push-main.yml` run by hand with `project` and `ref` | Nothing | same |
 | Infra (Cloudflare, Auth0, GitHub stacks) | `infra-apply.yml` on `infra/**` | GitHub concurrency group `infra`, plus the OpenTofu lock in `tofu_state` | `infra/scripts/tofu.sh` |
-| Credential-tier infra | `infra-apply.yml` apply-credentials, `infra-mint.yml` | `infra` group plus Jim's `infra-credentials` environment approval | same |
+| Credential-level infra | `infra-apply.yml` apply-credentials, `infra-mint.yml` | `infra` group plus Jim's `infra-credentials` environment approval | same |
 | State Worker | `tofu-state-deploy.yml` | `infra` group | `mise run deploy:worker` |
 | Drift check | `infra-drift.yml`, Mondays | `infra` group | `tofu.sh drift` |
 | pane health refresh | `pane-redeploy.yml` after main, nightly CI and CD | `pane-redeploy` group, cancel in progress | |
@@ -181,7 +181,7 @@ What changes:
 2. **Tie the state lock to the lease.** The tofu `http` backend sends basic auth, and `tofu_state` currently ignores the user name. We set `TF_HTTP_USERNAME` to the lease's fencing token, and `tofu_state` asks `jimhillr-deploy` (service binding) whether that token holds the `infra` lease before it accepts `LOCK` or `POST`. A stale runner then can't write state at all. This is a small change in `tofu_state/src/backend.rs` and its e2e test.
 3. **Stale locks clear themselves.** When an `infra` lease expires, the service calls `UNLOCK` on `tofu_state` with the lock ID it recorded, so nobody has to run `force-unlock` by hand. The lock row stays in the audit log.
 4. **Drift checks** stay read-only, with `-lock=false`, and need no lease. They no longer wait behind applies.
-5. **Credential tier** stays as Jim decided: GitHub-only behind `infra-credentials` until the forge phase 4 OIDC token exchange. Its lease (`infra-credentials`) also needs an approval record from Jim (a tap on pane's approve page), so when it moves to deploy compute, the approval moves with it instead of depending on GitHub environments. That move is its own credential change for Jim under decision 0010.
+5. **Credential level** stays as Jim decided: GitHub-only behind `infra-credentials` until the forge phase 4 OIDC token exchange. Its lease (`infra-credentials`) also needs an approval record from Jim (a tap on pane's approve page), so when it moves to deploy compute, the approval moves with it instead of depending on GitHub environments. That move is its own credential change for Jim under decision 0010.
 6. **Bootstrap pieces** (`tofu_state`, the gate, the self-hosted forge on Flux) deploy through CD under the `infra` lease, never from the thing being changed. `jimhillr-deploy` can't deploy itself: its own releases are a manual job on the primary forge that Jim approves, with a break-glass runbook. infra never manages the store its own state lives in, and the same rule applies here.
 7. **Jim approves dangerous applies, at token-mint time** (Jim, 2026-11-28 19:33 UTC, secrets plan section 4.7 in MR !20). CD sends the saved plan to secret management. Secret management classifies it itself, with infra guard IAC-001 to IAC-005, and mints a 15-minute apply token tied to that plan's hash. A plan that grants or widens access, deletes or replaces anything, touches end-user protection, or crosses a rollback barrier needs Jim's passkey approval first. Added resources, such as new deploys and new pages, stay automatic. CD only ever applies that exact classified plan, under the same lease, so nothing changes between approval and apply. Until secret management exists (secrets phase 3), the `infra-credentials` environment approval covers it, as today.
 
@@ -277,7 +277,7 @@ Jim, 2026-11-28: "I just approved automated rollbacks which means we need ZDD pr
 ## 6. Credentials
 
 - The Cloudflare **app deploy** token lives only in `jimhillr-deploy`'s Worker secrets. No forge holds it any more, which is the biggest part of case 10's job, and GitLab never needs Cloudflare tokens as a stopgap.
-- **Infra tokens stay where they are today**: the primary forge's protected `infra` environment, readable only by the tofu job CD dispatches on main. The credential tier stays GitHub-only behind `infra-credentials` until forge phase 4's OIDC token exchange, as Jim decided. In phase 3 of the secrets plan, both come from secret management instead.
+- **Infra tokens stay where they are today**: the primary forge's protected `infra` environment, readable only by the tofu job CD dispatches on main. The credential level stays GitHub-only behind `infra-credentials` until forge phase 4's OIDC token exchange, as Jim decided. In phase 3 of the secrets plan, both come from secret management instead.
 - The forge read token CD uses to fetch artifacts and dispatch tofu jobs is read plus pipeline-trigger only, in the deploy Worker's secrets.
 - The gate signs its events. The deploy Worker checks the signature, so there's no public lease API to protect.
 - Nothing here goes in git or tf state. New names go in `secrets.toml` with their scope.
@@ -313,7 +313,7 @@ Like forge's conformance, any red case stops deploys until it's green again.
 | 1 | `targets.toml`. A stopgap on the current primary: give `push-main` a per-project `concurrency` group with `cancel-in-progress: false`, which closes the check-then-act race on one host. The gate adds `seq`, tree SHA, artifact hashes and the signed events (forge). The zero-downtime merge checks. | Only through normal approved changes on the current primary |
 | 2 | `jimhillr-deploy` deployed on Workers Free with app deploys, after Jim approves it and the move of the app deploy token (decision 0010). Forge stops rendering app deploy jobs. pane reads deploy records. Auto-rollback with pins. | Yes, Jim-approved |
 | 3 | tofu jobs dispatched by CD under the lease, the `tofu_state` lease check (case 8), nightly reconcile, gradual Workers deploys | Yes |
-| 4 | The credential tier and Infra Mint leave GitHub, with the forge OIDC token exchange | Yes, Jim-approved credential change |
+| 4 | The credential level and Infra Mint leave GitHub, with the forge OIDC token exchange | Yes, Jim-approved credential change |
 
 ## 10. Cost at scale
 

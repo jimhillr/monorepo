@@ -2,6 +2,7 @@
 # decide who may approve a change here (standards/docs/planes.md).
 name = "psy_ents"
 plane = "product"
+kind = "tooling"
 # Off the public jimhillr site (jimhillr/www/README.md): Jim, 2026-12-08,
 # "Let's move psy_ents and my_lang out of the marketing site".
 showcase = false

@@ -133,7 +133,7 @@ projects have a `project.toml`, and only `secrets` has `plane` and
 `kind`.
 
 **Which should change:** add the record (or point the citations at
-planes.md). Issue: [planes-decision-0022-missing](../../../issues/planes-decision-0022-missing.md).
+planes.md). Issue: planes-decision-0022-missing (closed 2026-12-23 by the planes rename).
 
 ### 7. Plane membership has two sources and no audit check
 

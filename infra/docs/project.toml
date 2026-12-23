@@ -2,3 +2,4 @@
 # decide who may approve a change here (standards/docs/planes.md).
 name = "infra"
 plane = "dev"
+kind = "tooling"

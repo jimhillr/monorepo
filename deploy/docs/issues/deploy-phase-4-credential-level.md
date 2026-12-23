@@ -7,7 +7,7 @@ epic: "deploy / Phase 4"
 order: 40
 ---
 
-# Phase 4: credential tier and Infra Mint off GitHub
+# Phase 4: credential level and Infra Mint off GitHub
 
 - Needs: Jim's approval (decision 0010)
 

@@ -55,9 +55,10 @@ Be eager: take the first issue that qualifies under these rules.
    credits are being used on product work." When the threads working now
    (`--working`) and the PRs merged on `main` in the last week put
    products under half, take the first product issue in the order above
-   instead of the first issue. Tiers are decision 0019's; both platform
-   tiers and the root `issues/` count as platform. It is soft: with no
-   product issue left, take the platform one, and a thread scoped with
+   instead of the first issue. The plane is `plane` in the project's
+   `docs/project.toml`; the dev and shared planes and the root `issues/`
+   are the other half, and the report names each plane. It is soft: with
+   no product issue left, take the dev- or shared-plane one, and a thread scoped with
    `--project` skips it. The rule is under "Product share" in decision
    0013.
 6. If nothing qualifies, investigate the codebase, record a few real issues as

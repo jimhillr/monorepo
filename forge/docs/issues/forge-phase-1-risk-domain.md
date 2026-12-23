@@ -20,7 +20,7 @@ The security rules belong to the risk (threat) domain: `standards/docs/security.
    - Turn the "GitHub security settings" section into "Host security settings", with one row per host.
 2. **Secrets on more than one host.**
    - Rule 4 says "GitHub repository secrets". Change it to "the host's protected CI variables", listed in `secrets.toml`.
-   - `[[secret]] where = "github"` in the threat files becomes a list of hosts. Credential-tier secrets stay `["github"]` (Jim, 2026-11-28).
+   - `[[secret]] where = "github"` in the threat files becomes a list of hosts. Credential-level secrets stay `["github"]` (Jim, 2026-11-28).
 3. **Workflow rule 5** (least privilege, pinned actions) gets a GitLab and Forgejo form: pinned image digests, protected variables never exposed to MR pipelines, and rendered files only. It's checked by conformance cases 10 and 11.
 4. **A threat model for forge.** Add `forge/docs/threat.toml`. The surfaces are the `jimhillr/gate` Worker (it holds a write token for every host), the mirrors, the R2 backups and the agent tokens. The main threats are a gate takeover, a mirror force-push, a token leak from the sandbox, and a host ban (the 2026-11-28 suspension).
 5. **The 2026-11-28 suspension as a recorded risk.** Add one threat entry to `standards/docs/threat.toml` for a single host or account being a single point of failure. Its mitigations are decisions 0001 and 0002, the write budgets and the conformance suite.

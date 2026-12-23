@@ -212,7 +212,7 @@ fn github_needs(kind: &str) -> Option<Need> {
 }
 
 /// Whether an everyday apply (the `infra` environment) may change this
-/// type, rather than only a credentials-tier apply (decision 0010).
+/// type, rather than only a credential-level apply (decision 0010).
 fn applied_by_everyday_apply(kind: &str) -> bool {
     kind == "auth0_client"
         || !guard::CREDENTIAL_TYPE_PREFIXES
@@ -319,7 +319,7 @@ mod tests {
         Declarations::load(Path::new(DEFAULT_PATH))
     }
 
-    /// The credentials-tier apply mints a short-lived token in
+    /// The credential-level apply mints a short-lived token in
     /// `scripts/tofu.sh` with its own list of permission groups. It must be
     /// exactly jimhillr-infra-apply's: on 2026-12-22 it lacked Email Routing,
     /// and the apply that turns on privacy@ routing got a 403.

@@ -159,7 +159,7 @@ Option B. Each item is a default, so Jim can answer "yes to all".
    goes in pane's plan and as a settings check. Until Phase 3, GitHub's
    email and mobile notifications to the required reviewer do this job.
 9. **Docs.** `standards/docs/infra.md` (or `infra/README.md` until it
-   exists) explains the two tiers, IAC-005 and how to approve; `AGENTS.md`
+   exists) explains the two credential levels, IAC-005 and how to approve; `AGENTS.md`
    gets one rule: "A credential change applies only after Jim approves the
    `infra-credentials` run; agents never work round it, never approve a
    `credential-change` PR, and never ask for credential-capable tokens

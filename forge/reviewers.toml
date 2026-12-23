@@ -33,7 +33,7 @@ roles = [
   "change-reviewer",
   "cost-reviewer",
   "risk-reviewer",
-  "technical-platform-reviewer",
+  "shared-plane-reviewer",
   "observability-reviewer",
   "product-reviewer",
 ]
@@ -81,5 +81,5 @@ role = "risk-reviewer"
 paths = ["risk/**", "**/threat.toml"]
 
 [[rule]]
-role = "technical-platform-reviewer"
+role = "shared-plane-reviewer"
 paths = ["**/wrangler.toml", "**/wrangler.json", "**/wrangler.jsonc"]

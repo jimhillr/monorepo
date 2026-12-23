@@ -1,6 +1,6 @@
 # forge
 
-A software-development-platform project. It owns how jimhillr's code is hosted, reviewed, merged, mirrored and backed up, so that work never again depends on a single git provider.
+A dev-plane project. It owns how jimhillr's code is hosted, reviewed, merged, mirrored and backed up, so that work never again depends on a single git provider.
 
 - Mission: [docs/mission.md](docs/mission.md)
 - Roadmap, including the 10-year hosting path: [docs/roadmap.md](docs/roadmap.md)

@@ -4,6 +4,7 @@
 - Decided by: Jim (answers in this thread and one decision card, 2026-11-27, logged under "Jim's answers")
 - Date: 2026-11-27
 - Amended: 2026-12-21 at Jim's ask ("Lets reconcile the old blue eel folder"): the top-level `blueeel` stub left the product tier when its folder was removed; Blue Eel is `sparkhill`.
+- Note, 2026-12-23 ([planes rename](../planes.md), Jim 2026-11-28): the tiers below are now **planes**: `software-development-platform` is the dev plane (`dev`), `technical-platform` the shared plane (`shared`) and `product` the product plane (`product`). The tier-named change roles are `dev-plane-reviewer`, `shared-plane-reviewer` and `product-reviewer`; `[tiers.*]` and `tier:` scopes are `[planes.*]` and `plane:` in `standards/reviewers.toml`. Jim's quotes and the original text keep the old words.
 - Asked by: Jim
 - Builds on: [0010](0010-credential-second-approval.md) (the second
   approval for credentials) and [0014](0014-faster-pr-approvals.md) (the

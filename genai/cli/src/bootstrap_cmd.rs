@@ -93,7 +93,9 @@ struct ChoreIssue {
 struct ChorePick {
     issue: ChoreIssue,
     key: String,
-    side: String,
+    /// The pick's plane (`standards/docs/planes.md`); older chores call it `side`.
+    #[serde(alias = "side")]
+    plane: String,
     reason: String,
 }
 
@@ -116,7 +118,7 @@ struct NextTaskOutput {
 struct RecommendedTask {
     issue: ChoreIssue,
     key: String,
-    side: String,
+    plane: String,
     selection_reason: String,
     model: ModelRecommendation,
 }
@@ -540,7 +542,7 @@ fn recommend_tasks(
             RecommendedTask {
                 issue: p.issue,
                 key: p.key,
-                side: p.side,
+                plane: p.plane,
                 selection_reason: p.reason,
                 model,
             }
@@ -637,7 +639,7 @@ fn inventory_and_task_lines(report: &BootstrapReport, lines: &mut Vec<String>) {
             t.issue.path,
             t.issue.priority,
             t.issue.kind,
-            t.side,
+            t.plane,
             t.model.model,
             t.model.reason
         ));

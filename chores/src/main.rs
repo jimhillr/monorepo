@@ -31,6 +31,7 @@ mod name_mutability;
 mod new_issue;
 mod next_task;
 mod personas;
+mod planes;
 mod plans;
 mod pqc_deps;
 mod pr_body;
@@ -50,7 +51,6 @@ mod shell_scripts;
 mod skills;
 mod spelling;
 mod sweep;
-mod tiers;
 mod tools;
 mod user_docs;
 mod wrapped_checks;
@@ -96,7 +96,7 @@ enum Command {
         #[arg(long, default_value_t = 1)]
         count: usize,
         /// Projects (or `epic:<name>`, `repo`) of the threads working now,
-        /// one entry per thread, for the product/platform balance. Comma
+        /// one entry per thread, for the product share. Comma
         /// separated or repeated.
         #[arg(long, value_delimiter = ',')]
         working: Vec<String>,
@@ -105,7 +105,7 @@ enum Command {
         /// issue to --skip, and each project at its cap of 2 to --exclude.
         #[arg(long)]
         claims: bool,
-        /// Days of `main` history to count merged PRs by tier (0 for none).
+        /// Days of `main` history to count merged PRs by plane (0 for none).
         #[arg(long, default_value_t = 7)]
         days: u32,
         /// Use the plain order, without preferring product issues when

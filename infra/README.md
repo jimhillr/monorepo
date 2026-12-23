@@ -75,7 +75,7 @@ counts as a credential until it is added there.
 
 ## Workflows
 
-The `github` stack has no everyday apply tier: GitHub can't separate its
+The `github` stack has no everyday apply level: GitHub can't separate its
 settings from rulesets and secrets, so every change it makes is a
 credential change (decision 0010) and applies only in `infra-credentials`.
 Its plans mint a token from the read-only infra GitHub App

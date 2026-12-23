@@ -110,7 +110,7 @@ per site. Each site's own fixes are issue files in its project.
 ## Review roles
 
 See [decision 0019](../standards/docs/decisions/0019-review-roles.md): who
-may approve what, as a matrix of domains and project tiers in
+may approve what, as a matrix of domains and project planes in
 `standards/reviewers.toml`. Work the phases in order; phase 1 needs PR 904
 (the `Human review` check) merged first.
 
