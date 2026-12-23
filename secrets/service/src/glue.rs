@@ -93,6 +93,14 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             console_log!("{path} authorized for {caller}");
             crate::glue_runs::handle(req, &env).await
         }
+        (_, p) if crate::lfs_relay::below(p).is_some() => {
+            let Some(caller) = authorize_agent(&req, &env).await? else {
+                return json_err(401, "agent key or session token missing or invalid");
+            };
+            console_log!("lfs relay authorized for {caller}");
+            let rest = crate::lfs_relay::below(p).unwrap_or_default();
+            crate::glue_lfs::handle(req, &env, rest).await
+        }
         (_, p) if p == "/changes" || p.starts_with("/changes/") => {
             let Some(caller) = authorize_agent(&req, &env).await? else {
                 return json_err(401, "agent key or session token missing or invalid");

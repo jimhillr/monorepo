@@ -22,6 +22,8 @@ pub mod r2;
 pub mod s3;
 mod serve;
 pub mod store;
+#[cfg(all(feature = "r2", target_arch = "wasm32"))]
+pub mod worker_host;
 
 #[cfg(test)]
 mod tests;

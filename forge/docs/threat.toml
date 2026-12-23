@@ -226,12 +226,12 @@ mitigation = "Keys are Worker secrets set by Jim only in the dashboard, never in
 id = "FORGE-T6"
 stride = "information-disclosure"
 what = "Someone outside reads LFS objects, among them third-party PDFs we must never expose."
-mitigation = "Nothing in the LFS store is public: /jim needs Cloudflare Access and a valid Access JWT, /ci needs a CI OIDC token signed by GitHub or GitLab for this repository with audience jimhillr-lfs, and a fork's tokens name the fork. The bucket has no public access and no r2.dev address; the Worker is its only reader."
+mitigation = "Nothing in the LFS store is public: /jim needs Cloudflare Access and a valid Access JWT, /ci needs a CI OIDC token signed by GitHub or GitLab for this repository with audience jimhillr-lfs, and a fork's tokens name the fork. The bucket has no public access and no r2.dev address; only the Worker and the relay (secrets/service, agent key) read it."
 surface = "lfs"
 
 [[threat]]
 id = "FORGE-T7"
 stride = "tampering"
 what = "A big file is replaced, corrupted or deleted, and the store holds its only copy."
-mitigation = "Only Jim (and, later, the relay's agent door) can write. R2 checks every upload's SHA-256 against the object ID before keeping it, so a bad upload never becomes visible, and the bucket's indefinite lock refuses any delete or overwrite. A nightly copy to a second seat is forge/issues/lfs-backups-and-second-seat.md."
+mitigation = "Only Jim and agent sessions (the relay's /lfs, secrets/docs/threat.toml SEC-T7) can write. R2 checks every upload's SHA-256 against the object ID before keeping it, so a bad upload never becomes visible, and the bucket's indefinite lock refuses any delete or overwrite. A nightly copy to a second seat is forge/issues/lfs-backups-and-second-seat.md."
 surface = "lfs"

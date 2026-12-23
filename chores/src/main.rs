@@ -41,6 +41,7 @@ mod priorities;
 mod private_ready;
 mod quality;
 mod relay;
+mod relay_lfs;
 mod repo_health;
 mod repo_root;
 mod retire;

@@ -859,6 +859,45 @@ fn test_r2_bucket_keep_locks_instead_of_expiring() {
     }
 }
 
+/// The LFS store's bucket gets the lock and no expiry even from a caller
+/// that forgets `R2_KEEP` (the default 30 days) or asks for a number of
+/// days, on a new bucket and on an existing one.
+#[test]
+fn test_r2_lfs_bucket_never_expires_whatever_the_caller_asks() {
+    let bucket = "jhr-os-p1-n61862e8";
+    for (name, buckets, days) in [
+        ("r2-lfs-new-default", "[]".to_string(), None),
+        ("r2-lfs-new-30", "[]".to_string(), Some("30")),
+        (
+            "r2-lfs-old-default",
+            format!(r#"[{{"name":"{bucket}"}}]"#),
+            None,
+        ),
+        (
+            "r2-lfs-old-30",
+            format!(r#"[{{"name":"{bucket}"}}]"#),
+            Some("30"),
+        ),
+    ] {
+        let dir = temp_dir(name);
+        write(
+            &dir.join("r2.json"),
+            &format!(r#"{{"success":true,"result":{{"buckets":{buckets}}}}}"#),
+        );
+        let path = stub_bin(&dir, &[]);
+        let mut args = vec!["r2-bucket", bucket];
+        args.extend(days);
+        let out = run_guard(&dir, &path, &args, &[]);
+        assert!(out.status.success(), "{name}: {}", stdout(&out));
+        let lock = fs::read_to_string(dir.join("r2-lock.log")).unwrap_or_default();
+        assert!(lock.contains("\"Indefinite\""), "{name}: locked: {lock}");
+        assert!(
+            !dir.join("r2-lifecycle.log").exists(),
+            "{name}: no expiry was set"
+        );
+    }
+}
+
 #[test]
 fn test_usage_takes_the_busiest_day_from_analytics() {
     let dir = temp_dir("usage-graphql");

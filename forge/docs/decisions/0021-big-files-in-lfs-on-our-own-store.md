@@ -55,7 +55,7 @@
 - **The relay can't carry LFS.** It serves git smart HTTP but not the LFS
   batch API, so `chores creds push` sets `GIT_LFS_SKIP_PUSH=1`
   ([relay.rs](../../../chores/src/relay.rs),
-  [secrets/issues/relay-lfs.md](../../../secrets/issues/relay-lfs.md),
+  `secrets/issues/relay-lfs.md`,
   which the to-dos below replace). Agents, who push
   only through the relay, can't add an LFS file at all. That is why PR
   1881 turned LFS off for `psy_ents/` and commits its books as ordinary
@@ -220,7 +220,7 @@ One file each in `forge/issues/` (epic "Big files in LFS (forge decision
 | --- | --- | --- |
 | 10 | lfs-store-library, done: [forge/lfs](../../lfs/README.md) | 2, 3, 5 |
 | 20 | lfs-worker-and-bucket, done: [forge/lfs_worker](../../lfs_worker/README.md); its live check is [lfs-worker-live-check](../../issues/lfs-worker-live-check.md) | 2, 4, 5, 6 |
-| 30 | [lfs-through-the-relay](../../issues/lfs-through-the-relay.md) | 4 |
+| 30 | lfs-through-the-relay, done: [`/lfs` on the relay](../../../secrets/service/README.md#relay); its live check is [lfs-relay-live-check](../../issues/lfs-relay-live-check.md) | 4 |
 | 40 | [lfs-move-existing-objects](../../issues/lfs-move-existing-objects.md) | Migration 1 |
 | 50 | big-files-check: done, `chores big-files` ([standards/docs/big-files.md](../../../standards/docs/big-files.md)) | 1, 8 |
 | 60 | [gate-checks-lfs-objects](../../issues/gate-checks-lfs-objects.md) | 7 |
@@ -306,3 +306,20 @@ found, without changing what was decided:
   budget. `infra` makes the Access application and the host.
 - **Writing from CI.** CI tokens only read, so the one-time copy of the
   existing objects (to-do 40) writes through the relay's route or as Jim.
+
+**2026-12-23, the relay's door (to-do 30).**
+
+- **The relay binds the bucket itself.** `jimhillr-secrets` serves the
+  `forge/lfs` library at `/lfs` over the same R2 bucket, after the agent
+  key check it does for git, so agents' bytes pass through one Worker,
+  not two. Two Workers' deploys now touch the bucket, so
+  `free-tiers.sh` names it in `R2_NEVER_EXPIRE`: whatever a deploy asks
+  for, it gets the lock and never an expiry, and a test checks that.
+- **`chores creds push` sends the objects itself.** Git LFS's pre-push
+  hook compares with a named remote's branches, and the relay's push URL
+  is not one, so the hook treats every LFS file in main's history as new
+  and refuses the push for each one the clone never downloaded (all of
+  them, by `.lfsconfig`). So the command lists the objects the branch
+  adds beyond main, sends those with `git lfs push --object-id`, and
+  still sets `GIT_LFS_SKIP_PUSH=1` on the git push that follows. If the
+  store refuses them, the branch isn't pushed.

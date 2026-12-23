@@ -6,10 +6,11 @@ one Rust library that answers the
 (`basic` transfer) over a small storage trait, so clones of both forges
 read and write the same objects through one `lfs.url`.
 
-This crate is the library only. Hosts that serve it are separate to-dos:
+This crate is the library only. Hosts that serve it are separate:
 the Worker at `forge-lfs.jimhillr.com` with an R2 binding
 ([forge/lfs_worker](../lfs_worker/README.md)), the relay's
-route for agents ([lfs-through-the-relay](../issues/lfs-through-the-relay.md))
+route for agents (`/lfs` on [secret management](../../secrets/service/README.md#relay), through
+`worker_host`)
 and the self-hosted binary ([lfs-self-hosted-seat](../issues/lfs-self-hosted-seat.md)).
 
 ## What it does

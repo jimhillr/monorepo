@@ -18,9 +18,10 @@ The API is served under two bases, each its own door
 | `https://forge-lfs.jimhillr.com/ci` | A CI job of this repository on GitHub Actions or of this project on GitLab CI | The job's OIDC token, audience `jimhillr-lfs` ([src/oidc.rs](src/oidc.rs)) | Read only: download batches and downloads; an upload or verify answers 403 |
 | The `has_object(oid, size)` RPC method | The gate, over a service binding | Being bound (it is not a route) | Ask whether an object exists at that size |
 
-A request to either base without its proof answers 401. Agents get their
-own door through the relay
-([lfs-through-the-relay](../issues/lfs-through-the-relay.md)).
+A request to either base without its proof answers 401. Agents have their
+own door, the relay's `/lfs`
+([secrets/service](../../secrets/service/README.md#relay)), which binds the
+same bucket.
 
 The status paths `/livez`, `/readyz`, `/startupz`, `/healthz`,
 `/infoz` and `/version.json` need no proof and name no object

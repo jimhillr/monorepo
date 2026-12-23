@@ -104,6 +104,13 @@ WORKERS_BUDGET=$(clamp "$WORKERS_BUDGET" "$WORKERS_LIMIT")
 CRON_TRIGGERS_BUDGET=$(clamp "$CRON_TRIGGERS_BUDGET" "$CRON_TRIGGERS_LIMIT")
 R2_BUCKETS_BUDGET=$(clamp "$R2_BUCKETS_BUDGET" "$R2_BUCKETS_LIMIT")
 
+# R2 buckets nothing may ever expire, whatever a caller asks for: always the
+# indefinite lock, never a lifecycle rule. The LFS store's bucket is the only
+# copy of every big file (forge decision 0021 point 6). Not an environment
+# variable, so no project's settings can take a bucket off it.
+R2_NEVER_EXPIRE="jhr-os-p1-n61862e8"
+r2_never_expires() { case " $R2_NEVER_EXPIRE " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+
 CF_API=${FREE_TIERS_CF_API:-https://api.cloudflare.com/client/v4}
 GH_API=${FREE_TIERS_GH_API:-https://api.github.com}
 
@@ -334,6 +341,7 @@ cf_r2_bucket_names() {
 # (decision 0047: every R2 bucket must have explicit retention limits).
 cf_r2_set_lifecycle() {
   local name=$1 days=$2 max_age body payload
+  ! r2_never_expires "$name" || die "R2 bucket $name never gets an expiry (R2_NEVER_EXPIRE, forge decision 0021 point 6)"
   max_age=$((days * 86400))
   payload=$(jq -nc --argjson max_age "$max_age" '{
     rules: [{
@@ -381,6 +389,10 @@ r2_set_retention() {
 r2_bucket() {
   local name=${1:-} days=${2:-30} buckets count wrangler=(npx --yes wrangler@4)
   [[ "$name" =~ ^(jimhillr-[a-z0-9-]+|jhr-os-[a-z0-9-]+)$ ]] || die "R2 bucket names are jimhillr-<name> or jhr-os-<lifecycle>-<id>, not '$name'"
+  if [ "$days" != keep ] && r2_never_expires "$name"; then
+    echo "free-tiers: $name never expires; locking it instead of the $days days asked for" >&2
+    days=keep
+  fi
   [[ "$days" =~ ^([1-9][0-9]*|keep)$ ]] || die "R2 retention must be a positive number of days or keep, not '$days' (decision 0047)"
   need_cf
   if command -v wrangler >/dev/null 2>&1; then

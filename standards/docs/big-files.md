@@ -53,7 +53,11 @@ path = "bear_down/core/fixtures/live-snapshots.csv"
 reason = "Test fixture read by bear_down core tests; ..."
 ```
 
-**Agents** push through the relay, which can't carry LFS objects yet
-([forge/issues/lfs-through-the-relay.md](../../forge/issues/lfs-through-the-relay.md)).
-Until it can, an agent that needs a big file stops and says so in its PR
-or thread, rather than listing the file to get past the check.
+**Agents** push with `chores creds push`, which sends the branch's new LFS
+objects to the LFS store through the relay, then the branch. To fetch one
+in a session:
+
+```bash
+git -c lfs.url=https://jimhillr-secrets.jim-hill-r.workers.dev/lfs \
+  lfs pull --include "path/to/file.pdf" --exclude ""
+```

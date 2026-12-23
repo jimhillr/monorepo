@@ -4,7 +4,8 @@
 //! for each branch. The session needs no token: in the cloud environment
 //! the network secret adds the agent key to every request to secret management.
 //!
-//! - `chores creds push`: `git push <secret management>/git/push/<branch>.git`.
+//! - `chores creds push`: `git push <secret management>/git/push/<branch>.git`,
+//!   after sending the branch's Git LFS objects ([`relay_lfs`]).
 //! - `chores creds delete`: the same URL with a delete refspec.
 //! - `chores creds pr`: `POST /changes`.
 //! - `chores creds change status|checks|reviews|update|comment`:
@@ -22,6 +23,7 @@ use anyhow::{Context, Result, bail};
 use clap::Subcommand;
 
 use crate::creds::{secrets_key, secrets_url, split_status};
+use crate::relay_lfs;
 
 /// The URL a branch is pushed to, through secret management.
 pub fn push_url(base: &str, branch: &str) -> String {
@@ -59,18 +61,34 @@ pub fn push_args(url: &str, branch: &str, delete: bool, named: bool) -> Vec<Stri
 
 fn git_push(root: &Path, branch: &str, delete: bool, named: bool) -> Result<bool> {
     check_branch(branch)?;
-    let url = push_url(&secrets_url(), branch);
+    let base = secrets_url();
+    let url = push_url(&base, branch);
+    let key = secrets_key()?;
+    if !delete {
+        // A named branch pushes itself, so its objects are read from it.
+        let rev = if named {
+            format!("refs/heads/{branch}")
+        } else {
+            "HEAD".to_string()
+        };
+        if !relay_lfs::push(root, &rev, &relay_lfs::lfs_url(&base), key.as_deref())? {
+            eprintln!(
+                "relay: the LFS store didn't take the branch's big files, so the branch isn't pushed"
+            );
+            return Ok(false);
+        }
+    }
     let mut cmd = Command::new("git");
     cmd.current_dir(root)
         .args(push_args(&url, branch, delete, named));
-    // The relay doesn't serve Git LFS yet (secrets/issues/relay-lfs.md), and
-    // the objects already on main are on both forges.
+    // The branch's LFS objects are in the store already; the hook would
+    // ask for all of main's too (relay_lfs).
     cmd.env("GIT_LFS_SKIP_PUSH", "1");
-    if let Some(key) = secrets_key()? {
-        // GIT_CONFIG_* keeps the key off argv, where `ps` could see it.
-        cmd.env("GIT_CONFIG_COUNT", "1")
-            .env("GIT_CONFIG_KEY_0", "http.extraHeader")
-            .env("GIT_CONFIG_VALUE_0", format!("Authorization: Bearer {key}"));
+    if let Some(key) = key {
+        cmd.envs(relay_lfs::config_env(&[(
+            "http.extraHeader".into(),
+            format!("Authorization: Bearer {key}"),
+        )]));
     }
     Ok(cmd.status().context("running git push")?.success())
 }
