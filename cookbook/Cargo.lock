@@ -4517,8 +4517,10 @@ dependencies = [
  "chrono",
  "cookbook_core",
  "cookbook_data_md",
+ "cookbook_manage",
  "design_system_dioxus",
  "dioxus",
+ "dioxus-ssr",
  "uuid",
  "web-sys",
 ]

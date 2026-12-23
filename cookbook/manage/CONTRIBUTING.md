@@ -24,6 +24,10 @@ The pages are checked without a browser: `src/views.rs` renders them with
 
 ### Rules for this app
 
+- This app is folding into Cookbook
+  ([one-app-with-authz](../issues/one-app-with-authz.md)). Its library
+  (`src/lib.rs`) is what `../web` shows at `/curators`; add new curator
+  pages there, not here.
 - Who may use the app is decided by the server (`../manage_worker`), never
   by the page. Never show content before `/api/me` has said "curator".
 - Use only design-system tokens in `assets/manage.css`, so the earthy

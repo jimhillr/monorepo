@@ -3,21 +3,14 @@
 //! the same content as the public site through `cookbook_core` and
 //! `cookbook_data_md`, so the two can never disagree on what a recipe is.
 
-// Natively only the tests use the sign-in half of these.
-#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
-mod access;
-mod library;
-mod views;
-
 #[cfg(target_arch = "wasm32")]
 mod session;
 
 use dioxus::prelude::*;
 
-use access::Access;
-use library::Library;
-
-const MANAGE_CSS: Asset = asset!("/assets/manage.css");
+use cookbook_manage::access::Access;
+use cookbook_manage::library::Library;
+use cookbook_manage::{MANAGE_CSS, load_library, views};
 
 /// The cookbook's brand theme (Jim, 2026-11-28: "This is our brand").
 const THEME: &str = "earthy";
@@ -30,13 +23,6 @@ pub const AUTH0_DOMAIN: &str = "https://account.jimhillr.com/";
 /// (`cookbook/issues/one-app-with-authz.md`), so it stays empty and the app
 /// says sign-in isn't set up.
 pub const CLIENT_ID: &str = "";
-
-/// The Auth0 API the access token is for, exactly as the `infra` auth0
-/// stack names it (`ManagementApi` in `infra/src/constructs.rs`, decision
-/// 0018). It is an identifier, not an address anything calls: the app and
-/// its Worker are served from workers.dev. Its server (`../manage_worker`)
-/// checks this audience on every call.
-pub const AUDIENCE: &str = "https://jimhillr-cookbook-manage.pages.dev/api";
 
 /// Scripts and wasm from self, calls to self and Auth0, styles and fonts
 /// from self, nothing inline. `public/_headers` sends the same policy plus
@@ -92,15 +78,6 @@ fn App() -> Element {
     }
 }
 
-/// Every recipe and plan in the content the app was built with.
-fn load_library() -> Library {
-    use cookbook_core::{PlanReader, RecipeReader};
-    use cookbook_data_md::embedded::{EmbeddedPlanStore, EmbeddedRecipeStore};
-    let recipes = EmbeddedRecipeStore::global().get_all().unwrap_or_default();
-    let plans = EmbeddedPlanStore::global().get_all().unwrap_or_default();
-    Library::new(&recipes, &plans)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,11 +116,5 @@ mod tests {
         assert_eq!(header("X-Frame-Options"), Some("DENY"));
         assert_eq!(header("Referrer-Policy"), Some("no-referrer"));
         assert_eq!(header("X-Content-Type-Options"), Some("nosniff"));
-    }
-
-    #[test]
-    fn the_audience_is_the_management_api_infra_makes() {
-        // infra/src/constructs.rs, ManagementApi::new("cookbook", ..).identifier
-        assert_eq!(AUDIENCE, "https://jimhillr-cookbook-manage.pages.dev/api");
     }
 }

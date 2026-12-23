@@ -25,6 +25,10 @@ run_worker_first = ["/api/*"]
 [vars]
 AUTH0_ISSUER = "https://account.jimhillr.com/"
 AUTH0_AUDIENCE = "https://jimhillr-cookbook-manage.pages.dev/api"
+# The only site whose browsers may call this Worker from another origin:
+# Cookbook, whose /curators pages replace this app (decision 0044). Spaces
+# between origins.
+COOKBOOK_ORIGINS = "https://cookbook.jimhillr.com"
 
 # Workers Logs, inside the free plan's daily log allowance. The Worker logs
 # why it refused a call, never the token. No invocation logs: they keep

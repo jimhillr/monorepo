@@ -23,7 +23,7 @@ const csp = headers
   .slice('Content-Security-Policy:'.length)
   .trim();
 
-const pages = ['/', '/recipe/1', '/plan/1', '/no-such-page'];
+const pages = ['/', '/recipe/1', '/plan/1', '/curators', '/no-such-page'];
 
 /** Records every CSP violation the page reports, from its first script on. */
 async function watchViolations(page: Page): Promise<string[]> {

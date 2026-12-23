@@ -31,14 +31,14 @@ url = "https://jimhillr-cookbook-manage.jim-hill-r.workers.dev/api/me"
 access = "auth0"
 data = "public"
 headers = "cookbook/manage/public/_headers"
-notes = "The management app (cookbook/manage, served by cookbook/manage_worker). Its pages are static assets anyone can load, built from content that is already public; only /api/* runs code (the live check requests /api/me, which must answer 401 without a token), and every route but /api/health needs an Auth0 access token for the cookbook-manage API carrying manage:cookbook, which only the two curators' role holds. It has no Auth0 application of its own and never will (Jim, 2026-12-19): it folds into Cookbook behind authorization (cookbook/issues/one-app-with-authz.md), so nobody can sign in here. preview_urls = false."
+notes = "The management app (cookbook/manage, served by cookbook/manage_worker). Its pages are static assets anyone can load, built from content that is already public; only /api/* runs code (the live check requests /api/me, which must answer 401 without a token), and every route but /api/health needs an Auth0 access token for the cookbook-manage API carrying manage:cookbook, which only the two curators' role holds. It has no Auth0 application of its own and never will (Jim, 2026-12-19): it folds into Cookbook behind authorization (cookbook/issues/one-app-with-authz.md), so nobody can sign in here. Cookbook's own /curators page (off on the live site) calls /api/me from https://cookbook.jimhillr.com, the only other origin the Worker allows (COOKBOOK_ORIGINS); a browser on any other site gets a 403 and no CORS headers. preview_urls = false."
 [[surface.endpoint]]
 path = "/api/health"
 methods = ["GET", "HEAD"]
 access = "public"
 [[surface.endpoint]]
 path = "/api/me"
-methods = ["GET", "HEAD"]
+methods = ["GET", "HEAD", "OPTIONS"]
 data = "personal"
 notes = "The curator's Auth0 subject only."
 [[surface.endpoint]]
@@ -95,7 +95,7 @@ surface = "site"
 id = "COOK-T2"
 stride = "elevation-of-privilege"
 what = "Script injected into the page (XSS) steals the Auth0 session."
-mitigation = "A strict CSP in _headers and a matching <meta> CSP (default-src 'none', scripts only from self, PostHog's script host us-assets.i.posthog.com and Cloudflare Web Analytics' static.cloudflareinsights.com, stylesheets only from self, no inline script or styles), frame-ancestors 'none', and Dioxus escaping rendered text."
+mitigation = "A strict CSP in _headers and a matching <meta> CSP (default-src 'none', scripts only from self, PostHog's script host us-assets.i.posthog.com and Cloudflare Web Analytics' static.cloudflareinsights.com, calls also to Auth0 and the curators' server cookbook-manage.jimhillr.com, stylesheets only from self, no inline script or styles), frame-ancestors 'none', and Dioxus escaping rendered text."
 surface = "site"
 
 [[threat]]

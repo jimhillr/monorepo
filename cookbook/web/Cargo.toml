@@ -13,8 +13,13 @@ auth_sdk = { workspace = true }
 chrono = { workspace = true }
 cookbook_core = { path = "../core" }
 cookbook_data_md = { path = "../data_md" }
+# The curators' pages, until they move here (issues/one-app-with-authz.md).
+cookbook_manage = { path = "../manage" }
 web-sys = { version = "0.3.83", features = ["Document", "Element", "Window"] }
 uuid = { version = "1.19", features = ["v4", "js"] }
+
+[dev-dependencies]
+dioxus-ssr = "0.7"
 
 [features]
 default = ["web"]

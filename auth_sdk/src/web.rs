@@ -32,20 +32,38 @@ impl WebAuthProvider {
     /// Any error of OIDC discovery, or of finishing the sign-in when the page
     /// URL carries an authorization response.
     pub async fn new(config: ProviderConfig) -> Result<WebAuthProvider, AuthError> {
+        let query = fetch_query_from_browser().unwrap_or_default();
+        Self::with_query(config, &query).await
+    }
+
+    /// Like [`WebAuthProvider::new`], with the page's `query` as
+    /// [`fetch_query_from_browser`] read it when the app started.
+    ///
+    /// An app with a router needs this: Dioxus' router rewrites an address
+    /// its routes don't spell exactly, so `/?code=...` is `/` by the time a
+    /// future first runs, and `new` would miss the sign-in without an error.
+    ///
+    /// # Errors
+    ///
+    /// As [`WebAuthProvider::new`].
+    pub async fn with_query(
+        config: ProviderConfig,
+        query: &str,
+    ) -> Result<WebAuthProvider, AuthError> {
         let client = flow::discover(&config).await?;
         let issuer_url = config.issuer_url.clone().unwrap_or_default();
 
         // The provider refused the sign-in (the person cancelled, a
         // multi-factor step failed, an Action denied it): say so, rather
         // than land on the signed-out page as if nothing had happened.
-        if let Some(refusal) = fetch_error_from_browser() {
+        if let Some(refusal) = error_in_query(query) {
             clear_authorization_response_from_browser();
             remove_app_state_from_browser();
             return Err(refusal);
         }
 
         let (signed_in, return_to) =
-            if let Ok((authorization_code, state)) = fetch_code_and_state_from_browser() {
+            if let Ok((authorization_code, state)) = code_and_state_in_query(query) {
                 let result = handle_redirect(&client, authorization_code, state).await;
                 // The code is single-use: take it (and the state) out of the
                 // address bar and drop the stored login state whether or not
@@ -236,13 +254,20 @@ fn remove_app_state_from_browser() {
     }
 }
 
-/// The `error` of an authorization response in the page URL, as
+/// The page's query string, such as `?code=...&state=...` on a sign-in
+/// callback. An app with a router reads it before the router starts, for
+/// [`WebAuthProvider::with_query`].
+#[must_use]
+pub fn fetch_query_from_browser() -> Option<String> {
+    web_sys::window()?.location().search().ok()
+}
+
+/// The `error` of an authorization response in the page's `query`, as
 /// [`AuthError::AuthorizationDenied`] with its `error_description`. Only
 /// with a `state` too, as the provider sends it, so a page's own `error`
 /// parameter is never mistaken for one.
-fn fetch_error_from_browser() -> Option<AuthError> {
-    let search = web_sys::window()?.location().search().ok()?;
-    let params = UrlSearchParams::new_with_str(&search).ok()?;
+fn error_in_query(query: &str) -> Option<AuthError> {
+    let params = UrlSearchParams::new_with_str(query).ok()?;
     params.get("state")?;
     let error = params.get("error")?;
     Some(AuthError::AuthorizationDenied(
@@ -253,14 +278,8 @@ fn fetch_error_from_browser() -> Option<AuthError> {
     ))
 }
 
-fn fetch_code_and_state_from_browser() -> Result<(String, CsrfTokenState), AuthError> {
-    let window = web_sys::window()
-        .ok_or_else(|| AuthError::BrowserApiError("window object not available".to_string()))?;
-    let search = window
-        .location()
-        .search()
-        .map_err(|_| AuthError::BrowserApiError("failed to get location search".to_string()))?;
-    let params = UrlSearchParams::new_with_str(&search)
+fn code_and_state_in_query(query: &str) -> Result<(String, CsrfTokenState), AuthError> {
+    let params = UrlSearchParams::new_with_str(query)
         .map_err(|_| AuthError::BrowserApiError("failed to parse URL search params".to_string()))?;
     let code = params
         .get("code")

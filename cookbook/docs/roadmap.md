@@ -73,7 +73,8 @@ but the role is never assigned (HUM-624Z closed 2026-12-19): access becomes an
 in-app level ([authz-phase-4-cookbook-grants](../issues/authz-phase-4-cookbook-grants.md));
 phases 2 (the app shell, `cookbook/manage`) and 3 (the server check,
 `cookbook/manage_worker`) are built. Jim, 2026-12-19: no separate management app, so it folds
-into Cookbook behind authorization ([one-app-with-authz](../issues/one-app-with-authz.md))
+into Cookbook behind authorization ([one-app-with-authz](../issues/one-app-with-authz.md);
+the library page is there at `/curators`, off on the live site until its last steps are done)
 rather than getting its own Auth0 application; the next phase after that is [saving as content PRs](../issues/manage-content-prs.md).
 
 A separate Dioxus app at `cookbook/manage`, served as Workers static assets

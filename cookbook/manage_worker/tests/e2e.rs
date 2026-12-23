@@ -22,6 +22,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const AUDIENCE: &str = "https://manage.e2e.example/api";
 const PERMISSION: &str = "manage:cookbook";
+const COOKBOOK: &str = "https://cookbook.e2e.example";
 
 /// Stops `wrangler dev` and removes the temporary folder, even when a
 /// check fails.
@@ -61,6 +62,18 @@ fn free_port() -> Result<u16> {
 
 /// One HTTP/1.1 request; returns the status code and the body.
 fn request(port: u16, method: &str, path: &str, headers: &[String]) -> Result<(u16, String)> {
+    let (status, _, body) = exchange(port, method, path, headers)?;
+    Ok((status, body))
+}
+
+/// One HTTP/1.1 request; returns the status code, the response's head in
+/// lower case, and the body.
+fn exchange(
+    port: u16,
+    method: &str,
+    path: &str,
+    headers: &[String],
+) -> Result<(u16, String, String)> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
     stream.set_read_timeout(Some(Duration::from_secs(20)))?;
     let mut head = format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n");
@@ -78,8 +91,8 @@ fn request(port: u16, method: &str, path: &str, headers: &[String]) -> Result<(u
         .nth(1)
         .and_then(|s| s.parse().ok())
         .ok_or("no status line")?;
-    let body = text.split_once("\r\n\r\n").map(|(_, b)| b).unwrap_or("");
-    Ok((status, body.to_owned()))
+    let (head, body) = text.split_once("\r\n\r\n").unwrap_or((&text, ""));
+    Ok((status, head.to_lowercase(), body.to_owned()))
 }
 
 fn openssl(args: &[&str], dir: &Path) -> Result<Vec<u8>> {
@@ -161,6 +174,7 @@ fn start(port: u16, dir: PathBuf, issuer: &str) -> Result<Server> {
         .arg(&assets)
         .args(["--var", &format!("AUTH0_ISSUER:{issuer}")])
         .args(["--var", &format!("AUTH0_AUDIENCE:{AUDIENCE}")])
+        .args(["--var", &format!("COOKBOOK_ORIGINS:{COOKBOOK}")])
         .stdin(Stdio::null())
         .stdout(out.try_clone()?)
         .stderr(out)
@@ -178,6 +192,30 @@ fn start(port: u16, dir: PathBuf, issuer: &str) -> Result<Server> {
         server.log()
     )
     .into())
+}
+
+/// Cookbook's pages may call the API from their own origin; no other site's
+/// may, whatever token it holds.
+fn cross_origin_failures(port: u16, token: &str) -> Result<Vec<String>> {
+    let allow = format!("access-control-allow-origin: {COOKBOOK}");
+    let auth = format!("Authorization: Bearer {token}");
+    let from = |origin: &str| format!("Origin: {origin}");
+    let cases = [
+        ("OPTIONS", vec![from(COOKBOOK)], 204, true),
+        ("GET", vec![from(COOKBOOK), auth.clone()], 200, true),
+        // A refusal is readable too, so the page can say sign in again.
+        ("GET", vec![from(COOKBOOK)], 401, true),
+        ("OPTIONS", vec![from("https://evil.example")], 403, false),
+        ("GET", vec![from("https://evil.example"), auth], 403, false),
+    ];
+    let mut failures = Vec::new();
+    for (method, headers, want, want_cors) in cases {
+        let (status, head, _) = exchange(port, method, "/api/me", &headers)?;
+        if status != want || head.contains(&allow) != want_cors {
+            failures.push(format!("{method} {}: got {status}\n{head}", headers[0]));
+        }
+    }
+    Ok(failures)
 }
 
 #[test]
@@ -269,6 +307,10 @@ fn only_a_curators_signed_token_gets_in() -> Result<()> {
             ));
         }
     }
+    failures.extend(cross_origin_failures(
+        port,
+        &sign(&dir, "tenant", "k1", &curator)?,
+    )?);
     let (status, body) = request(port, "GET", "/", &[])?;
     if status != 200 || !body.contains("manage e2e") {
         failures.push(format!("assets: got {status} '{body}'"));

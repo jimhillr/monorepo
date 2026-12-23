@@ -36,6 +36,10 @@ curators.
 | `GET /api/health` | nothing | `{"status":"ok"}` |
 | `GET /api/me` | a curator's token | `{"sub":"<Auth0 user ID>"}` |
 
+Cookbook's `/curators` page (`../web/src/curators.rs`) calls these from its own
+origin, `COOKBOOK_ORIGINS` in `wrangler.toml`: that origin gets CORS headers
+and an answer to its preflight, and a browser on any other site gets a `403`.
+
 ## Development
 
 ```bash

@@ -150,6 +150,10 @@ test.describe('Authentication in Header', () => {
     const isVisible = await loginButton.isVisible().catch(() => false);
     
     if (isVisible) {
+      // While sign-in loads the button is busy and shows a progress cursor.
+      await expect(page.locator('.ds-account-sign-in[aria-busy="true"]')).toHaveCount(0, {
+        timeout: 15_000,
+      });
       // If button is visible, verify it has proper styling
       const buttonStyles = await loginButton.evaluate((el) => {
         const styles = window.getComputedStyle(el);

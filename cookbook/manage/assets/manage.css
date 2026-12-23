@@ -56,6 +56,11 @@
   margin-top: 0;
 }
 
+/* Cookbook's pages reset paragraph margins, so set them here. */
+.manage-card p {
+  margin: var(--ds-space-3) 0 var(--ds-space-4);
+}
+
 .manage-button {
   min-height: var(--ds-target-min);
   padding: var(--ds-space-2) var(--ds-space-5);

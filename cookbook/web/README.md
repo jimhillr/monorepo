@@ -83,6 +83,8 @@ The application provides the following routes:
 - `/recipe/{day}` - Recipe for a specific day (1-365)
 - `/plan/{week}` - Meal plan for a specific week (1-52)
 
+- `/curators` - The curators' library (`src/curators.rs`), in debug builds only; the live site answers "Page not found" until [it is turned on](../issues/one-app-3-turn-curator-pages-on.md)
+
 Invalid day or week numbers will display a helpful error message.
 
 ## Sign-in
@@ -93,6 +95,11 @@ Login uses Auth0 through `auth_sdk`. The redirect URI is always the site root
 manages that list (`WebApp::callback_urls`). After the redirect, the header
 sends the reader back to the page they clicked Login on.
 `tests/auth-redirect.spec.ts` checks the redirect URI from other pages.
+
+`/curators` signs in the same way but asks for a token for the curators' API
+(`login_to_api`), then asks the [curators' server](../manage_worker/README.md)
+who this is. `tests/curators.spec.ts` signs in for real against a pretend
+Auth0 (`tests/pretend-auth0.ts`).
 
 ## Building
 

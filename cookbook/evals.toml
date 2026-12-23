@@ -211,6 +211,22 @@ kind = "cargo"
 filter = "anything_else_never_lets_anyone_in"
 description = "Only a 200 with a name from /api/me counts as a curator."
 
+[[eval]]
+id = "curators-page-in-cookbook"
+requirement = "COOK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_a_curator_sees_the_curators_library"
+description = "Cookbook's own curators page shows the library to nobody but a curator."
+
+[[eval]]
+id = "manage-api-callers"
+requirement = "COOK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_cookbooks_exact_origin_may_call_from_another_site"
+description = "The curators' API lets no other site's browser call it but Cookbook's."
+
 # COOK-012: The curators can see how far the book has come
 
 [[eval]]

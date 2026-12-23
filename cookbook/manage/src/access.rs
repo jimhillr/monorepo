@@ -48,8 +48,7 @@ impl Access {
     }
 }
 
-const UNEXPECTED: &str =
-    "The management app's server didn't answer as expected. Try again in a minute.";
+const UNEXPECTED: &str = "The curators' server didn't answer as expected. Try again in a minute.";
 
 #[cfg(test)]
 mod tests {

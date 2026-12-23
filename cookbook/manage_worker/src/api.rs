@@ -46,6 +46,48 @@ impl ApiResponse {
     }
 }
 
+/// Which site's browser is calling, from the request's `Origin` header. The
+/// token, not this, decides who gets in; it only keeps other sites' pages
+/// from reading answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Caller<'a> {
+    /// No `Origin`: this Worker's own pages reading, or not a browser.
+    NoOrigin,
+    /// One of the `allowed` origins, which gets [`cors_headers`].
+    Cookbook(&'a str),
+    /// A browser on any other site: refused.
+    OtherSite,
+}
+
+/// Who sent `origin`, given the space-separated `allowed` origins
+/// (`COOKBOOK_ORIGINS` in `wrangler.toml`).
+#[must_use]
+pub fn caller<'a>(origin: Option<&'a str>, allowed: &str) -> Caller<'a> {
+    match origin {
+        None => Caller::NoOrigin,
+        Some(origin) if allowed.split_whitespace().any(|a| a == origin) => Caller::Cookbook(origin),
+        Some(_) => Caller::OtherSite,
+    }
+}
+
+/// The headers that let a page on `origin` read an answer and send its token.
+#[must_use]
+pub fn cors_headers(origin: &str) -> [(&'static str, &str); 5] {
+    [
+        ("access-control-allow-origin", origin),
+        ("access-control-allow-methods", "GET"),
+        ("access-control-allow-headers", "authorization"),
+        ("access-control-max-age", "600"),
+        ("vary", "origin"),
+    ]
+}
+
+/// The answer to a browser on a site that isn't Cookbook.
+#[must_use]
+pub fn other_site() -> ApiResponse {
+    ApiResponse::error(403, "only Cookbook may call this")
+}
+
 /// What a request asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Route {
@@ -119,6 +161,31 @@ mod tests {
         assert!(Route::Me.needs_curator());
         assert!(!Route::Health.needs_curator());
         assert!(is_api("/api/me") && is_api("/api") && !is_api("/apiary") && !is_api("/"));
+    }
+
+    #[test]
+    fn only_cookbooks_exact_origin_may_call_from_another_site() {
+        let allowed = "https://cookbook.jimhillr.com http://127.0.0.1:8080";
+        assert_eq!(caller(None, allowed), Caller::NoOrigin);
+        assert_eq!(
+            caller(Some("https://cookbook.jimhillr.com"), allowed),
+            Caller::Cookbook("https://cookbook.jimhillr.com")
+        );
+        for origin in [
+            "https://evil.example",
+            "https://cookbook.jimhillr.com.evil.example",
+            "http://cookbook.jimhillr.com",
+            "null",
+            "",
+        ] {
+            assert_eq!(caller(Some(origin), allowed), Caller::OtherSite, "{origin}");
+        }
+        assert_eq!(
+            caller(Some("https://cookbook.jimhillr.com"), ""),
+            Caller::OtherSite,
+            "no setting allows nobody"
+        );
+        assert_eq!(other_site().status, 403);
     }
 
     #[test]

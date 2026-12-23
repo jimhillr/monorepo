@@ -15,9 +15,9 @@ pub mod api;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
-    use crate::api::{self, Curator, PERMISSION};
+    use crate::api::{self, ApiResponse, Caller, Curator, PERMISSION};
     use auth_sdk_token_check::{Policy, Rejection};
-    use worker::{Context, Env, Headers, Request, Response, Result, event};
+    use worker::{Context, Env, Headers, Method, Request, Response, Result, event};
 
     #[event(fetch)]
     async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
@@ -26,6 +26,24 @@ mod worker_glue {
             // Only reached if run_worker_first changes: hand the request to
             // the static assets as Cloudflare would.
             return env.assets("ASSETS")?.fetch_request(req).await;
+        }
+        let headers = Headers::new();
+        let origin = req.headers().get("origin").ok().flatten();
+        let allowed = env
+            .var("COOKBOOK_ORIGINS")
+            .map_or_default(|v| v.to_string());
+        match api::caller(origin.as_deref(), &allowed) {
+            Caller::OtherSite => return respond(api::other_site(), headers),
+            Caller::Cookbook(origin) => {
+                for (name, value) in api::cors_headers(origin) {
+                    headers.set(name, value)?;
+                }
+                // The browser's preflight, before it sends the token.
+                if req.method() == Method::Options {
+                    return Ok(Response::empty()?.with_status(204).with_headers(headers));
+                }
+            }
+            Caller::NoOrigin => {}
         }
         let route = api::route(req.method().as_ref(), &path);
         let curator = if route.needs_curator() {
@@ -39,8 +57,11 @@ mod worker_glue {
             // The reason only, never the token.
             worker::console_log!("refused {path}: {}", rejection.reason());
         }
-        let answer = api::answer(route, curator);
-        let headers = Headers::new();
+        respond(api::answer(route, curator), headers)
+    }
+
+    /// `answer` as JSON that no cache keeps, with `headers` added.
+    fn respond(answer: ApiResponse, headers: Headers) -> Result<Response> {
         headers.set("content-type", "application/json; charset=utf-8")?;
         headers.set("cache-control", "no-store")?;
         Ok(Response::ok(answer.body)?

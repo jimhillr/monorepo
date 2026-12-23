@@ -2,6 +2,7 @@
 
 mod auth;
 mod components;
+mod curators;
 mod schedule;
 
 use dioxus::prelude::*;
@@ -13,7 +14,7 @@ use auth_sdk::provider::ProviderConfig;
 #[cfg(target_arch = "wasm32")]
 use auth_sdk::redirect::redirect_url_for_origin;
 #[cfg(target_arch = "wasm32")]
-use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser};
+use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser, fetch_query_from_browser};
 
 const HEADER_CSS: Asset = asset!("/assets/styling/header.css");
 const SIDEBAR_CSS: Asset = asset!("/assets/styling/sidebar.css");
@@ -30,8 +31,8 @@ const DEFAULT_THEME: &str = "earthy";
 /// - script-src 'self' 'wasm-unsafe-eval' POSTHOG_ASSETS CF_BEACON: Allow scripts from same
 ///   origin, WASM, PostHog's script host for session replay (public/posthog.js, production
 ///   only), and the Cloudflare Web Analytics beacon that Pages injects
-/// - connect-src 'self' AUTH0_DOMAIN POSTHOG_HOSTS CF_INSIGHTS: Allow API calls to same
-///   origin, Auth0, PostHog's ingest and config hosts, and Web Analytics' report endpoint
+/// - connect-src 'self' AUTH0_DOMAIN CURATORS_SERVER POSTHOG_HOSTS CF_INSIGHTS: Allow API
+///   calls to same origin, Auth0, the curators' server (`curators::SERVER`), PostHog's ingest and config hosts, and Web Analytics' report endpoint
 /// - img-src 'self': Allow images from same origin
 /// - style-src 'self': Allow stylesheets from same origin only. No inline styles: the
 ///   design system links its CSS as files and the app sets no `style` attributes
@@ -42,7 +43,7 @@ const DEFAULT_THEME: &str = "earthy";
 /// Note: The Auth0 origin is hardcoded in the CSP string because it must be a
 /// const. `test_csp_connect_src_matches_auth0_domain` checks it against
 /// `Auth0Urls::origin` for `auth::AUTH0_DOMAIN`.
-const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://us-assets.i.posthog.com https://static.cloudflareinsights.com; connect-src 'self' https://account.jimhillr.com https://us.i.posthog.com https://us-assets.i.posthog.com https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
+const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://us-assets.i.posthog.com https://static.cloudflareinsights.com; connect-src 'self' https://account.jimhillr.com https://cookbook-manage.jimhillr.com https://us.i.posthog.com https://us-assets.i.posthog.com https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
 
 fn main() {
     dioxus::launch(App);
@@ -52,15 +53,20 @@ fn main() {
 fn App() -> Element {
     #[cfg(target_arch = "wasm32")]
     {
-        let auth = use_resource(|| async move {
-            // Always the site root, so it matches Auth0's Allowed Callback
-            // URLs from any page; the header sends the user back after.
-            let redirect_url = fetch_origin_from_browser()
-                .map(|origin| redirect_url_for_origin(&origin))
-                .unwrap_or_default();
-            match ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, redirect_url) {
-                Ok(config) => WebAuthProvider::new(config).await,
-                Err(error) => Err(error),
+        // Read now, before the router below rewrites `/?code=...` to `/`.
+        let query = use_hook(|| fetch_query_from_browser().unwrap_or_default());
+        let auth = use_resource(move || {
+            let query = query.clone();
+            async move {
+                // Always the site root, so it matches Auth0's Allowed Callback
+                // URLs from any page; the header sends the user back after.
+                let redirect_url = fetch_origin_from_browser()
+                    .map(|origin| redirect_url_for_origin(&origin))
+                    .unwrap_or_default();
+                match ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, redirect_url) {
+                    Ok(config) => WebAuthProvider::with_query(config, &query).await,
+                    Err(error) => Err(error),
+                }
             }
         });
         use_context_provider(|| auth);
@@ -127,6 +133,7 @@ mod route {
     #![allow(unreachable_code)]
     use crate::Canonical;
     use crate::components::{Book, BookStart, Header, Home, PageNotFound, Plan, Recipe};
+    use crate::curators::Curators;
     use dioxus::prelude::*;
 
     #[derive(Clone, Routable, Debug, PartialEq)]
@@ -150,6 +157,10 @@ mod route {
         #[route("/plan/:week")]
         Plan { week: u32 },
 
+        // The curators' pages (decision 0044); not found while they are off.
+        #[route("/curators")]
+        Curators {},
+
         #[route("/:..route")]
         PageNotFound { route: Vec<String> },
     }
@@ -167,12 +178,13 @@ fn canonical_url(route: &Route) -> String {
 }
 
 /// The layout around every page: a `rel="canonical"` link for the page,
-/// except the not-found page, which has no address of its own.
+/// except the not-found page, which has no address of its own, and the
+/// curators' pages, which search engines are told to leave out.
 #[component]
 fn Canonical() -> Element {
     let route = use_route::<Route>();
     rsx! {
-        if !matches!(route, Route::PageNotFound { .. }) {
+        if !matches!(route, Route::PageNotFound { .. } | Route::Curators {}) {
             document::Link { rel: "canonical", href: canonical_url(&route) }
         }
         Outlet::<Route> {}
@@ -380,6 +392,21 @@ mod tests {
         assert_eq!(
             urls.as_ref().map(|u| u.token.as_str()),
             Some("https://account.jimhillr.com/oauth/token")
+        );
+    }
+
+    #[test]
+    fn csp_connect_src_allows_the_curators_server() {
+        let connect_src = CONTENT_SECURITY_POLICY
+            .split(';')
+            .map(str::trim)
+            .find_map(|directive| directive.strip_prefix("connect-src "))
+            .unwrap_or_default();
+        assert!(
+            connect_src
+                .split_whitespace()
+                .any(|source| source == curators::SERVER),
+            "{connect_src}"
         );
     }
 

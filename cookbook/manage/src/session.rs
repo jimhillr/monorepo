@@ -3,8 +3,10 @@
 use auth_sdk::provider::{AuthProvider, ProviderConfig};
 use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser};
 
-use crate::access::Access;
-use crate::{AUDIENCE, AUTH0_DOMAIN, CLIENT_ID};
+use cookbook_manage::access::Access;
+use cookbook_manage::{AUDIENCE, ask_server};
+
+use crate::{AUTH0_DOMAIN, CLIENT_ID};
 
 /// The sign-in provider, when there is one, and where that leaves the user.
 pub struct Session {
@@ -66,32 +68,12 @@ pub async fn start() -> Session {
         (Some(token), Some(user)) => {
             let name = user.name.clone().or(user.preferred_username.clone());
             let name = name.unwrap_or_else(|| "a curator".into());
-            ask_server(token.secret(), &user.sub, &name).await
+            ask_server(&origin, token.secret(), &user.sub, &name).await
         }
         _ => Access::SignedOut,
     };
     Session {
         provider: Some(provider),
         access,
-    }
-}
-
-/// `GET /api/me` with the access token.
-async fn ask_server(token: &str, sub: &str, name: &str) -> Access {
-    let origin = fetch_origin_from_browser().unwrap_or_default();
-    let response = reqwest::Client::new()
-        .get(format!("{origin}/api/me"))
-        .bearer_auth(token)
-        .send()
-        .await;
-    match response {
-        Ok(response) => {
-            let status = response.status().as_u16();
-            let body = response.text().await.unwrap_or_default();
-            Access::from_me(status, &body, sub, name)
-        }
-        Err(_) => Access::Unavailable(
-            "The management app's server can't be reached. Check your connection.".into(),
-        ),
     }
 }

@@ -86,6 +86,8 @@ ProviderConfig {
 }
 ```
 
+An app with a router reads the page's query with `web::fetch_query_from_browser` before the router starts and passes it to `WebAuthProvider::with_query`: Dioxus' router rewrites `/?code=...` to `/`, so `WebAuthProvider::new` would miss the sign-in (`cookbook/web/src/main.rs` shows how).
+
 When `issuer_url` is provided, the WebAuthProvider will automatically fetch the OIDC discovery document from `{issuer_url}/.well-known/openid-configuration` and use the discovered endpoints. The provider metadata is cached for the lifetime of the WebAuthProvider instance.
 
 **Important**: The issuer URL must match exactly (including trailing slashes) with the `issuer` field returned in the OIDC discovery document. For Auth0 domains, the issuer URL includes a trailing slash (e.g., `https://your-domain.auth0.com/`).
