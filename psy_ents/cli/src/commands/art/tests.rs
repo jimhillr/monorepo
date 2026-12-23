@@ -15,10 +15,10 @@ use crate::record::{RunRecord, Verdict};
 use crate::scaffold::{LayerEntry, Manifest, SpreadEntry};
 use crate::seat::{Flow, Shape};
 
-const W: u32 = 420;
-const H: u32 = 180;
-const DATE: &str = "2026-12-23";
-const BOOK: &str = "01-go-climbing";
+pub(super) const W: u32 = 420;
+pub(super) const H: u32 = 180;
+pub(super) const DATE: &str = "2026-12-23";
+pub(super) const BOOK: &str = "01-go-climbing";
 
 /// Where the dark block sits on each of the three spreads; Pip is drawn
 /// on spreads 1 and 3 only.
@@ -28,7 +28,7 @@ const BLOCKS: [(u32, u32, u32, u32, bool); 3] = [
     (150, 10, 140, 40, true),
 ];
 
-fn run<S: AsRef<str>>(args: &[S]) -> Result<()> {
+pub(super) fn run<S: AsRef<str>>(args: &[S]) -> Result<()> {
     Cli::try_parse_from(std::iter::once("psy-ents").chain(args.iter().map(AsRef::as_ref)))?.run()
 }
 
@@ -38,7 +38,7 @@ fn inside(x: u32, y: u32, (x0, y0, w, h, _): (u32, u32, u32, u32, bool)) -> bool
 
 /// A scaffold folder as `psy-ents art scaffold` writes it, drawn by hand.
 #[expect(clippy::disallowed_methods, reason = "writes a test scaffold folder")]
-fn scaffolds(dir: &Path) -> Result<PathBuf> {
+pub(super) fn scaffolds(dir: &Path) -> Result<PathBuf> {
     let book = dir.join("scaffolds").join(BOOK);
     fs::create_dir_all(book.join("masks"))?;
     let mut manifest = Manifest {
@@ -235,7 +235,7 @@ fn batch_then_ingest_matches_pictures_by_layout() -> Result<()> {
 
 /// What Flow sends back for an upload: resized to 16:9 and tinted by
 /// `flow`, or left untinted.
-fn repaint(upload: &Path, flow: Option<Flow>) -> Result<RgbaImage> {
+pub(super) fn repaint(upload: &Path, flow: Option<Flow>) -> Result<RgbaImage> {
     let mut back = imageops::resize(
         &image::open(upload)?.to_rgba8(),
         320,
@@ -249,19 +249,19 @@ fn repaint(upload: &Path, flow: Option<Flow>) -> Result<RgbaImage> {
 }
 
 /// The folders a Pieces run works in.
-struct Pieces {
-    book: PathBuf,
-    out: PathBuf,
-    runs: PathBuf,
+pub(super) struct Pieces {
+    pub(super) book: PathBuf,
+    pub(super) out: PathBuf,
+    pub(super) runs: PathBuf,
 }
 
-fn s(p: &Path) -> String {
+pub(super) fn s(p: &Path) -> String {
     p.display().to_string()
 }
 
 impl Pieces {
     /// Make a batch of `flow`, its stitched pictures `from` for clean.
-    fn batch(&self, flow: &str, from: Option<&Path>) -> Result<PathBuf> {
+    pub(super) fn batch(&self, flow: &str, from: Option<&Path>) -> Result<PathBuf> {
         let mut args = vec![
             "art".to_owned(),
             "batch".into(),
@@ -289,7 +289,11 @@ impl Pieces {
         clippy::disallowed_methods,
         reason = "reads and writes the test's folders"
     )]
-    fn answer_all(&self, batch: &Path, make: &dyn Fn(&Path) -> Result<RgbaImage>) -> Result<()> {
+    pub(super) fn answer_all(
+        &self,
+        batch: &Path,
+        make: &dyn Fn(&Path) -> Result<RgbaImage>,
+    ) -> Result<()> {
         let downloads = batch.with_extension("downloads");
         fs::create_dir_all(&downloads)?;
         for entry in fs::read_dir(batch)? {
@@ -316,7 +320,13 @@ impl Pieces {
         ])
     }
 
-    fn stitch(&self, scene: &Path, figures: &Path, out: &Path, pick: &[&str]) -> Result<()> {
+    pub(super) fn stitch(
+        &self,
+        scene: &Path,
+        figures: &Path,
+        out: &Path,
+        pick: &[&str],
+    ) -> Result<()> {
         let mut args = vec![
             "art".to_owned(),
             "stitch".into(),

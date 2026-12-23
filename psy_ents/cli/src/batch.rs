@@ -22,8 +22,15 @@ pub struct BatchFile {
     pub flow: Flow,
     pub app: App,
     pub shape: Shape,
+    /// Counts from 1; later rounds hold what failed or came up since.
+    #[serde(default = "first")]
+    pub round: u32,
     #[serde(default, rename = "item")]
     pub items: Vec<BatchItem>,
+}
+
+const fn first() -> u32 {
+    1
 }
 
 /// One numbered folder of a batch.
@@ -41,12 +48,21 @@ pub struct BatchItem {
     #[serde(default)]
     pub references: Vec<String>,
     pub prompt: String,
+    /// Whether the upload has the eggs on it (a stitched spread), so the
+    /// check step looks for them in what comes back.
+    #[serde(default)]
+    pub eggs: bool,
 }
 
-/// The batch folder's name: `<date>-<book>-<flow>`.
+/// The batch folder's name: `<date>-<book>-<flow>`, then `-2`, `-3` for
+/// later rounds.
 #[must_use]
-pub fn dir_name(date: &str, book: &str, flow: Flow) -> String {
-    format!("{date}-{book}-{flow}")
+pub fn dir_name(date: &str, book: &str, flow: Flow, round: u32) -> String {
+    if round <= 1 {
+        format!("{date}-{book}-{flow}")
+    } else {
+        format!("{date}-{book}-{flow}-{round}")
+    }
 }
 
 /// A spread's item id, `spread-02`, the same stem the scaffold uses.
@@ -223,10 +239,15 @@ pub fn page(batch: &BatchFile) -> String {
     let uploads = if n == 1 { "item" } else { "items" };
     let _ = writeln!(
         p,
-        "# {}: {} batch, {}\n\nRun these {n} {uploads} in {}, in order. For each one: open its folder, upload every picture in it ({} first, then the `ref-` pictures), paste the prompt below (the same words are in its `prompt.txt`), and generate. Download every picture you like into one folder; names and order don't matter.\n\nThen run:\n\n```sh\npsy-ents art ingest --batch <this folder> --runs <the same runs folder> <the downloads folder>\n```\n",
+        "# {}: {} batch, {}{}\n\nRun these {n} {uploads} in {}, in order. For each one: open its folder, upload every picture in it ({} first, then the `ref-` pictures), paste the prompt below (the same words are in its `prompt.txt`), and generate. Download every picture you like into one folder; names and order don't matter.\n\nThen run:\n\n```sh\npsy-ents art ingest --batch <this folder> --runs <the same runs folder> <the downloads folder>\n```\n",
         batch.title,
         batch.flow,
         batch.date,
+        if batch.round > 1 {
+            format!(", round {}", batch.round)
+        } else {
+            String::new()
+        },
         batch.app.title(),
         crate::person_seat::UPLOAD,
     );
@@ -340,6 +361,7 @@ mod tests {
             flow: Flow::Whole,
             app: App::Flow,
             shape: Shape::PAINT,
+            round: 1,
             items: vec![
                 BatchItem {
                     order: 1,
@@ -348,6 +370,7 @@ mod tests {
                     upload: true,
                     references: vec!["ref-1-pip.png".into()],
                     prompt: "Repaint A.".into(),
+                    eggs: false,
                 },
                 BatchItem {
                     order: 2,
@@ -356,6 +379,7 @@ mod tests {
                     upload: true,
                     references: vec![],
                     prompt: "Repaint B.".into(),
+                    eggs: false,
                 },
             ],
         };

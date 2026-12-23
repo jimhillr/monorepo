@@ -26,6 +26,8 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
 | [src/batch.rs](src/batch.rs) | The batch step: which layers each flow uploads, the prompts, the batch page. |
 | [src/ingest.rs](src/ingest.rs) | The ingest step: match a returned picture to its item by layout, and the side-by-side sheet of tries. |
 | [src/stitch.rs](src/stitch.rs) | The stitch step: lay a returned picture back on the paint canvas, composite pieces through masks, find the seams, and measure how much a clean pass changed away from them. |
+| [src/check.rs](src/check.rs), [src/locate.rs](src/locate.rs) | The code checks on a returned picture, and finding a figure or egg of the upload in it. |
+| [src/review.rs](src/review.rs), [src/contact.rs](src/contact.rs) | The review: the checklist, the verdict file, where each item stands, the next try's prompt; and the contact sheet. |
 | [src/commands/](src/commands/) | The command line, one module per subcommand. |
 
 ## Commands
@@ -50,12 +52,16 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
   also measures each try against the stitched spread's seams.
 - `psy-ents art stitch --scaffolds <book folder> --plate <scene batch>
   [--figures <figures batch>] [--diagram <diagram batch>] [--spreads 2,5]
-  [--pick figures:2=3]`: puts a Pieces spread back together (see
+  [--pick figures:2=3] [--runs <folder>]`: puts a Pieces spread back together (see
   [Stitch](#stitch)) into `target/psy-ents/stitched/<book>/`, ready for
   `psy-ents art batch --flow clean --from <that folder>`.
 
-Check and book come next, one per `v4-art-*` to-do in
-[../issues/](../issues/).
+- `psy-ents art check --batch <batch folder> --scaffolds <book folder>
+  --runs <folder> [--books <books.json>] [--settings ../v4/pipeline.toml]
+  [--next]`: checks what came back, takes the review's verdicts and makes
+  the next batch (see [Check](#check)).
+
+Book comes next: [../issues/v4-art-book-build.md](../issues/v4-art-book-build.md).
 
 ## Scaffold
 
@@ -169,8 +175,9 @@ point 2) paints the plate (`scene` flow), the figures and the diagram
 insets apart. Once their batches are ingested, `psy-ents art stitch` puts
 each spread back together:
 
-1. **Back on the canvas.** Each piece's chosen try (the latest, or the
-   one `--pick <flow>:<spread>=<try>` names) is laid back on the 21:9 paint
+1. **Back on the canvas.** Each piece's chosen try (the one
+   `--pick <flow>:<spread>=<try>` names, else with `--runs` the one the
+   review passed, else the latest; every round of a batch counts) is laid back on the 21:9 paint
    canvas, by whichever reading matches its upload's layout better:
    stretched (the app squeezed the whole upload into its shape) or in the
    middle (it painted only the middle; the edges become gaps, white paper,
@@ -197,10 +204,77 @@ laid back on the canvas and compared with the stitched spread on small
 copies (360 pixels tall): the share of pixels where a channel moved by
 more than 40, away from the seams, goes into the try's
 `changed_outside_seams` in the run record, and the share on the seams is
-printed. The check step ([../issues/v4-art-checks-and-loop.md](../issues/v4-art-checks-and-loop.md))
-sets the limit. For scale: by this measure Jim's pilot "light cleanup" (A)
+printed. The [check step](#check) holds it to a limit once one is set. For
+scale: by this measure Jim's pilot "light cleanup" (A)
 changed 40% of spread 2, mostly a new sky with clouds and a retoned
 foreground, against 54% and 68% for the two full repaints.
+
+## Check
+
+`psy-ents art check` is the loop of
+[decision 0002](../docs/decisions/0002-v4-ai-art-pipeline.md) point 3. Run
+it after ingest, review, run it again, and with `--next` it makes the next
+batch:
+
+```mermaid
+flowchart LR
+  accTitle: The check loop
+  accDescr: Ingested pictures go through the code checks, then the agent's review; what fails goes into the next batch until it is out of tries and goes to Jim.
+  I[Ingested tries] --> C{Code checks}
+  C -- fail --> N[Next batch, with what was wrong]
+  C -- pass --> R{Agent's review}
+  R -- fail --> N
+  R -- needs-clean --> K[Clean batch]
+  R -- pass --> P[paint/]
+  N -- out of tries --> J[Jim, tries side by side]
+```
+
+It writes a folder beside the batches, `<date>-<book>-<flow>-check/`:
+
+| File | What it is |
+| --- | --- |
+| `contact-sheet.png` | Every spread, framed by where it stands: green passed, blue needs a clean pass, yellow to review, gray waiting, red failed |
+| `review.md` | Each unsettled picture with what was measured and a checklist from the manuscript and the cast notes |
+| `review.toml` | The verdicts. The agent sets `verdict` (`pass`, `fail`, `needs-clean` in the whole flow, `refused` for a try with no picture) and `note`, then runs the same command again. A code check that is plainly wrong is overturned with `pass`. |
+| `paint/` | Every passed picture on the paint canvas, for the next step; for the cast flow, sheets named for `art batch --cast` |
+| `for-jim/` | For an item out of tries: its upload and every try side by side |
+
+The code checks, with their limits in
+[../v4/pipeline.toml](../v4/pipeline.toml) (`[check]`):
+
+| Check | Flows | Fails when |
+| --- | --- | --- |
+| Size | All | The shorter side is under `min_side` pixels |
+| Shape | All but cast | It is `max_squeeze` times wider or narrower than its upload |
+| Layout | All but cast | Its layout is less alike its upload's than `min_layout`; whole and clean must also be painted edge to edge |
+| Calm area | Whole, scene, clean | More than `max_calm_detail` of it has detail, leaving out what the scaffold itself drew there |
+| Figures in place | Whole, figures, clean (and the inset, for diagram) | A figure's patch of the upload isn't found (`min_match`) within `max_shift` of its place |
+| Outside the masks | Figures, diagram | More than `max_outside` of the canvas is painted away from the masks |
+| Eggs | Clean, of a stitched spread | Never: an egg that isn't found is put back on top from the upload |
+| Cleanup drift | Clean | More than `max_clean_change` changed away from the seams. **Not set yet**: it is shown but fails nothing until the first real clean batch sets it. |
+
+`--next` makes nothing while a picture is still to review. It writes
+`<date>-<book>-<flow>-2` (then `-3`) with only the items whose every try
+failed: the same upload and references, and the first prompt plus what was
+wrong. A refusal sends the same words again. In the whole flow, what the
+review marked `needs-clean` goes into a clean batch, and since nothing was
+stitched its drift is measured over the whole picture. `tries` counts
+batches, not pictures: Flow gives several pictures for one upload, and the
+upload is what costs Jim time.
+
+The limits come from Jim's pilot on Go Climbing spread 2, with the figures
+masked by hand:
+
+| Pilot picture | Calm area detail | Figures found | Verdict |
+| --- | --- | --- | --- |
+| A, light cleanup | 1.9% | 0.24 to 0.60 | Fails: everyone stands lower than the layout |
+| B, full repaint | 0.0% | 0.59 to 0.76 | Passes. The rope it made up to the kite is for the review to catch |
+| C, repaint with cast | 0.0% | 0.61 to 0.78 | Passes |
+| C with the words set on it | 26.3% | 0.58 to 0.74 | Fails: words in the calm area, and cut to 2:1, so read as only the middle |
+
+No real figures, diagram or clean batch has been through it yet, so
+`max_outside` and the egg match are first guesses for the pilot book to
+correct.
 
 ## Run record
 
@@ -220,9 +294,10 @@ sha256 = "..."
 [[item.try]]
 number = 1
 seat = "fake"
-verdict = "unchecked"   # waiting, unchecked, pass, fail or refused
+verdict = "unchecked"   # waiting, unchecked, pass, needs-clean, fail or refused
 result_sha256 = "..."
 changed_outside_seams = 0.012   # clean tries only
 ```
 
-A refusal counts as a failed try, and its reason is kept in `note`.
+A refusal counts as a failed try, and its reason is kept in `note`, as is
+what a check or the review found wrong.

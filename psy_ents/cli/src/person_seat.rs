@@ -55,13 +55,19 @@ pub fn folder_name(order: usize, id: &str) -> String {
     format!("{order:02}-{id}")
 }
 
-/// A reference picture's file name: `ref-1-pip.png`.
+/// A reference picture's file name: `ref-1-pip.png`. A reference taken
+/// from an earlier batch loses its old number first.
 #[must_use]
 pub fn reference_name(index: usize, path: &Path) -> String {
     let stem = path
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("reference");
+    let stem = stem
+        .strip_prefix("ref-")
+        .and_then(|s| s.split_once('-'))
+        .filter(|(n, _)| n.parse::<usize>().is_ok())
+        .map_or(stem, |(_, name)| name);
     format!("ref-{}-{stem}.png", index + 1)
 }
 
@@ -122,6 +128,19 @@ impl ImageSeat for PersonSeat {
 mod tests {
     use super::*;
     use crate::seat::{Flow, Shape};
+
+    #[test]
+    fn references_are_numbered_afresh() {
+        assert_eq!(reference_name(0, Path::new("a/pip.png")), "ref-1-pip.png");
+        assert_eq!(
+            reference_name(1, Path::new("a/ref-3-miss-willow.png")),
+            "ref-2-miss-willow.png"
+        );
+        assert_eq!(
+            reference_name(0, Path::new("ref-a-b.png")),
+            "ref-1-ref-a-b.png"
+        );
+    }
 
     #[test]
     #[expect(

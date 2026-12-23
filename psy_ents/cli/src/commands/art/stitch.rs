@@ -15,10 +15,10 @@ use clap::Args;
 use image::{GrayImage, ImageFormat, RgbaImage, imageops};
 use serde::{Deserialize, Serialize};
 
-use crate::batch::{BatchFile, spread_id};
-use crate::commands::art::batch::BATCH_FILE;
+use crate::batch::spread_id;
+use crate::commands::art::rounds::Rounds;
 use crate::person_seat::UPLOAD;
-use crate::record::sha256_hex;
+use crate::record::{RunRecord, Verdict, sha256_hex};
 use crate::scaffold::render::{self, Renderer};
 use crate::scaffold::{Manifest, SpreadEntry};
 use crate::seat::Flow;
@@ -30,8 +30,6 @@ use crate::stitch::{
 pub const STITCH_FILE: &str = "stitch.toml";
 /// The seams folder, inside the stitch output and inside a clean batch.
 pub const SEAMS: &str = "seams";
-/// The kinds of picture the apps download.
-const PICTURES: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
 
 #[derive(Debug, Args)]
 pub struct Stitch {
@@ -53,10 +51,14 @@ pub struct Stitch {
     /// has when left out.
     #[arg(long, value_delimiter = ',')]
     spreads: Vec<usize>,
-    /// Which try to use, as `<flow>:<spread>=<try>` (`figures:2=3`); the
-    /// latest try otherwise. Repeat for more.
+    /// Which try to use, as `<flow>:<spread>=<try>` (`figures:2=3`).
+    /// Otherwise the one the review passed (needs --runs), or else the
+    /// latest. Repeat for more.
     #[arg(long = "pick")]
     picks: Vec<String>,
+    /// Where run records are, to use the tries the review passed.
+    #[arg(long)]
+    runs: Option<PathBuf>,
     /// Extra fonts for the eggs layer, if it has any words.
     #[arg(long)]
     fonts: Option<PathBuf>,
@@ -103,51 +105,35 @@ pub struct PieceRecord {
     pub score: f64,
 }
 
-/// A batch, read back with its results.
-struct Ingested {
-    dir: PathBuf,
-    file: BatchFile,
-}
-
-impl Ingested {
-    fn open(dir: &Path, flow: Flow) -> Result<Self> {
-        let file: BatchFile = toml::from_str(&read_text(&dir.join(BATCH_FILE))?)
-            .with_context(|| format!("reading {}", dir.join(BATCH_FILE).display()))?;
-        if file.flow != flow {
-            bail!(
-                "{} is a {} batch, not a {flow} batch",
-                dir.display(),
-                file.flow
-            );
-        }
-        Ok(Self {
-            dir: dir.to_owned(),
-            file,
-        })
-    }
-
-    /// The upload and the chosen try for an item, if it has any try.
-    fn pick(&self, id: &str, want: Option<u32>) -> Result<Option<(RgbaImage, u32, Vec<u8>)>> {
-        let Some(item) = self.file.items.iter().find(|i| i.id == id) else {
-            return Ok(None);
-        };
-        let mut tries = tries(&self.dir.join("results").join(id))?;
-        tries.sort_by_key(|(n, _)| *n);
-        let chosen = match want {
-            Some(n) => tries.into_iter().find(|(t, _)| *t == n).with_context(|| {
-                format!(
-                    "{id} has no try {n} in {}",
-                    self.dir.join("results").display()
-                )
-            })?,
-            None => match tries.pop() {
-                Some(t) => t,
-                None => return Ok(None),
-            },
-        };
-        let sent = read_picture(&self.dir.join(&item.folder).join(UPLOAD))?;
-        Ok(Some((sent, chosen.0, read_bytes(&chosen.1)?)))
-    }
+/// The upload and the chosen try for an item, over every round, if it has
+/// any try: the one asked for, else the one the review passed, else the
+/// latest.
+fn pick(
+    rounds: &Rounds,
+    id: &str,
+    want: Option<u32>,
+    run: Option<&RunRecord>,
+) -> Result<Option<(RgbaImage, u32, Vec<u8>)>> {
+    let mut tries = rounds.tries(id)?;
+    let passed = run
+        .and_then(|r| r.item(rounds.first().file.flow, id))
+        .and_then(|i| i.tries.iter().rev().find(|t| t.verdict == Verdict::Pass))
+        .map(|t| t.number);
+    let chosen = match want.or(passed) {
+        Some(n) => tries.into_iter().find(|(t, ..)| *t == n).with_context(|| {
+            format!(
+                "{id} has no try {n} in {}",
+                rounds.first().dir.join("results").display()
+            )
+        })?,
+        None => match tries.pop() {
+            Some(t) => t,
+            None => return Ok(None),
+        },
+    };
+    let (n, path, round, item) = chosen;
+    let sent = read_picture(&round.folder(item).join(UPLOAD))?;
+    Ok(Some((sent, n, read_bytes(&path)?)))
 }
 
 /// `<flow>:<spread>=<try>`.
@@ -179,16 +165,21 @@ impl Stitch {
             .iter()
             .map(|p| parse_pick(p))
             .collect::<Result<Vec<_>>>()?;
-        let plate = Ingested::open(&self.plate, Flow::Scene)?;
+        let plate = Rounds::open_flow(&self.plate, Flow::Scene)?;
         let figures = self
             .figures
             .as_deref()
-            .map(|d| Ingested::open(d, Flow::Figures))
+            .map(|d| Rounds::open_flow(d, Flow::Figures))
             .transpose()?;
         let diagram = self
             .diagram
             .as_deref()
-            .map(|d| Ingested::open(d, Flow::Diagram))
+            .map(|d| Rounds::open_flow(d, Flow::Diagram))
+            .transpose()?;
+        let run = self
+            .runs
+            .as_deref()
+            .map(|runs| RunRecord::open(runs, &manifest.book, &plate.first().file.date))
             .transpose()?;
         let renderer = Renderer::new(self.fonts.clone());
         let dir = self.out.join(&manifest.book);
@@ -199,7 +190,7 @@ impl Stitch {
         for spread in &manifest.spreads {
             let id = spread_id(spread.number);
             let chosen = if self.spreads.is_empty() {
-                plate.file.items.iter().any(|i| i.id == id)
+                !plate.of(&id).is_empty()
             } else {
                 self.spreads.contains(&spread.number)
             };
@@ -217,6 +208,7 @@ impl Stitch {
                 spread,
                 id: &id,
                 renderer: &renderer,
+                run: run.as_ref(),
             };
             let made = job.stitch(&plate, figures.as_ref(), diagram.as_ref(), &want)?;
             let png = encode(&made.picture)?;
@@ -269,6 +261,7 @@ struct Job<'a> {
     spread: &'a SpreadEntry,
     id: &'a str,
     renderer: &'a Renderer,
+    run: Option<&'a RunRecord>,
 }
 
 /// A stitched spread before it is written.
@@ -310,7 +303,7 @@ impl Job<'_> {
     /// One flow's chosen picture, fitted to the canvas.
     fn piece(
         &self,
-        batch: Option<&Ingested>,
+        batch: Option<&Rounds>,
         flow: Flow,
         want: Option<u32>,
     ) -> Result<(Fitted, u32, String)> {
@@ -325,11 +318,11 @@ impl Job<'_> {
                 }
             );
         };
-        let Some((sent, n, bytes)) = batch.pick(self.id, want)? else {
+        let Some((sent, n, bytes)) = pick(batch, self.id, want, self.run)? else {
             bail!(
                 "{}: no {flow} picture in {}; ingest it first",
                 self.id,
-                batch.dir.join("results").display()
+                batch.last().dir.join("results").display()
             );
         };
         let result = image::load_from_memory(&bytes)
@@ -347,9 +340,9 @@ impl Job<'_> {
 
     fn stitch(
         &self,
-        plate: &Ingested,
-        figures: Option<&Ingested>,
-        diagram: Option<&Ingested>,
+        plate: &Rounds,
+        figures: Option<&Rounds>,
+        diagram: Option<&Rounds>,
         want: &dyn Fn(Flow) -> Option<u32>,
     ) -> Result<Made> {
         let (plate_fit, plate_try, plate_sha) =
@@ -464,32 +457,6 @@ fn encode(picture: &RgbaImage) -> Result<Vec<u8>> {
         .write_to(&mut png, ImageFormat::Png)
         .context("encoding a PNG")?;
     Ok(png.into_inner())
-}
-
-/// Every `try-N.<ext>` picture in an item's results folder, by number.
-#[expect(clippy::disallowed_methods, reason = "lists an item's results")]
-fn tries(dir: &Path) -> Result<Vec<(u32, PathBuf)>> {
-    if !dir.is_dir() {
-        return Ok(Vec::new());
-    }
-    let mut out = Vec::new();
-    for entry in fs::read_dir(dir).with_context(|| format!("listing {}", dir.display()))? {
-        let path = entry?.path();
-        let ext = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map(str::to_lowercase)
-            .unwrap_or_default();
-        let number = path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .and_then(|s| s.strip_prefix("try-"))
-            .and_then(|n| n.parse::<u32>().ok());
-        if let (Some(n), true) = (number, PICTURES.contains(&ext.as_str())) {
-            out.push((n, path));
-        }
-    }
-    Ok(out)
 }
 
 fn read_picture(path: &Path) -> Result<RgbaImage> {

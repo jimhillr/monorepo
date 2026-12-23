@@ -27,6 +27,9 @@ pub enum Verdict {
     Unchecked,
     /// The checks and the review passed it.
     Pass,
+    /// The review liked it but wants the clean flow to fix what the note
+    /// says (the Whole recipe; Pieces are always cleaned).
+    NeedsClean,
     /// A check or the review failed it; the note says why.
     Fail,
     /// The model refused the prompt; counts as a failed try.
@@ -50,7 +53,8 @@ pub struct Try {
     /// SHA-256 of the picture that came back, once one has.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result_sha256: Option<String>,
-    /// What was wrong, for a failed or refused try.
+    /// What was wrong or is left to clean, for a failed, refused or
+    /// needs-clean try.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
     /// For a clean try: the share of pixels it changed away from the
@@ -327,18 +331,38 @@ impl RunRecord {
         Ok(Recorded::New(number))
     }
 
+    /// Settle a try: its verdict, and what was wrong if anything was.
+    ///
+    /// # Errors
+    ///
+    /// When the run has no such item or try.
+    pub fn judge(
+        &mut self,
+        flow: Flow,
+        id: &str,
+        number: u32,
+        verdict: Verdict,
+        note: &str,
+    ) -> Result<()> {
+        let t = self.try_mut(flow, id, number)?;
+        t.verdict = verdict;
+        t.note = (!note.is_empty()).then(|| note.to_owned());
+        Ok(())
+    }
+
+    fn try_mut(&mut self, flow: Flow, id: &str, number: u32) -> Result<&mut Try> {
+        self.item_mut(flow, id)
+            .and_then(|i| i.tries.iter_mut().find(|t| t.number == number))
+            .with_context(|| format!("the run has no try {number} of {}", key(flow, id)))
+    }
+
     /// Keep how much a clean try changed away from the seams.
     ///
     /// # Errors
     ///
     /// When the run has no such item or try.
     pub fn note_change(&mut self, flow: Flow, id: &str, number: u32, outside: f64) -> Result<()> {
-        let Some(t) = self
-            .item_mut(flow, id)
-            .and_then(|i| i.tries.iter_mut().find(|t| t.number == number))
-        else {
-            bail!("the run has no try {number} of {}", key(flow, id));
-        };
+        let t = self.try_mut(flow, id, number)?;
         t.changed_outside_seams = Some((outside * 10_000.0).round() / 10_000.0);
         Ok(())
     }

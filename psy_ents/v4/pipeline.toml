@@ -1,0 +1,16 @@
+# Settings for the version 4 art pipeline (docs/decisions/0002-v4-ai-art-pipeline.md
+# point 7), read by `psy-ents art check --settings`. What each one means:
+# cli/README.md, "Check".
+
+[check]
+# How many batches an item may go through before it goes to Jim.
+tries = 3
+min_side = 1000
+max_squeeze = 1.4
+min_layout = 0.5
+max_calm_detail = 0.1
+min_match = 0.5
+max_shift = 0.035
+max_outside = 0.05
+# Not set until the first real clean batch shows what a good one measures.
+# max_clean_change =

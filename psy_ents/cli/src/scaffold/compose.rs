@@ -279,6 +279,7 @@ mod tests {
                 "Pip ~shrank~ down.".into(),
             ],
             place: "top right".into(),
+            pic: String::new(),
         }
     }
 

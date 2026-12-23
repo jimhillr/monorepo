@@ -199,13 +199,31 @@ fn spread_row(row: &[bool], r: usize) -> Vec<bool> {
         .collect()
 }
 
+/// Every pixel within `radius` of a set one (in a square), for flags of a
+/// `w` x `h` picture.
+#[must_use]
+pub fn grow(set: &[bool], (w, h): (u32, u32), radius: u32) -> Vec<bool> {
+    let (wu, hu, r) = (w as usize, h as usize, radius as usize);
+    let mut across = Vec::with_capacity(set.len());
+    for row in set.chunks(wu.max(1)) {
+        across.extend(spread_row(row, r));
+    }
+    let mut out = vec![false; set.len()];
+    for x in 0..wu {
+        let column: Vec<bool> = (0..hu).map(|y| across[y * wu + x]).collect();
+        for (y, v) in spread_row(&column, r).into_iter().enumerate() {
+            out[y * wu + x] = v;
+        }
+    }
+    out
+}
+
 /// The seams: every pixel within `radius` of a place where two pieces (or
 /// a piece and a gap) meet, white on black.
 #[must_use]
 pub fn seams(source: &GrayImage, radius: u32) -> GrayImage {
     let (w, h) = source.dimensions();
     let (wu, hu) = (w as usize, h as usize);
-    let r = radius as usize;
     let at = |x: u32, y: u32| source.get_pixel(x, y).0[0];
     let mut edge = vec![false; wu * hu];
     for y in 0..h {
@@ -218,25 +236,14 @@ pub fn seams(source: &GrayImage, radius: u32) -> GrayImage {
             }
         }
     }
-    let mut across = vec![false; wu * hu];
-    for y in 0..hu {
-        let row = spread_row(&edge[y * wu..(y + 1) * wu], r);
-        across[y * wu..(y + 1) * wu].copy_from_slice(&row);
-    }
-    let mut out = GrayImage::new(w, h);
-    for x in 0..wu {
-        let column: Vec<bool> = (0..hu).map(|y| across[y * wu + x]).collect();
-        for (y, set) in spread_row(&column, r).into_iter().enumerate() {
-            if set {
-                out.put_pixel(
-                    u32::try_from(x).unwrap_or(0),
-                    u32::try_from(y).unwrap_or(0),
-                    Luma([255]),
-                );
-            }
-        }
-    }
-    out
+    let near = grow(&edge, (w, h), radius);
+    GrayImage::from_fn(w, h, |x, y| {
+        Luma([if near[y as usize * wu + x as usize] {
+            255
+        } else {
+            0
+        }])
+    })
 }
 
 /// The share of a mask that is set.
@@ -439,6 +446,7 @@ mod tests {
             word: String::new(),
             lines: vec!["a".into()],
             place: String::new(),
+            pic: String::new(),
         };
         let svg = Parts {
             split: &parts,
