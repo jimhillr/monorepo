@@ -25,8 +25,8 @@ The top of every page has a menu button (☰) that opens and closes the
 sidebar, and the **Home**, **Recipes** and **Plans** links. On a computer
 the sidebar starts open; on a phone it starts closed. On a phone or a
 narrow window, those three links move into the sidebar so the top bar fits
-on one row. **Recipes** always opens today's recipe and **Plans** this
-week's plan.
+on one row, and picking a page in the sidebar closes it. **Recipes**
+always opens today's recipe and **Plans** this week's plan.
 
 The small round person with **Sign in** beside it at the top right signs
 you in with your jimhillr account, the one account that works in every

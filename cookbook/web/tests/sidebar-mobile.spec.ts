@@ -5,7 +5,7 @@ import { pageReady } from './nav';
  * Tests for the Cookbook sidebar mobile responsiveness.
  * 
  * These tests verify that the sidebar is closed by default on mobile devices
- * and can be opened/closed using the hamburger menu.
+ * and can be opened/closed using the hamburger menu, and that picking a page closes it.
  */
 
 test.describe('Sidebar Mobile Responsiveness', { tag: '@req:COOK-004' }, () => {
@@ -88,6 +88,51 @@ test.describe('Sidebar Mobile Responsiveness', { tag: '@req:COOK-004' }, () => {
     // Should navigate to recipe page
     await expect(page).toHaveURL(/\/recipe\/\d+/);
   });
+
+  for (const name of ['a day', 'a week', 'a main link']) {
+    test(`picking ${name} closes the menu and shows the page's title`, async ({ page }) => {
+      await page.goto('/');
+      await pageReady(page);
+
+      const sidebar = page.locator('#sidebar');
+      const hamburger = page.locator('#header .hamburger-btn');
+      await hamburger.click();
+      await expect(sidebar).toBeVisible();
+
+      const links = {
+        'a day': sidebar.locator('.sidebar-section').first().locator('a').last(),
+        'a week': sidebar.locator('.sidebar-section').nth(1).locator('a').last(),
+        'a main link': sidebar.locator('.sidebar-nav a', { hasText: 'Recipes' }),
+      };
+      const link = links[name as keyof typeof links];
+      const href = await link.getAttribute('href');
+      await link.click();
+
+      await expect(page).toHaveURL(new RegExp(`${href}$`));
+      await expect(sidebar).not.toBeVisible();
+      await expect(hamburger).toHaveAttribute('aria-expanded', 'false');
+
+      const title = page.locator('#content h1');
+      await expect(title).toBeFocused();
+      await expect(title).toBeInViewport({ ratio: 1 });
+      // Below the fixed header, not under it.
+      const header = await page.locator('#header').boundingBox();
+      const box = await title.boundingBox();
+      expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+    });
+  }
+
+  test('picking the page you are on closes the menu too', async ({ page }) => {
+    await page.goto('/');
+    await pageReady(page);
+
+    const sidebar = page.locator('#sidebar');
+    await page.locator('#header .hamburger-btn').click();
+    await sidebar.locator('.sidebar-nav a', { hasText: 'Home' }).click();
+
+    await expect(sidebar).not.toBeVisible();
+    await expect(page.locator('#content h1')).toBeFocused();
+  });
 });
 
 test.describe('Sidebar Desktop Behavior', () => {
@@ -113,5 +158,17 @@ test.describe('Sidebar Desktop Behavior', () => {
     
     // On desktop, should start as expanded (true)
     await expect(hamburger).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('the sidebar stays open after picking a day on desktop', async ({ page }) => {
+    await page.goto('/');
+    await pageReady(page);
+
+    const sidebar = page.locator('#sidebar');
+    await sidebar.locator('.sidebar-section').first().locator('a').first().click();
+
+    await expect(page).toHaveURL(/\/recipe\/\d+/);
+    await expect(sidebar).toBeVisible();
+    await expect(sidebar).not.toHaveClass(/hidden/);
   });
 });

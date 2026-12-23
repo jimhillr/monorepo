@@ -3,6 +3,7 @@
 mod auth;
 mod components;
 mod curators;
+mod phone;
 mod schedule;
 
 use dioxus::prelude::*;
@@ -74,23 +75,14 @@ fn App() -> Element {
 
     // Initialize sidebar visibility state
     // Start with desktop default (visible), will be updated on mount for mobile
-    #[allow(unused_mut)]
     let mut sidebar_visible = use_signal(|| true);
 
     // Detect mobile viewport and update sidebar state accordingly
-    #[cfg(target_arch = "wasm32")]
-    {
-        use_effect(move || {
-            // Hide the sidebar on a phone-width viewport (768 px or less)
-            if let Some(window) = web_sys::window()
-                && let Ok(width) = window.inner_width()
-                && let Some(width) = width.as_f64()
-                && width <= 768.0
-            {
-                sidebar_visible.set(false);
-            }
-        });
-    }
+    use_effect(move || {
+        if phone::is_phone_width() {
+            sidebar_visible.set(false);
+        }
+    });
 
     use_context_provider(|| sidebar_visible);
 
