@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T17:27:57.630340804Z",
+  "generated_at": "2026-12-23T17:34:04.793710894Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
@@ -1861,9 +1861,9 @@
       "musts": 12,
       "musts_in_production": 12,
       "coverage": {
-        "requirements": 24,
+        "requirements": 25,
         "met": 14,
-        "percent": 58.3,
+        "percent": 56.0,
         "musts_met": 8,
         "musts_percent": 66.7,
         "warning": true
@@ -2037,6 +2037,15 @@
         {
           "requirement": "SPRK-025",
           "title": "An expert can leave a note on what they just practised",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-026",
+          "title": "A new expert sees what Blue Eel needs from them, and how far they have got",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
