@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T21:15:13.686680080Z",
+  "generated_at": "2026-12-23T21:15:53.382071832Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 18,
@@ -247,10 +247,9 @@
             "live-old-address-closed-under-load has no ci results yet",
             "live-pass-refused-under-load has no ci results yet",
             "live-samples-forged-pass-under-load has no ci results yet",
-            "live-samples-site-only failed 2 of its last 7 cd runs",
             "live-score-states-on-the-cards has no ci results yet",
             "live-scoreboard-forged-pass-under-load has no ci results yet",
-            "live-scoreboard-site-only failed 2 of its last 7 cd runs",
+            "live-socket-forged-pass-under-load has no ci results yet",
             "live-version-under-load has no ci results yet"
           ]
         },
