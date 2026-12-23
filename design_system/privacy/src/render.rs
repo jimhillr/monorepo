@@ -10,7 +10,7 @@ const POLICY: &str = include_str!("../../docs/privacy/policy.md");
 /// When the shared text last changed, `YYYY-MM-DD`. Change it with
 /// `docs/privacy/policy.md`; a page shows the later of this and its
 /// manifest's date.
-pub const POLICY_CHANGED: &str = "2026-12-05";
+pub const POLICY_CHANGED: &str = "2026-12-23";
 
 /// Who runs every app (Jim, 2026-12-05, decision 0001 open question 3).
 pub const OPERATOR: &str = "jimhillr";
@@ -249,7 +249,8 @@ mod tests {
             html.contains("<h1>Privacy at Test &lt;App&gt;</h1>"),
             "{html}"
         );
-        assert!(html.contains("Last changed 2026-12-06."));
+        assert!(html.contains(&format!("Last changed {POLICY_CHANGED}.")));
+        assert!(html.contains("<strong>Erase now instead</strong>"));
         assert!(html.contains("<code>ds-theme</code>"));
         assert!(html.contains("<td>Cloudflare Web Analytics</td>"));
         assert!(html.contains("<td>Only as counts</td><td>No</td>"));

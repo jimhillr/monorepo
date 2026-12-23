@@ -78,11 +78,22 @@ vendor's standard contractual clauses.
 
 ### Your rights
 
-Wherever you live, you can ask us to tell you what we hold about you,
-correct it, delete it, or stop using it, and you can take back any
-consent you gave. You won't be treated differently for asking. In the EU
-and UK you can also complain to your data protection authority. Write to
-privacy@jimhillr.com; we answer within 30 days.
+Wherever you live, you can see what we hold about you, correct it,
+delete it, or stop us using it, and you can take back any consent you
+gave. You won't be treated differently for doing so. In the EU and UK
+you can also complain to your data protection authority.
+
+You don't need to ask anyone. If you have an account, **Delete my
+account** on your account page or under **Privacy choices** deletes it
+in one step, in every jimhillr app at once. From that moment nothing of
+yours is shown to anyone. For 90 days you can sign in to undo it, or
+choose **Erase now instead**; after that it is erased for good. A copy
+can stay in a locked backup for up to 13 months, which nobody
+opens except to recover from a fault, and a recovery deletes it again.
+
+For anything the app can't do, write to privacy@jimhillr.com. You'll
+get an answer at once with how to do it yourself, and a person answers
+the rest within 30 days.
 
 Most of what {app} keeps is in your own browser. You can delete it
 yourself by clearing this site's data in your browser's settings.

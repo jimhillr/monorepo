@@ -13,6 +13,15 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   save money, credits or time, and stop and ask Jim when a change puts
   users at hazard. Details in
   [standards/docs/user-trust.md](standards/docs/user-trust.md).
+- **Every privacy promise is a feature (Jim, 2026-12-23).** "If it is
+  one click to create an account, it should be one click to remove it."
+  A privacy page promises only what software keeps: **Delete my
+  account** is one button and one confirm, deleting in every product at
+  once, with 90 days to undo and then erasure; mail to `privacy@` gets
+  an automatic answer and a pane human task, never a personal inbox.
+  Rules: [standards/docs/privacy-promises.md](standards/docs/privacy-promises.md)
+  (PRIV rules), design:
+  [risk decision 0004](risk/docs/decisions/0004-self-serve-data-deletion.md).
 - **No local clone required.** The repo is meant to be fully automated. Do
   maintenance through a GitHub workflow in `.github/workflows/` or an agent skill
   in `.agents/skills/`, never through a script someone has to run locally.
