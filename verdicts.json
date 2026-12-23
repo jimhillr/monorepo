@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-23T18:03:19.569159328Z",
+  "generated_at": "2026-12-23T18:28:30.340296671Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 9.7,
-    "musts_percent": 22.9,
-    "judged_percent": 10.5,
+    "percent": 9.8,
+    "musts_percent": 23.8,
+    "judged_percent": 11.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -238,7 +238,7 @@
             "live-old-address-closed-under-load has no ci results yet",
             "live-pass-refused-under-load has no ci results yet",
             "live-samples-forged-pass-under-load has no ci results yet",
-            "live-samples-site-only failed 2 of its last 6 cd runs",
+            "live-samples-site-only failed 2 of its last 7 cd runs",
             "live-score-states-on-the-cards has no ci results yet",
             "live-scoreboard-forged-pass-under-load has no ci results yet",
             "live-scoreboard-site-only failed 2 of its last 7 cd runs",
@@ -649,11 +649,11 @@
       "musts_in_production": 4,
       "coverage": {
         "requirements": 14,
-        "met": 4,
-        "percent": 28.6,
-        "musts_met": 3,
-        "musts_percent": 60.0,
-        "warning": true
+        "met": 5,
+        "percent": 35.7,
+        "musts_met": 4,
+        "musts_percent": 80.0,
+        "warning": false
       },
       "requirements": [
         {
@@ -690,10 +690,7 @@
           "requirement": "COOK-005",
           "title": "Every page is accessible",
           "priority": "must",
-          "verdict": "not-met",
-          "reasons": [
-            "axe-key-pages failed in cd at 2026-12-23 16:50:40.675305457 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "COOK-006",
@@ -1930,7 +1927,8 @@
           "verdict": "at-risk",
           "reasons": [
             "api-programs-under-load has no ci results yet",
-            "api-schools-under-load has no ci results yet"
+            "api-schools-under-load has no ci results yet",
+            "class-practice has no ci results yet"
           ]
         },
         {
