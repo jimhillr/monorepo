@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-23T05:17:04.106218609Z",
+  "generated_at": "2026-12-23T05:25:08.787329034Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 10.2,
-    "musts_percent": 25.0,
-    "judged_percent": 11.3,
+    "percent": 10.6,
+    "musts_percent": 27.9,
+    "judged_percent": 11.9,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1829,10 +1829,10 @@
       "musts_in_production": 12,
       "coverage": {
         "requirements": 22,
-        "met": 10,
-        "percent": 45.5,
-        "musts_met": 5,
-        "musts_percent": 41.7,
+        "met": 14,
+        "percent": 63.6,
+        "musts_met": 8,
+        "musts_percent": 66.7,
         "warning": true
       },
       "requirements": [
@@ -1963,28 +1963,13 @@
           "requirement": "SPRK-019",
           "title": "A family can see what Spark Hill offers and who teaches",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "website-fits-the-screen has no ci results yet",
-            "website-head-describes-the-page has no ci results yet",
-            "website-home-page-shows has no ci results yet",
-            "website-hydrates-unchanged has no ci results yet",
-            "website-images-load has no ci results yet",
-            "website-styles-load has no ci results yet",
-            "website-tagline-and-sections has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-020",
           "title": "A family can get in touch from any page",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "website-contact-goes-to-nextdoor has no ci results yet",
-            "website-error-pages-link-contact has no ci results yet",
-            "website-new-tabs-keep-the-opener has no ci results yet",
-            "website-phone-header-contact has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-021",
@@ -1999,20 +1984,13 @@
           "requirement": "SPRK-022",
           "title": "A wrong address says so and leads home",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "website-not-found-says-so has no ci results yet",
-            "website-wrong-address has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-023",
           "title": "The website keeps its visitors' browsers safe",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "website-headers-file has no ci results yet"
-          ]
+          "verdict": "met"
         }
       ]
     },
@@ -2108,7 +2086,7 @@
       "musts": 3,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 5,
+        "requirements": 6,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
@@ -2155,6 +2133,15 @@
         {
           "requirement": "TOFU-005",
           "title": "Errors and logs never show state",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "TOFU-006",
+          "title": "Plans and applies never wait on state",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
