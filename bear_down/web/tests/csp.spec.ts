@@ -1,7 +1,6 @@
 import { test, expect } from './app';
 import { guideWithAPick } from './guides';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { pagesHeaders } from './pages-headers';
 
 /**
  * The page runs under the Content-Security-Policy that Cloudflare Pages
@@ -9,12 +8,7 @@ import { join } from 'node:path';
  * the page's own sheet are linked files, and the meter width is set through
  * the CSSOM, which the policy allows.
  */
-const csp = readFileSync(join(__dirname, '..', 'public', '_headers'), 'utf8')
-  .split('\n')
-  .map((l) => l.trim())
-  .find((l) => l.startsWith('Content-Security-Policy:'))!
-  .replace('Content-Security-Policy:', '')
-  .trim();
+const csp = pagesHeaders()['content-security-policy'];
 
 test('the page is styled under the deployed CSP with no inline styles', { tag: '@smoke' }, async ({ page, request }) => {
   expect(csp).not.toContain("'unsafe-inline'");

@@ -143,7 +143,7 @@ surface = "site"
 id = "BEAR-T2"
 stride = "elevation-of-privilege"
 what = "Script injected into the page (XSS) or the site framed by another (clickjacking)."
-mitigation = "Dioxus escapes text it renders; the CSP in web/public/_headers (default-src 'none', scripts only from self and the Web Analytics beacon) and frame-ancestors 'none' with X-Frame-Options: DENY."
+mitigation = "Dioxus escapes text it renders; the CSP in web/public/_headers (default-src 'none', scripts only from self, the Web Analytics beacon (static.cloudflareinsights.com) and Cloudflare Turnstile (script-src and frame-src challenges.cloudflare.com, for the site pass)) and frame-ancestors 'none' with X-Frame-Options: DENY. Permissions-Policy takes the camera, microphone, location, payment and USB away from every script on the page, those two included, and Cross-Origin-Opener-Policy: same-origin keeps other sites' windows from reaching this one."
 surface = "site"
 
 [[threat]]
