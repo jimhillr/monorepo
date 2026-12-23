@@ -27,6 +27,11 @@ AUTH0_ISSUER = "https://account.jimhillr.com/"
 AUTH0_AUDIENCE = "https://jimhillr-cookbook-manage.pages.dev/api"
 
 # Workers Logs, inside the free plan's daily log allowance. The Worker logs
-# why it refused a call, never the token.
+# why it refused a call, never the token. No invocation logs: they keep
+# each request's headers, the caller's IP address (cf-connecting-ip)
+# included.
 [observability]
 enabled = true
+
+  [observability.logs]
+  invocation_logs = false

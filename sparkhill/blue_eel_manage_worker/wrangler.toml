@@ -149,6 +149,12 @@ database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
 # Workers Logs, inside the free plan's daily log allowance. The Worker logs
-# why it refused a call, never the token or who made it.
+# why it refused a call, never the token or who made it. No invocation
+# logs: they keep each request's headers, the caller's IP address
+# (cf-connecting-ip) included, and the rate limiter only ever sees a hash
+# of it (SPK-T16).
 [observability]
 enabled = true
+
+  [observability.logs]
+  invocation_logs = false

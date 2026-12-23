@@ -13,9 +13,15 @@ preview_urls = false
 [build]
 command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
 
-# Workers Logs, inside the free plan's daily log allowance.
+# Workers Logs, inside the free plan's daily log allowance, but no
+# invocation logs: they keep each request's headers, the caller's IP
+# address (cf-connecting-ip) included, which the threat model promises we
+# never store (TEL-T6; the same choice as the sponsor and www Workers).
 [observability]
 enabled = true
+
+  [observability.logs]
+  invocation_logs = false
 
 # Analytics Engine: 100,000 data points a day free. The dataset is created
 # on the first write.

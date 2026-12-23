@@ -53,7 +53,8 @@ are refused, so nothing unexpected is ever stored.
   `jimhillr-evals` (UAT, evals and smoke tests; eval engine phase 3), so
   test traffic never counts as fans. Browsers in tests only need the user
   agent, since `navigator.sendBeacon` can't add a header.
-- The IP address is used only as the rate-limit key. It is never stored.
+- The IP address is used only as the rate-limit key. It is never stored:
+  Workers Logs' invocation logs, which would keep it, are off.
 - Notes, error messages and CLI errors have anything that looks like an
   email address or a phone number replaced with `[email]` or `[number]`,
   and are cut to 200 (notes) or 500 characters.
