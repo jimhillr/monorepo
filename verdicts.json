@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-23T18:28:40.465490304Z",
+  "generated_at": "2026-12-23T18:35:59.735056967Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
     "percent": 9.8,
-    "musts_percent": 23.8,
+    "musts_percent": 23.6,
     "judged_percent": 11.0,
     "warn_below": 80.0,
     "warning": true
@@ -25,10 +25,10 @@
     },
     {
       "project": "auth_sdk",
-      "musts": 5,
+      "musts": 6,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 8,
+        "requirements": 9,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
@@ -102,6 +102,15 @@
         {
           "requirement": "AUTH-008",
           "title": "The admin and testers see the app as a persona, on their own account only",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AUTH-009",
+          "title": "Anyone can delete their account from any app, and change their mind for 90 days",
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
