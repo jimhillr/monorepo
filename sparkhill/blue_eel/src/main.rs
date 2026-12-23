@@ -56,7 +56,7 @@ use dioxus::prelude::*;
 use experts::Experts;
 use experts::routes::{
     ContactSheets, Feedback, Flags, Lettering, PracticeLab, Questions, SetupLinks, SharedLearners,
-    Tracings,
+    StartHere, Tracings,
 };
 use pages::{
     capital::Capital, congratulations::Congratulations, data::Data, grown_ups::GrownUps,
@@ -112,7 +112,9 @@ mod routes {
         #[route("/flags")]
         Flags {},
         /// An expert's views (sparkhill decision 0007 item 2,
-        /// `experts/routes.rs`).
+        /// `experts/routes.rs`). Start here is a new expert's first.
+        #[route("/start-here")]
+        StartHere {},
         #[route("/questions")]
         Questions {},
         #[route("/shared-learners")]
@@ -186,6 +188,7 @@ impl Route {
             self,
             Route::Experts {}
                 | Route::Flags {}
+                | Route::StartHere {}
                 | Route::Questions {}
                 | Route::SharedLearners {}
                 | Route::Tracings {}

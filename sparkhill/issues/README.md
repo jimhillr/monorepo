@@ -96,9 +96,11 @@ changes the API Worker):
    unblocks (SPRK-024; done 2026-12-22).
 2. Notes on the practice: a note from any practice page opened from the
    Practice lab, with the modes attached (SPRK-025; done 2026-12-23).
-3. [What's new](blue-eel-expert-whats-new.md) and
-   [Start here](blue-eel-expert-start-here.md): counts of new questions,
-   answers and notes, and one page that walks a new expert through it.
+3. **Start here**, one page that walks a new expert through it (SPRK-026;
+   done 2026-12-23), then [What's new](blue-eel-expert-whats-new.md):
+   counts of new questions, answers and notes. Beside them,
+   [uploaded tracings reach the scorecard](blue-eel-uploaded-tracings-reach-the-scorecard.md),
+   which doesn't count them today.
 4. [Outcomes reach the work](blue-eel-expert-outcomes-reach-the-work.md):
    counts to pane and evals, and agents read notes, answers and
    outcomes through the shared agent read API with a 1-hour grant the

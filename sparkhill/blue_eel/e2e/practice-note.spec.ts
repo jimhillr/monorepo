@@ -86,7 +86,7 @@ test('an expert leaves a note on the practice, with its setup and never a typed 
 
   await connect(page, tenant!, worker!, 'ana', ORIGIN);
   await signIn(page);
-  await expect(page).toHaveURL(/\/questions$/);
+  await expect(page).toHaveURL(/\/start-here$/);
   const noteButton = page.getByRole('button', { name: 'Note on this practice' });
 
   // Practice not opened from the lab has no button.

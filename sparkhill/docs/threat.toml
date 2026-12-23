@@ -128,6 +128,12 @@ access = "auth0"
 data = "personal"
 notes = "Questions for the experts (src/questions.rs, expert feedback phase 1): the admin and appointed experts only (tune), everyone else gets a 403 before anything is read. The questions are compiled in from docs/expert-questions.toml, so the live app can't add or change one. GET lists every question with its answers, replies and outcome, each with its author's display name, never an account ID, and never the to-do a question unblocks; POST answers an open question (one of its choices, at most 1,000 characters), replies, or (the admin only, appoint) closes a question with an outcome or reopens it. Each write goes through product_db (no raw SQL, the daily row budget) and is logged in the feedback's append-only history with the author's Auth0 subject."
 [[surface.endpoint]]
+path = "/api/start"
+methods = ["GET", "OPTIONS"]
+access = "auth0"
+data = "personal"
+notes = "How far an expert has got with Start here (src/start.rs, expert feedback phase 3): the admin and appointed experts only (tune), everyone else gets a 403 before anything is read. Read-only and takes no input: it answers counts of the caller's own answers to open questions, notes at the newest lettering version and uploaded tracings, found by the Auth0 subject in the checked token, so nobody can ask for another expert's. No words, letters, names or IDs are in the answer."
+[[surface.endpoint]]
 path = "/api/tracings"
 methods = ["GET", "POST"]
 access = "auth0"

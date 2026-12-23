@@ -78,6 +78,9 @@ pub struct Account {
     /// Roles picked on the welcome page on this page load whose first run
     /// isn't done yet. Never sent anywhere.
     pub starting: Vec<Role>,
+    /// Whether an expert's left bar has Start here: until they hide it on
+    /// this device (`experts/start.rs`). Never sent anywhere.
+    pub start_here: bool,
     pub token: Token,
 }
 
@@ -119,6 +122,7 @@ impl Account {
                     roles: wire.roles.iter().filter_map(|r| Role::parse(r)).collect(),
                     waiting: wire.waiting,
                     starting: Vec::new(),
+                    start_here: true,
                     token: Token(token),
                 })
             }
@@ -178,6 +182,7 @@ pub(crate) mod tests {
             roles: roles.to_vec(),
             waiting: Waiting::default(),
             starting: Vec::new(),
+            start_here: true,
             token: Token("t".into()),
         }
     }
@@ -224,7 +229,11 @@ pub(crate) mod tests {
 
     #[test]
     fn each_role_lands_on_its_home() {
-        assert_eq!(holding(&[Role::Expert]).home(None), Route::Questions {});
+        let mut expert = holding(&[Role::Expert]);
+        assert_eq!(expert.home(None), Route::StartHere {});
+        // Hidden, the questions are first.
+        expert.start_here = false;
+        assert_eq!(expert.home(None), Route::Questions {});
         assert_eq!(holding(&[Role::Guardian]).home(None), Route::MyLearners {});
         let mut picked = holding(&[]);
         picked.starting.push(Role::Guardian);

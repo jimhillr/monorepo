@@ -107,6 +107,11 @@ test('no serious accessibility problem on the experts\' views @req:SPRK-007 @eva
   await expectAccessible(page, 'expert sign-in');
 
   await page.goto('/');
+  await signInAsExpert(page);
+  await expect(page.getByRole('region', { name: 'Answer the open questions' })).toContainText('To do');
+  await expectAccessible(page, 'Start here');
+
+  await page.goto('/');
   await signInAsExpert(page, { admin: true });
   for (const [view, heading] of [
     [/^Experts/, 'People and access'] as [RegExp, string],

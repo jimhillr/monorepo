@@ -126,7 +126,7 @@ fn the_agreement_comes_with_one_button() {
     assert!(html.contains("<strong>Approved</strong>"));
     assert!(html.contains("As one of Blue Eel's domain experts, you agree that:"));
     assert!(html.contains(">I agree</button>"));
-    assert!(html.contains("Then Questions opens: what Blue Eel asks its experts."));
+    assert!(html.contains("Then Start here opens: the three things that help Blue Eel most."));
     assert_eq!(html.matches("<h1").count(), 1);
 }
 

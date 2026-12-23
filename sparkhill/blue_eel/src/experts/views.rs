@@ -21,12 +21,15 @@ use crate::experts::letters::LettersPage;
 use crate::experts::questions::{QuestionsView, use_questions};
 use crate::experts::setup::SetupPage;
 use crate::experts::sheets::SheetsPage;
+use crate::experts::start::StartPage;
 use crate::experts::tracings::TracingsView;
 
 /// The experts' pages, one per left-bar view, and the admin's Experts
 /// page.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
+    /// The three things a new expert does first (expert feedback phase 3).
+    Start,
     /// What Blue Eel asks its experts (expert feedback phase 1).
     Questions,
     /// Who may use the pages: the admin only (`appoint`).
@@ -49,9 +52,10 @@ pub enum Page {
 
 impl Page {
     #[cfg(test)]
-    pub const ALL: [Page; 10] = [
+    pub const ALL: [Page; 11] = [
         Page::Experts,
         Page::Flags,
+        Page::Start,
         Page::Questions,
         Page::Learners,
         Page::Tracings,
@@ -69,6 +73,7 @@ impl Page {
         match self {
             Page::Experts => View::Experts,
             Page::Flags => View::Flags,
+            Page::Start => View::StartHere,
             Page::Questions => View::Questions,
             Page::Learners => View::SharedLearners,
             Page::Tracings => View::Tracings,
@@ -86,6 +91,7 @@ impl Page {
         match self {
             Page::Experts => page_head::EXPERTS,
             Page::Flags => page_head::FLAGS,
+            Page::Start => page_head::START_HERE,
             Page::Questions => page_head::QUESTIONS,
             Page::Learners => page_head::SHARED_LEARNERS,
             Page::Tracings => page_head::TRACINGS,
@@ -104,6 +110,7 @@ impl Page {
         match self {
             Page::Experts => Route::Experts {},
             Page::Flags => Route::Flags {},
+            Page::Start => Route::StartHere {},
             Page::Questions => Route::Questions {},
             Page::Learners => Route::SharedLearners {},
             Page::Tracings => Route::Tracings {},
@@ -121,6 +128,7 @@ impl Page {
         match self {
             Page::Experts => "Experts",
             Page::Flags => "Flags",
+            Page::Start => "Start here",
             Page::Questions => "Questions",
             Page::Learners => "Learners shared with me",
             Page::Tracings => "Tracings",
@@ -148,6 +156,9 @@ impl Page {
             }
             Page::Tracings => {
                 "Where Blue Eel's domain experts upload tracings for the tracing check's scorecard."
+            }
+            Page::Start => {
+                "Where one of Blue Eel's domain experts starts: the three things that help Blue Eel most."
             }
             Page::Questions => "What Blue Eel asks its domain experts, and their answers.",
             Page::Feedback => "Every note Blue Eel's domain experts left on every letter.",
@@ -253,6 +264,7 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
                 WaitingNotice { waiting }
             }
             match page {
+                Page::Start => rsx! { StartPage { token: token.0.clone(), admin } },
                 Page::Questions => rsx! { WithQuestions { token: token.0.clone(), name, QuestionsView {} } },
                 Page::Letters => rsx! { WithNotes { token: token.0.clone(), name, LettersPage { letters } } },
                 Page::Feedback => rsx! { WithNotes { token: token.0.clone(), name, NotesPage {} } },
@@ -406,6 +418,7 @@ mod tests {
         contains(Page::Setup, "<h1>Setup links</h1>");
         contains(Page::Lab, "Practice lab");
         contains(Page::Feedback, "<h1>Feedback</h1>");
+        contains(Page::Start, "<h1>Start here</h1>");
         contains(Page::Questions, "<h1>Questions</h1>");
         contains(Page::Tracings, ">Tracings</h1>");
         // Named as the left bar names the view, while it loads too.

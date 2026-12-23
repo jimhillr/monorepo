@@ -576,6 +576,53 @@
   border-top: var(--ds-border-width) solid var(--ds-color-border);
 }
 
+/* Start here (expert feedback phase 3): the three steps, each a card like
+   a question. */
+.start-steps {
+  list-style: none;
+  padding: 0;
+  margin: var(--ds-space-4) 0;
+  counter-reset: step;
+}
+
+.start-step {
+  counter-increment: step;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  margin-bottom: var(--ds-space-4);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface);
+}
+
+.start-step h2 {
+  margin: 0 0 var(--ds-space-2);
+  font-size: var(--ds-text-lg);
+}
+
+.start-step h2::before {
+  content: counter(step) ". ";
+}
+
+.start-step section > p {
+  margin: 0 0 var(--ds-space-2);
+}
+
+.start-done {
+  border-color: var(--ds-color-accent);
+  font-weight: 600;
+}
+
+.start-open {
+  margin-right: var(--ds-space-4);
+}
+
+.start-hide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2) var(--ds-space-3);
+}
+
 /* The Learners page (sparkhill decision 0006 item 5). */
 .learners-quiet {
   color: var(--ds-color-text-muted);

@@ -8,7 +8,7 @@ import { AUDIENCE, connect, signIn } from './worker-sign-in';
 /**
  * Questions for the experts (expert feedback phase 1, SPRK-024), against
  * the real API Worker as journey-expert.spec.ts runs it. An appointed
- * expert lands on Questions, opens a practice question in the Practice lab
+ * expert opens Questions from Start here, opens a practice question in the Practice lab
  * set up for it, comes back and answers it with a choice and a note. The
  * admin sees the answer and closes the question with an outcome, and the
  * expert finds it under Answered, with no answer form.
@@ -69,6 +69,8 @@ test('an expert answers a question and the admin closes it with an outcome @req:
   await connect(page, tenant!, worker!, 'ana', ORIGIN);
   await signIn(page);
   await expect(page.locator('.actor-role')).toHaveText('Expert');
+  await expect(page).toHaveURL(/\/start-here$/);
+  await page.getByRole('button', { name: 'Open the questions' }).click();
   await expect(page).toHaveURL(/\/questions$/);
   await expect(page.getByRole('heading', { name: 'Questions', level: 1 })).toBeVisible();
 
@@ -102,6 +104,7 @@ test('an expert answers a question and the admin closes it with an outcome @req:
   // The expert's next look: under Answered, with the outcome and no form.
   await page.reload();
   await signIn(page);
+  await goToView(page, /Questions/);
   await expect(page).toHaveURL(/\/questions$/);
   const answered = page.getByRole('region', { name: 'Answered' });
   await expect(answered).toContainText('Marking while drawing stays off by default.');

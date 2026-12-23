@@ -2,7 +2,7 @@
 # ../issues/README.md#expert-feedback). The API Worker compiles this file
 # in (blue_eel_manage_worker/src/questions/bank.rs), so a new question is a
 # reviewed change and nobody types questions into the live app. Experts
-# answer under Questions, first in their left bar; the admin closes a
+# answer under Questions, in their left bar; the admin closes a
 # question with a short outcome.
 #
 # Each [[question]]:

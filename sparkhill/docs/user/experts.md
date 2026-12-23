@@ -18,11 +18,12 @@ and Blue Eel stays free, with no account.
    asks for your password every time, so a shared computer never signs
    you in by itself.
 3. You come back to the page you signed in from; from **Sign in** in the
-   left bar you land on **Questions** (the admin lands on **Experts**). The header's chip names you under **Expert** (or
-   **Admin**), with the email you signed in with, and the left bar lists your views: **Questions**, **Learners shared with
+   left bar you land on **Start here** (or **Questions**, once you hide
+   Start here; the admin lands on **Experts**). The header's chip names you under **Expert** (or
+   **Admin**), with the email you signed in with, and the left bar lists your views: **Start here**, **Questions**, **Learners shared with
    me**, **Tracings**, **Feedback**, **Letters**, **Contact sheets**,
-   **Setup links** and **Practice lab**; the admin also gets **Experts**
-   above them. On a phone the left bar is behind the menu button at the
+   **Setup links** and **Practice lab**; the admin gets **Experts** and
+   **Flags** above them in place of **Start here**. On a phone the left bar is behind the menu button at the
    top left. Each view has its own address, so Back works and you can
    bookmark one. Your sign-in lasts until you reload the page or sign
    out; after a reload Blue Eel says you were signed out, with a **Sign
@@ -48,7 +49,7 @@ expert** on the welcome page. **Ask to join** opens:
    wrote. Each time you sign in, Blue Eel opens this page and says where
    your request stands. A request nobody answers ends after 30 days.
 3. If Jim approves it, your next sign-in opens **Welcome, expert** and
-   **The expert agreement**. Select **I agree** to open **Questions**; no
+   **The expert agreement**. Select **I agree** to open **Start here**; no
    learner's practice reaches you before you agree, and Blue Eel keeps
    the day you agreed. Experts appointed before this page existed see
    the agreement once at their next sign-in too.
@@ -58,6 +59,40 @@ expert** on the welcome page. **Ask to join** opens:
 Blue Eel keeps your note only while your request waits: it is deleted
 as soon as Jim answers, and a request or a **Not this time** older than
 30 days is deleted too.
+
+## Start here: the three things Blue Eel needs from you
+
+**Start here**, first in the left bar, lists the three things that help
+Blue Eel most. Do them in any order, a little at a time:
+
+1. **Answer the open questions**: **Open the questions** opens
+   [Questions](#how-to-answer-blue-eels-questions).
+2. **Look over the letters**: **Open the letters** opens
+   [Letters](#how-to-review-the-letters) at the newest version. Go
+   through all 52 and leave a note on each one that is wrong.
+3. **Save and upload labeled tracings**, about 10 a letter: **Open the
+   Practice lab** opens the lab ready to save them, and **Upload
+   tracings** opens
+   [Tracings](#how-to-upload-labeled-tracings) for the files.
+
+Each step says how far you have got, on whichever device you sign in:
+
+| Step | To do | Started | Done |
+| --- | --- | --- | --- |
+| Questions | You've answered none | You've answered some | You've answered every open one |
+| Letters | No note on the newest version | | You've left a note on the newest version |
+| Tracings | You've uploaded none | Some letters have fewer than 10 of yours | All 52 letters have 10 or more of yours |
+
+Blue Eel can't tell that you looked at a letter and found nothing wrong,
+so **Done** beside the letters only means you left a note: carry on until
+you have seen them all. A new question puts the first step back to
+**Started**, and a new lettering version puts the second back to **To
+do**. Only you see your counts.
+
+**Hide Start here**, at the foot of the page, takes it out of the left
+bar on this device, and Blue Eel then opens on **Questions**. To bring it
+back, open <https://blue-eel.jimhillr.com/start-here> and select **Keep
+Start here in the left bar**.
 
 ## How to review the letters
 
@@ -139,7 +174,7 @@ the same replies and states as a note on a letter.
 
 Blue Eel asks its experts what it needs to know before it changes
 something: whether a kind of feedback helps a young learner, whether the
-letters are right, which look to keep. Open **Questions**, first in the
+letters are right, which look to keep. Open **Questions** in the
 left bar.
 
 1. Each open question says what Blue Eel is asking and the day it was
@@ -168,11 +203,15 @@ reviewed before it reaches you.
 
 ## How to upload labeled tracings
 
-Your labeled tracings show how often each of Blue Eel's checks agrees
-with you, letter by letter (the tracing scorecard).
+Your labeled tracings will show how often each of Blue Eel's checks agrees
+with you, letter by letter. About 10 of each letter is enough: some
+drawn well, and some with a mistake on purpose (a stroke backwards,
+strokes in the wrong order, too small, too big, off the lines, or a
+different shape).
 
-1. In the **Practice lab**, pick **compare** under Check and press
-   **Save and try it**, then trace, pick a label (**Right**, or what is wrong) and press **Save this tracing**.
+1. On **Start here**, select **Open the Practice lab**, which opens the
+   lab with **compare** picked under Check (or pick it there yourself).
+   Press **Save and try it**, then trace, pick a label (**Right**, or what is wrong) and press **Save this tracing**.
    Each press saves one small file on your device.
 2. Open **Tracings** in the left bar, then select **Choose tracing files**,
    and pick up to 20 of those files at once.
@@ -184,7 +223,8 @@ with you, letter by letter (the tracing scorecard).
 Upload only adults' tracings, with no names: your own, or another
 adult's who agreed. Never upload a child's tracing. The list shows every
 uploaded tracing with its letters, label and version. Tracings stay in
-the app and are never copied anywhere else.
+the app and are never copied anywhere else. Blue Eel's published
+scorecard doesn't count them yet.
 Others see the tracings you upload, but not that they are yours.
 
 ## How to see a whole version at once

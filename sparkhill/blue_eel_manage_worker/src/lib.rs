@@ -35,6 +35,7 @@ pub mod questions;
 pub mod retention;
 pub mod schools;
 pub mod sessions;
+pub mod start;
 pub mod status;
 pub mod tracings;
 

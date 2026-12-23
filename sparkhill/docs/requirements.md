@@ -12,8 +12,9 @@ with the live app at <https://blue.eel.education>. SPRK-019 to SPRK-023
 cover the **Spark Hill website** (`website`, deployed by `cloudflare` to
 <https://sparkhill.jimhillr.com>), the public page for Spark Hill's reading
 tutoring. An agent drafted those on 2026-12-22 from the site, its README
-and its e2e tests. SPRK-024 and SPRK-025 are Blue
-Eel again: its questions for the experts, and their notes on the practice.
+and its e2e tests. SPRK-024 to SPRK-026 are Blue
+Eel again: its questions for the experts, their notes on the practice, and
+the page a new expert starts on.
 
 
 Drafted by an agent on 2026-11-27 from the web app's README, the "Blue Eel
@@ -355,7 +356,7 @@ load it since 2026-11-27; the gaps that turned up are in
 - Accept: the questions are written in the repo
   (`docs/expert-questions.toml`), each tied to the to-do it unblocks, and
   compiled into the API Worker, so the live app can't add one. Signed in,
-  an expert or the admin finds **Questions** first in the experts' left
+  an expert or the admin finds **Questions** in the experts' left
   bar: each open question opens what it is about (the Practice lab set up
   with its choices, or Letters at its version) and takes an answer, a
   choice it offers and at most 1,000 characters, which everyone on the
@@ -383,3 +384,20 @@ load it since 2026-11-27; the gaps that turned up are in
   Practice notes are on **Feedback**, which filters by letters and
   practice, with the same replies, states and append-only history as a
   letter note.
+
+## SPRK-026: A new expert sees what Blue Eel needs from them, and how far they have got
+
+- Priority: should
+- Why: the experts' pages are eight views, and nothing told a new expert
+  where to begin or which three things the waiting to-dos need from them
+  (expert feedback phase 3,
+  [issues/README.md](../issues/README.md#expert-feedback)).
+- Accept: after **I agree**, and at each sign-in until they hide it, an
+  expert opens on **Start here**, first in their left bar. It has three
+  steps: answer the open questions, look over the letters at the newest
+  version and leave notes, and save and upload labeled tracings, about 10
+  a letter. Each says **To do**, **Started** or **Done** with a count of
+  what this expert sent, the same on every device, and opens the view it
+  is about. An expert sees only their own counts, and nobody but an
+  expert or the admin gets any. Hiding it is kept on the device, with
+  nothing about who hid it, and its address still opens it.

@@ -23,11 +23,11 @@ const PAGES = [
   { path: '/help', what: 'Help\'s search field and links' },
 ];
 
-/** The controls that show and are under 44 px tall. */
-async function smallControls(page: Page): Promise<string[]> {
-  return page.evaluate((min) => {
+/** The controls inside `within` that show and are under 44 px tall. */
+async function smallControls(page: Page, within = '.shell'): Promise<string[]> {
+  return page.evaluate(({ min, within }) => {
     const controls = document.querySelectorAll<HTMLElement>(
-      '.shell button, .shell select, .shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .shell .text-link',
+      ['button', 'select', 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])', '.text-link'].map((control) => `${within} ${control}`).join(', '),
     );
     return Array.from(controls)
       .map((el) => ({ el, box: el.getBoundingClientRect() }))
@@ -36,7 +36,7 @@ async function smallControls(page: Page): Promise<string[]> {
       .filter(({ box }) => box.width > 0 && box.height > 0 && box.bottom > 0)
       .filter(({ box }) => box.height < min - 0.5)
       .map(({ el, box }) => `${el.tagName} "${(el.textContent || el.getAttribute('aria-label') || '').trim()}" ${box.height.toFixed(1)} px`);
-  }, MIN_TARGET);
+  }, { min: MIN_TARGET, within });
 }
 
 for (const screen of [
@@ -52,6 +52,15 @@ for (const screen of [
       expect(await smallControls(page), 'controls under 44 px tall').toEqual([]);
     });
   }
+
+  test(`Start here's buttons are big enough to tap on a ${screen.name} @req:SPRK-007`, async ({ page }) => {
+    await page.setViewportSize({ width: screen.width, height: screen.height });
+    await page.goto('/');
+    await signInAsExpert(page);
+    await expect(page.getByRole('button', { name: 'Hide Start here' })).toBeVisible();
+    // Its own controls: the header's Menu in the experts' look is 44 px only on a touch screen.
+    expect(await smallControls(page, 'main'), 'controls under 44 px tall').toEqual([]);
+  });
 
   test(`an expert's note on the practice is big enough to tap on a ${screen.name} @req:SPRK-007`, async ({ page }) => {
     await page.setViewportSize({ width: screen.width, height: screen.height });

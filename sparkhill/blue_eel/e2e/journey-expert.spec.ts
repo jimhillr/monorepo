@@ -11,7 +11,7 @@ import { AUDIENCE, connect, signIn } from './worker-sign-in';
  * expert, and asks to join with a note; the page says Waiting. The admin
  * signs in to their home, Experts, reads the note beside the request and
  * approves it. The expert's next sign-in shows the expert agreement
- * first, then Questions. Someone the admin declines sees
+ * first, then Start here. Someone the admin declines sees
  * Not this time at their next sign-in.
  */
 
@@ -91,11 +91,10 @@ test('a reading specialist asks to join, the admin approves, and the agreement c
   await expect(page.getByRole('heading', { name: 'Welcome, expert' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'The expert agreement' })).toContainText('You are 18 or over.');
   await page.getByRole('button', { name: 'I agree' }).click();
-  await expect(page).toHaveURL(/\/questions$/);
-  await expect(page.getByRole('heading', { name: 'Questions', level: 1 })).toBeVisible();
-  // Wait for the questions to load, so the page's call to the Worker ends before the test does.
-  await expect(page.getByText('Loading the questions…')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: /open questions?$/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/start-here$/);
+  await expect(page.getByRole('heading', { name: 'Start here', level: 1 })).toBeVisible();
+  // Wait for the counts to load, so the page's call to the Worker ends before the test does.
+  await expect(page.getByRole('region', { name: 'Answer the open questions' })).toContainText('To do');
   // The Worker keeps when they agreed, and the note went once Jim answered.
   expect(worker!.query("SELECT note, agreed_at IS NOT NULL AS agreed FROM blue_eel_expert_asks WHERE sub = 'test|reader'")).toEqual([
     { note: null, agreed: 1 },

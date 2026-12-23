@@ -87,6 +87,7 @@ mod tests {
             "blueeel.technique",
             "blueeel.sequence",
             "blueeel.role",
+            "blueeel.start-here",
             "blueeel.learner_session",
             "blueeel.progress.letter.@ada-id",
         ] {

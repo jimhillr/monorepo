@@ -50,10 +50,19 @@ export async function mockExpert(page: Page, { admin = false } = {}): Promise<vo
           ? FLAGS_PAGE
         : path === '/api/questions'
           ? { questions: [], may_close: admin }
+        : path === '/api/start'
+          ? START
           : {};
     await route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   });
 }
+
+/** A new expert's Start here, with nothing sent yet. */
+const START = {
+  questions: { open: 3, answered: 0 },
+  letters: { version: 'v2', notes: 0 },
+  tracings: { uploaded: 0, letters_done: 0, letters: 52 },
+};
 
 /** The admin's Flags page as the Worker answers it: Blue Eel's one flag, off for everyone. */
 const FLAGS_PAGE = {

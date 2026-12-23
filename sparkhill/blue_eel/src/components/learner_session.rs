@@ -12,6 +12,7 @@
 //! 10).
 
 use crate::account::{self, Account};
+use crate::experts::start;
 use crate::learner_session::{self as session, Answer, Boot, Next, Phase};
 use design_system_icons::svg;
 use dioxus::document::eval;
@@ -142,7 +143,15 @@ async fn start_up(
                     .unwrap_or_default(),
             );
             match Account::from_answer(answer.status, &answer.body, token.clone()) {
-                Ok(signed_in) => {
+                Ok(mut signed_in) => {
+                    if signed_in.holds(account::Role::Expert) {
+                        signed_in.start_here = start::shown(
+                            &eval(&start::load_js())
+                                .join::<String>()
+                                .await
+                                .unwrap_or_default(),
+                        );
+                    }
                     let home = signed_in.home((state.role)().as_deref());
                     if let Some(mut experts) = experts {
                         experts

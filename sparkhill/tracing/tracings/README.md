@@ -10,8 +10,8 @@ section 5 says why ([plan](../../docs/plans/2026-12-tracing-accuracy.md)).
 Only adults' tracings, with no names: the experts' own and other adults'
 who agreed to it (Jim, 2026-12-06: "Adults only, no names", the plan's
 question 2). No child's tracing is added. The app
-never uploads a tracing; this folder only grows when someone hands files
-over on purpose.
+never sends a tracing by itself: an expert uploads the ones they choose,
+and those stay in Blue Eel's database.
 
 ## How they get here
 
@@ -24,10 +24,14 @@ over on purpose.
    field ([user guide](../../docs/user/experts.md#how-to-upload-labeled-tracings)).
    Uploaded tracings stay in Blue Eel's database and are not copied here
    (Jim, 2026-12-15: "I don't think we need the tracing data in the
-   repo"). For this folder, the expert gives the files to Jim, who
-   hands them to an agent in the project (the runbook is
-   [label-blue-eel-tracings](../../../standards/docs/runbooks/label-blue-eel-tracings.md)).
-3. The agent checks each file holds no name and joins them into one new
+   repo"). So the
+   scorecard doesn't count them yet; the to-do is
+   [uploaded tracings reach the scorecard](../../issues/blue-eel-uploaded-tracings-reach-the-scorecard.md),
+   and the runbook for the experts' hour is
+   [label-blue-eel-tracings](../../../standards/docs/runbooks/label-blue-eel-tracings.md).
+   This folder only grows when someone hands files to an agent in the
+   project on purpose.
+3. For files handed over that way, the agent checks each file holds no name and joins them into one new
    file here, `<yyyy-mm-dd>-<expert's initials or "batch">.jsonl`, one
    tracing per line, then rewrites the scorecard
    (`UPDATE_TRACING_SCORECARD=1 cargo test tracing_scorecard`).

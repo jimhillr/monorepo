@@ -219,7 +219,9 @@ page shows the same list, from `../docs/privacy/school-notice.toml`.
 `src/experts.rs` and `src/experts/` are the experts' and the admin's
 pages (standards decision 0044, `auth_sdk` decision 0006, sparkhill
 decision 0007 item 2), each a left-bar view at its own address
-(`src/experts/routes.rs`): Questions (`/questions`, `src/experts/questions.rs`,
+(`src/experts/routes.rs`): Start here (`/start-here`, `src/experts/start.rs`,
+where an expert lands until they hide it: three steps, each with a count
+from `GET /api/start`; hidden is one word on the device), Questions (`/questions`, `src/experts/questions.rs`,
 what Blue Eel asks its experts, from `../docs/expert-questions.toml`),
 Learners shared with me (`/shared-learners`),
 Tracings, Feedback, Letters (`/lettering`), Contact sheets, Setup links,

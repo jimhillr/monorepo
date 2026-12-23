@@ -28,6 +28,7 @@ pub mod routes;
 pub(crate) mod setup;
 mod sheets;
 mod split;
+pub(crate) mod start;
 mod tracings;
 mod views;
 
@@ -44,6 +45,15 @@ use views::Page;
 /// on this page, on the design system's tokens (DS-001).
 const EXPERTS_CSS: &str = "/assets/experts.css";
 
+/// The Practice lab set up for something, not saved until the expert
+/// saves it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LabSeed {
+    pub setup: Setup,
+    /// What the lab says about it.
+    pub words: &'static str,
+}
+
 /// Where the experts' sign-in stands, shared by the boot that finishes a
 /// sign-in and the page.
 #[derive(Clone, Copy)]
@@ -56,9 +66,9 @@ pub struct ExpertState {
     /// The modes the Practice lab sends to Setup links, to start the link
     /// from (decision 0007 item 3).
     pub setup_seed: Signal<Option<Setup>>,
-    /// The modes a question asks to try, for the Practice lab to start
-    /// from (expert feedback phase 1).
-    pub lab_seed: Signal<Option<Setup>>,
+    /// The modes a question or Start here asks to try, for the Practice
+    /// lab to start from (expert feedback phases 1 and 3).
+    pub lab_seed: Signal<Option<LabSeed>>,
     /// Whether the expert opened practice from the Practice lab on this
     /// page load, so the practice pages offer **Note on this practice**
     /// (expert feedback phase 2).

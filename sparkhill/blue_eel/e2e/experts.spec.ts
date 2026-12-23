@@ -32,20 +32,44 @@ async function viewNames(page: Page): Promise<string[]> {
   return names;
 }
 
-test('an expert gets their own views and starts on the questions Blue Eel asks them', async ({ page }) => {
+test('an expert gets their own views and starts on Start here', async ({ page }) => {
   await page.goto('/');
   await signInAsExpert(page);
-  await expect(page).toHaveURL(/\/questions$/);
+  await expect(page).toHaveURL(/\/start-here$/);
   // The chip names them by the email Auth0 verified: the one sign-in reads no ID token.
   await expect(page.locator('.actor-name')).toHaveText('ana@example.com');
-  expect(await viewNames(page)).toEqual([...EXPERT_VIEWS, 'Help', 'Privacy', 'Sign out']);
+  expect(await viewNames(page)).toEqual(['Start here', ...EXPERT_VIEWS, 'Help', 'Privacy', 'Sign out']);
 
   // Each view has its own address, so Back works.
   await goToView(page, /Contact sheets/);
   await expect(page).toHaveURL(/\/contact-sheets$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Contact sheets' })).toBeVisible();
   await page.goBack();
+  await expect(page).toHaveURL(/\/start-here$/);
+});
+
+test('an expert hides Start here and brings it back @req:SPRK-026 @eval:start-here-stays-until-hidden', async ({ page }) => {
+  await page.goto('/');
+  await signInAsExpert(page);
+  await expect(page).toHaveURL(/\/start-here$/);
+  await page.getByRole('button', { name: 'Hide Start here' }).click();
+  await expect(page.getByRole('status')).toContainText('Start here is hidden');
+  expect(await viewNames(page)).toEqual([...EXPERT_VIEWS, 'Help', 'Privacy', 'Sign out']);
+
+  // Hidden at the next sign-in on this device too: Questions comes first.
+  await page.goto('/');
+  await signInAsExpert(page);
   await expect(page).toHaveURL(/\/questions$/);
+  expect(await viewNames(page)).toEqual([...EXPERT_VIEWS, 'Help', 'Privacy', 'Sign out']);
+
+  // Its address still opens it, where it goes back in the left bar.
+  await page.evaluate(() => {
+    history.pushState(history.state, '', '/start-here');
+    window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+  });
+  await page.getByRole('button', { name: 'Keep Start here in the left bar' }).click();
+  await expect(page.getByRole('button', { name: 'Hide Start here' })).toBeVisible();
+  expect((await viewNames(page))[0]).toBe('Start here');
 });
 
 test('the admin gets Experts and Flags above every expert view', async ({ page }) => {

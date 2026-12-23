@@ -1311,3 +1311,30 @@ stages = ["ci"]
 kind = "playwright"
 grep = "@eval:practice-note-from-the-practice-page"
 description = "Against the real API Worker: an expert opens practice from the Practice lab, sees the setup the note sends, sends a note and an answer to a question; the database holds the setup and never the learner's name or the word typed; the admin finds the note under the Practice filter and marks it done."
+
+# SPRK-026: A new expert sees what Blue Eel needs from them, and how far they have got
+# (blue_eel/src/experts/start.rs and blue_eel_manage_worker/src/start.rs).
+
+[[eval]]
+id = "start-here-only-experts-and-the-admin"
+requirement = "SPRK-026"
+stages = ["ci"]
+kind = "cargo"
+filter = "experts_and_the_admin_see_how_far_they_got_and_nobody_else_does"
+description = "/api/start answers an expert and the admin with their own counts, and refuses anyone else with 403 before anything is read."
+
+[[eval]]
+id = "start-here-counts-what-they-sent"
+requirement = "SPRK-026"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:start-here-counts-what-they-sent"
+description = "Against the real API Worker: an expert lands on Start here with three steps to do; each step's button opens its view set up for it, and the page counts their answer, their note at the newest version and their tracings, never someone else's."
+
+[[eval]]
+id = "start-here-stays-until-hidden"
+requirement = "SPRK-026"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:start-here-stays-until-hidden"
+description = "Start here is first in an expert's left bar and where they land; hidden, it stays out of both at the next sign-in on this device, and its address still opens it and brings it back."

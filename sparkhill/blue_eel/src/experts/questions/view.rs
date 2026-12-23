@@ -8,8 +8,8 @@ use sparkhill_tracing::setup_link::Setup;
 use super::wire::{About, Action, Answer, MAX_TEXT, Question};
 use super::{Notice, Questions};
 use crate::Route;
-use crate::experts::ExpertState;
 use crate::experts::feedback::{SetupChips, date, version_label};
+use crate::experts::{ExpertState, LabSeed};
 
 /// Every question: the open ones to answer, then the answered ones with
 /// their outcomes.
@@ -137,7 +137,10 @@ fn QuestionItem(question: Question) -> Element {
                 match question.about {
                     About::Practice | About::Look => {
                         let mut seed = state.lab_seed;
-                        seed.set(Some(lab_setup(&question)));
+                        seed.set(Some(LabSeed {
+                            setup: lab_setup(&question),
+                            words: "Set up for the question. Save and try it to practise with it.",
+                        }));
                         navigator().push(Route::PracticeLab {});
                     }
                     About::Letters => {

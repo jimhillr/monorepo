@@ -90,15 +90,13 @@ pub fn LabPage() -> Element {
         );
         let who = settings::learner(&chosen);
         let mut loaded = saved_choices(&who).await;
-        // A question's Open button: its modes on top, not saved until the
-        // expert saves them.
+        // A question's or Start here's Open button: its modes on top, not
+        // saved until the expert saves them.
         if let Some(mut seed) = experts.map(|s| s.lab_seed)
             && let Some(asked) = seed.take()
         {
-            loaded = seeded(loaded, &asked);
-            saved_words.set(Some(
-                "Set up for the question. Save and try it to practise with it.",
-            ));
+            loaded = seeded(loaded, &asked.setup);
+            saved_words.set(Some(asked.words));
         }
         student.set(chosen.student.trim().to_string());
         learner.set(who);
