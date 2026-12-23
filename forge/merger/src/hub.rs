@@ -2,8 +2,7 @@
 //! its exact head commit, and whether Pull Request CI passed there. Pure,
 //! so `cargo test` checks it natively; `github_glue.rs` does the reads.
 
-use std::collections::BTreeMap;
-
+use ci_gate::checks::latest_runs;
 use ci_gate::policy::Policy;
 use serde_json::Value;
 
@@ -96,75 +95,11 @@ pub const REQUIRED_CHECK: &str = "CI result";
 /// its approval never counted. The CI gate (`forge/ci/gate`) reads the same.
 pub const FILE_PAGES: u32 = 30;
 
-/// Deduplication key for a check run: `(app.slug, name)` when `name` is
-/// present, or the run's array index when `name` is missing so unnamed
-/// entries never hide each other.
-#[derive(Eq, PartialEq, Ord, PartialOrd)]
-enum CheckKey<'a> {
-    Named(Option<&'a str>, &'a str),
-    Unnamed(usize),
-}
-
-/// Ordering key so only the latest run of each check counts (for example
-/// when `concurrency: cancel-in-progress: true` cancels an earlier run and
-/// a newer run succeeds).
-#[derive(Eq, PartialEq, Ord, PartialOrd)]
-struct RunOrder<'a> {
-    /// An unstarted pending run (`status != "completed"` and no `started_at`)
-    /// sorts after already-started runs so a queued re-run cannot be hidden
-    /// by an earlier completed run.
-    unstarted_pending: bool,
-    started_at: &'a str,
-    id: u64,
-    pending: bool,
-    completed_at: &'a str,
-    index: usize,
-}
-
-fn check_key(run: &Value, index: usize) -> CheckKey<'_> {
-    let app = run.get("app").and_then(|a| s(a, "slug"));
-    match s(run, "name") {
-        Some(name) => CheckKey::Named(app, name),
-        None => CheckKey::Unnamed(index),
-    }
-}
-
-fn run_order(run: &Value, index: usize) -> RunOrder<'_> {
-    let started_at = s(run, "started_at").unwrap_or("");
-    let completed_at = s(run, "completed_at").unwrap_or("");
-    let id = run.get("id").and_then(Value::as_u64).unwrap_or(0);
-    let pending = s(run, "status") != Some("completed");
-    RunOrder {
-        unstarted_pending: pending && started_at.is_empty(),
-        started_at,
-        id,
-        pending,
-        completed_at,
-        index,
-    }
-}
-
-/// Keep only the latest check run for each `(app.slug, name)` pair.
-fn latest_runs(list: &[Value]) -> Vec<&Value> {
-    let mut latest: BTreeMap<CheckKey<'_>, (RunOrder<'_>, &Value)> = BTreeMap::new();
-    for (index, run) in list.iter().enumerate() {
-        let key = check_key(run, index);
-        let order = run_order(run, index);
-        match latest.get_mut(&key) {
-            Some(entry) if entry.0 < order => *entry = (order, run),
-            Some(_) => {}
-            None => {
-                latest.insert(key, (order, run));
-            }
-        }
-    }
-    latest.into_values().map(|(_, run)| run).collect()
-}
-
 /// Every check's latest run on the head commit finished and passed (GitHub's
 /// `commits/:sha/check-runs`), and GitHub Actions' `REQUIRED_CHECK` is one
 /// of them. Earlier runs of the same check (for example a run cancelled by
-/// `concurrency: cancel-in-progress`) are ignored when a newer run exists.
+/// `concurrency: cancel-in-progress`) are ignored when a newer run exists
+/// ([`ci_gate::checks`]).
 ///
 /// # Errors
 ///
@@ -568,6 +503,56 @@ mod tests {
             "2026-12-02T09:59:00Z",
         );
         assert!(checks_green(&page(&[cancelled_ci, ci_ok()])).is_ok());
+    }
+
+    /// PR #1955's checks on Dec 23, 2026: opened and marked ready in one
+    /// second, so two CI runs overlapped and one was cancelled before it
+    /// read which projects to check. The other passed.
+    fn overlapping_runs() -> Vec<Value> {
+        let ended = |name: &str, conclusion: &str, started: &str, ended: &str| {
+            let mut r = run_at(name, "completed", Some(conclusion), started);
+            r["completed_at"] = json!(ended);
+            r
+        };
+        let (cut, start, end) = (
+            "2026-12-23T04:24:23Z",
+            "2026-12-23T04:25:00Z",
+            "2026-12-23T04:27:40Z",
+        );
+        vec![
+            ended("ci / plan", "cancelled", cut, cut),
+            ended("ci / ci (${{ matrix.project }})", "cancelled", cut, cut),
+            ended(REQUIRED_CHECK, "failure", cut, "2026-12-23T04:24:30Z"),
+            ended("ci / plan", "success", "2026-12-23T04:24:20Z", start),
+            ended("ci / ci (forge)", "success", start, end),
+            ended(REQUIRED_CHECK, "success", end, "2026-12-23T04:27:49Z"),
+        ]
+    }
+
+    #[test]
+    fn a_run_cancelled_by_its_overlapping_twin_does_not_block() {
+        assert_eq!(checks_green(&page(&overlapping_runs())), Ok(()));
+    }
+
+    #[test]
+    fn an_overlapping_run_that_did_not_pass_still_blocks() {
+        // The surviving run's project failed.
+        let mut failed = overlapping_runs();
+        failed[4]["conclusion"] = json!("failure");
+        assert!(checks_green(&page(&failed)).is_err());
+        // It hasn't finished.
+        let mut running = overlapping_runs();
+        running[4] = run_at(
+            "ci / ci (forge)",
+            "in_progress",
+            None,
+            "2026-12-23T04:25:00Z",
+        );
+        assert!(checks_green(&page(&running)).is_err());
+        // Only the cancelled run exists: CI never ran on this head.
+        assert!(checks_green(&page(&overlapping_runs()[..3])).is_err());
+        // Its projects passed but its CI result never came.
+        assert!(checks_green(&page(&overlapping_runs()[..5])).is_err());
     }
 
     #[test]

@@ -3,10 +3,10 @@
 //! Only the latest run of each `(app.slug, name)` check counts, so an earlier
 //! run cancelled by `concurrency: cancel-in-progress: true` is ignored once a
 //! newer run passes, while a queued or in-progress re-run is never hidden by
-//! an earlier green run. Matches `forge/merger/src/hub.rs`.
+//! an earlier green run. The merger reads checks the same way: both use
+//! [`ci_gate::checks`].
 
-use std::collections::BTreeMap;
-
+use ci_gate::checks::latest_runs;
 use serde_json::Value;
 
 /// Required Pull Request CI aggregator job (`.github/workflows/pull-request-ci.yml`).
@@ -17,65 +17,6 @@ pub const PR_SUMMARY_CHECK: &str = "PR summary";
 
 fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k).and_then(Value::as_str)
-}
-
-#[derive(Eq, PartialEq, Ord, PartialOrd)]
-enum CheckKey<'a> {
-    Named(Option<&'a str>, &'a str),
-    Unnamed(usize),
-}
-
-#[derive(Eq, PartialEq, Ord, PartialOrd)]
-struct RunOrder<'a> {
-    /// An unstarted pending run (`status != "completed"` and no `started_at`)
-    /// sorts after already-started runs so a queued re-run cannot be hidden by
-    /// an earlier completed run.
-    unstarted_pending: bool,
-    started_at: &'a str,
-    id: u64,
-    pending: bool,
-    completed_at: &'a str,
-    index: usize,
-}
-
-fn check_key(run: &Value, index: usize) -> CheckKey<'_> {
-    let app = run.get("app").and_then(|a| s(a, "slug"));
-    match s(run, "name") {
-        Some(name) => CheckKey::Named(app, name),
-        None => CheckKey::Unnamed(index),
-    }
-}
-
-fn run_order(run: &Value, index: usize) -> RunOrder<'_> {
-    let started_at = s(run, "started_at").unwrap_or("");
-    let completed_at = s(run, "completed_at").unwrap_or("");
-    let id = run.get("id").and_then(Value::as_u64).unwrap_or(0);
-    let pending = s(run, "status") != Some("completed");
-    RunOrder {
-        unstarted_pending: pending && started_at.is_empty(),
-        started_at,
-        id,
-        pending,
-        completed_at,
-        index,
-    }
-}
-
-/// Keep only the latest check run for each `(app.slug, name)` pair.
-pub fn latest_runs(list: &[Value]) -> Vec<&Value> {
-    let mut latest: BTreeMap<CheckKey<'_>, (RunOrder<'_>, &Value)> = BTreeMap::new();
-    for (index, run) in list.iter().enumerate() {
-        let key = check_key(run, index);
-        let order = run_order(run, index);
-        match latest.get_mut(&key) {
-            Some(entry) if entry.0 < order => *entry = (order, run),
-            Some(_) => {}
-            None => {
-                latest.insert(key, (order, run));
-            }
-        }
-    }
-    latest.into_values().map(|(_, run)| run).collect()
 }
 
 /// Verifies every deduplicated check run and commit status on the head commit
