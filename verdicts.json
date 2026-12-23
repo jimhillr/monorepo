@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T03:54:35.730766147Z",
+  "generated_at": "2026-12-23T04:46:13.970635532Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
@@ -201,7 +201,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-22 23:55:21.286120719 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-23 04:44:12.465321563 UTC"
           ]
         },
         {
@@ -210,7 +210,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-22 23:55:21.286120719 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-23 04:44:12.465321563 UTC"
           ]
         },
         {
@@ -219,7 +219,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-22 23:55:21.286120719 UTC"
+            "live-archive-index failed in cd at 2026-12-23 04:44:12.465321563 UTC"
           ]
         },
         {
@@ -238,7 +238,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "accuracy-section failed in cd at 2026-12-22 23:55:21.286120719 UTC"
+            "accuracy-section failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -259,7 +259,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "guide-links-the-standings failed in cd at 2026-12-22 23:55:21.286120719 UTC"
+            "guide-links-the-standings failed in cd at 2026-12-23 04:44:12.465321563 UTC"
           ]
         },
         {
@@ -1923,7 +1923,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-23 02:01:35.594406428 UTC"
+            "first-load-weight failed in cd at 2026-12-23 04:40:58.052267049 UTC"
           ]
         },
         {
@@ -1956,7 +1956,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "pages-prerendered failed in cd at 2026-12-23 02:01:35.594406428 UTC"
+            "pages-prerendered failed in cd at 2026-12-23 04:40:58.052267049 UTC"
           ]
         },
         {
