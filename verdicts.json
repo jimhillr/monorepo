@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-23T07:49:19.920924987Z",
+  "generated_at": "2026-12-23T08:02:38.483768161Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 10.9,
+    "percent": 11.0,
     "musts_percent": 27.9,
     "judged_percent": 11.9,
     "warn_below": 80.0,
@@ -116,8 +116,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 14,
-        "percent": 60.9,
+        "met": 15,
+        "percent": 65.2,
         "musts_met": 7,
         "musts_percent": 100.0,
         "warning": false
@@ -201,7 +201,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-23 06:43:29.916905848 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-23 08:00:58.179304152 UTC"
           ]
         },
         {
@@ -210,7 +210,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-23 06:43:29.916905848 UTC"
+            "live-watch-games-have-outlets failed in cd at 2026-12-23 08:00:58.179304152 UTC"
           ]
         },
         {
@@ -219,7 +219,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-23 06:43:29.916905848 UTC"
+            "live-archive-index failed in cd at 2026-12-23 08:00:58.179304152 UTC"
           ]
         },
         {
@@ -237,10 +237,7 @@
           "requirement": "BEAR-016",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "accuracy-section failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-017",
@@ -260,7 +257,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "standings-page-in-a-browser failed in cd at 2026-12-23 06:43:29.916905848 UTC"
+            "standings-page-in-a-browser failed in cd at 2026-12-23 08:00:58.179304152 UTC"
           ]
         },
         {
