@@ -1,6 +1,7 @@
-//! The guide and the schedule on the pretend device
+//! The guide, the schedule, the menu, the footer and How it works on the
+//! pretend device
 //! ([`design_system_pretend_device`](../../../design_system/pretend_device/README.md)):
-//! what they show for a guide, a clock and a live scoreboard, with no
+//! what they show for a guide, a clock, a live scoreboard and a record, with no
 //! browser (E2E-001, standards decision 0053). These replaced the browser
 //! tests that only read what the page renders; what needs a browser
 //! (layout, styles, axe, the CSP, fetching, `@smoke` and one journey per
@@ -11,6 +12,7 @@ use design_system_pretend_device::Screen;
 use dioxus::prelude::*;
 use serde_json::{Value, json};
 
+use crate::accuracy::{HowItWorks, HowItWorksProps, Report};
 use crate::data::{Goal, Rooting};
 use crate::feedback::Arm;
 use crate::live::{self, Feed};
@@ -787,4 +789,329 @@ fn finished_games_show_the_final_score_and_whether_it_was_good_or_bad() {
         upcoming,
         original["games"].as_array().map_or(0, Vec::len) - 2
     );
+}
+
+// ---- Why it matters (decision 0021, part 3) ----
+
+/// Each card's one row starts closed, counts its reasons the way a fan
+/// would say them and holds the disagree button. The chevron is computed
+/// style, so it stays a browser test (`why.spec.ts`).
+#[test]
+fn why_it_matters_is_one_closed_row_with_a_count_and_the_disagree_button() {
+    let html = guide(&sample(), Arm::A, BEFORE_THE_WEEK, None).html();
+    let list = one(&html, "picks");
+    let cards: Vec<&str> = by_class(list, "game")
+        .into_iter()
+        .filter(|c| c.starts_with("<li"))
+        .collect();
+    assert!(cards.len() > 2, "{} cards", cards.len());
+    for card in cards {
+        let details = one(card, "why-disclosure");
+        assert!(details.starts_with("<details"), "{details}");
+        assert!(!details.contains(" open"), "opened: {details}");
+        let at = details
+            .find("<summary")
+            .unwrap_or_else(|| panic!("no summary"));
+        let summary = text(element(details, at, "summary"));
+        let reasons = by_class(details, "why")
+            .first()
+            .map_or(0, |list| list.matches("<li").count());
+        assert_eq!(summary, format!("Why it matters ({reasons})"));
+        assert!(reasons > 0);
+        assert!(
+            text(one(details, "disagree-button")).contains("Disagree? Tell us why"),
+            "{}",
+            text(details)
+        );
+    }
+}
+
+// ---- The menu (BEAR-022, decision 0021) and the places it links ----
+
+/// Every `<a>` in some HTML: its words, `href` and `aria-current`.
+fn links(html: &str) -> Vec<(String, String, Option<String>)> {
+    let mut found = Vec::new();
+    let mut at = 0;
+    while let Some(i) = html[at..].find("<a ") {
+        let start = at + i;
+        let link = element(html, start, "a");
+        let open = &link[..link.find('>').unwrap_or(link.len())];
+        found.push((
+            text(link),
+            attr(open, "href").unwrap_or_default().to_string(),
+            attr(open, "aria-current").map(str::to_string),
+        ));
+        at = start + link.len();
+    }
+    found
+}
+
+#[component]
+fn MenuAt(place: Place, team: String) -> Element {
+    let view = use_signal(|| place);
+    let showing = use_signal(|| None);
+    rsx! {
+        crate::view::SiteNav { view, team: team.clone(), showing }
+    }
+}
+
+fn menu(place: Place, team: &str) -> Screen {
+    let props = MenuAtProps {
+        place,
+        team: team.to_string(),
+    };
+    Screen::new(MenuAt, props, &[])
+}
+
+/// The seven places in order, the one being read marked, and the static
+/// pages linked for the fan's team: the standings (BEAR-019), the team's
+/// game in the injury reports (BEAR-020) and its stats (BEAR-021).
+#[test]
+fn the_menu_links_every_place_and_the_static_pages_for_the_team() {
+    let screen = menu(Place::Schedule, "CHI");
+    screen.assert_role("navigation", "Site menu");
+    let all = links(&screen.html());
+    let words: Vec<&str> = all.iter().map(|(w, _, _)| w.as_str()).collect();
+    assert_eq!(
+        words,
+        [
+            "Picks",
+            "Schedule",
+            "Watch",
+            "Standings",
+            "Injuries",
+            "Stats",
+            "How it works"
+        ]
+    );
+    let current: Vec<&str> = all
+        .iter()
+        .filter(|(_, _, c)| c.as_deref() == Some("page"))
+        .map(|(w, _, _)| w.as_str())
+        .collect();
+    assert_eq!(current, ["Schedule"]);
+    let href = |place: &str| {
+        all.iter()
+            .find(|(w, _, _)| w == place)
+            .map(|(_, h, _)| h.as_str())
+            .unwrap_or_else(|| panic!("no {place}"))
+    };
+    assert_eq!(href("Standings"), "/standings");
+    assert_eq!(href("Injuries"), "/injuries#chi");
+    assert_eq!(href("Stats"), "/stats/CHI");
+    assert_eq!(href("How it works"), "/how-it-works");
+
+    let kc = links(&menu(Place::How, "KC").html());
+    assert!(kc.contains(&("Injuries".into(), "/injuries#kc".into(), None)));
+    assert!(kc.contains(&("Stats".into(), "/stats/KC".into(), None)));
+    assert!(kc.contains(&(
+        "How it works".into(),
+        "/how-it-works".into(),
+        Some("page".into())
+    )));
+}
+
+/// The standings, injury reports and stats are their own static pages, so
+/// none of them rides along with the guide's first paint (decision 0018).
+#[test]
+fn the_guide_carries_none_of_the_static_pages() {
+    let html = guide(&sample(), Arm::A, BEFORE_THE_WEEK, None).html();
+    for gone in ["playoff seeding", "Game status", "League leaders"] {
+        assert!(!html.contains(gone), "{gone}");
+    }
+}
+
+// ---- The footer and the Support note (revenue phase 2) ----
+
+#[component]
+fn PageEnd() -> Element {
+    rsx! {
+        design_system_dioxus::FundingBanner { support: crate::support(), runway: crate::RUNWAY }
+        crate::Footer {}
+    }
+}
+
+/// About goes to the jimhillr site; Privacy and Help to the guide Bear
+/// Down serves itself; nothing links the forge (Jim, 2026-12-05, PRV-002).
+#[test]
+fn the_footer_links_about_privacy_and_help_and_no_source() {
+    let screen = Screen::new(PageEnd, (), &[]);
+    screen.assert_role("navigation", "Bear Down");
+    let html = screen.html();
+    let footer = one(&html, "ds-site-footer");
+    let nav = &footer[footer.find("<nav").unwrap_or_else(|| panic!("no nav"))..];
+    let nav = element(nav, 0, "nav");
+    assert_eq!(
+        links(nav),
+        [
+            ("About".into(), "https://www.jimhillr.com".into(), None),
+            ("Privacy".into(), "/help#privacy".into(), None),
+            ("Help".into(), "/help#getting-help".into(), None),
+        ]
+    );
+    assert!(!footer.contains("github.com"));
+    assert!(text(footer).contains("Bear Down by jimhillr"));
+    assert!(by_class(&html, "ds-theme-picker").is_empty());
+}
+
+/// Bear Down stays free, doesn't take money yet, and links only its own
+/// money page; no sponsor link and no funding banner while no runway ships.
+#[test]
+fn the_support_note_says_free_and_links_only_the_money_page() {
+    let html = Screen::new(PageEnd, (), &[]).html();
+    let note = one(&html, "ds-support");
+    assert!(note.starts_with("<details id=\"support\"") || note.contains("id=\"support\""));
+    assert!(!note[..note.find('>').unwrap_or(0)].contains(" open"));
+    let words = text(note);
+    assert!(
+        words.contains("Bear Down is free and stays free"),
+        "{words}"
+    );
+    assert!(words.contains("We don't take money yet"), "{words}");
+    assert!(!words.contains("GitHub"), "{words}");
+    assert_eq!(
+        links(note),
+        [("See where the money goes".into(), "/money".into(), None)]
+    );
+    assert!(by_class(&html, "sponsor-link").is_empty());
+    assert!(!html.contains("github.com/sponsors"));
+    assert!(by_class(&html, "ds-funding").is_empty());
+    assert!(crate::SPONSOR_URL.is_none());
+}
+
+// ---- How it works: the record (BEAR-016) ----
+
+const RECORD: &str = include_str!("../public/record.json");
+
+fn record() -> Value {
+    serde_json::from_str(RECORD).unwrap_or_else(|e| panic!("public/record.json: {e}"))
+}
+
+fn how(report: Option<Result<Report, String>>) -> Screen {
+    Screen::new(HowItWorks, HowItWorksProps { report }, &[])
+}
+
+fn how_with(record: &Value) -> Screen {
+    how(Some(Report::parse(&record.to_string())))
+}
+
+/// A table's caption.
+fn captions(html: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut at = 0;
+    while let Some(i) = html[at..].find("<caption") {
+        let caption = element(html, at + i, "caption");
+        found.push(text(caption));
+        at += i + caption.len();
+    }
+    found
+}
+
+/// The table with this caption, each row's words.
+fn table_rows(html: &str, caption: &str) -> Vec<String> {
+    let table = by_class(html, "calibration")
+        .into_iter()
+        .find(|t| captions(t).first().map(String::as_str) == Some(caption))
+        .unwrap_or_else(|| panic!("no table {caption:?} in {:?}", captions(html)));
+    let body = &table[table.find("<tbody").unwrap_or_else(|| panic!("no tbody"))..];
+    let mut rows = Vec::new();
+    let mut at = 0;
+    while let Some(i) = body[at..].find("<tr") {
+        let row = element(body, at + i, "tr");
+        // Cells read apart, as a screen reader names the row.
+        rows.push(text(&row.replace("</t", " </t")));
+        at += i + row.len();
+    }
+    rows
+}
+
+#[test]
+fn the_record_is_scored_and_says_when_it_is_too_small_to_judge() {
+    let screen = how_with(&record());
+    let html = screen.html();
+    let section = text(&html);
+    assert!(
+        section.contains("Since December 13, 2026, every build is saved as published"),
+        "{section}"
+    );
+    assert!(
+        table_rows(&html, "Our game picks: 12 played, 4 still to play.")
+            .contains(&"70 to 80% 3 74% 100%".to_string())
+    );
+    assert!(section.contains("Too few games to judge yet"));
+    assert!(section.contains("playoffs when the field is set (64 waiting)"));
+    assert!(text(one(&html, "model-version")).starts_with("Model version "));
+}
+
+#[test]
+fn the_game_picks_split_into_the_line_and_elo_once_elo_has_30_scored() {
+    let mut split = record();
+    let games = |scored: u32, pending: u32| {
+        let mut games = split["games"].clone();
+        games["scored"] = json!(scored);
+        games["pending"] = json!(pending);
+        games
+    };
+    let by_source = json!([
+        {"source": "line", "games": games(10, 3)},
+        {"source": "elo", "games": games(30, 1)},
+        {"source": "unknown", "games": games(2, 0)},
+    ]);
+    split["games"] = games(42, 4);
+    split["by_source"] = by_source;
+    let html = how_with(&split).html();
+    let all = captions(&html);
+    assert!(
+        !all.iter().any(|c| c.starts_with("Our game picks: ")),
+        "{all:?}"
+    );
+    assert!(all.contains(
+        &"Our game picks from the betting line: 10 played, 3 still to play.".to_string()
+    ));
+    assert!(all.contains(
+        &"Our game picks from Elo ratings, before a line was posted: 30 played, 1 still to play."
+            .to_string()
+    ));
+    assert!(text(&html).contains("2 played games are in neither table"));
+}
+
+#[test]
+fn with_no_record_yet_it_says_the_record_is_starting() {
+    let mut empty = record();
+    let none =
+        json!({"scored": 0, "pending": 0, "brier": null, "base_rate_brier": null, "bins": []});
+    empty["started"] = Value::Null;
+    empty["builds"] = json!(0);
+    empty["models"] = json!([]);
+    for goal in ["games", "playoffs", "champion"] {
+        empty[goal] = none.clone();
+    }
+    let html = how_with(&empty).html();
+    assert!(text(&html).contains("starting now"));
+    assert!(
+        !captions(&html)
+            .iter()
+            .any(|c| c.starts_with("Our game picks"))
+    );
+    assert!(
+        by_class(&html, "accuracy-more")
+            .iter()
+            .any(|d| { text(d).starts_with("Tested on 2005") })
+    );
+}
+
+#[test]
+fn a_record_that_cant_be_loaded_says_so_and_still_explains_the_model() {
+    let screen = how(Some(Err("The server answered 404.".to_string())));
+    let html = screen.html();
+    assert!(
+        text(&html).contains(
+            "The record of past predictions couldn't be loaded. The server answered 404."
+        ),
+        "{}",
+        text(&html)
+    );
+    screen.assert_role("heading", "What the model uses");
+    screen.assert_role("heading", "What it can't see");
+    assert!(by_class(&html, "model-version").is_empty());
 }

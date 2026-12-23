@@ -134,11 +134,17 @@ pub fn Accuracy() -> Element {
             crate::remove_prerender();
         }
     });
-    let loaded = report
-        .read()
-        .as_ref()
-        .and_then(|r| r.as_ref().ok())
-        .cloned();
+    let report = report.read().clone();
+    rsx! {
+        HowItWorks { report }
+    }
+}
+
+/// How it works for the record as loaded: `None` while it loads, an error
+/// when it couldn't be.
+#[component]
+pub fn HowItWorks(report: Option<Result<Report, String>>) -> Element {
+    let loaded = report.as_ref().and_then(|r| r.as_ref().ok()).cloned();
     rsx! {
         section { class: "accuracy", id: "accuracy", aria_labelledby: "accuracy-title",
             h2 { id: "accuracy-title", "{words::TITLE}" }
@@ -160,15 +166,15 @@ pub fn Accuracy() -> Element {
             }
             h3 { id: "how-accurate", "{words::ACCURATE_HEADING}" }
             p { "{words::ACCURATE_LEAD}" }
-            if let Some(report) = loaded {
+            if let Some(report) = loaded.clone() {
                 Record { report: report.clone() }
                 if let Some(backtest) = report.backtest.clone() {
                     PastSeasons { backtest, games_line: !headline_is_this_season(&report) }
                 }
-            } else if let Some(Err(e)) = &*report.read() {
+            } else if let Some(Err(e)) = &report {
                 p { class: "status", "The record of past predictions couldn't be loaded. {e}" }
             }
-            if let Some(Ok(report)) = &*report.read() {
+            if let Some(report) = loaded {
                 p { class: "model-version", "{words::model_line(&report.model)}" }
             }
         }

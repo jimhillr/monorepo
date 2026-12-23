@@ -529,6 +529,22 @@ grep = "How accurate is this"
 description = "How it works shows what the model uses and can't see, the record and the 2005 to 2025 tables, and the guide's footer and the menu link to it."
 
 [[eval]]
+id = "record-scored-in-how-it-works"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_record_is_scored_and_says_when_it_is_too_small_to_judge"
+description = "How it works scores this season's record by range and says when it is too small to judge."
+
+[[eval]]
+id = "record-missing-still-explains"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_record_that_cant_be_loaded_says_so_and_still_explains_the_model"
+description = "When the record can't be loaded, How it works says so and still explains what the model uses and can't see."
+
+[[eval]]
 id = "archive-said-then"
 requirement = "BEAR-016"
 stages = ["ci"]
@@ -668,10 +684,18 @@ filter = "every_status_agrees_with_the_real_playoffs"
 [[eval]]
 id = "guide-links-the-standings"
 requirement = "BEAR-019"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_menu_links_every_place_and_the_static_pages_for_the_team"
+description = "The menu links to /standings, /injuries on the team's game and the team's /stats page, and the guide carries none of them."
+
+[[eval]]
+id = "standings-page-in-a-browser"
+requirement = "BEAR-019"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "standings"
-description = "The menu links to /standings, and the live page shows every division, both seedings, its source and the marks."
+description = "The page says it is behind once its next final is due, and the live page shows every division, both seedings, its source and the marks."
 
 [[eval]]
 id = "live-standings-page"
@@ -710,10 +734,18 @@ description = "In season, an nflverse injuries file more than 72 hours old marks
 [[eval]]
 id = "guide-links-the-injuries"
 requirement = "BEAR-020"
-stages = ["ci", "cd"]
+stages = ["ci"]
+kind = "cargo"
+filter = "the_menu_links_every_place_and_the_static_pages_for_the_team"
+description = "The menu links to /injuries on the chosen team's game."
+
+[[eval]]
+id = "live-injuries-page"
+requirement = "BEAR-020"
+stages = ["cd"]
 kind = "playwright"
 grep = "injuries"
-description = "The menu links to /injuries on the chosen team's game, and the live page names its source and date and links nothing off the site."
+description = "The live injuries page names its source and date and links nothing off the site."
 
 [[eval]]
 id = "live-injuries-fresh"
@@ -751,10 +783,18 @@ filter = "keeps_no_headshot_links_or_fantasy_columns"
 [[eval]]
 id = "guide-links-the-team-stats"
 requirement = "BEAR-021"
-stages = ["ci", "cd"]
+stages = ["ci"]
+kind = "cargo"
+filter = "the_menu_links_every_place_and_the_static_pages_for_the_team"
+description = "The menu links to its team's /stats page."
+
+[[eval]]
+id = "live-stats-pages"
+requirement = "BEAR-021"
+stages = ["cd"]
 kind = "playwright"
 grep = "team stats"
-description = "The menu links to its team's /stats page, and the live pages show the season ranks, the leaders and their source."
+description = "The live stats pages show the season ranks, the leaders and their source."
 
 [[eval]]
 id = "live-stats-are-fresh"

@@ -105,6 +105,25 @@ fn footer_links() -> Vec<FooterLink> {
     ]
 }
 
+/// How long the money lasts, for the funding banner: unknown until the
+/// build ships the ledger's runway (revenue phase 2), so no banner shows.
+const RUNWAY: Runway = Runway::Unknown;
+
+/// The site's footer: About, Privacy and Help, the Support note and the
+/// Privacy choices.
+#[component]
+fn Footer() -> Element {
+    rsx! {
+        SiteFooter { app: "Bear Down", links: footer_links(),
+            SupportNote { support: support() }
+            details { class: "privacy-choices",
+                summary { "Privacy choices" }
+                PrivacyChoices {}
+            }
+        }
+    }
+}
+
 /// The footer's Appearance picker is gone (Jim, 2026-12-05), so a theme or
 /// accessible-mode choice saved from it could no longer be undone. Put
 /// them back to the Bears theme and the device's contrast setting, keeping
@@ -316,15 +335,9 @@ fn App() -> Element {
         }
         main {
             // Shows nothing until the build ships the ledger's runway (revenue phase 2).
-            FundingBanner { support: support(), runway: Runway::Unknown }
+            FundingBanner { support: support(), runway: RUNWAY }
             {body}
-            SiteFooter { app: "Bear Down", links: footer_links(),
-                SupportNote { support: support() }
-                details { class: "privacy-choices",
-                    summary { "Privacy choices" }
-                    PrivacyChoices {}
-                }
-            }
+            Footer {}
         }
         }
     }
