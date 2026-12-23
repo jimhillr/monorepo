@@ -105,19 +105,14 @@ From anywhere in the repo, `mise run //:audit` checks the repo standards and
 
 # Working with Git LFS Files
 
-This repository uses Git LFS for large binary files (PDFs, archives, etc.). By default, LFS files are **not** downloaded automatically during clone to save bandwidth and storage.
+Large binary files (PDFs, archives and more) are Git LFS files. Their bytes are in our own LFS store, whichever forge you cloned from; [.lfsconfig](.lfsconfig) names it. A clone or pull downloads none of them.
 
-To download LFS files when needed:
+The store is private, so sign in to it first: [forge/lfs_worker](forge/lfs_worker/README.md#using-it) has the commands for a person and for a CI job, and [big-files.md](standards/docs/big-files.md#fixing-a-failure) the one for an agent. Then fetch what you need:
+
 ```bash
-# Download all LFS files
-git lfs fetch --all
-git lfs checkout
+# One file
+git lfs pull --include="path/to/file.pdf" --exclude=""
 
-# Download specific files
-git lfs fetch --include="path/to/file.pdf"
-git lfs checkout "path/to/file.pdf"
-
-# Download files matching a pattern
-git lfs fetch --include="*.pdf"
-git lfs checkout
+# Every LFS file in this checkout
+git lfs pull --include="*" --exclude=""
 ```

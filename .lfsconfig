@@ -1,21 +1,18 @@
 # Git LFS Configuration
-# 
-# This configuration prevents automatic download of LFS files during clone/pull operations.
-# LFS files are only downloaded when explicitly requested by the user.
 #
-# To download all LFS files:
-#   git lfs fetch --all
-#   git lfs checkout
+# Big files come from our own LFS store, not from the forge a clone came from
+# (forge decision 0021), so a clone of GitHub and one of GitLab get the same
+# files. The address below is Jim's door and needs a Cloudflare Access sign-in.
+# CI jobs and agents have doors of their own: they set `lfs.url` in their git
+# config, which wins over this file. How each signs in: forge/lfs_worker/README.md
 #
-# To download specific files:
-#   git lfs fetch --include="path/to/file.pdf"
-#   git lfs checkout "path/to/file.pdf"
-#
-# To download files matching a pattern:
-#   git lfs fetch --include="*.pdf"
-#   git lfs checkout
+# Nothing is downloaded during a clone or pull. Ask for a file when you need it:
+#   git lfs pull --include="path/to/file.pdf" --exclude=""
 
 [lfs]
+	url = https://forge-lfs.jimhillr.com/jim
+	# The store has no file locking, so don't ask it for locks on each push.
+	locksverify = false
 	# Exclude all files from automatic fetch during clone/pull
 	# This prevents large binary files from being downloaded unless explicitly requested
 	fetchexclude = *

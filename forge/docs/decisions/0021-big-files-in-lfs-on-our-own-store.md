@@ -222,7 +222,7 @@ One file each in `forge/issues/` (epic "Big files in LFS (forge decision
 | 20 | lfs-worker-and-bucket, done: [forge/lfs_worker](../../lfs_worker/README.md); its live check is [lfs-worker-live-check](../../issues/lfs-worker-live-check.md) | 2, 4, 5, 6 |
 | 30 | lfs-through-the-relay, done: [`/lfs` on the relay](../../../secrets/service/README.md#relay); checked live 2026-12-23 | 4 |
 | 37 | [lfs-gitlab-accepts-pointers](../../issues/lfs-gitlab-accepts-pointers.md) | 7 |
-| 40 | [lfs-move-existing-objects](../../issues/lfs-move-existing-objects.md) | Migration 1 |
+| 40 | lfs-move-existing-objects: done 2026-12-23 (see Amendments) | Migration 1 |
 | 50 | big-files-check: done, `chores big-files` ([standards/docs/big-files.md](../../../standards/docs/big-files.md)) | 1, 8 |
 | 60 | gate-checks-lfs-objects: done, [Git LFS files](../../merger/README.md#git-lfs-files) in the gate | 7 |
 | 70 | [lfs-psy-ents-books](../../../psy_ents/issues/lfs-psy-ents-books.md) | Migration 2 or 3 |
@@ -324,3 +324,21 @@ found, without changing what was decided:
   adds beyond main, sends those with `git lfs push --object-id`, and
   still sets `GIT_LFS_SKIP_PUSH=1` on the git push that follows. If the
   store refuses them, the branch isn't pushed.
+
+**2026-12-23, the existing files moved (to-do 40, Migration 1).**
+
+- **All three PDFs are in the store**, sent through the relay and fetched
+  back with the SHA-256 their pointers name. The one-time GitHub Actions
+  job wasn't needed: main's history still holds each PDF as an ordinary
+  blob from before the repo used LFS, with the same bytes.
+- **`.lfsconfig` names the `/jim` door.** Git LFS takes one address, and
+  each door has its own proof, so the file names the one a person uses;
+  agents and CI jobs set `lfs.url` in their git config, which wins.
+- **Main's history names nine more LFS files**, all build output zips
+  deleted long ago (0.4 to 0.8 MB each). One, from `cahokia/web/artifacts/`,
+  was in history as a blob too and is in the store. The other eight, from
+  `standards/artifacts/`, are not: agents can't read GitHub's LFS store.
+  An old commit that has one shows its pointer, and
+  `git lfs fetch --all` reports it missing. Nothing uses them.
+- **Not checked:** which objects GitLab's LFS store has. No session can
+  read it, and nothing depends on it now.

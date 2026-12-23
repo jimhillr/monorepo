@@ -27,7 +27,10 @@ manager; the project's README or CONTRIBUTING lists them.
 Git LFS is needed for the repository's large files: install it with your
 package manager and run `git lfs install` once. Without it, a file that
 `.gitattributes` sends to LFS is committed as an ordinary blob and the
-audit fails it (BIG-002, [big-files.md](./big-files.md)).
+audit fails it (BIG-002, [big-files.md](./big-files.md)). The files come
+from our own LFS store, named in the root [.lfsconfig](../../.lfsconfig),
+and none is downloaded until you ask; the root
+[README](../../README.md#working-with-git-lfs-files) shows how.
 
 ## Pinning versions
 

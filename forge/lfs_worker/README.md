@@ -42,13 +42,14 @@ amendment). Uploads stop at the 8 GB quota in
 ## Using it
 
 Jim, from his own machine (read and write), signs in to Access with
-`cloudflared` and hands git-lfs the token:
+`cloudflared` and hands git-lfs the token. The root
+[.lfsconfig](../../.lfsconfig) already names this door:
 
 ```bash
 cloudflared access login https://forge-lfs.jimhillr.com/jim
-git config lfs.url https://forge-lfs.jimhillr.com/jim
 git config http.https://forge-lfs.jimhillr.com/jim.extraHeader \
   "cf-access-token: $(cloudflared access token -app=https://forge-lfs.jimhillr.com/jim)"
+git lfs pull --include "path/to/file" --exclude ""
 ```
 
 A CI job (read only) asks its CI for an OIDC token with audience
@@ -59,7 +60,7 @@ A CI job (read only) asks its CI for an OIDC token with audience
 ```bash
 git config lfs.url https://forge-lfs.jimhillr.com/ci
 git config http.https://forge-lfs.jimhillr.com/ci.extraHeader "Authorization: Bearer $LFS_TOKEN"
-git lfs pull --include "path/to/file"
+git lfs pull --include "path/to/file" --exclude ""
 ```
 
 ## Deploy
