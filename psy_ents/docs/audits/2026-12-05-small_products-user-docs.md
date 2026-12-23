@@ -76,7 +76,7 @@ follow.
 - Getting help sends reports to "the person who shared the book", like
   most guides, because there is no feedback channel yet: the user feedback
   roadmap ([phase 4](../../../feedback/README.md),
-  [phase 5](../../../issues/user-feedback-phase-5-support-requests.md)).
+  [phase 5](../../../feedback/README.md#support-requests)).
 
 ## Not checked
 

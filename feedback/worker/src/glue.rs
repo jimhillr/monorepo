@@ -87,6 +87,14 @@ fn random_bytes() -> Option<[u8; 16]> {
     Some(bytes)
 }
 
+/// A fresh random row id (16 bytes from `crypto.getRandomValues`, as hex),
+/// for a product's other writes to these tables, such as the management
+/// app's answers (`feedback_manage`).
+#[must_use]
+pub fn new_row_id() -> Option<String> {
+    random_bytes().map(|bytes| row_id(&bytes))
+}
+
 /// Answers a request to one of the support routes
 /// ([`ASK_PATH`](crate::support::ASK_PATH),
 /// [`READ_PATH`](crate::support::READ_PATH),

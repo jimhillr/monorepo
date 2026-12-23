@@ -1,0 +1,70 @@
+/* The Feedback and Support inbox pages (feedback_manage), beside
+   feedback.css. Only design_system tokens, so they take the app's theme. */
+
+.manage-inbox {
+  display: grid;
+  gap: var(--ds-space-3);
+}
+
+.manage-filter {
+  display: grid;
+  gap: var(--ds-space-1);
+  max-width: 24rem;
+}
+
+.manage-filter select {
+  min-height: 44px;
+}
+
+.manage-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+
+.manage-tab {
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--ds-space-3);
+}
+
+.manage-tab[aria-pressed="true"] {
+  background: var(--ds-color-surface);
+  font-weight: var(--ds-weight-strong);
+}
+
+.manage-list {
+  display: grid;
+  gap: var(--ds-space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.manage-item {
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  display: grid;
+  gap: var(--ds-space-1);
+  padding: var(--ds-space-2);
+}
+
+.manage-rating {
+  margin: 0;
+}
+
+.manage-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.manage-open,
+.manage-request .feedback-cancel {
+  min-height: 44px;
+  min-width: 44px;
+}

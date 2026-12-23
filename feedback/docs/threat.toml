@@ -1,13 +1,13 @@
 # feedback: risk model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-22"
-summary = "Rust libraries each product embeds so its users can read its guide, ask for help and send feedback to the product's own origin (decision 0020). feedback_model holds the types, checks and scrubbing; feedback_widget and feedback_dioxus are the form that sends only on Send; feedback_worker is the /api/feedback and /api/support routes a product mounts in its own Worker; support requests are read on a private link whose secret only the asker holds. It holds what people wrote, which can contain personal details."
+reviewed = "2026-12-23"
+summary = "Rust libraries each product embeds so its users can read its guide, ask for help and send feedback to the product's own origin (decision 0020). feedback_model holds the types, checks and scrubbing; feedback_widget and feedback_dioxus are the form that sends only on Send; feedback_worker is the /api/feedback and /api/support routes a product mounts in its own Worker; feedback_manage is the staff inbox and its /api/manage routes behind the product's own sign-in; support requests are read on a private link whose secret only the asker holds. It holds what people wrote, which can contain personal details."
 
 [[surface]]
 name = "library"
 kind = "library"
 access = "none"
 data = "personal"
-notes = "Not published and not deployed. feedback_worker is mounted by each product, whose own risk model lists /api/feedback and /api/support as surfaces."
+notes = "Not published and not deployed. feedback_worker is mounted by each product, whose own risk model lists /api/feedback, /api/support and /api/manage as surfaces."
 
 [[threat]]
 id = "FDBK-T1"
@@ -56,3 +56,9 @@ id = "FDBK-T8"
 stride = "information-disclosure"
 what = "Support requests, which can hold personal details, are kept for ever."
 mitigation = "An answered request closes after 30 days without a reply from the person, and sweep_support deletes a closed request and its replies 12 months after closing, from the product's scheduled handler. A closed request takes no more replies (409)."
+
+[[threat]]
+id = "FDBK-T9"
+stride = "elevation-of-privilege"
+what = "Someone who isn't the product's support staff reads the feedback or support inbox, answers a request as the product or closes it, by calling /api/manage directly."
+mitigation = "feedback_manage::server::route answers 403 to anyone the product's Worker didn't say is staff, before the body is read; the product decides that from an access token auth_sdk_token_check verified and its own permission check (auth_sdk decisions 0002 and 0006). The pages send the token as a bearer header with credentials omitted, so a cross-site page can't ride a cookie. Query strings and actions take only known keys with fixed shapes (a 32-hex request id, a state, a topic id) and are refused otherwise. The lists never read a request's secret hash, and a closed request takes no answer (409)."

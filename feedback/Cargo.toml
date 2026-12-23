@@ -1,9 +1,8 @@
-# The feedback project's Cargo workspace. The crates for later phases
-# (manage) join as members:
+# The feedback project's Cargo workspace, one crate a part of the plan:
 # standards/docs/plans/2026-11-user-feedback.md#how-it-is-built.
 [workspace]
 resolver = "2"
-members = ["model", "help", "widget", "dioxus", "worker"]
+members = ["model", "help", "widget", "dioxus", "worker", "manage"]
 
 [workspace.package]
 version = "0.1.0"

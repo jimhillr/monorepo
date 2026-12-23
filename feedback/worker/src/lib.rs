@@ -23,7 +23,7 @@ use product_db::{Column, Index, Insert, Kind, Table};
 mod glue;
 
 #[cfg(all(feature = "worker", target_arch = "wasm32"))]
-pub use glue::{handle_feedback, handle_support, sweep_support};
+pub use glue::{handle_feedback, handle_support, new_row_id, sweep_support};
 
 pub mod support;
 

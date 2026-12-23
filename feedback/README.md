@@ -18,7 +18,7 @@ keeps the data in its own D1 database through [product_db](../product_db/README.
 | [`widget`](widget/) (`feedback_widget`) | Browser | The feedback form with no UI framework: what was picked and typed, the exact preview, one send per 30 seconds, the same-origin send; the Ask for help form, the private link's reads and replies, and the links this browser keeps (`localStorage`) | 4, 5 |
 | [`dioxus`](dioxus/) (`feedback_dioxus`) | Browser | `HelpPanel` and `HelpLink` (phase 3), `FeedbackForm` (phase 4), `AskForHelp`, `SupportLink` (the page at `/support/<id>#<secret>`) and `MyRequests` (phase 5) for Dioxus 0.7 apps (every app is on 0.7, so there is no 0.6 feature) | 3, 4, 5 |
 | [`worker`](worker/) (`feedback_worker`) | Server | `/api/feedback` and `/api/support` (ask, read, reply) for a product's Worker; the support tables, the staff answer and close writes, and the retention sweep (`sweep_support`) | 4, 5 |
-| `manage` | Both | The Feedback and Support inbox in a product's app | 5 |
+| [`manage`](manage/) (`feedback_manage`) | Both | The Feedback and Support inbox pages of a product's app (`ui`: `FeedbackInbox`, `SupportInbox`) and the staff routes behind its own sign-in (`worker`: `handle_staff` on `/api/manage/feedback` and `/api/manage/support`) | 5 |
 
 The later phases are issue files with `epic: "User feedback / ..."` in the
 root [issues/](../issues/).
@@ -91,9 +91,35 @@ private link (FDBK-010, option A in the plan):
   `closed`. An answered request closes after 30 days without a reply, and a
   closed one is deleted with its replies 12 months later, by
   `sweep_support` in the product's scheduled handler.
-- Staff answer and close requests in the product's app through
-  `support::staff_reply`, `support::close` and `support::inbox`; the
-  `manage` pages that call them are the rest of phase 5.
+- Staff answer and close requests in the product's app: see
+  [The staff inbox](#the-staff-inbox).
+
+## The staff inbox
+
+`feedback_manage` is the Feedback and Support pages of a product's app
+(decision 0018's management app component, now inside the one app per
+product) and the routes they call:
+
+- **Behind the product's own sign-in.** The product's Worker verifies the
+  access token and checks its own permission (its admin, or a level it
+  gives support; `auth_sdk` decisions 0002 and 0006), then calls
+  `handle_staff(req, &env, allowed)`. Anyone else gets a 403 before the
+  body is read. The pages send the token as a bearer header, with no
+  cookies and nothing cached.
+- **Lists.** `GET /api/manage/feedback[?topic=]` (newest first) and
+  `GET /api/manage/support[?state=open|answered|closed]` (most recently
+  changed first), 100 at a time. The lists never read a request's secret
+  hash.
+- **One request.** `GET /api/manage/support?id=<id>` answers the request
+  and every reply, as the private link shows them.
+- **Answer and close.** `POST /api/manage/support` with
+  `{"action":"answer","id","text"}` (`support::staff_reply`: the request
+  waits for the person) or `{"action":"close","id"}` (`support::close`).
+  A closed request takes no answer (409); closing it again changes
+  nothing. The answer shows on the person's private link the next time
+  they open it (FDBK-010).
+- **Only known keys.** A query or action with any other key, or a value
+  of the wrong shape, is refused, not ignored.
 
 ## Develop
 

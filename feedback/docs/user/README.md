@@ -31,6 +31,8 @@ the app](#show-your-user-guide-in-the-app). To add the feedback form to a Dioxus
 the product's own Worker, see [Add the feedback form](#add-the-feedback-form).
 To add Ask for help, see
 [Add Ask for help and the private link](#add-ask-for-help-and-the-private-link).
+To answer requests and read feedback in the product's app, see
+[Add the staff inbox to the product's app](#add-the-staff-inbox-to-the-products-app).
 
 ## How to ...
 
@@ -145,10 +147,44 @@ surface in the product's risk model.
 
 The routes answer 201 with the link's id and secret, 200 with the request
 and replies, 404 for a wrong link, 409 for a reply on a closed request,
-429 past the limiter and 503 when the daily write budget is spent. The
-product's app answers with `support::staff_reply`, closes with
-`support::close` and lists requests with `support::inbox`, behind its own
-staff sign-in.
+429 past the limiter and 503 when the daily write budget is spent. Staff
+answer in the product's app: see the next section.
+
+### Add the staff inbox to the product's app
+
+With `feedback_manage`: the `worker` feature in the product's Worker, the
+`ui` feature in its app. In the Worker, after `auth_sdk_token_check`
+verified the access token, decide whether this person answers support
+with the product's own permission check, then hand both paths over:
+
+```rust,ignore
+use feedback_manage::wire::{FEEDBACK_PATH, SUPPORT_PATH};
+
+if path == FEEDBACK_PATH || path == SUPPORT_PATH {
+    // The product's own check: its admin, or a level it gives support.
+    let allowed = access.check(&user.sub, "manage").await;
+    return feedback_manage::handle_staff(req, &env, allowed).await;
+}
+```
+
+In the app, show the pages only to staff, with the same subjects and
+topics the product's forms use:
+
+```rust,ignore
+use feedback_manage::ui::{FeedbackInbox, SupportInbox, Topic};
+
+rsx! {
+    SupportInbox { subjects: subjects.clone(), token: token.clone() }
+    FeedbackInbox { topics, token }
+}
+```
+
+The Support page lists requests waiting for you first; **Open** shows the
+question and every reply, **Send answer** puts your answer on the
+person's private link, and **Close the request** ends it. Nobody gave
+contact details, so never ask for an email or phone number in an answer.
+The Feedback page lists what people sent, newest first, by topic. List
+`/api/manage` as a surface in the product's risk model.
 
 ### Show exactly what will be sent
 

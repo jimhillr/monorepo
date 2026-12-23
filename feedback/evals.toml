@@ -208,12 +208,53 @@ filter = "answered_requests_close_after_30_days_and_go_after_12_months"
 description = "Answered requests close after 30 days without a reply and are deleted with their replies 12 months after closing."
 
 [[eval]]
+id = "support-staff-answer-on-link"
+requirement = "FDBK-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_staff_answer_shows_on_the_private_link"
+description = "An answer written in the management app inbox is kept as a staff reply and shows on the private link."
+
+[[eval]]
+id = "support-inbox-staff-only"
+requirement = "FDBK-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_staff_get_past_the_door"
+description = "Every staff route answers 403 to anyone the product didn't say is staff."
+
+[[eval]]
+id = "support-inbox-no-hash"
+requirement = "FDBK-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_lists_never_read_a_secret_hash"
+description = "The inbox lists never read a request's secret hash."
+
+[[eval]]
+id = "support-closed-takes-no-answer"
+requirement = "FDBK-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "closing_ends_a_request_and_a_closed_one_takes_no_answer"
+description = "Staff close a request; a closed request takes no answer (409)."
+
+[[eval]]
 id = "ask-controls-have-labels"
 requirement = "FDBK-008"
 stages = ["ci"]
 kind = "cargo"
 filter = "every_ask_control_has_a_label"
 description = "Ask for help's subjects sit inside labels under a legend, and the question box has its own label."
+
+[[eval]]
+id = "inbox-controls-have-labels"
+requirement = "FDBK-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_opened_request_shows_every_reply_and_an_answer_box"
+description = "The Support inbox's answer box has its own label."
+
 # FDBK-005: Help works offline
 
 [[eval]]

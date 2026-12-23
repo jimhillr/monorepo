@@ -1,0 +1,42 @@
+[package]
+name = "feedback_manage"
+description = "The Feedback and Support inbox pages of a product's management app and the staff routes behind its own sign-in: list feedback and requests, open a request, answer it, close it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# The default is only the JSON both halves exchange (`wire`), so the
+# app's browser build and its Worker agree on it without building each
+# other's half (as auth_sdk/access_ui does).
+#
+# - `server`: what each staff request means and the product_db queries
+#   and writes it makes, with no Workers types, so `cargo test` runs it.
+# - `worker`: `handle_staff` for the product's Worker (wasm32 only).
+# - `ui`: the Dioxus 0.7 pages for the app's browser build.
+[features]
+default = []
+server = ["dep:feedback_worker", "dep:product_db"]
+worker = ["server", "feedback_worker/worker", "dep:worker"]
+ui = ["dep:dioxus", "dep:feedback_dioxus", "dep:wasm-bindgen", "dep:wasm-bindgen-futures", "dep:web-sys"]
+
+[dependencies]
+feedback_model = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+feedback_worker = { path = "../worker", optional = true }
+product_db = { path = "../../product_db", optional = true }
+feedback_dioxus = { path = "../dioxus", optional = true }
+dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "signals", "hooks", "document", "asset"], optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = { version = "0.9", optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
+wasm-bindgen-futures = { version = "0.4", optional = true }
+web-sys = { version = "0.3", features = ["Window", "Location", "Request", "RequestInit", "RequestMode", "RequestCredentials", "RequestCache", "Headers", "Response"], optional = true }
+
+[dev-dependencies]
+dioxus-ssr = "0.7"
