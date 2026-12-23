@@ -21,13 +21,20 @@ anyhow = "1.0"
 clap = { version = "4", features = ["derive"] }
 # PNG out; ingest also reads the JPEG and WebP pictures the apps may download.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+# The books' PDFs: words stay text and drawings stay vector (decision 0002 point 1).
+krilla = { version = "0.8.2", default-features = false, features = ["raster-images"] }
+krilla-svg = "0.8.1"
 # Scaffolds: read the drawing kit's SVG and render each layer and mask (decision 0002 point 1).
 resvg = { version = "0.51", default-features = false, features = ["text", "system-fonts"] }
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
+# Measures the books' lettering; the version krilla takes.
+skrifa = "0.42"
 toml = "1"
+# The version krilla-svg takes, older than the one resvg brings.
+usvg = "0.47"
 
 [dev-dependencies]
 tempfile = "3"

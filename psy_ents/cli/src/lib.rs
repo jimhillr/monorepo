@@ -4,6 +4,7 @@
 //! person or a model.
 
 pub mod batch;
+pub mod bind;
 pub mod check;
 pub mod commands;
 pub mod contact;

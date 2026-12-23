@@ -111,6 +111,16 @@ impl Book {
             .collect()
     }
 
+    /// The book's science words, in the order they come up.
+    #[must_use]
+    pub fn science_words(&self) -> Vec<String> {
+        self.spreads
+            .iter()
+            .filter(|s| !s.word.is_empty())
+            .map(|s| s.word.clone())
+            .collect()
+    }
+
     /// Spread `number`, counted from 1.
     ///
     /// # Errors

@@ -34,7 +34,7 @@ pub struct Scaffold {
     /// Height of the rendered pictures in pixels; the width follows 21:9.
     #[arg(long, default_value_t = crate::seat::Shape::PAINT.height)]
     height: u32,
-    /// A folder of extra fonts (the books use Fredoka).
+    /// A folder of extra fonts; the books' own Fredoka is built in.
     #[arg(long)]
     fonts: Option<PathBuf>,
 }
@@ -232,8 +232,7 @@ mod tests {
         }
         .run()
         .err()
-        .map(|e| e.to_string())
-        .unwrap_or_default();
+        .map_or_default(|e| e.to_string());
         assert!(err.contains("01-spread.svg"), "{err}");
         Ok(())
     }

@@ -1,0 +1,8 @@
+# Files in this project that others made (standards/docs/licenses.md, LIC-003).
+
+[[asset]]
+name = "Fredoka"
+files = ["cli/fonts/Fredoka-*.ttf"]
+license = "OFL-1.1"
+source = "https://github.com/googlefonts/Fredoka-One"
+license_file = "cli/fonts/Fredoka-OFL.txt"

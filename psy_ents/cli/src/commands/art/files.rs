@@ -61,8 +61,7 @@ pub fn tries(dir: &Path) -> Result<Vec<(u32, PathBuf)>> {
         let ext = path
             .extension()
             .and_then(|e| e.to_str())
-            .map(str::to_lowercase)
-            .unwrap_or_default();
+            .map_or_default(str::to_lowercase);
         let number = path
             .file_stem()
             .and_then(|s| s.to_str())

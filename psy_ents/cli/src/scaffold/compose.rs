@@ -13,10 +13,10 @@ use super::split::{Split, escape};
 /// The paint canvas's shape, width to height (decision 0002 point 4).
 pub const PAINT_ASPECT: (u32, u32) = (21, 9);
 /// The verse panel's paper color in the version 3 books.
-const PAPER: &str = "#FFF8E7";
-const SCIENCE: &str = "#E4572E";
-const POWER: &str = "#7A3FE0";
-const INK: &str = "#3A2A22";
+pub(crate) const PAPER: &str = "#FFF8E7";
+pub(crate) const SCIENCE: &str = "#E4572E";
+pub(crate) const POWER: &str = "#7A3FE0";
+pub(crate) const INK: &str = "#3A2A22";
 
 /// Which parts to draw.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -234,7 +234,7 @@ fn bare(line: &str) -> String {
 }
 
 /// A verse line as SVG text: `*science*` bold orange, `~power~` bold purple.
-fn rich(line: &str) -> String {
+pub(crate) fn rich(line: &str) -> String {
     let mut out = String::new();
     let mut open: Option<char> = None;
     for part in line.split_inclusive(['*', '~']) {

@@ -1,8 +1,10 @@
 //! `psy-ents art ...`: one module per pipeline step. Scaffold, batch,
-//! ingest, stitch, check and the fake seat's dry run today; book follows as
-//! its `v4-art-*` to-do lands.
+//! ingest, stitch, check, book and the fake seat's dry run.
 
 mod batch;
+mod book;
+#[cfg(test)]
+mod book_tests;
 mod check;
 #[cfg(test)]
 mod check_tests;
@@ -37,6 +39,10 @@ pub enum Art {
     /// Check a batch's pictures, take the review's verdicts, and make the
     /// next batch of only what failed or still needs a clean pass.
     Check(check::Check),
+    /// Set a book: the powers, eggs and words as vector over the pictures
+    /// that passed, the covers and back pages, and the three PDFs (pages,
+    /// spreads, fold-and-staple booklet).
+    Book(book::Book),
     /// Paint pictures with the fake seat (a tint) and record the run, to try
     /// the plumbing without a person or a model.
     Fake(fake::Fake),
@@ -55,6 +61,7 @@ impl Art {
             Self::Ingest(ingest) => ingest.run(),
             Self::Stitch(stitch) => stitch.run(),
             Self::Check(check) => check.run(),
+            Self::Book(book) => book.run(),
             Self::Fake(fake) => fake.run(),
         }
     }

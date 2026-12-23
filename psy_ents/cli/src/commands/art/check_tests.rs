@@ -13,15 +13,15 @@ use crate::record::{RunRecord, Verdict};
 use crate::review::ReviewFile;
 use crate::seat::Flow;
 
-struct Loop {
-    p: Pieces,
+pub(super) struct Loop {
+    pub(super) p: Pieces,
     settings: PathBuf,
-    books: PathBuf,
+    pub(super) books: PathBuf,
 }
 
 impl Loop {
     #[expect(clippy::disallowed_methods, reason = "writes the test's settings")]
-    fn new(dir: &Path) -> Result<Self> {
+    pub(super) fn new(dir: &Path) -> Result<Self> {
         let settings = dir.join("pipeline.toml");
         fs::write(&settings, "[check]\nmin_side = 100\ntries = 2\n")?;
         Ok(Self {
@@ -35,7 +35,7 @@ impl Loop {
         })
     }
 
-    fn check(&self, batch: &Path, next: bool) -> Result<()> {
+    pub(super) fn check(&self, batch: &Path, next: bool) -> Result<()> {
         let mut args = vec![
             "art".to_owned(),
             "check".into(),
@@ -56,13 +56,13 @@ impl Loop {
         run(&args)
     }
 
-    fn folder(&self, name: &str) -> PathBuf {
+    pub(super) fn folder(&self, name: &str) -> PathBuf {
         self.p.out.join(format!("{DATE}-{BOOK}-{name}"))
     }
 
     /// Set verdicts the way the reviewing agent does, in the file.
     #[expect(clippy::disallowed_methods, reason = "edits the test's review file")]
-    fn review(&self, flow: &str, verdicts: &[(&str, Verdict, &str)]) -> Result<()> {
+    pub(super) fn review(&self, flow: &str, verdicts: &[(&str, Verdict, &str)]) -> Result<()> {
         let path = self.folder(&format!("{flow}-check")).join(REVIEW_FILE);
         let mut file: ReviewFile = toml::from_str(&read_text(&path)?)?;
         for (id, verdict, note) in verdicts {

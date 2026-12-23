@@ -482,7 +482,7 @@ mod tests {
     fn open_starts_fresh_when_there_is_no_file() -> Result<()> {
         let runs = tempfile::tempdir()?;
         let run = RunRecord::open(runs.path(), "go-climbing", "2026-12-22")?;
-        assert!(run.items.is_empty());
+        assert_eq!(run.items, []);
         Ok(())
     }
 

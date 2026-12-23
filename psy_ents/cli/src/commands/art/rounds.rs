@@ -93,6 +93,13 @@ impl Rounds {
         &self.all[self.all.len() - 1]
     }
 
+    /// The folder the check step writes for these rounds, beside them.
+    pub fn check_dir(&self) -> PathBuf {
+        let Round { dir, file } = self.first();
+        let name = dir_name(&file.date, &file.book, file.flow, 1);
+        dir.with_file_name(format!("{name}-check"))
+    }
+
     /// Every item's id, in the order they first came up.
     pub fn ids(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();

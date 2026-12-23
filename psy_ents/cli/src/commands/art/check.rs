@@ -150,17 +150,11 @@ impl Check {
             }
             None => None,
         };
-        let batches = rounds
-            .first()
-            .dir
-            .parent()
-            .map(Path::to_owned)
-            .unwrap_or_default();
-        let name = dir_name(&first.date, &first.book, first.flow, 1);
+        let batches = rounds.first().dir.parent().map_or_default(Path::to_owned);
         Ok(Job {
             flow: first.flow,
             run: RunRecord::open(&self.runs, &first.book, &first.date)?,
-            dir: batches.join(format!("{name}-check")),
+            dir: rounds.check_dir(),
             batches,
             scaffolds: &self.scaffolds,
             limits: settings.check,

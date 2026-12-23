@@ -9,6 +9,8 @@ use image::{GrayImage, ImageFormat, Luma, RgbaImage};
 use resvg::tiny_skia::{Color, Pixmap, Transform};
 use resvg::usvg::{self, FontdbResolver, ImageHrefResolver, Resolvers, fontdb};
 
+use crate::bind::lettering;
+
 /// Renders SVG with one set of fonts, loaded once.
 pub struct Renderer {
     fonts: FontdbResolver,
@@ -21,13 +23,16 @@ impl std::fmt::Debug for Renderer {
 }
 
 impl Renderer {
-    /// A renderer with the system's fonts plus any in `extra` (for example
-    /// the Fredoka files the books use).
+    /// A renderer with the system's fonts, the books' own Fredoka and any in
+    /// `extra`.
     #[must_use]
     pub fn new(extra: Option<std::path::PathBuf>) -> Self {
         let fonts = FontdbResolver::new(move || {
             let mut db = fontdb::Database::new();
             db.load_system_fonts();
+            for font in lettering::FONTS {
+                db.load_font_data(font.to_vec());
+            }
             if let Some(dir) = extra {
                 db.load_fonts_dir(dir);
             }
@@ -213,7 +218,7 @@ mod tests {
         assert!((drift(&a, &a)).abs() < f64::EPSILON);
         assert!((drift(&a, &b) - 1.0).abs() < 0.01);
         let white = r.render(left, 40, 20, Some(WHITE))?;
-        assert!(!png(&white)?.is_empty());
+        assert!(png(&white)?.starts_with(b"\x89PNG"));
         Ok(())
     }
 }

@@ -28,6 +28,8 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
 | [src/stitch.rs](src/stitch.rs) | The stitch step: lay a returned picture back on the paint canvas, composite pieces through masks, find the seams, and measure how much a clean pass changed away from them. |
 | [src/check.rs](src/check.rs), [src/locate.rs](src/locate.rs) | The code checks on a returned picture, and finding a figure or egg of the upload in it. |
 | [src/review.rs](src/review.rs), [src/contact.rs](src/contact.rs) | The review: the checklist, the verdict file, where each item stands, the next try's prompt; and the contact sheet. |
+| [src/bind/](src/bind/) | The book step: verse panels, covers and end pages as vector, the powers and eggs taken from the scaffold, the three page orders, and the PDFs (krilla). |
+| [fonts/](fonts/) | Fredoka Medium and Bold ([license](fonts/Fredoka-OFL.txt)), built into the CLI so every step draws and measures the same letters on any machine. |
 | [src/commands/](src/commands/) | The command line, one module per subcommand. |
 
 ## Commands
@@ -55,13 +57,14 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
   [--pick figures:2=3] [--runs <folder>]`: puts a Pieces spread back together (see
   [Stitch](#stitch)) into `target/psy-ents/stitched/<book>/`, ready for
   `psy-ents art batch --flow clean --from <that folder>`.
-
 - `psy-ents art check --batch <batch folder> --scaffolds <book folder>
   --runs <folder> [--books <books.json>] [--settings ../v4/pipeline.toml]
   [--next]`: checks what came back, takes the review's verdicts and makes
   the next batch (see [Check](#check)).
-
-Book comes next: [../issues/v4-art-book-build.md](../issues/v4-art-book-build.md).
+- `psy-ents art book --books <books.json> --scaffolds <book folder>
+  [--batch <whole or clean batch>]... [--runs <folder>] [--draft] [--front
+  2:right] [--back 1:left] [--clue <egg.svg>]`: makes the three PDFs (see
+  [Book](#book)) in `target/psy-ents/books/<book>/`.
 
 ## Scaffold
 
@@ -275,6 +278,42 @@ masked by hand:
 No real figures, diagram or clean batch has been through it yet, so
 `max_outside` and the egg match are first guesses for the pilot book to
 correct.
+
+## Book
+
+`psy-ents art book` takes the pictures the review passed (`paint/` of each
+`--batch`'s check folder), lays the vector layers over them and writes:
+
+| File | What it is |
+| --- | --- |
+| `<book>.pdf` | One 6.75 inch page a sheet for a printer, with 1/8 inch bleed and the trim marked in the file |
+| `<book>-spreads.pdf` | Two pages side by side, to read on a screen and review |
+| `<book>-booklet.pdf` | Letter paper: print two-sided, flip on the short edge, fold and staple |
+| `book.toml` | Each spread's batch, try and hash, and each PDF's hash |
+
+The pages are the version 3 books': front cover, two pages a spread, Meet
+the Psy-Ents, More adventures, back cover. The same inputs give the same
+bytes.
+
+- **Which picture:** when two batches passed the same spread, the later
+  `--batch` wins, so name the clean batch after the whole one. A spread
+  with none stops the build. With `--draft` the scaffold's picture stands
+  in and the book is named `<book>-draft`.
+- **Vector on top:** the words are text in the built-in font, never
+  painted. The scaffold's `powers` and `eggs` layers go on as vector too,
+  unless they use an SVG filter, which a PDF can't hold: then the spread's
+  overlay becomes one 300 dpi picture with a clear background.
+- **Covers:** a page of a spread (`2:right`) or a picture file. They have
+  no scaffold of their own yet
+  ([../issues/v4-art-painted-covers.md](../issues/v4-art-painted-covers.md)).
+- **Portraits** on the Meet page are cut from the painted spreads, where
+  each psy-ent shows largest and clear of the words.
+- `--clue` is a small drawing of one hidden thing for the Meet page; the
+  output says when there is none.
+
+A draft of Go Climbing, all 12 spreads, takes about 12 seconds and 13 MB a
+PDF. The PDFs stay out of git until a book is approved, then go to Git LFS
+([../issues/lfs-psy-ents-books.md](../issues/lfs-psy-ents-books.md)).
 
 ## Run record
 
