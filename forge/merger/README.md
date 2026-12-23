@@ -275,6 +275,36 @@ the reviewer, so only a bound Worker can start one, with no shared secret
 The sweep only spends its calls on pull requests auto-review could
 approve (not drafts, an eligible author, no blocking label).
 
+### Git LFS files
+
+The gate lands an LFS file's pointer, never its bytes, so before it moves any
+main it checks that the LFS store holds the object behind every pointer the
+change adds or changes ([forge decision 0021](../docs/decisions/0021-big-files-in-lfs-on-our-own-store.md)
+point 7, [`src/lfs.rs`](src/lfs.rs)):
+
+- **Finding the pointers.** From what a landing already reads from GitHub for
+  GitLab, or one GitLab fetch of the head's trees and files under 1 KiB that
+  main lacks. With GitLab down, GitHub's API for the changed trees and the
+  files a pointer's size. A pointer main's history already has, such as a
+  file moved to another folder, isn't asked about when GitLab is read.
+- **Asking the store.** Its `has_object` RPC method over the `LFS_STORE`
+  service binding ([`src/lfs_glue.rs`](src/lfs_glue.rs)), read only, 50 at a
+  time. A change with no pointer never asks.
+- **An object is missing:** the change is held, and one comment names up to
+  20 of the files and tells the author to push them. Other changes land past
+  it, and it never pages. Every landing run (at least every 2 minutes) asks
+  again, up to 5 held changes a run and with no forge read, and the change
+  lands once its objects are there, with no new commit or approval.
+- **The store can't be asked** (no binding, no Worker behind it, an error):
+  only changes that add LFS files wait, keeping their place, and the
+  30-minute page below names the reason.
+
+A held change's `queue_entry` in the gate state has the files and any reason
+under `lfs`. The LFS Worker must exist before the merger deploys with the
+binding; if it doesn't, Cloudflare most likely refuses the deploy and the
+version already live keeps landing
+([deploy-order-service-bindings](../../standards/issues/deploy-order-service-bindings.md)).
+
 ### Paging when the gate is broken
 
 When an approved change with green checks has been ready for 30 minutes
@@ -457,6 +487,8 @@ v2 fetch (with deltas) from either forge. Their tests check IDs and packs
 against real git, and the request bytes against the 2026-11-30 test push
 that both forges accepted with the same SHA. [`src/land.rs`](src/land.rs) is
 the landing's rules and [`src/land_glue.rs`](src/land_glue.rs) runs them.
+[`src/lfs.rs`](src/lfs.rs) finds LFS pointers
+and decides when one holds a change.
 [`src/lib.rs`](src/lib.rs) is the workers-rs glue, built only for wasm.
 
 Live at <https://jimhillr-forge-merger.jim-hill-r.workers.dev/health>.

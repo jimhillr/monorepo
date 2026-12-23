@@ -28,6 +28,7 @@ pub mod hook;
 pub mod hub;
 pub mod human_review;
 pub mod land;
+pub mod lfs;
 pub mod lines;
 pub mod oidc;
 pub mod pr_cleanup;
@@ -48,6 +49,8 @@ mod gate_rpc;
 mod github_glue;
 #[cfg(target_arch = "wasm32")]
 mod land_glue;
+#[cfg(target_arch = "wasm32")]
+mod lfs_glue;
 #[cfg(target_arch = "wasm32")]
 mod oidc_glue;
 #[cfg(target_arch = "wasm32")]

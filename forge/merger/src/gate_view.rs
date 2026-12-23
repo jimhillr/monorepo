@@ -36,8 +36,8 @@ fn starts(v: &Value, head: &str) -> bool {
 ///
 /// With one: the ledger's `main`, any `stopped` reason, `git_wait` and
 /// `lease` (the gate's own reasons to hold every change), the head's queue
-/// entry under `queue_entry` (`blocked`, `waits_for`, `ready_since` and
-/// `seen` per forge with `checks_ok` and `verdict`) and its `place` among
+/// entry under `queue_entry` (`blocked`, `waits_for`, `lfs`, `ready_since`
+/// and `seen` per forge with `checks_ok` and `verdict`) and its `place` among
 /// the changes waiting to land, and `landed_as` once the gate landed it.
 /// `queue_entry` is null when the gate hasn't seen the head (not yet read,
 /// pushed again, or closed).

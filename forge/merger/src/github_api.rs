@@ -551,6 +551,19 @@ pub fn entries(v: &Value) -> Result<Vec<Entry>, String> {
         .collect()
 }
 
+/// The files in GitHub's `GET /git/trees/<sha>` answer that are the size of
+/// a Git LFS pointer (`crate::lfs::pointer_sized`), by ID.
+#[must_use]
+pub fn pointer_sized(v: &Value) -> HashSet<Id> {
+    v["tree"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|e| e["size"].as_u64().is_some_and(crate::lfs::pointer_sized))
+        .filter_map(|e| parse_id(e["sha"].as_str()?).ok())
+        .collect()
+}
+
 /// The git object for tree `id` from its entries, checked to hash to `id`.
 ///
 /// # Errors
@@ -706,6 +719,14 @@ mod tests {
             kind: Kind::Blob,
             data: text.as_bytes().to_vec(),
         }
+    }
+
+    #[test]
+    fn only_files_the_size_of_an_lfs_pointer_are_worth_reading() {
+        let file = |n: u8, size: u64| json!({"mode": "100644", "path": n.to_string(), "sha": hex(&[n; 20]), "size": size});
+        let dir = json!({"mode": "040000", "path": "d", "sha": hex(&[9; 20])});
+        let tree = json!({"tree": [file(1, 130), file(2, 12), file(3, 1024), dir]});
+        assert_eq!(pointer_sized(&tree), HashSet::from([[1; 20]]));
     }
 
     #[test]

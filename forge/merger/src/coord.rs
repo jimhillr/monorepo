@@ -22,6 +22,7 @@ use ci_gate::policy::parse_time;
 use serde::{Deserialize, Serialize};
 
 pub use crate::front::Front;
+use crate::lfs::{self, Hold};
 
 /// Runner order for gate jobs: GitHub Actions first (free), GitLab CI when
 /// GitHub is down. A setting in spirit; one place to change it.
@@ -218,20 +219,32 @@ pub struct Change {
     /// land it. It waits, keeping its place, until none of them is open.
     #[serde(default)]
     pub waits_for: Vec<String>,
+    /// Git LFS objects its files name that the LFS store lacks, or couldn't
+    /// be asked about (forge decision 0021 point 7). It waits until the
+    /// store has them all; its head doesn't have to change.
+    #[serde(default)]
+    pub lfs: Option<Hold>,
+    /// Its author was told which objects are missing.
+    #[serde(default)]
+    pub lfs_told: bool,
 }
 
 impl Change {
     pub fn ready(&self) -> bool {
         self.blocked.is_none()
+            && self.lfs.is_none()
             && self.seen.values().any(|s| s.verdict.is_ok())
             && self.seen.values().any(|s| s.checks_ok)
     }
 
     /// Ready, or ready but held only because a forge refused to take it on
-    /// main ([`forge_refused`]): it is still waiting to land.
+    /// main ([`forge_refused`]) or the LFS store couldn't be asked: it is
+    /// still waiting to land. One whose LFS objects are missing waits for
+    /// its author instead.
     #[must_use]
     pub fn waiting(&self) -> bool {
         self.blocked.as_deref().is_none_or(forge_refused)
+            && self.lfs.as_ref().is_none_or(|h| h.unasked.is_some())
             && self.seen.values().any(|s| s.verdict.is_ok())
             && self.seen.values().any(|s| s.checks_ok)
     }
@@ -326,6 +339,10 @@ pub struct Report {
     /// it (a `merge-next` fold). They are closed as landed.
     #[serde(default)]
     pub carried: Vec<String>,
+    /// Not landed: the LFS store lacks objects its files name, or couldn't
+    /// be asked.
+    #[serde(default)]
+    pub lfs: Option<Hold>,
 }
 
 /// A stray commit written directly to a forge's `main` without passing through
@@ -573,9 +590,7 @@ impl State {
                 None => self.queue.push(Change {
                     head_sha: s.head_sha.clone(),
                     seen: [(f.clone(), s)].into(),
-                    ready_since: None,
-                    blocked: None,
-                    waits_for: vec![],
+                    ..Change::default()
                 }),
             }
         }
@@ -746,6 +761,74 @@ impl State {
             }
         }
         out
+    }
+
+    /// Holds a change until the LFS store has its objects. One the store
+    /// lacks loses its place; a store that couldn't be asked is not the
+    /// change's fault, so it keeps its wait and counts toward the page.
+    fn hold_for_lfs(&mut self, head: &str, hold: Hold) {
+        if let Some(c) = self.queue.iter_mut().find(|c| c.head_sha == head) {
+            if hold.unasked.is_none() {
+                c.ready_since = None;
+            }
+            c.lfs = Some(hold);
+        }
+    }
+
+    /// Changes held for LFS objects, as (head, hold), for a landing run to
+    /// ask the store about again: at most [`lfs::RECHECKED`], in turns.
+    #[must_use]
+    pub fn lfs_held(&self, turn: usize) -> Vec<(String, Hold)> {
+        let held: Vec<(String, Hold)> = self
+            .queue
+            .iter()
+            .filter_map(|c| Some((c.head_sha.clone(), c.lfs.clone()?)))
+            .collect();
+        pick(&held, |_| false, turn, lfs::RECHECKED)
+    }
+
+    /// The LFS store was asked again about `head`: `None` when it has every
+    /// object the hold named, so the change may land (which checks all of
+    /// its files once more).
+    pub fn lfs_asked(&mut self, head: &str, hold: Option<Hold>, now: i64) -> Option<String> {
+        if let Some(hold) = hold {
+            self.hold_for_lfs(head, hold);
+            return None;
+        }
+        let c = self
+            .queue
+            .iter_mut()
+            .find(|c| c.head_sha == head && c.lfs.is_some())?;
+        c.lfs = None;
+        c.ready_since = c.ready_since.or(Some(now));
+        Some(format!("{head}: the LFS store has its objects now"))
+    }
+
+    /// Changes whose missing LFS objects their author hasn't been told of,
+    /// as (forge, reference, head, note): one note per head.
+    #[must_use]
+    pub fn to_tell_lfs(&self) -> Vec<(String, String, String, String)> {
+        self.queue
+            .iter()
+            .filter(|c| !c.lfs_told)
+            .filter_map(|c| {
+                let hold = c.lfs.as_ref().filter(|h| h.unasked.is_none())?;
+                let s = c.seen.values().find(|s| s.verdict.is_ok())?;
+                Some((
+                    s.forge.clone(),
+                    s.reference.clone(),
+                    c.head_sha.clone(),
+                    lfs::missing_note(hold),
+                ))
+            })
+            .collect()
+    }
+
+    /// Records that `head`'s author was told what is missing.
+    pub fn told_lfs(&mut self, head: &str) {
+        if let Some(c) = self.queue.iter_mut().find(|c| c.head_sha == head) {
+            c.lfs_told = true;
+        }
     }
 
     /// An open change's reference, preferring `forge`'s; its short SHA when
@@ -1076,6 +1159,10 @@ impl State {
             why.push_str("; merges are stopped: ");
             why.push_str(stop);
         }
+        if let Some(hold) = &c.lfs {
+            why.push_str("; ");
+            why.push_str(&hold.why());
+        }
         let main = self.main.clone().unwrap_or_default();
         let behind: Vec<&str> = self
             .forge_main
@@ -1263,6 +1350,19 @@ impl State {
                 lease.head_sha,
                 r.waits_for.join(", ")
             )]);
+        }
+        if lease.kind == LeaseKind::Land
+            && r.new_sha.is_none()
+            && let Some(hold) = r.lfs
+        {
+            let note = format!(
+                "lease {}: {} waits: {}",
+                lease.lease_id,
+                lease.head_sha,
+                hold.why()
+            );
+            self.hold_for_lfs(&lease.head_sha, hold);
+            return Ok(vec![note]);
         }
         let Some(sha) = r.new_sha else {
             let why = r.error.unwrap_or_else(|| "failed".into());
@@ -2506,6 +2606,105 @@ mod tests {
             s.closing
                 .contains(&("github".to_string(), "#13".to_string(), "m1".to_string()))
         );
+    }
+
+    fn lfs_file(path: &str) -> crate::lfs::File {
+        crate::lfs::File {
+            path: path.into(),
+            oid: "ab".repeat(32),
+            size: 5,
+        }
+    }
+
+    /// A landing of "h1" that adds two LFS files, with the store's answers.
+    fn landed_with(s: &mut State, now: i64, answers: Result<Vec<bool>, String>) {
+        let l = lease_out(s, now);
+        assert_eq!(l.head_sha, "h1");
+        let hold = lfs::decide(&[lfs_file("a.pdf"), lfs_file("b.pdf")], answers);
+        s.report(Report {
+            lease_id: l.lease_id,
+            new_sha: hold.is_none().then(|| "m1".into()),
+            forges: hold
+                .is_none()
+                .then(|| "github".into())
+                .into_iter()
+                .collect(),
+            lfs: hold,
+            ..Default::default()
+        })
+        .expect("reported");
+    }
+
+    fn one_ready() -> State {
+        let mut s = State::default();
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", true, true)]),
+            T0,
+        );
+        s
+    }
+
+    #[test]
+    fn a_change_whose_lfs_objects_exist_lands() {
+        let mut s = one_ready();
+        landed_with(&mut s, T0, Ok(vec![true, true]));
+        assert_eq!(s.main.as_deref(), Some("m1"));
+        assert!(s.queue.is_empty());
+    }
+
+    #[test]
+    fn a_change_with_a_missing_lfs_object_waits_for_it_and_then_lands() {
+        let mut s = one_ready();
+        landed_with(&mut s, T0, Ok(vec![true, false]));
+        assert_eq!(s.main.as_deref(), Some("m0"));
+        assert!(matches!(s.next(T0), Next::Wait(_)));
+        // Its author is told once, naming only the missing file.
+        let tell = s.to_tell_lfs();
+        assert_eq!(tell.len(), 1);
+        assert_eq!((tell[0].0.as_str(), tell[0].2.as_str()), ("github", "h1"));
+        assert!(tell[0].3.contains("`b.pdf`") && !tell[0].3.contains("`a.pdf`"));
+        s.told_lfs("h1");
+        assert!(s.to_tell_lfs().is_empty());
+        // Waiting for its author is not the gate being broken, and another
+        // read of the same head keeps the hold; other changes still land.
+        s.observe(
+            snap(
+                "github",
+                "m0",
+                vec![
+                    seen("github", "h1", true, true),
+                    seen("github", "h2", true, true),
+                ],
+            ),
+            T0 + 1,
+        );
+        assert!(matches!(s.next(T0 + 1), Next::Dispatch(l) if l.head_sha == "h2"));
+        assert_eq!(s.queue[0].ready_since, None);
+        // The state survives the coordinator's storage.
+        let mut s: State = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+        let held = s.lfs_held(0);
+        assert_eq!(held.len(), 1);
+        let still = held[0].1.asked_again(1, Ok(vec![false]));
+        assert_eq!(s.lfs_asked("h1", still, T0 + 2), None);
+        assert!(!s.queue[0].ready());
+        let now_there = held[0].1.asked_again(1, Ok(vec![true]));
+        assert!(s.lfs_asked("h1", now_there, T0 + 3).is_some());
+        assert!(s.queue[0].ready() && s.lfs_held(0).is_empty());
+        assert_eq!(s.queue[0].ready_since, Some(T0 + 3));
+    }
+
+    #[test]
+    fn an_lfs_store_that_cannot_be_asked_holds_the_change_and_pages() {
+        let mut s = one_ready();
+        landed_with(&mut s, T0, Err("no LFS_STORE binding".into()));
+        assert!(matches!(s.next(T0), Next::Wait(_)));
+        assert!(s.to_tell_lfs().is_empty(), "nothing is known missing");
+        assert_eq!(s.queue[0].ready_since, Some(T0));
+        assert!(s.to_page(T0 + PAGE_AFTER_MS - 1).is_none());
+        let (_, _, why) = s.to_page(T0 + PAGE_AFTER_MS).expect("paged");
+        assert!(why.contains("no LFS_STORE binding"), "{why}");
+        assert!(s.lfs_asked("h1", None, T0 + 1).is_some());
+        assert!(matches!(s.next(T0 + 1), Next::Dispatch(l) if l.head_sha == "h1"));
     }
 
     #[test]

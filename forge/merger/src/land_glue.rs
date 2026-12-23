@@ -354,12 +354,14 @@ impl Api {
         }
     }
 
-    async fn tree(&self, id: &Id) -> Result<Vec<Entry>> {
-        let v = self
-            .get(&format!("git/trees/{}", hex(id)))
+    async fn tree_json(&self, id: &Id) -> Result<Value> {
+        self.get(&format!("git/trees/{}", hex(id)))
             .await?
-            .ok_or_else(|| err(format!("GitHub has no tree {}", hex(id))))?;
-        github_api::entries(&v).map_err(err)
+            .ok_or_else(|| err(format!("GitHub has no tree {}", hex(id))))
+    }
+
+    async fn tree(&self, id: &Id) -> Result<Vec<Entry>> {
+        github_api::entries(&self.tree_json(id).await?).map_err(err)
     }
 
     async fn blob(&self, id: &Id) -> Result<Object> {
@@ -566,8 +568,15 @@ impl Api {
     /// main whose tree is `main_root`, which it has: the trees along changed
     /// paths and their new files, read from GitHub and rebuilt as git
     /// objects. Trees and files in `local` (the gate's own, merged ones)
-    /// aren't read: GitHub doesn't have them yet.
-    async fn missing(&self, root: Id, main_root: Id, local: &[Object]) -> Result<Vec<Object>> {
+    /// aren't read: GitHub doesn't have them yet. With `pointers_only`, of
+    /// the files only those the size of a Git LFS pointer are read.
+    async fn missing(
+        &self,
+        root: Id,
+        main_root: Id,
+        local: &[Object],
+        pointers_only: bool,
+    ) -> Result<Vec<Object>> {
         let ours = local;
         let local: HashMap<Id, &Object> = local
             .iter()
@@ -576,6 +585,7 @@ impl Api {
             .collect();
         let mut out = vec![];
         let mut blobs: Vec<Id> = vec![];
+        let mut small: HashSet<Id> = HashSet::new();
         let mut seen: HashSet<Id> = HashSet::new();
         let mut todo = vec![(root, Some(main_root))];
         while let Some((t, old)) = todo.pop() {
@@ -585,7 +595,9 @@ impl Api {
             let new_entries = match local.get(&t) {
                 Some(o) => parse_tree(&o.data).ok_or_else(|| err("a merged tree can't be read"))?,
                 None => {
-                    let es = self.tree(&t).await?;
+                    let v = self.tree_json(&t).await?;
+                    small.extend(github_api::pointer_sized(&v));
+                    let es = github_api::entries(&v).map_err(err)?;
                     out.push(github_api::tree_object(&t, &es).map_err(err)?);
                     es
                 }
@@ -599,7 +611,13 @@ impl Api {
             };
             let (trees, files) = github_api::tree_diff(&new_entries, &old_entries);
             todo.extend(trees);
-            blobs.extend(files);
+            // A merged tree (`local`) comes with no sizes: read its files.
+            let sized = !local.contains_key(&t);
+            blobs.extend(
+                files
+                    .into_iter()
+                    .filter(|b| !(pointers_only && sized) || small.contains(b)),
+            );
         }
         for b in github_api::files_to_read(&blobs, ours) {
             out.push(self.blob(&b).await?);
@@ -647,7 +665,7 @@ impl Api {
                 None => self.commit_tree(&parent).await?,
             };
             let tree = parse_id(&tree).map_err(err)?;
-            out.extend(self.missing(tree, parent_tree, &[]).await?);
+            out.extend(self.missing(tree, parent_tree, &[], false).await?);
             out.push(commit);
         }
         Ok(out)
@@ -839,16 +857,20 @@ impl Coord<'_> {
     /// to Durable Objects count toward the separate 1,000), but counted, to
     /// keep the budget on the safe side.
     async fn call(&self, path: &str, body: &Value) -> Result<Value> {
+        self.ask(Method::Post, path, Some(body)).await
+    }
+
+    /// One coordinator read, counted like [`Self::call`].
+    async fn get(&self, path: &str) -> Result<Value> {
+        self.ask(Method::Get, path, None).await
+    }
+
+    async fn ask(&self, method: Method, path: &str, body: Option<&Value>) -> Result<Value> {
         count();
         match self {
-            Coord::Stub(env) => {
-                call_do(env, Method::Post, path, Some(body))
-                    .await?
-                    .json()
-                    .await
-            }
+            Coord::Stub(env) => call_do(env, method, path, body).await?.json().await,
             Coord::Here(c) => c
-                .handle(Method::Post, path, Some(body.clone()))
+                .handle(method, path, body.cloned())
                 .await?
                 .ok_or_else(|| err(format!("no coordinator route {path}"))),
         }
@@ -861,6 +883,10 @@ impl Coord<'_> {
 pub async fn run(coord: &Coord<'_>) -> Result<()> {
     CALLS.store(0, std::sync::atomic::Ordering::Relaxed);
     set_rate_limited(None);
+    // The LFS store being away never stops the landings that don't need it.
+    if let Err(e) = recheck_lfs(coord).await {
+        console_log!("land: asking about held LFS files failed: {e}");
+    }
     let mut remotes: Option<Vec<Remote>> = None;
     let mut done = 0;
     while another(done, calls()) {
@@ -903,7 +929,7 @@ async fn run_one(coord: &Coord<'_>, remotes: &mut Option<Vec<Remote>>) -> Result
     }
     let rs = remotes.as_deref().unwrap_or_default();
     let report = match lease.kind {
-        LeaseKind::Land => land(&lease, rs, show_merged(coord.env())).await?,
+        LeaseKind::Land => land(coord.env(), &lease, rs, show_merged(coord.env())).await?,
         LeaseKind::CatchUp => catch_up(&lease, rs).await?,
     };
     let Some(report) = report else {
@@ -929,7 +955,12 @@ fn failed(lease: &Lease, why: String) -> Report {
     }
 }
 
-async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Option<Report>> {
+async fn land(
+    env: &Env,
+    lease: &Lease,
+    remotes: &[Remote],
+    show_merged: bool,
+) -> Result<Option<Report>> {
     let head = parse_id(&lease.head_sha).map_err(err)?;
     let main = parse_id(&lease.main_sha).map_err(err)?;
     let in_lease: Vec<&Remote> = remotes
@@ -1004,7 +1035,7 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
         if r.forge == source.forge || lease.branches.contains_key(&r.forge) || !r.is_git() {
             continue;
         }
-        match lacking(source, &ours, main).await {
+        match lacking(source, &ours, main, false).await {
             Ok(extra) => {
                 sends.insert(r.forge.clone(), with_extra(&ours, extra));
             }
@@ -1018,6 +1049,30 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
                 console_log!("land: {why}");
                 return Ok(Some(failed(lease, why)));
             }
+        }
+    }
+    // Every LFS file the change adds must be in the LFS store before any
+    // main names it (forge decision 0021 point 7).
+    match lfs_files(source, &ours, sends.values().next(), head, main).await {
+        Ok(files) if files.is_empty() => {}
+        Ok(files) => {
+            let answers = crate::lfs_glue::ask(env, &files).await;
+            if let Some(hold) = crate::lfs::decide(&files, answers) {
+                return Ok(Some(Report {
+                    lease_id: lease.lease_id,
+                    lfs: Some(hold),
+                    ..Default::default()
+                }));
+            }
+        }
+        Err(e) => {
+            let why = format!(
+                "{}{}its new files can't be read to check for Git LFS pointers ({e}); no forge's main moved",
+                source.forge,
+                crate::coord::REFUSED_MAIN
+            );
+            console_log!("land: {why}");
+            return Ok(Some(failed(lease, why)));
         }
     }
     let mut landed = vec![];
@@ -1079,7 +1134,12 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
 /// landing's changed paths and their new files ([`Api::missing`]). Empty
 /// when `source` speaks git, whose pack the push's own `Missing` answer
 /// fetches in one call ([`send_missing`]).
-async fn lacking(source: &Remote, ours: &[Object], main: Id) -> Result<Vec<Object>> {
+async fn lacking(
+    source: &Remote,
+    ours: &[Object],
+    main: Id,
+    pointers_only: bool,
+) -> Result<Vec<Object>> {
     let Door::Api(a) = &source.door else {
         return Ok(vec![]);
     };
@@ -1089,7 +1149,63 @@ async fn lacking(source: &Remote, ours: &[Object], main: Id) -> Result<Vec<Objec
         .and_then(|h| parse_id(&h.tree).ok())
         .ok_or_else(|| err("the landing commit can't be read"))?;
     let main_root = a.commit_tree(&hex(&main)).await?;
-    a.missing(root, main_root, ours).await
+    a.missing(root, main_root, ours, pointers_only).await
+}
+
+/// The Git LFS files the landing adds or changes ([`crate::lfs::files`]).
+/// `sent` is what a forge without the branch is sent, already read from
+/// GitHub, so nothing is read again. Otherwise one fetch from GitLab's git
+/// (the head's trees and small files main lacks) or, with GitLab down,
+/// GitHub's API for the changed trees and pointer-sized files.
+async fn lfs_files(
+    source: &Remote,
+    ours: &[Object],
+    sent: Option<&Vec<Object>>,
+    head: Id,
+    main: Id,
+) -> Result<Vec<crate::lfs::File>> {
+    let root = ours
+        .first()
+        .and_then(|c| header(&c.data))
+        .and_then(|h| parse_id(&h.tree).ok())
+        .ok_or_else(|| err("the landing commit can't be read"))?;
+    let read = match (sent, &source.door) {
+        (Some(_), _) => vec![],
+        (None, Door::Git(g)) => {
+            let ask = Ask {
+                wants: &[head],
+                haves: &[main],
+                filter: Some(crate::lfs::SMALL_FILES),
+                ..Ask::default()
+            };
+            g.fetch(&ask).await?
+        }
+        (None, Door::Api(_)) => lacking(source, ours, main, true).await?,
+    };
+    let new: Vec<&Object> = ours
+        .iter()
+        .chain(sent.into_iter().flatten())
+        .chain(&read)
+        .collect();
+    Ok(crate::lfs::files(root, &new))
+}
+
+/// Asks the LFS store again about the changes held for objects it lacked.
+/// No forge is read, so a held change costs nothing but this until its
+/// objects arrive.
+async fn recheck_lfs(coord: &Coord<'_>) -> Result<()> {
+    let v = coord.get("/lfs-held").await?;
+    let held: Vec<(String, crate::lfs::Hold)> =
+        serde_json::from_value(v["held"].clone()).map_err(err)?;
+    for (head, hold) in held {
+        let now = crate::lfs_glue::ask_again(coord.env(), &hold).await;
+        if now.as_ref() != Some(&hold) {
+            coord
+                .call("/lfs-asked", &json!({ "head": head, "hold": now }))
+                .await?;
+        }
+    }
+    Ok(())
 }
 
 /// The landing commit first, then the gate's own trees and `extra`, without
@@ -1215,7 +1331,7 @@ async fn send_missing(
                 })
             }
             Door::Api(a) => match a.commit_tree(&hex(&main)).await {
-                Ok(main_root) => a.missing(root, main_root, ours).await,
+                Ok(main_root) => a.missing(root, main_root, ours, false).await,
                 Err(e) => Err(e),
             },
         };

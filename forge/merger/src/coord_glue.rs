@@ -181,8 +181,20 @@ impl Coordinator {
                 out["alert"] = serde_json::to_value(st.to_alert()).map_err(err)?;
                 out["refuse"] = serde_json::to_value(st.to_refuse()).map_err(err)?;
                 out["stacked"] = serde_json::to_value(st.to_tell_stacked()).map_err(err)?;
+                out["lfs"] = serde_json::to_value(st.to_tell_lfs()).map_err(err)?;
                 out["stopped"] = st.stopped.clone().into();
             }
+            (Method::Get, "/lfs-held") => {
+                let turn = usize::try_from(now / 60_000).unwrap_or_default() / 2;
+                // A read: it stores nothing and sets no alarm.
+                return Ok(Some(json!({ "held": st.lfs_held(turn) })));
+            }
+            (Method::Post, "/lfs-asked") => {
+                let hold: Option<crate::lfs::Hold> =
+                    serde_json::from_value(v["hold"].clone()).map_err(err)?;
+                notes.extend(st.lfs_asked(s(&v, "head"), hold, now));
+            }
+            (Method::Post, "/told-lfs") => st.told_lfs(s(&v, "head")),
             (Method::Post, "/git-wait") => {
                 let until = v["until_ms"].as_i64().unwrap_or(now);
                 st.wait_for_git(until, s(&v, "why"));
@@ -1260,6 +1272,13 @@ pub async fn close_landed(env: &Env) -> Result<bool> {
         let note = crate::stack::stacked_note(&lower);
         (forge, reference, note, false, "/told-stacked", head)
     }));
+    let lfs: Vec<(String, String, String, String)> =
+        serde_json::from_value(v["lfs"].clone()).unwrap_or_default();
+    items.extend(
+        lfs.into_iter().map(|(forge, reference, head, note)| {
+            (forge, reference, note, false, "/told-lfs", head)
+        }),
+    );
     if items.is_empty() {
         return Ok(false);
     }

@@ -95,3 +95,13 @@ service = "jimhillr-forge-reviewer"
 [[services]]
 binding = "RELAY"
 service = "jimhillr-secrets"
+
+# The LFS store (forge/lfs_worker, forge decision 0021 point 7), asked over
+# its `has_object` RPC method, read only, whether the objects a change's Git
+# LFS pointers name exist before the change lands (src/lfs_glue.rs). Not a
+# route, so no shared secret. That Worker must exist before this deploys:
+# Cloudflare most likely refuses a binding to a missing one, and the version
+# already live stays (standards/issues/deploy-order-service-bindings.md).
+[[services]]
+binding = "LFS_STORE"
+service = "jhr-sv-p1-9f4h12dt"
