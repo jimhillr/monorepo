@@ -1,0 +1,13 @@
+# The image's build context is operate/job_runner (see the Dockerfile).
+# Send only the two crates' manifests and sources; never target/, build
+# output, .env files or .git (IMG-006).
+*
+!Cargo.toml
+!Cargo.lock
+!src
+!container/Cargo.toml
+!container/Cargo.lock
+!container/src
+**/target
+**/.env*
+**/.git

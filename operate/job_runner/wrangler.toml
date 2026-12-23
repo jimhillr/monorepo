@@ -1,0 +1,73 @@
+# operate/job_runner: the job engine's Linux step
+# (operate/docs/plans/2026-12-off-github-actions.md,
+# "Linux steps for the job engine", Jim chose A on 2026-12-20). A bound
+# Worker calls POST /run {step, sha, inputs} through a service binding; the
+# one Runner Durable Object starts the Container below, which checks the
+# commit out read-only and runs one step from the allow-list in
+# src/step.rs. The exit code and log go to R2 under runs/<id>/.
+# Deployed by Push Main CI/CD like the other Workers.
+
+# A resource ID, not a purpose (NAM-202): ../docs/resources/jhr-sv-p1-7fmhtn6d.toml.
+name = "jhr-sv-p1-7fmhtn6d"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+# Private: no workers.dev address, no preview URLs and no route. Only a
+# Worker with a [[services]] binding to this one can call it.
+workers_dev = false
+preview_urls = false
+
+[build]
+command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
+
+# The daily self-test: the dry-run step (git-log) on main, its result kept
+# at runs/self-test.json (src/glue.rs). About 2 vCPU-minutes a month on
+# `basic` (docs/cost.toml).
+[triggers]
+crons = ["15 6 * * *"]
+
+# Worker logs carry only run ids, steps and exit codes; a step's log goes
+# to R2, never here.
+[observability]
+enabled = true
+
+[vars]
+# Where the Container checks commits out from: an https clone URL with no
+# credentials in it (src/run.rs, check_source). Read without a token while
+# the repository is public; a token minted per run comes before the flip
+# (../issues/job-runner-read-token.md).
+CHECKOUT_FROM = "https://github.com/jimhillr/monorepo.git"
+
+# The one Runner: one run at a time, so at most one Container runs.
+[[durable_objects.bindings]]
+name = "RUNNER"
+class_name = "Runner"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Runner"]
+
+# The runner Container: the job-runner binary from container/Dockerfile,
+# built from this folder (the binary uses this crate's step allow-list),
+# on Durable Object scheduling. The Runner picks the image by its name
+# here, `runner`, and starts it on the step's instance type (src/step.rs,
+# Step::instance): with this policy the instance type is in the start
+# call, not here. In Push Main CI/CD the release step builds the image with
+# no secrets and the deploy pushes it to Cloudflare's registry and points
+# `images` at its digest (standards/tasks/cloudflare-worker.toml).
+# Container logs: off; the step's log is in R2. Workers Paid; its allowance
+# and our budget are in standards/radar/limits.toml (FT-007).
+[[containers]]
+# A resource ID, not a purpose (NAM-202): ../docs/resources/jhr-cp-p1-2ecdx1a4.toml.
+name = "jhr-cp-p1-2ecdx1a4"
+class_name = "Runner"
+scheduling_policy = "durable_object"
+# One image, on one line, so the release and deploy steps can read and
+# rewrite it.
+images = { runner = { dockerfile = "container/Dockerfile", build_context = "." } }
+observability = { logs = { enabled = false } }
+
+# Runs' logs and results, in operate's private job bucket beside the job
+# engine's reports (../docs/resources/jhr-os-p1-qkefkb4y.toml).
+[[r2_buckets]]
+binding = "ARTIFACTS"
+bucket_name = "jhr-os-p1-qkefkb4y"

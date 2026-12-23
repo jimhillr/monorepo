@@ -1,20 +1,27 @@
 # operate: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-22"
-summary = "Private Cron Worker (`jimhillr-operate-jobs`, `workers_dev = false`) on Cloudflare Workers Paid using native Cron Triggers and writing reports to `jimhillr-artifacts` R2."
+reviewed = "2026-12-23"
+summary = "Two private Workers on Cloudflare Workers Paid: the job engine (`jimhillr-operate-jobs`, native Cron Triggers, reports to R2) and the job runner (`jhr-sv-p1-7fmhtn6d`), which starts one small Container per step and keeps logs in the same R2 bucket. $0 more a month: the Container runs inside Workers Paid's included usage."
 
 [[service]]
 blip = "Cloudflare Workers"
 plan = "free"
-why = "Private Cron Worker (`jimhillr-operate-jobs`, operate decision 0003 simplified to native Cron Triggers under the account's Workers Paid plan)."
+why = "Private Cron Worker (`jimhillr-operate-jobs`, operate decision 0003 simplified to native Cron Triggers under the account's Workers Paid plan). The job runner (`operate/job_runner`), private, with one Durable Object and the job runner Container on `basic` (1/4 vCPU, 1 GiB, 4 GB), started once a day by its self-test and later by the job engine's Linux steps (operate/docs/plans/2026-12-off-github-actions.md)."
 
 [service.usage]
-workers = 1
-cron_triggers = 1
+workers = 2
+cron_triggers = 2
+# The job runner Container: at most one instance, destroyed after each
+# step. Now only the daily self-test (git-log on main, about 30 seconds
+# with start-up). Each Linux-step job that moves onto it adds its own.
+container_instances = 1
+container_vcpu_minutes_per_month = 4
+container_memory_gib_hours_per_month = 1
+container_disk_gb_hours_per_month = 2
 
 [[service]]
 blip = "Cloudflare R2"
 plan = "free"
-why = "Writes scheduled job JSON reports under `reports/<job>.json` in `jhr-os-p1-qkefkb4y` (30-day retention, decision 0047)."
+why = "Writes scheduled job JSON reports under `reports/<job>.json` (30-day retention, decision 0047) and the job runner's run logs and results under `runs/` (a few KB a run) in `jhr-os-p1-qkefkb4y`."
 
 [[service]]
 blip = "PostHog"

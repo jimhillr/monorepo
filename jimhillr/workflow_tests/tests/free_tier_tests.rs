@@ -325,9 +325,9 @@ fn test_check_counts_container_instances() {
         stdout(&out)
     );
 
-    // Two instances are past the budget of one.
-    let two = one.replace("max_instances = 1", "max_instances = 2");
-    let repo = fixture_repo(&[("w/wrangler.toml", &two)]);
+    // Three instances are past the budget of two.
+    let three = one.replace("max_instances = 1", "max_instances = 3");
+    let repo = fixture_repo(&[("w/wrangler.toml", &three)]);
     let out = run_check(&repo);
     assert!(!out.status.success());
     assert!(stdout(&out).contains("FT-007"), "{}", stdout(&out));
@@ -360,12 +360,12 @@ fn test_check_reads_durable_object_container_caps_from_the_record() {
         stdout(&out)
     );
 
-    // Past the budget of one.
+    // Past the budget of two.
     let repo = fixture_repo(&[
         ("w/wrangler.toml", wrangler),
         (
             "docs/resources/jhr-cp-p1-aaaaaaaa.toml",
-            &record.replace("max_instances = 1", "max_instances = 2"),
+            &record.replace("max_instances = 1", "max_instances = 3"),
         ),
     ]);
     let out = run_check(&repo);

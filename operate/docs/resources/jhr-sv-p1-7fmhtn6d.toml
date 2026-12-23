@@ -1,0 +1,7 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-sv-p1-7fmhtn6d"
+type = "sv"
+lifecycle = "p1"
+purpose = "The job runner Worker (operate/job_runner): the job engine's Linux step. Private (no route, no workers.dev), reached only through a service binding; its Runner Durable Object starts the job runner Container for one allow-listed step and keeps the log in R2 (operate/docs/plans/2026-12-off-github-actions.md)"
+created = "2026-12-23"
+bound_in = ["operate/job_runner/wrangler.toml"]

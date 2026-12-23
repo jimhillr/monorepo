@@ -1,0 +1,331 @@
+//! The Workers runtime glue: the service-binding `fetch` handler, the daily
+//! self-test and the `Runner` Durable Object that starts the Container.
+//! The rules are in `run.rs` and `step.rs`.
+//!
+//! Holds no credential. A run's log is written to R2 and never to the
+//! Worker's own logs, which see only the run id, the step and the exit code.
+
+use std::cell::Cell;
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use wasm_bindgen::{JsCast, JsValue, prelude::wasm_bindgen};
+use worker::js_sys::JSON;
+use worker::{
+    Container, Context, Date, Delay, DurableObject, Env, Headers, Method, Request, RequestInit,
+    Response, Result, ScheduleContext, ScheduledEvent, State, console_log, durable_object, event,
+};
+
+use crate::run::{
+    self, ContainerAnswer, ContainerAsk, MAIN, NOT_RUN, RunRequest, RunResult, SELF_TEST_KEY,
+};
+use crate::step::Step;
+use crate::{IMAGE, PORT, Route};
+
+/// How many times to try the Container's port while it starts, a second
+/// apart.
+const START_TRIES: u32 = 60;
+
+fn var(env: &Env, name: &str) -> Option<String> {
+    env.var(name).ok().map(|v| v.to_string())
+}
+
+fn now_ms() -> u64 {
+    Date::now().as_millis()
+}
+
+fn json_error(status: u16, message: &str) -> Result<Response> {
+    Ok(Response::from_json(&serde_json::json!({ "error": message }))?.with_status(status))
+}
+
+/// Reached only through a service binding: the Worker has no route and no
+/// workers.dev address (`wrangler.toml`).
+#[event(fetch)]
+pub async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
+    let method = req.method().to_string();
+    match crate::route(&method, &req.path()) {
+        Route::Health => Response::ok("ok\n"),
+        Route::Info => {
+            let mut res = Response::ok(crate::info_json(|n| var(&env, n)))?;
+            res.headers_mut().set("Content-Type", "application/json")?;
+            res.headers_mut().set("Cache-Control", "max-age=60")?;
+            Ok(res)
+        }
+        Route::Version => {
+            let mut res = Response::ok(crate::version_json(|n| var(&env, n)))?;
+            res.headers_mut().set("Content-Type", "application/json")?;
+            Ok(res)
+        }
+        Route::Run => {
+            let body = req.text().await?;
+            if body.len() > run::MAX_REQUEST {
+                return json_error(413, "the request is too big");
+            }
+            let request: RunRequest = match serde_json::from_str(&body) {
+                Ok(request) => request,
+                Err(e) => return json_error(400, &format!("not a run request: {e}")),
+            };
+            if let Err(e) = request.check() {
+                return json_error(400, &e);
+            }
+            ask_runner(&env, &body).await
+        }
+        Route::WrongMethod => json_error(405, "wrong method"),
+        Route::NotFound => json_error(404, "not found"),
+    }
+}
+
+/// The daily self-test: the dry-run step on `main`, its result also kept at
+/// [`SELF_TEST_KEY`] so one read shows whether the runner works.
+#[event(scheduled)]
+pub async fn scheduled(_event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
+    let body = serde_json::json!({ "step": Step::GitLog.name(), "sha": MAIN }).to_string();
+    let answer = match ask_runner(&env, &body).await {
+        Ok(mut res) => res.text().await.unwrap_or_default(),
+        Err(e) => {
+            console_log!("job runner self-test: the Runner didn't answer: {e}");
+            return;
+        }
+    };
+    let Ok(result) = serde_json::from_str::<RunResult>(&answer) else {
+        console_log!("job runner self-test: no result ({} bytes)", answer.len());
+        return;
+    };
+    console_log!(
+        "job runner self-test {}: exit {}, passed {}",
+        result.id,
+        result.exit_code,
+        result.passed()
+    );
+    if let Ok(bucket) = env.bucket("ARTIFACTS")
+        && let Err(e) = bucket.put(SELF_TEST_KEY, answer).execute().await
+    {
+        console_log!("job runner self-test: R2 write failed: {e}");
+    }
+}
+
+/// Hands a checked request body to the one `Runner`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "builds a request to the Runner Durable Object (no network)"
+)]
+async fn ask_runner(env: &Env, body: &str) -> Result<Response> {
+    let stub = env
+        .durable_object("RUNNER")?
+        .id_from_name("runner")?
+        .get_stub()?;
+    let mut init = RequestInit::new();
+    init.with_method(Method::Post)
+        .with_body(Some(body.to_string().into()));
+    let req = Request::new_with_init("https://runner/run", &init)?;
+    stub.fetch_with_request(req).await
+}
+
+// The two parts of the runtime's Container that Durable Object scheduling
+// needs and workers-rs 0.9 doesn't bind (as in bear_down/live's Oddsmaker):
+// `images`, every image of the `[[containers]]` entry by name, and `start`
+// with an image and an instance type.
+#[wasm_bindgen]
+extern "C" {
+    type ScheduledContainer;
+
+    #[wasm_bindgen(method, getter)]
+    fn images(this: &ScheduledContainer) -> JsValue;
+
+    #[wasm_bindgen(method, catch)]
+    fn start(this: &ScheduledContainer, options: &JsValue) -> std::result::Result<(), JsValue>;
+}
+
+fn js_text(value: &JsValue) -> String {
+    value.as_string().unwrap_or_else(|| format!("{value:?}"))
+}
+
+/// Starts the Container from the [`IMAGE`] on the step's instance type.
+/// No internet but the checkout's: the runtime has no per-host list, so
+/// the step allow-list is what keeps the Container to its checkout.
+fn start(container: &Container, step: Step) -> std::result::Result<(), String> {
+    let runtime: &ScheduledContainer = container.as_ref().unchecked_ref();
+    let images = JSON::stringify(&runtime.images())
+        .ok()
+        .and_then(|text| text.as_string())
+        .unwrap_or_default();
+    let images: BTreeMap<String, String> = serde_json::from_str(&images).unwrap_or_default();
+    let image = images
+        .get(IMAGE)
+        .filter(|image| !image.is_empty())
+        .ok_or_else(|| format!("the Container has no image named {IMAGE}"))?;
+    let options = serde_json::json!({
+        "image": image,
+        "instance": step.instance(),
+        "enableInternet": true,
+    });
+    let options = JSON::parse(&options.to_string()).map_err(|e| js_text(&e))?;
+    runtime.start(&options).map_err(|e| js_text(&e))
+}
+
+/// Starts the Container, hands it the ask and waits for its answer, trying
+/// its port while it starts.
+async fn ask_container(
+    state: &State,
+    step: Step,
+    ask: &ContainerAsk,
+) -> std::result::Result<ContainerAnswer, String> {
+    let container = state
+        .container()
+        .ok_or("no container is configured for the Runner")?;
+    if !container.running() {
+        start(&container, step)?;
+    }
+    let port = container.get_tcp_port(PORT).map_err(|e| e.to_string())?;
+    let body = serde_json::to_string(ask).map_err(|e| e.to_string())?;
+    let mut last = String::new();
+    for _ in 0..START_TRIES {
+        let h = Headers::new();
+        h.set("Content-Type", "application/json")
+            .map_err(|e| e.to_string())?;
+        let mut init = RequestInit::new();
+        init.with_method(Method::Post)
+            .with_headers(h)
+            .with_body(Some(body.clone().into()));
+        match port.fetch("http://container/run", Some(init)).await {
+            Ok(mut res) => {
+                let status = res.status_code();
+                let text = res.text().await.map_err(|e| e.to_string())?;
+                if status != 200 {
+                    return Err(format!(
+                        "the Container answered HTTP {status}: {}",
+                        text.chars().take(200).collect::<String>()
+                    ));
+                }
+                if text.len() > run::MAX_LOG + 64 * 1024 {
+                    return Err(format!("the answer is {} bytes", text.len()));
+                }
+                return serde_json::from_str(&text).map_err(|e| e.to_string());
+            }
+            // Not listening yet: the Container is still starting.
+            Err(e) => last = e.to_string(),
+        }
+        Delay::from(Duration::from_secs(1)).await;
+    }
+    Err(format!("the Container didn't answer: {last}"))
+}
+
+/// The one `Runner` (`id_from_name("runner")`): one run at a time, so at
+/// most one Container runs (`max_instances = 1` in its resource record).
+#[durable_object]
+pub struct Runner {
+    state: State,
+    env: Env,
+    busy: Cell<bool>,
+}
+
+impl Runner {
+    async fn run(&self, request: &RunRequest, step: Step) -> RunResult {
+        let started = now_ms();
+        let id = run::run_id(started, step, &request.sha);
+        let ask = ContainerAsk {
+            id: id.clone(),
+            step: request.step.clone(),
+            sha: request.sha.clone(),
+            inputs: request.inputs.clone(),
+            source: var(&self.env, "CHECKOUT_FROM").unwrap_or_default(),
+            // No token yet: the source is readable without one while the
+            // repository is public. A token minted per run is the to-do
+            // operate/issues/job-runner-read-token.md, before the flip.
+            token: None,
+        };
+        let (answer, error) = match ask.check() {
+            Err(e) => (None, Some(e)),
+            Ok(_) => match ask_container(&self.state, step, &ask).await {
+                Ok(answer) => (Some(answer), None),
+                Err(e) => (None, Some(e)),
+            },
+        };
+        if let Some(container) = self.state.container() {
+            // Stopped after every run; a failure here only costs time.
+            let _ = container.destroy(None).await;
+        }
+        let log = match (&answer, &error) {
+            (Some(answer), _) => run::clean_log(&answer.log, ask.token.as_deref()),
+            (None, Some(e)) => format!("job runner: {e}\n"),
+            (None, None) => String::new(),
+        };
+        let result = RunResult {
+            log_key: run::log_key(&id),
+            log_bytes: log.len(),
+            id,
+            step: request.step.clone(),
+            sha: request.sha.clone(),
+            commit: answer
+                .as_ref()
+                .map_or_else(String::new, |a| a.commit.clone()),
+            exit_code: answer.as_ref().map_or(NOT_RUN, |a| a.exit_code),
+            timed_out: answer.as_ref().is_some_and(|a| a.timed_out),
+            started_at: run::rfc3339(started),
+            finished_at: run::rfc3339(now_ms()),
+            error,
+        };
+        self.keep(&result, log).await;
+        result
+    }
+
+    /// Writes the log and the result to R2. A failed write is logged and
+    /// noted in the answer's `error`, never retried here.
+    async fn keep(&self, result: &RunResult, log: String) {
+        let Ok(bucket) = self.env.bucket("ARTIFACTS") else {
+            console_log!("job runner {}: no ARTIFACTS binding", result.id);
+            return;
+        };
+        let json = serde_json::to_string(result).unwrap_or_default();
+        for (key, body) in [
+            (result.log_key.clone(), log),
+            (run::result_key(&result.id), json),
+        ] {
+            if let Err(e) = bucket.put(&key, body).execute().await {
+                console_log!("job runner {}: R2 write of {key} failed: {e}", result.id);
+            }
+        }
+    }
+}
+
+impl DurableObject for Runner {
+    fn new(state: State, env: Env) -> Self {
+        Self {
+            state,
+            env,
+            busy: Cell::new(false),
+        }
+    }
+
+    /// Internal only, reached through the `RUNNER` binding: `POST /run`
+    /// with a [`RunRequest`] runs it and answers its [`RunResult`].
+    async fn fetch(&self, mut req: Request) -> Result<Response> {
+        if req.path() != "/run" || req.method() != Method::Post {
+            return json_error(404, "not found");
+        }
+        let Ok(request) = req.json::<RunRequest>().await else {
+            return json_error(400, "not a run request");
+        };
+        let step = match request.check() {
+            Ok(step) => step,
+            Err(e) => return json_error(400, &e),
+        };
+        if self.busy.replace(true) {
+            return json_error(409, "a run is already going; try again when it ends");
+        }
+        let result = self.run(&request, step).await;
+        self.busy.set(false);
+        console_log!(
+            "job runner {}: {} exit {}{}",
+            result.id,
+            result.step,
+            result.exit_code,
+            if result.error.is_some() {
+                " (not run)"
+            } else {
+                ""
+            }
+        );
+        Response::from_json(&result)
+    }
+}

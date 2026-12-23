@@ -1,0 +1,6 @@
+target/
+build/
+.wrangler/
+.dev.vars
+# The deploy's copy of wrangler.toml.
+.wrangler.deploy.toml
