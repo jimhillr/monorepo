@@ -17,9 +17,11 @@
 # CI budgets rise with it rather than hold agents back (AGENTS.md).
 #
 # TEMPORARY RAISE (Jim, 2026-12-23, free AI credit cycle from 2026-12-22):
-# the numbers marked "raised" end on 2026-12-29 05:00 UTC, when the
-# to-do forge/issues/ci-budgets-end-credit-cycle-raise.md puts back the
-# "was" values, or lower ones if speedups landed.
+# the numbers marked "raised" stay until 2027-01-11 or until Jim says
+# otherwise (Jim, 2026-12-23 04:21 UTC: "leave the CI budget raised until
+# jan 11 or I give further notice"); then the to-do
+# forge/issues/ci-budgets-end-credit-cycle-raise.md puts back the "was"
+# values, or lower ones if speedups landed.
 
 [forge.github]
 # Measured 2026-11-29 to 12-05: 28,500 billed minutes a week, about
