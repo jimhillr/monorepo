@@ -1,0 +1,40 @@
+# design_system/privacy_inbox: the Email Worker behind privacy@jimhillr.com
+# (design_system decision 0005, README.md). Email Routing hands it each
+# message to privacy@ (infra/src/stacks/email_routing.rs); it keeps the
+# message in its own D1 database, answers it with reply() and lists open
+# requests to pane over Workers RPC. Its name is a resource ID (NAM-202):
+# docs/resources/jhr-sv-p1-22g4tq5b.toml.
+
+name = "jhr-sv-p1-22g4tq5b"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+# Only the status routes answer on workers.dev, for the deploy's
+# /version.json check; requests are read only over RPC.
+workers_dev = true
+preview_urls = false
+
+[build]
+command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
+
+# Workers Logs, inside the daily log allowance. Logs carry request IDs and
+# reasons, never addresses or text.
+[observability]
+enabled = true
+
+# The daily sweep (src/glue.rs scheduled): erases answered requests two
+# years after they were answered. `chores schedules` lists it. Cron
+# Triggers are free on every plan.
+# `wrangler dev --test-scheduled` runs it on GET /__scheduled?cron=41+4+*+*+*
+[triggers]
+crons = ["41 4 * * *"]
+
+# The inbox's own D1 database (decision 0021: the service owns its data).
+# The deploy finds or creates it within the free D1 budget, writes its ID
+# here in a copy and applies migrations/ (free-tiers.sh d1-database, the
+# shared cloudflare-worker deploy task). The ID below is a placeholder.
+# Resource record: ../docs/resources/jhr-db-p1-cpmpfs0h.toml.
+[[d1_databases]]
+binding = "DB"
+database_name = "jhr-db-p1-cpmpfs0h"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

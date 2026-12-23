@@ -182,7 +182,7 @@ every = "90d"
 id = "email-routing-no-forwarding"
 vendor = "Cloudflare"
 where = "dash.cloudflare.com > jimhillr.com > Email > Email Routing (Routing rules and Destination addresses)"
-expect = "Email Routing is on for jimhillr.com, made by the cloudflare stack (infra/src/stacks/email_routing.rs). There are no destination addresses and no forward rules: no mail on our zones goes to a personal inbox. The catch-all is off. Once the privacy inbox Worker exists (design_system/issues/privacy-inbox-worker.md), the only custom rule sends privacy@jimhillr.com to it."
+expect = "Email Routing is on for jimhillr.com, made by the cloudflare stack (infra/src/stacks/email_routing.rs). There are no destination addresses and no forward rules: no mail on our zones goes to a personal inbox. The catch-all is off. The only custom rule sends privacy@jimhillr.com to the privacy inbox Worker jhr-sv-p1-22g4tq5b (design_system decision 0005)."
 why = "Jim, 2026-12-23: privacy requests are logged to long-term storage and surfaced in pane as human tasks, never forwarded to his personal email, where he would mostly ignore them."
 every = "90d"
 

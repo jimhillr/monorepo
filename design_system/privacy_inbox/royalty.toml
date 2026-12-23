@@ -1,0 +1,3 @@
+[project]
+name = "privacy_inbox"
+description = "The Email Worker behind privacy@jimhillr.com: keeps each request, answers it at once and lists it in pane as a human task."

@@ -127,7 +127,11 @@ mod tests {
     #[test]
     fn alert_mails_a_member_and_no_address_is_in_code() -> anyhow::Result<()> {
         let json = crate::stacks::cloudflare::synth(&[], &[])?.json;
-        let text = json.to_string();
+        // Our own public addresses (the Email Routing rules) are the only
+        // ones allowed: never a person's.
+        let text = crate::stacks::email_routing::routes()
+            .iter()
+            .fold(json.to_string(), |t, r| t.replace(r.address, ""));
         let policy = &json["resource"]["cloudflare_notification_policy"]["billing_budget"];
         assert_eq!(policy["alert_type"], "billing_budget_alert");
         assert_eq!(policy["filters"]["total_spend_dollars"][0], "5");

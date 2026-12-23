@@ -1,6 +1,6 @@
 # design_system: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-11-27"
-summary = "Theme tokens, generated CSS and a Dioxus picker, with a static preview site on Pages. No sign-in, no data beyond the themes."
+reviewed = "2026-12-23"
+summary = "Theme tokens, generated CSS and a Dioxus picker, with a static preview site on Pages; and the privacy inbox Worker, which keeps mail to privacy@jimhillr.com (personal data) and serves it only over Workers RPC to pane (decision 0005)."
 
 [[surface]]
 name = "preview"
@@ -11,6 +11,22 @@ data = "public"
 previews = "public"
 headers = "design_system/preview/_headers"
 notes = "Static build of the theme preview. preview/_headers is copied into dist; tests in preview/src/main.rs check it."
+
+[[surface]]
+name = "privacy inbox"
+kind = "worker"
+url = "https://jhr-sv-p1-22g4tq5b.jim-hill-r.workers.dev"
+access = "public"
+data = "public"
+headers = "design_system/privacy_inbox/src/glue.rs"
+notes = "privacy_inbox: only the status routes answer over HTTP. Mail to privacy@jimhillr.com reaches it from Email Routing (the email handler), and pane reads and closes requests over Workers RPC on a service binding, which no route serves (decision 0005)."
+
+[[surface.endpoint]]
+path = "/*"
+methods = ["GET"]
+access = "public"
+data = "public"
+notes = "/livez, /readyz, /startupz, /healthz, /health, /version.json, /infoz; anything else is 404."
 
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
@@ -47,3 +63,32 @@ what = "design_system_dioxus::Icon sets an icon's shapes as inner HTML, which co
 mitigation = "It only ever takes the crate's own compile-time constants (IconName::body), never a string from a user or a request, and design_system_icons' tests fail any shape that has href, url(, style, script or an on... attribute."
 surface = "preview"
 covers = ["raw-html"]
+
+[[threat]]
+id = "DS-T4"
+stride = "information-disclosure"
+what = "Someone reads the privacy requests (who wrote, about what) kept in the inbox's D1 database."
+mitigation = "No route serves them: only the open_requests and close_request Workers RPC methods do, over pane's service binding, and pane's route answers only a signed-in person through Cloudflare Access, never a service token. Logs carry request IDs and reasons only. D1 is encrypted at rest; answered requests are erased two years after answering, spam at once (decision 0005)."
+surface = "privacy inbox"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "DS-T5"
+stride = "denial-of-service"
+what = "Spam or a flood to privacy@ fills the database and buries real requests in pane."
+mitigation = "store::admit refuses at the door (permanent SMTP error) a message over 1 MB, a sixth from one sender in 24 hours or a 101st from everyone; Jim's Spam close erases at once; Cloudflare's own spam checks run before the Worker. Tested in src/tests.rs."
+surface = "privacy inbox"
+
+[[threat]]
+id = "DS-T6"
+stride = "spoofing"
+what = "A forged sender makes privacy@ mail strangers (backscatter), or two auto-responders loop."
+mitigation = "No automatic answer to a bounce, program address, automatic, bulk or list mail, delivery report, or SPF or DMARC failure; at most one a day per sender and 50 a day in all; answers go through reply(), which answers only the sender of the message in hand and needs its DMARC to pass, and carry Auto-Submitted: auto-replied. Tested in src/tests.rs."
+surface = "privacy inbox"
+
+[[threat]]
+id = "DS-T7"
+stride = "tampering"
+what = "A crafted subject or address injects headers (Bcc) into the automatic answer."
+mitigation = "Every value from the message is made one line before it goes into the answer, non-ASCII subjects are RFC 2047 encoded, the answer goes only to one plain address and an odd Message-ID is dropped. Tested in src/tests.rs."
+surface = "privacy inbox"

@@ -257,6 +257,28 @@
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       }
     },
+    "cloudflare_email_routing_rule": {
+      "privacy_at_jimhillr_com": {
+        "actions": [
+          {
+            "type": "worker",
+            "value": [
+              "jhr-sv-p1-22g4tq5b"
+            ]
+          }
+        ],
+        "enabled": true,
+        "matchers": [
+          {
+            "field": "to",
+            "type": "literal",
+            "value": "privacy@jimhillr.com"
+          }
+        ],
+        "name": "privacy@jimhillr.com to its Email Worker",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      }
+    },
     "cloudflare_email_routing_settings": {
       "jimhillr_com": {
         "lifecycle": {

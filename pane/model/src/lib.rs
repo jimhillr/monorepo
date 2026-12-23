@@ -412,6 +412,7 @@ pub mod approvals;
 pub mod costs;
 pub mod lights;
 pub mod money;
+pub mod privacy;
 pub mod queue;
 pub mod repo_health;
 pub mod requirements;

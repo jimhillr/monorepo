@@ -365,6 +365,7 @@ cli/                 design_system_cli: render and check
 palette/             design_system_palette: the values as Rust constants (generated)
 dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, PersonaBanner, ConsentProvider, RunwayBar, use_theme for Dioxus 0.7
 privacy/             design_system_privacy: the standard privacy page as static HTML, from docs/privacy/policy.md and an app's docs/privacy.toml
+privacy_inbox/       the Email Worker behind privacy@jimhillr.com: keeps each request, answers at once, lists open ones to pane (its own project, decision 0005)
 health/              design_system_health: runway bar levels, words, no-JavaScript HTML, thresholds, modes, the health.json reader and the 503/429 answers (no dependencies)
 dioxus/assets/       tokens.css and base.css (generated copies of dist/), linked in the browser
 dioxus/assets/design-system-fonts/

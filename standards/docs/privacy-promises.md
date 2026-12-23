@@ -37,7 +37,7 @@ like, soft delete for 90 days, then full delete after that."
 | PRIV-401 | Nightly backup exports skip soft-deleted rows. | Backup Worker tests | Open: [backups-honor-deletes](../../reliability/docs/issues/backups-honor-deletes.md) |
 | PRIV-402 | Every restore replays the deletion records before the product serves again. | Restore drill | Blue Eel: met ([restore/README.md](../../sparkhill/blue_eel_manage_worker/restore/README.md)). Others: same to-do |
 | PRIV-403 | The privacy page states the longest time a deleted person's data can sit in a locked backup. | `chores privacy check` | Open: same to-do |
-| PRIV-501 | Mail to `privacy@` never reaches a personal inbox: an Email Worker auto-replies with in-app instructions, stores the request long-term and shows it in pane as a human task, answered within 30 days. | Review | In progress: thread "Route privacy email for the privacy page" |
+| PRIV-501 | Mail to `privacy@` never reaches a personal inbox: an Email Worker auto-replies with in-app instructions, stores the request long-term and shows it in pane as a human task, answered within 30 days. | Review; [privacy_inbox](../../design_system/privacy_inbox/README.md) tests | Built ([design_system 0005](../../design_system/docs/decisions/0005-privacy-inbox.md)); shows in pane once [bind-privacy-inbox](../../pane/issues/bind-privacy-inbox.md) lands |
 
 ## How to add a promise
 

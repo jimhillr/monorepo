@@ -24,6 +24,7 @@ mod worker_glue {
     use auth_sdk_edge_flags::webcrypto;
     use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
     use pane_model::lights::{self, Lookup, Report};
+    use pane_model::privacy;
     use pane_model::repo_health::RepoHealth;
     use product_db::{Delete, Insert, Op, ProductDb, Select, Write};
     use serde_json::Value;
@@ -484,6 +485,92 @@ mod worker_glue {
         })
     }
 
+    #[wasm_bindgen::prelude::wasm_bindgen]
+    extern "C" {
+        /// The privacy inbox Worker's default entrypoint, seen over RPC
+        /// (`design_system/privacy_inbox/src/rpc.rs`).
+        #[wasm_bindgen(extends = js_sys::Object)]
+        type PrivacyInbox;
+
+        #[wasm_bindgen(method, catch)]
+        fn open_requests(this: &PrivacyInbox) -> std::result::Result<Promise, JsValue>;
+
+        #[wasm_bindgen(method, catch)]
+        fn close_request(
+            this: &PrivacyInbox,
+            id: String,
+            how: String,
+        ) -> std::result::Result<Promise, JsValue>;
+    }
+
+    /// `GET /api/privacy/requests` lists the open privacy@ requests and
+    /// `POST /api/privacy/requests/<id>/close` (`{"how": "answered"}` or
+    /// `"spam"`) closes one, for a signed-in person only, never a service
+    /// token (design_system decision 0005). Both call the inbox over its
+    /// `PRIVACY_INBOX` service binding.
+    async fn handle_privacy(
+        mut req: Request,
+        env: &Env,
+        target: privacy::Target<'_>,
+        actor: &str,
+    ) -> Result<Response> {
+        if !privacy::is_person(actor) {
+            return json_response(ApiResponse::error(
+                403,
+                "privacy requests are for people only",
+            ));
+        }
+        let Ok(binding) = env.service("PRIVACY_INBOX") else {
+            return json_response(ApiResponse::error(
+                503,
+                "the privacy inbox isn't bound to pane yet (pane/issues/bind-privacy-inbox.md)",
+            ));
+        };
+        let inbox: PrivacyInbox = binding.into_rpc();
+        let call = match target {
+            privacy::Target::List => {
+                if req.method() != Method::Get {
+                    return json_response(ApiResponse::error(405, "use GET"));
+                }
+                inbox.open_requests()
+            }
+            privacy::Target::Close(id) => {
+                if req.method() != Method::Post {
+                    return json_response(ApiResponse::error(405, "use POST"));
+                }
+                // A JSON body only, so a cross-site form can't post here.
+                let json = req
+                    .headers()
+                    .get("content-type")
+                    .ok()
+                    .flatten()
+                    .is_some_and(|t| t.starts_with("application/json"));
+                let body = req.json::<privacy::CloseBody>().await;
+                let (true, Ok(body)) = (json, body) else {
+                    return json_response(ApiResponse::error(
+                        400,
+                        "send {\"how\": \"answered\"} or {\"how\": \"spam\"} as JSON",
+                    ));
+                };
+                inbox.close_request(id.to_string(), body.how.name().to_string())
+            }
+        };
+        let answer = match call {
+            Ok(promise) => JsFuture::from(promise).await,
+            Err(e) => Err(e),
+        };
+        match answer {
+            Ok(text) => json_response(ApiResponse {
+                status: 200,
+                body: text.as_string().unwrap_or_default(),
+            }),
+            Err(e) => {
+                worker::console_log!("privacy inbox call failed: {e:?}");
+                json_response(ApiResponse::error(502, "the privacy inbox failed"))
+            }
+        }
+    }
+
     #[event(fetch)]
     async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         let method = req.method().as_ref().to_string();
@@ -509,8 +596,12 @@ mod worker_glue {
         let header = req.headers().get(access::ASSERTION_HEADER).ok().flatten();
         let cookie = req.headers().get("Cookie").ok().flatten();
         let assertion = redirect::extract_assertion(header.as_deref(), cookie.as_deref());
-        if let Err(err) = webcrypto::verify(&policy, assertion, now).await {
-            return handle_access_error(&req, &method, &path, &policy, &err);
+        let actor = match webcrypto::verify(&policy, assertion, now).await {
+            Ok(actor) => actor,
+            Err(err) => return handle_access_error(&req, &method, &path, &policy, &err),
+        };
+        if let Some(target) = privacy::target(&path) {
+            return handle_privacy(req, &env, target, &actor).await;
         }
         if path.starts_with("/api/github/") {
             if method != "GET" {

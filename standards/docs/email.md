@@ -37,7 +37,7 @@ Checked 2026-12-15:
 | ID | Rule | Enforcer | State |
 | --- | --- | --- | --- |
 | EML-101 | Mail shows a sender name people recognize, such as `jimhillr account`. | Review; Infra Mint sets it | Sign-in: set by [`auth0_email.rs`](../../infra/src/mint/auth0_email.rs), falling back to the bare address if Auth0 refuses a name. Blue Eel: `Blue Eel` |
-| EML-102 | The From address says what the mail is (`sign-in@`, `billing@`), never `no-reply@` or `do-not-reply@`. | Review | Met: `sign-in@jimhillr.com`, `blue-eel@jimhillr.com` |
+| EML-102 | The From address says what the mail is (`sign-in@`, `billing@`), never `no-reply@` or `do-not-reply@`. | Review | Met: `sign-in@jimhillr.com`, `blue-eel@jimhillr.com`, `privacy@jimhillr.com` (`jimhillr privacy`) |
 | EML-103 | Every sending domain passes SPF and DKIM aligned with the From domain, and publishes DMARC at `p=quarantine` or `p=reject`. | Cloudflare makes and locks the records when `email_sending.rs` onboards a domain | Met: `p=reject`; Jim's Gmail test passed SPF, DKIM and DMARC on 2026-12-15 |
 | EML-104 | Someone reads DMARC aggregate reports for each sending domain. | Review | Open: [dmarc-reports](../../infra/issues/dmarc-reports.md) |
 | EML-105 | A reply has a place to go, or the mail says replies aren't read and where to get help. | Review | Sign-in: Jim chose no mailbox (2026-12-15), so replies bounce. Auth0's Free plan can't edit the email text, so the "replies aren't read" line waits for a paid plan. Blue Eel: every email says replies aren't read and links Blue Eel and its privacy page |
@@ -55,7 +55,11 @@ public address gets a rule that hands its mail to an Email Worker. The
 Worker stores the message in long-term storage, sends an automatic
 reply and shows it in pane as a human task. The first is
 `privacy@jimhillr.com`, the contact on the standard privacy page
-([privacy-inbox-worker](../../design_system/issues/privacy-inbox-worker.md)).
+([design_system decision 0005](../../design_system/docs/decisions/0005-privacy-inbox.md),
+[`privacy_inbox`](../../design_system/privacy_inbox/README.md)). Its automatic
+answer goes through Email Routing's `reply()`, threaded under the
+person's message, from `privacy@` with the name `jimhillr privacy`;
+replies to it come back to the same Worker (EML-105).
 Anything else sent to the zone bounces (no catch-all).
 
 ## Not doing

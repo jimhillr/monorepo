@@ -1,6 +1,6 @@
 # design_system: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-11-26"
-summary = "Theme tokens, CSS and a Dioxus picker, with a static preview site on Cloudflare Pages. $0 a month."
+reviewed = "2026-12-23"
+summary = "Theme tokens, CSS and a Dioxus picker, with a static preview site on Cloudflare Pages, and the privacy inbox Worker with its own D1 database. $0 a month."
 
 [[service]]
 blip = "Cloudflare Pages"
@@ -8,3 +8,18 @@ plan = "free"
 why = "Hosts the preview site (Pages project `jimhillr-design-system`), deployed by direct upload with `wrangler pages deploy`, so it uses no Pages builds."
 [service.usage]
 pages_projects = 1
+
+[[service]]
+blip = "Cloudflare Workers"
+plan = "free"
+why = "The privacy inbox Worker (jhr-sv-p1-22g4tq5b, privacy_inbox, decision 0005): one Email Worker invocation per message to privacy@ (capped at 100 kept a day), a handful of pane RPC calls and one daily sweep on 1 cron trigger. Email Routing and reply() are free on every plan."
+[service.usage]
+workers = 1
+cron_triggers = 1
+
+[[service]]
+blip = "Cloudflare D1"
+plan = "free"
+why = "The privacy inbox's requests (jhr-db-p1-cpmpfs0h): one row per message, at most 1 MB each and 100 a day by the inbox's own cap, kept until two years after answering. Realistically a few rows a month."
+[service.usage]
+d1_databases = 1

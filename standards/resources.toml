@@ -119,7 +119,7 @@ deleted = ""
 [[retired]]
 kind = "cloudflare_email_routing_rule"
 name = "jimhillr_com_privacy"
-why = "The privacy@ forward rule; its create failed because the destination was unverified, so it never existed. privacy@ gets a rule to the privacy inbox Worker instead (design_system/issues/privacy-inbox-worker.md)."
+why = "The privacy@ forward rule; its create failed because the destination was unverified, so it never existed. privacy@ gets a rule to the privacy inbox Worker instead (design_system decision 0005)."
 retired = "2026-12-23"
 delete_after = "2026-12-30"
 deleted = ""

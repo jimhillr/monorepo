@@ -1,0 +1,42 @@
+[package]
+name = "privacy_inbox"
+description = "The Email Worker behind privacy@jimhillr.com: keeps each request, answers it at once and lists it in pane (design_system decision 0005)"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: the repo has no root Rust workspace (standards/docs/mise.md).
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+# MIME parsing (headers, encoded words, quoted-printable, base64,
+# multipart): pure Rust, no I/O, Apache-2.0 OR MIT.
+mail-parser = { version = "1.0.6", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The Worker glue only builds for wasm, so `cargo test` checks the logic
+# natively without it.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = { version = "0.9.0", features = ["d1"] }
+# The `open_requests` and `close_request` RPC methods (src/rpc.rs).
+# worker-build sets WASM_BINDGEN_USE_JS_SYS=1, so the async exports expand
+# to `js_sys::` and `wasm_bindgen_futures::` paths.
+wasm-bindgen = "0.2.130"
+js-sys = "0.3.107"
+wasm-bindgen-futures = "0.4.80"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

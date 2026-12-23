@@ -7,10 +7,10 @@
 //! Jim, 2026-12-23: no forwarding to a personal inbox ("I don't really want
 //! things going to my personal email since I would mostly ignore it in
 //! that context. I think logging it to a long term storage and surfacing
-//! it in pane as a human task is the way to go."). So routing is on, but
-//! no address has a rule yet: privacy@ gets a rule that hands each message
-//! to an Email Worker (`design_system/issues/privacy-inbox-worker.md`).
-//! Until then every address on the zone bounces (no catch-all), and the
+//! it in pane as a human task is the way to go."). So the one rule hands
+//! privacy@ to the privacy inbox Email Worker ([`Route`], design_system
+//! decision 0005), which keeps each message, answers it and lists it in
+//! pane. Every other address on the zone bounces (no catch-all), and the
 //! unverified forwarding destination #1918 made is deleted.
 //!
 //! Turning routing on makes Cloudflare add and lock its own DNS records on
@@ -18,7 +18,10 @@
 //! a DKIM `TXT` record), so `zones.rs` lists none of them, as with
 //! `email_sending.rs`. Email Routing is free on every plan.
 
-use crate::tfschema::cloudflare::BuildEmailRoutingSettings;
+use crate::tfschema::cloudflare::{
+    BuildEmailRoutingRule, BuildEmailRoutingRule_Actions, BuildEmailRoutingRule_Matchers,
+    BuildEmailRoutingSettings,
+};
 
 /// A zone that receives mail through Email Routing.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,7 +47,40 @@ pub fn receivers() -> Vec<Receiver> {
     }]
 }
 
-/// Turn Email Routing on for each receiving zone.
+/// One address that hands its mail to an Email Worker. Never a forward:
+/// nothing goes to a personal inbox (Jim, 2026-12-23).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Route {
+    /// The full address.
+    pub address: &'static str,
+    /// The zone it is on.
+    pub zone_id: &'static str,
+    /// The Email Worker's name, a resource ID whose record names its
+    /// project (NAM-203). The Worker must exist before this applies, so it
+    /// lands and deploys first.
+    pub worker: &'static str,
+}
+
+impl Route {
+    /// A name for `OpenTofu` addresses: `privacy@jimhillr.com` is
+    /// `privacy_at_jimhillr_com`.
+    fn tf_name(&self) -> String {
+        self.address.replace('@', "_at_").replace(['.', '-'], "_")
+    }
+}
+
+/// Every address with a rule.
+pub fn routes() -> Vec<Route> {
+    vec![Route {
+        // design_system/privacy_inbox (design_system decision 0005), record
+        // design_system/docs/resources/jhr-sv-p1-22g4tq5b.toml.
+        address: "privacy@jimhillr.com",
+        zone_id: "45326438cef725f2b5eb0e816b5504a8",
+        worker: "jhr-sv-p1-22g4tq5b",
+    }]
+}
+
+/// Turn Email Routing on for each receiving zone, and add each route.
 pub fn add_all(stack: &mut terrars::Stack) {
     for receiver in receivers() {
         // The Enable endpoint, for the zone apex. Not
@@ -58,6 +94,30 @@ pub fn add_all(stack: &mut terrars::Stack) {
         .build(stack)
         // Deleting it would bounce every address on the zone at once.
         .set_prevent_destroy(true);
+    }
+    for route in routes() {
+        BuildEmailRoutingRule {
+            tf_id: route.tf_name(),
+            zone_id: route.zone_id.into(),
+            matchers: vec![
+                BuildEmailRoutingRule_Matchers {
+                    type_: "literal".into(),
+                }
+                .build()
+                .set_field("to")
+                .set_value(route.address),
+            ],
+            actions: vec![
+                BuildEmailRoutingRule_Actions {
+                    type_: "worker".into(),
+                }
+                .build()
+                .set_value(vec![route.worker.into()]),
+            ],
+        }
+        .build(stack)
+        .set_name(format!("{} to its Email Worker", route.address))
+        .set_enabled(true);
     }
 }
 
@@ -91,6 +151,25 @@ mod tests {
         assert!(json["resource"]["cloudflare_email_routing_address"].is_null());
         let text = json.to_string();
         assert!(!text.contains("\"forward\""), "a forward rule in the stack");
+        Ok(())
+    }
+
+    /// privacy@ goes to the privacy inbox Email Worker, matched exactly,
+    /// and there is no catch-all (design_system decision 0005).
+    #[test]
+    fn privacy_goes_to_its_email_worker() -> anyhow::Result<()> {
+        let json = crate::stacks::cloudflare::synth(&[], &[])?.json;
+        let rules = &json["resource"]["cloudflare_email_routing_rule"];
+        assert_eq!(rules.as_object().map(serde_json::Map::len), Some(1));
+        let rule = &rules["privacy_at_jimhillr_com"];
+        assert_eq!(rule["zone_id"], "45326438cef725f2b5eb0e816b5504a8");
+        assert_eq!(rule["enabled"], true);
+        assert_eq!(rule["matchers"][0]["type"], "literal");
+        assert_eq!(rule["matchers"][0]["field"], "to");
+        assert_eq!(rule["matchers"][0]["value"], "privacy@jimhillr.com");
+        assert_eq!(rule["actions"][0]["type"], "worker");
+        assert_eq!(rule["actions"][0]["value"][0], "jhr-sv-p1-22g4tq5b");
+        assert!(json["resource"]["cloudflare_email_routing_catch_all"].is_null());
         Ok(())
     }
 }

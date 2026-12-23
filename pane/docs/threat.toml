@@ -31,6 +31,11 @@ path = "/api/v1/checks"
 methods = ["GET", "HEAD"]
 notes = "Repo health traffic lights as JSON (pane decision 0003), behind Access. Worked out on each request from the latest report per workflow in pane's D1 database (pane_check_latest); no forge call. /api/v1/checks/<id> takes only a lowercase slug."
 [[surface.endpoint]]
+path = "/api/privacy/*"
+methods = ["GET", "POST"]
+data = "personal"
+notes = "Open requests to privacy@jimhillr.com (design_system decision 0005): GET /api/privacy/requests lists them and POST /api/privacy/requests/<id>/close (JSON {\"how\": \"answered\" or \"spam\"}) closes one. Behind Access and answered only when the Access actor is a person (an email), never a service token, so agents can't read them. Calls the privacy inbox Worker over Workers RPC (PRIVACY_INBOX service binding); not part of the read-only /api/v1 API."
+[[surface.endpoint]]
 path = "/version.json"
 methods = ["GET"]
 access = "public"

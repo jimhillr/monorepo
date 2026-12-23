@@ -14,6 +14,7 @@ mod backlog;
 mod markdown;
 mod money;
 mod priorities;
+mod privacy;
 mod repo_health;
 mod requirements;
 mod resources;
@@ -365,6 +366,7 @@ fn TodayBody(snapshot: Snapshot) -> Element {
                     HumanIssueRow { key: "{issue.file}:{issue.line}", issue, commit: commit.clone(), now }
                 }
             }
+            privacy::PrivacyRequests {}
         }
         section { class: "group", id: "new", "data-testid": "today-new",
             h2 {
@@ -1125,6 +1127,7 @@ fn HumanIssues() -> Element {
                             HumanIssueRow { key: "{issue.file}:{issue.line}", issue, commit: s.commit.clone(), now }
                         }
                     }
+                    privacy::PrivacyRequests {}
                 }
             },
         }

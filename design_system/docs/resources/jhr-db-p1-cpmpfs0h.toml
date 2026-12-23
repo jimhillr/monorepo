@@ -1,0 +1,7 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-db-p1-cpmpfs0h"
+type = "db"
+lifecycle = "p1"
+purpose = "The privacy inbox's requests: each message to privacy@jimhillr.com, kept until two years after it is answered (design_system decision 0005)."
+created = "2026-12-23"
+bound_in = ["design_system/privacy_inbox/wrangler.toml"]
