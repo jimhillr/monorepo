@@ -6,4 +6,5 @@
 pub mod commands;
 pub mod fake_seat;
 pub mod record;
+pub mod scaffold;
 pub mod seat;

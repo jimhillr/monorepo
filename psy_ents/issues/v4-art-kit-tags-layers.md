@@ -1,0 +1,10 @@
+---
+kind: todo
+priority: backlog
+tags: [agent-generated]
+epic: "Version 4 art pipeline / Phase 1: build"
+order: 25
+added: 2026-12-22
+---
+
+Teach the drawing kit to feed `psy-ents art scaffold`: save each spread's SVG as `NN-spread.svg` (it only screenshots today) and tag what it draws with `data-layer` (`figure:<full name>` on every psy-ent and person, `front` on scenery in front of them, `diagram` on zooms, lenses and arrows, `powers` on the magic mirror and star streams, `eggs` on the hidden things); untagged stays `scene` ([psy_ents/cli README](../cli/README.md#scaffold)). A trial on Go Climbing spreads 2 and 3 (wrapping the kit's `E2` and `P2` figure helpers) gave clean per-character masks; spread 2 drifted 0.41% because the backpack front around Twig and Fern was untagged, which `front` fixes. The kit lives on [PR 1881](https://github.com/jimhillr/monorepo/pull/1881)'s branch, so this waits for it to land. Done when `psy-ents art scaffold` runs on all of Go Climbing with no drift warning and no missing figures.

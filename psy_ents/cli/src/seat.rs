@@ -74,6 +74,13 @@ impl Shape {
         width: 2720,
         height: 1530,
     };
+
+    /// The paint canvas: 21:9 at the pilot's height, the 2:1 spread in the
+    /// middle (decision 0002 point 4). `psy-ents art scaffold` renders to it.
+    pub const PAINT: Self = Self {
+        width: 3570,
+        height: 1530,
+    };
 }
 
 /// One thing to paint: what a person pastes and uploads in one go.
