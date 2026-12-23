@@ -87,11 +87,14 @@ pub fn jwt(signing_input: &str, signature: &[u8]) -> String {
     format!("{signing_input}.{}", URL_SAFE_NO_PAD.encode(signature))
 }
 
-/// The body of `POST /app/installations/{id}/access_tokens` for the agent:
+/// The body of `POST /app/installations/{id}/access_tokens` for the relay:
 /// one repository, with `workflows: write` enabled so agents can open GitHub
 /// PRs touching `.github/workflows/` (protected by Jim's required review).
-/// Still no Administration, Secrets or Environments.
-pub fn agent_token_request() -> serde_json::Value {
+/// Still no Administration, Secrets or Environments. This token never
+/// leaves the Worker: the relay refuses main and tags (`git_relay.rs`), so
+/// sessions can't write main even when GitHub doesn't enforce the `Main`
+/// ruleset (a private repository on GitHub Free).
+pub fn relay_token_request() -> serde_json::Value {
     serde_json::json!({
         "repositories": [REPO],
         "permissions": {
@@ -107,9 +110,28 @@ pub fn agent_token_request() -> serde_json::Value {
     })
 }
 
+/// The body for the token `POST /mint {"host":"github.com"}` hands an agent
+/// session: the same App and repository as [`relay_token_request`], but
+/// read only. A session clones, fetches and reads pull requests, checks and
+/// Actions with it; every write goes through the relay
+/// ([forge decision 0014](../../../forge/docs/decisions/0014-app-only-push-through-broker.md)).
+pub fn session_token_request() -> serde_json::Value {
+    serde_json::json!({
+        "repositories": [REPO],
+        "permissions": {
+            "contents": "read",
+            "pull_requests": "read",
+            "checks": "read",
+            "statuses": "read",
+            "actions": "read",
+            "metadata": "read",
+        }
+    })
+}
+
 /// The body of `POST /app/installations/{id}/access_tokens` for the git 429
 /// probe (`forge/probe`, forge issue `github-git-429-probe`): the same App
-/// and repository as [`agent_token_request`], but read only, since the probe
+/// and repository as [`relay_token_request`], but read only, since the probe
 /// only reads `info/refs`. A probe token can't push, open a pull request or
 /// read Actions.
 pub fn probe_token_request() -> serde_json::Value {
@@ -230,8 +252,8 @@ mod tests {
     }
 
     #[test]
-    fn agent_token_is_one_repo_and_no_admin() {
-        let r = agent_token_request();
+    fn relay_token_is_one_repo_and_no_admin() {
+        let r = relay_token_request();
         assert_eq!(r["repositories"], serde_json::json!(["monorepo"]));
         let p = r["permissions"].as_object().cloned().unwrap_or_default();
         for banned in ["administration", "secrets", "environments"] {
@@ -239,6 +261,27 @@ mod tests {
         }
         assert_eq!(p["contents"], "write");
         assert_eq!(p["workflows"], "write");
+    }
+
+    #[test]
+    fn session_token_only_reads() {
+        let r = session_token_request();
+        assert_eq!(r["repositories"], serde_json::json!(["monorepo"]));
+        let p = r["permissions"].as_object().cloned().unwrap_or_default();
+        assert!(p.values().all(|v| v == "read"), "{p:?}");
+        for want in [
+            "contents",
+            "pull_requests",
+            "checks",
+            "statuses",
+            "actions",
+            "metadata",
+        ] {
+            assert_eq!(p.get(want).and_then(|v| v.as_str()), Some("read"), "{want}");
+        }
+        for banned in ["workflows", "issues", "administration", "secrets"] {
+            assert!(!p.contains_key(banned), "{banned}");
+        }
     }
 
     #[test]

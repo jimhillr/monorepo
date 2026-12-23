@@ -48,13 +48,16 @@ c claims release              # once the PR is open or the work stops
 
 # Forge credentials for agent sessions (forge decision 0005). Once per
 # session: git uses chores creds for github.com and gitlab.com, and the
-# github and gitlab remotes exist. Then push a branch to both forges.
+# github, gitlab and relay remotes exist. Every write goes through the
+# relay in secret management (forge decision 0014), which refuses main and
+# tags; a minted GitHub token only reads.
 c creds setup
 c creds login --label antigravity   # browser-approved 24h/5d session (when no JIMHILLR_AGENT_KEY)
-c creds push                  # current branch to github and gitlab (ci.skip there), never main
-c creds delete <branch>       # that branch on both forges (GitHub via the API), never main
-c creds pr --title "<title>" --body-file /tmp/pr-body.md   # draft GitHub PR, so Actions runs CI
-c creds token github.com      # a token on stdout, for API calls only
+c creds push                  # current claude/* branch through the relay, never main
+c creds delete <branch>       # that claude/* branch through the relay, never main
+c creds pr --title "<title>" --body-file /tmp/pr-body.md   # draft change on the branch's forge
+c creds change update <branch> --ready   # or --draft, --title, --body-file, --close
+c creds token github.com      # a READ-only token on stdout, for API reads only
 c creds stop github.com --reason "429 on POST /pulls"   # after any rate limit
 
 # Before opening a GitLab MR: today's (UTC) agent MRs against the budget in

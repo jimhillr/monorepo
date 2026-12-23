@@ -96,7 +96,7 @@ For each selected issue, invoke the vendor adapter to:
    - Build the PR description with `chores pr-body --base origin/main`.
    - Push to both forges (`chores creds push`) and open a **draft** PR on **GitHub only** (`chores creds pr`).
    - Watch GitHub Actions PR CI until every check on the head commit is green (move back to draft before pushing any fix).
-   - Mark the PR ready for review (`chores forge mr update <n> --repo github --ready`). Never self-approve or enable auto-merge.
+   - Mark the PR ready for review (`chores creds change update <branch> --ready`). Never self-approve or enable auto-merge.
    - Use clickable Markdown links for every PR, commit, file, issue, doc, and URL.
 
 ### Step 6: Lifecycle, handoff & clean teardown

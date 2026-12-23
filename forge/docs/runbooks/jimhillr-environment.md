@@ -33,7 +33,7 @@ Only you can enter a secret value and pick the project's environment, and agents
 
 ## Verify
 
-- A new thread runs `chores creds token github.com` and `chores creds token gitlab.com` (names only printed) and pushes a test branch to both forges.
+- A new thread runs `chores creds token github.com` and `chores creds token gitlab.com` (names only printed) and pushes a test branch with `chores creds push` (through the relay; the minted GitHub token only reads).
 - Its next MR on GitLab shows `jimhillr-agt` as author.
 
 ## Undo

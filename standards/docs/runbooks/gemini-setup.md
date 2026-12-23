@@ -41,7 +41,7 @@ Open Antigravity's global **network access permissions** and set every host belo
 | Host | Purpose |
 | --- | --- |
 | `github.com` | Anonymous HTTPS clone/fetch and `jimhillr-agt` pushes |
-| `api.github.com` | GitHub REST API (`chores creds pr`, `chores forge mr`, `genai bootstrap`, CI status checks) |
+| `api.github.com` | GitHub REST API reads with the read-only token (`genai bootstrap`, CI status checks); writes go through secret management |
 | `gitlab.com` | Dual-forge pushes (`chores creds push`, sent with `-o ci.skip`) |
 | `jimhillr-secrets.jim-hill-r.workers.dev` | secret management (`/device/*` session login/refresh and `/mint` 1-hour forge tokens) |
 | `index.crates.io` | Cargo sparse registry index |
@@ -153,11 +153,11 @@ Each fresh cloud VM starts without a cached secrets session. When `/start-orches
    - Note any checks that could not run locally (such as Playwright when `registry.npmjs.org` is not allow-listed) in the PR's `## Details` section.
 4. **Push and open a PR on one forge only:**
    - Generate and check the PR body with `chores pr-body --base origin/main ... --out <scratch-file>`.
-   - Push the branch to both forges at the same commit with `chores creds push` (sends `-o ci.skip` to GitLab).
+   - Push the branch through the relay with `chores creds push`; secret management sends it to the forge it picks for the branch (forge decision 0014). Sessions hold no GitHub write token.
    - Open the draft PR on **GitHub only** with `chores creds pr --title "<title>" --body-file <scratch-file>`. Never open a duplicate GitLab MR — once approved with green checks, the merger service lands the single squash commit to `main` on both forges ([standards/docs/pull-requests.md](../pull-requests.md#one-forge-per-pull-request)).
 5. **Watch CI and mark ready:**
-   - Check GitHub Actions status via `chores creds token github.com` piped into `curl -K -` (never echo tokens or pass them in command arguments).
-   - Once all checks are green, mark the PR ready for review with `chores forge mr update <number> --repo github --ready`. Never approve your own PR or enable auto-merge.
+   - Check GitHub Actions status via `chores creds change checks <branch>`, or the read-only `chores creds token github.com` piped into `curl -K -` (never echo tokens or pass them in command arguments).
+   - Once all checks are green, mark the PR ready for review with `chores creds change update <branch> --ready`. Never approve your own PR or enable auto-merge.
 
 ## Where secrets go
 

@@ -3,13 +3,15 @@
 //! for API calls, so a token never goes in a remote URL, on a command line
 //! or in a log.
 //!
-//! - github.com: a 1-hour `jimhillr-agt` App installation token, minted by
-//!   secret management (`secrets/service`) in exchange for `JIMHILLR_AGENT_KEY`, and
-//!   cached until 10 minutes before it expires.
-//! - `pr` opens a draft GitHub pull request as `jimhillr-agt`, so the
-//!   free Actions checks run on the branch.
-//! - gitlab.com: `GITLAB_MONOREPO_TOKEN` from the environment, until the
-//!   secrets mints GitLab tokens too.
+//! - github.com: a 1-hour App installation token that only READS (contents,
+//!   pull requests, checks, statuses, Actions), minted by secret management
+//!   (`secrets/service`, `session_token_request`) in exchange for
+//!   `JIMHILLR_AGENT_KEY`, and cached until 10 minutes before it expires.
+//!   Pushes, pull requests and branch deletes go through the relay
+//!   (`chores creds push|pr|delete|change`, [`crate::relay`]), which keeps
+//!   the write token inside secret management and refuses main and tags.
+//! - gitlab.com: a token minted by secret management, or
+//!   `GITLAB_MONOREPO_TOKEN` from the environment.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -333,139 +335,6 @@ pub fn current_branch(root: &Path) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
-/// The `git push` arguments for one forge. GitLab gets `-o ci.skip`: its
-/// pipeline would spend CI minutes on checks GitHub Actions runs for free
-/// on the same commit, which the merger accepts (Jim, 2026-11-29).
-pub fn push_args<'a>(remote: &'a str, refspec: &'a str) -> Vec<&'a str> {
-    let mut args = vec!["push", "--quiet"];
-    if remote == "gitlab" {
-        args.extend(["-o", "ci.skip"]);
-    }
-    args.extend([remote, refspec]);
-    args
-}
-
-/// Push a branch to every forge. Never main: the gate is main's only writer.
-pub fn push(root: &Path, branch: Option<String>) -> Result<bool> {
-    let branch = match branch {
-        Some(b) => b,
-        None => current_branch(root)?,
-    };
-    if branch.is_empty() || branch == "main" {
-        bail!(
-            "push a work branch, not {:?}: the gate is main's only writer",
-            branch
-        );
-    }
-    let mut ok = true;
-    for (name, _) in REMOTES {
-        let refspec = format!("HEAD:refs/heads/{branch}");
-        let pushed = git(root, &push_args(name, &refspec))?;
-        println!("{name}: {}", if pushed { "pushed" } else { "FAILED" });
-        ok &= pushed;
-    }
-    Ok(ok)
-}
-
-/// The curl config for a GitHub REST call as `jimhillr-agt`, sent on stdin
-/// so the token never reaches curl's arguments.
-pub fn github_api_config(method: &str, path: &str, token: &str, body: Option<&str>) -> String {
-    let q = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
-    let data = body.map_or(String::new(), |b| {
-        format!(
-            "header = \"Content-Type: application/json\"\ndata = \"{}\"\n",
-            q(b)
-        )
-    });
-    format!(
-        "url = \"https://api.github.com{}\"\nrequest = \"{method}\"\nsilent\nshow-error\nheader = \"Authorization: Bearer {}\"\nheader = \"Accept: application/vnd.github+json\"\nheader = \"X-GitHub-Api-Version: 2022-11-28\"\nuser-agent = \"jimhillr-chores\"\n{data}write-out = \"\\n%{{http_code}}\"\n",
-        q(path),
-        q(token)
-    )
-}
-
-/// The body of a draft pull request from `branch` into main.
-pub fn draft_pr_body(branch: &str, title: &str, body: &str) -> String {
-    serde_json::json!({
-        "title": title,
-        "head": branch,
-        "base": "main",
-        "body": body,
-        "draft": true,
-    })
-    .to_string()
-}
-
-fn github_call(method: &str, path: &str, body: Option<&str>) -> Result<(serde_json::Value, u16)> {
-    let token = token(GITHUB)?;
-    let mut child = Command::new("curl")
-        .args(["-K", "-"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
-        .spawn()
-        .context("running curl")?;
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(github_api_config(method, path, &token, body).as_bytes())?;
-    }
-    let out = child.wait_with_output()?;
-    let (text, status) = split_status(&String::from_utf8_lossy(&out.stdout));
-    if status == 403 || status == 429 {
-        // Jim, 2026-11-28: stop all writes on a rate-limit answer.
-        let _ = stop(GITHUB, "rate limit on a pull request call");
-    }
-    Ok((serde_json::from_str(&text).unwrap_or_default(), status))
-}
-
-/// Open a draft GitHub pull request for `branch` as `jimhillr-agt`, so the
-/// free Actions checks run on it, or find the open one. Prints its URL.
-pub fn pr(branch: &str, title: &str, body: &str) -> Result<String> {
-    if branch.is_empty() || branch == "main" {
-        bail!("open a pull request from a work branch, not {branch:?}");
-    }
-    let (v, status) = github_call(
-        "POST",
-        "/repos/jimhillr/monorepo/pulls",
-        Some(&draft_pr_body(branch, title, body)),
-    )?;
-    if status == 201 {
-        return Ok(v["html_url"].as_str().unwrap_or_default().to_string());
-    }
-    if status == 422 {
-        let path = format!("/repos/jimhillr/monorepo/pulls?state=open&head=jimhillr:{branch}");
-        let (open, s) = github_call("GET", &path, None)?;
-        if let Some(url) = (s == 200).then(|| open[0]["html_url"].as_str()).flatten() {
-            return Ok(url.to_string());
-        }
-    }
-    let why = v["message"].as_str().unwrap_or("no answer");
-    bail!("GitHub refused the pull request ({status}): {why}");
-}
-/// Delete a work branch on every forge. Never main. GitHub goes through the
-/// REST API: the Claude cloud proxy answers 403 to a git push that deletes a
-/// ref on github.com (2026-11-29), whichever token it carries.
-pub fn delete(root: &Path, branch: &str) -> Result<bool> {
-    if branch.is_empty() || branch == "main" || branch.starts_with('-') {
-        bail!("delete a work branch, not {branch:?}");
-    }
-    let mut ok = true;
-    let (_, status) = github_call("DELETE", &github_ref_path(branch), None)?;
-    // 204 deleted; 422 means there was no such branch, which is the goal.
-    let gh_ok = status == 204 || status == 422;
-    println!("github: {}", if gh_ok { "deleted" } else { "FAILED" });
-    ok &= gh_ok;
-    let refspec = format!(":refs/heads/{branch}");
-    let gl_ok = git(root, &["push", "--quiet", "gitlab", &refspec])?;
-    println!("gitlab: {}", if gl_ok { "deleted" } else { "FAILED" });
-    ok &= gl_ok;
-    Ok(ok)
-}
-
-/// The REST path of `branch`'s ref on GitHub.
-pub fn github_ref_path(branch: &str) -> String {
-    format!("/repos/jimhillr/monorepo/git/refs/heads/{branch}")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -520,59 +389,6 @@ mod tests {
             fetched: 1_000,
         };
         assert!(!fresh(&empty, 1_000));
-    }
-
-    #[test]
-    fn pull_request_config_keeps_the_token_off_argv_and_quotes_the_body() {
-        let body = draft_pr_body("claude/x", "say \"hi\"", "line 1\nline 2");
-        let c = github_api_config("POST", "/repos/jimhillr/monorepo/pulls", "tok", Some(&body));
-        assert!(c.contains("header = \"Authorization: Bearer tok\"\n"));
-        assert!(c.contains("request = \"POST\"\n"));
-        assert!(c.contains(r#"\"draft\":true"#));
-        assert!(c.contains(r#"say \\\"hi\\\""#));
-        assert!(c.contains(r"line 1\\nline 2"));
-        let get = github_api_config("GET", "/x", "tok", None);
-        assert!(!get.contains("data ="));
-    }
-
-    #[test]
-    fn pull_requests_open_as_drafts_into_main() {
-        let v: serde_json::Value =
-            serde_json::from_str(&draft_pr_body("claude/x", "t", "b")).unwrap_or_default();
-        assert_eq!(v["draft"], true);
-        assert_eq!(v["base"], "main");
-        assert_eq!(v["head"], "claude/x");
-    }
-
-    #[test]
-    fn gitlab_pushes_skip_ci_and_github_pushes_dont() {
-        assert_eq!(
-            push_args("gitlab", "HEAD:refs/heads/x"),
-            [
-                "push",
-                "--quiet",
-                "-o",
-                "ci.skip",
-                "gitlab",
-                "HEAD:refs/heads/x"
-            ]
-        );
-        assert_eq!(
-            push_args("github", "HEAD:refs/heads/x"),
-            ["push", "--quiet", "github", "HEAD:refs/heads/x"]
-        );
-    }
-    #[test]
-    fn never_a_pull_request_from_main() {
-        assert!(pr("main", "t", "b").is_err());
-        assert!(pr("", "t", "b").is_err());
-    }
-    #[test]
-    fn github_delete_keeps_the_token_off_argv() {
-        let c = github_api_config("DELETE", &github_ref_path("claude/x"), "t\"k", None);
-        assert!(c.contains("git/refs/heads/claude/x\""));
-        assert!(c.contains("request = \"DELETE\""));
-        assert!(c.contains("Bearer t\\\"k"));
     }
 
     #[test]

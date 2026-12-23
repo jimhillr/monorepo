@@ -10,7 +10,7 @@ Sessions call it through `chores creds`, never by hand.
 
 | Route | Who | What |
 | --- | --- | --- |
-| `POST /mint` `{"host":"github.com"}` | agent key or session token | `{"token","expires_at"}`, limited to `jimhillr/monorepo` and the agent's permissions |
+| `POST /mint` `{"host":"github.com"}` | agent key or session token | `{"token","expires_at"}`, limited to `jimhillr/monorepo` and READ only (contents, pull requests, checks, statuses, Actions). Writes go through the relay routes, whose own write token never leaves the Worker |
 | `POST /stop` `{"host","reason"}` | agent key or session token | No mints for that host for an hour (stop on any rate limit) |
 | `POST /device/start` `{"label":"..."}` | anyone (30/hr cap) | Starts device-code login (`device_code`, `user_code`, `verification_url`) |
 | `POST /device/poll` `{"device_code":"..."}` | caller holding `device_code` | One-time claim of a 24h `access_token` + rotating `refresh_token` (5-day max) |

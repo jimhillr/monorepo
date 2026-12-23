@@ -786,19 +786,11 @@ enum CredsAction {
     },
     /// Push the current (or named) claude/* branch through the relay (in secret management until forge decision 0015 moves it),
     /// which sends it to the forge it picked for the branch (forge decision
-    /// 0014). `--direct` pushes to both forges with minted tokens instead.
-    Push {
-        branch: Option<String>,
-        #[arg(long)]
-        direct: bool,
-    },
-    /// Delete a claude/* branch through the relay. `--direct` deletes it on
-    /// both forges (GitHub through the REST API). Never main.
-    Delete {
-        branch: String,
-        #[arg(long)]
-        direct: bool,
-    },
+    /// 0014). There is no direct push: a minted GitHub token only reads
+    /// (`session_token_request` in secrets/service).
+    Push { branch: Option<String> },
+    /// Delete a claude/* branch through the relay. Never main.
+    Delete { branch: String },
     /// Read CI runs on main through the relay (read only): the latest runs,
     /// one run's jobs and failed steps (`--run`), or the tail of its failed
     /// jobs' logs (`--run <id> --log`).
@@ -826,13 +818,10 @@ enum CredsAction {
     },
     /// Open a draft change (PR or MR) for the current (or named) branch
     /// through the relay, on the forge the branch was pushed to; prints its
-    /// URL. With one already open, prints that one. `--direct` opens a
-    /// GitHub pull request with a minted token instead.
+    /// URL. With one already open, prints that one.
     Pr {
         #[arg(long)]
         branch: Option<String>,
-        #[arg(long)]
-        direct: bool,
         /// Open it ready for review instead of as a draft.
         #[arg(long)]
         ready: bool,
@@ -867,28 +856,18 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
         CredsAction::Login { label, timeout } => {
             creds_session::login(label.as_deref(), timeout)?;
         }
-        CredsAction::Delete { branch, direct } => {
-            let ok = if direct {
-                creds::delete(&root()?, &branch)?
-            } else {
-                relay::delete(&root()?, &branch)?
-            };
-            if !ok {
+        CredsAction::Delete { branch } => {
+            if !relay::delete(&root()?, &branch)? {
                 return Ok(ExitCode::FAILURE);
             }
         }
-        CredsAction::Push { branch, direct } => {
-            let ok = if direct {
-                creds::push(&root()?, branch)?
-            } else {
-                let named = branch.is_some();
-                let b = match branch {
-                    Some(b) => b,
-                    None => creds::current_branch(&root()?)?,
-                };
-                relay::push(&root()?, &b, named)?
+        CredsAction::Push { branch } => {
+            let named = branch.is_some();
+            let b = match branch {
+                Some(b) => b,
+                None => creds::current_branch(&root()?)?,
             };
-            if !ok {
+            if !relay::push(&root()?, &b, named)? {
                 return Ok(ExitCode::FAILURE);
             }
         }
@@ -912,7 +891,6 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
         })?,
         CredsAction::Pr {
             branch,
-            direct,
             ready,
             title,
             body_file,
@@ -923,11 +901,7 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
             };
             let body = std::fs::read_to_string(&body_file)
                 .with_context(|| format!("reading {}", body_file.display()))?;
-            let url = if direct {
-                creds::pr(&branch, &title, &body)?
-            } else {
-                relay::open(&branch, &title, &body, ready)?
-            };
+            let url = relay::open(&branch, &title, &body, ready)?;
             println!("{url}");
         }
     }

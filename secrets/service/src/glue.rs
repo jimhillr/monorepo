@@ -124,9 +124,11 @@ pub(crate) async fn forge_token(
     forge: crate::routing::Forge,
 ) -> std::result::Result<String, String> {
     match forge {
-        crate::routing::Forge::GitHub => mint_github(env, github::RELAY_MARGIN_SECS)
-            .await
-            .map(|m| m.token),
+        crate::routing::Forge::GitHub => {
+            mint_github(env, GithubToken::Relay, github::RELAY_MARGIN_SECS)
+                .await
+                .map(|m| m.token)
+        }
         crate::routing::Forge::GitLab => gitlab_token(env).await.map(|m| m.token),
     }
 }
@@ -168,7 +170,7 @@ async fn mint(body: serde_json::Value, env: &Env) -> Result<Response> {
     let minted = if want.host == policy::GITLAB {
         gitlab_token(env).await
     } else {
-        mint_github(env, github::SESSION_MARGIN_SECS).await
+        mint_github(env, GithubToken::Session, github::SESSION_MARGIN_SECS).await
     };
     match minted {
         Ok(m) => {
@@ -224,21 +226,50 @@ pub(crate) async fn budget_call(
     stub.fetch_with_request(req).await?.json().await
 }
 
-// The installation id and the last installation token, kept in this
-// isolate only (never in storage or a log). GitHub asks Apps to cache
-// tokens: before this, every relayed git request and every `/changes` call
-// spent two App API calls minting a fresh one.
+// The installation id and the last installation token of each kind, kept
+// in this isolate only (never in storage or a log). GitHub asks Apps to
+// cache tokens: before this, every relayed git request and every `/changes`
+// call spent two App API calls minting a fresh one.
 thread_local! {
     static INSTALLATION: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
-    static TOKEN: std::cell::RefCell<Option<(u64, Minted)>> = const { std::cell::RefCell::new(None) };
+    static RELAY_TOKEN: std::cell::RefCell<Option<(u64, Minted)>> = const { std::cell::RefCell::new(None) };
+    static SESSION_TOKEN: std::cell::RefCell<Option<(u64, Minted)>> = const { std::cell::RefCell::new(None) };
 }
 
-/// The cached agent token while more than `margin` seconds are left, else a
-/// new one. A rate-limit answer while minting stops github.com like any
-/// other.
-async fn mint_github(env: &Env, margin: u64) -> std::result::Result<Minted, String> {
+/// Which GitHub token: the relay's write token, which never leaves this
+/// Worker, or the read-only one `/mint` hands sessions.
+#[derive(Clone, Copy)]
+enum GithubToken {
+    Relay,
+    Session,
+}
+
+impl GithubToken {
+    fn cache(self) -> &'static std::thread::LocalKey<std::cell::RefCell<Option<(u64, Minted)>>> {
+        match self {
+            GithubToken::Relay => &RELAY_TOKEN,
+            GithubToken::Session => &SESSION_TOKEN,
+        }
+    }
+
+    fn request(self) -> serde_json::Value {
+        match self {
+            GithubToken::Relay => github::relay_token_request(),
+            GithubToken::Session => github::session_token_request(),
+        }
+    }
+}
+
+/// The cached token of `kind` while more than `margin` seconds are left,
+/// else a new one. A rate-limit answer while minting stops github.com like
+/// any other.
+async fn mint_github(
+    env: &Env,
+    kind: GithubToken,
+    margin: u64,
+) -> std::result::Result<Minted, String> {
     let now = now_secs();
-    let cached = TOKEN.with_borrow(|t| {
+    let cached = kind.cache().with_borrow(|t| {
         t.as_ref()
             .filter(|(exp, _)| github::reusable(*exp, now, margin))
             .map(|(_, m)| m.clone())
@@ -246,10 +277,10 @@ async fn mint_github(env: &Env, margin: u64) -> std::result::Result<Minted, Stri
     if let Some(m) = cached {
         return Ok(m);
     }
-    match mint_github_fresh(env).await {
+    match mint_github_with(env, &kind.request()).await {
         Ok(m) => {
             if let Some(exp) = github::expires_secs(&m.expires_at) {
-                TOKEN.set(Some((exp, m.clone())));
+                kind.cache().set(Some((exp, m.clone())));
             }
             Ok(m)
         }
@@ -271,14 +302,9 @@ async fn mint_github(env: &Env, margin: u64) -> std::result::Result<Minted, Stri
 }
 
 /// Sign the App JWT, find the installation on jimhillr/monorepo (once per
-/// isolate), and make a token limited to that repo and the agent's
-/// permissions.
-async fn mint_github_fresh(env: &Env) -> std::result::Result<Minted, String> {
-    mint_github_with(env, &github::agent_token_request()).await
-}
-
-/// [`mint_github_fresh`] with another token body, such as the git 429
-/// probe's read-only one ([`github::probe_token_request`]).
+/// isolate), and make a token limited to that repo and `body`'s
+/// permissions: the relay's, a session's ([`github::session_token_request`])
+/// or the git 429 probe's ([`github::probe_token_request`]).
 pub(crate) async fn mint_github_with(
     env: &Env,
     body: &serde_json::Value,
