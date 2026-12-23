@@ -145,26 +145,26 @@ const BADGE: f64 = 26.0;
 /// uses to place its verse panel, so the scaffold and the book agree.
 #[must_use]
 pub fn calm_rect(spread: &Spread) -> Rect {
-    let p = spread.place.to_lowercase();
-    let wide = p.contains("across") || p.contains("both pages");
-    let n = spread.lines.len();
-    let rows = if wide { n.div_ceil(2) } else { n };
+    let place = spread.place.to_lowercase();
+    let wide = place.contains("across") || place.contains("both pages");
+    let lines = spread.lines.len();
+    let rows = if wide { lines.div_ceil(2) } else { lines };
     #[expect(clippy::cast_precision_loss, reason = "a verse has a few lines")]
     let h = rows as f64 * LINE + 34.0;
     let badge = if spread.word.is_empty() { 0.0 } else { BADGE };
     let w = if wide { 1175.0 } else { 575.0 };
     let x = if wide {
         75.0
-    } else if p.contains("loop") {
+    } else if place.contains("loop") {
         375.0
-    } else if p.contains("right") {
+    } else if place.contains("right") {
         705.0
     } else {
         45.0
     };
-    let y = if p.contains("top") || p.is_empty() {
+    let y = if place.contains("top") || place.is_empty() {
         36.0
-    } else if p.contains("lower") || p.contains("bottom") {
+    } else if place.contains("lower") || place.contains("bottom") {
         KIT_SPREAD.1 - 34.0 - h - badge
     } else {
         (KIT_SPREAD.1 - h - badge) / 2.0

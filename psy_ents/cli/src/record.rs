@@ -246,6 +246,59 @@ impl RunRecord {
         });
         Ok(number)
     }
+
+    /// Note a picture that came back for `id` later, through ingest. It
+    /// fills the item's first waiting try; once none is waiting, it is one
+    /// more try kept beside the others (Flow often gives several pictures
+    /// for one prompt). A picture already recorded for the item is not
+    /// counted twice, so ingest can run again over the same folder.
+    ///
+    /// # Errors
+    ///
+    /// When the run has no item `id`.
+    pub fn record_result(&mut self, id: &str, seat: &str, picture: &[u8]) -> Result<Recorded> {
+        let Some(record) = self.items.iter_mut().find(|i| i.id == id) else {
+            bail!("the run has no item {id}");
+        };
+        let sha = sha256_hex(picture);
+        if let Some(t) = record
+            .tries
+            .iter()
+            .find(|t| t.result_sha256.as_deref() == Some(sha.as_str()))
+        {
+            return Ok(Recorded::Again(t.number));
+        }
+        if let Some(t) = record
+            .tries
+            .iter_mut()
+            .find(|t| t.verdict == Verdict::Waiting)
+        {
+            t.verdict = Verdict::Unchecked;
+            seat.clone_into(&mut t.seat);
+            t.result_sha256 = Some(sha);
+            return Ok(Recorded::New(t.number));
+        }
+        let number = u32::try_from(record.tries.len())
+            .unwrap_or(u32::MAX)
+            .saturating_add(1);
+        record.tries.push(Try {
+            number,
+            seat: seat.to_owned(),
+            verdict: Verdict::Unchecked,
+            result_sha256: Some(sha),
+            note: None,
+        });
+        Ok(Recorded::New(number))
+    }
+}
+
+/// What [`RunRecord::record_result`] did with a picture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Recorded {
+    /// A new try, by number.
+    New(u32),
+    /// The same picture was already this try.
+    Again(u32),
 }
 
 #[cfg(test)]
@@ -366,6 +419,32 @@ mod tests {
         fs::create_dir_all(&moved)?;
         fs::copy(&path, moved.join(FILE))?;
         assert!(RunRecord::open(runs.path(), "go-climbing", "2026-12-23").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn results_fill_waiting_tries_then_add_more() -> Result<()> {
+        let mut run = RunRecord::new("go-climbing", "2026-12-22")?;
+        run.record_try(&item("spread-02", None), "person-flow", &Reply::HandedOff)?;
+        assert_eq!(
+            run.record_result("spread-02", "person-flow", b"a")?,
+            Recorded::New(1)
+        );
+        assert_eq!(
+            run.record_result("spread-02", "person-flow", b"a")?,
+            Recorded::Again(1)
+        );
+        assert_eq!(
+            run.record_result("spread-02", "person-gemini", b"b")?,
+            Recorded::New(2)
+        );
+        let rec = run
+            .item("spread-02")
+            .ok_or_else(|| anyhow::anyhow!("no item"))?;
+        assert_eq!(rec.tries.len(), 2);
+        assert!(rec.tries.iter().all(|t| t.verdict == Verdict::Unchecked));
+        assert_eq!(rec.tries[1].seat, "person-gemini");
+        assert!(run.record_result("cover", "person-flow", b"c").is_err());
         Ok(())
     }
 }

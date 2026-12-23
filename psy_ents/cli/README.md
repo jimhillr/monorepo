@@ -20,8 +20,11 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
 | --- | --- |
 | [src/seat.rs](src/seat.rs) | The `ImageSeat` port (decision 0002 point 5): an `Item` (flow, prompt, picture to edit, references, shape) goes out, a `Reply` comes back: a picture, handed off to a person, or refused. |
 | [src/fake_seat.rs](src/fake_seat.rs) | `FakeSeat`: tints its input, one tint per flow, so tests and CI never need a person or a model. It can be told to refuse an item. |
+| [src/person_seat.rs](src/person_seat.rs) | The person seats: SaaS A (Flow) and SaaS B (the Gemini app). Each item becomes a numbered folder for Jim; the picture comes back through ingest. |
 | [src/record.rs](src/record.rs) | The run record (point 7): `runs/<date>-<book>/run.toml` with every item's flow, prompt, input hashes and each try's seat, verdict and result hash. |
 | [src/scaffold/](src/scaffold/) | The scaffold step: read `books.json` and the kit's SVG, split it into layers, compose the layered 21:9 SVG, render the picture and masks (resvg). |
+| [src/batch.rs](src/batch.rs) | The batch step: which layers each flow uploads, the prompts, the batch page. |
+| [src/ingest.rs](src/ingest.rs) | The ingest step: match a returned picture to its item by layout, and the side-by-side sheet of tries. |
 | [src/commands/](src/commands/) | The command line, one module per subcommand. |
 
 ## Commands
@@ -34,9 +37,18 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
   tinted results to `target/psy-ents/pictures/` and the run record to
   `target/psy-ents/runs/`. A dry run of the plumbing; it never writes into
   `psy_ents/v4/`.
+- `psy-ents art batch --flow <flow> --scaffolds <book folder> --date
+  <YYYY-MM-DD> --runs <folder> [--spreads 2,5] [--books <books.json>] [--cast <folder>]
+  [--from <folder>] [--app flow|gemini]`: makes a batch for Jim (see
+  [Batch](#batch)) in `target/psy-ents/batches/` and notes each item as
+  waiting in the run record under `--runs` (`../v4/runs` for a real run,
+  committed; decision 0002 point 7).
+- `psy-ents art ingest --batch <batch folder> --runs <folder> [--app
+  flow|gemini] <downloads folder>`: matches the downloaded pictures to their items
+  (see [Ingest](#ingest)) and records each as a try.
 
-Batch, ingest, stitch, check and book come next, one per
-`v4-art-*` to-do in [../issues/](../issues/).
+Stitch, check and book come next, one per `v4-art-*` to-do in
+[../issues/](../issues/).
 
 ## Scaffold
 
@@ -83,6 +95,65 @@ Two checks are printed and kept in `scaffold.toml`:
 
 The kit doesn't save SVGs or tag layers yet:
 [../issues/v4-art-kit-tags-layers.md](../issues/v4-art-kit-tags-layers.md).
+
+## Batch
+
+Decision 0002 has Jim press Generate and the pipeline do the rest. A batch
+is one flow for one book:
+
+| Flow | What each item uploads | References | Items |
+| --- | --- | --- | --- |
+| `cast` | The character cut out of the spread that shows the most of them, if any (needs `--books`) | None | One per character in the book's `cast` and `humans` |
+| `whole` | The scaffold picture | Approved cast sheets of who is in it | One per spread |
+| `scene` | The `scene`, `front` and `calm` layers, the rest white | None | One per spread |
+| `figures` | The `figure:*` layers, the rest white | Cast sheets | Spreads with someone in them |
+| `diagram` | The `diagram` layer, the rest white | None | Spreads with a diagram |
+| `clean` | The stitched picture, `<--from>/spread-NN.png` | Cast sheets | One per spread |
+
+Cast sheets are `<--cast>/<character>.png` (`miss-willow.png`); a
+character without one is named in the output. Prompts are one line each,
+keep the scaffold's poses and places, and never ask for painted words.
+
+The batch folder, `<date>-<book>-<flow>/`, holds:
+
+| File | What it is |
+| --- | --- |
+| `batch.md` | The page Jim follows: every item in order, its files and its prompt in a block to copy |
+| `NN-<item>/upload.png` | The picture to upload first |
+| `NN-<item>/ref-K-<name>.png` | The references to upload with it |
+| `NN-<item>/prompt.txt` | The prompt, the same words as on the page |
+| `batch.toml` | What each folder holds, for ingest |
+
+A second batch of the same flow, book and date is refused, so a batch
+that is waiting is never overwritten.
+
+## Ingest
+
+Jim downloads every picture he likes into one folder, with whatever names
+the app gives and in any order; JPEG, PNG and WebP are read, so the Gemini
+app's downloads work too. Each picture is matched to an item:
+
+1. A file name holding an item's id (`spread-02`, `cast-pip`) wins.
+2. Otherwise by layout: the picture and every uploaded picture are
+   shrunk to 24 x 12 brightness, what all of the batch's pictures share
+   is taken out, and the closest item is picked if it scores at least
+   0.3 and beats the next by 0.1. Shapes may differ (Flow answered 16:9
+   in the pilot), so the best of stretching and cutting the middle
+   counts. A lone item instead needs a plain likeness of 0.5.
+3. Anything else goes to `results/unsure/` with its two closest items;
+   rename it in the downloads to hold its item's id and ingest again.
+
+Each match is copied to `results/<item>/try-N.<ext>`, and
+`results/<item>/side-by-side.png` puts the upload beside every try. The run
+record fills the item's waiting try, then adds more tries beside it, and
+skips a picture it has already recorded, so ingesting the same folder
+twice changes nothing. `--app gemini` records a Flow batch run in the
+Gemini app.
+
+Tried on the pilot: Jim's four Flow pictures of Go Climbing spread 2 (A,
+B, C and C with words) all matched spread 2 out of the version 2 book's
+12 spreads (scores 0.36 to 0.48, next best about 0.2), and the Meet the
+Psy-Ents page matched nothing.
 
 ## Run record
 

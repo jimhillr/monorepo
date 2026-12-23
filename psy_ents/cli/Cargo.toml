@@ -19,8 +19,8 @@ unsafe_code = "forbid"
 [dependencies]
 anyhow = "1.0"
 clap = { version = "4", features = ["derive"] }
-# PNG only: the seats trade PNG files, nothing else is decoded.
-image = { version = "0.25", default-features = false, features = ["png"] }
+# PNG out; ingest also reads the JPEG and WebP pictures the apps may download.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 # Scaffolds: read the drawing kit's SVG and render each layer and mask (decision 0002 point 1).
 resvg = { version = "0.51", default-features = false, features = ["text", "system-fonts"] }
 roxmltree = "0.21"

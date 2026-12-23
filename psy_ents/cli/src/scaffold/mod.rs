@@ -13,7 +13,7 @@ pub mod render;
 pub mod split;
 
 use anyhow::Result;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::record::sha256_hex as sha256;
 use crate::seat::Shape;
@@ -141,7 +141,7 @@ pub fn paint_shape(height: u32) -> Shape {
 
 /// The scaffold manifest, `scaffold.toml`, one per book: every spread's
 /// files, their hashes, each mask's coverage and what to look at.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Manifest {
     pub book: String,
     pub shape: Shape,
@@ -150,7 +150,7 @@ pub struct Manifest {
 }
 
 /// One spread in the manifest.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct SpreadEntry {
     pub number: usize,
     pub svg: String,
@@ -158,16 +158,16 @@ pub struct SpreadEntry {
     pub paint_sha256: String,
     /// Share of pixels where the layered file differs from the kit's.
     pub drift: f64,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub missing_figures: Vec<String>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub unknown_figures: Vec<String>,
     #[serde(rename = "layer")]
     pub layers: Vec<LayerEntry>,
 }
 
 /// One layer's mask in the manifest.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct LayerEntry {
     pub name: String,
     pub painted: bool,

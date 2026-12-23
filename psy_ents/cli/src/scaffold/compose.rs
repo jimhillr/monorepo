@@ -129,10 +129,9 @@ impl Parts<'_> {
         }
         for layer in self.layers() {
             let shown = match view {
-                View::All => true,
+                View::All | View::Source => true,
                 View::Paint => layer.painted(),
                 View::Only(l) => *l == layer,
-                View::Source => true,
             };
             if !shown {
                 continue;
