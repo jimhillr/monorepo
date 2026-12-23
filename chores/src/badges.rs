@@ -236,9 +236,17 @@ pub fn is_docs_file(path: &str) -> bool {
         || (in_docs && matches!(ext, "png" | "jpg" | "jpeg" | "gif" | "svg" | "webp"))
 }
 
+/// A project's risk model: `docs/threat.toml`, or a TOML file in
+/// `docs/risks/`. Keep in step with `is_model_file` in
+/// `risk/model/src/entries.rs`.
 fn is_threat_file(path: &str) -> bool {
-    path.strip_suffix("/docs/threat.toml")
-        .is_some_and(|project| !project.is_empty() && !project.contains('/'))
+    let Some((project, rest)) = path.split_once('/') else {
+        return false;
+    };
+    let entry = rest
+        .strip_prefix("docs/risks/")
+        .is_some_and(|name| name.ends_with(".toml"));
+    !project.is_empty() && (rest == "docs/threat.toml" || entry)
 }
 
 /// A plan or decision record: Markdown in a `plans/` or `decisions/`
@@ -502,6 +510,8 @@ mod tests {
     fn risk_files() {
         for p in [
             "cookbook/docs/threat.toml",
+            "cookbook/docs/risks/COOK-T9.toml",
+            "cookbook/docs/risks/surfaces/api.toml",
             "cookbook/web/public/_headers",
             "pane/cloudflare/wrangler.toml",
             ".github/workflows/pull-request-ci.yml",

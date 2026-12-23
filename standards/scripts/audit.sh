@@ -27,7 +27,8 @@
 #   API-*    Each product API's docs/api.toml: one access category per
 #            endpoint (`cost api-check`, cost/docs/api.md).
 #   ROY-001, RTOML-*  Each project's royalty.toml (royalty-check.sh).
-#   THR-*    Each project's docs/threat.toml (`chores threat-check`); warnings only for now.
+#   THR-*    Each project's docs/threat.toml and docs/risks/ (`chores
+#            threat-check`); warnings only for now, except THR-015.
 #   AUZ-*    Sealed grants in each product's authz/ folder (`chores authz
 #            check`, auth_sdk/authz/README.md).
 #   PQC-1xx  Post-quantum Rust dependencies in every Cargo.lock (`chores pqc-deps`,
@@ -186,10 +187,11 @@ fi
 # ROY-001, RTOML-*: every project's royalty.toml.
 bash standards/scripts/royalty-check.sh || errors=$((errors + 1))
 
-# THR-*: per-project threat models against the security rules. Warnings
-# only; COST_PROJECTS (or THREAT_PROJECTS) picks the affected projects.
+# THR-*: per-project risk models against the security rules. Warnings
+# only, except an ID listed twice (THR-015). COST_PROJECTS (or
+# THREAT_PROJECTS) picks the affected projects.
 if command -v cargo >/dev/null 2>&1; then
-  "${chores[@]}" threat-check || true
+  "${chores[@]}" threat-check || errors=$((errors + 1))
 fi
 
 # SEC-002, SEC-006: repo-wide security guards (see standards/docs/security.md).

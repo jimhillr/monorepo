@@ -7,19 +7,19 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use cost_model::{Detection, Detectors, Hit, ThreatHint};
 
-use crate::{Access, Code, Data, Finding, Kind, THREAT_FILE, ThreatFile, parse_threat_file};
+use crate::{Access, Code, Data, Finding, Kind, THREAT_FILE, ThreatFile};
 
-/// THR-004 for one project. `text` is its `docs/threat.toml`; a missing or
-/// broken file gives nothing here, because THR-001 or THR-002 already
+/// THR-004 for one project. `file` is its risk model; a missing or
+/// broken one (`None`) gives nothing here, because THR-001 or THR-002 already
 /// reports it. `detection` is what the detectors found in the project's
 /// tracked files.
 pub fn check_drift(
     name: &str,
-    text: Option<&str>,
+    file: Option<&ThreatFile>,
     detectors: &Detectors,
     detection: &Detection,
 ) -> Vec<Finding> {
-    let Some(Ok(file)) = text.map(parse_threat_file) else {
+    let Some(file) = file else {
         return Vec::new();
     };
     let path = format!("{name}/{THREAT_FILE}");
@@ -56,7 +56,7 @@ pub fn check_drift(
     for (hint, hits) in &by_hint {
         match hint {
             ThreatHint::Pages => {
-                if !has_kind(&file, &[Kind::Pages]) {
+                if !has_kind(file, &[Kind::Pages]) {
                     add(format!(
                         "the code deploys a Pages site ({}), but no [[surface]] has kind = \"pages\"",
                         locations(hits)
@@ -64,7 +64,7 @@ pub fn check_drift(
                 }
             }
             ThreatHint::Worker => {
-                if !has_kind(&file, &[Kind::Worker, Kind::Api]) {
+                if !has_kind(file, &[Kind::Worker, Kind::Api]) {
                     add(format!(
                         "the code deploys a Worker ({}), but no [[surface]] has kind = \"worker\" or \"api\"",
                         locations(hits)
@@ -92,7 +92,7 @@ pub fn check_drift(
                     .iter()
                     .any(|s| s.access != Access::None && s.data != Data::Public);
                 for (detector, hits) in by_detector(hits) {
-                    if !stored && !covered(&file, detector) {
+                    if !stored && !covered(file, detector) {
                         add(format!(
                             "the code stores data ({detector} at {}), but every reachable surface says data = \"public\"; set the surface's data, or add a [[threat]] with covers = [\"{detector}\"] saying why it is public",
                             locations(&hits)
@@ -121,7 +121,7 @@ pub fn check_drift(
             }
             ThreatHint::Risk => {
                 for (detector, hits) in by_detector(hits) {
-                    if !covered(&file, detector) {
+                    if !covered(file, detector) {
                         let why = detectors
                             .file
                             .detector
@@ -280,7 +280,8 @@ patterns = ['dangerouslySetInnerHTML']
         let detectors = parse_detectors(DETECTORS).expect("detectors");
         let detection = detectors.detect("app", &files(), &[]);
         let text = format!("reviewed = \"2026-11-26\"\nsummary = \"x\"\n{threat}");
-        check_drift("app", Some(&text), &detectors, &detection)
+        let file = crate::parse_threat_file(&text).expect("parses");
+        check_drift("app", Some(&file), &detectors, &detection)
             .into_iter()
             .map(|f| {
                 assert_eq!(f.code, Code::Thr004);
@@ -402,7 +403,6 @@ covers = ["raw-html"]
         let detectors = parse_detectors(DETECTORS).expect("detectors");
         let detection = detectors.detect("app", &files(), &[]);
         assert!(check_drift("app", None, &detectors, &detection).is_empty());
-        assert!(check_drift("app", Some("nope ="), &detectors, &detection).is_empty());
     }
 
     #[test]

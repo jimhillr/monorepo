@@ -7,27 +7,9 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{Context as _, Result};
-use risk_model::{
-    Account, Date, Model, Probe, THREAT_FILE, ThreatFile, check_live, parse_threat_file,
-    render_live, targets,
-};
+use risk_model::{Account, Date, Model, Probe, check_live, render_live, targets};
 
-use crate::check::projects;
-
-/// Every project's parsed threat model; missing or broken files are the
-/// audit's job (THR-001, THR-002), so they are skipped here.
-fn models(root: &Path) -> Result<Vec<(String, ThreatFile)>> {
-    let mut out = Vec::new();
-    for name in projects(root)? {
-        let Ok(text) = fs::read_to_string(root.join(&name).join(THREAT_FILE)) else {
-            continue;
-        };
-        if let Ok(file) = parse_threat_file(&text) {
-            out.push((name, file));
-        }
-    }
-    Ok(out)
-}
+use crate::model_text::models;
 
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
     let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;

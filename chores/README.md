@@ -256,9 +256,10 @@ c schedules --live triggers.json --live-workers workers.json
 # background and send the admin the link.
 c feedback read --product blue-eel --since 2026-12-01 --reason "Weekly triage"
 
-# Warnings-only audit checks that run another project's CLI and always exit
-# 0: EVL-* (evals check, once a project has requirements or evals) and THR-*
-# (threat check; COST_PROJECTS or THREAT_PROJECTS picks the projects).
+# Audit checks that run another project's CLI and only warn: EVL-* (evals
+# check, once a project has requirements or evals) and THR-* (threat check,
+# which exits 1 on an ID listed twice, THR-015; COST_PROJECTS or
+# THREAT_PROJECTS picks the projects).
 c evals-check
 c threat-check --projects cookbook,pane
 ```

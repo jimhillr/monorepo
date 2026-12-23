@@ -481,6 +481,7 @@ fn is_protected_path(path: &str) -> bool {
         || path.starts_with("auth_sdk/")
         || path.starts_with("standards/")
         || path.starts_with(".gitleaks")
+        || path.contains("/docs/risks/")
         || matches!(
             path,
             "AGENTS.md"

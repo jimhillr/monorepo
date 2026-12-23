@@ -8,7 +8,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Access, Auth, Surface, THREAT_FILE, ThreatFile, parse_threat_file};
+use crate::{Access, Auth, ModelText, Surface, THREAT_FILE, ThreatFile, is_model_file};
 
 /// The label every PR that changes a security file gets.
 pub const SECURITY_LABEL: &str = "security";
@@ -25,6 +25,15 @@ pub struct FilePair {
     pub path: String,
     pub before: Option<String>,
     pub after: Option<String>,
+}
+
+/// One project's whole risk model before and after. It is compared whole, so
+/// an entry moved between `docs/threat.toml` and `docs/risks/` is no change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModelPair {
+    pub project: String,
+    pub before: ModelText,
+    pub after: ModelText,
 }
 
 /// One line of the summary.
@@ -114,7 +123,7 @@ impl Summary {
 /// or zizmor config (where exceptions live).
 pub fn is_security_file(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
-    is_threat_file(path)
+    is_model_file(path)
         || path.starts_with(WORKFLOWS) && (name.ends_with(".yml") || name.ends_with(".yaml"))
         || path == ZIZMOR_CONFIG
         || matches!(
@@ -127,12 +136,6 @@ pub fn is_security_file(path: &str) -> bool {
                 | ".gitleaks.toml"
                 | "deny.toml"
         )
-}
-
-fn is_threat_file(path: &str) -> bool {
-    path.strip_suffix(THREAT_FILE)
-        .and_then(|p| p.strip_suffix('/'))
-        .is_some_and(|project| !project.is_empty() && !project.contains('/'))
 }
 
 /// The checks that run only when their input files change.
@@ -153,11 +156,22 @@ fn guards(changed: &[String]) -> Vec<&'static str> {
 }
 
 /// The summary for a change. `changed` is every changed path; `pairs` holds
-/// the security files among them.
-pub fn summarize(changed: &[String], pairs: &[FilePair]) -> Summary {
+/// the security files among them, and `models` the risk model of each project
+/// with a changed risk model file.
+pub fn summarize(changed: &[String], pairs: &[FilePair], models: &[ModelPair]) -> Summary {
     let mut pairs: Vec<&FilePair> = pairs.iter().filter(|p| is_security_file(&p.path)).collect();
     pairs.sort_by(|a, b| a.path.cmp(&b.path));
     let mut changes = Vec::new();
+    for model in models {
+        let path = format!("{}/{THREAT_FILE}", model.project);
+        threat_changes(model, &mut |what, weakens| {
+            changes.push(Change {
+                path: path.clone(),
+                what,
+                weakens,
+            });
+        });
+    }
     for pair in &pairs {
         let before = pair.before.as_deref().unwrap_or("");
         let after = pair.after.as_deref().unwrap_or("");
@@ -169,9 +183,7 @@ pub fn summarize(changed: &[String], pairs: &[FilePair]) -> Summary {
                 weakens,
             });
         };
-        if is_threat_file(&pair.path) {
-            threat_changes(pair, &mut push);
-        } else if pair.path.starts_with(WORKFLOWS) {
+        if pair.path.starts_with(WORKFLOWS) {
             workflow_changes(before, after, &mut push);
         } else if name == ".gitleaksignore" {
             let added = entries(after).saturating_sub(entries(before));
@@ -223,16 +235,25 @@ fn exposure(access: Access) -> u8 {
     }
 }
 
-fn parse(text: Option<&str>) -> Result<Option<ThreatFile>, ()> {
-    match text {
-        None => Ok(None),
-        Some(t) => parse_threat_file(t).map(Some).map_err(|_| ()),
+/// The parsed model, `None` when there is none, or an error when a file in it
+/// is broken.
+fn parse(project: &str, model: &ModelText) -> Result<Option<ThreatFile>, ()> {
+    if model.main.is_none() {
+        return Ok(None);
+    }
+    let (file, findings) = model.parse(project);
+    if findings.is_empty() {
+        Ok(file)
+    } else {
+        Err(())
     }
 }
 
-fn threat_changes(pair: &FilePair, push: &mut dyn FnMut(String, bool)) {
-    let (Ok(before), Ok(after)) = (parse(pair.before.as_deref()), parse(pair.after.as_deref()))
-    else {
+fn threat_changes(pair: &ModelPair, push: &mut dyn FnMut(String, bool)) {
+    let (Ok(before), Ok(after)) = (
+        parse(&pair.project, &pair.before),
+        parse(&pair.project, &pair.after),
+    ) else {
         push(
             "doesn't parse on one side, so it can't be compared (the threat check reports it)"
                 .into(),
@@ -465,7 +486,65 @@ mod tests {
 
     fn run(pairs: &[FilePair]) -> Summary {
         let changed: Vec<String> = pairs.iter().map(|p| p.path.clone()).collect();
-        summarize(&changed, pairs)
+        let models: Vec<ModelPair> = pairs
+            .iter()
+            .filter_map(|p| {
+                let model = |main: &Option<String>| ModelText {
+                    main: main.clone(),
+                    ..ModelText::default()
+                };
+                Some(ModelPair {
+                    project: p.path.strip_suffix("/docs/threat.toml")?.to_string(),
+                    before: model(&p.before),
+                    after: model(&p.after),
+                })
+            })
+            .collect();
+        summarize(&changed, pairs, &models)
+    }
+
+    fn entry(name: &str, text: &str) -> crate::EntryText {
+        crate::EntryText {
+            name: name.into(),
+            text: text.into(),
+        }
+    }
+
+    fn compare(before: ModelText, after: ModelText) -> Summary {
+        let project = "pane".to_string();
+        let model = ModelPair {
+            project,
+            before,
+            after,
+        };
+        summarize(&[], &[], &[model])
+    }
+
+    const SITE: &str = "name = \"new\"\nkind = \"pages\"\naccess = \"public\"\npreviews = \"public\"\ndata = \"public\"\n";
+
+    #[test]
+    fn test_a_new_surface_file_weakens() {
+        let mut after = ModelText::from_main(BASE);
+        after.entries.push(entry("surfaces/new.toml", SITE));
+        let s = compare(ModelText::from_main(BASE), after);
+        assert_eq!(weak(&s), ["new surface `new` (public, data public)"]);
+    }
+
+    #[test]
+    fn test_moving_an_entry_to_its_own_file_changes_nothing() {
+        let mut after = ModelText::from_main(BASE);
+        after.entries.push(entry("surfaces/new.toml", SITE));
+        let before = ModelText::from_main(&format!("{BASE}[[surface]]\n{SITE}"));
+        assert_eq!(compare(before, after).changes, []);
+    }
+
+    #[test]
+    fn test_a_broken_entry_needs_a_person() {
+        let mut after = ModelText::from_main(BASE);
+        after.entries.push(entry("PANE-T9.toml", "nope"));
+        let s = compare(ModelText::from_main(BASE), after);
+        assert_eq!(s.changes.len(), 1);
+        assert!(s.weakens());
     }
 
     fn weak(s: &Summary) -> Vec<&str> {
@@ -498,6 +577,7 @@ scope = "read"
     fn test_security_files() {
         for p in [
             "pane/docs/threat.toml",
+            "pane/docs/risks/PANE-T1.toml",
             "pane/_headers",
             "pane/web/wrangler.toml",
             ".github/workflows/x.yml",
@@ -519,7 +599,7 @@ scope = "read"
 
     #[test]
     fn test_unrelated_change_has_no_labels() {
-        let s = summarize(&["pane/src/lib.rs".into()], &[]);
+        let s = summarize(&["pane/src/lib.rs".into()], &[], &[]);
         assert!(s.labels().is_empty());
         assert!(s.render().contains("No security files changed."));
     }

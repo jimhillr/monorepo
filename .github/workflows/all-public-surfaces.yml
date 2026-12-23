@@ -30,6 +30,7 @@ on:
     paths:
       - '**/wrangler.toml'
       - '**/docs/threat.toml'
+      - '**/docs/risks/**'
       - 'infra/out/**'
       - 'infra/docs/domains/**'
       - 'risk/model/**'

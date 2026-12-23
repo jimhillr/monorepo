@@ -3,9 +3,10 @@
 //! check`). Ported from `standards/scripts/evals-check.sh` and
 //! `threat-check.sh` (code quality phase 2, QUAL-404).
 //!
-//! Both are warnings only until their plans' later phases, so neither ever
-//! fails the audit: when cargo is missing or the CLI can't run, they print a
-//! warning and succeed. PR CI checks them.
+//! Both are warnings only until their plans' later phases, with one
+//! exception: the threat check fails the audit when an ID is listed twice
+//! (THR-015, exit 1). When cargo is missing or a CLI can't run, they print
+//! a warning and succeed.
 
 use std::path::Path;
 use std::process::Command;
@@ -91,12 +92,14 @@ pub fn threat(
     cargo_run("risk/Cargo.toml", "risk_cli", "risk check", &args)
 }
 
-/// What happened when a wrapped check ran. None of these fail the audit.
+/// What happened when a wrapped check ran. Only `Failed` can fail the audit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
     /// The CLI ran and exited 0.
     Ran,
-    /// The CLI ran (or failed to build) and exited non-zero.
+    /// The CLI ran and exited 1: it found an error.
+    Failed,
+    /// The CLI failed to build or exited with another status.
     Broken,
     /// cargo isn't installed.
     NoCargo,
@@ -106,6 +109,7 @@ pub enum Outcome {
 pub fn warning(label: &str, outcome: Outcome) -> Option<String> {
     match outcome {
         Outcome::Ran => None,
+        Outcome::Failed => Some(format!("error: {label} failed; see the output above")),
         Outcome::Broken => Some(format!(
             "warning: {label} could not run; see the output above"
         )),
@@ -122,6 +126,7 @@ pub fn run(root: &Path, check: &Wrapped) -> Outcome {
         .status()
     {
         Ok(status) if status.success() => Outcome::Ran,
+        Ok(status) if status.code() == Some(1) => Outcome::Failed,
         Ok(_) => Outcome::Broken,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Outcome::NoCargo,
         Err(_) => Outcome::Broken,
@@ -223,6 +228,10 @@ mod tests {
     #[test]
     fn warnings_never_fail_and_say_why() {
         assert_eq!(warning("threat check", Outcome::Ran), None);
+        assert_eq!(
+            warning("risk check", Outcome::Failed).unwrap(),
+            "error: risk check failed; see the output above"
+        );
         assert_eq!(
             warning("threat check", Outcome::Broken).unwrap(),
             "warning: threat check could not run; see the output above"

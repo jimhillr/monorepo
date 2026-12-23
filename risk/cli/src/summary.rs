@@ -2,12 +2,18 @@
 //! base of `<ref>` and prints the PR's security summary
 //! (`risk_model::summarize`).
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context as _, Result, bail};
-use risk_model::{FilePair, Summary, is_security_file, summarize};
+use risk_model::{
+    EntryText, FilePair, ModelPair, ModelText, RISKS_DIR, Summary, THREAT_FILE, is_model_file,
+    is_security_file, summarize,
+};
+
+use crate::model_text;
 
 fn git(root: &Path, args: &[&str]) -> Result<String> {
     let out = Command::new("git")
@@ -24,6 +30,27 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
         );
     }
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// The project's risk model at `commit`.
+fn model_at(root: &Path, commit: &str, project: &str) -> Result<ModelText> {
+    let show = |path: &str| git(root, &["show", &format!("{commit}:{path}")]);
+    let dir = format!("{project}/{RISKS_DIR}/");
+    let mut entries = Vec::new();
+    for path in git(root, &["ls-tree", "-r", "--name-only", commit, "--", &dir])?.lines() {
+        if let Some(name) = path.strip_prefix(&dir)
+            && model_text::is_entry(name)
+        {
+            entries.push(EntryText {
+                name: name.to_string(),
+                text: show(path)?,
+            });
+        }
+    }
+    Ok(ModelText {
+        main: show(&format!("{project}/{THREAT_FILE}")).ok(),
+        entries,
+    })
 }
 
 pub fn summary(root: &Path, base: &str) -> Result<Summary> {
@@ -43,7 +70,20 @@ pub fn summary(root: &Path, base: &str) -> Result<Summary> {
             after: fs::read_to_string(root.join(path)).ok(),
         });
     }
-    Ok(summarize(&changed, &pairs))
+    let projects: BTreeSet<&str> = changed
+        .iter()
+        .filter(|p| is_model_file(p))
+        .filter_map(|p| p.split('/').next())
+        .collect();
+    let mut models = Vec::new();
+    for project in projects {
+        models.push(ModelPair {
+            project: project.to_string(),
+            before: model_at(root, &merge_base, project)?,
+            after: model_text::read(root, project),
+        });
+    }
+    Ok(summarize(&changed, &pairs, &models))
 }
 
 #[cfg(test)]
@@ -103,6 +143,26 @@ mod tests {
         let s = summary(dir.path(), "main").expect("summary");
         assert_eq!(s.files, ["pane/docs/threat.toml"]);
         assert_eq!(s.labels(), ["security", "needs-human"]);
+    }
+
+    #[test]
+    fn test_an_entry_file_is_compared_with_the_base() {
+        let dir = repo();
+        let surface = "name = \"api\"\nkind = \"api\"\naccess = \"none\"\ndata = \"public\"\n";
+        write(dir.path(), "pane/docs/risks/surfaces/api.toml", surface);
+        run(dir.path(), &["add", "-A"]);
+        let s = summary(dir.path(), "main").expect("summary");
+        assert_eq!(s.files, ["pane/docs/risks/surfaces/api.toml"]);
+        assert_eq!(s.labels(), ["security"]);
+        run(dir.path(), &["commit", "-qm", "add it"]);
+        write(
+            dir.path(),
+            "pane/docs/risks/surfaces/api.toml",
+            &surface.replace("none", "public"),
+        );
+        let s = summary(dir.path(), "main").expect("summary");
+        assert_eq!(s.labels(), ["security", "needs-human"]);
+        assert_eq!(s.changes[0].what, "surface `api` access: none -> public");
     }
 
     #[test]

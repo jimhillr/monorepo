@@ -142,8 +142,8 @@ struct Entry {
 pub struct Claims {
     /// `(kind, name)` from `resources.sh claims`.
     pub claimed: BTreeSet<(String, String)>,
-    /// Host names of every `[[surface]] url` in a `docs/threat.toml`, which
-    /// claim DNS records.
+    /// Host names of every `[[surface]] url` in a risk model, which claim
+    /// DNS records.
     pub hosts: BTreeSet<String>,
     keep: Vec<Entry>,
     retired: Vec<Entry>,
@@ -241,7 +241,12 @@ pub fn load_claims(root: &Path, claims_tsv: &str) -> Result<Claims> {
 
 fn threat_models(root: &Path) -> Result<Vec<String>> {
     let out = Command::new("git")
-        .args(["ls-files", "--", "*docs/threat.toml"])
+        .args([
+            "ls-files",
+            "--",
+            "*docs/threat.toml",
+            "*docs/risks/surfaces/*.toml",
+        ])
         .current_dir(root)
         .output()
         .context("running git ls-files")?;
@@ -255,10 +260,13 @@ fn threat_models(root: &Path) -> Result<Vec<String>> {
         .collect())
 }
 
-/// The host of each `[[surface]] url` in a threat model.
+/// The host of each `[[surface]] url` in a `docs/threat.toml`, or of the `url`
+/// of a surface with its own file (`docs/risks/surfaces/`).
 pub fn surface_hosts(threat_toml: &str) -> Result<Vec<String>> {
     #[derive(Deserialize)]
     struct Threat {
+        #[serde(default)]
+        url: String,
         #[serde(default)]
         surface: Vec<Surface>,
     }
@@ -268,7 +276,8 @@ pub fn surface_hosts(threat_toml: &str) -> Result<Vec<String>> {
         url: String,
     }
     let threat: Threat = toml::from_str(threat_toml)?;
-    Ok(threat.surface.iter().filter_map(|s| host(&s.url)).collect())
+    let urls = threat.surface.iter().map(|s| &s.url);
+    Ok(urls.chain([&threat.url]).filter_map(|u| host(u)).collect())
 }
 
 fn host(url: &str) -> Option<String> {
@@ -1204,6 +1213,12 @@ name = "cli"
             "[[surface]]\nname = \"site\"\nurl = \"https://jimhillr-cookbook.pages.dev\"\n",
         )
         .unwrap();
+        std::fs::create_dir_all(root.join("cookbook/docs/risks/surfaces")).unwrap();
+        std::fs::write(
+            root.join("cookbook/docs/risks/surfaces/api.toml"),
+            "name = \"api\"\nurl = \"https://api.cookbook.jimhillr.com/v1\"\n",
+        )
+        .unwrap();
         std::fs::create_dir_all(root.join("broken/docs")).unwrap();
         std::fs::write(root.join("broken/docs/threat.toml"), "<<<<<<< HEAD\n").unwrap();
         let git = |args: &[&str]| {
@@ -1226,6 +1241,7 @@ name = "cli"
                 .contains(&("pages".into(), "jimhillr-cookbook".into()))
         );
         assert!(c.hosts.contains("jimhillr-cookbook.pages.dev"));
+        assert!(c.hosts.contains("api.cookbook.jimhillr.com"));
         assert_eq!(c.keep.len(), 2);
         assert_eq!(c.retired.len(), 5);
         assert!(load_claims(root, "no tab here").is_err());

@@ -148,6 +148,7 @@ mod tests {
         assert!(!glob("infra/**", "infrastructure/x"));
         assert!(glob("**/threat.toml", "threat.toml"));
         assert!(glob("**/threat.toml", "cookbook/docs/threat.toml"));
+        assert!(glob("**/docs/risks/**", "app/docs/risks/surfaces/a.toml"));
         assert!(glob("AGENTS.md", "AGENTS.md"));
         assert!(glob("AGENTS.md", "cookbook/AGENTS.md"));
         assert!(glob(".gitleaks*", ".gitleaks.toml"));

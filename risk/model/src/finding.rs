@@ -6,8 +6,8 @@ use std::fmt;
 pub enum Code {
     /// No `docs/threat.toml`.
     Thr001,
-    /// The file doesn't parse, or has an unknown field, a bad value or a
-    /// duplicate name.
+    /// The file doesn't parse, or has an unknown field, a bad value or
+    /// a file in the wrong place.
     Thr002,
     /// A surface serves non-public data publicly, or its previews don't
     /// match its access.
@@ -39,6 +39,9 @@ pub enum Code {
     /// `security.txt` (RFC 9116) is malformed, expired, points off our own
     /// domains, or a site's deploy won't pick up a change to it.
     Thr014,
+    /// A threat ID, surface, secret or endpoint listed twice in one risk
+    /// model. An error even without `--strict`: two changes picked one ID.
+    Thr015,
 }
 
 impl Code {
@@ -58,6 +61,7 @@ impl Code {
             Code::Thr012 => "THR-012",
             Code::Thr013 => "THR-013",
             Code::Thr014 => "THR-014",
+            Code::Thr015 => "THR-015",
         }
     }
 
@@ -65,9 +69,16 @@ impl Code {
     pub fn can_fail(self) -> bool {
         self != Code::Thr009
     }
+
+    /// Whether this fails the check without `--strict`.
+    #[must_use]
+    pub fn always_fails(self) -> bool {
+        self == Code::Thr015
+    }
 }
 
-/// Printed as `warning[THR-003] pane/docs/threat.toml: ...`.
+/// Printed as `warning[THR-003] pane/docs/threat.toml: ...`, or `error` for a
+/// code that always fails.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
     pub code: Code,
@@ -78,9 +89,14 @@ pub struct Finding {
 
 impl fmt::Display for Finding {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let level = if self.code.always_fails() {
+            "error"
+        } else {
+            "warning"
+        };
         write!(
             f,
-            "warning[{}] {}: {}",
+            "{level}[{}] {}: {}",
             self.code.as_str(),
             self.path,
             self.message

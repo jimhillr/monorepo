@@ -73,7 +73,7 @@ paths = ["**/cost.toml", "**/royalty.toml", "**/detectors.toml",
 # Jim, 2026-11-28: "risk" is the end-user protection domain; threat is an
 # item inside it (risk-reviewer; threat-reviewer until 2026-12-12).
 [domains.risk]
-paths = ["risk/**", "**/threat.toml", "auth_sdk/**", "SECURITY.md"]
+paths = ["risk/**", "**/threat.toml", "**/docs/risks/**", "auth_sdk/**", "SECURITY.md"]
 
 [domains.quality]
 paths = ["**/quality.toml"]

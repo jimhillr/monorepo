@@ -149,7 +149,7 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
 | SEC-004 | A `package-lock.json` has a high or critical advisory in a production dependency (`npm audit --omit=dev --audit-level=high`). | Same as SEC-003. | Phase 1, as a warning |
 | SEC-005 | A workflow has a medium or high [zizmor](https://docs.zizmor.sh/audits/) finding: `pull_request_target` or `workflow_run` running PR code, template injection into `run:`, secrets reaching PR code, broad permissions or app tokens, credentials persisted by `actions/checkout`, or an action not pinned to a commit. Offline, with our ignores in [`.github/zizmor.yml`](../../.github/zizmor.yml). | The hooks and PR CI (**Workflow audit**, as annotations on the lines) for the workflows a change touches (every workflow when `.github/zizmor.yml` changed), and nightly over all of them (`all-dependency-audit.yml`). All through [`standards/scripts/workflows-check.sh`](../scripts/workflows-check.sh). | Phase 3, as a warning |
 | PQC-101 to PQC-106 | A `Cargo.lock` has `rustls` older than 0.23.48 or on `ring`, another crate on `ring`, `ureq` older than 3.6.0, `openssl-sys` older than 0.9.110, or `native-tls` ([rules](../../risk/docs/rust-post-quantum.md)). | `//:audit` over every lockfile, through `chores pqc-deps`. | 2026-12-07, as a warning until [rustls-off-ring](../../risk/docs/issues/rustls-off-ring.md) is done |
-| THR-* | A project's [threat model](#threat-models) is missing, breaks a rule above, or has drifted from its code (THR-004). | `//:audit` (and so the hooks and PR CI, for the affected projects), through `chores threat-check` ([chores](../../chores/README.md)). | Phase 2 (THR-004 phase 3), as warnings |
+| THR-* | A project's [threat model](#threat-models) is missing, breaks a rule above, or has drifted from its code (THR-004). | `//:audit` (and so the hooks and PR CI, for the affected projects), through `chores threat-check` ([chores](../../chores/README.md)). | Phase 2 (THR-004 phase 3), as warnings, except THR-015, an error since 2026-12-23 |
 | Live | What is deployed doesn't match the threat models (see [Live check](#live-check)). | Weekly, the **Live threat check** job of `all-security-scans.yml`, through [`standards/scripts/threat-live.sh`](../scripts/threat-live.sh). | Phase 3, as an error |
 
 CodeQL scans our own code (not dependencies): JavaScript/TypeScript and
@@ -157,7 +157,7 @@ GitHub Actions on every PR, and Rust weekly, in
 `.github/workflows/all-codeql.yml` ([decision 0008](decisions/0008-codeql-rust-weekly.md)).
 
 PR CI also writes a [security summary](#pr-security-summary) and labels the
-PR. SEC-003 to SEC-005 and THR-001 to THR-008 and THR-010 to THR-013 become errors in phase 4; see
+PR. SEC-003 to SEC-005 and THR-001 to THR-008 and THR-010 to THR-014 become errors in phase 4; see
 the plan.
 
 All of these read only repo files, except that gitleaks, cargo-deny and
@@ -188,7 +188,8 @@ findings left in the infra workflows are
 
 PR CI's **Security summary** job runs `threat summary --base origin/main`
 and writes what the PR does to the repo's security files to the job
-summary. Security files are each project's `docs/threat.toml`, `_headers`
+summary. Security files are each project's `docs/threat.toml` and `docs/risks/`
+(compared as one model, so moving an entry between them changes nothing), `_headers`
 and `wrangler` configs, the workflows, `.gitleaksignore`, `.gitleaks.toml`,
 `deny.toml` files and `.github/zizmor.yml`. It also lists which of SEC-003
 to SEC-005 run for the PR. The job sets labels with its `GITHUB_TOKEN`:
@@ -330,7 +331,7 @@ and reports:
 | Code | Warns when |
 | --- | --- |
 | THR-001 | A project (a top-level directory with a `mise.toml`) has no `docs/threat.toml`. |
-| THR-002 | The file doesn't parse, has an unknown field or value, lists a surface, secret or threat id twice, or sets `previews` on a surface that isn't on Pages. |
+| THR-002 | The file doesn't parse, has an unknown field or value, sets `previews` on a surface that isn't on Pages, or a file in `docs/risks/` is in the wrong place, isn't named by its ID, or names a surface the model doesn't have. |
 | THR-003 | A `public` surface holds data that isn't `public` (rule 1), or a Pages surface doesn't say what its previews expose or they are more open than production. |
 | THR-004 | **Drift:** the project's files show something the file doesn't account for, found by the shared detectors (see "Drift" below): a Pages site or Worker with no surface of that kind, a `DEPLOY_URL` host no surface's `url` is on, a stored-data binding while every reachable surface says `data = "public"`, a `wrangler secret put X` with no `[[secret]]` `X`, a sign-in library with no `[auth]`, or a risky construct no `[[threat]]` `covers`. Also a `covers` naming a detector that doesn't exist. |
 | THR-005 | A secret has no `scope`, no `setting`, or a `setting` that isn't in `standards/settings.toml`; or a workflow named after the project (`<project>.yml` or `<project>-*.yml`, `_` written `-`) reads a `secrets.X` the file doesn't list (rule 4). |
@@ -343,10 +344,53 @@ and reports:
 | THR-012 | A host the IaC makes public (a Worker's workers.dev, a route or custom domain, a Pages project, a DNS record in an `infra` stack) is on no surface's `url` (see [Public surfaces](#public-surfaces)). |
 | THR-013 | A Worker's `wrangler.toml` doesn't set `workers_dev` explicitly, or doesn't set `preview_urls = false`: Cloudflare's defaults are open, and each uploaded version stays callable on its own public URL with today's secrets. |
 | THR-014 | `risk/docs/security.txt` has no `Contact`, or one that isn't on our own domain (never a personal inbox or a git host), not exactly one `Expires` (RFC 3339, not past, at most a year out), or no `Policy` on our own domain; or a project that deploys static files (a Pages project or a Worker with `[assets]`) has no `# affected-by:` line naming that file (see [security.txt](#securitytxt)). |
+| THR-015 | A risk ID, surface or secret is listed twice, or a file in `docs/risks/` repeats a route its surface already has. **An error**: it fails the audit, because two changes picked the same ID. |
 
 Run it with `cargo run --quiet --manifest-path chores/Cargo.toml --
 threat-check` (every project, or `--projects a,b`); the audit passes it the affected projects in the hooks
 and PR CI.
+
+### One file per entry
+
+Add a new entry as **its own file** in `docs/risks/`, not at the end of
+`docs/threat.toml`, so two PRs that each add one don't edit the same lines
+(the reasons are those of
+[decision 0054](decisions/0054-one-file-per-requirement.md), which does this
+for requirements). `risk check`, the PR security summary, the live check and
+the public surfaces inventory read both places as one risk model, in every
+project.
+
+| File | Holds |
+| --- | --- |
+| `docs/threat.toml` | `reviewed`, `summary`, `[[secret]]`, `[auth]` and the entries that haven't moved yet. Still required. |
+| `docs/risks/<ID>.toml` | One risk: the fields of a `[[threat]]`. The file is named by its `id`. |
+| `docs/risks/surfaces/<name>.toml` | One surface: the fields of a `[[surface]]`. Its own endpoints are `[[endpoint]]` tables, or files of their own. |
+| `docs/risks/endpoints/<name>.toml` | One route: the fields of a `[[surface.endpoint]]`, plus `surface`, the `name` of the surface that answers it, in either place. |
+
+```toml
+# cookbook/docs/risks/COOK-T9.toml
+id = "COOK-T9"
+stride = "tampering"
+what = "Someone changes another cook's list."
+mitigation = "Every write checks the list's owner."
+surface = "edit API"
+```
+
+```toml
+# cookbook/docs/risks/endpoints/api-lists.toml
+surface = "edit API"
+path = "/api/lists"
+methods = ["GET", "POST"]
+data = "personal"
+```
+
+For a new risk take the next free ID in both places. Two open PRs that
+pick the same ID add the same file, so the gate refuses the second until it
+takes another ID. An ID, surface or route that is in both places is an error
+(THR-015). Adding a file needs no edit to `docs/threat.toml`; change
+`reviewed` only when you checked the whole model. The entries still in
+`docs/threat.toml` stay there until
+[their to-do](../../risk/issues/move-risk-entries-to-files.md) moves them.
 
 ### Drift
 

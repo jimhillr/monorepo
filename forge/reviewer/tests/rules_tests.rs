@@ -196,6 +196,10 @@ fn skips_every_protected_domain_and_docs_only() {
         ],
         vec!["cookbook/docs/cost.toml".into(), "cookbook/src/a.rs".into()],
         vec![
+            "cookbook/docs/risks/COOK-T9.toml".into(),
+            "cookbook/src/a.rs".into(),
+        ],
+        vec![
             "cookbook/docs/threat.toml".into(),
             "cookbook/src/a.rs".into(),
         ],

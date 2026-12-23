@@ -2,6 +2,7 @@
 
 mod check;
 mod live;
+mod model_text;
 mod summary;
 mod surfaces;
 
@@ -25,7 +26,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Check every project's docs/threat.toml (THR-001 to THR-014; THR-004
+    /// Check every project's docs/threat.toml and docs/risks/ (THR-001 to THR-014; THR-004
     /// runs the shared detectors in standards/radar/detectors.toml).
     Check {
         /// Repo root. Defaults to the nearest directory above the current
@@ -38,7 +39,8 @@ enum Command {
         #[arg(long, value_delimiter = ',')]
         projects: Option<Vec<String>>,
         /// Exit with status 1 on any finding except THR-009. Without it
-        /// findings are warnings and the exit status is 0.
+        /// findings are warnings and the exit status is 0, except that
+        /// THR-015 (an ID listed twice) always exits 1.
         #[arg(long)]
         strict: bool,
         /// The date to check against, YYYY-MM-DD. Defaults to today (UTC).
@@ -134,7 +136,8 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 report.checked
             );
             let fails = report.findings.iter().any(|f| f.code.can_fail());
-            Ok(if strict && fails {
+            let refused = report.findings.iter().any(|f| f.code.always_fails());
+            Ok(if refused || strict && fails {
                 ExitCode::FAILURE
             } else {
                 ExitCode::SUCCESS

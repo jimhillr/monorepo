@@ -10,12 +10,12 @@ use std::path::Path;
 
 use anyhow::{Context as _, Result};
 use risk_model::{
-    Deployable, Domain, IacHost, Inventory, LiveAccount, Sources, THREAT_FILE, ThreatFile,
-    inventory, parse_threat_file, parse_wrangler,
+    Deployable, Domain, IacHost, Inventory, LiveAccount, Sources, inventory, parse_wrangler,
 };
 use serde_json::Value;
 
-use crate::check::{projects, tracked};
+use crate::check::tracked;
+use crate::model_text::models;
 
 /// The `infra` stacks' synthesized `OpenTofu`, one folder per stack.
 pub const INFRA_OUT: &str = "infra/out";
@@ -55,20 +55,6 @@ pub fn deployables(root: &Path) -> Vec<Deployable> {
     }
     found.sort_by(|a, b| a.config.cmp(&b.config));
     found
-}
-
-/// Each project's threat model that parses.
-pub fn models(root: &Path) -> Result<Vec<(String, ThreatFile)>> {
-    let mut out = Vec::new();
-    for name in projects(root)? {
-        let Ok(text) = fs::read_to_string(root.join(&name).join(THREAT_FILE)) else {
-            continue;
-        };
-        if let Ok(file) = parse_threat_file(&text) {
-            out.push((name, file));
-        }
-    }
-    Ok(out)
 }
 
 /// The hosts the `infra` stacks define.

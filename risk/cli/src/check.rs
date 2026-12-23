@@ -9,7 +9,7 @@ use std::process::Command;
 use anyhow::{Context as _, Result};
 use cost_model::{Detectors, SourceFile, parse_detectors};
 use risk_model::{
-    Code, Context, Date, Deployable, Finding, THREAT_FILE, Workflow, check_drift, check_project,
+    Code, Context, Date, Deployable, Finding, ThreatFile, Workflow, check_drift, check_project,
     parse_setting_ids, security_txt,
 };
 
@@ -134,7 +134,7 @@ fn walk(root: &Path, rel: &str, out: &mut Vec<String>) {
 fn drift(
     root: &Path,
     name: &str,
-    text: Option<&str>,
+    model: Option<&ThreatFile>,
     detectors: &Detectors,
     workflows: &[SourceFile],
 ) -> Vec<Finding> {
@@ -147,7 +147,7 @@ fn drift(
         })
         .collect();
     let detection = detectors.detect(name, &files, workflows);
-    check_drift(name, text, detectors, &detection)
+    check_drift(name, model, detectors, &detection)
 }
 
 pub fn check(root: &Path, selected: Option<&[String]>, today: Date) -> Result<Report> {
@@ -173,10 +173,11 @@ pub fn check(root: &Path, selected: Option<&[String]>, today: Date) -> Result<Re
     let chosen = selection(&projects(root)?, selected);
     let mut findings = Vec::new();
     for name in &chosen {
-        let text = fs::read_to_string(root.join(name).join(THREAT_FILE)).ok();
-        findings.extend(check_project(name, text.as_deref(), &cx));
+        let model = crate::model_text::read(root, name);
+        findings.extend(check_project(name, &model, &cx));
         if let Some(detectors) = &detectors {
-            findings.extend(drift(root, name, text.as_deref(), detectors, &sources));
+            let (file, _) = model.parse(name);
+            findings.extend(drift(root, name, file.as_ref(), detectors, &sources));
         }
     }
     // THR-012 and THR-013, from the public surfaces inventory.
@@ -342,6 +343,24 @@ mod tests {
             [
                 ("THR-001", "homer/docs/threat.toml".to_string()),
                 ("THR-005", ".github/workflows/pane-deploy.yml:3".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_check_reads_risk_files() {
+        let dir = fixture();
+        let threat = "id = \"COOK-T1\"\nstride = \"spoofing\"\nwhat = \"x\"\n";
+        write(dir.path(), "cookbook/docs/risks/COOK-T1.toml", threat);
+        write(dir.path(), "cookbook/docs/risks/COOK-T2.toml", threat);
+        write(dir.path(), "cookbook/docs/risks/README.md", "Notes.");
+        let selected = ["cookbook".to_string()];
+        let report = check(dir.path(), Some(&selected), today()).expect("check");
+        assert_eq!(
+            codes(&report),
+            [
+                ("THR-002", "cookbook/docs/risks/COOK-T2.toml".to_string()),
+                ("THR-008", "cookbook/docs/threat.toml".to_string()),
             ]
         );
     }

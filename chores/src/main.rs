@@ -438,8 +438,8 @@ enum Command {
     /// The threat check (THR-*, standards/docs/security.md): run the risk
     /// project's `risk check` with these arguments (such as `--projects
     /// a,b`); without any, THREAT_PROJECTS or else COST_PROJECTS becomes
-    /// `--projects` when set. Warnings only, so it always exits 0. Run by
-    /// `mise run //:audit`.
+    /// `--projects` when set. Warnings, except that an ID listed twice
+    /// (THR-015) exits 1. Run by `mise run //:audit`.
     ThreatCheck {
         /// Arguments for `risk check`.
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -1255,7 +1255,9 @@ fn run() -> Result<ExitCode> {
             let threat = std::env::var("THREAT_PROJECTS").ok();
             let cost = std::env::var("COST_PROJECTS").ok();
             let check = wrapped_checks::threat(&args, threat.as_deref(), cost.as_deref());
-            run_wrapped(&root, &check);
+            if run_wrapped(&root, &check) == wrapped_checks::Outcome::Failed {
+                return Ok(ExitCode::FAILURE);
+            }
         }
         Command::PqcDeps(args) => {
             if !pqc_deps::run(&root, &args)? {
@@ -1437,11 +1439,12 @@ fn run() -> Result<ExitCode> {
 }
 
 /// Run a warnings-only check and print why it didn't run, if it didn't.
-fn run_wrapped(root: &Path, check: &wrapped_checks::Wrapped) {
+fn run_wrapped(root: &Path, check: &wrapped_checks::Wrapped) -> wrapped_checks::Outcome {
     let outcome = wrapped_checks::run(root, check);
     if let Some(w) = wrapped_checks::warning(check.label, outcome) {
         println!("{w}");
     }
+    outcome
 }
 
 fn read_input(path: &Path) -> Result<String> {

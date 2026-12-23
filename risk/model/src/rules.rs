@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;
 
-use crate::{Access, Code, Date, Finding, Flow, Kind, ThreatFile, parse_threat_file};
+use crate::{Access, Code, Date, Finding, Flow, Kind, ModelText, ThreatFile};
 
 /// Where each project keeps its threat model.
 pub const THREAT_FILE: &str = "docs/threat.toml";
@@ -64,27 +64,14 @@ pub fn parse_setting_ids(text: &str) -> Result<BTreeSet<String>, String> {
     Ok(file.setting.into_iter().map(|s| s.id).collect())
 }
 
-/// Runs every rule on one project. `text` is its `docs/threat.toml`, or
-/// `None` when it has none.
-pub fn check_project(name: &str, text: Option<&str>, cx: &Context) -> Vec<Finding> {
+/// Runs every rule on one project. `model` is its `docs/threat.toml`
+/// and the files in its `docs/risks/`.
+pub fn check_project(name: &str, model: &ModelText, cx: &Context) -> Vec<Finding> {
     let path = format!("{name}/{THREAT_FILE}");
-    let mut out = Findings {
-        path: &path,
-        list: Vec::new(),
-    };
-    let Some(text) = text else {
-        out.add(
-            Code::Thr001,
-            "no threat model; write one (format in standards/docs/security.md)".into(),
-        );
+    let (file, list) = model.parse(name);
+    let mut out = Findings { path: &path, list };
+    let Some(file) = file else {
         return out.list;
-    };
-    let file = match parse_threat_file(text) {
-        Ok(file) => file,
-        Err(e) => {
-            out.add(Code::Thr002, e);
-            return out.list;
-        }
     };
     check_names(&file, &mut out);
     check_surfaces(&file, &mut out);
@@ -123,8 +110,8 @@ fn duplicates<'a>(names: impl Iterator<Item = &'a str>) -> BTreeSet<&'a str> {
     names.filter(|n| !seen.insert(*n)).collect()
 }
 
-/// THR-002 beyond parsing: names that must be unique, and fields that only
-/// mean something on some kinds.
+/// THR-015 in `docs/threat.toml` itself: names that must be unique. Then
+/// THR-002 beyond parsing: fields that only mean something on some kinds.
 fn check_names(file: &ThreatFile, out: &mut Findings) {
     for (what, dups) in [
         (
@@ -141,7 +128,7 @@ fn check_names(file: &ThreatFile, out: &mut Findings) {
         ),
     ] {
         for dup in dups {
-            out.add(Code::Thr002, format!("{what} `{dup}` is listed twice"));
+            out.add(Code::Thr015, format!("{what} `{dup}` is listed twice"));
         }
     }
     for s in &file.surface {
@@ -517,7 +504,11 @@ mod tests {
             workflows,
             today: today.parse().expect("today"),
         };
-        check_project("app", text, &cx)
+        let model = ModelText {
+            main: text.map(String::from),
+            ..ModelText::default()
+        };
+        check_project("app", &model, &cx)
             .into_iter()
             .map(|f| (f.code.as_str(), f.path, f.message))
             .collect()
