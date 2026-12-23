@@ -20,3 +20,11 @@ why = "Writes scheduled job JSON reports under `reports/<job>.json` in `jhr-os-p
 blip = "PostHog"
 plan = "free"
 why = "Read-only billing API check in billing-check job (no events or recordings ingested)."
+
+[[service]]
+blip = "Cloudflare Workers"
+plan = "free"
+why = "The event hub (`jhr-sv-p1-ngsw2kqz`, operate decision 0004): a private Worker and one SQLite-backed Durable Object. About 250 events a day at a few row writes each, a few MB for 7 days of them, inside Workers Paid's included usage; also about $0 at 100 times that. It refuses events past 200,000 in the log. Writes one small report a day to operate's R2 bucket."
+
+[service.usage]
+workers = 1

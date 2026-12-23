@@ -30,6 +30,10 @@ Tell Claude in the project chat what broke. The coordinator names a commander.
 
 Each SEV1 and SEV2 incident gets a postmortem in its record, as a docs MR, within 2 days. Approve it, or say what's missing. Its follow-ups are issue files you'll see in the normal list.
 
+### See who is told what
+
+When a service of ours sees something happen, such as a change landing, it tells the [event hub](../../events/README.md), and the hub tells everyone who asked. `chores subscriptions` lists who that is. To add or stop a listener, change its file ([format](../subscription-format.md)).
+
 ## Getting help
 
 Open an issue in [operate/docs/issues](../issues), or ask Claude in the project chat.

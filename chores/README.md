@@ -237,6 +237,12 @@ c i18n pseudo bear_down           # write the en-XA and ar-XB pseudo-locales
 c i18n strings sparkhill          # text literals left in rsx! and index.html
 c i18n strings --write            # lower each docs/i18n.toml baseline
 
+# Everyone who listens to the event hub, from each project's
+# subscriptions/<name>.toml. --check (run by the audit) prints only the
+# problems (EVT-001 to EVT-005). operate/docs/subscription-format.md has the
+# format.
+c subscriptions
+
 # Every scheduled process (agent scheduled tasks, GitHub workflow crons,
 # Cloudflare Worker crons, Dependabot) as one table, read from the repo: no
 # hidden crons. --check (run by the audit) fails a task doc without valid

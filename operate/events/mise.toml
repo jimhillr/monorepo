@@ -1,0 +1,21 @@
+# operate/events: private cloudflare-worker project, the event hub. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+#
+# build.rs builds every subscription file into the hub, so a project with
+# one needs an affected-by line here for its subscriptions folder: then
+# changing it deploys the hub (`chores subscriptions --check`, EVT-005).
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+node = "24"
+"npm:wrangler" = "4"
+# The load generator for `mise run perf` (performance decision 0002).
+"github:hatoo/oha" = "1.17.0"
+
+[env]
+# No public address, so no DEPLOY_URL; this deploys it all the same
+# (standards/docs/mise.md, "Deploys").
+DEPLOY_PRIVATE = "1"
+
+[task_config]
+includes = ["../../standards/tasks/cloudflare-worker.toml"]

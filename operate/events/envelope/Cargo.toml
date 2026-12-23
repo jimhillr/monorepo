@@ -1,0 +1,30 @@
+[package]
+name = "events_envelope"
+description = "The event hub's shared types (operate decision 0004): the CloudEvents envelope, one Rust type for each event type, Standard Webhooks signing, and subscription files"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: the repo has no root Rust workspace (standards/docs/mise.md).
+[workspace]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[features]
+# Reading `<project>/subscriptions/<name>.toml` (src/subscription.rs): for
+# the hub's build script and `chores subscriptions`, not for Workers.
+files = ["dep:toml"]
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+# Standard Webhooks signatures (src/webhook.rs): HMAC-SHA256.
+base64 = "0.23"
+hmac = { version = "0.13.0", default-features = false }
+sha2 = { version = "0.11.3", default-features = false }
+toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"], optional = true }

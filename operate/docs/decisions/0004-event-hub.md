@@ -220,7 +220,8 @@ stop the stale asks; 2, 3 and 5 make them go away without waiting.
    ([issue](../../../forge/issues/check-a-change-before-asking.md)).
 2. The event hub: the envelope crate, the log, subscriptions as files,
    signed delivery, retries, pull
-   ([issue](../../issues/event-hub-worker.md)).
+   (built: [operate/events](../../events/README.md), with
+   [the file format](../subscription-format.md)).
 3. The merger publishes to the hub: its own landings directly, and
    review and check events from webhooks, GitHub first and GitLab when
    its webhooks land

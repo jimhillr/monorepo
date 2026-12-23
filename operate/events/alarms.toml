@@ -1,0 +1,7 @@
+# The event hub's Durable Object alarm, read by `chores schedules`
+# (standards/docs/scheduled-tasks/README.md, SCH-004).
+
+[[alarm]]
+object = "EventLog"
+schedule = "when a delivery or a retry is due, and once a day to clear out events older than 7 days and write reports/event-hub.json; first set by the first call to the hub"
+code = "src/glue.rs"

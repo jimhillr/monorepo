@@ -28,8 +28,8 @@ name: mise projects
         default: false
       deploy_only:
         description: >-
-          Run only the listed projects that deploy (those with DEPLOY_URL in
-          their mise.toml [env]).
+          Run only the listed projects that deploy (those with DEPLOY_URL or
+          DEPLOY_PRIVATE in their mise.toml [env]).
         type: boolean
         default: false
       audit:
@@ -173,6 +173,8 @@ jobs:
       # A project that deploys sets DEPLOY_URL in its mise.toml [env]. Its job
       # then runs in the `production` environment, so each deploy shows on the
       # commit and in the repo's Deployments list with a link to the site.
+      # A Worker with no public address sets DEPLOY_PRIVATE instead: it
+      # deploys all the same, with no link (operate/events).
       - name: Read deploy URLs
         id: urls
         env:
@@ -181,17 +183,19 @@ jobs:
         shell: python3 {0}
         run: |
           import json, os, tomllib
-          urls = {}
+          urls, private = {}, []
           for p in json.loads(os.environ["PROJECTS"]):
               with open(os.path.join(p, "mise.toml"), "rb") as f:
-                  url = tomllib.load(f).get("env", {}).get("DEPLOY_URL")
-              if url:
-                  urls[p] = url
+                  env = tomllib.load(f).get("env", {})
+              if env.get("DEPLOY_URL"):
+                  urls[p] = env["DEPLOY_URL"]
+              elif env.get("DEPLOY_PRIVATE"):
+                  private.append(p)
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"deploy_urls={json.dumps(urls)}\n")
               if os.environ["DEPLOY_ONLY"] == "true":
-                  out.write(f"projects={json.dumps(sorted(urls))}\n")
-          print("Deploy URLs:", urls)
+                  out.write(f"projects={json.dumps(sorted([*urls, *private]))}\n")
+          print("Deploy URLs:", urls, "private:", private)
 
   # Each project deploys from the environment that holds its own
   # Cloudflare token (`deploy-<project>`, limited to main), so one

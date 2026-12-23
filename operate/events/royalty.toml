@@ -1,0 +1,3 @@
+[project]
+name = "operate/events"
+description = "The event hub (operate decision 0004): an ordered log of typed events, delivered signed to every subscription in the repo."

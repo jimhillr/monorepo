@@ -63,6 +63,8 @@ config_roots = [
   "me",
   "my_lang",
   "operate",
+  "operate/events",
+  "operate/events/envelope",
   "operate/job_engine",
   "pane",
   "pane/cloudflare",

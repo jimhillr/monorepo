@@ -44,9 +44,9 @@ artifact ([evals.md](evals.md#in-ci)).
 | Workflow | Projects | Runs |
 | --- | --- | --- |
 | `pull-request-ci.yml` | changed since the PR base | `ci` |
-| `push-main.yml` | changed by the push; after one gate landing, only those with `DEPLOY_URL` | `ci`, then `deploy`; after one gate landing, `deploy` alone where the PR's `ci` covers it |
+| `push-main.yml` | changed by the push; after one gate landing, only those with `DEPLOY_URL` or `DEPLOY_PRIVATE` | `ci`, then `deploy`; after one gate landing, `deploy` alone where the PR's `ci` covers it |
 | `nightly-ci.yml` | all | `ci` |
-| `weekly-cd.yml` | those with `DEPLOY_URL` | `ci`, then `deploy` |
+| `weekly-cd.yml` | those with `DEPLOY_URL` or `DEPLOY_PRIVATE` | `ci`, then `deploy` |
 
 `standards/scripts/affected.sh` decides what a change touches: the deepest
 project holding a changed file; every project including a changed
@@ -111,6 +111,11 @@ use it), so every
 deploy shows on its commit and in the repo's Deployments list, and the job
 summary lists the production URL, the URL of that exact deployment and the
 commit. Smoke tests and PR comments read the same `DEPLOY_URL`.
+
+A Worker with no public address, such as the
+[event hub](../../operate/events/README.md), has no `DEPLOY_URL`. It sets
+`DEPLOY_PRIVATE = "1"` in the same table instead. Without one of the two, a
+project's changes don't deploy after a normal landing.
 
 Every deploy also puts `/version.json` (project, commit, deploy time, CI
 run) on the live app, and the job then checks that the live file names the

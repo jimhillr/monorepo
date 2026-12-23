@@ -50,6 +50,7 @@ mod secret_builds;
 mod shell_scripts;
 mod skills;
 mod spelling;
+mod subscriptions;
 mod sweep;
 mod tools;
 mod user_docs;
@@ -554,6 +555,14 @@ enum Command {
         /// POST every `<project>/jobs/*.toml` to `<URL>/v1/jobs/sync`.
         #[arg(long)]
         sync_jobs: Option<String>,
+    },
+    /// Everyone who listens to the event hub, read from each project's
+    /// `subscriptions/<name>.toml`. Exits 1 on an EVT-001 to EVT-005
+    /// problem (operate/docs/subscription-format.md).
+    Subscriptions {
+        /// Only check the files, printing problems but no table.
+        #[arg(long)]
+        check: bool,
     },
     /// Claude memory is short-term (Jim, 2026-11-29): sort the memory files
     /// in --dir against the repo (harvest, pending, covered, kept), mark
@@ -1357,6 +1366,11 @@ fn run() -> Result<ExitCode> {
                 jobs_json,
                 sync_jobs.as_deref(),
             );
+        }
+        Command::Subscriptions { check } => {
+            if !subscriptions::run(&root, check)? {
+                return Ok(ExitCode::FAILURE);
+            }
         }
         Command::NewIssue {
             folder,

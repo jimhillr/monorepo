@@ -223,6 +223,15 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [evals.md](evals.md),
   [issue](../../issues/risk-term-code-names.md).
 
+## Event hub
+
+- **Means:** the dev-plane service in `operate` that keeps an ordered log
+  of what our services say happened and sends each event to every
+  subscription that asked for its type.
+- **Not:** the job engine, which runs work on a schedule; a forge's
+  webhooks; or product analytics.
+- **Source:** Jim, 2026-12-23, [operate decision 0004](../../operate/docs/decisions/0004-event-hub.md).
+
 ## Failure domain
 
 - **Means:** a set of things that go down together: one machine, one data

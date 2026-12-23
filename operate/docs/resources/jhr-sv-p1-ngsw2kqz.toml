@@ -1,0 +1,7 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-sv-p1-ngsw2kqz"
+type = "sv"
+lifecycle = "p1"
+purpose = "The event hub Worker (operate/events, operate decision 0004). Private (no route, no workers.dev), reached only through a service binding; its EventLog Durable Object keeps the ordered log of events for 7 days and delivers each to every subscription that asked for its type."
+created = "2026-12-23"
+bound_in = ["operate/events/wrangler.toml"]

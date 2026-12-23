@@ -6,6 +6,7 @@ A dev-plane project, the third of build, deploy, operate. It owns everything aft
 - Roadmap: [docs/roadmap.md](docs/roadmap.md)
 - Plans: [Zero-Trust Agent Observability & Telemetry Query Design](docs/plans/2026-12-agent-observability-zero-trust.md)
 - Decisions: [0001 One incident process for everything we run or depend on, on any forge](docs/decisions/0001-incident-process.md)
+- Services: [event hub](events/README.md) ([who can listen, and how](docs/subscription-format.md)), [job engine](job_engine/README.md)
 - Runbooks: [incident response](docs/runbooks/incident-response.md)
 - Incidents: [docs/incidents](docs/incidents/README.md), starting with the [2026-11-28 GitHub suspension](docs/incidents/2026-11-28-github-suspension.md)
 - Issues: [docs/issues](docs/issues)

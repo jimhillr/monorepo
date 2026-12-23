@@ -1,6 +1,6 @@
 ---
 # Each week (Sunday 2:30 AM Pacific): rebuild and republish every project that deploys (those with
-# DEPLOY_URL in their mise.toml), even when nothing changed, so expired
+# DEPLOY_URL or DEPLOY_PRIVATE in their mise.toml), even when nothing changed, so expired
 # secrets and broken deploys show up within a week (Jim, 2026-11-26; decision
 # 0001; weekly since forge decision 0009). Each job runs `mise run ci` first and deploys only if it passed, and
 # deploy-check.sh skips the deploy when a newer commit on main changes the
