@@ -12,7 +12,7 @@ use worker::{
 };
 
 use crate::billing::{self, BillingReport, VendorBudget};
-use crate::free_tiers::{self, CloudflareSnapshot, Limits};
+use crate::free_tiers::{self, CloudflareSnapshot, Limits, UsageReport};
 use crate::osv::{self, DependencyAuditReport};
 use crate::public_surfaces::{self, LiveAccount};
 use crate::retire::{self, PagesProject, RetireReport};
@@ -162,92 +162,84 @@ async fn run_dependency_audit(env: &Env) {
     }
 }
 
-async fn run_free_tier_usage(env: &Env) {
-    let (token, account) = match job_cloudflare(env, "free-tier-usage").await {
-        Ok(found) => found,
-        Err(e) => {
-            console_error!("free-tier-usage: {e}");
-            return;
-        }
-    };
-    let mut snap = CloudflareSnapshot::default();
-    let mut pages_total = 0u64;
-    let mut pages_ok = true;
+/// The account's Pages projects, counted page by page.
+async fn count_pages_projects(token: &str, base: &str) -> Result<u64, String> {
+    let mut total = 0u64;
     for page in 1..=25u32 {
-        let url = format!("{CF_API}/accounts/{account}/pages/projects?per_page=10&page={page}");
-        match cf_get(&token, &url)
-            .await
-            .and_then(|b| free_tiers::parse_pages_projects_page(&b))
-        {
-            Ok(n) => {
-                pages_total += n as u64;
-                if n < 10 {
-                    break;
-                }
-            }
-            Err(_) => {
-                pages_ok = false;
-                break;
-            }
+        let url = format!("{base}/pages/projects?per_page=10&page={page}");
+        let n = free_tiers::parse_pages_projects_page(&cf_get(token, &url).await?)?;
+        total += n as u64;
+        if n < 10 {
+            break;
         }
     }
-    if pages_ok {
-        snap.pages_projects = Some(pages_total);
+    Ok(total)
+}
+
+/// Cron Triggers over every Worker in `names`.
+async fn count_cron_triggers(token: &str, base: &str, names: &[String]) -> Result<u64, String> {
+    let mut crons = 0u64;
+    for name in names {
+        let url = format!("{base}/workers/scripts/{name}/schedules");
+        crons += free_tiers::parse_worker_schedules(&cf_get(token, &url).await?)?;
     }
-    if let Ok(names) = cf_get(
-        &token,
-        &format!("{CF_API}/accounts/{account}/workers/scripts"),
-    )
-    .await
-    .and_then(|b| free_tiers::parse_workers_list(&b))
-    {
+    Ok(crons)
+}
+
+/// Every count the usage report rates. A read that fails leaves its value
+/// out and its reason in `errors`; the others still run.
+async fn read_usage(token: &str, account: &str) -> CloudflareSnapshot {
+    let base = format!("{CF_API}/accounts/{account}");
+    let mut snap = CloudflareSnapshot::default();
+    let pages = count_pages_projects(token, &base).await;
+    snap.pages_projects = snap.keep("Pages projects", pages);
+    let workers = cf_get(token, &format!("{base}/workers/scripts"))
+        .await
+        .and_then(|b| free_tiers::parse_workers_list(&b));
+    if let Some(names) = snap.keep("Workers", workers) {
         snap.workers = Some(names.len() as u64);
-        let mut crons = 0u64;
-        let mut crons_ok = true;
-        for name in &names {
-            let url = format!("{CF_API}/accounts/{account}/workers/scripts/{name}/schedules");
-            match cf_get(&token, &url)
-                .await
-                .and_then(|b| free_tiers::parse_worker_schedules(&b))
-            {
-                Ok(c) => crons += c,
-                Err(_) => {
-                    crons_ok = false;
-                    break;
-                }
-            }
-        }
-        if crons_ok {
-            snap.cron_triggers = Some(crons);
-        }
+        let crons = count_cron_triggers(token, &base, &names).await;
+        snap.cron_triggers = snap.keep("Cron Triggers", crons);
     }
-    if let Ok((count, bytes)) = cf_get(
-        &token,
-        &format!("{CF_API}/accounts/{account}/d1/database?per_page=100"),
-    )
-    .await
-    .and_then(|b| free_tiers::parse_d1_databases(&b))
-    {
+    let d1 = cf_get(token, &format!("{base}/d1/database?per_page=100"))
+        .await
+        .and_then(|b| free_tiers::parse_d1_databases(&b));
+    if let Some((count, bytes)) = snap.keep("D1 databases", d1) {
         snap.d1_databases = Some(count);
         snap.d1_storage_bytes = Some(bytes);
     }
-    if let Ok(count) = cf_get(&token, &format!("{CF_API}/accounts/{account}/r2/buckets"))
+    let r2 = cf_get(token, &format!("{base}/r2/buckets"))
         .await
-        .and_then(|b| free_tiers::parse_r2_buckets(&b))
-    {
-        snap.r2_buckets = Some(count);
-    }
+        .and_then(|b| free_tiers::parse_r2_buckets(&b));
+    snap.r2_buckets = snap.keep("R2 buckets", r2);
     let since = ymd_days_ago(now_ms(), 7);
-    let gql = free_tiers::busiest_day_graphql_payload(&account, &since);
-    if let Ok((reqs, reads, writes)) = post_json(&format!("{CF_API}/graphql"), Some(&token), gql)
+    let gql = free_tiers::busiest_day_graphql_payload(account, &since);
+    let busiest = post_json(&format!("{CF_API}/graphql"), Some(token), gql)
         .await
-        .and_then(|b| free_tiers::parse_busiest_day_graphql(&b))
-    {
+        .and_then(|b| free_tiers::parse_busiest_day_graphql(&b));
+    if let Some((reqs, reads, writes)) = snap.keep("analytics", busiest) {
         snap.busiest_workers_requests = Some(reqs);
         snap.busiest_d1_rows_read = Some(reads);
         snap.busiest_d1_rows_written = Some(writes);
     }
-    let report = free_tiers::evaluate_usage(&Limits::embedded(), &snap, iso_utc_from_ms(now_ms()));
+    for e in &mut snap.errors {
+        *e = crate::hide_account(e, account);
+    }
+    snap
+}
+
+async fn run_free_tier_usage(env: &Env) {
+    let taken_at = iso_utc_from_ms(now_ms());
+    let report = match job_cloudflare(env, "free-tier-usage").await {
+        Ok((token, account)) => {
+            let snap = read_usage(&token, &account).await;
+            free_tiers::evaluate_usage(&Limits::embedded(), &snap, taken_at)
+        }
+        Err(e) => UsageReport::failed(taken_at, e),
+    };
+    for e in &report.errors {
+        console_error!("free-tier-usage: {e}");
+    }
     console_log!("{}", report.summary());
     if let Ok(json) = serde_json::to_string(&report) {
         write_report(env, "free-tier-usage", json).await;
@@ -278,13 +270,17 @@ async fn run_billing_check(env: &Env) {
             } else {
                 format!("{year_str}-{month_str}")
             };
-            items.extend(billing::evaluate_cloudflare(
+            let mut rows = billing::evaluate_cloudflare(
                 &cf_budget,
                 pm.as_deref().map_err(String::as_str),
                 subs.as_deref().map_err(String::as_str),
                 hist.as_ref().map(|r| r.as_deref().map_err(String::as_str)),
                 &prefix,
-            ));
+            );
+            for row in &mut rows {
+                row.detail = crate::hide_account(&row.detail, &acct);
+            }
+            items.extend(rows);
         }
         Err(e) => items.push(billing::skipped_item(&cf_budget, &e)),
     }

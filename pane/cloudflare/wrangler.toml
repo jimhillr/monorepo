@@ -50,6 +50,14 @@ database_name = "jhr-db-p1-1c5nk0j4"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
+# operate's private bucket of job reports (operate/docs/resources/
+# jhr-os-p1-qkefkb4y.toml). The Worker only reads it, and only the reports
+# pane_model::job_reports::JOBS names, for GET /api/v1/jobs/<job> and the
+# Money page.
+[[r2_buckets]]
+binding = "JOB_REPORTS"
+bucket_name = "jhr-os-p1-qkefkb4y"
+
 # Read-only GitHub App credentials for `/api/github/*` (private GitHub Phase 6):
 # - GITHUB_APP_ID: read-only GitHub App ID (var or secret)
 # - GITHUB_APP_KEY: GitHub App private key (.pem text, Worker secret)

@@ -9,6 +9,7 @@ use std::fmt;
 
 pub mod backlog;
 pub mod health;
+pub mod job_reports;
 pub mod priorities;
 pub mod resources;
 pub mod scale;

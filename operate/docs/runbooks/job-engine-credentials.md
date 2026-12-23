@@ -61,4 +61,7 @@ redeploy. The scheduled quarterly run rolls all four.
 - Cloudflare dashboard > Workers > `jimhillr-operate-jobs` > Settings >
   Variables and Secrets lists the four names as Secrets.
 - Each job's next report in R2 (`reports/<job>.json`) has no
-  "unset (Infra Mint writes it)" error.
+  "unset (Infra Mint writes it)" error. For free-tier-usage and
+  billing-check, pane's Money page shows the report, and the daily
+  "Job engine agrees" job of All Free Tier Usage fails if either token
+  can't read.

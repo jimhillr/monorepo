@@ -21,8 +21,8 @@ mod glue;
 pub fn job_for_cron(cron: &str) -> Option<&'static str> {
     match cron.trim() {
         "30 10 * * *" => Some("dependency-audit"),
-        "0 7 * * *" => Some("free-tier-usage"),
-        "5 7 * * *" => Some("billing-check"),
+        "40 6 * * *" => Some("free-tier-usage"),
+        "45 6 * * *" => Some("billing-check"),
         "20 14 * * 1" => Some("public-surfaces"),
         "0 16 * * 1" => Some("retire-resources"),
         _ => None,
@@ -73,15 +73,59 @@ pub fn parse_single_account(body: &str) -> Result<String, String> {
     }
 }
 
+/// `text` with the account id replaced, so an error that quotes a URL can go
+/// in a report or a log.
+#[must_use]
+pub fn hide_account(text: &str, account: &str) -> String {
+    if account.is_empty() {
+        text.to_string()
+    } else {
+        text.replace(account, "<account>")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// A cron in `wrangler.toml` that maps to no job would fire and do
+    /// nothing, and the two daily cost jobs must stay switched on.
+    #[test]
+    fn every_live_cron_runs_a_job() {
+        let toml = include_str!("../wrangler.toml");
+        let line = toml
+            .lines()
+            .find(|l| l.starts_with("crons = "))
+            .unwrap_or_default();
+        let live: Vec<_> = line
+            .split('"')
+            .skip(1)
+            .step_by(2)
+            .map(job_for_cron)
+            .collect();
+        assert!(
+            !live.is_empty() && live.iter().all(Option::is_some),
+            "{live:?}"
+        );
+        for job in ["dependency-audit", "free-tier-usage", "billing-check"] {
+            assert!(live.contains(&Some(job)), "{job} has no live cron");
+        }
+    }
+
+    #[test]
+    fn errors_never_name_the_account() {
+        assert_eq!(
+            hide_account("GET https://x/accounts/abc1/r2/buckets: HTTP 403", "abc1"),
+            "GET https://x/accounts/<account>/r2/buckets: HTTP 403"
+        );
+        assert_eq!(hide_account("no token", ""), "no token");
+    }
+
     #[test]
     fn maps_known_crons_to_jobs() {
         assert_eq!(job_for_cron("30 10 * * *"), Some("dependency-audit"));
-        assert_eq!(job_for_cron("0 7 * * *"), Some("free-tier-usage"));
-        assert_eq!(job_for_cron("5 7 * * *"), Some("billing-check"));
+        assert_eq!(job_for_cron("40 6 * * *"), Some("free-tier-usage"));
+        assert_eq!(job_for_cron("45 6 * * *"), Some("billing-check"));
         assert_eq!(job_for_cron("20 14 * * 1"), Some("public-surfaces"));
         assert_eq!(job_for_cron("0 16 * * 1"), Some("retire-resources"));
         assert_eq!(job_for_cron("0 0 * * *"), None);

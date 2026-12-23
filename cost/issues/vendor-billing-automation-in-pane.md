@@ -30,7 +30,7 @@ For every vendor, collect and report three signals:
 
 ## Surfacing in pane
 
-- Add `/api/vendor-billing` to the `pane` Worker, following the same artifact-fetch and caching pattern as `/api/free-tiers` in [`pane/issues/show-free-tier-headroom-money-page.md`](../../pane/issues/show-free-tier-headroom-money-page.md).
+- Done 2026-12-23 for the daily check: the `pane` Worker serves the job engine's `billing-check` report at `GET /api/v1/jobs/billing-check` and the Money page lists it. Extend that report rather than adding a route.
 - Render a per-vendor Billing Status table on `pane`'s Money page showing **Payment method**, **Current spend**, and **Budgets / limits** for every vendor, with distinct visual states for `verified` (ok vs. alert), `unverified`, `no-api`, and `error`, plus direct links to the fallback manual runbook when a signal cannot be read by API.
 - Align with [`cost/docs/plans/2026-11-cost-tracking.md`](../docs/plans/2026-11-cost-tracking.md) so actual spend, budgets, and overrun switches live in one view.
 

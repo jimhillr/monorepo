@@ -330,6 +330,12 @@ show that Cloudflare, GitHub and PostHog still have no payment method, paid
 plan or charge (see "Billing checks" in
 [free-tiers.md](../../standards/docs/free-tiers.md#billing-checks)).
 
+A **Job engine agrees** job compares this run with the job engine's own
+daily usage and billing reports
+([operate/job_engine](../../operate/job_engine/README.md)), which replace
+this workflow once it has passed
+([to-do](../../operate/issues/jobs-free-tier-usage.md)).
+
 Tests: `jimhillr/workflow_tests/tests/free_tier_tests.rs`.
 
 ## all-security-scans.yml

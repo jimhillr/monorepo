@@ -11,6 +11,7 @@ use pane_model::{
 mod acknowledge;
 mod approve;
 mod backlog;
+mod job_reports;
 mod markdown;
 mod money;
 mod priorities;

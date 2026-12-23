@@ -196,3 +196,16 @@ later phases and have no evals until they are built.
   limit passed (such as Auth0's free monthly users) or the metric closest
   to what its plan includes
   ([pane decision 0004](decisions/0004-scale-page.md), cost decision 0004).
+
+## PANE-017: The daily cost checks show on the Money page
+
+- Priority: should
+- Why: Jim, 2026-12-09: "for each vendor we are either in free tier
+  without a credit card attached or we have billing automation that tracks
+  what we pay and go red if we are over budget", and 2026-12-14: "I don't
+  want this kind of thing running in agents or in forges."
+- Accept: the Money page lists every free-tier allowance the job engine
+  read (used, red at, limit, status) and every vendor billing check, says
+  when each was read, and says so when a report is missing, unreadable or
+  over two days old. A row the job couldn't read says Not checked, never
+  Within budget. The same reports are at `GET /api/v1/jobs/<job>`.

@@ -395,3 +395,19 @@ requirement = "PANE-016"
 stages = ["ci"]
 kind = "playwright"
 description = "The Scale page shows every counted product with this month's cost and an estimate at each user level, what gives first, and says users are not measured yet."
+
+# PANE-017: The daily cost checks show on the Money page
+
+[[eval]]
+id = "job-reports-page"
+requirement = "PANE-017"
+stages = ["ci"]
+kind = "playwright"
+description = "The Money page shows both daily cost reports with when they were read, and says so when one is missing or old."
+
+[[eval]]
+id = "job-reports-unread-never-green"
+requirement = "PANE-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_unread_row_is_never_green"

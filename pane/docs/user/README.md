@@ -87,7 +87,10 @@ file that declares it.
   and tag, each linking to its line on GitHub.
 - **Money** shows this month's revenue, cost and net for each project, the
   last 12 months as a chart, and each vendor's budget. Every number links to
-  the line it comes from.
+  the line it comes from. Below that, **Free tiers** lists how much of each
+  vendor allowance the account uses, and **Vendor billing** whether each
+  vendor stays free or within its budget. Both are read once a day, and the
+  page says when; "Not checked" means the job couldn't read that row.
 - **Scale** shows each product in preview or live with its users a month
   (not measured yet), what it cost this month and what it would cost a
   month at 1,000, 5,000, 25,000 and 100,000 users, then what gives first at
@@ -112,7 +115,8 @@ file that declares it.
 Pane has a read-only API behind the same sign-in: `GET /api/v1` lists its
 routes, and `GET /api/v1/checks` returns every light as JSON
 ([decision 0003](../decisions/0003-traffic-lights-and-read-only-api.md)).
-Nothing in `/api/v1` changes anything.
+`GET /api/v1/jobs/free-tier-usage` and `GET /api/v1/jobs/billing-check`
+return the two daily cost reports. Nothing in `/api/v1` changes anything.
 
 ## How to switch between light and dark
 

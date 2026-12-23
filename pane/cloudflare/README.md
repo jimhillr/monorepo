@@ -37,6 +37,7 @@ reaching any route:
 | `GET /api/v1` | The read-only API's routes ([pane decision 0003](../docs/decisions/0003-traffic-lights-and-read-only-api.md)) |
 | `GET /api/v1/checks` | Every repo health check's traffic light (`pane_model::lights::Report`), worked out on each request from the latest report of each workflow in pane's D1 database; `missing_data: true` on a red that means a late or missing report |
 | `GET /api/v1/checks/<id>` | One check's light, `404` for an unknown slug |
+| `GET /api/v1/jobs/<job>` | The job engine's latest `free-tier-usage` or `billing-check` report, as the job wrote it to operate's R2 bucket (binding `JOB_REPORTS`); `404` before its first run and for any other name |
 | `GET /api/github/*` | The read-only GitHub allowlist (`src/github_app.rs`) |
 | `GET /api/privacy/requests` | The open privacy@ requests, from the privacy inbox Worker over Workers RPC (`PRIVACY_INBOX` binding, [design_system decision 0005](../../design_system/docs/decisions/0005-privacy-inbox.md)); only for a person, never a service token; `503` until the binding is added ([to-do](../issues/bind-privacy-inbox.md)) |
 | `POST /api/privacy/requests/<id>/close` | Closes one with JSON `{"how": "answered"}` (kept two years) or `{"how": "spam"}` (erased now); same rules |

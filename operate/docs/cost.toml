@@ -9,7 +9,7 @@ why = "Private Cron Worker (`jimhillr-operate-jobs`, operate decision 0003 simpl
 
 [service.usage]
 workers = 2
-cron_triggers = 2
+cron_triggers = 4
 # The job runner Container: at most one instance, destroyed after each
 # step. Now only the daily self-test (git-log on main, about 30 seconds
 # with start-up). Each Linux-step job that moves onto it adds its own.

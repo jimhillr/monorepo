@@ -171,9 +171,28 @@ pub struct UsageReport {
     pub red: u32,
     pub yellow: u32,
     pub items: Vec<UsageItem>,
+    /// What couldn't be read and why: a missing token, a refused call. The
+    /// rows it would have filled are `skipped`.
+    #[serde(default)]
+    pub errors: Vec<String>,
 }
 
 impl UsageReport {
+    /// The report of a run that couldn't start, such as with no token. It is
+    /// still written, so a broken job shows as broken instead of leaving
+    /// yesterday's numbers in place.
+    #[must_use]
+    pub fn failed(taken_at: impl Into<String>, error: impl Into<String>) -> Self {
+        Self {
+            version: 2,
+            taken_at: taken_at.into(),
+            red: 0,
+            yellow: 0,
+            items: Vec::new(),
+            errors: vec![error.into()],
+        }
+    }
+
     /// One-line summary suitable for `RunRecord.summary`.
     #[must_use]
     pub fn summary(&self) -> String {
@@ -183,11 +202,12 @@ impl UsageReport {
             .filter(|i| i.status == Status::Skipped)
             .count();
         format!(
-            "free-tier-usage: {} red, {} yellow, {} skipped ({} items)",
+            "free-tier-usage: {} red, {} yellow, {} skipped ({} items), {} errors",
             self.red,
             self.yellow,
             skipped,
-            self.items.len()
+            self.items.len(),
+            self.errors.len()
         )
     }
 }
@@ -204,6 +224,16 @@ pub struct CloudflareSnapshot {
     pub busiest_workers_requests: Option<u64>,
     pub busiest_d1_rows_read: Option<u64>,
     pub busiest_d1_rows_written: Option<u64>,
+    /// Why each `None` above is missing.
+    pub errors: Vec<String>,
+}
+
+impl CloudflareSnapshot {
+    /// The value of a read, or `None` with why kept in [`Self::errors`].
+    pub fn keep<T>(&mut self, what: &str, read: Result<T, String>) -> Option<T> {
+        read.map_err(|e| self.errors.push(format!("{what}: {e}")))
+            .ok()
+    }
 }
 
 /// Evaluates `snapshot` against `limits` and returns a version-2 [`UsageReport`].
@@ -333,6 +363,7 @@ pub fn evaluate_usage(
         red,
         yellow,
         items,
+        errors: snapshot.errors.clone(),
     }
 }
 
@@ -563,6 +594,7 @@ mod tests {
             busiest_workers_requests: None, // skipped
             busiest_d1_rows_read: None,     // skipped
             busiest_d1_rows_written: None,  // skipped
+            errors: vec!["analytics: HTTP 403".into()],
         };
         let report = evaluate_usage(&limits, &snap, "2026-12-21T07:00:00Z");
         assert_eq!(report.version, 2);
@@ -572,5 +604,24 @@ mod tests {
         assert_eq!(report.items[0].status, Status::Yellow);
         assert_eq!(report.items[3].status, Status::Red);
         assert_eq!(report.items[6].status, Status::Skipped);
+        assert_eq!(report.errors, ["analytics: HTTP 403"]);
+    }
+
+    #[test]
+    fn a_failed_read_keeps_why() {
+        let mut snap = CloudflareSnapshot::default();
+        assert_eq!(snap.keep("Pages projects", Ok(3)), Some(3));
+        let none: Option<u64> = snap.keep("D1 databases", Err("HTTP 403".into()));
+        assert_eq!(none, None);
+        assert_eq!(snap.errors, ["D1 databases: HTTP 403"]);
+    }
+
+    #[test]
+    fn a_run_without_a_token_still_reports() {
+        let report = UsageReport::failed("2026-12-24T06:40:00Z", "TOKEN unset");
+        let json = serde_json::to_value(&report).unwrap();
+        assert_eq!(json["taken_at"], "2026-12-24T06:40:00Z");
+        assert_eq!(json["errors"][0], "TOKEN unset");
+        assert_eq!(json["items"], json!([]));
     }
 }

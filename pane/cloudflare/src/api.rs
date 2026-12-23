@@ -5,6 +5,7 @@
 //! `/api/v1/*` is pane's read-only API for people and agents (pane decision
 //! 0003): `GET` only, JSON only, nothing that changes state.
 
+use pane_model::job_reports::{JOBS, JOBS_URL};
 use pane_model::lights::{CHECKS_URL, CheckLight, Report};
 
 /// The prefix for JSON API routes handled after Cloudflare Access
@@ -71,6 +72,22 @@ pub fn checks_answer(report: &Report, id: Option<&str>) -> ApiResponse {
     }
 }
 
+/// The job whose report `path` asks for. `None` for any other path and for
+/// a job that isn't one of [`JOBS`], so nothing else in the bucket is read.
+pub fn job_target(path: &str) -> Option<&'static str> {
+    let name = path.strip_prefix(JOBS_URL)?.strip_prefix('/')?;
+    JOBS.into_iter().find(|job| *job == name)
+}
+
+/// The answer to a job report request, from what the bucket held.
+pub fn job_answer(report: Result<Option<String>, String>) -> ApiResponse {
+    match report {
+        Ok(Some(body)) => ApiResponse { status: 200, body },
+        Ok(None) => ApiResponse::error(404, "no report yet: this job hasn't run"),
+        Err(why) => ApiResponse::error(503, &format!("couldn't read the report: {why}")),
+    }
+}
+
 /// The read-only API's routes, for agents to discover what pane serves.
 fn index() -> String {
     serde_json::json!({
@@ -85,6 +102,11 @@ fn index() -> String {
             {
                 "path": format!("{CHECKS_URL}/<id>"),
                 "returns": "one check's light, by its id such as main-ci-cd",
+            },
+            {
+                "path": format!("{JOBS_URL}/<job>"),
+                "jobs": JOBS,
+                "returns": "the job engine's latest report of a daily cost job, as the job wrote it; 404 when it has never run",
             },
         ],
     })
@@ -175,6 +197,30 @@ mod tests {
         ] {
             assert_eq!(checks_target(bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn job_routes_serve_only_the_listed_reports() {
+        assert_eq!(
+            job_target("/api/v1/jobs/free-tier-usage"),
+            Some("free-tier-usage")
+        );
+        for bad in [
+            "/api/v1/jobs",
+            "/api/v1/jobs/",
+            "/api/v1/jobs/retire-resources",
+            "/api/v1/jobs/../runs/self-test",
+            "/api/v1/jobs/billing-check/x",
+        ] {
+            assert_eq!(job_target(bad), None, "{bad}");
+        }
+        let found = job_answer(Ok(Some("{\"version\":2}".into())));
+        assert_eq!(
+            (found.status, found.body.as_str()),
+            (200, "{\"version\":2}")
+        );
+        assert_eq!(job_answer(Ok(None)).status, 404);
+        assert_eq!(job_answer(Err("down".into())).status, 503);
     }
 
     #[test]

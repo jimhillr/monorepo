@@ -356,6 +356,20 @@ mod worker_glue {
         }
     }
 
+    /// A job's latest report from operate's private bucket, or `None`
+    /// before its first run.
+    async fn read_job_report(env: &Env, job: &str) -> Result<Option<String>> {
+        let object = env
+            .bucket("JOB_REPORTS")?
+            .get(format!("reports/{job}.json"))
+            .execute()
+            .await?;
+        match object.as_ref().and_then(worker::Object::body) {
+            Some(body) => body.text().await.map(Some),
+            None => Ok(None),
+        }
+    }
+
     thread_local! {
         /// GitHub's OIDC signing keys and when they were fetched (seconds).
         static GITHUB_KEYS: std::cell::RefCell<Option<(Value, u64)>> =
@@ -614,6 +628,13 @@ mod worker_glue {
                 return json_response(ApiResponse::error(405, "use GET"));
             }
             return handle_checks(&env, id, now).await;
+        }
+        if let Some(job) = api::job_target(&path) {
+            if !matches!(method.as_str(), "GET" | "HEAD") {
+                return json_response(ApiResponse::error(405, "use GET"));
+            }
+            let report = read_job_report(&env, job).await.map_err(|e| e.to_string());
+            return json_response(api::job_answer(report));
         }
         if api::is_api(&path) {
             json_response(api::route(&method, &path))

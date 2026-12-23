@@ -997,6 +997,116 @@ fn test_usage_workflow_only_reads() {
     assert!(content.contains("free-tiers.sh usage"));
 }
 
+/// Runs the "Job engine agrees" step against a stub `curl` that serves
+/// `usage` and `billing` as the job engine's reports in R2 (HTTP 404 for
+/// `None`), beside a run of ours that counted 3 Pages projects.
+fn run_job_engine_step(usage: Option<&str>, billing: Option<&str>) -> Output {
+    let content = fs::read_to_string(get_workflow_path("all-free-tier-usage.yml"))
+        .expect("read all-free-tier-usage.yml");
+    let yaml: serde_yaml::Value = serde_yaml::from_str(&content).expect("parse workflow");
+    let step = yaml["jobs"]["job-engine"]["steps"][1]["run"]
+        .as_str()
+        .expect("the compare step");
+    let dir = temp_dir("job-engine");
+    let served = dir.join("served");
+    fs::create_dir_all(&served).expect("create served");
+    for (job, body) in [("free-tier-usage", usage), ("billing-check", billing)] {
+        if let Some(body) = body {
+            write(&served.join(format!("{job}.json")), body);
+        }
+    }
+    write_exe(
+        &dir.join("bin/curl"),
+        &format!(
+            r#"#!/usr/bin/env bash
+cat >/dev/null
+while [ $# -gt 0 ]; do
+  case "$1" in -o) out=$2; shift ;; https://*) name=${{1##*/}} ;; esac
+  shift
+done
+if [ -f "{0}/$name" ]; then cp "{0}/$name" "$out"; printf 200; else printf 404; fi
+"#,
+            served.display()
+        ),
+    );
+    let ours = dir.join("ours.json");
+    write(&ours, &engine_usage("2026-01-01T00:00:00Z", 3, "[]"));
+    Command::new("bash")
+        .args(["-c", step])
+        .env(
+            "PATH",
+            format!(
+                "{}:{}",
+                dir.join("bin").display(),
+                std::env::var("PATH").unwrap_or_default()
+            ),
+        )
+        .env("RUNNER_TEMP", &dir)
+        .env("OURS", &ours)
+        .env("CLOUDFLARE_API_TOKEN", "test-token")
+        .env("CLOUDFLARE_ACCOUNT_ID", "test-account")
+        .output()
+        .expect("run the step")
+}
+
+/// A usage report with every count the step compares.
+fn engine_usage(taken_at: &str, pages: u32, errors: &str) -> String {
+    format!(
+        r#"{{"version":2,"taken_at":"{taken_at}","errors":{errors},"items":[
+          {{"item":"Cloudflare Pages projects","used":{pages}}},
+          {{"item":"Cloudflare Workers","used":20}},{{"item":"Cron Triggers","used":7}},
+          {{"item":"D1 databases","used":4}},{{"item":"R2 buckets","used":3}}]}}"#
+    )
+}
+
+const ENGINE_BILLING: &str = r#""items":[
+  {"vendor":"Cloudflare","check":"billed 2026-12","status":"green","amount_usd":0,"detail":"ok"},
+  {"vendor":"GitHub","check":"credentials","status":"skipped","amount_usd":null,"detail":"unset"}]}"#;
+
+/// The time now as the Worker writes it, with milliseconds.
+fn engine_now() -> String {
+    let out = Command::new("date")
+        .args(["-u", "+%Y-%m-%dT%H:%M:%S.123Z"])
+        .output()
+        .expect("run date");
+    stdout(&out).trim().to_string()
+}
+
+#[test]
+fn test_job_engine_step_passes_when_both_reports_agree() {
+    let now = engine_now();
+    let billing = format!(r#"{{"taken_at":"{now}",{ENGINE_BILLING}"#);
+    let out = run_job_engine_step(Some(&engine_usage(&now, 3, "[]")), Some(&billing));
+    assert!(out.status.success(), "{}", stdout(&out));
+}
+
+#[test]
+fn test_job_engine_step_fails_on_a_missing_stale_or_different_report() {
+    let now = engine_now();
+    let billing = format!(r#"{{"taken_at":"{now}",{ENGINE_BILLING}"#);
+    let unread = billing.replace(r#""status":"green""#, r#""status":"skipped""#);
+    let old = engine_usage("2026-01-01T00:00:00.000Z", 3, "[]");
+    let other = engine_usage(&now, 4, "[]");
+    let broken = engine_usage(&now, 3, r#"["TOKEN unset"]"#);
+    let good = engine_usage(&now, 3, "[]");
+    for (usage, billing, why) in [
+        (None, Some(&billing), "no free-tier-usage report in R2"),
+        (Some(&good), None, "no billing-check report in R2"),
+        (Some(&old), Some(&billing), "over 26 hours old"),
+        (
+            Some(&other),
+            Some(&billing),
+            "the job engine read 4, this run 3",
+        ),
+        (Some(&broken), Some(&billing), "TOKEN unset"),
+        (Some(&good), Some(&unread), "not read"),
+    ] {
+        let out = run_job_engine_step(usage.map(String::as_str), billing.map(String::as_str));
+        assert!(!out.status.success(), "{why}");
+        assert!(stdout(&out).contains(why), "{why}: {}", stdout(&out));
+    }
+}
+
 /// The usage run is daily (cost tracking phase 1); the security scans stay
 /// weekly in their own workflow, so a daily run can't hide their result.
 #[test]
@@ -1013,7 +1123,10 @@ fn test_usage_runs_daily_and_the_security_scans_weekly() {
         .keys()
         .filter_map(|k| k.as_str())
         .collect();
-    assert_eq!(jobs, ["usage", "billing", "ci-minutes", "health"]);
+    assert_eq!(
+        jobs,
+        ["usage", "billing", "job-engine", "ci-minutes", "health"]
+    );
     let security = read("all-security-scans.yml");
     assert_eq!(security["on"]["schedule"][0]["cron"], "0 15 * * 1");
     for job in ["secrets-history", "repo-security", "threat-live"] {

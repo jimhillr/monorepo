@@ -1,7 +1,7 @@
 # pane: cost analysis. Format and rules: standards/docs/cost.md
 reviewed = "2026-12-23"
 summary = "Dioxus review dashboard served by a Cloudflare Worker with static assets. $0 a month."
-notes = "run_worker_first = true runs the Worker across page and static-asset requests as well as /api/* for fail-closed Cloudflare Access enforcement; workers_requests_per_day = 500 stays $0/month (<0.5% of the 100,000/day Workers Free limit). Phase 3 adds the cached /api/github/* routes and Phase 7 /api/free-tiers. The repo health lights (pane decision 0003, amended 2026-12-23) read no forge: jobs push their results to POST /api/reports and /api/v1/checks reads them from pane's own D1 database, $0. The old Pages project jimhillr-pane is retired; All Retire Resources deletes it (standards/resources.toml)."
+notes = "run_worker_first = true runs the Worker across page and static-asset requests as well as /api/* for fail-closed Cloudflare Access enforcement; workers_requests_per_day = 500 stays $0/month (<0.5% of the 100,000/day Workers Free limit). Phase 3 adds the cached /api/github/* routes. The Money page reads the job engine's two daily cost reports from operate's R2 bucket through /api/v1/jobs/<job>, $0. The repo health lights (pane decision 0003, amended 2026-12-23) read no forge: jobs push their results to POST /api/reports and /api/v1/checks reads them from pane's own D1 database, $0. The old Pages project jimhillr-pane is retired; All Retire Resources deletes it (standards/resources.toml)."
 
 [[service]]
 blip = "Cloudflare Workers"
@@ -24,3 +24,8 @@ d1_rows_read_per_day = 10000
 # A report writes its history row, the latest row and the budget charge:
 # about 60 reports a day (more on busy push days), about 300 of 100,000.
 d1_rows_written_per_day = 300
+
+[[service]]
+blip = "Cloudflare R2"
+plan = "free"
+why = "Reads operate's job reports (`reports/free-tier-usage.json` and `reports/billing-check.json` in `jhr-os-p1-qkefkb4y`) for the Money page: 2 reads a page view, far inside the 10 million free Class B operations a month. Stores nothing."

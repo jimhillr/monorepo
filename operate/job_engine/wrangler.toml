@@ -17,7 +17,9 @@ enabled = true
 [triggers]
 # Native Cloudflare Cron Triggers (250/account on Workers Paid):
 # - "30 10 * * *": dependency-audit (daily OSV lockfile audit, no credentials)
-crons = ["30 10 * * *"]
+# - "40 6 * * *": free-tier-usage (daily, CLOUDFLARE_USAGE_READ_TOKEN)
+# - "45 6 * * *": billing-check (daily, CLOUDFLARE_BILLING_READ_TOKEN)
+crons = ["30 10 * * *", "40 6 * * *", "45 6 * * *"]
 
 [[r2_buckets]]
 binding = "ARTIFACTS"
