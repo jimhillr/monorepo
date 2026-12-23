@@ -180,7 +180,7 @@ for f in "$root"/cost/budgets/*.toml; do
     grep -qE '^usd = [0-9.]+$' "$f" || fail "$(basename "$f") has a bad mode, period or usd"
   if grep -q '^mode = "free"' "$f"; then grep -q '^usd = 0$' "$f" || fail "$(basename "$f") is free with a budget"; fi
 done
-grep -q '| Claude Code | billed | \$25 a month | \*\*unverified\*\*' "$work/summary" &&
+grep -q '| Claude Code | billed | \$125 a month | \*\*unverified\*\*' "$work/summary" &&
   grep -q '| PostHog | free | \$0 a month | posthog |' "$work/summary" &&
   ok "the summary lists every vendor budget" || fail "budget table: $(tail -15 "$work/summary")"
 grep -q '::warning::.*Porkbun is billed but no API' "$work/out" && ok "a billed vendor with no API warns" || fail "no unverified warning"

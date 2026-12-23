@@ -1475,7 +1475,7 @@
     "quadrant": "Tools",
     "isNew": "TRUE",
     "kind": "vendor",
-    "description": "Our AI coding platform (Jim, 2026-11-26): agents work the issues/ backlog, open and triage PRs, and run the scheduled reviews and digests. Its support shapes other choices: prefer technologies and vendors Claude knows well or that have a Claude plugin or MCP server we can enable read-only. The one paid service: budget $25 a month (Jim, 2026-11-26).",
+    "description": "Our AI coding platform (Jim, 2026-11-26): agents work the issues/ backlog, open and triage PRs, and run the scheduled reviews and digests. Its support shapes other choices: prefer technologies and vendors Claude knows well or that have a Claude plugin or MCP server we can enable read-only. The one paid service: budget $125 a month (Jim, 2026-12-23; $25 from 2026-11-26).",
     "exemplars": [
       ".agents/skills"
     ],
@@ -1484,7 +1484,7 @@
       "CLAUDE.md"
     ],
     "claude": "It is Claude. Skills, plugins and MCP servers extend it.",
-    "budget": 25,
+    "budget": 125,
     "billing": {
       "api": [],
       "human": "claude-code-budget",

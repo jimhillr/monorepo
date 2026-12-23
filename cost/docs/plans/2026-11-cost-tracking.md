@@ -56,7 +56,7 @@ usage run has not run yet (its first scheduled run is Monday 2026-11-30).
 
 | Vendor | Plan | Budget | Expected this month | How the actual is measured | Status |
 | --- | --- | --- | --- | --- | --- |
-| Anthropic, Claude Code | Jim's subscription | $25 a month | $25 | Jim's 30-day settings check `claude-code-budget`. Agents can see whether a session is on overage usage (`rate_limit_info.isUsingOverage` from the session API), but not dollars. | Partly automatic (phase 2) |
+| Anthropic, Claude Code | Jim's subscription | $125 a month (Jim, 2026-12-23) | $125 | Jim's 30-day settings check `claude-code-budget`. Agents can see whether a session is on overage usage (`rate_limit_info.isUsingOverage` from the session API), but not dollars. | Partly automatic (phase 2) |
 | Squarespace | Jim's account, several paid domains (Jim, 2026-11-27) | $0 in the radar (to be set) | not recorded yet | Nothing yet: phase 4 lists each domain as a yearly `[[cost]]` and watches renewals | **Phase 4** |
 | Every other vendor in the tech radar | Free | $0 | $0 | The billing check covers every radar vendor: by API where one exists, by Jim's check otherwise | See overrun switches |
 

@@ -1,8 +1,8 @@
 # Budget for Claude Code (cost decision 0002).
 vendor = "Claude Code"
 mode = "billed"
-usd = 25
+usd = 125
 period = "month"
 api = ""
 status = "accepted"
-note = "Jim's budget since 2026-11-26. claude.ai billing has no API, so this budget is unverified until an automated check exists (cost/issues/vendor-budgets-without-billing-api.md); the claude-code-budget settings check covers it until then."
+note = "Jim, 2026-12-23: AI costs $125 a month now (was $25 since 2026-11-26). claude.ai billing has no API, so this budget is unverified until an automated check exists (cost/issues/vendor-budgets-without-billing-api.md); the claude-code-budget settings check covers it until then."

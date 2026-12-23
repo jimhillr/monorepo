@@ -42,8 +42,8 @@ every = "30d"
 id = "claude-code-budget"
 vendor = "Anthropic"
 where = "claude.ai > Settings > Billing"
-expect = "Claude Code spend this month is within the $25 budget, and no extra usage or higher plan is turned on."
-why = "Claude Code is the one paid service; its budget is $25 a month (AGENTS.md)."
+expect = "Claude Code spend this month is within the $125 budget, and no extra usage or higher plan is turned on."
+why = "Claude Code is the one paid service; its budget is $125 a month (Jim, 2026-12-23; cost/budgets/claude-code.toml)."
 every = "30d"
 
 # GitHub: the repo itself.

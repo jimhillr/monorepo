@@ -55,7 +55,7 @@ mod tests {
         assert!(pages.is_approved());
         assert_eq!(
             radar.vendor("Claude Code").map(Blip::budget_cents),
-            Some(2500)
+            Some(12500)
         );
         assert!(radar.vendor("Rust").is_none(), "Rust is a technology");
     }

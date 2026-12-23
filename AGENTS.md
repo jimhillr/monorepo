@@ -563,6 +563,18 @@ repo, rather than in any one agent tool's settings.
   [standards/docs/scheduled-tasks/weekly-credit-pacer.md](standards/docs/scheduled-tasks/weekly-credit-pacer.md),
   and the multi-vendor generalization lives in
   [genai/AGENTS.md](genai/AGENTS.md).
+- **Balance CI and AI budgets (Jim, 2026-12-23).** "Normally we want to
+  balance CI budget and AI budget such that one is not the bottleneck for
+  the other. AI costs us $125 a month right now so we don't want to waste
+  that." Agents are the paid part ($125 a month, cost/budgets/claude-code.toml)
+  and CI minutes are free while the repo is public, so CI must never hold
+  back AI work the credits already pay for: when a credit cycle has spare
+  AI budget, raise the CI budgets in
+  [forge/ci-budgets.toml](forge/ci-budgets.toml) for that cycle, each
+  marked with the value it replaces and an end date and a to-do to put it
+  back, and work CI speedups so the raise isn't needed next time. When CI
+  is the scarce side (GitLab's 400 minutes, a private GitHub's 2,000),
+  pace AI work to it instead.
 - **Agent actors use spare credits (Jim, 2026-11-29).** "If our PR
   budget is too slow to use all the credits, we should establish
   processes that need credits but don't result in significant PR traffic

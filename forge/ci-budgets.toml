@@ -10,11 +10,21 @@
 # forge/docs/research/2026-12-ci-minutes.md. Today GitHub runs standard
 # runners free because the repo is public; a private repo gets 2,000
 # minutes a month on GitHub Free, so the end goal is under that.
+#
+# Balance CI against AI (Jim, 2026-12-23): neither budget may be the
+# bottleneck for the other. Claude costs $125 a month and GitHub minutes
+# cost $0 on the public repo, so when a credit cycle has spare AI budget,
+# CI budgets rise with it rather than hold agents back (AGENTS.md).
+#
+# TEMPORARY RAISE (Jim, 2026-12-23, free AI credit cycle from 2026-12-22):
+# the numbers marked "raised" end on 2026-12-29 05:00 UTC, when the
+# to-do forge/issues/ci-budgets-end-credit-cycle-raise.md puts back the
+# "was" values, or lower ones if speedups landed.
 
 [forge.github]
 # Measured 2026-11-29 to 12-05: 28,500 billed minutes a week, about
 # 122,000 a month (busiest days near 140,000).
-monthly_minutes = 150000
+monthly_minutes = 225000 # raised, was 150000
 warn_at = 0.8
 
 [forge.gitlab]
@@ -30,13 +40,13 @@ warn_at = 0.8
 [[workflow]]
 forge = "github"
 name = "Pull Request CI"
-monthly_minutes = 60000
-p90_seconds = 180
+monthly_minutes = 90000 # raised, was 60000
+p90_seconds = 300 # raised, was 180
 
 [[workflow]]
 forge = "github"
 name = "Push Main CI/CD"
-monthly_minutes = 50000
+monthly_minutes = 75000 # raised, was 50000
 p90_seconds = 420
 
 [[workflow]]
@@ -48,17 +58,17 @@ p90_seconds = 1300
 [[workflow]]
 forge = "github"
 name = "All CodeQL Security Scanning"
-monthly_minutes = 12000
+monthly_minutes = 18000 # raised, was 12000
 p90_seconds = 90
 
 [[workflow]]
 forge = "github"
 name = "Human review"
-monthly_minutes = 8000
+monthly_minutes = 12000 # raised, was 8000
 p90_seconds = 60
 
 [[workflow]]
 forge = "github"
 name = "Pane redeploy"
-monthly_minutes = 7000
+monthly_minutes = 10500 # raised, was 7000
 p90_seconds = 400

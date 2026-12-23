@@ -236,8 +236,8 @@ changes anything in it.
 
 ### Claude Code (Anthropic)
 
-Our AI coding platform, a `billed` vendor with a budget of $25 a month (Jim,
-2026-11-26). Jim's own subscription; no agent, workflow or script changes
+Our AI coding platform, a `billed` vendor with a budget of $125 a month (Jim,
+2026-12-23; $25 from 2026-11-26). Jim's own subscription; no agent, workflow or script changes
 its plan or adds usage-based billing.
 
 ## Usage check
