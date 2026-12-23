@@ -15,9 +15,20 @@
 //! copied to `public/assets/runway.css`, and `app.css` sets the tokens it
 //! uses to the light values of Blue Eel's theme.
 
+//!
+//! **The bar is off** ([`RUNWAY_BAR`]; Jim, 2026-12-23): no strip, no
+//! `/health.json` request and the header at its plain height.
+
 use crate::Route;
 use design_system_dioxus::{RunwayBar, Support};
 use dioxus::prelude::*;
+
+/// Blue Eel's flag for the runway bar, off for everyone. It can't go on
+/// before sponsorship is live, and Blue Eel may never show it (Jim,
+/// 2026-12-23: "we want it there just in case we want to enable it"). It is
+/// compiled in, so the prerendered pages and the app agree and the bar never
+/// flashes.
+pub const RUNWAY_BAR: bool = false;
 
 /// The bar. The money page opens in the app: loading it afresh would sign
 /// an adult out, since a sign-in lives in memory only (decision 0006).
@@ -42,8 +53,15 @@ mod tests {
     const APP_CSS: &str = include_str!("../public/assets/app.css");
 
     #[test]
-    fn the_strip_is_first_in_the_header_and_opens_the_money_page() {
+    fn the_flag_decides_whether_the_strip_shows() {
         let mut screen = app_at("/letter", &[]);
+        if !super::RUNWAY_BAR {
+            for page in ["/", "/letter", "/money"] {
+                let html = app_at(page, &[]).html();
+                assert!(!html.contains("runway"), "{page} shows the bar: {html}");
+            }
+            return;
+        }
         assert_has(
             &screen.html(),
             &["<div class=\"ds-runway\" data-level=\"unknown\">"],

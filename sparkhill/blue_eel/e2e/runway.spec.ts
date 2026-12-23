@@ -1,143 +1,23 @@
-import { expect, test, type Page, type Request } from './csp';
+import { expect, test } from './csp';
 
 /**
- * The runway bar across the top of every page (src/health.rs, design_system
- * decision 0004): it shows how Blue Eel is doing, opens a short explainer,
- * and tracks no one (DEG-106, SPRK-006). It asks only for /health.json on
- * Blue Eel's own origin and stores nothing.
+ * The runway bar is behind its flag, off for everyone (RUNWAY_BAR in
+ * src/health.rs; Jim, 2026-12-23): no page shows it, before or after the app
+ * starts, and nothing asks for its /health.json.
  */
-
-/** Hosts only `dx serve` itself asks for (privacy.spec.ts). */
-const DEV_SERVER_ONLY = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
-
-const strip = (page: Page) => page.getByRole('button', { name: /^Blue Eel health/ });
-const bar = (page: Page) => page.locator('#main .ds-runway');
-
-/** Answers /health.json as `cost health` writes it, made just now. */
-async function health(page: Page, level: string, money: string, capacity: string): Promise<void> {
-  await page.route('**/health.json', (route) =>
-    route.fulfill({
-      json: {
-        product: 'sparkhill',
-        level,
-        mode: 'normal',
-        money: { level: money, status: money === 'critical' ? 'out' : 'ok', months: 0 },
-        capacity: [{ meter: 'workers_requests_day', used_pct: 10, projected_pct: 20, level: capacity }],
-        override: null,
-        as_of: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
-      },
-    }),
-  );
-}
-
-/** Everything the browser keeps for Blue Eel. */
-const kept = (page: Page) =>
-  page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage }, cookies: document.cookie }));
-
-test('the bar asks only Blue Eel\'s own origin for one file and stores nothing @smoke @req:SPRK-006 @eval:no-request-leaves-the-site', async ({ page, baseURL }) => {
-  const site = new URL(baseURL!).origin;
-  const requests: Request[] = [];
-  page.on('request', (request) => requests.push(request));
-  await page.goto('/');
-  await expect(strip(page)).toBeVisible();
-  await expect.poll(() => requests.filter((r) => r.url().endsWith('/health.json')).length).toBe(1);
-  const before = await kept(page);
-
-  // Opening it, reading it and closing it asks for nothing more.
-  await page.waitForLoadState('load');
-  const asked = requests.length;
-  await strip(page).click();
-  await expect(page.getByRole('link', { name: 'Where the money goes' })).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByRole('link', { name: 'Where the money goes' })).toHaveCount(0);
-  const since = requests.slice(asked).filter((r) => !DEV_SERVER_ONLY.has(new URL(r.url()).host));
-  expect(since.map((r) => r.url())).toEqual([]);
-
-  for (const request of requests) {
-    const url = new URL(request.url());
-    if (['data:', 'blob:'].includes(url.protocol) || DEV_SERVER_ONLY.has(url.host)) continue;
-    expect(url.origin, request.url()).toBe(site);
-  }
-  const file = requests.find((r) => r.url().endsWith('/health.json'))!;
-  expect(file.url()).toBe(`${site}/health.json`);
-  expect(file.method()).toBe('GET');
-  expect(file.postData()).toBeNull();
-  expect((await file.allHeaders()).cookie).toBeUndefined();
-  expect(await kept(page)).toEqual(before);
-  expect(await page.context().cookies()).toEqual([]);
-});
-
-for (const { name, state, level, label, says, color } of [
-  { name: 'red for money', state: ['critical', 'critical', 'good'], level: 'critical', label: 'Paid for by its maker', says: 'its maker pays the difference for now', color: 'rgb(208, 43, 32)' },
-  { name: 'red for capacity', state: ['critical', 'good', 'critical'], level: 'critical', label: 'May stop soon', says: 'may stop for a while soon', color: 'rgb(208, 43, 32)' },
-  { name: 'yellow', state: ['watch', 'good', 'watch'], level: 'watch', label: 'Running low', says: 'running low on its free hosting', color: 'rgb(194, 106, 0)' },
-  { name: 'green', state: ['good', 'good', 'good'], level: 'good', label: 'Running well', says: 'running well', color: 'rgb(43, 138, 62)' },
-]) {
-  test(`the strip is ${name} when the health file says so`, async ({ page }) => {
-    await health(page, state[0], state[1], state[2]);
-    await page.goto('/');
-    await expect(bar(page)).toHaveAttribute('data-level', level);
-    await expect(strip(page)).toHaveAccessibleName(`Blue Eel health: ${label}. What this means`);
-    await expect(strip(page)).toHaveCSS('border-top-color', color);
-    await strip(page).click();
-    await expect(page.locator('.ds-runway-note')).toContainText(says);
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.ds-runway-note')).toHaveCount(0);
+test('no page shows the runway bar or asks for its health file @smoke @req:SPRK-006 @eval:no-request-leaves-the-site', async ({ page }) => {
+  const health: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/health.json') health.push(request.url());
   });
-}
-
-test('without the file the strip is gray and says only that Blue Eel is free', async ({ page }) => {
-  await page.route('**/health.json', (route) => route.fulfill({ status: 404, body: 'no' }));
-  await page.goto('/');
-  await strip(page).click();
-  await expect(bar(page)).toHaveAttribute('data-level', 'unknown');
-  await expect(page.locator('.ds-runway-note p')).toHaveText(['Blue Eel is free and stays free.']);
-});
-
-for (const contrast of ['no-preference', 'more'] as const) {
-  for (const screen of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1280, height: 800 }]) {
-    test(`the strip leaves the header and the practice page their room at ${screen.width} by ${screen.height}, contrast ${contrast} @req:SPRK-007`, async ({ page }) => {
-      await page.emulateMedia({ contrast });
-      await page.setViewportSize(screen);
-      await page.goto('/letter?practice=b');
-      await page.getByRole('button', { name: 'Start' }).click();
-      await expect(page.getByRole('button', { name: "I'm Ready to Try" })).toBeVisible();
-      const at = await page.evaluate(() => {
-        const box = (s: string) => document.querySelector(`#main ${s}`)!.getBoundingClientRect();
-        const doc = document.scrollingElement!;
-        return {
-          strip: box('.ds-runway-bar').toJSON(),
-          chip: box('.actor-chip').toJSON(),
-          header: box('header').toJSON(),
-          main: box('main').toJSON(),
-          canvas: box('#eel-canvas').toJSON(),
-          words: getComputedStyle(document.querySelector('#main .ds-runway-label')!).display,
-          scrolls: doc.scrollHeight > window.innerHeight || doc.scrollWidth > window.innerWidth,
-        };
-      });
-      expect(at.strip.top).toBe(0);
-      expect(at.strip.left).toBe(0);
-      expect(at.strip.width).toBe(screen.width);
-      // The strip's press area is the top 12 px, or the whole of a tall one.
-      const pressEnds = Math.max(12, at.strip.bottom);
-      expect(at.chip.top).toBeGreaterThanOrEqual(pressEnds - 0.5);
-      expect(at.main.top).toBeCloseTo(at.header.bottom, 0);
-      expect(at.strip.height).toBeCloseTo(contrast === 'more' ? 44 : 4, 0);
-      expect(at.words).toBe(contrast === 'more' ? 'inline-block' : 'none');
-      expect(at.scrolls, 'the practice page scrolls').toBe(false);
-      expect(at.canvas.height).toBeGreaterThanOrEqual(250);
-    });
+  for (const path of ['/', '/letter', '/money']) {
+    await page.goto(path);
+    await expect(page.locator('.actor-chip')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('.ds-runway')).toHaveCount(0);
+    await expect(page.locator('[data-runway]')).toHaveCount(0);
+    // The header is its plain 56 px, with no gap where the strip was.
+    expect((await page.locator('#main header.app-header').boundingBox())!.height).toBeCloseTo(56, 0);
   }
-}
-
-test('the money page opens in the app, so nothing kept in memory is lost', async ({ page }) => {
-  await page.goto('/letter');
-  await expect(strip(page)).toBeVisible();
-  await page.evaluate(() => ((window as any).sameLoad = true));
-  await strip(page).click();
-  await page.getByRole('link', { name: 'Where the money goes' }).click();
-  await expect(page).toHaveURL(/\/money$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Where the money goes' })).toBeVisible();
-  await expect(page.locator('.ds-runway-note')).toHaveCount(0);
-  expect(await page.evaluate(() => (window as any).sameLoad)).toBe(true);
+  expect(health).toEqual([]);
 });

@@ -61,9 +61,8 @@ test('no serious accessibility problem on any screen @smoke @req:SPRK-007 @eval:
   await page.goto('/privacy');
   await expectAccessible(page, 'privacy');
   await page.goto('/money');
-  await page.getByRole('button', { name: /^Blue Eel health/ }).click();
-  await expect(page.getByText('Blue Eel is free and stays free.', { exact: true })).toBeVisible();
-  await expectAccessible(page, 'where the money goes, with the runway bar open');
+  await expect(page.getByRole('heading', { level: 1, name: 'Where the money goes' })).toBeVisible();
+  await expectAccessible(page, 'where the money goes');
   await page.goto('/help');
   await expect(page.getByRole('searchbox', { name: 'Search the help' })).toBeVisible();
   await expectAccessible(page, 'help');

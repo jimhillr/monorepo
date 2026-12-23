@@ -299,6 +299,10 @@ fn Shell() -> Element {
         }
     }));
     let locked = (session.phase)().locked();
+    // The runway bar (src/health.rs) is behind its flag, and never shows to
+    // a learner in a session: the explainer and its link are for grown-ups,
+    // and a session has no way out of practice (decision 0007 item 5).
+    let runway_bar = health::RUNWAY_BAR && !locked;
     // The font, letters and aligned modes (src/modes.rs): the letters font
     // of the learner's letter set, aligned to the guide lines when they
     // chose that too, if they chose the font, read again after every save
@@ -368,9 +372,8 @@ fn Shell() -> Element {
     rsx! {
         div {
             class: if letters_font.is_some() { "shell letters-font" } else { "shell" },
-            // A learner in a session has no strip, so the header is
-            // shorter (app.css).
-            "data-runway": if locked { None } else { Some("on") },
+            // The header is taller with the strip (app.css).
+            "data-runway": if runway_bar { Some("on") } else { None },
             style: "font-family: {shell_font(letters_font)}; min-height: 100vh; background-color: #f9f9f9;",
 
             // The first stop for Tab: on a wide screen the rail's links come
@@ -392,11 +395,8 @@ fn Shell() -> Element {
             header {
                 class: "app-header",
                 style: "background-color: #178CA4;",
-                // How Blue Eel is doing (src/health.rs), across the top of
-                // the screen. Not for a learner in a session: the
-                // explainer and its link are for grown-ups, and a session
-                // has no way out of practice (decision 0007 item 5).
-                if !locked {
+                // How Blue Eel is doing, across the top of the screen.
+                if runway_bar {
                     HealthBar {}
                 }
                 div {

@@ -60,7 +60,11 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
 
 ### Runway bar
 
-The strip across the top of the header is the shared `RunwayBar`
+**Off for everyone** (`RUNWAY_BAR` in `src/health.rs`; Jim, 2026-12-23): it
+can't go on before sponsorship is live, and Blue Eel may never show it.
+While it is off, nothing asks for `/health.json`; `/money` stays public.
+
+When on, the strip across the top of the header is the shared `RunwayBar`
 ([design_system 0004](../../design_system/docs/decisions/0004-runway-bar-and-graceful-degradation.md)),
 set up in `src/health.rs`: it asks only for `/health.json` on Blue Eel's
 own origin, stores nothing (`e2e/runway.spec.ts`), and is left out while a
