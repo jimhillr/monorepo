@@ -37,6 +37,12 @@ pub enum Route<'a> {
     Samples,
     /// `POST /v1/pass`: a Turnstile token in, a 15-minute site pass out.
     Pass,
+    /// `/api/feedback` on the site's own host: the shared feedback form
+    /// (`src/fans.rs`), which checks the method itself.
+    Feedback,
+    /// `/api/exposure` on the site's own host: an A/B exposure, sent only
+    /// with consent (`src/fans.rs`).
+    Exposure,
     /// `/livez`, `/readyz`, `/healthz`, `/startupz`.
     Health,
     /// `/infoz`: what the Worker is, which seat it polls and the current odds key; cacheable.
@@ -90,6 +96,11 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
             "OPTIONS" => Route::Preflight,
             _ => Route::MethodNotAllowed,
         };
+    }
+    match path {
+        feedback_worker::PATH => return Route::Feedback,
+        "/api/exposure" => return Route::Exposure,
+        _ => {}
     }
     let known = matches!(
         path,
@@ -175,6 +186,11 @@ mod tests {
         assert_eq!(route("POST", "/v1/pass"), Route::Pass);
         assert_eq!(route("GET", "/v1/pass"), Route::MethodNotAllowed);
         assert_eq!(route("OPTIONS", "/v1/pass"), Route::Preflight);
+        for method in ["POST", "GET", "OPTIONS"] {
+            assert_eq!(route(method, "/api/feedback"), Route::Feedback);
+            assert_eq!(route(method, "/api/exposure"), Route::Exposure);
+        }
+        assert_eq!(route("POST", "/api/other"), Route::NotFound);
         // The record is never served: the site's build reads it from D1.
         assert_eq!(route("GET", "/v1/record/entries.jsonl"), Route::NotFound);
         assert_eq!(route("GET", "/"), Route::NotFound);

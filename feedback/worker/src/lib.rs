@@ -142,7 +142,13 @@ pub fn check(
 /// The checks every route makes before it reads the body: a same-origin
 /// `POST` of JSON of at most `max` bytes that is text. Answers the body,
 /// or the status and words to refuse with.
-pub(crate) fn front_door<'a>(
+///
+/// A product's own route on the same origin can use it too, such as Bear Down's
+/// `/api/exposure`.
+///
+/// # Errors
+/// The status and words to refuse with.
+pub fn front_door<'a>(
     method: &str,
     origin: &str,
     header: impl Fn(&str) -> Option<String>,

@@ -13,8 +13,9 @@ and inside the free plan:
 - **Declared tables.** A product declares each table as a `static Table`
   and commits the SQL from `product_db::migration` as a D1 migration.
 - **No raw SQL.** Products build queries with `Select`, `Insert` (with
-  `or_update` for upserts), `Update` and `Delete`. Column names are checked
-  against the table and every value is a bound parameter.
+  `or_update` for upserts and `or_add` for counters), `Update` and
+  `Delete`. Column names are checked against the table and every value is
+  a bound parameter.
   `check_statement` refuses anything but one plain statement on one table
   (no `OR`, subqueries, joins, unions, `PRAGMA`, `ATTACH` or literals), and
   `ProductDb` runs it again before each query leaves the Worker.

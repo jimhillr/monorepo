@@ -432,9 +432,9 @@
         "rules": [
           {
             "action": "block",
-            "description": "Block an IP for 10s after 20 requests in 10s to api.bear-down",
+            "description": "Block an IP for 10s after 20 requests in 10s to api.bear-down, bear-down/api/*",
             "enabled": true,
-            "expression": "(http.host in {\"api.bear-down.jimhillr.com\"})",
+            "expression": "(http.host in {\"api.bear-down.jimhillr.com\"}) or (http.host eq \"bear-down.jimhillr.com\" and starts_with(http.request.uri.path, \"/api/\"))",
             "ratelimit": {
               "characteristics": [
                 "cf.colo.id",
@@ -716,6 +716,16 @@
         },
         "pattern": "www.jimhillr.com/*",
         "script": "jimhillr-www",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
+      "path_jimhillr_com_bear_down_api": {
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "pattern": "bear-down.jimhillr.com/api/*",
+        "script": "jhr-sv-p1-q190wfq5",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       }
     },

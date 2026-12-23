@@ -233,6 +233,7 @@ pub struct Insert {
     table: &'static Table,
     values: Vec<(String, Value)>,
     update_on_conflict: Option<Vec<String>>,
+    add_on_conflict: Vec<String>,
 }
 
 impl Insert {
@@ -242,6 +243,7 @@ impl Insert {
             table,
             values: Vec::new(),
             update_on_conflict: None,
+            add_on_conflict: Vec::new(),
         }
     }
 
@@ -256,6 +258,14 @@ impl Insert {
     #[must_use]
     pub fn or_update(mut self, columns: &[&str]) -> Self {
         self.update_on_conflict = Some(columns.iter().map(|&c| c.to_owned()).collect());
+        self
+    }
+
+    /// When the table already has a row with this key, add these columns of
+    /// the new row to it instead of failing: a counter.
+    #[must_use]
+    pub fn or_add(mut self, columns: &[&str]) -> Self {
+        self.add_on_conflict = columns.iter().map(|&c| c.to_owned()).collect();
         self
     }
 
@@ -289,10 +299,15 @@ impl Insert {
             names.join(", "),
             slots.join(", ")
         );
-        if let Some(update) = &self.update_on_conflict {
+        if self.update_on_conflict.is_some() || !self.add_on_conflict.is_empty() {
+            let update = self.update_on_conflict.iter().flatten();
             let set = update
-                .iter()
                 .map(|c| t.column(c).map(|c| format!("{c} = excluded.{c}")))
+                .chain(
+                    self.add_on_conflict
+                        .iter()
+                        .map(|c| t.column(c).map(|c| format!("{c} = {c} + excluded.{c}"))),
+                )
                 .collect::<Result<Vec<_>, _>>()?;
             let action = if set.is_empty() {
                 "DO NOTHING".to_owned()

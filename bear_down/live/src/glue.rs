@@ -24,6 +24,7 @@ use crate::sample::{self, Kept, Samples};
 use crate::schedule;
 use crate::source::{self, Source, SourceError};
 
+mod fans;
 mod odds;
 mod oddsmaker;
 mod recorder;
@@ -240,6 +241,8 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::OddsCurrent { team } => odds::serve_current(&req, &env, team).await,
         Route::OddsAt { team, inputs } => odds::serve_at(&req, &env, team, inputs).await,
         Route::SiteOdds { team } => odds::serve_site(&req, &env, team).await,
+        Route::Feedback => fans::feedback(req, &env).await,
+        Route::Exposure => fans::exposure(req, &env).await,
         Route::Pass => mint_pass(req, &env).await,
         Route::Preflight => {
             let h = headers("text/plain; charset=utf-8", "public, max-age=7200")?;

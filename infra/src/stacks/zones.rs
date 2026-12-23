@@ -436,6 +436,7 @@ fn add_zone(
     add_verifications(stack, synth, zone);
     add_redirects(stack, zone);
     super::rate_limit::add(stack, zone);
+    super::worker_paths::add(stack, zone);
     add_web_analytics_off(stack, synth, account_id, zone);
     for (setting, value) in TLS_SETTINGS {
         BuildZoneSetting {

@@ -14,6 +14,7 @@ pub mod email_routing;
 pub mod email_sending;
 pub mod github;
 pub mod rate_limit;
+pub mod worker_paths;
 pub mod zones;
 
 use crate::constructs::{

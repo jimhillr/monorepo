@@ -47,7 +47,8 @@ current.
   or `first` for one row and `.count()` for `n`.
 - **Write.** `db.write(&[Insert::row(&FEEDBACK).value("id", id)
   .value("topic", topic).into()]).await?` runs every change in the slice as
-  one transaction. `or_update(&["note"])` makes an insert an upsert;
+  one transaction. `or_update(&["note"])` makes an insert an upsert, and
+  `or_add(&["seen"])` a counter that adds to the row it finds;
   `Update::rows` and `Delete::rows` take the same filters as `Select`.
 - **Handle the budget.** A write past the product's daily rows returns
   `Error::OverBudget` and keeps nothing; answer the person politely (a 503

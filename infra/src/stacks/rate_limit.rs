@@ -7,6 +7,7 @@
 //! and it lists every host it covers. A host is listed by its label in the
 //! zone (see `zones.rs`).
 
+use super::worker_paths::worker_paths;
 use super::zones::Zone;
 use crate::tfschema::cloudflare::{BuildRuleset, BuildRuleset_Rules, BuildRuleset_Rules_Ratelimit};
 
@@ -31,13 +32,30 @@ pub fn limited_hosts(zone: &str) -> &'static [&'static str] {
     }
 }
 
-/// The rule's match: any of the zone's rate limited hosts.
+/// The rate limited paths of hosts that Pages serves: a page load asks for
+/// many files, so only what a Worker answers is counted.
+fn limited_paths(zone: &Zone) -> Vec<String> {
+    worker_paths(zone.name)
+        .iter()
+        .map(|path| {
+            format!(
+                "(http.host eq \"{}\" and starts_with(http.request.uri.path, \"{}\"))",
+                zone.fqdn(path.label),
+                path.prefix
+            )
+        })
+        .collect()
+}
+
+/// The rule's match: any of the zone's rate limited hosts or paths.
 fn expression(zone: &Zone, labels: &[&str]) -> String {
     let hosts: Vec<String> = labels
         .iter()
         .map(|label| format!("\"{}\"", zone.fqdn(label)))
         .collect();
-    format!("(http.host in {{{}}})", hosts.join(" "))
+    let mut any = vec![format!("(http.host in {{{}}})", hosts.join(" "))];
+    any.extend(limited_paths(zone));
+    any.join(" or ")
 }
 
 /// Add the zone's `http_ratelimit` ruleset, if any of its hosts is limited.
@@ -54,7 +72,16 @@ pub fn add(stack: &mut terrars::Stack, zone: &Zone) {
     .set_ref("rate_limit_per_ip")
     .set_description(format!(
         "Block an IP for {PERIOD_SECONDS}s after {REQUESTS_PER_PERIOD} requests in {PERIOD_SECONDS}s to {}",
-        labels.join(", ")
+        labels
+            .iter()
+            .map(ToString::to_string)
+            .chain(
+                worker_paths(zone.name)
+                    .iter()
+                    .map(|p| format!("{}{}*", p.label, p.prefix))
+            )
+            .collect::<Vec<_>>()
+            .join(", ")
     ))
     .set_enabled(true)
     .set_ratelimit(
@@ -106,7 +133,8 @@ mod tests {
         };
         assert_eq!(
             expression(&zone, &["api.bear-down", "telemetry"]),
-            "(http.host in {\"api.bear-down.jimhillr.com\" \"telemetry.jimhillr.com\"})"
+            "(http.host in {\"api.bear-down.jimhillr.com\" \"telemetry.jimhillr.com\"}) or \
+             (http.host eq \"bear-down.jimhillr.com\" and starts_with(http.request.uri.path, \"/api/\"))"
         );
     }
 

@@ -16,7 +16,8 @@ Worker (`live`). A copy of this folder needs:
    with the scripts they call from `standards/scripts/` (the free-tier guard
    before each deploy and `evals.sh` for the smoke tests).
 2. **Path dependencies.** `web` uses `design_system_dioxus` and `cli` uses
-   `design_system_privacy` by path (`../../design_system/...`). Copy those
+   `design_system_privacy` by path (`../../design_system/...`). `live` uses
+   `feedback_worker`, `product_db` and `pay_gate` by path. Copy those
    crates alongside, or depend on a published or git-pinned version.
 3. **Workflows.** CI and deploys run from the shared
    `.github/workflows/pull-request-ci.yml`, `push-main.yml` and Weekly CD,
@@ -64,7 +65,9 @@ Both are served from the account's `jimhillr.com` zone (infra's
 and the live scores at its API host `api.bear-down.jimhillr.com` (a
 Workers custom domain), behind the zone's one free rate limiting rule (infra's
 `rate_limit.rs`: an IP that sends it more than 20 requests in 10 seconds
-is blocked for 10 seconds). The zone is
+is blocked for 10 seconds). A Workers route
+(infra's `worker_paths.rs`) sends `bear-down.jimhillr.com/api/*` to the live
+Worker, for feedback on the page's own origin, under the same rule. The zone is
 shared with every other `*.jimhillr.com` project, and the old
 `jimhillr-bear-down.pages.dev` address still answers.
 
@@ -95,6 +98,8 @@ shared with every other `*.jimhillr.com` project, and the old
    domain.
 6. Add a rate limiting rule for the new live host, like the one on
    `api.bear-down.jimhillr.com` (20 requests per IP in 10 seconds).
+   Add a Workers route from the new site's `/api/*` to the live Worker, and
+   export the `feedback` and `exposures` tables with the record in step 4.
 7. Update `DEPLOY_URL` in `cloudflare/mise.toml` and `live/mise.toml`, and
    the URLs in `evals.toml`.
 8. Keep redirects from `bear-down.jimhillr.com` and

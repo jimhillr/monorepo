@@ -48,7 +48,8 @@ fn every_shape() -> Vec<Statement> {
         .value("created_at", 1);
     out.push(Statement::insert(&insert).unwrap());
     out.push(Statement::insert(&insert.clone().or_update(&["topic", "note"])).unwrap());
-    out.push(Statement::insert(&insert.or_update(&[])).unwrap());
+    out.push(Statement::insert(&insert.clone().or_update(&[])).unwrap());
+    out.push(Statement::insert(&insert.or_add(&["created_at"])).unwrap());
     out.push(Statement::insert(&Insert::row(&NOTES).value("id", 1)).unwrap());
     out.push(budget::charge(1, 2, 3).unwrap());
     out.push(budget::top_up(1, 2).unwrap());
@@ -199,6 +200,23 @@ fn test_filters_order_limit_and_upserts() {
         &Statement::delete(&Delete::rows(&FEEDBACK).filter("id", Op::Eq, "a")).unwrap(),
     );
     assert_eq!(rows(&db, &Select::all(&FEEDBACK).count()), ["2"]);
+}
+
+#[test]
+fn test_or_add_counts_on_the_row_it_finds() {
+    let db = db();
+    let seen = Insert::row(&FEEDBACK)
+        .value("id", "a")
+        .value("topic", "t")
+        .value("created_at", 2)
+        .or_add(&["created_at"]);
+    for _ in 0..3 {
+        run(&db, &Statement::insert(&seen).unwrap());
+    }
+    let all = Select::all(&FEEDBACK).columns(&["id", "created_at"]);
+    assert_eq!(rows(&db, &all), ["a|6"]);
+    let unknown = seen.or_add(&["nope"]);
+    assert!(Statement::insert(&unknown).is_err());
 }
 
 #[test]
