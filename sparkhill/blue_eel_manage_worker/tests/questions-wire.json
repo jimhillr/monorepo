@@ -5,7 +5,13 @@
       "question": "live-feedback-and-hints",
       "choice": "Distracts",
       "text": "The orange is a lot for a five-year-old.",
-      "name": "Ana"
+      "name": "Ana",
+      "practice": {
+        "modes": { "live-feedback": "on", "tracing-check": "curves" },
+        "on_screen": "b",
+        "width": "medium",
+        "input": "pen"
+      }
     },
     {
       "action": "reply",
@@ -44,6 +50,12 @@
             "id": "a1",
             "choice": "Distracts",
             "text": "The orange is a lot for a five-year-old.",
+            "practice": {
+              "modes": { "live-feedback": "on", "tracing-check": "curves" },
+              "on_screen": "b",
+              "width": "medium",
+              "input": "pen"
+            },
             "author": "Ana",
             "at": 1797033600,
             "replies": [

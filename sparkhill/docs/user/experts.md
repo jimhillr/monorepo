@@ -102,8 +102,38 @@ a note. Notes stay in Blue Eel: they are never copied anywhere else.
 Each note shows where it stands: **Open**, **Taken up** (being worked
 on) or **Done in** the version that changed the letter.
 
-**Feedback**, in the left bar, lists every note on every letter. Pick a
-version, and **Open and taken up**, **Done** or **All**.
+**Feedback**, in the left bar, lists every note on every letter and on
+the practice. Pick **All**, **Letters** or **Practice**, a version, and
+**Open and taken up**, **Done** or **All**.
+
+## How to leave a note on the practice
+
+How practice feels matters as much as the letters: the check, the
+feedback while drawing, the hints, the look. Say what you found while you
+are still on the practice page.
+
+1. Open the **Practice lab**, make your choices and select **Save and
+   try it**. From then on, until you reload the page or sign out, the
+   practice pages have a **Note on this practice** button beside their
+   own (**Note** on a phone).
+2. Practise, then select it. The box opens over the page and your drawing
+   stays. Close it to look again: what you wrote is still there.
+3. Under **Sent with it** the box shows all that goes with your
+   words: the lab's choices, the lettering version, the letter or word on
+   screen, and the kind of device (a narrow, medium or wide screen, and
+   touch, pen or mouse). A word is named only if it is one of Blue Eel's
+   own (hi, have, fun); one you typed is left out, as it could be a name.
+4. Write what you found (at most 1,000 characters), tick what it is about
+   (check, feedback while drawing, hints, shapes, look or something else)
+   and select **Send note**.
+5. If it answers one of Blue Eel's open questions, pick the question under
+   **Does it answer a question?** and select **Send answer** instead. It
+   goes to **Questions**, with the same setup.
+
+Your drawing is never sent, and neither is anything about a learner: not
+the name on this device, and not their progress. The button is never there
+while a learner session is open. Practice notes are on **Feedback**, with
+the same replies and states as a note on a letter.
 
 ## How to answer Blue Eel's questions
 
@@ -181,7 +211,8 @@ are asking for access, a note on every other page says how many.
   click.
 - **History** lists every change, newest first.
 - **On a note**, you also get **Mark taken up**, **Mark done in** the
-  newest version, and **Reopen**. Every change to a note is kept in a
+  newest version (just **Mark done** for a note on the practice), and
+  **Reopen**. Every change to a note is kept in a
   history that can't be edited.
 - **On a question**, you also get **Outcome, in your own words** and
   **Close the question** while it is open, and **Reopen** once it is

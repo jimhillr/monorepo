@@ -501,6 +501,16 @@
   font-size: var(--ds-text-sm);
 }
 
+/* A practice note's setup: what it was sent with. */
+.practice-setup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  margin: var(--ds-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
 .feedback-text {
   white-space: pre-wrap;
   margin: var(--ds-space-2) 0 0;

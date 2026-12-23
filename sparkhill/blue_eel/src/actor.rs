@@ -403,7 +403,7 @@ impl View {
             View::Questions => "What Blue Eel asks its experts",
             View::SharedLearners => "Practice that learners' guardians shared with you",
             View::Tracings => "Upload tracings for the check's scorecard",
-            View::Feedback => "Every note on every letter",
+            View::Feedback => "Every note on the letters and the practice",
             View::Lettering => "Each letter at each lettering version",
             View::ContactSheets => "Every letter on one sheet, to print",
             View::SetupLinks => "A link that sets a learner's modes",

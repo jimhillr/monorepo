@@ -1,10 +1,11 @@
 //! The feedback tables in Blue Eel's own D1 database, declared for
 //! `product_db` (decision 0021). `migrations/0002_blue_eel_feedback.sql`
-//! is [`migration`], and a test keeps the two equal.
+//! made them and `0020` added notes on the practice; a test checks they
+//! make these tables.
 
 use product_db::{Column, Index, Kind, Table};
 
-/// One note on one letter at one lettering version.
+/// One note, on one letter at one lettering version or on the practice.
 pub static FEEDBACK: Table = Table {
     name: "blue_eel_feedback",
     columns: &[
@@ -14,6 +15,7 @@ pub static FEEDBACK: Table = Table {
         // 1 when the note is about the letter stretched onto the guide
         // lines.
         Column::new("aligned", Kind::Integer),
+        // For a note on the practice, what was on screen, or empty.
         Column::new("letter", Kind::Text),
         // The tags, joined with `,`.
         Column::new("tags", Kind::Text),
@@ -23,11 +25,15 @@ pub static FEEDBACK: Table = Table {
         Column::new("at", Kind::Integer),
         // `open`, `taken_up` or `done`.
         Column::new("state", Kind::Text),
-        // The version a `done` note was answered in.
+        // The version a `done` note on a letter was answered in.
         Column::optional("done_in", Kind::Text),
         // 1 when the author ticked the old "Don't copy this to the repo";
         // unused since notes stay in Blue Eel (Jim, 2026-12-15).
         Column::new("keep_out_of_repo", Kind::Integer),
+        // `letter` or `practice`.
+        Column::new("kind", Kind::Text),
+        // A practice note's setup (`wire::Practice`), as JSON.
+        Column::optional("practice", Kind::Text),
     ],
     key: &["id"],
     indexes: &[Index {
@@ -75,23 +81,6 @@ pub static HISTORY: Table = Table {
     }],
 };
 
-/// The triggers that keep [`HISTORY`] append-only.
-const APPEND_ONLY: &str = "CREATE TRIGGER IF NOT EXISTS blue_eel_feedback_history_no_update
-BEFORE UPDATE ON blue_eel_feedback_history
-BEGIN SELECT RAISE(ABORT, 'feedback history is append-only'); END;
-CREATE TRIGGER IF NOT EXISTS blue_eel_feedback_history_no_delete
-BEFORE DELETE ON blue_eel_feedback_history
-BEGIN SELECT RAISE(ABORT, 'feedback history is append-only'); END;
-";
-
-/// The migration that makes the feedback tables (and `product_db`'s
-/// budget table), with the history's triggers.
-///
-/// # Errors
-///
-/// A table `product_db` refuses.
-pub fn migration() -> Result<String, product_db::Error> {
-    let mut sql = product_db::migration(&[&FEEDBACK, &REPLIES, &HISTORY])?;
-    sql.push_str(APPEND_ONLY);
-    Ok(sql)
-}
+/// Every table here, for the test that the migrations make them.
+#[cfg(test)]
+pub static ALL: [&Table; 3] = [&FEEDBACK, &REPLIES, &HISTORY];

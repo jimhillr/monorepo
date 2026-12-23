@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { mockExpert, signInAsExpert } from './expert';
+import { mockExpert, openPracticeNote, signInAsExpert } from './expert';
 import { goToView, openLeftBar, openSettings, settingsPage } from './settings-panel';
 import { expect, test, type Page } from './csp';
 
@@ -119,4 +119,7 @@ test('no serious accessibility problem on the experts\' views @req:SPRK-007 @eva
     await expect(page.getByRole('status').filter({ hasText: /^Loading/ })).toHaveCount(0);
     await expectAccessible(page, heading);
   }
+
+  await openPracticeNote(page);
+  await expectAccessible(page, 'note on this practice');
 });

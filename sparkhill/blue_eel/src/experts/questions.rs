@@ -15,7 +15,7 @@ pub mod wire;
 use dioxus::prelude::*;
 
 use crate::experts::feedback::client;
-pub use view::QuestionsView;
+pub use view::{QuestionsView, lab_words};
 use wire::{Action, QuestionsPage};
 
 /// What the last change did.

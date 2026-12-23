@@ -35,6 +35,19 @@ pub fn read_choice(mode: &ModeDeclaration, saved: &str) -> &'static str {
     modes::chosen(mode, saved)
 }
 
+/// Every mode as it is kept on the device for the learner `who`.
+pub async fn saved_choices(who: &str) -> Setup {
+    let mut loaded = Setup::default();
+    for mode in DECLARED {
+        let kept = eval(&modes::load_choice_js(mode, who))
+            .join::<String>()
+            .await
+            .unwrap_or_default();
+        loaded = loaded.with(mode.key, read_choice(mode, &kept));
+    }
+    loaded
+}
+
 /// `loaded` with every choice `asked` holds in place of its own.
 #[must_use]
 pub fn seeded(loaded: Setup, asked: &Setup) -> Setup {
@@ -76,14 +89,7 @@ pub fn LabPage() -> Element {
                 .unwrap_or_default(),
         );
         let who = settings::learner(&chosen);
-        let mut loaded = Setup::default();
-        for mode in DECLARED {
-            let kept = eval(&modes::load_choice_js(mode, &who))
-                .join::<String>()
-                .await
-                .unwrap_or_default();
-            loaded = loaded.with(mode.key, read_choice(mode, &kept));
-        }
+        let mut loaded = saved_choices(&who).await;
         // A question's Open button: its modes on top, not saved until the
         // expert saves them.
         if let Some(mut seed) = experts.map(|s| s.lab_seed)
@@ -115,6 +121,10 @@ pub fn LabPage() -> Element {
     let try_it = move |e: FormEvent| {
         e.prevent_default();
         keep();
+        // The practice pages offer Note on this practice from here on.
+        if let Some(mut trying) = experts.map(|s| s.trying) {
+            trying.set(true);
+        }
         // Back to the practice page last open, or Letters.
         let back = last.map_or(Route::Letter {}, |l| (l.0)());
         let back = if back == (Route::Home {}) {
@@ -135,7 +145,7 @@ pub fn LabPage() -> Element {
         section { class: "lab", "aria-labelledby": "lab-title",
             h1 { id: "lab-title", "Practice lab" }
             p { class: "manage-lead",
-                "Try Blue Eel's experts' modes: the new tracing check, feedback while drawing, its lettering versions, aligned letters, its own font, the design system look and the practice screen drawn by a game engine. They are kept on this device for {who}, and nothing is sent anywhere. Learners get them only from your setup link."
+                "Try Blue Eel's experts' modes: the new tracing check, feedback while drawing, its lettering versions, aligned letters, its own font, the design system look and the practice screen drawn by a game engine. They are kept on this device for {who}, and nothing is sent unless you send a note on the practice. Learners get them only from your setup link."
             }
             form { class: "lab-form", onsubmit: try_it,
                 fieldset { class: "lab-modes",

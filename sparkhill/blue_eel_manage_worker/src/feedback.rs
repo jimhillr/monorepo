@@ -1,6 +1,6 @@
 //! Feedback on the letters (management app phase 4, plan sections 4 and
-//! 6): an expert leaves a note on one letter at one lettering version,
-//! tagged, and the other experts reply. Each note is *open*, *taken up*
+//! 6) and on the practice (expert feedback phase 2): an expert leaves a note on one letter at one lettering version,
+//! or on the setup they just practiced with, tagged, and the other experts reply. Each note is *open*, *taken up*
 //! (being worked on) or *done in* a later version, as the admin marks it.
 //! Notes stay in Blue Eel and are never copied out (Jim, 2026-12-15: "All
 //! blue eel data should stay in blue eel"), so `keep_out_of_repo` is
@@ -13,7 +13,7 @@
 //! experts' own words, which they send on purpose.
 
 pub(crate) mod check;
-mod rows;
+pub(crate) mod rows;
 pub mod store;
 pub mod tables;
 pub mod wire;
@@ -21,10 +21,11 @@ pub mod wire;
 use product_db::{Error, Insert, Op, Order, Select, Update, Write};
 
 use crate::api::ApiResponse;
-use rows::{FeedbackRow, ReplyRow};
+use rows::{FeedbackRow, LETTER, PRACTICE, ReplyRow};
+use sparkhill_tracing::letters::{ALIGNED, LETTER_SET, Letters};
 use store::FeedbackDb;
 use tables::{FEEDBACK, HISTORY, REPLIES};
-use wire::{Action, FeedbackPage, MAX_NOTES, State};
+use wire::{Action, FeedbackPage, MAX_NOTES, Practice, State};
 
 /// The most replies the page gets in all.
 const MAX_REPLIES: u32 = 5000;
@@ -109,25 +110,32 @@ async fn writes<D: FeedbackDb>(
             check::letter(&letter).map_err(bad)?;
             let tags = check::tags(&tags).map_err(bad)?;
             let text = check::text(&text).map_err(bad)?;
-            let id = check::id(&["note", author.sub, &now.to_string(), &letter, &text]);
-            let insert = Insert::row(&FEEDBACK)
-                .value("id", id.as_str())
-                .value("version", version)
-                .value("aligned", aligned)
-                .value("letter", letter)
-                .value("tags", tags)
-                .value("body", text)
-                .value("author_sub", author.sub)
-                .value("author_name", check::name(&name))
-                .value("at", at)
-                .value("state", State::Open.as_str())
-                .value("done_in", None::<String>)
-                .value("keep_out_of_repo", keep_out_of_repo);
+            let new = NewNote {
+                version,
+                aligned,
+                letter,
+                tags,
+                text,
+                name: check::name(&name),
+                keep_out_of_repo,
+                practice: None,
+            };
+            let (id, insert) = new.row(author.sub, now);
+            (id, "added", None, insert.into())
+        }
+        Action::AddPractice {
+            tags,
+            text,
+            name,
+            practice,
+        } => {
+            let new = NewNote::on_practice(&practice, &tags, &text, &name).map_err(bad)?;
+            let (id, insert) = new.row(author.sub, now);
             (id, "added", None, insert.into())
         }
         Action::Reply { id, text, name } => {
             let text = check::text(&text).map_err(bad)?;
-            exists(db, &id).await?;
+            kind_of(db, &id).await?;
             let reply_id = check::id(&["reply", author.sub, &now.to_string(), &id, &text]);
             let insert = Insert::row(&REPLIES)
                 .value("id", reply_id)
@@ -145,7 +153,11 @@ async fn writes<D: FeedbackDb>(
                     "only the admin changes where a note stands",
                 ));
             }
+            let kind = kind_of(db, &id).await?;
             let done_in = match state {
+                // A note on the practice has no lettering version to be
+                // answered in.
+                State::Done if kind == PRACTICE => None,
                 State::Done => {
                     let version = done_in.unwrap_or_default();
                     check::version(&version).map_err(bad)?;
@@ -153,7 +165,6 @@ async fn writes<D: FeedbackDb>(
                 }
                 State::Open | State::TakenUp => None,
             };
-            exists(db, &id).await?;
             let detail = match &done_in {
                 Some(version) => format!("done in {version}"),
                 None => state.as_str().to_owned(),
@@ -184,23 +195,100 @@ async fn writes<D: FeedbackDb>(
     Ok(vec![write, history.into()])
 }
 
-/// A 404 unless note `id` is there.
-async fn exists<D: FeedbackDb>(db: &D, id: &str) -> Result<(), ApiResponse> {
-    #[derive(serde::Deserialize)]
-    struct Count {
-        n: i64,
+/// A new note, checked, before it is a row.
+struct NewNote {
+    version: String,
+    aligned: bool,
+    letter: String,
+    tags: String,
+    text: String,
+    name: String,
+    keep_out_of_repo: bool,
+    /// A practice note's setup, as JSON.
+    practice: Option<String>,
+}
+
+impl NewNote {
+    /// A note on the practice set up as `practice`, whose lettering version
+    /// and what was on screen fill the columns a letter's note has.
+    fn on_practice(
+        practice: &Practice,
+        tags: &[String],
+        text: &str,
+        name: &str,
+    ) -> Result<NewNote, &'static str> {
+        check::practice(practice)?;
+        let choice = |mode: &str, default: &'static str| {
+            practice
+                .modes
+                .get(mode)
+                .map_or(default, String::as_str)
+                .to_owned()
+        };
+        let letters = Letters::parse(
+            &choice(LETTER_SET.key, LETTER_SET.default),
+            &choice(ALIGNED.key, ALIGNED.default),
+        );
+        Ok(NewNote {
+            version: letters.set.as_str().to_owned(),
+            aligned: letters.aligned,
+            letter: practice.on_screen.clone().unwrap_or_default(),
+            tags: check::practice_tags(tags)?,
+            text: check::text(text)?,
+            name: check::name(name),
+            keep_out_of_repo: false,
+            practice: Some(serde_json::json!(practice).to_string()),
+        })
     }
-    let count: Vec<Count> = db
-        .all(&Select::all(&FEEDBACK).filter("id", Op::Eq, id).count())
+
+    /// Its ID and row, written by `sub` at `now`.
+    fn row(self, sub: &str, now: u64) -> (String, Insert) {
+        let kind = if self.practice.is_some() {
+            PRACTICE
+        } else {
+            LETTER
+        };
+        let id = check::id(&["note", sub, &now.to_string(), &self.letter, &self.text]);
+        let insert = Insert::row(&FEEDBACK)
+            .value("id", id.as_str())
+            .value("version", self.version)
+            .value("aligned", self.aligned)
+            .value("letter", self.letter)
+            .value("tags", self.tags)
+            .value("body", self.text)
+            .value("author_sub", sub)
+            .value("author_name", self.name)
+            .value("at", i64::try_from(now).unwrap_or(i64::MAX))
+            .value("state", State::Open.as_str())
+            .value("done_in", None::<String>)
+            .value("keep_out_of_repo", self.keep_out_of_repo)
+            .value("kind", kind)
+            .value("practice", self.practice);
+        (id, insert)
+    }
+}
+
+/// Note `id`'s kind, or a 404 when it isn't there.
+async fn kind_of<D: FeedbackDb>(db: &D, id: &str) -> Result<String, ApiResponse> {
+    #[derive(serde::Deserialize)]
+    struct Kind {
+        kind: String,
+    }
+    let found: Vec<Kind> = db
+        .all(
+            &Select::all(&FEEDBACK)
+                .columns(&["kind"])
+                .filter("id", Op::Eq, id),
+        )
         .await
         .map_err(|_| {
             ApiResponse::error(503, "the notes could not be read; try again in a minute")
         })?;
-    if count.first().is_some_and(|c| c.n > 0) {
-        Ok(())
-    } else {
-        Err(ApiResponse::error(404, "that note isn't there any more"))
-    }
+    found
+        .into_iter()
+        .next()
+        .map(|k| k.kind)
+        .ok_or_else(|| ApiResponse::error(404, "that note isn't there any more"))
 }
 
 /// What a write that kept nothing answers.

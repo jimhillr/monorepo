@@ -4,6 +4,8 @@
 //! the other; both crates' tests read `tests/questions-wire.json`, so the
 //! copies can't drift apart.
 
+use crate::feedback::wire::Practice;
+
 use serde::{Deserialize, Serialize};
 
 /// The route: `GET` the questions, `POST` an [`Action`] and get them
@@ -82,6 +84,9 @@ pub struct Answer {
     pub choice: Option<String>,
     /// Their words; empty when they only picked a choice.
     pub text: String,
+    /// The setup it was sent from, when it came from a practice page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub practice: Option<Practice>,
     /// The author's display name.
     pub author: String,
     /// Seconds since the Unix epoch.
@@ -110,6 +115,9 @@ pub enum Action {
         #[serde(default)]
         text: String,
         name: String,
+        /// The setup, when it is sent from a practice page.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        practice: Option<Practice>,
     },
     /// A reply to answer `answer`.
     Reply {

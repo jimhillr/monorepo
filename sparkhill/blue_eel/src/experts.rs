@@ -22,6 +22,7 @@ mod glyph;
 pub mod lab;
 pub(crate) mod learners;
 mod letters;
+pub mod practice_note;
 mod questions;
 pub mod routes;
 pub(crate) mod setup;
@@ -58,6 +59,10 @@ pub struct ExpertState {
     /// The modes a question asks to try, for the Practice lab to start
     /// from (expert feedback phase 1).
     pub lab_seed: Signal<Option<Setup>>,
+    /// Whether the expert opened practice from the Practice lab on this
+    /// page load, so the practice pages offer **Note on this practice**
+    /// (expert feedback phase 2).
+    pub trying: Signal<bool>,
 }
 
 impl ExpertState {
@@ -68,6 +73,7 @@ impl ExpertState {
             letters: Signal::new(Letters::of(LetterSet::LATEST)),
             setup_seed: Signal::new(None),
             lab_seed: Signal::new(None),
+            trying: Signal::new(false),
         }
     }
 }
@@ -126,8 +132,8 @@ pub fn ExpertsAt(page: Page) -> Element {
                     }
                 }
             } else {
-                split::ExpertsFrame {
-                    frame: split::Frame { access: access.unwrap_or(Access::SignedOut), page, on_sign_in, on_sign_out },
+                split::ExpertsPart {
+                    part: split::Part::Pages(split::Frame { access: access.unwrap_or(Access::SignedOut), page, on_sign_in, on_sign_out }),
                 }
             }
         }

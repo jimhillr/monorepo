@@ -1,4 +1,5 @@
-import { expect, test } from './csp';
+import { expect, test, type Page } from './csp';
+import { openPracticeNote, signInAsExpert } from './expert';
 
 /**
  * Controls big enough for a child's finger, and a quick way past the left
@@ -22,6 +23,22 @@ const PAGES = [
   { path: '/help', what: 'Help\'s search field and links' },
 ];
 
+/** The controls that show and are under 44 px tall. */
+async function smallControls(page: Page): Promise<string[]> {
+  return page.evaluate((min) => {
+    const controls = document.querySelectorAll<HTMLElement>(
+      '.shell button, .shell select, .shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .shell .text-link',
+    );
+    return Array.from(controls)
+      .map((el) => ({ el, box: el.getBoundingClientRect() }))
+      // Only what shows: the rail on a phone and the skip link are
+      // out of sight.
+      .filter(({ box }) => box.width > 0 && box.height > 0 && box.bottom > 0)
+      .filter(({ box }) => box.height < min - 0.5)
+      .map(({ el, box }) => `${el.tagName} "${(el.textContent || el.getAttribute('aria-label') || '').trim()}" ${box.height.toFixed(1)} px`);
+  }, MIN_TARGET);
+}
+
 for (const screen of [
   { name: 'phone', width: 390, height: 844 },
   { name: 'desktop', width: 1280, height: 800 },
@@ -32,21 +49,21 @@ for (const screen of [
       await page.goto(path);
       await expect(page.locator('main#content')).toBeVisible();
       await expect(page.locator('.actor-chip')).toBeVisible();
-      const small = await page.evaluate((min) => {
-        const controls = document.querySelectorAll<HTMLElement>(
-          '.shell button, .shell select, .shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .shell .text-link',
-        );
-        return Array.from(controls)
-          .map((el) => ({ el, box: el.getBoundingClientRect() }))
-          // Only what shows: the rail on a phone and the skip link are
-          // out of sight.
-          .filter(({ box }) => box.width > 0 && box.height > 0 && box.bottom > 0)
-          .filter(({ box }) => box.height < min - 0.5)
-          .map(({ el, box }) => `${el.tagName} "${(el.textContent || el.getAttribute('aria-label') || '').trim()}" ${box.height.toFixed(1)} px`);
-      }, MIN_TARGET);
-      expect(small, 'controls under 44 px tall').toEqual([]);
+      expect(await smallControls(page), 'controls under 44 px tall').toEqual([]);
     });
   }
+
+  test(`an expert's note on the practice is big enough to tap on a ${screen.name} @req:SPRK-007`, async ({ page }) => {
+    await page.setViewportSize({ width: screen.width, height: screen.height });
+    await page.goto('/');
+    await signInAsExpert(page);
+    const box = await openPracticeNote(page);
+    expect(await smallControls(page), 'controls under 44 px tall').toEqual([]);
+    // The box fits the screen, with nothing cut off at its side.
+    const edges = (await box.boundingBox())!;
+    expect(edges.x).toBeGreaterThanOrEqual(0);
+    expect(edges.x + edges.width).toBeLessThanOrEqual(screen.width);
+  });
 }
 
 test('Skip to content is the first stop for Tab and jumps past the rail @req:SPRK-007', async ({ page }) => {

@@ -92,3 +92,13 @@ export async function openLab(page: Page): Promise<Locator> {
   await expect(lab.getByRole('group', { name: 'For domain experts' })).toBeVisible();
   return lab;
 }
+
+/** Starts practice from the Practice lab and opens **Note on this practice** (src/experts/practice_note.rs). */
+export async function openPracticeNote(page: Page): Promise<Locator> {
+  await (await openLab(page)).getByRole('button', { name: 'Save and try it' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Note on this practice' }).click();
+  const box = page.getByRole('dialog', { name: 'Note on this practice' });
+  await expect(box.getByRole('button', { name: 'Send note' })).toBeVisible();
+  return box;
+}

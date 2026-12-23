@@ -4,7 +4,13 @@ use std::collections::HashMap;
 
 use serde::Deserialize;
 
-use super::wire::{Note, Reply, State};
+use super::wire::{Note, Practice, Reply, State};
+
+/// How `blue_eel_feedback.kind` names a note on a letter.
+pub const LETTER: &str = "letter";
+
+/// And a note on the practice.
+pub const PRACTICE: &str = "practice";
 
 #[derive(Debug, Deserialize)]
 pub struct FeedbackRow {
@@ -19,6 +25,7 @@ pub struct FeedbackRow {
     pub state: String,
     pub done_in: Option<String>,
     pub keep_out_of_repo: i64,
+    pub practice: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -61,8 +68,15 @@ pub fn notes(notes: Vec<FeedbackRow>, replies: Vec<ReplyRow>) -> Vec<Note> {
             state: State::parse(&row.state),
             done_in: row.done_in,
             keep_out_of_repo: row.keep_out_of_repo != 0,
+            practice: setup(row.practice.as_deref()),
         })
         .collect()
+}
+
+/// The setup kept as `json`; `None` when there is none.
+#[must_use]
+pub fn setup(json: Option<&str>) -> Option<Practice> {
+    json.and_then(|j| serde_json::from_str(j).ok())
 }
 
 fn seconds(at: i64) -> u64 {

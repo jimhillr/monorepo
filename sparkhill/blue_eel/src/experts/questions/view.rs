@@ -9,7 +9,7 @@ use super::wire::{About, Action, Answer, MAX_TEXT, Question};
 use super::{Notice, Questions};
 use crate::Route;
 use crate::experts::ExpertState;
-use crate::experts::feedback::{date, version_label};
+use crate::experts::feedback::{SetupChips, date, version_label};
 
 /// Every question: the open ones to answer, then the answered ones with
 /// their outcomes.
@@ -240,6 +240,9 @@ fn AnswerItem(answer: Answer) -> Element {
             if !answer.text.is_empty() {
                 p { class: "feedback-text", "{answer.text}" }
             }
+            if let Some(practice) = answer.practice.as_ref() {
+                SetupChips { practice: practice.clone() }
+            }
             p { class: "feedback-by", "{answer.author}, {date::day(answer.at)}" }
             if !answer.replies.is_empty() {
                 ul { class: "feedback-replies",
@@ -290,6 +293,7 @@ fn AnswerForm(question: Question) -> Element {
                     choice: choice(),
                     text: draft(),
                     name: questions.name.clone(),
+                    practice: None,
                 },
                 vec![draft],
             );

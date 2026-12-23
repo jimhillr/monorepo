@@ -17,11 +17,43 @@
       "text": "The tail starts too far right.",
       "name": "Jim",
       "keep_out_of_repo": true
+    },
+    {
+      "action": "add_practice",
+      "tags": ["hints"],
+      "text": "The hint came too late to help.",
+      "name": "Ana",
+      "practice": {
+        "modes": { "aligned": "off", "letters": "v2", "live-feedback": "on" },
+        "on_screen": "have",
+        "width": "narrow",
+        "input": "touch"
+      }
     }
   ],
   "page": {
     "may_set_state": true,
     "notes": [
+      {
+        "id": "third",
+        "version": "v2",
+        "aligned": false,
+        "letter": "have",
+        "tags": ["hints"],
+        "text": "The hint came too late to help.",
+        "author": "Ana",
+        "at": 1797033720,
+        "state": "open",
+        "done_in": null,
+        "keep_out_of_repo": false,
+        "practice": {
+          "modes": { "aligned": "off", "letters": "v2", "live-feedback": "on" },
+          "on_screen": "have",
+          "width": "narrow",
+          "input": "touch"
+        },
+        "replies": []
+      },
       {
         "id": "second",
         "version": "v2",

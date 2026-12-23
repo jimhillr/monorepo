@@ -8,7 +8,7 @@ use dioxus::prelude::*;
 use sparkhill_tracing::letters::{LetterSet, Letters};
 
 use super::wire::{Action, MAX_TEXT, Note, State, TAGS};
-use super::{Notes, Notice, date, version_label, waiting};
+use super::{Notes, Notice, SetupChips, date, on_letter, version_label, waiting};
 use crate::experts::letters::spoken;
 
 /// A letter's notes, every version's, newest first, and the form for a new
@@ -26,7 +26,7 @@ pub fn LetterNotes(letters: Letters, c: char) -> Element {
                 None => rsx! { p { class: "feedback-quiet", role: "status", "Loading the notes…" } },
                 Some(Err(error)) => rsx! { p { class: "feedback-notice feedback-failed", role: "alert", "{error}" } },
                 Some(Ok(page)) => {
-                    let mine: Vec<Note> = page.notes.into_iter().filter(|n| n.letter == letter).collect();
+                    let mine: Vec<Note> = page.notes.into_iter().filter(|n| on_letter(n, &letter)).collect();
                     rsx! {
                         if mine.is_empty() {
                             p { class: "feedback-quiet", "No notes on {c} yet." }
@@ -51,17 +51,37 @@ enum Showing {
     All,
 }
 
-/// Every note, across letters, filtered by version and where it stands.
+/// What the notes the Feedback page lists are about.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum About {
+    All,
+    Letters,
+    Practice,
+}
+
+/// Every note, on letters and on the practice, filtered by which, by
+/// version and by where it stands.
 #[component]
 pub fn NotesPage() -> Element {
     let notes = use_context::<Notes>();
     let mut version = use_signal(|| None::<LetterSet>);
     let mut showing = use_signal(|| Showing::Waiting);
+    let mut about = use_signal(|| About::All);
     let page = notes.page.read().clone();
     rsx! {
         h1 { "Feedback" }
         p { class: "manage-lead",
-            "Every note on every letter, newest first. Open a letter on the Letters page to leave a note on it."
+            "Every note on the letters and on the practice, newest first. Open a letter on the Letters page to leave a note on it. To leave one on how practice feels, select Save and try it in the Practice lab, then Note on this practice."
+        }
+        div { class: "manage-filters", role: "group", "aria-label": "What the notes are about",
+            for (each, words) in [(About::All, "All"), (About::Letters, "Letters"), (About::Practice, "Practice")] {
+                button {
+                    class: "manage-filter",
+                    "aria-pressed": "{about() == each}",
+                    onclick: move |_| about.set(each),
+                    "{words}"
+                }
+            }
         }
         div { class: "manage-filters", role: "group", "aria-label": "Lettering version",
             button {
@@ -97,6 +117,11 @@ pub fn NotesPage() -> Element {
                 let shown: Vec<Note> = page
                     .notes
                     .into_iter()
+                    .filter(|n| match about() {
+                        About::All => true,
+                        About::Letters => n.practice.is_none(),
+                        About::Practice => n.practice.is_some(),
+                    })
                     .filter(|n| version().is_none_or(|v| n.version == v.as_str()))
                     .filter(|n| match showing() {
                         Showing::Waiting => waiting(n),
@@ -223,17 +248,23 @@ fn NoteView(note: Note, show_letter: bool) -> Element {
     let stands = match note.state {
         State::Open => "Open".to_owned(),
         State::TakenUp => "Taken up".to_owned(),
-        State::Done => format!(
-            "Done in {}",
-            version_label(note.done_in.as_deref().unwrap_or_default())
-        ),
+        State::Done => match note.done_in.as_deref() {
+            Some(version) => format!("Done in {}", version_label(version)),
+            None => "Done".to_owned(),
+        },
     };
     let id = note.id.clone();
+    let on_practice = note.practice.is_some();
+    let mark_done = if on_practice {
+        "Mark done".to_owned()
+    } else {
+        format!("Mark done in {}", LetterSet::LATEST.version())
+    };
     let move_to = {
         let notes = notes.clone();
         let id = id.clone();
         move |state: State| {
-            let done_in = (state == State::Done).then(|| latest.to_owned());
+            let done_in = (state == State::Done && !on_practice).then(|| latest.to_owned());
             notes.send(
                 Action::SetState {
                     id: id.clone(),
@@ -263,10 +294,14 @@ fn NoteView(note: Note, show_letter: bool) -> Element {
     rsx! {
         li { class: "feedback-note",
             p { class: "feedback-about",
-                if show_letter {
-                    strong { "{note.letter} " }
+                if on_practice {
+                    strong { "Practice " }
+                } else {
+                    if show_letter {
+                        strong { "{note.letter} " }
+                    }
+                    "about {about}"
                 }
-                "about {about}"
                 span { class: "feedback-state feedback-state-{note.state.as_str()}", "{stands}" }
             }
             if !note.tags.is_empty() {
@@ -277,6 +312,9 @@ fn NoteView(note: Note, show_letter: bool) -> Element {
                 }
             }
             p { class: "feedback-text", "{note.text}" }
+            if let Some(practice) = note.practice.as_ref() {
+                SetupChips { practice: practice.clone() }
+            }
             p { class: "feedback-by",
                 "{note.author}, {date::day(note.at)}"
             }
@@ -312,7 +350,7 @@ fn NoteView(note: Note, show_letter: bool) -> Element {
                         button { class: "manage-link-button", disabled: busy, onclick: move |_| taken(State::TakenUp), "Mark taken up" }
                     }
                     if note.state != State::Done {
-                        button { class: "manage-link-button", disabled: busy, onclick: move |_| done(State::Done), "Mark done in {LetterSet::LATEST.version()}" }
+                        button { class: "manage-link-button", disabled: busy, onclick: move |_| done(State::Done), "{mark_done}" }
                     }
                     if note.state != State::Open {
                         button { class: "manage-link-button", disabled: busy, onclick: move |_| reopen(State::Open), "Reopen" }

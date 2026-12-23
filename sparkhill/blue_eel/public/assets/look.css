@@ -150,7 +150,8 @@
   border-color: var(--ds-color-accent-hover) !important;
 }
 
-/* Hide dots / Show dots: the one quiet button, outlined. */
+/* Hide dots / Show dots and an expert's Note: the quiet buttons, outlined. */
+:root[data-blueeel-look] .practice-actions .practice-note-button,
 :root[data-blueeel-look] .practice-actions button[aria-pressed] {
   background-color: var(--ds-color-surface-raised) !important;
   color: var(--ds-color-accent) !important;

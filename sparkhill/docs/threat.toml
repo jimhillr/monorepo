@@ -404,6 +404,14 @@ surface = "api"
 covers = ["cloudflare-d1"]
 
 [[threat]]
+id = "SPK-T30"
+stride = "information-disclosure"
+what = "An expert's note on the practice (expert feedback phase 2) carries something about a learner: the tracing, the name or progress of the learner on this device, a name typed as a word to practice, or a device detailed enough to single someone out; or it is sent from a learner's session."
+mitigation = "The note's setup is a closed shape both sides check (deny_unknown_fields): the lab's known modes and choices, one letter or one of the course's three words, one of three width bands, and touch, pen or mouse. A word that isn't the course's own is left out by the app and refused by the Worker. The box shows all of it before Send, and says never to write about a learner. The button is there only for a signed-in expert past the agreement who opened practice from the Practice lab, and never while a learner session is open. /api/feedback checks tune on every call, and notes stay in Blue Eel's own D1 database. Tests: blue_eel_manage_worker/src/feedback/tests.rs, blue_eel/src/experts/practice_note/tests.rs, e2e/practice-note.spec.ts."
+surface = "api"
+covers = ["cloudflare-d1"]
+
+[[threat]]
 id = "SPK-T28"
 stride = "elevation-of-privilege"
 what = "Schools (sparkhill decision 0006 item 10, rights phase 6) let the wrong adult reach a child: someone poses as a teacher to add learners or to read a class, a teacher reaches another school's class or a family's own learners, a claim code lets a stranger take a learner, a teacher's invitation lets a stranger into a school, a school learner's data outlives the class or is used beyond its handwriting practice, or schools open for everyone before the legal review covers school consent."

@@ -6,7 +6,7 @@ use super::bank;
 use super::wire::{About, Action, QuestionsPage};
 use super::{Author, handle, tables};
 use crate::access::tests::{NOW, run};
-use crate::feedback::tests::Sqlite;
+use crate::feedback::tests::{Sqlite, practice};
 
 const EXPERT: Author = Author {
     sub: "auth0|expert",
@@ -36,16 +36,42 @@ fn answer(question: &str, choice: Option<&str>, text: &str) -> Action {
         choice: choice.map(str::to_owned),
         text: text.into(),
         name: "Ana".into(),
+        practice: None,
     }
 }
 
 #[test]
-fn the_committed_migration_is_the_tables() {
-    assert_eq!(
-        include_str!("../../migrations/0016_blue_eel_expert_questions.sql"),
-        tables::migration().unwrap(),
-        "regenerate migrations/0016_blue_eel_expert_questions.sql from questions::tables::migration()"
-    );
+fn the_committed_migrations_make_the_tables() {
+    // 0016 is as it landed; 0020 added an answer's practice setup.
+    let db = Sqlite::new();
+    for table in tables::ALL {
+        let named: Vec<&str> = table.columns.iter().map(|c| c.name).collect();
+        assert_eq!(db.columns(table.name), named, "{}", table.name);
+    }
+}
+
+#[test]
+fn an_answer_sent_from_a_practice_page_keeps_its_setup() {
+    let db = Sqlite::new();
+    let from = |on_screen| Action::Answer {
+        question: "live-feedback-and-hints".into(),
+        choice: Some("Helps".into()),
+        text: String::new(),
+        name: "Ana".into(),
+        practice: Some(practice(on_screen)),
+    };
+    // A learner's name practiced as a word is refused, as on a note.
+    assert_eq!(post(&db, EXPERT, &from(Some("Zoe"))).0, 400);
+    let (status, body) = post(&db, EXPERT, &from(Some("b")));
+    assert_eq!(status, 200, "{body}");
+    let page = get(&db, ADMIN);
+    let q = page
+        .questions
+        .iter()
+        .find(|q| q.id == "live-feedback-and-hints")
+        .unwrap();
+    assert_eq!(q.answers.len(), 1);
+    assert_eq!(q.answers[0].practice, Some(practice(Some("b"))));
 }
 
 #[test]

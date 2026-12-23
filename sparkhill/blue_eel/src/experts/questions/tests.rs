@@ -32,6 +32,7 @@ fn question(id: &str, about: About) -> Question {
 fn page(admin: bool) -> QuestionsPage {
     let mut answered = question("q1", About::Practice);
     answered.answers.push(Answer {
+        practice: None,
         id: "a1".into(),
         choice: Some("Distracts".into()),
         text: "Orange is a lot".into(),

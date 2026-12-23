@@ -94,9 +94,8 @@ changes the API Worker):
    ([`docs/expert-questions.toml`](../docs/expert-questions.toml)),
    answered in the app under **Questions**, each tied to the to-do it
    unblocks (SPRK-024; done 2026-12-22).
-2. [Notes on the practice](blue-eel-expert-note-on-practice.md): a note
-   from any practice page opened from the Practice lab, with the modes
-   attached.
+2. Notes on the practice: a note from any practice page opened from the
+   Practice lab, with the modes attached (SPRK-025; done 2026-12-23).
 3. [What's new](blue-eel-expert-whats-new.md) and
    [Start here](blue-eel-expert-start-here.md): counts of new questions,
    answers and notes, and one page that walks a new expert through it.

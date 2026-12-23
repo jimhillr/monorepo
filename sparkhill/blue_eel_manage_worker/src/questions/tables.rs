@@ -1,8 +1,8 @@
 //! The questions' tables in Blue Eel's own D1 database, declared for
 //! `product_db` (decision 0021). The questions themselves are compiled in
 //! ([`super::bank`]); only what the experts and the admin send is kept.
-//! `migrations/0016_blue_eel_expert_questions.sql` is [`migration`], and a
-//! test keeps the two equal. Every change is also written to the feedback
+//! `migrations/0016_blue_eel_expert_questions.sql` made them and `0020`
+//! added the answers' practice setup; a test checks they make these tables. Every change is also written to the feedback
 //! history (`blue_eel_feedback_history`), which is append-only.
 
 use product_db::{Column, Index, Kind, Table};
@@ -21,6 +21,9 @@ pub static ANSWERS: Table = Table {
         Column::new("author_sub", Kind::Text),
         Column::new("author_name", Kind::Text),
         Column::new("at", Kind::Integer),
+        // The setup of an answer sent from a practice page
+        // (`feedback::wire::Practice`), as JSON.
+        Column::optional("practice", Kind::Text),
     ],
     key: &["id"],
     indexes: &[Index {
@@ -61,11 +64,6 @@ pub static OUTCOMES: Table = Table {
     indexes: &[],
 };
 
-/// The migration that makes the questions' tables.
-///
-/// # Errors
-///
-/// A table `product_db` refuses.
-pub fn migration() -> Result<String, product_db::Error> {
-    product_db::migration(&[&ANSWERS, &REPLIES, &OUTCOMES])
-}
+/// Every table here, for the test that the migrations make them.
+#[cfg(test)]
+pub static ALL: [&Table; 3] = [&ANSWERS, &REPLIES, &OUTCOMES];

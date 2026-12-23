@@ -22,8 +22,10 @@ use serde::Deserialize;
 use crate::api::ApiResponse;
 use crate::feedback::Author;
 use crate::feedback::check;
+use crate::feedback::rows::setup;
 use crate::feedback::store::FeedbackDb;
 use crate::feedback::tables::HISTORY;
+use crate::feedback::wire::Practice;
 use bank::Asked;
 use tables::{ANSWERS, OUTCOMES, REPLIES};
 use wire::{Action, Answer, MAX_ANSWERS, MAX_TEXT, Outcome, Question, QuestionsPage, Reply};
@@ -72,6 +74,7 @@ struct AnswerRow {
     body: String,
     author_name: String,
     at: i64,
+    practice: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -100,7 +103,15 @@ async fn page<D: FeedbackDb>(
     let answers: Vec<AnswerRow> = db
         .all(
             &Select::all(&ANSWERS)
-                .columns(&["id", "question_id", "choice", "body", "author_name", "at"])
+                .columns(&[
+                    "id",
+                    "question_id",
+                    "choice",
+                    "body",
+                    "author_name",
+                    "at",
+                    "practice",
+                ])
                 .order_by("at", Order::Desc)
                 .limit(MAX_ANSWERS),
         )
@@ -132,6 +143,7 @@ async fn page<D: FeedbackDb>(
             id: row.id,
             choice: row.choice,
             text: row.body,
+            practice: setup(row.practice.as_deref()),
             author: row.author_name,
             at: seconds(row.at),
         });
@@ -194,9 +206,16 @@ async fn writes<D: FeedbackDb>(
                 choice,
                 text,
                 name,
+                practice,
             } => {
                 let q = question(&id)?;
-                answer_row(db, q, author, now, choice, &text, &name).await?
+                let sent = Sent {
+                    choice,
+                    text,
+                    name,
+                    practice,
+                };
+                answer_row(db, q, author, now, sent).await?
             }
             Action::Reply { answer, text, name } => {
                 let text = answer_text(&text).map_err(bad)?;
@@ -269,6 +288,15 @@ async fn writes<D: FeedbackDb>(
     Ok(vec![write, row.history(now, detail).into()])
 }
 
+/// An answer as the expert sent it.
+struct Sent {
+    choice: Option<String>,
+    text: String,
+    name: String,
+    /// The setup, when it was sent from a practice page.
+    practice: Option<Practice>,
+}
+
 /// The answer row for open question `q`, with what the history needs:
 /// a choice it offers, words, or both.
 async fn answer_row<D: FeedbackDb>(
@@ -276,9 +304,7 @@ async fn answer_row<D: FeedbackDb>(
     q: &Asked,
     author: Author<'_>,
     now: u64,
-    choice: Option<String>,
-    text: &str,
-    name: &str,
+    sent: Sent,
 ) -> Result<(String, &'static str, Option<String>, Write, String), ApiResponse> {
     let bad = |words: &str| ApiResponse::error(400, words);
     if closed(db, &q.id).await? {
@@ -287,16 +313,20 @@ async fn answer_row<D: FeedbackDb>(
             "that question is closed; reply to an answer instead",
         ));
     }
-    let choice = match choice.as_deref().map(str::trim) {
+    let choice = match sent.choice.as_deref().map(str::trim) {
         None | Some("") => None,
         Some(c) if q.offers(c) => Some(c.to_owned()),
         Some(_) => return Err(bad("pick one of the question's answers")),
     };
     let text = if choice.is_some() {
-        optional_text(text).map_err(bad)?
+        optional_text(&sent.text).map_err(bad)?
     } else {
-        answer_text(text).map_err(bad)?
+        answer_text(&sent.text).map_err(bad)?
     };
+    if let Some(practice) = &sent.practice {
+        check::practice(practice).map_err(bad)?;
+    }
+    let practice = sent.practice.map(|p| serde_json::json!(p).to_string());
     let id = &q.id;
     let answer_id = check::id(&["answer", author.sub, &now.to_string(), id, &text]);
     let insert = Insert::row(&ANSWERS)
@@ -305,8 +335,9 @@ async fn answer_row<D: FeedbackDb>(
         .value("choice", choice.clone())
         .value("body", text)
         .value("author_sub", author.sub)
-        .value("author_name", check::name(name))
-        .value("at", i64::try_from(now).unwrap_or(i64::MAX));
+        .value("author_name", check::name(&sent.name))
+        .value("at", i64::try_from(now).unwrap_or(i64::MAX))
+        .value("practice", practice);
     Ok((
         format!("question:{id}"),
         "answered",

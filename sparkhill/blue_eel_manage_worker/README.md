@@ -59,7 +59,7 @@ never the token or who asked.
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
 | `GET`, `POST /api/flags` | `appoint` | Blue Eel's Flags page ([`src/flags.rs`](src/flags.rs), `auth_sdk` decision 0007): each flag in [`../authz/flags.toml`](../authz/flags.toml), its state for everyone and the people with their own choice, and the history; `POST` sets a state, gives the admin or an appointed expert their own choice, or clears it, each with a reason. `server::handle_flags` |
 | `GET /v1/flags` | nothing (a token, when sent, must pass) | The caller's own flag choices, `{"flags":{"learner_sharing":"off"},"persona":null}` ([`src/flags.rs`](src/flags.rs), rule API-009): theirs with a token that passes, the defaults otherwise; `Cache-Control: private, no-store` |
-| `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
+| `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters and on the practice, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
 | `GET`, `POST /api/questions` | `tune` (closing or reopening a question: `appoint`) | The questions Blue Eel asks its experts, [`src/questions.rs`](src/questions.rs): every question from `../docs/expert-questions.toml` with its answers, replies and outcome; `POST` answers, replies, or closes or reopens a question |
 | `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one, and the data rights ([`src/guardians/rights.rs`](src/guardians/rights.rs)): a learner's Data page, an export zip, correct, pause, resume, delete a learner or the account |
 | `GET`, `POST /api/programs` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator or a guardian | Programs ([`src/programs.rs`](src/programs.rs), sparkhill decision 0002 item 7): the programs this adult made and the learners whose program they may set (their own, and those shared with them by an educator grant with `programs`); `POST` makes, changes or removes a program, or sets or clears a learner's |
@@ -91,9 +91,9 @@ The experts' notes on the letters are three more tables there, through
 [`product_db`](../../product_db/README.md) (decision 0021): declared in
 [`src/feedback/tables.rs`](src/feedback/tables.rs), queried without raw
 SQL and charged to Blue Eel's daily row budget.
-`migrations/0002_blue_eel_feedback.sql` is their `migration()`, plus the
+`migrations/0002_blue_eel_feedback.sql` makes them, plus the
 triggers that keep `blue_eel_feedback_history` append-only, and a test
-keeps the two equal.
+keeps the tables equal to the migrations.
 
 - `blue_eel_feedback`: one note on one letter at one lettering version
   (the version's key, `v2`, and whether it was aligned), its tags, text,
@@ -101,6 +101,11 @@ keeps the two equal.
   `taken_up`, `done` with `done_in`) and the "don't copy to the repo" box.
   A version never changes once made and the app bundles every one, so a
   note keeps no copy of the letter's paths (plan section 3).
+  `migrations/0020_blue_eel_practice_notes.sql` adds `kind` (`letter` or
+  `practice`) and `practice`, the setup a note on the practice was
+  written with: the lab's choices, the letter or course word on screen,
+  the width band and touch, pen or mouse, as JSON. An answer to a question
+  keeps the same setup when it was written on a practice page.
 - `blue_eel_feedback_replies`: replies, oldest first.
 - `blue_eel_feedback_history`: every add, reply and state change, with who
   made it.
@@ -108,7 +113,8 @@ keeps the two equal.
 The experts' answers to Blue Eel's questions (expert feedback phase 1,
 [`src/questions.rs`](src/questions.rs)) are three more:
 `migrations/0016_blue_eel_expert_questions.sql` is
-[`src/questions/tables.rs`](src/questions/tables.rs)'s `migration()`. The
+[`src/questions/tables.rs`](src/questions/tables.rs)'s tables, with the
+column 0020 adds. The
 questions themselves are not kept here: they are compiled in from
 [`../docs/expert-questions.toml`](../docs/expert-questions.toml), so a
 new one is a reviewed change.

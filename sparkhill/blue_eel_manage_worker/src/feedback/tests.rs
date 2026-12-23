@@ -8,7 +8,7 @@ use serde::de::DeserializeOwned;
 use product_db::{Error, Select, Statement, Value, Write, WriteBatch, budget, check_statement};
 
 use super::store::FeedbackDb;
-use super::wire::{Action, FeedbackPage, Note, Reply, State};
+use super::wire::{Action, FeedbackPage, Input, Note, Practice, Reply, State, Width};
 use super::{Author, handle, tables};
 use crate::access::tests::{NOW, run};
 
@@ -77,6 +77,10 @@ impl Sqlite {
         .unwrap();
         db.execute_batch(include_str!("../../migrations/0017_blue_eel_schools.sql"))
             .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0020_blue_eel_practice_notes.sql"
+        ))
+        .unwrap();
         Self { db, budget }
     }
 
@@ -253,6 +257,31 @@ fn add(letter: &str, text: &str) -> Action {
     }
 }
 
+/// A setup from the Practice lab, with `on_screen` showing.
+pub fn practice(on_screen: Option<&str>) -> Practice {
+    Practice {
+        modes: [
+            ("letters", "v1"),
+            ("aligned", "on"),
+            ("live-feedback", "on"),
+        ]
+        .map(|(mode, choice)| (mode.to_owned(), choice.to_owned()))
+        .into(),
+        on_screen: on_screen.map(str::to_owned),
+        width: Width::Medium,
+        input: Input::Pen,
+    }
+}
+
+fn add_practice(practice: Practice) -> Action {
+    Action::AddPractice {
+        tags: vec!["hints".into(), "check".into()],
+        text: "The orange came too late.".into(),
+        name: "Ana".into(),
+        practice,
+    }
+}
+
 fn first_id(db: &Sqlite) -> String {
     get(db, EXPERT).notes[0].id.clone()
 }
@@ -270,12 +299,23 @@ fn history(db: &Sqlite) -> Vec<String> {
 }
 
 #[test]
-fn the_committed_migration_is_the_tables() {
-    assert_eq!(
-        include_str!("../../migrations/0002_blue_eel_feedback.sql"),
-        tables::migration().unwrap(),
-        "regenerate migrations/0002_blue_eel_feedback.sql from feedback::tables::migration()"
+fn the_committed_migrations_make_the_tables() {
+    // 0002 is as it landed; 0020 added notes on the practice.
+    let db = Sqlite::new();
+    for table in tables::ALL {
+        let named: Vec<&str> = table.columns.iter().map(|c| c.name).collect();
+        assert_eq!(db.columns(table.name), named, "{}", table.name);
+    }
+}
+
+#[test]
+fn a_note_from_before_practice_notes_is_still_a_letters() {
+    let db = Sqlite::new();
+    db.write_sql(
+        "INSERT INTO blue_eel_feedback (id, version, aligned, letter, tags, body, author_sub, author_name, at, state, keep_out_of_repo)
+         VALUES ('old', 'v2', 0, 'a', 'shape', 'Old', 'auth0|expert', 'Ana', 1, 'open', 0)",
     );
+    assert_eq!(get(&db, EXPERT).notes[0].practice, None);
 }
 
 #[test]
@@ -299,6 +339,57 @@ fn an_expert_leaves_a_note_and_everyone_sees_it() {
     assert!(seen_by_admin.may_set_state);
     assert_eq!(seen_by_admin.notes, page.notes);
     assert_eq!(history(&db), ["added"]);
+}
+
+#[test]
+fn a_practice_note_keeps_its_setup_and_nothing_else() {
+    let db = Sqlite::new();
+    let (status, body) = post(&db, EXPERT, &add_practice(practice(Some("have"))));
+    assert_eq!(status, 200, "{body}");
+    let note = &get(&db, ADMIN).notes[0];
+    assert_eq!(note.practice, Some(practice(Some("have"))));
+    assert_eq!(note.tags, ["check", "hints"]);
+    // The lettering version and what was on screen, as a letter's note has.
+    assert_eq!((note.version.as_str(), note.aligned), ("v1", true));
+    assert_eq!(note.letter, "have");
+    assert_eq!(history(&db), ["added"]);
+    assert!(db.dump("blue_eel_feedback").contains("\"practice\""));
+}
+
+#[test]
+fn a_practice_note_never_carries_anything_typed() {
+    let db = Sqlite::new();
+    // A learner's name practiced as a word, a mode Blue Eel doesn't have
+    // and a choice a mode doesn't have.
+    let mut mode = practice(None);
+    mode.modes.insert("learner".into(), "Zoe".into());
+    let mut choice = practice(None);
+    choice.modes.insert("font".into(), "Zoe".into());
+    for refused in [practice(Some("Zoe")), practice(Some("")), mode, choice] {
+        let (status, body) = post(&db, EXPERT, &add_practice(refused.clone()));
+        assert_eq!(status, 400, "{refused:?}: {body}");
+    }
+    // Nor a field beside the ones the page shows.
+    let mut extra = serde_json::json!(add_practice(practice(None)));
+    extra["practice"]["learner"] = "Zoe".into();
+    let answer = run(handle(&db, EXPERT, "POST", &extra.to_string(), NOW));
+    assert_eq!(answer.status, 400, "{}", answer.body);
+    assert_eq!(db.count("blue_eel_feedback"), 0);
+}
+
+#[test]
+fn a_practice_note_is_done_without_a_lettering_version() {
+    let db = Sqlite::new();
+    post(&db, EXPERT, &add_practice(practice(None)));
+    let done = Action::SetState {
+        id: first_id(&db),
+        state: State::Done,
+        done_in: None,
+    };
+    assert_eq!(post(&db, EXPERT, &done).0, 403);
+    assert_eq!(post(&db, ADMIN, &done).0, 200);
+    let note = &get(&db, EXPERT).notes[0];
+    assert_eq!((note.state, note.done_in.as_deref()), (State::Done, None));
 }
 
 #[test]

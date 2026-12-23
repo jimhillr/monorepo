@@ -1,7 +1,9 @@
 //! What a note, reply or state change must be before it is kept. Each
 //! check answers the sentence the page shows when it fails.
 
-use super::wire::{MAX_NAME, MAX_TEXT, TAGS};
+use sparkhill_tracing::modes::declared;
+
+use super::wire::{COURSE_WORDS, MAX_NAME, MAX_TEXT, PRACTICE_TAGS, Practice, TAGS};
 
 /// A lettering version's key: `v` and up to four digits (`v2`).
 pub fn version(key: &str) -> Result<(), &'static str> {
@@ -25,15 +27,45 @@ pub fn letter(letter: &str) -> Result<(), &'static str> {
 /// The tags, each one of [`TAGS`], each once, in [`TAGS`] order, joined
 /// with `,` as they are stored.
 pub fn tags(tags: &[String]) -> Result<String, &'static str> {
-    if let Some(_unknown) = tags.iter().find(|t| !TAGS.contains(&t.as_str())) {
-        return Err("a tag is shape, order, direction, start point or size");
+    known(&TAGS, tags).ok_or("a tag is shape, order, direction, start point or size")
+}
+
+/// A practice note's tags, each one of [`PRACTICE_TAGS`], as [`tags`]
+/// stores a letter's.
+pub fn practice_tags(tags: &[String]) -> Result<String, &'static str> {
+    known(&PRACTICE_TAGS, tags).ok_or(
+        "a practice note is about the check, feedback while drawing, hints, shapes, look or something else",
+    )
+}
+
+/// `given`, each once, in `tags` order, joined with `,`; `None` when one
+/// isn't in `tags`.
+fn known(tags: &[&str], given: &[String]) -> Option<String> {
+    given.iter().all(|g| tags.contains(&g.as_str())).then(|| {
+        tags.iter()
+            .filter(|t| given.iter().any(|g| g == *t))
+            .copied()
+            .collect::<Vec<_>>()
+            .join(",")
+    })
+}
+
+/// The setup beside a practice note: only modes and choices Blue Eel
+/// declares, and on screen only one letter or one of the course's words,
+/// so nothing an expert typed (a learner's name, say) can be kept.
+pub fn practice(practice: &Practice) -> Result<(), &'static str> {
+    let modes_known = practice.modes.iter().all(|(mode, choice)| {
+        declared(mode).is_some_and(|m| m.choices.iter().any(|(key, _)| key == choice))
+    });
+    if !modes_known {
+        return Err("that isn't a Practice lab choice");
     }
-    Ok(TAGS
-        .iter()
-        .filter(|t| tags.iter().any(|given| given == *t))
-        .copied()
-        .collect::<Vec<_>>()
-        .join(","))
+    match practice.on_screen.as_deref() {
+        Some(shown) if letter(shown).is_err() && !COURSE_WORDS.contains(&shown) => {
+            Err("a practice note names only a letter or one of the course's words")
+        }
+        _ => Ok(()),
+    }
 }
 
 /// The note or reply, trimmed: not empty and at most [`MAX_TEXT`]
@@ -109,6 +141,14 @@ mod tests {
         assert_eq!(tags(&given), Ok("shape,size".to_owned()));
         assert_eq!(tags(&[]), Ok(String::new()));
         assert!(tags(&["color".to_owned()]).is_err());
+    }
+
+    #[test]
+    fn a_practice_note_has_its_own_tags() {
+        let given = ["look", "check"].map(String::from);
+        assert_eq!(practice_tags(&given), Ok("check,look".to_owned()));
+        assert!(practice_tags(&["order".to_owned()]).is_err());
+        assert!(tags(&["hints".to_owned()]).is_err());
     }
 
     #[test]

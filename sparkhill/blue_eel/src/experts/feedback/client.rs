@@ -24,7 +24,7 @@ pub fn read<T: DeserializeOwned>(status: u16, body: &str) -> Result<T, String> {
     match status {
         200 => serde_json::from_str(body).map_err(|_| UNEXPECTED.to_owned()),
         401 => Err("Your sign-in has run out. Reload the page to sign in again.".to_owned()),
-        400 | 403 | 404 | 503 => Err(serde_json::from_str::<ErrorBody>(body)
+        400 | 403 | 404 | 409 | 503 => Err(serde_json::from_str::<ErrorBody>(body)
             .map_or_else(|_| UNEXPECTED.to_owned(), |e| sentence(&e.error))),
         _ => Err(UNEXPECTED.to_owned()),
     }

@@ -3,7 +3,7 @@
 use dioxus::prelude::*;
 use sparkhill_tracing::letters::{LetterSet, Letters};
 
-use super::wire::{FeedbackPage, Note, Reply, State};
+use super::wire::{FeedbackPage, Input, Note, Practice, Reply, State, Width};
 use super::{LetterNotes, Notes, NotesPage, open_count, version_label};
 
 /// The Worker's file of the JSON both sides use.
@@ -22,7 +22,24 @@ pub fn note(id: &str, version: &str, letter: &str, state: State) -> Note {
         state,
         done_in: (state == State::Done).then(|| LetterSet::LATEST.as_str().to_owned()),
         keep_out_of_repo: false,
+        practice: None,
         replies: Vec::new(),
+    }
+}
+
+/// A note on the practice, with `a` on screen.
+fn practice_note(id: &str, state: State) -> Note {
+    Note {
+        done_in: None,
+        tags: vec!["hints".into()],
+        text: format!("Note {id} on the practice"),
+        practice: Some(Practice {
+            modes: [("live-feedback".to_owned(), "on".to_owned())].into(),
+            on_screen: Some("a".into()),
+            width: Width::Medium,
+            input: Input::Pen,
+        }),
+        ..note(id, LetterSet::LATEST.as_str(), "a", state)
     }
 }
 
@@ -80,9 +97,10 @@ fn the_wire_file_reads_with_the_apps_copy_of_the_types() {
         Ok(wire) => wire,
         Err(error) => panic!("tests/feedback-wire.json: {error}"),
     };
-    assert_eq!(wire.page.notes.len(), 2);
-    assert_eq!(wire.actions.len(), 2);
-    assert!(wire.page.notes[0].keep_out_of_repo);
+    assert_eq!(wire.page.notes.len(), 3);
+    assert_eq!(wire.actions.len(), 3);
+    assert!(wire.page.notes[0].practice.is_some());
+    assert!(wire.page.notes[1].keep_out_of_repo);
 }
 
 #[test]
@@ -164,6 +182,31 @@ fn the_grid_counts_only_waiting_notes_at_that_version() {
     assert_eq!(open_count(&page, "v0", 'a'), 1);
     assert_eq!(open_count(&page, latest, 'b'), 0, "done");
     assert_eq!(open_count(&page, latest, 'c'), 0);
+}
+
+#[test]
+fn a_practice_note_shows_its_setup_on_feedback_and_never_under_a_letter() {
+    let mut page = page(true);
+    page.notes = vec![
+        practice_note("p1", State::Open),
+        practice_note("p2", State::Open),
+    ];
+    assert_eq!(open_count(&page, LetterSet::LATEST.as_str(), 'a'), 0);
+    assert!(!render(Some(Ok(page.clone())), Some('a')).contains("Note p1"));
+    let html = render(Some(Ok(page)), None);
+    assert!(html.contains("2 notes") && html.contains("Note p1 on the practice"));
+    for words in [
+        "On screen: a",
+        "While drawing: on",
+        "Medium screen (600 to 1023 px), pen",
+    ] {
+        assert!(html.contains(words), "{words}");
+    }
+    // It isn't answered in a lettering version.
+    assert!(html.contains(">Mark done</button>") && !html.contains("Mark done in"));
+    for filter in [">All</button>", ">Letters</button>", ">Practice</button>"] {
+        assert!(html.contains(filter), "{filter}");
+    }
 }
 
 #[test]

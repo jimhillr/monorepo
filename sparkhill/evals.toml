@@ -1292,3 +1292,22 @@ stages = ["ci"]
 kind = "playwright"
 grep = "@eval:questions-expert-answers"
 description = "Against the real API Worker: an expert lands on Questions, opens a practice question in the Practice lab set up for it, comes back, picks an answer and sends it with a note; the admin sees it, closes the question with an outcome, and the expert sees it under Answered with no answer form."
+
+# SPRK-025: An expert can leave a note on what they just practised
+# (blue_eel/src/experts/practice_note.rs and blue_eel_manage_worker/src/feedback.rs).
+
+[[eval]]
+id = "practice-note-only-from-the-lab"
+requirement = "SPRK-025"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_an_expert_trying_the_lab_with_no_learner_session_may_leave_a_note"
+description = "Note on this practice is offered only to a signed-in expert past the agreement who opened practice from the Practice lab, and never while a learner session is open."
+
+[[eval]]
+id = "practice-note-from-the-practice-page"
+requirement = "SPRK-025"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:practice-note-from-the-practice-page"
+description = "Against the real API Worker: an expert opens practice from the Practice lab, sees the setup the note sends, sends a note and an answer to a question; the database holds the setup and never the learner's name or the word typed; the admin finds the note under the Practice filter and marks it done."

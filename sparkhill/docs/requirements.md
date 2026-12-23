@@ -12,7 +12,8 @@ with the live app at <https://blue.eel.education>. SPRK-019 to SPRK-023
 cover the **Spark Hill website** (`website`, deployed by `cloudflare` to
 <https://sparkhill.jimhillr.com>), the public page for Spark Hill's reading
 tutoring. An agent drafted those on 2026-12-22 from the site, its README
-and its e2e tests. SPRK-024 is Blue Eel again: its questions for the experts.
+and its e2e tests. SPRK-024 and SPRK-025 are Blue
+Eel again: its questions for the experts, and their notes on the practice.
 
 
 Drafted by an agent on 2026-11-27 from the web app's README, the "Blue Eel
@@ -362,3 +363,23 @@ load it since 2026-11-27; the gaps that turned up are in
   an outcome in their own words, and reopens it; a closed one takes no
   new answers. Nobody else reads or writes any of it, answers stay in Blue
   Eel's own database, and every change is in the append-only history.
+
+## SPRK-025: An expert can leave a note on what they just practised
+
+- Priority: should
+- Why: most of what the waiting to-dos need from the experts is how
+  practice feels (the check, feedback while drawing, the hints, the look),
+  and an expert who tried those in the Practice lab had nowhere to say
+  what they found (expert feedback phase 2,
+  [issues/README.md](../issues/README.md#expert-feedback)).
+- Accept: on a practice page opened from the Practice lab with **Save and
+  try it**, a signed-in expert or the admin finds **Note on this
+  practice**. The box shows everything sent beside their words before it
+  is sent: the lab's choices, the lettering version, the letter or course
+  word on screen, the screen's width band and touch, pen or mouse. The
+  tracing, a learner's name or progress, and a word someone typed are
+  never sent, and the button is never there while a learner session is
+  open. The note can go as an answer to an open question instead.
+  Practice notes are on **Feedback**, which filters by letters and
+  practice, with the same replies, states and append-only history as a
+  letter note.

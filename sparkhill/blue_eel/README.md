@@ -226,7 +226,11 @@ Tracings, Feedback, Letters (`/lettering`), Contact sheets, Setup links,
 the Practice lab (`/practice-lab`, `src/experts/lab.rs`, the experts'
 modes that Practice settings used to show everyone) and, for the admin,
 Experts (`/experts`, who may use them). They were the separate
-management app. An expert signs in from `/experts` (**Expert sign-in**
+management app. The practice pages also have a **Note on this practice**
+button for an expert who opened them from the lab
+(`src/experts/practice_note.rs`): it sends the lab's choices, the letter
+on screen and the kind of device, never the tracing or a learner's name.
+An expert signs in from `/experts` (**Expert sign-in**
 on the Sign in view) with the same PKCE sign-in as a guardian, but asking for their
 name and email too (`Purpose::Expert` in `src/learner_session.rs`); the
 token stays in memory, and the API Worker checks it and Blue
