@@ -86,6 +86,26 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             console_log!("{path} authorized for {caller}");
             crate::glue_probe::handle(req, &env).await
         }
+        (Method::Get, "/events") => {
+            let Some(caller) = authorize_agent(&req, &env).await? else {
+                return json_err(401, "agent key or session token missing or invalid");
+            };
+            console_log!("{path} authorized for {caller}");
+            let since = req
+                .url()?
+                .query_pairs()
+                .find(|(k, _)| k == "since")
+                .and_then(|(_, v)| v.parse::<u64>().ok())
+                .unwrap_or(0);
+            let v = budget_call(
+                &env,
+                "changes",
+                "change/events",
+                serde_json::json!({ "since": since }),
+            )
+            .await?;
+            Response::from_json(&v)
+        }
         (_, p) if p == "/runs" || p.starts_with("/runs/") => {
             let Some(caller) = authorize_agent(&req, &env).await? else {
                 return json_err(401, "agent key or session token missing or invalid");
@@ -456,7 +476,7 @@ async fn call(
 }
 
 /// One object per host: the hourly mint count and any stop.
-#[durable_object(fetch)]
+#[durable_object(alarm)]
 pub struct BudgetObject {
     state: State,
     env: Env,
@@ -479,7 +499,7 @@ impl DurableObject for BudgetObject {
             return route_op(&storage, op, &body).await;
         }
         if let Some(op) = path.strip_prefix("/change/") {
-            return crate::glue_feed::change_op(&storage, op, &body).await;
+            return crate::glue_feed::change_op(&storage, &self.env, op, &body).await;
         }
         let b: Budget = storage.get("budget").await?.unwrap_or_default();
         if path == "/status" {
@@ -567,6 +587,12 @@ impl DurableObject for BudgetObject {
             Verdict::Mint => Response::from_json(&serde_json::json!({ "mint": true })),
             Verdict::Refuse(why) => Response::from_json(&serde_json::json!({ "refuse": why })),
         }
+    }
+
+    /// Only the `changes` object sets an alarm: it pushes thread events
+    /// (`crate::thread_events`).
+    async fn alarm(&self) -> Result<Response> {
+        crate::glue_feed::fire_pending(&self.state.storage(), &self.env).await
     }
 }
 

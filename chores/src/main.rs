@@ -841,6 +841,11 @@ enum CredsAction {
         /// The description, from a file (`chores pr-body --out`).
         #[arg(long)]
         body_file: PathBuf,
+        /// This project thread's id (`cmsg_...`): recorded with this
+        /// session as the branch's owner, for its approve, land and close
+        /// events (`creds change own`).
+        #[arg(long)]
+        thread: Option<String>,
     },
 }
 
@@ -916,6 +921,7 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
             ready,
             title,
             body_file,
+            thread,
         } => {
             let branch = match branch {
                 Some(b) => b,
@@ -929,6 +935,10 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
                 relay::open(&branch, &title, &body, ready)?
             };
             println!("{url}");
+            // Best effort: a change opens even when recording its owner fails.
+            if !direct && let Err(e) = relay::own(&branch, None, thread) {
+                eprintln!("chores: not recorded as the owner, so no thread events: {e:#}");
+            }
         }
     }
     Ok(ExitCode::SUCCESS)

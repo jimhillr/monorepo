@@ -26,6 +26,7 @@ pub mod policy;
 pub mod routing;
 pub mod runs;
 pub mod sessions;
+pub mod thread_events;
 pub mod ui;
 
 /// The body of `GET /version.json`: what is deployed (deploy/AGENTS.md).

@@ -13,6 +13,7 @@
 //! | `POST /changes/<branch>/comments` `{"body"}` | Adds a comment |
 //! | `GET /changes/<branch>/checks` | The head commit's checks |
 //! | `GET /changes/<branch>/reviews` | Who approved or asked for changes, on which commit (never the text) |
+//! | `POST /changes/<branch>/owner` `{"session","thread"}` | Records the Claude session (`session_...`) and project thread (`cmsg_...`) that own the branch, for thread events (no forge call) |
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -72,6 +73,9 @@ pub enum Op {
     Comment(String),
     Checks,
     Reviews,
+    /// Records which Claude session and thread own the branch, so its
+    /// thread events reach them (`crate::thread_events`). No forge call.
+    Own(crate::thread_events::Owner),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -127,12 +131,18 @@ pub fn parse(method: &str, path: &str, body: &[u8]) -> Result<(String, Op), Stri
                         .map_err(|_| "body fields are title, body, draft, close")?;
                     (r.to_string(), Op::Update(e))
                 }
-                "POST" => {
-                    let b = r.strip_suffix("/comments").ok_or("not found")?;
-                    let c: CommentBody =
-                        serde_json::from_value(json(body)?).map_err(|_| "body needs body")?;
-                    (b.to_string(), Op::Comment(c.body))
-                }
+                "POST" => match (r.strip_suffix("/comments"), r.strip_suffix("/owner")) {
+                    (Some(b), _) => {
+                        let c: CommentBody =
+                            serde_json::from_value(json(body)?).map_err(|_| "body needs body")?;
+                        (b.to_string(), Op::Comment(c.body))
+                    }
+                    (_, Some(b)) => (
+                        b.to_string(),
+                        Op::Own(crate::thread_events::parse_owner(&json(body)?)?),
+                    ),
+                    _ => return Err("not found".to_string()),
+                },
                 _ => return Err("method not allowed".to_string()),
             }
         }
@@ -157,7 +167,7 @@ fn check_sizes(op: &Op) -> Result<(), String> {
         Op::Create(n) => (Some(&n.title), Some(&n.body)),
         Op::Update(e) => (e.title.as_ref(), e.body.as_ref()),
         Op::Comment(b) => (None, Some(b)),
-        Op::Get | Op::Checks | Op::Reviews => (None, None),
+        Op::Get | Op::Checks | Op::Reviews | Op::Own(_) => (None, None),
     };
     if title.is_some_and(|t| t.trim().is_empty() || t.len() > MAX_TITLE) {
         return Err(format!("a title is 1 to {MAX_TITLE} bytes"));

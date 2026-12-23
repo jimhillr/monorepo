@@ -12,6 +12,9 @@
 //!   approved it in one answer, so a thread never asks Jim to approve a
 //!   change he already approved, and `gate`, what the merge gate knows
 //!   about its head (why it holds it).
+//! - `chores creds change own|events`: `POST /changes/<branch>/owner` and
+//!   `GET /events`, the thread events that tell the owning thread its
+//!   change was approved, landed or closed (secrets/service README).
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -158,6 +161,59 @@ pub fn open(branch: &str, title: &str, body: &str, ready: bool) -> Result<String
     Ok(v["url"].as_str().unwrap_or_default().to_string())
 }
 
+/// This Claude Code session's id as `send_message` names it: the cloud
+/// sets `CLAUDE_CODE_REMOTE_SESSION_ID` to `cse_<id>`, and the session is
+/// `session_<id>`.
+pub fn session_id(remote: Option<&str>) -> Option<String> {
+    let id = remote?.trim().strip_prefix("cse_")?;
+    (!id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric()))
+        .then(|| format!("session_{id}"))
+}
+
+fn this_session() -> Option<String> {
+    session_id(
+        std::env::var("CLAUDE_CODE_REMOTE_SESSION_ID")
+            .ok()
+            .as_deref(),
+    )
+}
+
+/// The `POST /changes/<branch>/owner` body, or `None` with nothing to send.
+pub fn owner_body(session: Option<String>, thread: Option<String>) -> Option<serde_json::Value> {
+    let session = session.unwrap_or_default();
+    let thread = thread.unwrap_or_default();
+    if session.is_empty() && thread.is_empty() {
+        return None;
+    }
+    Some(serde_json::json!({ "session": session, "thread": thread }))
+}
+
+/// Records which session and project thread own the branch, so secret
+/// management pushes its approve, land and close events to them
+/// (secrets/service README "Thread events"). The session is this one
+/// unless given.
+pub fn own(
+    branch: &str,
+    session: Option<String>,
+    thread: Option<String>,
+) -> Result<serde_json::Value> {
+    check_branch(branch)?;
+    let Some(body) = owner_body(session.or_else(this_session), thread) else {
+        bail!(
+            "no session to record: pass --thread or --session (CLAUDE_CODE_REMOTE_SESSION_ID is unset)"
+        );
+    };
+    call("POST", &change_path(branch, "/owner"), Some(&body))
+}
+
+/// The `/events` path: thread events after `since` (Unix ms).
+pub fn events_path(since: Option<u64>) -> String {
+    match since {
+        Some(s) => format!("/events?since={s}"),
+        None => "/events".to_string(),
+    }
+}
+
 #[derive(Subcommand)]
 pub enum ChangeAction {
     /// The branch's change (forge, number, URL, state, draft flag, head),
@@ -189,6 +245,25 @@ pub enum ChangeAction {
         branch: String,
         #[arg(long)]
         body_file: PathBuf,
+    },
+    /// Record this session (and the project thread, `--thread cmsg_...`)
+    /// as the branch's owner, so its approve, land and close events reach
+    /// them. `creds pr` does this for you.
+    Own {
+        branch: String,
+        /// The project thread's id (`cmsg_...`).
+        #[arg(long)]
+        thread: Option<String>,
+        /// Another session than this one (`session_...`).
+        #[arg(long)]
+        session: Option<String>,
+    },
+    /// Recent approve, land and close events on `claude/*` changes, from
+    /// the forge webhooks (newest last), and whether they are pushed.
+    Events {
+        /// Only events after this time (Unix milliseconds).
+        #[arg(long)]
+        since: Option<u64>,
     },
 }
 
@@ -310,6 +385,12 @@ pub fn run(action: ChangeAction) -> Result<()> {
             let body = serde_json::json!({ "body": read(&body_file)? });
             call("POST", &change_path(&branch, "/comments"), Some(&body))?
         }
+        ChangeAction::Own {
+            branch,
+            thread,
+            session,
+        } => own(&branch, session, thread)?,
+        ChangeAction::Events { since } => call("GET", &events_path(since), None)?,
     };
     println!("{}", serde_json::to_string_pretty(&v)?);
     Ok(())
@@ -329,6 +410,27 @@ mod tests {
         assert_eq!(v["gate"]["queue_entry"], serde_json::Value::Null);
         add_gate(&mut v, Some(Err(anyhow::anyhow!("no answer"))));
         assert_eq!(v["errors"][0], "gate: no answer");
+    }
+
+    #[test]
+    fn session_ids_come_from_the_cloud_id() {
+        assert_eq!(
+            session_id(Some("cse_012EWF9ci8")),
+            Some("session_012EWF9ci8".to_string())
+        );
+        assert_eq!(session_id(Some("cse_")), None);
+        assert_eq!(session_id(Some("cse_a b")), None);
+        assert_eq!(session_id(Some("7a2c0c6b")), None);
+        assert_eq!(session_id(None), None);
+    }
+
+    #[test]
+    fn owner_bodies_need_something_to_send() {
+        assert_eq!(owner_body(None, None), None);
+        let b = owner_body(None, Some("cmsg_1".into()));
+        assert_eq!(b.map(|v| v["thread"].clone()), Some("cmsg_1".into()));
+        assert_eq!(events_path(Some(5)), "/events?since=5");
+        assert_eq!(events_path(None), "/events");
     }
 
     #[test]

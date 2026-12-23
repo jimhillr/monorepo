@@ -13,11 +13,14 @@
 
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
-use worker::{Date, Env, Response, Result, Storage, console_log};
+use worker::{
+    Date, Env, Headers, Method, Request, RequestInit, Response, Result, Storage, console_log,
+};
 
 use crate::change_feed::{self, Record};
 use crate::changes::{Change, Review};
 use crate::glue::{budget_call, json_err};
+use crate::thread_events::{self, Outbox, Owner};
 
 /// The object in the `BUDGET` namespace that holds the records.
 const CHANGES: &str = "changes";
@@ -101,46 +104,166 @@ pub async fn mark_stale(env: &Env, branch: &str) {
         console_log!("relay: marking {branch}'s record stale failed");
     }
 }
-
-/// The `changes` object's side: `get`, `apply`, `seed` and `stale`.
-pub async fn change_op(storage: &Storage, op: &str, body: &Value) -> Result<Response> {
+/// The `changes` object's side: `get`, `apply`, `seed` and `stale` on a
+/// branch's record, `own` (who owns a branch), `events` (the thread events
+/// feed). An `apply` or `seed` that approves, lands or closes a change adds
+/// a thread event and, with a routine set, an alarm to push it.
+pub async fn change_op(storage: &Storage, env: &Env, op: &str, body: &Value) -> Result<Response> {
+    if op == "events" {
+        let ob: Outbox = storage.get(OUTBOX).await?.unwrap_or_default();
+        let since = body["since"].as_u64().unwrap_or(0);
+        return Response::from_json(&json!({
+            "events": thread_events::since(&ob, since),
+            "pushing": routine(env).is_some(),
+            "pending": ob.pending.len(),
+            "last_result": ob.last_result,
+        }));
+    }
     let branch = body["branch"].as_str().unwrap_or_default();
     if !crate::git_relay::branch_allowed(branch) {
         return json_err(400, "not a claude/* branch");
     }
     let key = format!("change:{branch}");
+    let owner_key = format!("owner:{branch}");
+    if op == "own" {
+        let owner = match thread_events::parse_owner(&body["owner"]) {
+            Ok(o) => o,
+            Err(why) => return json_err(400, &why),
+        };
+        storage.put(&owner_key, &owner).await?;
+        return Response::from_json(&json!({ "ok": true, "owner": owner }));
+    }
     let rec: Option<Record> = storage.get(&key).await?;
     let now = now_ms();
     let next = match op {
-        "get" => return Response::from_json(&json!({ "record": rec })),
+        "get" => {
+            let owner: Option<Owner> = storage.get(&owner_key).await?;
+            return Response::from_json(&json!({ "record": rec, "owner": owner }));
+        }
         "apply" => {
             let Ok(ev) = serde_json::from_value(body["event"].clone()) else {
                 return json_err(400, "not a feed event");
             };
-            Some(change_feed::apply(rec, ev, now))
+            Some(change_feed::apply(rec.clone(), ev, now))
         }
         "seed" => {
             let Some(change) = read_change(&body["change"]) else {
                 return json_err(400, "not a change");
             };
-            let rec = change_feed::seed_change(rec, branch, &change, now);
-            let rec = match body["checks"].is_object() {
-                true => change_feed::seed_checks(rec, &change.head_sha, &body["checks"], now),
-                false => rec,
+            let next = change_feed::seed_change(rec.clone(), branch, &change, now);
+            let next = match body["checks"].is_object() {
+                true => change_feed::seed_checks(next, &change.head_sha, &body["checks"], now),
+                false => next,
             };
             match serde_json::from_value::<Vec<Review>>(body["reviews"].clone()) {
-                Ok(reviews) => change_feed::seed_reviews(rec, reviews, now),
-                Err(_) => rec,
+                Ok(reviews) => change_feed::seed_reviews(next, reviews, now),
+                Err(_) => next,
             }
         }
-        "stale" => change_feed::stale(rec),
+        "stale" => change_feed::stale(rec.clone()),
         _ => return json_err(404, "unknown change op"),
     };
     if let Some(r) = &next {
         storage.put(&key, r).await?;
+        let owner: Option<Owner> = storage.get(&owner_key).await?;
+        let events = thread_events::happened(branch, rec.as_ref(), r, owner.as_ref(), now);
+        if !events.is_empty() {
+            let push = routine(env).is_some();
+            let ob: Outbox = storage.get(OUTBOX).await?.unwrap_or_default();
+            let ob = thread_events::add(ob, events, push);
+            storage.put(OUTBOX, &ob).await?;
+            schedule(storage, &ob, now).await?;
+        }
     }
     Response::from_json(&json!({ "ok": true }))
 }
+
+/// Where the outbox lives in the `changes` object.
+const OUTBOX: &str = "thread-events";
+
+/// The routine to fire and its token, when both are set: the var
+/// `PR_EVENTS_ROUTINE` (`trig_...`, in `wrangler.toml`) and the secret
+/// `PR_EVENTS_TOKEN` (set by Jim). Either missing: no pushes, feed only.
+fn routine(env: &Env) -> Option<(String, String)> {
+    let id = env.var("PR_EVENTS_ROUTINE").ok()?.to_string();
+    let token = env.secret("PR_EVENTS_TOKEN").ok()?.to_string();
+    (thread_events::routine_ok(&id) && !token.is_empty()).then_some((id, token))
+}
+
+/// Sets the object's alarm for the next fire, unless one is already set
+/// sooner.
+async fn schedule(storage: &Storage, ob: &Outbox, now: u64) -> Result<()> {
+    let Some(at) = thread_events::next_fire_at(ob) else {
+        return Ok(());
+    };
+    let set = storage.get_alarm().await?;
+    if set.is_some_and(|s| u64::try_from(s).unwrap_or(0) <= at) {
+        return Ok(());
+    }
+    let wait = at.saturating_sub(now).max(1_000);
+    storage
+        .set_alarm(std::time::Duration::from_millis(wait))
+        .await
+}
+
+/// The `changes` object's alarm: fire the pending events at the routine,
+/// then set the next alarm if any are left (a failed fire waits).
+pub async fn fire_pending(storage: &Storage, env: &Env) -> Result<Response> {
+    let mut ob: Outbox = storage.get(OUTBOX).await?.unwrap_or_default();
+    let now = now_ms();
+    if ob.pending.is_empty() {
+        return Response::ok("nothing pending");
+    }
+    let Some((id, token)) = routine(env) else {
+        // The routine was taken away: keep the feed, drop the queue.
+        ob.pending.clear();
+        storage.put(OUTBOX, &ob).await?;
+        return Response::ok("no routine");
+    };
+    if thread_events::next_fire_at(&ob).is_some_and(|at| at > now) {
+        schedule(storage, &ob, now).await?;
+        return Response::ok("not yet");
+    }
+    let n = ob.pending.len();
+    let (status, retry) = send_fire(&id, &token, &thread_events::fire_body(&ob.pending)).await;
+    console_log!("thread events: fired {n} at the routine, answer {status}");
+    let ob = thread_events::fired(ob, now, status, retry);
+    storage.put(OUTBOX, &ob).await?;
+    schedule(storage, &ob, now).await?;
+    Response::ok("fired")
+}
+
+/// One `POST` to the Claude Code routines API. Answers the status (0 if
+/// the request failed) and any `Retry-After` seconds; never the token.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "fires the PR events routine on the Claude Code routines API"
+)]
+async fn send_fire(id: &str, token: &str, body: &Value) -> (u16, Option<u64>) {
+    let run = async {
+        let h = Headers::new();
+        h.set("Authorization", &format!("Bearer {token}"))?;
+        h.set("anthropic-version", "2023-06-01")?;
+        h.set("Content-Type", "application/json")?;
+        let mut init = RequestInit::new();
+        init.with_method(Method::Post)
+            .with_headers(h)
+            .with_body(Some(body.to_string().into()));
+        let url = format!("{ROUTINES_API}/{id}/fire");
+        let req = Request::new_with_init(&url, &init)?;
+        let r = worker::Fetch::Request(req).send().await?;
+        let retry = r
+            .headers()
+            .get("retry-after")?
+            .and_then(|v| v.trim().parse().ok());
+        Ok::<_, worker::Error>((r.status_code(), retry))
+    };
+    run.await.unwrap_or((0, None))
+}
+
+/// The Claude Code routines API (experimental; platform.claude.com docs
+/// "Trigger a routine through the API").
+const ROUTINES_API: &str = "https://api.anthropic.com/v1/claude_code/routines";
 
 fn read_change(v: &Value) -> Option<Change> {
     let s = |k: &str| v[k].as_str().unwrap_or_default().to_string();

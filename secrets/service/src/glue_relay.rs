@@ -364,6 +364,13 @@ pub async fn handle_changes(mut req: Request, env: &Env) -> Result<Response> {
         Ok(p) => p,
         Err(e) => return json_err(400, &e),
     };
+    if let Op::Own(owner) = &op {
+        let body = json!({ "branch": branch, "owner": owner });
+        return match crate::glue::budget_call(env, "changes", "change/own", body).await {
+            Ok(v) => Response::from_json(&v),
+            Err(e) => json_err(502, &e.to_string()),
+        };
+    }
     if let Some(v) = from_record(env, &branch, &op).await {
         return Response::from_json(&v);
     }
@@ -473,6 +480,8 @@ pub async fn handle_changes(mut req: Request, env: &Env) -> Result<Response> {
                 Err(e) => Err(e),
             }
         }
+        // Answered above, before any forge call.
+        Op::Own(_) => return json_err(500, "owner is recorded before forge calls"),
     };
     match result {
         Ok(v) => Response::from_json(&v),
