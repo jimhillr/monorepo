@@ -52,7 +52,7 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("wr1", "Workers Scripts Read", a()),
         ("d1", "D1 Write", a()),
         ("r2w1", "Workers R2 Storage Write", a()),
-        ("cw1", "Containers Write", a()),
+        ("cw1", "Workers Containers Write", a()),
         ("a1", "Account Analytics Read", a()),
         ("r1", "Account Settings Read", vec![]),
         ("e1", "Account Settings Write", a()),
@@ -70,7 +70,6 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("rr1", "Dynamic URL Redirects Read", z()),
         ("rw1", "Dynamic URL Redirects Write", z()),
         ("ts1", "Turnstile Sites Write", a()),
-        ("cw1", "Containers Write", a()),
         ("wrr1", "Workers Routes Read", z()),
         ("wrw1", "Workers Routes Write", z()),
         ("wafr1", "Zone WAF Read", z()),
@@ -81,7 +80,6 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("eraw1", "Email Routing Addresses Write", a()),
         ("errr1", "Email Routing Rules Read", z()),
         ("errw1", "Email Routing Rules Write", z()),
-        ("cw1", "Containers Write", a()),
         ("we1", "Workers Editor", vec![ACCT, WORKER]),
     ]
 }
