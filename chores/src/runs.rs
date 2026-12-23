@@ -3,8 +3,8 @@
 //! secrets/service/README.md), for sessions that can't reach the forge's
 //! API themselves.
 //!
-//!   `chores creds runs [--workflow push-main.yml] [--limit 20] [--failed]`
-//!            the latest runs on `main`, newest first.
+//!   `chores creds runs [--branch claude/x] [--workflow push-main.yml] [--limit 20] [--failed]`
+//!            the latest runs on `main` (or an agent branch), newest first.
 //!   `chores creds runs --run <id>`         one run, its jobs and failed steps.
 //!   `chores creds runs --run <id> --log [--lines 80]`
 //!            the tail of each failed job's log.
@@ -17,6 +17,7 @@ pub struct Ask {
     pub run: Option<u64>,
     pub log: bool,
     pub lines: Option<u32>,
+    pub branch: Option<String>,
     pub workflow: Option<String>,
     pub limit: Option<u32>,
     pub failed: bool,
@@ -34,6 +35,9 @@ pub fn path(ask: &Ask) -> String {
         }
         Some(id) => format!("/runs/{id}"),
         None => {
+            if let Some(b) = &ask.branch {
+                query.push(format!("branch={b}"));
+            }
             if let Some(w) = &ask.workflow {
                 query.push(format!("workflow={w}"));
             }
@@ -68,12 +72,16 @@ mod tests {
     fn builds_paths() {
         assert_eq!(path(&Ask::default()), "/runs");
         let list = Ask {
+            branch: Some("claude/x".into()),
             workflow: Some("push-main.yml".into()),
             limit: Some(5),
             failed: true,
             ..Ask::default()
         };
-        assert_eq!(path(&list), "/runs?workflow=push-main.yml&limit=5&failed=1");
+        assert_eq!(
+            path(&list),
+            "/runs?branch=claude/x&workflow=push-main.yml&limit=5&failed=1"
+        );
         let one = Ask {
             run: Some(42),
             ..Ask::default()

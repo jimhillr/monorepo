@@ -43,6 +43,7 @@ pub async fn handle(req: Request, env: &Env) -> Result<Response> {
     };
     let answer = match op {
         Op::List {
+            branch,
             workflow,
             limit,
             failed_only,
@@ -50,11 +51,18 @@ pub async fn handle(req: Request, env: &Env) -> Result<Response> {
             env,
             Forge::GitHub,
             &token,
-            &get(runs::list_path(workflow.as_deref(), limit, failed_only)),
+            &get(runs::list_path(
+                &branch,
+                workflow.as_deref(),
+                limit,
+                failed_only,
+            )),
         )
         .await
-        .map(|v| json!({ "branch": "main", "runs": runs::read_runs(&v) })),
-        Op::Run(id) => run_and_jobs(env, &token, id).await,
+        .map(|v| json!({ "branch": branch, "runs": runs::read_runs(&v, &branch) })),
+        Op::Run(id) => run_and_jobs(env, &token, id)
+            .await
+            .map(|(run, jobs)| json!({ "run": run, "jobs": jobs })),
         Op::Log { run, lines } => log_tails(env, &token, run, lines).await,
     };
     match answer {
@@ -63,13 +71,17 @@ pub async fn handle(req: Request, env: &Env) -> Result<Response> {
     }
 }
 
-async fn run_and_jobs(env: &Env, token: &str, id: u64) -> std::result::Result<Value, String> {
+async fn run_and_jobs(
+    env: &Env,
+    token: &str,
+    id: u64,
+) -> std::result::Result<(runs::Run, Vec<runs::Job>), String> {
     let run = send(env, Forge::GitHub, token, &get(runs::run_path(id))).await?;
     let Some(run) = runs::read_run(&run) else {
-        return Err(format!("run {id} is not a run on main"));
+        return Err(format!("run {id} is not on main or a claude/* branch"));
     };
     let jobs = send(env, Forge::GitHub, token, &get(runs::jobs_path(id))).await?;
-    Ok(json!({ "run": run, "jobs": runs::read_jobs(&jobs) }))
+    Ok((run, runs::read_jobs(&jobs)))
 }
 
 async fn log_tails(
@@ -78,8 +90,7 @@ async fn log_tails(
     id: u64,
     lines: u32,
 ) -> std::result::Result<Value, String> {
-    let both = run_and_jobs(env, token, id).await?;
-    let jobs = runs::read_jobs(&json!({ "jobs": both["jobs"].clone() }));
+    let (run, jobs) = run_and_jobs(env, token, id).await?;
     let mut logs = Vec::new();
     for job in runs::log_jobs(&jobs) {
         let tail = match job_log(token, job.id).await {
@@ -93,7 +104,7 @@ async fn log_tails(
             "tail": tail,
         }));
     }
-    Ok(json!({ "run": both["run"], "failed_jobs": logs }))
+    Ok(json!({ "run": run, "failed_jobs": logs }))
 }
 
 /// One job's whole log. GitHub answers the API call with a redirect to a

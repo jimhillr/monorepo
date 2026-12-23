@@ -809,6 +809,9 @@ enum CredsAction {
         log: bool,
         #[arg(long, requires = "log")]
         lines: Option<u32>,
+        /// `main` (the default) or a `claude/*` branch.
+        #[arg(long, conflicts_with = "run")]
+        branch: Option<String>,
         #[arg(long, conflicts_with = "run")]
         workflow: Option<String>,
         #[arg(long, conflicts_with = "run")]
@@ -894,6 +897,7 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
             run,
             log,
             lines,
+            branch,
             workflow,
             limit,
             failed,
@@ -901,6 +905,7 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
             run,
             log,
             lines,
+            branch,
             workflow,
             limit,
             failed,

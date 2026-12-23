@@ -1,5 +1,5 @@
 //! `GET /runs`, `GET /runs/<id>` and `GET /runs/<id>/log`: read-only CI
-//! runs on `main` for agent sessions, which can't reach the forge's API
+//! runs on `main` and on agents' `claude/*` branches, for sessions, which can't reach the forge's API
 //! themselves (pane decision 0003). Sessions see why a check on `main` is
 //! red (the run, its failed jobs and steps, and the tail of each failed
 //! job's log) without asking Jim to open GitHub Actions. GitHub only for
@@ -25,6 +25,8 @@ pub const MAX_LINES: u32 = 400;
 pub const MAX_LOG_JOBS: usize = 3;
 /// The longest log line kept, in characters; longer ones are cut.
 pub const MAX_LINE_CHARS: usize = 400;
+/// Lines kept after the last `##[error]` line.
+pub const ERROR_AFTER: usize = 2;
 
 /// A `/runs` request.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,6 +34,8 @@ pub enum Op {
     /// The latest runs on `main`, newest first, optionally of one workflow
     /// and only finished ones.
     List {
+        /// `main` or a `claude/*` branch.
+        branch: String,
         workflow: Option<String>,
         limit: u32,
         failed_only: bool,
@@ -42,7 +46,7 @@ pub enum Op {
     Log { run: u64, lines: u32 },
 }
 
-/// Parses a request. Only `GET`, and only runs on `main`.
+/// Parses a request. Only `GET`, and only runs on `main` or `claude/*`.
 pub fn parse(method: &str, path: &str, query: Option<&str>) -> Result<Op, String> {
     if method != "GET" && method != "HEAD" {
         return Err("read only: use GET".into());
@@ -60,9 +64,14 @@ pub fn parse(method: &str, path: &str, query: Option<&str>) -> Result<Op, String
     let parts: Vec<&str> = rest.split('/').filter(|p| !p.is_empty()).collect();
     match parts[..] {
         [] => {
-            if let Some(b) = get("branch").filter(|b| *b != "main") {
-                return Err(format!("only runs on main are served, not {b}"));
-            }
+            let branch = match get("branch").map(|b| b.replace("%2F", "/").replace("%2f", "/")) {
+                None => "main".to_string(),
+                Some(b) if b.is_empty() => "main".to_string(),
+                Some(b) if is_served_branch(&b) => b,
+                Some(b) => {
+                    return Err(format!("only runs on main or claude/* are served, not {b}"));
+                }
+            };
             let workflow = match get("workflow") {
                 None | Some("") => None,
                 Some(w) if is_workflow_file(w) => Some(w.to_string()),
@@ -71,6 +80,7 @@ pub fn parse(method: &str, path: &str, query: Option<&str>) -> Result<Op, String
             let limit = number(get("limit"), DEFAULT_LIMIT, MAX_LIMIT, "limit")?;
             let failed_only = matches!(get("failed"), Some("1" | "true"));
             Ok(Op::List {
+                branch,
                 workflow,
                 limit,
                 failed_only,
@@ -112,14 +122,30 @@ pub fn is_workflow_file(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
 }
 
+/// `main`, or an agent branch `claude/<name>` (letters, digits, `-`, `_`,
+/// `.` and `/`; no `..`).
+pub fn is_served_branch(branch: &str) -> bool {
+    if branch == "main" {
+        return true;
+    }
+    branch.len() <= 200
+        && branch.strip_prefix("claude/").is_some_and(|rest| {
+            !rest.is_empty()
+                && !rest.contains("..")
+                && rest
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'/'))
+        })
+}
+
 /// The GitHub API path that lists runs for [`Op::List`].
-pub fn list_path(workflow: Option<&str>, limit: u32, failed_only: bool) -> String {
+pub fn list_path(branch: &str, workflow: Option<&str>, limit: u32, failed_only: bool) -> String {
     let base = match workflow {
         Some(w) => format!("/repos/{OWNER}/{REPO}/actions/workflows/{w}/runs"),
         None => format!("/repos/{OWNER}/{REPO}/actions/runs"),
     };
     let status = if failed_only { "&status=failure" } else { "" };
-    format!("{base}?branch=main&exclude_pull_requests=true&per_page={limit}{status}")
+    format!("{base}?branch={branch}&exclude_pull_requests=true&per_page={limit}{status}")
 }
 
 /// The GitHub API path for one run.
@@ -142,6 +168,8 @@ pub fn job_log_path(job: u64) -> String {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Run {
     pub id: u64,
+    /// `main` or a `claude/*` branch.
+    pub branch: String,
     /// The workflow's name, such as `Push Main CI/CD`.
     pub workflow: String,
     /// The workflow file, such as `.github/workflows/push-main.yml`.
@@ -156,14 +184,14 @@ pub struct Run {
     pub url: String,
 }
 
-/// Reads one run from GitHub's JSON; `None` when it isn't on `main`.
+/// Reads one run from GitHub's JSON; `None` when it isn't on a served
+/// branch ([`is_served_branch`]).
 pub fn read_run(v: &Value) -> Option<Run> {
-    if v["head_branch"].as_str() != Some("main") {
-        return None;
-    }
+    let branch = v["head_branch"].as_str().filter(|b| is_served_branch(b))?;
     let text = |k: &str| v[k].as_str().unwrap_or_default().to_string();
     Some(Run {
         id: v["id"].as_u64()?,
+        branch: branch.to_string(),
         workflow: text("name"),
         path: text("path"),
         event: text("event"),
@@ -176,11 +204,16 @@ pub fn read_run(v: &Value) -> Option<Run> {
     })
 }
 
-/// Reads a list of runs (`workflow_runs`), keeping only `main`'s.
-pub fn read_runs(v: &Value) -> Vec<Run> {
+/// Reads a list of runs (`workflow_runs`), keeping only `branch`'s.
+pub fn read_runs(v: &Value, branch: &str) -> Vec<Run> {
     v["workflow_runs"]
         .as_array()
-        .map(|a| a.iter().filter_map(read_run).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(read_run)
+                .filter(|r| r.branch == branch)
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -252,13 +285,20 @@ pub fn log_jobs(jobs: &[Job]) -> Vec<&Job> {
         .collect()
 }
 
-/// The last `lines` lines of a job log, each cut to [`MAX_LINE_CHARS`],
-/// with GitHub's leading timestamps dropped and blank trailing lines gone.
+/// The last `lines` lines of a job log up to its last `##[error]` line
+/// (and the few after it), so the post-job cleanup GitHub logs after a
+/// failure doesn't push the error out. Each line is cut to
+/// [`MAX_LINE_CHARS`], with GitHub's leading timestamps dropped and blank
+/// trailing lines gone. A log with no error line gives its last lines.
 pub fn tail(log: &str, lines: u32) -> Vec<String> {
     let all: Vec<&str> = log.trim_end().lines().collect();
     let keep = usize::try_from(lines).unwrap_or(usize::MAX);
-    let start = all.len().saturating_sub(keep);
-    all[start..]
+    let end = all
+        .iter()
+        .rposition(|l| l.contains("##[error]"))
+        .map_or(all.len(), |i| (i + 1 + ERROR_AFTER).min(all.len()));
+    let start = end.saturating_sub(keep);
+    all[start..end]
         .iter()
         .map(|line| {
             let line = strip_timestamp(line);
@@ -299,6 +339,7 @@ mod tests {
         assert_eq!(
             parse("GET", "/runs", None),
             Ok(Op::List {
+                branch: "main".into(),
                 workflow: None,
                 limit: DEFAULT_LIMIT,
                 failed_only: false
@@ -311,6 +352,7 @@ mod tests {
                 Some("branch=main&workflow=push-main.yml&limit=5&failed=1")
             ),
             Ok(Op::List {
+                branch: "main".into(),
                 workflow: Some("push-main.yml".into()),
                 limit: 5,
                 failed_only: true
@@ -328,6 +370,45 @@ mod tests {
         }
     }
 
+    #[test]
+    fn serves_main_and_agent_branches_only() {
+        for good in ["main", "claude/runs-log-fix", "claude/a/b.c_d"] {
+            assert!(is_served_branch(good), "{good}");
+        }
+        for bad in [
+            "",
+            "feature",
+            "claude/",
+            "claude/../main",
+            "claude/a b",
+            "mainx",
+            "claude/a?x",
+        ] {
+            assert!(!is_served_branch(bad), "{bad}");
+        }
+        assert_eq!(
+            parse("GET", "/runs", Some("branch=claude%2Fx&limit=3")),
+            Ok(Op::List {
+                branch: "claude/x".into(),
+                workflow: None,
+                limit: 3,
+                failed_only: false
+            })
+        );
+        assert_eq!(
+            list_path("claude/x", None, 3, false),
+            "/repos/jimhillr/monorepo/actions/runs?branch=claude/x&exclude_pull_requests=true&per_page=3"
+        );
+        let v = json!({"workflow_runs": [
+            {"id": 1, "head_branch": "claude/x", "status": "completed"},
+            {"id": 2, "head_branch": "main", "status": "completed"},
+            {"id": 3, "head_branch": "feature", "status": "completed"}
+        ]});
+        let runs = read_runs(&v, "claude/x");
+        assert_eq!(runs.len(), 1);
+        assert_eq!(runs[0].branch, "claude/x");
+        assert_eq!(read_run(&json!({"id": 3, "head_branch": "feature"})), None);
+    }
     #[test]
     fn parses_run_and_log_requests() {
         assert_eq!(parse("GET", "/runs/42", None), Ok(Op::Run(42)));
@@ -359,11 +440,11 @@ mod tests {
     #[test]
     fn paths_stay_on_main_of_the_monorepo() {
         assert_eq!(
-            list_path(None, 20, false),
+            list_path("main", None, 20, false),
             "/repos/jimhillr/monorepo/actions/runs?branch=main&exclude_pull_requests=true&per_page=20"
         );
         assert_eq!(
-            list_path(Some("push-main.yml"), 5, true),
+            list_path("main", Some("push-main.yml"), 5, true),
             "/repos/jimhillr/monorepo/actions/workflows/push-main.yml/runs?branch=main&exclude_pull_requests=true&per_page=5&status=failure"
         );
         assert_eq!(run_path(7), "/repos/jimhillr/monorepo/actions/runs/7");
@@ -388,13 +469,13 @@ mod tests {
             {"id": 3, "name": "Nightly CI", "head_branch": "main", "status": "in_progress",
              "conclusion": null}
         ]});
-        let runs = read_runs(&v);
+        let runs = read_runs(&v, "main");
         assert_eq!(runs.len(), 2);
         assert_eq!(runs[0].workflow, "Push Main CI/CD");
         assert_eq!(runs[0].conclusion.as_deref(), Some("failure"));
         assert_eq!(runs[0].url, "https://github.com/x/1");
         assert_eq!(runs[1].conclusion, None);
-        assert_eq!(read_run(&json!({"id": 2, "head_branch": "claude/x"})), None);
+        assert_eq!(read_run(&json!({"id": 2, "head_branch": "feature"})), None);
     }
 
     #[test]
@@ -418,6 +499,27 @@ mod tests {
         assert_eq!(log_jobs(&many).len(), MAX_LOG_JOBS);
     }
 
+    #[test]
+    fn tails_end_at_the_last_error_not_the_cleanup() {
+        let mut log = String::from("setup\n");
+        for i in 0..5 {
+            log.push_str(&format!("build {i}\n"));
+        }
+        log.push_str("2026-12-22T10:00:00.1Z ##[error]Process completed with exit code 1.\n");
+        for i in 0..30 {
+            log.push_str(&format!("Post job cleanup {i}\n"));
+        }
+        let got = tail(&log, 4);
+        assert_eq!(
+            got,
+            [
+                "build 4",
+                "##[error]Process completed with exit code 1.",
+                "Post job cleanup 0",
+                "Post job cleanup 1"
+            ]
+        );
+    }
     #[test]
     fn tails_logs_without_timestamps() {
         let log = "2026-12-22T10:00:00.1234567Z first\n2026-12-22T10:00:01.0000000Z second\nplain third\n\n";
