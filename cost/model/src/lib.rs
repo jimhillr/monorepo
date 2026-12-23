@@ -1,7 +1,9 @@
 //! The cost model: the `docs/cost.toml` each project keeps, the free limits
 //! in `standards/radar/limits.toml`, the vendor blips in
 //! `standards/radar/radar.json`, the detectors in `standards/radar/detectors.toml`, and the rules
-//! (COST-001 to COST-010) that hold them together, each product API's `docs/api.toml` and its rules (API-001 to API-009), plus the per-PR summary, the renewals list,
+//! (COST-001 to COST-010) that hold them together, the traffic profiles,
+//! prices and user scales in `cost/pricing/` with the estimate they give
+//! (decision 0004), each product API's `docs/api.toml` and its rules (API-001 to API-009), plus the per-PR summary, the renewals list,
 //! and the financial ledger and runway (`money`).
 //! The convention is in `standards/docs/cost.md`.
 //!
@@ -12,15 +14,18 @@ mod api_file;
 mod api_rules;
 mod cost_file;
 mod detectors;
+mod estimate;
 mod finding;
 mod health;
 mod limits;
 mod money;
 mod month;
+mod pricing;
 mod radar;
 mod render;
 mod rules;
 mod summary;
+mod traffic;
 
 pub use api_file::{API_FILE, Access, ApiFile, Endpoint, Share, Source, parse_api_file};
 pub use api_rules::{
@@ -30,6 +35,9 @@ pub use cost_file::{Cost, CostFile, Every, Plan, ReceivedBy, Revenue, Service, p
 pub use detectors::{
     Allow, Detection, Detector, Detectors, DetectorsFile, Exempt, Hit, Scan, SourceFile,
     ThreatHint, UNKNOWN_HOST, UnknownHost, check_drift, parse_detectors,
+};
+pub use estimate::{
+    Estimate, MetricUse, ServiceCost, ServiceTraffic, VendorCost, estimate, split, users,
 };
 pub use finding::{Code, Finding};
 pub use health::{
@@ -45,6 +53,10 @@ pub use money::{
     revenue_account, runway, split_shared_costs, totals,
 };
 pub use month::Month;
+pub use pricing::{
+    Metered, PRICING_DIR, PriceFile, PricePlan, SCALES_FILE, Scale, ScalesFile, parse_price_file,
+    parse_scales,
+};
 pub use radar::{Blip, Radar, parse_radar};
 pub use render::render_limits;
 pub use rules::{
@@ -53,4 +65,7 @@ pub use rules::{
 };
 pub use summary::{
     BudgetChange, ProjectChange, Snapshot, Summary, UsageChange, render_summary, summarize,
+};
+pub use traffic::{
+    AUTH0_MAU, DEFAULT_TRAFFIC_FILE, DefaultTrafficFile, Driver, Traffic, parse_default_traffic,
 };

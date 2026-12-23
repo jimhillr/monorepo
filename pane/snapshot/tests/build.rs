@@ -684,3 +684,35 @@ fn the_real_repo_health_file_parses() -> TestResult {
     }
     Ok(())
 }
+
+#[test]
+fn a_checkout_without_pricing_has_an_empty_scale_page() -> TestResult {
+    let repo_dir = FixtureRepo::new("scale_empty")?;
+    let s = repo::build(&repo_dir.0, "abc", "2026-11-26T12:00:00Z")?;
+    assert!(s.scale.levels.is_empty() && s.scale.products.is_empty());
+    Ok(())
+}
+
+#[test]
+fn the_real_repo_prices_every_live_and_preview_product() -> TestResult {
+    // The real repo's cost/pricing/ and products (cost decision 0004).
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let s = repo::build(&root, "abc1234", "2026-12-23T12:00:00Z")?;
+    let page = &s.scale;
+    let names: Vec<&str> = page.products.iter().map(|p| p.project.as_str()).collect();
+    for live in ["bear_down", "cookbook", "sparkhill"] {
+        assert!(names.contains(&live), "{live} in {names:?}");
+    }
+    assert!(page.not_yet.iter().any(|(p, _)| p == "cued"));
+    assert!(page.levels.len() >= 3);
+    for level in &page.levels {
+        let sum: u64 = level.services.iter().map(|x| x.cents).sum();
+        assert_eq!(sum, level.total_cents, "{}", level.scale);
+        assert!(
+            level.total_cents >= 500,
+            "Workers Paid is on at every level"
+        );
+    }
+    assert!(page.prices.iter().any(|p| p.vendor == "Cloudflare"));
+    Ok(())
+}

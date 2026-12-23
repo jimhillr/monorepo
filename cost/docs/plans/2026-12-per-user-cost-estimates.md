@@ -43,7 +43,7 @@ user keeps stored.
 [traffic]
 driver = "own"            # own: this product's MAU. suite: every product's
                           # MAU (shared plane). none: fixed only (dev plane).
-signed_in_share = 0.0     # share of users who sign in (Auth0 MAU)
+signed_in_percent = 0     # share of users who sign in, whole percent (Auth0 MAU)
 guess = true              # true until phase 5 measures it
 notes = "A fan opens the app about 6 times a game week, 4 game weeks a month."
 
@@ -78,7 +78,7 @@ starts as this guess (a typical app with a small API behind it):
 | KV reads | 40 | one flag or config read a request |
 | R2 bytes stored | 1 MB | a user's saved data and backups |
 | Analytics Engine points | 40 | one a request (telemetry) |
-| Signed-in share | 30% | apps that offer accounts |
+| Signed-in share (`signed_in_percent`) | 30% | apps that offer accounts |
 | PostHog events | 0 | apps are analytics-free unless their `cost.toml` says otherwise |
 
 From phase 5 the file is regenerated as the median of every measured
@@ -106,23 +106,29 @@ checked = "2026-12-12"
 [[plan]]
 name = "Workers Paid"
 blip = "Cloudflare Workers"
-usd_a_month = 5
+cents_a_month = 500
 
 [[plan.metered]]
 metric = "workers_requests"
 included = 10_000_000     # a month
-usd_per_million = 0.30
+price_micro_usd = 300000   # $0.30, in millionths of a dollar
+per = 1000000
 
 [[plan.metered]]
 metric = "workers_cpu_ms"
 included = 30_000_000
-usd_per_million = 0.02
+price_micro_usd = 20000
+per = 1000000
 ```
 
-The free plan's allowances are not repeated: they come from
-`limits.toml` (a `_per_day` limit is compared with a month's use / 30).
-Phase 1 re-checks every number against the vendor's page before it is
-committed.
+As built (2026-12-23, with pane decision 0004): prices are whole
+millionths of a dollar per `per` units, so the sums stay in integers, and
+each file lists the plan we are on with its allowances a month (the
+account is on Workers Paid, so its $5 counts at every scale). A metered
+line with no price is a hard limit (Auth0 Free's 25,000 monthly users):
+past it the estimate says "past free, no price" rather than guess.
+Every number but Analytics Engine's was re-checked against the vendor's page
+before it was committed (that one is a phase 1 to-do).
 
 ### The command
 

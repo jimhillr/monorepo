@@ -1,0 +1,17 @@
+# Auth0 prices (cost decision 0004, point 4). We are on the Free plan
+# (cost/budgets/auth0.toml: any charge is over budget). Its monthly active
+# users are a hard limit here: the paid plans are priced per seat band on a
+# sales page, so an estimate past 25,000 says "past free, no price" rather
+# than guess (the case for auth_sdk decision 0004's backup sign-in vendor).
+vendor = "Auth0"
+source = "https://auth0.com/pricing"
+checked = "2026-12-23"
+
+[[plan]]
+name = "Free"
+blip = "Auth0"
+cents_a_month = 0
+
+[[plan.metered]]
+metric = "auth0_mau"
+included = 25000

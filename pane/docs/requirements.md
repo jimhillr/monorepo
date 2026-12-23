@@ -174,3 +174,22 @@ later phases and have no evals until they are built.
   `/api/v1` route answers only `GET` and `HEAD`, changes nothing, and
   reads the forge at most once per workflow every five minutes
   ([pane decision 0003](decisions/0003-traffic-lights-and-read-only-api.md)).
+
+## PANE-016: Each product's users and cost at scale are shown
+
+- Priority: should
+- Why: Jim, 2026-12-23: "It has become increasingly important that pane
+  makes our cost strategy visible. We had some todos to evaluate costs for
+  every service at different user loads. We need a page in pane that shows
+  each product's user traffic, cost, and estimate cost at different user
+  levels."
+- Accept: the Scale page lists every product in `preview` or `live` with
+  its measured monthly users (or says they are not measured yet), what it
+  cost this month (its own plus its share of shared costs, the Money
+  page's numbers) and what it would cost a month at each level in
+  `cost/pricing/scales.toml`, from its traffic profile or the default one,
+  which it marks. Each level's products add up, to the cent, to the
+  level's total, and the page says what gives first at each level: a hard
+  limit passed (such as Auth0's free monthly users) or the metric closest
+  to what its plan includes
+  ([pane decision 0004](decisions/0004-scale-page.md), cost decision 0004).

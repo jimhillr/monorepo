@@ -1,0 +1,25 @@
+# Users at each scale (cost decision 0004, point 1): monthly active users
+# (MAU) per product. Now, 5x and 100x are the scales every plan's
+# "## Cost at scale" table uses; the others are extra levels pane's Scale
+# page shows between them. Jim chose the 1,000 baseline on 2026-12-12; change
+# it here, in one line.
+#
+# product_phases: the docs/project.toml phases that count as a product with
+# users. Other products (planned, building, on-hold) have none yet.
+product_phases = ["preview", "live"]
+
+[[scale]]
+name = "Now"
+mau_per_product = 1000
+
+[[scale]]
+name = "5x"
+mau_per_product = 5000
+
+[[scale]]
+name = "25x"
+mau_per_product = 25000
+
+[[scale]]
+name = "100x"
+mau_per_product = 100000

@@ -106,3 +106,12 @@ copyable prompt in pane (Jim, 2026-12-15,
 [standards decision 0045](../../standards/docs/decisions/0045-deterministic-project-reviews.md)).
 Phase 1 is the `chores review-facts` command; phase 2 waits for the
 job engine Worker; phase 3 needs phase 1.
+
+## Scale page
+
+One page shows each product's users, its cost this month and its
+estimated cost at more users (Jim, 2026-12-23,
+[decision 0004](../docs/decisions/0004-scale-page.md)). Phase 1, the page
+and cost decision 0004's estimate, is done; phase 2 measures users and
+traffic so the page stops guessing; phase 3 serves it to agents. The
+profiles themselves are cost's per-user estimates phase 3.

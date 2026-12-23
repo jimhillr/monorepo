@@ -703,3 +703,9 @@ td.usage input[type="range"] {
   width: 8rem;
   vertical-align: middle;
 }
+
+/* A wide table (the Scale page's levels) scrolls sideways on a phone
+   instead of running off the page. */
+.table-scroll {
+  overflow-x: auto;
+}

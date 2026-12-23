@@ -372,3 +372,26 @@ requirement = "PANE-015"
 stages = ["ci"]
 kind = "cargo"
 filter = "report_round_trips_as_json"
+
+# PANE-016: Each product's users and cost at scale are shown
+
+[[eval]]
+id = "scale-levels-add-up"
+requirement = "PANE-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_each_level_adds_up_and_heavier_products_cost_more"
+
+[[eval]]
+id = "scale-real-products"
+requirement = "PANE-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_real_repo_prices_every_live_and_preview_product"
+
+[[eval]]
+id = "scale-page"
+requirement = "PANE-016"
+stages = ["ci"]
+kind = "playwright"
+description = "The Scale page shows every counted product with this month's cost and an estimate at each user level, what gives first, and says users are not measured yet."

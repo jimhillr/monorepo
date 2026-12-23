@@ -11,6 +11,7 @@ pub mod backlog;
 pub mod health;
 pub mod priorities;
 pub mod resources;
+pub mod scale;
 pub mod signals;
 
 use serde::{Deserialize, Serialize};
@@ -77,6 +78,10 @@ pub struct Snapshot {
     /// the Priorities page.
     #[serde(default)]
     pub priorities: priorities::PrioritiesPage,
+    /// Every product's users and what it would cost at each user level
+    /// (cost decision 0004), for the Scale page.
+    #[serde(default)]
+    pub scale: scale::ScalePage,
 }
 
 impl Snapshot {
@@ -101,6 +106,7 @@ impl Snapshot {
             resources: resources::Resources::default(),
             repo_health: repo_health::RepoHealth::default(),
             priorities: priorities::PrioritiesPage::default(),
+            scale: scale::ScalePage::default(),
         }
     }
 

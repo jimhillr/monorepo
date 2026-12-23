@@ -17,6 +17,7 @@ mod priorities;
 mod repo_health;
 mod requirements;
 mod resources;
+mod scale;
 mod view;
 mod visits;
 
@@ -26,6 +27,7 @@ use backlog::{Backlog, BacklogStat};
 use money::Money;
 use priorities::PrioritiesView;
 use resources::{Resources, ResourcesStat};
+use scale::Scale;
 use view::{Bucket, WorkFilter};
 use visits::Visits;
 
@@ -123,6 +125,8 @@ mod route {
         Projects {},
         #[route("/money")]
         Money {},
+        #[route("/scale")]
+        Scale {},
         #[route("/resources")]
         Resources {},
         #[route("/projects/:..path")]
@@ -149,7 +153,7 @@ mod route {
 use route::Route;
 
 /// The nav entries, in order.
-fn nav() -> [(Route, &'static str); 14] {
+fn nav() -> [(Route, &'static str); 15] {
     [
         (Route::Today {}, "Today"),
         (Route::Backlog {}, "Backlog"),
@@ -159,6 +163,7 @@ fn nav() -> [(Route, &'static str); 14] {
         (Route::Health {}, "Health"),
         (Route::Projects {}, "Projects"),
         (Route::Money {}, "Money"),
+        (Route::Scale {}, "Scale"),
         (Route::Resources {}, "Resources"),
         (Route::Deliverables {}, "Deliverables"),
         (Route::Reviews {}, "Reviews"),

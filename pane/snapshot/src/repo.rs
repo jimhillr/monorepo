@@ -147,6 +147,7 @@ pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, Stri
     }
     snapshot.resources.sort();
     snapshot.costs = costs(root, &roots, taken_at)?;
+    snapshot.scale = crate::scale::page(root, &roots)?;
     snapshot.repo_health = repo_health(root)?;
     Ok(snapshot)
 }

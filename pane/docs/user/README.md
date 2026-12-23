@@ -88,6 +88,12 @@ file that declares it.
 - **Money** shows this month's revenue, cost and net for each project, the
   last 12 months as a chart, and each vendor's budget. Every number links to
   the line it comes from.
+- **Scale** shows each product in preview or live with its users a month
+  (not measured yet), what it cost this month and what it would cost a
+  month at 1,000, 5,000, 25,000 and 100,000 users, then what gives first at
+  each level and the traffic one user is assumed to make. A product marked
+  "default profile" hasn't declared its own traffic yet, so its estimate is
+  a typical app's.
 - **Deliverables** and **Reviews** list the live sites, downloads, review
   decks, plans, decisions and retros. A deck opens as slides in the page.
 

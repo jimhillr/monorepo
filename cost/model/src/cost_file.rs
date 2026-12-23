@@ -24,6 +24,10 @@ pub struct CostFile {
     pub cost: Vec<Cost>,
     #[serde(default)]
     pub revenue: Vec<Revenue>,
+    /// What one monthly active user costs each service a month (cost
+    /// decision 0004); `None` until the project declares it.
+    #[serde(default)]
+    pub traffic: Option<crate::traffic::Traffic>,
 }
 
 /// An outside service the project uses.

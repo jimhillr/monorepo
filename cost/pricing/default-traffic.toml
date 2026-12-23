@@ -1,0 +1,23 @@
+# The default traffic profile (cost decision 0004, point 3): what one
+# monthly active user of a typical product costs it a month. `cost` and
+# pane use it for a `preview` or `live` product whose docs/cost.toml has no
+# [traffic] table yet, and for a service a plan adds. A reasoned guess
+# until measured profiles replace it (cost/issues/per-user-estimates-phase-5-measured-profiles.md).
+# The reasoning for each number is in
+# cost/docs/plans/2026-12-per-user-cost-estimates.md ("The default profile").
+checked = "2026-12-23"
+
+[traffic]
+driver = "own"
+signed_in_percent = 30
+guess = true
+notes = "A typical app with a small API: 8 visits a month, 5 API calls a visit; pages are static and free."
+
+[traffic.per_user]
+workers_requests = 40
+workers_cpu_ms = 200
+d1_rows_read = 4000
+d1_rows_written = 20
+kv_reads = 40
+r2_storage_bytes = 1000000
+analytics_engine_points = 40

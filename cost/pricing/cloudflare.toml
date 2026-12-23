@@ -1,0 +1,81 @@
+# Cloudflare prices (cost decision 0004, point 4). The account is on
+# Workers Paid since 2026-12-15 (issues/human/turn-on-workers-paid.md), so
+# that plan's $5 a month counts at every scale. Every number is a month.
+# A metered line's price is `price_micro_usd` (millionths of a US dollar)
+# per `per` units; a line with no price is a hard limit.
+vendor = "Cloudflare"
+source = "https://developers.cloudflare.com/workers/platform/pricing/"
+checked = "2026-12-23"
+
+[[plan]]
+name = "Workers Paid"
+blip = "Cloudflare Workers"
+cents_a_month = 500
+# The plan fee is split between services by their Worker requests.
+fee_split_by = "workers_requests"
+
+[[plan.metered]]
+metric = "workers_requests"
+included = 10000000
+price_micro_usd = 300000 # $0.30
+per = 1000000
+
+[[plan.metered]]
+metric = "workers_cpu_ms"
+included = 30000000
+price_micro_usd = 20000 # $0.02
+per = 1000000
+
+# https://developers.cloudflare.com/d1/platform/pricing/
+[[plan.metered]]
+metric = "d1_rows_read"
+included = 25000000000
+price_micro_usd = 1000 # $0.001
+per = 1000000
+
+[[plan.metered]]
+metric = "d1_rows_written"
+included = 50000000
+price_micro_usd = 1000000 # $1.00
+per = 1000000
+
+[[plan.metered]]
+metric = "d1_storage_bytes"
+included = 5000000000
+price_micro_usd = 750000 # $0.75 a GB-month
+per = 1000000000
+
+# https://developers.cloudflare.com/kv/platform/pricing/
+[[plan.metered]]
+metric = "kv_reads"
+included = 10000000
+price_micro_usd = 500000 # $0.50
+per = 1000000
+
+[[plan.metered]]
+metric = "kv_writes"
+included = 1000000
+price_micro_usd = 5000000 # $5.00
+per = 1000000
+
+[[plan.metered]]
+metric = "kv_storage_bytes"
+included = 1000000000
+price_micro_usd = 500000 # $0.50 a GB-month
+per = 1000000000
+
+# https://developers.cloudflare.com/r2/pricing/ (also in standards/radar/limits.toml)
+[[plan.metered]]
+metric = "r2_storage_bytes"
+included = 10000000000
+price_micro_usd = 15000 # $0.015 a GB-month
+per = 1000000000
+
+# https://developers.cloudflare.com/analytics/analytics-engine/pricing/
+# Not re-checked on 2026-12-23 (the docs host was out of reach); the
+# others were, through search results quoting the vendor pages.
+[[plan.metered]]
+metric = "analytics_engine_points"
+included = 10000000
+price_micro_usd = 250000 # $0.25
+per = 1000000

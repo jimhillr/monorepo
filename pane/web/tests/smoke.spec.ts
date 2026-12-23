@@ -48,6 +48,7 @@ const NAV: [string, string, string][] = [
   ['Health', '/health', 'Health'],
   ['Projects', '/projects', 'Projects'],
   ['Money', '/money', 'Money'],
+  ['Scale', '/scale', 'Scale'],
   ['Resources', '/resources', 'Resources'],
   ['Deliverables', '/deliverables', 'Deliverables'],
   ['Reviews', '/reviews', 'Reviews'],
@@ -253,6 +254,20 @@ test('a project page shows its money from docs/cost.toml @req:PANE-010', async (
     /\/blob\/[0-9a-f]+\/pane\/docs\/cost\.toml$/,
   );
   await expect(page.getByTestId('project-money-month')).toContainText(/net −?\$[\d,]+\.\d{2}/);
+});
+
+test('the scale page shows each product cost now and at more users @smoke @req:PANE-016', async ({ page }) => {
+  await page.goto('/scale');
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scale');
+  const products = page.getByTestId('scale-products');
+  // A live product is always counted.
+  await expect(products.getByRole('link', { name: 'sparkhill', exact: true })).toBeVisible();
+  await expect(products.getByRole('columnheader', { name: /^Now \([\d,]+ users\)$/ })).toBeVisible();
+  await expect(products.getByRole('rowheader', { name: 'Total' })).toBeVisible();
+  await expect(products.locator('tfoot td').last()).toHaveText(/^\$[\d,]+\.\d{2}$/);
+  await expect(page.getByTestId('scale-measured-note')).toContainText('not measured yet');
+  await expect(page.getByTestId('scale-levels').locator('tbody tr').first()).toContainText('Now');
 });
 
 /**
