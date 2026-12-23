@@ -12,7 +12,8 @@ with the live app at <https://blue.eel.education>. SPRK-019 to SPRK-023
 cover the **Spark Hill website** (`website`, deployed by `cloudflare` to
 <https://sparkhill.jimhillr.com>), the public page for Spark Hill's reading
 tutoring. An agent drafted those on 2026-12-22 from the site, its README
-and its e2e tests.
+and its e2e tests. SPRK-024 is Blue Eel again: its questions for the experts.
+
 
 Drafted by an agent on 2026-11-27 from the web app's README, the "Blue Eel
 parity" epic in [issues/README.md](../issues/README.md), the parity PRs
@@ -341,3 +342,23 @@ load it since 2026-11-27; the gaps that turned up are in
   `X-Content-Type-Options: nosniff`, a Referrer-Policy, a
   Permissions-Policy that turns off camera, microphone, location, payment
   and USB, and `Cross-Origin-Opener-Policy: same-origin`.
+
+## SPRK-024: Blue Eel's experts can answer what Blue Eel asks them
+
+- Priority: should
+- Why: Jim, 2026-12-22, on holding the Bevy experiment: "We leave it
+  until we get real feedback from our experts." Several to-dos wait on
+  the experts (the feedback hints, the letter shapes, the default look),
+  and until now nothing told an expert what Blue Eel needed from them
+  (expert feedback phase 1, [issues/README.md](../issues/README.md#expert-feedback)).
+- Accept: the questions are written in the repo
+  (`docs/expert-questions.toml`), each tied to the to-do it unblocks, and
+  compiled into the API Worker, so the live app can't add one. Signed in,
+  an expert or the admin finds **Questions** first in the experts' left
+  bar: each open question opens what it is about (the Practice lab set up
+  with its choices, or Letters at its version) and takes an answer, a
+  choice it offers and at most 1,000 characters, which everyone on the
+  experts' pages sees with replies. Only the admin closes a question, with
+  an outcome in their own words, and reopens it; a closed one takes no
+  new answers. Nobody else reads or writes any of it, answers stay in Blue
+  Eel's own database, and every change is in the append-only history.

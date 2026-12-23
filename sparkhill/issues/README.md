@@ -92,9 +92,10 @@ changes the API Worker):
    join**, and the admin approves under **Experts**
    ([experts' guide](../docs/user/experts.md#asking-to-join)). Feedback
    starts once the first experts are approved.
-1. [Questions for the experts](blue-eel-expert-questions.md): questions
-   kept in the repo, answered in the app, each tied to the to-do it
-   unblocks.
+1. Questions for the experts: questions kept in the repo
+   ([`docs/expert-questions.toml`](../docs/expert-questions.toml)),
+   answered in the app under **Questions**, each tied to the to-do it
+   unblocks (SPRK-024; done 2026-12-22).
 2. [Notes on the practice](blue-eel-expert-note-on-practice.md): a note
    from any practice page opened from the Practice lab, with the modes
    attached.

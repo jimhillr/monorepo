@@ -67,6 +67,10 @@ impl Sqlite {
         .unwrap();
         db.execute_batch(include_str!("../../migrations/0014_blue_eel_retention.sql"))
             .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0016_blue_eel_expert_questions.sql"
+        ))
+        .unwrap();
         db.execute_batch(include_str!("../../migrations/0017_blue_eel_schools.sql"))
             .unwrap();
         Self { db, budget }

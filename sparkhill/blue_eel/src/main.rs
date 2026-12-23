@@ -54,7 +54,8 @@ use dioxus::document::eval;
 use dioxus::prelude::*;
 use experts::Experts;
 use experts::routes::{
-    ContactSheets, Feedback, Flags, Lettering, PracticeLab, SetupLinks, SharedLearners, Tracings,
+    ContactSheets, Feedback, Flags, Lettering, PracticeLab, Questions, SetupLinks, SharedLearners,
+    Tracings,
 };
 use pages::{
     capital::Capital, congratulations::Congratulations, data::Data, grown_ups::GrownUps,
@@ -111,6 +112,8 @@ mod routes {
         Flags {},
         /// An expert's views (sparkhill decision 0007 item 2,
         /// `experts/routes.rs`).
+        #[route("/questions")]
+        Questions {},
         #[route("/shared-learners")]
         SharedLearners {},
         #[route("/tracings")]
@@ -182,6 +185,7 @@ impl Route {
             self,
             Route::Experts {}
                 | Route::Flags {}
+                | Route::Questions {}
                 | Route::SharedLearners {}
                 | Route::Tracings {}
                 | Route::Feedback {}

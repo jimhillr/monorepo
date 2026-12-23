@@ -10,6 +10,7 @@ import { goToView, openLeftBar, openSettings, settingsPage } from './settings-pa
  */
 
 const EXPERT_VIEWS = [
+  'Questions',
   'Learners shared with me',
   'Tracings',
   'Feedback',
@@ -31,10 +32,10 @@ async function viewNames(page: Page): Promise<string[]> {
   return names;
 }
 
-test('an expert gets their own views and starts on the learners shared with them', async ({ page }) => {
+test('an expert gets their own views and starts on the questions Blue Eel asks them', async ({ page }) => {
   await page.goto('/');
   await signInAsExpert(page);
-  await expect(page).toHaveURL(/\/shared-learners$/);
+  await expect(page).toHaveURL(/\/questions$/);
   // The chip names them by the email Auth0 verified: the one sign-in reads no ID token.
   await expect(page.locator('.actor-name')).toHaveText('ana@example.com');
   expect(await viewNames(page)).toEqual([...EXPERT_VIEWS, 'Help', 'Privacy', 'Sign out']);
@@ -44,7 +45,7 @@ test('an expert gets their own views and starts on the learners shared with them
   await expect(page).toHaveURL(/\/contact-sheets$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Contact sheets' })).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(/\/shared-learners$/);
+  await expect(page).toHaveURL(/\/questions$/);
 });
 
 test('the admin gets Experts and Flags above every expert view', async ({ page }) => {

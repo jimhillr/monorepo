@@ -84,6 +84,10 @@ pub const SHARING: Head = Head {
     title: "Sharing · Blue Eel",
     description: "Share one learner's practice with one of Blue Eel's experts by email, and stop sharing at any time.",
 };
+pub const QUESTIONS: Head = Head {
+    title: "Questions · Blue Eel experts",
+    description: "For a Blue Eel expert: what Blue Eel asks its domain experts, each with the practice or letters to try, and the answers so far.",
+};
 pub const SHARED_LEARNERS: Head = Head {
     title: "Learners shared with me · Blue Eel",
     description: "For a Blue Eel expert: the practice and drawings that learners' guardians chose to share with you, by learner code.",

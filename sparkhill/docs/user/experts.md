@@ -18,9 +18,8 @@ and Blue Eel stays free, with no account.
    asks for your password every time, so a shared computer never signs
    you in by itself.
 3. You come back to the page you signed in from; from **Sign in** in the
-   left bar you land on **Learners shared with me** (the admin lands on
-   **Experts**). The header's chip names you under **Expert** (or
-   **Admin**), with the email you signed in with, and the left bar lists your views: **Learners shared with
+   left bar you land on **Questions** (the admin lands on **Experts**). The header's chip names you under **Expert** (or
+   **Admin**), with the email you signed in with, and the left bar lists your views: **Questions**, **Learners shared with
    me**, **Tracings**, **Feedback**, **Letters**, **Contact sheets**,
    **Setup links** and **Practice lab**; the admin also gets **Experts**
    above them. On a phone the left bar is behind the menu button at the
@@ -49,10 +48,10 @@ expert** on the welcome page. **Ask to join** opens:
    wrote. Each time you sign in, Blue Eel opens this page and says where
    your request stands. A request nobody answers ends after 30 days.
 3. If Jim approves it, your next sign-in opens **Welcome, expert** and
-   **The expert agreement**. Select **I agree** to open **Learners shared
-   with me**; no learner's practice reaches you before you agree, and
-   Blue Eel keeps the day you agreed. Experts appointed before this page
-   existed see the agreement once at their next sign-in too.
+   **The expert agreement**. Select **I agree** to open **Questions**; no
+   learner's practice reaches you before you agree, and Blue Eel keeps
+   the day you agreed. Experts appointed before this page existed see
+   the agreement once at their next sign-in too.
 4. If Jim declines it, the page says **Not this time** for 30 days. You
    can ask again on the same page, with more about your work.
 
@@ -106,6 +105,37 @@ on) or **Done in** the version that changed the letter.
 **Feedback**, in the left bar, lists every note on every letter. Pick a
 version, and **Open and taken up**, **Done** or **All**.
 
+## How to answer Blue Eel's questions
+
+Blue Eel asks its experts what it needs to know before it changes
+something: whether a kind of feedback helps a young learner, whether the
+letters are right, which look to keep. Open **Questions**, first in the
+left bar.
+
+1. Each open question says what Blue Eel is asking and the day it was
+   asked. Its button opens what it is about: **Try it in the Practice
+   lab** sets up the lab's choices for that question (the chips under
+   the question name them, such as **While drawing: on**), and **Open the
+   letters at** a version opens **Letters** at that version. The lab
+   shows the choices without saving them: select **Save and try it** to
+   practise with them on this device.
+2. Back on **Questions**, pick an answer if the question offers some,
+   write what you found in your own words (at most 1,000 characters;
+   optional when you picked an answer), and select **Send answer**.
+3. Everyone using the experts' pages sees every answer and reply with
+   the name you signed in with, straight away. **Reply** under any answer
+   to answer it. Never write about a learner: an answer is about Blue
+   Eel, in your own words.
+
+When Blue Eel has what it needs, the admin closes the question with a
+short outcome in their own words, such as what will change. Closed
+questions move under **Answered**, with their outcome and answers, and
+take no new answers; replies are still welcome. Answers stay in Blue
+Eel, like notes: they are never copied anywhere else.
+
+The questions themselves are written in Blue Eel's source, so each is
+reviewed before it reaches you.
+
 ## How to upload labeled tracings
 
 Your labeled tracings show how often each of Blue Eel's checks agrees
@@ -153,6 +183,12 @@ are asking for access, a note on every other page says how many.
 - **On a note**, you also get **Mark taken up**, **Mark done in** the
   newest version, and **Reopen**. Every change to a note is kept in a
   history that can't be edited.
+- **On a question**, you also get **Outcome, in your own words** and
+  **Close the question** while it is open, and **Reopen** once it is
+  closed. Write the outcome for the experts: what Blue Eel will do with
+  their answers. Closing and reopening are kept in the same history. A
+  new question is added in the repo (`sparkhill/docs/expert-questions.toml`),
+  never in the app.
 
 Today there is one level, **Domain expert**: reviews the letters and
 leaves feedback, and later sets Blue Eel's defaults.

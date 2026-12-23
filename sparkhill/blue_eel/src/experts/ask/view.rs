@@ -142,8 +142,8 @@ fn AskForm(email: Option<String>, sending: bool, on_ask: EventHandler<String>) -
 }
 
 /// An appointed expert who hasn't accepted the agreement: it comes before
-/// anything else (decision 0008 item 7). Accepting opens **Learners shared
-/// with me**.
+/// anything else (decision 0008 item 7). Accepting opens **Questions**,
+/// the expert's home.
 #[component]
 pub fn AgreementFirst(token: Token) -> Element {
     let mut error = use_signal(|| None::<String>);
@@ -163,7 +163,7 @@ pub fn AgreementFirst(token: Token) -> Element {
                 Ok(MyRequest::Approved { agreed: true }) => {
                     agreed(experts, session);
                     if let Some(nav) = nav {
-                        nav.push(crate::Route::SharedLearners {});
+                        nav.push(crate::Route::Questions {});
                     }
                 }
                 Ok(_) => error.set(Some(
@@ -223,7 +223,7 @@ pub fn AgreementView(error: Option<String>, sending: bool, on_agree: EventHandle
                 onclick: move |_| on_agree.call(()),
                 if sending { "Saving…" } else { "I agree" }
             }
-            p { class: "manage-note", "Then Learners shared with me opens." }
+            p { class: "manage-note", "Then Questions opens: what Blue Eel asks its experts." }
         }
     }
 }

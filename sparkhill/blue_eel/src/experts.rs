@@ -22,6 +22,7 @@ mod glyph;
 pub mod lab;
 pub(crate) mod learners;
 mod letters;
+mod questions;
 pub mod routes;
 pub(crate) mod setup;
 mod sheets;
@@ -54,6 +55,9 @@ pub struct ExpertState {
     /// The modes the Practice lab sends to Setup links, to start the link
     /// from (decision 0007 item 3).
     pub setup_seed: Signal<Option<Setup>>,
+    /// The modes a question asks to try, for the Practice lab to start
+    /// from (expert feedback phase 1).
+    pub lab_seed: Signal<Option<Setup>>,
 }
 
 impl ExpertState {
@@ -63,6 +67,7 @@ impl ExpertState {
             access: Signal::new(None),
             letters: Signal::new(Letters::of(LetterSet::LATEST)),
             setup_seed: Signal::new(None),
+            lab_seed: Signal::new(None),
         }
     }
 }

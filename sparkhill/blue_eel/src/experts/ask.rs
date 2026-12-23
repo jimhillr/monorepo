@@ -2,7 +2,7 @@
 //! join** says Blue Eel appoints its experts and takes a short note; the
 //! same page then shows **Waiting**, **Approved** or **Not this time** at
 //! each sign-in. Once appointed, the next sign-in shows the expert
-//! agreement before anything else, then **Learners shared with me**. The
+//! agreement before anything else, then **Questions**. The
 //! admin reads each note beside the request on **Experts**, the admin's
 //! home, which lists who is waiting first.
 //!

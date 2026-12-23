@@ -20,7 +20,7 @@ use crate::grants::wire as grants;
 use crate::guardians::wire as guardian;
 use crate::programs::wire as programs;
 use crate::sessions::wire as session;
-use crate::{asks, tracings};
+use crate::{asks, questions, tracings};
 
 /// The prefix the Worker runs for (`run_worker_first` in `wrangler.toml`).
 /// Every other path is a static asset that never reaches the Worker.
@@ -90,6 +90,10 @@ pub enum Route {
     /// `GET` or `POST` [`feedback::wire::PATH`]: the notes on the letters,
     /// for the admin and the experts (`tune`).
     Feedback,
+    /// `GET` or `POST` [`questions::wire::PATH`]: the questions Blue Eel
+    /// asks its experts and their answers (expert feedback phase 1), for
+    /// the admin and the experts (`tune`).
+    Questions,
     /// `GET` or `POST` [`tracings::wire::PATH`]: the experts' uploaded
     /// tracings (management app phase 5), for the admin and the experts
     /// (`tune`).
@@ -149,6 +153,7 @@ impl Route {
                 | Route::Access
                 | Route::AccessRequest
                 | Route::Feedback
+                | Route::Questions
                 | Route::Tracings
                 | Route::Guardian
                 | Route::Grants
@@ -166,6 +171,7 @@ impl Route {
                 | Route::Access
                 | Route::AccessRequest
                 | Route::Feedback
+                | Route::Questions
                 | Route::Tracings
                 | Route::Guardian
                 | Route::Grants
@@ -183,6 +189,7 @@ impl Route {
             Route::Access
                 | Route::AccessRequest
                 | Route::Feedback
+                | Route::Questions
                 | Route::Tracings
                 | Route::Guardian
                 | Route::Grants
@@ -209,6 +216,7 @@ pub fn route(method: &str, path: &str) -> Route {
         wire::PATH if read_or_write => Route::Access,
         wire::REQUEST_PATH if read_or_write => Route::AccessRequest,
         feedback::wire::PATH if read_or_write => Route::Feedback,
+        questions::wire::PATH if read_or_write => Route::Questions,
         tracings::wire::PATH if read_or_write => Route::Tracings,
         crate::flags::FLAGS_PATH if read_or_write => Route::Flags,
         auth_sdk_authz::flags::api::PATH if read => Route::CallerFlags,
@@ -216,6 +224,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | wire::PATH
         | wire::REQUEST_PATH
         | feedback::wire::PATH
+        | questions::wire::PATH
         | tracings::wire::PATH
         | session::SESSION_PATH
         | guardian::GUARDIAN_PATH
@@ -240,6 +249,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | wire::PATH
         | wire::REQUEST_PATH
         | feedback::wire::PATH
+        | questions::wire::PATH
         | tracings::wire::PATH
         | guardian::GUARDIAN_PATH
         | grants::GRANTS_PATH
@@ -293,7 +303,12 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Join => {
             return ApiResponse::error(404, "no such API route");
         }
-        Route::Me | Route::Access | Route::AccessRequest | Route::Feedback | Route::Tracings => {}
+        Route::Me
+        | Route::Access
+        | Route::AccessRequest
+        | Route::Feedback
+        | Route::Questions
+        | Route::Tracings => {}
     }
     let user = match user {
         Ok(user) => user,
@@ -318,6 +333,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
             asks::answer(&user, access, notes, call.method, call.body, call.now).await
         }
         Route::Feedback => notes_for(&user, access, notes, call).await,
+        Route::Questions => questions_for(&user, access, notes, call).await,
         Route::Tracings => tracings_for(&user, access, notes, call).await,
         Route::Health
         | Route::WrongMethod
@@ -353,6 +369,30 @@ async fn notes_for<S: AccessStore, D: FeedbackDb>(
         admin: appoint,
     };
     feedback::handle(notes, author, call.method, call.body, call.now).await
+}
+
+/// The questions route for an appointed `user`: a 403 for anyone else.
+async fn questions_for<S: AccessStore, D: FeedbackDb>(
+    user: &User,
+    access: &Access<S>,
+    db: Option<&D>,
+    call: Call<'_>,
+) -> ApiResponse {
+    let Permissions { tune, appoint } = permissions(access, &user.sub).await;
+    if !tune {
+        return ApiResponse::error(403, NOT_APPOINTED);
+    }
+    let Some(db) = db else {
+        return ApiResponse::error(
+            503,
+            "the questions could not be read; try again in a minute",
+        );
+    };
+    let author = Author {
+        sub: &user.sub,
+        admin: appoint,
+    };
+    questions::handle(db, author, call.method, call.body, call.now).await
 }
 
 /// The tracings route for an appointed `user`: a 403 for anyone else.
@@ -704,6 +744,54 @@ mod tests {
     }
 
     #[test]
+    fn experts_and_the_admin_answer_questions_and_nobody_else_does() {
+        assert_eq!(route("GET", "/api/questions"), Route::Questions);
+        assert_eq!(route("POST", "/api/questions"), Route::Questions);
+        assert_eq!(route("DELETE", "/api/questions"), Route::WrongMethod);
+        assert_eq!(route("OPTIONS", "/api/questions"), Route::Preflight);
+        let questions = Route::Questions;
+        assert!(questions.needs_user() && questions.uses_db() && questions.takes_body());
+        let access = with_expert();
+        let db = Sqlite::new();
+        let answer_ = r#"{"action":"answer","question":"default-look","choice":"Not sure","text":"Teal is calm","name":"Ana"}"#;
+        let post = call(Route::Questions, "POST", answer_);
+        let sent = run(answer(
+            post,
+            Ok(user("auth0|expert")),
+            Some(&access),
+            Some(&db),
+        ));
+        assert_eq!(sent.status, 200, "{}", sent.body);
+        assert!(sent.body.contains(r#""may_close":false"#));
+        let admin = run(answer(
+            get(Route::Questions),
+            Ok(user("auth0|owner")),
+            Some(&access),
+            Some(&db),
+        ));
+        assert!(admin.body.contains("Teal is calm") && admin.body.contains(r#""may_close":true"#));
+        for refused in [post, get(Route::Questions)] {
+            let stranger = run(answer(
+                refused,
+                Ok(user("auth0|parent")),
+                Some(&access),
+                Some(&db),
+            ));
+            assert_eq!(stranger.status, 403);
+            assert!(!stranger.body.contains("Teal is calm"));
+        }
+        let expired = run(answer(
+            get(Route::Questions),
+            Err(Rejection::Expired),
+            Some(&access),
+            Some(&db),
+        ));
+        assert_eq!(expired.status, 401);
+        let no_db = ask(get(Route::Questions), "auth0|expert", Some(&access));
+        assert_eq!(no_db.status, 503);
+    }
+
+    #[test]
     fn experts_and_the_admin_upload_tracings_and_nobody_else_does() {
         assert_eq!(route("GET", "/api/tracings"), Route::Tracings);
         assert_eq!(route("POST", "/api/tracings"), Route::Tracings);
@@ -764,6 +852,7 @@ mod tests {
             "/api/access",
             "/api/access/request",
             "/api/feedback",
+            "/api/questions",
             "/api/tracings",
             "/api/grants",
             "/api/learner/session",

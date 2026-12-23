@@ -9,7 +9,7 @@
 //! Letters page (a letter's notes, and counts on the grid) and the
 //! Feedback page (every note, filtered).
 
-mod client;
+pub(crate) mod client;
 pub(crate) mod date;
 mod view;
 pub mod wire;
@@ -95,7 +95,12 @@ pub fn use_notes(token: String, name: String) -> Notes {
         let (mut page, token) = (loader.page, loader.token.clone());
         async move {
             page.set(Some(
-                client::call(&crate::experts::api_url(wire::PATH), &token, None).await,
+                client::call(
+                    &crate::experts::api_url(wire::PATH),
+                    &token,
+                    None::<&Action>,
+                )
+                .await,
             ));
         }
     });

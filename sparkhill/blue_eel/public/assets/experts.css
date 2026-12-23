@@ -528,6 +528,44 @@
   width: 100%;
 }
 
+/* The Questions page (expert feedback phase 1): each question a card like
+   a note, its answers indented under it. */
+.question-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.question {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  margin-bottom: var(--ds-space-4);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface);
+}
+
+.question-words {
+  margin: 0 0 var(--ds-space-1);
+  font-size: var(--ds-text-lg);
+  line-height: 1.4;
+}
+
+.question-open {
+  margin: var(--ds-space-2) 0 var(--ds-space-3);
+}
+
+.question-outcome {
+  margin: var(--ds-space-3) 0;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-left: 4px solid var(--ds-color-accent);
+}
+
+.question-close {
+  margin-top: var(--ds-space-3);
+  padding-top: var(--ds-space-3);
+  border-top: var(--ds-border-width) solid var(--ds-color-border);
+}
+
 /* The Learners page (sparkhill decision 0006 item 5). */
 .learners-quiet {
   color: var(--ds-color-text-muted);

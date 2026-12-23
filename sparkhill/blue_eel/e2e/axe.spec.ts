@@ -89,6 +89,7 @@ test('no serious accessibility problem on the signed-out guardian views @req:SPR
 
 /** The expert's views in the left bar, each with the h1 it opens on. */
 const EXPERT_VIEWS: [RegExp, string][] = [
+  [/^Questions/, 'Questions'],
   [/^Learners shared with me/, 'Learners shared with me'],
   [/^Tracings/, 'Tracings'],
   [/^Feedback/, 'Feedback'],

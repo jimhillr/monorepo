@@ -35,6 +35,15 @@ pub fn read_choice(mode: &ModeDeclaration, saved: &str) -> &'static str {
     modes::chosen(mode, saved)
 }
 
+/// `loaded` with every choice `asked` holds in place of its own.
+#[must_use]
+pub fn seeded(loaded: Setup, asked: &Setup) -> Setup {
+    asked
+        .choices
+        .iter()
+        .fold(loaded, |setup, (mode, choice)| setup.with(mode.key, choice))
+}
+
 /// The lab's lettering version, for any feedback about the letter shapes.
 #[must_use]
 pub fn lettering_version(setup: &Setup) -> String {
@@ -74,6 +83,16 @@ pub fn LabPage() -> Element {
                 .await
                 .unwrap_or_default();
             loaded = loaded.with(mode.key, read_choice(mode, &kept));
+        }
+        // A question's Open button: its modes on top, not saved until the
+        // expert saves them.
+        if let Some(mut seed) = experts.map(|s| s.lab_seed)
+            && let Some(asked) = seed.take()
+        {
+            loaded = seeded(loaded, &asked);
+            saved_words.set(Some(
+                "Set up for the question. Save and try it to practise with it.",
+            ));
         }
         student.set(chosen.student.trim().to_string());
         learner.set(who);

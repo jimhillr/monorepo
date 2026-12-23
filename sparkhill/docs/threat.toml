@@ -122,6 +122,12 @@ access = "auth0"
 data = "personal"
 notes = "The experts' notes on the letters (src/feedback.rs): the admin and appointed experts only (tune), everyone else gets a 403 before anything is read. Lists every note and reply with its author's display name, never an account ID; POST adds a note or reply, or (the admin only, appoint) moves a note. Each write is checked (version key, one letter, known tags, at most 2,000 characters), goes through product_db (no raw SQL, the daily row budget) and is logged in an append-only history with the author's Auth0 subject."
 [[surface.endpoint]]
+path = "/api/questions"
+methods = ["GET", "POST", "OPTIONS"]
+access = "auth0"
+data = "personal"
+notes = "Questions for the experts (src/questions.rs, expert feedback phase 1): the admin and appointed experts only (tune), everyone else gets a 403 before anything is read. The questions are compiled in from docs/expert-questions.toml, so the live app can't add or change one. GET lists every question with its answers, replies and outcome, each with its author's display name, never an account ID, and never the to-do a question unblocks; POST answers an open question (one of its choices, at most 1,000 characters), replies, or (the admin only, appoint) closes a question with an outcome or reopens it. Each write goes through product_db (no raw SQL, the daily row budget) and is logged in the feedback's append-only history with the author's Auth0 subject."
+[[surface.endpoint]]
 path = "/api/tracings"
 methods = ["GET", "POST"]
 access = "auth0"
@@ -386,6 +392,14 @@ id = "SPK-T25"
 stride = "information-disclosure"
 what = "Rights phase 4's crons and guardian emails (sparkhill decision 0006 item 8) leak or keep too much: an email about a learner reaches someone who isn't their guardian, or names more than the guardian needs; a mail flood or a bug spends Cloudflare Email Service past its included volume or hurts jimhillr.com's sending reputation; or the daily sweep deletes something that should stay (a live share, a guardian who still signs in, history younger than three years) or never deletes what should go."
 mitigation = "Emails go only to the guardians of the learner, read from blue_eel_guardians when the change is made, to the email their own Auth0 sign-in verified (never one from a request body), and never to the adult who made the change; they name only the learner's nickname, the expert's or educator's email and a date, never practice. The outbox row is written in the change's own batch, deleted once sent, after 7 days unsent, and with the learner or the account. At most 20 a run and 60 a day (EML-107); the send_email binding allows only blue-eel@jimhillr.com; GUARDIAN_MAIL off stops sending. The sweep deletes only rows whose end date has passed, in bounded batches inside the daily row budget, history only past three years and a day (the table's trigger refuses younger), and an account only when its sign-in is 24 months old, through the same rows as a guardian's own delete, writing account_deleted for the restore replay. Tests: blue_eel_manage_worker/src/retention/tests.rs."
+surface = "api"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T27"
+stride = "information-disclosure"
+what = "The experts' questions (expert feedback phase 1) leak or mislead: someone who isn't an appointed expert or the admin reads or writes answers, an expert closes a question or rewrites its outcome, a question is added or changed in the live app to ask an expert something Blue Eel never reviewed, or an answer carries something about a learner."
+mitigation = "/api/questions checks tune on every call (403 before anything is read) and appoint before a close or reopen. Questions exist only in docs/expert-questions.toml, compiled into the Worker and checked by tests (known modes and choices, lettering versions, to-do files), so a new question is a reviewed change; an answer must name a question the file has and a choice it offers. The page says never to write about a learner beside every answer box, answers are the expert's own words sent with Send answer, and nothing on the page reads learner data. Answers stay in Blue Eel's own D1 database; no route copies them out. Tests: blue_eel_manage_worker/src/questions/tests.rs, blue_eel_manage_worker/src/api.rs, blue_eel/src/experts/questions/tests.rs, e2e/questions.spec.ts."
 surface = "api"
 covers = ["cloudflare-d1"]
 

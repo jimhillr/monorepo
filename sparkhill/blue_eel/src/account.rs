@@ -224,10 +224,7 @@ pub(crate) mod tests {
 
     #[test]
     fn each_role_lands_on_its_home() {
-        assert_eq!(
-            holding(&[Role::Expert]).home(None),
-            Route::SharedLearners {}
-        );
+        assert_eq!(holding(&[Role::Expert]).home(None), Route::Questions {});
         assert_eq!(holding(&[Role::Guardian]).home(None), Route::MyLearners {});
         let mut picked = holding(&[]);
         picked.starting.push(Role::Guardian);

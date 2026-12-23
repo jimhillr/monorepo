@@ -1,0 +1,48 @@
+# What Blue Eel asks its domain experts (expert feedback phase 1,
+# ../issues/README.md#expert-feedback). The API Worker compiles this file
+# in (blue_eel_manage_worker/src/questions/bank.rs), so a new question is a
+# reviewed change and nobody types questions into the live app. Experts
+# answer under Questions, first in their left bar; the admin closes a
+# question with a short outcome.
+#
+# Each [[question]]:
+# - id: kebab-case, never reused (answers are kept by it).
+# - asked: the day it was added, YYYY-MM-DD.
+# - about: "practice" (opens the Practice lab with `lab`), "letters" (opens
+#   Letters at `version`) or "look" (opens the Practice lab with `lab`).
+# - words: the question, as the expert reads it.
+# - choices: optional, at most 5 short answers to pick from.
+# - lab: for "practice" and "look", the Practice lab choices to try it
+#   with, mode key = choice (sparkhill_tracing::modes::DECLARED).
+# - version: for "letters", the lettering version to open (`v2`).
+# - todo: the to-do the answers unblock, from the repo root. Never shown
+#   in the app; the tests check the file is there.
+#
+# Never ask about a learner: answers are the experts' own words only.
+
+[[question]]
+id = "live-feedback-and-hints"
+asked = "2026-12-22"
+about = "practice"
+words = "Try the new check with marking while drawing on, and miss a letter on purpose. Do the words after Done say clearly what to fix, and does the marking while drawing help a young learner or distract them?"
+choices = ["Helps", "Distracts", "Not sure"]
+lab = { "tracing-check" = "curves", "live-feedback" = "on" }
+todo = "sparkhill/issues/tracing-feedback-says-what-to-fix.md"
+
+[[question]]
+id = "letters-newest-version"
+asked = "2026-12-22"
+about = "letters"
+words = "Look over all 52 letters at the newest lettering version and leave a note on each letter whose shape, stroke order, direction or start point is wrong. Tell us here how far you got and anything that applies to many letters."
+choices = ["I went through them all", "I'm partway through"]
+version = "v2"
+todo = "sparkhill/issues/letter-shapes-expert-review.md"
+
+[[question]]
+id = "default-look"
+asked = "2026-12-22"
+about = "look"
+words = "Should Blue Eel look like this for everyone? Try the design system look on a few practice pages and say which look you'd keep for young learners, and why."
+choices = ["The design system look", "The look learners have today", "Not sure"]
+lab = { "look" = "design-system" }
+todo = "sparkhill/issues/blue-eel-design-system-default.md"

@@ -205,7 +205,9 @@ through the guardian sign-in, so it is off while `ON` is.
 `src/experts.rs` and `src/experts/` are the experts' and the admin's
 pages (standards decision 0044, `auth_sdk` decision 0006, sparkhill
 decision 0007 item 2), each a left-bar view at its own address
-(`src/experts/routes.rs`): Learners shared with me (`/shared-learners`),
+(`src/experts/routes.rs`): Questions (`/questions`, `src/experts/questions.rs`,
+what Blue Eel asks its experts, from `../docs/expert-questions.toml`),
+Learners shared with me (`/shared-learners`),
 Tracings, Feedback, Letters (`/lettering`), Contact sheets, Setup links,
 the Practice lab (`/practice-lab`, `src/experts/lab.rs`, the experts'
 modes that Practice settings used to show everyone) and, for the admin,

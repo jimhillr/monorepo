@@ -62,7 +62,7 @@ requirement = "SPRK-015"
 stages = ["ci"]
 kind = "playwright"
 grep = "@eval:expert-journey"
-description = "Decision 0008 items 7 and 12, against the real API Worker: a reading specialist makes an account from the landing page, picks expert and asks to join with a note (Waiting); the admin reads the note beside the request on their home and approves it; the expert's next sign-in shows the expert agreement first, then Learners shared with me."
+description = "Decision 0008 items 7 and 12, against the real API Worker: a reading specialist makes an account from the landing page, picks expert and asks to join with a note (Waiting); the admin reads the note beside the request on their home and approves it; the expert's next sign-in shows the expert agreement first, then Questions."
 
 [[eval]]
 id = "admin-journey"
@@ -1241,3 +1241,46 @@ deploy = "cloudflare"
 path = "/en-US/"
 header = "cross-origin-opener-policy: same-origin"
 body_contains = "Everyone deserves to read"
+
+# SPRK-024: Blue Eel's experts can answer what Blue Eel asks them
+# (blue_eel/src/experts/questions.rs and blue_eel_manage_worker/src/questions.rs).
+
+[[eval]]
+id = "questions-file-keeps-its-rules"
+requirement = "SPRK-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_questions_file_keeps_its_rules"
+description = "Every question in docs/expert-questions.toml has a kebab-case id, a day, words, at most 5 choices, lab choices Blue Eel declares or a lettering version it has, and a to-do file that is in the repo."
+
+[[eval]]
+id = "questions-only-experts-and-the-admin"
+requirement = "SPRK-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "experts_and_the_admin_answer_questions_and_nobody_else_does"
+description = "/api/questions answers an expert and the admin, refuses anyone else with 403 and an expired sign-in with 401, and never shows them an answer."
+
+[[eval]]
+id = "questions-only-the-admin-closes"
+requirement = "SPRK-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_the_admin_closes_and_reopens_and_a_closed_question_takes_no_answers"
+description = "Only the admin closes a question with an outcome and reopens it; a closed question refuses new answers with 409, and each change is in the append-only history."
+
+[[eval]]
+id = "questions-page-lists-open-then-answered"
+requirement = "SPRK-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_expert_sees_open_questions_then_answered_ones"
+description = "The Questions page lists the open questions, each with what it opens, its answers and an answer form, then the answered ones with their outcomes."
+
+[[eval]]
+id = "questions-expert-answers"
+requirement = "SPRK-024"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:questions-expert-answers"
+description = "Against the real API Worker: an expert lands on Questions, opens a practice question in the Practice lab set up for it, comes back, picks an answer and sends it with a note; the admin sees it, closes the question with an outcome, and the expert sees it under Answered with no answer form."

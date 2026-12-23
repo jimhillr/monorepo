@@ -48,6 +48,8 @@ export async function mockExpert(page: Page, { admin = false } = {}): Promise<vo
         ? { sub, email: 'ana@example.com', roles: [admin ? 'admin' : 'expert'], waiting: admin ? { expert_requests: 0 } : {} }
         : path === '/api/flags'
           ? FLAGS_PAGE
+        : path === '/api/questions'
+          ? { questions: [], may_close: admin }
           : {};
     await route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   });

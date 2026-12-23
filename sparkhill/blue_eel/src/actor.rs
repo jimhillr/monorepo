@@ -274,6 +274,8 @@ pub enum View {
     /// An educator's home (decision 0008 item 6).
     MyClass,
     /// The expert's views (decision 0007 item 2).
+    /// What Blue Eel asks its experts (expert feedback phase 1), first.
+    Questions,
     SharedLearners,
     Tracings,
     Feedback,
@@ -285,7 +287,8 @@ pub enum View {
 
 impl View {
     /// An expert's views, in the left bar's order (decision 0007 item 2).
-    pub const EXPERT: [View; 7] = [
+    pub const EXPERT: [View; 8] = [
+        View::Questions,
         View::SharedLearners,
         View::Tracings,
         View::Feedback,
@@ -297,7 +300,7 @@ impl View {
 
     /// Every view, for the tests that check each has words and a route.
     #[cfg(test)]
-    pub const ALL: [View; 21] = [
+    pub const ALL: [View; 22] = [
         View::Letter,
         View::Word,
         View::Capital,
@@ -312,6 +315,7 @@ impl View {
         View::Sharing,
         View::Data,
         View::MyClass,
+        View::Questions,
         View::SharedLearners,
         View::Tracings,
         View::Feedback,
@@ -338,6 +342,7 @@ impl View {
             View::Sharing => Route::Sharing {},
             View::Data => Route::Data {},
             View::MyClass => Route::MyClass {},
+            View::Questions => Route::Questions {},
             View::SharedLearners => Route::SharedLearners {},
             View::Tracings => Route::Tracings {},
             View::Feedback => Route::Feedback {},
@@ -366,6 +371,7 @@ impl View {
             View::Sharing => "Sharing",
             View::Data => "Data",
             View::MyClass => "My class",
+            View::Questions => "Questions",
             View::SharedLearners => "Learners shared with me",
             View::Tracings => "Tracings",
             View::Feedback => "Feedback",
@@ -394,6 +400,7 @@ impl View {
             View::Sharing => "Share a learner's practice with an expert",
             View::Data => "See, save, correct, pause or delete what is kept",
             View::MyClass => "Programs to practice, and families who share",
+            View::Questions => "What Blue Eel asks its experts",
             View::SharedLearners => "Practice that learners' guardians shared with you",
             View::Tracings => "Upload tracings for the check's scorecard",
             View::Feedback => "Every note on every letter",
@@ -561,6 +568,7 @@ mod tests {
         assert_eq!(
             View::EXPERT.map(View::name),
             [
+                "Questions",
                 "Learners shared with me",
                 "Tracings",
                 "Feedback",
@@ -575,7 +583,7 @@ mod tests {
         assert!(!views(&expert).contains(&View::Settings));
         assert!(!views(&expert).contains(&View::Experts));
         assert!(!views(&expert).contains(&View::Flags));
-        assert_eq!(expert.first_route(), Route::SharedLearners {});
+        assert_eq!(expert.first_route(), Route::Questions {});
         assert_eq!(Actor::Guest.first_route(), Route::Letter {});
     }
 
