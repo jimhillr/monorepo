@@ -73,7 +73,7 @@ why = "Bear Down data refresh and live scores."
 hosts = ["api.balldontlie.io"]
 
 [sets.containers]
-why = "Container images: the base images a Dockerfile pulls (by digest, standards/docs/containers.md) in the release step, and Cloudflare's registry the deploy pushes to (Bear Down's odds Container, mise-projects.yml)."
+why = "Container images: the shared CI image (forge/ci/image), the base images a Dockerfile pulls (by digest, standards/docs/containers.md) in the release step, and Cloudflare's registry the deploy pushes to (Bear Down's odds Container, mise-projects.yml)."
 hosts = [
   # The BuildKit Dockerfile frontend (`# syntax=docker/dockerfile:1`)
   "registry-1.docker.io",
@@ -85,6 +85,10 @@ hosts = [
   "storage.googleapis.com",
   # Cloudflare's container registry (wrangler containers push)
   "registry.cloudflare.com",
+  # GitHub's container registry: the shared CI image (tools-ci-image.yml,
+  # forge/ci/image), pushed on main and pulled by jobs that run in it
+  "ghcr.io",
+  "pkg-containers.githubusercontent.com",
 ]
 
 [sets.lfs]

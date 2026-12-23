@@ -99,6 +99,16 @@ image = "https://github.com/jimhillr/monorepo/actions/workflows/tools-clis.yml/b
 link = "https://github.com/jimhillr/monorepo/actions/workflows/tools-clis.yml"
 
 [[domain.row]]
+area = "Tools CI image"
+runs = "Push to `main` that changes `forge/ci/image/`"
+checks = "Builds the shared `jimhillr-ci` image once per version, checks its tools answer, and publishes it to GitHub's container registry with an SBOM, provenance and an attestation ([forge/ci/image](forge/ci/image/README.md))"
+red = "the new image didn't build or publish, so jobs keep the digest they pin (still correct, missing the change)"
+[[domain.row.badge]]
+alt = "Tools CI image"
+image = "https://github.com/jimhillr/monorepo/actions/workflows/tools-ci-image.yml/badge.svg"
+link = "https://github.com/jimhillr/monorepo/actions/workflows/tools-ci-image.yml"
+
+[[domain.row]]
 area = "Bear Down game day"
 runs = "Hourly while NFL games finish (Sunday, and Thursday, Saturday and Monday nights, September to February)"
 checks = "A quick check, then CI and deploy of bear_down from `main` only when a game the live guide lists has gone final, so a final score reaches the rooting guide within about an hour ([bear_down decision 0015](bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md))"

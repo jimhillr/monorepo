@@ -548,6 +548,19 @@ updates:
       - "dependencies"
       - "rust"
 
+  # The shared CI image's Ubuntu base digest (IMG-002, forge/ci/image).
+  - package-ecosystem: "docker"
+    directory: "/forge/ci/image"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    labels:
+      - "dependencies"
+      - "docker"
+
   - package-ecosystem: "cargo"
     directory: "/forge/commit"
     schedule:
