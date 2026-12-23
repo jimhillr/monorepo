@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-23T17:22:00.040706076Z",
+  "generated_at": "2026-12-23T17:27:57.630340804Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 10.2,
-    "musts_percent": 26.0,
+    "percent": 10.1,
+    "musts_percent": 25.7,
     "judged_percent": 11.1,
     "warn_below": 80.0,
     "warning": true
@@ -895,10 +895,10 @@
     },
     {
       "project": "feedback",
-      "musts": 5,
+      "musts": 6,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 11,
+        "requirements": 12,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
@@ -999,6 +999,15 @@
         {
           "requirement": "FDBK-011",
           "title": "One product can never read or fill another's data",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "FDBK-012",
+          "title": "An agent sees only agent-safe fields",
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
@@ -1852,9 +1861,9 @@
       "musts": 12,
       "musts_in_production": 12,
       "coverage": {
-        "requirements": 23,
+        "requirements": 24,
         "met": 14,
-        "percent": 60.9,
+        "percent": 58.3,
         "musts_met": 8,
         "musts_percent": 66.7,
         "warning": true
@@ -2019,6 +2028,15 @@
         {
           "requirement": "SPRK-024",
           "title": "Blue Eel's experts can answer what Blue Eel asks them",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-025",
+          "title": "An expert can leave a note on what they just practised",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
