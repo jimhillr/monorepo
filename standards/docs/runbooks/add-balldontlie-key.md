@@ -2,10 +2,9 @@
 
 - **Kind:** one-time, then on demand (rotate when the key may have leaked,
   or when the live Worker is replaced)
-- **Status:** done 2026-12-13 for the first Worker; Jim made a new key
-  named `jhr-sv-p1-q190wfq5` on 2026-12-22 for the Worker on
-  `api.bear-down.jimhillr.com`, which replaced it, and revoked the old key
-  ([human task](../../../issues/human/move-balldontlie-key-to-api-host.md))
+- **Status:** done 2026-12-22 for the Worker on `api.bear-down.jimhillr.com`:
+  Jim made a new key named `jhr-sv-p1-q190wfq5` for it (HUM-30QV) and
+  deleted and revoked the first Worker's key
 - **Time:** about 5 minutes
 - **Cost:** $0. BALLDONTLIE's free plan (signed off by Jim on 2026-12-12,
   [bear_down decision 0015](../../../bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md)).
