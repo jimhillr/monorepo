@@ -13,7 +13,8 @@ definition blue_eel {
 }
 
 // A school (decision 0006 item 10): its educators agreed its terms
-// (`blue_eel_school_educators`).
+// (`blue_eel_school_educators`): the one who added it and any teacher who
+// joined with a code from one of them (schools/educators.rs).
 definition school {
   relation educator: user
   permission create_learner = educator

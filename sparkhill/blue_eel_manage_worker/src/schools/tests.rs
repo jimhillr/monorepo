@@ -10,12 +10,12 @@ use crate::guardians::wire::{GuardianPage, Invitation, InvitationKind};
 use crate::guardians::{self};
 use crate::programs::wire::{ProgramsAction, ProgramsPage, Via};
 
-const TEA: &str = "auth0|tea";
-const OTHER: &str = "auth0|other-teacher";
-const PAT: &str = "auth0|pat";
+pub(super) const TEA: &str = "auth0|tea";
+pub(super) const OTHER: &str = "auth0|other-teacher";
+pub(super) const PAT: &str = "auth0|pat";
 const DAY: u64 = 86_400;
 
-fn guardian_post(db: &Sqlite, sub: &str, body: &str, seed: u8) -> (u16, String) {
+pub(super) fn guardian_post(db: &Sqlite, sub: &str, body: &str, seed: u8) -> (u16, String) {
     let random = [seed; 32];
     let answer = run(guardians::handle(
         db,
@@ -33,7 +33,7 @@ fn guardian_post(db: &Sqlite, sub: &str, body: &str, seed: u8) -> (u16, String) 
     (answer.status, answer.body)
 }
 
-fn confirm(db: &Sqlite, sub: &str, role: &str) {
+pub(super) fn confirm(db: &Sqlite, sub: &str, role: &str) {
     let body = format!(
         r#"{{"action":"confirm_adult","role":"{role}","birth_year":1980,"notice":{}}}"#,
         LearnerNotice::committed().unwrap().version
@@ -41,7 +41,7 @@ fn confirm(db: &Sqlite, sub: &str, role: &str) {
     assert_eq!(guardian_post(db, sub, &body, 1).0, 200);
 }
 
-fn send(
+pub(super) fn send(
     db: &Sqlite,
     sub: &str,
     action: Option<&SchoolsAction>,
@@ -64,19 +64,19 @@ fn send(
     (answer.status, answer.body)
 }
 
-fn post(db: &Sqlite, sub: &str, action: &SchoolsAction, seed: u8) -> SchoolsPage {
+pub(super) fn post(db: &Sqlite, sub: &str, action: &SchoolsAction, seed: u8) -> SchoolsPage {
     let (status, body) = send(db, sub, Some(action), NOW, seed);
     assert_eq!(status, 200, "{body}");
     serde_json::from_str(&body).unwrap()
 }
 
-fn version() -> u32 {
+pub(super) fn version() -> u32 {
     super::Notice::committed().unwrap().version
 }
 
 /// Tea, a teacher, with a school, a class ending 2027-06-15 and Robin in
 /// it: the school's, class's and Robin's IDs.
-fn a_class(db: &Sqlite) -> (String, String, String) {
+pub(super) fn a_class(db: &Sqlite) -> (String, String, String) {
     confirm(db, TEA, "educator");
     let page = post(
         db,
@@ -113,7 +113,7 @@ fn a_class(db: &Sqlite) -> (String, String, String) {
     (school, class, robin)
 }
 
-fn claim_code(db: &Sqlite, robin: &str) -> ClaimCode {
+pub(super) fn claim_code(db: &Sqlite, robin: &str) -> ClaimCode {
     post(
         db,
         TEA,
@@ -127,7 +127,7 @@ fn claim_code(db: &Sqlite, robin: &str) -> ClaimCode {
 }
 
 /// Pat, a guardian, claims Robin with `code`.
-fn claim(db: &Sqlite, code: &str) -> GuardianPage {
+pub(super) fn claim(db: &Sqlite, code: &str) -> GuardianPage {
     confirm(db, PAT, "guardian");
     let (status, body) = guardian_post(
         db,
@@ -548,6 +548,8 @@ fn the_schools_wire_file_is_what_the_worker_reads_and_writes() {
         page: SchoolsPage,
     }
     let wire: Wire = serde_json::from_str(include_str!("../../tests/schools-wire.json")).unwrap();
-    assert_eq!(wire.actions.len(), 7);
+    assert_eq!(wire.actions.len(), 10);
+    assert_eq!(wire.page.schools[0].educators, 2);
+    assert!(wire.page.invite.is_some());
     assert_eq!(wire.page.schools[0].classes[0].learners.len(), 2);
 }

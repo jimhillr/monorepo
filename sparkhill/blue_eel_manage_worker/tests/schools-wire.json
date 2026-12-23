@@ -6,7 +6,10 @@
     {"action": "add_learner", "class": "c1a5", "nickname": "Robin", "avatar": "otter"},
     {"action": "claim_code", "learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"},
     {"action": "remove_learner", "learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"},
-    {"action": "end_school", "school": "5c1f"}
+    {"action": "end_school", "school": "5c1f"},
+    {"action": "invite_educator", "school": "5c1f"},
+    {"action": "join_school", "code": "FGHJK23456", "notice": 1},
+    {"action": "leave_school", "school": "5c1f"}
   ],
   "page": {
     "notice": 1,
@@ -23,6 +26,7 @@
         "id": "5c1f",
         "name": "Hill School",
         "terms": 1,
+        "educators": 2,
         "classes": [
           {
             "id": "c1a5",
@@ -37,6 +41,7 @@
         ]
       }
     ],
-    "code": {"learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "code": "ABCDE23456", "expires_at": 1798243200}
+    "code": {"learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "code": "ABCDE23456", "expires_at": 1798243200},
+    "invite": {"school": "5c1f", "code": "FGHJK23456", "expires_at": 1798243200}
   }
 }

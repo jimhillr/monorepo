@@ -30,9 +30,12 @@
 //! history row whose detail is an ID, never a name.
 
 pub mod check;
+pub mod educators;
 pub mod tables;
 pub mod wire;
 
+#[cfg(test)]
+mod educator_tests;
 #[cfg(test)]
 mod tests;
 
@@ -48,8 +51,8 @@ use crate::guardians::{
 };
 use tables::{CLASSES, SCHOOL_EDUCATORS, SCHOOL_LEARNERS, SCHOOLS};
 use wire::{
-    CLAIM_SECONDS, ClaimCode, Class, ClassLearner, Home, MAX_CLASS_LEARNERS, MAX_CLASS_SECONDS,
-    MAX_CLASSES, MAX_SCHOOLS, School, SchoolsAction, SchoolsPage,
+    CLAIM_SECONDS, ClaimCode, Class, ClassLearner, EducatorInvite, Home, MAX_CLASS_LEARNERS,
+    MAX_CLASS_SECONDS, MAX_CLASSES, MAX_SCHOOLS, School, SchoolsAction, SchoolsPage,
 };
 
 /// The school notice, served on the page and agreed to per school.
@@ -78,6 +81,14 @@ pub mod event {
     pub const LINK_ENDED: &str = "school_link_ended";
     /// Written with an empty learner ID; the detail is the school's ID.
     pub const SCHOOL_ENDED: &str = "school_ended";
+    /// Written with an empty learner ID; the detail is the school's ID
+    /// and a random ID for the invitation, never the code.
+    pub const EDUCATOR_INVITED: &str = "school_educator_invited";
+    /// Written with an empty learner ID; the detail is the school's ID,
+    /// the notice version and the educator who made the code.
+    pub const EDUCATOR_JOINED: &str = "school_educator_joined";
+    /// Written with an empty learner ID; the detail is the school's ID.
+    pub const EDUCATOR_LEFT: &str = "school_educator_left";
     /// The detail of a delete or a link the sweep ended.
     pub const CLASS_OVER: &str = "class over";
 }
@@ -187,14 +198,14 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
     let Ok(notice) = Notice::committed() else {
         return unreadable();
     };
-    let mut code = None;
+    let mut shown = Shown::default();
     if req.method == "POST" {
         let Ok(action) = serde_json::from_str::<SchoolsAction>(req.body) else {
             return ApiResponse::error(400, "that isn't a schools action");
         };
         let writes = match act(db, req, &notice, action).await {
             Ok((writes, made)) => {
-                code = made;
+                shown = made;
                 writes
             }
             Err(refusal) => return refusal,
@@ -203,22 +214,28 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
             return not_saved(&error);
         }
     }
-    match page(db, req.sub, notice, code).await {
+    match page(db, req.sub, notice, shown).await {
         Ok(page) => ApiResponse::json(200, &serde_json::json!(page)),
         Err(refusal) => refusal,
     }
 }
 
-/// What an action writes and the claim code it shows, or why it was
-/// refused.
-type Outcome = Result<(Vec<Write>, Option<ClaimCode>), ApiResponse>;
+/// A code an action made, shown once on the page after it.
+#[derive(Debug, Default)]
+struct Shown {
+    code: Option<ClaimCode>,
+    invite: Option<EducatorInvite>,
+}
+
+/// What an action writes and the code it shows, or why it was refused.
+type Outcome = Result<(Vec<Write>, Shown), ApiResponse>;
 
 async fn act<D: Db>(db: &D, req: Request<'_>, notice: &Notice, action: SchoolsAction) -> Outcome {
-    let none = |writes| Ok((writes, None));
+    let none = |writes| Ok((writes, Shown::default()));
     match action {
         SchoolsAction::AddSchool { name, notice: seen } => add_school(db, req, notice, &name, seen)
             .await
-            .map(|w| (w, None)),
+            .map(|w| (w, Shown::default())),
         SchoolsAction::AgreeTerms {
             school,
             notice: seen,
@@ -246,7 +263,7 @@ async fn act<D: Db>(db: &D, req: Request<'_>, notice: &Notice, action: SchoolsAc
             ends_on,
         } => add_class(db, req, &school, &name, &ends_on)
             .await
-            .map(|w| (w, None)),
+            .map(|w| (w, Shown::default())),
         SchoolsAction::AddLearner {
             class,
             nickname,
@@ -261,6 +278,18 @@ async fn act<D: Db>(db: &D, req: Request<'_>, notice: &Notice, action: SchoolsAc
             must_act(db, req.sub, &school).await?;
             none(end_school(db, &school, req.sub, req.now).await?)
         }
+        SchoolsAction::InviteEducator { school } => {
+            let (writes, invite) = educators::invite(db, req, &school).await?;
+            let shown = Shown {
+                code: None,
+                invite: Some(invite),
+            };
+            Ok((writes, shown))
+        }
+        SchoolsAction::JoinSchool { code, notice: seen } => {
+            none(educators::join(db, req, notice, &code, seen).await?)
+        }
+        SchoolsAction::LeaveSchool { school } => none(educators::leave(db, req, &school).await?),
     }
 }
 
@@ -417,7 +446,7 @@ async fn add_learner<D: Db>(
                 .into(),
             history(&id, req.sub, event::LEARNER_ADDED, class, req.now),
         ],
-        None,
+        Shown::default(),
     ))
 }
 
@@ -445,11 +474,14 @@ async fn claim_code<D: Db>(db: &D, req: Request<'_>, learner: &str) -> Outcome {
                 .into(),
             history(learner, req.sub, event::CLAIM_CODE_MADE, "", req.now),
         ],
-        Some(ClaimCode {
-            learner: learner.to_owned(),
-            code,
-            expires_at,
-        }),
+        Shown {
+            code: Some(ClaimCode {
+                learner: learner.to_owned(),
+                code,
+                expires_at,
+            }),
+            invite: None,
+        },
     ))
 }
 
@@ -612,6 +644,7 @@ async fn end_school<D: Db>(
         Delete::rows(&CLASSES)
             .filter("school_id", Op::Eq, school)
             .into(),
+        educators::end(school),
         Delete::rows(&SCHOOL_EDUCATORS)
             .filter("school_id", Op::Eq, school)
             .into(),
@@ -659,12 +692,8 @@ pub async fn delete_for_educator<D: Db>(
         if educators.iter().all(|e| e.educator_sub == sub) {
             writes.extend(end_school(db, &school, sub, now).await?);
         } else {
-            writes.push(
-                Delete::rows(&SCHOOL_EDUCATORS)
-                    .filter("school_id", Op::Eq, school.as_str())
-                    .filter("educator_sub", Op::Eq, sub)
-                    .into(),
-            );
+            writes.extend(educators::left(&school, sub));
+            writes.push(history("", sub, event::EDUCATOR_LEFT, &school, now));
         }
     }
     Ok(writes)
@@ -724,7 +753,7 @@ async fn page<D: Db>(
     db: &D,
     sub: &str,
     notice: Notice,
-    code: Option<ClaimCode>,
+    shown: Shown,
 ) -> Result<SchoolsPage, ApiResponse> {
     let mut schools = Vec::new();
     for id in school_ids(db, sub).await? {
@@ -766,6 +795,7 @@ async fn page<D: Db>(
             id: row.school_id,
             name: row.name,
             terms: u32::try_from(row.terms).unwrap_or(0),
+            educators: educators::on_page(db, &id).await?,
             classes,
         });
     }
@@ -774,6 +804,7 @@ async fn page<D: Db>(
         terms: notice.terms,
         home: notice.home,
         schools,
-        code,
+        code: shown.code,
+        invite: shown.invite,
     })
 }

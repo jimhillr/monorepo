@@ -25,7 +25,9 @@ pub static SCHOOLS: Table = Table {
 };
 
 /// Who may act for each school (`school#educator` in
-/// `../authz/schema.zed`): the educator who agreed its terms.
+/// `../authz/schema.zed`): the educator who added it and any teacher who
+/// joined with an invitation from one of them ([`super::educators`]), each
+/// agreeing its terms.
 pub static SCHOOL_EDUCATORS: Table = Table {
     name: "blue_eel_school_educators",
     columns: &[

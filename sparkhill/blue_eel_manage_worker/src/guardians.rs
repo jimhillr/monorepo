@@ -90,11 +90,11 @@ pub(crate) struct LearnerRow {
 }
 
 #[derive(Debug, Deserialize)]
-struct CodeRow {
-    code_hash: String,
-    learner_id: String,
-    made_by: String,
-    expires_at: i64,
+pub(crate) struct CodeRow {
+    pub(crate) code_hash: String,
+    pub(crate) learner_id: String,
+    pub(crate) made_by: String,
+    pub(crate) expires_at: i64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -504,7 +504,7 @@ async fn invite<D: Db>(db: &D, req: Request<'_>, learner: &str) -> Outcome {
 }
 
 /// The live code of `kind` typed as `typed`, if there is one.
-async fn live_code<D: Db>(
+pub(crate) async fn live_code<D: Db>(
     db: &D,
     typed: &str,
     kind: &str,

@@ -20,6 +20,13 @@ pub const MAX_CLASS_LEARNERS: usize = 40;
 /// How long a claim code works: 14 days, as a second guardian's invite.
 pub const CLAIM_SECONDS: u64 = 14 * 24 * 60 * 60;
 
+/// The most educators who act for one school.
+pub const MAX_SCHOOL_EDUCATORS: usize = 10;
+
+/// How long an educator's invitation to another teacher works: 14 days,
+/// as a claim code.
+pub const EDUCATOR_INVITE_SECONDS: u64 = 14 * 24 * 60 * 60;
+
 /// The longest a class may run from the day it is added: 13 months, so
 /// a school year and its summer at most.
 pub const MAX_CLASS_SECONDS: u64 = 396 * 24 * 60 * 60;
@@ -55,6 +62,15 @@ pub enum SchoolsAction {
     /// End the school's link: every class ends at once, as
     /// [`SchoolsAction::RemoveLearner`] for each learner.
     EndSchool { school: String },
+    /// Make a code another teacher at `school` types to act for it too.
+    InviteEducator { school: String },
+    /// Act for the school whose educator made `code`, confirming that they
+    /// teach there and agreeing to the school notice's `terms` at
+    /// `notice`, the version they were shown.
+    JoinSchool { code: String, notice: u32 },
+    /// Stop acting for `school`, which goes on with its other educators;
+    /// its only educator ends it instead.
+    LeaveSchool { school: String },
 }
 
 /// One learner in a class, as their educator sees them.
@@ -87,6 +103,9 @@ pub struct School {
     pub name: String,
     /// The school notice version agreed to for it.
     pub terms: u32,
+    /// How many educators act for it, the caller included.
+    #[serde(default)]
+    pub educators: u32,
     pub classes: Vec<Class>,
 }
 
@@ -110,6 +129,16 @@ pub struct ClaimCode {
     pub expires_at: u64,
 }
 
+/// An invitation for another teacher just made; shown once, only its
+/// SHA-256 is kept.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EducatorInvite {
+    pub school: String,
+    pub code: String,
+    /// Seconds since the Unix epoch.
+    pub expires_at: u64,
+}
+
 /// What `GET` answers.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchoolsPage {
@@ -124,4 +153,7 @@ pub struct SchoolsPage {
     /// A claim code made by this call.
     #[serde(default)]
     pub code: Option<ClaimCode>,
+    /// An invitation for another teacher made by this call.
+    #[serde(default)]
+    pub invite: Option<EducatorInvite>,
 }
