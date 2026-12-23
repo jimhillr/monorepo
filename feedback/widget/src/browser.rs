@@ -6,6 +6,11 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{Request, RequestCache, RequestCredentials, RequestInit, RequestMode, Response};
 
+use feedback_model::Created;
+
+use crate::support::{
+    ASK_PATH, Asked, Opened, READ_PATH, REPLY_PATH, SAVED_KEY, Saved, read_body, reply_body,
+};
 use crate::{FEEDBACK_PATH, Sent, Throttle};
 
 thread_local! {
@@ -39,7 +44,10 @@ pub async fn send(body: &str) -> Sent {
     if let Some(wait_secs) = throttle.wait_secs(now) {
         return Sent::TooSoon { wait_secs };
     }
-    let sent = post(body).await;
+    let sent = match post(FEEDBACK_PATH, body).await {
+        Ok((status, text)) => Sent::from_status(status, &text),
+        Err(why) => Sent::Failed(why),
+    };
     if !matches!(sent, Sent::Failed(_)) {
         THROTTLE.with(|t| {
             let mut throttle = t.get();
@@ -50,13 +58,15 @@ pub async fn send(body: &str) -> Sent {
     sent
 }
 
+/// Posts `body` to `path` on the page's own origin: one request, no
+/// cookies, nothing cached. Answers the status and the body's text.
 #[expect(
     clippy::disallowed_methods,
-    reason = "posts the feedback the person chose to send to the page's own origin"
+    reason = "posts what the person chose to send to the page's own origin"
 )]
-async fn post(body: &str) -> Sent {
+async fn post(path: &str, body: &str) -> Result<(u16, String), String> {
     let Some(window) = web_sys::window() else {
-        return Sent::Failed("no page".to_owned());
+        return Err("no page".to_owned());
     };
     let init = RequestInit::new();
     init.set_method("POST");
@@ -64,21 +74,21 @@ async fn post(body: &str) -> Sent {
     init.set_credentials(RequestCredentials::Omit);
     init.set_cache(RequestCache::NoStore);
     init.set_body(&wasm_bindgen::JsValue::from_str(body));
-    let Ok(request) = Request::new_with_str_and_init(FEEDBACK_PATH, &init) else {
-        return Sent::Failed("the request couldn't be made".to_owned());
+    let Ok(request) = Request::new_with_str_and_init(path, &init) else {
+        return Err("the request couldn't be made".to_owned());
     };
     if request
         .headers()
         .set("Content-Type", "application/json")
         .is_err()
     {
-        return Sent::Failed("the request couldn't be made".to_owned());
+        return Err("the request couldn't be made".to_owned());
     }
     let Ok(answer) = JsFuture::from(window.fetch_with_request(&request)).await else {
-        return Sent::Failed("no connection".to_owned());
+        return Err("no connection".to_owned());
     };
     let Ok(response) = answer.dyn_into::<Response>() else {
-        return Sent::Failed("no answer".to_owned());
+        return Err("no answer".to_owned());
     };
     let text = match response.text() {
         Ok(promise) => JsFuture::from(promise)
@@ -88,5 +98,89 @@ async fn post(body: &str) -> Sent {
             .unwrap_or_default(),
         Err(_) => String::new(),
     };
-    Sent::from_status(response.status(), &text)
+    Ok((response.status(), text))
+}
+
+/// Seconds to wait before the next send from this page, if any.
+fn too_soon(now: f64) -> Option<u64> {
+    THROTTLE.with(Cell::get).wait_secs(now)
+}
+
+fn note_sent(now: f64) {
+    THROTTLE.with(|t| {
+        let mut throttle = t.get();
+        throttle.sent(now);
+        t.set(throttle);
+    });
+}
+
+/// Posts a support request `body` to [`ASK_PATH`]; the same one send per
+/// 30 seconds as feedback (FDBK-010).
+pub async fn ask(body: &str) -> Asked {
+    let now = now_ms();
+    if let Some(wait_secs) = too_soon(now) {
+        return Asked::TooSoon { wait_secs };
+    }
+    match post(ASK_PATH, body).await {
+        Ok((status, text)) => {
+            note_sent(now);
+            Asked::from_status(status, &text)
+        }
+        Err(why) => Asked::Failed(why),
+    }
+}
+
+/// Reads the request behind `link`, or replies `text` on it. Only called
+/// when the person opens the link or presses Send.
+pub async fn open(link: &Created, text: Option<&str>) -> Opened {
+    let (path, body) = match text {
+        None => (READ_PATH, read_body(link)),
+        Some(text) => match reply_body(link, text) {
+            Ok(body) => (REPLY_PATH, body),
+            Err(error) => return Opened::Refused(error.to_string()),
+        },
+    };
+    let now = now_ms();
+    if text.is_some()
+        && let Some(wait_secs) = too_soon(now)
+    {
+        return Opened::Refused(format!("you just sent something; wait {wait_secs} seconds"));
+    }
+    match post(path, &body).await {
+        Ok((status, answer)) => {
+            if text.is_some() {
+                note_sent(now);
+            }
+            Opened::from_status(status, &answer)
+        }
+        Err(why) => Opened::Failed(why),
+    }
+}
+
+/// The private link in the page's own URL (`/support/<id>#<secret>`), if
+/// the page is one.
+#[must_use]
+pub fn link_in_page() -> Option<Created> {
+    let location = web_sys::window()?.location();
+    let path = location.pathname().ok()?;
+    let hash = location.hash().ok()?;
+    Created::from_link(&format!("{path}{hash}"))
+}
+
+fn storage() -> Option<web_sys::Storage> {
+    web_sys::window()?.local_storage().ok().flatten()
+}
+
+/// The private links this browser keeps, read only when Help opens.
+#[must_use]
+pub fn saved() -> Saved {
+    storage()
+        .and_then(|s| s.get_item(SAVED_KEY).ok().flatten())
+        .map_or_default(|json| Saved::parse(&json))
+}
+
+/// Keeps `saved` in this browser; answers whether it could.
+#[must_use]
+pub fn keep(saved: &Saved) -> bool {
+    storage().is_some_and(|s| s.set_item(SAVED_KEY, &saved.to_json()).is_ok())
 }

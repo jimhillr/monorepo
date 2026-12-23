@@ -1,4 +1,4 @@
-//! The `/api/feedback` route a product mounts in its own Worker
+//! The `/api/feedback` and `/api/support` routes a product mounts in its own Worker
 //! ([plan](../../../standards/docs/plans/2026-11-user-feedback.md#where-requests-go-the-products-own-origin)).
 //!
 //! - [`check`] decides what to do with a request, with no Workers types,
@@ -11,6 +11,10 @@
 //! - With the `worker` feature, `handle_feedback` runs it in a Worker: the
 //!   product's own rate-limit binding, then one write through
 //!   `product_db`, inside the product's daily budget.
+//! - [`support`] is `/api/support`: requests read and answered on a
+//!   private link, with no contact details (FDBK-010). With the `worker`
+//!   feature, `handle_support` serves it and `sweep_support` closes and
+//!   deletes old requests from the product's scheduled handler.
 
 use feedback_model::{MAX_FEEDBACK_BODY, UserFeedback};
 use product_db::{Column, Index, Insert, Kind, Table};
@@ -19,7 +23,11 @@ use product_db::{Column, Index, Insert, Kind, Table};
 mod glue;
 
 #[cfg(all(feature = "worker", target_arch = "wasm32"))]
-pub use glue::handle_feedback;
+pub use glue::{handle_feedback, handle_support, sweep_support};
+
+pub mod support;
+
+pub use support::{SupportConfig, check_ask, check_link};
 
 /// Where a product mounts the route.
 pub const PATH: &str = "/api/feedback";
@@ -99,29 +107,9 @@ pub fn check(
     header: impl Fn(&str) -> Option<String>,
     body: &[u8],
 ) -> Outcome {
-    if method != "POST" {
-        return Outcome::refuse(405, "use POST");
-    }
-    // Only the product's own pages send feedback (FDBK-004). Browsers send
-    // Origin on every POST and Sec-Fetch-Site where they support it.
-    let cross_site = header("sec-fetch-site").is_some_and(|site| site.trim() != "same-origin");
-    let other_origin = header("origin").is_some_and(|o| o.trim() != origin);
-    if cross_site || other_origin {
-        return Outcome::refuse(403, "send feedback from this site");
-    }
-    let json = header("content-type").is_some_and(|t| {
-        t.trim()
-            .to_ascii_lowercase()
-            .starts_with("application/json")
-    });
-    if !json {
-        return Outcome::refuse(415, "send JSON");
-    }
-    if body.len() > MAX_FEEDBACK_BODY {
-        return Outcome::refuse(413, "the feedback is too long");
-    }
-    let Ok(body) = std::str::from_utf8(body) else {
-        return Outcome::refuse(400, "the feedback isn't text");
+    let body = match front_door(method, origin, &header, body, MAX_FEEDBACK_BODY) {
+        Ok(body) => body,
+        Err((status, message)) => return Outcome::refuse(status, message),
     };
     let feedback = match UserFeedback::parse(body, config.topics) {
         Ok(feedback) => feedback,
@@ -134,6 +122,41 @@ pub fn check(
         return Outcome::Drop;
     }
     Outcome::Keep(feedback)
+}
+
+/// The checks every route makes before it reads the body: a same-origin
+/// `POST` of JSON of at most `max` bytes that is text. Answers the body,
+/// or the status and words to refuse with.
+pub(crate) fn front_door<'a>(
+    method: &str,
+    origin: &str,
+    header: impl Fn(&str) -> Option<String>,
+    body: &'a [u8],
+    max: usize,
+) -> Result<&'a str, (u16, &'static str)> {
+    if method != "POST" {
+        return Err((405, "use POST"));
+    }
+    // Only the product's own pages send to these routes (FDBK-004).
+    // Browsers send Origin on every POST and Sec-Fetch-Site where they
+    // support it.
+    let cross_site = header("sec-fetch-site").is_some_and(|site| site.trim() != "same-origin");
+    let other_origin = header("origin").is_some_and(|o| o.trim() != origin);
+    if cross_site || other_origin {
+        return Err((403, "send from this site"));
+    }
+    let json = header("content-type").is_some_and(|t| {
+        t.trim()
+            .to_ascii_lowercase()
+            .starts_with("application/json")
+    });
+    if !json {
+        return Err((415, "send JSON"));
+    }
+    if body.len() > max {
+        return Err((413, "it is too long"));
+    }
+    std::str::from_utf8(body).map_err(|_| (400, "it isn't text"))
 }
 
 /// Whether a request is synthetic traffic: the `x-jimhillr-synthetic: 1`

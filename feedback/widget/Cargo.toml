@@ -1,6 +1,6 @@
 [package]
 name = "feedback_widget"
-description = "The feedback form's state, its exact preview, one send per 30 seconds and the same-origin send. No UI framework."
+description = "The feedback and Ask for help forms' state, their exact previews, one send per 30 seconds, the same-origin sends and the saved private links. No UI framework."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,6 +11,8 @@ workspace = true
 
 [dependencies]
 feedback_model = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 
 # The send and the page's path only exist in a browser, so `cargo test`
 # checks the form and the throttle natively without them.
@@ -18,4 +20,4 @@ feedback_model = { workspace = true }
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
-web-sys = { version = "0.3", features = ["Window", "Location", "Request", "RequestInit", "RequestMode", "RequestCredentials", "RequestCache", "Headers", "Response"] }
+web-sys = { version = "0.3", features = ["Window", "Location", "Request", "RequestInit", "RequestMode", "RequestCredentials", "RequestCache", "Headers", "Response", "Storage"] }

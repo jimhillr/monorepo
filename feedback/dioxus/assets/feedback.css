@@ -1,5 +1,6 @@
-/* feedback_dioxus: the feedback form. Only the design system's tokens
-   (design_system/tokens), so the form takes each app's theme and mode. */
+/* feedback_dioxus: the feedback form, Ask for help and the private link.
+   Only the design system's tokens (design_system/tokens), so the forms
+   take each app's theme and mode. */
 
 .feedback-form {
   display: grid;
@@ -89,4 +90,48 @@
 
 .feedback-status:empty {
   display: none;
+}
+
+/* Ask for help, the private link page and Your questions. */
+.support-link {
+  overflow-wrap: anywhere;
+}
+
+.support-messages {
+  display: grid;
+  gap: var(--ds-space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.support-message {
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-space-2);
+}
+
+.support-from-staff {
+  background: var(--ds-color-surface);
+}
+
+.support-who {
+  color: var(--ds-color-text-muted);
+  margin: 0;
+}
+
+.support-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.support-reply {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+
+.support-saved .feedback-cancel {
+  min-height: 44px;
+  min-width: 44px;
 }

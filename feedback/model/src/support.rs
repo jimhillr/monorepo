@@ -97,6 +97,191 @@ impl SupportReply {
     }
 }
 
+/// How long an answered request stays open without a reply from the
+/// person before it closes: 30 days, in milliseconds.
+pub const CLOSE_AFTER_MS: i64 = 30 * DAY_MS;
+
+/// How long a closed request is kept before it is deleted with its
+/// replies: 12 months (365 days), in milliseconds.
+pub const DELETE_AFTER_MS: i64 = 365 * DAY_MS;
+
+const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+
+/// The length of a request id and of its secret: 16 random bytes as
+/// lowercase hex.
+pub const KEY_LEN: usize = 32;
+
+/// Where a request stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum State {
+    /// Waiting for an answer from whoever answers support.
+    Open,
+    /// Answered, waiting for the person; closes after [`CLOSE_AFTER_MS`].
+    Answered,
+    /// Closed: no more replies; deleted after [`DELETE_AFTER_MS`].
+    Closed,
+}
+
+impl State {
+    /// The value kept in the database.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            State::Open => "open",
+            State::Answered => "answered",
+            State::Closed => "closed",
+        }
+    }
+
+    /// The state kept as `value`, if it is one.
+    #[must_use]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "open" => Some(State::Open),
+            "answered" => Some(State::Answered),
+            "closed" => Some(State::Closed),
+            _ => None,
+        }
+    }
+
+    /// What the private link says about it.
+    #[must_use]
+    pub fn words(self) -> &'static str {
+        match self {
+            State::Open => "Waiting for an answer.",
+            State::Answered => {
+                "Answered. Reply if you need more help; it closes after 30 days without a reply."
+            }
+            State::Closed => "Closed. Ask a new question if you need more help.",
+        }
+    }
+}
+
+/// What the Worker answers when a request is kept: its id and the secret
+/// that, with it, makes the private link. Only a hash of the secret is
+/// kept, so this is the only time anyone sees it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Created {
+    pub id: String,
+    pub secret: String,
+}
+
+impl Created {
+    /// The private link's path and fragment, `/support/<id>#<secret>`.
+    /// The secret stays in the fragment, so it never reaches a server log.
+    #[must_use]
+    pub fn link(&self) -> String {
+        format!("/support/{}#{}", self.id, self.secret)
+    }
+
+    /// The id and secret in a private link (a path or a whole URL).
+    #[must_use]
+    pub fn from_link(link: &str) -> Option<Self> {
+        let after = link.split_once("/support/")?.1;
+        let (id, secret) = after.split_once('#')?;
+        let created = Self {
+            id: id.to_owned(),
+            secret: secret.to_owned(),
+        };
+        created.is_well_formed().then_some(created)
+    }
+
+    /// Both are [`KEY_LEN`] lowercase hex characters.
+    #[must_use]
+    pub fn is_well_formed(&self) -> bool {
+        is_key(&self.id) && is_key(&self.secret)
+    }
+}
+
+/// Whether `value` is [`KEY_LEN`] lowercase hex characters.
+#[must_use]
+pub fn is_key(value: &str) -> bool {
+    value.len() == KEY_LEN
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// The body that reads a request from its private link, or replies on it
+/// when `text` is given. The secret goes in the body, never the URL.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LinkBody {
+    pub id: String,
+    pub secret: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+}
+
+impl LinkBody {
+    /// Parses and checks a body: a well-formed id and secret, and a
+    /// scrubbed, non-empty `text` when there is one.
+    ///
+    /// # Errors
+    /// When the body is too big, isn't the JSON, or a field breaks its
+    /// rule.
+    pub fn parse(body: &str) -> Result<Self, Error> {
+        let parsed = check::json::<Self>(body, MAX_SUPPORT_BODY)?;
+        if !is_key(&parsed.id) {
+            return Err(Error::field("id", "a request id"));
+        }
+        if !is_key(&parsed.secret) {
+            return Err(Error::field("secret", "the link's secret"));
+        }
+        let text = match parsed.text {
+            Some(text) => Some(check::text("text", &text, MAX_QUESTION)?),
+            None => None,
+        };
+        Ok(Self { text, ..parsed })
+    }
+
+    /// The exact body to send.
+    #[must_use]
+    pub fn body(&self) -> String {
+        serde_json::to_string(self).unwrap_or_default()
+    }
+}
+
+/// A request and every reply, as the private link shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SupportThread {
+    pub id: String,
+    pub subject: String,
+    pub page: String,
+    pub question: String,
+    /// UTC, `YYYY-MM-DDTHH:MM:SSZ`.
+    pub asked_at: String,
+    pub state: State,
+    pub replies: Vec<SupportReply>,
+}
+
+/// A time in milliseconds since 1970 as UTC `YYYY-MM-DDTHH:MM:SSZ`.
+#[must_use]
+pub fn utc_from_ms(ms: i64) -> String {
+    let secs = ms.div_euclid(1000);
+    let days = secs.div_euclid(86_400);
+    let rest = secs.rem_euclid(86_400);
+    // Howard Hinnant's days-to-civil.
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
+        rest / 3600,
+        rest % 3600 / 60,
+        rest % 60
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -193,5 +378,67 @@ mod tests {
             .checked()
             .is_err()
         );
+    }
+
+    #[test]
+    fn private_links_carry_the_id_and_secret_in_the_fragment() {
+        // Test keys, not secrets: a counting pattern and its reverse.
+        let id: String = "0123456789abcdef".repeat(2);
+        let created = Created {
+            secret: id.chars().rev().collect(),
+            id,
+        };
+        let link = created.link();
+        assert_eq!(
+            link,
+            "/support/0123456789abcdef0123456789abcdef#fedcba9876543210fedcba9876543210"
+        );
+        assert_eq!(Created::from_link(&link), Some(created.clone()));
+        assert_eq!(
+            Created::from_link(&format!("https://blue-eel.jimhillr.com{link}")),
+            Some(created)
+        );
+        assert_eq!(Created::from_link("/support/abc#def"), None);
+        assert_eq!(
+            Created::from_link("/support/0123456789abcdef0123456789abcdef"),
+            None
+        );
+    }
+
+    #[test]
+    fn link_bodies_are_checked_and_scrubbed() {
+        let id = "0123456789abcdef0123456789abcdef";
+        let read = LinkBody::parse(&format!(r#"{{"id":"{id}","secret":"{id}"}}"#)).unwrap();
+        assert_eq!(read.text, None);
+        assert_eq!(LinkBody::parse(&read.body()).unwrap(), read);
+        let reply = LinkBody::parse(&format!(
+            r#"{{"id":"{id}","secret":"{id}","text":"Still stuck, me@example.com"}}"#
+        ))
+        .unwrap();
+        assert_eq!(reply.text.as_deref(), Some("Still stuck, [email]"));
+        assert!(LinkBody::parse(&format!(r#"{{"id":"{id}","secret":"x"}}"#)).is_err());
+        assert!(
+            LinkBody::parse(&format!(r#"{{"id":"{id}","secret":"{id}","text":" "}}"#)).is_err()
+        );
+        assert!(
+            LinkBody::parse(&format!(r#"{{"id":"{id}","secret":"{id}","name":"Sam"}}"#)).is_err()
+        );
+    }
+
+    #[test]
+    fn states_round_trip() {
+        for state in [State::Open, State::Answered, State::Closed] {
+            assert_eq!(State::parse(state.as_str()), Some(state));
+            assert_ne!(state.words(), "");
+        }
+        assert_eq!(State::parse("lost"), None);
+    }
+
+    #[test]
+    fn times_are_utc() {
+        assert_eq!(utc_from_ms(0), "1970-01-01T00:00:00Z");
+        assert_eq!(utc_from_ms(1_766_433_600_000), "2025-12-22T20:00:00Z");
+        assert_eq!(utc_from_ms(951_782_400_000), "2000-02-29T00:00:00Z");
+        assert!(check::utc("at", &utc_from_ms(1_798_761_599_000)).is_ok());
     }
 }

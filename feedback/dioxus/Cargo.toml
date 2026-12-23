@@ -1,6 +1,6 @@
 [package]
 name = "feedback_dioxus"
-description = "The Dioxus components of user feedback for our web apps: HelpPanel, HelpLink and FeedbackForm, styled only with design_system tokens."
+description = "The Dioxus components of user feedback for our web apps: HelpPanel, HelpLink, FeedbackForm, AskForHelp and the support private link page (SupportLink), styled only with design_system tokens."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

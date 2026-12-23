@@ -149,6 +149,71 @@ stages = ["ci"]
 kind = "cargo"
 filter = "feedback_for_another_product_is_refused"
 
+[[eval]]
+id = "support-refuses-another-product"
+requirement = "FDBK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "support_requests_are_same_origin_json_for_this_product"
+description = "The support route refuses another origin, other methods, extra fields and a request naming another product."
+
+# FDBK-010: A user can get an answer without giving contact details
+
+[[eval]]
+id = "support-kept-without-contact"
+requirement = "FDBK-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_request_from_the_products_page_is_kept_without_contact_details"
+description = "A request is kept scrubbed, with only the hash of its secret, never the secret."
+
+[[eval]]
+id = "support-secret-opens-request"
+requirement = "FDBK-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_the_secret_opens_the_request"
+description = "Only the request's own secret matches its stored hash."
+
+[[eval]]
+id = "support-link-shows-replies"
+requirement = "FDBK-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_link_shows_the_request_and_every_reply"
+description = "The private link shows the request and every staff and user reply, without the secret."
+
+[[eval]]
+id = "support-link-in-fragment"
+requirement = "FDBK-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "private_links_carry_the_id_and_secret_in_the_fragment"
+description = "The private link carries the secret in the URL fragment, which never reaches a server."
+
+[[eval]]
+id = "support-kept-question-shows-link"
+requirement = "FDBK-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_kept_question_shows_its_private_link"
+description = "After Send, Ask for help shows the private link."
+
+[[eval]]
+id = "support-retention"
+requirement = "FDBK-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "answered_requests_close_after_30_days_and_go_after_12_months"
+description = "Answered requests close after 30 days without a reply and are deleted with their replies 12 months after closing."
+
+[[eval]]
+id = "ask-controls-have-labels"
+requirement = "FDBK-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_ask_control_has_a_label"
+description = "Ask for help's subjects sit inside labels under a legend, and the question box has its own label."
 # FDBK-005: Help works offline
 
 [[eval]]

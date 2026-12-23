@@ -1,13 +1,13 @@
 # feedback: risk model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-22"
-summary = "Rust libraries each product embeds so its users can read its guide, ask for help and send feedback to the product's own origin (decision 0020). feedback_model holds the types, checks and scrubbing; feedback_widget and feedback_dioxus are the form that sends only on Send; feedback_worker is the /api/feedback route a product mounts in its own Worker. It holds what people wrote, which can contain personal details."
+summary = "Rust libraries each product embeds so its users can read its guide, ask for help and send feedback to the product's own origin (decision 0020). feedback_model holds the types, checks and scrubbing; feedback_widget and feedback_dioxus are the form that sends only on Send; feedback_worker is the /api/feedback and /api/support routes a product mounts in its own Worker; support requests are read on a private link whose secret only the asker holds. It holds what people wrote, which can contain personal details."
 
 [[surface]]
 name = "library"
 kind = "library"
 access = "none"
 data = "personal"
-notes = "Not published and not deployed. feedback_worker is mounted by each product, whose own risk model lists /api/feedback as a surface."
+notes = "Not published and not deployed. feedback_worker is mounted by each product, whose own risk model lists /api/feedback and /api/support as surfaces."
 
 [[threat]]
 id = "FDBK-T1"
@@ -44,3 +44,15 @@ id = "FDBK-T6"
 stride = "information-disclosure"
 what = "The route or the form keeps or sends something about the person beyond what they picked and typed: an address, a cookie, a session or a learner's details."
 mitigation = "The form sends with credentials omitted, mode same-origin and no cache, and its preview is the exact body. The feedback table has only id (random), build, page, topic, rating, note and created_at; the address keys the rate limiter and is never written. Synthetic traffic is checked and answered but never kept."
+
+[[threat]]
+id = "FDBK-T7"
+stride = "information-disclosure"
+what = "Someone reads another person's support request and its answers by guessing or finding its private link, or reads the secret from a server log or the database."
+mitigation = "The id and the secret are 16 random bytes each from crypto.getRandomValues; the database keeps only the secret's SHA-256, compared in time that doesn't depend on where it differs. The secret stays in the URL fragment, so it never reaches a server log, and is sent only in the POST body. A wrong secret and a missing request answer the same 404, the route is rate-limited per address, and the inbox query never reads the hash (FDBK-010)."
+
+[[threat]]
+id = "FDBK-T8"
+stride = "information-disclosure"
+what = "Support requests, which can hold personal details, are kept for ever."
+mitigation = "An answered request closes after 30 days without a reply from the person, and sweep_support deletes a closed request and its replies 12 months after closing, from the product's scheduled handler. A closed request takes no more replies (409)."

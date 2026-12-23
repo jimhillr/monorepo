@@ -10,6 +10,9 @@
 //! - [`HelpPanel`] and [`HelpLink`] show the project's user guide, compiled in
 //!   with `feedback_help` (phase 3, `help.rs`).
 //!
+//! - [`support`]: [`AskForHelp`], the private link page [`SupportLink`]
+//!   and [`MyRequests`], the links this browser keeps (FDBK-010).
+//!
 //! Styled only with `design_system` tokens, from a linked stylesheet, so a
 //! host's Content Security Policy needs no inline style or script
 //! (FDBK-004).
@@ -19,6 +22,10 @@ pub use feedback_widget::{Form, Product, Sent, Topic};
 pub use help::{HelpLink, HelpPanel, SEARCH_LABEL, contents};
 
 mod help;
+
+pub mod support;
+
+pub use support::{AskForHelp, AskStatus, MyRequests, SupportLink};
 
 #[cfg(test)]
 mod tests;

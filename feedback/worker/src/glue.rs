@@ -1,9 +1,12 @@
-//! [`handle_feedback`]: the route in a product's Worker (the `worker`
+//! [`handle_feedback`] and [`handle_support`]: the routes in a product's Worker (the `worker`
 //! feature, wasm32 only).
 
 use worker::wasm_bindgen::JsCast;
 use worker::{Env, Headers, Request, Response, Result};
 
+use feedback_model::Created;
+
+use crate::support::{self, IdRow, ReplyRow, RequestRow, Support, SupportConfig};
 use crate::{Config, Outcome, check, insert, row_id, write_failed};
 
 /// Answers a request to [`PATH`](crate::PATH): checks it, rate-limits it
@@ -82,4 +85,169 @@ fn random_bytes() -> Option<[u8; 16]> {
         .get_random_values_with_u8_array(&mut bytes)
         .ok()?;
     Some(bytes)
+}
+
+/// Answers a request to one of the support routes
+/// ([`ASK_PATH`](crate::support::ASK_PATH),
+/// [`READ_PATH`](crate::support::READ_PATH),
+/// [`REPLY_PATH`](crate::support::REPLY_PATH)): checks it, rate-limits it
+/// with the product's own binding, then keeps a new request and answers
+/// its private link's id and secret, or reads or replies on a request
+/// whose secret matches. Mount it in the product's `fetch` for those
+/// paths.
+///
+/// # Errors
+/// Only when the Worker can't build a response.
+pub async fn handle_support(
+    mut req: Request,
+    env: &Env,
+    config: &SupportConfig,
+) -> Result<Response> {
+    let method = req.method().to_string();
+    let url = req.url()?;
+    let origin = url.origin().ascii_serialization();
+    let path = url.path().to_owned();
+    let headers = req.headers().clone();
+    let header = |name: &str| headers.get(name).ok().flatten();
+    let body = if method == "POST" {
+        req.bytes().await?
+    } else {
+        Vec::new()
+    };
+    if path == support::ASK_PATH {
+        let request = match support::check_ask(config, &method, &origin, header, &body) {
+            Support::Refuse { status, message } => return answer(status, &message),
+            Support::Drop => return answer(202, "not kept: synthetic"),
+            Support::Act(request) => request,
+        };
+        if !allowed(env, config.limiter, &header).await? {
+            return answer(429, "too many sends, try again in a minute");
+        }
+        let (Some(id), Some(secret)) = (random_bytes(), random_bytes()) else {
+            return answer(500, "the request couldn't be kept");
+        };
+        let created = Created {
+            id: row_id(&id),
+            secret: row_id(&secret),
+        };
+        let row = support::ask_insert(
+            &request,
+            &created.id,
+            &support::hash_secret(&created.secret),
+            now_ms(),
+        );
+        return match write(env, &[row.into()]).await {
+            Ok(()) => json(201, &created),
+            Err(error) => refused(&error),
+        };
+    }
+    let link = match support::check_link(&path, &method, &origin, header, &body) {
+        Support::Refuse { status, message } => return answer(status, &message),
+        Support::Drop => return answer(202, "not read: synthetic"),
+        Support::Act(link) => link,
+    };
+    if !allowed(env, config.limiter, &header).await? {
+        return answer(429, "too many tries, wait a minute");
+    }
+    let db = match product_db::ProductDb::open(env) {
+        Ok(db) => db,
+        Err(error) => return refused(&error),
+    };
+    let request = match db
+        .first::<RequestRow>(&support::find_request(&link.id))
+        .await
+    {
+        Ok(Some(request)) if support::secret_matches(&request.secret_hash, &link.secret) => request,
+        // A missing request and a wrong secret look the same.
+        Ok(_) => return answer(404, "no request with that link"),
+        Err(error) => return refused(&error),
+    };
+    if let Some(text) = &link.text {
+        let Some(reply_id) = random_bytes() else {
+            return answer(500, "the reply couldn't be kept");
+        };
+        let writes = match support::user_reply(&request, text, &row_id(&reply_id), now_ms()) {
+            Ok(writes) => writes,
+            Err((status, words)) => return answer(status, words),
+        };
+        if let Err(error) = db.write(&writes).await {
+            return refused(&error);
+        }
+    }
+    let request = if link.text.is_some() {
+        match db
+            .first::<RequestRow>(&support::find_request(&link.id))
+            .await
+        {
+            Ok(Some(request)) => request,
+            Ok(None) => return answer(404, "no request with that link"),
+            Err(error) => return refused(&error),
+        }
+    } else {
+        request
+    };
+    match db.all::<ReplyRow>(&support::replies_of(&link.id)).await {
+        Ok(replies) => json(200, &support::thread(&request, &replies)),
+        Err(error) => refused(&error),
+    }
+}
+
+/// The retention sweep for a product's scheduled handler: closes answered
+/// requests with no reply from the person for 30 days, then deletes up to
+/// [`PAGE`](crate::support::PAGE) requests closed over 12 months ago with
+/// their replies. Answers how many it deleted.
+///
+/// # Errors
+/// The database's error.
+pub async fn sweep_support(env: &Env) -> std::result::Result<usize, product_db::Error> {
+    let db = product_db::ProductDb::open(env)?;
+    let now = now_ms();
+    db.write(&[support::close_stale(now).into()]).await?;
+    let expired = db.all::<IdRow>(&support::expired(now)).await?;
+    for row in &expired {
+        db.write(&support::delete_request(&row.id)).await?;
+    }
+    Ok(expired.len())
+}
+
+async fn allowed(
+    env: &Env,
+    limiter: &str,
+    header: &impl Fn(&str) -> Option<String>,
+) -> Result<bool> {
+    let address = header("cf-connecting-ip").unwrap_or_default();
+    Ok(env.rate_limiter(limiter)?.limit(address).await?.success)
+}
+
+async fn write(
+    env: &Env,
+    writes: &[product_db::Write],
+) -> std::result::Result<(), product_db::Error> {
+    product_db::ProductDb::open(env)?.write(writes).await
+}
+
+fn refused(error: &product_db::Error) -> Result<Response> {
+    worker::console_error!("support: {error}");
+    let (status, words) = match error {
+        product_db::Error::OverBudget { .. } => (503, "no more requests today, try tomorrow"),
+        _ => (500, "that couldn't be done"),
+    };
+    answer(status, words)
+}
+
+/// A JSON answer that no cache keeps.
+fn json(status: u16, value: &impl serde::Serialize) -> Result<Response> {
+    let headers = Headers::new();
+    headers.set("Content-Type", "application/json")?;
+    headers.set("Cache-Control", "no-store")?;
+    Ok(Response::from_json(value)?
+        .with_status(status)
+        .with_headers(headers))
+}
+
+fn now_ms() -> i64 {
+    // Milliseconds since 1970 stay far below i64::MAX.
+    #[allow(clippy::cast_possible_wrap)]
+    let now = worker::Date::now().as_millis() as i64;
+    now
 }

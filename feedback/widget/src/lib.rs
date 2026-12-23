@@ -5,6 +5,9 @@
 //! ([`Throttle`]) and, in a browser, the one same-origin request
 //! ([`send`]).
 //!
+//! [`support`] is the same for Ask for help and the private link that
+//! shows the answer (FDBK-010).
+//!
 //! Nothing here runs on its own: no timer, no listener, no request until
 //! the host calls [`send`] when the person presses Send (FDBK-001).
 
@@ -14,7 +17,11 @@ use feedback_model::{Error, UserFeedback};
 mod browser;
 
 #[cfg(target_arch = "wasm32")]
-pub use browser::{now_ms, page_path, send};
+pub use browser::{ask, keep, link_in_page, now_ms, open, page_path, saved, send};
+
+pub mod support;
+
+pub use support::{Ask, Asked, Helpdesk, Opened, Saved, SavedLink};
 
 /// Where the form posts, on the page's own origin (FDBK-004). A product's
 /// Worker mounts `feedback_worker` here.

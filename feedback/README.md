@@ -13,12 +13,11 @@ keeps the data in its own D1 database through [product_db](../product_db/README.
 
 | Crate | Side | What it is | Phase |
 | --- | --- | --- | --- |
-| [`model`](model/) (`feedback_model`) | Both | `UserFeedback`, `Vote`, `SupportRequest`, `SupportReply`; the review toolbar's `Comment`, `Reply`, `Resolve` and `Anchor`; the `feedback.jsonl` line format shared with pane's ratings; re-anchoring; email and phone scrubbing | 1 |
+| [`model`](model/) (`feedback_model`) | Both | `UserFeedback`, `Vote`, `SupportRequest`, `SupportReply`, `SupportThread` and the private link (`Created`, `LinkBody`); the review toolbar's `Comment`, `Reply`, `Resolve` and `Anchor`; the `feedback.jsonl` line format shared with pane's ratings; re-anchoring; email and phone scrubbing | 1, 5 |
 | [`help`](help/) (`feedback_help`) | Build and browser | In-app user guides: a project's `docs/user/*.md` compiled into the app as sections with anchors | 3 |
-| [`widget`](widget/) (`feedback_widget`) | Browser | The feedback form with no UI framework: what was picked and typed, the exact preview, one send per 30 seconds, the same-origin send | 4 |
-| [`dioxus`](dioxus/) (`feedback_dioxus`) | Browser | `HelpPanel` and `HelpLink` (phase 3) and `FeedbackForm` (phase 4) for Dioxus 0.7 apps (every app is on 0.7, so there is no 0.6 feature) | 3, 4 |
-| [`worker`](worker/) (`feedback_worker`) | Server | `/api/feedback` for a product's Worker; `/api/support` comes in phase 5 | 4 |
-| `widget`, `dioxus`, `worker` | Both | Support requests and their private link | 5 |
+| [`widget`](widget/) (`feedback_widget`) | Browser | The feedback form with no UI framework: what was picked and typed, the exact preview, one send per 30 seconds, the same-origin send; the Ask for help form, the private link's reads and replies, and the links this browser keeps (`localStorage`) | 4, 5 |
+| [`dioxus`](dioxus/) (`feedback_dioxus`) | Browser | `HelpPanel` and `HelpLink` (phase 3), `FeedbackForm` (phase 4), `AskForHelp`, `SupportLink` (the page at `/support/<id>#<secret>`) and `MyRequests` (phase 5) for Dioxus 0.7 apps (every app is on 0.7, so there is no 0.6 feature) | 3, 4, 5 |
+| [`worker`](worker/) (`feedback_worker`) | Server | `/api/feedback` and `/api/support` (ask, read, reply) for a product's Worker; the support tables, the staff answer and close writes, and the retention sweep (`sweep_support`) | 4, 5 |
 | `manage` | Both | The Feedback and Support inbox in a product's app | 5 |
 
 The later phases are issue files with `epic: "User feedback / ..."` in the
@@ -73,6 +72,28 @@ root [issues/](../issues/).
   traffic without keeping it. The product's own rate-limit binding then
   answers 429, and `product_db`'s daily budget 503. The row is the
   person's choices, the build and the time: no address, cookie or id.
+
+## Support requests
+
+A person asks without giving contact details and reads the answer on a
+private link (FDBK-010, option A in the plan):
+
+- `POST /api/support` keeps the request and answers `201 {"id","secret"}`:
+  16 random bytes each. Only the secret's SHA-256 is kept.
+- The app keeps `/support/<id>#<secret>` in `localStorage` and shows it.
+  The secret stays in the fragment, so it never reaches a server log; the
+  page sends it in the body of `POST /api/support/read` and
+  `POST /api/support/reply`. A wrong secret and a missing request both
+  answer 404.
+- Replies are read only when the person opens the link or Help; nothing
+  polls.
+- States: `open` (waiting for us), `answered` (waiting for them),
+  `closed`. An answered request closes after 30 days without a reply, and a
+  closed one is deleted with its replies 12 months later, by
+  `sweep_support` in the product's scheduled handler.
+- Staff answer and close requests in the product's app through
+  `support::staff_reply`, `support::close` and `support::inbox`; the
+  `manage` pages that call them are the rest of phase 5.
 
 ## Develop
 

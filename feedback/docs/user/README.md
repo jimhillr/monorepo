@@ -29,7 +29,8 @@ let feedback = UserFeedback::parse(&body, TOPICS)?; // 400 with the error's text
 To show the project's user guide in the app, see [Show your user guide in
 the app](#show-your-user-guide-in-the-app). To add the feedback form to a Dioxus 0.7 app and keep what it sends in
 the product's own Worker, see [Add the feedback form](#add-the-feedback-form).
-Support requests come in phase 5.
+To add Ask for help, see
+[Add Ask for help and the private link](#add-ask-for-help-and-the-private-link).
 
 ## How to ...
 
@@ -93,6 +94,62 @@ traffic), 400 with the reason, 403 from another site, 429 past the limiter
 and 503 when the product's daily write budget is spent. List
 `/api/feedback` as a surface in the product's risk model.
 
+### Add Ask for help and the private link
+
+People ask without giving an email or a name and get a private link to read
+the answer. In the app's browser crate, with `feedback_dioxus`:
+
+```rust,ignore
+use feedback_dioxus::{AskForHelp, Helpdesk, MyRequests, SupportLink, Topic};
+
+let desk = Helpdesk {
+    name: "blue-eel".into(),
+    build: env!("CARGO_PKG_VERSION").into(),
+    subjects: vec![Topic::new("using", "Using Blue Eel"), Topic::new("other", "Something else")],
+};
+// In Help: the form, then the links this browser keeps.
+rsx! { AskForHelp { desk: desk.clone() } MyRequests {} }
+// On the route /support/:id (the secret is in the fragment):
+rsx! { SupportLink { desk } }
+```
+
+`AskForHelp` sends only when the person presses Send, then shows the link
+and keeps it in `localStorage`. `SupportLink` reads the request when the
+page opens and sends a reply when they press Send. `MyRequests` reads only
+`localStorage`. The subjects must match the Worker's.
+
+### Answer support requests in the product's Worker
+
+With `feedback_worker` and its `worker` feature:
+
+```rust,ignore
+use feedback_worker::support::{self, SupportConfig};
+
+const SUPPORT: SupportConfig = SupportConfig {
+    product: "blue-eel",
+    subjects: &["using", "other"],
+    limiter: "FEEDBACK_LIMITER",
+};
+
+if req.path().starts_with(support::ASK_PATH) {
+    return feedback_worker::handle_support(req, &env, &SUPPORT).await;
+}
+```
+
+Add the tables from `support::migration()` to the product's migrations (a
+copy is in [worker/migrations](../../worker/migrations/0002_support.sql)),
+and call `feedback_worker::sweep_support(&env)` from the product's daily
+scheduled handler: it closes answered requests after 30 days without a
+reply and deletes closed ones after 12 months. List `/api/support` as a
+surface in the product's risk model.
+
+The routes answer 201 with the link's id and secret, 200 with the request
+and replies, 404 for a wrong link, 409 for a reply on a closed request,
+429 past the limiter and 503 when the daily write budget is spent. The
+product's app answers with `support::staff_reply`, closes with
+`support::close` and lists requests with `support::inbox`, behind its own
+staff sign-in.
+
 ### Show exactly what will be sent
 
 Build the value from what the person picked and typed, then show
@@ -108,7 +165,8 @@ an item (such as a game id) with an optional short note.
 
 `SupportRequest::parse(&body, SUBJECTS)` checks the subject and scrubs the
 question (at most 2,000 characters, 8 KB body). Replies are
-`SupportReply` values, from `staff` or the `user`.
+`SupportReply` values, from `staff` or the `user`, and the private link
+shows a `SupportThread`.
 
 ### Scrub text
 

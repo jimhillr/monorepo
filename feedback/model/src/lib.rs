@@ -6,7 +6,8 @@
 //! a browser widget, pane and the `evals` engine:
 //!
 //! - [`scrub`]: emails and phone numbers out of free text (from telemetry).
-//! - [`UserFeedback`], [`Vote`], [`SupportRequest`] and [`SupportReply`]:
+//! - [`UserFeedback`], [`Vote`], [`SupportRequest`], [`SupportReply`] and
+//!   [`SupportThread`]:
 //!   what a person sends from a product, checked so that only what they
 //!   typed or picked is kept (FDBK-003).
 //! - [`review`]: the staff review toolbar's comments and the
@@ -23,5 +24,8 @@ mod user;
 
 pub use error::Error;
 pub use scrub::clean;
-pub use support::{From, MAX_QUESTION, MAX_SUPPORT_BODY, SupportReply, SupportRequest};
+pub use support::{
+    CLOSE_AFTER_MS, Created, DELETE_AFTER_MS, From, KEY_LEN, LinkBody, MAX_QUESTION,
+    MAX_SUPPORT_BODY, State, SupportReply, SupportRequest, SupportThread, is_key, utc_from_ms,
+};
 pub use user::{MAX_FEEDBACK_BODY, MAX_NOTE, MAX_VOTE_NOTE, UserFeedback, Vote};

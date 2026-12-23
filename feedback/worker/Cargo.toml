@@ -1,6 +1,6 @@
 [package]
 name = "feedback_worker"
-description = "The /api/feedback route a product mounts in its own Worker: checks with feedback_model, rate-limits, drops synthetic traffic and keeps the feedback in the product's own D1 database."
+description = "The /api/feedback and /api/support routes a product mounts in its own Worker: checks with feedback_model, rate-limits, drops synthetic traffic and keeps feedback and support requests in the product's own D1 database."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -18,6 +18,9 @@ worker = ["dep:worker", "dep:web-sys", "product_db/d1"]
 
 [dependencies]
 feedback_model = { workspace = true }
+serde = { workspace = true }
+# Hashes each support request's secret; only the hash is kept.
+sha2 = "0.11"
 product_db = { path = "../../product_db" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
