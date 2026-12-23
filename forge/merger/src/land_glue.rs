@@ -1096,6 +1096,20 @@ async fn land(
                     ..Default::default()
                 }));
             }
+            // GitLab refuses pointers while its own LFS is on, and GitHub takes
+            // main first, so ask before either moves.
+            if in_lease.iter().any(|r| r.is_git()) {
+                CALLS.fetch_add(
+                    crate::gitlab_settings_glue::CALLS,
+                    std::sync::atomic::Ordering::Relaxed,
+                );
+                if let Err(e) = crate::gitlab_settings_glue::keep(env).await {
+                    let why = format!(
+                        "it adds Git LFS files and GitLab's LFS setting couldn't be checked ({e}); no forge's main moved"
+                    );
+                    return Ok(Some(unfinished(lease, &why)));
+                }
+            }
         }
         Err(e) => {
             let why = format!(

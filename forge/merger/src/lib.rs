@@ -11,8 +11,9 @@
 //! it runs itself before it starts the CI gate job or merges.
 //!
 //! It holds the only Maintainer token (`MERGE_TOKEN`, a Wrangler secret Jim
-//! sets). Its code calls rebase, play, retry and merge, and nothing else that
-//! writes. `DRY_RUN = "1"` logs what it would do and writes nothing.
+//! sets). Besides landing changes, all it writes with that token is the
+//! project settings a landing depends on (`gitlab_settings`).
+//! `DRY_RUN = "1"` logs what it would do and writes nothing.
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
@@ -24,6 +25,7 @@ pub mod fetch;
 pub mod front;
 pub mod gate_view;
 pub mod github_api;
+pub mod gitlab_settings;
 pub mod hook;
 pub mod hub;
 pub mod human_review;
@@ -47,6 +49,8 @@ mod coord_glue;
 mod gate_rpc;
 #[cfg(target_arch = "wasm32")]
 mod github_glue;
+#[cfg(target_arch = "wasm32")]
+mod gitlab_settings_glue;
 #[cfg(target_arch = "wasm32")]
 mod land_glue;
 #[cfg(target_arch = "wasm32")]
@@ -789,8 +793,14 @@ mod glue {
             {
                 console_log!("landing run failed: {e}");
             }
-            if crate::sweep::due(crate::sweep::minute_of(e.schedule())) {
+            let minute = crate::sweep::minute_of(e.schedule());
+            if crate::sweep::due(minute) {
                 crate::sweep_glue::run(&env).await;
+            }
+            if crate::gitlab_settings::due(minute)
+                && let Err(e) = crate::gitlab_settings_glue::keep(&env).await
+            {
+                console_log!("gitlab settings: {e}");
             }
             return;
         }

@@ -305,6 +305,23 @@ binding; if it doesn't, Cloudflare most likely refuses the deploy and the
 version already live keeps landing
 ([deploy-order-service-bindings](../../standards/issues/deploy-order-service-bindings.md)).
 
+### GitLab's settings
+
+GitLab refuses a push whose LFS pointers name objects its own LFS store
+lacks ("LFS objects are missing"), and ours are in our own store. It skips
+that check for a project with Git LFS turned off, so the gate keeps
+`lfs_enabled` off on the GitLab project
+([`src/gitlab_settings.rs`](src/gitlab_settings.rs), forge decision 0021):
+
+- **Once an hour**, at two minutes past, it reads the project and puts the
+  setting back if someone turned it on. A new deploy sets it within the
+  hour. A failure is a `gitlab settings:` line in the Worker's log.
+- **Before landing a change with LFS files**, it does the same, and if
+  GitLab can't be read or written the change is not finished and is tried
+  again, with no main moved. GitHub takes main first, so without this a
+  refusal by GitLab would split main and every later landing would wait on
+  a catch-up GitLab keeps refusing.
+
 ### Paging when the gate is broken
 
 When an approved change with green checks has been ready for 30 minutes
@@ -475,6 +492,8 @@ a commit only GitHub has.
 
 - Holds the only Maintainer token, `MERGE_TOKEN`, as a Worker secret that Jim
   sets in the dashboard. It's never in git, CI variables or an agent session.
+- Besides landing changes, all it writes on GitLab with that token is the
+  project settings listed in `src/gitlab_settings.rs`.
 - Fails closed: with no token, every run logs an error and does nothing.
 - `DRY_RUN = "1"` (the default) logs what it would do and writes nothing.
   Switching it to `"0"` is a one-line MR.
@@ -497,6 +516,8 @@ that both forges accepted with the same SHA. [`src/land.rs`](src/land.rs) is
 the landing's rules and [`src/land_glue.rs`](src/land_glue.rs) runs them.
 [`src/lfs.rs`](src/lfs.rs) finds LFS pointers
 and decides when one holds a change.
+[`src/gitlab_settings.rs`](src/gitlab_settings.rs) is the GitLab project
+settings the gate keeps.
 [`src/lib.rs`](src/lib.rs) is the workers-rs glue, built only for wasm.
 
 Live at <https://jimhillr-forge-merger.jim-hill-r.workers.dev/health>.

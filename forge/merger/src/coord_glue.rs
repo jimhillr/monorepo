@@ -387,6 +387,14 @@ impl GitLab {
         })
     }
 
+    /// `path` under the project; an empty one is the project itself.
+    fn url(&self, path: &str) -> String {
+        if path.is_empty() {
+            return self.base.clone();
+        }
+        format!("{}/{path}", self.base)
+    }
+
     /// A write (POST or PUT) with an optional JSON body; `Err` on any
     /// status but 2xx.
     pub(crate) async fn write(
@@ -408,7 +416,7 @@ impl GitLab {
             init.with_body(Some(wasm_bindgen::JsValue::from_str(&b.to_string())));
         }
         init.with_headers(h);
-        let req = Request::new_with_init(&format!("{}/{path}", self.base), &init)?;
+        let req = Request::new_with_init(&self.url(path), &init)?;
         let mut r = Fetch::Request(req).send().await?;
         let code = r.status_code();
         let text = r.text().await.unwrap_or_default();
@@ -441,7 +449,7 @@ impl GitLab {
         h.set("PRIVATE-TOKEN", &self.token)?;
         let mut init = RequestInit::new();
         init.with_method(Method::Get).with_headers(h);
-        let req = Request::new_with_init(&format!("{}/{path}", self.base), &init)?;
+        let req = Request::new_with_init(&self.url(path), &init)?;
         let mut r = Fetch::Request(req).send().await?;
         match r.status_code() {
             200 => Ok(Some(r.text().await?)),

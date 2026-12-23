@@ -221,7 +221,7 @@ One file each in `forge/issues/` (epic "Big files in LFS (forge decision
 | 10 | lfs-store-library, done: [forge/lfs](../../lfs/README.md) | 2, 3, 5 |
 | 20 | lfs-worker-and-bucket, done: [forge/lfs_worker](../../lfs_worker/README.md); its live check is [lfs-worker-live-check](../../issues/lfs-worker-live-check.md) | 2, 4, 5, 6 |
 | 30 | lfs-through-the-relay, done: [`/lfs` on the relay](../../../secrets/service/README.md#relay); checked live 2026-12-23 | 4 |
-| 37 | [lfs-gitlab-accepts-pointers](../../issues/lfs-gitlab-accepts-pointers.md) | 7 |
+| 37 | lfs-gitlab-accepts-pointers: done, [GitLab's settings](../../merger/README.md#gitlabs-settings) in the gate | 7 |
 | 40 | lfs-move-existing-objects: done 2026-12-23 (see Amendments) | Migration 1 |
 | 50 | big-files-check: done, `chores big-files` ([standards/docs/big-files.md](../../../standards/docs/big-files.md)) | 1, 8 |
 | 60 | gate-checks-lfs-objects: done, [Git LFS files](../../merger/README.md#git-lfs-files) in the gate | 7 |
@@ -342,3 +342,22 @@ found, without changing what was decided:
   `git lfs fetch --all` reports it missing. Nothing uses them.
 - **Not checked:** which objects GitLab's LFS store has. No session can
   read it, and nothing depends on it now.
+
+**2026-12-23, GitLab takes our pointers (to-do 37).**
+
+- **Git LFS is off on the GitLab project.** Point 7 said the gate doesn't
+  need LFS on either forge; GitLab needs it *off*. While it is on, GitLab
+  refuses any push with a pointer whose object isn't in GitLab's own store.
+  Its check returns early for a project with LFS off
+  ([`lfs_integrity.rb`](https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/checks/lfs_integrity.rb)).
+  Turning it off also stops LFS downloads from GitLab, which nothing uses.
+- **The gate keeps it off, not `infra`.** The to-do asked for the `gitlab`
+  stack, which doesn't exist yet. It would need two more hand-made GitLab
+  tokens, one a Maintainer's, and OpenTofu's `gitlab_project` keeps the
+  project's `runners_token` in state, which IAC-002 refuses. The gate
+  already holds GitLab's Maintainer token, so the setting is in its code,
+  ships through a normal deploy and needs no new credential. If the
+  `gitlab` stack is built, the setting moves there.
+- **What would have happened without it.** GitHub takes main first, so a
+  refusal by GitLab would have split main and held every later landing. The
+  gate now checks the setting before it lands a change with LFS files.
