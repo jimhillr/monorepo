@@ -338,6 +338,14 @@ kind = "playwright"
 grep = "Generated files on the deployed site"
 description = "The deployed site serves a guide for every team and an archive with every team's past weeks; the Chiefs' guide and the newest past week open on the page, unstubbed."
 
+[[eval]]
+id = "picked-team-on-the-page"
+requirement = "BEAR-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "screens::teams::"
+description = "Picking a team changes the heading to its cry, goes back to this week, keeps the NFC North goal only for an NFC North team, and every team has past weeks."
+
 # BEAR-014: A fan can look back at past weeks
 
 [[eval]]
@@ -483,6 +491,14 @@ deploy = "cloudflare"
 body_contains = "\"stale_deals\":[]"
 description = "No deal in data/watch/deals.toml is over 45 days old or past its end in season. On a miss, the file names the deals: recheck each on its source and update `checked`, or delete one that is over."
 
+[[eval]]
+id = "watch-plan-words"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "screens::watch::"
+description = "The watch plan names where each game's channel comes from, the next plan within $10, the plans for fewer games with what they miss, and the deals for services it buys, out of its total, in and out of market."
+
 # BEAR-013 flex risk (phase 5): the flex model, fitted on the seasons before
 # each held-out season, scores better than the base rate alone (Brier).
 
@@ -548,8 +564,8 @@ description = "When the record can't be loaded, How it works says so and still e
 id = "archive-said-then"
 requirement = "BEAR-016"
 stages = ["ci"]
-kind = "playwright"
-grep = "What the page said then"
+kind = "cargo"
+filter = "screens::past_weeks::"
 description = "A past week the record holds shows what the page published then (the team's season odds and each game's win chance, with the model version) beside the rebuilt guide; a week from before the record keeps the note alone."
 
 [[eval]]

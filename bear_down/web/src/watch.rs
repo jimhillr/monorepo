@@ -334,8 +334,7 @@ pub fn saved_in_market() -> bool {
 
 /// Keeps the answer in this browser, like the star.
 pub fn save_in_market(in_market: bool) {
-    if let Some(storage) =
-        web_sys::window().and_then(|window| window.local_storage().ok().flatten())
+    if let Some(storage) = crate::window().and_then(|window| window.local_storage().ok().flatten())
     {
         let _ = storage.set_item(MARKET_KEY, if in_market { "in" } else { "out" });
     }

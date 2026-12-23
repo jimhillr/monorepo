@@ -196,7 +196,7 @@ fn App() -> Element {
     use_future(move || refresh_odds(live_feed, team, rooting, refreshed));
     let archive = use_resource(load_archive);
     // The past week being shown, or `None` for this week's guide.
-    let mut showing = use_signal(|| None::<ArchiveWeek>);
+    let showing = use_signal(|| None::<ArchiveWeek>);
     // The picked team's guide for that week. Picking a team goes back to
     // this week (`TeamPicker`), so the two always match.
     let past = use_resource(move || async move {
@@ -224,13 +224,6 @@ fn App() -> Element {
         .and_then(|index| index.as_ref().ok())
         .map(|index| index.newest_first(current))
         .unwrap_or_default();
-    let cry = cries::words(&team());
-    // A long cry gets a smaller size on a phone (style.css).
-    let wordmark = if cry.chars().count() > 16 {
-        "ds-display brand-wordmark brand-wordmark-long"
-    } else {
-        "ds-display brand-wordmark"
-    };
     let body = match showing().filter(|_| place == Place::Picks) {
         // How it works needs no guide: it reads the record itself.
         None if place == Place::How => rsx! { accuracy::Accuracy {} },
@@ -274,22 +267,15 @@ fn App() -> Element {
             }
         }
         Some(week) => {
-            let label = week.label();
-            let guide = match &*past.read() {
-                Some(Some((loaded, Ok(r)))) if *loaded == week => {
-                    rsx! { Guide { key: "{r.team}-{label}", rooting: r.clone(), archived: true, arm: current_arm(), prefs, goal, live_feed, clock, weeks: weeks.clone(), showing } }
-                }
-                Some(Some((loaded, Err(e)))) if *loaded == week => rsx! {
-                    p { class: "status error", "Couldn't load the guide for {label}. {e}" }
-                },
-                _ => rsx! { p { class: "status", "Loading {label}…" } },
-            };
+            // Until the picked week's own guide is in, it is loading.
+            let loaded = past
+                .read()
+                .as_ref()
+                .and_then(Option::as_ref)
+                .filter(|(loaded, _)| *loaded == week)
+                .map(|(_, guide)| guide.clone());
             rsx! {
-                div { class: "archived", role: "note",
-                    said_then::ArchivedNote { week, team: team() }
-                    button { class: "back", onclick: move |_| showing.set(None), "Back to this week" }
-                }
-                {guide}
+                PastWeek { week, team: team(), loaded, arm: current_arm(), prefs, goal, live_feed, clock, weeks: weeks.clone(), showing }
             }
         }
     };
@@ -308,9 +294,7 @@ fn App() -> Element {
                 // The team opens the row, where the crest was, and its star
                 // sits with the scheme toggle (Jim, 2026-12-20).
                 TeamPicker { team, showing }
-                h1 { class: "brand",
-                    span { class: "{wordmark}", "{cry}" }
-                }
+                Brand { team: team() }
                 // The one menu, the same on every page (decision 0021): in
                 // this row on a wide screen, a row of its own below that.
                 view::SiteNav { view: prefs.view, team: team(), showing }
@@ -335,6 +319,23 @@ fn App() -> Element {
             {body}
             Footer {}
         }
+        }
+    }
+}
+
+/// The page's heading: the picked team's rallying cry (decision 0014).
+#[component]
+fn Brand(team: String) -> Element {
+    let cry = cries::words(&team);
+    // A long cry gets a smaller size on a phone (style.css).
+    let wordmark = if cry.chars().count() > 16 {
+        "ds-display brand-wordmark brand-wordmark-long"
+    } else {
+        "ds-display brand-wordmark"
+    };
+    rsx! {
+        h1 { class: "brand",
+            span { class: "{wordmark}", "{cry}" }
         }
     }
 }
@@ -375,10 +376,7 @@ fn initial_team() -> String {
     let search = web_sys::window()
         .and_then(|window| window.location().search().ok())
         .unwrap_or_default();
-    teams::from_query(&search)
-        .or_else(|| starred_team().as_deref().and_then(teams::known))
-        .unwrap_or(bear_down_core::BEARS)
-        .to_string()
+    teams::opening(&search, starred_team().as_deref()).to_string()
 }
 
 /// The team this browser starred, if any.
@@ -461,7 +459,7 @@ fn TeamStar(team: Signal<String>) -> Element {
 /// Puts `team` in the address bar (`?team=DET`, nothing for the Bears)
 /// without reloading, keeping any other query parameter such as `?arm=`.
 fn set_address(team: &str) {
-    let Some(window) = web_sys::window() else {
+    let Some(window) = window() else {
         return;
     };
     let location = window.location();
@@ -505,7 +503,7 @@ fn WeekPicker(weeks: Vec<ArchiveWeek>, showing: Signal<Option<ArchiveWeek>>) -> 
             value: "{selected}",
             onchange: move |event| {
                 showing.set(ArchiveWeek::from_value(&event.value()));
-                if let Some(window) = web_sys::window() {
+                if let Some(window) = window() {
                     window.scroll_to_with_x_and_y(0.0, 0.0);
                 }
             },
@@ -519,6 +517,41 @@ fn WeekPicker(weeks: Vec<ArchiveWeek>, showing: Signal<Option<ArchiveWeek>>) -> 
                 }
             }
         }
+    }
+}
+
+/// A past week in place of this week's guide: the note that says so, the
+/// way back, and the week's guide, `None` while it loads.
+#[component]
+fn PastWeek(
+    week: ArchiveWeek,
+    team: String,
+    loaded: Option<Result<Rooting, String>>,
+    arm: Arm,
+    prefs: watch_view::Prefs,
+    goal: Signal<Goal>,
+    live_feed: Signal<Option<live::Feed>>,
+    clock: Signal<f64>,
+    weeks: Vec<ArchiveWeek>,
+    showing: Signal<Option<ArchiveWeek>>,
+) -> Element {
+    let mut showing = showing;
+    let label = week.label();
+    let guide = match loaded {
+        Some(Ok(r)) => rsx! {
+            Guide { key: "{r.team}-{label}", rooting: r, archived: true, arm, prefs, goal, live_feed, clock, weeks, showing }
+        },
+        Some(Err(e)) => rsx! {
+            p { class: "status error", "Couldn't load the guide for {label}. {e}" }
+        },
+        None => rsx! { p { class: "status", "Loading {label}…" } },
+    };
+    rsx! {
+        div { class: "archived", role: "note",
+            said_then::ArchivedNote { week, team }
+            button { class: "back", onclick: move |_| showing.set(None), "Back to this week" }
+        }
+        {guide}
     }
 }
 

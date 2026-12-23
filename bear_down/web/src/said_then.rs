@@ -119,8 +119,8 @@ impl Week {
     }
 }
 
-/// The note above a past week's guide: it is rebuilt with today's model,
-/// and, when the record has the week, what the page said then.
+/// The note above a past week's guide, with what the page said then once
+/// `archive/published.json` has loaded.
 #[component]
 pub fn ArchivedNote(week: ArchiveWeek, team: String) -> Element {
     let published = use_resource(|| async {
@@ -128,13 +128,23 @@ pub fn ArchivedNote(week: ArchiveWeek, team: String) -> Element {
             .await
             .and_then(|text| Published::parse(&text))
     });
-    let label = week.label();
-    let said = published
+    let published = published
         .read()
         .as_ref()
         .and_then(|p| p.as_ref().ok())
-        .and_then(|p| p.week(week))
         .cloned();
+    rsx! {
+        Note { week, team, published }
+    }
+}
+
+/// The note's words: the guide is rebuilt with today's model, and, when the
+/// record has the week, what the page said then. `published` is `None`
+/// until the record loads, and stays so without one.
+#[component]
+pub fn Note(week: ArchiveWeek, team: String, published: Option<Published>) -> Element {
+    let label = week.label();
+    let said = published.as_ref().and_then(|p| p.week(week)).cloned();
     rsx! {
         div { class: "archived-text",
             p {

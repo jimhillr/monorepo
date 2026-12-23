@@ -1,4 +1,5 @@
-//! The guide, the schedule, the menu, the footer and How it works on the
+//! The guide, the schedule, the menu, the footer, How it works and, in
+//! `screens/`, past weeks, picking a team and the watch plan on the
 //! pretend device
 //! ([`design_system_pretend_device`](../../../design_system/pretend_device/README.md)):
 //! what they show for a guide, a clock, a live scoreboard and a record, with no
@@ -7,6 +8,10 @@
 //! (layout, styles, axe, the CSP, fetching, `@smoke` and one journey per
 //! flow) stays in `web/tests`. The sample guide is `public/rooting.json`,
 //! 2026 week 12 for the Bears.
+
+mod past_weeks;
+mod teams;
+mod watch;
 
 use design_system_pretend_device::Screen;
 use dioxus::prelude::*;
