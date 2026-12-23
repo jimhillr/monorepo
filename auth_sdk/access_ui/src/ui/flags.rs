@@ -280,8 +280,15 @@ fn FlagCard(
 /// [`PERSONAS_PATH`](crate::wire::flags::PERSONAS_PATH). Mount it for the
 /// admin and testers.
 #[component]
-pub fn PersonasAdmin(url: String, token: String) -> Element {
-    let (page, busy, notice, on_action) = use_personas(url, token);
+pub fn PersonasAdmin(
+    url: String,
+    token: String,
+    /// Called with the page after each start or stop, so an app that keeps
+    /// who is signed in in memory can read it again instead of reloading.
+    #[props(default)]
+    on_change: Option<EventHandler<PersonasPage>>,
+) -> Element {
+    let (page, busy, notice, on_action) = use_personas(url, token, on_change);
     rsx! {
         document::Link { rel: "stylesheet", href: ACCESS_CSS }
         match page() {
@@ -309,7 +316,11 @@ type PersonasState = (
     Callback<PersonaAction>,
 );
 
-fn use_personas(url: String, token: String) -> PersonasState {
+fn use_personas(
+    url: String,
+    token: String,
+    on_change: Option<EventHandler<PersonasPage>>,
+) -> PersonasState {
     let mut page = use_signal(|| None::<Result<PersonasPage, String>>);
     let mut busy = use_signal(|| false);
     let mut notice = use_signal(|| None::<Notice>);
@@ -338,14 +349,20 @@ fn use_personas(url: String, token: String) -> PersonasState {
             {
                 Ok(after) => {
                     let text = match &after.active {
+                        Some(a) if on_change.is_some() => {
+                            format!("You're seeing the app as {}.", a.name)
+                        }
                         Some(a) => format!(
                             "You're seeing the app as {}. Reload any open page to see it.",
                             a.name
                         ),
                         None => "Stopped. You're seeing the app as yourself again.".to_owned(),
                     };
-                    page.set(Some(Ok(after)));
+                    page.set(Some(Ok(after.clone())));
                     notice.set(Some(Notice::Done(text)));
+                    if let Some(on_change) = on_change {
+                        on_change.call(after);
+                    }
                 }
                 Err(error) => notice.set(Some(Notice::Failed(error))),
             }
@@ -421,8 +438,14 @@ fn ActiveLine(active: ActiveView, busy: bool, on_action: EventHandler<PersonaAct
 /// Worker. Mount it only for the admin and testers (the Worker refuses
 /// everyone else, and then it shows nothing).
 #[component]
-pub fn PersonaSwitcher(url: String, token: String) -> Element {
-    let (page, busy, _notice, on_action) = use_personas(url, token);
+pub fn PersonaSwitcher(
+    url: String,
+    token: String,
+    /// As [`PersonasAdmin`]'s.
+    #[props(default)]
+    on_change: Option<EventHandler<PersonasPage>>,
+) -> Element {
+    let (page, busy, _notice, on_action) = use_personas(url, token, on_change);
     rsx! {
         if let Some(Ok(page)) = page() {
             PersonaSwitcherView { page, busy: busy(), on_action }

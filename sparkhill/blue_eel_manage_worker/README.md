@@ -59,6 +59,7 @@ never the token or who asked.
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
 | `GET`, `POST /api/flags` | `appoint` | Blue Eel's Flags page ([`src/flags.rs`](src/flags.rs), `auth_sdk` decision 0007): each flag in [`../authz/flags.toml`](../authz/flags.toml), its state for everyone and the people with their own choice, and the history; `POST` sets a state, gives the admin or an appointed expert their own choice, or clears it, each with a reason. `server::handle_flags` |
 | `GET /v1/flags` | nothing (a token, when sent, must pass) | The caller's own flag choices, `{"flags":{"learner_sharing":"off"},"persona":null}` ([`src/flags.rs`](src/flags.rs), rule API-009): theirs with a token that passes, the defaults otherwise; `Cache-Control: private, no-store` |
+| `GET`, `POST /api/personas` | the admin or the tester level | Blue Eel's Personas page and switcher ([`src/persona/route.rs`](src/persona/route.rs), `auth_sdk` decision 0007): the personas in [`../authz/personas.toml`](../authz/personas.toml) and the caller's own history; `POST` starts or stops the caller's own persona, loading a fresh sample family, refused (409) during a real learner session. `server::handle_personas` |
 | `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters and on the practice, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
 | `GET`, `POST /api/questions` | `tune` (closing or reopening a question: `appoint`) | The questions Blue Eel asks its experts, [`src/questions.rs`](src/questions.rs): every question from `../docs/expert-questions.toml` with its answers, replies and outcome; `POST` answers, replies, or closes or reopens a question |
 | `GET /api/start` | `tune` | How far the caller has got with the experts' **Start here** page, [`src/start.rs`](src/start.rs): counts of their own answers to the open questions, notes at the newest lettering version and uploaded tracings, and of the letters with 10 or more. It writes nothing |
@@ -165,6 +166,22 @@ engine D1 runs) with the same `product_db` statements, and
 `tests/feedback-wire.json` holds the JSON the app's own copy of the types
 must read; `src/tracings/tests.rs` and `tests/tracings-wire.json` do the
 same for the tracings.
+
+## Personas
+
+The admin and testers can see Blue Eel as a guardian, a learner, a
+domain expert or an educator ([`src/persona.rs`](src/persona.rs),
+`auth_sdk` decision 0007). A persona acts as the tester's own sample
+account, `sample|<hash of their sub>`, never as them, on a sample family
+loaded fresh each time it starts ([`src/persona/sample.rs`](src/persona/sample.rs)).
+Every table a persona reaches has a `sample` column
+(`migrations/0022_blue_eel_personas.sql` is `persona::migration()`, and a
+test keeps the two equal), and every query on them goes through
+`product_db::Scope`: `sample = 1` while a persona is on, `sample = 0` for
+every real session and the crons. A persona can't give or change consent
+or grants, or delete the account. Tested in
+[`src/persona/tests.rs`](src/persona/tests.rs), one test tagged
+`@persona:<key>` per persona (PER-006). Threat SPK-T29.
 
 ## Development
 

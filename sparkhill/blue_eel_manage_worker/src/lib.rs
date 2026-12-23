@@ -29,6 +29,7 @@ pub mod flags;
 pub mod grants;
 pub mod guard;
 pub mod guardians;
+pub mod persona;
 pub mod programs;
 pub mod progress;
 pub mod questions;
@@ -44,8 +45,8 @@ pub mod whats_new;
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
     use crate::{
-        access, api, flags, grants, guard, guardians, programs, retention, schools, sessions,
-        status,
+        access, api, flags, grants, guard, guardians, persona, programs, retention, schools,
+        sessions, status,
     };
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_authz::flags::D1FlagStore;
@@ -97,6 +98,9 @@ mod worker_glue {
         if matches!(route, api::Route::Flags | api::Route::CallerFlags) {
             return flags_call(req, &env, route, &method).await;
         }
+        if route == api::Route::Personas {
+            return personas_call(req, &env, &method).await;
+        }
         if route == api::Route::Preflight {
             return preflight(&req, &env);
         }
@@ -132,13 +136,102 @@ mod worker_glue {
         } else {
             None
         };
+        let now = worker::Date::now().as_millis() / 1000;
         let call = api::Call {
             route,
             method: &method,
             body: &body,
-            now: worker::Date::now().as_millis() / 1000,
+            now,
         };
-        let answer = api::answer(call, user, access.as_ref(), db.as_ref()).await;
+        // Who the call acts as: the account, or its persona's sample
+        // account on sample rows only (src/persona.rs).
+        let acting = acting(&env, &user, now).await;
+        let db = scoped(db.as_ref(), acting.as_ref());
+        let answer = match (&acting, access.as_ref()) {
+            (Some(acting), Some(access)) if acting.is_persona() => {
+                let stand_in = persona::stand_in(access, acting, now).await;
+                api::answer(call, Ok(acting.user()), stand_in.as_ref(), db.as_ref()).await
+            }
+            _ => api::answer(call, user, access.as_ref(), db.as_ref()).await,
+        };
+        let answer = match (&acting, access.as_ref()) {
+            (Some(acting), Some(access)) if route == api::Route::Me => {
+                let may = access.may_use_personas(&acting.real.sub).await;
+                persona::route::me(answer, acting, may)
+            }
+            _ => answer,
+        };
+        respond(answer, &headers)
+    }
+
+    /// Who a signed-in call acts as (`auth_sdk` decision 0007 item 6): its
+    /// persona, if one is on, from Blue Eel's flags. `None` without a user.
+    async fn acting(
+        env: &Env,
+        user: &std::result::Result<User, Rejection>,
+        now: u64,
+    ) -> Option<persona::Acting> {
+        let user = user.as_ref().ok()?;
+        Some(persona::acting(flag_store(env).as_ref(), user.clone(), now).await)
+    }
+
+    /// Blue Eel's database pinned to the call's rows: sample rows for a
+    /// persona, real rows for everyone else, signed in or not.
+    fn scoped<'a>(
+        db: Option<&'a ProductDb>,
+        acting: Option<&persona::Acting>,
+    ) -> Option<persona::Scoped<'a, ProductDb>> {
+        db.map(|db| persona::Scoped::new(db, acting.is_some_and(persona::Acting::is_persona)))
+    }
+
+    /// The user the routes see, and the answer for a persona that may not
+    /// make this call ([`persona::refusal`]).
+    fn as_acting(
+        acting: Option<&persona::Acting>,
+        user: std::result::Result<User, Rejection>,
+        route: api::Route,
+        method: &str,
+        body: &str,
+    ) -> std::result::Result<std::result::Result<User, Rejection>, api::ApiResponse> {
+        let Some(acting) = acting else {
+            return Ok(user);
+        };
+        if let Some(words) = persona::refusal(acting, route, method, body) {
+            return Err(api::ApiResponse::error(403, words));
+        }
+        Ok(Ok(acting.user()))
+    }
+
+    /// The Personas page and the account menu's switcher (`auth_sdk`
+    /// decision 0007 item 5): the admin and testers, about their own
+    /// account only. From Blue Eel, with the CORS headers.
+    async fn personas_call(mut req: Request, env: &Env, method: &str) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(&req)
+            && let Some(refused) = cors(&req, env, &headers)?
+        {
+            return Ok(refused);
+        }
+        let user = match check(&req, env).await {
+            Ok(user) => user,
+            Err(rejection) => {
+                worker::console_log!("refused the personas route: {}", rejection.reason());
+                return respond(api::ApiResponse::refused(rejection), &headers);
+            }
+        };
+        let body = if method == "POST" {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let (Some(access), Some(store)) = (load(env), flag_store(env)) else {
+            return respond(api::ApiResponse::error(503, api::UNREADABLE), &headers);
+        };
+        let db = open_db(env);
+        let now = worker::Date::now().as_millis() / 1000;
+        let answer =
+            persona::route::answer(&access, &store, db.as_ref(), &user.sub, method, &body, now)
+                .await;
         respond(answer, &headers)
     }
 
@@ -151,6 +244,8 @@ mod worker_glue {
         let Some(db) = open_db(&env) else {
             return;
         };
+        // Real rows only: a persona's sample rows are never swept or mailed.
+        let db = persona::Scoped::new(&db, false);
         let now = worker::Date::now().as_millis() / 1000;
         if event.cron() == retention::CRON && retention::sweeps_at(now) {
             let swept = retention::sweep(&db, now).await;
@@ -250,12 +345,19 @@ mod worker_glue {
             String::new()
         };
         let db = if ready { open_db(env) } else { None };
+        let now = worker::Date::now().as_millis() / 1000;
         let call = api::Call {
             route,
             method,
             body: &body,
-            now: worker::Date::now().as_millis() / 1000,
+            now,
         };
+        let acting = acting(env, &user, now).await;
+        let user = match as_acting(acting.as_ref(), user, route, method, &body) {
+            Ok(user) => user,
+            Err(refused) => return respond(refused, &headers),
+        };
+        let db = scoped(db.as_ref(), acting.as_ref());
         let sharing = switch(env, "LEARNER_SHARING");
         // Only a teacher's session asks whether schools are on for them.
         let schools = match &user {
@@ -338,12 +440,19 @@ mod worker_glue {
                 &headers,
             );
         };
+        let now = worker::Date::now().as_millis() / 1000;
         let call = api::Call {
             route,
             method,
             body: &body,
-            now: worker::Date::now().as_millis() / 1000,
+            now,
         };
+        let acting = acting(env, &user, now).await;
+        let user = match as_acting(acting.as_ref(), user, route, method, &body) {
+            Ok(user) => user,
+            Err(refused) => return respond(refused, &headers),
+        };
+        let db = scoped(db.as_ref(), acting.as_ref());
         let context = guardian::Context {
             on,
             country: country.as_deref(),
@@ -415,12 +524,19 @@ mod worker_glue {
                 &headers,
             );
         };
+        let now = worker::Date::now().as_millis() / 1000;
         let call = api::Call {
             route,
             method,
             body: &body,
-            now: worker::Date::now().as_millis() / 1000,
+            now,
         };
+        let acting = acting(env, &user, now).await;
+        let user = match as_acting(acting.as_ref(), user, route, method, &body) {
+            Ok(user) => user,
+            Err(refused) => return respond(refused, &headers),
+        };
+        let db = scoped(db.as_ref(), acting.as_ref());
         let answer = grants::route::answer_grants(
             call,
             user,
@@ -525,12 +641,16 @@ mod worker_glue {
                 &headers,
             );
         };
+        let now = worker::Date::now().as_millis() / 1000;
+        let acting = persona::acting(flag_store(env).as_ref(), user, now).await;
+        let user = acting.user();
+        let db = persona::Scoped::new(&db, acting.is_persona());
         let request = programs::Request {
             sub: &user.sub,
             verified: user.email.is_some(),
             method,
             body: &body,
-            now: worker::Date::now().as_millis() / 1000,
+            now,
             random: &random,
         };
         respond(programs::handle(&db, request).await, &headers)
@@ -575,6 +695,10 @@ mod worker_glue {
                 &headers,
             );
         };
+        // A persona's school is its sample account's, on sample rows.
+        let acting = persona::acting(flag_store(env).as_ref(), user, now).await;
+        let user = acting.user();
+        let db = persona::Scoped::new(&db, acting.is_persona());
         let request = schools::Request {
             sub: &user.sub,
             verified: user.email.is_some(),
@@ -609,6 +733,7 @@ mod worker_glue {
         };
         let db = if on { open_db(env) } else { None };
         let now = worker::Date::now().as_millis() / 1000;
+        let db = scoped(db.as_ref(), None);
         let answer = guardians::join::preview(db.as_ref(), &body, now, on).await;
         respond(answer, &headers)
     }

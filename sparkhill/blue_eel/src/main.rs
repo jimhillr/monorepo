@@ -62,8 +62,8 @@ use experts::routes::{
 use pages::{
     capital::Capital, congratulations::Congratulations, data::Data, grown_ups::GrownUps,
     help::Help, home::Home, join::Join, letter::Letter, my_class::MyClass, my_learners::MyLearners,
-    not_found::NotFound, practice_settings::PracticeSettings, privacy::Privacy, sharing::Sharing,
-    sign_in::SignIn, start_session::StartSession, welcome::Welcome, word::Word,
+    not_found::NotFound, personas::Personas, practice_settings::PracticeSettings, privacy::Privacy,
+    sharing::Sharing, sign_in::SignIn, start_session::StartSession, welcome::Welcome, word::Word,
 };
 use settings::Settings;
 use std::rc::Rc;
@@ -145,6 +145,10 @@ mod routes {
         /// Add a role (decision 0008 item 4).
         #[route("/welcome")]
         Welcome {},
+        /// The admin's and testers' personas (`auth_sdk` decision 0007
+        /// item 5, `pages/personas.rs`).
+        #[route("/personas")]
+        Personas {},
         /// A guardian's views (decision 0007 items 2 and 4).
         #[route("/session")]
         StartSession {},
@@ -438,6 +442,9 @@ fn Shell() -> Element {
                     LeftBar { actor: actor.clone(), news, on_go: move |()| menu_open.set(false) }
                 }
             }
+
+            // While the account has a persona on (auth_sdk decision 0007).
+            components::persona_bar::PersonaBar {}
 
             SessionBar {}
 

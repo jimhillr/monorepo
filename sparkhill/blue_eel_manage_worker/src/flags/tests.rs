@@ -24,7 +24,7 @@ fn the_flags_parse_and_sharing_is_off_by_default() {
     let flags = flags();
     let resolved = run(flags.resolve(Some("auth0|expert"), NOW));
     assert_eq!(resolved.choice(LEARNER_SHARING), Some("off"));
-    assert_eq!(flags.personas().personas(), []);
+    assert_eq!(flags.personas().personas().len(), 4);
 }
 
 #[test]

@@ -2,7 +2,8 @@
 //! the header's chip names, and nothing else. The shell shows it as a rail
 //! on screens 900 px and wider and in the menu drawer on narrower ones.
 
-use crate::actor::Actor;
+use crate::actor::{Actor, View};
+use crate::components::learner_session::SessionState;
 use crate::experts::whats_new::wire::News;
 use crate::learner_session as session;
 use crate::{Route, VERSION};
@@ -19,13 +20,23 @@ const HEADING: &str = "margin: 0; padding: 14px 20px 4px; font-size: 0.75rem; le
 /// can close. `news` is what an expert's or the admin's views have new.
 #[component]
 pub fn LeftBar(actor: Actor, news: News, on_go: EventHandler<()>) -> Element {
-    let here = use_route::<Route>();
+    // The admin and testers (auth_sdk decision 0007 item 5).
+    let personas = try_use_context::<SessionState>()
+        .and_then(|s| (s.account)())
+        .is_some_and(|a| a.personas);
+    let mut sections = actor.sections();
+    if personas && actor.signed_in() {
+        sections.push(crate::actor::Section {
+            title: "Testing",
+            views: vec![View::Personas],
+        });
+    }
     rsx! {
         nav {
             aria_label: "Views",
             class: "left-bar-nav",
             style: "display: flex; flex-direction: column; flex: 1;",
-            for section in actor.sections() {
+            for section in sections {
                 div { class: "left-bar-section",
                     p { class: "left-bar-heading", style: HEADING, "{section.title}" }
                     for view in section.views {
@@ -33,7 +44,13 @@ pub fn LeftBar(actor: Actor, news: News, on_go: EventHandler<()>) -> Element {
                             to: view.route(),
                             onclick: move |_| on_go.call(()),
                             class: "menu-item",
-                            style: if here == view.route() { format!("{ITEM} background: #DFF1F4; box-shadow: inset 4px 0 0 #0E7A80;") } else { ITEM.to_string() },
+                            // The view open now is marked by the `aria-current`
+                            // the router's Link sets, styled in app.css. An
+                            // inline style that changed with the route left
+                            // the old view's background behind, since a
+                            // property the new style no longer names is
+                            // never removed.
+                            style: ITEM,
                             span { class: "menu-item-name", style: NAME,
                                 "{view.name()}"
                                 if let Some(new) = news.beside(view) {

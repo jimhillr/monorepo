@@ -9,6 +9,7 @@ pub mod letter;
 pub mod my_class;
 pub mod my_learners;
 pub mod not_found;
+pub mod personas;
 pub mod practice_settings;
 pub mod privacy;
 pub mod sharing;

@@ -86,7 +86,27 @@ pub struct Account {
     /// said (`experts/whats_new.rs`).
     pub news: Option<News>,
     pub token: Token,
+    /// The persona this account has on (`auth_sdk` decision 0007 item 5),
+    /// while one is: every page shows its banner.
+    pub persona: Option<Persona>,
+    /// Whether the account may use personas (the admin and testers): the
+    /// account menu offers the switcher and the left bar the Personas page.
+    pub personas: bool,
 }
+
+/// A persona the account has on, as `/api/me` says.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Persona {
+    /// Such as `learner`.
+    pub key: String,
+    /// What the banner calls it, such as "Learner".
+    pub name: String,
+    /// When it ends by itself, in seconds since the Unix epoch.
+    pub expires_at: u64,
+}
+
+/// The learner persona: Blue Eel opens its timed session.
+pub const LEARNER_PERSONA: &str = "learner";
 
 /// The JSON `GET` [`PATH`] answers.
 #[derive(Deserialize)]
@@ -97,6 +117,10 @@ struct Wire {
     roles: Vec<String>,
     #[serde(default)]
     waiting: Waiting,
+    #[serde(default)]
+    persona: Option<Persona>,
+    #[serde(default)]
+    personas: bool,
 }
 
 /// What the app says when it couldn't read the account.
@@ -129,6 +153,8 @@ impl Account {
                     start_here: true,
                     news: None,
                     token: Token(token),
+                    persona: wire.persona,
+                    personas: wire.personas,
                 })
             }
             401 => Err(REFUSED.to_owned()),
@@ -190,6 +216,8 @@ pub(crate) mod tests {
             start_here: true,
             news: None,
             token: Token("t".into()),
+            persona: None,
+            personas: false,
         }
     }
 
@@ -210,6 +238,26 @@ pub(crate) mod tests {
         // The role last picked on this device wins while the account holds it.
         assert_eq!(account.home(Some("Guardian")), Route::MyLearners {});
         assert_eq!(account.home(Some("Expert")), Route::Experts {});
+    }
+
+    #[test]
+    fn the_worker_names_the_persona_on_and_who_may_use_one() {
+        let plain = parse(r#"{"sub":"auth0|1","roles":["admin"]}"#).unwrap();
+        assert_eq!(plain.persona, None);
+        assert!(!plain.personas);
+        let acting = parse(
+            r#"{"sub":"sample|ab","roles":["guardian"],"personas":true,"persona":{"key":"learner","name":"Learner","expires_at":1700000000}}"#,
+        )
+        .unwrap();
+        assert!(acting.personas);
+        assert_eq!(
+            acting.persona,
+            Some(Persona {
+                key: LEARNER_PERSONA.into(),
+                name: "Learner".into(),
+                expires_at: 1_700_000_000,
+            })
+        );
     }
 
     #[test]

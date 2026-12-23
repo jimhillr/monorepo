@@ -33,6 +33,11 @@ and inside the free plan:
   batches and keeps only a deletion record (a random ID, a SHA-256 of the
   account ID and the dates).
 
+- **Scopes.** A `Scope` pins one column the table doesn't declare, such
+  as personas' `sample` column (auth_sdk decision 0007), on a list of
+  tables: every select, update and delete on them filters on it and every
+  insert sets it, and an upsert never overwrites a row of the other side.
+
 ## In a Worker
 
 Turn on the `d1` feature and bind the product's own database as `DB` in

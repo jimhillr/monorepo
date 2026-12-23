@@ -44,14 +44,16 @@ test.beforeAll(async ({ baseURL }, testInfo) => {
   const now = Math.floor(Date.now() / 1000);
   const ends = now + 80 * 86_400;
   worker.execute(`
-    INSERT INTO blue_eel_adults VALUES ('test|guardian', 1, 0, 0, 8, ${now}, 'checkbox', ${now});
+    INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
+      VALUES ('test|guardian', 1, 0, 0, 8, ${now}, 'checkbox', ${now});
     INSERT INTO blue_eel_learners (learner_id, nickname, avatar, consent_level, created_by, created_at, paused)
       VALUES ('${ROBIN}', 'Robin', 'otter', 2, 'test|guardian', ${now}, 0);
-    INSERT INTO blue_eel_guardians VALUES ('${ROBIN}', 'test|guardian', ${now});
+    INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since) VALUES ('${ROBIN}', 'test|guardian', ${now});
     INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
       VALUES ('test|ana', 'domain_expert', 'ana@test.invalid', 'auth0|owner', ${now});
     INSERT INTO blue_eel_expert_asks (sub, agreed_at) VALUES ('test|ana', ${now});
-    INSERT INTO blue_eel_access_grants VALUES ('${GRANT}', '${ROBIN}', 'test|ana', 'ana@test.invalid', 'expert',
+    INSERT INTO blue_eel_access_grants (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by,
+      approved_at, expires_at, notice) VALUES ('${GRANT}', '${ROBIN}', 'test|ana', 'ana@test.invalid', 'expert',
       'progress,drawings', 'test|guardian', ${now}, ${ends}, 8);
   `);
 });

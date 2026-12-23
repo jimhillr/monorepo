@@ -1,0 +1,78 @@
+//! Personas in Blue Eel ([`auth_sdk` decision 0007](../../../../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md)
+//! item 5): the banner on every page while the account has a persona on,
+//! with **Stop**, and the account menu's switcher. Both read the account
+//! again afterwards ([`read_account`]), since Blue Eel keeps it in memory
+//! on this page load only. Stopping the learner persona ends its timed
+//! session as any session ends: Blue Eel signs out.
+//!
+//! Blue Eel has no analytics or telemetry (SPRK-006), so there is nothing
+//! to mark synthetic (`x-jimhillr-synthetic`).
+
+use crate::account::LEARNER_PERSONA;
+use crate::components::learner_session::{SessionState, finish, read_account};
+use auth_sdk_access_ui::ui::{PersonaSwitcher, stop_persona};
+use auth_sdk_access_ui::wire::flags::{PERSONAS_PATH, banner_text};
+use design_system_dioxus::PersonaBanner;
+use dioxus::prelude::*;
+
+/// The Worker's Personas route, on Blue Eel's API.
+#[must_use]
+pub fn url() -> String {
+    crate::experts::api_url(PERSONAS_PATH)
+}
+
+/// Reads the account again with `token` and opens its home: after a
+/// persona starts or stops.
+pub fn refresh(state: SessionState, token: String) {
+    let experts = try_use_context::<crate::experts::ExpertState>();
+    let nav = navigator();
+    spawn(async move {
+        read_account(state, experts, Some(nav), token, None).await;
+    });
+}
+
+/// The banner, while the signed-in account has a persona on.
+#[component]
+pub fn PersonaBar() -> Element {
+    let state = use_context::<SessionState>();
+    let experts = try_use_context::<crate::experts::ExpertState>();
+    let nav = navigator();
+    let Some(account) = (state.account)() else {
+        return rsx! {};
+    };
+    let Some(persona) = account.persona.clone() else {
+        return rsx! {};
+    };
+    let token = account.token.0.clone();
+    let learner = persona.key == LEARNER_PERSONA;
+    rsx! {
+        PersonaBanner {
+            text: banner_text(&persona.name, persona.expires_at),
+            on_stop: move |()| {
+                let token = token.clone();
+                spawn(async move {
+                    let _ = stop_persona(&url(), &token).await;
+                    if learner {
+                        finish(state, experts, None).await;
+                    } else {
+                        read_account(state, experts, Some(nav), token, None).await;
+                    }
+                });
+            },
+        }
+    }
+}
+
+/// The switcher for the account menu, for the admin and testers.
+#[component]
+pub fn Switcher(token: String) -> Element {
+    let state = use_context::<SessionState>();
+    let again = token.clone();
+    rsx! {
+        PersonaSwitcher {
+            url: url(),
+            token,
+            on_change: move |_| refresh(state, again.clone()),
+        }
+    }
+}

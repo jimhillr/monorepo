@@ -17,12 +17,11 @@
 //! - **The tables** are `blue_eel_flag_*`, from
 //!   `../migrations/0015_blue_eel_flags.sql` ([`migration`]).
 //!
-//! Personas (the sample family, the switcher and the banner) are the next
-//! part of `../issues/flags-personas-4-blue-eel.md`; until then
-//! Blue Eel declares none, so nobody can start one.
+//! The personas are [`crate::persona`]: [`service`] carries them, so the
+//! Personas page and `/v1/flags` know them.
 
 use auth_sdk_authz::access::{Access, AccessStore};
-use auth_sdk_authz::flags::{FlagService, FlagStore, Flags, Personas, api};
+use auth_sdk_authz::flags::{FlagService, FlagStore, Flags, api};
 
 use crate::access::TENANT;
 use crate::api::ApiResponse;
@@ -45,7 +44,7 @@ pub const SCHOOL_ACCOUNTS: &str = "school_accounts";
 #[must_use]
 pub fn service<S: FlagStore>(store: S) -> Option<FlagService<S>> {
     let flags = Flags::parse(FLAGS).ok()?;
-    Some(FlagService::new(flags, Personas::default(), store))
+    Some(FlagService::new(flags, crate::persona::declared(), store))
 }
 
 /// The SQL that makes the flag tables, for the committed migration.

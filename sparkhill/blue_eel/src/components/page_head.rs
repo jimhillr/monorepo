@@ -120,6 +120,10 @@ pub const FLAGS: Head = Head {
     title: "Flags · Blue Eel experts",
     description: "For Blue Eel's admin: turn a feature on for everyone, for no one, or only for the experts listed, with a reason for each change.",
 };
+pub const PERSONAS: Head = Head {
+    title: "Personas · Blue Eel",
+    description: "For Blue Eel's admin and testers: see the app as a guardian, a learner, an expert or an educator would, on sample data only.",
+};
 pub const PRACTICE_LAB: Head = Head {
     title: "Practice lab · Blue Eel experts",
     description: "For a Blue Eel expert: try the tracing check, live feedback, lettering versions and other modes on this device.",
@@ -145,8 +149,9 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 27] = [
+    const ALL: [Head; 28] = [
         DATA,
+        PERSONAS,
         MY_CLASS,
         SHARED_LEARNERS,
         TRACINGS,

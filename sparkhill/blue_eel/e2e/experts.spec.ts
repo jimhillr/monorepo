@@ -80,6 +80,41 @@ test('the admin gets Experts and Flags above every expert view', async ({ page }
   expect(await viewNames(page)).toEqual(['Experts', 'Flags', ...EXPERT_VIEWS, 'Help', 'Privacy', 'Sign out']);
 });
 
+/**
+ * The names of the left bar's views drawn as the one open now: the stripe
+ * down the left edge (app.css). The pointer moves off first, since a hovered
+ * view gets a background of its own, and a phone's drawer closes again after.
+ */
+async function markedViews(page: Page): Promise<string[]> {
+  await openLeftBar(page);
+  await page.mouse.move(0, 0);
+  const items = page.getByRole('navigation', { name: 'Views' }).locator('a.menu-item');
+  const marked = await items.evaluateAll(links =>
+    links
+      .filter(link => getComputedStyle(link).boxShadow.includes('inset'))
+      .map(link => link.querySelector('.menu-item-name')?.textContent ?? ''),
+  );
+  const drawer = page.getByRole('dialog', { name: 'Menu' });
+  if (await drawer.isVisible()) {
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+  }
+  return marked;
+}
+
+test('the left bar marks only the view open now as the admin moves between views', async ({ page }) => {
+  await page.goto('/');
+  await signInAsExpert(page, { admin: true });
+  await expect(page).toHaveURL(/\/experts$/);
+  expect(await markedViews(page)).toEqual(['Experts']);
+  await goToView(page, /^Flags/);
+  await expect(page).toHaveURL(/\/flags$/);
+  expect(await markedViews(page)).toEqual(['Flags']);
+  await goToView(page, /^Tracings/);
+  await expect(page).toHaveURL(/\/tracings$/);
+  expect(await markedViews(page)).toEqual(['Tracings']);
+});
+
 test('a guest no longer sees the experts\' modes, and an expert finds them in the Practice lab @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
   await page.goto('/letter');
   const panel = await openSettings(page);

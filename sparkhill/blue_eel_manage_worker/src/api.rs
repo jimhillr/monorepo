@@ -144,6 +144,11 @@ pub enum Route {
     /// section on the Experts page (`auth_sdk` decision 0007), answered by
     /// [`crate::flags::admin`].
     Flags,
+    /// `GET` or `POST` [`crate::persona::PERSONAS_PATH`]: the Personas page and
+    /// the account menu's switcher, the admin and testers about their own
+    /// account (`auth_sdk` decision 0007 item 5), answered by
+    /// [`crate::persona::route::answer`].
+    Personas,
     /// `GET` [`auth_sdk_authz::flags::api::PATH`]: the caller's own flag
     /// choices, signed in or not, answered by [`crate::flags::for_caller`].
     CallerFlags,
@@ -170,6 +175,7 @@ impl Route {
                 | Route::Grants
                 | Route::Schools
                 | Route::Flags
+                | Route::Personas
         )
     }
 
@@ -190,6 +196,7 @@ impl Route {
                 | Route::Grants
                 | Route::Schools
                 | Route::Flags
+                | Route::Personas
         )
     }
 
@@ -209,6 +216,7 @@ impl Route {
                 | Route::Grants
                 | Route::Schools
                 | Route::Flags
+                | Route::Personas
         )
     }
 }
@@ -235,6 +243,7 @@ pub fn route(method: &str, path: &str) -> Route {
         start::wire::PATH if read => Route::Start,
         whats_new::wire::PATH if read_or_write => Route::WhatsNew,
         crate::flags::FLAGS_PATH if read_or_write => Route::Flags,
+        crate::persona::PERSONAS_PATH if read_or_write => Route::Personas,
         auth_sdk_authz::flags::api::PATH if read => Route::CallerFlags,
         "/api/me"
         | wire::PATH
@@ -251,6 +260,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | crate::schools::wire::SCHOOLS_PATH
         | guardian::JOIN_PATH
         | crate::flags::FLAGS_PATH
+        | crate::persona::PERSONAS_PATH
         | auth_sdk_authz::flags::api::PATH
             if method == "OPTIONS" =>
         {
@@ -277,6 +287,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | crate::schools::wire::SCHOOLS_PATH
         | guardian::JOIN_PATH
         | crate::flags::FLAGS_PATH
+        | crate::persona::PERSONAS_PATH
         | auth_sdk_authz::flags::api::PATH
         | session::SESSION_PATH => Route::WrongMethod,
         _ => Route::NotFound,
@@ -319,6 +330,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Programs
         | Route::Schools
         | Route::Flags
+        | Route::Personas
         | Route::CallerFlags
         | Route::Join => {
             return ApiResponse::error(404, "no such API route");
@@ -369,6 +381,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Programs
         | Route::Schools
         | Route::Flags
+        | Route::Personas
         | Route::CallerFlags
         | Route::Join => ApiResponse::error(404, "no such API route"),
     }

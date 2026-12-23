@@ -8,7 +8,8 @@
 
 use crate::Route;
 use crate::actor::Actor;
-use crate::components::learner_session::Picture;
+use crate::components::learner_session::{Picture, SessionState};
+use crate::components::persona_bar::Switcher;
 use crate::learner_session as session;
 use dioxus::document::eval;
 use dioxus::prelude::*;
@@ -29,6 +30,11 @@ pub fn ActorChip(actor: Actor, open: Vec<Actor>, on_pick: EventHandler<&'static 
     let others: Vec<Actor> = open.into_iter().filter(|a| a.role() != role).collect();
     let signed_in = actor.signed_in();
     let circle = actor.initial();
+    // The admin's and testers' persona switcher (auth_sdk decision 0007).
+    let switcher = try_use_context::<SessionState>()
+        .and_then(|s| (s.account)())
+        .filter(|a| a.personas)
+        .map(|a| a.token.0);
     // A learner's picture, where they have one, in place of the letter.
     let picture = match &actor {
         Actor::Learner { avatar: name, .. } if avatar(name).is_some() => Some(name.clone()),
@@ -76,6 +82,11 @@ pub fn ActorChip(actor: Actor, open: Vec<Actor>, on_pick: EventHandler<&'static 
                         Link { to: Route::SignIn {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Sign in" }
                     } else {
                         Link { to: Route::Welcome {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Add a role" }
+                        if let Some(token) = switcher {
+                            div { class: "actor-personas", style: "padding: 6px 14px;",
+                                Switcher { token }
+                            }
+                        }
                         button {
                             r#type: "button",
                             style: MENU_ITEM,

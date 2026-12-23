@@ -11,6 +11,7 @@ pub mod left_bar;
 pub mod my_class;
 pub mod my_learners;
 pub mod page_head;
+pub mod persona_bar;
 pub mod practice;
 pub mod schools;
 pub mod set_up_family;

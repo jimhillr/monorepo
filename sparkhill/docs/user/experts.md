@@ -309,6 +309,32 @@ it and for the expert who receives it. While **learner_sharing** is on
 for you, everything else about a share stays the same: a guardian of the
 learner approves it, and you upload the consent form they signed.
 
+## How to see Blue Eel as someone else (Personas, the admin and testers)
+
+The admin, and anyone the admin gave the **Tester** level on **People
+and access**, has **Personas**, under **Testing** in the left bar, and
+the same list in the round button's menu at the top right. A persona
+shows Blue Eel the way a **Guardian**, a **Learner**, a **Domain
+expert** or an **Educator** sees it, on a sample family only: a sample
+guardian with **Sample Ava** and **Sample Ben**, who have no real
+progress or drawings.
+
+1. Pick a persona and select **Start**. A banner at the top of every
+   page says **You're seeing this app as** that persona, and until when:
+   8 hours at most. Only you see it.
+2. Everything you do lands on sample rows only. You can't see or change
+   any real learner, guardian, share, consent form or note while it is
+   on, and nobody real sees what you did.
+3. The **Learner** persona opens a timed learner session as Sample Ava,
+   with the guardian's pages off. **Stop** on the banner ends both.
+4. Select **Stop** on the banner to be yourself again. Starting a
+   persona again begins from a fresh sample family.
+
+A persona never gives a power you don't have: it can only hide some.
+It can't give or change consent, approve or end a share, upload a
+consent form, or delete an account. You can't start one while a real
+learner session runs on your account.
+
 ## How to try the experts' modes (the Practice lab)
 
 The experts' modes (the check, feedback while drawing, the lettering

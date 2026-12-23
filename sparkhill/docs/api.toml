@@ -37,6 +37,12 @@ sources = []
 notes = "Sign-in pass, the admin only: the Flags page, Blue Eel's per-user flags (auth_sdk decision 0007)."
 
 [[endpoint]]
+path = "/api/personas"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, the admin and testers only: the Personas page and switcher, their own persona on sample rows (auth_sdk decision 0007)."
+
+[[endpoint]]
 path = "/v1/flags"
 access = "flags"
 sources = []

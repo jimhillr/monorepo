@@ -127,6 +127,35 @@ pub struct Learner {
 pub struct Page {
     pub learners: Vec<Learner>,
     pub lengths: Vec<u16>,
+    /// This guardian's running sessions, newest first.
+    #[serde(default)]
+    pub running: Vec<Running>,
+}
+
+/// A session the Worker says is running.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Running {
+    pub learner: String,
+    /// Seconds since the Unix epoch.
+    pub ends_at: u64,
+}
+
+impl Page {
+    /// The newest running session, as Blue Eel keeps it: the learner
+    /// persona's (`auth_sdk` decision 0007 item 7), which the Worker
+    /// started with the persona.
+    #[must_use]
+    pub fn running_session(&self) -> Option<Session> {
+        let run = self.running.first()?;
+        let learner = self.learners.iter().find(|l| l.id == run.learner)?;
+        Some(Session {
+            learner: learner.id.clone(),
+            nickname: learner.nickname.clone(),
+            avatar: learner.avatar.clone(),
+            ends_at: run.ends_at,
+            shares: false,
+        })
+    }
 }
 
 /// What every sign-in asks Auth0 for: only who the person is. It is the

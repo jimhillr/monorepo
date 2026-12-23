@@ -12,9 +12,8 @@ things behind feature flags that experts can enable." Learner sharing
 (rights phase 3) and schools are built and shipped behind per-user flags
 that Blue Eel's experts can turn on. The lawyer review
 ([HUM-EQXE](../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md))
-informs when they go on for everyone. Those flags need
-[flags and personas](flags-personas-4-blue-eel.md), so it is
-`priority` too.
+informs when they go on for everyone. The flags and personas they
+need are built (2026-12-23).
 
 1. Ready now. Work these one at a time, because each one changes the API Worker.
    The `blue-eel-journeys-*` to-dos are the way in for each actor
@@ -44,10 +43,9 @@ informs when they go on for everyone. Those flags need
 2. Admin, after auth_sdk is ready:
    - [Admin in the app](admin-in-app-2-blue-eel.md), after auth_sdk's
      `admin-in-app-1`.
-   - [Flags and personas](flags-personas-4-blue-eel.md): the flags and
-     the admin's Flags page are built (2026-12-22), so the experts can
-     try learner sharing before it is on for everyone; the personas
-     remain.
+   - [Personas against the real Worker](blue-eel-personas-against-the-real-worker.md):
+     the flags and personas are built (2026-12-23); their tests run on
+     SQLite, and running them under `wrangler dev` remains.
 3. Waiting on people or on other projects. No agent can start these yet:
    - Waiting on the domain experts, who join through the app (they ask
      to join, the admin approves under **Experts**); the

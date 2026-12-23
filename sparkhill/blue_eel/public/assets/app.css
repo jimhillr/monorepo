@@ -141,3 +141,34 @@ body { margin: 0; }
   .learner-picture .ds-icon-accent { stroke: currentColor; }
   .learner-picture .ds-icon-accent-fill { fill: currentColor; }
 }
+
+/* The left bar's view open now (src/components/left_bar.rs): the router's
+   Link marks it with aria-current, so the mark moves with the route. */
+.menu-item[aria-current="page"] { background: #DFF1F4; box-shadow: inset 4px 0 0 #0E7A80; } /* ds-allow-raw-colour: the classic look's left bar, as the item's own inline colours */
+:root[data-blueeel-look] .menu-item[aria-current="page"] { background: var(--ds-color-accent-soft); box-shadow: inset 4px 0 0 var(--ds-color-accent); }
+
+/* The persona banner (design_system_dioxus::PersonaBanner, from
+   src/components/persona_bar.rs) on every page. The design system's
+   sheets load only with its look on, so the classic look gets the same
+   rules here in its own colours, and the look gets them on the tokens. */
+.ds-persona {
+  align-items: center;
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 8px 16px;
+  padding: 8px 16px;
+}
+.ds-persona { background: #DFF1F4; border: 1px solid #0E7A80; color: #072A40; } /* ds-allow-raw-colour: the classic look's left bar colours */
+.ds-persona p { flex: 1 1 20ch; margin: 0; }
+.ds-persona-stop {
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  min-height: 44px;
+  padding: 0 16px;
+}
+.ds-persona-stop { background: #0E7A80; border: 1px solid #0E7A80; color: white; } /* ds-allow-raw-colour: the classic look's teal, as its buttons */
+:root[data-blueeel-look] .ds-persona { background: var(--ds-color-accent-soft); border-color: var(--ds-color-accent); color: var(--ds-color-text); }
+:root[data-blueeel-look] .ds-persona-stop { background: var(--ds-color-accent); border-color: var(--ds-color-accent); color: var(--ds-color-on-accent); }

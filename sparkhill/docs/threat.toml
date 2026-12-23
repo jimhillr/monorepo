@@ -102,7 +102,7 @@ data = "public"
 path = "/api/me"
 methods = ["GET", "HEAD"]
 data = "personal"
-notes = "The expert's Auth0 subject and whether they may tune and appoint; for the admin only, how many people are asking for access."
+notes = "The expert's Auth0 subject and whether they may tune and appoint; for the admin only, how many people are asking for access. For the admin and testers, whether they may use personas and the persona on now (its key, name and end, auth_sdk decision 0007); while one is on, the roles and learners are the sample account's (SPK-T29)."
 [[surface.endpoint]]
 path = "/api/access"
 methods = ["GET", "POST"]
@@ -157,6 +157,12 @@ methods = ["GET", "POST", "OPTIONS"]
 access = "auth0"
 data = "personal"
 notes = "Blue Eel's Flags page (src/flags.rs, auth_sdk decision 0007): the admin only (appoint), everyone else gets a 403 before the body is read. Lists each flag, its state for everyone, the people with their own choice (by email, never a typed ID) and the history; POST sets a state, gives the admin or an appointed expert their own choice, or clears it, each with a reason, in the append-only, hash-chained blue_eel_flag_history."
+[[surface.endpoint]]
+path = "/api/personas"
+methods = ["GET", "POST", "OPTIONS"]
+access = "auth0"
+data = "personal"
+notes = "Blue Eel's Personas page and switcher (src/persona/route.rs, auth_sdk decision 0007): only the admin and testers (may_use_personas), everyone else gets a 403. Lists the personas in authz/personas.toml and the caller's own history; POST starts or stops the caller's own persona, never anyone else's. Starting loads a fresh sample family for the caller's sample account and is refused (409) while a real learner session runs on the account (SPK-T29)."
 [[surface.endpoint]]
 path = "/v1/flags"
 methods = ["GET", "OPTIONS"]
@@ -396,6 +402,14 @@ id = "SPK-T26"
 stride = "elevation-of-privilege"
 what = "Someone turns learner sharing on for themselves, or for a guardian, before Jim turns it on for everyone (auth_sdk decision 0007): a guardian or expert setting the learner_sharing flag, the admin giving it to a guardian by a typed ID, a shared cache serving one person's /v1/flags to another, or a flag store outage opening sharing."
 mitigation = "Only the admin (appoint) reads or changes flags: /api/flags answers 403 before the body is read for anyone else, and the admin can give someone their own choice only by picking them from the admin and the appointed experts (auth_sdk_access_ui PICK_FROM_LIST), never by a typed ID; every change needs a reason and is in the append-only, hash-chained history. A flag only opens /api/grants for that person; everything else about sharing is unchanged (a guardian of the learner approves, the signed consent form, SPK-T22). A store error, an expired setting or an undeclared flag leaves the default, off, so an outage closes sharing. /v1/flags answers only the caller's own choices, Cache-Control: private, no-store. Tests: blue_eel_manage_worker/src/flags/tests.rs, tests/e2e.rs (flags)."
+surface = "api"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T29"
+stride = "information-disclosure"
+what = "A persona (auth_sdk decision 0007, the admin or a tester seeing Blue Eel as a guardian, learner, domain expert or educator) reads or writes a real learner, guardian, share, consent form, note or tracing; a persona gives or changes consent, a grant or the consent file; a real session, a cron or a guardian's email sees the sample rows; a persona adds a power the account doesn't hold; or one is switched inside a real learner session."
+mitigation = "Every table a persona reaches has a sample column (migration 0022) and every query on it goes through product_db::Scope, which pins sample = 1 for a persona session and sample = 0 for every real session and the crons, on reads and writes alike, so neither side's rows can be named, updated or deleted from the other (a pinned upsert never overwrites the other side's row). A persona acts as its own sample account (sample|<hash of the tester's sub>), never the tester's sub, so no real guardian link, grant or appointment matches it. The domain expert persona's access is a stand-in holding only that level for the sample account, given only when Access::check_as passes for the real account (narrow only, never admin). POSTs to /api/grants and the guardian's confirm-adult and delete-account are refused (403) while a persona is on; starting one is refused (409) while a real learner session runs; starting reloads a fresh sample family and stopping ends the learner persona's session. Tests: blue_eel_manage_worker/src/persona/tests.rs (@persona:guardian, learner, domain_expert, educator), product_db/src/tests/scope.rs."
 surface = "api"
 covers = ["cloudflare-d1"]
 

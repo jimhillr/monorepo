@@ -73,7 +73,7 @@ mitigation = "Only a caller with the schema's appoint permission may set or clea
 id = "AUTH-T10"
 stride = "information-disclosure"
 what = "A persona session (decision 0007 item 6) reads or writes a real person's data, consent, grants or payments, or a real session sees sample rows; or GET /v1/flags, which is one person's answer, is cached by a shared cache and served to someone else."
-mitigation = "Resolved::session() marks a persona session, and the sample row rule (flags::Session, SAMPLE_COLUMN) has persona sessions touch only rows marked sample and real sessions only unmarked ones; each app's product_db queries filter on it, and each adopting app's tests show it (phases 3, 4 and 7). The flag tables hold subs, never emails. flags::api::HEADERS sends Cache-Control: private, no-store, and the body carries only declared plain-identifier keys and choices plus the persona's escaped name."
+mitigation = "Resolved::session() marks a persona session, and the sample row rule (flags::Session, SAMPLE_COLUMN) has persona sessions touch only rows marked sample and real sessions only unmarked ones; each app's product_db queries filter on it, and each adopting app's tests show it (phases 3, 4 and 7). Blue Eel pins it with product_db::Scope on every table a persona reaches, and acts as a separate sample account per tester (sparkhill SPK-T29). The flag tables hold subs, never emails. flags::api::HEADERS sends Cache-Control: private, no-store, and the body carries only declared plain-identifier keys and choices plus the persona's escaped name."
 
 [[threat]]
 id = "AUTH-T12"

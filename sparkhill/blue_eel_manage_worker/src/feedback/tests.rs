@@ -102,6 +102,14 @@ impl Sqlite {
         self.db.execute_batch(sql).unwrap();
     }
 
+    /// Blue Eel's database with the personas' `sample` column too
+    /// (migration 0022), for the routes pinned by `persona::Scoped`.
+    pub fn with_personas() -> Self {
+        let db = Self::new();
+        db.batch(include_str!("../../migrations/0022_blue_eel_personas.sql"));
+        db
+    }
+
     /// How many rows `table` holds.
     pub fn count(&self, table: &str) -> i64 {
         self.db

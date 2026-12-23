@@ -4,7 +4,7 @@
 
 use std::fmt::Write as _;
 
-use crate::error::Error;
+use crate::error::{Error, plain_name};
 use crate::schema::{DELETED_AT, Table};
 use crate::value::Value;
 
@@ -57,6 +57,15 @@ pub enum Order {
     Desc,
 }
 
+/// The column and value a [`crate::Scope`] pins a statement to, such as
+/// `sample = 1`. It is never one of the table's declared columns, so no
+/// query can set or filter it any other way.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Pin {
+    pub(crate) column: &'static str,
+    pub(crate) value: Value,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 struct Filter {
     column: String,
@@ -79,17 +88,24 @@ impl Params {
     }
 }
 
-/// `WHERE` and each filter, joined with `AND`; nothing without filters.
-/// `library` lets the library's own statements name `deleted_at`.
+/// `WHERE` and each filter, joined with `AND`, the pin first; nothing
+/// without either. `library` lets the library's own statements name
+/// `deleted_at`.
 fn conditions(
     table: &Table,
     filters: &[Filter],
+    pin: Option<&Pin>,
     library: bool,
     params: &mut Params,
 ) -> Result<String, Error> {
     let mut sql = String::new();
-    for (i, f) in filters.iter().enumerate() {
-        sql.push_str(if i == 0 { " WHERE" } else { " AND" });
+    if let Some(pin) = pin {
+        plain_name(pin.column)?;
+        let p = params.push(pin.value.clone());
+        let _ = write!(sql, " WHERE {} = {p}", pin.column);
+    }
+    for f in filters {
+        sql.push_str(if sql.is_empty() { " WHERE" } else { " AND" });
         let column = table.column_or_deleted_at(&f.column, library)?;
         match f.op {
             Op::IsNull | Op::IsNotNull => {
@@ -114,6 +130,7 @@ pub struct Select {
     limit: Option<u32>,
     count: bool,
     including_deleted: bool,
+    pin: Option<Pin>,
 }
 
 impl Select {
@@ -128,6 +145,7 @@ impl Select {
             limit: None,
             count: false,
             including_deleted: false,
+            pin: None,
         }
     }
 
@@ -165,6 +183,15 @@ impl Select {
     pub fn count(mut self) -> Self {
         self.count = true;
         self
+    }
+
+    pub(crate) fn pinned(mut self, pin: Pin) -> Self {
+        self.pin = Some(pin);
+        self
+    }
+
+    pub(crate) fn target(&self) -> &'static Table {
+        self.table
     }
 
     /// Also the rows of owners who asked to delete, and lets the query
@@ -206,7 +233,13 @@ impl Select {
             });
         }
         let library = t.owner().is_some();
-        sql.push_str(&conditions(t, &filters, library, params)?);
+        sql.push_str(&conditions(
+            t,
+            &filters,
+            self.pin.as_ref(),
+            library,
+            params,
+        )?);
         if !self.order.is_empty() {
             let order = self
                 .order
@@ -233,6 +266,7 @@ pub struct Insert {
     table: &'static Table,
     values: Vec<(String, Value)>,
     update_on_conflict: Option<Vec<String>>,
+    pin: Option<Pin>,
     add_on_conflict: Vec<String>,
 }
 
@@ -243,6 +277,7 @@ impl Insert {
             table,
             values: Vec::new(),
             update_on_conflict: None,
+            pin: None,
             add_on_conflict: Vec::new(),
         }
     }
@@ -258,6 +293,11 @@ impl Insert {
     #[must_use]
     pub fn or_update(mut self, columns: &[&str]) -> Self {
         self.update_on_conflict = Some(columns.iter().map(|&c| c.to_owned()).collect());
+        self
+    }
+
+    pub(crate) fn pinned(mut self, pin: Pin) -> Self {
+        self.pin = Some(pin);
         self
     }
 
@@ -293,6 +333,11 @@ impl Insert {
             names.push(column);
             slots.push(params.push(value.clone()));
         }
+        if let Some(pin) = &self.pin {
+            plain_name(pin.column)?;
+            names.push(pin.column);
+            slots.push(params.push(pin.value.clone()));
+        }
         let mut sql = format!(
             "INSERT INTO {} ({}) VALUES ({})",
             t.name,
@@ -312,7 +357,12 @@ impl Insert {
             let action = if set.is_empty() {
                 "DO NOTHING".to_owned()
             } else {
-                format!("DO UPDATE SET {}", set.join(", "))
+                // A pinned upsert only ever updates a row with the same
+                // pin, so one scope never changes another scope's row.
+                let only = self.pin.as_ref().map_or_else(String::new, |pin| {
+                    format!(" WHERE {}.{c} = excluded.{c}", t.name, c = pin.column)
+                });
+                format!("DO UPDATE SET {}{only}", set.join(", "))
             };
             let _ = write!(sql, " ON CONFLICT ({}) {action}", t.key.join(", "));
         }
@@ -327,6 +377,7 @@ pub struct Update {
     set: Vec<(String, Value)>,
     filters: Vec<Filter>,
     library: bool,
+    pin: Option<Pin>,
 }
 
 impl Update {
@@ -337,6 +388,7 @@ impl Update {
             set: Vec::new(),
             filters: Vec::new(),
             library: false,
+            pin: None,
         }
     }
 
@@ -365,6 +417,11 @@ impl Update {
         self
     }
 
+    pub(crate) fn pinned(mut self, pin: Pin) -> Self {
+        self.pin = Some(pin);
+        self
+    }
+
     pub(crate) fn target(&self) -> &'static Table {
         self.table
     }
@@ -386,7 +443,13 @@ impl Update {
             })
             .collect::<Result<Vec<_>, Error>>()?;
         let mut sql = format!("UPDATE {} SET {}", t.name, set.join(", "));
-        sql.push_str(&conditions(t, &self.filters, self.library, params)?);
+        sql.push_str(&conditions(
+            t,
+            &self.filters,
+            self.pin.as_ref(),
+            self.library,
+            params,
+        )?);
         Ok(sql)
     }
 }
@@ -396,6 +459,7 @@ impl Update {
 pub struct Delete {
     table: &'static Table,
     filters: Vec<Filter>,
+    pin: Option<Pin>,
 }
 
 impl Delete {
@@ -404,6 +468,7 @@ impl Delete {
         Self {
             table,
             filters: Vec::new(),
+            pin: None,
         }
     }
 
@@ -417,6 +482,11 @@ impl Delete {
         self
     }
 
+    pub(crate) fn pinned(mut self, pin: Pin) -> Self {
+        self.pin = Some(pin);
+        self
+    }
+
     pub(crate) fn target(&self) -> &'static Table {
         self.table
     }
@@ -425,7 +495,13 @@ impl Delete {
         let t = self.table;
         t.check()?;
         let mut sql = format!("DELETE FROM {}", t.name);
-        sql.push_str(&conditions(t, &self.filters, false, params)?);
+        sql.push_str(&conditions(
+            t,
+            &self.filters,
+            self.pin.as_ref(),
+            false,
+            params,
+        )?);
         Ok(sql)
     }
 }

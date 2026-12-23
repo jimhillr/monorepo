@@ -13,6 +13,8 @@
 //!   [`Delete`], never raw SQL: names are checked against the table and
 //!   every value is a bound parameter. [`check_statement`] refuses anything
 //!   but one plain statement on one table, before every query.
+//! - A [`Scope`] pins every statement on some tables to one value of a
+//!   column they carry, such as the `sample` row rule for personas.
 //! - Writes go in one batch behind a [`budget`] row whose `CHECK` refuses
 //!   the batch past the product's daily budget of rows written, so one
 //!   product can't spend the account's shared 100,000 rows a day.
@@ -28,6 +30,7 @@ pub mod deletion;
 mod error;
 mod query;
 mod schema;
+mod scope;
 mod statement;
 mod value;
 
@@ -38,6 +41,7 @@ pub use batch::{Write, WriteBatch};
 pub use error::Error;
 pub use query::{Delete, Insert, Op, Order, Select, Update};
 pub use schema::{Column, DELETED_AT, Index, Kind, Table, add_soft_delete, migration};
+pub use scope::Scope;
 pub use statement::{Statement, check_statement};
 pub use value::Value;
 

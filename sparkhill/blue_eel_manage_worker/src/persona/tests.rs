@@ -1,0 +1,549 @@
+//! Blue Eel's personas on `SQLite` (the engine D1 runs), through the same
+//! routes and `product_db` statements the Worker sends: each persona runs
+//! as its sample account on sample rows only, never reaches a real row,
+//! never changes consent or sharing, and only narrows what the account may
+//! do (`auth_sdk` decision 0007 items 6 to 8).
+//!
+//! The tests tagged `@persona:<key>` run Blue Eel's API as that persona
+//! (rule PER-006).
+
+use auth_sdk_access_ui::wire::flags::PersonasPage;
+use auth_sdk_authz::access::MemoryStore;
+use auth_sdk_authz::flags::MemoryFlagStore;
+use auth_sdk_token_check::User;
+use product_db::{Op, Select};
+
+use super::*;
+use crate::access::tests::{NOW, run, with_expert};
+use crate::api::{ApiResponse, Route};
+use crate::feedback::tests::Sqlite;
+use crate::guardians::consent::{Consent, Notice};
+use crate::guardians::tables::{ADULTS, LEARNERS};
+use crate::guardians::wire::GuardianPage;
+use crate::sessions::wire::SessionPage;
+
+const ADMIN: &str = "auth0|owner";
+const EXPERT: &str = "auth0|expert";
+const PAT: &str = "auth0|pat";
+
+fn flags() -> FlagService<MemoryFlagStore> {
+    crate::flags::service(MemoryFlagStore::new()).unwrap()
+}
+
+fn user(sub: &str) -> User {
+    User {
+        sub: sub.to_owned(),
+        email: Some(format!("{}@example.com", &sub[6..])),
+    }
+}
+
+fn open() -> Consent {
+    let mut consent = Consent::committed().unwrap();
+    consent.reviewed = true;
+    consent.countries = vec!["US".into()];
+    consent
+}
+
+const RANDOM: [u8; 32] = [9; 32];
+
+/// A guardian call by `sub` on `db`.
+fn guardian<D: Db>(db: &D, sub: &str, method: &str, body: &str) -> ApiResponse {
+    guardian_with(db, sub, method, body, &RANDOM)
+}
+
+/// The same, with its own random bytes (a new learner's ID comes from them).
+fn guardian_with<D: Db>(
+    db: &D,
+    sub: &str,
+    method: &str,
+    body: &str,
+    random: &[u8; 32],
+) -> ApiResponse {
+    run(crate::guardians::handle(
+        db,
+        &open(),
+        crate::guardians::Request {
+            sub,
+            verified: true,
+            method,
+            body,
+            now: NOW,
+            country: Some("US"),
+            random,
+        },
+    ))
+}
+
+fn guardian_page<D: Db>(db: &D, sub: &str) -> GuardianPage {
+    let answer = guardian(db, sub, "GET", "");
+    assert_eq!(answer.status, 200, "{}", answer.body);
+    serde_json::from_str(&answer.body).unwrap()
+}
+
+/// A learner session call by `sub` on `db`.
+fn session<D: Db>(db: &D, sub: &str, method: &str, body: &str) -> ApiResponse {
+    run(crate::sessions::handle(
+        db,
+        crate::sessions::Request {
+            sub,
+            verified: true,
+            sharing: false,
+            method,
+            body,
+            now: NOW + 60,
+        },
+    ))
+}
+
+/// Pat, a real guardian with one real learner, Rosa.
+fn with_pat(db: &Sqlite) {
+    let real = Scoped::new(db, false);
+    let notice = Notice::committed().unwrap().version;
+    let confirm = format!(
+        r#"{{"action":"confirm_adult","role":"guardian","birth_year":1980,"notice":{notice}}}"#
+    );
+    assert_eq!(guardian(&real, PAT, "POST", &confirm).status, 200);
+    let add = r#"{"action":"add_learner","nickname":"Rosa","avatar":"cat"}"#;
+    assert_eq!(guardian_with(&real, PAT, "POST", add, &[5; 32]).status, 200);
+}
+
+/// `who`'s call to `/api/personas`.
+fn personas(
+    access: &Access<MemoryStore>,
+    flags: &FlagService<MemoryFlagStore>,
+    db: &Sqlite,
+    who: &str,
+    body: &str,
+) -> ApiResponse {
+    let method = if body.is_empty() { "GET" } else { "POST" };
+    run(route::answer(
+        access,
+        flags,
+        Some(db),
+        who,
+        method,
+        body,
+        NOW,
+    ))
+}
+
+fn start(
+    access: &Access<MemoryStore>,
+    flags: &FlagService<MemoryFlagStore>,
+    db: &Sqlite,
+    who: &str,
+    persona: &str,
+) -> PersonasPage {
+    let answer = personas(
+        access,
+        flags,
+        db,
+        who,
+        &format!(r#"{{"action":"start","persona":"{persona}"}}"#),
+    );
+    assert_eq!(answer.status, 200, "{}", answer.body);
+    serde_json::from_str(&answer.body).unwrap()
+}
+
+fn acting_as(flags: &FlagService<MemoryFlagStore>, sub: &str) -> Acting {
+    run(acting(Some(flags), user(sub), NOW))
+}
+
+fn nicknames(page: &GuardianPage) -> Vec<String> {
+    page.learners.iter().map(|l| l.nickname.clone()).collect()
+}
+
+#[test]
+fn the_committed_migration_is_persona_migration() {
+    assert_eq!(
+        include_str!("../../migrations/0022_blue_eel_personas.sql"),
+        migration(),
+        "regenerate migrations/0022_blue_eel_personas.sql from persona::migration()"
+    );
+}
+
+#[test]
+fn every_table_a_route_writes_is_pinned_or_left_out_on_purpose() {
+    let mut tables: Vec<&str> = Vec::new();
+    tables.extend(crate::guardians::tables::ALL.iter().map(|t| t.name));
+    tables.extend(crate::grants::tables::ALL.iter().map(|t| t.name));
+    tables.extend(crate::programs::tables::ALL.iter().map(|t| t.name));
+    tables.extend(crate::retention::tables::ALL.iter().map(|t| t.name));
+    tables.extend(crate::schools::tables::ALL.iter().map(|t| t.name));
+    tables.extend(crate::questions::tables::ALL.iter().map(|t| t.name));
+    tables.push(crate::whats_new::tables::OPENED.name);
+    tables.extend(
+        [
+            &crate::feedback::tables::FEEDBACK,
+            &crate::feedback::tables::REPLIES,
+            &crate::feedback::tables::HISTORY,
+            &crate::tracings::tables::TRACINGS,
+            &crate::tracings::tables::HISTORY,
+            &crate::asks::tables::ASKS,
+        ]
+        .iter()
+        .map(|t| t.name),
+    );
+    for table in &tables {
+        assert!(
+            SAMPLE_TABLES.contains(table) ^ OUTSIDE.contains(table),
+            "{table}: add it to SAMPLE_TABLES (and a migration) or OUTSIDE"
+        );
+    }
+    for table in SAMPLE_TABLES {
+        assert!(tables.contains(table), "{table} is no route's table");
+    }
+    // The migration's columns are really there.
+    let db = Sqlite::with_personas();
+    for table in SAMPLE_TABLES {
+        assert!(db.columns(table).contains(&"sample".to_owned()), "{table}");
+    }
+}
+
+#[test]
+fn blue_eel_declares_four_personas_on_the_sample_family() {
+    let declared = declared();
+    let keys: Vec<&str> = declared.personas().iter().map(|p| p.key.as_str()).collect();
+    assert_eq!(keys, [GUARDIAN, LEARNER, DOMAIN_EXPERT, EDUCATOR]);
+    for persona in declared.personas() {
+        assert_eq!(
+            persona.sample.as_deref(),
+            Some(SAMPLE_FAMILY),
+            "{}",
+            persona.key
+        );
+    }
+    assert_eq!(
+        declared.get(DOMAIN_EXPERT).and_then(|p| p.level.as_deref()),
+        Some("domain_expert")
+    );
+    // The flags service carries them, so the Personas page lists them.
+    assert_eq!(flags().personas().personas().len(), 4);
+}
+
+#[test]
+fn a_sample_account_is_the_testers_own_and_never_a_real_one() {
+    let a = sample_sub(ADMIN);
+    assert!(is_sample_sub(&a));
+    assert_eq!(a, sample_sub(ADMIN));
+    assert_ne!(a, sample_sub(EXPERT));
+    assert!(!is_sample_sub(ADMIN));
+    assert!(!a.contains("owner"));
+}
+
+// @persona:guardian
+#[test]
+fn the_guardian_persona_sees_only_the_sample_family() {
+    let db = Sqlite::with_personas();
+    with_pat(&db);
+    let access = with_expert();
+    let flags = flags();
+    let page = start(&access, &flags, &db, ADMIN, GUARDIAN);
+    assert_eq!(page.active.unwrap().key, GUARDIAN);
+    let acting = acting_as(&flags, ADMIN);
+    assert!(acting.is_persona());
+    let me = acting.user();
+    assert!(is_sample_sub(&me.sub));
+    let mine = guardian_page(&acting.db(&db), &me.sub);
+    assert_eq!(nicknames(&mine), ["Sample Ava", "Sample Ben"]);
+    assert!(mine.learners.iter().all(|l| l.consent_level == 0));
+    assert!(mine.adult.unwrap().guardian);
+    // Pat's real page never shows the sample family, and Pat's learner
+    // can't be reached from the persona, even by its ID.
+    let pats = guardian_page(&Scoped::new(&db, false), PAT);
+    assert_eq!(nicknames(&pats), ["Rosa"]);
+    let rosa = &pats.learners[0].id;
+    let data = format!(r#"{{"action":"data","learner":"{rosa}"}}"#);
+    assert_eq!(
+        guardian(&acting.db(&db), &me.sub, "POST", &data).status,
+        404
+    );
+    let rows: Vec<serde_json::Value> = run(acting.db(&db).all(&Select::all(&LEARNERS))).unwrap();
+    assert_eq!(rows.len(), 2);
+    // The persona can add a learner; it is a sample one.
+    let add = r#"{"action":"add_learner","nickname":"Try","avatar":"bee"}"#;
+    let added = guardian(&acting.db(&db), &me.sub, "POST", add);
+    assert_eq!(added.status, 200, "{}", added.body);
+    assert_eq!(
+        db.query_i64("SELECT COUNT(*) FROM blue_eel_learners WHERE sample = 1"),
+        3
+    );
+    assert_eq!(
+        db.query_i64("SELECT COUNT(*) FROM blue_eel_learners WHERE sample = 0"),
+        1
+    );
+}
+
+#[test]
+fn starting_again_loads_the_sample_family_afresh() {
+    let db = Sqlite::with_personas();
+    let access = with_expert();
+    let flags = flags();
+    start(&access, &flags, &db, ADMIN, GUARDIAN);
+    let me = acting_as(&flags, ADMIN).user();
+    let add = r#"{"action":"add_learner","nickname":"Try","avatar":"bee"}"#;
+    assert_eq!(
+        guardian(&Scoped::new(&db, true), &me.sub, "POST", add).status,
+        200
+    );
+    start(&access, &flags, &db, ADMIN, GUARDIAN);
+    let again = guardian_page(&Scoped::new(&db, true), &me.sub);
+    // Try stays as the tester's own, but the family is whole again.
+    assert!(nicknames(&again).starts_with(&["Sample Ava".to_owned(), "Sample Ben".to_owned()]));
+}
+
+// @persona:learner
+#[test]
+fn the_learner_persona_is_a_timed_session_that_stop_ends() {
+    let db = Sqlite::with_personas();
+    let access = with_expert();
+    let flags = flags();
+    start(&access, &flags, &db, ADMIN, LEARNER);
+    let acting = acting_as(&flags, ADMIN);
+    let me = acting.user();
+    let page: SessionPage =
+        serde_json::from_str(&session(&acting.db(&db), &me.sub, "GET", "").body).unwrap();
+    assert_eq!(page.running.len(), 1);
+    let ava = &sample::learner_ids(&me.sub)[0];
+    assert_eq!(&page.running[0].learner, ava);
+    let stopped = personas(&access, &flags, &db, ADMIN, r#"{"action":"stop"}"#);
+    assert_eq!(stopped.status, 200, "{}", stopped.body);
+    assert!(!acting_as(&flags, ADMIN).is_persona());
+    let page: SessionPage =
+        serde_json::from_str(&session(&Scoped::new(&db, true), &me.sub, "GET", "").body).unwrap();
+    assert!(
+        page.running.is_empty(),
+        "stopping the persona ends its session"
+    );
+}
+
+#[test]
+fn no_persona_starts_inside_a_real_learner_session() {
+    let db = Sqlite::with_personas();
+    let access = with_expert();
+    let flags = flags();
+    // The admin is also a real guardian, running a session with Rosa.
+    let real = Scoped::new(&db, false);
+    let notice = Notice::committed().unwrap().version;
+    let confirm = format!(
+        r#"{{"action":"confirm_adult","role":"guardian","birth_year":1980,"notice":{notice}}}"#
+    );
+    assert_eq!(guardian(&real, ADMIN, "POST", &confirm).status, 200);
+    let add = r#"{"action":"add_learner","nickname":"Rosa","avatar":"cat"}"#;
+    assert_eq!(guardian(&real, ADMIN, "POST", add).status, 200);
+    let rosa = guardian_page(&real, ADMIN).learners[0].id.clone();
+    let begin = format!(r#"{{"action":"start","learner":"{rosa}","minutes":15}}"#);
+    assert_eq!(session(&real, ADMIN, "POST", &begin).status, 200);
+    let answer = personas(
+        &access,
+        &flags,
+        &db,
+        ADMIN,
+        r#"{"action":"start","persona":"guardian"}"#,
+    );
+    assert_eq!(answer.status, 409, "{}", answer.body);
+    assert!(answer.body.contains(route::IN_A_SESSION));
+    assert!(!acting_as(&flags, ADMIN).is_persona());
+}
+
+// @persona:domain_expert
+#[test]
+fn the_domain_expert_persona_narrows_the_admin_to_an_expert() {
+    let db = Sqlite::with_personas();
+    let access = with_expert();
+    let flags = flags();
+    start(&access, &flags, &db, ADMIN, DOMAIN_EXPERT);
+    let acting = acting_as(&flags, ADMIN);
+    let stand_in = run(stand_in(&access, &acting, NOW)).unwrap();
+    let me = acting.user();
+    let can = run(crate::access::permissions(&stand_in, &me.sub));
+    assert!(can.tune, "an expert's views");
+    assert!(!can.appoint, "never the admin's");
+    // Who the experts' pages see: the expert's role only, and the
+    // agreement to read first, on the sample account.
+    let answer = run(crate::account::answer(
+        &me,
+        &stand_in,
+        Some(&acting.db(&db)),
+        NOW,
+    ));
+    assert_eq!(answer.status, 200, "{}", answer.body);
+    assert!(
+        answer.body.contains(r#""roles":["expert"]"#),
+        "{}",
+        answer.body
+    );
+    assert!(
+        answer.body.contains(r#""expert_agreement":true"#),
+        "{}",
+        answer.body
+    );
+    // Appointing anyone through the stand-in is refused.
+    let appointed = run(stand_in.appoint(&me.sub, PAT, "domain_expert", "", "try", NOW));
+    assert!(appointed.is_err());
+}
+
+#[test]
+fn a_persona_never_adds_a_permission() {
+    let access = with_expert();
+    // A tester with no expert level: the expert persona gives them nothing.
+    run(access.appoint(
+        ADMIN,
+        PAT,
+        auth_sdk_authz::levels::TESTER,
+        "pat@example.com",
+        "tries personas",
+        NOW,
+    ))
+    .unwrap();
+    let flags = flags();
+    let db = Sqlite::with_personas();
+    start(&access, &flags, &db, PAT, DOMAIN_EXPERT);
+    let acting = acting_as(&flags, PAT);
+    let stand_in = run(stand_in(&access, &acting, NOW)).unwrap();
+    let can = run(crate::access::permissions(&stand_in, &acting.user().sub));
+    assert_eq!(can, crate::access::Permissions::default());
+    // And an expert who is no tester can't start one at all.
+    let refused = personas(
+        &access,
+        &flags,
+        &db,
+        EXPERT,
+        r#"{"action":"start","persona":"guardian"}"#,
+    );
+    assert_eq!(refused.status, 403, "{}", refused.body);
+}
+
+// @persona:educator
+#[test]
+fn the_educator_persona_starts_on_my_class_with_no_programs() {
+    let db = Sqlite::with_personas();
+    let access = with_expert();
+    let flags = flags();
+    start(&access, &flags, &db, ADMIN, EDUCATOR);
+    let acting = acting_as(&flags, ADMIN);
+    let me = acting.user();
+    let adults: Vec<serde_json::Value> =
+        run(acting
+            .db(&db)
+            .all(&Select::all(&ADULTS).filter("sub", Op::Eq, me.sub.as_str())))
+        .unwrap();
+    assert_eq!(adults[0]["educator"], 1);
+    assert_eq!(adults[0]["guardian"], 0);
+    let answer = run(crate::programs::handle(
+        &acting.db(&db),
+        crate::programs::Request {
+            sub: &me.sub,
+            verified: true,
+            method: "GET",
+            body: "",
+            now: NOW,
+            random: &RANDOM,
+        },
+    ));
+    assert_eq!(answer.status, 200, "{}", answer.body);
+    let make = r#"{"action":"make","name":"Week one","practice":"letters","technique":"assisted"}"#;
+    let program = run(crate::programs::handle(
+        &acting.db(&db),
+        crate::programs::Request {
+            sub: &me.sub,
+            verified: true,
+            method: "POST",
+            body: make,
+            now: NOW,
+            random: &RANDOM,
+        },
+    ));
+    // Whatever the program route answers, a program a persona makes is a
+    // sample row and the real side never sees it.
+    if program.status == 200 {
+        assert_eq!(
+            db.query_i64("SELECT COUNT(*) FROM blue_eel_programs WHERE sample = 0"),
+            0
+        );
+    }
+}
+
+#[test]
+fn a_persona_never_gives_consent_or_shares() {
+    let flags = flags();
+    let db = Sqlite::with_personas();
+    start(&with_expert(), &flags, &db, ADMIN, GUARDIAN);
+    let acting = acting_as(&flags, ADMIN);
+    for (route, body) in [
+        (Route::Grants, r#"{"action":"share"}"#),
+        (Route::Grants, "anything"),
+        (
+            Route::Guardian,
+            r#"{"action":"confirm_adult","role":"guardian","birth_year":1980,"notice":1}"#,
+        ),
+        (Route::Guardian, r#"{"action":"delete_account"}"#),
+    ] {
+        assert_eq!(
+            refusal(&acting, route, "POST", body),
+            Some(NOT_AS_PERSONA),
+            "{body}"
+        );
+    }
+    assert_eq!(refusal(&acting, Route::Grants, "GET", ""), None);
+    assert_eq!(
+        refusal(
+            &acting,
+            Route::Guardian,
+            "POST",
+            r#"{"action":"add_learner"}"#
+        ),
+        None
+    );
+    // Without a persona nothing is refused here.
+    let real = Acting::real(user(ADMIN));
+    assert_eq!(refusal(&real, Route::Grants, "POST", "{}"), None);
+}
+
+#[test]
+fn me_names_the_persona_and_the_switcher() {
+    let flags = flags();
+    let db = Sqlite::with_personas();
+    start(&with_expert(), &flags, &db, ADMIN, GUARDIAN);
+    let acting = acting_as(&flags, ADMIN);
+    let answer = route::me(
+        ApiResponse::json(200, &serde_json::json!({"sub": "x"})),
+        &acting,
+        true,
+    );
+    let body: serde_json::Value = serde_json::from_str(&answer.body).unwrap();
+    assert_eq!(body["persona"]["key"], GUARDIAN);
+    assert_eq!(body["persona"]["name"], "Guardian");
+    assert_eq!(body["personas"], true);
+    let plain = route::me(
+        ApiResponse::json(200, &serde_json::json!({"sub": "x"})),
+        &Acting::real(user(EXPERT)),
+        false,
+    );
+    assert_eq!(plain.body, r#"{"sub":"x"}"#);
+    let refused = ApiResponse::error(503, "down");
+    assert_eq!(route::me(refused.clone(), &acting, true), refused);
+}
+
+#[test]
+fn a_real_session_never_sees_a_sample_row_through_the_join_page_or_the_sweep() {
+    let db = Sqlite::with_personas();
+    let flags = flags();
+    start(&with_expert(), &flags, &db, ADMIN, GUARDIAN);
+    let me = acting_as(&flags, ADMIN).user();
+    let ava = sample::learner_ids(&me.sub)[0].clone();
+    // An invite made as the persona opens nothing on the real side.
+    let invite = format!(r#"{{"action":"invite_guardian","learner":"{ava}"}}"#);
+    let made = guardian(&Scoped::new(&db, true), &me.sub, "POST", &invite);
+    assert_eq!(made.status, 200, "{}", made.body);
+    let code: serde_json::Value = serde_json::from_str(&made.body).unwrap();
+    let code = code["code"]["code"].as_str().unwrap().to_owned();
+    let accept = format!(r#"{{"action":"accept_invite","code":"{code}"}}"#);
+    with_pat(&db);
+    let taken = guardian(&Scoped::new(&db, false), PAT, "POST", &accept);
+    assert_ne!(taken.status, 200, "{}", taken.body);
+    assert_eq!(
+        nicknames(&guardian_page(&Scoped::new(&db, false), PAT)),
+        ["Rosa"]
+    );
+}

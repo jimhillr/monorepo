@@ -291,6 +291,9 @@ pub enum View {
     Experts,
     /// The admin's per-user flags (auth_sdk decision 0007).
     Flags,
+    /// The admin's and testers' personas (auth_sdk decision 0007 item 5),
+    /// in the left bar's Testing section.
+    Personas,
     /// What an account adds (sparkhill decision 0008 item 9).
     GrownUps,
     SignIn,
@@ -335,7 +338,8 @@ impl View {
 
     /// Every view, for the tests that check each has words and a route.
     #[cfg(test)]
-    pub const ALL: [View; 23] = [
+    pub const ALL: [View; 24] = [
+        View::Personas,
         View::Letter,
         View::Word,
         View::Capital,
@@ -370,6 +374,7 @@ impl View {
             View::Settings => Route::PracticeSettings {},
             View::Experts => Route::Experts {},
             View::Flags => Route::Flags {},
+            View::Personas => Route::Personas {},
             View::GrownUps => Route::GrownUps {},
             View::SignIn => Route::SignIn {},
             View::Welcome => Route::Welcome {},
@@ -400,6 +405,7 @@ impl View {
             View::Settings => "Practice settings",
             View::Experts => "Experts",
             View::Flags => "Flags",
+            View::Personas => "Personas",
             View::GrownUps => "What an account adds",
             View::SignIn => "Sign in",
             View::Welcome => "Add a role",
@@ -430,6 +436,7 @@ impl View {
             View::Settings => "Who is practicing, what and how",
             View::Experts => "Appoint Blue Eel's domain experts",
             View::Flags => "Turn features on for everyone or a few",
+            View::Personas => "See Blue Eel as someone else, on sample data",
             View::GrownUps => "For parents, educators and experts",
             View::SignIn => "One sign-in, or a free account, for every grown-up",
             View::Welcome => "Guardian, educator or expert: pick what brings you here",

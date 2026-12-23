@@ -90,7 +90,7 @@ pub(crate) async fn call(token: &str, action: Option<&str>) -> Answer {
 /// The adult who started the session on this page load is forgotten with
 /// it, so their name, views and token never come back on the learner's
 /// screen while Auth0 answers.
-async fn finish(
+pub(crate) async fn finish(
     mut state: SessionState,
     experts: Option<crate::experts::ExpertState>,
     early: Option<(String, Session)>,
@@ -135,59 +135,7 @@ async fn start_up(
             state.reloaded.set(true);
             state.phase.set(Phase::Off);
         }
-        Next::Account { token, back } => {
-            let answer = Answer::parse(
-                &eval(&session::call_path_js(account::PATH, &token, None))
-                    .join::<String>()
-                    .await
-                    .unwrap_or_default(),
-            );
-            match Account::from_answer(answer.status, &answer.body, token.clone()) {
-                Ok(mut signed_in) => {
-                    if signed_in.holds(account::Role::Expert) {
-                        signed_in.start_here = start::shown(
-                            &eval(&start::load_js())
-                                .join::<String>()
-                                .await
-                                .unwrap_or_default(),
-                        );
-                    }
-                    let home = signed_in.home((state.role)().as_deref());
-                    if let Some(mut experts) = experts {
-                        experts
-                            .access
-                            .set(Some(crate::experts::access::Access::from_account(
-                                &signed_in,
-                            )));
-                    }
-                    state.account.set(Some(signed_in));
-                    spawn(whats_new::load(state.account));
-                    state.phase.set(Phase::Choosing {
-                        token,
-                        page: session::Page::default(),
-                    });
-                    // Back to the page the sign-in began on, or this
-                    // account's home (decision 0008 item 9).
-                    let to = back
-                        .filter(|b| b != "/")
-                        .and_then(|b| b.parse::<crate::Route>().ok())
-                        .unwrap_or(home);
-                    if let Some(nav) = nav {
-                        nav.push(to);
-                    }
-                }
-                Err(words) => {
-                    if let Some(mut experts) = experts {
-                        experts
-                            .access
-                            .set(Some(crate::experts::access::Access::Unavailable(
-                                words.clone(),
-                            )));
-                    }
-                    state.problem.set(Some(words));
-                }
-            }
-        }
+        Next::Account { token, back } => read_account(state, experts, nav, token, back).await,
         Next::Unlock { session, token } => {
             let theirs = if session.school {
                 crate::schools::teaches(&token, &session.learner).await
@@ -218,6 +166,100 @@ async fn start_up(
             }
         }
     }
+}
+
+/// Asks the Worker who the account is, with `token`, and opens what it
+/// holds: the page the sign-in began on (`back`), or the account's home
+/// (decision 0008 item 9). Also run again after a persona starts or stops
+/// (`auth_sdk` decision 0007 item 5), since the account lives in memory on
+/// this page load only. The learner persona opens its timed session.
+pub(crate) async fn read_account(
+    mut state: SessionState,
+    experts: Option<crate::experts::ExpertState>,
+    nav: Option<dioxus::router::Navigator>,
+    token: String,
+    back: Option<String>,
+) {
+    let answer = Answer::parse(
+        &eval(&session::call_path_js(account::PATH, &token, None))
+            .join::<String>()
+            .await
+            .unwrap_or_default(),
+    );
+    match Account::from_answer(answer.status, &answer.body, token.clone()) {
+        Ok(mut signed_in) => {
+            if signed_in.holds(account::Role::Expert) {
+                signed_in.start_here = start::shown(
+                    &eval(&start::load_js())
+                        .join::<String>()
+                        .await
+                        .unwrap_or_default(),
+                );
+            }
+            let home = signed_in.home((state.role)().as_deref());
+            let learner = signed_in
+                .persona
+                .as_ref()
+                .is_some_and(|p| p.key == account::LEARNER_PERSONA);
+            if let Some(mut experts) = experts {
+                experts
+                    .access
+                    .set(Some(crate::experts::access::Access::from_account(
+                        &signed_in,
+                    )));
+            }
+            state.account.set(Some(signed_in));
+            spawn(whats_new::load(state.account));
+            if learner && learner_persona(state, &token).await {
+                if let Some(nav) = nav {
+                    nav.push(crate::Route::Letter {});
+                }
+                return;
+            }
+            state.phase.set(Phase::Choosing {
+                token,
+                page: session::Page::default(),
+            });
+            // Back to the page the sign-in began on, or this
+            // account's home (decision 0008 item 9).
+            let to = back
+                .filter(|b| b != "/")
+                .and_then(|b| b.parse::<crate::Route>().ok())
+                .unwrap_or(home);
+            if let Some(nav) = nav {
+                nav.push(to);
+            }
+        }
+        Err(words) => {
+            if let Some(mut experts) = experts {
+                experts
+                    .access
+                    .set(Some(crate::experts::access::Access::Unavailable(
+                        words.clone(),
+                    )));
+            }
+            state.problem.set(Some(words));
+        }
+    }
+}
+
+/// Opens the learner persona's session, which the Worker started with the
+/// persona on a sample learner: guardian features off, as any session.
+/// `false` when there is none to open.
+async fn learner_persona(mut state: SessionState, token: &str) -> bool {
+    let answer = call(token, None).await;
+    let Some(running) = session::page(&answer.body)
+        .filter(|_| answer.status == 200)
+        .and_then(|page| page.running_session())
+    else {
+        return false;
+    };
+    let _ = eval(&session::save_js(&running)).join::<String>().await;
+    state.phase.set(Phase::Locked {
+        session: running,
+        token: Some(token.to_owned()),
+    });
+    true
 }
 
 /// Starts the one sign-in at Auth0 (decision 0008 item 3), which asks
