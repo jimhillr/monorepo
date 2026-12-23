@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-23T21:30:50.542345018Z",
+  "generated_at": "2026-12-23T21:40:41.831631295Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 18,
-    "percent": 8.3,
-    "musts_percent": 19.8,
-    "judged_percent": 9.1,
+    "percent": 9.5,
+    "musts_percent": 20.8,
+    "judged_percent": 10.3,
     "warn_below": 80.0,
     "warning": true
   },
@@ -125,8 +125,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 13,
-        "percent": 56.5,
+        "met": 14,
+        "percent": 60.9,
         "musts_met": 6,
         "musts_percent": 85.7,
         "warning": false
@@ -216,7 +216,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-23 21:11:34.224991577 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-23 21:39:14.593500535 UTC"
           ]
         },
         {
@@ -225,7 +225,8 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed in cd at 2026-12-23 21:11:34.224991577 UTC"
+            "live-watch-games-have-outlets failed 6 of its last 7 cd runs",
+            "watch-plan-words has no ci results yet"
           ]
         },
         {
@@ -234,7 +235,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-23 21:11:34.224991577 UTC"
+            "live-archive-index failed in cd at 2026-12-23 21:39:14.593500535 UTC"
           ]
         },
         {
@@ -257,10 +258,7 @@
           "requirement": "BEAR-016",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "accuracy-section failed in cd at 2026-12-23 21:11:34.224991577 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-017",
@@ -280,7 +278,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "standings-page-in-a-browser failed in cd at 2026-12-23 21:11:34.224991577 UTC"
+            "standings-page-in-a-browser failed in cd at 2026-12-23 21:39:14.593500535 UTC"
           ]
         },
         {
@@ -825,10 +823,10 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 7,
-        "met": 0,
-        "percent": 0.0,
-        "musts_met": 0,
-        "musts_percent": 0.0,
+        "met": 3,
+        "percent": 42.9,
+        "musts_met": 1,
+        "musts_percent": 50.0,
         "warning": true
       },
       "requirements": [
@@ -836,10 +834,7 @@
           "requirement": "DSGN-001",
           "title": "Every theme is readable for everyone",
           "priority": "must",
-          "verdict": "not-met",
-          "reasons": [
-            "live-tokens-have-accessible-mode failed in cd at 2026-12-23 21:02:28.760108234 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "DSGN-002",
@@ -854,10 +849,7 @@
           "requirement": "DSGN-003",
           "title": "People can pick a theme, and the choice sticks",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-theme-script-saves-choice failed in cd at 2026-12-23 21:02:28.760108234 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "DSGN-004",
@@ -872,11 +864,7 @@
           "requirement": "DSGN-005",
           "title": "The preview site shows every combination",
           "priority": "could",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-preview-loads-only-its-own-files failed in cd at 2026-12-23 21:02:28.760108234 UTC",
-            "live-preview-shows-gamey failed in cd at 2026-12-23 21:02:28.760108234 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "DSGN-006",
@@ -1907,9 +1895,9 @@
       "musts": 12,
       "musts_in_production": 12,
       "coverage": {
-        "requirements": 27,
+        "requirements": 26,
         "met": 6,
-        "percent": 22.2,
+        "percent": 23.1,
         "musts_met": 2,
         "musts_percent": 16.7,
         "warning": true
@@ -2145,15 +2133,6 @@
         {
           "requirement": "SPRK-030",
           "title": "Experts and the admin see what is new since they last looked",
-          "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "SPRK-031",
-          "title": "Experts and the admin see how often each tracing check agrees with the experts",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
