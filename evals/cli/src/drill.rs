@@ -227,6 +227,8 @@ fn one_result(
         partial: false,
         deploy_url: Some(drill.deploy_url.to_string()),
         deployer: None,
+        load_url: None,
+        worker: None,
     };
     let (mut results, _) = run::collect(&file, &Reports::default(), &ctx, runner);
     results
@@ -402,6 +404,7 @@ filter = "test_all_365_day_files_exist"
                 attempts: 1,
                 delay: Duration::ZERO,
             },
+            oha: &crate::load::OhaCli,
         }
     }
 

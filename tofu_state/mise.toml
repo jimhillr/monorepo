@@ -12,6 +12,13 @@ node = "24"
 "npm:wrangler" = "4"
 "cargo:worker-build" = "0.9.0"
 opentofu = "1.13.10"
+# The load generator for `mise run perf` (performance decision 0002).
+"github:hatoo/oha" = "1.17.0"
+
+[env]
+# `mise run perf` hands these to `wrangler dev --local`; $PERF_PASSWORD is
+# a random lab password made for each run, never a real one.
+PERF_VARS = "TOFU_STATE_READ_PASSWORD:$PERF_PASSWORD TOFU_STATE_WRITE_PASSWORD:$PERF_PASSWORD-write"
 
 [task_config]
 includes = ["../standards/tasks/rust.toml"]
@@ -52,6 +59,10 @@ run = [
   "wrangler d1 migrations apply DB --local",
   "wrangler dev --local",
 ]
+
+[tasks.perf]
+description = "Load evals (TOFU-006): the Worker under oha on this machine, with a seeded local D1, never Cloudflare (PERF-102)"
+run = "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" perf"
 
 # push-main.yml runs `deploy` in every changed project, in the shared
 # `production` environment, which never holds the write password. So the

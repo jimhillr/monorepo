@@ -33,6 +33,9 @@ touches git.
 - `src/backend.rs`: the protocol, with an in-memory store for the unit tests.
 - `src/lib.rs`: the Worker entry point and the D1 store (wasm only).
 - `migrations/`: the D1 schema (`states`, `locks`).
+- `perf/seed.sql`: a year's worth of state for the load evals (TOFU-006),
+  which `mise run perf` runs with oha against `wrangler dev --local` on
+  this machine, never Cloudflare.
 - `tests/e2e.sh`: real `tofu init`, `plan` and `apply` against
   `wrangler dev` with a local D1, including two concurrent applies where the
   second fails on the lock, the read password failing to apply, and the

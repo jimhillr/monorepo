@@ -217,6 +217,13 @@ fi
 echo "deploy:secret-types: every secret-named binding on $name is a Secret"
 '''
 
+[perf]
+description = "Load evals: the Worker under oha on this machine, with a seeded local D1, never Cloudflare (PERF-102)"
+# Runs the project's `load` evals (standards/docs/evals.md), and does
+# nothing when it has none. Needs "github:hatoo/oha" in the project's
+# [tools]; PR CI and the weekly Nightly CI run it (mise-projects.yml).
+run = "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" perf"
+
 [evals]
 description = "Turn the reports ci saved into eval results (standards/docs/evals.md)"
 run = "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" run"

@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ParseError;
 use crate::ids::{is_kebab_case, parse_requirement_id, snake_case_id};
+use crate::load::{self, Load};
 
 /// When an eval runs. See the Stages table in `standards/docs/evals.md`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -109,6 +110,9 @@ pub enum Kind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         deploy: Option<String>,
     },
+    /// A fixed-rate load run with oha against the Worker on the runner,
+    /// with latency and error budgets (`load.rs`).
+    Load(Load),
     /// A threshold on observability data over a window.
     Metric {
         source: String,
@@ -144,6 +148,7 @@ impl Kind {
             Kind::Trycmd { .. } => "trycmd",
             Kind::Script { .. } => "script",
             Kind::Http { .. } => "http",
+            Kind::Load(_) => "load",
             Kind::Metric { .. } => "metric",
             Kind::Fault { .. } => "fault",
             Kind::Judge { .. } => "judge",
@@ -172,6 +177,7 @@ impl Kind {
                 "max_age_hours",
                 "deploy",
             ],
+            "load" => &load::FIELDS,
             "metric" => &["source", "metric", "min", "max", "window"],
             "fault" => &["fault", "grep"],
             "judge" => &["rubric"],
@@ -303,7 +309,7 @@ fn check_keys(table: &toml::Table) -> Vec<ParseError> {
             .unwrap_or_default();
         let Some(kind_fields) = Kind::fields(kind) else {
             errors.push(ParseError::whole_file(format!(
-                "eval `{name}`: unknown kind `{kind}`; expected cargo, playwright, trycmd, script, http, metric, fault, judge, human-check or cost"
+                "eval `{name}`: unknown kind `{kind}`; expected cargo, playwright, trycmd, script, http, load, metric, fault, judge, human-check or cost"
             )));
             continue;
         };
@@ -365,7 +371,15 @@ fn check_eval(eval: &Eval, prefix: &str) -> Vec<String> {
         problems.push("a cost eval runs in the ci and observe stages only".into());
     }
 
+    if matches!(eval.kind, Kind::Load(_)) && eval.stages != [Stage::Ci] {
+        problems.push(
+            "a load eval runs in the ci stage only, on the runner: production is never load tested (PERF-102, PERF-201)"
+                .into(),
+        );
+    }
+
     match &eval.kind {
+        Kind::Load(fields) => problems.extend(load::check(fields)),
         Kind::Script { script, check } => {
             require_text(&mut problems, "script", script);
             require_text(&mut problems, "check", check);
@@ -818,6 +832,57 @@ body_contains = "Cookbook"
             let found = errors(&one_eval(&format!("{base}\n{fields}")));
             assert!(found[0].contains(expected), "{fields}: {found:?}");
         }
+    }
+
+    #[test]
+    fn parses_load_evals() {
+        let text = one_eval(
+            "stages = [\"ci\"]\nkind = \"load\"\npath = \"/states/perf\"\nbasic_auth = \"tofu:${PERF_PASSWORD}\"\nrate = [1, 20]\nduration = \"10s\"\np95_ms = 50\np99_ms = 100\nstatus = [200, 429]\nmax_error_rate = 0\nwarn_until = \"2026-12-30\"",
+        );
+        let file = match parse_evals(&text) {
+            Ok(file) => file,
+            Err(errors) => panic!("{errors:?}"),
+        };
+        let Kind::Load(load) = &file.evals[0].kind else {
+            panic!("not a load eval: {:?}", file.evals[0].kind);
+        };
+        assert_eq!(file.evals[0].kind.name(), "load");
+        assert_eq!(load.rates(), vec![1, 20]);
+        assert_eq!(load.duration_s(), 10);
+        assert_eq!(load.statuses(), vec![200, 429]);
+        assert_eq!(load.p99_ms, 100);
+        assert_eq!(
+            load.warn_until_date(),
+            chrono::NaiveDate::from_ymd_opt(2026, 12, 30)
+        );
+
+        let one_status = one_eval(
+            "stages = [\"ci\"]\nkind = \"load\"\npath = \"/x\"\np95_ms = 5\np99_ms = 9\nstatus = 401",
+        );
+        let file = parse_evals(&one_status).map_err(|e| format!("{e:?}"));
+        assert!(
+            matches!(&file, Ok(f) if matches!(&f.evals[0].kind, Kind::Load(l) if l.statuses() == [401])),
+            "{file:?}"
+        );
+    }
+
+    #[test]
+    fn load_evals_never_run_in_production() {
+        let found = errors(&one_eval(
+            "stages = [\"ci\", \"cd\"]\nkind = \"load\"\npath = \"/\"\np95_ms = 5\np99_ms = 9",
+        ));
+        assert!(found[0].contains("PERF-201"), "{found:?}");
+        let found = errors(&one_eval(
+            "stages = [\"ci\"]\nkind = \"load\"\npath = \"/\"\np95_ms = 5\np99_ms = 9\nurl = \"https://example.com\"",
+        ));
+        assert!(
+            found[0].contains("`url` is not a field of a load eval"),
+            "{found:?}"
+        );
+        let found = errors(&one_eval(
+            "stages = [\"ci\"]\nkind = \"load\"\npath = \"/\"",
+        ));
+        assert!(found[0].contains("p95_ms"), "{found:?}");
     }
 
     #[test]

@@ -382,8 +382,27 @@ jobs:
       # inputs (deploy-only pushes to main, `chores main-deploy`), or whose
       # release is reused (above).
       - name: mise run ci
+        id: ci
         if: ${{ !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' }}
         run: mise run ci
+
+      # Load evals (performance decision 0002, PERF-102): a Worker project
+      # with a `perf` task loads its Worker with oha on this runner, never
+      # anything Cloudflare runs. PR CI runs it for each Worker the PR
+      # changes, and the weekly Nightly CI for every Worker; deploys don't.
+      # Its results join the ci results the next step publishes and stores.
+      # A broken budget fails the job; a new one only warns for a week
+      # (PERF-603, `warn_until`).
+      - name: mise run perf
+        if: ${{ !inputs.deploy && steps.ci.outcome == 'success' }}
+        env:
+          EVALS_RESULTS: ${{ runner.temp }}/evals-results.jsonl
+        run: |
+          if mise tasks ls --json | jq -e 'any(.[]; .name == "perf")' >/dev/null; then
+            mise run perf
+          else
+            echo "perf: no perf task here"
+          fi
 
       # Save the browsers when main installed them (a skipped ci installs
       # none; cache/save fails on a missing path).

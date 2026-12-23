@@ -8,10 +8,11 @@ project, and at most 3 tries each. Static asset requests are free and \
 unlimited; a route served by Pages Functions counts against that project's \
 own Workers requests, which its cost.toml already covers. The fire drill \
 workflow, run by hand, adds a few more GET requests and a few minutes of \
-free Actions time per run."""
+free Actions time per run. Its load evals (`mise run perf`) send nothing to \
+Cloudflare: oha loads a Worker started on the runner (PERF-102)."""
 
 [[service]]
 blip = "GitHub (Actions, Dependabot, CodeQL)"
 plan = "free"
-why = "Runs its checks in CI, stores results on the evals-results branch, and runs the daily evals-triage.yml, which pushes triage issue files to the evals-triage branch."
+why = "Runs its checks in CI, stores results on the evals-results branch, and runs the daily evals-triage.yml, which pushes triage issue files to the evals-triage branch. Load evals add about 3 to 5 minutes of a standard runner per Worker run: each PR that changes a Worker with load evals, and the weekly Nightly CI (tofu_state alone, about 4 minutes a week plus its PRs)."
 notes = "About a minute of Actions a day for triage, free and unlimited on this public repo. It starts no Claude session: PR triage, which runs anyway, opens its pull request only on a day it filed issues."

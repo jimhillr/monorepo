@@ -60,3 +60,17 @@ each deploy.
   stack layout shouldn't leak through an error or a log.
 - Accept: a store failure answers 500 with `state store error` and
   nothing about the state; the Worker never logs a request body.
+
+## TOFU-006: Plans and applies never wait on state
+
+- Priority: should
+- Why: Every `infra` plan and apply reads its stack's state first, and PR
+  plans for several stacks run at once; a read that slows under load
+  stalls them all, and one that uses up the Worker's 10 ms of CPU fails.
+- Accept: on the runner, against `wrangler dev --local` with a year's
+  worth of state (`perf/seed.sql`), reading the latest state (about
+  200 KB) stays under 100 ms at the 95th percentile and 250 ms at the
+  99th at 1, 20 and 50 reads a second, refused requests and
+  `/version.json` under 50 ms and 100 ms, with no errors
+  ([performance rules](../../performance/docs/rules.md), PERF-102 to
+  PERF-104).

@@ -5,6 +5,7 @@ mod coverage;
 mod drill;
 mod http;
 mod human_checks;
+mod load;
 mod publish;
 mod reports;
 mod run;
@@ -47,7 +48,7 @@ enum Command {
     /// Turn the test reports a project's tasks already wrote into one result
     /// per eval, appended to a JSONL file. Collects `cargo`, `trycmd` and
     /// `playwright` evals (it runs no tests itself) and makes the requests of `http`
-    /// evals.
+    /// evals. With `--load-url` it runs only the `load` evals, with oha.
     Run {
         /// The stage to collect, such as `ci`.
         #[arg(long, value_enum)]
@@ -92,6 +93,17 @@ enum Command {
         /// Tries per `http` eval before it fails, 5 seconds apart.
         #[arg(long, default_value_t = 3)]
         http_attempts: u32,
+        /// The Worker the `perf` task started on this runner, such as
+        /// http://127.0.0.1:8790. Runs only the `load` evals, against it,
+        /// and exits with status 1 when one failed. Only a loopback address
+        /// is ever loaded (PERF-102, PERF-201).
+        #[arg(long)]
+        load_url: Option<String>,
+        /// The sub-project, relative to the project, that `--load-url`
+        /// serves (such as `live`): only `load` evals whose `worker` names
+        /// it run. Unset, the project itself.
+        #[arg(long, requires = "load_url")]
+        worker: Option<String>,
     },
     /// Settings made by hand (standards/settings.toml) that Jim checks on a
     /// schedule, and his answers (standards/settings-checks.jsonl).
@@ -300,6 +312,8 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
             deployer,
             fail_on_must,
             http_attempts,
+            load_url,
+            worker,
         } => {
             let root = resolve_root(root)?;
             let evals_path = root.join(&project).join(check::EVALS);
@@ -358,6 +372,8 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 partial,
                 deploy_url: deploy_url.or_else(|| env("DEPLOY_URL")),
                 deployer,
+                load_url,
+                worker,
             };
             let client = http::Client::new();
             let runner = run::HttpRunner {
@@ -366,6 +382,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                     attempts: http_attempts,
                     ..http::Retry::default()
                 },
+                oha: &load::OhaCli,
             };
             let (results, notes) = run::collect(&file, &reports, &ctx, &runner);
             for note in notes {
@@ -381,6 +398,17 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 results.len(),
                 out.display()
             );
+            if ctx.load_url.is_some() && failed > 0 {
+                for r in results.iter().filter(|r| r.status == ResultStatus::Fail) {
+                    eprintln!(
+                        "evals: {} ({}) broke its load budget: {}",
+                        r.eval,
+                        r.requirement,
+                        r.note.as_deref().unwrap_or_default()
+                    );
+                }
+                return Ok(ExitCode::FAILURE);
+            }
             if fail_on_must {
                 let path = root.join(&ctx.project).join(check::REQUIREMENTS);
                 let text = fs::read_to_string(&path)
@@ -552,6 +580,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
             let runner = run::HttpRunner {
                 fetch: &client,
                 retry: http::Retry::default(),
+                oha: &load::OhaCli,
             };
             let report = drill::run(&plan, &runner)?;
             let markdown = report.markdown(&plan);

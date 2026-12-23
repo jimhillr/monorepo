@@ -48,6 +48,12 @@ cargo run -p evals_cli -- run --stage ci --project cookbook \
 cargo run -p evals_cli -- run --stage cd --project cookbook \
   --deploy-url https://jimhillr-cookbook.pages.dev --fail-on-must
 
+# Load evals (PERF-102): only `mise run perf` in a Worker project runs
+# them, against the Worker it started on this machine. Refuses any URL that
+# isn't loopback, and exits 1 when a budget broke.
+cargo run -p evals_cli -- run --stage ci --project tofu_state \
+  --load-url http://127.0.0.1:8790
+
 # Write the job summary table ($GITHUB_STEP_SUMMARY, or stdout).
 cargo run -p evals_cli -- publish
 

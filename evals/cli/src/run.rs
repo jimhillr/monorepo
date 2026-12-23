@@ -1,6 +1,8 @@
 //! `evals run`: turns the test reports a project's tasks already wrote into
 //! one result per eval (the `cargo`, `trycmd` and `playwright` kinds), and makes the
-//! requests of the `http` kind (see `http.rs`). `cost check` writes the
+//! requests of the `http` kind (see `http.rs`). Given a local Worker's URL
+//! (`--load-url`, from the `perf` task), it runs only the `load` evals,
+//! with oha (see `load.rs`). `cost check` writes the
 //! `ci` results of `cost` evals. Other kinds are left for later phases and
 //! produce no result.
 
@@ -11,6 +13,7 @@ use evals_model::{
 
 use crate::check::glob_matches_tail;
 use crate::http::{self, Fetch, Retry};
+use crate::load::{self, Oha};
 use crate::reports::{Outcome, TestCase, cargo_test_matches};
 
 /// The parsed reports. `None` means no report of that kind was given.
@@ -47,12 +50,21 @@ pub struct RunContext {
     /// such as `blue_eel_cloudflare`. An `http` eval whose `deploy` names
     /// another sub-project gets no result here: that one's job runs it.
     pub deployer: Option<String>,
+    /// The Worker the `perf` task started on this runner. When set, the run
+    /// is a load run: only `load` evals get results, and every other eval
+    /// none (the project's own `evals` step reports those).
+    pub load_url: Option<String>,
+    /// The sub-project, relative to the project, the `perf` task started,
+    /// such as `live`; `None` is the project itself. Only `load` evals whose
+    /// `worker` names it run.
+    pub worker: Option<String>,
 }
 
-/// How `http` evals make their requests.
+/// How `http` and `load` evals make their requests.
 pub struct HttpRunner<'a> {
     pub fetch: &'a dyn Fetch,
     pub retry: Retry,
+    pub oha: &'a dyn Oha,
 }
 
 /// Results for the evals in `file` that run in `ctx.stage`, plus a note for
@@ -66,7 +78,33 @@ pub fn collect(
     let mut results = Vec::new();
     let mut notes = Vec::new();
     for eval in file.evals.iter().filter(|e| e.stages.contains(&ctx.stage)) {
+        // A load run reports its `load` evals and nothing else; any other
+        // run leaves them to the `perf` task.
+        if ctx.load_url.is_some() != matches!(eval.kind, Kind::Load(_)) {
+            continue;
+        }
         let (cases, kind) = match &eval.kind {
+            Kind::Load(fields) => {
+                if fields.worker != ctx.worker {
+                    continue;
+                }
+                let env = |name: &str| std::env::var(name).ok();
+                let outcome = load::run(
+                    fields,
+                    ctx.load_url.as_deref(),
+                    runner.oha,
+                    ctx.at.date_naive(),
+                    &env,
+                );
+                if outcome.status == ResultStatus::Skip {
+                    notes.push(format!("eval `{}`: {}", eval.id, outcome.note));
+                }
+                let mut result = result(eval, ctx, "load", outcome.status, outcome.note);
+                result.value = outcome.value;
+                result.threshold = outcome.threshold;
+                results.push(result);
+                continue;
+            }
             // Not a report, so the job that has the deploy URL runs it even
             // when its reports are partial.
             Kind::Http { deploy, .. } => {
@@ -304,6 +342,15 @@ kind = "cost"
         HttpRunner {
             fetch: page,
             retry: ONCE,
+            oha: &NoOha,
+        }
+    }
+
+    struct NoOha;
+
+    impl Oha for NoOha {
+        fn run(&self, _: &[String]) -> Result<String, String> {
+            Ok(r#"{"latencyPercentiles":{"p95":0.002,"p99":0.003},"statusCodeDistribution":{"200":10},"errorDistribution":{}}"#.into())
         }
     }
 
@@ -333,6 +380,8 @@ kind = "cost"
             partial: false,
             deploy_url: None,
             deployer: None,
+            load_url: None,
+            worker: None,
         }
     }
 
@@ -347,6 +396,68 @@ kind = "cost"
                 )
             })
             .collect()
+    }
+
+    #[test]
+    fn load_evals_run_only_in_a_load_run() {
+        let text = r#"
+prefix = "TOFU"
+
+[[eval]]
+id = "unit"
+requirement = "TOFU-001"
+stages = ["ci"]
+kind = "cargo"
+
+[[eval]]
+id = "state-under-load"
+requirement = "TOFU-006"
+stages = ["ci"]
+kind = "load"
+path = "/states/perf"
+rate = [1]
+p95_ms = 50
+p99_ms = 100
+
+[[eval]]
+id = "live-under-load"
+requirement = "TOFU-006"
+stages = ["ci"]
+kind = "load"
+path = "/live"
+worker = "live"
+rate = [1]
+p95_ms = 50
+p99_ms = 100
+"#;
+        let file = match parse_evals(text) {
+            Ok(file) => file,
+            Err(errors) => panic!("{errors:?}"),
+        };
+        let (results, _) = collect(&file, &Reports::default(), &ctx());
+        assert_eq!(
+            statuses(&results),
+            vec![("unit", ResultStatus::Skip, "no cargo report")]
+        );
+
+        let load = RunContext {
+            load_url: Some("http://127.0.0.1:8790".into()),
+            ..ctx()
+        };
+        let (results, _) = collect(&file, &Reports::default(), &load);
+        assert_eq!(results.len(), 1, "{results:?}");
+        assert_eq!(results[0].eval, "state-under-load");
+        assert_eq!(results[0].kind, "load");
+        assert_eq!(results[0].status, ResultStatus::Pass);
+        assert_eq!(results[0].value, Some(2.0));
+
+        let live = RunContext {
+            worker: Some("live".into()),
+            ..load
+        };
+        let (results, _) = collect(&file, &Reports::default(), &live);
+        assert_eq!(results.len(), 1, "{results:?}");
+        assert_eq!(results[0].eval, "live-under-load");
     }
 
     #[test]

@@ -14,7 +14,7 @@ Done (2026-12-12): the Worker in [bear_down/live](../live/README.md) (the `Score
 Deployed (2026-12-13), with its `bear-down-live.jimhillr.com` host in infra's `zones.rs`, the page showing the scores (BEAR-015) and Jim's key, added the same day ([runbook](../../standards/docs/runbooks/add-balldontlie-key.md)). Shipped fast for NFL Sunday; the follow-ups are their own issue files, so this one closes when they do:
 
 1. [live-recorded-reply-fixture](live-recorded-reply-fixture.md): prove the adapter against real game-day replies, which the Worker keeps for one game day since 2026-12-22 (`live/src/sample.rs`).
-2. [live-load-eval](live-load-eval.md): `load` evals with oha, once the performance domain has the `load` kind.
+2. [live-load-eval](live-load-eval.md): `load` evals with oha (the `load` kind and `perf` task exist).
 3. Isolation and schedules: done 2026-12-13 ([docs/isolation.md](../docs/isolation.md); the Durable Object's alarms are in `live/alarms.toml`, listed by `chores schedules`).
 4. Zone rate limiting rule for the live host: done 2026-12-13 (infra's `rate_limit.rs`, step 4 in the risk model).
 5. Off `workers.dev`: done 2026-12-14 (`workers_dev = false`).

@@ -167,3 +167,49 @@ requirement = "TOFU-005"
 stages = ["ci"]
 kind = "cargo"
 filter = "store_errors_say_nothing_about_state"
+
+# TOFU-006: Plans and applies never wait on state
+#
+# `load` evals (PERF-102 to PERF-104): `mise run perf` serves the Worker
+# with `wrangler dev --local` on the runner, seeded from perf/seed.sql, and
+# oha holds 1, 20 and 50 requests a second for 20 seconds each. They never
+# touch Cloudflare. PERF_PASSWORD is the random lab password the perf task
+# makes for each run and gives the Worker as both passwords (PERF_VARS in
+# mise.toml). New budgets only warn until warn_until (PERF-603).
+
+[[eval]]
+id = "read-state-under-load"
+requirement = "TOFU-006"
+stages = ["ci"]
+kind = "load"
+path = "/states/perf-1"
+basic_auth = "tofu:${PERF_PASSWORD}"
+duration = "20s"
+p95_ms = 100
+p99_ms = 250
+warn_until = "2026-12-30"
+description = "Reading a stack's latest state, about 200 KB, from a year's worth of state."
+
+[[eval]]
+id = "refused-under-load"
+requirement = "TOFU-006"
+stages = ["ci"]
+kind = "load"
+path = "/states/perf-1"
+status = 401
+duration = "20s"
+p95_ms = 50
+p99_ms = 100
+warn_until = "2026-12-30"
+description = "Requests without a password are refused quickly, without reading D1."
+
+[[eval]]
+id = "version-under-load"
+requirement = "TOFU-006"
+stages = ["ci"]
+kind = "load"
+path = "/version.json"
+duration = "20s"
+p95_ms = 50
+p99_ms = 100
+warn_until = "2026-12-30"

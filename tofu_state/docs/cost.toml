@@ -19,4 +19,4 @@ d1_databases = 1
 [[service]]
 blip = "GitHub (Actions, Dependabot, CodeQL)"
 plan = "free"
-why = "PR CI builds the Worker and runs the end-to-end test with OpenTofu against wrangler dev, a few minutes a run on a standard runner."
+why = "PR CI builds the Worker and runs the end-to-end test with OpenTofu against wrangler dev, a few minutes a run on a standard runner, plus about 4 minutes of load evals (mise run perf) on the runner, never against Cloudflare, in those PRs and the weekly Nightly CI."

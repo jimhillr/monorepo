@@ -114,7 +114,8 @@ operate pages only when requests actually fail.
 - **PERF-104: no errors under load.** Every response is the expected status
   (`status`, default 200) and `max_error_rate` defaults to 0. A Worker that
   answers 429 by design (`telemetry`'s rate limiter) says so with
-  `status = [200, 429]`.
+  `status = [200, 429]`. A request that gets another status, or no
+  response, counts as an error.
 - **PERF-105: D1 rows per request have a budget.** A Worker that uses D1
   sums `rows_read` and `rows_written` from each query's result metadata and,
   only when the local-only variable `JIMHILLR_PERF` is set, returns them as
@@ -293,9 +294,12 @@ move (GitLab MR !24) lands
 
 The checks land in phases, each an issue file:
 
-1. [perf-phase-1-load-eval](issues/perf-phase-1-load-eval.md): the `load` eval kind in `evals`
+1. Done (Dec 2026): the `load` eval kind in `evals`
    (oha, pinned in mise), the shared `perf` task and the loopback guard
-   (PERF-102 to PERF-104), with `tofu_state` as the first Worker.
+   (PERF-102 to PERF-104), with `tofu_state` as the first Worker
+   (TOFU-006). How to add one: `load` in
+   [evals.md](../../standards/docs/evals.md#kinds) and `evals.sh perf` in
+   [standards/scripts/evals.sh](../../standards/scripts/evals.sh).
 2. [perf-phase-2-d1-rows](issues/perf-phase-2-d1-rows.md): the `Server-Timing` rows and
    subrequest counts behind `JIMHILLR_PERF` in a shared helper, seeded
    fixtures, and adoption by `telemetry` and `pane` (PERF-105 to PERF-107).

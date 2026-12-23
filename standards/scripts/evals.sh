@@ -35,6 +35,23 @@
 #       or SMOKE_DIR's package.json is missing, else with Playwright's
 #       status. Outside CI (CI unset), a tool that can't be installed, such
 #       as Playwright's browser in a cloud sandbox, skips with a note.
+#   evals.sh perf
+#       From a Worker project's directory (tofu_state, bear_down/live): the
+#       shared `perf` task (PERF-102 in performance/docs/rules.md). Runs the
+#       top-level project's `load` evals for this Worker (`worker` unset in
+#       the project itself, else this sub-project's path below it) against
+#       the Worker on this machine, never Cloudflare: builds it with
+#       wrangler.toml's [build] command, applies its D1 migrations to a
+#       fresh local D1 and seeds it from perf/seed.sql (PERF-106), starts
+#       `wrangler dev --local` on 127.0.0.1:$PERF_PORT (default 8790) with
+#       JIMHILLR_PERF set and the project's PERF_VARS ("NAME:value ...",
+#       from its mise.toml [env]; `$PERF_PASSWORD` in a value is a random
+#       lab password made for this run, also exported for the evals'
+#       `${PERF_PASSWORD}`), runs `evals run --load-url` with oha, and stops
+#       it. Results go to $EVALS_RESULTS like `run`. Exits 1 when a load
+#       budget broke (a new one only warns until its warn_until), 0 with a
+#       note when there are no load evals. Outside CI (CI unset), a missing
+#       oha or wrangler skips with a note.
 #   evals.sh publish
 #       Writes the job summary for $EVALS_RESULTS ($GITHUB_STEP_SUMMARY, or
 #       standard output). Does nothing when the file doesn't exist.
@@ -147,6 +164,86 @@ case "${1:-}" in
     BASE_URL="$DEPLOY_URL" PLAYWRIGHT_JSON_OUTPUT_FILE="$out/playwright.json" \
       npx playwright test --grep @smoke --project "$project" \
       --output "$out/test-results" --reporter=list,json
+    ;;
+  perf)
+    rel=$(realpath --relative-to="$root" "$PWD")
+    top=${rel%%/*}
+    evals_file="$root/$top/evals.toml"
+    if [ "$rel" = . ] || [ ! -f "$evals_file" ] \
+      || ! grep -Eq '^[[:space:]]*kind[[:space:]]*=[[:space:]]*"load"' "$evals_file"; then
+      echo "perf: $top/evals.toml has no load evals, nothing to load"
+      exit 0
+    fi
+    [ -f wrangler.toml ] || { echo "perf: $rel has no wrangler.toml, so no Worker to load" >&2; exit 2; }
+    for tool in wrangler oha; do
+      command -v "$tool" >/dev/null && continue
+      echo "perf: $tool is not installed (add it to $rel/mise.toml [tools]; oha is \"github:hatoo/oha\")" >&2
+      [ -n "${CI:-}" ] && exit 1
+      echo "perf: load evals not run here; PR CI runs them" >&2
+      exit 0
+    done
+    # No tool telemetry, here as in CI (forge decision 0020).
+    export WRANGLER_SEND_METRICS=false DO_NOT_TRACK=1
+    work=$(mktemp -d)
+    cfg=".wrangler.perf.toml"
+    dev_pid=""
+    cleanup() {
+      [ -z "$dev_pid" ] || kill "$dev_pid" 2>/dev/null || true
+      wait 2>/dev/null || true
+      rm -rf "$work" "$cfg"
+    }
+    trap cleanup EXIT
+    # Build first, then serve from a copy of wrangler.toml without [build],
+    # beside it so relative paths hold, so the timed Worker is never
+    # rebuilding (as deploy does, cloudflare-worker.toml).
+    build=$(sed -n '/^\[build\]/,/^\[/s/^command *= *"\(.*\)"/\1/p' wrangler.toml | head -n 1)
+    if [ -n "$build" ]; then
+      echo "perf: building with: $build"
+      bash -c "$build" || { echo "perf: the build failed" >&2; exit 1; }
+    fi
+    sed '/^\[build\]/,/^\[/{/^\[build\]/d;/^\[/!d;}' wrangler.toml > "$cfg"
+    # A fresh local D1 for each run: migrations, then the seed (PERF-106).
+    d1=$(sed -n '/^\[\[d1_databases\]\]/,/^\[/s/^binding *= *"\(.*\)"/\1/p' wrangler.toml | head -n 1)
+    if [ -n "$d1" ]; then
+      if [ -d migrations ]; then
+        wrangler d1 migrations apply "$d1" --local --persist-to "$work/state" -c "$cfg" >"$work/migrate.log" 2>&1 ||
+          { cat "$work/migrate.log" >&2; echo "perf: D1 migrations failed" >&2; exit 1; }
+      fi
+      if [ -f perf/seed.sql ]; then
+        wrangler d1 execute "$d1" --local --persist-to "$work/state" -c "$cfg" --file perf/seed.sql >"$work/seed.log" 2>&1 ||
+          { cat "$work/seed.log" >&2; echo "perf: seeding from perf/seed.sql failed" >&2; exit 1; }
+        echo "perf: seeded the local D1 $d1 from perf/seed.sql"
+      else
+        echo "::warning::perf: $rel uses D1 but has no perf/seed.sql; an empty table makes every query look fast (PERF-106)"
+      fi
+    fi
+    PERF_PASSWORD="perf-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+    export PERF_PASSWORD
+    vars=(--var "JIMHILLR_PERF:1")
+    for v in ${PERF_VARS:-}; do vars+=(--var "${v//\$PERF_PASSWORD/$PERF_PASSWORD}"); done
+    port=${PERF_PORT:-8790}
+    url="http://127.0.0.1:$port"
+    wrangler dev -c "$cfg" --local --ip 127.0.0.1 --port "$port" --persist-to "$work/state" \
+      "${vars[@]}" >"$work/dev.log" 2>&1 &
+    dev_pid=$!
+    code=000
+    for _ in $(seq 1 120); do
+      code=$(curl -s -o /dev/null -w '%{http_code}' "$url/" || true)
+      [ "$code" != 000 ] && break
+      kill -0 "$dev_pid" 2>/dev/null || break
+      sleep 1
+    done
+    if [ "$code" = 000 ]; then
+      tail -n 30 "$work/dev.log" >&2
+      echo "perf: wrangler dev did not start on $url" >&2
+      exit 1
+    fi
+    echo "perf: loading $rel at $url (never Cloudflare, PERF-102)"
+    args=(run --root "$root" --stage ci --project "$top" --out "$results" --load-url "$url")
+    if [ "$rel" != "$top" ]; then args+=(--worker "${rel#"$top"/}"); fi
+    mkdir -p "$(dirname "$results")"
+    evals_cli "${args[@]}"
+    exit $?
     ;;
   publish)
     if [ ! -f "$results" ]; then
