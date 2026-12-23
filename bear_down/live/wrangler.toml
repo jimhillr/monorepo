@@ -92,9 +92,9 @@ new_sqlite_classes = ["Oddsmaker"]
 # Oddsmaker below gets a namespace of its own: Cloudflare can't move a
 # Container application to Durable Object scheduling, and the replacement
 # application can't share the old one's namespace. On this Worker, made fresh
-# for the api host (2026-12-22), the migrations run in order and nothing is
-# bound to RetiredOddsmaker, which starts nothing
-# (src/glue/retired_oddsmaker.rs; bear_down/issues/odds-retired-oddsmaker-class.md).
+# for the api host (2026-12-22), the migrations run in order and no Container
+# application was ever bound to RetiredOddsmaker, so v6 deletes it
+# (bear_down/issues/odds-retired-oddsmaker-class.md).
 [[migrations]]
 tag = "v4"
 renamed_classes = [{ from = "Oddsmaker", to = "RetiredOddsmaker" }]
@@ -102,6 +102,10 @@ renamed_classes = [{ from = "Oddsmaker", to = "RetiredOddsmaker" }]
 [[migrations]]
 tag = "v5"
 new_sqlite_classes = ["Oddsmaker"]
+
+[[migrations]]
+tag = "v6"
+deleted_classes = ["RetiredOddsmaker"]
 
 # The odds Container: `bear_down compute serve` from ../cli/Dockerfile,
 # built from the repository root, on Durable Object scheduling (the policy

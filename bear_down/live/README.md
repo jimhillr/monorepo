@@ -93,10 +93,9 @@ until then the file says `no_source`. What's left is in
   switches it: `container` since phase 3, or `off` so finals aren't handed
   off (`src/oddsmaker.rs`, `src/glue/oddsmaker.rs`). The Container runs on
   Durable Object scheduling: the `Oddsmaker` starts the image named `odds`
-  in `wrangler.toml` on `standard-4`. The first `Oddsmaker`'s namespace,
-  bound to the Container's old application, is renamed `RetiredOddsmaker`
-  and starts nothing (`src/glue/retired_oddsmaker.rs`) until that
-  application is deleted (`../issues/odds-retired-oddsmaker-class.md`).
+  in `wrangler.toml` on `standard-4`. The first `Oddsmaker`'s namespace
+  was renamed `RetiredOddsmaker` (migration `v4`) and deleted (`v6`):
+  on this Worker no Container application was ever bound to it.
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
   `odds_inputs`, read by the game-day workflow's `bear_down stale --current`,
   and `odds_seat`)
