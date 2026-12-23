@@ -279,6 +279,23 @@ mod tests {
     }
 
     #[test]
+    fn test_todays_recipe_page_names_today_all_year() {
+        // Week 53 repeats days that weeks 52 and 1 also hold, so from 28
+        // December 2026 to 3 January 2027 the recipe page must pick week 53
+        // (COOK-006). Two years cover a 53-week year and a 52-week one.
+        let mut today = test_date(2026, 1, 1);
+        while today <= test_date(2027, 12, 31) {
+            let day = recipe_day_for_date(today);
+            assert_eq!(
+                recipe_day_in_plan(day, today),
+                Some((today.iso_week().week(), today)),
+                "day {day} on {today}"
+            );
+            today = today.succ_opt().expect("a next day");
+        }
+    }
+
+    #[test]
     fn test_every_plan_shows_its_staples_once() {
         // The plan page lists the staples once (with the amounts the week's
         // recipes use), and the shopping list doesn't repeat them.

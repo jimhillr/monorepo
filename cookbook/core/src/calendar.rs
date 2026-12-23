@@ -193,18 +193,28 @@ pub fn recipe_day_for_date(
 /// The ISO week whose plan has recipe `day`, and the date that plan puts it
 /// on, seen from `today` (see [`plan_week_dates`]). `None` when no plan has
 /// it.
+///
+/// Around a 53-week new year more than one plan can have the same recipe.
+/// Then it's this week's plan, else the next one to come, else the latest
+/// one past, so today's recipe always names today.
 pub fn recipe_day_in_plan(
     plans: &impl PlanReader,
     recipes: &impl RecipeReader,
     day: u32,
     today: NaiveDate,
 ) -> Option<(u32, NaiveDate)> {
-    (1..=PLAN_WEEKS).find_map(|week| {
-        let index = week_recipes(plans, recipes, week)
-            .iter()
-            .position(|(planned, _title)| *planned == day)?;
-        Some((week, plan_week_dates(week, today)?[index]))
-    })
+    let this_monday = week_start(today);
+    (1..=PLAN_WEEKS)
+        .filter_map(|week| {
+            let index = week_recipes(plans, recipes, week)
+                .iter()
+                .position(|(planned, _title)| *planned == day)?;
+            Some((week, plan_week_dates(week, today)?[index]))
+        })
+        .min_by_key(|(_week, date)| {
+            let weeks_away = (week_start(*date) - this_monday).num_weeks();
+            (weeks_away < 0, weeks_away.abs())
+        })
 }
 
 /// The shopping list for ISO `week`: every ingredient of its plan's real
@@ -368,6 +378,51 @@ mod tests {
             recipe_day_in_plan(&Plans, &Recipes::new(), 365, today),
             None
         );
+    }
+
+    /// [`Plans`] with a week 53 that repeats days 362 to 364 and 1 to 3.
+    struct RepeatingPlans;
+
+    impl PlanReader for RepeatingPlans {
+        fn get_by_week(&self, week: u32) -> PlanResult<Plan> {
+            if week != 53 {
+                return Plans.get_by_week(week);
+            }
+            let days = [362, 363, 364, 365, 1, 2, 3];
+            Plan::new(week, days.map(Uuid::from_u128).to_vec())
+        }
+        fn get_all(&self) -> PlanResult<Vec<Plan>> {
+            (1..=PLAN_WEEKS)
+                .map(|week| self.get_by_week(week))
+                .collect()
+        }
+        fn exists(&self, week: u32) -> bool {
+            (1..=PLAN_WEEKS).contains(&week)
+        }
+    }
+
+    #[test]
+    fn recipe_day_in_plan_prefers_this_week_then_the_next_to_come() {
+        let recipes = Recipes::new();
+        let in_plan = |day, today| recipe_day_in_plan(&RepeatingPlans, &recipes, day, today);
+
+        // This week's plan, even once its day has passed.
+        let boxing_day = date(2026, 12, 26);
+        assert_eq!(
+            in_plan(362, boxing_day),
+            Some((52, date(2026, 12, 25))),
+            "week 52, not week 53 to come"
+        );
+        assert_eq!(
+            in_plan(362, date(2026, 12, 28)),
+            Some((53, date(2026, 12, 28))),
+            "week 53, not week 52 just past"
+        );
+        // The next to come: day 1 is in week 53, then week 1 of 2027.
+        assert_eq!(in_plan(1, boxing_day), Some((53, date(2027, 1, 1))));
+        assert_eq!(in_plan(1, date(2027, 1, 4)), Some((1, date(2027, 1, 4))));
+        // Both past: the latest.
+        assert_eq!(in_plan(1, date(2027, 3, 1)), Some((1, date(2027, 1, 4))));
     }
 
     #[test]
