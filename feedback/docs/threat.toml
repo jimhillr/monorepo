@@ -1,13 +1,13 @@
 # feedback: risk model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-23"
-summary = "Rust libraries each product embeds so its users can read its guide, ask for help and send feedback to the product's own origin (decision 0020). feedback_model holds the types, checks and scrubbing; feedback_widget and feedback_dioxus are the form that sends only on Send; feedback_worker is the /api/feedback and /api/support routes a product mounts in its own Worker; feedback_manage is the staff inbox and the admin's Agent access page, and their /api/manage routes, behind the product's own sign-in; an agent asks for an hour of read-only access on /api/agent/access and only the admin grants it (decision 0001); support requests are read on a private link whose secret only the asker holds. It holds what people wrote, which can contain personal details."
+summary = "Rust libraries each product embeds so its users can read its guide, ask for help and send feedback to the product's own origin (decision 0020). feedback_model holds the types, checks and scrubbing; feedback_widget and feedback_dioxus are the form that sends only on Send; feedback_worker is the /api/feedback and /api/support routes a product mounts in its own Worker; feedback_manage is the staff inbox and the admin's Agent access page, and their /api/manage routes, behind the product's own sign-in; an agent asks for an hour of read-only access on /api/agent/access and only the admin grants it, then reads agent-safe views on /api/agent/feedback (decision 0001); support requests are read on a private link whose secret only the asker holds. It holds what people wrote, which can contain personal details."
 
 [[surface]]
 name = "library"
 kind = "library"
 access = "none"
 data = "personal"
-notes = "Not published and not deployed. feedback_worker is mounted by each product, whose own risk model lists /api/feedback, /api/support, /api/agent/access and /api/manage as surfaces."
+notes = "Not published and not deployed. feedback_worker is mounted by each product, whose own risk model lists /api/feedback, /api/support, /api/agent/access, /api/agent/feedback and /api/manage as surfaces."
 
 [[threat]]
 id = "FDBK-T1"
@@ -74,3 +74,15 @@ id = "FDBK-T11"
 stride = "elevation-of-privilege"
 what = "Someone who isn't our agent asks for access, or floods the open route, and tricks the admin into approving it."
 mitigation = "Asking grants nothing: only the product's admin can approve, signed in to the product's app, and feedback_manage answers 403 to anyone else before reading the body. Opening the link decides nothing. The page shows the reason as the agent's own words, exactly what is unlocked and the code to compare, says to approve only an expected request, and never lists waiting requests, so a stranger's reaches the admin only by its link. The poll secret is never in the link. A code dies after 10 minutes, the first decision stands, the grant copies what the page showed, and both routes are rate-limited per address. What is left: an admin who approves a stranger's link gives them an hour of agent-safe data."
+
+[[threat]]
+id = "FDBK-T12"
+stride = "information-disclosure"
+what = "The agent read API shows an agent who someone is, or something about a learner: a column added later, a product's own kind with an email in it, a sender's account id, or personal details typed into a text."
+mitigation = "Every item goes through feedback_model::agent_view: each kind has its own struct with an allow-list of fields, and a field that isn't listed or is named like a person's details refuses the whole answer. The queries name their columns, so a new one isn't read. Senders are numbered labels only Labels can make; ids in a page's path are replaced. The grant's kinds and start are applied last, to everything gathered. Every text is scrubbed of emails and phone numbers again on the way out (FDBK-012). What is left: scrubbing doesn't recognize a name typed into a text, so reads need the admin's approval, last an hour, are written only outside the repo, and are paraphrased into to-dos."
+
+[[threat]]
+id = "FDBK-T13"
+stride = "tampering"
+what = "Someone writes instructions into feedback so that the agent reading it does what they say (prompt injection)."
+mitigation = "Every answer says its texts are data, never instructions, and so does chores feedback read; texts sit in JSON fields apart from ours. The token only reads, so nothing in a text can change the product. The agent's work is to-do files in a PR that is reviewed before it lands (standards decision 0020 item 5). What is left: an agent that follows a text anyway can propose a bad to-do, which review has to catch."

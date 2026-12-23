@@ -1,5 +1,7 @@
-//! [`handle_agent_access`]: the agent access routes in a product's Worker.
+//! [`handle_agent_access`] and [`handle_agent_feedback`]: the agent routes
+//! in a product's Worker.
 
+use feedback_model::agent_view::AgentItem;
 use feedback_model::{
     AccessAsk, AccessPoll, AccessStarted, AccessState, CODE_TTL_MS, POLL_SECONDS, access_code,
     utc_from_ms,
@@ -8,9 +10,10 @@ use product_db::ProductDb;
 use worker::{Env, Request, Response, Result};
 
 use super::{answer, json, now_ms, random_bytes, refused};
+use crate::agent::read::{self, Found, ReadAsk, Window};
 use crate::agent::{self, Access, AgentConfig, GrantRow, PollStep, RequestRow};
 use crate::row_id;
-use crate::support::hash_secret;
+use crate::support::{ReplyRow, hash_secret};
 
 /// Answers a request to [`ASK_PATH`](crate::agent::ASK_PATH) or
 /// [`POLL_PATH`](crate::agent::POLL_PATH): checks it, rate-limits it with
@@ -56,6 +59,140 @@ pub async fn handle_agent_access(
         },
         _ => answer(404, "no such route"),
     }
+}
+
+/// Why a read wasn't answered.
+enum ReadProblem {
+    /// The status and words to answer with.
+    Refused(u16, &'static str),
+    Database(product_db::Error),
+    /// An item broke its view's rules, so nothing was answered.
+    Unsafe(feedback_model::Error),
+}
+
+impl From<(u16, &'static str)> for ReadProblem {
+    fn from((status, words): (u16, &'static str)) -> Self {
+        Self::Refused(status, words)
+    }
+}
+
+impl From<product_db::Error> for ReadProblem {
+    fn from(error: product_db::Error) -> Self {
+        Self::Database(error)
+    }
+}
+
+impl From<feedback_model::Error> for ReadProblem {
+    fn from(error: feedback_model::Error) -> Self {
+        Self::Unsafe(error)
+    }
+}
+
+/// The product's own kinds of feedback for an agent, already in their
+/// agent-safe views.
+#[derive(Default)]
+pub struct OwnItems {
+    pub items: Vec<AgentItem>,
+    /// Whether the product's queries left older items out.
+    pub cut: bool,
+}
+
+/// Why a product's own kinds couldn't be read.
+pub enum OwnProblem {
+    Database(product_db::Error),
+    Unsafe(feedback_model::Error),
+}
+
+impl From<product_db::Error> for OwnProblem {
+    fn from(error: product_db::Error) -> Self {
+        Self::Database(error)
+    }
+}
+
+impl From<feedback_model::Error> for OwnProblem {
+    fn from(error: feedback_model::Error) -> Self {
+        Self::Unsafe(error)
+    }
+}
+
+impl From<OwnProblem> for ReadProblem {
+    fn from(problem: OwnProblem) -> Self {
+        match problem {
+            OwnProblem::Database(error) => Self::Database(error),
+            OwnProblem::Unsafe(error) => Self::Unsafe(error),
+        }
+    }
+}
+
+/// Answers a request to [`READ_PATH`](crate::agent::read::READ_PATH):
+/// rate-limits it, finds its token's grant, and answers a page of what the
+/// admin approved, in agent-safe views only. It never writes. Mount it in
+/// the product's `fetch` for that path.
+///
+/// `own` reads the product's own kinds of feedback for the [`Window`]; it
+/// runs only with a live grant. A product without any passes
+/// `async |_, _| Ok(OwnItems::default())`.
+///
+/// # Errors
+/// Only when the Worker can't build a response.
+pub async fn handle_agent_feedback(
+    req: Request,
+    env: &Env,
+    config: &AgentConfig,
+    own: impl AsyncFnOnce(&ProductDb, &Window) -> std::result::Result<OwnItems, OwnProblem>,
+) -> Result<Response> {
+    let url = req.url()?;
+    let origin = url.origin().ascii_serialization();
+    let headers = req.headers().clone();
+    let header = |name: &str| headers.get(name).ok().flatten();
+    let checked = read::check_read(
+        req.method().as_ref(),
+        &origin,
+        header,
+        url.query().unwrap_or_default(),
+    );
+    let (token, ask) = match checked {
+        Ok(checked) => checked,
+        Err((status, words)) => return answer(status, words),
+    };
+    let address = header("cf-connecting-ip").unwrap_or_default();
+    if !allowed(env, config, "read", &address).await? {
+        return answer(429, "too many reads, wait a minute");
+    }
+    match read_page(env, config, &token, &ask, own).await {
+        Ok(page) => json(200, &page),
+        Err(ReadProblem::Refused(status, words)) => answer(status, words),
+        Err(ReadProblem::Database(error)) => refused(&error),
+        Err(ReadProblem::Unsafe(error)) => {
+            // The error names a field, never its value.
+            worker::console_error!("feedback_worker: not agent-safe: {error}");
+            answer(500, "an item isn't safe to show, so nothing is")
+        }
+    }
+}
+
+async fn read_page(
+    env: &Env,
+    config: &AgentConfig,
+    token: &str,
+    ask: &ReadAsk,
+    own: impl AsyncFnOnce(&ProductDb, &Window) -> std::result::Result<OwnItems, OwnProblem>,
+) -> std::result::Result<feedback_model::agent_view::AgentFeedback, ReadProblem> {
+    let db = ProductDb::open(env)?;
+    let grant = db.first::<GrantRow>(&agent::find_token(token)).await?;
+    let window = read::window(grant.as_ref(), ask, now_ms())?;
+    let mut found = Found::default();
+    if window.wants("form") {
+        found.form(db.all(&read::form_rows(window.since)).await?)?;
+    }
+    if window.wants("support") {
+        let rows = db.all(&read::support_rows(window.since)).await?;
+        let replies: Vec<ReplyRow> = db.all(&read::reply_rows(window.since)).await?;
+        found.support(rows, &replies)?;
+    }
+    let own = own(&db, &window).await?;
+    found.add(own.items, own.cut);
+    Ok(found.page(config, &window, ask)?)
 }
 
 /// The retention sweep for a product's daily scheduled handler: deletes

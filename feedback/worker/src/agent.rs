@@ -12,8 +12,9 @@
 //!   [`live_grants`], and writes [`decide`], [`grant`] and [`revoke`].
 //! - The token is made at the agent's first poll after Approve
 //!   ([`poll_step`], [`collect`]) and handed out once.
-//! - A route that serves agents finds the grant with [`bearer`] and
-//!   [`find_token`], and serves it only while [`GrantRow::is_live`].
+//! - [`read`] is the route that serves agents: it finds the grant with
+//!   [`bearer`] and [`find_token`], and serves it only while
+//!   [`GrantRow::is_live`].
 
 use feedback_model::{
     ACCESS_KEPT_MS, AccessAsk, AccessPoll, AccessState, CODE_TTL_MS, GRANT_TTL_MS, MAX_ACCESS_BODY,
@@ -24,6 +25,8 @@ use serde::Deserialize;
 
 use crate::support::{hash_secret, secret_matches};
 use crate::{front_door, is_synthetic};
+
+pub mod read;
 
 /// Where a product mounts the route an agent asks for access on.
 pub const ASK_PATH: &str = "/api/agent/access";
@@ -47,6 +50,10 @@ pub struct AgentConfig {
     pub kinds: &'static [&'static str],
     /// How many days back a grant reads.
     pub since_days: u32,
+    /// The product's ranked roles, such as `("expert", 1)` and
+    /// `("user", 9)`. Agents handle lower numbers first; a role that isn't
+    /// here ranks last.
+    pub roles: &'static [(&'static str, u32)],
     /// The path of the **Agent access** page in the product's app, such as
     /// `/manage/agent-access`; the code is added after a `/`.
     pub approve_path: &'static str,

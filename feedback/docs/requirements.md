@@ -96,3 +96,16 @@ Phase 1 builds only the model, so most are checked by later phases.
 - Accept: each product binds only its own D1 database, its queries go
   through `product_db` (no raw SQL, a test checks each query shape), and a
   product past its write budget is refused without affecting others.
+
+## FDBK-012: An agent sees only agent-safe fields
+
+- Priority: must
+- Why: Jim (2026-12-23): "Anything the API exposes to an agent should be
+  safe for an agent to see."
+- Accept: an agent reads feedback only through the product's agent read
+  API, with a token the product's admin approved within the last hour and
+  didn't revoke; it sees only the kinds and the time the admin approved;
+  no answer has a name, email, account id, IP address or anything about a
+  learner as a field; emails and phone numbers in a text are replaced;
+  senders are labels such as `expert-1`, never who they are, even when
+  they chose to include their account; the API never writes.

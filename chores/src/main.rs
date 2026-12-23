@@ -16,6 +16,7 @@ mod deploy_ref;
 mod diagrams;
 mod effects;
 mod favicons;
+mod feedback;
 mod forge;
 mod gate;
 mod hooks;
@@ -599,6 +600,9 @@ enum Command {
         #[command(subcommand)]
         command: forge::Command,
     },
+    /// Read a product's feedback through its agent read API, with an hour of
+    /// access its admin approves (feedback decision 0001).
+    Feedback(feedback::Args),
     /// Unified check runner for lefthook (`pre-commit`, `pre-push`) and CI (`ci`)
     /// so local hooks and every forge run the exact same checks from one binary.
     Hooks(hooks::Args),
@@ -1058,6 +1062,7 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::Feedback(args) => feedback::run(&root, &args)?,
         Command::Claims(args) => claims::run(&root, &args)?,
         Command::Screenshots(args) => screenshots::run(&root, &args)?,
         Command::Authz(args) => {

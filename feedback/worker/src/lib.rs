@@ -19,7 +19,9 @@
 //!   read-only access and the product's admin approves it in the app
 //!   (feedback decision 0001). With the `worker` feature,
 //!   `handle_agent_access` serves it and `sweep_agent_access` deletes old
-//!   requests and grants.
+//!   requests and grants. [`agent::read`] is `/api/agent/feedback`, the
+//!   only way that agent reads (FDBK-012); `handle_agent_feedback` serves
+//!   it.
 
 use feedback_model::{MAX_FEEDBACK_BODY, UserFeedback};
 use product_db::{Column, Index, Insert, Kind, Table};
@@ -29,8 +31,8 @@ mod glue;
 
 #[cfg(all(feature = "worker", target_arch = "wasm32"))]
 pub use glue::{
-    handle_agent_access, handle_feedback, handle_support, new_row_id, sweep_agent_access,
-    sweep_support,
+    OwnItems, OwnProblem, handle_agent_access, handle_agent_feedback, handle_feedback,
+    handle_support, new_row_id, sweep_agent_access, sweep_support,
 };
 
 pub mod agent;

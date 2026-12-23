@@ -9,8 +9,9 @@ leaves only the judgment to the model. Why and what comes next is in the
 
 It reads and writes only files in the working tree. It never calls
 GitHub: agents do that with their own GitHub tools, and workflows list
-what they need into a file first. Only `quality` uses the network, through
-cargo, which may fetch crates.
+what they need into a file first. Only three commands use the
+network: `quality`, through cargo, which may fetch crates, `creds`, to
+secret management, and `feedback read`, to a product's own agent read API.
 
 ## Commands
 
@@ -246,6 +247,13 @@ c i18n strings --write            # lower each docs/i18n.toml baseline
 # standards/docs/scheduled-tasks/README.md has the rules.
 c schedules
 c schedules --live triggers.json --live-workers workers.json
+
+# Read a product's feedback through its agent read API (feedback decision
+# 0001): asks for access, prints the approve link for the product's admin,
+# waits up to 10 minutes, and writes the agent-safe answer to
+# ~/.cache/jimhillr/feedback/<product>.json, never in the repo. Run it in the
+# background and send the admin the link.
+c feedback read --product blue-eel --since 2026-12-01 --reason "Weekly triage"
 
 # Warnings-only audit checks that run another project's CLI and always exit
 # 0: EVL-* (evals check, once a project has requirements or evals) and THR-*

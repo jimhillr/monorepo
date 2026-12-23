@@ -7,24 +7,25 @@ use rusqlite::{Connection, params_from_iter};
 
 use super::*;
 
-const CONFIG: AgentConfig = AgentConfig {
+pub(super) const CONFIG: AgentConfig = AgentConfig {
     product: "blue-eel",
     kinds: &["form", "support"],
     since_days: 90,
+    roles: &[("expert", 1), ("user", 9)],
     approve_path: "/manage/agent-access",
     limiter: "FEEDBACK_LIMITER",
 };
-const ORIGIN: &str = "https://blue-eel.jimhillr.com";
+pub(super) const ORIGIN: &str = "https://blue-eel.jimhillr.com";
 const ASK: &str = r#"{"product":"blue-eel","reason":"Weekly triage"}"#;
 const CODE: &str = "K7QM-2XWD";
-const NOW: i64 = 1_766_433_600_000;
-const MINUTE: i64 = 60 * 1000;
+pub(super) const NOW: i64 = 1_766_433_600_000;
+pub(super) const MINUTE: i64 = 60 * 1000;
 
 fn poll_secret() -> String {
     "0f".repeat(16)
 }
 
-fn token() -> String {
+pub(super) fn token() -> String {
     "a1".repeat(16)
 }
 
@@ -40,7 +41,7 @@ fn status<T>(outcome: &Access<T>) -> u16 {
 }
 
 /// The product's database with one request in it.
-struct Db(Connection);
+pub(super) struct Db(pub(super) Connection);
 
 impl Db {
     fn asked() -> Self {
@@ -58,14 +59,14 @@ impl Db {
         db
     }
 
-    fn approved() -> Self {
+    pub(super) fn approved() -> Self {
         let db = Self::asked();
         db.write(decide(CODE, Decision::Approved, NOW + MINUTE));
         db.write(grant(&db.request(), NOW + MINUTE));
         db
     }
 
-    fn write(&self, write: impl Into<Write>) {
+    pub(super) fn write(&self, write: impl Into<Write>) {
         let statement = match write.into() {
             Write::Insert(q) => Statement::insert(&q),
             Write::Update(q) => Statement::update(&q),
@@ -78,7 +79,7 @@ impl Db {
             .unwrap();
     }
 
-    fn read<T: serde::de::DeserializeOwned>(&self, select: &Select) -> Vec<T> {
+    pub(super) fn read<T: serde::de::DeserializeOwned>(&self, select: &Select) -> Vec<T> {
         let statement = Statement::select(select).unwrap();
         check_statement(&statement).unwrap();
         let mut prepared = self.0.prepare(statement.sql()).unwrap();
@@ -105,12 +106,12 @@ impl Db {
         self.read(&find_request(CODE)).remove(0)
     }
 
-    fn granted(&self) -> Option<GrantRow> {
+    pub(super) fn granted(&self) -> Option<GrantRow> {
         self.read(&find_grant(CODE)).pop()
     }
 
     /// One poll, as the Worker runs it, making `token` if it may.
-    fn poll(&self, token: &str, now: i64) -> AccessState {
+    pub(super) fn poll(&self, token: &str, now: i64) -> AccessState {
         match poll_step(&self.request(), self.granted().as_ref(), now) {
             PollStep::Answer(state) => state,
             PollStep::Collect => {

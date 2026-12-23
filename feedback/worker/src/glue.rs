@@ -3,7 +3,9 @@
 
 mod agent;
 
-pub use agent::{handle_agent_access, sweep_agent_access};
+pub use agent::{
+    OwnItems, OwnProblem, handle_agent_access, handle_agent_feedback, sweep_agent_access,
+};
 
 use worker::wasm_bindgen::JsCast;
 use worker::{Env, Headers, Request, Response, Result};

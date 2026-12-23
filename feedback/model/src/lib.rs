@@ -13,11 +13,14 @@
 //!   typed or picked is kept (FDBK-003).
 //! - [`AccessAsk`], [`AccessPoll`] and [`AccessState`]: an agent asking
 //!   the product's admin for an hour of read-only access.
+//! - [`agent_view`]: what that agent may see, and nothing else: the
+//!   privacy boundary of the agent read API (FDBK-012).
 //! - [`review`]: the staff review toolbar's comments and the
 //!   `feedback.jsonl` line format shared with pane's ratings.
 //! - [`anchor`]: where a review pin lands on a later build.
 
 mod agent;
+pub mod agent_view;
 pub mod anchor;
 mod check;
 mod error;
@@ -34,6 +37,7 @@ pub use error::Error;
 pub use scrub::clean;
 pub use support::{
     CLOSE_AFTER_MS, Created, DELETE_AFTER_MS, From, KEY_LEN, LinkBody, MAX_QUESTION,
-    MAX_SUPPORT_BODY, State, SupportReply, SupportRequest, SupportThread, is_key, utc_from_ms,
+    MAX_SUPPORT_BODY, State, SupportReply, SupportRequest, SupportThread, is_key, ms_from_utc,
+    utc_from_ms,
 };
 pub use user::{About, MAX_FEEDBACK_BODY, MAX_NOTE, MAX_VOTE_NOTE, UserFeedback, Vote};
