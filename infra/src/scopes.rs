@@ -115,7 +115,7 @@ fn cloudflare_needs(kind: &str, resource: &Value) -> Option<Need> {
         ),
         // Email Routing (email_routing.rs): turning it on is a zone
         // setting, destinations live on the account and rules on the zone.
-        "cloudflare_email_routing_dns" => need(
+        "cloudflare_email_routing_settings" => need(
             &[Zone("Zone Settings Read")],
             &[Zone("Zone Settings Write")],
         ),
@@ -317,6 +317,39 @@ mod tests {
 
     fn declared() -> anyhow::Result<Declarations> {
         Declarations::load(Path::new(DEFAULT_PATH))
+    }
+
+    /// The credentials-tier apply mints a short-lived token in
+    /// `scripts/tofu.sh` with its own list of permission groups. It must be
+    /// exactly jimhillr-infra-apply's: on 2026-12-22 it lacked Email Routing,
+    /// and the apply that turns on privacy@ routing got a 403.
+    #[test]
+    fn the_ephemeral_apply_token_has_the_apply_credential_scopes() -> anyhow::Result<()> {
+        let script = include_str!("../scripts/tofu.sh");
+        let list = |marker: &str| -> BTreeSet<String> {
+            script
+                .lines()
+                .find(|l| l.trim_start().starts_with("for name in ") && l.contains(marker))
+                .unwrap_or_default()
+                .split('"')
+                .skip(1)
+                .step_by(2)
+                .map(str::to_string)
+                .collect()
+        };
+        let d = declared()?;
+        let apply = d
+            .credential
+            .iter()
+            .find(|c| c.id == "cloudflare-infra-apply")
+            .context("no cloudflare-infra-apply credential")?;
+        let set = |v: &[String]| v.iter().cloned().collect::<BTreeSet<_>>();
+        assert_eq!(
+            list("\"Account Settings Write\""),
+            set(&apply.scopes.account)
+        );
+        assert_eq!(list("\"Zone Read\""), set(&apply.scopes.zone));
+        Ok(())
     }
 
     #[test]

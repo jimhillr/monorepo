@@ -46,15 +46,17 @@ Checked 2026-12-15:
 
 ## Receiving email
 
-We keep no mailboxes. A public address forwards to Jim through Cloudflare
-Email Routing, made by the `cloudflare` stack in
-[`email_routing.rs`](../../infra/src/stacks/email_routing.rs): today only
-`privacy@jimhillr.com`, the contact on the standard privacy page. Anything
-else sent to the zone bounces (no catch-all). The destination is the
-Cloudflare account's member, so no personal address is in git, and it
-forwards only once Jim clicks Cloudflare's verification link
-([runbook](runbooks/verify-email-routing-destination.md)). A new address
-is one line in `receivers()`.
+We keep no mailboxes and forward nothing to a personal inbox (Jim,
+2026-12-23: "I don't really want things going to my personal email since
+I would mostly ignore it in that context."). The `cloudflare` stack turns
+on Cloudflare Email Routing for jimhillr.com
+([`email_routing.rs`](../../infra/src/stacks/email_routing.rs)), and each
+public address gets a rule that hands its mail to an Email Worker. The
+Worker stores the message in long-term storage, sends an automatic
+reply and shows it in pane as a human task. The first is
+`privacy@jimhillr.com`, the contact on the standard privacy page
+([privacy-inbox-worker](../../design_system/issues/privacy-inbox-worker.md)).
+Anything else sent to the zone bounces (no catch-all).
 
 ## Not doing
 

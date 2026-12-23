@@ -5,7 +5,7 @@ use serde::Serialize;
 use terrars::{Ref as _, Referable as _, Resource_ as _};
 
 #[derive(Serialize)]
-struct EmailRoutingDnsData_ {
+struct EmailRoutingSettingsData_ {
     #[serde(skip_serializing_if = "std::vec::Vec::is_empty")]
     depends_on: std::vec::Vec<std::string::String>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
@@ -16,21 +16,19 @@ struct EmailRoutingDnsData_ {
     for_each: std::option::Option<std::string::String>,
     #[serde(skip_serializing_if = "std::vec::Vec::is_empty")]
     provisioner: std::vec::Vec<terrars::Provisioner>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    name: std::option::Option<terrars::PrimField<std::string::String>>,
     zone_id: terrars::PrimField<std::string::String>,
 }
 
-struct EmailRoutingDns_ {
+struct EmailRoutingSettings_ {
     shared: terrars::StackShared,
     tf_id: std::string::String,
-    data: std::cell::RefCell<EmailRoutingDnsData_>,
+    data: std::cell::RefCell<EmailRoutingSettingsData_>,
 }
 
 #[derive(Clone)]
-pub struct EmailRoutingDns(std::rc::Rc<EmailRoutingDns_>);
+pub struct EmailRoutingSettings(std::rc::Rc<EmailRoutingSettings_>);
 
-impl EmailRoutingDns {
+impl EmailRoutingSettings {
     fn shared(&self) -> &terrars::StackShared {
         &self.0.shared
     }
@@ -142,23 +140,6 @@ impl EmailRoutingDns {
         self
     }
 
-    #[doc = "Set the field `name`.\nDomain of your zone."]
-    pub fn set_name(
-        self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.0.data.borrow_mut().name = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Get a reference to the value of field `name` after provisioning.\nDomain of your zone."]
-    pub fn name(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.name", self.extract_ref()),
-        )
-    }
-
     #[doc = "Get a reference to the value of field `zone_id` after provisioning.\nIdentifier."]
     pub fn zone_id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
@@ -168,7 +149,7 @@ impl EmailRoutingDns {
     }
 }
 
-impl terrars::Referable for EmailRoutingDns {
+impl terrars::Referable for EmailRoutingSettings {
     fn extract_ref(&self) -> std::string::String {
         format!(
             "{}.{}",
@@ -178,10 +159,10 @@ impl terrars::Referable for EmailRoutingDns {
     }
 }
 
-impl terrars::Resource for EmailRoutingDns {}
+impl terrars::Resource for EmailRoutingSettings {}
 
-impl terrars::ToListMappable for EmailRoutingDns {
-    type O = terrars::ListRef<EmailRoutingDnsRef>;
+impl terrars::ToListMappable for EmailRoutingSettings {
+    type O = terrars::ListRef<EmailRoutingSettingsRef>;
 
     fn do_map(self, base: std::string::String) -> Self::O {
         self.0.data.borrow_mut().for_each = std::option::Option::Some(format!("${{{}}}", base));
@@ -189,9 +170,9 @@ impl terrars::ToListMappable for EmailRoutingDns {
     }
 }
 
-impl terrars::Resource_ for EmailRoutingDns_ {
+impl terrars::Resource_ for EmailRoutingSettings_ {
     fn extract_resource_type(&self) -> std::string::String {
-        "cloudflare_email_routing_dns".into()
+        "cloudflare_email_routing_settings".into()
     }
 
     fn extract_tf_id(&self) -> std::string::String {
@@ -203,24 +184,23 @@ impl terrars::Resource_ for EmailRoutingDns_ {
     }
 }
 
-pub struct BuildEmailRoutingDns {
+pub struct BuildEmailRoutingSettings {
     pub tf_id: std::string::String,
     #[doc = "Identifier."]
     pub zone_id: terrars::PrimField<std::string::String>,
 }
 
-impl BuildEmailRoutingDns {
-    pub fn build(self, stack: &mut terrars::Stack) -> EmailRoutingDns {
-        let out = EmailRoutingDns(std::rc::Rc::new(EmailRoutingDns_ {
+impl BuildEmailRoutingSettings {
+    pub fn build(self, stack: &mut terrars::Stack) -> EmailRoutingSettings {
+        let out = EmailRoutingSettings(std::rc::Rc::new(EmailRoutingSettings_ {
             shared: stack.shared.clone(),
             tf_id: self.tf_id,
-            data: std::cell::RefCell::new(EmailRoutingDnsData_ {
+            data: std::cell::RefCell::new(EmailRoutingSettingsData_ {
                 depends_on: core::default::Default::default(),
                 provider: std::option::Option::None,
                 lifecycle: core::default::Default::default(),
                 for_each: std::option::Option::None,
                 provisioner: core::default::Default::default(),
-                name: core::default::Default::default(),
                 zone_id: self.zone_id,
             }),
         }));
@@ -229,12 +209,12 @@ impl BuildEmailRoutingDns {
     }
 }
 
-pub struct EmailRoutingDnsRef {
+pub struct EmailRoutingSettingsRef {
     shared: terrars::StackShared,
     base: std::string::String,
 }
 
-impl terrars::Ref for EmailRoutingDnsRef {
+impl terrars::Ref for EmailRoutingSettingsRef {
     fn new(shared: terrars::StackShared, base: std::string::String) -> Self {
         Self {
             shared: shared,
@@ -243,21 +223,13 @@ impl terrars::Ref for EmailRoutingDnsRef {
     }
 }
 
-impl EmailRoutingDnsRef {
+impl EmailRoutingSettingsRef {
     fn extract_ref(&self) -> std::string::String {
         self.base.clone()
     }
 
     fn shared(&self) -> &terrars::StackShared {
         &self.shared
-    }
-
-    #[doc = "Get a reference to the value of field `name` after provisioning.\nDomain of your zone."]
-    pub fn name(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.name", self.extract_ref()),
-        )
     }
 
     #[doc = "Get a reference to the value of field `zone_id` after provisioning.\nIdentifier."]

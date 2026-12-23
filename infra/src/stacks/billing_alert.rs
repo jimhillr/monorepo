@@ -47,10 +47,8 @@ pub const R2_USAGE_ALERTS: &[(&str, &str, u32, &str)] = &[(
 
 /// The policies that email the account's first member: when the period's
 /// usage charges reach [`ALERT_USD`], and when an R2 usage reaches its
-/// line in [`R2_USAGE_ALERTS`]. Returns that member's address, as a
-/// `sensitive` expression, for the other stacks that mail Jim
-/// (`email_routing.rs`).
-pub fn add(stack: &mut terrars::Stack, account_id: &Variable<String>) -> PrimExpr<String> {
+/// line in [`R2_USAGE_ALERTS`].
+pub fn add(stack: &mut terrars::Stack, account_id: &Variable<String>) {
     let members = BuildDataAccountMembers {
         tf_id: "account".into(),
     }
@@ -99,7 +97,6 @@ pub fn add(stack: &mut terrars::Stack, account_id: &Variable<String>) -> PrimExp
             .build()
             .set_total_spend_dollars(vec![ALERT_USD.to_string().into()]),
     );
-    to
 }
 
 /// Mail one address.
@@ -142,9 +139,6 @@ mod tests {
             "{to}"
         );
         assert!(to.starts_with("${sensitive("), "{to}");
-        // Our own routed addresses (email_routing.rs) are public; no other
-        // address may be in the stack.
-        let text = text.replace("@jimhillr.com", "");
         assert!(!text.contains('@'), "an email address in the stack");
         Ok(())
     }

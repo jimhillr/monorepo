@@ -99,6 +99,32 @@ delete_after = "2026-12-26"
 deleted = ""
 
 [[retired]]
+kind = "cloudflare_email_routing_dns"
+name = "jimhillr_com"
+# Every zone resource uses this name, so match nothing: it never existed.
+match_name = false
+why = "Its create failed (Cloudflare wants a subdomain, 2007), so it never existed; cloudflare_email_routing_settings.jimhillr_com turns routing on for the apex instead (infra/src/stacks/email_routing.rs)."
+retired = "2026-12-23"
+delete_after = "2026-12-30"
+deleted = ""
+
+[[retired]]
+kind = "cloudflare_email_routing_address"
+name = "account_member"
+why = "Jim, 2026-12-23: privacy@ mail is stored and shown in pane, never forwarded to his personal inbox. The destination was never verified and holds no mail; the infra apply deletes it."
+retired = "2026-12-23"
+delete_after = "2026-12-30"
+deleted = ""
+
+[[retired]]
+kind = "cloudflare_email_routing_rule"
+name = "jimhillr_com_privacy"
+why = "The privacy@ forward rule; its create failed because the destination was unverified, so it never existed. privacy@ gets a rule to the privacy inbox Worker instead (design_system/issues/privacy-inbox-worker.md)."
+retired = "2026-12-23"
+delete_after = "2026-12-30"
+deleted = ""
+
+[[retired]]
 kind = "cloudflare_workers_custom_domain"
 name = "jimhillr_com_manage_blue_eel"
 url = "https://manage.blue-eel.jimhillr.com"

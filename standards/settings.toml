@@ -171,11 +171,11 @@ why = "PR plans must not be able to change anything, and OpenTofu must never be 
 every = "90d"
 
 [[setting]]
-id = "email-routing-destination"
+id = "email-routing-no-forwarding"
 vendor = "Cloudflare"
 where = "dash.cloudflare.com > jimhillr.com > Email > Email Routing (Routing rules and Destination addresses)"
-expect = "Email Routing is on for jimhillr.com. The one destination address is the Cloudflare account's member (Jim's inbox; the address itself is never written here or in git) and shows Verified. The only custom rule forwards privacy@jimhillr.com to it, there is no catch-all, and every rule and the destination are made by the cloudflare stack (infra/src/stacks/email_routing.rs). The verification click is by hand: standards/docs/runbooks/verify-email-routing-destination.md (HUM-955Q)."
-why = "privacy@jimhillr.com is the contact on every app's privacy page (design_system decision 0001); an unverified or changed destination silently drops privacy requests we promise to answer within 30 days."
+expect = "Email Routing is on for jimhillr.com, made by the cloudflare stack (infra/src/stacks/email_routing.rs). There are no destination addresses and no forward rules: no mail on our zones goes to a personal inbox. The catch-all is off. Once the privacy inbox Worker exists (design_system/issues/privacy-inbox-worker.md), the only custom rule sends privacy@jimhillr.com to it."
+why = "Jim, 2026-12-23: privacy requests are logged to long-term storage and surfaced in pane as human tasks, never forwarded to his personal email, where he would mostly ignore them."
 every = "90d"
 
 [[setting]]

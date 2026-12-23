@@ -16,8 +16,8 @@
 //! - The domains that send mail through Cloudflare Email Service
 //!   (`email_sending.rs`) and Cloudflare's own billing alert
 //!   (`billing_alert.rs`).
-//! - Email Routing, which forwards our public addresses such as
-//!   privacy@jimhillr.com to the account's member (`email_routing.rs`).
+//! - Email Routing on our zones, so they can receive mail
+//!   (`email_routing.rs`).
 //!
 //! The account ID comes from the `cloudflare_account_id` variable
 //! (`TF_VAR_cloudflare_account_id`, from the `CLOUDFLARE_ACCOUNT_ID` secret)
@@ -82,8 +82,8 @@ pub fn synth(apps: &[WebApp], access_apps: &[AccessApp]) -> anyhow::Result<Synth
 
     zones::add_all(&mut stack, &mut synth, &account_id, &guards);
     email_sending::add_all(&mut stack);
-    let member = billing_alert::add(&mut stack, &account_id);
-    email_routing::add_all(&mut stack, &account_id, &member);
+    billing_alert::add(&mut stack, &account_id);
+    email_routing::add_all(&mut stack);
 
     synth.finish(&stack)
 }
