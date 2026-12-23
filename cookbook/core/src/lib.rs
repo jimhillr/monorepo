@@ -25,12 +25,14 @@
 //! - [`PlanReader`]: Trait for reading plans from a data source
 //! - [`PlanWriter`]: Trait for writing plans to a data source
 //! - [`calendar`]: Which recipe falls on which date, from the weekly plans
+//! - [`duration`]: Reads and shows prep and cook times, in hours and minutes
 //! - [`markdown`]: A small Markdown parser for prose such as the home page intro
 //! - [`shopping`]: Sums a week's ingredients into a shopping list, with staples apart
 //! - [`safety`]: Allergens, diet tags and safe temperatures from a recipe's own text
 
 pub mod book;
 pub mod calendar;
+pub mod duration;
 pub mod markdown;
 pub mod safety;
 pub mod shopping;

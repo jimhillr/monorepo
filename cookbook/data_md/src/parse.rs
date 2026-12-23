@@ -29,13 +29,15 @@
 //!
 //! The `UUID:` line is required. The `ID:` line is optional and holds the recipe's legacy ID
 //! when it differs from the UUID; without it the caller's fallback ID is used. A missing
-//! `Status:` line means `draft`; an unknown status fails the recipe. The full format is in
-//! `docs/content-format.md`.
+//! `Status:` line means `draft`; an unknown status fails the recipe, and so does a prep or cook time that
+//! can't be read in full. The full format is in `docs/content-format.md`.
 //!
 //! Plan files carry a `Recipe UUIDs: a, b, c, d, e, f, g` line, an optional `Theme:` line, and
 //! an optional `## Staples` list.
 
-use cookbook_core::{Plan, PlanError, PlanResult, Recipe, RecipeError, RecipeResult, RecipeStatus};
+use cookbook_core::{
+    Plan, PlanError, PlanResult, Recipe, RecipeError, RecipeResult, RecipeStatus, duration,
+};
 use uuid::Uuid;
 
 /// Lines above `## Ingredients` that hold a field rather than description text.
@@ -59,7 +61,7 @@ const FIELD_PREFIXES: [&str; 10] = [
 ///
 /// Fails with [`RecipeError::InvalidData`] when the `UUID:` line is missing or invalid, so a
 /// recipe never gets a different UUID each time it is loaded, or when the `Status:` line names
-/// an unknown status.
+/// an unknown status, or when a prep or cook time can't be read in full.
 pub(crate) fn recipe(
     content: &str,
     fallback_id: String,
@@ -74,8 +76,8 @@ pub(crate) fn recipe(
     recipe.description = description(content);
     recipe.ingredients = list_section(content, "## Ingredients");
     recipe.instructions = list_section(content, "## Instructions");
-    recipe.prep_time_minutes = number_field(content, "Prep Time:");
-    recipe.cook_time_minutes = number_field(content, "Cook Time:");
+    recipe.prep_time_minutes = time_field(content, "Prep Time:")?;
+    recipe.cook_time_minutes = time_field(content, "Cook Time:")?;
     recipe.servings = number_field(content, "Servings:");
     recipe.yields = text_field(content, "Yield:");
     recipe.source = text_field(content, "Source:");
@@ -178,10 +180,25 @@ fn list_section(content: &str, section_header: &str) -> Vec<String> {
     items
 }
 
-/// The leading number of the first line starting with `field`, as in `Prep Time: 10 minutes`.
+/// The leading number of the first line starting with `field`, as in `Servings: 4`.
 fn number_field(content: &str, field: &str) -> Option<u32> {
     let value = content.lines().find_map(|line| line.strip_prefix(field))?;
     value.split_whitespace().next()?.parse::<u32>().ok()
+}
+
+/// The minutes on the first line starting with `field`, as in `Cook Time: 3 hours 30 minutes`.
+///
+/// Fails on a time it can't read in full, rather than show readers a wrong one.
+fn time_field(content: &str, field: &str) -> RecipeResult<Option<u32>> {
+    let Some(value) = content.lines().find_map(|line| line.strip_prefix(field)) else {
+        return Ok(None);
+    };
+    match duration::parse(value) {
+        Some(minutes) => Ok(Some(minutes)),
+        None => Err(RecipeError::InvalidData(format!(
+            "Can't read '{field}{value}': write it like '45 minutes', '2 hours' or '3 hours 30 minutes'"
+        ))),
+    }
 }
 
 /// Comma-separated values of the first `Tags:` line.
@@ -258,7 +275,7 @@ Good for breakfast.
 UUID: 550e8400-e29b-41d4-a716-446655440001
 Status: tested
 Prep Time: 10 minutes
-Cook Time: 15
+Cook Time: 3 hours 30 minutes
 Servings: 4 people
 Yield: 12 pancakes
 Source: Grandma Hill
@@ -297,7 +314,7 @@ Not a list item
         assert_eq!(recipe.ingredients, vec!["2 cups flour", "1 egg"]);
         assert_eq!(recipe.instructions, vec!["Mix.", "Cook.", "Serve."]);
         assert_eq!(recipe.prep_time_minutes, Some(10));
-        assert_eq!(recipe.cook_time_minutes, Some(15));
+        assert_eq!(recipe.cook_time_minutes, Some(210));
         assert_eq!(recipe.servings, Some(4));
         assert_eq!(recipe.tags, vec!["breakfast", "sweet"]);
         assert_eq!(recipe.status, RecipeStatus::Tested);
@@ -362,6 +379,20 @@ Not a list item
     fn number_field_rejects_non_numbers() {
         assert_eq!(number_field("Servings: many", "Servings:"), None);
         assert_eq!(number_field("Servings:", "Servings:"), None);
+    }
+
+    #[test]
+    fn recipe_rejects_a_time_it_cannot_read_in_full() {
+        for line in ["Cook Time: 3 hours or so", "Cook Time: 15", "Prep Time:"] {
+            let content = format!("# Stew\n\nUUID: {}\n{}\n", UUID_A, line);
+            assert!(
+                matches!(
+                    recipe(&content, "x".to_string(), "X".to_string()),
+                    Err(RecipeError::InvalidData(message)) if message.contains(line)
+                ),
+                "{line}"
+            );
+        }
     }
 
     #[test]

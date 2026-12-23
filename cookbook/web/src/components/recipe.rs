@@ -2,6 +2,7 @@
 
 use chrono::Local;
 use cookbook_core::calendar::adjacent_recipe_days;
+use cookbook_core::duration;
 use cookbook_core::safety::allergen_line;
 use cookbook_core::{RecipeReader, RecipeStatus};
 use cookbook_data_md::embedded::EmbeddedRecipeStore;
@@ -63,10 +64,10 @@ pub fn Recipe(day: u32) -> Element {
                         div {
                             class: "recipe-metadata",
                             if let Some(prep_time) = recipe.prep_time_minutes {
-                                span { class: "metadata-item", "⏱️ Prep: {prep_time} min" }
+                                span { class: "metadata-item", "⏱️ Prep: {duration::short(prep_time)}" }
                             }
                             if let Some(cook_time) = recipe.cook_time_minutes {
-                                span { class: "metadata-item", "🔥 Cook: {cook_time} min" }
+                                span { class: "metadata-item", "🔥 Cook: {duration::short(cook_time)}" }
                             }
                             if let Some(servings) = recipe.servings {
                                 span { class: "metadata-item", "🍽️ Servings: {servings}" }
@@ -158,6 +159,46 @@ pub fn Recipe(day: u32) -> Element {
                     }
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use dioxus::history::{History, MemoryHistory};
+
+    use super::*;
+
+    /// Just the recipe page, without the site's header and footer.
+    #[derive(Clone, Routable, Debug, PartialEq)]
+    enum Page {
+        #[route("/recipe/:day", Recipe)]
+        Recipe { day: u32 },
+    }
+
+    fn render(day: u32) -> String {
+        fn app() -> Element {
+            rsx! { Router::<Page> {} }
+        }
+        let history: Rc<dyn History> =
+            Rc::new(MemoryHistory::with_initial_path(Page::Recipe { day }));
+        let mut dom = VirtualDom::new(app).with_root_context(history);
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn slow_dishes_show_their_cook_time_in_hours() {
+        for (day, title, cook) in [
+            (357, "Classic Pot Roast", "Cook: 3 h 30 min<"),
+            (349, "Beef and Barley Stew", "Cook: 2 h<"),
+            (174, "", "Cook: 4 h<"),
+        ] {
+            let page = render(day);
+            assert!(page.contains(title), "day {day}: {page}");
+            assert!(page.contains(cook), "day {day}: {page}");
         }
     }
 }

@@ -1,3 +1,4 @@
+use cookbook_core::duration;
 use cookbook_core::{
     Plan, PlanError, PlanReader, PlanResult, PlanWriter, Recipe, RecipeError, RecipeReader,
     RecipeResult, RecipeWriter,
@@ -238,10 +239,10 @@ impl MarkdownRecipeStore {
 
         // Write metadata
         if let Some(prep) = recipe.prep_time_minutes {
-            content.push_str(&format!("Prep Time: {} minutes\n", prep));
+            content.push_str(&format!("Prep Time: {}\n", duration::long(prep)));
         }
         if let Some(cook) = recipe.cook_time_minutes {
-            content.push_str(&format!("Cook Time: {} minutes\n", cook));
+            content.push_str(&format!("Cook Time: {}\n", duration::long(cook)));
         }
         if let Some(servings) = recipe.servings {
             content.push_str(&format!("Servings: {}\n", servings));
@@ -670,6 +671,24 @@ Tags: italian, pasta, quick
             Err(RecipeError::AlreadyExists(_)) => {}
             _ => panic!("Expected AlreadyExists error"),
         }
+
+        cleanup_temp_dir(&temp_dir);
+    }
+
+    #[test]
+    fn test_long_cook_time_is_saved_in_hours_and_read_back() {
+        let temp_dir = create_temp_dir();
+        let mut store = MarkdownRecipeStore::new(&temp_dir).unwrap();
+        let mut recipe = Recipe::new("pot-roast".to_string(), "Pot Roast".to_string());
+        recipe.cook_time_minutes = Some(210);
+        let uuid = recipe.uuid;
+        RecipeWriter::create(&mut store, recipe).unwrap();
+
+        let saved = fs::read_to_string(temp_dir.join(format!("{uuid}.md"))).unwrap();
+        assert!(saved.contains("Cook Time: 3 hours 30 minutes\n"), "{saved}");
+        let reloaded = MarkdownRecipeStore::new(&temp_dir).unwrap();
+        let loaded = reloaded.get_by_uuid(&uuid).unwrap();
+        assert_eq!(loaded.cook_time_minutes, Some(210));
 
         cleanup_temp_dir(&temp_dir);
     }

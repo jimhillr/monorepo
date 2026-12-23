@@ -7,7 +7,7 @@
 //! the printed book. Placeholder recipes are left out, so the book grows as
 //! real recipes replace them.
 
-use crate::{Recipe, RecipeStatus, safety};
+use crate::{Recipe, RecipeStatus, duration, safety};
 
 /// The trim width of a printed page in inches: a standard 7 x 10 inch trim
 /// whose shape (0.7) is close to a medium tablet held upright, so one page
@@ -61,10 +61,10 @@ impl BookRecipe<'_> {
         let recipe = self.recipe;
         let mut parts = Vec::new();
         if let Some(prep) = recipe.prep_time_minutes {
-            parts.push(format!("Prep {prep} min"));
+            parts.push(format!("Prep {}", duration::short(prep)));
         }
         if let Some(cook) = recipe.cook_time_minutes {
-            parts.push(format!("Cook {cook} min"));
+            parts.push(format!("Cook {}", duration::short(cook)));
         }
         if let Some(servings) = recipe.servings {
             parts.push(format!("Serves {servings}"));
@@ -387,12 +387,12 @@ mod tests {
         let mut loaf = recipe("Loaf", RecipeStatus::Draft);
         assert_eq!(at_day(&loaf, 1).facts(), "");
         loaf.prep_time_minutes = Some(15);
-        loaf.cook_time_minutes = Some(45);
+        loaf.cook_time_minutes = Some(210);
         loaf.servings = Some(12);
         loaf.yields = Some("one 9-inch loaf".into());
         assert_eq!(
             at_day(&loaf, 1).facts(),
-            "Prep 15 min · Cook 45 min · Serves 12 · Makes one 9-inch loaf"
+            "Prep 15 min · Cook 3 h 30 min · Serves 12 · Makes one 9-inch loaf"
         );
     }
 

@@ -58,13 +58,20 @@ in any order. Anything else there is the description.
 | `Status:` | yes in `content/` | `placeholder`, `draft`, `tested` or `book-ready` | How far the recipe is on its way into the book (below). |
 | `ID:` | no | text | A legacy ID such as `day-1`, kept while old links use it. |
 | Description | no | paragraphs | The headnote: what the dish is and why it's here. |
-| `Prep Time:` | no | `<n> minutes` | Hands-on time. |
-| `Cook Time:` | no | `<n> minutes` | Time on the heat or in the oven. |
+| `Prep Time:` | no | a time (below) | Hands-on time. |
+| `Cook Time:` | no | a time (below) | Time on the heat or in the oven. |
 | `Servings:` | no | a whole number | How many people it feeds. |
 | `Yield:` | no | text | What it makes, in words, when servings don't say it: `24 cookies`, `one 9-inch loaf`, `1 quart`. |
 | `Source:` | no | text | Who or where the recipe came from, credited in the book. Name the person and, for a published recipe, the book or page and a link. |
 | `Safe Temperature:` | yes for raw meat or fish | text naming `<n>°F` | The USDA safe internal temperature for the recipe's raw meat or fish, such as `165°F (74°C) for the chicken`. Required by the safety checks below. |
 | `Tags:` | no | comma-separated | Meal, cuisine and diet, plus the `day-<n>` tag of the day it holds. |
+
+A time is `<n> minutes`, `<n> hours` or `<n> hours <n> minutes`, in whole
+numbers: `45 minutes`, `2 hours`, `3 hours 30 minutes`. Any other wording
+(`1.5 hours`, `2-3 hours`, a bare `45`) fails CI
+(`test_load_example_recipes` in `data_md`) rather than show readers a wrong
+time. The site and the book show times of an hour or more in hours
+(`3 h 30 min`), however the file writes them.
 
 ### Sections
 

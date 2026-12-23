@@ -336,3 +336,26 @@ fn test_every_recipe_passes_the_safety_checks() {
         failures.join("\n")
     );
 }
+
+/// The slow dishes keep their hours: these two once read as "3 min" and "2 min".
+#[test]
+fn test_cook_times_in_hours_are_read_in_full() {
+    let store = MarkdownRecipeStore::new("../content").expect("Should load content directory");
+    for (uuid, title, cook) in [
+        (
+            "d71018c0-fe73-4894-9c27-7e3c80f51809",
+            "Classic Pot Roast",
+            210,
+        ),
+        (
+            "2710f294-b51d-4e30-8f78-2ee81b5308a0",
+            "Beef and Barley Stew",
+            120,
+        ),
+    ] {
+        let uuid = uuid.parse().expect("Should be a UUID");
+        let recipe = RecipeReader::get_by_uuid(&store, &uuid).expect("Should find recipe");
+        assert!(recipe.title.contains(title), "{}", recipe.title);
+        assert_eq!(recipe.cook_time_minutes, Some(cook), "{title}");
+    }
+}
