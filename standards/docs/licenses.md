@@ -99,6 +99,12 @@ component's license from this check.
 | LIC-005 | An `[[asset]]` pattern matches a tracked file, and an exception names a package a lockfile still has. | Warning |
 | LIC-006 | Every lockfile can be read (`cargo metadata --locked` succeeds, so the `Cargo.lock` is up to date). | Error |
 
+New versions reach the lockfiles these rules read through Dependabot, which
+waits 7 days after a release before it bumps one (`cooldown`, SEC-006 in
+[security.md](security.md#dependencies)); security updates don't wait. A
+license change in a new release lands as a reviewed bump that this check
+runs on.
+
 ## Not covered yet
 
 Tracked in [issues/license-attributions-in-shipped-apps.md](../../issues/license-attributions-in-shipped-apps.md):

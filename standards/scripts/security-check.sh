@@ -6,7 +6,8 @@
 #            *.key, *.p12, *.jks, *.keystore), and no tracked file is one.
 #   SEC-006  Every tracked Cargo.lock and package-lock.json has a
 #            .github/dependabot.yml entry for its directory, and every entry's
-#            directory exists (and, for cargo and npm, holds that lockfile).
+#            directory exists (and, for cargo and npm, holds that lockfile),
+#            and every entry has a cooldown of at least 7 days.
 #   SEC-007  CI's only git pushes are evals.sh's push of eval results to the
 #            evals-results data branch, coverage.sh's push of coverage
 #            results to the coverage-results data branch, feedback.sh's
@@ -81,6 +82,21 @@ else
     grep -qxF "$want" <<<"$entries" \
       || err SEC-006 "$lock has no $eco entry in $dependabot; add one for /$d"
   done < <(git ls-files -- ':(glob)**/Cargo.lock' ':(glob)**/package-lock.json')
+  # Every entry waits at least 7 days after a release (cooldown), so a
+  # poisoned upstream release isn't bumped and bot-approved the week it ships.
+  # Security updates ignore cooldown, so they still open at once.
+  while read -r eco dir; do
+    [ -n "$eco" ] || continue
+    err SEC-006 "$dependabot: $eco entry for $dir has no cooldown of at least 7 days; add 'cooldown: default-days: 7'"
+  done < <(awk '
+    function done_entry() { if (eco != "" && days < 7) print eco, dir }
+    /^[[:space:]]*-[[:space:]]*package-ecosystem:/ {
+      done_entry(); eco = $NF; gsub(/["\047]/, "", eco); dir = "?"; days = 0
+    }
+    /^[[:space:]]*directory:/ { dir = $NF; gsub(/["\047]/, "", dir) }
+    /^[[:space:]]*default-days:/ { days = $NF + 0 }
+    END { done_entry() }
+  ' "$dependabot")
 fi
 
 # SEC-007: the eval workflows push only to evals-results, the coverage

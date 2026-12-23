@@ -23,10 +23,16 @@ version: 2
 updates:
   - package-ecosystem: "cargo"
     directory: "/app"
+    cooldown:
+      default-days: 7
   - package-ecosystem: "npm"
     directory: "/app/web"
+    cooldown:
+      default-days: 7
   - package-ecosystem: "github-actions"
     directory: "/"
+    cooldown:
+      default-days: 14
 YML
   git -C "$repo" init -q
   echo "$repo"
@@ -67,6 +73,14 @@ expect "lockfile without entry" "$r" 1 "error[SEC-006] other/Cargo.lock has no c
 r=$(new_repo member); mkdir -p "$r/app/member"; add_all "$r"
 printf '  - package-ecosystem: "cargo"\n    directory: "/app/member"\n' >>"$r/.github/dependabot.yml"
 expect "workspace member entry" "$r" 1 "which has no tracked Cargo.lock"
+
+r=$(new_repo nocooldown); add_all "$r"
+printf '  - package-ecosystem: "docker"\n    directory: "/app"\n' >>"$r/.github/dependabot.yml"
+expect "entry without cooldown" "$r" 1 "error[SEC-006] .github/dependabot.yml: docker entry for /app has no cooldown of at least 7 days"
+
+r=$(new_repo shortcooldown); add_all "$r"
+sed -i.bak 's/default-days: 7/default-days: 3/' "$r/.github/dependabot.yml"
+expect "cooldown under 7 days" "$r" 1 "error[SEC-006] .github/dependabot.yml: cargo entry for /app has no cooldown of at least 7 days"
 
 if [ "$failures" -gt 0 ]; then
   echo "security-check.test.sh: $failures failure(s)"
