@@ -102,6 +102,28 @@ async fn cf_delete(token: &str, url: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// A job's own Cloudflare token (its slot in `crate::cloudflare_token_slot`)
+/// and the account it reaches: `CLOUDFLARE_ACCOUNT_ID` when the Worker has
+/// one, else the one account `GET /accounts` lists for the token.
+async fn job_cloudflare(env: &Env, job: &str) -> Result<(String, String), String> {
+    let slot = crate::cloudflare_token_slot(job).ok_or("no token slot for this job")?;
+    let token = env
+        .secret(slot)
+        .map(|v| v.to_string())
+        .map_err(|_| format!("{slot} unset (Infra Mint writes it)"))?;
+    if let Some(account) = env
+        .var("CLOUDFLARE_ACCOUNT_ID")
+        .ok()
+        .map(|v| v.to_string())
+        .filter(|v| !v.is_empty())
+    {
+        return Ok((token, account));
+    }
+    let body = cf_get(&token, &format!("{CF_API}/accounts?per_page=2")).await?;
+    let account = crate::parse_single_account(&body)?;
+    Ok((token, account))
+}
+
 async fn write_report(env: &Env, job: &str, json_body: String) {
     let Ok(bucket) = env.bucket("ARTIFACTS") else {
         console_error!("operate-jobs [{job}]: ARTIFACTS R2 binding missing");
@@ -141,14 +163,12 @@ async fn run_dependency_audit(env: &Env) {
 }
 
 async fn run_free_tier_usage(env: &Env) {
-    let (Some(token), Some(account)) = (
-        env.secret("CLOUDFLARE_API_TOKEN")
-            .ok()
-            .map(|v| v.to_string()),
-        env.var("CLOUDFLARE_ACCOUNT_ID").ok().map(|v| v.to_string()),
-    ) else {
-        console_error!("free-tier-usage: CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID unset");
-        return;
+    let (token, account) = match job_cloudflare(env, "free-tier-usage").await {
+        Ok(found) => found,
+        Err(e) => {
+            console_error!("free-tier-usage: {e}");
+            return;
+        }
     };
     let mut snap = CloudflareSnapshot::default();
     let mut pages_total = 0u64;
@@ -243,13 +263,8 @@ async fn run_billing_check(env: &Env) {
     let month: u32 = month_str.parse().unwrap_or(1);
 
     let cf_budget = VendorBudget::parse(billing::CLOUDFLARE_BUDGET_TOML, "Cloudflare");
-    match (
-        env.secret("CLOUDFLARE_BILLING_READ_TOKEN")
-            .ok()
-            .map(|v| v.to_string()),
-        env.var("CLOUDFLARE_ACCOUNT_ID").ok().map(|v| v.to_string()),
-    ) {
-        (Some(tok), Some(acct)) => {
+    match job_cloudflare(env, "billing-check").await {
+        Ok((tok, acct)) => {
             let base = format!("{CF_API}/accounts/{acct}");
             let pm = bearer_get(&tok, &format!("{base}/payment-methods")).await;
             let subs = bearer_get(&tok, &format!("{base}/subscriptions")).await;
@@ -271,10 +286,7 @@ async fn run_billing_check(env: &Env) {
                 &prefix,
             ));
         }
-        _ => items.push(billing::skipped_item(
-            &cf_budget,
-            "CLOUDFLARE_BILLING_READ_TOKEN or CLOUDFLARE_ACCOUNT_ID unset",
-        )),
+        Err(e) => items.push(billing::skipped_item(&cf_budget, &e)),
     }
 
     let gh_budget = VendorBudget::parse(billing::GITHUB_BUDGET_TOML, "GitHub");
@@ -335,14 +347,12 @@ async fn run_billing_check(env: &Env) {
 }
 
 async fn run_public_surfaces(env: &Env) {
-    let (Some(token), Some(account)) = (
-        env.secret("CLOUDFLARE_API_TOKEN")
-            .ok()
-            .map(|v| v.to_string()),
-        env.var("CLOUDFLARE_ACCOUNT_ID").ok().map(|v| v.to_string()),
-    ) else {
-        console_error!("public-surfaces: CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID unset");
-        return;
+    let (token, account) = match job_cloudflare(env, "public-surfaces").await {
+        Ok(found) => found,
+        Err(e) => {
+            console_error!("public-surfaces: {e}");
+            return;
+        }
     };
     let mut live = LiveAccount::default();
     if let Ok(sub) = cf_get(
@@ -401,14 +411,12 @@ async fn run_public_surfaces(env: &Env) {
 }
 
 async fn run_retire_resources(env: &Env) {
-    let (Some(token), Some(account)) = (
-        env.secret("CLOUDFLARE_API_TOKEN")
-            .ok()
-            .map(|v| v.to_string()),
-        env.var("CLOUDFLARE_ACCOUNT_ID").ok().map(|v| v.to_string()),
-    ) else {
-        console_error!("retire-resources: CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID unset");
-        return;
+    let (token, account) = match job_cloudflare(env, "retire-resources").await {
+        Ok(found) => found,
+        Err(e) => {
+            console_error!("retire-resources: {e}");
+            return;
+        }
     };
     let mut projects = Vec::new();
     for page in 1..=25u32 {

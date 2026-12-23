@@ -23,3 +23,31 @@ surface = "job-engine"
 covers = ["cloudflare-r2"]
 what = "Job reports written to R2 (`jhr-os-p1-qkefkb4y`) could be exposed if the bucket were made public."
 mitigation = "The R2 bucket has no public domain or r2.dev access and holds only internal operational summaries (zero secrets or user PII), with 30-day lifecycle expiration (decision 0047)."
+
+[[secret]]
+name = "CLOUDFLARE_USAGE_READ_TOKEN"
+where = "worker"
+used_by = ["job_engine/src/glue.rs free-tier-usage job"]
+scope = "jimhillr-operate-jobs-free-tier-usage: Account Settings, Pages, Workers Scripts, D1, R2 and Account Analytics, all Read, this account only. Written by Infra Mint straight into the Worker (infra/docs/secrets.toml)."
+setting = "job-engine-tokens"
+
+[[secret]]
+name = "CLOUDFLARE_BILLING_READ_TOKEN"
+where = "worker"
+used_by = ["job_engine/src/glue.rs billing-check job"]
+scope = "jimhillr-operate-jobs-billing-check: Account Settings Read and Billing Read, this account only. Written by Infra Mint straight into the Worker."
+setting = "job-engine-tokens"
+
+[[secret]]
+name = "CLOUDFLARE_SURFACES_READ_TOKEN"
+where = "worker"
+used_by = ["job_engine/src/glue.rs public-surfaces job"]
+scope = "jimhillr-operate-jobs-public-surfaces: Account Settings, Workers Scripts, Pages and Access: Apps and Policies, all Read, this account only. Written by Infra Mint straight into the Worker."
+setting = "job-engine-tokens"
+
+[[secret]]
+name = "CLOUDFLARE_RETIRE_TOKEN"
+where = "worker"
+used_by = ["job_engine/src/glue.rs retire-resources job"]
+scope = "jimhillr-operate-jobs-retire-resources: Account Settings Read and Pages Write (deletes old Pages deployments), this account only; the only job token that can delete. Written by Infra Mint straight into the Worker."
+setting = "job-engine-tokens"

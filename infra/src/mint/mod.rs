@@ -1,5 +1,6 @@
 //! `infra mint`: make the infra tokens and passwords straight into GitHub
-//! secrets, for the Infra Mint workflow (decision 0011, secrets decision
+//! secrets (or, for a job's token, into its job engine Worker's secrets,
+//! `worker_secrets.rs`), for the Infra Mint workflow (decision 0011, secrets decision
 //! 0004 phase 0). It replaces `scripts/mint.sh`.
 //!
 //! What to make comes from `docs/secrets.toml`, never from a typed input:
@@ -31,8 +32,9 @@ pub mod local;
 #[cfg(test)]
 mod tests;
 mod turnstile;
+mod worker_secrets;
 
-use crate::declared::{Credential, Declarations, Mint, Rotation};
+use crate::declared::{Credential, Declarations, Mint, Rotation, worker_of};
 use anyhow::bail;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -169,6 +171,9 @@ pub struct Minter<'a> {
     project_workers: Vec<(String, String)>,
     cf: cloudflare::Cache,
     auth0_token: Option<String>,
+    /// The short-lived token for Worker secrets, `(id, value)`, made on
+    /// first use and deleted when the run ends.
+    worker_token: Option<(String, String)>,
     /// The first wait after a vendor's rate limit (HTTP 429), doubled on
     /// each retry. Tests set it to zero.
     pub backoff: std::time::Duration,
@@ -197,6 +202,7 @@ impl<'a> Minter<'a> {
             project_workers: Vec::new(),
             cf: cloudflare::Cache::default(),
             auth0_token: None,
+            worker_token: None,
             backoff: std::time::Duration::from_secs(2),
         }
     }
@@ -230,6 +236,15 @@ impl<'a> Minter<'a> {
         declared: &Declarations,
         remake: BTreeSet<String>,
     ) -> anyhow::Result<Outcome> {
+        let result = self.run_all(declared, remake);
+        // Delete the Worker secrets token even when the run failed.
+        let finished = worker_secrets::finish(&mut self);
+        result?;
+        finished?;
+        Ok(self.outcome)
+    }
+
+    fn run_all(&mut self, declared: &Declarations, remake: BTreeSet<String>) -> anyhow::Result<()> {
         self.remake = remake;
         self.project_workers = declared
             .project_deploys()
@@ -237,6 +252,20 @@ impl<'a> Minter<'a> {
             .collect();
         let environments = self.store.environments()?;
         for target in declared.all_targets() {
+            if let Some(worker) = worker_of(&target) {
+                // A Worker its first deploy hasn't made yet counts as absent.
+                match worker_secrets::list(self, worker)? {
+                    Some(names) => {
+                        for name in names {
+                            self.have.insert((target.clone(), name));
+                        }
+                    }
+                    None => {
+                        self.absent.insert(target);
+                    }
+                }
+                continue;
+            }
             if target != "repo" && !environments.contains(&target) {
                 self.absent.insert(target);
                 continue;
@@ -265,8 +294,7 @@ impl<'a> Minter<'a> {
         for c in due {
             self.make(c)?;
         }
-        self.prune(declared)?;
-        Ok(self.outcome)
+        self.prune(declared)
     }
 
     fn make(&mut self, c: &Credential) -> anyhow::Result<()> {
@@ -276,6 +304,18 @@ impl<'a> Minter<'a> {
             .filter(|t| self.absent.contains(*t))
             .cloned()
             .collect();
+        if let Some(worker) = absent.iter().find_map(|t| worker_of(t)) {
+            // A Worker that isn't deployed yet: its project's deploy makes it.
+            self.say(&format!(
+                "skipped {}: no Worker {worker} yet; run Infra Mint again once its deploy has made it",
+                c.id
+            ))?;
+            self.outcome.rows.push((
+                c.id.clone(),
+                format!("skipped: Worker {worker} doesn't exist yet"),
+            ));
+            return Ok(());
+        }
         if !absent.is_empty() {
             // A project's new deploy environment: Infra Apply of the
             // `github` stack makes it, after Jim approves that run.
@@ -341,20 +381,28 @@ impl<'a> Minter<'a> {
         }
         self.mask(value)?;
         for target in &c.targets {
-            self.store.set_secret(target, name, value)?;
+            if let Some(worker) = worker_of(target) {
+                worker_secrets::set(self, worker, name, value)?;
+            } else {
+                self.store.set_secret(target, name, value)?;
+            }
             self.have.insert((target.clone(), name.to_string()));
             let place = if target == "repo" {
                 "repository secret".to_string()
+            } else if let Some(worker) = worker_of(target) {
+                format!("secret of the Worker {worker}")
             } else {
                 format!("secret of {target}")
             };
             self.say(&format!("set {name} ({place})"))?;
             let row = if target == "repo" {
-                "repository"
+                "repository".to_string()
+            } else if let Some(worker) = worker_of(target) {
+                format!("Worker `{worker}`")
             } else {
-                target
+                target.clone()
             };
-            self.outcome.rows.push((name.to_string(), row.to_string()));
+            self.outcome.rows.push((name.to_string(), row));
         }
         if c.redeploys.as_deref() == Some("tofu_state") {
             self.outcome.redeploy_state = true;
@@ -495,7 +543,11 @@ impl<'a> Minter<'a> {
                 missing.join(" ")
             ));
         }
-        self.store.delete_secret(target, &name)?;
+        if let Some(worker) = worker_of(target) {
+            worker_secrets::delete(self, worker, &name)?;
+        } else {
+            self.store.delete_secret(target, &name)?;
+        }
         self.have.remove(&(target.to_string(), name.clone()));
         self.say(&format!(
             "deleted the {place} copy of {name} (it is only in {} now)",

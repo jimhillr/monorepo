@@ -139,6 +139,14 @@ why = "A token missing a scope, or expired, fails every deploy."
 every = "90d"
 
 [[setting]]
+id = "job-engine-tokens"
+vendor = "Cloudflare"
+where = "dash.cloudflare.com > Manage Account > Account API Tokens, and > Workers & Pages > jimhillr-operate-jobs > Settings > Variables and Secrets"
+expect = "The four job tokens jimhillr-operate-jobs-free-tier-usage, -billing-check, -public-surfaces and -retire-resources exist with exactly the permissions in infra/docs/secrets.toml (only retire-resources has Pages Write), each held only as its Secret on jimhillr-operate-jobs (operate/docs/runbooks/job-engine-credentials.md), and no jimhillr-mint-worker-secrets token is left over after an Infra Mint run."
+why = "A job token in the wrong place, or with more than its job needs, widens what a leak opens; a leftover mint token could write any Worker."
+every = "90d"
+
+[[setting]]
 id = "cloudflare-billing"
 vendor = "Cloudflare"
 where = "jimhillr/monorepo > Actions > All Free Tier Usage > the latest run's summary (dash.cloudflare.com > Manage Account > Billing if it says not checked)"

@@ -37,6 +37,10 @@ struct Vendors {
     smtp_pass: Option<String>,
     /// Auth0 answers 400 to a `Name <address>` From.
     refuse_sender_name: bool,
+    /// Worker secrets as `(worker, name) -> value`.
+    worker_secrets: BTreeMap<(String, String), String>,
+    /// Workers no deploy has made yet: their secrets answer 404.
+    missing_workers: Vec<String>,
 }
 
 const ACCT: &str = "com.cloudflare.api.account";
@@ -52,6 +56,8 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("wr1", "Workers Scripts Read", a()),
         ("d1", "D1 Write", a()),
         ("r2w1", "Workers R2 Storage Write", a()),
+        ("d1r1", "D1 Read", a()),
+        ("r2r1", "Workers R2 Storage Read", a()),
         ("cw1", "Workers Containers Write", a()),
         ("a1", "Account Analytics Read", a()),
         ("r1", "Account Settings Read", vec![]),
@@ -152,6 +158,9 @@ impl Vendors {
                 cf(&json!({}))
             }
             ("GET", "/workers/subdomain") => cf(&json!({"subdomain": "jim"})),
+            (method, p) if p.starts_with("/workers/scripts/") && p.contains("/secrets") => {
+                return Some(self.worker_secret_call(method, p, body));
+            }
             ("DELETE", p) if p.starts_with("/tokens/") => {
                 let id = json!(p.trim_start_matches("/tokens/"));
                 self.tokens.retain(|t| t["id"] != id);
@@ -280,6 +289,9 @@ impl Vendors {
         let token = self.tokens.iter().find(|t| t["name"] == json!(name))?;
         let policies = token["policies"].to_string();
         let path = path.strip_prefix("https://cf/accounts/acct")?;
+        if path.contains("/secrets") {
+            return None;
+        }
         let allowed = if let Some(rest) = path.strip_prefix("/workers/scripts/") {
             let worker = rest.trim_end_matches("/settings");
             self.scoping_ignored || policies.contains(&format!("{WORKER}.acct_{worker}\""))
@@ -672,6 +684,9 @@ fn a_repeat_run_writes_nothing() -> anyhow::Result<()> {
         .iter()
         .map(String::as_str)
         .filter(|c| !c.starts_with("GET") && !c.contains("/oauth/token"))
+        // The short-lived token for reading the job Worker's secret names
+        // is made and deleted on every run; nothing else is written.
+        .filter(|c| !c.contains(MINT_TOKEN))
         .collect();
     assert!(writes.is_empty(), "{writes:?}");
     Ok(())
@@ -711,6 +726,8 @@ fn a_declared_scope_change_updates_the_live_token_in_place() -> anyhow::Result<(
         rows,
         vec![
             "CLOUDFLARE_INFRA_READ_TOKEN",
+            "CLOUDFLARE_USAGE_READ_TOKEN",
+            "CLOUDFLARE_SURFACES_READ_TOKEN",
             "AUTH0_INFRA_READ_CLIENT_SECRET"
         ]
     );
@@ -1392,5 +1409,208 @@ fn a_refused_sender_name_falls_back_to_the_bare_address() -> anyhow::Result<()> 
         "{:?}",
         v.calls
     );
+    Ok(())
+}
+
+impl Vendors {
+    /// A Worker's secrets API: list names, put one, delete one. Only the
+    /// mint's short-lived token may call it.
+    fn worker_secret_call(&mut self, method: &str, path: &str, body: &Value) -> (u16, String) {
+        let rest = path.trim_start_matches("/workers/scripts/");
+        let (worker, tail) = rest.split_once("/secrets").unwrap_or((rest, ""));
+        let worker = worker.to_string();
+        if self.missing_workers.contains(&worker) {
+            return (
+                404,
+                json!({"success": false, "errors": [{"code": 10007}]}).to_string(),
+            );
+        }
+        match (method, tail.trim_start_matches('/')) {
+            ("GET", "") => {
+                let names: Vec<Value> = self
+                    .worker_secrets
+                    .keys()
+                    .filter(|(w, _)| *w == worker)
+                    .map(|(_, n)| json!({"name": n, "type": "secret_text"}))
+                    .collect();
+                cf(&Value::Array(names))
+            }
+            ("PUT", "") => {
+                let name = body["name"].as_str().unwrap_or_default().to_string();
+                let text = body["text"].as_str().unwrap_or_default().to_string();
+                assert_eq!(body["type"], "secret_text");
+                self.worker_secrets.insert((worker, name.clone()), text);
+                cf(&json!({"name": name, "type": "secret_text"}))
+            }
+            ("DELETE", name) => {
+                self.worker_secrets.remove(&(worker, name.to_string()));
+                cf(&json!({}))
+            }
+            _ => (404, "{}".into()),
+        }
+    }
+
+    fn worker_secret(&self, worker: &str, name: &str) -> Option<&str> {
+        self.worker_secrets
+            .get(&(worker.to_string(), name.to_string()))
+            .map(String::as_str)
+    }
+}
+
+const JOBS: &str = "jimhillr-operate-jobs";
+const MINT_TOKEN: &str = "jimhillr-mint-worker-secrets";
+
+/// The job engine's tokens and their permission groups, as declared.
+fn job_tokens() -> [(&'static str, &'static str, Vec<&'static str>); 4] {
+    [
+        (
+            "CLOUDFLARE_USAGE_READ_TOKEN",
+            "jimhillr-operate-jobs-free-tier-usage",
+            vec!["r1", "pr1", "wr1", "d1r1", "r2r1", "a1"],
+        ),
+        (
+            "CLOUDFLARE_BILLING_READ_TOKEN",
+            "jimhillr-operate-jobs-billing-check",
+            vec!["r1", "b1"],
+        ),
+        (
+            "CLOUDFLARE_SURFACES_READ_TOKEN",
+            "jimhillr-operate-jobs-public-surfaces",
+            vec!["r1", "wr1", "pr1", "acct-access-read"],
+        ),
+        (
+            "CLOUDFLARE_RETIRE_TOKEN",
+            "jimhillr-operate-jobs-retire-resources",
+            vec!["r1", "p1"],
+        ),
+    ]
+}
+
+#[test]
+fn a_first_run_puts_each_job_token_only_in_the_job_worker() -> anyhow::Result<()> {
+    let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+    let (outcome, log) = mint(&mut vendors, &mut gh, &declared(), &[])?;
+    for (slot, vendor_name, groups) in job_tokens() {
+        assert_eq!(
+            vendors.worker_secret(JOBS, slot),
+            Some(format!("cf-value-{vendor_name}").as_str()),
+            "{slot}"
+        );
+        assert_eq!(
+            policy_ids(&ids(&vendors.log(), vendor_name)),
+            vec![groups],
+            "{vendor_name}"
+        );
+        assert!(log.contains(&format!("::add-mask::cf-value-{vendor_name}")));
+        let row = (slot.to_string(), format!("Worker `{JOBS}`"));
+        assert!(outcome.rows.contains(&row), "{row:?}");
+    }
+    // Never in a GitHub secret: only the old workflow's billing token is.
+    let in_github: Vec<_> = gh
+        .secrets
+        .keys()
+        .filter(|(_, n)| job_tokens().iter().any(|(slot, ..)| slot == n))
+        .collect();
+    assert_eq!(
+        in_github,
+        vec![&(
+            "infra".to_string(),
+            "CLOUDFLARE_BILLING_READ_TOKEN".to_string()
+        )]
+    );
+    assert_eq!(
+        gh.get("infra", "CLOUDFLARE_BILLING_READ_TOKEN"),
+        Some("cf-value-jimhillr-billing-read"),
+        "the workflow's token is its own, not the job's"
+    );
+    // The short-lived token held only Workers Scripts Write and is gone.
+    assert_eq!(
+        policy_ids(&ids(&vendors.log(), MINT_TOKEN)),
+        vec![vec!["w1".to_string()]]
+    );
+    assert!(!vendors.tokens.iter().any(|t| t["name"] == MINT_TOKEN));
+    assert!(log.contains(&format!("::add-mask::cf-value-{MINT_TOKEN}")));
+    assert!(
+        outcome
+            .redeploy_projects
+            .iter()
+            .all(|p| !p.contains("operate")),
+        "the running Worker has it: no redeploy"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_repeat_run_leaves_the_job_worker_alone() -> anyhow::Result<()> {
+    let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+    let d = declared();
+    mint(&mut vendors, &mut gh, &d, &[])?;
+    let before = vendors.worker_secrets.clone();
+    vendors.calls.clear();
+    mint(&mut vendors, &mut gh, &d, &[])?;
+    assert_eq!(vendors.worker_secrets, before);
+    let puts: Vec<&String> = vendors
+        .calls
+        .iter()
+        .filter(|c| c.starts_with("PUT") && c.contains("/secrets"))
+        .collect();
+    assert!(puts.is_empty(), "{puts:?}");
+    assert!(!vendors.tokens.iter().any(|t| t["name"] == MINT_TOKEN));
+    Ok(())
+}
+
+#[test]
+fn a_job_worker_not_deployed_yet_is_skipped_and_the_rest_is_made() -> anyhow::Result<()> {
+    let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+    vendors.missing_workers.push(JOBS.to_string());
+    let (outcome, log) = mint(&mut vendors, &mut gh, &declared(), &[])?;
+    assert!(vendors.worker_secrets.is_empty());
+    assert!(
+        log.contains("skipped operate-jobs-retire-resources: no Worker jimhillr-operate-jobs yet")
+    );
+    let row = (
+        "operate-jobs-retire-resources".to_string(),
+        format!("skipped: Worker {JOBS} doesn't exist yet"),
+    );
+    assert!(outcome.rows.contains(&row), "{:?}", outcome.rows);
+    // No job token was made at Cloudflare for a Worker that can't hold it.
+    assert!(
+        !vendors
+            .tokens
+            .iter()
+            .any(|t| t["name"] == "jimhillr-operate-jobs-retire-resources")
+    );
+    assert!(gh.get("infra", "TOFU_STATE_WRITE_PASSWORD").is_some());
+    assert!(!vendors.tokens.iter().any(|t| t["name"] == MINT_TOKEN));
+    Ok(())
+}
+
+#[test]
+fn a_raised_generation_rolls_a_job_token_in_the_worker() -> anyhow::Result<()> {
+    let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+    mint(&mut vendors, &mut gh, &declared(), &[])?;
+    let old = declared();
+    let mut new = old.clone();
+    for c in &mut new.credential {
+        if c.id == "operate-jobs-retire-resources" {
+            c.generation += 1;
+        }
+    }
+    let remake = to_remake(&new, Some(&old), false)?;
+    let remake: Vec<&str> = remake.iter().map(String::as_str).collect();
+    assert_eq!(remake, vec!["operate-jobs-retire-resources"]);
+    vendors.calls.clear();
+    mint(&mut vendors, &mut gh, &new, &remake)?;
+    assert_eq!(
+        vendors.worker_secret(JOBS, "CLOUDFLARE_RETIRE_TOKEN"),
+        Some("cf-rolled-deploy"),
+        "the rolled value, from PUT /tokens/{{id}}/value"
+    );
+    let puts = vendors
+        .calls
+        .iter()
+        .filter(|c| c.starts_with("PUT") && c.contains(&format!("/workers/scripts/{JOBS}/secrets")))
+        .count();
+    assert_eq!(puts, 1, "only the rolled token is written");
     Ok(())
 }

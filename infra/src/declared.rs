@@ -14,6 +14,23 @@ pub const DEFAULT_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/docs/secret
 /// GitHub environments.
 pub const TARGETS: &[&str] = &["repo", "production", "infra", "infra-credentials"];
 
+/// The prefix of a target that is a Cloudflare Worker's own secrets:
+/// `worker:<name>`. Infra Mint writes the value straight into that Worker,
+/// so it never sits in a GitHub secret or passes through a deploy (operate
+/// plan 2026-12-off-github-actions, "How a job moves", point 3).
+pub const WORKER_TARGET_PREFIX: &str = "worker:";
+
+/// The Worker a `worker:<name>` target names, if it is one.
+pub fn worker_of(target: &str) -> Option<&str> {
+    target.strip_prefix(WORKER_TARGET_PREFIX)
+}
+
+/// Whether `name` could be a Worker's name: lowercase letters, digits and
+/// `-`, not starting or ending with `-`.
+fn is_worker_name(name: &str) -> bool {
+    is_kebab(name) && !name.starts_with('-') && !name.ends_with('-')
+}
+
 /// The prefix of a project's own deploy environment: `deploy-<project>`,
 /// one per project with a deploy token (iam decision 0002). The `github`
 /// stack makes each one, limited to `main`.
@@ -89,6 +106,10 @@ pub enum Level {
     Deploy,
     Billing,
     State,
+    /// A scheduled job's own token, held only by the job engine Worker
+    /// that runs it (operate decision 0003), one per job (secrets
+    /// decision 0006).
+    Job,
 }
 
 /// When a credential is remade without anyone asking.
@@ -359,15 +380,60 @@ impl Credential {
         out.extend(
             self.targets
                 .iter()
-                .filter(|t| !TARGETS.contains(&t.as_str()) && !self.is_own_deploy_target(t))
+                .filter(|t| {
+                    !TARGETS.contains(&t.as_str())
+                        && !self.is_own_deploy_target(t)
+                        && worker_of(t).is_none()
+                })
                 .map(|t| {
                     format!(
-                        "unknown target {t:?} (one of {TARGETS:?}, or a project deploy token's own deploy-<project>)"
+                        "unknown target {t:?} (one of {TARGETS:?}, a project deploy token's own deploy-<project>, or worker:<name>)"
                     )
                 }),
         );
         out.extend(self.project_problems().into_iter().map(String::from));
+        out.extend(self.worker_target_problems().into_iter().map(String::from));
         out
+    }
+
+    /// A value written into a Worker's own secrets: a Cloudflare token for
+    /// one scheduled job, in that one Worker and nowhere else.
+    fn worker_target_problems(&self) -> Vec<&'static str> {
+        let workers: Vec<&str> = self.targets.iter().filter_map(|t| worker_of(t)).collect();
+        let is_job = self.level == Level::Job;
+        if workers.is_empty() {
+            return if is_job {
+                vec!["a job's token lives in its job engine Worker: targets = [\"worker:<name>\"]"]
+            } else {
+                vec![]
+            };
+        }
+        let rules = [
+            (
+                workers.iter().any(|w| !is_worker_name(w)),
+                "worker:<name> names a Worker: lowercase letters, digits and -",
+            ),
+            (
+                self.targets.len() != 1,
+                "a Worker secret has exactly one target, its Worker (one key per workload, secrets decision 0006)",
+            ),
+            (
+                self.mint != Mint::CloudflareToken || !is_job,
+                "only a job's Cloudflare token (mint cloudflare-token, level job) goes into a Worker's secrets",
+            ),
+            (
+                self.redeploys.is_some(),
+                "a Worker secret needs no redeploy: Infra Mint writes it into the running Worker",
+            ),
+            (
+                !self.scopes.zone.is_empty() || !self.scopes.worker.is_empty(),
+                "a job's token holds only scopes.account",
+            ),
+        ];
+        rules
+            .into_iter()
+            .filter_map(|(bad, why)| bad.then_some(why))
+            .collect()
     }
 
     fn is_own_deploy_target(&self, target: &str) -> bool {
@@ -873,6 +939,86 @@ runbook = "r.md"
         assert!(Declarations::parse(&text).is_err());
         let text = PASSWORD.replace("generation = 1", "generation = 1\nrotate = true");
         assert!(Declarations::parse(&text).is_err());
+    }
+
+    const JOB: &str = r#"
+[[credential]]
+id = "jobs-x"
+mint = "cloudflare-token"
+vendor_name = "jimhillr-operate-jobs-x"
+level = "job"
+targets = ["worker:jimhillr-operate-jobs"]
+secrets = ["CLOUDFLARE_X_TOKEN"]
+rotation = "quarterly"
+generation = 1
+lifetime_days = 180
+runbook = "r.md"
+[credential.scopes]
+account = ["Pages Read"]
+"#;
+
+    #[test]
+    fn a_job_token_lives_only_in_its_worker() {
+        assert_eq!(err_of(JOB), "");
+        let cases = [
+            (
+                JOB.replace("[\"worker:jimhillr-operate-jobs\"]", "[\"infra\"]"),
+                "lives in its job engine Worker",
+            ),
+            (
+                JOB.replace(
+                    "[\"worker:jimhillr-operate-jobs\"]",
+                    "[\"worker:jimhillr-operate-jobs\", \"infra\"]",
+                ),
+                "exactly one target",
+            ),
+            (
+                JOB.replace("worker:jimhillr-operate-jobs", "worker:Jobs_X"),
+                "names a Worker",
+            ),
+            (
+                JOB.replace("level = \"job\"", "level = \"deploy\""),
+                "only a job's Cloudflare token",
+            ),
+            (
+                JOB.replace(
+                    "runbook = \"r.md\"",
+                    "runbook = \"r.md\"\nredeploys = \"project:operate/job_engine\"",
+                ),
+                "needs no redeploy",
+            ),
+            (
+                JOB.replace(
+                    "account = [\"Pages Read\"]",
+                    "account = [\"Pages Read\"]\nzone = [\"DNS Read\"]",
+                ),
+                "only scopes.account",
+            ),
+        ];
+        for (text, want) in cases {
+            let err = err_of(&text);
+            assert!(err.contains(want), "want {want:?}, got {err}");
+        }
+    }
+
+    #[test]
+    fn the_declared_job_tokens_each_have_their_own_worker_secret() -> anyhow::Result<()> {
+        let d = Declarations::load(Path::new(DEFAULT_PATH))?;
+        let jobs: Vec<&Credential> = d
+            .credential
+            .iter()
+            .filter(|c| c.level == Level::Job)
+            .collect();
+        assert_eq!(jobs.len(), 4);
+        let names: BTreeSet<&str> = jobs.iter().map(|c| c.secrets[0].as_str()).collect();
+        assert_eq!(names.len(), 4, "one slot per job");
+        let pages_write: Vec<&str> = jobs
+            .iter()
+            .filter(|c| c.scopes.account.iter().any(|g| g == "Pages Write"))
+            .map(|c| c.id.as_str())
+            .collect();
+        assert_eq!(pages_write, ["operate-jobs-retire-resources"]);
+        Ok(())
     }
 
     #[test]

@@ -186,6 +186,18 @@ pub(super) fn policies(m: &mut Minter, c: &Credential) -> anyhow::Result<Value> 
     Ok(Value::Array(out))
 }
 
+/// One policy granting the named account-scope groups on the account, for
+/// a short-lived token the mint makes for itself.
+pub(super) fn account_policies(m: &mut Minter, names: &[String]) -> anyhow::Result<Value> {
+    let acct = format!("{ACCOUNT}.{}", m.settings.cf_account);
+    let ids = group_ids(m, ACCOUNT, names)?;
+    Ok(json!([{
+        "effect": "allow",
+        "resources": {acct: "*"},
+        "permission_groups": ids.iter().map(|id| json!({"id": id})).collect::<Vec<_>>(),
+    }]))
+}
+
 /// Permission group ids per resource (the account, every zone, or one
 /// Worker), for comparing a live token with its declaration.
 fn shape(policies: &Value) -> BTreeSet<(String, String)> {
