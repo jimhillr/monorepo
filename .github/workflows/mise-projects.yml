@@ -500,35 +500,37 @@ jobs:
           echo "deployed=true" >> "$GITHUB_OUTPUT"
 
       # The live app says what it runs (deploy/AGENTS.md): its
-      # /version.json must name this commit within two minutes of the
-      # deploy. An app behind Cloudflare Access (pane) answers with a
-      # sign-in redirect, so it is only noted.
+      # /version.json must name this commit. `wrangler deploy` returns once
+      # the new version serves, and /version.json is never cached, so the
+      # first read nearly always matches. Retries back off over at most
+      # 30 seconds (it was 12 x 10 seconds of a billed runner sleeping;
+      # forge/issues/private-github-no-idle-steps.md). An app behind
+      # Cloudflare Access (pane) answers with a sign-in redirect, so it is
+      # only noted.
       - name: Check live version.json
         if: ${{ !cancelled() && steps.deploy.outputs.deployed == 'true' }}
         env:
           DEPLOY_URL: ${{ fromJSON(needs.plan.outputs.deploy_urls)[matrix.project] }}
-        shell: python3 {0}
         run: |
-          import json, os, subprocess, time, urllib.request
-          url = os.environ["DEPLOY_URL"].rstrip("/") + "/version.json"
-          want = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-          got = ""
-          for attempt in range(12):
-              try:
-                  req = urllib.request.Request(url, headers={"User-Agent": "jimhillr-deploy", "Cache-Control": "no-cache"})
-                  with urllib.request.urlopen(req, timeout=15) as r:
-                      if "cloudflareaccess.com" in r.url:
-                          print(f"::notice::{url} is behind Cloudflare Access, so its version can't be checked here")
-                          raise SystemExit(0)
-                      got = json.loads(r.read()).get("commit", "")
-              except (OSError, ValueError) as e:
-                  got = f"unreadable ({e})"
-              if got == want:
-                  print(f"{url} names {want}")
-                  raise SystemExit(0)
-              time.sleep(10)
-          print(f"::error::{url} names {got!r}, not the deployed commit {want}")
-          raise SystemExit(1)
+          url="${DEPLOY_URL%/}/version.json"
+          want=$(git rev-parse HEAD)
+          got=""
+          for wait in 0 1 2 4 8 15; do
+            sleep "$wait"
+            body=$(curl -sS -L --max-time 10 -H 'Cache-Control: no-cache' -A jimhillr-deploy \
+              -w '\n%{url_effective}' "$url" 2>&1) || { got="unreadable ($body)"; continue; }
+            if [[ "${body##*$'\n'}" == *cloudflareaccess.com* ]]; then
+              echo "::notice::$url is behind Cloudflare Access, so its version can't be checked here"
+              exit 0
+            fi
+            got=$(jq -r '.commit // ""' <<<"${body%$'\n'*}" 2>/dev/null || echo "unreadable (not JSON)")
+            if [ "$got" = "$want" ]; then
+              echo "$url names $want"
+              exit 0
+            fi
+          done
+          echo "::error::$url names '$got', not the deployed commit $want"
+          exit 1
 
       # Stage cd: right after a deploy, run the project's `@smoke`
       # Playwright tests against the live site (`evals.sh smoke`;
