@@ -196,7 +196,7 @@ we could be limited or flagged today.
 | Order | To-do | Rule |
 | --- | --- | --- |
 | 10 | merger-github-git-over-api: done, the gate's GitHub reads and writes go through the REST API ([`github_api.rs`](../../merger/src/github_api.rs)) | 2 |
-| 12 | [gitlab-holds-every-head](../../issues/gitlab-holds-every-head.md), so the gate reads big changes from GitLab, not GitHub's API | 2 |
+| 12 | gitlab-holds-every-head: done, the relay copies every push to GitLab, so the gate reads big changes there, not through GitHub's API ([`gitlab_copy.rs`](../../../secrets/service/src/gitlab_copy.rs)) | 2 |
 | 20 | [github-limit-stop-outlasts-the-run](../../issues/github-limit-stop-outlasts-the-run.md) | 3 |
 | 30 | [gate-and-reviewer-keep-their-tokens](../../issues/gate-and-reviewer-keep-their-tokens.md) | 7 |
 | 40 | [workflows-stop-repeating-failing-calls](../../issues/workflows-stop-repeating-failing-calls.md) | 8 |

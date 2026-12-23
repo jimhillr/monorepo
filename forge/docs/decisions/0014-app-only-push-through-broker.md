@@ -235,7 +235,7 @@ Code in [secrets/service](../../../secrets/service/README.md#relay):
 | `GET /git/push/<branch>.git/info/refs?service=git-receive-pack`, `POST .../git-receive-pack` | Push one `claude/*` branch; every ref command must be that branch (delete allowed); 48 MB cap |
 | `POST /changes`, `GET`/`PATCH /changes/<branch>`, `POST /changes/<branch>/comments`, `GET /changes/<branch>/checks` | Open, read, edit, close, comment on and read checks of the branch's PR or MR |
 
-Two changes from the draft above:
+Three changes from the draft above:
 
 1. **The push URL names the branch.** Git asks for the ref advertisement
    before it says which refs it will push, so the broker can't pick the
@@ -244,6 +244,11 @@ Two changes from the draft above:
    refuse any ref other than that branch.
 2. **Upload-pack is relayed too** (addendum 2), so a clone needs no token
    and survives one forge being down.
+
+3. **A push to GitHub is copied to GitLab (2026-12-23).** The branch
+   only, never a merge request, so the gate can read any head from
+   GitLab's git ([secrets/service](../../../secrets/service/README.md#relay)).
+   `/git/copy/<branch>.git` sends a head GitLab missed.
 
 The forge rules, in order (`routing.rs`): a branch keeps the forge it
 was first pushed to; a stopped forge (a rate-limit stop, or the

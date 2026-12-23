@@ -46,7 +46,7 @@ fn fetch_preferred(env: &Env) -> Forge {
 
 /// Forges whose writes are stopped: by a rate-limit stop in the budget
 /// object, or by Jim's `FORGE_STOPPED` var during an outage.
-async fn stopped_forges(env: &Env) -> Result<Vec<Forge>> {
+pub(crate) async fn stopped_forges(env: &Env) -> Result<Vec<Forge>> {
     let mut out = env
         .var("FORGE_STOPPED")
         .map(|v| routing::forges_in(&v.to_string()))
@@ -267,7 +267,7 @@ async fn forward_git(
     clippy::disallowed_methods,
     reason = "the relay's job: forward git smart HTTP to the forge"
 )]
-async fn send_git(
+pub(crate) async fn send_git(
     req: &Request,
     env: &Env,
     route: &GitRoute,
