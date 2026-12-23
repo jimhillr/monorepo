@@ -1,0 +1,7 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-sv-p1-9f4h12dt"
+type = "sv"
+lifecycle = "p1"
+purpose = "forge's Git LFS store Worker (forge/lfs_worker, forge decision 0021): one LFS store for both forges on forge-lfs.jimhillr.com; Jim through Cloudflare Access on /jim, CI jobs with their OIDC token on /ci (read only), the gate over the has_object RPC method."
+created = "2026-12-23"
+bound_in = ["forge/lfs_worker/wrangler.toml", "infra/src/stacks/zones.rs"]

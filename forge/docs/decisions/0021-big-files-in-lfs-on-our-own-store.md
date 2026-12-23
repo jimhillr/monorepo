@@ -108,7 +108,7 @@ moving stores never rewrites history.
 2. **One LFS store for both forges, run by us.** A Rust library,
    `forge/lfs`, implements the Git LFS batch API (`basic` transfer,
    SHA-256 checked on every upload) over a small storage trait. It runs
-   as a Cloudflare Worker at `lfs.jimhillr.com` with an R2 bucket bound
+   as a Cloudflare Worker at `forge-lfs.jimhillr.com` with an R2 bucket bound
    to it, so the Worker holds no storage key at all, and as a plain
    binary for the self-hosted seat. The root `.lfsconfig` sets
    `lfs.url` to it, so a clone from GitHub, GitLab or later Forgejo
@@ -132,7 +132,7 @@ moving stores never rewrites history.
      creds push` points `lfs.url` at it and stops skipping LFS.
    - CI on either forge: the job's OIDC token (GitHub Actions and GitLab
      CI both issue one; the gate already checks them), read only.
-   - Jim: Cloudflare Access on `lfs.jimhillr.com`, read and write, no
+   - Jim: Cloudflare Access on `forge-lfs.jimhillr.com`, read and write, no
      standing token (risk decision 0003).
    - The gate: a read-only service binding, to check objects exist.
 5. **A hard cap of our own.** R2 has no spending cap, so the Worker
@@ -174,7 +174,7 @@ flowchart LR
   end
   G -- git: pointers only --> F1[GitHub]
   G -- git: pointers only --> F2[GitLab]
-  G -- LFS batch API --> W[lfs.jimhillr.com<br/>forge/lfs Worker]
+  G -- LFS batch API --> W[forge-lfs.jimhillr.com<br/>forge/lfs Worker]
   A[Agent sandbox] -- git + LFS --> R[Relay] --> W
   W -- R2 binding --> B[(R2 bucket<br/>versioned, locked)]
   B -. nightly copy .-> B2[(Second seat:<br/>B2 or Garage on Flux)]
@@ -219,7 +219,7 @@ One file each in `forge/issues/` (epic "Big files in LFS (forge decision
 | Order | To-do | Point |
 | --- | --- | --- |
 | 10 | lfs-store-library, done: [forge/lfs](../../lfs/README.md) | 2, 3, 5 |
-| 20 | [lfs-worker-and-bucket](../../issues/lfs-worker-and-bucket.md) | 2, 4, 5, 6 |
+| 20 | lfs-worker-and-bucket, done: [forge/lfs_worker](../../lfs_worker/README.md); its live check is [lfs-worker-live-check](../../issues/lfs-worker-live-check.md) | 2, 4, 5, 6 |
 | 30 | [lfs-through-the-relay](../../issues/lfs-through-the-relay.md) | 4 |
 | 40 | [lfs-move-existing-objects](../../issues/lfs-move-existing-objects.md) | Migration 1 |
 | 50 | big-files-check: done, `chores big-files` ([standards/docs/big-files.md](../../../standards/docs/big-files.md)) | 1, 8 |
@@ -275,3 +275,34 @@ only copy of a big file, which point 6 covers.
 - **Not verified in this session:** which forge LFS stores hold the three
   existing PDFs, Garage's current presigned URL support, and Backblaze's
   S3 presigning. Each to-do checks its own.
+
+## Amendments
+
+**2026-12-23, building the Worker and bucket (to-do 20).** What the build
+found, without changing what was decided:
+
+- **Host `forge-lfs.jimhillr.com`, not `lfs.jimhillr.com`.** The Worker
+  is a resource ID (`jhr-sv-p1-9f4h12dt`, NAM-202), so its host takes the
+  project's name ([SUB-002](../../../standards/docs/subdomains.md)),
+  like `forge-merger` and `forge-reviewer`; a bare `lfs` label names
+  something other than a project (SUB-004).
+- **Two doors, one API.** `/jim` sits behind the `forge_lfs` Access
+  application (read and write; the Worker checks the Access JWT again)
+  and `/ci` takes a CI job's OIDC token, audience `jimhillr-lfs`, from
+  any job of this repository on GitHub or this project on GitLab (read
+  only: download batches and downloads). The gate's check is the
+  `has_object` RPC method, not a route. The relay's route (to-do 30)
+  adds the agents' door.
+- **A lock, not versioning.** R2 has no object versioning. Objects are
+  named by their SHA-256, so a version could only ever hold the same
+  bytes; what point 6 needs is that nothing is deleted or replaced. The
+  bucket (`jhr-os-p1-n61862e8`) gets an indefinite bucket lock and no expiry
+  ([standards decision 0047](../../../standards/docs/decisions/0047-cloudflare-r2-artifacts.md)
+  amendment).
+- **The deploy makes the bucket, not `infra`.** `infra`'s plan guard
+  refuses any `cloudflare_r2_*` resource because R2 can bill (IAC-003),
+  so the bucket is made the way every other bucket is: by the Worker's
+  deploy through `free-tiers.sh r2-bucket`, inside the R2 bucket
+  budget. `infra` makes the Access application and the host.
+- **Writing from CI.** CI tokens only read, so the one-time copy of the
+  existing objects (to-do 40) writes through the relay's route or as Jim.

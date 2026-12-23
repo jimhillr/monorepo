@@ -1,14 +1,19 @@
 # forge: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-02"
-summary = "GitLab Free CI plus two deployed Cloudflare Workers (the merger/coordinator on 2 crons and the webhook-driven reviewer with 0 crons) plus local-only forge/gate. $0 a month, plus compute-minute packs Jim buys when GitLab's 400 free minutes run out."
+reviewed = "2026-12-23"
+summary = "GitLab Free CI plus three deployed Cloudflare Workers (the merger/coordinator on 2 crons, the webhook-driven reviewer and the LFS store with its R2 bucket, both with 0 crons) plus local-only forge/gate. $0 a month, plus compute-minute packs Jim buys when GitLab's 400 free minutes run out."
 
 [[service]]
 blip = "Cloudflare Workers"
 plan = "free"
-why = "The merger runs 720 times a day (at most 40 API calls and a few ms CPU each) and the coordinator runs 1,440 times a day with a SQLite-backed Durable Object (about 2,200 requests and 1,440 DO requests a day against 100,000 each) using 2 of the 3 budgeted cron triggers. forge/reviewer (jimhillr-forge-reviewer, forge decision 0008 Option A) is webhook-driven with 0 new cron triggers (~150-500 requests/day, under 2 ms CPU/request). forge/gate declares 1 local-only Worker/cron (not deployed). Total: 3 Worker wrangler.toml configs in forge (2 deployed, 7 of 25 repo-wide budgeted). forge/probe (jhr-sv-p1-hqgzc06v, forge issue github-git-429-probe) runs for one week only: one Durable Object alarm every 10 minutes (about 150 runs, 750 subrequests and 150 DO writes a day), 0 cron triggers, then deleted."
+why = "The merger runs 720 times a day (at most 40 API calls and a few ms CPU each) and the coordinator runs 1,440 times a day with a SQLite-backed Durable Object (about 2,200 requests and 1,440 DO requests a day against 100,000 each) using 2 of the 3 budgeted cron triggers. forge/reviewer (jimhillr-forge-reviewer, forge decision 0008 Option A) is webhook-driven with 0 new cron triggers (~150-500 requests/day, under 2 ms CPU/request). forge/gate declares 1 local-only Worker/cron (not deployed). forge/lfs_worker (the LFS store, forge decision 0021) answers only when a clone or CI job moves big files: a few hundred requests a day, 0 cron triggers. Total: 4 Worker wrangler.toml configs in forge (3 deployed long term). forge/probe (jhr-sv-p1-hqgzc06v, forge issue github-git-429-probe) runs for one week only: one Durable Object alarm every 10 minutes (about 150 runs, 750 subrequests and 150 DO writes a day), 0 cron triggers, then deleted."
 [service.usage]
-workers = 4
+workers = 5
 cron_triggers = 2
+
+[[service]]
+blip = "Cloudflare R2"
+plan = "free"
+why = "The LFS store's objects in `jhr-os-p1-n61862e8` (forge decision 0021): about 0.35 GB once the existing PDFs and PR 1881's books move in, then about 1 GB a month; capped at 8 GB by forge/lfs/lfs.toml, inside R2's free 10 GB. Every batch and upload lists the bucket for the quota (Class A), hundreds a month against 1 million free. Downloads are free."
 
 [[service]]
 blip = "GitLab"

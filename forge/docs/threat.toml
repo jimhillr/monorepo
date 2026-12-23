@@ -1,6 +1,6 @@
 # forge: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-12"
-summary = "The gate's two Workers on workers.dev: the merger (gate coordinator: lands approved, green pull requests on both forges) and the reviewer bot (approves agent and Dependabot pull requests that meet forge/reviewers.toml). No end-user data; what they hold is repo state and the keys that write main."
+reviewed = "2026-12-23"
+summary = "The gate's two Workers on workers.dev: the merger (gate coordinator: lands approved, green pull requests on both forges) and the reviewer bot (approves agent and Dependabot pull requests that meet forge/reviewers.toml). No end-user data; what they hold is repo state and the keys that write main. Also the LFS store Worker (forge/lfs_worker), which serves big files to Jim and CI and holds the only copy of them."
 notes = """
 Neither Worker serves end users. Their webhook, lease and report routes check
 their own signatures; the merger's gate state is behind Cloudflare Access
@@ -122,6 +122,32 @@ path = "/health"
 methods = ["GET"]
 notes = "Also /livez, /readyz, /startupz and /healthz: the text ok."
 
+# forge's Git LFS store (forge/lfs_worker, forge decision 0021): the only
+# copy of big files, some of them third-party PDFs we must never expose.
+[[surface]]
+name = "lfs"
+kind = "worker"
+url = "https://forge-lfs.jimhillr.com/ci/objects/batch"
+access = "token"
+data = "private"
+notes = "The LFS store Worker (jhr-sv-p1-9f4h12dt) on its jimhillr.com host only (workers_dev = false, preview_urls = false), with the R2 bucket jhr-os-p1-n61862e8 bound and no storage key. Two doors (src/doors.rs): /jim behind the forge_lfs Access application, /ci for CI OIDC tokens, read only. The gate's check is an RPC method, not a route. The live check requests GET /ci/objects/batch with no token, which answers 401."
+[[surface.endpoint]]
+path = "/ci/*"
+methods = ["GET", "POST"]
+access = "token"
+notes = "A GitHub Actions or GitLab CI OIDC token for this repository, audience jimhillr-lfs, signature checked against the issuer's keys (src/oidc.rs): download batches and object downloads only; uploads and verifies answer 403, no token 401."
+[[surface.endpoint]]
+path = "/jim/*"
+methods = ["GET", "POST", "PUT"]
+access = "cloudflare-access"
+notes = "Behind the forge_lfs Access application (account members only); the Worker checks the Access JWT again against ACCESS_AUD. Read and write."
+[[surface.endpoint]]
+path = "/version.json"
+methods = ["GET"]
+access = "public"
+data = "public"
+notes = "Also /infoz: what is deployed (project, commit, time). /livez, /readyz, /startupz and /healthz say ok or name a failed check; none names an object."
+
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
 where = "github"
@@ -195,3 +221,17 @@ id = "FORGE-T5"
 stride = "information-disclosure"
 what = "A key the Workers hold leaks."
 mitigation = "Keys are Worker secrets set by Jim only in the dashboard, never in git, state or logs; each has a rotation setting in standards/settings.toml, and the gate App can't change settings or rulesets."
+
+[[threat]]
+id = "FORGE-T6"
+stride = "information-disclosure"
+what = "Someone outside reads LFS objects, among them third-party PDFs we must never expose."
+mitigation = "Nothing in the LFS store is public: /jim needs Cloudflare Access and a valid Access JWT, /ci needs a CI OIDC token signed by GitHub or GitLab for this repository with audience jimhillr-lfs, and a fork's tokens name the fork. The bucket has no public access and no r2.dev address; the Worker is its only reader."
+surface = "lfs"
+
+[[threat]]
+id = "FORGE-T7"
+stride = "tampering"
+what = "A big file is replaced, corrupted or deleted, and the store holds its only copy."
+mitigation = "Only Jim (and, later, the relay's agent door) can write. R2 checks every upload's SHA-256 against the object ID before keeping it, so a bad upload never becomes visible, and the bucket's indefinite lock refuses any delete or overwrite. A nightly copy to a second seat is forge/issues/lfs-backups-and-second-seat.md."
+surface = "lfs"

@@ -190,6 +190,14 @@ pub fn zones() -> Vec<Zone> {
             worker_host("secrets"),
             worker_host("forge-merger"),
             worker_host("forge-reviewer"),
+            // forge's Git LFS store (forge/lfs_worker, forge decision 0021):
+            // one LFS store for both forges. Its Worker is a resource ID
+            // (NAM-202), so the label is the project's name (SUB-002).
+            Host {
+                label: "forge-lfs",
+                target: Target::Worker(FORGE_LFS_WORKER),
+                existing_record: None,
+            },
             worker_host("tofu-state"),
             worker_host("pane"),
             // cookbook's public site (SUB-001), Jim 2026-12-13: "move
@@ -263,6 +271,10 @@ const fn worker_host(name: &'static str) -> Host {
 /// Bear Down's live Worker, a resource ID (NAM-202,
 /// bear_down/docs/resources/), served on `api.bear-down`.
 const BEAR_DOWN_LIVE_WORKER: &str = "jhr-sv-p1-q190wfq5";
+
+/// forge's Git LFS store Worker, a resource ID (NAM-202,
+/// forge/docs/resources/), served on `forge-lfs`.
+const FORGE_LFS_WORKER: &str = "jhr-sv-p1-9f4h12dt";
 
 /// A Worker on a second-level host `<role>.<site>` (SUB-002, sparkhill
 /// decision 0003): `api.blue-eel` serves `jimhillr-blue-eel-api`, and
@@ -688,8 +700,10 @@ mod tests {
                     );
                 }
                 if let Target::Worker(name) = host.target {
-                    assert_eq!(
-                        label, name,
+                    // A Worker named by a resource ID takes its project's
+                    // name instead, since the ID says nothing (SUB-002).
+                    assert!(
+                        label == name || crate::constructs::is_resource_id(name, "sv"),
                         "a Worker host is named after its Worker (SUB-002)"
                     );
                     assert_eq!(

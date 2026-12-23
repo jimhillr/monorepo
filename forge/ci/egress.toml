@@ -87,6 +87,10 @@ hosts = [
   "registry.cloudflare.com",
 ]
 
+[sets.lfs]
+why = "Big files: Git LFS objects from our own LFS store (forge decision 0021), read with the job's OIDC token. Jobs fetch none by default (.lfsconfig fetchexclude)."
+hosts = ["forge-lfs.jimhillr.com"]
+
 # One-job exception to [never], deleted when operate/issues/jobs-free-tier-usage.md lands.
 [[exception]]
 job = ".github/workflows/all-free-tier-usage.yml"

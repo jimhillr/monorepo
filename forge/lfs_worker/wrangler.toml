@@ -1,0 +1,39 @@
+# forge's Git LFS store (README.md, forge decision 0021). Free plan only: no
+# usage_model, no [limits], no logpush (standards/docs/free-tiers.md, FT-005).
+# Deployed by Push Main CI/CD; served on forge-lfs.jimhillr.com by infra's
+# zones.rs, behind the forge_lfs Access application on /jim.
+
+# A resource ID, not a purpose (NAM-202): ../docs/resources/jhr-sv-p1-9f4h12dt.toml.
+name = "jhr-sv-p1-9f4h12dt"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+# No workers.dev address: the Worker answers only on its jimhillr.com host,
+# where Access guards /jim before the host serves anything (infra zones.rs
+# makes the custom domain only after the Access application).
+workers_dev = false
+preview_urls = false
+# ACCESS_TEAM and ACCESS_AUD come from the deploy (the /jim Access
+# application's AUD, looked up from ACCESS_DOMAIN in mise.toml).
+keep_vars = true
+
+[build]
+command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
+
+# No Workers Logs: request logs would keep object IDs and callers' IPs, and
+# the status paths say what is wrong.
+[observability]
+enabled = false
+
+[vars]
+# The repository and project whose CI jobs may read (src/oidc.rs).
+GITHUB_REPO = "jimhillr/monorepo"
+GITLAB_PROJECT_PATH = "jim.hill.r/monorepo"
+
+# The objects (forge decision 0021 points 2 and 6): a resource ID
+# (../docs/resources/jhr-os-p1-n61862e8.toml). Deploy makes it within the R2
+# bucket budget and, because it is listed in R2_KEEP in mise.toml, puts an
+# indefinite bucket lock on it instead of the usual expiry: no object is
+# ever deleted or overwritten.
+[[r2_buckets]]
+binding = "LFS"
+bucket_name = "jhr-os-p1-n61862e8"

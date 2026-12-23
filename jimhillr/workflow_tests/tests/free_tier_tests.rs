@@ -425,6 +425,14 @@ case "$url" in
   */schedules) cat "{dir}/schedules.json" ;;
   *workers/scripts*) cat "{dir}/workers.json" ;;
   *d1/database*) jq -c '{{success: true, result: .}}' "{dir}/d1.json" ;;
+  *r2/buckets/*/lock)
+    for ((i=1; i<=$#; i++)); do
+      if [ "${{!i}}" = "--data" ]; then
+        j=$((i+1))
+        echo "${{!j}}" >> "{dir}/r2-lock.log"
+      fi
+    done
+    echo '{{"success":true,"result":{{}}}}' ;;
   *r2/buckets/*/lifecycle)
     for ((i=1; i<=$#; i++)); do
       if [ "${{!i}}" = "--data" ]; then
@@ -807,6 +815,48 @@ fn test_r2_bucket_creates_within_budget_and_skips_existing() {
         "zero retention days must be rejected (decision 0047)"
     );
     assert_eq!(wrangler_log(&dir), "");
+}
+
+/// `keep` (forge decision 0021 point 6): an indefinite bucket lock and no
+/// expiry, on a new bucket and again on an existing one.
+#[test]
+fn test_r2_bucket_keep_locks_instead_of_expiring() {
+    for (name, buckets, creates) in [
+        ("r2-keep-new", r#"[]"#, true),
+        (
+            "r2-keep-existing",
+            r#"[{"name":"jhr-os-p1-n61862e8"}]"#,
+            false,
+        ),
+    ] {
+        let dir = temp_dir(name);
+        write(
+            &dir.join("r2.json"),
+            &format!(r#"{{"success":true,"result":{{"buckets":{buckets}}}}}"#),
+        );
+        let path = stub_bin(&dir, &[]);
+        let out = run_guard(
+            &dir,
+            &path,
+            &["r2-bucket", "jhr-os-p1-n61862e8", "keep"],
+            &[],
+        );
+        assert!(out.status.success(), "{}", stdout(&out));
+        assert_eq!(
+            wrangler_log(&dir).trim().is_empty(),
+            !creates,
+            "{name}: created only when missing"
+        );
+        let lock = fs::read_to_string(dir.join("r2-lock.log")).unwrap_or_default();
+        assert!(
+            lock.contains("\"Indefinite\"") && lock.contains("\"enabled\":true"),
+            "{name}: an indefinite lock must be set: {lock}"
+        );
+        assert!(
+            !dir.join("r2-lifecycle.log").exists(),
+            "{name}: a kept bucket gets no expiry"
+        );
+    }
 }
 
 #[test]

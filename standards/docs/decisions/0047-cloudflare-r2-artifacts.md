@@ -24,6 +24,7 @@ Adopt **Cloudflare R2** as the monorepo's object store for build artifacts, preb
    - **Nightly/weekly game builds and prebuilt tool binaries (`jimhillr-artifacts` default):** expire after **30 days** (`2592000` s) so stale or renamed artifacts never accumulate past the free tier.
    - **Ephemeral CI/test artifacts or scratch uploads:** expire after **7 days** (or 30 days for CI run-once logs).
    - `standards/scripts/free-tiers.sh r2-bucket NAME [RETENTION_DAYS]` enforces a positive retention limit (default `30` days) via Cloudflare's R2 lifecycle API whenever a bucket is created or ensured.
+   - **Exception: kept forever (amendment, 2026-12-23).** [forge decision 0021](../../../forge/docs/decisions/0021-big-files-in-lfs-on-our-own-store.md) point 6 makes the LFS store's bucket (`jhr-os-p1-n61862e8`) the only copy of every big file, so it has no expiry. Instead `free-tiers.sh r2-bucket NAME keep` puts an indefinite bucket lock on it (no object can be deleted or overwritten), and a Worker's deploy passes `keep` for each bucket named in its `R2_KEEP` env (`standards/tasks/cloudflare-worker.toml`). Its growth is capped by the store's own 8 GB quota (`forge/lfs/lfs.toml`), not by expiry; past 5 GB in total the `r2_storage_bytes` budget above turns yellow, and raising that budget is Jim's call.
 
 ## Cost envelope
 

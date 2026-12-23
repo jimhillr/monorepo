@@ -50,6 +50,12 @@
     }
   ],
   "output": {
+    "forge_lfs_access_aud": {
+      "value": "${cloudflare_zero_trust_access_application.forge_lfs.aud}"
+    },
+    "forge_lfs_access_team": {
+      "value": "jimhillr"
+    },
     "forge_merger_access_aud": {
       "value": "${cloudflare_zero_trust_access_application.forge_merger.aud}"
     },
@@ -582,6 +588,20 @@
         "service": "jimhillr-cookbook-manage",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       },
+      "jimhillr_com_forge_lfs": {
+        "account_id": "${var.cloudflare_account_id}",
+        "depends_on": [
+          "cloudflare_zero_trust_access_application.forge_lfs"
+        ],
+        "hostname": "forge-lfs.jimhillr.com",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "service": "jhr-sv-p1-9f4h12dt",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_forge_merger": {
         "account_id": "${var.cloudflare_account_id}",
         "depends_on": [
@@ -685,6 +705,34 @@
       }
     },
     "cloudflare_zero_trust_access_application": {
+      "forge_lfs": {
+        "account_id": "${var.cloudflare_account_id}",
+        "app_launcher_visible": true,
+        "destinations": [
+          {
+            "type": "public",
+            "uri": "forge-lfs.jimhillr.com/jim"
+          }
+        ],
+        "domain": "forge-lfs.jimhillr.com/jim",
+        "enable_binding_cookie": true,
+        "http_only_cookie_attribute": true,
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-forge-lfs",
+        "policies": [
+          {
+            "id": "${cloudflare_zero_trust_access_policy.forge_lfs_allow.id}",
+            "precedence": 1.0
+          }
+        ],
+        "same_site_cookie_attribute": "lax",
+        "session_duration": "24h",
+        "type": "self_hosted"
+      },
       "forge_merger": {
         "account_id": "${var.cloudflare_account_id}",
         "app_launcher_visible": true,
@@ -855,6 +903,23 @@
       }
     },
     "cloudflare_zero_trust_access_policy": {
+      "forge_lfs_allow": {
+        "account_id": "${var.cloudflare_account_id}",
+        "decision": "allow",
+        "include": [
+          {
+            "cloudflare_account_member": {
+              "account_id": "${var.cloudflare_account_id}"
+            }
+          }
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-forge-lfs allow account members"
+      },
       "forge_merger_allow": {
         "account_id": "${var.cloudflare_account_id}",
         "decision": "allow",
