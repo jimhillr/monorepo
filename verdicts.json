@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-23T06:03:06.551414098Z",
+  "generated_at": "2026-12-23T06:22:02.658237074Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 10.9,
+    "percent": 10.7,
     "musts_percent": 27.9,
     "judged_percent": 11.9,
     "warn_below": 80.0,
@@ -116,8 +116,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 14,
-        "percent": 60.9,
+        "met": 12,
+        "percent": 52.2,
         "musts_met": 7,
         "musts_percent": 100.0,
         "warning": false
@@ -259,20 +259,26 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "guide-links-the-standings failed in cd at 2026-12-23 04:44:12.465321563 UTC"
+            "standings-page-in-a-browser has no cd results yet"
           ]
         },
         {
           "requirement": "BEAR-020",
           "title": "This week's injury reports in one place",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "live-injuries-page has no cd results yet"
+          ]
         },
         {
           "requirement": "BEAR-021",
           "title": "Team and player stats without another site",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "live-stats-pages has no cd results yet"
+          ]
         },
         {
           "requirement": "BEAR-022",
