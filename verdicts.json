@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-23T15:43:59.858668849Z",
+  "generated_at": "2026-12-23T15:44:58.244778782Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 10.8,
+    "percent": 10.9,
     "musts_percent": 26.9,
     "judged_percent": 11.7,
     "warn_below": 80.0,
@@ -1823,9 +1823,9 @@
       "musts": 12,
       "musts_in_production": 12,
       "coverage": {
-        "requirements": 23,
+        "requirements": 22,
         "met": 13,
-        "percent": 56.5,
+        "percent": 59.1,
         "musts_met": 7,
         "musts_percent": 58.3,
         "warning": true
@@ -1990,15 +1990,6 @@
           "title": "The website keeps its visitors' browsers safe",
           "priority": "must",
           "verdict": "met"
-        },
-        {
-          "requirement": "SPRK-024",
-          "title": "Blue Eel's experts can answer what Blue Eel asks them",
-          "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
         }
       ]
     },
