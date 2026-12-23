@@ -403,6 +403,21 @@
         "project_name": "jimhillr-www"
       }
     },
+    "cloudflare_r2_custom_domain": {
+      "jimhillr_com_artifacts": {
+        "account_id": "${var.cloudflare_account_id}",
+        "bucket_name": "jimhillr-artifacts",
+        "domain": "artifacts.jimhillr.com",
+        "enabled": true,
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "min_tls": "1.2",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      }
+    },
     "cloudflare_ruleset": {
       "jimhillr_com_rate_limit": {
         "description": "Rate limiting, managed by infra (cloudflare stack)",

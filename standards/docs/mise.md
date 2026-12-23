@@ -203,12 +203,14 @@ build the game for players, through `standards/scripts/bevy-release.sh`:
   (deploy builds nothing, SEC-008), so `push-main.yml` and
   Weekly CD publish it. A game without one deploys nothing.
 - **macOS and Android.** A game with `RELEASE_TAG` in its `[env]` gets
-  both built every night by `nightly-downloads.yml` (after `mise run ci`
-  passes) and published to that GitHub Release, a prerelease whose tag is
-  moved to the commit built and whose assets are replaced in place. The
-  links never change:
-  `https://github.com/jimhillr/monorepo/releases/download/<RELEASE_TAG>/<package>-macos.zip`
-  and `.../<package>-android.apk`.
+  both built every week by `nightly-downloads.yml` (after `mise run ci`
+  passes) and published to the R2 bucket `jimhillr-artifacts`, served
+  read-only at `artifacts.jimhillr.com` (standards decision 0047), with a
+  `<RELEASE_TAG>/manifest.json` naming the commit. The links never change
+  and need no forge:
+  `https://artifacts.jimhillr.com/<RELEASE_TAG>/<package>-macos.zip`
+  and `.../<package>-android.apk`. The same files are mirrored, best
+  effort, to the GitHub prerelease `<RELEASE_TAG>`.
 - **Finding them.** `mise run //:downloads` (`standards/scripts/downloads.sh
   list`) prints every game with downloads as JSON: project, release tag and
   web URL. Tools such as pane's Deliverables page read that list, or the

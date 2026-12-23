@@ -26,6 +26,10 @@ pub mod pages_domain;
 
 pub use pages_domain::*;
 
+pub mod r2_custom_domain;
+
+pub use r2_custom_domain::*;
+
 pub mod ruleset;
 
 pub use ruleset::*;

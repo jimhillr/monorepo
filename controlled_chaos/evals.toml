@@ -373,30 +373,30 @@ id = "nightly-macos-download"
 requirement = "CHAOS-008"
 stages = ["cd"]
 kind = "http"
-url = "https://github.com/jimhillr/monorepo/releases/download/controlled_chaos-nightly/controlled_chaos-macos.zip"
+url = "https://artifacts.jimhillr.com/controlled_chaos-nightly/controlled_chaos-macos.zip"
 method = "HEAD"
-status = 302
-description = "The nightly release has the macOS zip (GitHub redirects to the file; a missing asset is a 404)."
+status = 200
+description = "The macOS zip is in the downloads bucket (R2, standards decision 0047; a missing file is a 404)."
 
 [[eval]]
 id = "nightly-android-download"
 requirement = "CHAOS-008"
 stages = ["cd"]
 kind = "http"
-url = "https://github.com/jimhillr/monorepo/releases/download/controlled_chaos-nightly/controlled_chaos-android.apk"
+url = "https://artifacts.jimhillr.com/controlled_chaos-nightly/controlled_chaos-android.apk"
 method = "HEAD"
-status = 302
-description = "The nightly release has the Android APK (GitHub redirects to the file; a missing asset is a 404)."
+status = 200
+description = "The Android APK is in the downloads bucket (R2, standards decision 0047; a missing file is a 404)."
 
 [[eval]]
 id = "nightly-downloads-are-fresh"
 requirement = "CHAOS-008"
 stages = ["cd"]
 kind = "http"
-url = "https://api.github.com/repos/jimhillr/monorepo/releases/tags/controlled_chaos-nightly"
+url = "https://artifacts.jimhillr.com/controlled_chaos-nightly/manifest.json"
 fresh_key = "updated_at"
 max_age_hours = 192
-description = "The release and each of its assets were updated in the last 8 days, matching the weekly Sunday build schedule (forge decision 0009)."
+description = "The manifest, written after every file, was updated in the last 8 days, matching the weekly Sunday build schedule (forge decision 0009)."
 
 # CHAOS-009: The web build is safe to open
 

@@ -98,6 +98,12 @@ fn cloudflare_needs(kind: &str, resource: &Value) -> Option<Need> {
             &[Account("Workers Scripts Read")],
             &[Account("Workers Scripts Write")],
         ),
+        // A bucket's custom domain (zones.rs, `Target::Bucket`): the R2
+        // groups are account-wide, as Cloudflare offers no narrower scope.
+        "cloudflare_r2_custom_domain" => need(
+            &[Account("Workers R2 Storage Read")],
+            &[Account("Workers R2 Storage Write")],
+        ),
         "cloudflare_workers_route" => need(
             &[Zone("Workers Routes Read")],
             &[Zone("Workers Routes Write")],

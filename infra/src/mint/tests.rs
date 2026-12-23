@@ -526,7 +526,15 @@ fn a_first_run_gives_each_cloudflare_token_its_declared_groups() -> anyhow::Resu
     assert_eq!(
         policy_ids(&read),
         vec![
-            vec!["r1", "acct-access-read", "pr1", "wr1", "esr1", "erar1"],
+            vec![
+                "r1",
+                "acct-access-read",
+                "pr1",
+                "wr1",
+                "esr1",
+                "erar1",
+                "r2r1"
+            ],
             vec!["z1", "dr1", "zsr1", "rr1", "wrr1", "wafr1", "errr1"]
         ]
     );
@@ -534,7 +542,15 @@ fn a_first_run_gives_each_cloudflare_token_its_declared_groups() -> anyhow::Resu
     assert_eq!(
         policy_ids(&ids(&calls, "jimhillr-infra-apply")),
         vec![
-            vec!["e1", "acct-access-write", "p1", "w1", "esw1", "eraw1"],
+            vec![
+                "e1",
+                "acct-access-write",
+                "p1",
+                "w1",
+                "esw1",
+                "eraw1",
+                "r2w1"
+            ],
             vec!["z1", "dw1", "zsw1", "rw1", "wrw1", "wafw1", "errw1"]
         ]
     );
@@ -716,7 +732,15 @@ fn a_declared_scope_change_updates_the_live_token_in_place() -> anyhow::Result<(
         .unwrap_or_default();
     assert_eq!(
         policy_ids(put)[0],
-        vec!["r1", "acct-access-read", "pr1", "wr1", "esr1", "erar1"]
+        vec![
+            "r1",
+            "acct-access-read",
+            "pr1",
+            "wr1",
+            "esr1",
+            "erar1",
+            "r2r1"
+        ]
     );
     assert!(!calls.contains("/value"), "the token isn't rolled");
     assert!(calls.contains("PATCH https://a0.example/api/v2/client-grants/g-read"));

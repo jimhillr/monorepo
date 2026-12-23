@@ -165,3 +165,32 @@ fn test_bevy_release_rejects_unknown_platforms() {
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("usage"));
 }
+
+/// Downloads live in R2 (standards decision 0047), so a publish without the
+/// bucket or its token fails instead of quietly writing only a GitHub
+/// Release, which goes dark once the repository is private.
+#[test]
+fn test_publish_needs_the_r2_bucket() {
+    let (content, _) = load();
+    assert!(content.contains("R2_BUCKET: jimhillr-artifacts"));
+    let dir = std::env::temp_dir().join(format!("downloads-test-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("mkdir: {e}"));
+    fs::write(dir.join("game-android.apk"), b"apk").unwrap_or_else(|e| panic!("write: {e}"));
+    let out = Command::new("bash")
+        .arg(script("downloads.sh"))
+        .args(["publish", "game-nightly"])
+        .arg(&dir)
+        .env("GITHUB_SHA", "0123456789abcdef")
+        .env_remove("R2_BUCKET")
+        .env_remove("CLOUDFLARE_API_TOKEN")
+        .current_dir(get_repo_root())
+        .output()
+        .unwrap_or_else(|e| panic!("run downloads.sh: {e}"));
+    let _ = fs::remove_dir_all(&dir);
+    assert!(!out.status.success(), "publish without R2 should fail");
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("R2_BUCKET"),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}

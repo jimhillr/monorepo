@@ -7,8 +7,14 @@ epic: "forge / Phase 1"
 order: 10
 ---
 
-# Phase 1: game downloads to R2, with GitHub Releases as a mirror
+# Phase 1: game downloads off GitHub, the macOS build left
 
-- Needs: R2 turned on (the human task r2-enable-and-billing-alert)
+The downloads themselves moved on 2026-12-23: `nightly-downloads.yml` and `standards/scripts/downloads.sh` publish every game build to the R2 bucket `jimhillr-artifacts`, served read-only at `https://artifacts.jimhillr.com/<tag>/` (`Target::Bucket` in `infra/src/stacks/zones.rs`, [standards decision 0047](../../../standards/docs/decisions/0047-cloudflare-r2-artifacts.md) amendment). The GitHub Release is a best-effort mirror, and the CHAOS-008 evals, the docs and pane's Deliverables read R2, so the [private-ready baseline](../../../standards/private-ready-baseline.toml) is empty.
 
-Jim said yes on 2026-11-28. `nightly-downloads.yml` and `standards/scripts/downloads.sh` publish game binaries to an R2 bucket served under jimhillr.com. Upload to GitHub Releases becomes an optional mirror step, so the downloads still work when any git host is down. Pane's download links read the R2 URLs.
+What is left needs Jim's call: **where the macOS app is built once the repository is private.** The workflow still builds it on a GitHub `macos-15` runner. Cloudflare Containers run Linux only, and a private repository bills macOS minutes at 10x against its 2,000 free minutes, so one weekly build fits but each new game adds another. Options:
+
+1. Keep the weekly `macos-15` job after the flip and watch its minutes ($0 while it fits the free minutes).
+2. Build it on a Mac of Jim's or a rented Mac when a release is wanted, and stop the weekly macOS build. (Cross-compiling on Linux is out: the macOS SDK licence allows it only on Apple hardware.)
+3. Drop the macOS download and point Mac players at the browser build.
+
+Done when Jim has picked one, it is in place, and the Android build runs on a Container step with the rest of the jobs ([off GitHub Actions plan](../../../operate/docs/plans/2026-12-off-github-actions.md)), so `nightly-downloads.yml` can retire.

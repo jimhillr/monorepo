@@ -183,7 +183,7 @@ fn collects_human_issues_docs_and_retros() -> TestResult {
     );
     assert_eq!(
         s.deliverables[1].downloads[0].url,
-        "https://github.com/jimhillr/monorepo/releases/download/tool-nightly/the_tool-macos.zip",
+        "https://artifacts.jimhillr.com/tool-nightly/the_tool-macos.zip",
         "release assets are named for the Cargo package"
     );
     assert!(

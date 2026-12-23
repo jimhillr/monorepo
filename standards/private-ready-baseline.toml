@@ -1,10 +1,4 @@
 # Remaining public-GitHub dependencies in deployed code (forge Phase 6).
 # This baseline only shrinks; clear every entry before flipping GitHub private.
-
-[[entry]]
-file = "controlled_chaos/evals.toml"
-rule = "PRV-001"
-
-[[entry]]
-file = "controlled_chaos/evals.toml"
-rule = "PRV-002"
+# Empty since 2026-12-23: the Controlled Chaos download evals read R2
+# (artifacts.jimhillr.com) instead of GitHub Releases.

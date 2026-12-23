@@ -13,7 +13,7 @@
 
 use crate::synth::Synth;
 use crate::tfschema::cloudflare::{
-    BuildDnsRecord, BuildPagesDomain, BuildRuleset, BuildRuleset_Rules,
+    BuildDnsRecord, BuildPagesDomain, BuildR2CustomDomain, BuildRuleset, BuildRuleset_Rules,
     BuildRuleset_Rules_ActionParameters, BuildRuleset_Rules_ActionParameters_FromValue,
     BuildRuleset_Rules_ActionParameters_FromValue_TargetUrl, BuildWebAnalyticsSite,
     BuildWorkersCustomDomain, BuildWorkersRoute, BuildZoneSetting,
@@ -47,6 +47,12 @@ pub enum Target {
     /// the record itself, such as Auth0's managed certificates for the
     /// sign-in domain.
     DnsOnly(&'static str),
+    /// Serve this R2 bucket (its name without `jimhillr-`) read-only as an
+    /// R2 custom domain: anyone may `GET` any object in it, so only public
+    /// files go in such a bucket (standards decision 0047). Cloudflare makes
+    /// the proxied record and certificate, so it has no `CNAME` here, and the
+    /// bucket's `r2.dev` address stays off.
+    Bucket(&'static str),
 }
 
 /// An Access application that covers a host, so a Worker host waits for
@@ -238,6 +244,15 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Pages("controlled_chaos"),
                 existing_record: None,
             },
+            // Game downloads (standards decision 0047, forge phase 1): the
+            // jimhillr-artifacts bucket, read-only, so players and the
+            // CHAOS-008 evals never need GitHub Releases once the repository
+            // is private. `standards/scripts/downloads.sh` writes it.
+            Host {
+                label: "artifacts",
+                target: Target::Bucket("artifacts"),
+                existing_record: None,
+            },
             // Where people sign in to every jimhillr app (Auth0 custom domain,
             // auth0 decision 0005). DNS-only: Auth0 issues the certificate and
             // must see its own origin, which the auth0 stack prints as
@@ -327,8 +342,8 @@ impl Zone {
 
     /// Where a host's `CNAME` points: a Pages project's own `pages.dev`
     /// name, or for a redirect the host it redirects to (the record only
-    /// has to be proxied for the rule to run). A Worker host has none: its
-    /// custom domain makes its own record.
+    /// has to be proxied for the rule to run). A Worker or bucket host has
+    /// none: its custom domain makes its own record.
     pub fn cname_target(&self, host: &Host) -> Option<String> {
         match host.target {
             Target::Pages(project) | Target::Routed(project) => {
@@ -336,7 +351,7 @@ impl Zone {
             }
             Target::Redirect(to) => Some(self.fqdn(to)),
             Target::DnsOnly(to) => Some(to.to_string()),
-            Target::Worker(_) => None,
+            Target::Worker(_) | Target::Bucket(_) => None,
         }
     }
 }
@@ -379,6 +394,8 @@ fn add_zone(
         let Some(content) = zone.cname_target(host) else {
             if let Target::Worker(name) = host.target {
                 add_worker_domain(stack, account_id, zone, host, name, tf_id, guards);
+            } else if let Target::Bucket(name) = host.target {
+                add_bucket_domain(stack, account_id, zone, host, name, tf_id);
             }
             continue;
         };
@@ -499,6 +516,36 @@ fn add_worker_domain(
     }
 }
 
+/// An R2 custom domain serving the bucket `jimhillr-<name>` read-only:
+/// Cloudflare makes its proxied record and certificate, and the zone's TLS
+/// settings apply. Objects are cached at the edge as long as their own
+/// `Cache-Control` says (`standards/scripts/downloads.sh` sets it).
+fn add_bucket_domain(
+    stack: &mut terrars::Stack,
+    account_id: &Variable<String>,
+    zone: &Zone,
+    host: &Host,
+    name: &str,
+    tf_id: String,
+) {
+    BuildR2CustomDomain {
+        tf_id,
+        account_id: account_id.into(),
+        bucket_name: bucket_name(name).into(),
+        domain: zone.fqdn(host.label).into(),
+        enabled: true.into(),
+        zone_id: zone.id.into(),
+    }
+    .build(stack)
+    .set_min_tls("1.2")
+    .set_prevent_destroy(true);
+}
+
+/// The R2 bucket a [`Target::Bucket`] names: `jimhillr-<name>`.
+pub fn bucket_name(name: &str) -> String {
+    format!("jimhillr-{name}")
+}
+
 /// A Workers route sending every request for the host to the Worker
 /// `jimhillr-<name>`. It waits for every Access application covering the
 /// host, so the Worker never answers before Access guards its paths.
@@ -564,7 +611,11 @@ fn add_redirects(stack: &mut terrars::Stack, zone: &Zone) {
         .iter()
         .filter_map(|host| match host.target {
             Target::Redirect(to) => Some((host, to)),
-            Target::Pages(_) | Target::Worker(_) | Target::Routed(_) | Target::DnsOnly(_) => None,
+            Target::Pages(_)
+            | Target::Worker(_)
+            | Target::Routed(_)
+            | Target::DnsOnly(_)
+            | Target::Bucket(_) => None,
         })
         .map(|(host, to)| {
             let from = zone.fqdn(host.label);
@@ -812,6 +863,35 @@ mod tests {
         assert_eq!(host.target, Target::DnsOnly(SIGN_IN_ORIGIN));
         assert_eq!(zone.cname_target(host).as_deref(), Some(SIGN_IN_ORIGIN));
         assert!(SIGN_IN_ORIGIN.ends_with(".edge.tenants.us.auth0.com"));
+        Ok(())
+    }
+
+    /// Game downloads (standards decision 0047): `artifacts.jimhillr.com`
+    /// serves the bucket the nightly downloads publish to, read-only, with
+    /// no `CNAME` of ours and TLS 1.2 or newer.
+    #[test]
+    fn artifacts_host_serves_the_downloads_bucket() -> anyhow::Result<()> {
+        let cloudflare = super::super::cloudflare::synth(
+            &super::super::web_apps(),
+            &super::super::access_apps(),
+        )?;
+        let domain =
+            &cloudflare.json["resource"]["cloudflare_r2_custom_domain"]["jimhillr_com_artifacts"];
+        assert_eq!(domain["domain"], "artifacts.jimhillr.com");
+        assert_eq!(domain["bucket_name"], "jimhillr-artifacts");
+        assert_eq!(domain["enabled"], true);
+        assert_eq!(domain["min_tls"], "1.2");
+        assert_eq!(domain["zone_id"], zones()[0].id);
+        assert!(
+            cloudflare.json["resource"]["cloudflare_dns_record"]
+                .get("jimhillr_com_artifacts")
+                .is_none()
+        );
+        let workflow = include_str!("../../../.github/workflows/nightly-downloads.yml");
+        assert!(
+            workflow.contains(&format!("R2_BUCKET: {}", bucket_name("artifacts"))),
+            "nightly-downloads.yml publishes to another bucket"
+        );
         Ok(())
     }
 

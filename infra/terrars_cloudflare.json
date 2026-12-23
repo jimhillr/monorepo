@@ -9,6 +9,7 @@
     "email_sending_subdomain",
     "notification_policy",
     "pages_domain",
+    "r2_custom_domain",
     "ruleset",
     "web_analytics_site",
     "workers_custom_domain",
@@ -129,6 +130,14 @@
       "matchers.value"
     ],
     "email_routing_settings": [
+      "zone_id"
+    ],
+    "r2_custom_domain": [
+      "account_id",
+      "bucket_name",
+      "domain",
+      "enabled",
+      "min_tls",
       "zone_id"
     ]
   }
