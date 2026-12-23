@@ -171,3 +171,55 @@ fn j_needs_its_dot_tapped_once() {
     // The old recording's doubled dot still passes: the extra tap is dropped.
     assert!(verdict("j", &cases::strokes("j")).passed());
 }
+
+/// `letter` (i or j) with its dot a dash `dash` long, `dx` units right of
+/// where the recording has it.
+fn with_dot(letter: &str, dx: f64, dash: f64) -> Drawn {
+    let mut drawn = cases::strokes(letter);
+    drawn.truncate(2);
+    let (x, y) = drawn[1][0];
+    drawn[1] = (0..=10)
+        .map(|k| (x + dx + dash * (f64::from(k) / 10.0 - 0.5), y))
+        .collect();
+    drawn
+}
+
+#[test]
+fn a_dot_s_own_size_doesn_t_count_as_the_letter_s() {
+    for set in LetterSet::ALL {
+        for letter in ["i", "j"] {
+            for dash in [0.0, 2.0, 6.0, 10.0] {
+                let drawn = cases::recording(&with_dot(letter, 0.0, dash));
+                let v = Curves(set.into()).verdict(letter, &drawn);
+                assert!(!v.reasons.contains(&Reason::Size), "{set:?} {dash}: {v:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_dot_may_sit_as_far_off_as_any_point_of_a_stroke() {
+    for dx in [0.0, 8.0, -8.0, 14.0] {
+        let v = verdict("i", &with_dot("i", dx, 0.0));
+        assert!(v.passed(), "{dx}: {v:?}");
+    }
+    let far = verdict("i", &with_dot("i", 24.0, 0.0));
+    assert_eq!(far.reasons, [Reason::Shape { stroke: Some(2) }]);
+}
+
+#[test]
+fn a_long_dash_is_not_a_dot() {
+    assert!(verdict("i", &with_dot("i", 0.0, 6.0)).passed());
+    assert!(!verdict("i", &with_dot("i", 0.0, 44.0)).passed());
+}
+
+#[test]
+fn a_dot_drawn_first_is_the_wrong_order() {
+    for dash in [0.0, 4.0] {
+        let drawn = cases::reordered(&with_dot("i", 0.0, dash));
+        assert_eq!(
+            reasons("i", &drawn),
+            [Reason::Order { stroke: 1 }, Reason::Order { stroke: 2 }]
+        );
+    }
+}

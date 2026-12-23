@@ -56,8 +56,7 @@ informs when they go on for everyone. Those flags need
      the [Bevy practice screen](bevy-practice-screen-experiment.md) on
      their own devices (HUM-Y5EJ),
      [letter shapes](letter-shapes-expert-review.md),
-     [ideal](ideal-letters-scorecard-misses.md) and
-     [rigid](rigid-letters-scorecard-misses.md) scorecard misses,
+     [r and v in the ideal letters](ideal-letters-r-and-v-pass-as-each-other.md),
      [curves as default](tracing-default-becomes-curves.md),
      [feedback hints](tracing-feedback-says-what-to-fix.md), and the
      design-system look ([default](blue-eel-design-system-default.md),

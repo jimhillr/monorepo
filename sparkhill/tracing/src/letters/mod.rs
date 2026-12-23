@@ -33,6 +33,8 @@ mod tests;
 mod versions;
 
 pub use layout::demonstration_json;
+#[cfg(test)]
+pub use layout::laid_out;
 pub use set::{ALIGNED, LETTER_SET, LetterSet, Lettering, Letters};
 
 use crate::tracing_check::{Boundary, Path, Point};
