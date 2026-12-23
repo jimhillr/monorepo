@@ -93,6 +93,9 @@ pub fn enabled(env: &Env) -> bool {
         .unwrap_or(false)
 }
 
+/// How the error for a GitHub limit answer starts.
+pub const RATE_LIMITED: &str = "rate limited on ";
+
 impl Hub {
     /// Signs in: the App JWT, the installation and a read-only token for
     /// this repo (2 subrequests).
@@ -175,7 +178,7 @@ impl Hub {
         let remaining = resp.headers().get("x-ratelimit-remaining")?;
         let text = resp.text().await.unwrap_or_default();
         if status == 429 || (status == 403 && remaining.as_deref() == Some("0")) {
-            return Err(err(format!("rate limited on {url}: stopping this run")));
+            return Err(err(format!("{RATE_LIMITED}{url}: stopping this run")));
         }
         Ok((
             status,

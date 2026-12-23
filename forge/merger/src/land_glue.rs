@@ -38,7 +38,7 @@ use crate::github_glue::Hub;
 use crate::land::{
     AGENT, API_PAGE, Base, HEAD_WAIT_READS, MAIN, Node, Outcome, SUBREQUESTS, WALK_DEPTH, another,
     api_pages, base, basic_auth, before_push, branch_update, header, landing_commit, merge_base,
-    nodes, objects, outcome, summary, tree_of, update,
+    nodes, objects, outcome, summary, tree_of, unfinished, update,
 };
 use crate::stack::{stack_base, stacked_on};
 use crate::trees::{Entry, Merged, merge, parse_tree};
@@ -814,7 +814,12 @@ async fn remotes(env: &Env) -> Result<Vec<Remote>> {
             if !crate::github_glue::enabled(env) {
                 continue;
             }
-            let hub = push_token(env).await?;
+            let hub = push_token(env).await.inspect_err(|e| {
+                // GitHub's limit answer to the sign-in holds leases too.
+                if e.to_string().contains(crate::github_glue::RATE_LIMITED) {
+                    set_rate_limited(Some((forge.to_string(), None)));
+                }
+            })?;
             Door::Api(Api {
                 api: var("GITHUB_API", "https://api.github.com"),
                 repo: var("GITHUB_REPO", "jimhillr/monorepo"),
@@ -878,8 +883,10 @@ impl Coord<'_> {
 }
 
 /// One landing run: take a lease if there is one for the coordinator, land
-/// or catch up, and report. A run that can't reach any forge reports
-/// nothing, so the lease runs out and a later run tries again.
+/// or catch up, and report. A landing that fails before it writes to a main
+/// reports that, so its turn ends and the next change can land; only one
+/// whose pushes no forge confirmed reports nothing and keeps its turn until
+/// the lease runs out.
 pub async fn run(coord: &Coord<'_>) -> Result<()> {
     CALLS.store(0, std::sync::atomic::Ordering::Relaxed);
     set_rate_limited(None);
@@ -898,8 +905,13 @@ pub async fn run(coord: &Coord<'_>) -> Result<()> {
             break;
         }
     }
-    // A forge rate limited us: no lease until it says, instead of the
-    // next cron trying again in 2 minutes and re-arming the limit.
+    Ok(())
+}
+
+/// A forge rate limited us: no lease until it says, instead of the next
+/// cron trying again in 2 minutes and re-arming the limit. Said before the
+/// lease is reported, so no other run takes one in between.
+async fn hold_if_limited(coord: &Coord<'_>) -> Result<()> {
     if let Some((forge, retry_after)) = rate_limited() {
         let wait = crate::coord::git_wait_ms(retry_after.as_deref());
         let until = worker::Date::now().as_millis() as i64 + wait;
@@ -925,24 +937,44 @@ async fn run_one(coord: &Coord<'_>, remotes: &mut Option<Vec<Remote>>) -> Result
     if remotes.is_none() {
         // The GitHub token: about 2 subrequests, once a run.
         CALLS.fetch_add(2, std::sync::atomic::Ordering::Relaxed);
-        *remotes = Some(self::remotes(coord.env()).await?);
+        match self::remotes(coord.env()).await {
+            Ok(rs) => *remotes = Some(rs),
+            Err(e) => {
+                // No sign-in, no landing for any change: end the run too.
+                report(coord, &unfinished(&lease, &e.to_string())).await?;
+                return Ok(Some(false));
+            }
+        }
     }
     let rs = remotes.as_deref().unwrap_or_default();
-    let report = match lease.kind {
-        LeaseKind::Land => land(coord.env(), &lease, rs, show_merged(coord.env())).await?,
-        LeaseKind::CatchUp => catch_up(&lease, rs).await?,
+    let done = match lease.kind {
+        LeaseKind::Land => land(coord.env(), &lease, rs, show_merged(coord.env())).await,
+        LeaseKind::CatchUp => catch_up(&lease, rs).await,
     };
-    let Some(report) = report else {
-        console_log!(
-            "land: lease {} not finished; it runs out and is tried again",
-            lease.lease_id
-        );
-        return Ok(Some(false));
+    let done = match done {
+        Ok(Some(r)) => r,
+        Ok(None) => {
+            console_log!(
+                "land: lease {}: no forge confirmed the push; it is held until it runs out",
+                lease.lease_id
+            );
+            hold_if_limited(coord).await?;
+            return Ok(Some(false));
+        }
+        // Only what comes before the first push returns an error.
+        Err(e) => unfinished(&lease, &e.to_string()),
     };
-    console_log!("land: lease {} report {report:?}", lease.lease_id);
-    let body = serde_json::to_value(&report).map_err(err)?;
-    coord.call("/report", &body).await?;
+    report(coord, &done).await?;
     Ok(Some(true))
+}
+
+/// Reports on a lease, which ends its turn.
+async fn report(coord: &Coord<'_>, r: &Report) -> Result<()> {
+    hold_if_limited(coord).await?;
+    console_log!("land: lease {} report {r:?}", r.lease_id);
+    let body = serde_json::to_value(r).map_err(err)?;
+    coord.call("/report", &body).await?;
+    Ok(())
 }
 
 fn failed(lease: &Lease, why: String) -> Report {
@@ -955,6 +987,9 @@ fn failed(lease: &Lease, why: String) -> Report {
     }
 }
 
+/// Lands `lease`. An error always comes before the first push, so no main
+/// moved; what a push answers never becomes one. `None` when it was pushed
+/// and no forge confirmed it ([`summary`]).
 async fn land(
     env: &Env,
     lease: &Lease,
@@ -991,7 +1026,7 @@ async fn land(
         }
     }
     let Some((source, commits, b)) = found else {
-        return Ok(None);
+        return Err(err(format!("no forge sent {}'s history", lease.head_sha)));
     };
     // Stacked on open changes (forge decision 0011): wait for them, unless
     // Jim's merge-next asks to land them together here.
@@ -1019,7 +1054,7 @@ async fn land(
             Ok(t) => t,
             Err(why) => return Ok(Some(failed(lease, why))),
         },
-        Base::NoHead => return Ok(None),
+        Base::NoHead => return Err(err(format!("no forge has {}", lease.head_sha))),
     };
     let commit = landing_commit(lease, &tree).map_err(err)?;
     let new = hex(&commit.id());
@@ -1041,13 +1076,10 @@ async fn land(
             }
             Err(e) => {
                 let why = format!(
-                    "{}{}can't be sent what it lacks from {} ({e}); no forge's main moved",
-                    r.forge,
-                    crate::coord::REFUSED_MAIN,
-                    source.forge
+                    "{} can't be sent what it lacks from {} ({e}); no forge's main moved",
+                    r.forge, source.forge
                 );
-                console_log!("land: {why}");
-                return Ok(Some(failed(lease, why)));
+                return Ok(Some(unfinished(lease, &why)));
             }
         }
     }
@@ -1067,12 +1099,10 @@ async fn land(
         }
         Err(e) => {
             let why = format!(
-                "{}{}its new files can't be read to check for Git LFS pointers ({e}); no forge's main moved",
-                source.forge,
-                crate::coord::REFUSED_MAIN
+                "its new files can't be read from {} to check for Git LFS pointers ({e}); no forge's main moved",
+                source.forge
             );
-            console_log!("land: {why}");
-            return Ok(Some(failed(lease, why)));
+            return Ok(Some(unfinished(lease, &why)));
         }
     }
     let mut landed = vec![];

@@ -389,9 +389,8 @@ through the REST API as the gate App
 3. Reads first: for a forge that doesn't hold the head (GitLab, for a
    branch pushed before the relay copied every push there, or one it missed), reads everything it lacks
    through GitHub's API before any main moves. If those reads can't finish
-   (the run's subrequests, a limit answer), the lease fails as that forge
-   refusing main, with the reason, and no forge's main moves; it is retried
-   after 5 minutes and pages after 30 (2026-12-21: #1831 landed on GitHub
+   (the run's subrequests, a limit answer), the landing couldn't finish (step
+   4) and no forge's main moves (2026-12-21: #1831 landed on GitHub
    alone, [incident](../../operate/docs/incidents/2026-12-21-gate-split-1831.md)).
    Then it moves main on each forge in the lease, GitHub first, from the old
    main, so a forge whose main moved refuses it. On GitLab it pushes a pack
@@ -412,8 +411,17 @@ through the REST API as the gate App
    the trees along the landing's changed paths and their new files, read
    through the API and rebuilt as git objects for the GitLab push.
 4. Reports: the forges it landed on, `diverged` (a stop) if a forge's main
-   moved, or nothing if it reached no forge, so the lease runs out and a
-   later run tries again.
+   moved, or `not finished: <why>` when anything fails before the first push
+   to a main (a read, the sign-in, the run's subrequests). That ends the
+   turn, so the next change can land. The change keeps its wait, shows the
+   reason as `blocked`, counts toward the 30-minute page, and is tried again
+   after 5 minutes, then 10, 20, 40 and at most 60 (`unfinished_wait_ms`), so
+   one that keeps failing can't take every turn. Before 2026-12-23 such a
+   landing reported nothing: #1996 held the gate for 15 minutes and stayed
+   first in line. Only a landing it pushed that no forge confirmed still
+   reports nothing: a main may have moved, so nothing else lands until the
+   lease runs out. A landing lease that runs out, this way or because the
+   Worker stopped, counts as one that couldn't finish.
 
 A catch-up lease reads canonical main from a forge that has it (have the
 behind forge's main) and moves the one behind. From GitHub that means the

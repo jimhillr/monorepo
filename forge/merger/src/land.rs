@@ -433,10 +433,23 @@ pub fn basic_auth(user: &str, password: &str) -> String {
     out
 }
 
+/// The report for a landing that stopped before it wrote to any main: the
+/// turn ends now, the next change lands, and this one is tried again after a
+/// wait ([`crate::coord::unfinished_wait_ms`]).
+#[must_use]
+pub fn unfinished(lease: &Lease, why: &str) -> LeaseReport {
+    LeaseReport {
+        lease_id: lease.lease_id,
+        error: Some(format!("{}{why}", crate::coord::UNFINISHED)),
+        ..Default::default()
+    }
+}
+
 /// The report for a landing or catch-up of `new`: the forges it landed on,
-/// and a stop if any diverged. `None` when nothing landed, so the lease runs
-/// out and a later run tries again (a forge that was down is caught up
-/// then).
+/// and a stop if any diverged. `None` when it was sent and no forge said it
+/// landed: a push whose answer was lost may still have moved a main, so
+/// nothing else lands until the lease runs out, and the forges' mains are
+/// read again meanwhile.
 #[must_use]
 pub fn summary(
     lease: &Lease,

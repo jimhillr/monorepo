@@ -55,6 +55,29 @@ pub const REFUSED_MAIN: &str = " refused main: ";
 /// How long after a refused landing the gate retries one refused change.
 pub const REFUSED_RETRY_MS: i64 = 5 * 60 * 1000;
 
+/// How a landing that couldn't finish starts its reason ([`crate::land::unfinished`]):
+/// its reads failed or ran out of calls, or its turn ran out with no
+/// report. No main moved. Such a change keeps its wait, counts toward the
+/// 30-minute page, and is retried after [`unfinished_wait_ms`].
+pub const UNFINISHED: &str = "not finished: ";
+
+/// Whether a block is a landing that couldn't finish, to be retried.
+#[must_use]
+pub fn unfinished(blocked: &str) -> bool {
+    blocked.starts_with(UNFINISHED)
+}
+
+/// How long a change waits after its `tries`th landing in a row that
+/// couldn't finish: 5 minutes, doubling to an hour. Meanwhile the changes
+/// behind it land, so one that keeps failing can't take every turn
+/// (2026-12-23: #1996 held the gate for 15 minutes and stayed first), nor
+/// spend GitHub's hourly budget on a run's worth of calls each time.
+#[must_use]
+pub fn unfinished_wait_ms(tries: u32) -> i64 {
+    let doubled = REFUSED_RETRY_MS << tries.saturating_sub(1).min(4);
+    doubled.min(60 * 60 * 1000)
+}
+
 /// How long landing waits after a forge rate limits its git, when the
 /// forge doesn't say (`Retry-After`): 15 minutes. Between a minute and
 /// an hour either way.
@@ -72,7 +95,7 @@ pub fn git_wait_ms(retry_after: Option<&str>) -> i64 {
 /// Whether a block is a forge refusing main rather than the change itself.
 #[must_use]
 pub fn forge_refused(blocked: &str) -> bool {
-    blocked.contains(REFUSED_MAIN)
+    !unfinished(blocked) && blocked.contains(REFUSED_MAIN)
 }
 /// How a stop from a gate job's split report starts.
 const SPLIT_STOP: &str = "gate job for lease ";
@@ -219,6 +242,12 @@ pub struct Change {
     /// land it. It waits, keeping its place, until none of them is open.
     #[serde(default)]
     pub waits_for: Vec<String>,
+    /// Landings in a row that couldn't finish ([`UNFINISHED`]).
+    #[serde(default)]
+    pub unfinished: u32,
+    /// When (ms) a change blocked as [`UNFINISHED`] is tried again.
+    #[serde(default)]
+    pub retry_after: Option<i64>,
     /// Git LFS objects its files name that the LFS store lacks, or couldn't
     /// be asked about (forge decision 0021 point 7). It waits until the
     /// store has them all; its head doesn't have to change.
@@ -238,12 +267,15 @@ impl Change {
     }
 
     /// Ready, or ready but held only because a forge refused to take it on
-    /// main ([`forge_refused`]) or the LFS store couldn't be asked: it is
-    /// still waiting to land. One whose LFS objects are missing waits for
-    /// its author instead.
+    /// main ([`forge_refused`]), its last landing couldn't finish
+    /// ([`unfinished`]) or the LFS store couldn't be asked: it is still
+    /// waiting to land. One whose LFS objects are missing waits for its
+    /// author instead.
     #[must_use]
     pub fn waiting(&self) -> bool {
-        self.blocked.as_deref().is_none_or(forge_refused)
+        self.blocked
+            .as_deref()
+            .is_none_or(|b| forge_refused(b) || unfinished(b))
             && self.lfs.as_ref().is_none_or(|h| h.unasked.is_some())
             && self.seen.values().any(|s| s.verdict.is_ok())
             && self.seen.values().any(|s| s.checks_ok)
@@ -925,15 +957,20 @@ impl State {
         }
     }
 
-    /// What to do next. Expires a stale lease first.
+    /// What to do next. Expires a stale lease first: a landing that never
+    /// reported counts as one that couldn't finish, so the changes behind it
+    /// get their turn.
     pub fn next(&mut self, now: i64) -> Next {
         if let Some(why) = &self.stopped {
             return Next::Stopped(why.clone());
         }
         // Running again: the next stop is told afresh.
         self.alerted.clear();
-        if self.lease.as_ref().is_some_and(|l| now > l.expires_at) {
-            self.lease = None;
+        if let Some(l) = self.lease.take_if(|l| now > l.expires_at)
+            && l.kind == LeaseKind::Land
+        {
+            let why = format!("{UNFINISHED}lease {} ran out with no report", l.lease_id);
+            self.block(&l, &why, now);
         }
         if let Some(l) = &self.lease {
             return Next::Wait(format!("lease {} is out to {}", l.lease_id, l.runner));
@@ -1155,6 +1192,10 @@ impl State {
             s.reference,
             (now - since) / 60_000
         );
+        if let Some(last) = &c.blocked {
+            why.push_str("; its last try: ");
+            why.push_str(last);
+        }
         if let Some(stop) = &self.stopped {
             why.push_str("; merges are stopped: ");
             why.push_str(stop);
@@ -1246,8 +1287,9 @@ impl State {
     /// (2026-12-01: the first live build refused every branch behind main as
     /// "more than 100 commits from main" instead of merging trees, and builds
     /// before line merge refused any file both sides changed; remove once no
-    /// state carries them), and, once the backoff is over, the oldest change
-    /// a forge refused to take on main.
+    /// state carries them), changes whose landing couldn't finish, each after
+    /// its own wait, and, once the backoff is over, the oldest change a forge
+    /// refused to take on main.
     fn unblock_retryable(&mut self, now: i64, notes: &mut Vec<String>) {
         for c in &mut self.queue {
             if c.blocked.as_deref().is_some_and(retry_after_upgrade) {
@@ -1255,6 +1297,16 @@ impl State {
                 notes.push(format!(
                     "{} unblocked: retrying with the newer merge",
                     c.head_sha
+                ));
+            }
+            if c.blocked.as_deref().is_some_and(unfinished)
+                && c.retry_after.is_none_or(|t| now >= t)
+            {
+                c.blocked = None;
+                notes.push(format!(
+                    "{} unblocked: retrying a landing that didn't finish (try {})",
+                    c.head_sha,
+                    c.unfinished + 1
                 ));
             }
         }
@@ -1278,13 +1330,18 @@ impl State {
     /// main is about the forge, not the change: it keeps its wait, so the
     /// 30-minute page counts it, and is retried after a backoff (2026-12-08:
     /// a new ruleset refused every landing for hours and nobody was paged).
-    fn block(&mut self, lease: &Lease, why: &str) {
+    /// One that couldn't finish keeps its wait too, and is retried after
+    /// [`unfinished_wait_ms`] from `at`.
+    fn block(&mut self, lease: &Lease, why: &str, at: i64) {
         let Some(c) = self.queue.iter_mut().find(|c| c.head_sha == lease.head_sha) else {
             return;
         };
         c.blocked = Some(why.to_string());
-        if forge_refused(why) {
-            self.refused_retry_after = Some(lease.taken_at + REFUSED_RETRY_MS);
+        if unfinished(why) {
+            c.unfinished = c.unfinished.saturating_add(1);
+            c.retry_after = Some(at + unfinished_wait_ms(c.unfinished));
+        } else if forge_refused(why) {
+            self.refused_retry_after = Some(at + REFUSED_RETRY_MS);
         } else {
             c.ready_since = None;
         }
@@ -1367,7 +1424,7 @@ impl State {
         let Some(sha) = r.new_sha else {
             let why = r.error.unwrap_or_else(|| "failed".into());
             if lease.kind == LeaseKind::Land {
-                self.block(&lease, &why);
+                self.block(&lease, &why, lease.taken_at);
             }
             return Ok(vec![format!("lease {} failed: {why}", lease.lease_id)]);
         };
@@ -2205,8 +2262,20 @@ mod tests {
         assert_eq!(l.forges, ["gitlab"]);
         s.take(*l).expect("taken");
         assert!(matches!(s.next(T0 + LEASE_MS), Next::Wait(_)));
-        // Past its timeout the lease is gone, and the change is offered again.
-        assert!(matches!(s.next(T0 + 4 + LEASE_MS), Next::Dispatch(_)));
+        // Past its timeout the lease is gone, and the change is offered again
+        // after its wait.
+        let out = T0 + 4 + LEASE_MS;
+        assert!(matches!(s.next(out), Next::Wait(why) if why == "nothing is ready"));
+        assert_eq!(
+            s.queue[0].blocked.as_deref(),
+            Some("not finished: lease 1 ran out with no report")
+        );
+        let again = out + unfinished_wait_ms(1);
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", true, true)]),
+            again,
+        );
+        assert!(matches!(s.next(again), Next::Dispatch(_)));
         assert!(s.up("github", T0 + 3 + DOWN_WINDOW_MS + 1));
     }
 
@@ -2448,6 +2517,80 @@ mod tests {
         .expect("landed");
         assert!(s.queue.iter().all(|c| c.blocked.is_none()));
         assert!(s.refused_retry_after.is_none());
+    }
+
+    /// Leases the next change, `head`, whose landing can't finish.
+    fn cut_short(s: &mut State, now: i64, head: &str) {
+        let l = lease_out(s, now);
+        assert_eq!(l.head_sha, head);
+        s.report(crate::land::unfinished(&l, "out of calls"))
+            .expect("reported");
+    }
+
+    #[test]
+    fn a_landing_that_cant_finish_lets_the_next_change_land() {
+        let mut s = State::default();
+        two_ready(&mut s, T0);
+        // 2026-12-23: #1996 failed like this, reported nothing, and held the
+        // gate for 15 minutes.
+        cut_short(&mut s, T0, "h1");
+        let l = lease_out(&mut s, T0 + 1);
+        assert_eq!(l.head_sha, "h2");
+        s.report(Report {
+            lease_id: l.lease_id,
+            new_sha: Some("m1".into()),
+            forges: vec!["github".into(), "gitlab".into()],
+            ..Default::default()
+        })
+        .expect("landed");
+        // Another change landing doesn't cut its wait short.
+        let h1 = s.queue.iter().find(|c| c.head_sha == "h1").expect("h1");
+        assert!(h1.blocked.as_deref().is_some_and(unfinished));
+        assert!(matches!(s.next(T0 + 2), Next::Wait(_)));
+    }
+
+    #[test]
+    fn a_change_that_keeps_failing_waits_longer_each_time_and_pages() {
+        let mut s = State::default();
+        two_ready(&mut s, T0);
+        let mut at = T0;
+        for minutes in [5, 10, 20, 40, 60, 60] {
+            cut_short(&mut s, at, "h1");
+            let wait = minutes * 60 * 1000;
+            two_ready(&mut s, at + wait - 1);
+            // Every turn until then is the other change's.
+            assert!(matches!(s.next(at + wait - 1), Next::Dispatch(l) if l.head_sha == "h2"));
+            at += wait;
+            let notes = two_ready(&mut s, at);
+            assert!(notes.iter().any(|n| n.contains("didn't finish")));
+        }
+        cut_short(&mut s, at, "h1");
+        // Still waiting to land since it was first ready, so Jim is paged.
+        assert_eq!(s.queue[0].ready_since, Some(T0));
+        let (_, _, why) = s.to_page(at).expect("paged");
+        assert!(
+            why.contains("its last try: not finished: out of calls"),
+            "{why}"
+        );
+    }
+
+    #[test]
+    fn a_landing_that_never_reports_loses_its_turn_when_it_runs_out() {
+        let mut s = State::default();
+        two_ready(&mut s, T0);
+        assert_eq!(lease_out(&mut s, T0).head_sha, "h1");
+        let out = T0 + LEASE_MS + 1;
+        assert!(matches!(s.next(out - 1), Next::Wait(_)));
+        assert_eq!(lease_out(&mut s, out).head_sha, "h2");
+    }
+
+    #[test]
+    fn a_state_saved_before_unfinished_landings_still_loads() {
+        let c: Change = serde_json::from_str(
+            r#"{"head_sha": "h1", "seen": {}, "ready_since": 1, "blocked": null}"#,
+        )
+        .expect("loads");
+        assert_eq!((c.unfinished, c.retry_after), (0, None));
     }
 
     #[test]
