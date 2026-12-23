@@ -89,6 +89,16 @@ image = "https://github.com/jimhillr/monorepo/actions/workflows/tools-chores.yml
 link = "https://github.com/jimhillr/monorepo/actions/workflows/tools-chores.yml"
 
 [[domain.row]]
+area = "Tools CLIs"
+runs = "Push to `main` that changes the `risk` or `cost` CLI (their paths in `forge/ci/tools.lock`)"
+checks = "Builds the `risk` and `cost` CLIs once per version, attests them and publishes each as a release, so pull request CI downloads them, after checking the attestation, instead of building them"
+red = "a CLI release didn't build, so pull request CI builds that CLI itself (slower, still correct)"
+[[domain.row.badge]]
+alt = "Tools CLIs"
+image = "https://github.com/jimhillr/monorepo/actions/workflows/tools-clis.yml/badge.svg"
+link = "https://github.com/jimhillr/monorepo/actions/workflows/tools-clis.yml"
+
+[[domain.row]]
 area = "Bear Down game day"
 runs = "Hourly while NFL games finish (Sunday, and Thursday, Saturday and Monday nights, September to February)"
 checks = "A quick check, then CI and deploy of bear_down from `main` only when a game the live guide lists has gone final, so a final score reaches the rooting guide within about an hour ([bear_down decision 0015](bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md))"

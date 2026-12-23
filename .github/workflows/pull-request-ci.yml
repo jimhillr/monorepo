@@ -53,6 +53,7 @@ jobs:
       contents: read
       issues: write         # create the labels the first time
       pull-requests: write  # set labels on the PR
+      attestations: read    # check the prebuilt CLIs (forge decision 0006 amendment)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,10 +64,56 @@ jobs:
         with:
           install: false
 
-      # The admin CLIs' build that main saves (the audit cache in
-      # mise-projects.yml); the workspaces must match it to restore.
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # The chores, risk and cost CLIs as main built them, so a push
+      # compiles only a CLI it edits (forge/issues/ci-minutes-prebuilt-clis.md).
+      # Each is a release per version: chores-<tree of chores/> from
+      # tools-chores.yml, <tool>-<`chores tools key`> from tools-clis.yml.
+      # One runs only once its attestation names that workflow on main
+      # (forge decision 0006 amendment); a .sha256 proves nothing. A CLI
+      # with no release, or one that fails the check, is built below.
+      - name: Get prebuilt CLIs
+        id: tools
         if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHORES_SIGNER: https://github.com/jimhillr/monorepo/.github/workflows/tools-chores.yml@refs/heads/main
+          CLIS_SIGNER: https://github.com/jimhillr/monorepo/.github/workflows/tools-clis.yml@refs/heads/main
+        run: |
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools"
+          get() { # tool tag signer
+            local asset="$1-x86_64-linux"
+            if gh release download "$2" --repo "$GITHUB_REPOSITORY" --dir "$tools" \
+                --pattern "$asset" 2>/dev/null \
+              && gh attestation verify "$tools/$asset" \
+                --repo "$GITHUB_REPOSITORY" --cert-identity "$3" \
+                --source-ref refs/heads/main --deny-self-hosted-runners; then
+              mv "$tools/$asset" "$tools/$1"
+              chmod +x "$tools/$1"
+              echo "$1: release $2"
+            else
+              rm -f "$tools/$asset"
+              echo "$1: no attested release $2; building it"
+              return 1
+            fi
+          }
+          missing=""
+          if get chores "chores-$(git rev-parse HEAD:chores)" "$CHORES_SIGNER"; then
+            for tool in risk cost; do
+              key=$("$tools/chores" tools key "$tool") \
+                && get "$tool" "$tool-$key" "$CLIS_SIGNER" \
+                || missing="$missing $tool"
+            done
+          else
+            missing="chores risk cost"
+          fi
+          echo "missing=${missing# }" >> "$GITHUB_OUTPUT"
+
+      # The admin CLIs' build that main saves (the audit cache in
+      # mise-projects.yml), only when a CLI has to be built; the workspaces
+      # must match it to restore.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: github.event_name == 'pull_request' && steps.tools.outputs.missing != ''
         with:
           workspaces: |
             evals
@@ -75,6 +122,20 @@ jobs:
             risk
           shared-key: audit
           save-if: false
+
+      - name: Build the CLIs this change edits
+        if: github.event_name == 'pull_request' && steps.tools.outputs.missing != ''
+        continue-on-error: true
+        env:
+          MISSING: ${{ steps.tools.outputs.missing }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tools"
+          for tool in $MISSING; do
+            # Each CLI's manifest is <tool>/Cargo.toml (forge/ci/tools.lock).
+            cargo build --quiet --manifest-path "$tool/Cargo.toml" --bin "$tool"
+            cp "$tool/target/debug/$tool" "$RUNNER_TEMP/tools/$tool"
+          done
 
       # SEC-001: gitleaks over the PR's commits (the whole history when run by
       # hand). Fails on any secret; see standards/docs/security.md.
@@ -126,11 +187,11 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HAS_SECURITY: ${{ contains(github.event.pull_request.labels.*.name, 'security') }}
         run: |
-          cargo run --quiet --manifest-path risk/Cargo.toml -p risk_cli -- \
+          "$RUNNER_TEMP/tools/risk" \
             summary --base "origin/$BASE_REF" --labels "$RUNNER_TEMP/security-labels" \
             | tee -a "$GITHUB_STEP_SUMMARY"
           # SEC-010, SEC-011: effect sites the PR adds (`chores effects`).
-          cargo run --quiet --manifest-path chores/Cargo.toml -- \
+          "$RUNNER_TEMP/tools/chores" \
             effects --base "origin/$BASE_REF" --labels "$RUNNER_TEMP/security-labels" \
             | tee -a "$GITHUB_STEP_SUMMARY"
           want=$(cat "$RUNNER_TEMP/security-labels")
@@ -158,7 +219,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HAS_COST: ${{ contains(github.event.pull_request.labels.*.name, 'cost') }}
         run: |
-          cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli -- \
+          "$RUNNER_TEMP/tools/cost" \
             summary --base "origin/$BASE_REF" --json "$RUNNER_TEMP/cost.json" \
             | tee -a "$GITHUB_STEP_SUMMARY"
           want=$(jq -r '.labels[]' "$RUNNER_TEMP/cost.json")

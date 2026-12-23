@@ -7,3 +7,13 @@
 name = "chores"
 manifest = "chores/Cargo.toml"
 paths = ["chores", "design_system/favicon", "auth_sdk/authz"]
+
+[[tool]]
+name = "cost"
+manifest = "cost/Cargo.toml"
+paths = ["cost", "design_system/Cargo.toml", "design_system/health", "evals/Cargo.toml", "evals/model"]
+
+[[tool]]
+name = "risk"
+manifest = "risk/Cargo.toml"
+paths = ["cost/Cargo.toml", "cost/model", "design_system/Cargo.toml", "design_system/health", "risk"]

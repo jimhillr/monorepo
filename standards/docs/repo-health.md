@@ -33,6 +33,7 @@ table differs from the file, so edit the TOML, never the tables.
 | tofu_state | Push to `main` | the state Worker didn't deploy |
 | Pane redeploy | After each eval run on `main` | pane wasn't redeployed after an eval run, so its Requirements section shows older results |
 | Tools chores | Push to `main` that changes `chores/` | the chores release didn't build, so jobs can't download the new version |
+| Tools CLIs | Push to `main` that changes the `risk` or `cost` CLI (their paths in `forge/ci/tools.lock`) | a CLI release didn't build, so pull request CI builds that CLI itself (slower, still correct) |
 | Bear Down game day | Hourly while NFL games finish (Sunday, and Thursday, Saturday and Monday nights, September to February) | the game-day check, CI or deploy failed, so a final score may not reach the rooting guide |
 
 ### Quality

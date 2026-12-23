@@ -603,6 +603,19 @@ paths = ["chores", "auth_sdk/authz"]
         Ok(())
     }
 
+    /// tools-clis.yml and pull-request-ci.yml build a CLI with
+    /// `cargo build --manifest-path <tool>/Cargo.toml --bin <tool>`.
+    #[test]
+    fn every_tool_builds_from_its_own_folder() -> Result<()> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let l = Lock::parse(&std::fs::read_to_string(root.join(LOCK_PATH))?)?;
+        for t in &l.tools {
+            assert_eq!(t.manifest, format!("{}/Cargo.toml", t.name), "{}", t.name);
+            assert!(t.paths.contains(&t.name), "{} keys its own folder", t.name);
+        }
+        Ok(())
+    }
+
     #[test]
     fn fetch_verifies_before_installing() -> Result<()> {
         let dir = tempfile::tempdir()?;

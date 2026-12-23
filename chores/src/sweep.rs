@@ -561,17 +561,25 @@ fn claimed_by(r: &LiveResource, claims: &Claims) -> Option<String> {
         "dns" if claims.hosts.contains(&r.name.to_lowercase()) => {
             Some("a threat.toml surface url".to_string())
         }
-        "release" if is_tool_release(&r.name) => Some("tools-chores.yml".to_string()),
+        "release" => tool_release_workflow(&r.name).map(str::to_string),
         _ => None,
     }
 }
 
-/// A prebuilt `chores` binary: `tools-chores.yml` publishes one release
-/// per version of `chores/`, tagged `chores-<git tree sha>`, and jobs
-/// download the one matching their commit.
-fn is_tool_release(name: &str) -> bool {
-    name.strip_prefix("chores-")
-        .is_some_and(|tree| tree.len() == 40 && tree.bytes().all(|b| b.is_ascii_hexdigit()))
+/// The workflow that publishes a prebuilt tool release, if `name` is one.
+/// `tools-chores.yml` tags `chores` by its git tree, `chores-<tree sha>`;
+/// `tools-clis.yml` tags the `risk` and `cost` CLIs by their version key,
+/// `<tool>-<sha256>` (`chores tools key`). Jobs download the one
+/// matching their commit.
+fn tool_release_workflow(name: &str) -> Option<&'static str> {
+    let hex = |s: &str, len: usize| s.len() == len && s.bytes().all(|b| b.is_ascii_hexdigit());
+    if name.strip_prefix("chores-").is_some_and(|t| hex(t, 40)) {
+        return Some("tools-chores.yml");
+    }
+    ["risk-", "cost-"]
+        .iter()
+        .any(|p| name.strip_prefix(p).is_some_and(|k| hex(k, 64)))
+        .then_some("tools-clis.yml")
 }
 
 /// Whole days from `from` to `to`, both YYYY-MM-DD.
@@ -762,6 +770,31 @@ review = "2027-01-01"
         let r = sweep(&live, &claims("", IAC, &[]), "2026-12-08");
         assert_eq!(status(&r, "release", tree), "claimed");
         assert_eq!(status(&r, "release", "chores-latest"), "orphan");
+    }
+
+    #[test]
+    fn prebuilt_cli_releases_are_claimed() {
+        let key = "ab".repeat(32); // a 64-hex version key
+        let risk = format!("risk-{key}");
+        let cost = format!("cost-{key}");
+        let short = "risk-0846aa295f0221ec51c2817471a9964059a1c52e";
+        let live = Live {
+            resources: vec![
+                live("release", &risk),
+                live("release", &cost),
+                live("release", short),
+            ],
+            ..Live::default()
+        };
+        let r = sweep(&live, &claims("", IAC, &[]), "2026-12-23");
+        assert_eq!(status(&r, "release", &risk), "claimed");
+        assert_eq!(status(&r, "release", &cost), "claimed");
+        assert_eq!(status(&r, "release", short), "orphan");
+        assert_eq!(
+            tool_release_workflow(&risk),
+            Some("tools-clis.yml"),
+            "the release is claimed by the workflow that publishes it"
+        );
     }
 
     #[test]

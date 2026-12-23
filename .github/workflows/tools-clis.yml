@@ -1,0 +1,107 @@
+# Build the shared read-only CLIs (`risk`, `cost`) once for each
+# version that lands on main, and publish each as a GitHub release asset
+# named by its version key, so pull request CI downloads them instead of
+# compiling them on every push (forge/issues/ci-minutes-prebuilt-clis.md).
+# `chores` has its own workflow, tools-chores.yml.
+#
+# The key is `chores tools key <tool>`: a hash of the git trees of the tool's source paths in
+# forge/ci/tools.lock, so a commit that touches none of them finds the same
+# binary. The release tag is `<tool>-<key>`.
+#
+# Each build is attested (actions/attest-build-provenance), and a job that
+# downloads one runs `gh attestation verify` with this workflow on main as
+# the only signer it accepts (forge decision 0006 amendment). No job that can
+# write main runs these tools.
+name: Tools CLIs
+
+'on':
+  push:
+    branches:
+      - main
+    paths:
+      - 'risk/**'
+      - 'cost/**'
+      - 'evals/Cargo.toml'
+      - 'evals/model/**'
+      - 'design_system/Cargo.toml'
+      - 'design_system/health/**'
+      - 'forge/ci/tools.lock'
+      - '.github/workflows/tools-clis.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write  # the release
+  id-token: write  # the Sigstore certificate for the attestation
+  attestations: write  # store the attestation on GitHub
+
+concurrency:
+  group: tools-clis-${{ github.sha }}
+  cancel-in-progress: false
+
+# Tool telemetry off in CI: nothing goes to analytics vendors such as
+# PostHog (forge decision 0020, CI egress denied by default).
+env:
+  DO_NOT_TRACK: "1"
+  DISABLE_TELEMETRY: "1"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  build:
+    # Only main's code is ever attested by main's identity; a dispatch on
+    # another branch does nothing.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [risk, cost]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Skip when this version is already released
+        id: tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOL: ${{ matrix.tool }}
+        run: |
+          set -euo pipefail
+          # Built from main's own source: this job can write releases, so it
+          # never runs a downloaded tool (forge decision 0006 amendment).
+          key=$(cargo run --quiet --locked --manifest-path chores/Cargo.toml -- tools key "$TOOL")
+          tag="$TOOL-$key"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "have=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build
+        if: steps.tree.outputs.have != '1'
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          set -euo pipefail
+          # Each CLI's manifest is <tool>/Cargo.toml (forge/ci/tools.lock).
+          cargo build --release --locked --manifest-path "$TOOL/Cargo.toml" --bin "$TOOL"
+          mkdir -p out
+          cp "$TOOL/target/release/$TOOL" "out/$TOOL-x86_64-linux"
+      # The attestation, not a .sha256 beside it, is what a job checks: it
+      # proves this workflow on main built these exact bytes, which a
+      # replaced release asset can't (forge decision 0006 amendment).
+      - name: Attest
+        if: steps.tree.outputs.have != '1'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/${{ matrix.tool }}-x86_64-linux
+      - name: Publish
+        if: steps.tree.outputs.have != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tree.outputs.tag }}
+          TOOL: ${{ matrix.tool }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "out/$TOOL-x86_64-linux" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$TAG" --notes "$TOOL built from main $GITHUB_SHA (key ${TAG#"$TOOL"-})." \
+            --latest=false
