@@ -121,6 +121,9 @@ die() { echo "free-tiers: $*" >&2; exit 1; }
 # lowercase letters, digits and hyphens for the ones made before it
 # (standards/docs/naming.md, "Cloudflare Pages projects").
 PAGES_NAME_RE='^(jimhillr-[a-z0-9]+(-[a-z0-9]+)*|jhr-sv-[psdl][1-9][0-9]*-[0-9a-hjkmnp-tv-z]{8})$'
+# D1 database names: jimhillr-<name>, or a resource ID, jhr-db-<lifecycle>-<id>
+# (NAM-202, product_db), as pane and the account service use.
+D1_NAME_RE='^(jimhillr-[a-z0-9]+(-[a-z0-9]+)*|jhr-db-[psdl][1-9][0-9]*-[0-9a-hjkmnp-tv-z]{8})$'
 wrangler_name() { sed -nE 's/^[[:space:]]*"?name"?[[:space:]]*[:=][[:space:]]*"([^"]+)".*/\1/p' "$1" | head -n1; }
 
 # ---------------------------------------------------------------- check ----
@@ -309,7 +312,7 @@ cf_d1_databases() {
 
 d1_database() {
   local name=${1:-} dbs id count
-  [[ "$name" =~ ^jimhillr-[a-z0-9-]+$ ]] || die "D1 database names are jimhillr-<name>, not '$name'"
+  [[ "$name" =~ $D1_NAME_RE ]] || die "D1 database names are jimhillr-<name> or jhr-db-<lifecycle>-<id>, not '$name'"
   need_cf
   dbs=$(cf_d1_databases)
   id=$(awk -v n="$name" '$2 == n { print $1; exit }' <<<"$dbs")

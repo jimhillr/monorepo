@@ -1273,6 +1273,15 @@ fn test_d1_database_stops_at_the_free_limit_and_checks_the_name() {
     assert!(stdout(&out).contains("not creating"), "{}", stdout(&out));
     let out = run_guard(&dir, &path, &["d1-database", "state"], &[]);
     assert!(!out.status.success());
+    for bad in [
+        "jhr-db-p1-short",
+        "jhr-db-p1-K7M2X9QA",
+        "jhr-sv-p1-k7m2x9qa",
+        "jimhillr-",
+    ] {
+        let out = run_guard(&dir, &path, &["d1-database", bad], &[]);
+        assert!(!out.status.success(), "{bad} should be rejected");
+    }
     assert_eq!(wrangler_log(&dir), "", "nothing should be created");
 }
 
@@ -1357,4 +1366,15 @@ fn test_health_runs_after_usage_and_billing_without_secrets() {
     assert!(job.get("environment").is_none());
     let billing = serde_yaml::to_string(&yaml["jobs"]["billing"]).unwrap_or_default();
     assert!(billing.contains("BILLING_JSON"));
+}
+
+#[test]
+fn test_d1_database_accepts_a_resource_id() {
+    // product_db names databases by resource ID (NAM-202), as pane's does.
+    let dir = temp_dir("d1-resource-id");
+    write(&dir.join("d1.json"), "[]");
+    let path = stub_bin(&dir, &[]);
+    let out = run_guard(&dir, &path, &["d1-database", "jhr-db-p1-1c5nk0j4"], &[]);
+    assert!(out.status.success(), "{}", stdout(&out));
+    assert_eq!(wrangler_log(&dir).trim(), "d1 create jhr-db-p1-1c5nk0j4");
 }
