@@ -42,12 +42,11 @@ run = [
   "mkdir -p public/bevy && cp ../blue_eel_bevy/dist/web/game.js ../blue_eel_bevy/dist/web/game_bg.wasm public/bevy/",
 ]
 
-# The experts' pages come in their own wasm file, fetched only when an adult
-# opens one (src/experts/split.rs, standards decision 0044 item 5), so a
-# learner's download leaves them out. `--wasm-split` splits the bundle at
-# the `experts-split` feature's lazy loader; `--debug-symbols=false` lets
-# wasm-opt strip the name section that splitting keeps until then (dx
-# defaults it to true, which left about 750 KB of names in the files).
+# No `--wasm-split`: dioxus-cli 0.7.10 drops text the main file still uses
+# when it splits out the experts' pages (src/experts/split.rs), which broke
+# sign-in on the live site (../issues/blue-eel-experts-lazy-bundle.md).
+# `--debug-symbols=false` lets wasm-opt strip the name section (dx defaults
+# it to true).
 [tasks.release]
-description = "Release bundle into dist/, the experts' pages split out"
-run = "dx bundle --platform web --release --wasm-split --debug-symbols=false --features experts-split --out-dir dist"
+description = "Release bundle into dist/"
+run = "dx bundle --platform web --release --debug-symbols=false --out-dir dist"

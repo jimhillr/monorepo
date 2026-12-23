@@ -5,8 +5,10 @@
 //! with their head, and fetch this one part the first time an adult opens
 //! one of them.
 //!
-//! Only the release build splits (`dx bundle --wasm-split` with the
-//! `experts-split` feature, `mise.toml`). `dx serve`, the tests and the
+//! Off since 2026-12-23: the splitter dropped text the main module still
+//! used and broke sign-in (`../issues/blue-eel-experts-lazy-bundle.md`).
+//! Only a build with `dx bundle --wasm-split` and the `experts-split`
+//! feature splits. `dx serve`, the tests and the
 //! prerender (native) draw the frame straight away, with no loader: the
 //! splitter's own stand-in for an unsplit build calls the function through
 //! the C calling convention, which corrupts its argument off wasm.

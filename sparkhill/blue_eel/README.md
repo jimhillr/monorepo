@@ -218,18 +218,15 @@ Eel's access schema on every call. The pages are on the design system,
 with `public/assets/experts.css` linked only there. They never open while
 a learner session runs, and an expert's sign-in never unlocks one.
 
-The release fetches them as their own wasm file, only when an adult opens
-one of them (standards decision 0044 item 5, `src/experts/split.rs`):
-`mise run release` runs `dx bundle --wasm-split --debug-symbols=false
---features experts-split`, which cuts the app at the one lazy loader
-around the experts' frame. On 2026-12-22 that took what every learner
-downloads from 873 KB to 667 KB of wasm gzipped, with the experts'
-part 236 KB on its own. `dx serve`, the tests and the prerender don't
-split, so they draw the experts' pages straight away. Dioxus's own
-`wasm-split` feature isn't used: it would split every route, the
-learner's practice pages too. Keep `--debug-symbols=false`: dx defaults
-it to true, and with splitting that left the wasm name sections in
-(about 750 KB more).
+They are in the one wasm file every visitor downloads. From 2026-12-22
+to 2026-12-23 the release split them into their own file
+(`src/experts/split.rs`, the `experts-split` feature), but dioxus-cli
+0.7.10's splitter dropped text the main file still used and broke
+sign-in, so it is off until
+[the to-do](../issues/blue-eel-experts-lazy-bundle.md) is done.
+`e2e/release-build.spec.ts` checks sign-in on the live site after each
+deploy. Keep `--debug-symbols=false` in `mise run release`: dx defaults
+it to true.
 
 ## Technology
 
@@ -251,7 +248,7 @@ target, dioxus-cli 0.7.10, Node 24, wrangler and worker-build) with
 ```bash
 mise run dev      # dx serve on port 8080 with hot reload (the port Playwright expects)
 mise run build    # cargo build
-mise run release  # dx bundle --release into dist/, the experts' pages split out
+mise run release  # dx bundle --release into dist/
 ```
 
 `mise run bevy` puts the Bevy practice screen's web build in

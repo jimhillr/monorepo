@@ -70,8 +70,9 @@ write-fonts = "0.56"
 [features]
 default = ["web"]
 web = []
-# The release build fetches the experts' pages from their own wasm file
-# (src/experts/split.rs); `dx bundle --wasm-split` must build it.
+# Fetches the experts' pages from their own wasm file (src/experts/split.rs);
+# only for `dx bundle --wasm-split`. Off: it broke sign-in
+# (../issues/blue-eel-experts-lazy-bundle.md).
 experts-split = ["dep:wasm_split"]
 
 [profile]

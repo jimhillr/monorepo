@@ -905,6 +905,22 @@ path = "/api/learner/grants"
 status = 404
 description = "Decision 0005's device-keyed sharing route is gone from the live Worker (retired 2026-12-22)."
 
+[[eval]]
+id = "sign-in-asks-auth0-in-full"
+requirement = "SPRK-017"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "@eval:sign-in-asks-auth0-in-full"
+description = "Sign in or create an account sends Auth0 Blue Eel's client ID, callback, API and PKCE values, none blank, from the build people use (a release-only build step blanked them on 2026-12-22)."
+
+[[eval]]
+id = "sign-in-reaches-the-login-page"
+requirement = "SPRK-017"
+stages = ["cd"]
+kind = "playwright"
+grep = "@eval:sign-in-reaches-the-login-page"
+description = "On the live site, Sign in or create an account opens Auth0's login page with its email box, not an error page."
+
 # SPRK-018: Search engines and agents can read every page
 
 [[eval]]
