@@ -1,0 +1,5 @@
+# On a shared device, Back after Sign out. Format: standards/docs/security.md, "One file per entry".
+id = "AUTH-T21"
+stride = "information-disclosure"
+what = "On a shared device, the browser's Back button after Sign out brings the signed-in page back from the browser's memory (the back/forward cache), with the last person's name and access token."
+mitigation = "WebAuthProvider::logout calls page_cache::never_restore before leaving: the page is hidden as it is put away, and reloads, signed out, if the browser ever restores it. Tested in cookbook/web/tests/sign-out-back-button.spec.ts. Checked by hand on 2026-12-23 with Chromium's real cache in Cookbook and Cahokia, both of which showed the last person before the fix."

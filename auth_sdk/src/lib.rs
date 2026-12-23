@@ -12,4 +12,7 @@ pub mod redirect;
 pub mod native;
 
 #[cfg(target_arch = "wasm32")]
+mod page_cache;
+
+#[cfg(target_arch = "wasm32")]
 pub mod web;

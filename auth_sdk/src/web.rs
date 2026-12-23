@@ -4,6 +4,7 @@ use openidconnect::core::CoreIdTokenClaims;
 use web_sys::UrlSearchParams;
 
 use crate::flow::{self, OidcClient, PendingLogin, SignedIn};
+use crate::page_cache;
 use crate::provider::{
     AccessToken, AppState, AuthError, AuthProvider, CsrfTokenState, CsrfTokenWrapper, NonceWrapper,
     PkceVerifierWrapper, ProviderConfig,
@@ -182,12 +183,19 @@ impl AuthProvider for WebAuthProvider {
     }
 
     /// Drop the stored sign-in state and send the browser to the
-    /// provider's logout endpoint, which returns to the site's origin.
+    /// provider's logout endpoint, which returns to the site's origin. The
+    /// page left behind never comes back signed in, not even with the
+    /// browser's Back button.
     fn logout(&self) -> Result<(), AuthError> {
         remove_app_state_from_browser();
         let origin = fetch_origin_from_browser()
             .ok_or_else(|| AuthError::BrowserApiError("no page origin".to_string()))?;
-        redirect_browser(&logout_url(&self.issuer_url, &self.client_id, &origin)?)
+        let url = logout_url(&self.issuer_url, &self.client_id, &origin)?;
+        if let Err(error) = page_cache::never_restore() {
+            // Signing out matters more: leave the page anyway.
+            tracing::warn!("the signed-out page may stay in the browser's memory: {error}");
+        }
+        redirect_browser(&url)
     }
 
     fn user(&self) -> Option<crate::provider::User> {
