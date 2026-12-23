@@ -207,6 +207,12 @@ My class (sparkhill decision 0002 items 6 and 11, decision 0006 item 10,
 rights phase 6): an educator adds a school, its classes and learners,
 gives a family the code that claims their child (accepted on `/join`),
 prints or copies the list that goes home, and invites another teacher.
+`src/components/schools/class_practice.rs` hands the tablet to a class
+(`Phase::Picking`) and shows how the class is doing;
+`src/components/class_pictures.rs` is the class's screen, where a learner
+taps their picture, and their three pictures with picture codes on, and
+their session starts on their program. Finished tracings then go as counts
+(`learner_session::tried_action`), never drawings.
 The page asks `/v1/flags` first and shows only while the admin has the
 `school_accounts` flag on for them (`/flags`). Its copy of the JSON is
 held to the API Worker's by

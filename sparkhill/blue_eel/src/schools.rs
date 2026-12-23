@@ -1,8 +1,9 @@
 //! Schools in Blue Eel (sparkhill decision 0002 items 6 and 11, decision
 //! 0006 item 10; rights phase 6): on My class, an educator acts for a
 //! school, adds its classes and learners under the school's consent, gives
-//! a family the code that claims their child, and brings in other teachers
-//! (`components/schools.rs`). The API Worker
+//! a family the code that claims their child, hands the tablet to the class
+//! (`components/class_pictures.rs`), sees how it is doing, and brings in
+//! other teachers (`components/schools.rs`). The API Worker
 //! (`../blue_eel_manage_worker/src/schools.rs`) keeps schools and decides
 //! who may do what; the page shows only while the admin has the
 //! `school_accounts` flag on for the educator ([`open`]).
@@ -30,6 +31,17 @@ pub struct Refusal {
     /// Whether what the page shows is out of date (the school notice
     /// changed, or a class ended), so it reads itself again.
     pub stale: bool,
+}
+
+/// Whether the learner with ID `learner` is in a class of the teacher
+/// with `token`.
+pub async fn teaches(token: &str, learner: &str) -> bool {
+    send(token, None).await.is_ok_and(|page| {
+        page.schools
+            .iter()
+            .flat_map(|s| &s.classes)
+            .any(|c| c.learners.iter().any(|l| l.id == learner))
+    })
 }
 
 /// Whether schools are open for the adult with `token`. Anything but a
@@ -118,7 +130,9 @@ pub fn place(page: &SchoolsPage, action: &SchoolsAction) -> String {
         SchoolsAction::AgreeTerms { school, .. }
         | SchoolsAction::AddClass { school, .. }
         | SchoolsAction::InviteEducator { school } => school.clone(),
-        SchoolsAction::AddLearner { class, .. } => class.clone(),
+        SchoolsAction::AddLearner { class, .. }
+        | SchoolsAction::PictureCodes { class, .. }
+        | SchoolsAction::ClassProgress { class } => class.clone(),
         SchoolsAction::ClaimCode { learner } | SchoolsAction::RemoveLearner { learner } => page
             .schools
             .iter()
@@ -159,7 +173,9 @@ pub fn done(before: &SchoolsPage, action: &SchoolsAction, after: &SchoolsPage) -
         SchoolsAction::AddSchool { name, .. } => {
             format!("{} is added. Now add a class.", name.trim())
         }
-        SchoolsAction::AgreeTerms { .. } => "Thank you. You can add learners again.".to_owned(),
+        SchoolsAction::AgreeTerms { .. } => {
+            "Thank you. You can add learners and start sessions again.".to_owned()
+        }
         SchoolsAction::AddClass { name, .. } => {
             format!("{} is added. Now add its learners.", name.trim())
         }
@@ -174,6 +190,13 @@ pub fn done(before: &SchoolsPage, action: &SchoolsAction, after: &SchoolsPage) -
             format!("{} is out of the class.", learner(id))
         }
         SchoolsAction::EndSchool { school: id } => format!("{} has ended.", school(id)),
+        SchoolsAction::PictureCodes { on: true, .. } => {
+            "Picture codes are on. Each learner's three pictures are beside their name.".to_owned()
+        }
+        SchoolsAction::PictureCodes { on: false, .. } => {
+            "Picture codes are off. A learner taps only their own picture to start.".to_owned()
+        }
+        SchoolsAction::ClassProgress { .. } => "How the class is doing is below.".to_owned(),
         SchoolsAction::LeaveSchool { school: id } => {
             format!("You no longer act for {}.", school(id))
         }

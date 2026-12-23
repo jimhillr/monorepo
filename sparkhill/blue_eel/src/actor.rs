@@ -71,6 +71,13 @@ impl Actor {
                 avatar: session.avatar.clone(),
             }];
         }
+        // The class's pictures on a teacher's tablet: only the class shows.
+        if let Phase::Picking { class, .. } = phase {
+            return vec![Actor::Learner {
+                name: class.name.clone(),
+                avatar: String::new(),
+            }];
+        }
         let mut open = Vec::new();
         if let Some(account) = account {
             let name = account.name();
@@ -91,8 +98,19 @@ impl Actor {
                 });
             }
         }
-        if matches!(phase, Phase::Unlocked { .. }) && !open.contains(&Actor::Guardian) {
-            open.push(Actor::Guardian);
+        // Whoever turned the grown-up's features back on during a session.
+        match phase {
+            Phase::Unlocked { session, .. } if session.school => {
+                if !open.iter().any(|a| matches!(a, Actor::Educator { .. })) {
+                    open.push(Actor::Educator {
+                        name: String::new(),
+                    });
+                }
+            }
+            Phase::Unlocked { .. } if !open.contains(&Actor::Guardian) => {
+                open.push(Actor::Guardian);
+            }
+            _ => {}
         }
         if open.is_empty() {
             open.push(match account {
@@ -446,6 +464,7 @@ mod tests {
             avatar: "fox".into(),
             ends_at: 10,
             shares: false,
+            school: false,
         }
     }
 

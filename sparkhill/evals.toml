@@ -57,6 +57,14 @@ grep = "@eval:school-journey"
 description = "Rights phase 6, against the real API Worker: a teacher with the school_accounts flag agrees to the school's terms, adds a school, a class and two learners, prints the list that goes home and makes a claim code; a guardian claims their child with it on /join; a second teacher joins with a code and leaves; and ending the school deletes the unclaimed learner and leaves the claimed one with their guardian."
 
 [[eval]]
+id = "class-practice"
+requirement = "SPRK-008"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:class-practice"
+description = "Practice at school, against the real API Worker: a teacher sets a learner's program, turns picture codes on and hands the tablet to the class; the learner taps their picture and their three pictures, traces a letter, and only the count reaches the Worker, never the drawing or a nickname; the teacher signs in again, ends the session, and sees how the class is doing."
+
+[[eval]]
 id = "program-fills-session"
 requirement = "SPRK-008"
 stages = ["ci"]

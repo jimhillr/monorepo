@@ -3,7 +3,8 @@
 //! `school_accounts` flag on for. They add a school after agreeing to the
 //! school notice's terms, or join one with another teacher's code; add its
 //! classes, each with the day it ends, and their learners; give a family
-//! the list of what is kept and the code that claims their child; invite
+//! the list of what is kept and the code that claims their child; hand the
+//! tablet to a class and see how it is doing (`class_practice.rs`); invite
 //! another teacher; and leave or end the school.
 //!
 //! [`SchoolsPanel`] only renders what it is given, so the tests check it
@@ -13,18 +14,21 @@
 
 mod adding;
 mod class_card;
+mod class_practice;
 mod home_list;
 mod school_card;
 #[cfg(test)]
 mod tests;
 
-use crate::components::learner_session::now;
+use crate::components::learner_session::{SessionState, now};
 use crate::components::my_class::copy_js;
 use crate::components::my_learners::{CARD, FAILED, NOTE, QUIET_BUTTON};
 use crate::guardian_mode::invitation;
+use crate::learner_session::{HandedOver, Phase};
 use crate::schools::wire::{MAX_SCHOOLS, SchoolsAction, SchoolsPage};
 use crate::schools::{self, TOP};
 use adding::{AddSchool, JoinSchool};
+pub use class_practice::letter_words;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 use home_list::HomeList;
@@ -58,6 +62,8 @@ pub struct Desk {
     /// Copies the second text, answering at the first's place.
     pub on_copy: EventHandler<(String, String)>,
     pub on_print: EventHandler<()>,
+    /// Hands the tablet to a class, for one of its learners to start.
+    pub on_hand_over: EventHandler<HandedOver>,
 }
 
 /// The call that prints the list that goes home, alone (`page.print` in
@@ -75,6 +81,7 @@ pub fn MySchools(token: String, on_changed: EventHandler<()>) -> Element {
     let mut said = use_signal(|| None::<Said>);
     let mut busy = use_signal(|| false);
     let mut clock = use_signal(|| 0_u64);
+    let state = try_use_context::<SessionState>();
     let loading = token.clone();
     use_future(move || {
         let token = loading.clone();
@@ -85,8 +92,9 @@ pub fn MySchools(token: String, on_changed: EventHandler<()>) -> Element {
             }
         }
     });
+    let acting = token.clone();
     let on_action = use_callback(move |action: SchoolsAction| {
-        let token = token.clone();
+        let token = acting.clone();
         spawn(async move {
             let Some(Ok(before)) = page.peek().clone() else {
                 return;
@@ -142,6 +150,16 @@ pub fn MySchools(token: String, on_changed: EventHandler<()>) -> Element {
     let on_print = use_callback(move |()| {
         eval(&print_js());
     });
+    let handing = token.clone();
+    let on_hand_over = use_callback(move |class: HandedOver| {
+        if let Some(mut state) = state {
+            state.problem.set(None);
+            state.phase.set(Phase::Picking {
+                token: handing.clone(),
+                class,
+            });
+        }
+    });
     let loaded = page.read().clone();
     rsx! {
         match loaded {
@@ -150,7 +168,7 @@ pub fn MySchools(token: String, on_changed: EventHandler<()>) -> Element {
             Some(Ok(page)) => rsx! {
                 SchoolsPanel {
                     page,
-                    desk: Desk { now: clock(), busy: busy(), said: said(), on_action, on_copy, on_print },
+                    desk: Desk { now: clock(), busy: busy(), said: said(), on_action, on_copy, on_print, on_hand_over },
                 }
             },
         }

@@ -347,6 +347,12 @@ flowchart LR
       in Blue Eel for each school, and the legal review decides when
       the flag goes on for everyone. A claimed learner keeps their
       class until it ends and then stays with their guardian.
+      Practice at school (built 2026-12-23): the teacher starts the
+      learner's timed session as a guardian does (item 4), and Blue Eel
+      keeps only counts for the class, never sending the drawing. The
+      counts belong to the school's link, so they are deleted when it
+      ends even for a claimed learner, whose guardian sees them, and each
+      time a teacher opened them, while it lasts.
 
 11. **A lawyer reviews it; the review is pending, not blocking.**
     Guardian sign-up, learner sync and every grant ship off behind modes.

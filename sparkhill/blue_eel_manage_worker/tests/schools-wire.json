@@ -9,7 +9,15 @@
     {"action": "end_school", "school": "5c1f"},
     {"action": "invite_educator", "school": "5c1f"},
     {"action": "join_school", "code": "FGHJK23456", "notice": 1},
-    {"action": "leave_school", "school": "5c1f"}
+    {"action": "leave_school", "school": "5c1f"},
+    {"action": "picture_codes", "class": "c1a5", "on": true},
+    {"action": "class_progress", "class": "c1a5"}
+  ],
+  "session_actions": [
+    {"action": "start", "learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "minutes": 15, "school": true, "pictures": ["bee", "owl", "cat"]},
+    {"action": "check", "learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "school": true},
+    {"action": "tried", "learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "level": "letter", "expression": "a", "passed": true},
+    {"action": "end", "learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "school": true}
   ],
   "page": {
     "notice": 1,
@@ -34,14 +42,26 @@
             "ends_at": 1813017600,
             "delete_at": 1819670400,
             "learners": [
-              {"id": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "nickname": "Robin", "avatar": "otter", "claimed": false},
-              {"id": "f9e8d7c6b5a4938271605f4e3d2c1b0a", "nickname": "Sam", "avatar": "fox", "claimed": true}
+              {"id": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "nickname": "Robin", "avatar": "otter", "claimed": false, "pictures": ["bee", "owl", "cat"]},
+              {"id": "f9e8d7c6b5a4938271605f4e3d2c1b0a", "nickname": "Sam", "avatar": "fox", "claimed": true, "pictures": ["fox", "eel", "dog"]}
             ]
           }
         ]
       }
     ],
     "code": {"learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "code": "ABCDE23456", "expires_at": 1798243200},
-    "invite": {"school": "5c1f", "code": "FGHJK23456", "expires_at": 1798243200}
+    "invite": {"school": "5c1f", "code": "FGHJK23456", "expires_at": 1798243200},
+    "progress": {
+      "class": "c1a5",
+      "learners": [
+        {
+          "learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+          "letters": [
+            {"expression": "a", "level": "letter", "tries": 5, "passes": 3, "last_at": 1797984000},
+            {"expression": "b", "level": "letter", "tries": 1, "passes": 0, "last_at": 1797897600}
+          ]
+        }
+      ]
+    }
   }
 }

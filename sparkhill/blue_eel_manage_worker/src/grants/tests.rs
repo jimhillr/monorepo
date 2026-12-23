@@ -587,6 +587,7 @@ fn the_share_panel_asks_during_a_session_and_the_guardian_answers() {
             sub: PAT,
             verified: true,
             sharing: true,
+            schools: false,
             method: "POST",
             body: &start,
             now: NOW,

@@ -186,7 +186,7 @@ pub struct DataPage {
     pub learner: LearnerProfile,
     /// Seconds since the Unix epoch.
     pub created_at: u64,
-    /// Who added them: `you` or `another guardian`.
+    /// Who added them: `you`, `another guardian` or `their teacher`.
     pub created_by: String,
     pub guardians: Vec<DataGuardian>,
     /// Invite codes still waiting to be used. Only their end is kept to
@@ -208,6 +208,10 @@ pub struct DataPage {
     /// grants' too until they are deleted.
     #[serde(default)]
     pub practice: Vec<crate::progress::DataPractice>,
+    /// The class they are in at school and how they did in it, while the
+    /// school's link lasts (sparkhill decision 0006 item 10).
+    #[serde(default)]
+    pub school: Option<DataSchool>,
     /// The learner's history, oldest first.
     pub history: Vec<DataEvent>,
 }
@@ -226,6 +230,18 @@ pub struct DataProgram {
     pub set_at: u64,
 }
 
+/// What a learner's school keeps, on their Data page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataSchool {
+    /// When their teacher added them, in seconds since the Unix epoch.
+    pub since: u64,
+    /// When the school's link and all of this end by themselves.
+    pub ends_at: u64,
+    /// Tries and passes in their teacher's sessions, newest first; never
+    /// a drawing.
+    pub letters: Vec<crate::progress::LetterProgress>,
+}
+
 /// One of a learner's guardians.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DataGuardian {
@@ -238,7 +254,7 @@ pub struct DataGuardian {
 /// An invite code waiting to be used.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DataInvite {
-    /// `you` or `another guardian`.
+    /// `you`, `another guardian` or `their teacher`.
     pub made_by: String,
     /// Seconds since the Unix epoch.
     pub expires_at: u64,
@@ -289,7 +305,8 @@ pub struct DataForm {
 pub struct DataEvent {
     /// Seconds since the Unix epoch.
     pub at: u64,
-    /// `you`, `another guardian` or `Blue Eel`.
+    /// `you`, `another guardian`, `an expert or educator`, `their teacher`
+    /// or `Blue Eel`.
     pub who: String,
     /// The event's name, such as `learner_created`.
     pub event: String,

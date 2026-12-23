@@ -1,19 +1,30 @@
 //! One class at a school: its learners, adding one, the code a guardian
 //! claims one with, and taking one out.
 
+use super::class_practice::ClassPractice;
 use super::{Answer, CODE, COLUMN, Confirm, Desk, LinkQr, ROW, SUMMARY};
 use crate::components::learner_data::date;
 use crate::components::learner_session::Picture;
 use crate::components::my_learners::{BUTTON, CARD, FIELD, INPUT, NOTE, PickPicture, QUIET_BUTTON};
 use crate::guardian_mode::{invitation, spaced};
-use crate::schools::wire::{ClaimCode, Class, ClassLearner, MAX_CLASS_LEARNERS, SchoolsAction};
+use crate::schools::wire::{
+    ClaimCode, Class, ClassLearner, ClassProgress, MAX_CLASS_LEARNERS, SchoolsAction,
+};
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::AVATARS;
 
-/// `class`, with `code` if one was just made. `open` is whether the
-/// school's terms are agreed to as they are now, so learners may be added.
+/// `class`, with `code` if one was just made and `progress` if it was just
+/// opened. `open` is whether the
+/// school's terms are agreed to as they are now, so learners may be added and
+/// practice.
 #[component]
-pub fn ClassCard(class: Class, open: bool, code: Option<ClaimCode>, desk: Desk) -> Element {
+pub fn ClassCard(
+    class: Class,
+    open: bool,
+    code: Option<ClaimCode>,
+    progress: Option<ClassProgress>,
+    desk: Desk,
+) -> Element {
     // Open for a class's first learner, and left as it is after that, so the
     // teacher adds one after another.
     let first = use_hook(|| class.learners.is_empty());
@@ -41,6 +52,14 @@ pub fn ClassCard(class: Class, open: bool, code: Option<ClaimCode>, desk: Desk) 
                 }
             }
             Answer { at: class.id.clone(), said: desk.said.clone() }
+            if !class.learners.is_empty() {
+                ClassPractice {
+                    class: class.clone(),
+                    open: open && !ended,
+                    progress: progress.filter(|p| p.class == class.id),
+                    desk: desk.clone(),
+                }
+            }
             if !ended && open && class.learners.len() < MAX_CLASS_LEARNERS {
                 details { class: "add-learner", open: first,
                     summary { style: SUMMARY, "Add a learner to {class.name}" }
@@ -80,6 +99,14 @@ fn LearnerRow(
                 strong { "{name}" }
                 span { style: "font-size: 0.9rem; color: #3D5A6C;",
                     if learner.claimed { "Claimed by their guardian" } else { "Not claimed yet" }
+                }
+            }
+            if !learner.pictures.is_empty() {
+                div { class: "class-list-code", style: ROW,
+                    span { style: "font-size: 0.9rem; color: #3D5A6C;", "Taps, in this order:" }
+                    for (i, picture) in learner.pictures.iter().enumerate() {
+                        Picture { key: "{i}", name: picture.clone(), size: 32 }
+                    }
                 }
             }
             div { style: ROW,

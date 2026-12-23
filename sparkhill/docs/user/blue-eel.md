@@ -163,17 +163,45 @@ see it only if Blue Eel's admin turned it on for you.
    school year. A school has up to 20 classes at once.
 4. **Add a learner** to the class: a first name or a made-up name and a
    picture, nothing else. A class has up to 40. Each one is then under
-   **Your class**, where you set their program. Learners can't start a
-   session at school yet; that is coming.
+   **Your class**, where you set their program.
 5. **Make a code** for a learner's family if a parent or guardian wants to look
    after their child on Blue Eel themselves. Give them the link, the QR
    code or the short code. It works once, for 14 days, and Blue Eel shows
    it only once. See
    [How to claim your child from their class](#how-to-claim-your-child-from-their-class).
 
+#### Practice at school
+
+On the classroom tablet, sign in and open **My class**:
+
+1. Under the class, open **Practice in** (its name), pick how long, and
+   press **Show** its **pictures**. The tablet now shows the class's
+   pictures and nothing of yours.
+2. The learner taps their picture and starts at once, on the program you
+   set for them, or on the letters if you set none. They see only
+   practice until the time is up. Then Blue Eel signs you out, and you
+   sign in again for the next learner.
+3. To stop early or change something, press **Grown-up** and sign in
+   again. Reloading the page while the pictures show signs you out.
+
+**Turn on picture codes** if learners start as each other. Each learner
+then taps their own picture and three more, in order. You find the three
+beside each learner's name in the class. Turning the codes off and on
+again makes new ones. A code isn't a secret from anyone who watches.
+
+**See how** the class **is doing** lists, for each learner, the letters
+and words they practiced at school, how many tries they had, how many
+passed, and when they last practiced each. Every teacher at the school
+can see it. Drawings stay on the tablet. If a guardian claimed the
+learner, they see the same on their **Data** page, with each time a
+teacher looked. Practice at home never counts here.
+
+#### When a learner or a class leaves
+
 **Take out** removes one learner from the class. If no guardian claimed
 them, everything Blue Eel keeps about them is deleted at once; if one
-did, the learner stays with their guardian. On the 31 August after a
+did, the learner stays with their guardian, and how they did at school is
+deleted. On the 31 August after a
 class ends, Blue Eel does the same for the whole class by itself.
 
 To bring in another teacher at your school, press **Invite another
@@ -183,7 +211,7 @@ same terms. Teachers at a school all see and change the same classes and
 learners. A school has up to 10. **Leave**, on the school's card, takes
 only you off it; **End** ends every class there, for every teacher. If the
 school terms change, Blue Eel asks you to agree again before you add
-another learner.
+another learner or one practices, and you give each family the new list.
 
 ## What an account adds
 
@@ -550,8 +578,8 @@ What Blue Eel keeps on this device, in the browser's storage:
 - **The Student name** saved last, the **Sequence** and the
   **Technique**.
 - **For the device:** the role last picked from the header's chip, and
-  while a guardian's learner session runs, which learner and when it
-  ends.
+  while a guardian's or a teacher's learner session runs, which learner
+  and when it ends.
 
 Clearing the browser's site data for Blue Eel removes all of it.
 

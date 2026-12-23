@@ -100,29 +100,71 @@ fn who(sub: &str, me: &str) -> String {
     }
 }
 
-/// Who did `e`, to `me`: as [`who`], except that an expert or educator
-/// acting on a grant (accepting, opening or ending it) is named by that
-/// part, never as a guardian.
-fn actor(e: &EventRow, me: &str, guardians: &[GuardianRow]) -> String {
-    let a_guardian = e.actor == me || guardians.iter().any(|g| g.guardian_sub == e.actor);
-    if e.event.starts_with("grant_") && !e.actor.is_empty() && !a_guardian {
-        "an expert or educator".to_owned()
-    } else {
-        who(&e.actor, me)
-    }
+/// The part of a school's teacher, as a learner's guardian reads it.
+const TEACHER: &str = "their teacher";
+
+/// Everyone with a part in one learner, to name them by it.
+struct People<'a> {
+    me: &'a str,
+    guardians: &'a [GuardianRow],
+    /// Who did what only a school's teacher does (each such event starts
+    /// `school_`, or made a claim code).
+    teachers: Vec<&'a str>,
 }
 
-/// A history detail with any account ID in it named by its part. Details
-/// hold a notice version, a session's end, a try's number, a `sub` or a
-/// signed consent form's record.
-fn detail(text: &str, me: &str) -> String {
-    if let Some(mut record) = crate::grants::forms::Record::read(text) {
-        record.guardian = who(&record.guardian, me);
-        record.detail()
-    } else if text.contains('|') {
-        who(text, me)
-    } else {
-        text.to_owned()
+impl<'a> People<'a> {
+    fn new(me: &'a str, guardians: &'a [GuardianRow], events: &'a [EventRow]) -> Self {
+        let teachers = events
+            .iter()
+            .filter(|e| {
+                e.event.starts_with("school_") || e.event == crate::schools::event::CLAIM_CODE_MADE
+            })
+            .map(|e| e.actor.as_str())
+            .filter(|a| !a.is_empty())
+            .collect();
+        Self {
+            me,
+            guardians,
+            teachers,
+        }
+    }
+
+    fn guards(&self, sub: &str) -> bool {
+        sub == self.me || self.guardians.iter().any(|g| g.guardian_sub == sub)
+    }
+
+    /// An account by its part: as [`who`], or as the learner's teacher.
+    fn part(&self, sub: &str) -> String {
+        if !self.guards(sub) && self.teachers.contains(&sub) {
+            TEACHER.to_owned()
+        } else {
+            who(sub, self.me)
+        }
+    }
+
+    /// Who did `e`: as [`Self::part`], except that an expert or educator
+    /// acting on a grant (accepting, opening or ending it) is named by
+    /// that part, never as a guardian.
+    fn actor(&self, e: &EventRow) -> String {
+        if e.event.starts_with("grant_") && !e.actor.is_empty() && !self.guards(&e.actor) {
+            "an expert or educator".to_owned()
+        } else {
+            self.part(&e.actor)
+        }
+    }
+
+    /// A history detail with any account ID in it named by its part.
+    /// Details hold a notice version, a session's end, a try's number, a
+    /// class's ID, a `sub` or a signed consent form's record.
+    fn detail(&self, text: &str) -> String {
+        if let Some(mut record) = crate::grants::forms::Record::read(text) {
+            record.guardian = self.part(&record.guardian);
+            record.detail()
+        } else if text.contains('|') {
+            self.part(text)
+        } else {
+            text.to_owned()
+        }
     }
 }
 
@@ -195,6 +237,7 @@ pub async fn data<D: Db>(db: &D, sub: &str, learner: &str) -> Result<DataPage, A
         )
         .await
         .map_err(|_| unreadable())?;
+    let people = People::new(sub, &guardian_rows, &events);
     Ok(DataPage {
         learner: LearnerProfile {
             id: learner.to_owned(),
@@ -205,7 +248,7 @@ pub async fn data<D: Db>(db: &D, sub: &str, learner: &str) -> Result<DataPage, A
             paused: row.paused != 0,
         },
         created_at: seconds(row.created_at),
-        created_by: who(&row.created_by, sub),
+        created_by: people.part(&row.created_by),
         guardians: guardian_rows
             .iter()
             .map(|g| DataGuardian {
@@ -216,7 +259,7 @@ pub async fn data<D: Db>(db: &D, sub: &str, learner: &str) -> Result<DataPage, A
         invites: invite_rows
             .iter()
             .map(|i| DataInvite {
-                made_by: who(&i.made_by, sub),
+                made_by: people.part(&i.made_by),
                 expires_at: seconds(i.expires_at),
             })
             .collect(),
@@ -224,13 +267,14 @@ pub async fn data<D: Db>(db: &D, sub: &str, learner: &str) -> Result<DataPage, A
         consent_forms: crate::grants::forms_for_data(db, learner).await?,
         program: crate::programs::for_data(db, learner, sub).await?,
         practice: crate::grants::practice::for_data(db, learner).await?,
+        school: crate::schools::practice::for_data(db, learner).await?,
         history: events
             .iter()
             .map(|e| DataEvent {
                 at: seconds(e.at),
-                who: actor(e, sub, &guardian_rows),
+                who: people.actor(e),
                 event: e.event.clone(),
-                detail: detail(&e.detail, sub),
+                detail: people.detail(&e.detail),
             })
             .collect(),
     })
@@ -253,6 +297,10 @@ Practice shared: while a share carries progress or drawings, Blue Eel\n\
 keeps the learner's practice for it from when it started, listed under\n\
 practice. Each drawing kept is also here as an SVG file, in\n\
 learners/<nickname>-drawings/.\n\
+\n\
+At school: while a learner is in a teacher's class on Blue Eel, how they\n\
+did in its sessions is listed under school: letters and words, tries and\n\
+passes, never a drawing.\n\
 \n\
 What Blue Eel keeps and why: https://blue-eel.jimhillr.com/privacy\n";
 
@@ -379,13 +427,14 @@ async fn account<D: Db>(db: &D, sub: &str) -> Result<serde_json::Value, ApiRespo
         )
         .await
         .map_err(|_| unreadable())?;
+    let people = People::new(sub, &[], &[]);
     let history: Vec<DataEvent> = own
         .iter()
         .map(|e| DataEvent {
             at: seconds(e.at),
             who: who(&e.actor, sub),
             event: e.event.clone(),
-            detail: detail(&e.detail, sub),
+            detail: people.detail(&e.detail),
         })
         .collect();
     let adult = rows.first().map(|a| {

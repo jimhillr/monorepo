@@ -1,7 +1,8 @@
 //! The tables for schools (sparkhill decision 0002 item 6, decision 0006
 //! item 10; rights phase 6), in Blue Eel's own D1 database through
-//! `product_db`. `migrations/0017_blue_eel_schools.sql` is [`migration`],
-//! and a test keeps the two equal. Every column is named in
+//! `product_db`. `migrations/0017_blue_eel_schools.sql` is [`migration`]
+//! and `migrations/0022_blue_eel_class_practice.sql` is
+//! [`practice_migration`], and a test keeps them equal. Every column is named in
 //! `../docs/privacy/learner-notice.toml`, and a test keeps that true too.
 
 use product_db::{Column, Index, Kind, Table};
@@ -86,8 +87,58 @@ pub static SCHOOL_LEARNERS: Table = Table {
     }],
 };
 
+/// How each learner did in their class's sessions
+/// ([`super::practice`]): tries and passes per letter or word, never a
+/// drawing. A row lasts only as long as its learner's
+/// [`SCHOOL_LEARNERS`] row, whether or not a guardian claimed them.
+pub static CLASS_LETTERS: Table = Table {
+    name: "blue_eel_class_letters",
+    columns: &[
+        Column::new("learner_id", Kind::Text),
+        Column::new("class_id", Kind::Text),
+        Column::new("expression", Kind::Text),
+        Column::new("level", Kind::Text),
+        Column::new("tries", Kind::Integer),
+        Column::new("passes", Kind::Integer),
+        Column::new("last_at", Kind::Integer),
+    ],
+    key: &["learner_id", "expression"],
+    indexes: &[Index {
+        name: "blue_eel_class_letters_by_class",
+        columns: &["class_id"],
+    }],
+};
+
+/// The classes whose learners tap three pictures to start, and the random
+/// `seed` each learner's three come from ([`super::practice::pictures`]).
+pub static PICTURE_CODES: Table = Table {
+    name: "blue_eel_class_picture_codes",
+    columns: &[
+        Column::new("class_id", Kind::Text),
+        Column::new("school_id", Kind::Text),
+        Column::new("seed", Kind::Text),
+        Column::new("set_by", Kind::Text),
+        Column::new("set_at", Kind::Integer),
+    ],
+    key: &["class_id"],
+    indexes: &[],
+};
+
+/// The tables `0017` makes.
+static SCHOOL: [&Table; 4] = [&SCHOOLS, &SCHOOL_EDUCATORS, &CLASSES, &SCHOOL_LEARNERS];
+
+/// The tables `0022` makes, for practice at school.
+static PRACTICE: [&Table; 2] = [&CLASS_LETTERS, &PICTURE_CODES];
+
 /// Every table this module writes.
-pub static ALL: [&Table; 4] = [&SCHOOLS, &SCHOOL_EDUCATORS, &CLASSES, &SCHOOL_LEARNERS];
+pub static ALL: [&Table; 6] = [
+    &SCHOOLS,
+    &SCHOOL_EDUCATORS,
+    &CLASSES,
+    &SCHOOL_LEARNERS,
+    &CLASS_LETTERS,
+    &PICTURE_CODES,
+];
 
 /// The migration that makes the school tables (`0017`).
 ///
@@ -95,5 +146,14 @@ pub static ALL: [&Table; 4] = [&SCHOOLS, &SCHOOL_EDUCATORS, &CLASSES, &SCHOOL_LE
 ///
 /// A table `product_db` refuses.
 pub fn migration() -> Result<String, product_db::Error> {
-    product_db::migration(&ALL)
+    product_db::migration(&SCHOOL)
+}
+
+/// The migration that makes the tables for practice at school (`0022`).
+///
+/// # Errors
+///
+/// A table `product_db` refuses.
+pub fn practice_migration() -> Result<String, product_db::Error> {
+    product_db::migration(&PRACTICE)
 }

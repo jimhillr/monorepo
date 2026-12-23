@@ -1,4 +1,5 @@
 pub mod actor_chip;
+pub mod class_pictures;
 pub mod focus_trap;
 pub mod forget_learner;
 pub mod grants;

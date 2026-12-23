@@ -257,7 +257,15 @@ mod worker_glue {
             now: worker::Date::now().as_millis() / 1000,
         };
         let sharing = switch(env, "LEARNER_SHARING");
-        let answer = sessions::route::answer_session(call, user, db.as_ref(), on, sharing).await;
+        // Only a teacher's session asks whether schools are on for them.
+        let schools = match &user {
+            Ok(user) if sessions::wire::SessionAction::body_for_school(&body) => {
+                flags::schools_on(flag_store(env).as_ref(), &user.sub, call.now).await
+            }
+            _ => false,
+        };
+        let answer =
+            sessions::route::answer_session(call, user, db.as_ref(), on, sharing, schools).await;
         respond(answer, &headers)
     }
 

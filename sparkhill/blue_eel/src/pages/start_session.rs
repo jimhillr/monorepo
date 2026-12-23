@@ -210,6 +210,90 @@ pub fn default_length(lengths: &[u16]) -> u16 {
         .unwrap_or(30)
 }
 
+/// What a session practices, as the adult or the learner's program says.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Start {
+    pub level: Level,
+    pub sequence: String,
+    pub technique: Technique,
+    /// A teacher starts it, for a learner in their class.
+    pub school: bool,
+}
+
+impl Start {
+    /// A class's session, on the learner's `program`, or on the whole
+    /// course of letters.
+    #[must_use]
+    pub fn at_school(program: Option<&Program>) -> Start {
+        Start {
+            level: program.map_or(Level::Letters, level_for),
+            sequence: program.map(|p| p.practice.join(", ")).unwrap_or_default(),
+            technique: program
+                .and_then(|p| Technique::parse(&p.technique))
+                .unwrap_or_default(),
+            school: true,
+        }
+    }
+}
+
+/// Asks the Worker for the session with `action`, keeps it and what it
+/// practices on the device, and locks the app to `chosen`. Answers the
+/// practice page to open.
+///
+/// # Errors
+///
+/// Why it didn't start, to show.
+pub async fn begin(
+    token: String,
+    chosen: Learner,
+    action: &str,
+    start: Start,
+    mut state: SessionState,
+    saves: Option<Signal<u32>>,
+) -> Result<Route, String> {
+    let answer = call(&token, Some(action)).await;
+    let ends_at = session::started_until(&answer.body)
+        .filter(|_| answer.status == 200)
+        .ok_or_else(|| session::problem(answer.status, &answer.body))?;
+    let running = Session {
+        learner: chosen.id.clone(),
+        nickname: chosen.nickname,
+        avatar: chosen.avatar,
+        ends_at,
+        shares: session::started_shares(&answer.body),
+        school: start.school,
+    };
+    let _ = eval(&session::save_js(&running)).join::<String>().await;
+    let before = Settings::parse(
+        &eval(&settings::load_js())
+            .join::<String>()
+            .await
+            .unwrap_or_default(),
+    );
+    // Kept as the device's settings; the learner's practice is kept under
+    // their ID (`settings::learner`).
+    let picked = Settings {
+        student: before.student.clone(),
+        sequence: start.sequence,
+        technique: start.technique,
+        session: Some(chosen.id),
+    };
+    eval(&picked.save_js());
+    if picked.technique != before.technique {
+        eval(&place::reset_round_js(&place::key(&settings::learner(
+            &picked,
+        ))));
+    }
+    if let Some(mut saves) = saves {
+        saves += 1;
+    }
+    state.phase.set(Phase::Locked {
+        session: running,
+        token: Some(token),
+    });
+    Ok(start.level.route())
+}
+
 /// The view: the form for a signed-in guardian, or what to do instead.
 #[component]
 pub fn StartSession() -> Element {
@@ -234,6 +318,8 @@ pub fn StartSession() -> Element {
                         "{session.nickname} is practicing. End that session before you start another."
                     }
                 },
+                // The class's pictures show instead of this page.
+                Phase::Picking { .. } => rsx! {},
             }
         }
     }
@@ -285,15 +371,13 @@ fn SessionForm(token: String) -> Element {
     let mut technique = use_signal(Technique::default);
     let mut minutes = use_signal(|| default_length(&page.lengths));
     let mut busy = use_signal(|| false);
-    // The settings saved on this device: the sequence and technique start
-    // from them, and the student's name is kept as it is.
-    let mut saved = use_signal(Settings::default);
     // The learners' programs, when the Worker has programs open.
     let mut programs = use_signal(Vec::<ProgramLearner>::new);
     let program_note = use_signal(|| None::<String>);
 
     // Read the learners again, since the guardian may have added one in My
-    // learners, and the device's settings.
+    // learners, and the device's settings, which the sequence and the
+    // technique start from.
     let reading = token.clone();
     use_future(move || {
         let token = reading.clone();
@@ -304,9 +388,8 @@ fn SessionForm(token: String) -> Element {
                     .await
                     .unwrap_or_default(),
             );
-            sequence.set(loaded.sequence.clone());
+            sequence.set(loaded.sequence);
             technique.set(loaded.technique);
-            saved.set(loaded);
             // A learner's Start on My learners names them.
             let picked = eval(&take_pick_js())
                 .join::<String>()
@@ -356,61 +439,6 @@ fn SessionForm(token: String) -> Element {
     });
 
     let nav = navigator();
-    let start_session = move |token: String,
-                              chosen: Learner,
-                              level: Level,
-                              sequence: String,
-                              technique: Technique,
-                              minutes: u16,
-                              before: Settings| async move {
-        busy.set(true);
-        let answer = call(&token, Some(&session::start_action(&chosen.id, minutes))).await;
-        busy.set(false);
-        let Some(ends_at) = session::started_until(&answer.body).filter(|_| answer.status == 200)
-        else {
-            problem.set(Some(session::problem(answer.status, &answer.body)));
-            return;
-        };
-        let running = Session {
-            learner: chosen.id.clone(),
-            nickname: chosen.nickname,
-            avatar: chosen.avatar,
-            ends_at,
-            shares: session::started_shares(&answer.body),
-        };
-        let _ = eval(&session::save_js(&running)).join::<String>().await;
-        // Kept for this learner's next Start on My learners.
-        let last = LastChoices {
-            level: level.name().to_owned(),
-            sequence: sequence.clone(),
-            technique: technique.as_str().to_owned(),
-            minutes,
-        };
-        let _ = eval(&last.save_js(&chosen.id)).join::<String>().await;
-        // What the guardian picked, kept as the device's settings; the
-        // learner's practice is kept under their ID (`settings::learner`).
-        let picked = Settings {
-            student: before.student.clone(),
-            sequence,
-            technique,
-            session: Some(chosen.id),
-        };
-        eval(&picked.save_js());
-        if picked.technique != before.technique {
-            eval(&place::reset_round_js(&place::key(&settings::learner(
-                &picked,
-            ))));
-        }
-        if let Some(mut saves) = saves {
-            saves += 1;
-        }
-        problem.set(None);
-        phase.set(Phase::Locked {
-            session: running,
-            token: Some(token),
-        });
-        nav.push(level.route());
-    };
 
     let starting = token.clone();
     let learners = page.learners.clone();
@@ -422,16 +450,32 @@ fn SessionForm(token: String) -> Element {
             return;
         };
         spawn(async move {
-            start_session(
-                token,
-                chosen,
-                level(),
-                sequence(),
-                technique(),
-                minutes(),
-                saved(),
-            )
-            .await;
+            let last = LastChoices {
+                level: level().name().to_owned(),
+                sequence: sequence(),
+                technique: technique().as_str().to_owned(),
+                minutes: minutes(),
+            };
+            let action = session::start_action(&chosen.id, minutes());
+            let start = Start {
+                level: level(),
+                sequence: sequence(),
+                technique: technique(),
+                school: false,
+            };
+            let kept = last.save_js(&chosen.id);
+            busy.set(true);
+            let started = begin(token, chosen, &action, start, state, saves).await;
+            busy.set(false);
+            match started {
+                Ok(route) => {
+                    // Kept for this learner's next Start on My learners.
+                    eval(&kept);
+                    problem.set(None);
+                    nav.push(route);
+                }
+                Err(words) => problem.set(Some(words)),
+            }
         });
     };
     rsx! {

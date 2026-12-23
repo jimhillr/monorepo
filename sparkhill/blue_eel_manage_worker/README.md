@@ -65,10 +65,10 @@ never the token or who asked.
 | `GET`, `POST /api/whats-new` | `tune` | What came in since the caller last looked, [`src/whats_new.rs`](src/whats_new.rs): `{"questions":2,"feedback":1,"answers":3,"notes":1}`, the questions and notes with anything new, and of those the new answers and notes themselves (the admin's line); `POST {"opened":"questions"}` (or `"feedback"`) keeps that they opened that view and answers the same |
 | `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one, and the data rights ([`src/guardians/rights.rs`](src/guardians/rights.rs)): a learner's Data page, an export zip, correct, pause, resume, delete a learner or the account |
 | `GET`, `POST /api/programs` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator or a guardian | Programs ([`src/programs.rs`](src/programs.rs), sparkhill decision 0002 item 7): the programs this adult made and the learners whose program they may set (their own, and those shared with them by an educator grant with `programs`); `POST` makes, changes or removes a program, or sets or clears a learner's |
-| `GET`, `POST /api/schools` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator, with the `school_accounts` flag on for them | Schools ([`src/schools.rs`](src/schools.rs), sparkhill decision 0006 item 10, rights phase 6): the school notice's terms and the list to send home, and the schools this educator acts for with their classes and learners; `POST` adds a school (agreeing the terms), agrees again after the notice changes, adds a class or a learner, makes a claim code, removes a learner, ends the school, invites another teacher, joins a school with a teacher's code or leaves one |
+| `GET`, `POST /api/schools` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator, with the `school_accounts` flag on for them | Schools ([`src/schools.rs`](src/schools.rs), sparkhill decision 0006 item 10, rights phase 6): the school notice's terms and the list to send home, and the schools this educator acts for with their classes and learners; `POST` adds a school (agreeing the terms), agrees again after the notice changes, adds a class or a learner, makes a claim code, removes a learner, turns a class's picture codes on or off, opens a class's progress, ends the school, invites another teacher, joins a school with a teacher's code or leaves one |
 | `GET`, `POST /api/grants` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` and sharing is on for them: `LEARNER_SHARING` is `on`, or the admin turned the `learner_sharing` flag on for them or for everyone | Grants ([`src/grants.rs`](src/grants.rs), sparkhill decision 0006 item 5, rights phase 3): requests waiting for this guardian, grants on their learners and grants this adult holds; `POST` shares by an expert's email, makes a share or follow link, accepts one, asks from a learner session, approves, declines, renews, revokes, or opens a learner shared with them |
 | `POST /api/join` | anyone, while `GUARDIAN_SIGN_UP` is `on`, within 10 calls a minute per IP | What kind of invitation a code opens and when it ends, for Blue Eel's `/join` page before sign-in, [`src/guardians/join.rs`](src/guardians/join.rs) (sparkhill decision 0008 item 8); never who made it or for which learner |
-| `GET`, `POST /api/learner/session` | a guardian's token with a verified email, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on` | A timed learner session, [`src/sessions.rs`](src/sessions.rs): the guardian's learners and the lengths (15, 30, 45 or 60 minutes); `POST` starts one, checks it is still running, or ends it early |
+| `GET`, `POST /api/learner/session` | a guardian's token with a verified email, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on`; or a teacher's, with the `school_accounts` flag on for them, for a learner in their class | A timed learner session, [`src/sessions.rs`](src/sessions.rs): the guardian's learners and the lengths (15, 30, 45 or 60 minutes); `POST` starts one, checks it is still running, or ends it early. With `school` set, a teacher does the same ([`src/schools/practice.rs`](src/schools/practice.rs)), and `tried` counts one finished tracing for the class |
 
 `/api/access/request` records a request with the email from the token's
 verified email claim (`auth_sdk_token_check::EMAIL_CLAIM`, never from the
@@ -353,6 +353,25 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   for every class and learner of the school
   ([`src/schools/educators.rs`](src/schools/educators.rs)). `leave_school`,
   or deleting their account, takes one teacher off while others remain.
+- **Practice at school** ([`src/schools/practice.rs`](src/schools/practice.rs),
+  decision 0002 item 4, decision 0006 item 10,
+  [`migrations/0022_blue_eel_class_practice.sql`](migrations/0022_blue_eel_class_practice.sql)).
+  A teacher starts a timed session for a learner in their class on
+  `/api/learner/session` with `school` set, once the school agreed to the
+  school notice as it is now, while the class lasts and unless a guardian
+  paused the learner. It has its own history events
+  (`school_session_started`, `school_session_ended`), so it never stands
+  for a guardian's session, or the other way round. Each finished tracing
+  is one `tried` action: a letter or word and whether it passed. It has
+  no field for a drawing, and one sent anyway is refused. The counts are
+  in `blue_eel_class_letters`, go with the school's link even for a
+  claimed learner, and never reach a guardian's grants. The teacher opens
+  them with `class_progress`, which writes `school_progress_opened` for
+  each claimed learner; their guardian sees the counts on the Data page
+  and in the export. With `picture_codes` on, Start needs the learner's
+  three pictures, which come from the class's random seed
+  (`blue_eel_class_picture_codes`) and the learner's ID, so only the seed
+  is kept.
 
 Codes and learner IDs come from the runtime's `crypto.getRandomValues`;
 only codes' SHA-256 are kept. Sign-up needs three things: `GUARDIAN_SIGN_UP`

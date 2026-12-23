@@ -51,9 +51,13 @@ fn the_data_page_shows_everything_kept_and_every_right() {
         "Nickname: Robin.",
         "Looked after by: You and another guardian.",
         "Shared with: nobody.",
-        "History (4)",
+        "History (5)",
         "Another guardian joined as a second guardian.",
         "You started a learner session.",
+        "In a class at school since 2026-12-12, until 2027-08-31 at the latest.",
+        "Their teachers see how they did at school, never a drawing: a: 3 of 5 tries passed",
+        "Practice at home and drawings: none kept by Blue Eel.",
+        "Their teacher opened how this learner is doing in their class.",
         "Save a copy of Robin's data",
         "Pause Robin",
         "Correct the nickname or picture",
@@ -106,6 +110,7 @@ fn a_learners_program_says_what_it_practices_and_who_set_it() {
 #[test]
 fn practice_a_share_kept_is_counted_and_named_by_whom() {
     let mut data = rights().data;
+    data.school = None;
     let html = render(page(), Some(data.clone()));
     assert!(
         html.contains("Practice and drawings: none kept by Blue Eel."),

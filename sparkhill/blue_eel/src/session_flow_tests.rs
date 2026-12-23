@@ -17,6 +17,7 @@ fn robin(ends_at: u64) -> Session {
         avatar: "otter".into(),
         ends_at,
         shares: false,
+        school: false,
     }
 }
 
@@ -205,6 +206,7 @@ fn a_signed_in_guardian_sets_the_session_up_and_the_learner_only_practices() {
         avatar: "owl".into(),
         ends_at,
         shares: false,
+        school: false,
     };
     assert!(screen.ran(&session::save_js(&sky)));
     assert!(screen.ran_containing("hi, at"));
@@ -308,7 +310,7 @@ fn a_reload_during_a_session_stays_locked() {
 
 #[test]
 fn signing_in_again_turns_guardian_features_back_on() {
-    let end = session::call_js(TOKEN, Some(&session::end_action("l-robin")));
+    let end = session::call_js(TOKEN, Some(&session::end_action(&robin(NOW + 600))));
     let mut screen = open(&[
         boot(Some(&robin(NOW + 600)), Some(TOKEN), false),
         clock(),
@@ -331,7 +333,7 @@ fn signing_in_again_turns_guardian_features_back_on() {
 
 #[test]
 fn ending_now_tells_the_worker_and_signs_out() {
-    let end = session::call_js(TOKEN, Some(&session::end_action("l-robin")));
+    let end = session::call_js(TOKEN, Some(&session::end_action(&robin(NOW + 600))));
     let mut screen = open(&[
         boot(Some(&robin(NOW + 600)), Some(TOKEN), false),
         clock(),

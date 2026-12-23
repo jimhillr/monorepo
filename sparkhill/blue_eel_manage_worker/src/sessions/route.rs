@@ -12,13 +12,16 @@ use crate::guardians::SIGN_UP_OFF;
 /// `GET` or `POST` [`super::wire::SESSION_PATH`]: a 503 while the switch
 /// is off, whoever asks, then the token's rejection, then the session.
 /// `sharing` is `LEARNER_SHARING`: only while it is on is a learner's
-/// practice kept for the grants on them.
+/// practice kept for the grants on them. `schools` is whether the
+/// `school_accounts` flag is on for the caller: only then may they start a
+/// session for a learner in their class.
 pub async fn answer_session<D: Db>(
     call: Call<'_>,
     user: Result<User, Rejection>,
     db: Option<&D>,
     on: bool,
     sharing: bool,
+    schools: bool,
 ) -> ApiResponse {
     if !on {
         return ApiResponse::error(503, SIGN_UP_OFF);
@@ -37,6 +40,7 @@ pub async fn answer_session<D: Db>(
         sub: &user.sub,
         verified: user.email.is_some(),
         sharing,
+        schools,
         method: call.method,
         body: call.body,
         now: call.now,
@@ -78,6 +82,7 @@ mod tests {
                 Some(&db),
                 false,
                 true,
+                false,
             ));
             assert_eq!(off.status, 503);
             assert!(off.body.contains(SIGN_UP_OFF));
@@ -94,6 +99,7 @@ mod tests {
             Some(&db),
             true,
             true,
+            false,
         ));
         assert_eq!(refused.status, 401);
         let no_db: Option<&Sqlite> = None;
@@ -103,7 +109,8 @@ mod tests {
                 Ok(pat()),
                 no_db,
                 true,
-                true
+                true,
+                false,
             ))
             .status,
             503
@@ -116,6 +123,7 @@ mod tests {
             Some(&db),
             true,
             true,
+            false,
         ));
         assert_eq!(not_yet.status, 200, "{}", not_yet.body);
         assert!(not_yet.body.contains(r#""learners":[]"#));

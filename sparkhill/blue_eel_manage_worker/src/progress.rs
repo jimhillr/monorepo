@@ -113,16 +113,7 @@ pub struct DataPractice {
 ///
 /// The sentence Blue Eel shows for the first thing that is wrong.
 pub fn tracing(tracing: &Tracing) -> Result<(), &'static str> {
-    if !matches!(tracing.level.as_str(), "letter" | "word" | "capital") {
-        return Err("that isn't one of Blue Eel's levels");
-    }
-    let expression = &tracing.expression;
-    if expression.is_empty()
-        || expression.len() > 12
-        || !expression.chars().all(|c| c.is_ascii_alphabetic())
-    {
-        return Err("a tracing is of one letter or word, up to twelve letters");
-    }
+    practiced(&tracing.level, &tracing.expression)?;
     for short in [&tracing.technique, &tracing.lettering] {
         if short.is_empty()
             || short.len() > 32
@@ -134,6 +125,25 @@ pub fn tracing(tracing: &Tracing) -> Result<(), &'static str> {
         }
     }
     recording(&tracing.recording)
+}
+
+/// A `level` Blue Eel has and an `expression` it could show: a letter or
+/// word of up to twelve letters.
+///
+/// # Errors
+///
+/// The sentence Blue Eel shows for the first thing that is wrong.
+pub fn practiced(level: &str, expression: &str) -> Result<(), &'static str> {
+    if !matches!(level, "letter" | "word" | "capital") {
+        return Err("that isn't one of Blue Eel's levels");
+    }
+    if expression.is_empty()
+        || expression.len() > 12
+        || !expression.chars().all(|c| c.is_ascii_alphabetic())
+    {
+        return Err("a tracing is of one letter or word, up to twelve letters");
+    }
+    Ok(())
 }
 
 fn recording(recording: &Recording) -> Result<(), &'static str> {

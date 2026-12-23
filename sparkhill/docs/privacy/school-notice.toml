@@ -13,14 +13,18 @@
 # schools open only behind the `school_accounts` flag, which Blue Eel's
 # admin turns on for experts to try (Jim, 2026-12-20).
 
-version = 1
+#
+# Version 2 (2026-12-23): learners practice at school, and the class's
+# progress is kept for their teacher.
+
+version = 2
 
 # What the educator confirms, once per school, before it is made.
 terms = [
   "I am 18 or over and I teach at this school.",
   "The school has authorized me to use Blue Eel for my class and to agree to these terms for it.",
   "Blue Eel is used only for the class's handwriting practice, never for anything else, and nothing about the learners is sold, shown to advertisers or used to build profiles.",
-  "I will give each family the list below before their child practices, and tell the school if a family asks to see, correct or delete what is kept.",
+  "I will give each family the list below before their child practices, and again before their child practices more if the list has changed, and tell the school if a family asks to see, correct or delete what is kept.",
   "A learner I add has a first name or a made-up name only: no full name, email, birth date or photo.",
 ]
 
@@ -32,14 +36,16 @@ shares = [
   "A nickname the teacher typed and the picture your child taps to start.",
   "Which class they are in and which teacher added them.",
   "The practice program the teacher picks for them: which letters and words, and which technique.",
+  "How your child practices in class, for their teacher: which letters and words, how many tries, how many passed Blue Eel's check, and when they last practiced each.",
+  "When their teacher starts a practice session for them on a tablet at school, and when it ends.",
 ]
 who_sees = [
   "Your child's teacher, and any other teacher the school names for the class.",
-  "You, if you claim your child with the code the teacher gives you.",
+  "You, if you claim your child with the code the teacher gives you. You then also see each time a teacher opens how they are doing.",
 ]
-kept = "Until 31 August after the class ends, then deleted, unless you claim your child: then they become yours to keep, see, export or delete like any learner you add yourself. Deleting is at once; backups keep copies for up to a year."
+kept = "Until 31 August after the class ends, then deleted, unless you claim your child: then they become yours to keep, see, export or delete like any learner you add yourself. How they practiced in class goes when they leave the class or it ends, even if you claimed them. Deleting is at once; backups keep copies for up to a year."
 never = [
-  "Your child's drawings: they stay on the tablet.",
+  "Your child's drawings: they stay on the tablet. Their teacher sees only the counts.",
   "An email, phone number, password, birth date or full name.",
   "Anything for advertising, selling or profiling. Blue Eel shows no ads and has no analytics.",
 ]

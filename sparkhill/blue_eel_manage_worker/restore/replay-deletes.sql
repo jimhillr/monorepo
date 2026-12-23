@@ -233,6 +233,42 @@ DELETE FROM blue_eel_grant_drawings WHERE EXISTS (
     AND h.at >= blue_eel_grant_drawings.at
 );
 
+-- Schools (rights phase 6, src/schools.rs). A learner who left a class,
+-- deleted or claimed: a link is made only with a new learner, so an ended
+-- one never comes back.
+DELETE FROM blue_eel_school_learners WHERE learner_id IN (
+  SELECT learner_id FROM blue_eel_learner_history
+  WHERE event IN ('learner_deleted', 'school_link_ended')
+);
+
+-- A school ended, with its classes and who acted for it; and a teacher
+-- who left one, unless they joined again afterwards.
+DELETE FROM blue_eel_classes WHERE school_id IN (
+  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
+);
+DELETE FROM blue_eel_school_educators WHERE school_id IN (
+  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
+);
+DELETE FROM blue_eel_schools WHERE school_id IN (
+  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
+);
+DELETE FROM blue_eel_school_educators WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'school_educator_left'
+    AND h.detail = blue_eel_school_educators.school_id
+    AND h.actor = blue_eel_school_educators.educator_sub
+    AND h.at >= blue_eel_school_educators.since
+);
+
+-- And the class's progress and picture codes, which last only as long as
+-- the link and the class.
+DELETE FROM blue_eel_class_letters WHERE learner_id NOT IN (
+  SELECT learner_id FROM blue_eel_school_learners
+);
+DELETE FROM blue_eel_class_picture_codes WHERE class_id NOT IN (
+  SELECT class_id FROM blue_eel_classes
+);
+
 -- Retention and guardian email (rights phase 4, src/retention.rs). The
 -- sweep's own deletes follow from the clock, so its next run deletes them
 -- again; these follow the guardians' deletes.

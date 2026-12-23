@@ -5,6 +5,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::experts::learners::wire::LetterProgress;
+
 /// The route, with an educator's Auth0 token: `GET` their [`SchoolsPage`],
 /// `POST` a [`SchoolsAction`], answered with the page as it is after.
 pub const SCHOOLS_PATH: &str = "/api/schools";
@@ -24,6 +26,10 @@ pub const MAX_SCHOOL_EDUCATORS: usize = 10;
 /// The longest a class may run from the day it is added: 13 months, so
 /// a school year and its summer at most.
 pub const MAX_CLASS_SECONDS: u64 = 396 * 24 * 60 * 60;
+
+/// The lengths a session may have, in minutes: the Worker's
+/// `sessions::wire::LENGTHS`, which a test compares.
+pub const SESSION_LENGTHS: [u16; 4] = [15, 30, 45, 60];
 
 /// What an educator asks for. Unknown fields are refused.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,6 +71,13 @@ pub enum SchoolsAction {
     /// Stop acting for `school`, which goes on with its other educators;
     /// its only educator ends it instead.
     LeaveSchool { school: String },
+    /// Turn the class's picture codes on or off: with them on, each
+    /// learner taps their own three pictures to start (decision 0002 item
+    /// 4). Turning them on again makes new ones.
+    PictureCodes { class: String, on: bool },
+    /// Open the class's progress ([`SchoolsPage::progress`]). A learner a
+    /// guardian claimed has it recorded in their history.
+    ClassProgress { class: String },
 }
 
 /// One learner in a class, as their educator sees them.
@@ -75,6 +88,27 @@ pub struct ClassLearner {
     pub avatar: String,
     /// Whether a guardian claimed them.
     pub claimed: bool,
+    /// The three pictures they tap to start, in order, while the class has
+    /// picture codes on.
+    #[serde(default)]
+    pub pictures: Vec<String>,
+}
+
+/// One class's progress, as its teacher opened it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClassProgress {
+    pub class: String,
+    /// The learners who practiced in a teacher's session, in the class's
+    /// order.
+    pub learners: Vec<LearnerProgress>,
+}
+
+/// How one learner did in their class's sessions: never a drawing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LearnerProgress {
+    pub learner: String,
+    /// Newest practiced first.
+    pub letters: Vec<LetterProgress>,
 }
 
 /// One class.
@@ -150,4 +184,7 @@ pub struct SchoolsPage {
     /// An invitation for another teacher made by this call.
     #[serde(default)]
     pub invite: Option<EducatorInvite>,
+    /// The progress this call opened.
+    #[serde(default)]
+    pub progress: Option<ClassProgress>,
 }

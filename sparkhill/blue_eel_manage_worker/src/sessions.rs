@@ -15,6 +15,11 @@
 //! Deleting a learner or leaving as a guardian (phase 2) ends it at once,
 //! because the guardian check fails; pausing does too.
 //!
+//! A teacher starts one the same way for a learner in their class
+//! (decision 0006 item 10, [`crate::schools::practice`]); its history
+//! events are its own, so neither adult's session ever stands for the
+//! other's.
+//!
 //! The Worker answers 503 while `GUARDIAN_SIGN_UP` is off
 //! ([`route::answer_session`]).
 
@@ -57,6 +62,8 @@ pub struct Request<'a> {
     pub verified: bool,
     /// Whether `LEARNER_SHARING` is on: only then is practice kept.
     pub sharing: bool,
+    /// Whether the `school_accounts` flag is on for them.
+    pub schools: bool,
     /// Upper case.
     pub method: &'a str,
     pub body: &'a str,
@@ -71,14 +78,31 @@ struct EventRow {
 }
 
 /// When `sub`'s session with `learner` ends, if it is still running at
-/// `now`: the newest start, with no end since and its time not up. It
-/// doesn't check that `sub` is still a guardian; [`check`] does both.
+/// `now`. It doesn't check that `sub` is still a guardian; [`check`] does
+/// both.
 ///
 /// # Errors
 ///
 /// When the history can't be read.
 pub async fn live<D: Db>(
     db: &D,
+    sub: &str,
+    learner: &str,
+    now: u64,
+) -> Result<Option<u64>, product_db::Error> {
+    running_until(db, (STARTED, ENDED), sub, learner, now).await
+}
+
+/// When the session `sub` started with `learner` under the `events`
+/// (started, ended) ends, if it is still running at `now`: the newest
+/// start, with no end since and its time not up.
+///
+/// # Errors
+///
+/// When the history can't be read.
+pub(crate) async fn running_until<D: Db>(
+    db: &D,
+    (started_event, ended_event): (&str, &str),
     sub: &str,
     learner: &str,
     now: u64,
@@ -92,7 +116,7 @@ pub async fn live<D: Db>(
             .order_by("at", Order::Desc)
             .limit(1)
     };
-    let started: Vec<EventRow> = db.all(&newest(STARTED)).await?;
+    let started: Vec<EventRow> = db.all(&newest(started_event)).await?;
     let Some(start) = started.into_iter().next() else {
         return Ok(None);
     };
@@ -108,7 +132,7 @@ pub async fn live<D: Db>(
     }
     // An end in the same second as the start counts: when in doubt, over.
     let ended: Vec<EventRow> = db
-        .all(&newest(ENDED).filter("at", Op::Ge, start.at))
+        .all(&newest(ended_event).filter("at", Op::Ge, start.at))
         .await?;
     Ok(ended.is_empty().then_some(ends_at))
 }
@@ -143,6 +167,9 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
             "sign in with an email your jimhillr account has verified first",
         );
     }
+    if req.method == "POST" && SessionAction::body_for_school(req.body) {
+        return crate::schools::practice::handle(db, req).await;
+    }
     match adult_of(db, req.sub).await {
         Err(_) => return unreadable(),
         Ok(Some(adult)) if adult.blocked != 0 => return ApiResponse::error(403, NOT_CONFIRMED),
@@ -172,13 +199,19 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
         return ApiResponse::error(400, "that isn't a learner session action");
     };
     match action {
-        SessionAction::Start { learner, minutes } => start(db, req, &learner, minutes).await,
-        SessionAction::Check { learner } => match check(db, req.sub, &learner, req.now).await {
+        SessionAction::Start {
+            learner, minutes, ..
+        } => start(db, req, &learner, minutes).await,
+        SessionAction::Check { learner, .. } => match check(db, req.sub, &learner, req.now).await {
             Ok(ends_at) => running(db, req, &learner, ends_at).await,
             Err(refusal) => refusal,
         },
-        SessionAction::End { learner } => end(db, req, &learner).await,
+        SessionAction::End { learner, .. } => end(db, req, &learner).await,
         SessionAction::Practice { learner, tracing } => practice(db, req, &learner, &tracing).await,
+        // Only a teacher's session takes it, handled above.
+        SessionAction::Tried { .. } => {
+            ApiResponse::error(400, "that isn't a learner session action")
+        }
     }
 }
 

@@ -11,8 +11,8 @@
 //! they add makes `learner#school` and `learner#educator`
 //! (`../authz/schema.zed`), which let them set the learner's program
 //! ([`crate::programs`]). A school learner has no guardian, no drawings
-//! and nothing shared: only a nickname, a picture, their class and their
-//! program.
+//! and nothing shared: only a nickname, a picture, their class, their
+//! program, and how they did in the class's sessions ([`practice`]).
 //!
 //! A guardian claims a school learner with a code from the educator
 //! ([`wire::SchoolsAction::ClaimCode`], accepted as an invite on `/join`,
@@ -31,11 +31,14 @@
 
 pub mod check;
 pub mod educators;
+pub mod practice;
 pub mod tables;
 pub mod wire;
 
 #[cfg(test)]
 mod educator_tests;
+#[cfg(test)]
+mod practice_tests;
 #[cfg(test)]
 mod tests;
 
@@ -49,10 +52,11 @@ use crate::guardians::wire::MAX_GUARDIANS;
 use crate::guardians::{
     adult_of, at, count, guardians_of, history, not_saved, seconds, unreadable,
 };
-use tables::{CLASSES, SCHOOL_EDUCATORS, SCHOOL_LEARNERS, SCHOOLS};
+use tables::{CLASS_LETTERS, CLASSES, PICTURE_CODES, SCHOOL_EDUCATORS, SCHOOL_LEARNERS, SCHOOLS};
 use wire::{
-    CLAIM_SECONDS, ClaimCode, Class, ClassLearner, EducatorInvite, Home, MAX_CLASS_LEARNERS,
-    MAX_CLASS_SECONDS, MAX_CLASSES, MAX_SCHOOLS, School, SchoolsAction, SchoolsPage,
+    CLAIM_SECONDS, ClaimCode, Class, ClassLearner, ClassProgress, EducatorInvite, Home,
+    MAX_CLASS_LEARNERS, MAX_CLASS_SECONDS, MAX_CLASSES, MAX_SCHOOLS, School, SchoolsAction,
+    SchoolsPage,
 };
 
 /// The school notice, served on the page and agreed to per school.
@@ -89,6 +93,18 @@ pub mod event {
     pub const EDUCATOR_JOINED: &str = "school_educator_joined";
     /// Written with an empty learner ID; the detail is the school's ID.
     pub const EDUCATOR_LEFT: &str = "school_educator_left";
+    /// A teacher started a session for a learner in their class; the
+    /// detail is `ends <seconds>`.
+    pub const SESSION_STARTED: &str = "school_session_started";
+    /// The teacher's session ended before its time.
+    pub const SESSION_ENDED: &str = "school_session_ended";
+    /// A teacher opened the class's progress, on a learner a guardian
+    /// claimed; the detail is the class's ID.
+    pub const PROGRESS_OPENED: &str = "school_progress_opened";
+    /// Written with an empty learner ID; the detail is the class's ID.
+    pub const PICTURE_CODES_ON: &str = "class_picture_codes_on";
+    /// Written with an empty learner ID; the detail is the class's ID.
+    pub const PICTURE_CODES_OFF: &str = "class_picture_codes_off";
     /// The detail of a delete or a link the sweep ended.
     pub const CLASS_OVER: &str = "class over";
 }
@@ -167,6 +183,7 @@ struct ClassRow {
 #[derive(Debug, Deserialize)]
 struct LinkRow {
     learner_id: String,
+    class_id: String,
     school_id: String,
     claimed: i64,
 }
@@ -178,7 +195,7 @@ struct LearnerRow {
 }
 
 const CLASS_COLUMNS: [&str; 5] = ["class_id", "school_id", "name", "ends_at", "delete_at"];
-const LINK_COLUMNS: [&str; 3] = ["learner_id", "school_id", "claimed"];
+const LINK_COLUMNS: [&str; 4] = ["learner_id", "class_id", "school_id", "claimed"];
 
 /// Answer `req` on `db`: `GET` the page, `POST` an action and the page
 /// after it. The caller checked the flag.
@@ -210,7 +227,10 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
             }
             Err(refusal) => return refusal,
         };
-        if let Err(error) = db.write(&writes).await {
+        // Opening the progress of a class no guardian watches writes nothing.
+        if !writes.is_empty()
+            && let Err(error) = db.write(&writes).await
+        {
             return not_saved(&error);
         }
     }
@@ -220,14 +240,15 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
     }
 }
 
-/// A code an action made, shown once on the page after it.
+/// What an action made or opened, shown once on the page after it.
 #[derive(Debug, Default)]
 struct Shown {
     code: Option<ClaimCode>,
     invite: Option<EducatorInvite>,
+    progress: Option<ClassProgress>,
 }
 
-/// What an action writes and the code it shows, or why it was refused.
+/// What an action writes and what it shows, or why it was refused.
 type Outcome = Result<(Vec<Write>, Shown), ApiResponse>;
 
 async fn act<D: Db>(db: &D, req: Request<'_>, notice: &Notice, action: SchoolsAction) -> Outcome {
@@ -281,8 +302,8 @@ async fn act<D: Db>(db: &D, req: Request<'_>, notice: &Notice, action: SchoolsAc
         SchoolsAction::InviteEducator { school } => {
             let (writes, invite) = educators::invite(db, req, &school).await?;
             let shown = Shown {
-                code: None,
                 invite: Some(invite),
+                ..Shown::default()
             };
             Ok((writes, shown))
         }
@@ -290,6 +311,17 @@ async fn act<D: Db>(db: &D, req: Request<'_>, notice: &Notice, action: SchoolsAc
             none(educators::join(db, req, notice, &code, seen).await?)
         }
         SchoolsAction::LeaveSchool { school } => none(educators::leave(db, req, &school).await?),
+        SchoolsAction::PictureCodes { class, on } => {
+            none(practice::set_codes(db, req, &class, on).await?)
+        }
+        SchoolsAction::ClassProgress { class } => {
+            let (writes, progress) = practice::open(db, req, &class).await?;
+            let shown = Shown {
+                progress: Some(progress),
+                ..Shown::default()
+            };
+            Ok((writes, shown))
+        }
     }
 }
 
@@ -480,7 +512,7 @@ async fn claim_code<D: Db>(db: &D, req: Request<'_>, learner: &str) -> Outcome {
                 code,
                 expires_at,
             }),
-            invite: None,
+            ..Shown::default()
         },
     ))
 }
@@ -599,7 +631,7 @@ pub async fn educator_learners<D: Db>(db: &D, sub: &str) -> Result<Vec<String>, 
 
 /// Ending `link`: a learner no guardian claimed is deleted with every row
 /// about them; a claimed one stays with their guardian, and only the
-/// school's link and its claim codes go. `detail` says why the sweep did
+/// school's link, the class's progress and its claim codes go. `detail` says why the sweep did
 /// it, empty when the educator did.
 fn unlink(link: &LinkRow, actor: &str, detail: &str, now: u64) -> Vec<Write> {
     let learner = link.learner_id.as_str();
@@ -611,16 +643,15 @@ fn unlink(link: &LinkRow, actor: &str, detail: &str, now: u64) -> Vec<Write> {
         }
         return writes;
     }
-    vec![
-        Delete::rows(&SCHOOL_LEARNERS)
-            .filter("learner_id", Op::Eq, learner)
-            .into(),
+    let mut writes = delete_for_learner(learner);
+    writes.extend([
         Delete::rows(&CODES)
             .filter("learner_id", Op::Eq, learner)
             .filter("kind", Op::Eq, CLAIM)
             .into(),
         history(learner, actor, event::LINK_ENDED, detail, now),
-    ]
+    ]);
+    writes
 }
 
 /// Every write that ends `school`: each class's learners as [`unlink`],
@@ -641,6 +672,9 @@ async fn end_school<D: Db>(
         }
     }
     writes.extend([
+        Delete::rows(&PICTURE_CODES)
+            .filter("school_id", Op::Eq, school)
+            .into(),
         Delete::rows(&CLASSES)
             .filter("school_id", Op::Eq, school)
             .into(),
@@ -656,11 +690,15 @@ async fn end_school<D: Db>(
     Ok(writes)
 }
 
-/// The school link's rows about `learner`, for the learner delete batch.
+/// The school link's rows about `learner`, the class's progress with it,
+/// for the learner delete batch.
 #[must_use]
 pub fn delete_for_learner(learner: &str) -> Vec<Write> {
     vec![
         Delete::rows(&SCHOOL_LEARNERS)
+            .filter("learner_id", Op::Eq, learner)
+            .into(),
+        Delete::rows(&CLASS_LETTERS)
             .filter("learner_id", Op::Eq, learner)
             .into(),
     ]
@@ -738,17 +776,20 @@ pub async fn sweep<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> 
             deleted += usize::from(link.claimed == 0);
             writes.extend(unlink(&link, "", event::CLASS_OVER, now));
         }
-        writes.push(
+        writes.extend([
+            Delete::rows(&PICTURE_CODES)
+                .filter("class_id", Op::Eq, class.class_id.as_str())
+                .into(),
             Delete::rows(&CLASSES)
                 .filter("class_id", Op::Eq, class.class_id.as_str())
                 .into(),
-        );
+        ]);
         db.write(&writes).await?;
     }
     Ok(deleted)
 }
 
-/// `sub`'s page, with a claim code just made.
+/// `sub`'s page, with what the action just made or opened.
 async fn page<D: Db>(
     db: &D,
     sub: &str,
@@ -760,6 +801,7 @@ async fn page<D: Db>(
         let row = must_act(db, sub, &id).await?;
         let mut classes = Vec::new();
         for class in classes_of(db, &id).await? {
+            let codes = practice::seed_of(db, &class.class_id).await?;
             let mut learners = Vec::new();
             for link in links_in(db, &class.class_id)
                 .await
@@ -776,6 +818,7 @@ async fn page<D: Db>(
                     .map_err(|_| unreadable())?;
                 if let Some(learner) = rows.into_iter().next() {
                     learners.push(ClassLearner {
+                        pictures: practice::shown(codes.as_deref(), &link.learner_id),
                         id: link.learner_id,
                         nickname: learner.nickname,
                         avatar: learner.avatar,
@@ -806,5 +849,6 @@ async fn page<D: Db>(
         schools,
         code: shown.code,
         invite: shown.invite,
+        progress: shown.progress,
     })
 }

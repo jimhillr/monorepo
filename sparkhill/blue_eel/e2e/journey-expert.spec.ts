@@ -99,6 +99,8 @@ test('a reading specialist asks to join, the admin approves, and the agreement c
   expect(worker!.query("SELECT note, agreed_at IS NOT NULL AS agreed FROM blue_eel_expert_asks WHERE sub = 'test|reader'")).toEqual([
     { note: null, agreed: 1 },
   ]);
+  // A page still asking the Worker when the test ends isn't a failure.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('someone the admin declines sees Not this time at their next sign-in @eval:admin-journey', async ({ page, browser, baseURL }) => {

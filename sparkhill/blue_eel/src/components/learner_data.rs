@@ -10,6 +10,7 @@
 
 use crate::components::learner_session::Picture;
 use crate::components::my_learners::{BUTTON, CARD, FAILED, FIELD, INPUT, NOTE, QUIET_BUTTON};
+use crate::components::schools::letter_words;
 use crate::guardian_mode::wire::{
     DataEvent, DataPage, ExportFile, GUARDIAN_PATH, GuardianAction, GuardianPage,
 };
@@ -95,11 +96,19 @@ pub fn event_words(e: &DataEvent) -> String {
         "grant_form_confirmed" => {
             "uploaded the signed consent form, and the share began".to_owned()
         }
+        "school_learner_added" => "added this learner to a class at school".to_owned(),
+        "claim_code_made" => "made a code for a guardian to claim this learner".to_owned(),
+        "learner_claimed" => "claimed this learner".to_owned(),
+        "school_session_started" => "started a session for this learner at school".to_owned(),
+        "school_session_ended" => "ended a session at school early".to_owned(),
+        "school_progress_opened" => "opened how this learner is doing in their class".to_owned(),
+        "school_link_ended" => "ended the school's link to this learner".to_owned(),
         other => other.replace('_', " "),
     };
     let who = match who {
         "another guardian" => "Another guardian",
         "an expert or educator" => "An expert or educator",
+        "their teacher" => "Their teacher",
         other => other,
     };
     format!("{} {who} {what}.", date(e.at))
@@ -144,6 +153,24 @@ pub fn practice_words(
     };
     format!(
         "Practice kept for {whom} since it started: {letters} practiced, {drawings}. It is in the export, and goes when the share does."
+    )
+}
+
+/// What the learner's school keeps, in plain words.
+#[must_use]
+pub fn school_words(school: &crate::guardian_mode::wire::DataSchool) -> String {
+    let link = format!(
+        "In a class at school since {}, until {} at the latest.",
+        date(school.since),
+        date(school.ends_at)
+    );
+    if school.letters.is_empty() {
+        return format!("{link} No practice at school yet.");
+    }
+    let letters: Vec<String> = school.letters.iter().map(letter_words).collect();
+    format!(
+        "{link} Their teachers see how they did at school, never a drawing: {}. It is in the export, and goes when they leave the class.",
+        letters.join("; ")
     )
 }
 
@@ -393,7 +420,16 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
                     li { class: "data-program", "{program_words(program)}" }
                 }
                 if data.practice.is_empty() {
-                    li { "Practice and drawings: none kept by Blue Eel. They stay on the tablet, unless a share includes them." }
+                    li {
+                        if data.school.is_some() {
+                            "Practice at home and drawings: none kept by Blue Eel. They stay on the tablet, unless a share includes them."
+                        } else {
+                            "Practice and drawings: none kept by Blue Eel. They stay on the tablet, unless a share includes them."
+                        }
+                    }
+                }
+                if let Some(school) = &data.school {
+                    li { class: "data-school", "{school_words(school)}" }
                 }
                 for (i, kept) in data.practice.iter().enumerate() {
                     li { key: "p{i}", "{practice_words(kept, &data.grants)}" }

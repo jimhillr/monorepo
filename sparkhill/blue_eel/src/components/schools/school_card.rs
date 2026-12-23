@@ -74,7 +74,7 @@ pub fn SchoolCard(school: School, page: SchoolsPage, desk: Desk) -> Element {
                 AgreeAgain { key: "agree-{page.notice}", school: school.clone(), page: page.clone(), desk: desk.clone() }
             }
             for class in school.classes.clone() {
-                ClassCard { key: "{class.id}", class, open: current, code: page.code.clone(), desk: desk.clone() }
+                ClassCard { key: "{class.id}", class, open: current, code: page.code.clone(), progress: page.progress.clone(), desk: desk.clone() }
             }
             if school.classes.len() < MAX_CLASSES {
                 details { class: "add-class", open: school.classes.is_empty(),

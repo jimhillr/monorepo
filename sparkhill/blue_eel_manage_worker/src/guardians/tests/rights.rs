@@ -37,6 +37,7 @@ fn session(db: &Sqlite, sub: &str, action: &str, now: u64) -> (u16, String) {
             sub,
             verified: true,
             sharing: true,
+            schools: false,
             method: "POST",
             body: action,
             now,

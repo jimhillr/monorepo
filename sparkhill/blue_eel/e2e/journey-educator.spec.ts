@@ -83,7 +83,7 @@ test('a teacher makes an account, sets up their class, makes a program and share
   // Try it here, in a new tab, so this one stays signed in.
   const [tab] = await Promise.all([
     context.waitForEvent('page'),
-    card.getByRole('link', { name: 'Try Week 1 here' }).click(),
+    card.getByRole('link', { name: 'Try it here: Week 1' }).click(),
   ]);
   await tab.waitForLoadState();
   await expect(tab).toHaveURL(/\/letter\?practice=b,d&tech=Freeform$/);

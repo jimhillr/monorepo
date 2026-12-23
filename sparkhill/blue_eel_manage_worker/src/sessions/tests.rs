@@ -52,6 +52,7 @@ fn call(db: &Sqlite, sub: &str, method: &str, body: &str, now: u64) -> ApiRespon
             sub,
             verified: true,
             sharing: true,
+            schools: false,
             method,
             body,
             now,
@@ -73,18 +74,22 @@ fn start(learner: &str, minutes: u16) -> SessionAction {
     SessionAction::Start {
         learner: learner.into(),
         minutes,
+        school: false,
+        pictures: Vec::new(),
     }
 }
 
 fn check_of(learner: &str) -> SessionAction {
     SessionAction::Check {
         learner: learner.into(),
+        school: false,
     }
 }
 
 fn end_of(learner: &str) -> SessionAction {
     SessionAction::End {
         learner: learner.into(),
+        school: false,
     }
 }
 
@@ -178,6 +183,7 @@ fn only_the_offered_lengths_and_verified_guardians() {
             sub: PAT,
             verified: false,
             sharing: true,
+            schools: false,
             method: "GET",
             body: "",
             now: NOW,

@@ -17,11 +17,17 @@
     "invites": [{ "made_by": "you", "expires_at": 1798243200 }],
     "grants": [],
     "consent_forms": [],
+    "school": {
+      "since": 1797033600,
+      "ends_at": 1819670400,
+      "letters": [{ "expression": "a", "level": "letter", "tries": 5, "passes": 3, "last_at": 1797040800 }]
+    },
     "history": [
       { "at": 1797033600, "who": "you", "event": "learner_created", "detail": "" },
       { "at": 1797033660, "who": "you", "event": "invite_made", "detail": "" },
       { "at": 1797037200, "who": "another guardian", "event": "guardian_added", "detail": "you" },
-      { "at": 1797040800, "who": "you", "event": "learner_session_started", "detail": "ends 1797041700" }
+      { "at": 1797040800, "who": "you", "event": "learner_session_started", "detail": "ends 1797041700" },
+      { "at": 1797044400, "who": "their teacher", "event": "school_progress_opened", "detail": "c1a5" }
     ]
   },
   "export": {

@@ -22,7 +22,16 @@ fn page() -> Value {
     let mut page = wire["page"].clone();
     page["code"] = Value::Null;
     page["invite"] = Value::Null;
+    page["progress"] = Value::Null;
     page
+}
+
+fn wire_progress() -> Value {
+    let wire: Value = serde_json::from_str(include_str!(
+        "../../../../blue_eel_manage_worker/tests/schools-wire.json"
+    ))
+    .unwrap();
+    wire["page"]["progress"].clone()
 }
 
 fn call(path: &str, action: Option<&Value>) -> String {
@@ -275,11 +284,17 @@ fn new_school_terms_are_agreed_to_before_another_learner() {
     let html = words(&screen);
     assert_has(&html, &["The school terms changed."]);
     assert!(!html.contains("Add a learner to Room 4"));
+    // Nor does anyone practice until they agree.
+    assert!(!html.contains("Practice in Room 4"));
     screen.submit("Agree for Hill School");
     let html = words(&screen);
     assert_has(
         &html,
-        &["You can add learners again.", "Add a learner to Room 4"],
+        &[
+            "You can add learners and start sessions again.",
+            "Add a learner to Room 4",
+            "Practice in Room 4",
+        ],
     );
     assert!(!html.contains("The school terms changed."));
 }
@@ -291,6 +306,7 @@ fn an_ended_class_takes_no_more_learners_and_a_refusal_shows_beside_the_class() 
     let html = words(&screen("on", &ended, &[]));
     assert_has(&html, &["Ended on 2026-12-22."]);
     assert!(!html.contains("Add a learner to Room 4"));
+    assert!(!html.contains("Practice in Room 4"));
 
     let add =
         json!({ "action": "add_learner", "class": "c1a5", "nickname": "K1t", "avatar": "eel" });
@@ -307,6 +323,46 @@ fn an_ended_class_takes_no_more_learners_and_a_refusal_shows_beside_the_class() 
             "changed 0 times",
         ],
     );
+}
+
+#[test]
+fn how_the_class_is_doing_opens_when_asked_with_no_drawing() {
+    let ask = json!({ "action": "class_progress", "class": "c1a5" });
+    let mut after = page();
+    after["progress"] = wire_progress();
+    let mut screen = screen("on", &page(), &[(ask, answer(200, &after))]);
+    assert!(!words(&screen).contains("tries passed"));
+    screen.click("See how Room 4 is doing");
+    assert_has(
+        &words(&screen),
+        &[
+            "a: 3 of 5 tries passed, last on 2026-12-23",
+            "b: 0 of 1 try passed, last on 2026-12-22",
+            "Hasn't practiced at school yet.",
+            "Blue Eel keeps no drawings.",
+        ],
+    );
+}
+
+#[test]
+fn picture_codes_show_each_learners_three_pictures_and_turn_off() {
+    let off = json!({ "action": "picture_codes", "class": "c1a5", "on": false });
+    let mut after = page();
+    for learner in after["schools"][0]["classes"][0]["learners"]
+        .as_array_mut()
+        .unwrap()
+    {
+        learner["pictures"] = json!([]);
+    }
+    let mut screen = screen("on", &page(), &[(off, answer(200, &after))]);
+    assert_has(&words(&screen), &["Taps, in this order:"]);
+    screen.click("Turn off picture codes for Room 4");
+    let html = words(&screen);
+    assert_has(
+        &html,
+        &["Picture codes are off.", "Turn on picture codes for Room 4"],
+    );
+    assert!(!html.contains("Taps, in this order:"));
 }
 
 #[test]

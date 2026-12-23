@@ -9,6 +9,7 @@ use crate::guardians::consent::{Consent, Notice as LearnerNotice};
 use crate::guardians::wire::{GuardianPage, Invitation, InvitationKind};
 use crate::guardians::{self};
 use crate::programs::wire::{ProgramsAction, ProgramsPage, Via};
+use crate::sessions::wire::SessionAction;
 
 pub(super) const TEA: &str = "auth0|tea";
 pub(super) const OTHER: &str = "auth0|other-teacher";
@@ -146,6 +147,11 @@ fn the_committed_migration_is_the_tables() {
         tables::migration().unwrap(),
         "regenerate migrations/0017_blue_eel_schools.sql from schools::tables::migration()"
     );
+    assert_eq!(
+        include_str!("../../migrations/0022_blue_eel_class_practice.sql"),
+        tables::practice_migration().unwrap(),
+        "regenerate migrations/0022_blue_eel_class_practice.sql from schools::tables::practice_migration()"
+    );
     let db = Sqlite::new();
     for table in tables::ALL {
         let named: Vec<&str> = table.columns.iter().map(|c| c.name).collect();
@@ -162,6 +168,13 @@ fn the_school_notice_says_what_is_shared_and_what_never_is() {
     assert!(!home.title.is_empty() && !home.shares.is_empty() && !home.who_sees.is_empty());
     assert!(home.kept.contains("31 August"));
     assert!(home.never.iter().any(|n| n.contains("drawings")));
+    // A family reads that the class's progress is kept before any is
+    // (decision 0002 item 11): the terms are agreed at this version.
+    assert!(
+        home.shares
+            .iter()
+            .any(|s| s.contains("tries") && s.contains("passed"))
+    );
 }
 
 #[test]
@@ -545,10 +558,13 @@ fn the_schools_wire_file_is_what_the_worker_reads_and_writes() {
     #[derive(serde::Deserialize)]
     struct Wire {
         actions: Vec<SchoolsAction>,
+        session_actions: Vec<SessionAction>,
         page: SchoolsPage,
     }
     let wire: Wire = serde_json::from_str(include_str!("../../tests/schools-wire.json")).unwrap();
-    assert_eq!(wire.actions.len(), 10);
+    assert_eq!(wire.actions.len(), 12);
+    assert!(wire.session_actions.iter().all(SessionAction::for_school));
+    assert_eq!(wire.page.progress.unwrap().learners[0].letters[0].passes, 3);
     assert_eq!(wire.page.schools[0].educators, 2);
     assert!(wire.page.invite.is_some());
     assert_eq!(wire.page.schools[0].classes[0].learners.len(), 2);

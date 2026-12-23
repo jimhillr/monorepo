@@ -8,6 +8,7 @@ const WIRE: &str = include_str!("../../../blue_eel_manage_worker/tests/schools-w
 #[derive(serde::Deserialize)]
 struct Wire {
     actions: Vec<SchoolsAction>,
+    session_actions: Vec<serde_json::Value>,
     page: SchoolsPage,
 }
 
@@ -19,7 +20,7 @@ fn wire() -> Wire {
 fn the_schools_wire_file_is_what_blue_eel_reads_and_writes() {
     let json: serde_json::Value = serde_json::from_str(WIRE).unwrap();
     let wire = wire();
-    assert_eq!(wire.actions.len(), 10);
+    assert_eq!(wire.actions.len(), 12);
     assert_eq!(
         serde_json::to_value(&wire.actions).unwrap(),
         json["actions"]
@@ -48,6 +49,35 @@ fn blue_eels_copy_of_the_types_is_the_workers() {
     ] {
         assert!(ours.contains(limit) && worker.contains(limit), "{limit}");
     }
+}
+
+#[test]
+fn a_teachers_session_is_asked_for_as_the_worker_reads_it() {
+    use crate::learner_session as session;
+    let running = session::Session {
+        learner: "0a1b2c3d4e5f60718293a4b5c6d7e8f9".into(),
+        nickname: "Robin".into(),
+        avatar: "otter".into(),
+        ends_at: 100,
+        shares: true,
+        school: true,
+    };
+    let taps = ["bee", "owl", "cat"].map(str::to_owned);
+    let sent = [
+        Some(session::school_start_action(&running.learner, 15, &taps)),
+        None,
+        Some(session::tried_action(&running.learner, "letter", "a", true)),
+        Some(session::end_action(&running)),
+    ];
+    for (ours, theirs) in sent.iter().zip(&wire().session_actions) {
+        if let Some(ours) = ours {
+            let ours: serde_json::Value = serde_json::from_str(ours).unwrap();
+            assert_eq!(&ours, theirs);
+        }
+    }
+    let worker = include_str!("../../../blue_eel_manage_worker/src/sessions/wire.rs");
+    assert!(worker.contains("LENGTHS: [u16; 4] = [15, 30, 45, 60];"));
+    assert_eq!(wire::SESSION_LENGTHS, [15, 30, 45, 60]);
 }
 
 #[test]
@@ -103,13 +133,16 @@ fn the_list_to_send_home_copies_every_item_as_text() {
 
 #[test]
 fn each_answer_shows_where_it_was_asked_for_and_says_what_happened() {
-    let Wire { actions, page } = wire();
+    let Wire { actions, page, .. } = wire();
     let mut after = page.clone();
     after.schools[0].id = "new".into();
     after.schools[0].name = "Lake School".into();
     let expect = [
         (TOP, "Hill School is added. Now add a class."),
-        ("5c1f", "Thank you. You can add learners again."),
+        (
+            "5c1f",
+            "Thank you. You can add learners and start sessions again.",
+        ),
         ("5c1f", "Room 4 is added. Now add its learners."),
         ("c1a5", "Robin is added."),
         ("c1a5", "The code for Robin's family is ready."),
@@ -118,6 +151,11 @@ fn each_answer_shows_where_it_was_asked_for_and_says_what_happened() {
         ("5c1f", "The code for another teacher is ready, below."),
         (TOP, "You now act for Lake School too."),
         (TOP, "You no longer act for Hill School."),
+        (
+            "c1a5",
+            "Picture codes are on. Each learner's three pictures are beside their name.",
+        ),
+        ("c1a5", "How the class is doing is below."),
     ];
     for (action, (at, words)) in actions.iter().zip(expect) {
         assert_eq!(place(&page, action), at, "{action:?}");

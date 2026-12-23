@@ -186,7 +186,7 @@ pub struct DataPage {
     pub learner: LearnerProfile,
     /// Seconds since the Unix epoch.
     pub created_at: u64,
-    /// Who added them: `you` or `another guardian`.
+    /// Who added them: `you`, `another guardian` or `their teacher`.
     pub created_by: String,
     pub guardians: Vec<DataGuardian>,
     /// Invite codes still waiting to be used. Only their end is kept to
@@ -208,6 +208,10 @@ pub struct DataPage {
     /// drawings), ended shares' too until they are deleted.
     #[serde(default)]
     pub practice: Vec<DataPractice>,
+    /// The class they are in at school and how they did in it, while the
+    /// school's link lasts (sparkhill decision 0006 item 10).
+    #[serde(default)]
+    pub school: Option<DataSchool>,
     /// The learner's history, oldest first.
     pub history: Vec<DataEvent>,
 }
@@ -233,6 +237,18 @@ pub struct DataPractice {
     pub grant: String,
     pub letters: Vec<crate::experts::learners::wire::LetterProgress>,
     pub drawings: Vec<crate::experts::learners::wire::SharedTracing>,
+}
+
+/// What a learner's school keeps, on their Data page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataSchool {
+    /// When their teacher added them, in seconds since the Unix epoch.
+    pub since: u64,
+    /// When the school's link and all of this end by themselves.
+    pub ends_at: u64,
+    /// Tries and passes in their teacher's sessions, newest first; never
+    /// a drawing.
+    pub letters: Vec<crate::experts::learners::wire::LetterProgress>,
 }
 
 /// One of a learner's guardians.

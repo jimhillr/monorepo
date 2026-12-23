@@ -13,7 +13,7 @@
 
 use crate::account::{self, Account};
 use crate::experts::{start, whats_new};
-use crate::learner_session::{self as session, Answer, Boot, Next, Phase};
+use crate::learner_session::{self as session, Answer, Boot, Next, Phase, Session};
 use design_system_icons::svg;
 use dioxus::document::eval;
 use dioxus::prelude::*;
@@ -93,10 +93,10 @@ pub(crate) async fn call(token: &str, action: Option<&str>) -> Answer {
 async fn finish(
     mut state: SessionState,
     experts: Option<crate::experts::ExpertState>,
-    early: Option<(String, String)>,
+    early: Option<(String, Session)>,
 ) {
-    if let Some((token, learner)) = early {
-        let _ = call(&token, Some(&session::end_action(&learner))).await;
+    if let Some((token, running)) = early {
+        let _ = call(&token, Some(&session::end_action(&running))).await;
     }
     // The landing page says the session is over (decision 0008 item 10).
     // Noted before the phase changes: that restarts the clock that may
@@ -189,17 +189,28 @@ async fn start_up(
             }
         }
         Next::Unlock { session, token } => {
-            let answer = call(&token, None).await;
-            let theirs = session::page(&answer.body)
-                .filter(|_| answer.status == 200)
-                .is_some_and(|page| page.learners.iter().any(|l| l.id == session.learner));
+            let theirs = if session.school {
+                crate::schools::teaches(&token, &session.learner).await
+            } else {
+                let answer = call(&token, None).await;
+                session::page(&answer.body)
+                    .filter(|_| answer.status == 200)
+                    .is_some_and(|page| page.learners.iter().any(|l| l.id == session.learner))
+            };
             if theirs {
                 state.phase.set(Phase::Unlocked { session, token });
             } else {
-                state.problem.set(Some(format!(
-                    "Only one of {}'s guardians can turn guardian features back on.",
-                    session.nickname
-                )));
+                state.problem.set(Some(if session.school {
+                    format!(
+                        "Only {}'s teacher can turn a teacher's features back on.",
+                        session.nickname
+                    )
+                } else {
+                    format!(
+                        "Only one of {}'s guardians can turn guardian features back on.",
+                        session.nickname
+                    )
+                }));
                 state.phase.set(Phase::Locked {
                     session,
                     token: None,
@@ -269,13 +280,13 @@ pub fn SessionBar() -> Element {
     };
     let end_now = move |_| {
         if let Phase::Unlocked { session, token } = phase() {
-            spawn(async move { finish(state, experts, Some((token, session.learner))).await });
+            spawn(async move { finish(state, experts, Some((token, session))).await });
         }
     };
 
     rsx! {
         match phase() {
-            Phase::Off | Phase::Choosing { .. } | Phase::Locked { .. } => rsx! {
+            Phase::Off | Phase::Choosing { .. } | Phase::Picking { .. } | Phase::Locked { .. } => rsx! {
                 if reloaded() && matches!(phase(), Phase::Off) {
                     div {
                         class: "signed-out-notice",
@@ -310,7 +321,7 @@ pub fn SessionBar() -> Element {
                     "aria-label": "Learner session",
                     style: "display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 16px; background: #FFF4D6; color: #072A40; border-bottom: 2px solid #B7791F;",
                     Picture { name: session.avatar.clone() }
-                    span { style: "font-weight: 600;", "Guardian features are on" }
+                    span { style: "font-weight: 600;", if session.school { "Teacher features are on" } else { "Guardian features are on" } }
                     span { class: "session-time", role: "timer", "{session.nickname}: {session::time_left(session.ends_at, clock())}" }
                     div { style: "flex: 1;" }
                     button { r#type: "button", style: QUIET_BUTTON_STYLE, onclick: lock, "Lock and hand back" }
@@ -322,27 +333,35 @@ pub fn SessionBar() -> Element {
 }
 
 /// What the header shows while a learner practices (decision 0007 item
-/// 5): the time left and the Grown-up button, which signs a guardian in
-/// again. The chip beside it names the learner.
+/// 5): the time left and the Grown-up button, which signs a guardian or
+/// the teacher in again. The chip beside it names the learner. While a
+/// class's pictures show, only the button does.
 #[component]
 pub fn LearnerHeader() -> Element {
     let state = use_context::<SessionState>();
-    let Phase::Locked { session, .. } = (state.phase)() else {
-        return rsx! {};
+    // Where a teacher signs in again before anyone has started: their class.
+    let (left, back) = match (state.phase)() {
+        Phase::Locked { session, .. } => (
+            Some(session::time_left(session.ends_at, (state.clock)())),
+            "/",
+        ),
+        Phase::Picking { .. } => (None, "/class"),
+        Phase::Off | Phase::Choosing { .. } | Phase::Unlocked { .. } => return rsx! {},
     };
-    let left = session::time_left(session.ends_at, (state.clock)());
     rsx! {
         div {
             class: "learner-header",
             role: "region",
             "aria-label": "Learner session",
             style: "display: flex; align-items: center; gap: 10px; color: white;",
-            span { class: "session-time", role: "timer", style: "font-weight: 600; white-space: nowrap;", "{left}" }
+            if let Some(left) = left {
+                span { class: "session-time", role: "timer", style: "font-weight: 600; white-space: nowrap;", "{left}" }
+            }
             button {
                 r#type: "button",
                 class: "grown-up",
                 style: "background: white; color: #0E7A80; border: none; padding: 6px 12px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; white-space: nowrap;",
-                onclick: move |_| sign_in(state.problem, "/"),
+                onclick: move |_| sign_in(state.problem, back),
                 "Grown-up"
             }
         }

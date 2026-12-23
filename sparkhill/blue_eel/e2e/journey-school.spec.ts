@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './csp';
 import { ManageWorker, missingTools } from './manage-worker';
+import { goToView } from './settings-panel';
 import { TestTenant } from './test-tenant';
+import { trace } from './trace';
 import { AUDIENCE, connect, signIn } from './worker-sign-in';
 
 /**
@@ -186,4 +188,92 @@ test('a teacher adds a school, a family claims their child, and a second teacher
 
   await family.close();
   await staff.close();
+});
+
+test('a class practices on the teacher\'s tablet and only the counts reach the teacher @req:SPRK-007 @eval:class-practice', async ({ page }) => {
+  test.setTimeout(3 * 60 * 1000);
+  // Every request body Blue Eel sends to the Worker.
+  const bodies: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().startsWith('https://api.blue-eel.jimhillr.com/')) bodies.push(request.postData() ?? '');
+  });
+  // The teacher's school as the first test makes it, straight into the
+  // Worker's local D1.
+  const now = Math.floor(Date.now() / 1000);
+  const ends = now + 100 * 86_400;
+  worker!.execute(`
+    INSERT INTO blue_eel_adults VALUES ('test|room-teacher', 0, 1, 0, 12, ${now}, 'checkbox', ${now});
+    INSERT INTO blue_eel_schools VALUES ('e2e-school', 'Lake School', 'test|room-teacher', ${now}, 2, ${now});
+    INSERT INTO blue_eel_school_educators VALUES ('e2e-school', 'test|room-teacher', ${now});
+    INSERT INTO blue_eel_classes VALUES ('e2e-class', 'e2e-school', 'Room 7', ${ends}, ${ends}, 'test|room-teacher', ${now});
+    INSERT INTO blue_eel_learners (learner_id, nickname, avatar, consent_level, created_by, created_at, paused) VALUES
+      ('e2e-kit', 'Kit', 'owl', 0, 'test|room-teacher', ${now}, 0),
+      ('e2e-ada', 'Ada', 'fox', 0, 'test|room-teacher', ${now}, 0);
+    INSERT INTO blue_eel_school_learners VALUES
+      ('e2e-kit', 'e2e-class', 'e2e-school', 'test|room-teacher', ${now}, 0),
+      ('e2e-ada', 'e2e-class', 'e2e-school', 'test|room-teacher', ${now + 1}, 0);
+    INSERT INTO blue_eel_programs VALUES ('e2e-week', 'test|room-teacher', 'Week 1', 'b,d', 'Tracing', ${now}, ${now});
+    INSERT INTO blue_eel_learner_programs VALUES ('e2e-kit', 'e2e-week', 'test|room-teacher', ${now});
+  `);
+  await connect(page, tenant!, worker!, 'room-teacher', ORIGIN);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/class$/);
+  const room = page.getByRole('region', { name: 'Room 7', exact: true });
+  await room.getByText('Practice in Room 7').click();
+  await room.getByRole('button', { name: 'Turn on picture codes for Room 7' }).click();
+  await expect(room).toContainText("Each learner's three pictures are beside their name.");
+  const kit = room.locator('.class-list-learner', { hasText: 'Kit' });
+  const code = await kit.locator('.class-list-code svg').evaluateAll((all) => all.map((svg) => svg.getAttribute('aria-label') ?? ''));
+  expect(new Set(code).size).toBe(3);
+  await room.getByRole('radio', { name: '15 minutes' }).check();
+  await expectAccessible(page, 'a class ready to practice');
+  await room.getByRole('button', { name: "Show Room 7's pictures" }).click();
+
+  // The class's screen: its pictures, and nothing of the teacher's.
+  await expect(page.getByRole('heading', { name: 'Tap your picture' })).toBeVisible();
+  await expect(page.getByRole('link')).toHaveCount(0);
+  await expectAccessible(page, "the class's pictures");
+  await page.goBack().catch(() => undefined);
+  await expect(page.getByRole('region', { name: 'Your schools' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Kit' }).click();
+  await expect(page.getByRole('heading', { name: 'Kit, tap your three pictures' })).toBeVisible();
+  await expectAccessible(page, 'the three pictures');
+  // Big enough for a learner's finger.
+  const small = await page.getByRole('button').evaluateAll((all) =>
+    all.map((b) => b.getBoundingClientRect()).filter((b) => b.width < 44 || b.height < 44).length);
+  expect(small).toBe(0);
+  // In the wrong order they start nothing.
+  for (const picture of [...code].reverse()) await page.getByRole('button', { name: picture, exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('three pictures');
+  for (const picture of code) await page.getByRole('button', { name: picture, exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Learner session' })).toContainText('15 minutes left');
+
+  // Kit traces the first letter of their program.
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await trace(page);
+  await expect
+    .poll(() => worker!.query("SELECT expression, tries, learner_id FROM blue_eel_class_letters"))
+    .toEqual([{ expression: 'b', tries: 1, learner_id: 'e2e-kit' }]);
+  const sent = bodies.filter((b) => b.includes('"action":"tried"'));
+  expect(sent).toHaveLength(1);
+  expect(Object.keys(JSON.parse(sent[0])).sort()).toEqual(['action', 'expression', 'learner', 'level', 'passed']);
+  expect(bodies.join('\n')).not.toMatch(/Kit|"path"|"recording"/);
+
+  // The teacher signs in again, ends the session and sees how Kit did.
+  await page.getByRole('button', { name: 'Grown-up' }).click();
+  await expect(page.getByText('Teacher features are on')).toBeVisible();
+  await goToView(page, /My class/);
+  const back = page.getByRole('region', { name: 'Room 7', exact: true });
+  await back.getByRole('button', { name: 'See how Room 7 is doing' }).click();
+  const doing = back.getByRole('region', { name: 'How Room 7 is doing' });
+  await expect(doing).toContainText(/b: [01] of 1 try passed/);
+  await expect(doing.locator('.class-progress-learner', { hasText: 'Ada' })).toContainText("Hasn't practiced at school yet.");
+  await expectAccessible(page, 'how the class is doing');
+  await page.route('https://account.jimhillr.com/oidc/logout**', (route) => route.fulfill({ status: 200, body: 'signed out' }));
+  await page.getByRole('button', { name: 'End session now' }).click();
+  await expect
+    .poll(() => worker!.query("SELECT event FROM blue_eel_learner_history WHERE learner_id = 'e2e-kit' AND event = 'school_session_ended'"))
+    .toHaveLength(1);
+  // A page still asking the Worker when the test ends isn't a failure.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

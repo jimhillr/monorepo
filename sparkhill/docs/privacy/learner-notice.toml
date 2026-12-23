@@ -9,7 +9,7 @@
 # until the lawyer review (HUM-EQXE) approves it; it is live in the
 # management app meanwhile (Jim, 2026-12-14).
 
-version = 11
+version = 12
 
 [[item]]
 level = 0
@@ -39,7 +39,7 @@ says = "Invite codes for a second guardian, a teacher's codes for a guardian to 
 level = 0
 table = "blue_eel_learner_history"
 fields = ["id", "at", "learner_id", "actor", "event", "detail"]
-says = "A history of every change: learner added, corrected, paused, exported or deleted, guardian added or left, consent given or withdrawn, each learner session you start on a tablet (which learner, when it ends, and whether you ended it early), each share asked for, approved, declined, renewed, ended or opened by the expert or educator, and each program made, changed, removed, or set on or taken off a learner, each share or request that ended by itself, and each account Blue Eel deleted after 24 months without a sign-in, each school, class and school learner a teacher added, each claim code made and used, each teacher invited to, joining or leaving a school, and each school link that ended, with the time and who did it. For each signed consent form it also keeps which share and guardian it was for, how consent was given, the version of the form's words, what kind of file it was, its size and a fingerprint, so there is proof you signed after the form itself is deleted. It never holds a nickname, an email or practice, and is kept three years as the record of your consent."
+says = "A history of every change: learner added, corrected, paused, exported or deleted, guardian added or left, consent given or withdrawn, each learner session you start on a tablet (which learner, when it ends, and whether you ended it early), each share asked for, approved, declined, renewed, ended or opened by the expert or educator, and each program made, changed, removed, or set on or taken off a learner, each share or request that ended by itself, and each account Blue Eel deleted after 24 months without a sign-in, each school, class and school learner a teacher added, each claim code made and used, each teacher invited to, joining or leaving a school, each school link that ended, each session a teacher starts for a learner in their class (which learner, when it ends, and whether it ended early), each time a teacher opens a claimed learner's class progress, and each time a teacher turns a class's picture codes on or off, with the time and who did it. For each signed consent form it also keeps which share and guardian it was for, how consent was given, the version of the form's words, what kind of file it was, its size and a fingerprint, so there is proof you signed after the form itself is deleted. It never holds a nickname, an email or how a learner practiced, and is kept three years as the record of your consent."
 
 [[item]]
 level = 0
@@ -129,7 +129,19 @@ says = "Each class a teacher adds at a school: its name, the day it ends, the 31
 level = 0
 table = "blue_eel_school_learners"
 fields = ["learner_id", "class_id", "school_id", "educator_sub", "since", "claimed"]
-says = "For a learner a teacher adds for a class with the school's consent: which class and school, which teacher added them and when, and whether a guardian claimed them with the teacher's code. The teacher sees the nickname and picture and sets the program; drawings stay on the tablet and nothing is shared. Unless a guardian claims them, the learner is deleted on the 31 August after the class ends, or at once when the teacher removes them or ends the school. A guardian who claims them gets every right on this page, and keeps them when the class ends."
+says = "For a learner a teacher adds for a class with the school's consent: which class and school, which teacher added them and when, and whether a guardian claimed them with the teacher's code. The teacher sees the nickname and picture, sets the program and starts their practice sessions at school; drawings stay on the tablet and nothing is shared outside the school. Unless a guardian claims them, the learner is deleted on the 31 August after the class ends, or at once when the teacher removes them or ends the school. A guardian who claims them gets every right on this page, and keeps them when the class ends."
+
+[[item]]
+level = 0
+table = "blue_eel_class_letters"
+fields = ["learner_id", "class_id", "expression", "level", "tries", "passes", "last_at"]
+says = "For a learner who practices in sessions their teacher starts at school: which letters and words, how many tries, how many Blue Eel's check passed, and when they last practiced each. Never a drawing: Blue Eel doesn't send one. Any teacher at the school sees it on My class, and a guardian who claimed the learner sees it on the Data page and in the export. Sessions a guardian starts at home never add to it. It is deleted when the learner leaves the class, when the class's link ends (the 31 August after the class ends) or when the teacher ends the school, even for a learner a guardian claimed."
+
+[[item]]
+level = 0
+table = "blue_eel_class_picture_codes"
+fields = ["class_id", "school_id", "seed", "set_by", "set_at"]
+says = "For a class whose teacher turned picture codes on: a random value from which each learner's three pictures to tap come, which teacher turned it on, and when. It is deleted when the teacher turns the codes off, when the class's link ends or when the school ends."
 
 # What each kind of invitation says on Blue Eel's /join page (sparkhill
 # decision 0008 item 8), before anyone signs in: what kind of person asks

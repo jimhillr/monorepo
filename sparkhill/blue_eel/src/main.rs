@@ -45,6 +45,7 @@ use sparkhill_tracing::{labelled, letters, tracing_check};
 
 use actor::Actor;
 use components::actor_chip::ActorChip;
+use components::class_pictures::ClassPictures;
 use components::focus_trap;
 use components::icon::Icon;
 use components::learner_session::{LearnerHeader, SessionBar, SessionState};
@@ -461,7 +462,13 @@ fn Shell() -> Element {
                     tabindex: "-1",
                     onmounted: move |e| main_content.set(Some(e.data())),
                     style: "padding: 16px;",
-                    Outlet::<Route> {}
+                    // A class's pictures take the page's place, whatever
+                    // address the tablet is on.
+                    if let learner_session::Phase::Picking { token, class } = (session.phase)() {
+                        ClassPictures { token, class }
+                    } else {
+                        Outlet::<Route> {}
+                    }
                 }
             }
         }

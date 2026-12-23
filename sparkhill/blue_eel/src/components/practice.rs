@@ -190,7 +190,13 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             let key = progress::progress_key(&learner, &level, sequence.as_deref());
             let here = place::key(&learner);
             place_key.set(Some(here.clone()));
-            sends.set(sequence.is_none());
+            // A guardian's own typing is never sent. At school the sequence
+            // is the learner's program, which the Worker already has.
+            let at_school = session.is_some_and(|s| {
+                let phase = s.phase.peek();
+                phase.session().is_some_and(|running| running.school)
+            });
+            sends.set(sequence.is_none() || at_school);
             if again.is_none() {
                 let saved_place = eval(&progress::load_js(&here))
                     .join::<String>()
@@ -284,22 +290,35 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         let judgment = tracing_check::judge(check_mode(), letter_set(), &expr, &recording);
         let success = judgment.passed;
         let hint = judgment.hint;
-        // During a guardian's learner session, to the grants that keep
-        // this learner's practice; nothing is waited for.
+        // During a learner session, to the grants or the class that keep
+        // this learner's practice; nothing is waited for. A class gets no
+        // drawing: at school it stays on the tablet.
         if sends()
             && let Some(state) = session
-            && let Some((learner, token)) = (state.phase)()
+            && let Some((running, token)) = (state.phase)()
                 .sends_practice()
-                .map(|(l, t)| (l.to_owned(), t.to_owned()))
-            && let Some(action) = share::tracing_json(
-                &level_name.peek(),
-                &expr,
-                success,
-                technique().as_str(),
-                &letter_set().version(),
-                &recording,
-            )
-            .and_then(|tracing| crate::learner_session::practice_action(&learner, &tracing))
+                .map(|(s, t)| (s.clone(), t.to_owned()))
+            && let Some(action) = if running.school {
+                let level = level_name.peek();
+                Some(crate::learner_session::tried_action(
+                    &running.learner,
+                    &level,
+                    &expr,
+                    success,
+                ))
+            } else {
+                share::tracing_json(
+                    &level_name.peek(),
+                    &expr,
+                    success,
+                    technique().as_str(),
+                    &letter_set().version(),
+                    &recording,
+                )
+                .and_then(|tracing| {
+                    crate::learner_session::practice_action(&running.learner, &tracing)
+                })
+            }
         {
             eval(&crate::learner_session::call_js(&token, Some(&action)));
         }

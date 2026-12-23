@@ -82,6 +82,10 @@ impl Sqlite {
         ))
         .unwrap();
         db.execute_batch(include_str!(
+            "../../migrations/0022_blue_eel_class_practice.sql"
+        ))
+        .unwrap();
+        db.execute_batch(include_str!(
             "../../migrations/0024_blue_eel_expert_opened.sql"
         ))
         .unwrap();

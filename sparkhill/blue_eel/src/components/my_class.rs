@@ -367,7 +367,7 @@ fn ProgramCard(
                 // A new tab, so this one stays signed in (the token is in
                 // memory only).
                 a { href: "{path}", target: "_blank", rel: "noopener", style: LINK,
-                    "aria-label": "Try {program.name} here",
+                    "aria-label": "Try it here: {program.name}",
                     "Try it here"
                 }
                 button { r#type: "button", style: QUIET_BUTTON,

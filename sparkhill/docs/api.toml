@@ -70,7 +70,7 @@ notes = "Sign-in pass with a verified email: a guardian's learners and invites, 
 path = "/api/learner/session"
 access = "site-only"
 sources = []
-notes = "Sign-in pass with a verified email: a guardian's timed learner session, and each finished tracing during it, kept only for the live shares that carry it."
+notes = "Sign-in pass with a verified email: a guardian's timed learner session, and each finished tracing during it, kept only for the live shares that carry it; or a teacher's, for a learner in their class, with only the counts kept."
 
 [[endpoint]]
 path = "/api/programs"
