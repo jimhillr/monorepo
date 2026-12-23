@@ -181,3 +181,26 @@ stages = ["cd"]
 kind = "http"
 path = "/"
 header = "content-security-policy: default-src 'none'"
+
+# DSGN-007: People can see whether an app will keep running, untracked
+
+[[eval]]
+id = "runway-bar-opens-and-closes"
+requirement = "DSGN-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_press_opens_it_and_a_second_press_escape_or_close_closes_it"
+
+[[eval]]
+id = "runway-bar-turns-on-an-answer"
+requirement = "DSGN-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_api_answer_turns_it_red_and_back"
+
+[[eval]]
+id = "red-for-money-never-says-stop"
+requirement = "DSGN-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "red_for_money_never_says_it_may_stop"

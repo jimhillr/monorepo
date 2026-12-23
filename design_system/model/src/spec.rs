@@ -27,6 +27,10 @@ pub const COLOR_TOKENS: &[&str] = &[
     "on-danger",
     "info",
     "on-info",
+    "health-good",
+    "health-watch",
+    "health-critical",
+    "health-unknown",
     "hero",
     "on-hero",
     "data-1",
@@ -38,6 +42,17 @@ pub const COLOR_TOKENS: &[&str] = &[
     "data-7",
     "data-8",
 ];
+
+/// A colour token's CSS custom property. The runway bar's health colours are
+/// `--ds-health-<level>` (degradation.md); every other colour is
+/// `--ds-color-<token>`.
+pub fn css_property(token: &str) -> String {
+    if token.starts_with("health-") {
+        format!("--ds-{token}")
+    } else {
+        format!("--ds-color-{token}")
+    }
+}
 
 /// Every semantic token that isn't a colour and is written in `base.toml`
 /// (fonts come from `[fonts]`, text sizes from `[type]`).

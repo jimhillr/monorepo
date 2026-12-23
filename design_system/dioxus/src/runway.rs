@@ -1,0 +1,322 @@
+//! The runway bar every app puts first inside its header (design_system
+//! decision 0004 points 3 and 4, `docs/degradation.md`).
+//!
+//! ```ignore
+//! use design_system_dioxus::{RunwayBar, Support, note_answer};
+//!
+//! rsx! {
+//!     header { class: "ds-masthead",
+//!         RunwayBar { support: Support::new("Bear Down") }
+//!         // the app's own header
+//!     }
+//! }
+//!
+//! // In the app's API client, after each answer:
+//! note_answer(status, health_header.as_deref(), &error_body);
+//! ```
+//!
+//! In the browser it reads `/health.json` from the app's own origin once,
+//! with no cookies. It turns yellow or red at once when an answer passed to
+//! [`note_answer`] says so. It makes no other request and stores nothing
+//! (DEG-106).
+
+use design_system_health::{BAR_CLASS, HealthReport, Live, MONEY_LABEL, SPONSOR_LABEL, Showing};
+use dioxus::prelude::*;
+use std::rc::Rc;
+
+use crate::Support;
+
+/// What the app's API or host last said, for this page view.
+static LIVE: GlobalSignal<Option<Live>> = Signal::global(|| None);
+
+/// Tells the bar about an answer the app got: its status, its
+/// `x-jimhillr-health` header ([`design_system_health::HEALTH_HEADER`]) and,
+/// for an error, its body. An answer that says nothing about health changes
+/// nothing. An API on another origin must list the header in
+/// `Access-Control-Expose-Headers`, or the browser hides it.
+///
+/// Call it from the app's components or tasks, where a Dioxus runtime is
+/// running.
+pub fn note_answer(status: u16, health: Option<&str>, body: &str) {
+    let live = Live::from_answer(status, health, body);
+    if live.is_some() && *LIVE.peek() != live {
+        *LIVE.write() = live;
+    }
+}
+
+/// The 4-pixel strip that shows the app's health, and the explainer it
+/// opens. Put it first inside the app's header. `report` is the health the
+/// page starts with, if the build has one; without it the strip is neutral
+/// until `/health.json` arrives.
+///
+/// Escape, a second press or **Close** closes the explainer. It opens on
+/// its own only when the host's daily limit is hit, since parts of the page
+/// then stop loading.
+#[component]
+pub fn RunwayBar(support: Support, #[props(default)] report: HealthReport) -> Element {
+    #[allow(unused_mut)] // only the browser sets it
+    let mut report = use_signal(|| report);
+    let mut open = use_signal(|| false);
+    let mut strip = use_signal(|| None::<Rc<MountedData>>);
+
+    #[cfg(target_arch = "wasm32")]
+    use_future(move || async move {
+        if let Some(read) = browser::health_file().await {
+            report.set(read);
+        }
+    });
+
+    let showing = use_memo(move || Showing::new(&report.read(), *LIVE.read()));
+    use_effect(move || {
+        if showing() == Showing::Paused {
+            open.set(true);
+        }
+    });
+
+    let focus_strip = move || {
+        if let Some(strip) = strip.peek().clone() {
+            spawn(async move {
+                let _ = strip.set_focus(true).await;
+            });
+        }
+    };
+    let mut close = move || {
+        open.set(false);
+        focus_strip();
+    };
+
+    let app = &support.app;
+    let name = showing().name(app);
+    rsx! {
+        div {
+            class: BAR_CLASS,
+            "data-level": showing().level().as_str(),
+            onkeydown: move |event| {
+                if event.key() == Key::Escape && open() {
+                    event.stop_propagation();
+                    close();
+                }
+            },
+            button {
+                r#type: "button",
+                class: "ds-runway-bar",
+                aria_label: "{name}",
+                aria_expanded: "{open()}",
+                title: "{name}",
+                onmounted: move |event| strip.set(Some(event.data())),
+                onclick: move |_| {
+                    open.toggle();
+                    // Safari doesn't focus a pressed button, and Escape
+                    // needs the focus inside the bar.
+                    focus_strip();
+                },
+                span { class: "ds-runway-label", {showing().label()} }
+            }
+            if open() {
+                Explainer { support, showing: showing(), on_close: move |()| close() }
+            }
+        }
+    }
+}
+
+/// What the colour means today, that the app is free, and where the money
+/// goes.
+#[component]
+fn Explainer(support: Support, showing: Showing, on_close: EventHandler<()>) -> Element {
+    let lead = showing.lead(&support.app);
+    let promise = showing.promise(support.sponsor_url.is_some());
+    rsx! {
+        div { class: "ds-runway-note",
+            p { role: "status", "{lead}" }
+            if let Some(promise) = promise {
+                p { {promise} }
+            }
+            ul { class: "ds-runway-links",
+                li { a { href: "{support.ledger_url}", {MONEY_LABEL} } }
+                if let Some(url) = &support.sponsor_url {
+                    li { a { href: "{url}", rel: "noopener", {SPONSOR_LABEL} } }
+                }
+                li {
+                    button {
+                        r#type: "button",
+                        class: "ds-runway-close",
+                        onclick: move |_| on_close.call(()),
+                        "Close"
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Reading `/health.json` in the browser.
+#[cfg(target_arch = "wasm32")]
+mod browser {
+    use design_system_health::{HEALTH_PATH, HealthReport};
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen_futures::JsFuture;
+    use web_sys::{RequestCredentials, RequestInit, Response};
+
+    /// The app's own health file, the same for every visitor, asked for
+    /// without cookies. `None` when it can't be read.
+    pub async fn health_file() -> Option<HealthReport> {
+        let init = RequestInit::new();
+        init.set_credentials(RequestCredentials::Omit);
+        let asked = web_sys::window()?.fetch_with_str_and_init(HEALTH_PATH, &init);
+        let answer: Response = JsFuture::from(asked).await.ok()?.dyn_into().ok()?;
+        if !answer.ok() {
+            return None;
+        }
+        let text = JsFuture::from(answer.text().ok()?)
+            .await
+            .ok()?
+            .as_string()?;
+        let now = (js_sys::Date::now() / 1000.0) as i64;
+        Some(HealthReport::parse(&text, now))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use design_system_health::{Cause, Level, MoneySignal};
+    use design_system_pretend_device::{Screen, assert_has};
+
+    /// Red for money, as every app is while its maker pays (decision 0004).
+    fn red_for_money() -> HealthReport {
+        HealthReport {
+            level: Level::Critical,
+            money: Some(MoneySignal {
+                level: Level::Critical,
+                ..MoneySignal::default()
+            }),
+            ..HealthReport::default()
+        }
+    }
+
+    fn bar(report: HealthReport) -> Screen {
+        let support = Support::new("Bear Down");
+        Screen::new(RunwayBar, RunwayBarProps { support, report }, &[])
+    }
+
+    #[test]
+    fn the_strip_says_the_level_in_words_and_starts_closed() {
+        let screen = bar(red_for_money());
+        screen.assert_role(
+            "button",
+            "Bear Down health: Paid for by its maker. What this means",
+        );
+        let html = screen.html();
+        assert_has(
+            &html,
+            &[r#"data-level="critical""#, r#"aria-expanded="false""#],
+        );
+        assert!(!html.contains("ds-runway-note"), "{html}");
+        assert!(screen.scripts().is_empty(), "stores and runs nothing");
+    }
+
+    #[test]
+    fn no_data_is_neutral() {
+        let mut screen = bar(HealthReport::unknown());
+        assert_has(&screen.html(), &[r#"data-level="unknown""#]);
+        screen.click("Bear Down health");
+        let html = screen.html();
+        assert_has(&html, &["Bear Down is free and stays free.", "/money"]);
+        assert!(!html.contains("ponsorship"), "{html}");
+    }
+
+    #[test]
+    fn a_press_opens_it_and_a_second_press_escape_or_close_closes_it() {
+        let mut screen = bar(red_for_money());
+        let open = |s: &Screen| s.html().contains("ds-runway-note");
+        screen.click("Bear Down health");
+        assert!(open(&screen));
+        assert_has(
+            &screen.html(),
+            &[
+                r#"aria-expanded="true""#,
+                "its maker pays the difference for now",
+                "stays free",
+            ],
+        );
+        screen.assert_role("link", "Where the money goes");
+        assert!(!screen.has_role("link", "Sponsor"), "no portal yet");
+        screen.click("Bear Down health");
+        assert!(!open(&screen), "a second press");
+        screen.click("Bear Down health");
+        screen.press_key("Paid for by its maker", "a");
+        assert!(open(&screen), "other keys leave it open");
+        screen.press_key("Paid for by its maker", "Escape");
+        assert!(!open(&screen), "Escape");
+        screen.click("Bear Down health");
+        screen.click("Close");
+        assert!(!open(&screen), "Close");
+    }
+
+    /// The bar with buttons that pass it an answer.
+    #[component]
+    fn WithApi() -> Element {
+        rsx! {
+            RunwayBar { support: Support::new("Bear Down").with_sponsor(Some("https://sponsor.example.com/bear-down")) }
+            button { onclick: move |_| note_answer(200, Some("critical"), ""), "shed" }
+            button { onclick: move |_| note_answer(200, None, ""), "plain" }
+            button { onclick: move |_| note_answer(200, Some("good"), ""), "well" }
+            button { onclick: move |_| note_answer(429, None, "error code: 1027"), "cap" }
+        }
+    }
+
+    #[test]
+    fn an_api_answer_turns_it_red_and_back() {
+        let mut screen = Screen::new(WithApi, (), &[]);
+        assert_has(&screen.html(), &[r#"data-level="unknown""#]);
+        screen.click("shed");
+        screen.assert_role("button", "Bear Down health: May stop soon. What this means");
+        screen.click("plain");
+        assert_has(&screen.html(), &[r#"data-level="critical""#]);
+        screen.click("well");
+        assert_has(&screen.html(), &[r#"data-level="good""#]);
+        assert!(!screen.html().contains("ds-runway-note"), "stays closed");
+    }
+
+    #[test]
+    fn the_hosts_cap_error_opens_the_notice_once() {
+        let mut screen = Screen::new(WithApi, (), &[]);
+        screen.click("cap");
+        let html = screen.html();
+        assert_has(&html, &[r#"data-level="critical""#, "back at 00:00 UTC"]);
+        screen.assert_role("link", "Sponsor");
+        screen.click("Close");
+        screen.click("cap");
+        assert!(
+            !screen.html().contains("ds-runway-note"),
+            "closed stays closed"
+        );
+    }
+
+    #[test]
+    fn it_matches_the_html_for_pages_without_javascript() {
+        let showing = Showing::Critical(Some(Cause::Money));
+        let links = design_system_health::BarLinks {
+            app: "Bear Down",
+            money: crate::MONEY_PATH,
+            sponsor: None,
+        };
+        let plain = design_system_health::bar_html(&links, showing);
+        let mut screen = bar(red_for_money());
+        screen.click("Bear Down health");
+        let html = screen.html().replace("&#39;", "'");
+        for class in [
+            "ds-runway",
+            "ds-runway-bar",
+            "ds-runway-label",
+            "ds-runway-note",
+            "ds-runway-links",
+        ] {
+            let class = format!("class=\"{class}\"");
+            assert!(plain.contains(&class) && html.contains(&class), "{class}");
+        }
+        for words in [showing.lead("Bear Down"), showing.name("Bear Down")] {
+            assert!(plain.contains(&words) && html.contains(&words), "{words}");
+        }
+    }
+}

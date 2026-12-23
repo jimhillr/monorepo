@@ -138,7 +138,8 @@ test.describe('Authentication in Header', () => {
     expect(hasAuth3).toBeTruthy();
   });
 
-  test('should have proper styling on login button', async ({ page }) => {
+  // The button only turns clickable once Auth0's own script has loaded.
+  test('should have proper styling on login button @network', async ({ page }) => {
     await page.goto('/');
     await pageReady(page);
     

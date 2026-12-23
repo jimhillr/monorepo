@@ -32,9 +32,9 @@ use data::{
     signed_percent, swing_for, swing_percent, timestamp,
 };
 use design_system_dioxus::{
-    Choice, ConsentProvider, ConsentPurpose, FooterLink, FundingBanner, Icon, IconName,
-    PrivacyChoices, Runway, SchemeToggle, SiteFooter, Stylesheets, Support, SupportNote,
-    consent_given, set_theme, use_theme,
+    Choice, ConsentProvider, ConsentPurpose, FooterLink, Icon, IconName, PrivacyChoices,
+    SchemeToggle, SiteFooter, Stylesheets, Support, SupportNote, consent_given, set_theme,
+    use_theme,
 };
 use dioxus::prelude::*;
 use feedback::{
@@ -92,7 +92,7 @@ const PRIVACY_LINE: &str =
 /// yet.
 const SPONSOR_URL: Option<&str> = None;
 
-/// How people can support Bear Down, for the footer note and the banner.
+/// How people can support Bear Down, for the footer note.
 fn support() -> Support {
     Support::new("Bear Down").with_sponsor(SPONSOR_URL)
 }
@@ -106,10 +106,6 @@ fn footer_links() -> Vec<FooterLink> {
         FooterLink::help(format!("{GUIDE}#getting-help")),
     ]
 }
-
-/// How long the money lasts, for the funding banner: unknown until the
-/// build ships the ledger's runway (revenue phase 2), so no banner shows.
-const RUNWAY: Runway = Runway::Unknown;
 
 /// The site's footer: About, Privacy and Help, the Support note and the
 /// Privacy choices.
@@ -336,8 +332,6 @@ fn App() -> Element {
             }
         }
         main {
-            // Shows nothing until the build ships the ledger's runway (revenue phase 2).
-            FundingBanner { support: support(), runway: RUNWAY }
             {body}
             Footer {}
         }

@@ -926,7 +926,6 @@ fn the_guide_carries_none_of_the_static_pages() {
 #[component]
 fn PageEnd() -> Element {
     rsx! {
-        design_system_dioxus::FundingBanner { support: crate::support(), runway: crate::RUNWAY }
         crate::Footer {}
     }
 }
@@ -955,7 +954,7 @@ fn the_footer_links_about_privacy_and_help_and_no_source() {
 }
 
 /// Bear Down stays free, doesn't take money yet, and links only its own
-/// money page; no sponsor link and no funding banner while no runway ships.
+/// money page; no sponsor link.
 #[test]
 fn the_support_note_says_free_and_links_only_the_money_page() {
     let html = Screen::new(PageEnd, (), &[]).html();
@@ -975,7 +974,6 @@ fn the_support_note_says_free_and_links_only_the_money_page() {
     );
     assert!(by_class(&html, "sponsor-link").is_empty());
     assert!(!html.contains("github.com/sponsors"));
-    assert!(by_class(&html, "ds-funding").is_empty());
     assert!(crate::SPONSOR_URL.is_none());
 }
 

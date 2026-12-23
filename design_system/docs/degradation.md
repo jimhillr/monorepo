@@ -38,10 +38,16 @@ stops our code, and the app shell says so.
 ## The runway bar
 
 - A strip across the very top of the app header: 4 pixels, or 6 pixels
-  with a short text label ("Running well", "Running low", "May stop
-  soon") in accessible mode.
+  with a short text label in accessible mode: "Running well", "Running
+  low", "May stop soon", "Paused until 00:00 UTC", "Health not known", or
+  "Paid for by its maker" when it is red for money alone, since the app
+  isn't about to stop.
+- A press lands anywhere in the top 12 pixels, so a header keeps its own
+  controls at least 8 pixels below the strip. Accessible mode has a
+  full-size target.
 - One button whose accessible name says the level in words. Pressing it
-  opens the explainer, which closes with Escape or a second press.
+  opens the explainer, which closes with Escape, a second press or
+  **Close**. It opens on its own only when the host's daily limit is hit.
 - Colours come from the theme's `health` tokens and meet 3:1 against the
   header background in every theme and mode (the contrast check covers
   them). It never animates (`prefers-reduced-motion` or not).

@@ -791,6 +791,7 @@ dependencies = [
 name = "design_system_dioxus"
 version = "0.1.0"
 dependencies = [
+ "design_system_health",
  "design_system_icons",
  "design_system_privacy",
  "dioxus",
@@ -798,8 +799,13 @@ dependencies = [
  "serde",
  "serde_json",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
  "web-sys",
 ]
+
+[[package]]
+name = "design_system_health"
+version = "0.1.0"
 
 [[package]]
 name = "design_system_icons"

@@ -41,9 +41,14 @@ opt-level = "z"
 [profile.release.package."*"]
 opt-level = "z"
 
+# Line tables only: full debug info made the test page's wasm 78 MB, and the
+# tests that route the live site through Playwright (live-pass, odds-api) hand
+# Chromium the whole file in one message, which it limits to 100 MB (75 MB
+# before base64). Panics still name their file and line.
 [profile.wasm-dev]
 inherits = "dev"
 opt-level = 1
+debug = "line-tables-only"
 
 [profile.server-dev]
 inherits = "dev"

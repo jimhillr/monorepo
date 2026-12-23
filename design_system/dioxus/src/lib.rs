@@ -45,10 +45,11 @@ pub use icons::{Icon, IconName};
 pub use scheme::SchemeToggle;
 mod persona;
 pub use persona::{PersonaBanner, STOP_LABEL};
+mod runway;
+pub use design_system_health::HealthReport;
+pub use runway::{RunwayBar, note_answer};
 mod support;
-pub use support::{
-    FundingBanner, LEDGER_LABEL, MONEY_PATH, NOT_DEDUCTIBLE, Runway, Support, SupportNote,
-};
+pub use support::{LEDGER_LABEL, MONEY_PATH, NOT_DEDUCTIBLE, Support, SupportNote};
 
 /// `dist/tokens.css`: every standard theme in every combination.
 pub const TOKENS_CSS: &str = include_str!("../../dist/tokens.css");

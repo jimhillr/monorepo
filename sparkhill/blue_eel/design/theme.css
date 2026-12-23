@@ -72,6 +72,10 @@
   --ds-color-on-danger: #ffffff;
   --ds-color-info: #2d75a3;
   --ds-color-on-info: #ffffff;
+  --ds-health-good: #2b8a3e;
+  --ds-health-watch: #c26a00;
+  --ds-health-critical: #d02b20;
+  --ds-health-unknown: #6f7782;
   --ds-color-hero: #11768c;
   --ds-color-on-hero: #ffffff;
   --ds-color-data-1: #2c8ac3;
@@ -106,6 +110,10 @@
   --ds-color-on-danger: #0f1720;
   --ds-color-info: #539ac9;
   --ds-color-on-info: #0f1720;
+  --ds-health-good: #5fcf75;
+  --ds-health-watch: #f2c037;
+  --ds-health-critical: #ff6257;
+  --ds-health-unknown: #97a1b0;
   --ds-color-hero: #0f4a5a;
   --ds-color-on-hero: #f2fafb;
   --ds-color-data-1: #017fbb;
@@ -141,6 +149,10 @@
     --ds-color-on-danger: #0f1720;
     --ds-color-info: #539ac9;
     --ds-color-on-info: #0f1720;
+    --ds-health-good: #5fcf75;
+    --ds-health-watch: #f2c037;
+    --ds-health-critical: #ff6257;
+    --ds-health-unknown: #97a1b0;
     --ds-color-hero: #0f4a5a;
     --ds-color-on-hero: #f2fafb;
     --ds-color-data-1: #017fbb;
@@ -186,6 +198,10 @@
   --ds-color-warning: #724c01;
   --ds-color-danger: #972e2d;
   --ds-color-info: #025884;
+  --ds-health-good: #1a6a2b;
+  --ds-health-watch: #9a4c00;
+  --ds-health-critical: #b01a12;
+  --ds-health-unknown: #565c66;
   --ds-color-hero: #0b5868;
   --ds-color-data-1: #833905;
   --ds-color-data-2: #135a83;
@@ -230,6 +246,10 @@
     --ds-color-warning: #724c01;
     --ds-color-danger: #972e2d;
     --ds-color-info: #025884;
+    --ds-health-good: #1a6a2b;
+    --ds-health-watch: #9a4c00;
+    --ds-health-critical: #b01a12;
+    --ds-health-unknown: #565c66;
     --ds-color-hero: #0b5868;
     --ds-color-data-1: #833905;
     --ds-color-data-2: #135a83;
@@ -264,6 +284,10 @@
   --ds-color-on-danger: #0f1720;
   --ds-color-info: #78bfef;
   --ds-color-on-info: #0f1720;
+  --ds-health-good: #7fdc92;
+  --ds-health-watch: #f7cf5f;
+  --ds-health-critical: #ff9288;
+  --ds-health-unknown: #b3bcc9;
   --ds-color-hero: #0f4a5a;
   --ds-color-on-hero: #f2fafb;
   --ds-color-data-1: #febe7a;
@@ -299,6 +323,10 @@
     --ds-color-on-danger: #0f1720;
     --ds-color-info: #78bfef;
     --ds-color-on-info: #0f1720;
+    --ds-health-good: #7fdc92;
+    --ds-health-watch: #f7cf5f;
+    --ds-health-critical: #ff9288;
+    --ds-health-unknown: #b3bcc9;
     --ds-color-hero: #0f4a5a;
     --ds-color-on-hero: #f2fafb;
     --ds-color-data-1: #febe7a;
@@ -335,6 +363,10 @@
     --ds-color-on-danger: #0f1720;
     --ds-color-info: #78bfef;
     --ds-color-on-info: #0f1720;
+    --ds-health-good: #7fdc92;
+    --ds-health-watch: #f7cf5f;
+    --ds-health-critical: #ff9288;
+    --ds-health-unknown: #b3bcc9;
     --ds-color-hero: #0f4a5a;
     --ds-color-on-hero: #f2fafb;
     --ds-color-data-1: #febe7a;
@@ -371,6 +403,10 @@
     --ds-color-on-danger: #0f1720;
     --ds-color-info: #78bfef;
     --ds-color-on-info: #0f1720;
+    --ds-health-good: #7fdc92;
+    --ds-health-watch: #f7cf5f;
+    --ds-health-critical: #ff9288;
+    --ds-health-unknown: #b3bcc9;
     --ds-color-hero: #0f4a5a;
     --ds-color-on-hero: #f2fafb;
     --ds-color-data-1: #febe7a;

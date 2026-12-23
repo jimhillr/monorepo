@@ -1,6 +1,6 @@
 [package]
 name = "design_system_dioxus"
-description = "The design system for Dioxus 0.7 apps: stylesheets, fonts, a theme picker, the jimhillr icon set, the jimhillr account button and the consent banner."
+description = "The design system for Dioxus 0.7 apps: stylesheets, fonts, a theme picker, the jimhillr icon set, the jimhillr account button, the consent banner and the runway bar."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,6 +12,8 @@ workspace = true
 dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "signals", "hooks", "document", "asset"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
+# The runway bar's levels, words and health.json reader.
+design_system_health = { workspace = true }
 design_system_icons = { workspace = true }
 # Reads the app's docs/privacy.toml for the consent banner.
 design_system_privacy = { workspace = true }
@@ -21,9 +23,11 @@ design_system_privacy = { workspace = true }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3"
 wasm-bindgen = "0.2"
-web-sys = { version = "0.3", features = ["Document", "Element", "MediaQueryList", "Navigator", "Storage", "Window"] }
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Document", "Element", "MediaQueryList", "Navigator", "RequestCredentials", "RequestInit", "Response", "Storage", "Window"] }
 
 [dev-dependencies]
+design_system_pretend_device = { workspace = true }
 dioxus-ssr = "0.7"
 
 [features]
