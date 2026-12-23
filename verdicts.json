@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-23T05:46:46.960343399Z",
+  "generated_at": "2026-12-23T06:03:06.551414098Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 10.6,
+    "percent": 10.9,
     "musts_percent": 27.9,
     "judged_percent": 11.9,
     "warn_below": 80.0,
@@ -547,8 +547,8 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 9,
-        "met": 2,
-        "percent": 22.2,
+        "met": 3,
+        "percent": 33.3,
         "musts_met": 0,
         "musts_percent": 0.0,
         "warning": true
@@ -618,10 +618,7 @@
           "requirement": "CHAOS-008",
           "title": "Desktop and Android builds can be downloaded",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "nightly-downloads-are-fresh failed in cd at 2026-12-22 23:26:42.932752895 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "CHAOS-009",
