@@ -39,3 +39,10 @@ Rules for agents working on incidents or in `operate/`. The root
   engine ([operate decision 0003](docs/decisions/0003-job-engine.md)),
   never a Claude scheduled task or a forge's scheduled pipeline. Agents
   only do judgment work on a schedule.
+- **Services tell the event hub, never each other's listeners (Jim,
+  2026-12-23).** "It means forge is sending things out directly to
+  agents. That is code smelly. What if we have multiple agents?" A
+  service that sees something happen publishes a typed event to the event
+  hub and names no listener; whoever wants it adds a subscription file in
+  its own project. Only `genai` knows how to wake an agent vendor
+  ([operate decision 0004](docs/decisions/0004-event-hub.md)).
