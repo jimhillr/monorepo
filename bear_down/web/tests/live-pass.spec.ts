@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { pagesHeaders } from './pages-headers';
 
 /**
  * Live scores with a site pass (cost decision 0005). On
@@ -7,7 +8,8 @@ import { test, expect, type Page, type Route } from '@playwright/test';
  * `/v1/live/scoreboard.json` with `Authorization: Bearer`. Without a pass,
  * or when the Worker refuses it, it shows no live scores: the old open
  * address is closed. The page's own host is routed to the local dev
- * server; Turnstile and the Worker are stubbed.
+ * server, with the headers Cloudflare Pages sends; Turnstile and the Worker
+ * are stubbed.
  */
 const NOW = new Date('2026-11-29T17:00:00-05:00'); // Sunday, 4:05 and 4:25 games on.
 const SITE = 'https://bear-down.jimhillr.com';
@@ -17,13 +19,13 @@ const cors = { 'access-control-allow-origin': SITE };
 const base = process.env.BASE_URL;
 test.skip(!!base && !base.startsWith('http://localhost') && !base.startsWith('http://127.0.0.1'), 'routes the live site to a local server');
 
-/** Serves the page's own host from the local dev server. */
+/** Serves the page's own host from the local dev server, under the deployed headers. */
 async function routeSite(page: Page, baseURL: string): Promise<void> {
   await page.route(`${SITE}/**`, async (route: Route) => {
     const url = new URL(route.request().url());
     try {
       const response = await route.fetch({ url: `${baseURL}${url.pathname}${url.search}` });
-      await route.fulfill({ response });
+      await route.fulfill({ response, headers: { ...response.headers(), ...pagesHeaders() } });
     } catch {
       // The test ended while this file was still loading.
     }
@@ -121,6 +123,12 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
     expect(seen.tokens).toHaveLength(1);
     expect(seen.passed).toContain(`Bearer ${PASS}`);
     expect(seen.open).toBe(0);
+    // The page ran under the deployed Permissions-Policy.
+    const allowed = await page.evaluate(() => {
+      const policy = (document as unknown as { featurePolicy: { allowsFeature(name: string): boolean } }).featurePolicy;
+      return ['camera', 'microphone', 'geolocation', 'payment', 'usb'].filter((name) => policy.allowsFeature(name));
+    });
+    expect(allowed).toEqual([]);
   });
 
   test('without Turnstile the site shows no live scores and never asks the old address', async ({ page, baseURL }) => {

@@ -136,13 +136,19 @@ Pages projects" in [naming.md](naming.md)). If Cloudflare still gives
 a project a suffixed subdomain, because another account has the name, take
 `DEPLOY_URL` from the "Deployment complete" line in the deploy job's log.
 
-A deploy runs only after `mise run ci` passed, and only for
-the latest version of main: `standards/scripts/deploy-check.sh` skips it
-(and says so in the job summary) when a newer commit on main changes the
-project, because that commit's own run deploys it. "Changes" is decided by
-`affected.sh`, so path dependencies and `# affected-by:` count. The nightly
-run deploys every project this way, so each site is rebuilt and republished
-from main at least once a day.
+A deploy runs only after `mise run ci` passed, one job at a time for each
+project, and never over a newer commit that is already live.
+`standards/scripts/deploy-check.sh` asks right after the checkout, before
+anything is built, and compares with the live `/version.json`. When a newer
+commit on main changes the project too, the run steps aside for it (and
+says so in the job summary), but only while the live version was deployed
+less than 30 minutes ago. After that the run deploys, so steady landings
+never keep a project from deploying
+([retro](../../deploy/docs/retros/2026-12-23-deploys-that-never-had-a-turn.md)).
+A run that steps aside skips `ci` as well. "Changes" is decided by
+`affected.sh`, so path dependencies and `# affected-by:` count. Weekly CD
+deploys every project this way, so each site is rebuilt and republished
+from main at least once a week.
 
 > **Superseded** by [decision 0040](decisions/0040-ci-speed-and-full-suite.md)
 > (Jim, 2026-12-08): every landing on main runs the full suite, and a
@@ -180,8 +186,8 @@ the head comparison can miss; the nightly run catches it.
 A site built from the whole repo, such as pane (its snapshot reads every
 project), has a `# deploy-on-every-push` line in its `mise.toml`. Push runs
 then always list it (`affected.sh --deploy`, set by `AFFECTED_DEPLOY` in
-`mise-projects.yml`), and `deploy-check.sh` deploys it only from main's tip,
-since every newer commit changes what it shows. Pull requests still check it
+`mise-projects.yml`), and for `deploy-check.sh` every newer commit
+changes it, since each one changes what it shows. Pull requests still check it
 only when they touch it.
 
 To roll back, or to redeploy one project, run **Push Main CI/CD** by hand
@@ -208,12 +214,14 @@ build the game for players, through `standards/scripts/bevy-release.sh`:
   (deploy builds nothing, SEC-008), so `push-main.yml` and
   Weekly CD publish it. A game without one deploys nothing.
 - **macOS and Android.** A game with `RELEASE_TAG` in its `[env]` gets
-  both built every night by `nightly-downloads.yml` (after `mise run ci`
-  passes) and published to that GitHub Release, a prerelease whose tag is
-  moved to the commit built and whose assets are replaced in place. The
-  links never change:
-  `https://github.com/jimhillr/monorepo/releases/download/<RELEASE_TAG>/<package>-macos.zip`
-  and `.../<package>-android.apk`.
+  both built every week by `nightly-downloads.yml` (after `mise run ci`
+  passes) and published to the R2 bucket `jimhillr-artifacts`, served
+  read-only at `artifacts.jimhillr.com` (standards decision 0047), with a
+  `<RELEASE_TAG>/manifest.json` naming the commit. The links never change
+  and need no forge:
+  `https://artifacts.jimhillr.com/<RELEASE_TAG>/<package>-macos.zip`
+  and `.../<package>-android.apk`. The same files are mirrored, best
+  effort, to the GitHub prerelease `<RELEASE_TAG>`.
 - **Finding them.** `mise run //:downloads` (`standards/scripts/downloads.sh
   list`) prints every game with downloads as JSON: project, release tag and
   web URL. Tools such as pane's Deliverables page read that list, or the

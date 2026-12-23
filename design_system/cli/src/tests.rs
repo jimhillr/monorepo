@@ -127,7 +127,8 @@ fn render_writes_every_output_and_check_then_passes() {
     assert!(palette.starts_with("// @generated"));
     assert!(palette.contains("pub struct Tokens"));
 
-    // base.css is the reset, the element styles, then the icons; dioxus gets copies.
+    // base.css is the reset, the element styles, the icons, then the runway
+    // bar; dioxus gets copies.
     let base = read(dir.join("dist/base.css"));
     let reset = read(dir.join("../standards/docs/reset.css"));
     assert!(base.contains(&reset));
@@ -135,6 +136,9 @@ fn render_writes_every_output_and_check_then_passes() {
     assert!(
         base.find(&read(dir.join("css/elements.css")))
             < base.find(&read(dir.join("css/icons.css")))
+    );
+    assert!(
+        base.find(&read(dir.join("css/icons.css"))) < base.find(&read(dir.join("css/health.css")))
     );
     assert_eq!(read(dir.join("dioxus/assets/tokens.css")), tokens);
     assert_eq!(read(dir.join("dioxus/assets/base.css")), base);

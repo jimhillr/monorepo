@@ -183,6 +183,9 @@ The `curves` check works on paths, in this order:
    tracing over the letter: each letter of a word is moved on its own
    (by the centre of its ink), and the whole tracing shares one scale.
    The move and the scale are *measured and kept*, not thrown away.
+   The dot of an i or j is left out of both, and in step 4 only the
+   leash holds it (2026-12-23): it is so far from the rest that a tap in
+   place of a small mark changed the letter's size by a third.
 4. **Shape, order and direction**, per stroke, with two path distances
    that both walk the two paths from start to end together:
    - the **Fréchet distance**, the shortest leash that lets a person on

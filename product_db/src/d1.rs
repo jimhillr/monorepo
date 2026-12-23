@@ -7,8 +7,10 @@ use worker::{D1Database, D1PreparedStatement, Env};
 
 use crate::batch::{Write, WriteBatch};
 use crate::budget;
+use crate::deletion::{self, Erase, Pending, Swept};
 use crate::error::Error;
 use crate::query::Select;
+use crate::schema::Table;
 use crate::statement::{Statement, check_statement};
 use crate::value::Value;
 
@@ -118,6 +120,107 @@ impl ProductDb {
         Ok(())
     }
 
+    /// Soft-deletes `owner` (risk decision 0004): hides everything they
+    /// have in `tables` at once and records the request under `id`, a
+    /// fresh random ID. Asking again while a request waits only applies
+    /// [`Erase::Now`].
+    ///
+    /// # Errors
+    ///
+    /// [`Error::OverBudget`] (nothing is kept), a table with no owner
+    /// column, or the database's error.
+    pub async fn soft_delete(
+        &self,
+        tables: &[&'static Table],
+        owner: &str,
+        id: &str,
+        erase: Erase,
+    ) -> Result<(), Error> {
+        let now = now_ms();
+        if self.pending(owner).await?.is_some() {
+            if erase == Erase::Now {
+                self.write(&deletion::erase_now(owner, now)).await?;
+            }
+            return Ok(());
+        }
+        self.write(&deletion::soft_delete(tables, owner, id, now, erase)?)
+            .await
+    }
+
+    /// **Keep my account**: brings back everything `owner` has in `tables`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::OverBudget`], a table with no owner column, or the
+    /// database's error.
+    pub async fn undo(&self, tables: &[&'static Table], owner: &str) -> Result<(), Error> {
+        self.write(&deletion::undo(tables, owner)?).await
+    }
+
+    /// **Erase now instead**: `owner` is erased at the next sweep.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::OverBudget`] or the database's error.
+    pub async fn erase_now(&self, owner: &str) -> Result<(), Error> {
+        self.write(&deletion::erase_now(owner, now_ms())).await
+    }
+
+    /// `owner`'s waiting delete, if any.
+    ///
+    /// # Errors
+    ///
+    /// The database's error.
+    pub async fn pending(&self, owner: &str) -> Result<Option<Pending>, Error> {
+        #[derive(serde::Deserialize)]
+        struct Row {
+            id: String,
+            requested_at: u64,
+            erase_at: u64,
+        }
+        let row = self.first::<Row>(&deletion::pending(owner)).await?;
+        Ok(row.map(|r| Pending {
+            id: r.id,
+            requested_at: r.requested_at,
+            erase_at: r.erase_at,
+        }))
+    }
+
+    /// The daily sweep: erases up to `limit` due owners from `tables`, one
+    /// batch each, and stops while half the day's budget is still free.
+    /// Run it from the Worker's daily cron with every owned table.
+    ///
+    /// # Errors
+    ///
+    /// A table with no owner column, or the database's error.
+    pub async fn sweep(&self, tables: &[&'static Table], limit: u32) -> Result<Swept, Error> {
+        #[derive(serde::Deserialize)]
+        struct Due {
+            id: String,
+            owner: String,
+        }
+        let now = now_ms();
+        let mut swept = Swept::default();
+        for due in self.all::<Due>(&deletion::due(now, limit)).await? {
+            if !deletion::sweep_may_continue(self.written_today().await?, self.budget) {
+                swept.stopped_for_budget = true;
+                break;
+            }
+            match self
+                .write(&deletion::erase(tables, &due.id, &due.owner, now)?)
+                .await
+            {
+                Ok(()) => swept.erased += 1,
+                Err(Error::OverBudget { .. }) => {
+                    swept.stopped_for_budget = true;
+                    break;
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(swept)
+    }
+
     /// Checks the statement again before it leaves, then binds it.
     fn prepare(&self, statement: &Statement) -> Result<D1PreparedStatement, Error> {
         check_statement(statement)?;
@@ -130,7 +233,11 @@ impl ProductDb {
 }
 
 fn today() -> u64 {
-    budget::day(worker::Date::now().as_millis())
+    budget::day(now_ms())
+}
+
+fn now_ms() -> u64 {
+    worker::Date::now().as_millis()
 }
 
 fn js(value: &Value) -> JsValue {

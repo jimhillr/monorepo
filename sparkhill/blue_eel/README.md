@@ -200,17 +200,41 @@ copy of the JSON checked against
 `../blue_eel_manage_worker/tests/guardians-wire.json`. It is reached only
 through the guardian sign-in, so it is off while `ON` is.
 
+### Schools
+
+`src/schools.rs` and `src/components/schools.rs` are **Your schools** on
+My class (sparkhill decision 0002 items 6 and 11, decision 0006 item 10,
+rights phase 6): an educator adds a school, its classes and learners,
+gives a family the code that claims their child (accepted on `/join`),
+prints or copies the list that goes home, and invites another teacher.
+The page asks `/v1/flags` first and shows only while the admin has the
+`school_accounts` flag on for them (`/flags`). Its copy of the JSON is
+held to the API Worker's by
+`../blue_eel_manage_worker/tests/schools-wire.json`, and
+`e2e/journey-school.spec.ts` runs it against the real Worker. The privacy
+page shows the same list, from `../docs/privacy/school-notice.toml`.
+
 ### The experts' pages
 
 `src/experts.rs` and `src/experts/` are the experts' and the admin's
 pages (standards decision 0044, `auth_sdk` decision 0006, sparkhill
 decision 0007 item 2), each a left-bar view at its own address
-(`src/experts/routes.rs`): Learners shared with me (`/shared-learners`),
+(`src/experts/routes.rs`): Start here (`/start-here`, `src/experts/start.rs`,
+where an expert lands until they hide it: three steps, each with a count
+from `GET /api/start`; hidden is one word on the device; `src/experts/whats_new.rs` counts
+beside Questions and Feedback what came in since they last looked, from
+`/api/whats-new`), Questions (`/questions`, `src/experts/questions.rs`,
+what Blue Eel asks its experts, from `../docs/expert-questions.toml`),
+Learners shared with me (`/shared-learners`),
 Tracings, Feedback, Letters (`/lettering`), Contact sheets, Setup links,
 the Practice lab (`/practice-lab`, `src/experts/lab.rs`, the experts'
 modes that Practice settings used to show everyone) and, for the admin,
 Experts (`/experts`, who may use them). They were the separate
-management app. An expert signs in from `/experts` (**Expert sign-in**
+management app. The practice pages also have a **Note on this practice**
+button for an expert who opened them from the lab
+(`src/experts/practice_note.rs`): it sends the lab's choices, the letter
+on screen and the kind of device, never the tracing or a learner's name.
+An expert signs in from `/experts` (**Expert sign-in**
 on the Sign in view) with the same PKCE sign-in as a guardian, but asking for their
 name and email too (`Purpose::Expert` in `src/learner_session.rs`); the
 token stays in memory, and the API Worker checks it and Blue
@@ -218,18 +242,15 @@ Eel's access schema on every call. The pages are on the design system,
 with `public/assets/experts.css` linked only there. They never open while
 a learner session runs, and an expert's sign-in never unlocks one.
 
-The release fetches them as their own wasm file, only when an adult opens
-one of them (standards decision 0044 item 5, `src/experts/split.rs`):
-`mise run release` runs `dx bundle --wasm-split --debug-symbols=false
---features experts-split`, which cuts the app at the one lazy loader
-around the experts' frame. On 2026-12-22 that took what every learner
-downloads from 873 KB to 667 KB of wasm gzipped, with the experts'
-part 236 KB on its own. `dx serve`, the tests and the prerender don't
-split, so they draw the experts' pages straight away. Dioxus's own
-`wasm-split` feature isn't used: it would split every route, the
-learner's practice pages too. Keep `--debug-symbols=false`: dx defaults
-it to true, and with splitting that left the wasm name sections in
-(about 750 KB more).
+They are in the one wasm file every visitor downloads. From 2026-12-22
+to 2026-12-23 the release split them into their own file
+(`src/experts/split.rs`, the `experts-split` feature), but dioxus-cli
+0.7.10's splitter dropped text the main file still used and broke
+sign-in, so it is off until
+[the to-do](../issues/blue-eel-experts-lazy-bundle.md) is done.
+`e2e/release-build.spec.ts` checks sign-in on the live site after each
+deploy. Keep `--debug-symbols=false` in `mise run release`: dx defaults
+it to true.
 
 ## Technology
 
@@ -251,7 +272,7 @@ target, dioxus-cli 0.7.10, Node 24, wrangler and worker-build) with
 ```bash
 mise run dev      # dx serve on port 8080 with hot reload (the port Playwright expects)
 mise run build    # cargo build
-mise run release  # dx bundle --release into dist/, the experts' pages split out
+mise run release  # dx bundle --release into dist/
 ```
 
 `mise run bevy` puts the Bevy practice screen's web build in

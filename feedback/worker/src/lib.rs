@@ -15,6 +15,13 @@
 //!   private link, with no contact details (FDBK-010). With the `worker`
 //!   feature, `handle_support` serves it and `sweep_support` closes and
 //!   deletes old requests from the product's scheduled handler.
+//! - [`agent`] is `/api/agent/access`: an agent asks for an hour of
+//!   read-only access and the product's admin approves it in the app
+//!   (feedback decision 0001). With the `worker` feature,
+//!   `handle_agent_access` serves it and `sweep_agent_access` deletes old
+//!   requests and grants. [`agent::read`] is `/api/agent/feedback`, the
+//!   only way that agent reads (FDBK-012); `handle_agent_feedback` serves
+//!   it.
 
 use feedback_model::{MAX_FEEDBACK_BODY, UserFeedback};
 use product_db::{Column, Index, Insert, Kind, Table};
@@ -23,8 +30,12 @@ use product_db::{Column, Index, Insert, Kind, Table};
 mod glue;
 
 #[cfg(all(feature = "worker", target_arch = "wasm32"))]
-pub use glue::{handle_feedback, handle_support, new_row_id, sweep_support};
+pub use glue::{
+    OwnItems, OwnProblem, handle_agent_access, handle_agent_feedback, handle_feedback,
+    handle_support, new_row_id, sweep_agent_access, sweep_support,
+};
 
+pub mod agent;
 pub mod support;
 
 pub use support::{SupportConfig, check_ask, check_link};
@@ -131,7 +142,13 @@ pub fn check(
 /// The checks every route makes before it reads the body: a same-origin
 /// `POST` of JSON of at most `max` bytes that is text. Answers the body,
 /// or the status and words to refuse with.
-pub(crate) fn front_door<'a>(
+///
+/// A product's own route on the same origin can use it too, such as Bear Down's
+/// `/api/exposure`.
+///
+/// # Errors
+/// The status and words to refuse with.
+pub fn front_door<'a>(
     method: &str,
     origin: &str,
     header: impl Fn(&str) -> Option<String>,

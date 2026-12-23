@@ -1,8 +1,10 @@
 //! Blue Eel's privacy page (sparkhill decision 0006 items 6 and 13): what
 //! stays on the device, then the learner notice item by item, as guardian
 //! mode's My learners shows it, then how sharing with an expert works
-//! (decision 0006 item 5). The notice is compiled in from
-//! `../docs/privacy/learner-notice.toml` (`build.rs`), and release
+//! (decision 0006 item 5), and what a school keeps when a teacher adds a
+//! learner (rights phase 6), as the list the teacher sends home. The
+//! notices are compiled in from `../docs/privacy/learner-notice.toml` and
+//! `school-notice.toml` (`build.rs`), and release
 //! prerenders the page (`src/prerender.rs`), so it reads the same with no
 //! script and links nowhere off Blue Eel's origin but the Spark Hill
 //! website's contact page.
@@ -11,6 +13,7 @@ use crate::Route;
 use crate::components::my_learners::NoticeList;
 use crate::components::page_head::{self, PageHead};
 use crate::guardian_mode::wire::NoticeItem;
+use crate::schools::{HOW_LONG, KEPT, NEVER, SEES};
 use dioxus::prelude::*;
 
 include!(concat!(env!("OUT_DIR"), "/notice.rs"));
@@ -30,6 +33,17 @@ pub fn notice_items() -> Vec<NoticeItem> {
             says: says.to_owned(),
         })
         .collect()
+}
+
+/// One part of the list a school's families get.
+#[component]
+fn SchoolItems(title: &'static str, items: &'static [&'static str]) -> Element {
+    rsx! {
+        h3 { style: "margin: 0; font-size: 1rem;", "{title}" }
+        ul { style: "margin: 0;",
+            for (i, says) in items.iter().enumerate() { li { key: "{i}", "{says}" } }
+        }
+    }
 }
 
 #[component]
@@ -64,6 +78,17 @@ pub fn Privacy() -> Element {
                 p { style: "margin: 0;",
                     "Nothing is shared unless a learner's guardian approves it, for one learner and one expert or teacher, after reading what sharing keeps (above), and the expert or teacher then uploads the consent form the guardian signed: only then is anything shared. A share ends after 90 days for an expert or the next 31 July for a teacher, and the guardian can stop it at any time. Each share, open and stop is in the learner's history."
                 }
+            }
+            section { style: SECTION, "aria-labelledby": "privacy-school",
+                h2 { id: "privacy-school", style: "margin: 0; font-size: 1.2rem;", "If a teacher adds a learner at school" }
+                p { style: "margin: 0;",
+                    "A teacher can add a class's learners with the school's consent, after agreeing to our school terms, and gives each family this list first. Only teachers taking part in our trial can do this until our legal review approves it."
+                }
+                SchoolItems { title: KEPT, items: SCHOOL_SHARES }
+                SchoolItems { title: SEES, items: SCHOOL_SEES }
+                h3 { style: "margin: 0; font-size: 1rem;", "{HOW_LONG}" }
+                p { style: "margin: 0;", "{SCHOOL_KEPT}" }
+                SchoolItems { title: NEVER, items: SCHOOL_NEVER }
             }
             section { style: SECTION, "aria-labelledby": "privacy-help",
                 h2 { id: "privacy-help", style: "margin: 0; font-size: 1.2rem;", "Questions" }
@@ -100,6 +125,23 @@ mod tests {
         }
         assert!(page.contains("uploads the consent form the guardian signed"));
         assert!(page.contains(&format!("Notice version {NOTICE_VERSION}.")));
+    }
+
+    #[test]
+    fn the_page_says_what_a_school_keeps_as_the_list_sent_home_does() {
+        let page = text(&crate::prerender::markup("/privacy"));
+        assert!(page.contains("If a teacher adds a learner at school"));
+        for says in SCHOOL_SHARES
+            .iter()
+            .chain(SCHOOL_SEES)
+            .chain([&SCHOOL_KEPT])
+            .chain(SCHOOL_NEVER)
+        {
+            assert!(
+                page.contains(says),
+                "missing from the school's list: {says}"
+            );
+        }
     }
 
     #[test]

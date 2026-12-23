@@ -160,7 +160,7 @@ pub fn form_words(form: &crate::guardian_mode::wire::DataForm) -> String {
     let kb = form.bytes.div_ceil(1000);
     let short: String = form.sha256.chars().take(12).collect();
     format!(
-        "Signed consent form, uploaded {} by the expert or educator: {kind} of {kb} KB, kept encrypted so Blue Eel can't read it back. Fingerprint {short}….",
+        "Signed consent form, uploaded {} by the expert or educator: {kind} of {kb} KB. Blue Eel keeps it only to show your consent. Fingerprint {short}….",
         date(form.confirmed_at)
     )
 }

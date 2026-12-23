@@ -177,8 +177,9 @@ flowchart LR
    approval makes a grant wait; the expert or educator gets the guardian
    to sign [the form](../privacy/consent-form.txt) and uploads it, and
    only that makes the grant live and the learner level 2. Jim chose
-   that Blue Eel keeps the uploaded form (sealed, with the grant), since
-   Blue Eel, not the expert, answers for the consent. `consent.toml`
+   that Blue Eel keeps the uploaded form (with the grant, unsealed since
+   [secrets decision 0005](../../../secrets/docs/decisions/0005-own-keys-only-where-needed.md)),
+   since Blue Eel, not the expert, answers for the consent. `consent.toml`
    opens level 2 by `signed-form` while the lawyer review is pending
    (`open_while_review_pending` on the level); the form meets level 1
    too, which stays closed. Built in rights phase 3's consent form step

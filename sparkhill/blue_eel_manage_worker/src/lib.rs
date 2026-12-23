@@ -31,11 +31,14 @@ pub mod guard;
 pub mod guardians;
 pub mod programs;
 pub mod progress;
+pub mod questions;
 pub mod retention;
 pub mod schools;
 pub mod sessions;
+pub mod start;
 pub mod status;
 pub mod tracings;
+pub mod whats_new;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {

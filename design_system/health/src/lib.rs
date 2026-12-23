@@ -5,7 +5,8 @@
 //! money and capacity thresholds that make them, the three modes (normal,
 //! conserve, shed) and the feature classes (`essential`, `standard`,
 //! `optional`), a reader for the `health.json` file each app ships, the
-//! `x-jimhillr-health` header and the shared 503 and 429 answers.
+//! `x-jimhillr-health` header, the shared 503 and 429 answers, and the
+//! runway bar's words and no-JavaScript HTML.
 //!
 //! The crate has no dependencies, so Workers and every pinned Dioxus
 //! version can use it, and it builds for `wasm32-unknown-unknown`. Nothing
@@ -13,6 +14,8 @@
 //! everyone (DEG-101, DEG-106).
 
 mod answer;
+mod bar;
+mod html;
 mod json;
 mod level;
 mod report;
@@ -20,6 +23,8 @@ mod thresholds;
 mod time;
 
 pub use answer::{Answer, ErrorKind, Links, Reason};
+pub use bar::{BAR_CLASS, Live, MONEY_LABEL, SPONSOR_LABEL, Showing};
+pub use html::{BarLinks, bar_html};
 pub use level::{Class, Level, Mode, Treatment};
 pub use report::{Cause, HealthReport, Meter, MoneySignal};
 pub use thresholds::{

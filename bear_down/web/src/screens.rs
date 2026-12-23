@@ -1,4 +1,5 @@
-//! The guide, the schedule, the menu, the footer and How it works on the
+//! The guide, the schedule, the menu, the footer, How it works and, in
+//! `screens/`, past weeks, picking a team and the watch plan on the
 //! pretend device
 //! ([`design_system_pretend_device`](../../../design_system/pretend_device/README.md)):
 //! what they show for a guide, a clock, a live scoreboard and a record, with no
@@ -7,6 +8,10 @@
 //! (layout, styles, axe, the CSP, fetching, `@smoke` and one journey per
 //! flow) stays in `web/tests`. The sample guide is `public/rooting.json`,
 //! 2026 week 12 for the Bears.
+
+mod past_weeks;
+mod teams;
+mod watch;
 
 use design_system_pretend_device::Screen;
 use dioxus::prelude::*;
@@ -926,7 +931,6 @@ fn the_guide_carries_none_of_the_static_pages() {
 #[component]
 fn PageEnd() -> Element {
     rsx! {
-        design_system_dioxus::FundingBanner { support: crate::support(), runway: crate::RUNWAY }
         crate::Footer {}
     }
 }
@@ -955,7 +959,7 @@ fn the_footer_links_about_privacy_and_help_and_no_source() {
 }
 
 /// Bear Down stays free, doesn't take money yet, and links only its own
-/// money page; no sponsor link and no funding banner while no runway ships.
+/// money page; no sponsor link.
 #[test]
 fn the_support_note_says_free_and_links_only_the_money_page() {
     let html = Screen::new(PageEnd, (), &[]).html();
@@ -975,7 +979,6 @@ fn the_support_note_says_free_and_links_only_the_money_page() {
     );
     assert!(by_class(&html, "sponsor-link").is_empty());
     assert!(!html.contains("github.com/sponsors"));
-    assert!(by_class(&html, "ds-funding").is_empty());
     assert!(crate::SPONSOR_URL.is_none());
 }
 

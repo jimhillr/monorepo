@@ -268,7 +268,9 @@ dependencies = [
 name = "design_system_dioxus"
 version = "0.1.0"
 dependencies = [
+ "design_system_health",
  "design_system_icons",
+ "design_system_pretend_device",
  "design_system_privacy",
  "dioxus",
  "dioxus-ssr",
@@ -276,6 +278,7 @@ dependencies = [
  "serde",
  "serde_json",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
  "web-sys",
 ]
 
@@ -329,6 +332,7 @@ dependencies = [
 name = "design_system_preview"
 version = "0.1.0"
 dependencies = [
+ "design_system_health",
  "design_system_icons",
  "design_system_model",
 ]

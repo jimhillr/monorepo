@@ -3,9 +3,9 @@
 - **Kind:** on demand (when the experts can give an hour; again whenever
   the curves check's tolerances or the letter files change a lot)
 - **Status:** open (issues/human/label-blue-eel-tracings.md)
-- **Time:** about 60 minutes of an expert's time, 10 minutes of Jim's
-- **Cost:** $0. Nothing is uploaded or hosted; the files go into the repo,
-  about 2 KB a tracing
+- **Time:** about 60 minutes of an expert's time, 5 minutes of Jim's
+- **Cost:** $0. The files go into Blue Eel's own database, about 2 KB a
+  tracing, inside its daily write budget
 
 ## What it's for
 
@@ -21,34 +21,47 @@ design section 5).
 ## Why a person
 
 Only a person can say whether a tracing is right, and the tracings must be
-drawn by real hands on real devices. Blue Eel sends nothing anywhere, so
-the files reach the repo only when someone hands them over.
+drawn by real hands on real devices. Saving a tracing only puts a file on
+the tablet, so the expert also has to upload it.
 
 ## Before you start
 
 - Only adults trace, and no name goes in a file (Jim, 2026-12-06, the
   plan's question 2). Jim has said who the experts are (question 3).
-- A tablet with a recent browser. No account is needed.
+- The expert has joined Blue Eel: they asked, Jim approved them under
+  **Experts**, and they accepted the agreement
+  ([Asking to join](../../../sparkhill/docs/user/experts.md#asking-to-join)).
+- A tablet with a recent browser.
 
 ## Steps
 
-1. The expert opens
-   <https://blue-eel.jimhillr.com/letter?modes> on the
-   tablet and follows "How to compare the two checks" in the
-   [Blue Eel user guide](../../../sparkhill/docs/user/blue-eel.md#how-to-compare-the-two-checks):
-   a Student name of their own, **compare** under Check, **Save**.
-2. For each letter, the expert traces it about 10 times: some well, and
+1. The expert opens <https://blue-eel.jimhillr.com> on the tablet and
+   signs in. Blue Eel opens on **Start here** (if they hid it:
+   <https://blue-eel.jimhillr.com/start-here>).
+2. Under **Save and upload labeled tracings** they select **Open the
+   Practice lab**, which opens with **compare** picked under Check, then
+   **Save and try it**.
+3. For each letter, the expert traces it about 10 times: some well, and
    some with a deliberate mistake (a stroke backwards, strokes in the
    wrong order, too small, too big, off the lines, a different shape).
-3. After each tracing, under the canvas, they pick what it is ("Right",
+4. After each tracing, under the canvas, they pick what it is ("Right",
    or "Wrong:" and why) and press **Save this tracing**. Each press
    downloads one small `.json` file to the tablet.
-4. They send the files to Jim (email or a shared folder), and Jim drops
-   them into the project chat and asks Claude to add them as a batch.
-5. The agent follows "How they get here" in
-   [sparkhill/tracing/tracings/README.md](../../../sparkhill/tracing/tracings/README.md):
-   it checks no file holds a name, joins them into one `.jsonl` batch,
-   rewrites the scorecard and opens a PR.
+5. They open **Tracings** in the left bar, select **Choose tracing
+   files** and pick up to 20 files at a time, until all are uploaded
+   ([How to upload labeled tracings](../../../sparkhill/docs/user/experts.md#how-to-upload-labeled-tracings)).
+   Nobody emails a file. **Start here** then says how many letters have
+   10 or more of theirs.
+
+## How the scorecard gets them
+
+It doesn't yet. The [tracing scorecard](../../../sparkhill/docs/tracing-scorecard.md)
+is made from the files in `sparkhill/tracing/tracings/`, and uploaded
+tracings stay in Blue Eel's database (Jim, 2026-12-15: "I don't think we
+need the tracing data in the repo"). The to-do
+[uploaded tracings reach the scorecard](../../../sparkhill/issues/blue-eel-uploaded-tracings-reach-the-scorecard.md)
+closes that gap. The experts can start now: the database keeps every
+tracing whole, so nothing they upload before then has to be drawn again.
 
 ## Where secrets go
 
@@ -56,13 +69,13 @@ None: the task makes no secret.
 
 ## Verify
 
-The [tracing scorecard](../../../sparkhill/docs/tracing-scorecard.md)'s
-"Labelled tracings" section lists the batch's tracings with each check's
-agreement, instead of "No labelled tracings yet." Tell the thread "done"
-so it deletes the issue.
+**Tracings**, in Blue Eel's left bar for Jim and the experts, lists what
+was uploaded with each letter, label and lettering version. Tell the
+thread "done" once each expert's **Start here** says **Done** beside the
+tracings, or Jim decides there are enough, so it deletes the issue.
 
 ## Undo or rotate
 
-To take a tracing out, delete its line from the batch file in a PR and
-rewrite the scorecard. An expert who wants all of theirs removed names
-the batch, and its file is deleted.
+Nothing in the app deletes an uploaded tracing yet. An expert who wants
+theirs removed tells Jim, and an agent adds that in a PR; nobody edits
+the live database by hand.

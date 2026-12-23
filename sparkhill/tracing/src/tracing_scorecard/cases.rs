@@ -1,11 +1,13 @@
-//! Made-up tracings: changed copies of each letter's own pattern, one kind
-//! of change per case, from the table in the tracing accuracy plan
-//! (`docs/plans/2026-12-tracing-accuracy.md`, "What was checked").
+//! Made-up tracings: changed copies of each letter, one kind of change per
+//! case, from the table in the tracing accuracy plan
+//! (`docs/plans/2026-12-tracing-accuracy.md`, "What was checked"). The
+//! letter copied is the one the learner is shown (`Shown`).
 //!
 //! Every tracing is in line units (cap line at y = 0, base line at y = 100,
 //! leftmost ink at x = 0), so a unit is a hundredth of the line height.
 //! Random changes use fixed seeds, so every run makes the same tracings.
 
+use crate::letters::{Letters, laid_out};
 use crate::patterns::patterns_json;
 use crate::tracing_check::{Boundary, Path, Point};
 
@@ -14,6 +16,26 @@ pub type Strokes = Vec<Vec<(f64, f64)>>;
 
 /// Space the app puts between a word's letters, in line units.
 const LETTER_GAP: f64 = 15.0;
+
+/// The letters a made-up learner is shown, and so traces.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Shown {
+    /// The live app's hand-recorded patterns (`patterns.json`), which the
+    /// traced letters were fitted from.
+    Recorded,
+    /// The letters of a set, as the demonstration draws them.
+    Drawn(Letters),
+}
+
+impl Shown {
+    /// `letter`'s strokes, in line units.
+    pub fn strokes(self, letter: &str) -> Strokes {
+        match self {
+            Shown::Recorded => strokes(letter),
+            Shown::Drawn(set) => laid_out(set, letter).unwrap_or_default(),
+        }
+    }
+}
 
 /// Every letter with a pattern: a to z, then A to Z.
 pub fn letters() -> Vec<String> {
@@ -30,7 +52,7 @@ pub fn patterns(expression: &str) -> Vec<Path> {
         .unwrap_or_default()
 }
 
-/// `letter`'s pattern in line units, split into its strokes.
+/// `letter`'s recorded pattern in line units, split into its strokes.
 pub fn strokes(letter: &str) -> Strokes {
     let Some(pattern) = patterns(letter).into_iter().next() else {
         return Vec::new();
@@ -52,9 +74,14 @@ pub fn strokes(letter: &str) -> Strokes {
     map(&out, |(x, y)| (x - min_x, y))
 }
 
-/// `word`'s letters side by side, `extra` units further apart than the app
-/// lays them out.
+/// `word`'s recorded letters side by side, `extra` units further apart than
+/// the app lays them out.
 pub fn word(word: &str, extra: f64) -> Strokes {
+    word_of(Shown::Recorded, word, extra)
+}
+
+/// As `word`, in the letters `shown`.
+pub fn word_of(shown: Shown, word: &str, extra: f64) -> Strokes {
     let mut out: Strokes = Vec::new();
     for c in word.chars() {
         let offset = if out.is_empty() {
@@ -62,7 +89,9 @@ pub fn word(word: &str, extra: f64) -> Strokes {
         } else {
             max_x(&out) + LETTER_GAP + extra
         };
-        out.extend(map(&strokes(&c.to_string()), |(x, y)| (x + offset, y)));
+        out.extend(map(&shown.strokes(&c.to_string()), |(x, y)| {
+            (x + offset, y)
+        }));
     }
     out
 }
@@ -152,6 +181,32 @@ pub fn with_stray_tap(strokes: &Strokes) -> Strokes {
     let mut out = vec![vec![(-30.0, 50.0), (-29.0, 51.0), (-28.0, 50.0)]];
     out.extend(strokes.iter().cloned());
     out
+}
+
+/// The strokes with each dot (a stroke under 10 units long) drawn as a dash
+/// `dash` units long, or tapped without moving the pen for 0. The recorded
+/// j has its dot twice; it is drawn once.
+pub fn with_dots(strokes: &Strokes, dash: f64) -> Strokes {
+    let mut strokes = strokes.clone();
+    strokes.dedup_by(|b, a| is_dot(a) && is_dot(b));
+    strokes
+        .iter()
+        .map(|s| match s.first() {
+            Some(&(x, y)) if is_dot(s) => (0..=4)
+                .map(|k| (x + dash * f64::from(k) / 4.0, y))
+                .collect(),
+            _ => s.clone(),
+        })
+        .collect()
+}
+
+/// Whether `stroke` is a dot: less than 10 units long.
+pub fn is_dot(stroke: &[(f64, f64)]) -> bool {
+    let long: f64 = stroke
+        .windows(2)
+        .map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))
+        .sum();
+    long < 10.0
 }
 
 /// The pen lifted half way through the first stroke and put down again

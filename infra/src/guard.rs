@@ -75,6 +75,9 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     // Free: an alert definition.
     "cloudflare_notification_policy",
     "cloudflare_pages_domain",
+    // Free: a bucket's custom domain only serves it; reads and storage
+    // count against the R2 budgets in standards/radar/limits.toml.
+    "cloudflare_r2_custom_domain",
     "cloudflare_ruleset",
     "cloudflare_web_analytics_site",
     "cloudflare_workers_custom_domain",
@@ -124,6 +127,8 @@ pub const DELETABLE_TYPES: &[&str] = &[
     "cloudflare_email_routing_rule",
     "cloudflare_notification_policy",
     "cloudflare_pages_domain",
+    // The domain only; the bucket and its objects are not this resource.
+    "cloudflare_r2_custom_domain",
     "cloudflare_ruleset",
     "cloudflare_workers_custom_domain",
     "cloudflare_zero_trust_access_application",
@@ -146,6 +151,8 @@ pub const BUDGETED_TYPES: &[(&str, &str)] = &[
     ("cloudflare_dns_record", "dns_records_per_zone"),
     // A Workers custom domain makes its own DNS record in the zone.
     ("cloudflare_workers_custom_domain", "dns_records_per_zone"),
+    // An R2 custom domain makes its own DNS record in the zone too.
+    ("cloudflare_r2_custom_domain", "dns_records_per_zone"),
     ("cloudflare_pages_domain", "pages_custom_domains"),
     ("cloudflare_ruleset", "single_redirect_rules"),
 ];
@@ -177,6 +184,13 @@ pub const BILLABLE_TYPE_PREFIXES: &[&str] = &[
     "cloudflare_logpush_",
     "cloudflare_workers_for_platforms_",
 ];
+
+/// Types under a [`BILLABLE_TYPE_PREFIXES`] prefix that can't bill by
+/// themselves. An R2 custom domain only serves a bucket: the domain and its
+/// egress are free, and the bucket's storage and reads count against the R2
+/// budgets in `standards/radar/limits.toml` (standards decision 0047, Jim
+/// 2026-12-17). Buckets themselves stay out of IaC.
+pub const FREE_UNDER_BILLABLE_PREFIX: &[&str] = &["cloudflare_r2_custom_domain"];
 
 /// One reason a plan fails.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -573,7 +587,9 @@ fn within_budgets(plan: &Value, budgets: &Budgets) -> Vec<Finding> {
                 ));
             }
         }
-        if BILLABLE_TYPE_PREFIXES.iter().any(|p| kind.starts_with(p)) {
+        if BILLABLE_TYPE_PREFIXES.iter().any(|p| kind.starts_with(p))
+            && !FREE_UNDER_BILLABLE_PREFIX.contains(&kind)
+        {
             findings.push(finding(
                 "IAC-003",
                 format!(
@@ -1239,6 +1255,24 @@ mod tests {
     fn billable_types_fail_and_are_not_allowlisted() -> anyhow::Result<()> {
         let findings = check(&plan("r2.json")?, &budgets()?);
         assert_eq!(ids(&findings), ["IAC-003", "IAC-004"]);
+        Ok(())
+    }
+
+    /// An R2 custom domain only serves a bucket, so it passes IAC-003; a
+    /// bucket itself still fails.
+    #[test]
+    fn an_r2_custom_domain_is_free_but_a_bucket_is_not() -> anyhow::Result<()> {
+        let budgets = budgets()?;
+        let resource = |kind: &str| {
+            serde_json::json!({"planned_values": {"root_module": {"resources": [{
+                "address": format!("{kind}.x"), "type": kind, "values": {},
+            }]}}})
+        };
+        assert!(within_budgets(&resource("cloudflare_r2_custom_domain"), &budgets).is_empty());
+        assert_eq!(
+            ids(&within_budgets(&resource("cloudflare_r2_bucket"), &budgets)),
+            ["IAC-003"]
+        );
         Ok(())
     }
 

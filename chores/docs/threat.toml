@@ -1,10 +1,10 @@
 # chores: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-11-27"
-summary = "Rust CLI agents run on the working tree: reads repo files, writes new issue and runbook files on request. No network, no data, no secrets."
+reviewed = "2026-12-23"
+summary = "Rust CLI agents run on the working tree: reads repo files, writes new issue and runbook files on request. `chores creds` talks to secret management, and `chores feedback read` reads a product's agent-safe feedback for an hour once its admin approves (feedback decision 0001)."
 
 [[surface]]
 name = "chores CLI"
 kind = "cli"
 access = "none"
-data = "public"
-notes = "Run by agents in their own sandbox on repo files only. No network, no credentials; it never calls GitHub."
+data = "personal"
+notes = "Run by agents in their own sandbox. Most commands read repo files only. `feedback read` holds one read-only token in memory for at most an hour, passes it to curl on stdin, follows no redirect, and writes what people wrote to a file only its user can read, never in the repo."

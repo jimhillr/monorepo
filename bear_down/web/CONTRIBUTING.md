@@ -51,8 +51,8 @@ Playwright tests):
 mise run ci
 ```
 
-Test every UI change. What the page shows for a guide, a clock or a live
-scoreboard is a Rust test on the pretend device in `src/screens.rs`; what needs
-a browser (layout and styles, axe, the content security policy, fetching, the
+Test every UI change. What the page shows for a guide, a clock, a live
+scoreboard or a press is a Rust test on the pretend device in `src/screens.rs`
+or a file for its feature in `src/screens/`; what needs a browser (layout and styles, axe, the content security policy, fetching, the
 `@smoke` tests and one journey per flow) is a Playwright test in `tests/`
 (E2E-001).

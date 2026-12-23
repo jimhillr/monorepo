@@ -1,0 +1,7 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-os-p1-n61862e8"
+type = "os"
+lifecycle = "p1"
+purpose = "forge's Git LFS objects (forge decision 0021), keyed ab/cd/<sha256>: the only copy of every big file both forges point at. Indefinite bucket lock, no expiry (point 6; standards decision 0047 amendment); quota 8 GB in forge/lfs/lfs.toml."
+created = "2026-12-23"
+bound_in = ["forge/lfs_worker/wrangler.toml", "forge/lfs_worker/mise.toml"]

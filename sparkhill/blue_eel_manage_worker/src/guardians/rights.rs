@@ -113,9 +113,13 @@ fn actor(e: &EventRow, me: &str, guardians: &[GuardianRow]) -> String {
 }
 
 /// A history detail with any account ID in it named by its part. Details
-/// hold a notice version, a session's end, a try's number or a `sub`.
+/// hold a notice version, a session's end, a try's number, a `sub` or a
+/// signed consent form's record.
 fn detail(text: &str, me: &str) -> String {
-    if text.contains('|') {
+    if let Some(mut record) = crate::grants::forms::Record::read(text) {
+        record.guardian = who(&record.guardian, me);
+        record.detail()
+    } else if text.contains('|') {
         who(text, me)
     } else {
         text.to_owned()
@@ -242,9 +246,8 @@ account export, holds what you confirmed about yourself and your own\n\
 history. Other adults are named by their part, never by their account.\n\
 \n\
 Consent forms: each signed consent form behind a share is listed under\n\
-consent_forms, with its date, kind, size and SHA-256 fingerprint. Blue\n\
-Eel keeps the form itself encrypted and can't read it back, so it isn't\n\
-in this file; keep your own copy.\n\
+consent_forms, with its date, kind, size, wording version and SHA-256\n\
+fingerprint. The form itself isn't in this file; keep your own copy.\n\
 \n\
 Practice shared: while a share carries progress or drawings, Blue Eel\n\
 keeps the learner's practice for it from when it started, listed under\n\

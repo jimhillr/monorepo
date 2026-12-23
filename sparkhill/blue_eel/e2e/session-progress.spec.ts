@@ -98,6 +98,9 @@ test('a shared learner traces in their session and the expert opens their progre
   const ana = await context.newPage();
   await connect(ana, tenant!, worker!, 'ana', ORIGIN);
   await signIn(ana);
+  // Experts land on Start here; the learners shared with them are a view away.
+  await expect(ana).toHaveURL(/\/start-here$/);
+  await goToView(ana, /Learners shared with me/);
   await expect(ana).toHaveURL(/\/shared-learners$/);
   await ana.getByRole('button', { name: 'Open Robin' }).click();
   const shown = ana.getByRole('region', { name: "Robin's practice" });

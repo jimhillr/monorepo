@@ -82,7 +82,7 @@ pub fn href(place: Place) -> String {
 /// Shows `place`, puts it in the address as a new history entry and goes
 /// to the top of the page.
 pub fn show(mut view: Signal<Place>, place: Place) {
-    let Some(window) = web_sys::window() else {
+    let Some(window) = crate::window() else {
         view.set(place);
         return;
     };

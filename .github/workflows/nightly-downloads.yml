@@ -1,9 +1,11 @@
 ---
-# Each night: build the macOS app and Android APK of every game with
-# RELEASE_TAG in its mise.toml [env] and publish them to that GitHub Release,
-# so the newest build that passed CI is always at the same download link
-# (Jim, 2026-11-26). The web build deploys through weekly-cd.yml like any
-# project with DEPLOY_URL. Pull requests that change a game's build (not
+# Each week: build the macOS app and Android APK of every game with
+# RELEASE_TAG in its mise.toml [env] and publish them to
+# https://artifacts.jimhillr.com/<RELEASE_TAG>/ (R2, standards decision 0047),
+# mirrored to that GitHub Release, so the newest build that passed CI is
+# always at the same download link (Jim, 2026-11-26) and needs no forge.
+# The web build deploys through weekly-cd.yml like any project with
+# DEPLOY_URL. Pull requests that change a game's build (not
 # only its docs) build it too, but never publish. Standard runners, macOS included, are free on this
 # public repo; artifacts are kept one day. See standards/docs/mise.md,
 # "Game builds".
@@ -160,7 +162,9 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}/downloads
 
-      - name: Publish to the ${{ matrix.game.tag }} release and R2
+      # R2 first (artifacts.jimhillr.com), then the GitHub Release as a
+      # best-effort mirror; the mirror never fails the job.
+      - name: Publish ${{ matrix.game.tag }} to R2 and mirror the release
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -12,10 +12,11 @@
 //!   approved it in one answer, so a thread never asks Jim to approve a
 //!   change he already approved, and `gate`, what the merge gate knows
 //!   about its head (why it holds it).
+//! - `chores creds change ask`: whether to ask Jim about it now (`ask.rs`).
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, ExitCode, Stdio};
 
 use anyhow::{Context, Result, bail};
 use clap::Subcommand;
@@ -160,6 +161,10 @@ pub fn open(branch: &str, title: &str, body: &str, ready: bool) -> Result<String
 
 #[derive(Subcommand)]
 pub enum ChangeAction {
+    /// Whether Jim may be asked about this change now: exit 1, saying why,
+    /// when it already landed, is closed, a draft, not green or already
+    /// approved on its head commit. Run it right before any ask about one.
+    Ask { branch: String },
     /// The branch's change (forge, number, URL, state, draft flag, head),
     /// its head's checks, its approvals and what the merge gate knows
     /// about its head (`gate`: why it holds it), in one answer.
@@ -289,8 +294,9 @@ pub fn merge_status(
     change
 }
 
-pub fn run(action: ChangeAction) -> Result<()> {
+pub fn run(action: ChangeAction) -> Result<ExitCode> {
     let v = match action {
+        ChangeAction::Ask { branch } => return crate::ask::run(&branch),
         ChangeAction::Status { branch } => status(&branch)?,
         ChangeAction::Checks { branch } => call("GET", &change_path(&branch, "/checks"), None)?,
         ChangeAction::Reviews { branch } => call("GET", &change_path(&branch, "/reviews"), None)?,
@@ -312,7 +318,7 @@ pub fn run(action: ChangeAction) -> Result<()> {
         }
     };
     println!("{}", serde_json::to_string_pretty(&v)?);
-    Ok(())
+    Ok(ExitCode::SUCCESS)
 }
 
 #[cfg(test)]

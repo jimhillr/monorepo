@@ -32,6 +32,9 @@ pub struct Spread {
     /// `top left` or `across the top`.
     #[serde(default)]
     pub place: String,
+    /// What the picture shows, the manuscript's staging note.
+    #[serde(default)]
+    pub pic: String,
 }
 
 /// Read every book from `books.json`.
@@ -186,6 +189,7 @@ mod tests {
             word: word.into(),
             lines: vec!["a line".into(); lines],
             place: place.into(),
+            pic: String::new(),
         }
     }
 

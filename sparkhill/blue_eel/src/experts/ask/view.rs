@@ -1,5 +1,6 @@
 //! Ask to join, the request's state, and the agreement once appointed.
 
+use dioxus::document::eval;
 use dioxus::prelude::*;
 
 use super::status;
@@ -8,6 +9,7 @@ use crate::experts::access::{Access, Token};
 use crate::experts::agreement::ExpertAgreement;
 use crate::experts::feedback::date;
 use crate::experts::learners::client;
+use crate::experts::{start, whats_new};
 
 /// Where the request stands, for the adult signed in with `token`.
 /// `email` is the one their sign-in verified, to show who they ask as.
@@ -142,8 +144,8 @@ fn AskForm(email: Option<String>, sending: bool, on_ask: EventHandler<String>) -
 }
 
 /// An appointed expert who hasn't accepted the agreement: it comes before
-/// anything else (decision 0008 item 7). Accepting opens **Learners shared
-/// with me**.
+/// anything else (decision 0008 item 7). Accepting opens **Start
+/// here**, a new expert's home.
 #[component]
 pub fn AgreementFirst(token: Token) -> Element {
     let mut error = use_signal(|| None::<String>);
@@ -163,7 +165,7 @@ pub fn AgreementFirst(token: Token) -> Element {
                 Ok(MyRequest::Approved { agreed: true }) => {
                     agreed(experts, session);
                     if let Some(nav) = nav {
-                        nav.push(crate::Route::SharedLearners {});
+                        nav.push(crate::Route::StartHere {});
                     }
                 }
                 Ok(_) => error.set(Some(
@@ -180,7 +182,8 @@ pub fn AgreementFirst(token: Token) -> Element {
 }
 
 /// Marks the agreement accepted in the experts' state and the account, so
-/// the expert's pages open without signing in again.
+/// the expert's pages open without signing in again, and puts Start here
+/// in the left bar: another expert may have hidden it on this device.
 fn agreed(
     experts: Option<crate::experts::ExpertState>,
     session: Option<crate::components::learner_session::SessionState>,
@@ -192,12 +195,16 @@ fn agreed(
             }
         });
     }
+    eval(&start::show_js(true));
     if let Some(mut account) = session.map(|s| s.account) {
         account.with_mut(|account| {
             if let Some(account) = account.as_mut() {
                 account.waiting.expert_agreement = false;
+                account.start_here = true;
             }
         });
+        // Not `spawn`: this page goes as soon as the agreement does.
+        dioxus::core::spawn_forever(whats_new::load(account));
     }
 }
 
@@ -223,7 +230,7 @@ pub fn AgreementView(error: Option<String>, sending: bool, on_agree: EventHandle
                 onclick: move |_| on_agree.call(()),
                 if sending { "Saving…" } else { "I agree" }
             }
-            p { class: "manage-note", "Then Learners shared with me opens." }
+            p { class: "manage-note", "Then Start here opens: the three things that help Blue Eel most." }
         }
     }
 }

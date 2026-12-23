@@ -1,11 +1,16 @@
-//! Calls to the Worker's feedback route. In the browser it uses reqwest
+//! Calls to the Worker's feedback and questions routes. In the browser it uses reqwest
 //! (fetch); natively there is no Worker to call, so the page says why.
 
-use super::wire::{Action, FeedbackPage};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 
-/// `GET` the notes, or `POST` `action` and get the notes after it. The
-/// error is a sentence for the expert.
-pub async fn call(url: &str, token: &str, action: Option<&Action>) -> Result<FeedbackPage, String> {
+/// `GET` the page (the notes or the questions), or `POST` `action` and get
+/// the page after it. The error is a sentence for the expert.
+pub async fn call<T: DeserializeOwned, A: Serialize>(
+    url: &str,
+    token: &str,
+    action: Option<&A>,
+) -> Result<T, String> {
     let body = match action {
         Some(action) => Some(serde_json::to_string(action).map_err(|_| UNEXPECTED.to_owned())?),
         None => None,
@@ -15,11 +20,11 @@ pub async fn call(url: &str, token: &str, action: Option<&Action>) -> Result<Fee
 }
 
 /// What the Worker's answer means.
-pub fn read(status: u16, body: &str) -> Result<FeedbackPage, String> {
+pub fn read<T: DeserializeOwned>(status: u16, body: &str) -> Result<T, String> {
     match status {
         200 => serde_json::from_str(body).map_err(|_| UNEXPECTED.to_owned()),
         401 => Err("Your sign-in has run out. Reload the page to sign in again.".to_owned()),
-        400 | 403 | 404 | 503 => Err(serde_json::from_str::<ErrorBody>(body)
+        400 | 403 | 404 | 409 | 503 => Err(serde_json::from_str::<ErrorBody>(body)
             .map_or_else(|_| UNEXPECTED.to_owned(), |e| sentence(&e.error))),
         _ => Err(UNEXPECTED.to_owned()),
     }
@@ -68,12 +73,17 @@ async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, Stri
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::unused_async)] // The same signature as in the browser.
 async fn send(_url: &str, _token: &str, _body: Option<String>) -> Result<(u16, String), String> {
-    Err("Feedback works only in a browser.".to_owned())
+    Err("The experts' pages work only in a browser.".to_owned())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::experts::feedback::wire::FeedbackPage;
+
+    fn read(status: u16, body: &str) -> Result<FeedbackPage, String> {
+        super::read(status, body)
+    }
 
     #[test]
     fn answers_become_notes_or_a_sentence() {

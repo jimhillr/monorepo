@@ -72,6 +72,10 @@ body { margin: 0; }
 /* The experts' compare panel (the tracing-check mode): a strip under
    the canvas that scrolls rather than grows. */
 .practice-compare { flex-shrink: 0; max-height: 22%; overflow-y: auto; padding: 8px 12px; background: white; color: #072A40; font-size: 0.9rem; } /* ds-allow-raw-colour: the classic look's compare strip, moved unchanged from index.html */
+/* An expert's Note on this practice (src/experts/practice_note.rs), the
+   quiet button beside the practice buttons; "Note" alone on a phone. */
+.practice-note-button { flex-shrink: 0; margin-left: 8px; padding: 8px 12px; border: 2px solid #0E7A80; border-radius: 6px; background-color: white; color: #0E7A80; font-size: 0.9rem; white-space: nowrap; cursor: pointer; } /* ds-allow-raw-colour: the classic look's Hide dots button */
+@media (max-width: 900px) { .practice-note-more { display: none; } }
 /* A phone in landscape is too short to stack them: the card and
    buttons go on the left, the canvas takes the full height. */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -98,6 +102,15 @@ body { margin: 0; }
    in the look's link color rather than the browser's blue. */
 .text-link { padding-block: 14px; align-self: flex-start; color: #0E7A80; } /* ds-allow-raw-colour: the classic look's link teal, as on the left bar */
 :root[data-blueeel-look] .text-link { color: var(--ds-color-link); }
+/* Printing one part of a page: `page.print` in src/device.js names it on
+   the root. The list a teacher sends home (components/schools/home_list.rs)
+   prints alone, from the top of the paper. */
+@media print {
+  :root[data-print="home-list"] body :not(.home-list, .home-list *, :has(.home-list)) { display: none !important; }
+  /* Its ancestors take no room of their own, or a blank sheet follows. */
+  :root[data-print="home-list"] body, :root[data-print="home-list"] :has(.home-list) { display: block !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: none !important; }
+  :root[data-print="home-list"] .home-list { border: none; }
+}
 /* Skip to content (WCAG 2.4.1): the first stop for Tab, out of sight
    until it has focus. */
 .skip-link {

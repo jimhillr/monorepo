@@ -36,7 +36,8 @@ on any error or unknown path:
    outstanding `CHANGES_REQUESTED` review, have not already been approved by
    `jimhillr-reviewer-app[bot]` on the same `head_sha`, have every latest
    deduplicated check run green (including GitHub Actions `CI result`, ignoring
-   superseded cancelled runs), and touch **no** protected domain
+   [replaced cancelled runs](../ci/gate/src/checks.rs)), and touch **no**
+   protected domain
    (`requirements`, `cost`, `risk`, `quality`, `credential`, `minting`, or
    `docs`-only).
 2. **Agent PRs** (`jimhillr-agt-app[bot]` or `jimhillr-agt`): every changed

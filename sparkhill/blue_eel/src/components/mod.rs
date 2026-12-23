@@ -11,6 +11,7 @@ pub mod my_class;
 pub mod my_learners;
 pub mod page_head;
 pub mod practice;
+pub mod schools;
 pub mod set_up_family;
 pub mod settings_form;
 pub mod setup_prompt;

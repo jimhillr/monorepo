@@ -12,6 +12,7 @@
 //! 10).
 
 use crate::account::{self, Account};
+use crate::experts::{start, whats_new};
 use crate::learner_session::{self as session, Answer, Boot, Next, Phase};
 use design_system_icons::svg;
 use dioxus::document::eval;
@@ -85,7 +86,15 @@ pub(crate) async fn call(token: &str, action: Option<&str>) -> Answer {
 
 /// Forgets the session and the token and signs out at Auth0. `early`
 /// tells the Worker first, with the token, if there still is one.
-pub(crate) async fn finish(mut state: SessionState, early: Option<(String, String)>) {
+///
+/// The adult who started the session on this page load is forgotten with
+/// it, so their name, views and token never come back on the learner's
+/// screen while Auth0 answers.
+async fn finish(
+    mut state: SessionState,
+    experts: Option<crate::experts::ExpertState>,
+    early: Option<(String, String)>,
+) {
     if let Some((token, learner)) = early {
         let _ = call(&token, Some(&session::end_action(&learner))).await;
     }
@@ -93,6 +102,10 @@ pub(crate) async fn finish(mut state: SessionState, early: Option<(String, Strin
     // Noted before the phase changes: that restarts the clock that may
     // have called this, which drops it at its next wait.
     let _ = eval(&session::ended_js()).join::<String>().await;
+    state.account.set(None);
+    if let Some(mut experts) = experts {
+        experts.access.set(None);
+    }
     state.phase.set(Phase::Off);
     let _ = eval(&session::sign_out_js()).join::<String>().await;
 }
@@ -117,7 +130,7 @@ async fn start_up(
     }
     match session::next(boot, now().await) {
         Next::Stay(phase) => state.phase.set(phase),
-        Next::SignOut => finish(state, None).await,
+        Next::SignOut => finish(state, experts, None).await,
         Next::Reloaded => {
             state.reloaded.set(true);
             state.phase.set(Phase::Off);
@@ -130,7 +143,15 @@ async fn start_up(
                     .unwrap_or_default(),
             );
             match Account::from_answer(answer.status, &answer.body, token.clone()) {
-                Ok(signed_in) => {
+                Ok(mut signed_in) => {
+                    if signed_in.holds(account::Role::Expert) {
+                        signed_in.start_here = start::shown(
+                            &eval(&start::load_js())
+                                .join::<String>()
+                                .await
+                                .unwrap_or_default(),
+                        );
+                    }
                     let home = signed_in.home((state.role)().as_deref());
                     if let Some(mut experts) = experts {
                         experts
@@ -140,6 +161,7 @@ async fn start_up(
                             )));
                     }
                     state.account.set(Some(signed_in));
+                    spawn(whats_new::load(state.account));
                     state.phase.set(Phase::Choosing {
                         token,
                         page: session::Page::default(),
@@ -224,7 +246,7 @@ pub fn SessionBar() -> Element {
         loop {
             clock.set(at);
             if at >= running.ends_at {
-                finish(state, None).await;
+                finish(state, experts, None).await;
                 return;
             }
             let Ok(later) = eval(&session::wait_js(session::tick(running.ends_at, at)))
@@ -247,7 +269,7 @@ pub fn SessionBar() -> Element {
     };
     let end_now = move |_| {
         if let Phase::Unlocked { session, token } = phase() {
-            spawn(async move { finish(state, Some((token, session.learner))).await });
+            spawn(async move { finish(state, experts, Some((token, session.learner))).await });
         }
     };
 

@@ -57,11 +57,17 @@ export async function connect(
     const request = route.request();
     if (request.method() !== 'OPTIONS') auth.push(request.headers()['authorization']);
     const url = new URL(request.url());
-    const response = await route.fetch({
-      url: `${worker.origin}${url.pathname}${url.search}`,
-      headers: { ...request.headers(), 'cf-ipcountry': 'US' },
-    });
-    await route.fulfill({ response });
+    try {
+      const response = await route.fetch({
+        url: `${worker.origin}${url.pathname}${url.search}`,
+        headers: { ...request.headers(), 'cf-ipcountry': 'US' },
+      });
+      await route.fulfill({ response });
+    } catch (error) {
+      // A page tells the Worker in the background that it was opened, so a
+      // test can end, or close a page, with that call on its way.
+      if (!/disposed|has been closed|Test ended/.test(String(error))) throw error;
+    }
   });
   return auth;
 }

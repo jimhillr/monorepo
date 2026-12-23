@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { mockExpert, signInAsExpert } from './expert';
+import { mockExpert, openPracticeNote, signInAsExpert } from './expert';
 import { goToView, openLeftBar, openSettings, settingsPage } from './settings-panel';
 import { expect, test, type Page } from './csp';
 
@@ -89,6 +89,7 @@ test('no serious accessibility problem on the signed-out guardian views @req:SPR
 
 /** The expert's views in the left bar, each with the h1 it opens on. */
 const EXPERT_VIEWS: [RegExp, string][] = [
+  [/^Questions/, 'Questions'],
   [/^Learners shared with me/, 'Learners shared with me'],
   [/^Tracings/, 'Tracings'],
   [/^Feedback/, 'Feedback'],
@@ -106,6 +107,11 @@ test('no serious accessibility problem on the experts\' views @req:SPRK-007 @eva
   await expectAccessible(page, 'expert sign-in');
 
   await page.goto('/');
+  await signInAsExpert(page);
+  await expect(page.getByRole('region', { name: 'Answer the open questions' })).toContainText('To do');
+  await expectAccessible(page, 'Start here');
+
+  await page.goto('/');
   await signInAsExpert(page, { admin: true });
   for (const [view, heading] of [
     [/^Experts/, 'People and access'] as [RegExp, string],
@@ -118,4 +124,7 @@ test('no serious accessibility problem on the experts\' views @req:SPRK-007 @eva
     await expect(page.getByRole('status').filter({ hasText: /^Loading/ })).toHaveCount(0);
     await expectAccessible(page, heading);
   }
+
+  await openPracticeNote(page);
+  await expectAccessible(page, 'note on this practice');
 });

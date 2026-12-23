@@ -115,15 +115,22 @@ them provider-agnostic over time.
   for reasons the PR didn't cause. A pending check is never green. Agents
   still never approve their own PRs. Details are in
   `standards/docs/pull-requests.md`.
-- **Check approvals before asking Jim (Jim, 2026-12-20).** "You continue
-  to tell me when things are already approved." Before asking Jim to
-  approve or review a PR, and before reporting its state, run
-  `chores creds change status <branch>` and read its `approved_by`,
-  `approved_older_head`, `checks` and `landed`: they come from the forge's
-  webhooks through the relay, so the read is cheap. Ask Jim only for a
-  change that is open, green and not yet approved on its head commit
-  (`approved_by` empty); one approved on an older head needs a fresh
-  approval, so say so.
+- **Check a change right before asking Jim (Jim, 2026-12-20 and
+  2026-12-23).** "You continue to tell me when things are already
+  approved", and "I am pretty annoyed at how many PRs you are linking me
+  that are already merged or approved." Every thread and the coordinating
+  agent run `chores creds change ask <branch>`, in a clone, right before
+  any ask about a change (a card, a message or a list), once for each
+  change in it. Ask only on exit 0, and pass on its notes (such as "needs
+  a fresh approval"). Exit 1 says why not to ask: the change landed, is
+  closed, is a draft, isn't green, or is already approved on its head
+  commit. Exit 2 means the relay couldn't say: try again later, don't ask.
+  An agent without a clone asks the change's thread to run it. Check one
+  change at a time, never a sweep of branches, which hits the relay's rate
+  limit. To report a change's state instead, use
+  `chores creds change status <branch>`; a change that landed before
+  2026-12-23 04:57 UTC can read `closed` there, and `ask` finds it on
+  `main`.
 - **The reviewer account (Jim, 2026-11-27).** "A third GitHub account to
   do approvals so we can be explicit about what is being auto-approved and
   establish a process for that approver." The reviewer App

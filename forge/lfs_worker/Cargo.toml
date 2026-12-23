@@ -1,0 +1,45 @@
+[package]
+name = "forge_lfs_worker"
+description = "forge's Git LFS store as a Cloudflare Worker with an R2 bucket bound to it (forge decision 0021): Access for Jim, CI OIDC tokens for reading, an RPC check for the gate"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: the repo has no root Rust workspace (standards/docs/mise.md).
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+# The batch API, the limits and the R2 backend (forge/lfs).
+forge_lfs = { path = "../lfs" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+base64 = { version = "0.23", default-features = false, features = ["alloc"] }
+
+# The Worker glue only builds for wasm, so `cargo test` checks the rules
+# natively without it.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+forge_lfs = { path = "../lfs", features = ["r2"] }
+# The Cloudflare Access check pane and every site's edge Worker share.
+auth_sdk_edge_flags = { path = "../../auth_sdk/edge_flags", default-features = false }
+worker = "0.9.0"
+# The `has_object` RPC method (src/rpc.rs) and WebCrypto for OIDC tokens.
+wasm-bindgen = "0.2.130"
+# worker-build sets WASM_BINDGEN_USE_JS_SYS=1, so the async export expands
+# to `js_sys::` paths and needs the crate by its own name.
+js-sys = "0.3.107"
+wasm-bindgen-futures = "0.4.80"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

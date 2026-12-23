@@ -95,7 +95,7 @@ pub fn render(tracings: &[LabelledTracing]) -> String {
     out.push_str("| --- | --- | --- | --- | --- | --- |\n");
     let tallies: Vec<(&str, Tally)> = CHECKS
         .iter()
-        .map(|(name, c)| (*name, tally(tracings, *c)))
+        .map(|c| (c.name, tally(tracings, c.check)))
         .collect();
     for (name, t) in &tallies {
         let mut on = t

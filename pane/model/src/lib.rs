@@ -19,6 +19,11 @@ use serde::{Deserialize, Serialize};
 /// The repo pane reviews, for links to files and releases on GitHub.
 pub const REPO_URL: &str = "https://github.com/jimhillr/monorepo";
 
+/// Where the nightly game downloads are served from: the R2 bucket
+/// `jimhillr-artifacts` on its own host (standards decision 0047), as
+/// `<tag>/<file>` beside a `<tag>/manifest.json`. Works with GitHub private.
+pub const ARTIFACTS_URL: &str = "https://artifacts.jimhillr.com";
+
 /// Version of the snapshot JSON format. Bump it for any change that an older
 /// reader could not parse.
 pub const SNAPSHOT_VERSION: u32 = 1;
@@ -469,12 +474,12 @@ mod tests {
             title: "game nightly".into(),
             project: Some("game".into()),
             path: None,
-            url: Some("https://github.com/jimhillr/monorepo/releases/tag/game-nightly".into()),
+            url: Some("https://artifacts.jimhillr.com/game-nightly/manifest.json".into()),
             date: None,
             status: None,
             downloads: vec![Link {
                 label: "macOS".into(),
-                url: "https://github.com/jimhillr/monorepo/releases/download/game-nightly/game-macos.zip".into(),
+                url: "https://artifacts.jimhillr.com/game-nightly/game-macos.zip".into(),
             }],
             body: None,
         });

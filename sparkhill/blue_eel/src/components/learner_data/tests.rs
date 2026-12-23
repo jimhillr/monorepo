@@ -79,7 +79,7 @@ fn a_kept_consent_form_is_listed_never_shown() {
     }];
     let html = render(page(), Some(data));
     assert!(html.contains(
-        "Signed consent form, uploaded 2026-12-12 by the expert or educator: a PDF of 183 KB, kept encrypted so Blue Eel can't read it back. Fingerprint 9f86d081884c…."
+        "Signed consent form, uploaded 2026-12-12 by the expert or educator: a PDF of 183 KB. Blue Eel keeps it only to show your consent. Fingerprint 9f86d081884c…."
     ), "{html}");
 }
 

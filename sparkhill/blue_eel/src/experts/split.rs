@@ -5,17 +5,29 @@
 //! with their head, and fetch this one part the first time an adult opens
 //! one of them.
 //!
-//! Only the release build splits (`dx bundle --wasm-split` with the
-//! `experts-split` feature, `mise.toml`). `dx serve`, the tests and the
+//! Off since 2026-12-23: the splitter dropped text the main module still
+//! used and broke sign-in (`../issues/blue-eel-experts-lazy-bundle.md`).
+//! Only a build with `dx bundle --wasm-split` and the `experts-split`
+//! feature splits. `dx serve`, the tests and the
 //! prerender (native) draw the frame straight away, with no loader: the
 //! splitter's own stand-in for an unsplit build calls the function through
 //! the C calling convention, which corrupts its argument off wasm.
 
 use super::access::Access;
+use super::practice_note::{PracticeNote, PracticeNoteProps};
 use super::views::{Page, Shell};
 use dioxus::prelude::*;
 
-/// What the split part draws: the experts' frame and the page open in it.
+/// What the split part draws.
+#[derive(Clone, PartialEq)]
+pub enum Part {
+    /// The experts' pages.
+    Pages(Frame),
+    /// The box a note on the practice is written in, on a practice page.
+    Note(PracticeNoteProps),
+}
+
+/// The experts' frame and the page open in it.
 #[derive(Clone, PartialEq)]
 pub struct Frame {
     pub access: Access,
@@ -24,43 +36,46 @@ pub struct Frame {
     pub on_sign_out: EventHandler<()>,
 }
 
-/// The experts' frame, the one way in to everything the split part holds.
-/// `Shell` is its own component, so its hooks live in its own scope, not
-/// in [`ExpertsFrame`]'s.
-fn frame(frame: Frame) -> Element {
-    rsx! {
-        Shell {
-            access: frame.access,
-            page: frame.page,
-            on_sign_in: frame.on_sign_in,
-            on_sign_out: frame.on_sign_out,
-        }
+/// The one way in to everything the split part holds. `Shell` and
+/// `PracticeNote` are their own components, so their hooks live in their
+/// own scopes, not in [`ExpertsPart`]'s.
+fn draw(part: Part) -> Element {
+    match part {
+        Part::Pages(frame) => rsx! {
+            Shell {
+                access: frame.access,
+                page: frame.page,
+                on_sign_in: frame.on_sign_in,
+                on_sign_out: frame.on_sign_out,
+            }
+        },
+        Part::Note(note) => rsx! { PracticeNote { ..note } },
     }
 }
 
 /// The experts' part, fetched from its own wasm file on first use.
 #[cfg(all(feature = "experts-split", target_arch = "wasm32"))]
-static EXPERTS: wasm_split::LazyLoader<Frame, Element> =
-    wasm_split::lazy_loader!(extern "experts" fn frame(frame: Frame) -> Element);
+static EXPERTS: wasm_split::LazyLoader<Part, Element> =
+    wasm_split::lazy_loader!(extern "experts" fn draw(part: Part) -> Element);
 
-/// The experts' frame once its part has loaded: a short note while it
+/// `part` once the experts' part has loaded: a short note while it
 /// loads, and what to do if it can't.
 #[cfg(all(feature = "experts-split", target_arch = "wasm32"))]
 #[component]
-pub fn ExpertsFrame(frame: Frame) -> Element {
+pub fn ExpertsPart(part: Part) -> Element {
     let loaded = use_resource(|| async { EXPERTS.load().await });
     match loaded() {
-        Some(true) => EXPERTS.call(frame).unwrap_or_else(|_| failed()),
+        Some(true) => EXPERTS.call(part).unwrap_or_else(|_| failed()),
         Some(false) => failed(),
         None => loading(),
     }
 }
 
-/// Unsplit, the experts' frame is in the one module already.
+/// Unsplit, the experts' part is in the one module already.
 #[cfg(not(all(feature = "experts-split", target_arch = "wasm32")))]
 #[component]
-pub fn ExpertsFrame(frame: Frame) -> Element {
-    self::frame(frame)
+pub fn ExpertsPart(part: Part) -> Element {
+    draw(part)
 }
 
 /// While the experts' part downloads.

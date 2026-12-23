@@ -290,3 +290,77 @@ stages = ["ci"]
 kind = "cargo"
 filter = "the_panel_shows_getting_help_first_then_every_page"
 description = "The help panel shows Getting help first, then every page of the guide."
+
+# FDBK-012: An agent sees only agent-safe fields
+
+[[eval]]
+id = "agent-views-allow-listed"
+requirement = "FDBK-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "fdbk_012_every_view_is_on_the_allow_list_and_names_nobody"
+description = "Every agent view lists its fields, and none is named like a name, email, account, sub, IP, learner or tracing."
+
+[[eval]]
+id = "agent-view-refuses-personal-fields"
+requirement = "FDBK-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_view_with_a_personal_or_unlisted_field_is_refused"
+description = "A view with a personal field, or a field it doesn't list at any depth, never becomes an answer."
+
+[[eval]]
+id = "agent-answer-has-no-personal-field"
+requirement = "FDBK-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_answer_has_no_personal_field_and_parses_back"
+description = "No field of a whole answer names a person, and a sender's account id isn't in it."
+
+[[eval]]
+id = "agent-text-scrubbed"
+requirement = "FDBK-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_text_is_scrubbed_and_a_code_is_kept"
+description = "Emails and phone numbers are replaced in every text, nested ones included."
+
+[[eval]]
+id = "agent-sender-labels"
+requirement = "FDBK-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "one_sender_keeps_one_label"
+description = "Senders appear as labels such as expert-1."
+
+[[eval]]
+id = "agent-token-must-be-live"
+requirement = "FDBK-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_a_live_token_reads"
+description = "An ended, revoked or unknown token reads nothing."
+
+[[eval]]
+id = "agent-grant-is-the-limit"
+requirement = "FDBK-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "filters_only_ever_narrow_the_grant"
+description = "A kind or a time the admin didn't approve is never answered."
+
+[[eval]]
+id = "agent-read-selects-no-secret"
+requirement = "FDBK-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_read_never_selects_a_secret_or_a_column_nobody_named"
+description = "The queries never read a secret's hash or an account."
+
+[[eval]]
+id = "agent-read-is-get-only"
+requirement = "FDBK-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_read_needs_get_a_token_and_known_filters"
+description = "Anything but a GET is refused, so the API never writes."

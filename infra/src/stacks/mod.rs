@@ -14,6 +14,7 @@ pub mod email_routing;
 pub mod email_sending;
 pub mod github;
 pub mod rate_limit;
+pub mod worker_paths;
 pub mod zones;
 
 use crate::constructs::{
@@ -164,6 +165,18 @@ pub fn access_apps() -> Vec<AccessApp> {
         .also_at("forge-merger.jimhillr.com")
         .protect_path("/v1/coordinator")
         .protect_path("/v1/parity"),
+        // forge's Git LFS store (forge/lfs_worker, forge decision 0021
+        // point 4): Jim reads and writes big files under /jim, and the
+        // Worker checks the Access JWT again. /ci (CI OIDC tokens) and the
+        // status paths stay outside Access; they check their own proof or
+        // say nothing private.
+        AccessApp::new(
+            "forge_lfs",
+            "jimhillr-forge-lfs",
+            "forge-lfs.jimhillr.com",
+            "jimhillr",
+        )
+        .protect_path("/jim"),
         // The jimhillr site's preview sign-in (jimhillr/www_worker): a
         // previewer signs in here, and the edge Worker shows them flagged
         // parts in `preview` on every page (standards decision 0018,

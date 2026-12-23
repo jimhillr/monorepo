@@ -24,6 +24,7 @@ Adopt **Cloudflare R2** as the monorepo's object store for build artifacts, preb
    - **Nightly/weekly game builds and prebuilt tool binaries (`jimhillr-artifacts` default):** expire after **30 days** (`2592000` s) so stale or renamed artifacts never accumulate past the free tier.
    - **Ephemeral CI/test artifacts or scratch uploads:** expire after **7 days** (or 30 days for CI run-once logs).
    - `standards/scripts/free-tiers.sh r2-bucket NAME [RETENTION_DAYS]` enforces a positive retention limit (default `30` days) via Cloudflare's R2 lifecycle API whenever a bucket is created or ensured.
+   - **Exception: kept forever (amendment, 2026-12-23).** [forge decision 0021](../../../forge/docs/decisions/0021-big-files-in-lfs-on-our-own-store.md) point 6 makes the LFS store's bucket (`jhr-os-p1-n61862e8`) the only copy of every big file, so it has no expiry. Instead `free-tiers.sh r2-bucket NAME keep` puts an indefinite bucket lock on it (no object can be deleted or overwritten), and a Worker's deploy passes `keep` for each bucket named in its `R2_KEEP` env (`standards/tasks/cloudflare-worker.toml`). Its growth is capped by the store's own 8 GB quota (`forge/lfs/lfs.toml`), not by expiry; past 5 GB in total the `r2_storage_bytes` budget above turns yellow, and raising that budget is Jim's call.
 
 ## Cost envelope
 
@@ -40,3 +41,12 @@ R2 free tier: **10 GB/month** storage, **1,000,000** Class A operations (writes/
 - `standards/scripts/free-tiers.sh usage` tracks R2 buckets against the `r2_buckets` budget (5) rather than treating any bucket as an overrun switch.
 - `standards/issues/r2-approved-but-on-hold.md` is resolved and closed.
 - Once `jimhillr-artifacts` has a public custom domain (`artifacts.jimhillr.com`), `controlled_chaos/evals.toml` and `tools-chores.yml` can switch their download URLs off GitHub Releases completely.
+
+## Amendment (2026-12-23): the public custom domain
+
+Forge phase 1 ([downloads to R2](../../../forge/docs/issues/forge-phase-1-downloads-to-r2.md)) gives `jimhillr-artifacts` its custom domain `artifacts.jimhillr.com` through `infra` (`Target::Bucket` in `infra/src/stacks/zones.rs`, TLS 1.2 or newer; the `r2.dev` address stays off). The game downloads, the CHAOS-008 evals and pane's Deliverables now read it, and the GitHub Release is a best-effort mirror.
+
+- **Everything in the bucket is public.** Only files anyone may download go in `jimhillr-artifacts`; reports, backups and anything private use their own buckets (the job engine's reports already do).
+- **Caching.** `downloads.sh` sets `Cache-Control` (5 minutes on builds, 1 on the manifest), so a new build shows within minutes though its name never changes, and cached reads cost no Class B operations.
+- **Credentials.** The cloudflare stack's read and apply credentials gain `Workers R2 Storage Read` and `Write` (`infra/docs/secrets.toml`). Cloudflare offers no per-bucket scope, so the apply credential can write objects too.
+- **Cost.** $0 now, at 5x and at 100x: the custom domain is free, egress is free, and storage and operations stay inside the envelope above.

@@ -62,9 +62,9 @@ pub const MAX_BASES: usize = 250;
 pub const CAPABILITIES: &str =
     "report-status delete-refs side-band-64k quiet ofs-delta no-thin agent=jimhillr-secrets";
 
-const ZERO: &str = "0000000000000000000000000000000000000000";
+pub(crate) const ZERO: &str = "0000000000000000000000000000000000000000";
 
-fn pkt(payload: &[u8]) -> Vec<u8> {
+pub(crate) fn pkt(payload: &[u8]) -> Vec<u8> {
     let mut v = format!("{:04x}", payload.len() + 4).into_bytes();
     v.extend_from_slice(payload);
     v

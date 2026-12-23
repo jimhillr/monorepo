@@ -16,12 +16,15 @@
 //! - Writes go in one batch behind a [`budget`] row whose `CHECK` refuses
 //!   the batch past the product's daily budget of rows written, so one
 //!   product can't spend the account's shared 100,000 rows a day.
+//! - A table with an owner column gets soft delete, undo and a daily
+//!   sweep ([`deletion`], risk decision 0004).
 //!
 //! In a Worker, the `d1` feature adds `ProductDb::open(env)`, which uses
 //! the Worker's `DB` binding.
 
 mod batch;
 pub mod budget;
+pub mod deletion;
 mod error;
 mod query;
 mod schema;
@@ -34,7 +37,7 @@ mod d1;
 pub use batch::{Write, WriteBatch};
 pub use error::Error;
 pub use query::{Delete, Insert, Op, Order, Select, Update};
-pub use schema::{Column, Index, Kind, Table, migration};
+pub use schema::{Column, DELETED_AT, Index, Kind, Table, add_soft_delete, migration};
 pub use statement::{Statement, check_statement};
 pub use value::Value;
 

@@ -1,6 +1,6 @@
 # controlled_chaos: threat model. Format and rules: standards/docs/security.md
 reviewed = "2026-11-27"
-summary = "Bevy card game: a public web build on Pages and nightly macOS and Android builds on a GitHub release. No server, no accounts."
+summary = "Bevy card game: a public web build on Pages and weekly macOS and Android builds in the public downloads bucket (artifacts.jimhillr.com). No server, no accounts."
 
 [[surface]]
 name = "site"
@@ -27,10 +27,10 @@ notes = "The same Pages project as `site`, on its pages.dev host (eval live-page
 [[surface]]
 name = "nightly downloads"
 kind = "mobile"
-url = "https://github.com/jimhillr/monorepo/releases/tag/controlled_chaos-nightly"
+url = "https://artifacts.jimhillr.com/controlled_chaos-nightly/manifest.json"
 access = "public"
 data = "public"
-notes = "macOS zip (not notarized) and an Android APK signed with the release keystore, from nightly-downloads.yml."
+notes = "macOS zip (not notarized) and an Android APK signed with the release keystore, from nightly-downloads.yml, in the R2 bucket jimhillr-artifacts on its custom domain (read-only, infra zones.rs; standards decision 0047). Mirrored, best effort, to the controlled_chaos-nightly GitHub prerelease."
 
 # Every Pages deploy (push-main.yml, weekly-cd.yml through mise-projects.yml).
 [[secret]]

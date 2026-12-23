@@ -1,6 +1,12 @@
 //! [`handle_feedback`] and [`handle_support`]: the routes in a product's Worker (the `worker`
 //! feature, wasm32 only).
 
+mod agent;
+
+pub use agent::{
+    OwnItems, OwnProblem, handle_agent_access, handle_agent_feedback, sweep_agent_access,
+};
+
 use worker::wasm_bindgen::JsCast;
 use worker::{Env, Headers, Request, Response, Result};
 
@@ -71,14 +77,14 @@ fn answer(status: u16, text: &str) -> Result<Response> {
         .with_headers(headers))
 }
 
-/// 16 bytes from the runtime's `crypto.getRandomValues`.
+/// `N` bytes from the runtime's `crypto.getRandomValues`.
 #[expect(
     clippy::disallowed_methods,
     reason = "reads the Worker's global scope for crypto.getRandomValues (no network)"
 )]
-fn random_bytes() -> Option<[u8; 16]> {
+fn random_bytes<const N: usize>() -> Option<[u8; N]> {
     let scope: worker::web_sys::WorkerGlobalScope = worker::js_sys::global().unchecked_into();
-    let mut bytes = [0u8; 16];
+    let mut bytes = [0u8; N];
     scope
         .crypto()
         .ok()?
@@ -235,7 +241,7 @@ async fn write(
 }
 
 fn refused(error: &product_db::Error) -> Result<Response> {
-    worker::console_error!("support: {error}");
+    worker::console_error!("feedback_worker: {error}");
     let (status, words) = match error {
         product_db::Error::OverBudget { .. } => (503, "no more requests today, try tomorrow"),
         _ => (500, "that couldn't be done"),

@@ -68,3 +68,23 @@
   min-height: 44px;
   min-width: 44px;
 }
+
+.manage-facts {
+  display: grid;
+  gap: var(--ds-space-1);
+  margin: 0;
+}
+
+.manage-facts dt {
+  font-weight: var(--ds-weight-strong);
+}
+
+.manage-facts dd {
+  margin: 0 0 var(--ds-space-2);
+  overflow-wrap: anywhere;
+}
+
+.manage-request .feedback-send {
+  min-height: 44px;
+  min-width: 44px;
+}

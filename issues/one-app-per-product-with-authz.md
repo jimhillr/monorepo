@@ -11,7 +11,7 @@ The rule is [standards decision 0044](../standards/docs/decisions/0044-one-app-p
 
 What is left is one issue file per step, in the projects that own them:
 
-- Blue Eel: done. The bundle budget was the last step: its experts' pages come as their own wasm file since 2026-12-22 (`sparkhill/blue_eel/src/experts/split.rs`; guardian mode is tested end to end against the real API Worker since 2026-12-19, the experts' and admin's pages moved into Blue Eel on 2026-12-15, and its management hosts were retired for `api.blue-eel.jimhillr.com` on 2026-12-19).
+- Blue Eel: `sparkhill/issues/blue-eel-experts-lazy-bundle.md`, the bundle budget (the split of 2026-12-22 broke sign-in and is off; guardian mode is tested end to end against the real API Worker since 2026-12-19, the experts' and admin's pages moved into Blue Eel on 2026-12-15, and its management hosts were retired for `api.blue-eel.jimhillr.com` on 2026-12-19).
 - Cookbook: `cookbook/issues/one-app-with-authz.md`.
 
 Close this file once decision 0044 is accepted and those files are the only record of the work.

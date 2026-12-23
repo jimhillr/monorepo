@@ -1,0 +1,11 @@
+# operate/job_runner/container: rust project (the job runner Container's
+# binary). Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+# The image is built and deployed by the Worker in .. (its release step
+# builds container/Dockerfile with the shared Worker release task).
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy" }
+
+[task_config]
+includes = ["../../../standards/tasks/rust.toml"]

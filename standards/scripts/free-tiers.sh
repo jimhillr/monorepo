@@ -352,27 +352,53 @@ cf_r2_set_lifecycle() {
   jq -e '.success == true' >/dev/null <<<"$body" || die "Cloudflare API error setting lifecycle on $name: $(jq -c '.errors' <<<"$body")"
 }
 
+# Lock every object in an R2 bucket for good: no delete and no overwrite, by
+# anyone, until the rule is taken off (forge decision 0021 point 6: the LFS
+# store is the only copy of its objects). For a bucket whose retention is
+# "keep" instead of a number of days (decision 0047 amendment).
+cf_r2_set_lock() {
+  local name=$1 body payload
+  payload='{"rules":[{"id":"keep-forever","enabled":true,"prefix":"","condition":{"type":"Indefinite"}}]}'
+  body=$(curl -fsS -X PUT \
+    -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+    -H "Content-Type: application/json" \
+    --data "$payload" \
+    "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/$name/lock") || die "could not set the bucket lock on R2 bucket $name"
+  jq -e '.success == true' >/dev/null <<<"$body" || die "Cloudflare API error setting the lock on $name: $(jq -c '.errors' <<<"$body")"
+}
+
+# Retention for a bucket: N days of expiry (decision 0047), or "keep" for an
+# indefinite bucket lock and no expiry.
+r2_set_retention() {
+  local name=$1 days=$2
+  if [ "$days" = keep ]; then
+    cf_r2_set_lock "$name"
+  else
+    cf_r2_set_lifecycle "$name" "$days"
+  fi
+}
+
 r2_bucket() {
   local name=${1:-} days=${2:-30} buckets count wrangler=(npx --yes wrangler@4)
   [[ "$name" =~ ^(jimhillr-[a-z0-9-]+|jhr-os-[a-z0-9-]+)$ ]] || die "R2 bucket names are jimhillr-<name> or jhr-os-<lifecycle>-<id>, not '$name'"
-  [[ "$days" =~ ^[1-9][0-9]*$ ]] || die "R2 retention days must be a positive integer, not '$days' (decision 0047)"
+  [[ "$days" =~ ^([1-9][0-9]*|keep)$ ]] || die "R2 retention must be a positive number of days or keep, not '$days' (decision 0047)"
   need_cf
   if command -v wrangler >/dev/null 2>&1; then
     wrangler=(wrangler)
   fi
   buckets=$(cf_r2_bucket_names)
   if grep -qxF "$name" <<<"$buckets"; then
-    echo "free-tiers: R2 bucket $name exists; ensuring ${days}d retention" >&2
-    cf_r2_set_lifecycle "$name" "$days"
+    echo "free-tiers: R2 bucket $name exists; ensuring retention $days" >&2
+    r2_set_retention "$name" "$days"
     return 0
   fi
   count=$(grep -c . <<<"$buckets" || true)
   if [ "$count" -ge "$R2_BUCKETS_BUDGET" ]; then
     die "not creating R2 bucket $name: the account has $count R2 bucket(s) and the budget is $R2_BUCKETS_BUDGET. See standards/docs/free-tiers.md"
   fi
-  echo "free-tiers: creating R2 bucket $name ($((count + 1)) of $R2_BUCKETS_BUDGET budgeted, ${days}d retention)" >&2
+  echo "free-tiers: creating R2 bucket $name ($((count + 1)) of $R2_BUCKETS_BUDGET budgeted, retention $days)" >&2
   "${wrangler[@]}" r2 bucket create "$name" >&2
-  cf_r2_set_lifecycle "$name" "$days"
+  r2_set_retention "$name" "$days"
 }
 
 # --------------------------------------------------------------- usage ----
@@ -580,5 +606,5 @@ case "${1:-}" in
   d1-database) d1_database "${2:-}" ;;
   r2-bucket) r2_bucket "${2:-}" "${3:-}" ;;
   usage) usage_check ;;
-  *) die "usage: free-tiers.sh check | pages-project | worker | d1-database NAME | r2-bucket NAME [RETENTION_DAYS] | usage" ;;
+  *) die "usage: free-tiers.sh check | pages-project | worker | d1-database NAME | r2-bucket NAME [RETENTION_DAYS|keep] | usage" ;;
 esac

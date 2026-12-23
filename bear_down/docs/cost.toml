@@ -36,7 +36,7 @@ balldontlie_requests_per_minute = 4
 [[service]]
 blip = "Cloudflare D1"
 plan = "free"
-why = "Bear Down's own database, jimhillr-bear-down: the published record (decision 0016), one row of about 4 KB per build of the live site, appended by the live Worker's Recorder and read once by each deploy of the site; and the odds (decision 0019), 32 rows of 15 to 30 KB per computation, appended by the site's release step only when the inputs key changed (about once a day, more on game days) and served by the API Worker (primary-key lookups, 1 to 2 rows read per request). Storage: up to about 200 MB a season of D1 Free's 5 GB. One of the account's 10 free databases; the deploy creates it within the free D1 budget if it is missing."
+why = "Bear Down's own database, jimhillr-bear-down: the published record (decision 0016), one row of about 4 KB per build of the live site, appended by the live Worker's Recorder and read once by each deploy of the site; and the odds (decision 0019), 32 rows of 15 to 30 KB per computation, appended by the site's release step only when the inputs key changed (about once a day, more on game days) and served by the API Worker (primary-key lookups, 1 to 2 rows read per request). Fans' feedback and exposure counts (live/src/fans.rs) go here once the page sends them: about 5 rows written and 1 read each, stopped for the day at 5,000 rows written. Storage: up to about 200 MB a season of D1 Free's 5 GB. One of the account's 10 free databases; the deploy creates it within the free D1 budget if it is missing."
 [service.usage]
 d1_databases = 1
 # Each deploy of the site reads every record row, plus ~4,800 Sunday odds API

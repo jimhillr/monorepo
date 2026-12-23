@@ -5,6 +5,8 @@
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
 node = "24"
 "npm:wrangler" = "4"
+# The load generator for `mise run perf` (performance decision 0002).
+"github:hatoo/oha" = "1.17.0"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker.toml"]
@@ -19,3 +21,8 @@ DEPLOY_URL = "https://api.bear-down.jimhillr.com"
 # and it ships the Worker without the odds Container: the seat off, so the
 # Oddsmaker starts nothing (standards/tasks/cloudflare-worker.toml, deploy).
 CONTAINER_OFF_VARS = "ODDS_SEAT:off"
+# `mise run perf` (the load evals in ../evals.toml, `worker = "live"`) hands
+# these to `wrangler dev --local`: the made-up Sunday in fixtures/ instead
+# of BALLDONTLIE, no odds Container, and a loopback origin, so the Recorder
+# that /version.json wakes reads nothing outside the runner (PERF-107).
+PERF_VARS = "SOURCE:fixture ODDS_SEAT:off ALLOWED_ORIGIN:http://127.0.0.1:9"

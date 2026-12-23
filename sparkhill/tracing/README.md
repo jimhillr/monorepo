@@ -82,8 +82,8 @@ nothing about how a page looks.
   and Blue Eel reads
   ([decision 0004](../docs/decisions/0004-learner-setup-links.md)).
 - `src/tracing_scorecard/` (tests only): scores each check (the `curves`
-  check once per letter set) on made-up
-  tracings and the labelled ones, and fails when
+  check once per letter set, on copies of that set's own letters) on
+  made-up tracings and the labelled ones, and fails when
   [`../docs/tracing-scorecard.md`](../docs/tracing-scorecard.md) is out of
   date. Rewrite it with
   `UPDATE_TRACING_SCORECARD=1 cargo test tracing_scorecard`.

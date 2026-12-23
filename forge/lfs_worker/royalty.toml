@@ -1,0 +1,3 @@
+[project]
+name = "lfs_worker"
+description = "forge's Git LFS store as a Cloudflare Worker with an R2 bucket bound to it: Jim through Cloudflare Access, CI on either forge with its OIDC token, the gate over an RPC binding."

@@ -19,6 +19,16 @@ also need); none of them is sent, only the arm (a or b). Without consent
 the arm is picked per page load. Do Not Track and Global Privacy Control
 count as refusing; feedback is offered regardless, since the fan
 sends it deliberately and it carries no id (Jim, 2026-12-05).
+
+Its replacement is in place but the page doesn't use it yet (user feedback
+phase 7, bear_down/issues/user-feedback-phase-7-form.md): the live Worker
+answers /api/feedback and /api/exposure on the site's own origin and keeps
+them in Bear Down's own D1 database (tables `feedback` and `exposures`,
+live/src/fans.rs). `feedback` holds what the fan typed and the codes the
+page showed, never an address, cookie or id; `exposures` holds only counts
+a day. Notes are to be deleted after about 90 days: that sweep lands with
+bear_down/issues/user-feedback-phase-7-arm-summary.md, before the first
+row is that old (BEAR-T15, BEAR-T16).
 """
 
 [[surface]]
@@ -81,6 +91,14 @@ notes = "The guide our own page shows, for a valid site pass only (403 site_only
 path = "/livez"
 methods = ["GET", "HEAD"]
 notes = "Also /readyz, /healthz, /startupz, /infoz (includes current odds_inputs key) and /version.json."
+[[surface.endpoint]]
+path = "/api/feedback"
+methods = ["POST"]
+notes = "Only on the site's own host, through the Workers route bear-down.jimhillr.com/api/* (infra worker_paths.rs); 404 on the API host. The shared feedback_worker route, product bear-down: same-origin JSON under 4 KB, known fields only, emails and phone numbers replaced, 5 a minute per address (live/src/fans.rs)."
+[[surface.endpoint]]
+path = "/api/exposure"
+methods = ["POST"]
+notes = "As /api/feedback: same-origin JSON under 256 bytes naming a real arm, season, week, tab and team and nothing else, 30 a minute per address; dropped under Do Not Track and Global Privacy Control. Kept as a count per day (live/src/fans.rs)."
 
 [[surface]]
 name = "live-workers-dev"
@@ -125,7 +143,7 @@ surface = "site"
 id = "BEAR-T2"
 stride = "elevation-of-privilege"
 what = "Script injected into the page (XSS) or the site framed by another (clickjacking)."
-mitigation = "Dioxus escapes text it renders; the CSP in web/public/_headers (default-src 'none', scripts only from self and the Web Analytics beacon) and frame-ancestors 'none' with X-Frame-Options: DENY."
+mitigation = "Dioxus escapes text it renders; the CSP in web/public/_headers (default-src 'none', scripts only from self, the Web Analytics beacon (static.cloudflareinsights.com) and Cloudflare Turnstile (script-src and frame-src challenges.cloudflare.com, for the site pass)) and frame-ancestors 'none' with X-Frame-Options: DENY. Permissions-Policy takes the camera, microphone, location, payment and USB away from every script on the page, those two included, and Cross-Origin-Opener-Policy: same-origin keeps other sites' windows from reaching this one."
 surface = "site"
 
 [[threat]]
@@ -210,4 +228,19 @@ id = "BEAR-T14"
 stride = "information-disclosure"
 what = "The real-reply route (GET /v1/live/samples.json) hands out BALLDONTLIE's data as an open feed, which its terms forbid (section 6), or leaks the key or account details with it."
 mitigation = "It answers only while RECORD_REPLY_DAY names a day, from 10:00 UTC that day to 16:00 UTC the next, so a day left in wrangler.toml turns itself off; once off it is a 404 and the Durable Object deletes every kept reply on its next poll. It needs a site pass like the scores (cost decision 0005, site-only in docs/api.toml). It keeps only the reply's data array, the same games the scoreboard serves: never the reply's meta, never a header, and the key travels only in the request's Authorization header, never in a reply (live/src/sample.rs, tests keeps_only_the_games_never_the_meta and the_switch_is_on_for_one_game_day_only). At most 24 status-change replies plus the latest and a 600-line timeline are kept."
+surface = "live"
+
+[[threat]]
+id = "BEAR-T15"
+stride = "information-disclosure"
+covers = ["cloudflare-d1"]
+what = "What fans write, or which rankings a person opens, leaks from Bear Down's own feedback and exposure tables or names someone."
+mitigation = "No route reads either table back; only the deploy token's D1 access and the Worker's own binding reach the database (iam). feedback_model refuses any field it doesn't know and replaces emails and phone numbers before a note is kept. An exposure is added to a count per day, arm, week, tab and team, so there is no row, time or id for a visit, and it is dropped under Do Not Track and Global Privacy Control even if the page sends it. The address is used only by Cloudflare's rate limiter and never stored; Workers Logs are off and the Worker logs only the database's failures (live/src/fans.rs, live/src/glue/fans.rs)."
+surface = "live"
+
+[[threat]]
+id = "BEAR-T16"
+stride = "denial-of-service"
+what = "A script floods /api/feedback or /api/exposure, runs up the Cloudflare bill, skews the A/B test, or spends the database's daily rows so the published record (BEAR-016) can't be kept."
+mitigation = "The zone's rate limiting rule covers bear-down.jimhillr.com/api/* as it does the API host (20 requests in 10 seconds, infra rate_limit.rs), and the Worker allows an address 5 sends and 30 exposures a minute. Fans' writes stop with a 503 once the database has written 5,000 rows that day, half of product_db's budget, so the record always has the rest (test fans_leave_the_record_room_to_write). An exposure must name a real arm, this season, week, tab and team, which bounds the rows a script can make. Left: from many addresses a script can still fill the fans' half of a day or add false counts; the A/B decision stays a requirement change Jim approves (BEAR-T5)."
 surface = "live"

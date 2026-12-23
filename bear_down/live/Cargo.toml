@@ -33,6 +33,9 @@ sha2 = "0.11"
 # What a published guide says and how a build becomes a record entry
 # (BEAR-016), shared with the CLI that scores the record.
 bear_down_core = { path = "../core" }
+# What fans send (src/fans.rs): the shared /api/feedback route, its checks
+# and its table. `worker` builds nothing extra natively.
+feedback_worker = { path = "../../feedback/worker", features = ["worker"] }
 # The record, in Bear Down's own D1 database (decision 0021): typed
 # queries and the daily write budget. `d1` builds nothing extra natively.
 product_db = { path = "../../product_db", features = ["d1"] }

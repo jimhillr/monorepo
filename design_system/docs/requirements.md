@@ -78,3 +78,16 @@ use the tokens check their own pages.
   `.ds-sunrise`, `.ds-tile`) built only on tokens and the jimhillr mark's
   fixed colours; an app keeps its own look by naming another theme or
   extending this one; and the public jimhillr site is built from them.
+
+## DSGN-007: People can see whether an app will keep running, untracked
+
+- Priority: should
+- Why: Jim, 2026-12-13: "a tiny bar at the top of the header that shows
+  our runway", and a way "to click it to understand what it is".
+- Accept: `RunwayBar` shows the app's level as a strip whose accessible
+  name says it in words; pressing it opens an explainer that says why,
+  that the app is free and where the money goes; red for money alone never
+  says the app may stop; an API answer or the host's daily limit error
+  turns it red at once; it requests only `/health.json` on the app's own
+  origin and stores nothing; its colours meet 3:1 (4.5:1 in accessible
+  mode) in every theme.

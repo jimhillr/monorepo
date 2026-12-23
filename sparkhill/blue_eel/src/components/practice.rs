@@ -4,6 +4,7 @@ use crate::bevy_js;
 use crate::canvas_js;
 use crate::components::icon::Icon;
 use crate::device::{call, then};
+use crate::experts::practice_note::PracticeNoteButton;
 use crate::labelled::{self, Label, LabelledTracing};
 use crate::letters::Letters;
 use crate::modes::{self, CheckMode};
@@ -460,6 +461,11 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                         onclick: on_go,
                         "Go"
                     }
+                }
+                PracticeNoteButton {
+                    on_screen: (!is_complete && !matches!(*phase.read(), PracticePhase::Start | PracticePhase::BatchComplete))
+                        .then(|| state.read().expression.clone())
+                        .flatten(),
                 }
             }
 

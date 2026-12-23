@@ -282,9 +282,54 @@ pub fn utc_from_ms(ms: i64) -> String {
     )
 }
 
+/// The milliseconds since 1970 of a UTC `YYYY-MM-DDTHH:MM:SSZ`, or of the
+/// start of a `YYYY-MM-DD`; `None` for anything else, such as a 30th of
+/// February.
+#[must_use]
+pub fn ms_from_utc(value: &str) -> Option<i64> {
+    let value = if value.len() == 10 {
+        format!("{value}T00:00:00Z")
+    } else {
+        value.to_owned()
+    };
+    let value = check::utc("time", &value).ok()?;
+    let part = |from: usize, to: usize| value.get(from..to)?.parse::<i64>().ok();
+    let (year, month, day) = (part(0, 4)?, part(5, 7)?, part(8, 10)?);
+    // Howard Hinnant's days-from-civil.
+    let y = year - i64::from(month <= 2);
+    let era = y.div_euclid(400);
+    let yoe = y.rem_euclid(400);
+    let mp = (month + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    let secs = days * 86_400 + part(11, 13)? * 3600 + part(14, 16)? * 60 + part(17, 19)?;
+    let ms = secs * 1000;
+    // A time that doesn't exist comes back as another one.
+    (utc_from_ms(ms) == value).then_some(ms)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn times_go_both_ways() {
+        for ms in [0, 951_782_400_000, 1_766_433_660_000, 4_107_542_399_000] {
+            assert_eq!(ms_from_utc(&utc_from_ms(ms)), Some(ms));
+        }
+        assert_eq!(ms_from_utc("1970-01-02"), Some(86_400_000));
+        for bad in [
+            "",
+            "yesterday",
+            "2026-02-30",
+            "2026-13-01",
+            "2026-12-01T24:00:00Z",
+            "2026-12-01T10:00:00+01:00",
+        ] {
+            assert_eq!(ms_from_utc(bad), None, "{bad}");
+        }
+    }
 
     const SUBJECTS: &[&str] = &["using", "account", "other"];
 

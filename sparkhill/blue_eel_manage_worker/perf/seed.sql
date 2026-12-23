@@ -1,0 +1,104 @@
+-- Seed for Blue Eel's API load evals (`mise run perf`, PERF-106), sized
+-- past a year of the preview: 2,000 families of 2 learners, 500 notes on
+-- the letters with 2 replies each (the most the page lists), and 1,500
+-- uploaded tracings of about 2 KB (the page lists 1,000). Loaded only into
+-- the local D1 that `wrangler dev --local` uses, never into Cloudflare.
+-- Every person is made up: the signed-in ones are the stand-in tenant's
+-- `test|<name>` accounts (the perf task in ../mise.toml), and the admin,
+-- `test|owner`, comes from AUTHZ_RELATIONSHIPS there.
+
+-- 12 appointed experts, the caller past the expert agreement, and 20
+-- people asking to be one.
+INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
+VALUES ('test|expert', 'domain_expert', 'expert@test.invalid', 'test|owner', 1797033600);
+INSERT INTO blue_eel_expert_asks (sub, note, asked_at, declined_at, agreed_at)
+VALUES ('test|expert', 'I teach reading.', 1797033500, NULL, 1797033700);
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 11)
+INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
+SELECT 'perf|expert' || i, 'domain_expert', 'expert' || i || '@test.invalid', 'test|owner', 1797033600 + i FROM n;
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20)
+INSERT INTO blue_eel_access_requests (sub, email, requested_at)
+SELECT 'perf|asks' || i, 'asks' || i || '@test.invalid', CAST(strftime('%s', 'now') AS INTEGER) - i FROM n;
+
+-- The experts' notes and replies.
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500)
+INSERT INTO blue_eel_feedback
+  (id, version, aligned, letter, tags, body, author_sub, author_name, at, state, done_in, keep_out_of_repo)
+SELECT 'note' || i, 'v2', i % 2, char(97 + i % 26), 'shape,order',
+  'The curve joins the stem too low for a new writer. ' || hex(randomblob(75)),
+  'perf|expert' || (1 + i % 11), 'Expert ' || (1 + i % 11), 1797033600 + i * 60, 'open', NULL, 0 FROM n;
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)
+INSERT INTO blue_eel_feedback_replies (id, feedback_id, body, author_sub, author_name, at)
+SELECT 'reply' || i, 'note' || (1 + i % 500), 'I see this too. ' || hex(randomblob(40)),
+  'test|expert', 'Expert', 1797070000 + i * 60 FROM n;
+
+-- Uploaded tracings; the list leaves out the file itself.
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1500)
+INSERT INTO blue_eel_tracings
+  (id, version, aligned, expression, technique, label, reason, file, uploaded_by, at, state)
+SELECT 'tracing' || i, 'v2', i % 2, char(97 + i % 26), 'Tracing',
+  CASE i % 3 WHEN 0 THEN 'wrong' ELSE 'right' END, CASE i % 3 WHEN 0 THEN 'order' END,
+  hex(randomblob(1000)), 'test|expert', 1797033600 + i * 60, 'new' FROM n;
+
+-- Adults: a guardian, an educator, and 2,000 other families.
+INSERT INTO blue_eel_adults
+  (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
+VALUES ('test|guardian', 1, 0, 0, 1, 1797033600, 'perf', 1797033600),
+  ('test|educator', 0, 1, 0, 1, 1797033600, 'perf', 1797033600);
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
+INSERT INTO blue_eel_adults
+  (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
+SELECT 'perf|adult' || i, 1, 0, 0, 1, 1797033600 + i, 'perf', 1797033600 + i FROM n;
+
+-- Learners: 2 for each family, 3 for the guardian, 25 in the educator's class.
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 4000)
+INSERT INTO blue_eel_learners
+  (learner_id, nickname, avatar, consent_level, created_by, created_at, paused)
+SELECT 'family' || i, 'Learner ' || i, 'fox', 0, 'perf|adult' || (1 + i % 2000), 1797033600 + i, 0 FROM n;
+INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since)
+SELECT learner_id, created_by, created_at FROM blue_eel_learners;
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 3)
+INSERT INTO blue_eel_learners
+  (learner_id, nickname, avatar, consent_level, created_by, created_at, paused)
+SELECT 'mine' || i, 'Robin ' || i, 'otter', 2, 'test|guardian', 1797033600 + i, 0 FROM n;
+INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since)
+SELECT learner_id, 'test|guardian', created_at FROM blue_eel_learners WHERE learner_id LIKE 'mine%';
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 25)
+INSERT INTO blue_eel_learners
+  (learner_id, nickname, avatar, consent_level, created_by, created_at, paused)
+SELECT 'class' || i, 'Pupil ' || i, 'owl', 0, 'test|educator', 1797033600 + i, 0 FROM n;
+
+-- Sharing: the guardian's 3 learners each shared with the expert, one
+-- request waiting, and a grant on every other family's learner.
+INSERT INTO blue_eel_access_grants
+  (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice)
+SELECT 'grant-' || learner_id,
+  learner_id, CASE WHEN learner_id LIKE 'mine%' THEN 'test|expert' ELSE 'perf|expert1' END,
+  'expert@test.invalid', 'expert', 'progress,drawings', created_by, created_at,
+  CAST(strftime('%s', 'now') AS INTEGER) + 7776000, 10
+FROM blue_eel_learners WHERE learner_id NOT LIKE 'class%';
+INSERT INTO blue_eel_grant_requests
+  (request_id, via, learner_id, grantee_sub, email, kind, scopes, asked_by, made_at, expires_at)
+VALUES ('waiting', 'ask', 'mine1', 'perf|expert2', 'expert2@test.invalid', 'expert', 'progress',
+  'test|guardian', 1797033600, CAST(strftime('%s', 'now') AS INTEGER) + 1209600);
+
+-- The educator's 10 programs, one school and its class, with the
+-- school_accounts flag on for everyone here.
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10)
+INSERT INTO blue_eel_programs
+  (program_id, owner_sub, name, practice, technique, made_at, changed_at)
+SELECT 'program' || i, 'test|educator', 'Week ' || i, 'b,d,p', 'Tracing', 1797033600 + i, 1797033600 + i FROM n;
+INSERT INTO blue_eel_flag_states (flag, state, set_by, set_at)
+VALUES ('school_accounts', 'on', 'test|owner', 1797033600);
+INSERT INTO blue_eel_schools (school_id, name, made_by, made_at, terms, agreed_at)
+VALUES ('school1', 'Example School', 'test|educator', 1797033600, 1, 1797033600);
+INSERT INTO blue_eel_school_educators (school_id, educator_sub, since)
+VALUES ('school1', 'test|educator', 1797033600);
+INSERT INTO blue_eel_classes (class_id, school_id, name, ends_at, delete_at, made_by, made_at)
+VALUES ('class1', 'school1', 'Year 1', 1812000000, 1819700000, 'test|educator', 1797033600);
+INSERT INTO blue_eel_school_learners (learner_id, class_id, school_id, educator_sub, since, claimed)
+SELECT learner_id, 'class1', 'school1', 'test|educator', 1797033600, 0
+FROM blue_eel_learners WHERE learner_id LIKE 'class%';
+INSERT INTO blue_eel_learner_programs (learner_id, program_id, set_by, set_at)
+SELECT learner_id, 'program1', 'test|educator', 1797033600
+FROM blue_eel_learners WHERE learner_id LIKE 'class%';

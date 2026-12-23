@@ -1,0 +1,13 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-cp-p1-2ecdx1a4"
+type = "cp"
+lifecycle = "p1"
+purpose = "The job runner Container on Durable Object scheduling: job-runner serve (operate/job_runner/container), started by the job runner Worker's Runner Durable Object for one allow-listed step at a time and destroyed after it"
+created = "2026-12-23"
+# Where it is bound, so a reader can find the code that uses it.
+bound_in = ["operate/job_runner/wrangler.toml"]
+# The most instances at once. Durable Object scheduling has no
+# max_instances setting: the one Runner (id_from_name("runner")) is its
+# only caller and runs one step at a time, so one runs at most. FT-007
+# (standards/scripts/free-tiers.sh) reads this line.
+max_instances = 1

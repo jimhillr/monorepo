@@ -43,15 +43,15 @@
 #       the Worker on this machine, never Cloudflare: builds it with
 #       wrangler.toml's [build] command, applies its D1 migrations to a
 #       fresh local D1 and seeds it from perf/seed.sql (PERF-106), starts
-#       `wrangler dev --local` on 127.0.0.1:$PERF_PORT (default 8790) with
-#       JIMHILLR_PERF set and the project's PERF_VARS ("NAME:value ...",
-#       from its mise.toml [env]; `$PERF_PASSWORD` in a value is a random
-#       lab password made for this run, also exported for the evals'
-#       `${PERF_PASSWORD}`), runs `evals run --load-url` with oha, and stops
-#       it. Results go to $EVALS_RESULTS like `run`. Exits 1 when a load
-#       budget broke (a new one only warns until its warn_until), 0 with a
-#       note when there are no load evals. Outside CI (CI unset), a missing
-#       oha or wrangler skips with a note.
+#       `wrangler dev --local` (no Containers) on 127.0.0.1:$PERF_PORT
+#       (default 8790) with JIMHILLR_PERF set and the project's PERF_VARS
+#       ("NAME:value ...", from its mise.toml [env]; `$PERF_PASSWORD` in a
+#       value is a random lab password made for this run, also exported for
+#       the evals' `${PERF_PASSWORD}`), runs `evals run --load-url` with
+#       oha, and stops it. Results go to $EVALS_RESULTS like `run`. Exits 1
+#       when a load budget broke (a new one only warns until its
+#       warn_until), 0 with a note when there are no load evals. Outside CI
+#       (CI unset), a missing oha or wrangler skips with a note.
 #   evals.sh browsers [BROWSER...]
 #       From a folder with Playwright in node_modules: installs Playwright's
 #       browsers (the ones named, else $PLAYWRIGHT_BROWSERS, else all) and
@@ -266,8 +266,10 @@ case "${1:-}" in
     for v in ${PERF_VARS:-}; do vars+=(--var "${v//\$PERF_PASSWORD/$PERF_PASSWORD}"); done
     port=${PERF_PORT:-8790}
     url="http://127.0.0.1:$port"
-    wrangler dev -c "$cfg" --local --ip 127.0.0.1 --port "$port" --persist-to "$work/state" \
-      "${vars[@]}" >"$work/dev.log" 2>&1 &
+    # No Containers: a Worker's [[containers]] image would need Docker and
+    # is an upstream, never part of the timed Worker (PERF-107).
+    wrangler dev -c "$cfg" --local --enable-containers=false --ip 127.0.0.1 --port "$port" \
+      --persist-to "$work/state" "${vars[@]}" >"$work/dev.log" 2>&1 &
     dev_pid=$!
     code=000
     for _ in $(seq 1 120); do

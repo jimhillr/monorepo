@@ -3,7 +3,7 @@
 use dioxus::prelude::*;
 use sparkhill_tracing::letters::{LetterSet, Letters};
 
-use super::wire::{FeedbackPage, Note, Reply, State};
+use super::wire::{FeedbackPage, Input, Note, Practice, Reply, State, Width};
 use super::{LetterNotes, Notes, NotesPage, open_count, version_label};
 
 /// The Worker's file of the JSON both sides use.
@@ -19,10 +19,29 @@ pub fn note(id: &str, version: &str, letter: &str, state: State) -> Note {
         text: format!("Note {id} on {letter}"),
         author: "Ana".into(),
         at: 1_797_033_600,
+        new: false,
+        moved: false,
         state,
         done_in: (state == State::Done).then(|| LetterSet::LATEST.as_str().to_owned()),
         keep_out_of_repo: false,
+        practice: None,
         replies: Vec::new(),
+    }
+}
+
+/// A note on the practice, with `a` on screen.
+fn practice_note(id: &str, state: State) -> Note {
+    Note {
+        done_in: None,
+        tags: vec!["hints".into()],
+        text: format!("Note {id} on the practice"),
+        practice: Some(Practice {
+            modes: [("live-feedback".to_owned(), "on".to_owned())].into(),
+            on_screen: Some("a".into()),
+            width: Width::Medium,
+            input: Input::Pen,
+        }),
+        ..note(id, LetterSet::LATEST.as_str(), "a", state)
     }
 }
 
@@ -30,6 +49,7 @@ fn page(admin: bool) -> FeedbackPage {
     let latest = LetterSet::LATEST.as_str();
     let mut replied = note("n1", latest, "a", State::Open);
     replied.replies.push(Reply {
+        new: false,
         text: "Agreed, it's narrow".into(),
         author: "Jim".into(),
         at: 1_797_120_000,
@@ -80,9 +100,10 @@ fn the_wire_file_reads_with_the_apps_copy_of_the_types() {
         Ok(wire) => wire,
         Err(error) => panic!("tests/feedback-wire.json: {error}"),
     };
-    assert_eq!(wire.page.notes.len(), 2);
-    assert_eq!(wire.actions.len(), 2);
-    assert!(wire.page.notes[0].keep_out_of_repo);
+    assert_eq!(wire.page.notes.len(), 3);
+    assert_eq!(wire.actions.len(), 3);
+    assert!(wire.page.notes[0].practice.is_some());
+    assert!(wire.page.notes[1].keep_out_of_repo);
 }
 
 #[test]
@@ -167,10 +188,50 @@ fn the_grid_counts_only_waiting_notes_at_that_version() {
 }
 
 #[test]
+fn a_practice_note_shows_its_setup_on_feedback_and_never_under_a_letter() {
+    let mut page = page(true);
+    page.notes = vec![
+        practice_note("p1", State::Open),
+        practice_note("p2", State::Open),
+    ];
+    assert_eq!(open_count(&page, LetterSet::LATEST.as_str(), 'a'), 0);
+    assert!(!render(Some(Ok(page.clone())), Some('a')).contains("Note p1"));
+    let html = render(Some(Ok(page)), None);
+    assert!(html.contains("2 notes") && html.contains("Note p1 on the practice"));
+    for words in [
+        "On screen: a",
+        "While drawing: on",
+        "Medium screen (600 to 1023 px), pen",
+    ] {
+        assert!(html.contains(words), "{words}");
+    }
+    // It isn't answered in a lettering version.
+    assert!(html.contains(">Mark done</button>") && !html.contains("Mark done in"));
+    for filter in [">All</button>", ">Letters</button>", ">Practice</button>"] {
+        assert!(html.contains(filter), "{filter}");
+    }
+}
+
+#[test]
 fn no_note_links_to_a_forge_or_names_an_account() {
     for letter in [Some('a'), None] {
         let html = render(Some(Ok(page(true))), letter);
         assert!(!html.contains("github") && !html.contains("gitlab"));
         assert!(!html.contains("auth0|"));
     }
+}
+
+#[test]
+fn a_note_with_news_is_marked_and_shows_even_when_done() {
+    let latest = LetterSet::LATEST.as_str();
+    let mut done = page(false);
+    done.notes = vec![note("n9", latest, "z", State::Done)];
+    let said = done.notes[0].text.clone();
+    let before = render(Some(Ok(done.clone())), None);
+    assert!(!before.contains(&said) && !before.contains("news-mark"));
+    done.notes[0].moved = true;
+    let after = render(Some(Ok(done.clone())), None);
+    assert!(after.contains(&said) && after.contains("Changed"));
+    done.notes[0].new = true;
+    assert!(!render(Some(Ok(done)), None).contains("Changed"));
 }

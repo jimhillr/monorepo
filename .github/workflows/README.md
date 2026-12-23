@@ -165,9 +165,10 @@ Cloudflare secrets as `push-main.yml`. They are two workflows so the README
 has a separate badge for each.
 
 Every deploy, here and in `push-main.yml`, runs only after `ci` passed in
-the same job, and `standards/scripts/deploy-check.sh` skips it when a newer
-commit on main changes the project, so an older run never overwrites a
-newer deploy.
+the same job, one job at a time for each project. `standards/scripts/deploy-check.sh`
+skips it when a newer commit is live, so an older run never overwrites a
+newer deploy, and steps aside for a newer commit on main only while the
+live version is under 30 minutes old.
 
 Tests: `jimhillr/workflow_tests/tests/mise_workflow_tests.rs` and
 `deploy_check_tests.rs`.
@@ -177,10 +178,13 @@ Tests: `jimhillr/workflow_tests/tests/mise_workflow_tests.rs` and
 **Nightly downloads** runs at 2:30 AM Pacific, with Weekly CD, for every
 game with `RELEASE_TAG` in its `mise.toml` (`mise run //:downloads`). It runs
 `mise run ci`, then `mise run release:macos` on a `macos-15` runner and
-`mise run release:android` on Ubuntu, and publishes both to the game's
-GitHub prerelease with `standards/scripts/downloads.sh publish`, moving the
-tag to the commit built and replacing the assets, so the download links never
-change. Pull requests that change the game or its build run the same builds
+`mise run release:android` on Ubuntu, and publishes both with
+`standards/scripts/downloads.sh publish` to the R2 bucket
+`jimhillr-artifacts`, served at `https://artifacts.jimhillr.com/<tag>/`
+(standards decision 0047), with a `<tag>/manifest.json` naming the commit.
+The file names never change, so the download links never change. It then
+mirrors the files to the game's GitHub prerelease, best effort, moving the
+tag to the commit built. Pull requests that change the game or its build run the same builds
 without publishing; `workflow_dispatch` publishes on demand. Only the publish
 job gets `contents: write`. The optional `ANDROID_KEYSTORE_BASE64` and
 `ANDROID_KEYSTORE_PASSWORD` secrets sign the APK. See "Game builds" in

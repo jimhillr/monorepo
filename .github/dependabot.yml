@@ -548,6 +548,19 @@ updates:
       - "dependencies"
       - "rust"
 
+  # The shared CI image's Ubuntu base digest (IMG-002, forge/ci/image).
+  - package-ecosystem: "docker"
+    directory: "/forge/ci/image"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    labels:
+      - "dependencies"
+      - "docker"
+
   - package-ecosystem: "cargo"
     directory: "/forge/commit"
     schedule:
@@ -566,6 +579,22 @@ updates:
 
   - package-ecosystem: "cargo"
     directory: "/forge/lfs"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
+    directory: "/forge/lfs_worker"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -759,6 +788,51 @@ updates:
     labels:
       - "dependencies"
       - "rust"
+
+  - package-ecosystem: "cargo"
+    directory: "/operate/job_runner"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
+    directory: "/operate/job_runner/container"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  # The job runner Container's base images, pinned by digest (IMG-002).
+  - package-ecosystem: "docker"
+    directory: "/operate/job_runner/container"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    labels:
+      - "dependencies"
+      - "docker"
 
   - package-ecosystem: "cargo"
     directory: "/pane"

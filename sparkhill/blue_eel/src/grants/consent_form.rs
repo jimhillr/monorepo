@@ -7,7 +7,7 @@
 //! for how long and how to stop. Both sides can download it: the expert
 //! or educator on Learners shared with me, the guardian under Sharing.
 //! The upload goes to the API Worker as base64, which checks it again,
-//! seals it and keeps it (`../blue_eel_manage_worker/src/grants/forms.rs`).
+//! and keeps it (`../blue_eel_manage_worker/src/grants/forms.rs`).
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -15,11 +15,10 @@ use base64::engine::general_purpose::STANDARD;
 use super::wire::{Kind, MAX_FORM_BYTES, Scope};
 use super::{kind_word, scope_words};
 
-/// The form's words, with `{...}` for what [`fill`] puts in.
+/// The form's words, with `{...}` for what [`fill`] puts in. They print
+/// their own version, which the Worker keeps with each signed form: raise
+/// the number in the file when the words change.
 pub const TEMPLATE: &str = include_str!("../../../docs/privacy/consent-form.txt");
-
-/// The form's version, printed on it. Raise it when the words change.
-pub const FORM_VERSION: u32 = 1;
 
 /// What a file that isn't a form is told.
 pub const NOT_A_FORM: &str = "Upload the signed form as a PDF, or a photo of it as a JPEG or PNG.";
@@ -69,7 +68,6 @@ pub fn fill(share: &Share<'_>) -> String {
         Kind::Educator => "an educator",
     };
     TEMPLATE
-        .replace("{form_version}", &FORM_VERSION.to_string())
         .replace("{today}", share.today)
         .replace("{nickname}", share.nickname)
         .replace("{grantee}", &grantee)
@@ -152,7 +150,7 @@ mod tests {
         assert!(!form.contains(scope_words(Scope::Programs)));
         assert!(form.contains("90 days from when the expert uploads"));
         assert!(form.contains("Stop sharing"));
-        assert!(form.contains("Signature:") && form.contains("Form version 1, made 2026-12-12"));
+        assert!(form.contains("Signature:") && form.contains("Form version 2, made 2026-12-12"));
         let educator = fill(&Share {
             grantee: None,
             kind: Kind::Educator,

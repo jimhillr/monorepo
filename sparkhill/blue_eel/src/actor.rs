@@ -47,7 +47,9 @@ pub enum Actor {
     /// the name and picture their guardian gave them.
     Learner { name: String, avatar: String },
     /// A domain expert the admin appointed.
-    Expert { name: String },
+    /// `start_here` while Start here is in their left bar (expert
+    /// feedback phase 3).
+    Expert { name: String, start_here: bool },
     /// Someone who teaches (sparkhill decision 0008 item 6): their
     /// programs, and the learners families share with them.
     Educator { name: String },
@@ -75,7 +77,10 @@ impl Actor {
             if account.holds(Role::Admin) {
                 open.push(Actor::Admin { name });
             } else if account.holds(Role::Expert) {
-                open.push(Actor::Expert { name });
+                open.push(Actor::Expert {
+                    name,
+                    start_here: account.start_here,
+                });
             }
             if account.offers(Role::Guardian) {
                 open.push(Actor::Guardian);
@@ -133,7 +138,7 @@ impl Actor {
             Actor::Guardian => "Grown-up".into(),
             Actor::Learner { name, .. }
             | Actor::Account { name }
-            | Actor::Expert { name }
+            | Actor::Expert { name, .. }
             | Actor::Educator { name }
             | Actor::Admin { name } => {
                 if name.trim().is_empty() {
@@ -206,7 +211,14 @@ impl Actor {
                 sections.extend(Actor::Guest.sections().into_iter().take(1));
                 sections
             }
-            Actor::Expert { .. } => vec![expert],
+            // A new expert's bar leads with Start here until they hide it.
+            Actor::Expert { start_here, .. } => {
+                let mut expert = expert;
+                if *start_here {
+                    expert.views.insert(0, View::StartHere);
+                }
+                vec![expert]
+            }
             // An educator's home is My class; Practice settings and the
             // practice pages are where a program is tried.
             Actor::Educator { .. } => vec![
@@ -230,7 +242,8 @@ impl Actor {
     }
 
     /// This role's home (decision 0008 item 9): the admin on Experts, an
-    /// expert on the learners shared with them, a guardian on My learners,
+    /// expert on Start here until they hide it and then on what Blue Eel
+    /// asks them, a guardian on My learners,
     /// a new account on the welcome page, a guest on Letter Practice.
     #[must_use]
     pub fn first_route(&self) -> Route {
@@ -274,6 +287,11 @@ pub enum View {
     /// An educator's home (decision 0008 item 6).
     MyClass,
     /// The expert's views (decision 0007 item 2).
+    /// What a new expert does first, until they hide it (expert feedback
+    /// phase 3).
+    StartHere,
+    /// What Blue Eel asks its experts (expert feedback phase 1).
+    Questions,
     SharedLearners,
     Tracings,
     Feedback,
@@ -284,8 +302,10 @@ pub enum View {
 }
 
 impl View {
-    /// An expert's views, in the left bar's order (decision 0007 item 2).
-    pub const EXPERT: [View; 7] = [
+    /// An expert's views, in the left bar's order (decision 0007 item 2),
+    /// after Start here while that is there.
+    pub const EXPERT: [View; 8] = [
+        View::Questions,
         View::SharedLearners,
         View::Tracings,
         View::Feedback,
@@ -297,7 +317,7 @@ impl View {
 
     /// Every view, for the tests that check each has words and a route.
     #[cfg(test)]
-    pub const ALL: [View; 21] = [
+    pub const ALL: [View; 23] = [
         View::Letter,
         View::Word,
         View::Capital,
@@ -312,6 +332,8 @@ impl View {
         View::Sharing,
         View::Data,
         View::MyClass,
+        View::StartHere,
+        View::Questions,
         View::SharedLearners,
         View::Tracings,
         View::Feedback,
@@ -338,6 +360,8 @@ impl View {
             View::Sharing => Route::Sharing {},
             View::Data => Route::Data {},
             View::MyClass => Route::MyClass {},
+            View::StartHere => Route::StartHere {},
+            View::Questions => Route::Questions {},
             View::SharedLearners => Route::SharedLearners {},
             View::Tracings => Route::Tracings {},
             View::Feedback => Route::Feedback {},
@@ -366,6 +390,8 @@ impl View {
             View::Sharing => "Sharing",
             View::Data => "Data",
             View::MyClass => "My class",
+            View::StartHere => "Start here",
+            View::Questions => "Questions",
             View::SharedLearners => "Learners shared with me",
             View::Tracings => "Tracings",
             View::Feedback => "Feedback",
@@ -394,9 +420,11 @@ impl View {
             View::Sharing => "Share a learner's practice with an expert",
             View::Data => "See, save, correct, pause or delete what is kept",
             View::MyClass => "Programs to practice, and families who share",
+            View::StartHere => "The three things that help Blue Eel most",
+            View::Questions => "What Blue Eel asks its experts",
             View::SharedLearners => "Practice that learners' guardians shared with you",
             View::Tracings => "Upload tracings for the check's scorecard",
-            View::Feedback => "Every note on every letter",
+            View::Feedback => "Every note on the letters and the practice",
             View::Lettering => "Each letter at each lettering version",
             View::ContactSheets => "Every letter on one sheet, to print",
             View::SetupLinks => "A link that sets a learner's modes",
@@ -546,7 +574,10 @@ mod tests {
 
     #[test]
     fn a_blank_name_shows_the_role_and_every_view_has_words() {
-        let expert = Actor::Expert { name: " ".into() };
+        let expert = Actor::Expert {
+            name: " ".into(),
+            start_here: false,
+        };
         assert_eq!(expert.name(), "Expert");
         assert_eq!(expert.initial(), "E");
         for view in View::ALL {
@@ -556,11 +587,15 @@ mod tests {
 
     #[test]
     fn an_expert_sees_only_their_own_views_in_the_designs_order() {
-        let expert = Actor::Expert { name: "Ana".into() };
+        let expert = Actor::Expert {
+            name: "Ana".into(),
+            start_here: false,
+        };
         assert_eq!(views(&expert), View::EXPERT);
         assert_eq!(
             View::EXPERT.map(View::name),
             [
+                "Questions",
                 "Learners shared with me",
                 "Tracings",
                 "Feedback",
@@ -575,8 +610,26 @@ mod tests {
         assert!(!views(&expert).contains(&View::Settings));
         assert!(!views(&expert).contains(&View::Experts));
         assert!(!views(&expert).contains(&View::Flags));
-        assert_eq!(expert.first_route(), Route::SharedLearners {});
+        assert_eq!(expert.first_route(), Route::Questions {});
         assert_eq!(Actor::Guest.first_route(), Route::Letter {});
+    }
+
+    #[test]
+    fn start_here_leads_an_experts_bar_until_they_hide_it() {
+        let mut account = holding(&[Role::Expert]);
+        let new = Actor::pick(&Actor::open(&Phase::Off, Some(&account)), None);
+        assert_eq!(views(&new)[0], View::StartHere);
+        assert_eq!(views(&new)[1..], View::EXPERT);
+        assert_eq!(new.first_route(), Route::StartHere {});
+        account.start_here = false;
+        let hidden = Actor::pick(&Actor::open(&Phase::Off, Some(&account)), None);
+        assert_eq!(views(&hidden), View::EXPERT);
+        // The admin asks the questions; their bar never has it.
+        let admin = Actor::pick(
+            &Actor::open(&Phase::Off, Some(&holding(&[Role::Admin]))),
+            None,
+        );
+        assert!(!views(&admin).contains(&View::StartHere));
     }
 
     #[test]

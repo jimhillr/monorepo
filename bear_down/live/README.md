@@ -103,6 +103,18 @@ until then the file says `no_source`. What's left is in
   in `wrangler.toml` on `standard-4`. The first `Oddsmaker`'s namespace
   was renamed `RetiredOddsmaker` (migration `v4`) and deleted (`v6`):
   on this Worker no Container application was ever bound to it.
+- **What fans send** (`src/fans.rs`), on the site's own origin: a Workers
+  route (infra's `worker_paths.rs`) sends only `bear-down.jimhillr.com/api/*`
+  here, and Pages serves the rest. `POST /api/feedback` is the shared
+  [feedback route](../../feedback/README.md#the-form-and-the-route) for
+  product `bear-down`, topic `verdict`. `POST /api/exposure` takes
+  `{"arm","season","week","tab","team"}` (`team` always, the Bears too) and
+  adds one to that day's count, with no row for the visit. Both answer 202,
+  keep nothing from synthetic traffic, are limited per address, and stop for
+  the day (503) at half the database's daily rows, so the record keeps its
+  own. Tables: `migrations/0005_bear_down_feedback.sql`. The page still
+  sends to the telemetry Worker until
+  [the form moves](../issues/user-feedback-phase-7-form.md).
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
   `odds_inputs`, read by the game-day workflow's `bear_down stale --current`,
   and `odds_seat`)
@@ -153,3 +165,10 @@ Adding one is Jim's call (a paid seat, decision 0015).
 
 `mise run ci`, `mise run test`, `mise run dev` (add `--var SOURCE:fixture`
 to serve the fixture), as in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+`mise run perf` runs the load evals (the `live-*-under-load` evals in
+[../evals.toml](../evals.toml), PERF-101 to PERF-104): the Worker under
+oha on this machine with `wrangler dev --local`, the fixture seat, no odds
+Container and a local D1 seeded from [perf/seed.sql](perf/seed.sql), never
+Cloudflare. It needs `wrangler` and `oha` (`"github:hatoo/oha"` in
+[mise.toml](mise.toml)); PR CI runs it when this Worker changes.

@@ -34,6 +34,7 @@ table differs from the file, so edit the TOML, never the tables.
 | Pane redeploy | After each eval run on `main` | pane wasn't redeployed after an eval run, so its Requirements section shows older results |
 | Tools chores | Push to `main` that changes `chores/` | the chores release didn't build, so jobs can't download the new version |
 | Tools CLIs | Push to `main` that changes the `risk` or `cost` CLI (their paths in `forge/ci/tools.lock`) | a CLI release didn't build, so pull request CI builds that CLI itself (slower, still correct) |
+| Tools CI image | Push to `main` that changes `forge/ci/image/` | the new image didn't build or publish, so jobs keep the digest they pin (still correct, missing the change) |
 | Bear Down game day | Hourly while NFL games finish (Sunday, and Thursday, Saturday and Monday nights, September to February) | the game-day check, CI or deploy failed, so a final score may not reach the rooting guide |
 
 ### Quality

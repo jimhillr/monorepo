@@ -1,3 +1,3 @@
 # feedback: cost analysis. Format and rules: standards/docs/cost.md
 reviewed = "2026-12-22"
-summary = "Rust libraries with no deploy of their own. The form runs in each product's pages, and feedback_worker in each product's own Worker, keeping one row per feedback send, support request or reply in that product's D1 database inside product_db's daily budget, plus a daily retention sweep that writes only when requests close or expire, so each product's cost file counts it. $0 a month."
+summary = "Rust libraries with no deploy of their own. The form runs in each product's pages, and feedback_worker in each product's own Worker, keeping one row per feedback send, support request or reply (an agent's read writes nothing and goes through at most 1,000 rows a table) in that product's D1 database inside product_db's daily budget, plus a daily retention sweep that writes only when requests close or expire, so each product's cost file counts it. $0 a month."

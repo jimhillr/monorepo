@@ -87,3 +87,11 @@ offered the ML-KEM hybrid key exchange, and had no `/bin/sh` to run.
    ([cost/AGENTS.md](../../cost/AGENTS.md), the
    [vendor register](../../reliability/docs/vendors.md)); this standard
    covers only what goes in the image.
+
+## The CI image
+
+The shared CI image ([forge/ci/image](../../forge/ci/image/README.md)) is
+a build environment that is never deployed, so it holds a toolchain on
+Ubuntu and runs as root. Forge decision 0006's 2026-12-23 amendment lists
+which rules it departs from and why; every other image follows the rules
+above.

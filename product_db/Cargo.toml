@@ -25,6 +25,10 @@ unsafe_code = "forbid"
 default = []
 d1 = ["dep:worker", "dep:serde"]
 
+[dependencies]
+# One-way hash of an account ID in deletion records (risk decision 0004).
+sha2 = { version = "0.11", default-features = false }
+
 [dev-dependencies]
 rusqlite = { version = "0.44", features = ["bundled"] }
 toml = "1"

@@ -15,7 +15,7 @@ use crate::batch::{
     Ask, BatchFile, BatchItem, cast_id, described, dir_name, keeps, masked, page, prompt,
     spread_id, title_name,
 };
-use crate::commands::art::stitch::SEAMS;
+use crate::commands::art::stitch::{SEAMS, STITCH_FILE, StitchFile};
 use crate::person_seat::{App, PROMPT, PersonSeat, UPLOAD, folder_name, reference_name};
 use crate::record::RunRecord;
 use crate::scaffold::book;
@@ -69,11 +69,66 @@ pub struct Batch {
 }
 
 /// One item before it is handed off.
-struct Planned {
-    id: String,
-    picture: Option<RgbaImage>,
-    references: Vec<PathBuf>,
-    prompt: String,
+pub struct Planned {
+    pub id: String,
+    pub picture: Option<RgbaImage>,
+    pub references: Vec<PathBuf>,
+    pub prompt: String,
+    /// Whether the picture has the eggs on it.
+    pub eggs: bool,
+}
+
+/// Hand every planned item to the person seat in the batch folder `dir`,
+/// note each in the run record, and write the batch's record and page.
+/// `batch` comes in with no items and goes out with them.
+///
+/// # Errors
+///
+/// When a reference can't be read or a file can't be written.
+pub fn hand_off(
+    dir: &Path,
+    batch: &mut BatchFile,
+    planned: Vec<Planned>,
+    run: &mut RunRecord,
+) -> Result<()> {
+    let mut seat = PersonSeat::new(batch.app, dir.to_owned());
+    for (i, plan) in planned.into_iter().enumerate() {
+        let folder = seat.next_folder(&plan.id);
+        let picture = match &plan.picture {
+            Some(p) => {
+                let path = folder.join(UPLOAD);
+                write(&path, &encode(p)?)?;
+                Some(path)
+            }
+            None => None,
+        };
+        let item = Item {
+            id: plan.id.clone(),
+            flow: batch.flow,
+            prompt: plan.prompt.clone(),
+            picture,
+            references: plan.references.clone(),
+            shape: batch.shape,
+        };
+        let reply = seat.paint(&item)?;
+        run.record_try(&item, seat.name(), &reply)?;
+        batch.items.push(BatchItem {
+            order: i + 1,
+            id: plan.id,
+            folder: folder_name(i + 1, &item.id),
+            upload: item.picture.is_some(),
+            references: plan
+                .references
+                .iter()
+                .enumerate()
+                .map(|(k, r)| reference_name(k, r))
+                .collect(),
+            prompt: plan.prompt,
+            eggs: plan.eggs,
+        });
+    }
+    write(&dir.join(BATCH_FILE), toml::to_string(batch)?.as_bytes())?;
+    write(&dir.join(PAGE), page(batch).as_bytes())
 }
 
 impl Batch {
@@ -93,10 +148,10 @@ impl Batch {
             .map_or_else(|| manifest.book.clone(), |b| b.title.clone());
         let dir = self
             .out
-            .join(dir_name(&self.date, &manifest.book, self.flow));
+            .join(dir_name(&self.date, &manifest.book, self.flow, 1));
         if dir.join(BATCH_FILE).exists() {
             bail!(
-                "{} already holds a batch; ingest it, or pick another date",
+                "{} already holds a batch; ingest it (`psy-ents art check --next` makes the next round), or pick another date",
                 dir.display()
             );
         }
@@ -116,7 +171,6 @@ impl Batch {
         }
 
         let mut run = RunRecord::open(&self.runs, &manifest.book, &self.date)?;
-        let mut seat = PersonSeat::new(self.app, dir.clone());
         let mut batch = BatchFile {
             book: manifest.book.clone(),
             title,
@@ -124,47 +178,13 @@ impl Batch {
             flow: self.flow,
             app: self.app,
             shape: manifest.shape,
+            round: 1,
             items: Vec::new(),
         };
-        for (i, plan) in planned.into_iter().enumerate() {
-            let folder = seat.next_folder(&plan.id);
-            let picture = match &plan.picture {
-                Some(p) => {
-                    let path = folder.join(UPLOAD);
-                    write(&path, &encode(p)?)?;
-                    Some(path)
-                }
-                None => None,
-            };
-            let item = Item {
-                id: plan.id.clone(),
-                flow: self.flow,
-                prompt: plan.prompt.clone(),
-                picture,
-                references: plan.references.clone(),
-                shape: manifest.shape,
-            };
-            let reply = seat.paint(&item)?;
-            run.record_try(&item, seat.name(), &reply)?;
-            batch.items.push(BatchItem {
-                order: i + 1,
-                id: plan.id,
-                folder: folder_name(i + 1, &item.id),
-                upload: item.picture.is_some(),
-                references: plan
-                    .references
-                    .iter()
-                    .enumerate()
-                    .map(|(k, r)| reference_name(k, r))
-                    .collect(),
-                prompt: plan.prompt,
-            });
-        }
+        hand_off(&dir, &mut batch, planned, &mut run)?;
         if let (Flow::Clean, Some(from)) = (self.flow, &self.from) {
             Self::copy_seams(from, &dir, &batch)?;
         }
-        write(&dir.join(BATCH_FILE), toml::to_string(&batch)?.as_bytes())?;
-        write(&dir.join(PAGE), page(&batch).as_bytes())?;
         let record = run.save(&self.runs)?;
         println!(
             "{} items in {} (each folder has {UPLOAD}, references and {PROMPT})",
@@ -238,8 +258,31 @@ impl Batch {
         (found, missing)
     }
 
+    /// The spreads whose stitched picture has the eggs on it, from
+    /// `stitch.toml` beside the pictures the clean flow sends.
+    fn stitched_eggs(&self) -> Result<Vec<usize>> {
+        let Some(path) = self
+            .from
+            .as_ref()
+            .filter(|_| self.flow == Flow::Clean)
+            .map(|f| f.join(STITCH_FILE))
+            .filter(|p| p.exists())
+        else {
+            return Ok(Vec::new());
+        };
+        let stitched: StitchFile = toml::from_str(&read_text(&path)?)
+            .with_context(|| format!("reading {}", path.display()))?;
+        Ok(stitched
+            .spreads
+            .iter()
+            .filter(|s| s.eggs)
+            .map(|s| s.number)
+            .collect())
+    }
+
     fn plan_spreads(&self, manifest: &Manifest) -> Result<Vec<Planned>> {
         let mut out = Vec::new();
+        let eggs = self.stitched_eggs()?;
         for spread in self.spreads(manifest)? {
             let id = spread_id(spread.number);
             let figures: Vec<String> = spread
@@ -293,6 +336,7 @@ impl Batch {
                 picture,
                 references,
                 prompt: prompt(self.flow, &ask),
+                eggs: eggs.contains(&spread.number),
             });
         }
         Ok(out)
@@ -337,6 +381,7 @@ impl Batch {
                         ..Ask::default()
                     },
                 ),
+                eggs: false,
             });
         }
         Ok(out)

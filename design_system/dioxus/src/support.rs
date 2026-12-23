@@ -3,11 +3,11 @@
 //! [decision 0012](../../../standards/docs/decisions/0012-revenue-and-http-402.md)).
 //!
 //! ```ignore
-//! use design_system_dioxus::{FundingBanner, Runway, SiteFooter, Support, SupportNote};
+//! use design_system_dioxus::{RunwayBar, SiteFooter, Support, SupportNote};
 //!
 //! let support = Support::new("Bear Down");
 //! rsx! {
-//!     FundingBanner { support: support.clone(), runway: Runway::Unknown }
+//!     RunwayBar { support: support.clone() }
 //!     SiteFooter { app: "Bear Down", links: vec![], SupportNote { support } }
 //! }
 //! ```
@@ -102,60 +102,6 @@ impl Support {
     }
 }
 
-/// Where the project's money stands, from the financial ledger's
-/// `runway.json` (`cost/docs/money.md`) or the host's daily limit.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Runway {
-    /// Not known (no runway data shipped with the app). Shows nothing.
-    Unknown,
-    /// Enough money for at least the ledger's `low_months`. Shows nothing.
-    Funded,
-    /// Money for about this many months.
-    Low {
-        /// Months of runway, to one decimal.
-        months: f64,
-    },
-    /// The project costs more than it has brought in.
-    Out,
-    /// The free hosting plan's daily limit is used up until 00:00 UTC.
-    DailyLimit,
-}
-
-impl Runway {
-    /// From `runway.json`'s `status` and `runway_months`. Anything else is
-    /// `Unknown`, so a new status never shows a wrong message.
-    #[must_use]
-    pub fn from_ledger(status: &str, months: Option<f64>) -> Self {
-        match (status, months) {
-            ("funded", _) => Runway::Funded,
-            ("low", Some(m)) if m.is_finite() && m >= 0.0 => Runway::Low { months: m },
-            ("out", _) => Runway::Out,
-            _ => Runway::Unknown,
-        }
-    }
-
-    /// The banner's words for `support`, or `None` when nothing should show.
-    /// Money messages need a sponsor page: asking with no way to give is
-    /// just noise.
-    #[must_use]
-    pub fn message(self, support: &Support) -> Option<String> {
-        let app = &support.app;
-        match self {
-            Runway::Unknown | Runway::Funded => None,
-            Runway::DailyLimit => Some(format!(
-                "{app} reached today's free hosting limit, so some parts may not load. It's back at 00:00 UTC."
-            )),
-            _ if support.sponsor_url.is_none() => None,
-            Runway::Low { months } => Some(format!(
-                "{app} has money for about {months:.0} more months of running costs. It stays free either way."
-            )),
-            Runway::Out => Some(format!(
-                "{app} costs more to run than it has brought in. It stays free either way."
-            )),
-        }
-    }
-}
-
 /// The support note for the app's footer: a closed `<details>` that opens
 /// to the promise, the ask, the sponsor link (when there is one), the
 /// ledger link and the tax line. Pass it to `SiteFooter` as a child.
@@ -182,34 +128,6 @@ pub fn SupportNote(support: Support) -> Element {
     }
 }
 
-/// A one-line banner when money is low or out, or the daily free limit is
-/// hit. It never blocks the page, and "Dismiss" hides it for this visit
-/// only (nothing is stored). Shows nothing for `Funded` or `Unknown`.
-#[component]
-pub fn FundingBanner(support: Support, runway: Runway) -> Element {
-    let label = support.sponsor_label();
-    let mut dismissed = use_signal(|| false);
-    let Some(message) = runway.message(&support) else {
-        return rsx! {};
-    };
-    if dismissed() {
-        return rsx! {};
-    }
-    let daily = runway == Runway::DailyLimit;
-    rsx! {
-        aside { class: "ds-funding", role: "status", aria_label: "About {support.app}'s funding",
-            p { "{message}" }
-            if !daily {
-                if let Some(url) = &support.sponsor_url {
-                    a { href: "{url}", rel: "noopener", "{label}" }
-                }
-                a { href: "{support.ledger_url}", rel: "noopener", {LEDGER_LABEL} }
-            }
-            button { r#type: "button", class: "ds-funding-dismiss", onclick: move |_| dismissed.set(true), "Dismiss" }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -226,8 +144,6 @@ mod tests {
         // Apps never link to or name GitHub as a way to pay (AGENTS.md).
         assert!(!s.ask().contains("GitHub"));
         assert_eq!(sponsored().sponsor_label(), "Sponsor Bear Down");
-        assert_eq!(Runway::Out.message(&s), None);
-        assert_eq!(Runway::Low { months: 2.0 }.message(&s), None);
     }
 
     #[test]
@@ -253,46 +169,12 @@ mod tests {
         let s = sponsored();
         assert!(s.promise().contains("stays free"));
         assert!(s.ask().contains("locks nothing"));
-        for r in [Runway::Low { months: 2.4 }, Runway::Out] {
-            assert!(r.message(&s).is_some_and(|m| m.contains("stays free")));
-        }
-    }
-
-    #[test]
-    fn funded_and_unknown_show_nothing() {
-        assert_eq!(Runway::Funded.message(&sponsored()), None);
-        assert_eq!(Runway::Unknown.message(&sponsored()), None);
-    }
-
-    #[test]
-    fn the_daily_limit_shows_without_a_sponsor_page() {
-        assert!(
-            Runway::DailyLimit
-                .message(&Support::new("A"))
-                .is_some_and(|m| m.contains("00:00 UTC"))
-        );
-    }
-
-    #[test]
-    fn ledger_statuses_map_and_unknown_ones_show_nothing() {
-        assert_eq!(Runway::from_ledger("funded", None), Runway::Funded);
-        assert_eq!(Runway::from_ledger("out", Some(0.0)), Runway::Out);
-        assert_eq!(
-            Runway::from_ledger("low", Some(1.5)),
-            Runway::Low { months: 1.5 }
-        );
-        assert_eq!(Runway::from_ledger("low", None), Runway::Unknown);
-        assert_eq!(Runway::from_ledger("low", Some(f64::NAN)), Runway::Unknown);
-        assert_eq!(Runway::from_ledger("paused", None), Runway::Unknown);
     }
 
     #[test]
     fn no_guilt_or_urgency_words() {
         let s = sponsored();
-        let mut all = vec![s.promise(), s.ask(), NOT_DEDUCTIBLE.to_string()];
-        for r in [Runway::Low { months: 1.0 }, Runway::Out, Runway::DailyLimit] {
-            all.extend(r.message(&s));
-        }
+        let all = [s.promise(), s.ask(), NOT_DEDUCTIBLE.to_string()];
         for text in all {
             let lower = text.to_lowercase();
             for word in ["only", "hurry", "last chance", "before it's gone", "!"] {

@@ -13,11 +13,12 @@
 //! Machine accounts never count. Anything else, an API error included,
 //! fails closed.
 //!
-//! The rules are pure ([`policy`], [`gitlab`], [`github`]) so the tests
+//! The rules are pure ([`policy`], [`gitlab`], [`github`], [`checks`]) so the tests
 //! check them without a network; `main.rs` reads the host's API.
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
+pub mod checks;
 pub mod dependabot;
 pub mod generated;
 pub mod github;

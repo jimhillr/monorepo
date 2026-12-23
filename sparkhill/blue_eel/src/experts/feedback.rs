@@ -5,18 +5,25 @@
 //! Blue Eel and are never copied out (Jim, 2026-12-15). The notes are the experts' own words,
 //! sent on purpose with the Send button; nothing about a learner is here.
 //!
+//! A note can also be on the practice (expert feedback phase 2), sent from
+//! a practice page (`practice_note.rs`) with the setup it is about.
+//!
 //! The Workspace loads the notes once into [`Notes`], shared by the
 //! Letters page (a letter's notes, and counts on the grid) and the
 //! Feedback page (every note, filtered).
 
-mod client;
+pub(crate) mod client;
 pub(crate) mod date;
+mod setup;
 mod view;
 pub mod wire;
 
 use dioxus::prelude::*;
 use sparkhill_tracing::letters::LetterSet;
 
+pub use setup::SetupChips;
+#[cfg(test)]
+pub use setup::setup_words;
 pub use view::{LetterNotes, NotesPage};
 use wire::{Action, FeedbackPage, Note, State};
 
@@ -95,7 +102,12 @@ pub fn use_notes(token: String, name: String) -> Notes {
         let (mut page, token) = (loader.page, loader.token.clone());
         async move {
             page.set(Some(
-                client::call(&crate::experts::api_url(wire::PATH), &token, None).await,
+                client::call(
+                    &crate::experts::api_url(wire::PATH),
+                    &token,
+                    None::<&Action>,
+                )
+                .await,
             ));
         }
     });
@@ -105,15 +117,17 @@ pub fn use_notes(token: String, name: String) -> Notes {
 /// What the notice says after `action` worked.
 fn done_words(action: &Action) -> String {
     match action {
-        Action::Add { .. } => "Your note is saved. Everyone using the app can see it now.".into(),
+        Action::Add { .. } | Action::AddPractice { .. } => {
+            "Your note is saved. Everyone using the app can see it now.".into()
+        }
         Action::Reply { .. } => "Your reply is saved.".into(),
         Action::SetState { state, done_in, .. } => match state {
             State::Open => "The note is open again.".into(),
             State::TakenUp => "The note is marked taken up.".into(),
-            State::Done => format!(
-                "The note is marked done in {}.",
-                version_label(done_in.as_deref().unwrap_or_default())
-            ),
+            State::Done => match done_in {
+                Some(version) => format!("The note is marked done in {}.", version_label(version)),
+                None => "The note is marked done.".into(),
+            },
         },
     }
 }
@@ -133,13 +147,19 @@ pub fn waiting(note: &Note) -> bool {
     note.state != State::Done
 }
 
+/// Whether `note` is on `letter` itself, not on a practice that showed it.
+#[must_use]
+pub fn on_letter(note: &Note, letter: &str) -> bool {
+    note.practice.is_none() && note.letter == letter
+}
+
 /// How many notes on `letter` at `version` still ask for something.
 #[must_use]
 pub fn open_count(page: &FeedbackPage, version: &str, letter: char) -> usize {
     let letter = letter.to_string();
     page.notes
         .iter()
-        .filter(|n| n.version == version && n.letter == letter && waiting(n))
+        .filter(|n| n.version == version && on_letter(n, &letter) && waiting(n))
         .count()
 }
 

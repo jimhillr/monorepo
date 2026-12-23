@@ -1,0 +1,15 @@
+# The tools baked into the jimhillr-ci image (forge decision 0006 point 3,
+# forge/ci/image/README.md). The Dockerfile copies this file to mise's
+# system config, /etc/mise/config.toml, so a project whose own mise.toml
+# asks for the same versions finds them installed, and installs only what it
+# adds on top. It isn't named mise.toml because a folder with a mise.toml is
+# a project to the audit (STD-002).
+#
+# Keep these the versions most projects ask for (`rust` with the wasm target
+# covers both the plain and the web Rust projects). A change here rebuilds
+# the image (tools-ci-image.yml).
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+node = "24"
+"npm:wrangler" = "4"

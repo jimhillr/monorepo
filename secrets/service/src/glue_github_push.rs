@@ -342,7 +342,7 @@ pub async fn push(env: &Env, branch: &str, body: &[u8]) -> Result<Response> {
         pace(&mut calls).await;
         results.push((u.name.clone(), move_ref(&api, u).await?));
     }
-    let progress = vec![format!(
+    let mut progress = vec![format!(
         "pushed through GitHub's API: {} objects in {calls} writes and {reads} reads, {} bases read",
         objects.len(),
         bases.len()
@@ -351,7 +351,25 @@ pub async fn push(env: &Env, branch: &str, body: &[u8]) -> Result<Response> {
         "relay: {branch} pushed through GitHub's API ({} objects, {calls} calls)",
         objects.len()
     );
+    // GitLab holds every head, so the merge gate reads the change from its
+    // git instead of one GitHub call a file.
+    for (u, (_, moved)) in updates.iter().zip(&results) {
+        if moved.is_ok() {
+            progress.extend(crate::glue_gitlab_copy::copy(env, branch, u, pack_bytes).await);
+        }
+    }
     git_answer(gp::report(Ok(()), &results, &progress, sideband), "result")
+}
+
+/// Where GitHub has `branch` now, `None` when it doesn't have it.
+pub(crate) async fn branch_head(
+    env: &Env,
+    branch: &str,
+) -> Result<std::result::Result<Option<String>, String>> {
+    match api(env).await {
+        Ok(a) => a.ref_sha(&format!("refs/heads/{branch}")).await,
+        Err(e) => Ok(Err(e)),
+    }
 }
 
 /// Spends `n` content calls (hourly budget and write queue); `Some(why)`

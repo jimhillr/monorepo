@@ -59,7 +59,10 @@ never the token or who asked.
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
 | `GET`, `POST /api/flags` | `appoint` | Blue Eel's Flags page ([`src/flags.rs`](src/flags.rs), `auth_sdk` decision 0007): each flag in [`../authz/flags.toml`](../authz/flags.toml), its state for everyone and the people with their own choice, and the history; `POST` sets a state, gives the admin or an appointed expert their own choice, or clears it, each with a reason. `server::handle_flags` |
 | `GET /v1/flags` | nothing (a token, when sent, must pass) | The caller's own flag choices, `{"flags":{"learner_sharing":"off"},"persona":null}` ([`src/flags.rs`](src/flags.rs), rule API-009): theirs with a token that passes, the defaults otherwise; `Cache-Control: private, no-store` |
-| `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
+| `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters and on the practice, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
+| `GET`, `POST /api/questions` | `tune` (closing or reopening a question: `appoint`) | The questions Blue Eel asks its experts, [`src/questions.rs`](src/questions.rs): every question from `../docs/expert-questions.toml` with its answers, replies and outcome; `POST` answers, replies, or closes or reopens a question |
+| `GET /api/start` | `tune` | How far the caller has got with the experts' **Start here** page, [`src/start.rs`](src/start.rs): counts of their own answers to the open questions, notes at the newest lettering version and uploaded tracings, and of the letters with 10 or more. It writes nothing |
+| `GET`, `POST /api/whats-new` | `tune` | What came in since the caller last looked, [`src/whats_new.rs`](src/whats_new.rs): `{"questions":2,"feedback":1,"answers":3,"notes":1}`, the questions and notes with anything new, and of those the new answers and notes themselves (the admin's line); `POST {"opened":"questions"}` (or `"feedback"`) keeps that they opened that view and answers the same |
 | `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one, and the data rights ([`src/guardians/rights.rs`](src/guardians/rights.rs)): a learner's Data page, an export zip, correct, pause, resume, delete a learner or the account |
 | `GET`, `POST /api/programs` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator or a guardian | Programs ([`src/programs.rs`](src/programs.rs), sparkhill decision 0002 item 7): the programs this adult made and the learners whose program they may set (their own, and those shared with them by an educator grant with `programs`); `POST` makes, changes or removes a program, or sets or clears a learner's |
 | `GET`, `POST /api/schools` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator, with the `school_accounts` flag on for them | Schools ([`src/schools.rs`](src/schools.rs), sparkhill decision 0006 item 10, rights phase 6): the school notice's terms and the list to send home, and the schools this educator acts for with their classes and learners; `POST` adds a school (agreeing the terms), agrees again after the notice changes, adds a class or a learner, makes a claim code, removes a learner, ends the school, invites another teacher, joins a school with a teacher's code or leaves one |
@@ -90,9 +93,9 @@ The experts' notes on the letters are three more tables there, through
 [`product_db`](../../product_db/README.md) (decision 0021): declared in
 [`src/feedback/tables.rs`](src/feedback/tables.rs), queried without raw
 SQL and charged to Blue Eel's daily row budget.
-`migrations/0002_blue_eel_feedback.sql` is their `migration()`, plus the
+`migrations/0002_blue_eel_feedback.sql` makes them, plus the
 triggers that keep `blue_eel_feedback_history` append-only, and a test
-keeps the two equal.
+keeps the tables equal to the migrations.
 
 - `blue_eel_feedback`: one note on one letter at one lettering version
   (the version's key, `v2`, and whether it was aligned), its tags, text,
@@ -100,9 +103,43 @@ keeps the two equal.
   `taken_up`, `done` with `done_in`) and the "don't copy to the repo" box.
   A version never changes once made and the app bundles every one, so a
   note keeps no copy of the letter's paths (plan section 3).
+  `migrations/0020_blue_eel_practice_notes.sql` adds `kind` (`letter` or
+  `practice`) and `practice`, the setup a note on the practice was
+  written with: the lab's choices, the letter or course word on screen,
+  the width band and touch, pen or mouse, as JSON. An answer to a question
+  keeps the same setup when it was written on a practice page.
 - `blue_eel_feedback_replies`: replies, oldest first.
 - `blue_eel_feedback_history`: every add, reply and state change, with who
   made it.
+
+The experts' answers to Blue Eel's questions (expert feedback phase 1,
+[`src/questions.rs`](src/questions.rs)) are three more:
+`migrations/0016_blue_eel_expert_questions.sql` is
+[`src/questions/tables.rs`](src/questions/tables.rs)'s tables, with the
+column 0020 adds. The
+questions themselves are not kept here: they are compiled in from
+[`../docs/expert-questions.toml`](../docs/expert-questions.toml), so a
+new one is a reviewed change.
+
+- `blue_eel_question_answers`: one answer to one question (by its id),
+  with the choice picked, the words, and the author (Auth0 subject and
+  display name).
+- `blue_eel_question_replies`: replies to an answer, oldest first.
+- `blue_eel_question_outcomes`: a closed question's outcome in the
+  admin's words; no row means open, and reopening deletes it.
+
+Every answer, reply, close and reopen is also a row in
+`blue_eel_feedback_history` (append-only), under `question:<id>` or
+`answer:<id>`.
+
+What's new (expert feedback phase 3, [`src/whats_new.rs`](src/whats_new.rs))
+is one more, from `migrations/0024_blue_eel_expert_opened.sql`:
+
+- `blue_eel_expert_opened`: one row an account and view (`questions` or
+  `feedback`), written over at each opening: when they last opened it, the
+  opening before that visit (what the lists mark from; opening again
+  within 30 minutes is the same visit) and, for Questions, when they first
+  saw each question. Removing the expert deletes their rows.
 
 The experts' uploaded tracings (management app phase 5,
 [`src/tracings.rs`](src/tracings.rs)) are two more:
@@ -144,6 +181,16 @@ correctly signed, unexpired tokens for the right API get a `200`, each
 with what they may do, that a signed-in adult nobody appointed gets a
 `403`, that only the admin opens the Experts page, and that Blue Eel's
 origin is answered while another site's browser is refused.
+
+`mise run perf` runs the load evals (the `api-*-under-load` evals in
+[../evals.toml](../evals.toml), PERF-101 to PERF-104): the Worker under oha
+on this machine with `wrangler dev --local`, never Cloudflare or Auth0. The
+accounts it signs in come from `auth_sdk`'s stand-in tenant
+(the `perf` task in [mise.toml](mise.toml)), and
+[perf/seed.sql](perf/seed.sql) fills the local D1 with who they are and
+more than a year of made-up families, notes and tracings. A new route adds
+its eval there, and its rows to the seed. It needs `wrangler` and `oha`; PR
+CI runs it when this Worker changes.
 
 ## Learners sharing with experts
 
@@ -239,11 +286,14 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   ([`src/grants/forms.rs`](src/grants/forms.rs),
   [`migrations/0010_blue_eel_consent_forms.sql`](migrations/0010_blue_eel_consent_forms.sql)).
   Only then does the grant go live and the learner's consent level
-  become 2. The form (a PDF, JPEG or PNG up to 1 MB) is kept sealed:
-  AES-256-GCM under a key made for it alone, that key sealed with X-Wing
-  to `../authz/recipient.pub`, so the Worker can't read a form back. It
-  goes with its grant, the learner, a leaving guardian and a deleted
-  account, and the restore replay deletes it again. An expert's grant lasts 90 days, an
+  become 2. The form (a PDF, JPEG or PNG up to 1 MB) is kept as
+  uploaded, like the rest of Blue Eel's data (secrets decision 0005,
+  [`migrations/0021_blue_eel_consent_forms_plain.sql`](migrations/0021_blue_eel_consent_forms_plain.sql)),
+  and no route answers it. Its row and the history's
+  `grant_form_confirmed` event both record what it is: the guardian,
+  method, wording version, type, size and SHA-256. The form goes with
+  its grant, the learner, a leaving guardian and a deleted account, and
+  the restore replay deletes it again. An expert's grant lasts 90 days, an
   educator's until the next 31 July, never past a year; requests and
   links end after 14 days and work once. An expert receives and opens a
   grant only while they `tune` and accepted the agreement, and the

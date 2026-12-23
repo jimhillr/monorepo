@@ -4,6 +4,11 @@ use std::fmt::Write as _;
 
 use crate::error::{Error, plain_name};
 
+/// The column every owned table gets from [`migration`]: when the owner
+/// asked to delete (unix ms), or `NULL`. Only the library reads or writes
+/// it ([`crate::deletion`]); a product can't name it.
+pub const DELETED_AT: &str = "deleted_at";
+
 /// A column's SQLite type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -29,6 +34,9 @@ pub struct Column {
     pub kind: Kind,
     /// `NOT NULL` when true.
     pub required: bool,
+    /// The person each row belongs to (their account ID), whose delete
+    /// hides and then erases the row ([`crate::deletion`]).
+    pub owner: bool,
 }
 
 impl Column {
@@ -38,6 +46,7 @@ impl Column {
             name,
             kind,
             required: true,
+            owner: false,
         }
     }
 
@@ -47,6 +56,21 @@ impl Column {
             name,
             kind,
             required: false,
+            owner: false,
+        }
+    }
+
+    /// The owner column: the account ID of the person the row belongs to.
+    /// A table with one gets soft delete (risk decision 0004): its rows
+    /// are hidden from every [`crate::Select`] once the owner deletes,
+    /// and erased by the daily sweep ([`crate::deletion::erase`]).
+    #[must_use]
+    pub const fn owner(name: &'static str, kind: Kind) -> Self {
+        Self {
+            name,
+            kind,
+            required: true,
+            owner: true,
         }
     }
 }
@@ -71,7 +95,9 @@ pub struct Table {
 
 impl Table {
     /// Checks the names are plain, the key and indexes name its columns,
-    /// and the name isn't the library's own usage table.
+    /// the name isn't one of the library's own tables, and an owned table
+    /// has one required owner column that leads its key or an index (so a
+    /// delete finds the owner's rows without reading the whole table).
     ///
     /// # Errors
     ///
@@ -82,8 +108,13 @@ impl Table {
             table: self.name.to_owned(),
             message,
         };
-        if self.name == crate::budget::USAGE_TABLE {
-            return Err(bad("is the name of the budget's usage table".to_owned()));
+        let own = std::ptr::eq(self, &raw const crate::deletion::DELETIONS);
+        if self.name == crate::budget::USAGE_TABLE
+            || (!own && self.name == crate::deletion::DELETIONS.name)
+        {
+            return Err(bad(
+                "is the name of one of the library's own tables".to_owned()
+            ));
         }
         if self.columns.is_empty() {
             return Err(bad("has no columns".to_owned()));
@@ -92,6 +123,11 @@ impl Table {
             plain_name(column.name)?;
             if self.columns[..i].iter().any(|c| c.name == column.name) {
                 return Err(bad(format!("lists `{}` twice", column.name)));
+            }
+            if column.name == DELETED_AT {
+                return Err(bad(format!(
+                    "has a column `{DELETED_AT}`, which soft delete keeps for itself"
+                )));
             }
         }
         if self.key.is_empty() {
@@ -109,6 +145,29 @@ impl Table {
                 return Err(bad(format!("has no column `{name}`")));
             }
         }
+        let owners: Vec<&Column> = self.columns.iter().filter(|c| c.owner).collect();
+        match owners.as_slice() {
+            [] => {}
+            [owner] => {
+                if !owner.required {
+                    return Err(bad(format!("owner column `{}` is optional", owner.name)));
+                }
+                if owner.kind != Kind::Text {
+                    return Err(bad(format!(
+                        "owner column `{}` isn't text (an account ID)",
+                        owner.name
+                    )));
+                }
+                let leads = |columns: &[&str]| columns.first() == Some(&owner.name);
+                if !leads(self.key) && !self.indexes.iter().any(|i| leads(i.columns)) {
+                    return Err(bad(format!(
+                        "owner column `{}` leads neither the key nor an index",
+                        owner.name
+                    )));
+                }
+            }
+            _ => return Err(bad("has more than one owner column".to_owned())),
+        }
         Ok(())
     }
 
@@ -123,6 +182,12 @@ impl Table {
         self.columns.iter().map(|c| c.name)
     }
 
+    /// The owner column's name, when the table has one.
+    #[must_use]
+    pub fn owner(&self) -> Option<&'static str> {
+        self.columns.iter().find(|c| c.owner).map(|c| c.name)
+    }
+
     pub(crate) fn column(&self, name: &str) -> Result<&'static str, Error> {
         self.columns
             .iter()
@@ -132,6 +197,20 @@ impl Table {
                 table: self.name.to_owned(),
                 column: name.to_owned(),
             })
+    }
+
+    /// [`Self::column`], and also `deleted_at` on an owned table when the
+    /// library itself asks (`library`).
+    pub(crate) fn column_or_deleted_at(
+        &self,
+        name: &str,
+        library: bool,
+    ) -> Result<&'static str, Error> {
+        if library && name == DELETED_AT && self.owner().is_some() {
+            Ok(DELETED_AT)
+        } else {
+            self.column(name)
+        }
     }
 
     fn create(&self) -> String {
@@ -144,6 +223,9 @@ impl Table {
                 format!("  {} {}{null}", c.name, c.kind.sql())
             })
             .collect();
+        if self.owner().is_some() {
+            lines.push(format!("  {DELETED_AT} INTEGER"));
+        }
         lines.push(format!("  PRIMARY KEY ({})", self.key.join(", ")));
         let mut sql = format!(
             "CREATE TABLE IF NOT EXISTS {t} (\n{}\n);\n",
@@ -161,9 +243,9 @@ impl Table {
     }
 }
 
-/// The D1 migration that makes `tables` and the budget's usage table. A
-/// product commits it in its Worker's `migrations/` folder; it is safe to
-/// run twice.
+/// The D1 migration that makes `tables` and the budget's usage table, and
+/// the deletion records when any table has an owner. A product commits it
+/// in its Worker's `migrations/` folder; it is safe to run twice.
 ///
 /// # Errors
 ///
@@ -175,5 +257,34 @@ pub fn migration(tables: &[&Table]) -> Result<String, Error> {
         table.check()?;
         sql.push_str(&table.create());
     }
+    if tables.iter().any(|t| t.owner().is_some()) {
+        sql.push_str(crate::deletion::MIGRATION);
+    }
     Ok(sql)
+}
+
+/// The one-time D1 migration that turns on soft delete for a table that
+/// already exists without it: `table` now declares an owner column, and
+/// this adds `deleted_at` and the deletion records. Commit it once, after
+/// the migration that made the table; unlike [`migration`] it can't run
+/// twice.
+///
+/// # Errors
+///
+/// [`Error::BadTable`] when `table` has no owner column, or what
+/// [`Table::check`] refuses.
+pub fn add_soft_delete(table: &Table) -> Result<String, Error> {
+    table.check()?;
+    if table.owner().is_none() {
+        return Err(Error::BadTable {
+            table: table.name.to_owned(),
+            message: "has no owner column".to_owned(),
+        });
+    }
+    Ok(format!(
+        "-- Soft delete for {t}, from product_db::add_soft_delete.\n\
+         ALTER TABLE {t} ADD COLUMN {DELETED_AT} INTEGER;\n{}",
+        crate::deletion::MIGRATION,
+        t = table.name
+    ))
 }

@@ -372,6 +372,42 @@ fn a_session_found_after_its_time_signs_out() {
     assert!(!screen.html().contains("learner-header"));
 }
 
+/// The guardian who started the session on this page load is forgotten when
+/// the time is up, not left on the learner's screen until Auth0 answers.
+#[test]
+fn when_the_time_is_up_the_guardian_is_not_signed_in_again() {
+    let ends_at = NOW + 15 * 60;
+    let mut screen = open(&[
+        signed_in_from("/session"),
+        clock(),
+        account(&["expert", "guardian"]),
+        guardian_page(),
+        (
+            session::call_js(TOKEN, Some(&session::start_action("l-sky", 15))),
+            serde_json::json!({
+                "status": 200,
+                "body": format!(r#"{{"learner":"l-sky","ends_at":{ends_at}}}"#),
+            })
+            .to_string(),
+        ),
+        // The clock's first wait ends when the session does.
+        (
+            session::wait_js(session::tick(ends_at, NOW)),
+            ends_at.to_string(),
+        ),
+    ]);
+    assert_has(&screen.html(), &[">Expert</span>", "Sign out"]);
+    screen.pick("Sky", "l-sky");
+    screen.pick("15 minutes", "15");
+    screen.submit("Start");
+    assert!(screen.ran(&session::sign_out_js()));
+    let html = screen.html();
+    assert_has(&html, &[">Guest</span>"]);
+    for gone in [">Expert</span>", ">Guardian</span>", "Sign out"] {
+        assert!(!html.contains(gone), "{gone}: {html}");
+    }
+}
+
 #[test]
 fn with_guardian_features_on_the_share_panel_asks_for_the_sessions_learner() {
     // Decision 0005's device sharing is retired: during the guardian's

@@ -1,0 +1,25 @@
+# forge/lfs_worker: cloudflare-worker project, forge's Git LFS store
+# (forge decision 0021). Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+# It serves forge/lfs, so a change there deploys this Worker:
+# affected-by: ../lfs
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+node = "24"
+"npm:wrangler" = "4"
+
+[env]
+# Production URL. CD records the deploy and checks its /version.json. The
+# host exists once infra's cloudflare stack applies after the first deploy.
+DEPLOY_URL = "https://forge-lfs.jimhillr.com"
+# The deploy looks up the /jim Access application's AUD by this domain and
+# sets ACCESS_TEAM and ACCESS_AUD on the Worker.
+ACCESS_TEAM = "jimhillr"
+ACCESS_DOMAIN = "forge-lfs.jimhillr.com/jim"
+# R2 buckets the deploy locks indefinitely instead of giving them an expiry
+# (standards decision 0047 amendment, forge decision 0021 point 6).
+R2_KEEP = "jhr-os-p1-n61862e8"
+
+[task_config]
+includes = ["../../standards/tasks/cloudflare-worker.toml"]

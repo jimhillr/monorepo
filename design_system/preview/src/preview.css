@@ -201,3 +201,15 @@ input {
 .panel .ds-consent { box-shadow: none; margin: var(--ds-space-3) 0; max-height: none; position: static; }
 html:has(.ds-consent) { scroll-padding-bottom: 0; }
 body:has(.ds-consent) { padding-bottom: 0; }
+
+/* The runway bar: a strip per colour in each panel, and the sheet's headers
+ * with room under them for the open explainer. */
+.runway-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-3); }
+.runway-strip { background: var(--ds-color-surface); flex: 1 1 8rem; min-height: 1.5rem; }
+.runway-sheet > ul { display: grid; gap: var(--ds-space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); list-style: none; padding: 0; }
+.runway-sheet > ul > li { max-width: none; }
+.runway-why { color: var(--ds-color-text-muted); font-size: var(--ds-text-sm); }
+.runway-app { background: var(--ds-color-bg); border: var(--ds-border-width) solid var(--ds-color-border); min-height: 15.5rem; }
+.runway-sheet[data-a11y="on"] .runway-app { min-height: 21rem; }
+.runway-header { background: var(--ds-color-surface); border-bottom: var(--ds-border-width) solid var(--ds-color-border); }
+.runway-title { font-weight: var(--ds-weight-strong); padding: var(--ds-space-3) var(--ds-space-4); }

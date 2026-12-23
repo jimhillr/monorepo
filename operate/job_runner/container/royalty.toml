@@ -1,0 +1,3 @@
+[project]
+name = "operate/job_runner/container"
+description = "The job runner Container's binary: checks a commit out read-only and runs one allow-listed step."

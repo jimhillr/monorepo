@@ -47,12 +47,47 @@ current.
   or `first` for one row and `.count()` for `n`.
 - **Write.** `db.write(&[Insert::row(&FEEDBACK).value("id", id)
   .value("topic", topic).into()]).await?` runs every change in the slice as
-  one transaction. `or_update(&["note"])` makes an insert an upsert;
+  one transaction. `or_update(&["note"])` makes an insert an upsert, and
+  `or_add(&["seen"])` a counter that adds to the row it finds;
   `Update::rows` and `Delete::rows` take the same filters as `Select`.
 - **Handle the budget.** A write past the product's daily rows returns
   `Error::OverBudget` and keeps nothing; answer the person politely (a 503
   that says to try tomorrow) and never retry. `written_today()` says how
   much is used.
+
+## Soft delete
+
+Every product with people's data uses this for **Delete my account**
+([risk decision 0004](../../../risk/docs/decisions/0004-self-serve-data-deletion.md),
+PRIV-301 to PRIV-303), so no product writes its own deletes.
+
+1. **Mark the owner.** Declare the column holding the person's account
+   ID (their Auth0 `sub`) with `Column::owner("sub", Kind::Text)`. It
+   must lead the key or an index, so a delete doesn't read the whole
+   table. `migration` adds a `deleted_at` column and the
+   `product_db_deletions` records. For a table that already exists, also
+   commit `product_db::add_soft_delete(&TABLE)` once, as its own
+   migration.
+2. **Delete.** `db.soft_delete(&OWNED, sub, &random_id, Erase::AfterUndoWindow)`
+   hides every row the person owns in the `OWNED` tables at once and
+   records the request; `Erase::Now` is for **Erase now instead** and
+   children's profiles. `random_id` is a fresh random ID (for example from
+   `crypto.randomUUID()`); never pass the account ID.
+3. **Nothing is served.** Every `Select` on an owned table leaves deleted
+   owners out. Only the sweep, **Keep my account** and a restore use
+   `.including_deleted()`.
+4. **Undo.** At sign-in, `db.pending(sub)` says whether the person has a
+   waiting delete; if so, show only **Keep my account**, which calls
+   `db.undo(&OWNED, sub)`, and **Erase now instead**, which calls
+   `db.erase_now(sub)`.
+5. **Sweep daily.** From the Worker's daily cron, call
+   `db.sweep(&OWNED, 50)`. It erases due owners one batch each (every row
+   they own, then strips the account ID from the record) and stops while
+   half the day's budget is still free; the rest go tomorrow.
+
+What's left after a sweep is the record: its random ID, a SHA-256 of the
+account ID (`deletion::owner_hash`, so a restore can find and erase the
+rows again), and the requested, due and erased times.
 
 ## Getting help
 

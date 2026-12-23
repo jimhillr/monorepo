@@ -9,6 +9,7 @@
 //! - [`act`] is the writes for an action on a request the Worker read
 //!   first: an answer through `support::staff_reply`, a close through
 //!   `support::close`.
+//! - [`agent`] is the admin's Agent access page.
 
 use feedback_model::{MAX_SUPPORT_BODY, State, utc_from_ms};
 use feedback_worker::FEEDBACK;
@@ -19,6 +20,8 @@ use serde::Deserialize;
 use crate::wire::{Action, FEEDBACK_PATH, FeedbackItem, Query, RequestItem, SUPPORT_PATH};
 
 pub use feedback_worker::support::{ReplyRow, find_request, replies_of, thread};
+
+pub mod agent;
 
 /// What a staff request asks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,21 +57,7 @@ pub fn route(
     match (method, path) {
         ("GET", _) => Query::parse(path, query).map(Staff::Read),
         ("POST", SUPPORT_PATH) => {
-            if !query.is_empty() {
-                return Err((400, "send the action in the body"));
-            }
-            let json = content_type.is_some_and(|t| {
-                t.trim()
-                    .to_ascii_lowercase()
-                    .starts_with("application/json")
-            });
-            if !json {
-                return Err((415, "send JSON"));
-            }
-            if body.len() > MAX_SUPPORT_BODY {
-                return Err((413, "it is too long"));
-            }
-            let body = std::str::from_utf8(body).map_err(|_| (400, "it isn't text"))?;
+            let body = json_body(query, content_type, body, MAX_SUPPORT_BODY)?;
             let action: Action =
                 serde_json::from_str(body).map_err(|_| (400, "that isn't an action"))?;
             action
@@ -80,6 +69,31 @@ pub fn route(
         (_, SUPPORT_PATH) => Err((405, "use GET or POST")),
         _ => Err((404, "no such page")),
     }
+}
+
+/// The text of a `POST` that carries one JSON action of at most `max`
+/// bytes and no query.
+fn json_body<'a>(
+    query: &str,
+    content_type: Option<&str>,
+    body: &'a [u8],
+    max: usize,
+) -> Result<&'a str, (u16, &'static str)> {
+    if !query.is_empty() {
+        return Err((400, "send the action in the body"));
+    }
+    let json = content_type.is_some_and(|t| {
+        t.trim()
+            .to_ascii_lowercase()
+            .starts_with("application/json")
+    });
+    if !json {
+        return Err((415, "send JSON"));
+    }
+    if body.len() > max {
+        return Err((413, "it is too long"));
+    }
+    std::str::from_utf8(body).map_err(|_| (400, "it isn't text"))
 }
 
 /// Feedback, newest first, about `topic` only when given; at most

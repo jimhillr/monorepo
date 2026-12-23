@@ -6,7 +6,10 @@ import { join } from 'node:path';
  * The archive of past weeks (docs/plans/2026-11-archive.md, phase 2). The
  * deploy builds archive/ (phase 3), so these tests stub it with this
  * week's sample guide relabelled as earlier weeks, and stub the telemetry
- * Worker to check that a past week sends nothing.
+ * Worker to check that a past week sends nothing. The words for each case
+ * (a week that fails to load, no archive, "We said then") are checked on the
+ * pretend device (`src/screens/past_weeks.rs`, E2E-001); this needs the
+ * browser to load the files.
  */
 const sample = JSON.parse(readFileSync(join(__dirname, '..', 'public', 'rooting.json'), 'utf8'));
 
@@ -20,15 +23,26 @@ function weekLabel(entry: ArchiveEntry): string {
   return `Week ${entry.week}, ${entry.season} season`;
 }
 
-async function stubArchive(page: Page, weeks: number[] | ArchiveEntry[]): Promise<void> {
-  const entries: ArchiveEntry[] = weeks.map((w) => (typeof w === 'number' ? { season: 2026, week: w } : w));
-  await page.route('**/archive/index.json', (route) => route.fulfill({ json: { weeks: entries } }));
+async function stubArchive(page: Page, weeks: ArchiveEntry[]): Promise<void> {
+  await page.route('**/archive/index.json', (route) => route.fulfill({ json: { weeks } }));
   await page.route(/\/archive\/(\d{4})-week-(\d\d)\.json$/, (route) => {
     const match = /\/archive\/(\d{4})-week-(\d\d)\.json$/.exec(route.request().url());
     const season = Number(match?.[1]);
     const week = Number(match?.[2]);
     return route.fulfill({ json: pastWeek(season, week) });
   });
+}
+
+/** What the page published for `week`, for "We said then" (BEAR-016). */
+async function stubPublished(page: Page, week: ArchiveEntry): Promise<void> {
+  const said = {
+    ...week,
+    published_at: '2026-11-17T06:00:00Z',
+    model: '2026-11-15',
+    teams: { CHI: { playoffs: 0.41, champion: 0.031 } },
+    games: [],
+  };
+  await page.route('**/archive/published.json', (route) => route.fulfill({ json: { weeks: [said] } }));
 }
 
 async function stubTelemetry(page: Page): Promise<Record<string, unknown>[]> {
@@ -57,6 +71,7 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await consent(page, ['experiment', 'measurement']);
     const events = await stubTelemetry(page);
     await stubArchive(page, entries);
+    await stubPublished(page, past1);
     await page.goto('/?arm=a');
     await expect(page.locator('li.game').first()).toBeVisible();
     if (currentWeek !== null) {
@@ -70,6 +85,7 @@ test.describe('Past weeks @req:BEAR-014', () => {
 
     await picker(page).selectOption({ label: weekLabel(past1) });
     await expect(page.getByRole('note')).toContainText(`You're looking at ${weekLabel(past1)}, rebuilt with today's model`);
+    await expect(page.getByRole('note')).toContainText('We said then: Bears: 41% to make the playoffs');
     await expect(page.locator('.bears .week')).toHaveText(weekLabel(past1));
     await expect(page.locator('li.game').first()).toBeVisible();
     await expect(page.locator('li.game .disagree')).toHaveCount(0);
@@ -81,6 +97,11 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await expect(page.locator('.explain')).toContainText('playoff chance');
     await info.attach('past-week-phone', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
+    // Another week replaces it; the record has nothing for that one.
+    await picker(page).selectOption({ label: weekLabel(past2) });
+    await expect(page.locator('.bears .week')).toHaveText(weekLabel(past2));
+    await expect(page.locator('.said-then')).toHaveCount(0);
+
     await page.getByRole('button', { name: 'Back to this week' }).click();
     await expect(page.locator('.bears .week')).toHaveText(currentHeading);
     if (currentWeek !== null) {
@@ -91,90 +112,5 @@ test.describe('Past weeks @req:BEAR-014', () => {
     if (currentWeek !== null) {
       expect(events.every((e) => e.week === currentWeek)).toBe(true);
     }
-  });
-
-  test('another past week replaces the one showing', async ({ page }) => {
-    await stubTelemetry(page);
-    await stubArchive(page, [10, 11]);
-    await page.goto('/?arm=a');
-    await picker(page).selectOption({ label: 'Week 11, 2026 season' });
-    await expect(page.locator('.bears .week')).toHaveText('Week 11, 2026 season');
-    await picker(page).selectOption({ label: 'Week 10, 2026 season' });
-    await expect(page.locator('.bears .week')).toHaveText('Week 10, 2026 season');
-    await picker(page).selectOption({ label: 'This week' });
-    await expect(page.locator('.bears .week')).toHaveText('Week 12, 2026 season');
-  });
-
-  test('a past week that fails to load says so', async ({ page }) => {
-    await stubTelemetry(page);
-    await stubArchive(page, [11]);
-    await page.route('**/archive/2026-week-11.json', (route) => route.fulfill({ status: 404, body: 'Not found' }));
-    await page.goto('/?arm=a');
-    await picker(page).selectOption({ label: 'Week 11, 2026 season' });
-    await expect(page.locator('.status.error')).toContainText("Couldn't load the guide for Week 11, 2026 season.");
-    await page.getByRole('button', { name: 'Back to this week' }).click();
-    await expect(page.locator('li.game').first()).toBeVisible();
-  });
-
-  test('without an archive there is no picker', async ({ page }) => {
-    await stubTelemetry(page);
-    await page.route('**/archive/index.json', (route) => route.fulfill({ status: 404, body: 'Not found' }));
-    await page.goto('/?arm=a');
-    await expect(page.locator('li.game').first()).toBeVisible();
-    await expect(picker(page)).toHaveCount(0);
-  });
-});
-
-/**
- * "We said then" (BEAR-016): a recorded week shows what the page published
- * beside the rebuilt guide, from archive/published.json; a week from before
- * the record keeps the note alone.
- */
-test.describe('What the page said then @req:BEAR-016', () => {
-  const published = {
-    weeks: [
-      {
-        season: 2026,
-        week: 11,
-        published_at: '2026-11-17T06:00:00Z',
-        model: '2026-11-15',
-        teams: { CHI: { playoffs: 0.41, champion: 0.031 }, GB: { playoffs: 0.8, champion: 0.1 } },
-        games: [
-          { id: '2026_11_CHI_GB', away: 'CHI', home: 'GB', home_win_probability: 0.62, odds_source: 'line', published_at: '2026-11-17T06:00:00Z', model: '2026-11-15' },
-          { id: '2026_11_DET_MIN', away: 'DET', home: 'MIN', home_win_probability: 0.3, odds_source: 'elo', published_at: '2026-11-20T06:00:00Z', model: '2026-11-19' },
-        ],
-      },
-    ],
-  };
-
-  test('a recorded week shows the odds published then, with their model', async ({ page }, info) => {
-    await stubTelemetry(page);
-    await stubArchive(page, [10, 11]);
-    await page.route('**/archive/published.json', (route) => route.fulfill({ json: published }));
-    await page.goto('/?arm=a');
-    await picker(page).selectOption({ label: 'Week 11, 2026 season' });
-    const note = page.getByRole('note');
-    await expect(note).toContainText("rebuilt with today's model");
-    await expect(note).toContainText('We said then: Bears: 41% to make the playoffs, 3.1% to win the Super Bowl.');
-    await expect(note).toContainText('Published 2026-11-17 06:00 UTC by model 2026-11-15.');
-    await note.getByText("Each game's win chance then (2)").click();
-    await expect(note.locator('li')).toHaveText(['Packers 62% to beat the Bears', 'Lions 70% to beat the Vikings (model 2026-11-19)']);
-    await info.attach('said-then-phone', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
-
-    await picker(page).selectOption({ label: 'Week 10, 2026 season' });
-    await expect(page.locator('.bears .week')).toHaveText('Week 10, 2026 season');
-    await expect(note).toContainText("rebuilt with today's model");
-    await expect(note.locator('.said-then')).toHaveCount(0);
-  });
-
-  test('without the file every week keeps the note alone', async ({ page }) => {
-    await stubTelemetry(page);
-    await stubArchive(page, [11]);
-    await page.route('**/archive/published.json', (route) => route.fulfill({ status: 404, body: 'Not found' }));
-    await page.goto('/?arm=a');
-    await picker(page).selectOption({ label: 'Week 11, 2026 season' });
-    await expect(page.locator('.bears .week')).toHaveText('Week 11, 2026 season');
-    await expect(page.getByRole('note')).toContainText("rebuilt with today's model");
-    await expect(page.locator('.said-then')).toHaveCount(0);
   });
 });

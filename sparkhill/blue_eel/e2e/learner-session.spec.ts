@@ -192,16 +192,14 @@ test('two learners sharing a tablet keep their own progress', async ({ page }) =
   };
   const endSession = async (logouts: number) => {
     await page.goto('/');
-    // Auth0's logout redirects back here: wait until that page has loaded,
-    // or the next page.goto is cut off by the redirect's navigation.
-    const back = page.waitForResponse(
-      (r) => r.request().isNavigationRequest() && (r.request().redirectedFrom()?.url().includes('/oidc/logout') ?? false),
-    );
     await bar(page).getByRole('button', { name: 'Grown-up' }).click();
     await bar(page).getByRole('button', { name: 'End session now' }).click();
     await expect.poll(() => seen.logouts).toBe(logouts);
-    await back;
-    await page.waitForLoadState('load');
+    // Auth0's logout redirects back here: wait until the page it opens says
+    // the session is over, or the next page.goto is cut off by the redirect.
+    // Its load state can't say so: until the browser swaps the pages, that
+    // is still the old page's, which loaded long ago.
+    await expect(page.locator('.session-ended')).toBeVisible();
   };
 
   // Robin traces b right and moves on to c.
@@ -225,4 +223,32 @@ test('two learners sharing a tablet keep their own progress', async ({ page }) =
   const keys = await page.evaluate(() => Object.keys(localStorage));
   expect(keys).toContain('blueeel.progress.letter.@l-robin');
   expect(keys.some((k) => k.startsWith('blueeel.progress.letter.Standard'))).toBe(false);
+});
+
+test('the Back button after signing out never shows the adult signed in', async ({ page }) => {
+  await mock(page);
+  await page.goto('/session');
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(chip(page)).toContainText('Guardian');
+
+  // Auth0 answers with no page here, so this one stays to be looked at.
+  let leaving = false;
+  await page.route(`${AUTH0}/oidc/logout**`, async (route) => {
+    leaving = true;
+    await route.fulfill({ status: 204 });
+  });
+  await chip(page).click();
+  await page.getByRole('button', { name: 'Sign out' }).first().click();
+  await expect.poll(() => leaving).toBe(true);
+
+  // The browser's own page cache is off in these tests, so send the events
+  // it sends: the page is put away, then Back brings it out of memory.
+  await page.evaluate(() => {
+    dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+  });
+  await expect(page.locator('body')).toBeHidden();
+  await page.evaluate(() => {
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await expect(chip(page)).toContainText('Guest');
 });

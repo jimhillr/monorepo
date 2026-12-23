@@ -38,8 +38,7 @@ informs when they go on for everyone. Those flags need
    6. Guardian: rights phase 4, retention and guardian emails, is built
       (2026-12-22).
    7. Educator: schools, behind the `school_accounts` flag. The API
-      Worker is built (2026-12-23); next the
-      [Blue Eel pages](blue-eel-schools-2-pages.md), then
+      Worker and Blue Eel's pages are built (2026-12-23); next is
       [classroom practice](blue-eel-schools-3-classroom-practice.md).
       (Educators, programs and the educator's first run landed
       2026-12-22.)
@@ -57,8 +56,7 @@ informs when they go on for everyone. Those flags need
      the [Bevy practice screen](bevy-practice-screen-experiment.md) on
      their own devices (HUM-Y5EJ),
      [letter shapes](letter-shapes-expert-review.md),
-     [ideal](ideal-letters-scorecard-misses.md) and
-     [rigid](rigid-letters-scorecard-misses.md) scorecard misses,
+     [r and v in the ideal letters](ideal-letters-r-and-v-pass-as-each-other.md),
      [curves as default](tracing-default-becomes-curves.md),
      [feedback hints](tracing-feedback-says-what-to-fix.md), and the
      design-system look ([default](blue-eel-design-system-default.md),
@@ -92,15 +90,17 @@ changes the API Worker):
    join**, and the admin approves under **Experts**
    ([experts' guide](../docs/user/experts.md#asking-to-join)). Feedback
    starts once the first experts are approved.
-1. [Questions for the experts](blue-eel-expert-questions.md): questions
-   kept in the repo, answered in the app, each tied to the to-do it
-   unblocks.
-2. [Notes on the practice](blue-eel-expert-note-on-practice.md): a note
-   from any practice page opened from the Practice lab, with the modes
-   attached.
-3. [What's new](blue-eel-expert-whats-new.md) and
-   [Start here](blue-eel-expert-start-here.md): counts of new questions,
-   answers and notes, and one page that walks a new expert through it.
+1. Questions for the experts: questions kept in the repo
+   ([`docs/expert-questions.toml`](../docs/expert-questions.toml)),
+   answered in the app under **Questions**, each tied to the to-do it
+   unblocks (SPRK-024; done 2026-12-22).
+2. Notes on the practice: a note from any practice page opened from the
+   Practice lab, with the modes attached (SPRK-025; done 2026-12-23).
+3. **Start here**, one page that walks a new expert through it (SPRK-026;
+   done 2026-12-23), then **What's new**: counts of new
+   questions, answers and notes (SPRK-030; done 2026-12-23). Beside them,
+   [uploaded tracings reach the scorecard](blue-eel-uploaded-tracings-reach-the-scorecard.md),
+   which doesn't count them today.
 4. [Outcomes reach the work](blue-eel-expert-outcomes-reach-the-work.md):
    counts to pane and evals, and agents read notes, answers and
    outcomes through the shared agent read API with a 1-hour grant the

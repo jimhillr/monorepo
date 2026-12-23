@@ -36,7 +36,7 @@ fn grant(db: &Sqlite, id: &str, learner: &str, expires_at: u64) {
         "INSERT INTO blue_eel_access_grants VALUES ('{id}', '{learner}', 'auth0|ed',
            'ed@example.com', 'expert', 'progress', '{PAT}', {a}, {expires_at}, 9);
          INSERT INTO blue_eel_consent_forms VALUES ('{id}', '{learner}', 'auth0|ed', '{PAT}',
-           'signed_form', {a}, 'application/pdf', 10, 'aa', 'k', 'f');",
+           'signed_form', {a}, 'application/pdf', 10, 'aa', 1, 'Zg==');",
         a = NOW - 100 * DAY
     ));
 }

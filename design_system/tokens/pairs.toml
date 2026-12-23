@@ -60,6 +60,13 @@ min = 3.0
 accessible = 4.5
 
 [[pair]]
+why = "The runway bar's strip against the app header (WCAG 1.4.11 non-text contrast)"
+fg = ["health-good", "health-watch", "health-critical", "health-unknown"]
+bg = ["bg", "surface", "surface-raised"]
+min = 3.0
+accessible = 4.5
+
+[[pair]]
 why = "Text on the hero band (headlines, eyebrows and stats in a page's lead section)"
 fg = ["on-hero"]
 bg = ["hero"]

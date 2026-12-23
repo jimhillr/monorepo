@@ -23,6 +23,7 @@ design_system_pretend_device = { path = "../../design_system/pretend_device" }
 | --- | --- |
 | `Screen::new(Root, props, &answers)` | Renders `Root` and runs its tasks and effects until they settle. `answers` pairs each script with what the device answers it. |
 | `click(words)`, `submit(words)` | Presses (or submits) the first element listening for it whose `aria-label`, `name` or text holds `words`. |
+| `press_key(words, key)` | Sends a key, such as `Escape`, to the element that listens for keys and holds `words`. |
 | `type_in(name, value)`, `pick(name, value)` | Fills a field, or picks in a select, found the same way. |
 | `roles()`, `has_role(role, name)`, `assert_role(role, name)` | The screen by role and accessible name, like `getByRole`. Names match ignoring case and spacing. |
 | `html()` | The screen as HTML, from `dioxus-ssr`. |

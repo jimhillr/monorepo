@@ -80,10 +80,11 @@ pub static REQUESTS: Table = Table {
 /// The signed consent form behind each grant (consent level 2's method,
 /// `signed-form`, Jim 2026-12-21; `super::forms`). One row a grant, kept
 /// as long as the grant's row and deleted with it, with the learner and
-/// in the restore replay. The form itself is sealed: AES-256-GCM under a
-/// key used once, and that key sealed with X-Wing (X25519 with
-/// ML-KEM-768) to Blue Eel's public recipient, so the Worker can keep a
-/// form but never read one back. `migrations/0010_blue_eel_consent_forms.sql`.
+/// in the restore replay. The form is kept as uploaded, like the rest of
+/// Blue Eel's data (secrets decision 0005 item 2), beside a plain record
+/// of what it is, which the learner's history keeps too
+/// (`super::forms::Record`). `migrations/0010_blue_eel_consent_forms.sql`,
+/// then `0021_blue_eel_consent_forms_plain.sql`.
 pub static FORMS: Table = Table {
     name: "blue_eel_consent_forms",
     columns: &[
@@ -103,10 +104,11 @@ pub static FORMS: Table = Table {
         Column::new("bytes", Kind::Integer),
         // The SHA-256 of the form as uploaded, so a copy can be checked.
         Column::new("sha256", Kind::Text),
-        // The form's one-use key, sealed to Blue Eel's recipient.
-        Column::new("sealed_key", Kind::Text),
-        // The form, AES-256-GCM, in base64.
-        Column::new("sealed_form", Kind::Text),
+        // The version of the consent form's wording Blue Eel gave out when
+        // it was uploaded (`super::forms::wording`).
+        Column::new("wording", Kind::Integer),
+        // The form as uploaded, in base64.
+        Column::new("form", Kind::Text),
     ],
     key: &["form_id"],
     indexes: &[Index {
@@ -186,15 +188,6 @@ pub static ALL: [&Table; 5] = [&GRANTS, &REQUESTS, &FORMS, &LETTERS, &DRAWINGS];
 /// A table `product_db` refuses.
 pub fn migration() -> Result<String, product_db::Error> {
     product_db::migration(&[&GRANTS, &REQUESTS])
-}
-
-/// The migration that makes the consent forms' table (`0010`).
-///
-/// # Errors
-///
-/// A table `product_db` refuses.
-pub fn forms_migration() -> Result<String, product_db::Error> {
-    product_db::migration(&[&FORMS])
 }
 
 /// The migration that makes the tables for a grant's practice (`0013`).

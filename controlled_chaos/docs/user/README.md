@@ -25,17 +25,17 @@ Pick where to play:
   hears your keyboard. The old address,
   `jimhillr-controlled-chaos.pages.dev`, still opens the same game for now.
 - **On a Mac:** download
-  [controlled_chaos-macos.zip](https://github.com/jimhillr/monorepo/releases/download/controlled_chaos-nightly/controlled_chaos-macos.zip),
+  [controlled_chaos-macos.zip](https://artifacts.jimhillr.com/controlled_chaos-nightly/controlled_chaos-macos.zip),
   unzip it and open **Controlled Chaos**. The first time, macOS refuses to
   open it because it isn't notarized: open **System Settings > Privacy &
   Security**, click **Open Anyway**, and confirm.
 - **On an Android phone:** open
-  [controlled_chaos-android.apk](https://github.com/jimhillr/monorepo/releases/download/controlled_chaos-nightly/controlled_chaos-android.apk)
+  [controlled_chaos-android.apk](https://artifacts.jimhillr.com/controlled_chaos-nightly/controlled_chaos-android.apk)
   on the phone and allow your browser to install unknown apps. Before
   installing a newer build, uninstall the old one.
 
 The browser version updates whenever the game changes, and the Mac and
-Android downloads are rebuilt every night.
+Android downloads are rebuilt every week.
 
 The game opens on its start screen. Press **Start Game** to begin.
 

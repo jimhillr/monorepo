@@ -1,0 +1,170 @@
+//! Runs one checked ask: the checkout, then the step, within the step's
+//! timeout, in a folder under `/tmp` that is deleted afterwards.
+
+use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc;
+use std::time::Duration;
+
+use operate_job_runner::run::{self, ContainerAnswer, ContainerAsk, NOT_RUN, TIMED_OUT};
+use operate_job_runner::step::Step;
+
+use crate::checkout;
+
+/// Where runs' folders go: the one writable place on a read-only root
+/// (IMG-005).
+pub const WORK: &str = "/tmp/runs";
+
+/// Checks `ask` again, runs it under `work`, and answers. Never panics on
+/// a bad ask or a failed step: those are answers too.
+#[must_use]
+pub fn answer(ask: &ContainerAsk, work: &Path) -> ContainerAnswer {
+    let step = match ask.check() {
+        Ok(step) => step,
+        Err(e) => return not_run(&format!("job-runner: refused: {e}\n")),
+    };
+    let dir = work.join(&ask.id);
+    let (tx, rx) = mpsc::channel();
+    let owned = (ask.clone(), dir.clone());
+    std::thread::spawn(move || {
+        let (ask, dir) = owned;
+        let _ = tx.send(run_step(step, &ask, &dir));
+    });
+    let answer = match rx.recv_timeout(Duration::from_secs(step.timeout_secs())) {
+        Ok(answer) => answer,
+        // The step's thread is abandoned; the Worker destroys the
+        // Container after every run, which ends it.
+        Err(_) => ContainerAnswer {
+            exit_code: TIMED_OUT,
+            timed_out: true,
+            commit: String::new(),
+            log: format!(
+                "job-runner: {} ran past its {} s timeout\n",
+                step.name(),
+                step.timeout_secs()
+            ),
+        },
+    };
+    remove(&dir);
+    ContainerAnswer {
+        log: run::clean_log(&answer.log, ask.token.as_deref()),
+        ..answer
+    }
+}
+
+fn not_run(log: &str) -> ContainerAnswer {
+    ContainerAnswer {
+        exit_code: NOT_RUN,
+        timed_out: false,
+        commit: String::new(),
+        log: log.to_string(),
+    }
+}
+
+fn run_step(step: Step, ask: &ContainerAsk, dir: &Path) -> ContainerAnswer {
+    let mut log = format!(
+        "job-runner: run {} step {} on {}\n",
+        ask.id,
+        step.name(),
+        ask.sha
+    );
+    let (repo, id) = match checkout::fetch(
+        &ask.source,
+        &ask.sha,
+        step.depth(),
+        ask.token.as_deref(),
+        &repo_dir(dir),
+    ) {
+        Ok(fetched) => fetched,
+        Err(e) => {
+            let _ = writeln!(log, "job-runner: checkout failed: {e}");
+            return not_run(&log);
+        }
+    };
+    let _ = writeln!(log, "job-runner: checked out {id}");
+    let (exit_code, out) = match step {
+        Step::GitLog => match checkout::log_one(&repo, id) {
+            Ok(text) => (0, text),
+            Err(e) => (1, format!("job-runner: git-log failed: {e}\n")),
+        },
+    };
+    log.push_str(&out);
+    let _ = writeln!(log, "job-runner: exit {exit_code}");
+    ContainerAnswer {
+        exit_code,
+        timed_out: false,
+        commit: id.to_string(),
+        log,
+    }
+}
+
+fn repo_dir(dir: &Path) -> PathBuf {
+    dir.join("repo")
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "deletes the run's own folder under /tmp/runs after the run"
+)]
+fn remove(dir: &Path) {
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+
+    fn ask(step: &str, sha: &str, source: &str) -> ContainerAsk {
+        ContainerAsk {
+            id: run::run_id(0, Step::GitLog, sha),
+            step: step.to_string(),
+            sha: sha.to_string(),
+            inputs: BTreeMap::new(),
+            source: source.to_string(),
+            token: Some("tok_secret".to_string()),
+        }
+    }
+
+    fn work() -> PathBuf {
+        std::env::temp_dir().join(format!("job-runner-test-{}", std::process::id()))
+    }
+
+    #[test]
+    fn a_step_off_the_list_runs_nothing() {
+        let a = answer(&ask("sh", run::MAIN, "https://127.0.0.1:9/x.git"), &work());
+        assert_eq!(a.exit_code, NOT_RUN);
+        assert!(a.log.contains("refused"), "{}", a.log);
+    }
+
+    #[test]
+    fn a_credential_in_the_source_is_refused() {
+        let a = answer(
+            &ask(
+                "git-log",
+                run::MAIN,
+                "https://u:tok_secret@127.0.0.1:9/x.git",
+            ),
+            &work(),
+        );
+        assert_eq!(a.exit_code, NOT_RUN);
+        assert!(!a.log.contains("tok_secret"), "{}", a.log);
+    }
+
+    #[test]
+    fn a_failed_checkout_is_an_answer_without_the_token() {
+        let a = answer(
+            &ask("git-log", run::MAIN, "https://127.0.0.1:9/x.git"),
+            &work(),
+        );
+        assert_eq!(a.exit_code, NOT_RUN);
+        assert!(a.log.contains("checkout failed"), "{}", a.log);
+        assert!(!a.log.contains("tok_secret"));
+        assert!(
+            !work()
+                .join(run::run_id(0, Step::GitLog, run::MAIN))
+                .exists()
+        );
+    }
+}

@@ -20,6 +20,7 @@ pub mod git_relay;
 pub mod github;
 pub mod github_push;
 pub mod github_tree;
+pub mod gitlab_copy;
 pub mod log_format;
 pub mod pack;
 pub mod policy;
@@ -58,6 +59,8 @@ mod glue_feed;
 mod glue_gate;
 #[cfg(target_arch = "wasm32")]
 mod glue_github_push;
+#[cfg(target_arch = "wasm32")]
+mod glue_gitlab_copy;
 #[cfg(target_arch = "wasm32")]
 mod glue_probe;
 #[cfg(target_arch = "wasm32")]

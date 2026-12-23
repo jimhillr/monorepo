@@ -142,3 +142,23 @@ binding = "DB"
 database_name = "jimhillr-bear-down"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
+
+# What one address may send from the page (src/fans.rs). Free on every plan;
+# periods are 10 or 60 seconds and counts are per Cloudflare location.
+# Namespaces are per account: 1001 to 1008 are other Workers'.
+[[ratelimits]]
+name = "FEEDBACK_LIMITER"
+namespace_id = "1009"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
+# A visit sends at most three exposures per team, so this fits a household.
+[[ratelimits]]
+name = "EXPOSURE_LIMITER"
+namespace_id = "1010"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60

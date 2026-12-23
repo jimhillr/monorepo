@@ -1,6 +1,6 @@
 //! `dist/tokens.css` and an app's `design/theme.css`.
 
-use design_system_model::spec::{COLOR_TOKENS, VARIANT_TOKENS};
+use design_system_model::spec::{COLOR_TOKENS, VARIANT_TOKENS, css_property};
 use design_system_model::{Combo, Resolved, Scheme};
 
 pub const HEADER: &str =
@@ -30,7 +30,7 @@ fn colors(out: &mut String, r: &Resolved, unless_same_as: Option<&Resolved>) {
         if unless_same_as.and_then(|b| b.color(k)) == Some(*v) {
             continue;
         }
-        out.push_str(&format!("  --ds-color-{k}: {v};\n"));
+        out.push_str(&format!("  {}: {v};\n", css_property(k)));
     }
 }
 
@@ -160,7 +160,7 @@ pub fn variant_css(name: &str, id: &str, all: &[Resolved]) -> String {
         find(all, scheme, accessible).map(|r| {
             VARIANT_TOKENS
                 .iter()
-                .filter_map(|k| r.color(k).map(|v| format!("  --ds-color-{k}: {v};\n")))
+                .filter_map(|k| r.color(k).map(|v| format!("  {}: {v};\n", css_property(k))))
                 .collect::<String>()
         })
     };
@@ -187,7 +187,8 @@ pub fn shared_css() -> String {
     let mut body = String::new();
     for k in COLOR_TOKENS {
         body.push_str(&format!(
-            "  --ds-color-{k}: {} !important;\n",
+            "  {}: {} !important;\n",
+            css_property(k),
             forced_color(k)
         ));
     }

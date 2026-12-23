@@ -1,6 +1,6 @@
 //! `palette/src/generated.rs` and an app's `design/theme.rs`.
 
-use design_system_model::spec::COLOR_TOKENS;
+use design_system_model::spec::{COLOR_TOKENS, css_property};
 use design_system_model::{Combo, Resolved, Scheme};
 
 /// A CSS length in px (`rem` counts as 16 px). `None` if it isn't a length.
@@ -49,7 +49,8 @@ fn tokens_struct() -> String {
     );
     for k in COLOR_TOKENS.iter().filter(|k| !k.starts_with("data-")) {
         out.push_str(&format!(
-            "    /// `--ds-color-{k}`\n    pub {}: Rgba,\n",
+            "    /// `{}`\n    pub {}: Rgba,\n",
+            css_property(k),
             field(k)
         ));
     }

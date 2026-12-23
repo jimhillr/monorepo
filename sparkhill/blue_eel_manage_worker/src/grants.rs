@@ -76,7 +76,8 @@ pub(crate) use forms::may_ask;
 pub(crate) use rules::{current_notice, expert_by_email, guardian, may_receive, room_for};
 
 /// The history events grants write. Each detail is a grant's or a
-/// request's ID, never a person. `restore/replay-deletes.sql` reads
+/// request's ID, but [`event::FORM_CONFIRMED`]'s, the form's
+/// [`forms::Record`]. `restore/replay-deletes.sql` reads
 /// [`event::REVOKED`] and [`event::DECLINED`].
 pub mod event {
     pub const REQUESTED: &str = "grant_requested";
@@ -327,12 +328,14 @@ pub(crate) fn request_row(
         .into()
 }
 
-/// A grant approved (or approved again) at `now`, with its history row.
+/// A grant approved (or approved again) at `now`, with its history row,
+/// whose detail is `detail`.
 pub(crate) fn approve(
     row: RequestFields<'_>,
     approved_by: &str,
     actor: &str,
     event_name: &str,
+    detail: &str,
     now: u64,
 ) -> Vec<Write> {
     let id = grant_id(row.learner, row.grantee);
@@ -359,7 +362,7 @@ pub(crate) fn approve(
                 "notice",
             ])
             .into(),
-        history(row.learner, actor, event_name, &id, now),
+        history(row.learner, actor, event_name, detail, now),
     ]
 }
 

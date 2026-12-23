@@ -1,0 +1,3 @@
+# The build context is forge/ci/image; only the tool list goes in (IMG-006).
+*
+!tools.toml

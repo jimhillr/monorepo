@@ -174,6 +174,7 @@ format.
 | Surfaces | `--ds-color-bg`, `-surface`, `-surface-raised`, `-border` (decorative), `-border-strong` (controls); `--ds-color-hero` with `-on-hero` (a page's lead band) |
 | Text | `--ds-color-text`, `-text-muted`, `-link` |
 | Roles | `--ds-color-accent`, `-accent-hover`, `-accent-soft` (tinted tiles), `-on-accent`, `-focus`; `-success`, `-warning`, `-danger`, `-info`, each with `-on-<status>` |
+| Health | `--ds-health-good`, `-watch`, `-critical`, `-unknown`: the runway bar's strip, 3:1 against every surface |
 | Data | `--ds-color-data-1` to `-data-8`, a categorical palette |
 | Type | `--ds-font-body`, `-font-heading`, `-font-mono`, `-font-display`; `--ds-text-xs` to `-text-3xl`, fluid `--ds-text-display` and `-text-stat`; `--ds-leading-body`, `-leading-heading`; `--ds-weight-body`, `-weight-strong`, `-weight-display`; `--ds-tracking-display`, `-tracking-eyebrow` |
 | Space and shape | `--ds-space-0` to `-space-8` (4 px grid); `--ds-radius-sm`, `-md`, `-lg`, `-xl`, `-pill`; `--ds-shadow-1` to `-3`; `--ds-border-width`; `--ds-blur-glass` |
@@ -239,22 +240,44 @@ and reads it by role and name. See its
 
 ## Runway bar and graceful degradation
 
-Planned ([design_system 0004](docs/decisions/0004-runway-bar-and-graceful-degradation.md),
-proposed): a tiny strip at the top of every app header shows the app's
-health (green, yellow or red, from the money runway and the app's own
-free limits) and opens a short explainer that links to the app's money
-page and the sponsor portal. The same level drives graceful degradation:
-optional features slow down first, then routes are rate-limited, and
-essentials never stop. The rules (DEG IDs) are in
-[docs/degradation.md](docs/degradation.md).
+`RunwayBar` is a 4-pixel strip across the top of an app's header that
+shows the app's health: green, yellow, red, or neutral when nobody knows
+([design_system 0004](docs/decisions/0004-runway-bar-and-graceful-degradation.md)).
+Pressing it opens a short explainer with links to the app's own money page
+and the sponsor portal; Escape, a second press or **Close** closes it.
+Every state is on the preview site's `runway.html`. The rules (DEG IDs)
+are in [docs/degradation.md](docs/degradation.md).
 
-The first piece is built: the dependency-free `design_system_health` crate
-(`health/`) holds the levels, the money and capacity thresholds, the
-modes and feature classes, a reader for an app's `/health.json` (a
-missing, broken or 3-day-old file reads as `unknown`), the
-`x-jimhillr-health` header and the shared 503, 429 and 403 answers.
-Workers and every Dioxus app can use it; CI builds it for
-`wasm32-unknown-unknown`. The bar itself (`RunwayBar`) comes next.
+```rust
+use design_system_dioxus::{RunwayBar, Support, note_answer};
+
+rsx! {
+    header { class: "ds-masthead",
+        RunwayBar { support: Support::new("Bear Down") }
+        // the app's own header, its controls at least 8 pixels below the strip
+    }
+}
+
+// In the app's API client, after each answer:
+note_answer(status, health_header, &error_body);
+```
+
+It reads `/health.json` from the app's own origin once, without cookies,
+and stores nothing. `note_answer` turns it red at once when an answer says
+`x-jimhillr-health: critical` or is the host's daily limit error. An API
+on another origin must send `Access-Control-Expose-Headers:
+x-jimhillr-health`, or the browser hides the header.
+
+A page without Dioxus or JavaScript gets the same bar from
+`design_system_health::bar_html`, a `<details>` with the level at build
+time. Its look is `css/health.css`, part of `base.css`.
+
+The dependency-free `design_system_health` crate (`health/`) holds the
+levels, the bar's words, the money and capacity thresholds, the modes and
+feature classes, a reader for `/health.json` (a missing, broken or
+3-day-old file reads as `unknown`), the `x-jimhillr-health` header and the
+shared 503, 429 and 403 answers. Workers and every Dioxus app can use it;
+CI builds it for `wasm32-unknown-unknown`.
 
 ## Favicons
 
@@ -335,13 +358,14 @@ tokens/
   pairs.toml         which foreground sits on which background, and the minimum ratio
   themes/*.toml      the seven themes: primitives, then [light.color] and [dark.color]
 css/elements.css     element defaults, after the reset, in dist/base.css
+css/health.css       the runway bar, last in dist/base.css
 js/theme.js          applies the saved theme choice; inline it in <head>
 model/               design_system_model: parse, resolve, contrast maths
 cli/                 design_system_cli: render and check
 palette/             design_system_palette: the values as Rust constants (generated)
-dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, PersonaBanner, ConsentProvider, use_theme for Dioxus 0.7
+dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, PersonaBanner, ConsentProvider, RunwayBar, use_theme for Dioxus 0.7
 privacy/             design_system_privacy: the standard privacy page as static HTML, from docs/privacy/policy.md and an app's docs/privacy.toml
-health/              design_system_health: runway bar levels, thresholds, modes, the health.json reader and the 503/429 answers (no dependencies)
+health/              design_system_health: runway bar levels, words, no-JavaScript HTML, thresholds, modes, the health.json reader and the 503/429 answers (no dependencies)
 dioxus/assets/       tokens.css and base.css (generated copies of dist/), linked in the browser
 dioxus/assets/design-system-fonts/
                      Atkinson Hyperlegible and Press Start 2P (SIL OFL), latin subsets, and fonts.css

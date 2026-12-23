@@ -40,6 +40,8 @@ with both; each has its own page with the details.
 - [How domain experts compare the two tracing checks](blue-eel.md#how-to-compare-the-two-checks)
 - [How to share a learner's practice with an expert](blue-eel.md#how-to-share-a-learners-practice-with-an-expert)
 - [How a guardian starts a learner session](blue-eel.md#how-a-guardian-starts-a-learner-session)
+- [How a teacher adds a school, its classes and learners](blue-eel.md#your-schools)
+- [How to claim your child from their class](blue-eel.md#how-to-claim-your-child-from-their-class)
 - [How to find something on the website and contact Spark Hill](website.md#how-to-find-something-on-the-website)
 - [How domain experts review the letters](experts.md#how-to-review-the-letters)
 - [How experts see the learners who shared with them](experts.md#how-to-see-learners-who-shared-with-you)

@@ -13,6 +13,9 @@
 //! - `ui` (feature `ui`): [`FeedbackInbox`](ui::FeedbackInbox) and
 //!   [`SupportInbox`](ui::SupportInbox) for the app's Dioxus 0.7 build,
 //!   each with a view that does no I/O.
+//! - Agent access (feedback decision 0001): `handle_agent_admin` and
+//!   [`AgentAccess`](ui::AgentAccess), where the product's admin approves,
+//!   denies or revokes an agent's hour of read-only access.
 //!
 //! Who counts as staff is the product's own decision: its Worker verifies
 //! the access token and checks its own permission (the admin, or a level
@@ -29,7 +32,7 @@ pub mod server;
 mod glue;
 
 #[cfg(all(feature = "worker", target_arch = "wasm32"))]
-pub use glue::handle_staff;
+pub use glue::{handle_agent_admin, handle_staff};
 
 #[cfg(feature = "ui")]
 pub mod ui;

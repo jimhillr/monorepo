@@ -11,6 +11,8 @@
 use feedback_model::{MAX_QUESTION, is_key};
 use serde::{Deserialize, Serialize};
 
+pub mod agent;
+
 pub use feedback_model::{From, State, SupportReply, SupportThread};
 
 /// Feedback people sent, for staff.

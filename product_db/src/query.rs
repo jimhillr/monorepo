@@ -5,7 +5,7 @@
 use std::fmt::Write as _;
 
 use crate::error::Error;
-use crate::schema::Table;
+use crate::schema::{DELETED_AT, Table};
 use crate::value::Value;
 
 /// A comparison in a filter. Filters are joined with `AND`.
@@ -80,11 +80,17 @@ impl Params {
 }
 
 /// `WHERE` and each filter, joined with `AND`; nothing without filters.
-fn conditions(table: &Table, filters: &[Filter], params: &mut Params) -> Result<String, Error> {
+/// `library` lets the library's own statements name `deleted_at`.
+fn conditions(
+    table: &Table,
+    filters: &[Filter],
+    library: bool,
+    params: &mut Params,
+) -> Result<String, Error> {
     let mut sql = String::new();
     for (i, f) in filters.iter().enumerate() {
         sql.push_str(if i == 0 { " WHERE" } else { " AND" });
-        let column = table.column(&f.column)?;
+        let column = table.column_or_deleted_at(&f.column, library)?;
         match f.op {
             Op::IsNull | Op::IsNotNull => {
                 let _ = write!(sql, " {column} {}", f.op.sql());
@@ -107,6 +113,7 @@ pub struct Select {
     order: Vec<(String, Order)>,
     limit: Option<u32>,
     count: bool,
+    including_deleted: bool,
 }
 
 impl Select {
@@ -120,6 +127,7 @@ impl Select {
             order: Vec::new(),
             limit: None,
             count: false,
+            including_deleted: false,
         }
     }
 
@@ -159,6 +167,15 @@ impl Select {
         self
     }
 
+    /// Also the rows of owners who asked to delete, and lets the query
+    /// name `deleted_at`. Only for the sweep, **Keep my account** and a
+    /// restore (risk decision 0004): everything else must not see them.
+    #[must_use]
+    pub fn including_deleted(mut self) -> Self {
+        self.including_deleted = true;
+        self
+    }
+
     pub(crate) fn sql(&self, params: &mut Params) -> Result<String, Error> {
         let t = self.table;
         t.check()?;
@@ -169,12 +186,27 @@ impl Select {
         } else {
             self.columns
                 .iter()
-                .map(|c| t.column(c))
+                .map(|c| t.column_or_deleted_at(c, self.including_deleted))
                 .collect::<Result<Vec<_>, _>>()?
                 .join(", ")
         };
         let mut sql = format!("SELECT {columns} FROM {}", t.name);
-        sql.push_str(&conditions(t, &self.filters, params)?);
+        let mut filters = self.filters.clone();
+        if t.owner().is_some() && !self.including_deleted {
+            filters.push(Filter {
+                column: DELETED_AT.to_owned(),
+                op: Op::IsNull,
+                value: Value::Null,
+            });
+        }
+        if !self.including_deleted && self.filters.iter().any(|f| f.column == DELETED_AT) {
+            return Err(Error::UnknownColumn {
+                table: t.name.to_owned(),
+                column: DELETED_AT.to_owned(),
+            });
+        }
+        let library = t.owner().is_some();
+        sql.push_str(&conditions(t, &filters, library, params)?);
         if !self.order.is_empty() {
             let order = self
                 .order
@@ -201,6 +233,7 @@ pub struct Insert {
     table: &'static Table,
     values: Vec<(String, Value)>,
     update_on_conflict: Option<Vec<String>>,
+    add_on_conflict: Vec<String>,
 }
 
 impl Insert {
@@ -210,6 +243,7 @@ impl Insert {
             table,
             values: Vec::new(),
             update_on_conflict: None,
+            add_on_conflict: Vec::new(),
         }
     }
 
@@ -224,6 +258,14 @@ impl Insert {
     #[must_use]
     pub fn or_update(mut self, columns: &[&str]) -> Self {
         self.update_on_conflict = Some(columns.iter().map(|&c| c.to_owned()).collect());
+        self
+    }
+
+    /// When the table already has a row with this key, add these columns of
+    /// the new row to it instead of failing: a counter.
+    #[must_use]
+    pub fn or_add(mut self, columns: &[&str]) -> Self {
+        self.add_on_conflict = columns.iter().map(|&c| c.to_owned()).collect();
         self
     }
 
@@ -257,10 +299,15 @@ impl Insert {
             names.join(", "),
             slots.join(", ")
         );
-        if let Some(update) = &self.update_on_conflict {
+        if self.update_on_conflict.is_some() || !self.add_on_conflict.is_empty() {
+            let update = self.update_on_conflict.iter().flatten();
             let set = update
-                .iter()
                 .map(|c| t.column(c).map(|c| format!("{c} = excluded.{c}")))
+                .chain(
+                    self.add_on_conflict
+                        .iter()
+                        .map(|c| t.column(c).map(|c| format!("{c} = {c} + excluded.{c}"))),
+                )
                 .collect::<Result<Vec<_>, _>>()?;
             let action = if set.is_empty() {
                 "DO NOTHING".to_owned()
@@ -279,6 +326,7 @@ pub struct Update {
     table: &'static Table,
     set: Vec<(String, Value)>,
     filters: Vec<Filter>,
+    library: bool,
 }
 
 impl Update {
@@ -288,6 +336,16 @@ impl Update {
             table,
             set: Vec::new(),
             filters: Vec::new(),
+            library: false,
+        }
+    }
+
+    /// An update the library makes itself, which may set and filter on
+    /// `deleted_at` ([`crate::deletion`]).
+    pub(crate) fn library(table: &'static Table) -> Self {
+        Self {
+            library: true,
+            ..Self::rows(table)
         }
     }
 
@@ -323,12 +381,12 @@ impl Update {
             .set
             .iter()
             .map(|(c, v)| {
-                let c = t.column(c)?;
+                let c = t.column_or_deleted_at(c, self.library)?;
                 Ok(format!("{c} = {}", params.push(v.clone())))
             })
             .collect::<Result<Vec<_>, Error>>()?;
         let mut sql = format!("UPDATE {} SET {}", t.name, set.join(", "));
-        sql.push_str(&conditions(t, &self.filters, params)?);
+        sql.push_str(&conditions(t, &self.filters, self.library, params)?);
         Ok(sql)
     }
 }
@@ -367,7 +425,7 @@ impl Delete {
         let t = self.table;
         t.check()?;
         let mut sql = format!("DELETE FROM {}", t.name);
-        sql.push_str(&conditions(t, &self.filters, params)?);
+        sql.push_str(&conditions(t, &self.filters, false, params)?);
         Ok(sql)
     }
 }

@@ -2,7 +2,7 @@
 //! mode, each showing every token. Run `cargo run -p design_system_preview --
 //! <out dir>` (the `release` task does, into `dist/`).
 
-use design_system_model::spec::COLOR_TOKENS;
+use design_system_model::spec::{COLOR_TOKENS, css_property};
 use design_system_model::{Combo, DesignSystem, Resolved, find_app_themes};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,6 +10,7 @@ use std::process::ExitCode;
 
 mod consent;
 mod icons;
+mod runway;
 
 const PAGE_CSS: &str = include_str!("preview.css");
 
@@ -34,7 +35,8 @@ fn attrs(theme: &str, combo: Combo) -> String {
 fn swatch(name: &str, r: &Resolved) -> String {
     let hex = r.color(name).map(|c| c.to_string()).unwrap_or_default();
     format!(
-        "<li class=\"swatch\"><span class=\"chip\" style=\"background: var(--ds-color-{name})\"></span><code>{name}</code> <span class=\"hex\">{hex}</span></li>"
+        "<li class=\"swatch\"><span class=\"chip\" style=\"background: var({})\"></span><code>{name}</code> <span class=\"hex\">{hex}</span></li>",
+        css_property(name)
     )
 }
 
@@ -59,6 +61,7 @@ fn panel(label: &str, r: &Resolved) -> String {
     }
     s.push_str("</p>\n");
     s.push_str(&icons::row());
+    s.push_str(&runway::row());
     s.push_str(&consent::sample());
     s.push_str("<div class=\"cards\"><div class=\"card\">surface</div><div class=\"card raised\">surface-raised</div></div>\n");
     s.push_str("<div class=\"data\" role=\"img\" aria-label=\"The eight data colours\">");
@@ -106,7 +109,7 @@ fn page(ds: &DesignSystem, themes: &[(String, String, Vec<Resolved>)], app_css: 
         .map(|(n, l, _)| format!("<a href=\"#{}\">{}</a>", esc(n), esc(l)))
         .collect();
     format!(
-        "<!doctype html>\n<html lang=\"en\" data-ds-default=\"jimhillr\" data-ds-themes=\"{}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Design system</title>\n<script src=\"theme.js\"></script>\n<link rel=\"stylesheet\" href=\"fonts.css\">\n<link rel=\"stylesheet\" href=\"tokens.css\">\n<style>{app_css}</style>\n<link rel=\"stylesheet\" href=\"base.css\">\n<style>{PAGE_CSS}</style>\n</head>\n<body id=\"top\">\n<header>\n<h1>Design system</h1>\n<p>Every theme in light, dark and accessible mode. Each panel is pinned to its combination; the page itself follows your system settings. Contrast results: <code>design_system/docs/contrast.md</code> in the repository. Every icon, named: <a href=\"icons.html\">icons</a>.</p>\n<nav>{}</nav>\n</header>\n<main>\n{body}</main>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"en\" data-ds-default=\"jimhillr\" data-ds-themes=\"{}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Design system</title>\n<script src=\"theme.js\"></script>\n<link rel=\"stylesheet\" href=\"fonts.css\">\n<link rel=\"stylesheet\" href=\"tokens.css\">\n<style>{app_css}</style>\n<link rel=\"stylesheet\" href=\"base.css\">\n<style>{PAGE_CSS}</style>\n</head>\n<body id=\"top\">\n<header>\n<h1>Design system</h1>\n<p>Every theme in light, dark and accessible mode. Each panel is pinned to its combination; the page itself follows your system settings. Contrast results: <code>design_system/docs/contrast.md</code> in the repository. Every icon, named: <a href=\"icons.html\">icons</a>. Every state of the runway bar: <a href=\"runway.html\">runway bar</a>.</p>\n<nav>{}</nav>\n</header>\n<main>\n{body}</main>\n</body>\n</html>\n",
         names.join(" "),
         nav.join(" · ")
     )
@@ -124,10 +127,15 @@ fn fonts_css(dir: &Path) -> Result<String, String> {
     for f in files {
         let family = if f.starts_with("press-start") {
             "Press Start 2P"
+        } else if f.starts_with("barlow-condensed") {
+            "Barlow Condensed"
         } else {
             "Atkinson Hyperlegible"
         };
-        let weight = if f.contains("-700-") { 700 } else { 400 };
+        let weight = [800, 700]
+            .into_iter()
+            .find(|w| f.contains(&format!("-{w}-")))
+            .unwrap_or(400);
         let style = if f.contains("italic") {
             "italic"
         } else {
@@ -173,6 +181,7 @@ fn build(dir: &Path, out: &Path) -> Result<usize, String> {
         "<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<link rel=\"stylesheet\" href=\"fonts.css\">\n<link rel=\"stylesheet\" href=\"tokens.css\">\n<link rel=\"stylesheet\" href=\"base.css\">\n<style>{PAGE_CSS}</style>\n"
     );
     write("icons.html", &icons::sheet(&head))?;
+    write("runway.html", &runway::sheet(&head))?;
     write("fonts.css", &fonts_css(&fonts)?)?;
     for (from, to) in [
         ("dist/tokens.css", "tokens.css"),

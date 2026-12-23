@@ -9,7 +9,7 @@
 # until the lawyer review (HUM-EQXE) approves it; it is live in the
 # management app meanwhile (Jim, 2026-12-14).
 
-version = 10
+version = 11
 
 [[item]]
 level = 0
@@ -39,7 +39,7 @@ says = "Invite codes for a second guardian, a teacher's codes for a guardian to 
 level = 0
 table = "blue_eel_learner_history"
 fields = ["id", "at", "learner_id", "actor", "event", "detail"]
-says = "A history of every change: learner added, corrected, paused, exported or deleted, guardian added or left, consent given or withdrawn, each learner session you start on a tablet (which learner, when it ends, and whether you ended it early), each share asked for, approved, declined, renewed, ended or opened by the expert or educator, and each program made, changed, removed, or set on or taken off a learner, each share or request that ended by itself, and each account Blue Eel deleted after 24 months without a sign-in, each school, class and school learner a teacher added, each claim code made and used, each teacher invited to, joining or leaving a school, and each school link that ended, with the time and who did it. It never holds a nickname, an email or practice, and is kept three years as the record of your consent."
+says = "A history of every change: learner added, corrected, paused, exported or deleted, guardian added or left, consent given or withdrawn, each learner session you start on a tablet (which learner, when it ends, and whether you ended it early), each share asked for, approved, declined, renewed, ended or opened by the expert or educator, and each program made, changed, removed, or set on or taken off a learner, each share or request that ended by itself, and each account Blue Eel deleted after 24 months without a sign-in, each school, class and school learner a teacher added, each claim code made and used, each teacher invited to, joining or leaving a school, and each school link that ended, with the time and who did it. For each signed consent form it also keeps which share and guardian it was for, how consent was given, the version of the form's words, what kind of file it was, its size and a fingerprint, so there is proof you signed after the form itself is deleted. It never holds a nickname, an email or practice, and is kept three years as the record of your consent."
 
 [[item]]
 level = 0
@@ -68,8 +68,8 @@ says = "Requests to share a learner while they wait for an answer: a one-way fin
 [[item]]
 level = 2
 table = "blue_eel_consent_forms"
-fields = ["form_id", "learner_id", "grantee_sub", "guardian_sub", "method", "confirmed_at", "content_type", "bytes", "sha256", "sealed_key", "sealed_form"]
-says = "The consent form you signed to share a learner, which the expert or educator uploads to confirm your consent: the file itself (a PDF or a photo, up to 1 MB), encrypted so that Blue Eel's servers can't read it back, with which share it belongs to, the learner, who uploaded it, which guardian it is from, when, what kind of file it is, its size and a fingerprint to check a copy against. Only Blue Eel's owner can open it, to show the consent if it is ever questioned. It is deleted at once when the share is stopped, when the learner is deleted, or when you or the expert or educator delete your account; backups keep copies for up to a year, and restoring one first deletes it again. The learner's Data page and export list it."
+fields = ["form_id", "learner_id", "grantee_sub", "guardian_sub", "method", "confirmed_at", "content_type", "bytes", "sha256", "wording", "form"]
+says = "The consent form you signed to share a learner, which the expert or educator uploads to confirm your consent: the file itself (a PDF or a photo, up to 1 MB), with which share it belongs to, the learner, who uploaded it, which guardian it is from, when, what kind of file it is, its size, a fingerprint to check a copy against and the version of the form's words. No page or export shows the form; only Blue Eel's owner opens it, to show the consent if it is ever questioned. It is deleted at once when the share is stopped, when the learner is deleted, or when you or the expert or educator delete your account; backups keep copies for up to a year, and restoring one first deletes it again. The history keeps the record that it was signed, without the form, for three years. The learner's Data page and export list it."
 
 [[item]]
 level = 2

@@ -2,8 +2,8 @@
 //! each one is tested against strings and fixture files.
 
 use pane_model::{
-    Deliverable, DeliverableKind, HumanIssue, Link, ProjectStatus, REPO_URL, Retro, RetroAction,
-    Review, ScorecardRow, WorkItem, WorkKind, WorkSource,
+    ARTIFACTS_URL, Deliverable, DeliverableKind, HumanIssue, Link, ProjectStatus, REPO_URL, Retro,
+    RetroAction, Review, ScorecardRow, WorkItem, WorkKind, WorkSource,
 };
 
 /// The project paths in the root `mise.toml`'s `[monorepo].config_roots`.
@@ -88,17 +88,18 @@ pub fn live_site(project: &str, url: &str) -> Deliverable {
     }
 }
 
-/// A game's nightly GitHub Release, with its macOS and Android downloads at
-/// the fixed asset URLs `nightly-downloads.yml` publishes:
-/// `<repo>/releases/download/<tag>/<package>-macos.zip` and `-android.apk`.
+/// A game's nightly builds, with its macOS and Android downloads at the
+/// fixed R2 URLs `nightly-downloads.yml` publishes (standards decision 0047):
+/// `<artifacts>/<tag>/<package>-macos.zip` and `-android.apk`, and the
+/// tag's `manifest.json` (commit and date) as its page.
 pub fn release(project: &str, tag: &str, package: &str) -> Deliverable {
-    let base = format!("{REPO_URL}/releases/download/{tag}");
+    let base = format!("{ARTIFACTS_URL}/{tag}");
     Deliverable {
         kind: DeliverableKind::Release,
         title: format!("{project} (nightly)"),
         project: Some(project.to_owned()),
         path: None,
-        url: Some(format!("{REPO_URL}/releases/tag/{tag}")),
+        url: Some(format!("{base}/manifest.json")),
         date: None,
         status: None,
         downloads: vec![
@@ -1024,7 +1025,7 @@ mod tests {
         assert_eq!(r.title, "games/g (nightly)");
         assert_eq!(
             r.url.as_deref(),
-            Some("https://github.com/jimhillr/monorepo/releases/tag/g-nightly")
+            Some("https://artifacts.jimhillr.com/g-nightly/manifest.json")
         );
         let urls: Vec<_> = r
             .downloads
@@ -1036,11 +1037,11 @@ mod tests {
             [
                 (
                     "macOS",
-                    "https://github.com/jimhillr/monorepo/releases/download/g-nightly/my_game-macos.zip"
+                    "https://artifacts.jimhillr.com/g-nightly/my_game-macos.zip"
                 ),
                 (
                     "Android",
-                    "https://github.com/jimhillr/monorepo/releases/download/g-nightly/my_game-android.apk"
+                    "https://artifacts.jimhillr.com/g-nightly/my_game-android.apk"
                 ),
             ]
         );

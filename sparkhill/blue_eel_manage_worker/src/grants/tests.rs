@@ -208,11 +208,6 @@ fn the_committed_migration_is_the_tables() {
         "regenerate migrations/0009_blue_eel_grants.sql from grants::tables::migration()"
     );
     assert_eq!(
-        include_str!("../../migrations/0010_blue_eel_consent_forms.sql"),
-        tables::forms_migration().unwrap(),
-        "regenerate migrations/0010_blue_eel_consent_forms.sql from grants::tables::forms_migration()"
-    );
-    assert_eq!(
         include_str!("../../migrations/0013_blue_eel_grant_practice.sql"),
         tables::practice_migration().unwrap(),
         "regenerate migrations/0013_blue_eel_grant_practice.sql from grants::tables::practice_migration()"
@@ -255,7 +250,7 @@ fn a_guardian_shares_with_an_expert_who_opens_the_learner_into_the_history() {
         events.contains(&(event::OPENED, "an expert or educator")),
         "{events:?}"
     );
-    // Ana confirmed the signed form: kept sealed, listed, level 2.
+    // Ana confirmed the signed form: kept, listed, level 2.
     assert!(
         events.contains(&(event::FORM_CONFIRMED, "an expert or educator")),
         "{events:?}"
@@ -265,12 +260,79 @@ fn a_guardian_shares_with_an_expert_who_opens_the_learner_into_the_history() {
     assert_eq!(data.consent_forms[0].method, "signed-form");
     assert_eq!(data.consent_forms[0].content_type, "application/pdf");
     assert_eq!(consent_level(&db, &robin), 2);
-    assert!(!db.dump("blue_eel_consent_forms").contains("signed by Pat"));
+    assert_eq!(data.consent_forms[0].wording, forms::wording());
+    assert!(db.dump("blue_eel_consent_forms").contains(&form()));
     // Nobody else opens it, and an unknown grant looks the same.
     for (who, id) in [(PAT, grant.as_str()), (EXPERT, "no-such-grant")] {
         let (status, body) = post(&access, &db, who, &open(id));
         assert_eq!(status, 404, "{body}");
     }
+}
+
+/// The plain-forms migration (0021), run again on a database as 0010 left it.
+fn with_sealed_columns() -> Sqlite {
+    let db = Sqlite::new();
+    db.batch("DROP TABLE blue_eel_consent_forms;");
+    db.batch(include_str!(
+        "../../migrations/0010_blue_eel_consent_forms.sql"
+    ));
+    db
+}
+
+#[test]
+fn the_plain_forms_migration_keeps_other_columns_and_stops_on_a_sealed_form() {
+    const PLAIN: &str = include_str!("../../migrations/0021_blue_eel_consent_forms_plain.sql");
+    // A column another migration added (the personas' `sample`) stays.
+    let db = with_sealed_columns();
+    db.batch("ALTER TABLE blue_eel_consent_forms ADD COLUMN sample INTEGER NOT NULL DEFAULT 0;");
+    db.batch(PLAIN);
+    let columns = db.columns("blue_eel_consent_forms");
+    assert!(columns.contains(&"sample".to_owned()), "{columns:?}");
+    assert!(columns.contains(&"form".to_owned()), "{columns:?}");
+    assert!(!columns.iter().any(|c| c.starts_with("sealed")));
+    // A sealed form still kept is never dropped.
+    let db = with_sealed_columns();
+    db.batch(
+        "INSERT INTO blue_eel_consent_forms VALUES ('g1', 'l1', 'auth0|ed', 'auth0|pat',
+           'signed-form', 1, 'application/pdf', 10, 'aa', 'k', 'f');",
+    );
+    assert!(db.try_batch(PLAIN).is_err());
+    assert!(
+        db.columns("blue_eel_consent_forms")
+            .contains(&"sealed_form".to_owned())
+    );
+}
+
+#[test]
+fn a_signed_forms_record_outlives_the_form_in_the_history() {
+    let db = Sqlite::new();
+    let access = access(&db);
+    let (robin, grant) = shared(&access, &db);
+    let record_for = |sub: &str| {
+        let data = data(&db, sub, &robin);
+        let event = data
+            .history
+            .iter()
+            .find(|e| e.event == event::FORM_CONFIRMED);
+        forms::Record::read(&event.unwrap().detail).unwrap()
+    };
+    let kept = &data(&db, PAT, &robin).consent_forms[0];
+    let record = record_for(PAT);
+    assert_eq!(record.form_id, grant);
+    assert_eq!(record.sha256, kept.sha256);
+    assert_eq!(record.wording, kept.wording);
+    assert_eq!(record.content_type, kept.content_type);
+    assert_eq!(u64::try_from(record.bytes).unwrap(), kept.bytes);
+    // The page names the guardian by their part; the kept row has their ID.
+    assert_eq!(record.guardian, "you");
+    let by_id = "SELECT COUNT(*) FROM blue_eel_learner_history WHERE event = 'grant_form_confirmed'
+         AND json_extract(detail, '$.guardian') = 'auth0|pat'";
+    assert_eq!(db.query_i64(by_id), 1);
+    // Stopping the share deletes the form, and the record stays.
+    let stop = GrantsAction::Revoke { grant };
+    assert_eq!(post(&access, &db, PAT, &stop).0, 200);
+    assert_eq!(db.count("blue_eel_consent_forms"), 0);
+    assert_eq!(record_for(PAT), record);
 }
 
 #[test]

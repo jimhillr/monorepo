@@ -18,12 +18,12 @@ and Blue Eel stays free, with no account.
    asks for your password every time, so a shared computer never signs
    you in by itself.
 3. You come back to the page you signed in from; from **Sign in** in the
-   left bar you land on **Learners shared with me** (the admin lands on
-   **Experts**). The header's chip names you under **Expert** (or
-   **Admin**), with the email you signed in with, and the left bar lists your views: **Learners shared with
+   left bar you land on **Start here** (or **Questions**, once you hide
+   Start here; the admin lands on **Experts**). The header's chip names you under **Expert** (or
+   **Admin**), with the email you signed in with, and the left bar lists your views: **Start here**, **Questions**, **Learners shared with
    me**, **Tracings**, **Feedback**, **Letters**, **Contact sheets**,
-   **Setup links** and **Practice lab**; the admin also gets **Experts**
-   above them. On a phone the left bar is behind the menu button at the
+   **Setup links** and **Practice lab**; the admin gets **Experts** and
+   **Flags** above them in place of **Start here**. On a phone the left bar is behind the menu button at the
    top left. Each view has its own address, so Back works and you can
    bookmark one. Your sign-in lasts until you reload the page or sign
    out; after a reload Blue Eel says you were signed out, with a **Sign
@@ -49,16 +49,71 @@ expert** on the welcome page. **Ask to join** opens:
    wrote. Each time you sign in, Blue Eel opens this page and says where
    your request stands. A request nobody answers ends after 30 days.
 3. If Jim approves it, your next sign-in opens **Welcome, expert** and
-   **The expert agreement**. Select **I agree** to open **Learners shared
-   with me**; no learner's practice reaches you before you agree, and
-   Blue Eel keeps the day you agreed. Experts appointed before this page
-   existed see the agreement once at their next sign-in too.
+   **The expert agreement**. Select **I agree** to open **Start here**; no
+   learner's practice reaches you before you agree, and Blue Eel keeps
+   the day you agreed. Experts appointed before this page existed see
+   the agreement once at their next sign-in too.
 4. If Jim declines it, the page says **Not this time** for 30 days. You
    can ask again on the same page, with more about your work.
 
 Blue Eel keeps your note only while your request waits: it is deleted
 as soon as Jim answers, and a request or a **Not this time** older than
 30 days is deleted too.
+
+## Start here: the three things Blue Eel needs from you
+
+**Start here**, first in the left bar, lists the three things that help
+Blue Eel most. Do them in any order, a little at a time:
+
+1. **Answer the open questions**: **Open the questions** opens
+   [Questions](#how-to-answer-blue-eels-questions).
+2. **Look over the letters**: **Open the letters** opens
+   [Letters](#how-to-review-the-letters) at the newest version. Go
+   through all 52 and leave a note on each one that is wrong.
+3. **Save and upload labeled tracings**, about 10 a letter: **Open the
+   Practice lab** opens the lab ready to save them, and **Upload
+   tracings** opens
+   [Tracings](#how-to-upload-labeled-tracings) for the files.
+
+Each step says how far you have got, on whichever device you sign in:
+
+| Step | To do | Started | Done |
+| --- | --- | --- | --- |
+| Questions | You've answered none | You've answered some | You've answered every open one |
+| Letters | No note on the newest version | | You've left a note on the newest version |
+| Tracings | You've uploaded none | Some letters have fewer than 10 of yours | All 52 letters have 10 or more of yours |
+
+Blue Eel can't tell that you looked at a letter and found nothing wrong,
+so **Done** beside the letters only means you left a note: carry on until
+you have seen them all. A new question puts the first step back to
+**Started**, and a new lettering version puts the second back to **To
+do**. Only you see your counts.
+
+**Hide Start here**, at the foot of the page, takes it out of the left
+bar on this device, and Blue Eel then opens on **Questions**. To bring it
+back, open <https://blue-eel.jimhillr.com/start-here> and select **Keep
+Start here in the left bar**.
+
+## What's new since you last looked
+
+The left bar counts what came in since you last opened a view, such as
+**Questions 2 new** or **Feedback 1 new**:
+
+- **Questions** counts each question that is new, that someone answered or
+  replied to, or that was closed.
+- **Feedback** counts each note that is new or has a new reply, and each
+  of your own that someone else moved, such as to **Taken up**.
+
+Open the view and the count goes. In the list, **New** marks each new
+question, answer, note, reply and outcome, and **Changed** marks a note of
+yours that moved. A reload or a sign-out keeps the marks. Once you have been
+away from the view for half an hour, it marks only what came in since.
+What you wrote yourself never counts as new.
+
+The counts are the same on every device you sign in on, and only you see
+yours: Blue Eel keeps when you last opened **Questions** and **Feedback**,
+and nothing about what you read. It never emails you or sends a
+notification.
 
 ## How to review the letters
 
@@ -103,16 +158,82 @@ a note. Notes stay in Blue Eel: they are never copied anywhere else.
 Each note shows where it stands: **Open**, **Taken up** (being worked
 on) or **Done in** the version that changed the letter.
 
-**Feedback**, in the left bar, lists every note on every letter. Pick a
-version, and **Open and taken up**, **Done** or **All**.
+**Feedback**, in the left bar, lists every note on every letter and on
+the practice. Pick **All**, **Letters** or **Practice**, a version, and
+**Open and taken up**, **Done** or **All**. A done note with something new
+shows under **Open and taken up** too, so you don't miss it.
+
+## How to leave a note on the practice
+
+How practice feels matters as much as the letters: the check, the
+feedback while drawing, the hints, the look. Say what you found while you
+are still on the practice page.
+
+1. Open the **Practice lab**, make your choices and select **Save and
+   try it**. From then on, until you reload the page or sign out, the
+   practice pages have a **Note on this practice** button beside their
+   own (**Note** on a phone).
+2. Practise, then select it. The box opens over the page and your drawing
+   stays. Close it to look again: what you wrote is still there.
+3. Under **Sent with it** the box shows all that goes with your
+   words: the lab's choices, the lettering version, the letter or word on
+   screen, and the kind of device (a narrow, medium or wide screen, and
+   touch, pen or mouse). A word is named only if it is one of Blue Eel's
+   own (hi, have, fun); one you typed is left out, as it could be a name.
+4. Write what you found (at most 1,000 characters), tick what it is about
+   (check, feedback while drawing, hints, shapes, look or something else)
+   and select **Send note**.
+5. If it answers one of Blue Eel's open questions, pick the question under
+   **Does it answer a question?** and select **Send answer** instead. It
+   goes to **Questions**, with the same setup.
+
+Your drawing is never sent, and neither is anything about a learner: not
+the name on this device, and not their progress. The button is never there
+while a learner session is open. Practice notes are on **Feedback**, with
+the same replies and states as a note on a letter.
+
+## How to answer Blue Eel's questions
+
+Blue Eel asks its experts what it needs to know before it changes
+something: whether a kind of feedback helps a young learner, whether the
+letters are right, which look to keep. Open **Questions** in the
+left bar.
+
+1. Each open question says what Blue Eel is asking and the day it was
+   asked. Its button opens what it is about: **Try it in the Practice
+   lab** sets up the lab's choices for that question (the chips under
+   the question name them, such as **While drawing: on**), and **Open the
+   letters at** a version opens **Letters** at that version. The lab
+   shows the choices without saving them: select **Save and try it** to
+   practise with them on this device.
+2. Back on **Questions**, pick an answer if the question offers some,
+   write what you found in your own words (at most 1,000 characters;
+   optional when you picked an answer), and select **Send answer**.
+3. Everyone using the experts' pages sees every answer and reply with
+   the name you signed in with, straight away. **Reply** under any answer
+   to answer it. Never write about a learner: an answer is about Blue
+   Eel, in your own words.
+
+When Blue Eel has what it needs, the admin closes the question with a
+short outcome in their own words, such as what will change. Closed
+questions move under **Answered**, with their outcome and answers, and
+take no new answers; replies are still welcome. Answers stay in Blue
+Eel, like notes: they are never copied anywhere else.
+
+The questions themselves are written in Blue Eel's source, so each is
+reviewed before it reaches you.
 
 ## How to upload labeled tracings
 
-Your labeled tracings show how often each of Blue Eel's checks agrees
-with you, letter by letter (the tracing scorecard).
+Your labeled tracings will show how often each of Blue Eel's checks agrees
+with you, letter by letter. About 10 of each letter is enough: some
+drawn well, and some with a mistake on purpose (a stroke backwards,
+strokes in the wrong order, too small, too big, off the lines, or a
+different shape).
 
-1. In the **Practice lab**, pick **compare** under Check and press
-   **Save and try it**, then trace, pick a label (**Right**, or what is wrong) and press **Save this tracing**.
+1. On **Start here**, select **Open the Practice lab**, which opens the
+   lab with **compare** picked under Check (or pick it there yourself).
+   Press **Save and try it**, then trace, pick a label (**Right**, or what is wrong) and press **Save this tracing**.
    Each press saves one small file on your device.
 2. Open **Tracings** in the left bar, then select **Choose tracing files**,
    and pick up to 20 of those files at once.
@@ -124,7 +245,8 @@ with you, letter by letter (the tracing scorecard).
 Upload only adults' tracings, with no names: your own, or another
 adult's who agreed. Never upload a child's tracing. The list shows every
 uploaded tracing with its letters, label and version. Tracings stay in
-the app and are never copied anywhere else.
+the app and are never copied anywhere else. Blue Eel's published
+scorecard doesn't count them yet.
 Others see the tracings you upload, but not that they are yours.
 
 ## How to see a whole version at once
@@ -137,7 +259,10 @@ another version with the same buttons to compare.
 ## How to give experts access (the admin)
 
 Only the admin has **Experts**, at the top of the left bar. When people
-are asking for access, a note on every other page says how many.
+are asking for access, a note on every other page says how many. When
+experts have written since you last looked, a line on every page says so,
+such as **3 new answers and 1 new note since you last looked.** It goes
+once you open **Questions** and **Feedback**.
 
 - **Asking for access**, first on the page, lists each person who asked
   to join, by the email they signed in with, with the note they wrote
@@ -151,8 +276,15 @@ are asking for access, a note on every other page says how many.
   click.
 - **History** lists every change, newest first.
 - **On a note**, you also get **Mark taken up**, **Mark done in** the
-  newest version, and **Reopen**. Every change to a note is kept in a
+  newest version (just **Mark done** for a note on the practice), and
+  **Reopen**. Every change to a note is kept in a
   history that can't be edited.
+- **On a question**, you also get **Outcome, in your own words** and
+  **Close the question** while it is open, and **Reopen** once it is
+  closed. Write the outcome for the experts: what Blue Eel will do with
+  their answers. Closing and reopening are kept in the same history. A
+  new question is added in the repo (`sparkhill/docs/expert-questions.toml`),
+  never in the app.
 
 Today there is one level, **Domain expert**: reviews the letters and
 leaves feedback, and later sets Blue Eel's defaults.
@@ -235,7 +367,7 @@ consent is up to you, outside the app:
    (JPEG or PNG) of it, up to 1 MB.
 
 Only then does the learner open for you, and the share runs from that
-day. Blue Eel keeps the form encrypted with the share. If you don't
+day. Blue Eel keeps the form with the share. If you don't
 upload it within 14 days the request ends by itself; **Decline** ends it
 now.
 

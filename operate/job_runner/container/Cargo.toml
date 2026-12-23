@@ -1,0 +1,39 @@
+[package]
+name = "job_runner_container"
+description = "The job runner's Container binary: checks a commit out read-only and runs one allow-listed step"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace, apart from the Worker crate in .. (which builds for
+# wasm); the repo has no root Rust workspace (standards/docs/mise.md).
+[workspace]
+
+[[bin]]
+name = "job-runner"
+path = "src/main.rs"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+pedantic = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+# The step allow-list and the run's ask and answer, shared with the Worker.
+operate_job_runner = { path = ".." }
+serde_json = "1.0.157"
+# The checkout, in Rust: a shallow fetch of one commit over HTTPS, so the
+# image needs no git binary and no shell (IMG-003). HTTPS is reqwest on
+# rustls with aws-lc-rs and the system roots, as in the odds Container.
+gix = { version = "0.91", default-features = false, features = ["blocking-http-transport-reqwest-rust-tls", "sha1"] }
+# The process's TLS provider: aws-lc-rs, post-quantum key exchange first
+# (security rule 6, IMG-004).
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

@@ -15,6 +15,8 @@ rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-un
 node = "24"
 "npm:wrangler" = "4"
 "cargo:worker-build" = "0.9.0"
+# The load generator for `mise run perf` (performance decision 0002).
+"github:hatoo/oha" = "1.17.0"
 
 [env]
 # Production URL. CI shows it on the deployment and in the job summary.
@@ -42,4 +44,46 @@ command -v openssl >/dev/null || missing="$missing openssl"
 [ -z "$missing" ] && exit 0
 echo "missing$missing, which tests/e2e.rs needs"
 exit 1
+'''
+
+# The shared perf task (standards/scripts/evals.sh perf), with what this
+# Worker needs first: auth_sdk's stand-in tenant on loopback in place of
+# Auth0, made-up accounts signed in with it (perf/seed.sql says who each
+# is; the evals send ${PERF_TOKEN_EXPERT} and so on), an admin, and sharing
+# on so its route is loaded too. oha calls from one address, so the
+# `wrangler` function raises the per-address limits (src/guard.rs) in the
+# lab's copy of wrangler.toml, never in the real one; tests/e2e.rs checks
+# the limits.
+[tasks.perf]
+description = "Load evals: the Worker under oha on this machine, signed in with a stand-in tenant and a seeded local D1, never Cloudflare or Auth0 (PERF-102)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(git rev-parse --show-toplevel)
+audience=https://perf.test.invalid/api
+tenant=(cargo run --quiet --manifest-path "$root/auth_sdk/token_check/Cargo.toml" --features test-identities --bin test-tenant --)
+dir=$(mktemp -d)
+pid=""
+trap '[ -z "$pid" ] || kill "$pid" 2>/dev/null || true; rm -rf "$dir"' EXIT
+"${tenant[@]}" serve --dir "$dir" >"$dir/out.json" &
+pid=$!
+for _ in $(seq 1 180); do
+  if [ -s "$dir/out.json" ] || ! kill -0 "$pid" 2>/dev/null; then break; fi
+  sleep 1
+done
+issuer=$(jq -er .issuer "$dir/out.json") || { echo "perf: the stand-in tenant did not start" >&2; exit 1; }
+for account in owner expert guardian educator; do
+  token=$("${tenant[@]}" token --dir "$dir" --name "$account" --audience "$audience")
+  export "PERF_TOKEN_${account^^}=$token"
+done
+export PERF_VARS="AUTH0_ISSUER:$issuer AUTH0_AUDIENCE:$audience AUTHZ_RELATIONSHIPS:blue_eel:main#admin@user:test|owner LEARNER_SHARING:on"
+wrangler() {
+  if [ "$1" = dev ]; then
+    sed -i '/^ *\[ratelimits\.simple\]/,/^ *\[\[/s/^\( *limit *= *\).*/\11000000/' .wrangler.perf.toml
+    exec wrangler "$@"
+  fi
+  command wrangler "$@"
+}
+export -f wrangler
+bash "$root/standards/scripts/evals.sh" perf
 '''

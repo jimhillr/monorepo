@@ -1,5 +1,5 @@
 # operate: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-22"
+reviewed = "2026-12-23"
 summary = "Private Cloudflare Cron Worker (`jimhillr-operate-jobs`, `workers_dev = false`, zero public HTTP routes) running deterministic scheduled jobs and writing reports to R2."
 
 [[surface]]
@@ -23,6 +23,37 @@ surface = "job-engine"
 covers = ["cloudflare-r2"]
 what = "Job reports written to R2 (`jhr-os-p1-qkefkb4y`) could be exposed if the bucket were made public."
 mitigation = "The R2 bucket has no public domain or r2.dev access and holds only internal operational summaries (zero secrets or user PII), with 30-day lifecycle expiration (decision 0047)."
+
+[[surface]]
+name = "job-runner"
+kind = "worker"
+access = "none"
+data = "private"
+notes = "Private Worker `jhr-sv-p1-7fmhtn6d` (operate/job_runner: `workers_dev = false`, `preview_urls = false`, no route), reached only through a service binding or its own daily Cron Trigger. Its Runner Durable Object starts the job runner Container (`jhr-cp-p1-2ecdx1a4`, `job-runner serve` on distroless static, uid 65532), which fetches one commit read-only and runs one step from the allow-list in src/step.rs; logs and results go to `jhr-os-p1-qkefkb4y` R2 under runs/."
+
+[[threat]]
+id = "OP-002"
+stride = "elevation-of-privilege"
+surface = "job-runner"
+covers = ["cloudflare-worker"]
+what = "A caller of the job runner (or anything that reaches its Container) gets it to run a command of its choosing, turning the Linux step into a general shell on our account."
+mitigation = "Nothing reaches the runner from the internet: no route, no workers.dev, no preview URLs, so only a Worker bound to it by PR can call POST /run. A request names a step, never a command: the step must be on the allow-list in code (src/step.rs), the commit a full 40-character id or `main`, and inputs only those the step names, with unknown fields refused (src/run.rs, deny_unknown_fields). The Worker checks before it starts a Container and the Container checks again. The image has no shell, no package manager and no git binary (IMG-003): the checkout is Rust (gitoxide) and git-log is Rust too. The Container listens only for its own Runner, runs one step at a time and is destroyed after every run."
+
+[[threat]]
+id = "OP-003"
+stride = "information-disclosure"
+surface = "job-runner"
+covers = ["cloudflare-r2"]
+what = "A forge token used for a checkout, or private repository content, leaks through a run's log, the Worker's logs or the Container image."
+mitigation = "The runner holds no standing credential, and today checks out the public repository with none; a read-only token minted per run comes before the repository goes private (operate/issues/job-runner-read-token.md). A token travels only in the Container ask's own field, never in the URL (a source with a user name or password is refused without being echoed), is handed to the transport as a credential, is cut out of the step's log before the log leaves the Container and again before R2, and never prints through Debug. Step logs go only to the private R2 bucket (no public domain, no r2.dev), never to Worker logs, which carry run ids, steps and exit codes; Container logs are off. Nothing secret is in the image (IMG-006), and each run's checkout under /tmp is deleted after the run."
+
+[[threat]]
+id = "OP-004"
+stride = "denial-of-service"
+surface = "job-runner"
+covers = ["cloudflare-worker"]
+what = "A bound caller (or a stuck step) runs Containers without end and spends past Workers Paid's included Container usage."
+mitigation = "One Runner Durable Object runs one step at a time (a second call gets 409), so at most one Container runs (max_instances = 1 in its resource record, counted by FT-007 against the account budget in standards/radar/limits.toml). Each step has a timeout (src/step.rs, 120 seconds for git-log) and an instance type, and the Container is destroyed after every run. Only Workers bound by PR can call it, and the cost of each step is declared in operate/docs/cost.toml."
 
 [[secret]]
 name = "CLOUDFLARE_USAGE_READ_TOKEN"

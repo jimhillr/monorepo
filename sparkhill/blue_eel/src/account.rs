@@ -14,6 +14,7 @@
 use crate::Route;
 use crate::actor::Actor;
 use crate::experts::access::Token;
+use crate::experts::whats_new::wire::News;
 use crate::learner_session::Phase;
 use serde::Deserialize;
 
@@ -78,6 +79,12 @@ pub struct Account {
     /// Roles picked on the welcome page on this page load whose first run
     /// isn't done yet. Never sent anywhere.
     pub starting: Vec<Role>,
+    /// Whether an expert's left bar has Start here: until they hide it on
+    /// this device (`experts/start.rs`). Never sent anywhere.
+    pub start_here: bool,
+    /// What is new on an expert's Questions and Feedback, once the Worker
+    /// said (`experts/whats_new.rs`).
+    pub news: Option<News>,
     pub token: Token,
 }
 
@@ -119,6 +126,8 @@ impl Account {
                     roles: wire.roles.iter().filter_map(|r| Role::parse(r)).collect(),
                     waiting: wire.waiting,
                     starting: Vec::new(),
+                    start_here: true,
+                    news: None,
                     token: Token(token),
                 })
             }
@@ -178,6 +187,8 @@ pub(crate) mod tests {
             roles: roles.to_vec(),
             waiting: Waiting::default(),
             starting: Vec::new(),
+            start_here: true,
+            news: None,
             token: Token("t".into()),
         }
     }
@@ -224,10 +235,11 @@ pub(crate) mod tests {
 
     #[test]
     fn each_role_lands_on_its_home() {
-        assert_eq!(
-            holding(&[Role::Expert]).home(None),
-            Route::SharedLearners {}
-        );
+        let mut expert = holding(&[Role::Expert]);
+        assert_eq!(expert.home(None), Route::StartHere {});
+        // Hidden, the questions are first.
+        expert.start_here = false;
+        assert_eq!(expert.home(None), Route::Questions {});
         assert_eq!(holding(&[Role::Guardian]).home(None), Route::MyLearners {});
         let mut picked = holding(&[]);
         picked.starting.push(Role::Guardian);

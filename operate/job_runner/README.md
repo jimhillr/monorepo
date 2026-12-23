@@ -1,0 +1,91 @@
+# operate/job_runner
+
+The job engine's Linux step: one private Worker that starts a Cloudflare
+Container from a pinned image, runs **one step from an allow-list** on a
+read-only checkout of a commit, and keeps the exit code and log in R2
+([off-Actions plan](../docs/plans/2026-12-off-github-actions.md), "Linux
+steps for the job engine": Jim chose Container steps on 2026-12-20). It is
+the first item on the critical path to a private repository
+([private GitHub plan](../../forge/docs/plans/2026-12-private-github.md)).
+
+```mermaid
+flowchart LR
+  accTitle: How a job runner run flows
+  accDescr: A bound Worker or the daily self-test calls the job runner Worker, whose one Runner Durable Object starts the Container, which fetches the commit read-only from the forge; the Runner keeps the log and result in R2.
+  caller["Bound Worker<br/>(job engine, later CI and deploys)"] -- "POST /run<br/>service binding" --> worker["Job runner Worker<br/>jhr-sv-p1-7fmhtn6d"]
+  cron["Daily Cron Trigger<br/>self-test"] --> worker
+  worker --> runner["Runner Durable Object<br/>one run at a time"]
+  runner -- "start, POST /run, destroy" --> container["job-runner Container<br/>jhr-cp-p1-2ecdx1a4"]
+  container -- "shallow fetch, read-only" --> forge["Forge (CHECKOUT_FROM)"]
+  runner -- "runs/&lt;id&gt;/log.txt, result.json" --> r2[("R2<br/>jhr-os-p1-qkefkb4y")]
+```
+
+## Calling it
+
+Only a Worker with a `[[services]]` binding to `jhr-sv-p1-7fmhtn6d` can
+call it: it has no route, no workers.dev address and no preview URLs.
+
+```http
+POST /run
+{"step": "git-log", "sha": "<40 hex characters, or main>", "inputs": {}}
+```
+
+The answer, also kept at `runs/<id>/result.json`:
+
+```json
+{"id": "20261223T061500123Z-git-log-main", "step": "git-log", "sha": "main",
+ "commit": "89b653d…", "exit_code": 0, "timed_out": false,
+ "log_key": "runs/20261223T061500123Z-git-log-main/log.txt", "log_bytes": 512,
+ "started_at": "…", "finished_at": "…"}
+```
+
+- **Steps are code, not commands** ([src/step.rs](src/step.rs)). A step
+  names its checkout depth, its Container instance type, its timeout and
+  the inputs it takes. Anything else is refused (`400`) before a Container
+  starts, and refused again inside the Container. Today there is one,
+  `git-log`, the dry run: it prints the commit the way `git log -1` does.
+- **One run at a time.** A second call while a step runs gets `409`.
+- **Exit codes.** `0` passed; `124` the step ran past its timeout; `125` it
+  never ran (refused, or the checkout failed); anything else is the step's
+  own. `error` says why when the Container didn't answer.
+- **Self-test.** Every day at 06:15 UTC the Worker runs `git-log` on `main`
+  and also writes the result to `runs/self-test.json`.
+- **Health.** `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` and
+  `/version.json`, on the Worker and on the Container.
+
+## Credentials
+
+None standing. The checkout reads `CHECKOUT_FROM` (in
+[wrangler.toml](wrangler.toml)) without a token while the repository is
+public. Before it goes private, each run gets a read-only token minted for
+it ([to-do](../issues/job-runner-read-token.md)); the Container hands it to
+the transport as a credential, never in a URL, and cuts it out of the log.
+
+## Adding a step
+
+1. Add a variant to `Step` in [src/step.rs](src/step.rs) with its name,
+   depth, instance type, timeout and inputs.
+2. Run it in [container/src/steps.rs](container/src/steps.rs). A step that
+   needs a tool (gitleaks, OpenTofu) adds that one static binary to
+   [container/Dockerfile](container/Dockerfile) with a `COPY --from=` of
+   its own image pinned by digest (IMG-001 to IMG-003), and runs it with a
+   fixed argv; never through a shell.
+3. Declare its Container minutes in [../docs/cost.toml](../docs/cost.toml).
+
+## Building and testing
+
+The rules ([src/run.rs](src/run.rs), [src/step.rs](src/step.rs)) are plain
+Rust, so `cargo test` checks them natively; [src/glue.rs](src/glue.rs) is
+the workers-rs glue and builds only for wasm. The Container binary is its
+own project in [container/](container/), which uses those rules.
+
+```sh
+mise run ci                              # the Worker
+(cd container && mise run ci)            # the Container binary
+cd container && cargo run -- run https://github.com/jimhillr/monorepo.git main
+docker buildx build --platform linux/amd64 -f container/Dockerfile .
+```
+
+Push Main CI/CD builds the image with no secrets, pushes it to
+Cloudflare's registry and deploys the Worker pointing at its digest
+([standards/tasks/cloudflare-worker.toml](../../standards/tasks/cloudflare-worker.toml)).

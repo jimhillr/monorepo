@@ -32,12 +32,12 @@ account, which the free-tiers rule rules out).
    `jimhillr-controlled-chaos.pages.dev` still serves the same build). Click the page once so it gets the keyboard, then play a round.
    Try it on the phone's browser too.
 2. **macOS:** download
-   [controlled_chaos-macos.zip](https://github.com/jimhillr/monorepo/releases/download/controlled_chaos-nightly/controlled_chaos-macos.zip),
+   [controlled_chaos-macos.zip](https://artifacts.jimhillr.com/controlled_chaos-nightly/controlled_chaos-macos.zip),
    unzip it and open "Controlled Chaos". The first time macOS refuses: open
    System Settings > Privacy & Security, click **Open Anyway**, and confirm.
    Play a round.
 3. **Android:** on the phone, open
-   [controlled_chaos-android.apk](https://github.com/jimhillr/monorepo/releases/download/controlled_chaos-nightly/controlled_chaos-android.apk),
+   [controlled_chaos-android.apk](https://artifacts.jimhillr.com/controlled_chaos-nightly/controlled_chaos-android.apk),
    allow the browser to install unknown apps, and install it. Uninstall an
    older build first unless the release key is set up
    ([android-release-key.md](android-release-key.md)). Play a round by touch.

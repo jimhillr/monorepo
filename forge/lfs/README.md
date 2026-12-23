@@ -7,8 +7,8 @@ one Rust library that answers the
 read and write the same objects through one `lfs.url`.
 
 This crate is the library only. Hosts that serve it are separate to-dos:
-the Worker at `lfs.jimhillr.com` with an R2 binding
-([lfs-worker-and-bucket](../issues/lfs-worker-and-bucket.md)), the relay's
+the Worker at `forge-lfs.jimhillr.com` with an R2 binding
+([forge/lfs_worker](../lfs_worker/README.md)), the relay's
 route for agents ([lfs-through-the-relay](../issues/lfs-through-the-relay.md))
 and the self-hosted binary ([lfs-self-hosted-seat](../issues/lfs-self-hosted-seat.md)).
 

@@ -12,7 +12,11 @@ with the live app at <https://blue.eel.education>. SPRK-019 to SPRK-023
 cover the **Spark Hill website** (`website`, deployed by `cloudflare` to
 <https://sparkhill.jimhillr.com>), the public page for Spark Hill's reading
 tutoring. An agent drafted those on 2026-12-22 from the site, its README
-and its e2e tests.
+and its e2e tests. SPRK-024 to SPRK-026 and
+SPRK-030 are Blue Eel again: its questions for the experts, their notes on
+the practice, the page a new expert starts on, and what is new since each
+expert last looked.
+
 
 Drafted by an agent on 2026-11-27 from the web app's README, the "Blue Eel
 parity" epic in [issues/README.md](../issues/README.md), the parity PRs
@@ -341,3 +345,76 @@ load it since 2026-11-27; the gaps that turned up are in
   `X-Content-Type-Options: nosniff`, a Referrer-Policy, a
   Permissions-Policy that turns off camera, microphone, location, payment
   and USB, and `Cross-Origin-Opener-Policy: same-origin`.
+
+## SPRK-024: Blue Eel's experts can answer what Blue Eel asks them
+
+- Priority: should
+- Why: Jim, 2026-12-22, on holding the Bevy experiment: "We leave it
+  until we get real feedback from our experts." Several to-dos wait on
+  the experts (the feedback hints, the letter shapes, the default look),
+  and until now nothing told an expert what Blue Eel needed from them
+  (expert feedback phase 1, [issues/README.md](../issues/README.md#expert-feedback)).
+- Accept: the questions are written in the repo
+  (`docs/expert-questions.toml`), each tied to the to-do it unblocks, and
+  compiled into the API Worker, so the live app can't add one. Signed in,
+  an expert or the admin finds **Questions** in the experts' left
+  bar: each open question opens what it is about (the Practice lab set up
+  with its choices, or Letters at its version) and takes an answer, a
+  choice it offers and at most 1,000 characters, which everyone on the
+  experts' pages sees with replies. Only the admin closes a question, with
+  an outcome in their own words, and reopens it; a closed one takes no
+  new answers. Nobody else reads or writes any of it, answers stay in Blue
+  Eel's own database, and every change is in the append-only history.
+
+## SPRK-025: An expert can leave a note on what they just practised
+
+- Priority: should
+- Why: most of what the waiting to-dos need from the experts is how
+  practice feels (the check, feedback while drawing, the hints, the look),
+  and an expert who tried those in the Practice lab had nowhere to say
+  what they found (expert feedback phase 2,
+  [issues/README.md](../issues/README.md#expert-feedback)).
+- Accept: on a practice page opened from the Practice lab with **Save and
+  try it**, a signed-in expert or the admin finds **Note on this
+  practice**. The box shows everything sent beside their words before it
+  is sent: the lab's choices, the lettering version, the letter or course
+  word on screen, the screen's width band and touch, pen or mouse. The
+  tracing, a learner's name or progress, and a word someone typed are
+  never sent, and the button is never there while a learner session is
+  open. The note can go as an answer to an open question instead.
+  Practice notes are on **Feedback**, which filters by letters and
+  practice, with the same replies, states and append-only history as a
+  letter note.
+
+## SPRK-026: A new expert sees what Blue Eel needs from them, and how far they have got
+
+- Priority: should
+- Why: the experts' pages are eight views, and nothing told a new expert
+  where to begin or which three things the waiting to-dos need from them
+  (expert feedback phase 3,
+  [issues/README.md](../issues/README.md#expert-feedback)).
+- Accept: after **I agree**, and at each sign-in until they hide it, an
+  expert opens on **Start here**, first in their left bar. It has three
+  steps: answer the open questions, look over the letters at the newest
+  version and leave notes, and save and upload labeled tracings, about 10
+  a letter. Each says **To do**, **Started** or **Done** with a count of
+  what this expert sent, the same on every device, and opens the view it
+  is about. An expert sees only their own counts, and nobody but an
+  expert or the admin gets any. Hiding it is kept on the device, with
+  nothing about who hid it, and its address still opens it.
+
+## SPRK-030: Experts and the admin see what is new since they last looked
+
+- Priority: should
+- Why: an answer, a reply or an outcome sat unseen until someone happened
+  to open the right page (expert feedback phase 3,
+  [issues/README.md](../issues/README.md#expert-feedback)).
+- Accept: the left bar says how many questions and notes have something new
+  since this person last opened **Questions** and **Feedback**, and the
+  lists mark what it is. Opening a view clears its count; a reload or a new
+  sign-in on any device keeps the marks for that visit. A person's own words
+  are never new to them. The admin's pages say how many new answers and
+  notes wait. Nobody sees another person's counts, only an expert past the
+  agreement and the admin get any, and nothing leaves the app: no email and
+  no push. Blue Eel keeps when each person last opened each view, and
+  deletes it when the admin removes them as an expert.

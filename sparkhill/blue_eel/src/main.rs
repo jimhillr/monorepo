@@ -26,6 +26,7 @@ mod progress;
 mod query_history;
 #[cfg(test)]
 mod render_tests;
+mod schools;
 #[cfg(test)]
 mod session_flow_tests;
 mod settings;
@@ -54,7 +55,8 @@ use dioxus::document::eval;
 use dioxus::prelude::*;
 use experts::Experts;
 use experts::routes::{
-    ContactSheets, Feedback, Flags, Lettering, PracticeLab, SetupLinks, SharedLearners, Tracings,
+    ContactSheets, Feedback, Flags, Lettering, PracticeLab, Questions, SetupLinks, SharedLearners,
+    StartHere, Tracings,
 };
 use pages::{
     capital::Capital, congratulations::Congratulations, data::Data, grown_ups::GrownUps,
@@ -110,7 +112,11 @@ mod routes {
         #[route("/flags")]
         Flags {},
         /// An expert's views (sparkhill decision 0007 item 2,
-        /// `experts/routes.rs`).
+        /// `experts/routes.rs`). Start here is a new expert's first.
+        #[route("/start-here")]
+        StartHere {},
+        #[route("/questions")]
+        Questions {},
         #[route("/shared-learners")]
         SharedLearners {},
         #[route("/tracings")]
@@ -182,6 +188,8 @@ impl Route {
             self,
             Route::Experts {}
                 | Route::Flags {}
+                | Route::StartHere {}
+                | Route::Questions {}
                 | Route::SharedLearners {}
                 | Route::Tracings {}
                 | Route::Feedback {}
@@ -343,6 +351,7 @@ fn Shell() -> Element {
     // the left bar lists their views.
     let open = Actor::open(&(session.phase)(), (session.account)().as_ref());
     let actor = Actor::pick(&open, chosen_role().as_deref());
+    let news = (session.account)().and_then(|a| a.news).unwrap_or_default();
 
     rsx! {
         div {
@@ -425,7 +434,7 @@ fn Shell() -> Element {
                     },
                     onkeydown: move |e| focus_trap::on_key(&e, "menu", close_menu),
                     style: "position: fixed; top: 0; left: 0; bottom: 0; width: 300px; max-width: 85vw; background: #F9F7F0; box-shadow: 2px 0 12px rgba(0,0,0,0.2); z-index: 20; padding: 12px 0; box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column;",
-                    LeftBar { actor: actor.clone(), on_go: move |()| menu_open.set(false) }
+                    LeftBar { actor: actor.clone(), news, on_go: move |()| menu_open.set(false) }
                 }
             }
 
@@ -443,7 +452,7 @@ fn Shell() -> Element {
                 if !locked {
                     aside {
                         class: "rail",
-                        LeftBar { actor, on_go: move |()| {} }
+                        LeftBar { actor, news, on_go: move |()| {} }
                     }
                 }
                 main {

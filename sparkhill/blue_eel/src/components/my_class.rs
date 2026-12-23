@@ -6,7 +6,9 @@
 //! learners whose program they may set (their own, and those a guardian
 //! shared with them for programs, decision 0006 item 10), and, below,
 //! their invitation to hand to a family with the shares waiting for a
-//! signed consent form (`experts/learners/held.rs`).
+//! signed consent form (`experts/learners/held.rs`). An educator with the
+//! `school_accounts` flag also has their schools there
+//! (`components/schools.rs`).
 //!
 //! [`ClassPanel`] and [`AboutYou`] only render what they are given, so the
 //! SSR tests check them natively; [`MyClass`] loads both pages and sends
@@ -20,6 +22,7 @@ use crate::components::learner_session::Picture;
 use crate::components::my_learners::{
     BUTTON, CARD, FAILED, FIELD, INPUT, NOTE, NoticeList, QUIET_BUTTON,
 };
+use crate::components::schools::MySchools;
 use crate::experts::learners::held::HeldGrants;
 use crate::grants::wire::Kind;
 use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianAction, GuardianPage, NoticeItem, Role};
@@ -120,6 +123,16 @@ pub fn MyClass(token: String) -> Element {
             busy.set(false);
         });
     });
+    // A learner added or removed at school changes the class's list.
+    let rereading = token.clone();
+    let on_school_changed = move |()| {
+        let token = rereading.clone();
+        spawn(async move {
+            if let Ok(next) = programs::send(&token, None).await {
+                page.set(Some(Ok(next)));
+            }
+        });
+    };
     let on_copy = EventHandler::new(move |link: String| {
         spawn(async move {
             let copied = eval(&copy_js(&link))
@@ -156,6 +169,7 @@ pub fn MyClass(token: String) -> Element {
                         ClassPanel { page, origin: origin(), busy: busy(), error: error(), on_action, on_copy }
                     },
                 }
+                MySchools { token: token.clone(), on_changed: on_school_changed }
                 section { class: "class-families", "aria-labelledby": "families-title",
                     style: "display: flex; flex-direction: column; gap: 8px;",
                     h2 { id: "families-title", style: "margin: 0; color: #178CA4; font-size: 1.2rem;", "Families who share with you" }

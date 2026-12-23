@@ -102,7 +102,11 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         }
         (m, p) if p.starts_with("/git/") => {
             let query = req.url()?.query().map(str::to_string);
-            let Some(route) = crate::git_relay::route(m.as_ref(), p, query.as_deref()) else {
+            let copy = crate::gitlab_copy::route(m.as_ref(), p, query.as_deref());
+            let to_copy = copy.is_some();
+            let Some(route) =
+                copy.or_else(|| crate::git_relay::route(m.as_ref(), p, query.as_deref()))
+            else {
                 return json_err(
                     404,
                     "not a relay route: fetch from /git/monorepo.git, push claude/* branches to /git/push/<branch>.git",
@@ -112,6 +116,9 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
                 return json_err(401, "agent key or session token missing or invalid");
             };
             console_log!("git relay authorized for {caller}");
+            if to_copy {
+                return crate::glue_gitlab_copy::handle(req, &env, route).await;
+            }
             crate::glue_relay::handle_git(req, &env, route).await
         }
         _ => json_err(404, "not found"),

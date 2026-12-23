@@ -29,3 +29,5 @@ unic-langid = "0.9"
 
 [dev-dependencies]
 tempfile = "3"
+# The agent read API's real types, so `chores feedback` can't drift from them.
+feedback_model = { path = "../feedback/model" }

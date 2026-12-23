@@ -48,10 +48,21 @@ export async function mockExpert(page: Page, { admin = false } = {}): Promise<vo
         ? { sub, email: 'ana@example.com', roles: [admin ? 'admin' : 'expert'], waiting: admin ? { expert_requests: 0 } : {} }
         : path === '/api/flags'
           ? FLAGS_PAGE
+        : path === '/api/questions'
+          ? { questions: [], may_close: admin }
+        : path === '/api/start'
+          ? START
           : {};
     await route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   });
 }
+
+/** A new expert's Start here, with nothing sent yet. */
+const START = {
+  questions: { open: 3, answered: 0 },
+  letters: { version: 'v2', notes: 0 },
+  tracings: { uploaded: 0, letters_done: 0, letters: 52 },
+};
 
 /** The admin's Flags page as the Worker answers it: Blue Eel's one flag, off for everyone. */
 const FLAGS_PAGE = {
@@ -89,4 +100,14 @@ export async function openLab(page: Page): Promise<Locator> {
   const lab = labPage(page);
   await expect(lab.getByRole('group', { name: 'For domain experts' })).toBeVisible();
   return lab;
+}
+
+/** Starts practice from the Practice lab and opens **Note on this practice** (src/experts/practice_note.rs). */
+export async function openPracticeNote(page: Page): Promise<Locator> {
+  await (await openLab(page)).getByRole('button', { name: 'Save and try it' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Note on this practice' }).click();
+  const box = page.getByRole('dialog', { name: 'Note on this practice' });
+  await expect(box.getByRole('button', { name: 'Send note' })).toBeVisible();
+  return box;
 }

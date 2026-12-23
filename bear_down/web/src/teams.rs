@@ -26,6 +26,14 @@ pub fn from_query(search: &str) -> Option<&'static str> {
         .and_then(known)
 }
 
+/// The team the page opens on: the one its query string names, then the one
+/// the fan `starred`, then the Bears (Jim, 2026-12-05).
+pub fn opening(search: &str, starred: Option<&str>) -> &'static str {
+    from_query(search)
+        .or_else(|| starred.and_then(known))
+        .unwrap_or(bear_down_core::BEARS)
+}
+
 /// The team's guide on this site: `/rooting.json` for the Bears, whose
 /// guide it has always been, and `/teams/<team>.json` for every other team.
 pub fn guide_path(team: &str) -> String {
@@ -90,6 +98,17 @@ mod tests {
         assert_eq!(guide_path("DET"), "/teams/DET.json");
         assert_eq!(query("CHI"), "");
         assert_eq!(query("SF"), "?team=SF");
+    }
+
+    #[test]
+    fn a_link_wins_over_a_star_and_anything_unknown_opens_on_the_bears() {
+        assert_eq!(opening("?team=det", None), "DET");
+        assert_eq!(opening("?arm=a&team=KC", Some("GB")), "KC");
+        assert_eq!(opening("?arm=a", Some("GB")), "GB");
+        assert_eq!(opening("?team=XYZ", Some("GB")), "GB");
+        assert_eq!(opening("?team=XYZ", None), "CHI");
+        assert_eq!(opening("", Some("XYZ")), "CHI");
+        assert_eq!(opening("", None), "CHI");
     }
 
     #[test]

@@ -294,7 +294,7 @@ pub(crate) fn AddLearner(
     #[props(default)] on_bring: EventHandler<Option<String>>,
 ) -> Element {
     let mut nickname = use_signal(String::new);
-    let mut picked = use_signal(|| AVATARS[0].name);
+    let picked = use_signal(|| AVATARS[0].name);
     let preselected = carry_over::preselected(&guests);
     let mut from = use_signal(|| preselected);
     rsx! {
@@ -320,26 +320,37 @@ pub(crate) fn AddLearner(
                 }
             }
             p { style: NOTE, "A first name or a made-up name. Please don't use a full name." }
-            fieldset { style: "border: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px;",
-                legend { style: "font-weight: 600; margin-bottom: 6px;", "Their picture, to tap on the tablet" }
-                for a in AVATARS {
-                    label { key: "{a.name}", style: "display: flex; align-items: center; gap: 4px; padding: 6px 10px; border: 2px solid #178CA4; border-radius: 8px;",
-                        input {
-                            r#type: "radio",
-                            name: "avatar",
-                            value: "{a.name}",
-                            checked: picked() == a.name,
-                            onchange: move |_| picked.set(a.name),
-                        }
-                        Picture { name: a.name, size: 28, decorative: true }
-                        "{a.label}"
-                    }
-                }
-            }
+            PickPicture { picked }
             if !guests.is_empty() {
                 BringOver { guests, from: from(), on_pick: move |picked: Option<String>| from.set(picked) }
             }
             button { r#type: "submit", style: BUTTON, disabled: busy || nickname().trim().is_empty(), "Add learner" }
+        }
+    }
+}
+
+/// Which of Blue Eel's pictures a learner taps to start, set in `picked`:
+/// for a guardian's learner, and a teacher's at school
+/// (`components/schools/class_card.rs`).
+#[component]
+pub(crate) fn PickPicture(picked: Signal<&'static str>) -> Element {
+    let mut picked = picked;
+    rsx! {
+        fieldset { style: "border: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px;",
+            legend { style: "font-weight: 600; margin-bottom: 6px;", "Their picture, to tap on the tablet" }
+            for a in AVATARS {
+                label { key: "{a.name}", style: "display: flex; align-items: center; gap: 4px; padding: 6px 10px; border: 2px solid #178CA4; border-radius: 8px;",
+                    input {
+                        r#type: "radio",
+                        name: "avatar",
+                        value: "{a.name}",
+                        checked: picked() == a.name,
+                        onchange: move |_| picked.set(a.name),
+                    }
+                    Picture { name: a.name, size: 28, decorative: true }
+                    "{a.label}"
+                }
+            }
         }
     }
 }

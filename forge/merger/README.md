@@ -92,6 +92,11 @@ it in one SQLite-backed Durable Object, `Coordinator`, and feeds it.
   forge's approvals and one forge's checks passed on that commit. Ready
   changes land in the order they became ready, except front changes
   (below).
+- **Checks** ([`checks.rs`](../ci/gate/src/checks.rs)): the latest run of
+  each check counts. A cancelled check stops counting only once the same
+  check, or the jobs its unread matrix (`ci / ci (${{ matrix.project }})`)
+  expands to, passes in a run that finished later. Until then it blocks, as
+  any failure does.
 - **Front of the line** ([`src/front.rs`](src/front.rs), the
   [roadmap's](../docs/plans/2026-12-merge-gate-roadmap.md) "Front of the
   line"): Jim adds the `merge-next` label to a pull request (or MR) and,
@@ -352,7 +357,7 @@ through the REST API as the gate App
 2. Builds the commit from the lease with `forge_commit`, the same bytes
    `chores land` makes.
 3. Reads first: for a forge that doesn't hold the head (GitLab, for a
-   branch the relay sent to GitHub only), reads everything it lacks
+   branch pushed before the relay copied every push there, or one it missed), reads everything it lacks
    through GitHub's API before any main moves. If those reads can't finish
    (the run's subrequests, a limit answer), the lease fails as that forge
    refusing main, with the reason, and no forge's main moves; it is retried
@@ -413,7 +418,7 @@ GitHub gets a one-hour contents-write token from the jimhillr-gate App,
 once the ruleset bypass above is in place. GitLab gets `MERGE_TOKEN`. A run is about 9
 subrequests, up to 13 when a forge is missing objects, plus up to 9 for a
 tree swap (main's history and one fetch per directory level): at most
-about 22, plus one GitHub read per changed tree and new file when GitLab lacks a GitHub-only branch (about 80 for a 36-file change).
+about 22, plus one GitHub read per changed tree and new file when GitLab lacks the branch (about 80 for a 36-file change). The relay copies every push to GitLab, so that is rare; a change stuck on it lands once its head is pushed to the relay's `/git/copy/<branch>.git` ([secrets/service](../../secrets/service/README.md#relay)).
 
 Known gap: a run that pushes but never reports (the Worker stopped
 mid-run) leaves a forge at a commit the ledger doesn't know. The retried

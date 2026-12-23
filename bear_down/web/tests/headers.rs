@@ -40,6 +40,14 @@ fn pages_headers_send_security_headers_and_no_wildcard_cache_control() {
         rule_headers("/*", "Strict-Transport-Security"),
         vec!["max-age=31536000; includeSubDomains"]
     );
+    assert_eq!(
+        rule_headers("/*", "Permissions-Policy"),
+        vec!["camera=(), microphone=(), geolocation=(), payment=(), usb=()"]
+    );
+    assert_eq!(
+        rule_headers("/*", "Cross-Origin-Opener-Policy"),
+        vec!["same-origin"]
+    );
     // Keep Cache-Control off `/*` so more specific rules don't emit two
     // conflicting Cache-Control headers.
     assert_eq!(rule_headers("/*", "Cache-Control"), [] as [&str; 0]);

@@ -15,9 +15,11 @@ A copy of this folder needs:
 2. **Workflows.** CI and the web deploy run from the shared
    `.github/workflows/pull-request-ci.yml` and `push-main.yml`, and the
    nightly macOS and Android builds from `nightly-downloads.yml` with
-   `standards/scripts/downloads.sh`. A new repo needs one workflow that runs
-   `mise run ci` on pull requests and `mise run deploy` on `main`, and one
-   that builds and publishes the nightly release.
+   `standards/scripts/downloads.sh`, which publishes them to the shared
+   R2 bucket `jimhillr-artifacts` (`artifacts.jimhillr.com`, in the
+   `cloudflare-account` section below). A new repo needs one workflow that
+   runs `mise run ci` on pull requests and `mise run deploy` on `main`, and
+   one that builds and publishes the weekly downloads.
 3. **Path dependencies.** None: the game depends only on crates from
    crates.io.
 4. **Secrets.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for the
@@ -45,6 +47,12 @@ budgets to guard. Controlled Chaos uses the Pages project
 The web build is served at `controlled-chaos.jimhillr.com`, a Pages custom
 domain in the account's `jimhillr.com` zone, and still at
 `jimhillr-controlled-chaos.pages.dev`.
+
+The weekly macOS and Android builds go to the shared R2 bucket
+`jimhillr-artifacts` under `controlled_chaos-nightly/`, served read-only at
+`artifacts.jimhillr.com` (standards decision 0047). To move them, publish
+the same files to a bucket or file host of the new owner's, then change
+the download links in the docs and the `nightly-*-download` evals.
 
 #### Migration guide
 

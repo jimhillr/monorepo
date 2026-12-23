@@ -41,6 +41,7 @@ name = "bear_down_live"
 version = "0.1.0"
 dependencies = [
  "bear_down_core",
+ "feedback_worker",
  "getrandom",
  "pay_gate",
  "product_db",
@@ -207,6 +208,26 @@ name = "fallible-streaming-iterator"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
+
+[[package]]
+name = "feedback_model"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "feedback_worker"
+version = "0.1.0"
+dependencies = [
+ "feedback_model",
+ "product_db",
+ "serde",
+ "sha2",
+ "web-sys",
+ "worker",
+]
 
 [[package]]
 name = "find-msvc-tools"
@@ -612,6 +633,7 @@ name = "product_db"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "sha2",
  "worker",
 ]
 

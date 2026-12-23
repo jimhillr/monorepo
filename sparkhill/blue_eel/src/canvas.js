@@ -671,9 +671,27 @@ function demonstrated() {
   window._eelAnimDone = true;
 }
 
+/** What last touched a canvas: 'mouse', 'touch' or 'pen', or '' before anything has. */
+let drewWith = '';
+let watchingPointer = false;
+
 const calls = {
   /** Puts a fresh `window.eelCanvas` in place. */
-  'canvas.install'() { window.eelCanvas = makeCanvas(); return 'ok'; },
+  'canvas.install'() {
+    window.eelCanvas = makeCanvas();
+    if (!watchingPointer) {
+      watchingPointer = true;
+      document.addEventListener('pointerdown', (e) => {
+        if (e.target instanceof HTMLCanvasElement) drewWith = e.pointerType;
+      }, { capture: true, passive: true });
+    }
+    return 'ok';
+  },
+  /** How wide the window is and what the last drawing was drawn with, as JSON, for an expert's note (`src/experts/practice_note.rs`). */
+  'canvas.device'() {
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    return JSON.stringify({ width: window.innerWidth, input: drewWith || (coarse ? 'touch' : 'mouse') });
+  },
   /** Starts drawing on the canvas with id `id`. */
   'canvas.init'(id) { call('init', id, demonstrated); return 'ok'; },
   'canvas.clear'() { call('clear'); return 'ok'; },

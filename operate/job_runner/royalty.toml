@@ -1,0 +1,3 @@
+[project]
+name = "operate/job_runner"
+description = "The job engine's Linux step: a private Worker that runs one allow-listed step in a Cloudflare Container and keeps its log in R2."

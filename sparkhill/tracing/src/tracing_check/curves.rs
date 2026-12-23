@@ -7,12 +7,14 @@
 //! 2. Strokes: pair the learner's strokes with the letter's in the order
 //!    drawn; the wrong number is a miss of its own.
 //! 3. Line up: move each letter of a word by the centre of its ink, and
-//!    scale the whole tracing by one factor, the ratio of the ink's spread.
+//!    scale the whole tracing by one factor, the ratio of the ink's spread,
+//!    both without the dots of an i or j.
 //!    Sideways moves are free; the scale and the up-and-down move are kept
 //!    as measures.
 //! 4. Shape, order and direction, per stroke: the Fréchet distance (the
 //!    leash) and the average distance under time warping, both of which
-//!    walk the two strokes from start to end together.
+//!    walk the two strokes from start to end together. A dot is held to
+//!    the leash alone.
 //! 5. Size and place: the scale within a band, the move up or down within a
 //!    tolerance. Height on the lines is what tells c from C and o from O.
 //!
@@ -38,6 +40,9 @@ const DROP: f64 = 20.0;
 /// A stroke shorter than this, in line units, is a stray tap when there are
 /// more strokes than the letter has.
 const TAP_LENGTH: f64 = 4.0;
+/// A letter's stroke shorter than this, in line units, is a dot. Every set's
+/// dots are under 5 and its next shortest stroke is over 20.
+const DOT_LENGTH: f64 = 10.0;
 
 /// The check that knows the letter's strokes, their order and direction,
 /// judging by the letters of one set (the `letters` mode), aligned or not
@@ -132,17 +137,34 @@ fn pair_letters<'a>(letters: &'a [Strokes], drawn: &'a Strokes) -> Option<Vec<Le
         .iter()
         .map(|want| {
             let mine = &drawn[first_stroke..first_stroke + want.len()];
+            let dots = want.iter().filter(|s| length(s) < DOT_LENGTH).count();
             let pair = LetterPair {
                 want,
                 drawn: mine,
-                want_ink: ink(want)?,
-                drawn_ink: ink(mine)?,
+                want_ink: ink_without_dots(want, dots)?,
+                drawn_ink: ink_without_dots(mine, dots)?,
                 first_stroke,
             };
             first_stroke += want.len();
             Some(pair)
         })
         .collect()
+}
+
+/// The ink of `strokes` but for the `dots` shortest of them, or of all of
+/// them when nothing else is left. A tapped dot can have no length and a
+/// drawn one a few units, and so far from the rest of an i or j that would
+/// change the letter's size by half, so dots don't say how big or where
+/// the letter is. The shortest are left out whatever order they came in,
+/// so a dot drawn first is still judged as the wrong order.
+fn ink_without_dots(strokes: &[Vec<Xy>], dots: usize) -> Option<Ink> {
+    if dots == 0 || dots >= strokes.len() {
+        return ink(strokes);
+    }
+    let mut rest = strokes.to_vec();
+    rest.sort_by(|a, b| length(b).total_cmp(&length(a)));
+    rest.truncate(strokes.len() - dots);
+    ink(&rest)
 }
 
 /// Steps 3 to 5 on letters whose strokes pair up.
@@ -217,8 +239,13 @@ fn lined_up(stroke: &[Xy], centre: Xy, scale: f64) -> Vec<Xy> {
 }
 
 /// Whether two lined-up strokes are the same path, the same way round.
+///
+/// A dot is all one place, so its average distance is only how far off it
+/// was put, and `AVERAGE` would hold it far closer than any point of
+/// another stroke. The leash alone holds its place and its size.
 fn close(mine: &[Xy], want: &[Xy]) -> bool {
-    frechet(mine, want) <= LEASH && warped_average(mine, want) <= AVERAGE
+    let dot = length(want) < DOT_LENGTH;
+    frechet(mine, want) <= LEASH && (dot || warped_average(mine, want) <= AVERAGE)
 }
 
 /// Why stroke `i` of a letter missed: it is right but backwards, it is

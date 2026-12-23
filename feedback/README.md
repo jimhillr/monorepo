@@ -15,12 +15,12 @@ keeps the data in its own D1 database through [product_db](../product_db/README.
 
 | Crate | Side | What it is | Phase |
 | --- | --- | --- | --- |
-| [`model`](model/) (`feedback_model`) | Both | `UserFeedback`, `Vote`, `SupportRequest`, `SupportReply`, `SupportThread` and the private link (`Created`, `LinkBody`); the review toolbar's `Comment`, `Reply`, `Resolve` and `Anchor`; the `feedback.jsonl` line format shared with pane's ratings; re-anchoring; email and phone scrubbing | 1, 5 |
+| [`model`](model/) (`feedback_model`) | Both | `UserFeedback`, `Vote`, `SupportRequest`, `SupportReply`, `SupportThread` and the private link (`Created`, `LinkBody`); the review toolbar's `Comment`, `Reply`, `Resolve` and `Anchor`; the `feedback.jsonl` line format shared with pane's ratings; re-anchoring; email and phone scrubbing; what an agent may see (`agent_view`) | 1, 5, decision 0001 |
 | [`help`](help/) (`feedback_help`) | Build and browser | In-app user guides: a project's `docs/user/*.md` compiled into the app as sections with anchors | 3 |
 | [`widget`](widget/) (`feedback_widget`) | Browser | The feedback form with no UI framework: what was picked and typed, the exact preview, one send per 30 seconds, the same-origin send; the Ask for help form, the private link's reads and replies, and the links this browser keeps (`localStorage`) | 4, 5 |
 | [`dioxus`](dioxus/) (`feedback_dioxus`) | Browser | `HelpPanel` and `HelpLink` (phase 3), `FeedbackForm` (phase 4), `AskForHelp`, `SupportLink` (the page at `/support/<id>#<secret>`) and `MyRequests` (phase 5) for Dioxus 0.7 apps (every app is on 0.7, so there is no 0.6 feature) | 3, 4, 5 |
-| [`worker`](worker/) (`feedback_worker`) | Server | `/api/feedback` and `/api/support` (ask, read, reply) for a product's Worker; the support tables, the staff answer and close writes, and the retention sweep (`sweep_support`) | 4, 5 |
-| [`manage`](manage/) (`feedback_manage`) | Both | The Feedback and Support inbox pages of a product's app (`ui`: `FeedbackInbox`, `SupportInbox`) and the staff routes behind its own sign-in (`worker`: `handle_staff` on `/api/manage/feedback` and `/api/manage/support`) | 5 |
+| [`worker`](worker/) (`feedback_worker`) | Server | `/api/feedback` and `/api/support` (ask, read, reply) for a product's Worker; the support tables, the staff answer and close writes, and the retention sweep (`sweep_support`); `/api/agent/access` (an agent asks and polls) and its sweep (`sweep_agent_access`); `/api/agent/feedback` (the agent-safe read, `handle_agent_feedback`) | 4, 5, decision 0001 |
+| [`manage`](manage/) (`feedback_manage`) | Both | The Feedback and Support inbox pages of a product's app (`ui`: `FeedbackInbox`, `SupportInbox`) and the staff routes behind its own sign-in (`worker`: `handle_staff` on `/api/manage/feedback` and `/api/manage/support`); the admin's Agent access page (`AgentAccess`, `handle_agent_admin` on `/api/manage/agent-access`) | 5, decision 0001 |
 
 The later phases are issue files with `epic: "User feedback / ..."` in the
 root [issues/](../issues/).
@@ -125,6 +125,64 @@ product) and the routes they call:
   they open it (FDBK-010).
 - **Only known keys.** A query or action with any other key, or a value
   of the wrong shape, is refused, not ignored.
+
+## Agent access
+
+An agent reads a product's feedback only after the product's admin grants
+it ([decision 0001](docs/decisions/0001-two-kinds-of-feedback-and-the-agent-read-api.md)
+item 4), and only through [the read route](#the-agent-read-api).
+
+```mermaid
+sequenceDiagram
+  accTitle: An admin grants an agent one hour of read-only access
+  accDescr: The agent asks the product's Worker and gets a code, an approve link and a poll secret. The admin opens the link in the product's app and approves. The agent's next poll returns a token once, which works for one hour or until the admin revokes it.
+  participant Agent
+  participant Worker as Product Worker
+  participant Admin
+  Agent->>Worker: POST /api/agent/access (product, reason)
+  Worker-->>Agent: code, approve link, poll secret
+  Agent->>Admin: the approve link
+  Admin->>Worker: signed in: Approve or Deny
+  Agent->>Worker: POST /api/agent/access/poll (code, secret)
+  Worker-->>Agent: pending, denied, expired or the token, once
+```
+
+- **The hour starts at Approve**, not when the agent collects the token.
+- **What the page shows is what is granted.** The kinds and the start date
+  are kept with the request and copied to the grant, so a deploy in
+  between can't widen it.
+- **Only hashes are kept** of the poll secret and the token. Requests are
+  deleted a day after they were made and grants a day after they ended.
+- **The first decision stands.** Two tabs can't both decide, and two polls
+  can't both get a token.
+
+## The agent read API
+
+`GET /api/agent/feedback` is the only way an agent reads a product's
+feedback ([decision 0001](docs/decisions/0001-two-kinds-of-feedback-and-the-agent-read-api.md)
+items 3 and 5, FDBK-012). It is the privacy boundary: anything it answers
+is safe for an agent to see. It never writes.
+
+- **Only a live token reads.** No token, an ended hour and a revoked grant
+  all answer the same 401.
+- **The grant is the limit.** Items of a kind the admin didn't approve, or
+  from before the start they saw, are dropped last, whatever was gathered.
+  The filters only narrow it.
+- **An allow-list per kind.** Each kind has its own struct with an
+  `AgentView` (`feedback_model::agent_view`) that lists every field.
+  `AgentItem::new` is the only way into an answer: a field that isn't
+  listed, or is named like a name, an email, an account, an address, a
+  learner or a tracing, refuses the whole answer (500) rather than leaking.
+- **Every text is scrubbed again** on the way out, except short codes the
+  view declares, and an id in a page's path becomes `[id]`.
+- **Senders are labels** (`expert-1`), made only by `Labels`. The column of
+  someone who chose to include their account isn't read at all.
+- **What scrubbing can't do.** It finds emails and phone numbers, not a
+  name typed into a note. That is why reads are granted, short-lived and
+  paraphrased.
+
+`chores feedback read --product <name>` runs the whole flow for an agent
+([how](docs/user/README.md#read-feedback-as-an-agent)).
 
 ## Develop
 

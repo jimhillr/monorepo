@@ -1,0 +1,92 @@
+{
+  "actions": [
+    {
+      "action": "answer",
+      "question": "live-feedback-and-hints",
+      "choice": "Distracts",
+      "text": "The orange is a lot for a five-year-old.",
+      "name": "Ana",
+      "practice": {
+        "modes": { "live-feedback": "on", "tracing-check": "curves" },
+        "on_screen": "b",
+        "width": "medium",
+        "input": "pen"
+      }
+    },
+    {
+      "action": "reply",
+      "answer": "a1",
+      "text": "Agreed; purple too.",
+      "name": "Jim"
+    },
+    {
+      "action": "close",
+      "question": "default-look",
+      "outcome": "Keep the classic look for now.",
+      "name": "Jim"
+    },
+    {
+      "action": "reopen",
+      "question": "default-look"
+    }
+  ],
+  "page": {
+    "may_close": true,
+    "questions": [
+      {
+        "id": "live-feedback-and-hints",
+        "asked": "2026-12-22",
+        "about": "practice",
+        "words": "Does the marking while drawing help a young learner or distract them?",
+        "choices": ["Helps", "Distracts", "Not sure"],
+        "lab": [
+          { "mode": "tracing-check", "choice": "curves" },
+          { "mode": "live-feedback", "choice": "on" }
+        ],
+        "version": null,
+        "outcome": null,
+        "answers": [
+          {
+            "id": "a1",
+            "choice": "Distracts",
+            "text": "The orange is a lot for a five-year-old.",
+            "practice": {
+              "modes": { "live-feedback": "on", "tracing-check": "curves" },
+              "on_screen": "b",
+              "width": "medium",
+              "input": "pen"
+            },
+            "author": "Ana",
+            "at": 1797033600,
+            "new": true,
+            "replies": [
+              { "text": "Agreed; purple too.", "author": "Jim", "at": 1797033660 }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "letters-newest-version",
+        "asked": "2026-12-22",
+        "about": "letters",
+        "words": "Look over all 52 letters at the newest lettering version.",
+        "choices": [],
+        "lab": [],
+        "version": "v2",
+        "outcome": null,
+        "answers": []
+      },
+      {
+        "id": "default-look",
+        "asked": "2026-12-22",
+        "about": "look",
+        "words": "Should Blue Eel look like this for everyone?",
+        "choices": ["The design system look", "The look learners have today", "Not sure"],
+        "lab": [{ "mode": "look", "choice": "design-system" }],
+        "version": null,
+        "outcome": { "text": "Keep the classic look for now.", "by": "Jim", "at": 1797033720 },
+        "answers": []
+      }
+    ]
+  }
+}

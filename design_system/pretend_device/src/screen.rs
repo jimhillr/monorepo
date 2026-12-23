@@ -8,11 +8,12 @@ use dioxus::dioxus_core::{ComponentFunction, Event};
 use dioxus::document::Document;
 use dioxus::prelude::*;
 use dioxus_html::{
-    PlatformEventData, SerializedFormData, SerializedHtmlEventConverter, SerializedMouseData,
-    set_event_converter,
+    PlatformEventData, SerializedFormData, SerializedHtmlEventConverter, SerializedKeyboardData,
+    SerializedMouseData, set_event_converter,
 };
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::str::FromStr;
 
 /// A screen on the pretend device.
 ///
@@ -81,6 +82,22 @@ impl Screen {
     /// Presses the button (or link, or backdrop) that says `words`.
     pub fn click(&mut self, words: &str) {
         self.fire("click", words, Box::new(SerializedMouseData::default()));
+    }
+
+    /// Presses `key` (such as `Escape`) on the element that listens for keys
+    /// and says `words`. The key goes straight to that element: nothing here
+    /// knows where the focus is.
+    pub fn press_key(&mut self, words: &str, key: &str) {
+        let key = Key::from_str(key).unwrap_or(Key::Unidentified);
+        let data = SerializedKeyboardData::new(
+            key,
+            Code::Unidentified,
+            Location::Standard,
+            false,
+            Modifiers::empty(),
+            false,
+        );
+        self.fire("keydown", words, Box::new(data));
     }
 
     /// Submits the form that holds `words`.

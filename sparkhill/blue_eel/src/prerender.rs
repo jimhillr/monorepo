@@ -24,7 +24,7 @@ use std::{fmt, fs};
 /// head. `index.html` and `404.html` are the home and wrong-page screens;
 /// `site_files` writes the rest, one per route
 /// (`../blue_eel_cloudflare/src/site.rs`, `ROUTES`).
-pub const PAGES: [(&str, &str, Head); 27] = [
+pub const PAGES: [(&str, &str, Head); 29] = [
     ("index.html", "/", page_head::HOME),
     ("letter.html", "/letter", page_head::LETTER),
     ("word.html", "/word", page_head::WORD),
@@ -36,6 +36,8 @@ pub const PAGES: [(&str, &str, Head); 27] = [
     ),
     ("experts.html", "/experts", page_head::EXPERTS),
     ("flags.html", "/flags", page_head::FLAGS),
+    ("start-here.html", "/start-here", page_head::START_HERE),
+    ("questions.html", "/questions", page_head::QUESTIONS),
     (
         "shared-learners.html",
         "/shared-learners",
@@ -254,7 +256,7 @@ mod tests {
                 assert!(matches!(route, crate::Route::NotFound { .. }));
             }
         }
-        let words: [&[&str]; 27] = [
+        let words: [&[&str]; 29] = [
             &[
                 ">Blue Eel</h1>",
                 ">Writing made simple!</h2>",
@@ -275,6 +277,8 @@ mod tests {
             // each is for and one Sign in (sparkhill decision 0008 item 9).
             &[">Experts</h1>", ">Sign in</button>"],
             &[">Flags</h1>", ">Sign in</button>"],
+            &[">Start here</h1>", ">Sign in</button>"],
+            &[">Questions</h1>", ">Sign in</button>"],
             &[">Learners shared with me</h1>", ">Sign in</button>"],
             &[">Tracings</h1>", ">Sign in</button>"],
             &[">Feedback</h1>", ">Sign in</button>"],
