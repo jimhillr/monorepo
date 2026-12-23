@@ -13,8 +13,13 @@
 
 use crate::synth::Synth;
 use crate::tfschema::cloudflare::{
-    BuildDnsRecord, BuildPagesDomain, BuildR2CustomDomain, BuildRuleset, BuildRuleset_Rules,
-    BuildRuleset_Rules_ActionParameters, BuildRuleset_Rules_ActionParameters_FromValue,
+    BuildDnsRecord, BuildPagesDomain, BuildR2Bucket, BuildR2BucketLifecycle,
+    BuildR2BucketLifecycle_Rules, BuildR2BucketLifecycle_Rules_AbortMultipartUploadsTransition,
+    BuildR2BucketLifecycle_Rules_AbortMultipartUploadsTransition_Condition,
+    BuildR2BucketLifecycle_Rules_Conditions, BuildR2BucketLifecycle_Rules_DeleteObjectsTransition,
+    BuildR2BucketLifecycle_Rules_DeleteObjectsTransition_Condition, BuildR2CustomDomain,
+    BuildRuleset, BuildRuleset_Rules, BuildRuleset_Rules_ActionParameters,
+    BuildRuleset_Rules_ActionParameters_FromValue,
     BuildRuleset_Rules_ActionParameters_FromValue_TargetUrl, BuildWebAnalyticsSite,
     BuildWorkersCustomDomain, BuildWorkersRoute, BuildZoneSetting,
 };
@@ -517,10 +522,21 @@ fn add_worker_domain(
     }
 }
 
-/// An R2 custom domain serving the bucket `jimhillr-<name>` read-only:
-/// Cloudflare makes its proxied record and certificate, and the zone's TLS
-/// settings apply. Objects are cached at the edge as long as their own
-/// `Cache-Control` says (`standards/scripts/downloads.sh` sets it).
+/// How long an object stays in a bucket a host serves before R2 deletes
+/// it (standards decision 0047: 30 days for game builds and tools, which
+/// are uploaded again every week), and how long an unfinished multipart
+/// upload may linger (1 day, every bucket).
+pub const BUCKET_RETENTION_DAYS: u32 = 30;
+const MULTIPART_ABORT_SECONDS: f64 = 86_400.0;
+
+/// The bucket `jimhillr-<name>`, its retention rules and an R2 custom
+/// domain serving it read-only. The bucket comes first, so one apply makes
+/// all three (Jim, 2026-12-15: "ALWAYS fix the IaC"); the plan guard counts
+/// it against the `r2_buckets` budget, as `free-tiers.sh r2-bucket` did.
+/// Cloudflare makes the domain's proxied record and certificate, and the
+/// zone's TLS settings apply. Objects are cached at the edge as long as
+/// their own `Cache-Control` says (`standards/scripts/downloads.sh` sets
+/// it).
 fn add_bucket_domain(
     stack: &mut terrars::Stack,
     account_id: &Variable<String>,
@@ -529,10 +545,55 @@ fn add_bucket_domain(
     name: &str,
     tf_id: String,
 ) {
+    let bucket = BuildR2Bucket {
+        tf_id: label_id(name),
+        account_id: account_id.into(),
+        name: bucket_name(name).into(),
+    }
+    .build(stack)
+    // Holds the downloads: never deleted by IaC (infra decision 0003).
+    .set_prevent_destroy(true);
+    let max_age = f64::from(BUCKET_RETENTION_DAYS) * 86_400.0;
+    BuildR2BucketLifecycle {
+        tf_id: label_id(name),
+        account_id: account_id.into(),
+        bucket_name: bucket.name().into(),
+    }
+    .build(stack)
+    .set_rules(vec![
+        BuildR2BucketLifecycle_Rules {
+            conditions: BuildR2BucketLifecycle_Rules_Conditions { prefix: "".into() }.build(),
+            enabled: true.into(),
+            id: "expire-objects".into(),
+        }
+        .build()
+        .set_delete_objects_transition(
+            BuildR2BucketLifecycle_Rules_DeleteObjectsTransition {}
+                .build()
+                .set_condition(
+                    BuildR2BucketLifecycle_Rules_DeleteObjectsTransition_Condition {
+                        type_: "Age".into(),
+                    }
+                    .build()
+                    .set_max_age(max_age),
+                ),
+        )
+        .set_abort_multipart_uploads_transition(
+            BuildR2BucketLifecycle_Rules_AbortMultipartUploadsTransition {}
+                .build()
+                .set_condition(
+                    BuildR2BucketLifecycle_Rules_AbortMultipartUploadsTransition_Condition {
+                        max_age: MULTIPART_ABORT_SECONDS.into(),
+                        type_: "Age".into(),
+                    }
+                    .build(),
+                ),
+        ),
+    ]);
     BuildR2CustomDomain {
         tf_id,
         account_id: account_id.into(),
-        bucket_name: bucket_name(name).into(),
+        bucket_name: bucket.name().into(),
         domain: zone.fqdn(host.label).into(),
         enabled: true.into(),
         zone_id: zone.id.into(),
@@ -879,7 +940,25 @@ mod tests {
         let domain =
             &cloudflare.json["resource"]["cloudflare_r2_custom_domain"]["jimhillr_com_artifacts"];
         assert_eq!(domain["domain"], "artifacts.jimhillr.com");
-        assert_eq!(domain["bucket_name"], "jimhillr-artifacts");
+        assert_eq!(
+            domain["bucket_name"], "${cloudflare_r2_bucket.artifacts.name}",
+            "the domain waits for the bucket"
+        );
+        let bucket = &cloudflare.json["resource"]["cloudflare_r2_bucket"]["artifacts"];
+        assert_eq!(bucket["name"], "jimhillr-artifacts");
+        assert_eq!(bucket["lifecycle"]["prevent_destroy"], true);
+        let rules =
+            &cloudflare.json["resource"]["cloudflare_r2_bucket_lifecycle"]["artifacts"]["rules"][0];
+        assert_eq!(rules["enabled"], true);
+        assert_eq!(rules["conditions"]["prefix"], "");
+        assert_eq!(
+            rules["delete_objects_transition"]["condition"]["max_age"],
+            f64::from(BUCKET_RETENTION_DAYS) * 86_400.0
+        );
+        assert_eq!(
+            rules["abort_multipart_uploads_transition"]["condition"]["max_age"],
+            86_400.0
+        );
         assert_eq!(domain["enabled"], true);
         assert_eq!(domain["min_tls"], "1.2");
         assert_eq!(domain["zone_id"], zones()[0].id);

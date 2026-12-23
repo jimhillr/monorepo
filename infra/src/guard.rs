@@ -75,8 +75,12 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     // Free: an alert definition.
     "cloudflare_notification_policy",
     "cloudflare_pages_domain",
-    // Free: a bucket's custom domain only serves it; reads and storage
-    // count against the R2 budgets in standards/radar/limits.toml.
+    // R2 (standards decision 0047, Jim 2026-12-17): a bucket is free up to
+    // 10 GB-month and its operations' free allowance, held by the
+    // `r2_buckets` budget below, the R2 usage alerts and the Billing check;
+    // its lifecycle rules and custom domain cost nothing.
+    "cloudflare_r2_bucket",
+    "cloudflare_r2_bucket_lifecycle",
     "cloudflare_r2_custom_domain",
     "cloudflare_ruleset",
     "cloudflare_web_analytics_site",
@@ -127,7 +131,9 @@ pub const DELETABLE_TYPES: &[&str] = &[
     "cloudflare_email_routing_rule",
     "cloudflare_notification_policy",
     "cloudflare_pages_domain",
-    // The domain only; the bucket and its objects are not this resource.
+    // Rules and the domain only; the bucket and its objects are not these
+    // resources. `cloudflare_r2_bucket` holds data and is left out.
+    "cloudflare_r2_bucket_lifecycle",
     "cloudflare_r2_custom_domain",
     "cloudflare_ruleset",
     "cloudflare_workers_custom_domain",
@@ -153,6 +159,7 @@ pub const BUDGETED_TYPES: &[(&str, &str)] = &[
     ("cloudflare_workers_custom_domain", "dns_records_per_zone"),
     // An R2 custom domain makes its own DNS record in the zone too.
     ("cloudflare_r2_custom_domain", "dns_records_per_zone"),
+    ("cloudflare_r2_bucket", "r2_buckets"),
     ("cloudflare_pages_domain", "pages_custom_domains"),
     ("cloudflare_ruleset", "single_redirect_rules"),
 ];
@@ -189,8 +196,13 @@ pub const BILLABLE_TYPE_PREFIXES: &[&str] = &[
 /// themselves. An R2 custom domain only serves a bucket: the domain and its
 /// egress are free, and the bucket's storage and reads count against the R2
 /// budgets in `standards/radar/limits.toml` (standards decision 0047, Jim
-/// 2026-12-17). Buckets themselves stay out of IaC.
-pub const FREE_UNDER_BILLABLE_PREFIX: &[&str] = &["cloudflare_r2_custom_domain"];
+/// 2026-12-17). A bucket bills only past its free allowance, and counts
+/// against the `r2_buckets` budget in [`BUDGETED_TYPES`].
+pub const FREE_UNDER_BILLABLE_PREFIX: &[&str] = &[
+    "cloudflare_r2_bucket",
+    "cloudflare_r2_bucket_lifecycle",
+    "cloudflare_r2_custom_domain",
+];
 
 /// One reason a plan fails.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1258,21 +1270,35 @@ mod tests {
         Ok(())
     }
 
-    /// An R2 custom domain only serves a bucket, so it passes IAC-003; a
-    /// bucket itself still fails.
+    /// R2 buckets, their lifecycle rules and custom domains pass IAC-003 up
+    /// to the `r2_buckets` budget; one bucket past it fails, and another
+    /// R2 type (Sippy migration) still can't be made.
     #[test]
-    fn an_r2_custom_domain_is_free_but_a_bucket_is_not() -> anyhow::Result<()> {
+    fn r2_buckets_pass_within_their_budget() -> anyhow::Result<()> {
         let budgets = budgets()?;
-        let resource = |kind: &str| {
-            serde_json::json!({"planned_values": {"root_module": {"resources": [{
-                "address": format!("{kind}.x"), "type": kind, "values": {},
-            }]}}})
+        let plan = |kinds: &[String]| {
+            let resources: Vec<_> = kinds
+                .iter()
+                .enumerate()
+                .map(|(i, kind)| serde_json::json!({"address": format!("{kind}.x{i}"), "type": kind, "values": {}}))
+                .collect();
+            serde_json::json!({"planned_values": {"root_module": {"resources": resources}}})
         };
-        assert!(within_budgets(&resource("cloudflare_r2_custom_domain"), &budgets).is_empty());
+        let one = [
+            "cloudflare_r2_bucket",
+            "cloudflare_r2_bucket_lifecycle",
+            "cloudflare_r2_custom_domain",
+        ]
+        .map(String::from);
+        assert!(within_budgets(&plan(&one), &budgets).is_empty());
+        let budget = usize::try_from(*budgets.get("r2_buckets").context("no r2_buckets budget")?)?;
+        let too_many = vec!["cloudflare_r2_bucket".to_string(); budget + 1];
         assert_eq!(
-            ids(&within_budgets(&resource("cloudflare_r2_bucket"), &budgets)),
+            ids(&within_budgets(&plan(&too_many), &budgets)),
             ["IAC-003"]
         );
+        let sippy = ["cloudflare_r2_bucket_sippy".to_string()];
+        assert_eq!(ids(&within_budgets(&plan(&sippy), &budgets)), ["IAC-003"]);
         Ok(())
     }
 

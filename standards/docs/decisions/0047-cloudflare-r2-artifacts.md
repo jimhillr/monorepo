@@ -50,3 +50,11 @@ Forge phase 1 ([downloads to R2](../../../forge/docs/issues/forge-phase-1-downlo
 - **Caching.** `downloads.sh` sets `Cache-Control` (5 minutes on builds, 1 on the manifest), so a new build shows within minutes though its name never changes, and cached reads cost no Class B operations.
 - **Credentials.** The cloudflare stack's read and apply credentials gain `Workers R2 Storage Read` and `Write` (`infra/docs/secrets.toml`). Cloudflare offers no per-bucket scope, so the apply credential can write objects too.
 - **Cost.** $0 now, at 5x and at 100x: the custom domain is free, egress is free, and storage and operations stay inside the envelope above.
+
+## Amendment (2026-12-23): the artifacts bucket lives in infra
+
+The first apply of the custom domain failed because `jimhillr-artifacts` did not exist yet: the nightly that should have made it through `free-tiers.sh r2-bucket` could not list buckets. So `infra` now owns the bucket itself (`cloudflare_r2_bucket`, never destroyed) and its retention (`cloudflare_r2_bucket_lifecycle`: objects expire after `BUCKET_RETENTION_DAYS` = 30 days, multipart uploads abort after 1 day), and the custom domain waits for the bucket. One ordinary Infra Apply makes all three.
+
+- **Guards.** The plan guard counts `cloudflare_r2_bucket` against the `r2_buckets` budget (5); any other `cloudflare_r2_*` type still fails as billable.
+- **Deploy token.** `downloads.sh` no longer calls `free-tiers.sh r2-bucket`, so the deploy token only writes objects and needs no bucket list right.
+- **Cost.** Unchanged: a bucket and a lifecycle rule are free.

@@ -98,9 +98,11 @@ fn cloudflare_needs(kind: &str, resource: &Value) -> Option<Need> {
             &[Account("Workers Scripts Read")],
             &[Account("Workers Scripts Write")],
         ),
-        // A bucket's custom domain (zones.rs, `Target::Bucket`): the R2
-        // groups are account-wide, as Cloudflare offers no narrower scope.
-        "cloudflare_r2_custom_domain" => need(
+        // A bucket, its lifecycle rules and its custom domain (zones.rs,
+        // `Target::Bucket`): the R2 groups are account-wide, with no narrower scope.
+        "cloudflare_r2_custom_domain"
+        | "cloudflare_r2_bucket"
+        | "cloudflare_r2_bucket_lifecycle" => need(
             &[Account("Workers R2 Storage Read")],
             &[Account("Workers R2 Storage Write")],
         ),
@@ -403,7 +405,7 @@ mod tests {
     fn an_unmapped_type_or_ruleset_phase_fails() -> anyhow::Result<()> {
         let d = declared()?;
         let stack = json!({"resource": {
-            "cloudflare_r2_bucket": {"b": {}},
+            "cloudflare_r2_bucket_sippy": {"b": {}},
             "cloudflare_ruleset": {"waf": {"phase": "http_request_firewall_custom"}},
         }});
         let findings = check_stack("cloudflare", &stack, &d);

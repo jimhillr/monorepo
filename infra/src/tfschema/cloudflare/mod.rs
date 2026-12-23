@@ -26,6 +26,14 @@ pub mod pages_domain;
 
 pub use pages_domain::*;
 
+pub mod r2_bucket;
+
+pub use r2_bucket::*;
+
+pub mod r2_bucket_lifecycle;
+
+pub use r2_bucket_lifecycle::*;
+
 pub mod r2_custom_domain;
 
 pub use r2_custom_domain::*;

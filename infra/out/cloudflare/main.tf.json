@@ -425,10 +425,48 @@
         "project_name": "jimhillr-www"
       }
     },
+    "cloudflare_r2_bucket": {
+      "artifacts": {
+        "account_id": "${var.cloudflare_account_id}",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-artifacts"
+      }
+    },
+    "cloudflare_r2_bucket_lifecycle": {
+      "artifacts": {
+        "account_id": "${var.cloudflare_account_id}",
+        "bucket_name": "${cloudflare_r2_bucket.artifacts.name}",
+        "rules": [
+          {
+            "abort_multipart_uploads_transition": {
+              "condition": {
+                "max_age": 86400.0,
+                "type": "Age"
+              }
+            },
+            "conditions": {
+              "prefix": ""
+            },
+            "delete_objects_transition": {
+              "condition": {
+                "max_age": 2592000.0,
+                "type": "Age"
+              }
+            },
+            "enabled": true,
+            "id": "expire-objects"
+          }
+        ]
+      }
+    },
     "cloudflare_r2_custom_domain": {
       "jimhillr_com_artifacts": {
         "account_id": "${var.cloudflare_account_id}",
-        "bucket_name": "jimhillr-artifacts",
+        "bucket_name": "${cloudflare_r2_bucket.artifacts.name}",
         "domain": "artifacts.jimhillr.com",
         "enabled": true,
         "lifecycle": {

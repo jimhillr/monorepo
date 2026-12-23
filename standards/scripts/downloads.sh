@@ -112,7 +112,9 @@ publish_r2() {
   if command -v wrangler >/dev/null 2>&1; then
     wrangler=(wrangler)
   fi
-  bash "$root/standards/scripts/free-tiers.sh" r2-bucket "$R2_BUCKET"
+  # infra makes the bucket and its 30-day retention (`Target::Bucket` in
+  # infra/src/stacks/zones.rs), so this only writes objects: the deploy
+  # token needs Workers R2 Storage Write, not the right to list buckets.
   local names_json="[]" f base
   for f in "$@"; do
     base=$(basename "$f")

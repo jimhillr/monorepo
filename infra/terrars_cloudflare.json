@@ -9,6 +9,8 @@
     "email_sending_subdomain",
     "notification_policy",
     "pages_domain",
+    "r2_bucket",
+    "r2_bucket_lifecycle",
     "r2_custom_domain",
     "ruleset",
     "web_analytics_site",
@@ -139,6 +141,21 @@
       "enabled",
       "min_tls",
       "zone_id"
+    ],
+    "r2_bucket": [
+      "account_id",
+      "name"
+    ],
+    "r2_bucket_lifecycle": [
+      "account_id",
+      "bucket_name",
+      "rules.id",
+      "rules.enabled",
+      "rules.conditions.prefix",
+      "rules.abort_multipart_uploads_transition.condition.max_age",
+      "rules.abort_multipart_uploads_transition.condition.type",
+      "rules.delete_objects_transition.condition.max_age",
+      "rules.delete_objects_transition.condition.type"
     ]
   }
 }
