@@ -564,7 +564,13 @@ async fn accept<D: Db>(db: &D, req: Request<'_>, typed: &str) -> Outcome {
     if wrong >= WRONG_CODES {
         return Err(ApiResponse::error(429, TOO_MANY_WRONG));
     }
-    let Some(code) = live_code(db, typed, "invite", req.now).await? else {
+    let invite = live_code(db, typed, "invite", req.now).await?;
+    let claim = match invite {
+        Some(_) => None,
+        None => live_code(db, typed, crate::schools::CLAIM, req.now).await?,
+    };
+    let claiming = claim.is_some();
+    let Some(code) = invite.or(claim) else {
         // Counted in the history before answering, so the next try sees it.
         let try_number = (wrong + 1).to_string();
         db.write(&[history("", req.sub, WRONG_EVENT, &try_number, req.now)])
@@ -595,18 +601,26 @@ async fn accept<D: Db>(db: &D, req: Request<'_>, typed: &str) -> Outcome {
             "a guardian can look after up to 10 learners",
         ));
     }
-    Ok((
-        vec![
-            Insert::row(&GUARDIANS)
-                .value("learner_id", learner)
-                .value("guardian_sub", req.sub)
-                .value("since", at(req.now))
-                .into(),
-            used,
-            history(learner, req.sub, "guardian_added", &code.made_by, req.now),
-        ],
-        None,
-    ))
+    let mut writes = vec![
+        Insert::row(&GUARDIANS)
+            .value("learner_id", learner)
+            .value("guardian_sub", req.sub)
+            .value("since", at(req.now))
+            .into(),
+        used,
+        history(learner, req.sub, "guardian_added", &code.made_by, req.now),
+    ];
+    if claiming {
+        // A school learner's claim code (rights phase 6): they stay with
+        // this guardian when the class ends.
+        writes.extend(crate::schools::claim(
+            learner,
+            req.sub,
+            &code.made_by,
+            req.now,
+        ));
+    }
+    Ok((writes, None))
 }
 
 #[cfg(test)]

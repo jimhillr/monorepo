@@ -35,6 +35,10 @@ pub const FLAGS: &str = include_str!("../../authz/flags.toml");
 /// Sharing a learner through a grant (sparkhill decision 0006 item 5).
 pub const LEARNER_SHARING: &str = "learner_sharing";
 
+/// Schools: an educator adding learners for a class under the school's
+/// consent (sparkhill decision 0006 item 10, rights phase 6).
+pub const SCHOOL_ACCOUNTS: &str = "school_accounts";
+
 /// Blue Eel's flags over `store`, or `None` when `flags.toml` doesn't
 /// parse (the audit's PER-001 keeps that off `main`), which leaves every
 /// flag at its default.
@@ -106,6 +110,16 @@ pub async fn admin<A: AccessStore, S: FlagStore>(
     auth_sdk_access_ui::server::handle_flags(access, flags, sub, method, body, now)
         .await
         .into()
+}
+
+/// Whether schools are open for `sub`: only by the [`SCHOOL_ACCOUNTS`]
+/// flag the admin sets, until the legal review (HUM-EQXE) covers school
+/// consent. A store that can't be read, or no store, leaves it off.
+pub async fn schools_on<S: FlagStore>(flags: Option<&FlagService<S>>, sub: &str, now: u64) -> bool {
+    match flags {
+        Some(flags) => flags.resolve(Some(sub), now).await.is_on(SCHOOL_ACCOUNTS),
+        None => false,
+    }
 }
 
 #[cfg(test)]

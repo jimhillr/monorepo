@@ -1,0 +1,42 @@
+{
+  "actions": [
+    {"action": "add_school", "name": "Hill School", "notice": 1},
+    {"action": "agree_terms", "school": "5c1f", "notice": 1},
+    {"action": "add_class", "school": "5c1f", "name": "Room 4", "ends_on": "2027-06-15"},
+    {"action": "add_learner", "class": "c1a5", "nickname": "Robin", "avatar": "otter"},
+    {"action": "claim_code", "learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"},
+    {"action": "remove_learner", "learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"},
+    {"action": "end_school", "school": "5c1f"}
+  ],
+  "page": {
+    "notice": 1,
+    "terms": ["I am 18 or over and I teach at this school."],
+    "home": {
+      "title": "What Blue Eel keeps about your child at school",
+      "shares": ["A nickname the teacher typed and the picture your child taps to start."],
+      "who_sees": ["Your child's teacher."],
+      "kept": "Until 31 August after the class ends, then deleted, unless you claim your child.",
+      "never": ["Your child's drawings: they stay on the tablet."]
+    },
+    "schools": [
+      {
+        "id": "5c1f",
+        "name": "Hill School",
+        "terms": 1,
+        "classes": [
+          {
+            "id": "c1a5",
+            "name": "Room 4",
+            "ends_at": 1813017600,
+            "delete_at": 1819670400,
+            "learners": [
+              {"id": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "nickname": "Robin", "avatar": "otter", "claimed": false},
+              {"id": "f9e8d7c6b5a4938271605f4e3d2c1b0a", "nickname": "Sam", "avatar": "fox", "claimed": true}
+            ]
+          }
+        ]
+      }
+    ],
+    "code": {"learner": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "code": "ABCDE23456", "expires_at": 1798243200}
+  }
+}

@@ -8,11 +8,13 @@
 //! as a practice link before any family is linked (decision 0008 item 6).
 //!
 //! Setting the program a learner practices is `assign_program` on the
-//! learner (`../authz/schema.zed`): `guardian + program_setter`. A
+//! learner (`../authz/schema.zed`): `guardian + program_setter + educator`. A
 //! guardian sets it for their own learners; an educator only while a live
 //! educator grant with the `programs` scope, which a guardian approved,
 //! names them. The Worker reads that grant at the time of each call, so a
-//! grant that ends or is revoked stops the educator at once. The program
+//! grant that ends or is revoked stops the educator at once. An educator
+//! acting for a school also sets the program of each learner in their
+//! classes while the school's link lasts (rights phase 6, [`crate::schools`]). The program
 //! they set stays on the learner until a guardian takes it off, the
 //! educator removes it, or either deletes their account.
 //!
@@ -290,6 +292,12 @@ async fn may_set<D: Db>(db: &D, sub: &str, learner: &str, now: u64) -> Result<Vi
         Via::Guardian
     } else if held(db, sub, now).await?.iter().any(|l| l == learner) {
         Via::Grant
+    } else if crate::schools::educator_learners(db, sub)
+        .await?
+        .iter()
+        .any(|l| l == learner)
+    {
+        Via::School
     } else {
         return Err(ApiResponse::error(404, NOT_YOURS));
     };
@@ -413,12 +421,22 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64) -> Result<ProgramsPage, ApiRes
     let guarded = learner_ids(db, sub).await.map_err(|_| unreadable())?;
     let mut learners = Vec::new();
     let shared = held(db, sub, now).await?;
-    let all = guarded.iter().map(|id| (id, Via::Guardian)).chain(
-        shared
-            .iter()
-            .filter(|id| !guarded.contains(id))
-            .map(|id| (id, Via::Grant)),
-    );
+    let taught = crate::schools::educator_learners(db, sub).await?;
+    let all = guarded
+        .iter()
+        .map(|id| (id, Via::Guardian))
+        .chain(
+            shared
+                .iter()
+                .filter(|id| !guarded.contains(id))
+                .map(|id| (id, Via::Grant)),
+        )
+        .chain(
+            taught
+                .iter()
+                .filter(|id| !guarded.contains(id) && !shared.contains(id))
+                .map(|id| (id, Via::School)),
+        );
     for (id, via) in all {
         if let Some(row) = learner_row(db, id).await? {
             learners.push(ProgramLearner {

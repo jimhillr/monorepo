@@ -1,0 +1,779 @@
+//! Schools (sparkhill decision 0002 item 6, decision 0006 item 10; phase 6
+//! of `../docs/plans/2026-12-guardian-learner-expert-rights.md`).
+//!
+//! An educator acting for a school adds learners for a class under the
+//! school's consent, for use only in that class's handwriting practice.
+//! The educator agrees to the school notice's terms
+//! (`../docs/privacy/school-notice.toml`) for each school: that they
+//! teach there, that the school authorized them, and that they give each
+//! family the plain list of what is kept (`[home]`), which the page
+//! carries to print or send. That makes `school#educator`; each learner
+//! they add makes `learner#school` and `learner#educator`
+//! (`../authz/schema.zed`), which let them set the learner's program
+//! ([`crate::programs`]). A school learner has no guardian, no drawings
+//! and nothing shared: only a nickname, a picture, their class and their
+//! program.
+//!
+//! A guardian claims a school learner with a code from the educator
+//! ([`wire::SchoolsAction::ClaimCode`], accepted as an invite on `/join`,
+//! [`crate::guardians`]), which adds them as the learner's guardian with
+//! every data right. The school's link ends when the educator removes the
+//! learner or ends the school, when the educator deletes their account,
+//! and by itself on the 31 August after the class ends ([`sweep`]); a
+//! learner no guardian claimed is deleted then, and a claimed one stays
+//! with their guardian.
+//!
+//! The route answers 503 while `GUARDIAN_SIGN_UP` is off, and 403 unless
+//! the admin turned the `school_accounts` flag on for the educator
+//! (`../authz/flags.toml`, [`crate::flags::schools_on`]): the legal
+//! review (HUM-EQXE) decides when it opens for everyone. Each change is a
+//! history row whose detail is an ID, never a name.
+
+pub mod check;
+pub mod tables;
+pub mod wire;
+
+#[cfg(test)]
+mod tests;
+
+use product_db::{Delete, Insert, Op, Order, Select, Update, Write};
+use serde::Deserialize;
+
+use crate::api::ApiResponse;
+use crate::feedback::store::FeedbackDb as Db;
+use crate::guardians::tables::{CODES, LEARNERS};
+use crate::guardians::wire::MAX_GUARDIANS;
+use crate::guardians::{
+    adult_of, at, count, guardians_of, history, not_saved, seconds, unreadable,
+};
+use tables::{CLASSES, SCHOOL_EDUCATORS, SCHOOL_LEARNERS, SCHOOLS};
+use wire::{
+    CLAIM_SECONDS, ClaimCode, Class, ClassLearner, Home, MAX_CLASS_LEARNERS, MAX_CLASS_SECONDS,
+    MAX_CLASSES, MAX_SCHOOLS, School, SchoolsAction, SchoolsPage,
+};
+
+/// The school notice, served on the page and agreed to per school.
+pub const NOTICE: &str = include_str!("../../docs/privacy/school-notice.toml");
+
+/// The code kind in `blue_eel_learner_codes` a claim code has.
+pub const CLAIM: &str = "claim";
+
+/// The history events schools write. Each detail is an ID, never a name.
+pub mod event {
+    /// Written with an empty learner ID; the detail is the school's ID
+    /// and the notice version.
+    pub const SCHOOL_ADDED: &str = "school_added";
+    /// Written with an empty learner ID; the detail is the school's ID
+    /// and the notice version.
+    pub const TERMS_AGREED: &str = "school_terms_agreed";
+    /// Written with an empty learner ID; the detail is the class's ID.
+    pub const CLASS_ADDED: &str = "class_added";
+    /// The detail is the class's ID.
+    pub const LEARNER_ADDED: &str = "school_learner_added";
+    pub const CLAIM_CODE_MADE: &str = "claim_code_made";
+    /// A guardian claimed the learner; the detail is the educator who made
+    /// the code.
+    pub const CLAIMED: &str = "learner_claimed";
+    /// The school's link to a claimed learner ended; the detail is why.
+    pub const LINK_ENDED: &str = "school_link_ended";
+    /// Written with an empty learner ID; the detail is the school's ID.
+    pub const SCHOOL_ENDED: &str = "school_ended";
+    /// The detail of a delete or a link the sweep ended.
+    pub const CLASS_OVER: &str = "class over";
+}
+
+/// What the route says to an adult the flag doesn't open it for.
+pub const SCHOOLS_OFF: &str = "school accounts aren't open yet";
+
+/// What a school, class or learner that isn't the educator's says.
+const NOT_YOURS: &str = "that isn't one of your schools, classes or learners";
+
+/// How many classes the sweep ends in one run.
+const CLASSES_PER_RUN: u32 = 5;
+
+/// `school-notice.toml`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Notice {
+    pub version: u32,
+    pub terms: Vec<String>,
+    pub home: Home,
+}
+
+impl Notice {
+    /// The committed file.
+    ///
+    /// # Errors
+    ///
+    /// The file doesn't parse (a test keeps that from landing).
+    pub fn committed() -> Result<Self, toml::de::Error> {
+        toml::from_str(NOTICE)
+    }
+}
+
+/// One signed-in educator's request to [`wire::SCHOOLS_PATH`].
+#[derive(Debug, Clone, Copy)]
+pub struct Request<'a> {
+    /// Their Auth0 `sub`.
+    pub sub: &'a str,
+    /// Whether the token carried a verified email.
+    pub verified: bool,
+    /// Upper case.
+    pub method: &'a str,
+    pub body: &'a str,
+    /// Seconds since the Unix epoch.
+    pub now: u64,
+    /// 32 random bytes from the Worker's `crypto.getRandomValues`.
+    pub random: &'a [u8; 32],
+}
+
+#[derive(Debug, Deserialize)]
+struct SchoolRow {
+    school_id: String,
+    name: String,
+    terms: i64,
+}
+
+#[derive(Debug, Deserialize)]
+struct SchoolId {
+    school_id: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct EducatorRow {
+    educator_sub: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct ClassRow {
+    class_id: String,
+    school_id: String,
+    name: String,
+    ends_at: i64,
+    delete_at: i64,
+}
+
+#[derive(Debug, Deserialize)]
+struct LinkRow {
+    learner_id: String,
+    school_id: String,
+    claimed: i64,
+}
+
+#[derive(Debug, Deserialize)]
+struct LearnerRow {
+    nickname: String,
+    avatar: String,
+}
+
+const CLASS_COLUMNS: [&str; 5] = ["class_id", "school_id", "name", "ends_at", "delete_at"];
+const LINK_COLUMNS: [&str; 3] = ["learner_id", "school_id", "claimed"];
+
+/// Answer `req` on `db`: `GET` the page, `POST` an action and the page
+/// after it. The caller checked the flag.
+pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
+    if !req.verified {
+        return ApiResponse::error(
+            403,
+            "sign in with an email your jimhillr account has verified first",
+        );
+    }
+    let Ok(adult) = adult_of(db, req.sub).await else {
+        return unreadable();
+    };
+    if !adult.is_some_and(|a| a.blocked == 0 && a.educator != 0) {
+        return ApiResponse::error(403, "answer the adult question as a teacher first");
+    }
+    let Ok(notice) = Notice::committed() else {
+        return unreadable();
+    };
+    let mut code = None;
+    if req.method == "POST" {
+        let Ok(action) = serde_json::from_str::<SchoolsAction>(req.body) else {
+            return ApiResponse::error(400, "that isn't a schools action");
+        };
+        let writes = match act(db, req, &notice, action).await {
+            Ok((writes, made)) => {
+                code = made;
+                writes
+            }
+            Err(refusal) => return refusal,
+        };
+        if let Err(error) = db.write(&writes).await {
+            return not_saved(&error);
+        }
+    }
+    match page(db, req.sub, notice, code).await {
+        Ok(page) => ApiResponse::json(200, &serde_json::json!(page)),
+        Err(refusal) => refusal,
+    }
+}
+
+/// What an action writes and the claim code it shows, or why it was
+/// refused.
+type Outcome = Result<(Vec<Write>, Option<ClaimCode>), ApiResponse>;
+
+async fn act<D: Db>(db: &D, req: Request<'_>, notice: &Notice, action: SchoolsAction) -> Outcome {
+    let none = |writes| Ok((writes, None));
+    match action {
+        SchoolsAction::AddSchool { name, notice: seen } => add_school(db, req, notice, &name, seen)
+            .await
+            .map(|w| (w, None)),
+        SchoolsAction::AgreeTerms {
+            school,
+            notice: seen,
+        } => {
+            current(notice, seen)?;
+            must_act(db, req.sub, &school).await?;
+            none(vec![
+                Update::rows(&SCHOOLS)
+                    .set("terms", i64::from(seen))
+                    .set("agreed_at", at(req.now))
+                    .filter("school_id", Op::Eq, school.as_str())
+                    .into(),
+                history(
+                    "",
+                    req.sub,
+                    event::TERMS_AGREED,
+                    &format!("{school} notice {seen}"),
+                    req.now,
+                ),
+            ])
+        }
+        SchoolsAction::AddClass {
+            school,
+            name,
+            ends_on,
+        } => add_class(db, req, &school, &name, &ends_on)
+            .await
+            .map(|w| (w, None)),
+        SchoolsAction::AddLearner {
+            class,
+            nickname,
+            avatar,
+        } => add_learner(db, req, notice, &class, &nickname, &avatar).await,
+        SchoolsAction::ClaimCode { learner } => claim_code(db, req, &learner).await,
+        SchoolsAction::RemoveLearner { learner } => {
+            let link = learner_link(db, req.sub, &learner).await?;
+            none(unlink(&link, req.sub, "", req.now))
+        }
+        SchoolsAction::EndSchool { school } => {
+            must_act(db, req.sub, &school).await?;
+            none(end_school(db, &school, req.sub, req.now).await?)
+        }
+    }
+}
+
+async fn add_school<D: Db>(
+    db: &D,
+    req: Request<'_>,
+    notice: &Notice,
+    name: &str,
+    seen: u32,
+) -> Result<Vec<Write>, ApiResponse> {
+    let name = check::name(name).map_err(|w| ApiResponse::error(400, w))?;
+    current(notice, seen)?;
+    if school_ids(db, req.sub).await?.len() >= MAX_SCHOOLS {
+        return Err(ApiResponse::error(
+            400,
+            "you can act for up to 3 schools; end one first",
+        ));
+    }
+    let id = crate::guardians::check::hash(&format!(
+        "school {} {}",
+        req.sub,
+        crate::guardians::check::hex(req.random)
+    ));
+    Ok(vec![
+        Insert::row(&SCHOOLS)
+            .value("school_id", id.as_str())
+            .value("name", name.as_str())
+            .value("made_by", req.sub)
+            .value("made_at", at(req.now))
+            .value("terms", i64::from(seen))
+            .value("agreed_at", at(req.now))
+            .into(),
+        Insert::row(&SCHOOL_EDUCATORS)
+            .value("school_id", id.as_str())
+            .value("educator_sub", req.sub)
+            .value("since", at(req.now))
+            .into(),
+        history(
+            "",
+            req.sub,
+            event::SCHOOL_ADDED,
+            &format!("{id} notice {seen}"),
+            req.now,
+        ),
+    ])
+}
+
+async fn add_class<D: Db>(
+    db: &D,
+    req: Request<'_>,
+    school: &str,
+    name: &str,
+    ends_on: &str,
+) -> Result<Vec<Write>, ApiResponse> {
+    let name = check::name(name).map_err(|w| ApiResponse::error(400, w))?;
+    let ends_at = check::day(ends_on)
+        .filter(|&end| end > req.now && end <= req.now + MAX_CLASS_SECONDS)
+        .ok_or_else(|| {
+            ApiResponse::error(
+                400,
+                "a class ends on a day within the next 13 months, as 2027-06-15",
+            )
+        })?;
+    must_act(db, req.sub, school).await?;
+    if classes_of(db, school).await?.len() >= MAX_CLASSES {
+        return Err(ApiResponse::error(
+            400,
+            "a school can have up to 20 classes at once",
+        ));
+    }
+    let id = crate::guardians::check::hash(&format!(
+        "class {school} {}",
+        crate::guardians::check::hex(req.random)
+    ));
+    Ok(vec![
+        Insert::row(&CLASSES)
+            .value("class_id", id.as_str())
+            .value("school_id", school)
+            .value("name", name.as_str())
+            .value("ends_at", at(ends_at))
+            .value("delete_at", at(check::august_31_after(ends_at)))
+            .value("made_by", req.sub)
+            .value("made_at", at(req.now))
+            .into(),
+        history("", req.sub, event::CLASS_ADDED, &id, req.now),
+    ])
+}
+
+/// Refuses a notice version that isn't the committed one.
+fn current(notice: &Notice, seen: u32) -> Result<(), ApiResponse> {
+    if seen == notice.version {
+        Ok(())
+    } else {
+        Err(ApiResponse::error(
+            409,
+            "the school notice changed; read it again first",
+        ))
+    }
+}
+
+async fn add_learner<D: Db>(
+    db: &D,
+    req: Request<'_>,
+    notice: &Notice,
+    class: &str,
+    nickname: &str,
+    avatar: &str,
+) -> Outcome {
+    let nickname =
+        crate::guardians::check::nickname(nickname).map_err(|w| ApiResponse::error(400, w))?;
+    let avatar = crate::guardians::check::avatar(avatar).map_err(|w| ApiResponse::error(400, w))?;
+    let row = class_row(db, class).await?.ok_or_else(not_yours)?;
+    let school = must_act(db, req.sub, &row.school_id).await?;
+    if school.terms != i64::from(notice.version) {
+        return Err(ApiResponse::error(
+            409,
+            "the school notice changed; agree to it again for this school first",
+        ));
+    }
+    if seconds(row.ends_at) <= req.now {
+        return Err(ApiResponse::error(409, "that class has ended"));
+    }
+    let learners = count(
+        db,
+        Select::all(&SCHOOL_LEARNERS).filter("class_id", Op::Eq, class),
+    )
+    .await
+    .map_err(|_| unreadable())?;
+    if learners >= MAX_CLASS_LEARNERS {
+        return Err(ApiResponse::error(
+            400,
+            "a class can have up to 40 learners",
+        ));
+    }
+    let id = crate::guardians::check::learner_id(&req.random[..16]);
+    Ok((
+        vec![
+            Insert::row(&LEARNERS)
+                .value("learner_id", id.as_str())
+                .value("nickname", nickname)
+                .value("avatar", avatar)
+                .value("consent_level", 0)
+                .value("created_by", req.sub)
+                .value("created_at", at(req.now))
+                .value("paused", 0)
+                .into(),
+            Insert::row(&SCHOOL_LEARNERS)
+                .value("learner_id", id.as_str())
+                .value("class_id", class)
+                .value("school_id", row.school_id.as_str())
+                .value("educator_sub", req.sub)
+                .value("since", at(req.now))
+                .value("claimed", 0)
+                .into(),
+            history(&id, req.sub, event::LEARNER_ADDED, class, req.now),
+        ],
+        None,
+    ))
+}
+
+async fn claim_code<D: Db>(db: &D, req: Request<'_>, learner: &str) -> Outcome {
+    learner_link(db, req.sub, learner).await?;
+    let guardians = count(db, guardians_of(learner))
+        .await
+        .map_err(|_| unreadable())?;
+    if guardians >= MAX_GUARDIANS {
+        return Err(ApiResponse::error(
+            400,
+            "this learner already has 2 guardians",
+        ));
+    }
+    let code = crate::guardians::check::make_code(&req.random[16..]);
+    let expires_at = req.now + CLAIM_SECONDS;
+    Ok((
+        vec![
+            Insert::row(&CODES)
+                .value("code_hash", crate::guardians::check::hash(&code))
+                .value("kind", CLAIM)
+                .value("learner_id", learner)
+                .value("made_by", req.sub)
+                .value("expires_at", at(expires_at))
+                .into(),
+            history(learner, req.sub, event::CLAIM_CODE_MADE, "", req.now),
+        ],
+        Some(ClaimCode {
+            learner: learner.to_owned(),
+            code,
+            expires_at,
+        }),
+    ))
+}
+
+fn not_yours() -> ApiResponse {
+    ApiResponse::error(404, NOT_YOURS)
+}
+
+/// The IDs of the schools `sub` acts for.
+async fn school_ids<D: Db>(db: &D, sub: &str) -> Result<Vec<String>, ApiResponse> {
+    let rows: Vec<SchoolId> = db
+        .all(
+            &Select::all(&SCHOOL_EDUCATORS)
+                .columns(&["school_id"])
+                .filter("educator_sub", Op::Eq, sub)
+                .order_by("since", Order::Asc)
+                .limit(u32::try_from(MAX_SCHOOLS).unwrap_or(3) + 1),
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    Ok(rows.into_iter().map(|r| r.school_id).collect())
+}
+
+/// `school`, if `sub` acts for it; the same 404 as one that doesn't exist
+/// otherwise.
+async fn must_act<D: Db>(db: &D, sub: &str, school: &str) -> Result<SchoolRow, ApiResponse> {
+    if !school_ids(db, sub).await?.iter().any(|s| s == school) {
+        return Err(not_yours());
+    }
+    let rows: Vec<SchoolRow> = db
+        .all(
+            &Select::all(&SCHOOLS)
+                .columns(&["school_id", "name", "terms"])
+                .filter("school_id", Op::Eq, school)
+                .limit(1),
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    rows.into_iter().next().ok_or_else(not_yours)
+}
+
+async fn class_row<D: Db>(db: &D, class: &str) -> Result<Option<ClassRow>, ApiResponse> {
+    let rows: Vec<ClassRow> = db
+        .all(
+            &Select::all(&CLASSES)
+                .columns(&CLASS_COLUMNS)
+                .filter("class_id", Op::Eq, class)
+                .limit(1),
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    Ok(rows.into_iter().next())
+}
+
+async fn classes_of<D: Db>(db: &D, school: &str) -> Result<Vec<ClassRow>, ApiResponse> {
+    db.all(
+        &Select::all(&CLASSES)
+            .columns(&CLASS_COLUMNS)
+            .filter("school_id", Op::Eq, school)
+            .order_by("made_at", Order::Asc)
+            .limit(u32::try_from(MAX_CLASSES).unwrap_or(20) + 1),
+    )
+    .await
+    .map_err(|_| unreadable())
+}
+
+async fn links_in<D: Db>(db: &D, class: &str) -> Result<Vec<LinkRow>, product_db::Error> {
+    db.all(
+        &Select::all(&SCHOOL_LEARNERS)
+            .columns(&LINK_COLUMNS)
+            .filter("class_id", Op::Eq, class)
+            .order_by("since", Order::Asc)
+            .limit(u32::try_from(MAX_CLASS_LEARNERS).unwrap_or(40) + 1),
+    )
+    .await
+}
+
+/// `learner`'s link to a school `sub` acts for; the same 404 as a learner
+/// who doesn't exist otherwise.
+async fn learner_link<D: Db>(db: &D, sub: &str, learner: &str) -> Result<LinkRow, ApiResponse> {
+    let rows: Vec<LinkRow> = db
+        .all(
+            &Select::all(&SCHOOL_LEARNERS)
+                .columns(&LINK_COLUMNS)
+                .filter("learner_id", Op::Eq, learner)
+                .limit(1),
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    let link = rows.into_iter().next().ok_or_else(not_yours)?;
+    if school_ids(db, sub).await?.contains(&link.school_id) {
+        Ok(link)
+    } else {
+        Err(not_yours())
+    }
+}
+
+/// The learners in the classes of every school `sub` acts for, whose
+/// program they may set (`learner#educator`, [`crate::programs`]).
+///
+/// # Errors
+///
+/// The refusal to send when they can't be read.
+pub async fn educator_learners<D: Db>(db: &D, sub: &str) -> Result<Vec<String>, ApiResponse> {
+    let mut learners = Vec::new();
+    for school in school_ids(db, sub).await? {
+        for class in classes_of(db, &school).await? {
+            let links = links_in(db, &class.class_id)
+                .await
+                .map_err(|_| unreadable())?;
+            learners.extend(links.into_iter().map(|l| l.learner_id));
+        }
+    }
+    Ok(learners)
+}
+
+/// Ending `link`: a learner no guardian claimed is deleted with every row
+/// about them; a claimed one stays with their guardian, and only the
+/// school's link and its claim codes go. `detail` says why the sweep did
+/// it, empty when the educator did.
+fn unlink(link: &LinkRow, actor: &str, detail: &str, now: u64) -> Vec<Write> {
+    let learner = link.learner_id.as_str();
+    if link.claimed == 0 {
+        let mut writes = crate::guardians::rights::delete_rows(learner, actor, now);
+        if !detail.is_empty() {
+            // Say why in the history: the delete row has no detail.
+            writes.push(history(learner, actor, event::LINK_ENDED, detail, now));
+        }
+        return writes;
+    }
+    vec![
+        Delete::rows(&SCHOOL_LEARNERS)
+            .filter("learner_id", Op::Eq, learner)
+            .into(),
+        Delete::rows(&CODES)
+            .filter("learner_id", Op::Eq, learner)
+            .filter("kind", Op::Eq, CLAIM)
+            .into(),
+        history(learner, actor, event::LINK_ENDED, detail, now),
+    ]
+}
+
+/// Every write that ends `school`: each class's learners as [`unlink`],
+/// the classes, who acts for it and the school.
+async fn end_school<D: Db>(
+    db: &D,
+    school: &str,
+    actor: &str,
+    now: u64,
+) -> Result<Vec<Write>, ApiResponse> {
+    let mut writes = Vec::new();
+    for class in classes_of(db, school).await? {
+        for link in links_in(db, &class.class_id)
+            .await
+            .map_err(|_| unreadable())?
+        {
+            writes.extend(unlink(&link, actor, "", now));
+        }
+    }
+    writes.extend([
+        Delete::rows(&CLASSES)
+            .filter("school_id", Op::Eq, school)
+            .into(),
+        Delete::rows(&SCHOOL_EDUCATORS)
+            .filter("school_id", Op::Eq, school)
+            .into(),
+        Delete::rows(&SCHOOLS)
+            .filter("school_id", Op::Eq, school)
+            .into(),
+        history("", actor, event::SCHOOL_ENDED, school, now),
+    ]);
+    Ok(writes)
+}
+
+/// The school link's rows about `learner`, for the learner delete batch.
+#[must_use]
+pub fn delete_for_learner(learner: &str) -> Vec<Write> {
+    vec![
+        Delete::rows(&SCHOOL_LEARNERS)
+            .filter("learner_id", Op::Eq, learner)
+            .into(),
+    ]
+}
+
+/// The writes for an account `sub` deletes: each school only they act for
+/// ends, as [`wire::SchoolsAction::EndSchool`]; any other school just
+/// loses them.
+///
+/// # Errors
+///
+/// The refusal to send when the schools can't be read.
+pub async fn delete_for_educator<D: Db>(
+    db: &D,
+    sub: &str,
+    now: u64,
+) -> Result<Vec<Write>, ApiResponse> {
+    let mut writes = Vec::new();
+    for school in school_ids(db, sub).await? {
+        let educators: Vec<EducatorRow> = db
+            .all(
+                &Select::all(&SCHOOL_EDUCATORS)
+                    .columns(&["educator_sub"])
+                    .filter("school_id", Op::Eq, school.as_str())
+                    .limit(2),
+            )
+            .await
+            .map_err(|_| unreadable())?;
+        if educators.iter().all(|e| e.educator_sub == sub) {
+            writes.extend(end_school(db, &school, sub, now).await?);
+        } else {
+            writes.push(
+                Delete::rows(&SCHOOL_EDUCATORS)
+                    .filter("school_id", Op::Eq, school.as_str())
+                    .filter("educator_sub", Op::Eq, sub)
+                    .into(),
+            );
+        }
+    }
+    Ok(writes)
+}
+
+/// A guardian `sub` claiming `learner` with a claim code `made_by` an
+/// educator (from [`crate::guardians`]'s `AcceptInvite`): they become the
+/// learner's guardian, and the learner stays with them when the class
+/// ends.
+#[must_use]
+pub fn claim(learner: &str, sub: &str, made_by: &str, now: u64) -> Vec<Write> {
+    vec![
+        Update::rows(&SCHOOL_LEARNERS)
+            .set("claimed", 1)
+            .filter("learner_id", Op::Eq, learner)
+            .into(),
+        history(learner, sub, event::CLAIMED, made_by, now),
+    ]
+}
+
+/// The daily sweep's step (rights phase 4's [`crate::retention::sweep`]):
+/// each class whose 31 August has come ends, a few a run. Answers how
+/// many learners were deleted.
+///
+/// # Errors
+///
+/// A refused read or write; the rest waits for the next sweep.
+pub async fn sweep<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> {
+    let classes: Vec<ClassRow> = db
+        .all(
+            &Select::all(&CLASSES)
+                .columns(&CLASS_COLUMNS)
+                .filter("delete_at", Op::Le, at(now))
+                .order_by("delete_at", Order::Asc)
+                .limit(CLASSES_PER_RUN),
+        )
+        .await?;
+    let mut deleted = 0;
+    for class in classes {
+        let mut writes = Vec::new();
+        for link in links_in(db, &class.class_id).await? {
+            deleted += usize::from(link.claimed == 0);
+            writes.extend(unlink(&link, "", event::CLASS_OVER, now));
+        }
+        writes.push(
+            Delete::rows(&CLASSES)
+                .filter("class_id", Op::Eq, class.class_id.as_str())
+                .into(),
+        );
+        db.write(&writes).await?;
+    }
+    Ok(deleted)
+}
+
+/// `sub`'s page, with a claim code just made.
+async fn page<D: Db>(
+    db: &D,
+    sub: &str,
+    notice: Notice,
+    code: Option<ClaimCode>,
+) -> Result<SchoolsPage, ApiResponse> {
+    let mut schools = Vec::new();
+    for id in school_ids(db, sub).await? {
+        let row = must_act(db, sub, &id).await?;
+        let mut classes = Vec::new();
+        for class in classes_of(db, &id).await? {
+            let mut learners = Vec::new();
+            for link in links_in(db, &class.class_id)
+                .await
+                .map_err(|_| unreadable())?
+            {
+                let rows: Vec<LearnerRow> = db
+                    .all(
+                        &Select::all(&LEARNERS)
+                            .columns(&["nickname", "avatar"])
+                            .filter("learner_id", Op::Eq, link.learner_id.as_str())
+                            .limit(1),
+                    )
+                    .await
+                    .map_err(|_| unreadable())?;
+                if let Some(learner) = rows.into_iter().next() {
+                    learners.push(ClassLearner {
+                        id: link.learner_id,
+                        nickname: learner.nickname,
+                        avatar: learner.avatar,
+                        claimed: link.claimed != 0,
+                    });
+                }
+            }
+            classes.push(Class {
+                id: class.class_id,
+                name: class.name,
+                ends_at: seconds(class.ends_at),
+                delete_at: seconds(class.delete_at),
+                learners,
+            });
+        }
+        schools.push(School {
+            id: row.school_id,
+            name: row.name,
+            terms: u32::try_from(row.terms).unwrap_or(0),
+            classes,
+        });
+    }
+    Ok(SchoolsPage {
+        notice: notice.version,
+        terms: notice.terms,
+        home: notice.home,
+        schools,
+        code,
+    })
+}

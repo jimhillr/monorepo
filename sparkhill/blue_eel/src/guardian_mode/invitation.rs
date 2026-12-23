@@ -89,6 +89,7 @@ pub fn kind_name(kind: InvitationKind) -> &'static str {
         InvitationKind::SecondGuardian => "second_guardian",
         InvitationKind::FollowLearner => "follow_learner",
         InvitationKind::ShareLearner => "share_learner",
+        InvitationKind::SchoolLearner => "school_learner",
     }
 }
 

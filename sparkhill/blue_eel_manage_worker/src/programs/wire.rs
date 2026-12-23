@@ -39,6 +39,9 @@ pub enum Via {
     Guardian,
     /// A guardian approved an educator grant with the `programs` scope.
     Grant,
+    /// They act for the school whose class the learner is in (rights
+    /// phase 6, `crate::schools`).
+    School,
 }
 
 /// A learner whose program the signed-in adult may set.

@@ -11,3 +11,13 @@
 [[flag]]
 key = "learner_sharing"
 description = "Learner sharing: guardians share practice with an expert or educator."
+
+# school_accounts: on for someone opens /api/schools for them (sparkhill
+# decision 0006 item 10, rights phase 6,
+# ../blue_eel_manage_worker/src/schools.rs): adding a school, its classes
+# and learners. Off for everyone until the legal review (HUM-EQXE) covers
+# school consent; Jim (2026-12-20) chose a flag over a hard block so
+# experts can try it.
+[[flag]]
+key = "school_accounts"
+description = "School accounts: educators add learners for a class with the school's consent."

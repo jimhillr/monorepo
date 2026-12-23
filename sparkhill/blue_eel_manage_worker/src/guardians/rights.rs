@@ -452,10 +452,11 @@ pub async fn pause<D: Db>(
 /// Every row about `learner`, deleted, and the history row that records
 /// it: their grants and requests too (rights phase 3), so a deleted
 /// learner's grants stop working at once, with the practice they kept.
-fn delete_rows(learner: &str, sub: &str, now: u64) -> Vec<Write> {
+pub(crate) fn delete_rows(learner: &str, sub: &str, now: u64) -> Vec<Write> {
     let mut writes = crate::grants::delete_for_learner(learner);
     writes.extend(crate::programs::delete_for_learner(learner));
     writes.extend(crate::retention::delete_for_learner(learner));
+    writes.extend(crate::schools::delete_for_learner(learner));
     writes.extend([
         Delete::rows(&CODES)
             .filter("learner_id", Op::Eq, learner)
@@ -556,6 +557,7 @@ pub async fn account_rows<D: Db>(
     }
     writes.extend(crate::grants::delete_held(req.sub));
     writes.extend(crate::programs::delete_owned(db, req.sub).await?);
+    writes.extend(crate::schools::delete_for_educator(db, req.sub, req.now).await?);
     writes.extend(crate::retention::delete_for_account(req.sub));
     writes.push(Delete::rows(&ADULTS).filter("sub", Op::Eq, req.sub).into());
     writes.push(history(

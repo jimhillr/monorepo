@@ -113,7 +113,7 @@ pub fn Join() -> Element {
                         InvitationCard { words, ends: invitation::ends(invitation.expires_at, now) }
                         if let Some(token) = token {
                             match invitation.kind {
-                                InvitationKind::SecondGuardian => rsx! { Respond { token, code } },
+                                InvitationKind::SecondGuardian | InvitationKind::SchoolLearner => rsx! { Respond { token, code } },
                                 InvitationKind::FollowLearner => rsx! { ApproveFollow { token, code } },
                                 InvitationKind::ShareLearner => rsx! { AcceptShare { token, code } },
                             }
@@ -310,6 +310,7 @@ mod tests {
             InvitationKind::SecondGuardian,
             InvitationKind::FollowLearner,
             InvitationKind::ShareLearner,
+            InvitationKind::SchoolLearner,
         ] {
             let invitation = Invitation {
                 kind,

@@ -10,7 +10,9 @@
 //!   unused links past their 14 days, ended grants with their signed
 //!   forms, expired invite codes, history past three years, and the
 //!   learners of a guardian who hasn't signed in for 24 months; it queues
-//!   the 21-month warning and the reminder 14 days before a share ends.
+//!   the 21-month warning and the reminder 14 days before a share ends,
+//!   and ends each school class whose 31 August has come
+//!   ([`crate::schools::sweep`], rights phase 6).
 //! - Every run: [`mail::drain`] sends the guardian emails
 //!   that wait, while `GUARDIAN_MAIL` is on.
 //!
@@ -97,6 +99,9 @@ pub struct Swept {
     pub accounts: usize,
     pub warned: usize,
     pub reminded: usize,
+    /// School learners no guardian claimed, deleted on the 31 August
+    /// after their class ended (rights phase 6, `crate::schools::sweep`).
+    pub school_learners: usize,
     /// A step met the day's row budget or the database failed, so the rest
     /// waits for the next sweep.
     pub stopped: bool,
@@ -223,13 +228,14 @@ pub fn delete_for_learner(learner: &str) -> Vec<Write> {
 /// The daily sweep, each step in its own batch.
 pub async fn sweep<D: Db>(db: &D, now: u64) -> Swept {
     let mut swept = Swept::default();
-    let steps: [Step; 7] = [
+    let steps: [Step; 8] = [
         Step::Requests,
         Step::Grants,
         Step::Clock,
         Step::Accounts,
         Step::Warnings,
         Step::Reminders,
+        Step::Schools,
         Step::Tidy,
     ];
     for step in steps {
@@ -253,6 +259,7 @@ enum Step {
     Accounts,
     Warnings,
     Reminders,
+    Schools,
     Tidy,
 }
 
@@ -269,6 +276,7 @@ async fn run_step<D: Db>(
         Step::Accounts => swept.accounts = accounts(db, now).await?,
         Step::Warnings => swept.warned = warnings(db, now).await?,
         Step::Reminders => swept.reminded = reminders(db, now).await?,
+        Step::Schools => swept.school_learners = crate::schools::sweep(db, now).await?,
         Step::Tidy => tidy(db, now).await?,
     }
     Ok(())

@@ -144,9 +144,9 @@ fn v1_flags_gives_the_caller_theirs_and_strangers_the_defaults() {
     assert_eq!(expert.status, 200);
     assert_eq!(
         expert.body,
-        r#"{"flags":{"learner_sharing":"on"},"persona":null}"#
+        r#"{"flags":{"learner_sharing":"on","school_accounts":"off"},"persona":null}"#
     );
-    let defaults = r#"{"flags":{"learner_sharing":"off"},"persona":null}"#;
+    let defaults = r#"{"flags":{"learner_sharing":"off","school_accounts":"off"},"persona":null}"#;
     assert_eq!(run(for_caller(Some(&flags), None, NOW)).body, defaults);
     assert_eq!(
         run(for_caller(

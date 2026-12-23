@@ -250,4 +250,4 @@ programs for their own learners.
   grant.
 - New issue files: parents and learners (since replaced by the [learner rights plan](../plans/2026-12-guardian-learner-expert-rights.md), decision 0006)
   and educators and programs (built 2026-12-22, `blue_eel_manage_worker/src/programs.rs`),
-  and [schools](../../issues/blue-eel-accounts-schools.md).
+  and [schools](../../issues/blue-eel-schools-2-pages.md).

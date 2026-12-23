@@ -44,12 +44,19 @@ pub async fn preview<D: Db>(db: Option<&D>, body: &str, now: u64, on: bool) -> A
     }
 }
 
-/// The invitation `typed` opens at `now`: a second guardian's invite, or
-/// a grant's follow or share link (rights phase 3).
+/// The invitation `typed` opens at `now`: a second guardian's invite, a
+/// school learner's claim code (rights phase 6), or a grant's follow or
+/// share link (rights phase 3).
 async fn found<D: Db>(db: &D, typed: &str, now: u64) -> Result<Option<Invitation>, ApiResponse> {
     if let Some(code) = live_code(db, typed, "invite", now).await? {
         return Ok(Some(Invitation {
             kind: InvitationKind::SecondGuardian,
+            expires_at: seconds(code.expires_at),
+        }));
+    }
+    if let Some(code) = live_code(db, typed, crate::schools::CLAIM, now).await? {
+        return Ok(Some(Invitation {
+            kind: InvitationKind::SchoolLearner,
             expires_at: seconds(code.expires_at),
         }));
     }
@@ -215,6 +222,10 @@ mod tests {
             (
                 InvitationKind::ShareLearner,
                 crate::grants::wire::REQUEST_SECONDS,
+            ),
+            (
+                InvitationKind::SchoolLearner,
+                crate::schools::wire::CLAIM_SECONDS,
             ),
         ] {
             let kind = serde_json::to_value(kind).unwrap();

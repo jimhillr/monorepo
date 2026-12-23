@@ -88,8 +88,7 @@ pub struct JoinAsk {
     pub code: String,
 }
 
-/// The kinds of invitation (decision 0008 item 8). Claiming a school
-/// learner comes later.
+/// The kinds of invitation (decision 0008 item 8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InvitationKind {
@@ -101,6 +100,9 @@ pub enum InvitationKind {
     /// A guardian shares one learner with an expert or educator (rights
     /// phase 3), approved as they made it.
     ShareLearner,
+    /// A school learner's claim code from their educator (rights phase
+    /// 6): a guardian becomes the learner's guardian.
+    SchoolLearner,
 }
 
 /// What `/join` may show before sign-in: the kind of invitation and when

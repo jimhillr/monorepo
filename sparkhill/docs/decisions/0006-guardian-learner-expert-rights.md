@@ -338,6 +338,14 @@ flowchart LR
       School learners can have only progress and programs, never
       drawings shared, and a guardian can claim one with a code from the
       educator, which makes them a normal learner.
+      Amended 2026-12-23 (Jim, 2026-12-20: "Lets not put a hard block on
+      lawyers but rather put things behind feature flags that experts can
+      enable"): the path is built behind the `school_accounts` per-user
+      flag instead of staying off; the educator agrees to the school
+      notice's terms ([`school-notice.toml`](../privacy/school-notice.toml))
+      in Blue Eel for each school, and the legal review decides when
+      the flag goes on for everyone. A claimed learner keeps their
+      class until it ends and then stays with their guardian.
 
 11. **A lawyer reviews it; the review is pending, not blocking.**
     Guardian sign-up, learner sync and every grant ship off behind modes.

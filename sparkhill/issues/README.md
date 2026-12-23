@@ -37,9 +37,12 @@ informs when they go on for everyone. Those flags need
       experts' to-dos wait for real feedback from the experts).
    6. Guardian: rights phase 4, retention and guardian emails, is built
       (2026-12-22).
-   7. Educator: [schools](blue-eel-accounts-schools.md), built behind a
-      per-user flag. (Educators, programs and the educator's first run
-      landed 2026-12-22.)
+   7. Educator: schools, behind the `school_accounts` flag. The API
+      Worker is built (2026-12-23); next the
+      [Blue Eel pages](blue-eel-schools-2-pages.md), then
+      [classroom practice](blue-eel-schools-3-classroom-practice.md).
+      (Educators, programs and the educator's first run landed
+      2026-12-22.)
 2. Admin, after auth_sdk is ready:
    - [Admin in the app](admin-in-app-2-blue-eel.md), after auth_sdk's
      `admin-in-app-1`.

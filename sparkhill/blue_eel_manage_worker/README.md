@@ -62,6 +62,7 @@ never the token or who asked.
 | `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
 | `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one, and the data rights ([`src/guardians/rights.rs`](src/guardians/rights.rs)): a learner's Data page, an export zip, correct, pause, resume, delete a learner or the account |
 | `GET`, `POST /api/programs` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator or a guardian | Programs ([`src/programs.rs`](src/programs.rs), sparkhill decision 0002 item 7): the programs this adult made and the learners whose program they may set (their own, and those shared with them by an educator grant with `programs`); `POST` makes, changes or removes a program, or sets or clears a learner's |
+| `GET`, `POST /api/schools` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator, with the `school_accounts` flag on for them | Schools ([`src/schools.rs`](src/schools.rs), sparkhill decision 0006 item 10, rights phase 6): the school notice's terms and the list to send home, and the schools this educator acts for with their classes and learners; `POST` adds a school (agreeing the terms), agrees again after the notice changes, adds a class or a learner, makes a claim code, removes a learner or ends the school |
 | `GET`, `POST /api/grants` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` and sharing is on for them: `LEARNER_SHARING` is `on`, or the admin turned the `learner_sharing` flag on for them or for everyone | Grants ([`src/grants.rs`](src/grants.rs), sparkhill decision 0006 item 5, rights phase 3): requests waiting for this guardian, grants on their learners and grants this adult holds; `POST` shares by an expert's email, makes a share or follow link, accepts one, asks from a learner session, approves, declines, renews, revokes, or opens a learner shared with them |
 | `POST /api/join` | anyone, while `GUARDIAN_SIGN_UP` is `on`, within 10 calls a minute per IP | What kind of invitation a code opens and when it ends, for Blue Eel's `/join` page before sign-in, [`src/guardians/join.rs`](src/guardians/join.rs) (sparkhill decision 0008 item 8); never who made it or for which learner |
 | `GET`, `POST /api/learner/session` | a guardian's token with a verified email, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on` | A timed learner session, [`src/sessions.rs`](src/sessions.rs): the guardian's learners and the lengths (15, 30, 45 or 60 minutes); `POST` starts one, checks it is still running, or ends it early |
@@ -276,6 +277,25 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   tomorrow. Try a run locally with `wrangler dev --test-scheduled` and
   `curl "http://localhost:8787/__scheduled?cron=7+*+*+*+*"` (the sweep
   runs only in the 03:00 UTC hour).
+- **Schools** ([`src/schools.rs`](src/schools.rs), decision 0002 item 6,
+  decision 0006 item 10, rights phase 6,
+  [`migrations/0017_blue_eel_schools.sql`](migrations/0017_blue_eel_schools.sql)).
+  An educator with the `school_accounts` flag adds a school, agreeing to
+  the terms in [`../docs/privacy/school-notice.toml`](../docs/privacy/school-notice.toml)
+  by version, which makes them its educator (`blue_eel_schools`,
+  `blue_eel_school_educators`). They add classes, each with the day it
+  ends (`blue_eel_classes`), and learners to a class
+  (`blue_eel_school_learners` plus a `blue_eel_learners` row with no
+  guardian), and set those learners' programs on `/api/programs`
+  (`Via::School`). The page carries the notice's `[home]` list, which
+  the educator sends home. A claim code (kind `claim` in
+  `blue_eel_learner_codes`, 14 days) lets a guardian take the learner
+  with `accept_invite`, as a second guardian's invite does, and `/join`
+  shows it as `school_learner`. The daily sweep ends each class on the 31
+  August after it ends: learners no guardian claimed are deleted with
+  every row about them, claimed ones lose only the school's link.
+  Removing a learner, ending the school, or the educator deleting their
+  account does the same at once.
 
 Codes and learner IDs come from the runtime's `crypto.getRandomValues`;
 only codes' SHA-256 are kept. Sign-up needs three things: `GUARDIAN_SIGN_UP`

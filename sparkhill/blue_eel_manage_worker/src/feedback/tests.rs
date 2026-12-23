@@ -67,7 +67,14 @@ impl Sqlite {
         .unwrap();
         db.execute_batch(include_str!("../../migrations/0014_blue_eel_retention.sql"))
             .unwrap();
+        db.execute_batch(include_str!("../../migrations/0017_blue_eel_schools.sql"))
+            .unwrap();
         Self { db, budget }
+    }
+
+    /// Runs `sql` as is, to set up a case the routes can't reach.
+    pub fn write_sql(&self, sql: &str) {
+        self.db.execute_batch(sql).unwrap();
     }
 
     /// How many rows `table` holds.

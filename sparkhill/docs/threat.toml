@@ -150,7 +150,13 @@ path = "/api/programs"
 methods = ["GET", "POST", "OPTIONS"]
 access = "auth0"
 data = "personal"
-notes = "Programs (src/programs.rs, sparkhill decision 0002 item 7, rights plan phase 5). 503 while GUARDIAN_SIGN_UP is off. Only from LEARNER_ORIGINS (CORS), with an adult's token and a verified email, behind the signed-in per-IP limit, for an adult who answered the adult question as an educator or a guardian. POST makes, changes or removes the caller's own programs (a name, up to 30 letters and words Blue Eel has patterns for, a technique; up to 20 programs; unknown fields refused) or sets a learner's program: only a guardian of the learner, or an educator holding a live grant with the programs scope, and never on a paused learner. Another adult's program or learner answers the same 404 as none. Threat SPK-T23."
+notes = "Programs (src/programs.rs, sparkhill decision 0002 item 7, rights plan phase 5). 503 while GUARDIAN_SIGN_UP is off. Only from LEARNER_ORIGINS (CORS), with an adult's token and a verified email, behind the signed-in per-IP limit, for an adult who answered the adult question as an educator or a guardian. POST makes, changes or removes the caller's own programs (a name, up to 30 letters and words Blue Eel has patterns for, a technique; up to 20 programs; unknown fields refused) or sets a learner's program: only a guardian of the learner, or an educator holding a live grant with the programs scope, or the teacher of a school learner's class (SPK-T28), and never on a paused learner. Another adult's program or learner answers the same 404 as none. Threat SPK-T23."
+[[surface.endpoint]]
+path = "/api/schools"
+methods = ["GET", "POST", "OPTIONS"]
+access = "auth0"
+data = "personal"
+notes = "Schools (src/schools.rs, sparkhill decision 0006 item 10, rights plan phase 6). 503 while GUARDIAN_SIGN_UP is off; 403 unless the admin turned the school_accounts flag on for the caller. Only from LEARNER_ORIGINS (CORS), with an adult's token and a verified email, behind the signed-in per-IP limit, for an adult who answered the adult question as a teacher. GET the school notice's terms and home list and the caller's schools, classes and learners; POST adds a school (agreeing the notice version, up to 3), agrees again, adds a class (ends within 13 months, up to 20), adds a learner (nickname and picture, up to 40 a class), makes a 14-day claim code (only its SHA-256 kept), removes a learner or ends the school. Unknown fields refused; another teacher's school, class or learner answers the same 404 as none. Threat SPK-T28."
 [[surface.endpoint]]
 path = "/api/guardian"
 methods = ["GET", "POST"]
@@ -162,7 +168,7 @@ path = "/api/join"
 methods = ["POST", "OPTIONS"]
 access = "public"
 data = "public"
-notes = "What kind of invitation a code opens, for Blue Eel's /join page before sign-in (src/guardians/join.rs, sparkhill decision 0008 item 8). No token. 503 while GUARDIAN_SIGN_UP is off. 10 calls a minute per IP (JOIN_IP_LIMITER) before the body is read. POST {code} answers only the kind and when it ends, never who made it, for which learner, or an email; a wrong, used or expired code answers the same 404. Reads one code row and writes nothing. POST, so codes never sit in an address or a log line. Threat SPK-T20."
+notes = "What kind of invitation a code opens, for Blue Eel's /join page before sign-in (src/guardians/join.rs, sparkhill decision 0008 item 8). No token. 503 while GUARDIAN_SIGN_UP is off. 10 calls a minute per IP (JOIN_IP_LIMITER) before the body is read. POST {code} answers only the kind (a second guardian's invite, a school learner's claim code, a follow or share link) and when it ends, never who made it, for which learner, or an email; a wrong, used or expired code answers the same 404. Reads one code row and writes nothing. POST, so codes never sit in an address or a log line. Threat SPK-T20."
 [[surface.endpoint]]
 path = "/api/learner/session"
 methods = ["GET", "POST", "OPTIONS"]
@@ -380,5 +386,13 @@ id = "SPK-T25"
 stride = "information-disclosure"
 what = "Rights phase 4's crons and guardian emails (sparkhill decision 0006 item 8) leak or keep too much: an email about a learner reaches someone who isn't their guardian, or names more than the guardian needs; a mail flood or a bug spends Cloudflare Email Service past its included volume or hurts jimhillr.com's sending reputation; or the daily sweep deletes something that should stay (a live share, a guardian who still signs in, history younger than three years) or never deletes what should go."
 mitigation = "Emails go only to the guardians of the learner, read from blue_eel_guardians when the change is made, to the email their own Auth0 sign-in verified (never one from a request body), and never to the adult who made the change; they name only the learner's nickname, the expert's or educator's email and a date, never practice. The outbox row is written in the change's own batch, deleted once sent, after 7 days unsent, and with the learner or the account. At most 20 a run and 60 a day (EML-107); the send_email binding allows only blue-eel@jimhillr.com; GUARDIAN_MAIL off stops sending. The sweep deletes only rows whose end date has passed, in bounded batches inside the daily row budget, history only past three years and a day (the table's trigger refuses younger), and an account only when its sign-in is 24 months old, through the same rows as a guardian's own delete, writing account_deleted for the restore replay. Tests: blue_eel_manage_worker/src/retention/tests.rs."
+surface = "api"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T28"
+stride = "elevation-of-privilege"
+what = "Schools (sparkhill decision 0006 item 10, rights phase 6) let the wrong adult reach a child: someone poses as a teacher to add learners or to read a class, a teacher reaches another school's class or a family's own learners, a claim code lets a stranger take a learner, a school learner's data outlives the class or is used beyond its handwriting practice, or schools open for everyone before the legal review covers school consent."
+mitigation = "/api/schools answers only an adult with a verified email who answered the adult question as a teacher, and only when the admin turned the school_accounts flag on for them (an admin or appointed expert, picked from a list, SPK-T26); a store error leaves it off. The teacher agrees to the committed school notice's terms, by version, for each school, and agrees again before adding a learner after it changes. Every school, class and learner is checked against blue_eel_school_educators on each call, and anything else answers the same 404 as none; a school learner gets no guardian, no grant and no drawings, only a nickname, a picture, a class and a program, and the teacher never reaches a family's own learners. A claim code is random, shown once, kept only as its SHA-256, works 14 days, counts against the guardian's 5-wrong-codes-an-hour limit, and /join shows only its kind and end. Unclaimed learners are deleted on the 31 August after the class ends by the daily sweep, and at once when the teacher removes them, ends the school or deletes their account, through the same delete rows as a guardian's. History rows hold IDs only. Tests: blue_eel_manage_worker/src/schools/tests.rs."
 surface = "api"
 covers = ["cloudflare-d1"]

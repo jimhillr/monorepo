@@ -400,6 +400,7 @@ fn ClassLearner(
     let how = match learner.via {
         Via::Guardian => "Your learner",
         Via::Grant => "Shared with you by their guardian",
+        Via::School => "In your class at school",
     };
     let current = learner.program.clone();
     let now = current

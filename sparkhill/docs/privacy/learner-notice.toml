@@ -9,7 +9,7 @@
 # until the lawyer review (HUM-EQXE) approves it; it is live in the
 # management app meanwhile (Jim, 2026-12-14).
 
-version = 9
+version = 10
 
 [[item]]
 level = 0
@@ -33,13 +33,13 @@ says = "Who looks after each learner: you, and one more guardian if you invite t
 level = 0
 table = "blue_eel_learner_codes"
 fields = ["code_hash", "kind", "learner_id", "made_by", "expires_at"]
-says = "Invite codes for a second guardian while they wait to be used: a one-way fingerprint of the code, who made it and when it stops working (14 days)."
+says = "Invite codes for a second guardian, and a teacher's codes for a guardian to claim a school learner, while they wait to be used: a one-way fingerprint of the code, which kind it is, who made it and when it stops working (14 days)."
 
 [[item]]
 level = 0
 table = "blue_eel_learner_history"
 fields = ["id", "at", "learner_id", "actor", "event", "detail"]
-says = "A history of every change: learner added, corrected, paused, exported or deleted, guardian added or left, consent given or withdrawn, each learner session you start on a tablet (which learner, when it ends, and whether you ended it early), each share asked for, approved, declined, renewed, ended or opened by the expert or educator, and each program made, changed, removed, or set on or taken off a learner, each share or request that ended by itself, and each account Blue Eel deleted after 24 months without a sign-in, with the time and who did it. It never holds a nickname, an email or practice, and is kept three years as the record of your consent."
+says = "A history of every change: learner added, corrected, paused, exported or deleted, guardian added or left, consent given or withdrawn, each learner session you start on a tablet (which learner, when it ends, and whether you ended it early), each share asked for, approved, declined, renewed, ended or opened by the expert or educator, and each program made, changed, removed, or set on or taken off a learner, each share or request that ended by itself, and each account Blue Eel deleted after 24 months without a sign-in, each school, class and school learner a teacher added, each claim code made and used, and each school link that ended, with the time and who did it. It never holds a nickname, an email or practice, and is kept three years as the record of your consent."
 
 [[item]]
 level = 0
@@ -51,7 +51,7 @@ says = "Each program you make, as a teacher or a guardian: its name, which lette
 level = 0
 table = "blue_eel_learner_programs"
 fields = ["learner_id", "program_id", "set_by", "set_at"]
-says = "Which program each learner practices, who set it and when: you, another guardian, or an educator you shared them with for programs, only while that share lasts. You can see it on their Data page and take it off at any time; it goes when the learner, the program or the account that made it is deleted."
+says = "Which program each learner practices, who set it and when: you, another guardian, or an educator you shared them with for programs, only while that share lasts, or the teacher of a school learner's class while the school's link lasts. You can see it on their Data page and take it off at any time; it goes when the learner, the program or the account that made it is deleted."
 
 [[item]]
 level = 2
@@ -107,6 +107,30 @@ table = "blue_eel_grant_reminders"
 fields = ["grant_id", "expires_at"]
 says = "For each share ending within 14 days, that we already emailed you about it, so you get one reminder per end date. It is deleted when the share ends."
 
+[[item]]
+level = 0
+table = "blue_eel_schools"
+fields = ["school_id", "name", "made_by", "made_at", "terms", "agreed_at"]
+says = "For a teacher acting for a school: the school's name, which teacher added it and when, and which version of the school terms they agreed to for it, and when. Kept while the school is on Blue Eel, until the teacher ends it or deletes their account."
+
+[[item]]
+level = 0
+table = "blue_eel_school_educators"
+fields = ["school_id", "educator_sub", "since"]
+says = "Which teachers act for each school, by their jimhillr account's ID, and since when."
+
+[[item]]
+level = 0
+table = "blue_eel_classes"
+fields = ["class_id", "school_id", "name", "ends_at", "delete_at", "made_by", "made_at"]
+says = "Each class a teacher adds at a school: its name, the day it ends, the 31 August after that when its learners no guardian claimed are deleted, and who added it when."
+
+[[item]]
+level = 0
+table = "blue_eel_school_learners"
+fields = ["learner_id", "class_id", "school_id", "educator_sub", "since", "claimed"]
+says = "For a learner a teacher adds for a class with the school's consent: which class and school, which teacher added them and when, and whether a guardian claimed them with the teacher's code. The teacher sees the nickname and picture and sets the program; drawings stay on the tablet and nothing is shared. Unless a guardian claims them, the learner is deleted on the 31 August after the class ends, or at once when the teacher removes them or ends the school. A guardian who claims them gets every right on this page, and keeps them when the class ends."
+
 # What each kind of invitation says on Blue Eel's /join page (sparkhill
 # decision 0008 item 8), before anyone signs in: what kind of person asks
 # for what, what accepting would share, what it never shares and when the
@@ -161,5 +185,21 @@ never = [
   "The guardian's email or name.",
   "Any other learner the guardian looks after.",
   "Anything if you aren't a Blue Eel expert, or haven't confirmed you teach.",
+]
+days = 14
+
+[[invitation]]
+kind = "school_learner"
+title = "Claim your child from their class"
+asks = "Your child's teacher added them to Blue Eel for their class, with the school's consent, and gives you this code so you can look after them as their guardian."
+shares = [
+  "Your child's nickname and the picture they tap to start, as the teacher added them.",
+  "Every guardian right over them: see, export, correct, pause or delete what Blue Eel keeps, and start learner sessions on a tablet where you sign in.",
+  "They stay with you when the class ends, instead of being deleted on the 31 August after.",
+]
+never = [
+  "Your email or name to the teacher or the school.",
+  "Your child's drawings, which stay on the tablet.",
+  "Anything at all before you sign in and accept.",
 ]
 days = 14

@@ -1,0 +1,45 @@
+# What a school agrees to before an educator adds learners for a class
+# (sparkhill decision 0002 items 6 and 11, decision 0006 item 10), and the
+# plain list of what is shared that the educator sends home to each
+# family. Blue Eel's Worker serves this file on /api/schools
+# (blue_eel_manage_worker/src/schools.rs): the educator agrees to
+# `version` when they add the school, and the page shows `home` to print
+# or send. A change to what is kept or shared is a new version, and the
+# educator agrees again before adding another learner.
+#
+# The wording is a draft until the lawyer review (HUM-EQXE) covers school
+# consent: school authorization under COPPA (FTC guidance, not codified in
+# the 2025 amendments), FERPA and state student privacy laws. Until then
+# schools open only behind the `school_accounts` flag, which Blue Eel's
+# admin turns on for experts to try (Jim, 2026-12-20).
+
+version = 1
+
+# What the educator confirms, once per school, before it is made.
+terms = [
+  "I am 18 or over and I teach at this school.",
+  "The school has authorized me to use Blue Eel for my class and to agree to these terms for it.",
+  "Blue Eel is used only for the class's handwriting practice, never for anything else, and nothing about the learners is sold, shown to advertisers or used to build profiles.",
+  "I will give each family the list below before their child practices, and tell the school if a family asks to see, correct or delete what is kept.",
+  "A learner I add has a first name or a made-up name only: no full name, email, birth date or photo.",
+]
+
+# The plain list sent home (item 11): what leaves the tablet, who sees
+# it, how long it is kept, and what never leaves.
+[home]
+title = "What Blue Eel keeps about your child at school"
+shares = [
+  "A nickname the teacher typed and the picture your child taps to start.",
+  "Which class they are in and which teacher added them.",
+  "The practice program the teacher picks for them: which letters and words, and which technique.",
+]
+who_sees = [
+  "Your child's teacher, and any other teacher the school names for the class.",
+  "You, if you claim your child with the code the teacher gives you.",
+]
+kept = "Until 31 August after the class ends, then deleted, unless you claim your child: then they become yours to keep, see, export or delete like any learner you add yourself. Deleting is at once; backups keep copies for up to a year."
+never = [
+  "Your child's drawings: they stay on the tablet.",
+  "An email, phone number, password, birth date or full name.",
+  "Anything for advertising, selling or profiling. Blue Eel shows no ads and has no analytics.",
+]
