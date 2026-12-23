@@ -17,8 +17,16 @@ const synthetic = (device: (typeof devices)[string]) => ({
  * deploys) through e2e/serve.mjs, which serves them as Cloudflare Pages
  * does. `mise run e2e` makes the export first.
  *
+ * With BASE_URL set (the `smoke` task after ../cloudflare deploys, see
+ * "After deploy" in standards/docs/evals.md), they run against that site
+ * instead: no local server, and every test records its video, screenshot
+ * and trace. Run the `@smoke` tests against production by hand with:
+ *   BASE_URL=https://sparkhill.jimhillr.com npx playwright test --grep @smoke --project desktop
+ *
  * @see https://playwright.dev/docs/test-configuration
  */
+const liveURL = process.env.BASE_URL;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -27,10 +35,12 @@ export default defineConfig({
   reporter: 'list',
 
   use: {
-    baseURL: 'http://localhost:8090',
-    trace: 'on-first-retry',
-    screenshot: 'off',
-    video: 'off',
+    baseURL: liveURL ?? 'http://localhost:8090',
+    // A live (smoke) run records every test as evidence
+    // (standards/docs/plans/2026-11-deploy-feedback.md, phase 3a).
+    trace: liveURL ? 'on' : 'on-first-retry',
+    screenshot: liveURL ? 'on' : 'off',
+    video: liveURL ? 'on' : 'off',
     // A sandbox whose Chromium doesn't match this Playwright can point at it.
     launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined },
   },
@@ -40,10 +50,13 @@ export default defineConfig({
     { name: 'phone', use: { ...synthetic(devices['Pixel 5']) } },
   ],
 
-  webServer: {
-    command: 'node e2e/serve.mjs 8090',
-    url: 'http://localhost:8090/',
-    reuseExistingServer: !process.env.CI,
-    cwd: __dirname,
-  },
+  // Serve the export locally, unless the tests run against a live site.
+  webServer: liveURL
+    ? undefined
+    : {
+        command: 'node e2e/serve.mjs 8090',
+        url: 'http://localhost:8090/',
+        reuseExistingServer: !process.env.CI,
+        cwd: __dirname,
+      },
 });

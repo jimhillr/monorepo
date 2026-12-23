@@ -21,7 +21,10 @@ after where it deploys to: Cloudflare, for the Spark Hill website.
 
 CI deploys on every push to `main` that touches this project or the
 website (`# affected-by: ../website` in `mise.toml`), and Weekly CD
-rebuilds it every week, like the other `cloudflare` projects.
+rebuilds it every week, like the other `cloudflare` projects. After each
+deploy, the website's `@smoke` Playwright tests run against the live site
+(`SMOKE_DIR = "../website"`, `SMOKE_PROJECT = "desktop"` in `mise.toml`),
+then the `http` evals in `../evals.toml`.
 
 The Blue Eel web app (`../blue_eel`) deploys separately, from
 `../blue_eel_cloudflare`, to <https://blue-eel.jimhillr.com>.

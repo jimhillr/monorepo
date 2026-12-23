@@ -4,13 +4,28 @@ import { test, expect, type Page } from '@playwright/test';
  * Smoke tests of the exported home page, at desktop and phone widths (the
  * two projects in playwright.config.ts). They catch what the Rust SSR tests
  * can't: a broken hydration, a static file that 404s, a layout that breaks.
+ *
+ * Tests tagged `@smoke` also run in desktop Chromium against the live site
+ * after each deploy (BASE_URL, see playwright.config.ts), so they must only
+ * read the site: no routing, no state they leave behind.
  */
 
 const SECTIONS = ['what-we-do', 'who-we-are', 'how-we-do-it'];
 
+/** Where Contact Us goes: Spark Hill's Nextdoor page, which takes messages. */
+const CONTACT_URL = 'https://nextdoor.com/pages/private-reading-tutor-oceanside-ca/';
+
+/**
+ * The site under test: the local export, or the live site in a smoke run.
+ * A failed request to it is a problem; one to anywhere else is not ours.
+ */
+function siteOrigin(): string {
+  return new URL(test.info().project.use.baseURL ?? 'http://localhost').origin;
+}
+
 /**
  * Opens the home page and returns the list of problems seen on it (page
- * errors, console errors, local requests that failed), which keeps growing
+ * errors, console errors, requests to the site that failed), which keeps growing
  * as the test goes on, so tests check it last.
  */
 async function openHome(page: Page, path = '/'): Promise<string[]> {
@@ -19,8 +34,9 @@ async function openHome(page: Page, path = '/'): Promise<string[]> {
   page.on('console', (msg) => {
     if (msg.type() === 'error') problems.push(`console error: ${msg.text()} at ${msg.location().url}`);
   });
+  const origin = siteOrigin();
   page.on('response', (res) => {
-    if (res.url().startsWith('http://localhost') && res.status() >= 400) {
+    if (res.url().startsWith(origin) && res.status() >= 400) {
       problems.push(`${res.status()} ${res.url()}`);
     }
   });
@@ -41,7 +57,7 @@ async function expectAtTop(page: Page, id: string) {
 }
 
 test.describe('home page', () => {
-  test('a visitor arriving at / sees the home page with no errors', async ({ page }) => {
+  test('a visitor arriving at / sees the home page with no errors @smoke @req:SPRK-019', async ({ page }) => {
     const problems = await openHome(page);
     await expect(page).toHaveURL(/\/en-US\/?$/);
     await expect(page).toHaveTitle('Spark Hill - Reading Instruction');
@@ -55,7 +71,7 @@ test.describe('home page', () => {
     expect(problems).toEqual([]);
   });
 
-  test('the page hydrates into the Perseus app without changing it', async ({ page }) => {
+  test('the page hydrates into the Perseus app without changing it @smoke @req:SPRK-019', async ({ page }) => {
     const wasm = page.waitForResponse((res) => res.url().endsWith('/.perseus/bundle.wasm'));
     const problems = await openHome(page);
     expect((await wasm).status()).toBe(200);
@@ -68,7 +84,7 @@ test.describe('home page', () => {
     expect(problems).toEqual([]);
   });
 
-  test('every stylesheet loads and styles the page', async ({ page }) => {
+  test('every stylesheet loads and styles the page @smoke @req:SPRK-019', async ({ page }) => {
     const problems = await openHome(page);
     const sheets = await page.evaluate(() =>
       Array.from(document.styleSheets).map((s) => s.href).filter((href) => href),
@@ -85,7 +101,7 @@ test.describe('home page', () => {
     expect(problems).toEqual([]);
   });
 
-  test('every image loads', async ({ page }) => {
+  test('every image loads @smoke @req:SPRK-019', async ({ page }) => {
     const problems = await openHome(page);
     const images = page.locator('img');
     await expect(images).toHaveCount(2);
@@ -98,7 +114,7 @@ test.describe('home page', () => {
     expect(problems).toEqual([]);
   });
 
-  test('the page fits the screen width', async ({ page }) => {
+  test('the page fits the screen width @smoke @req:SPRK-019', async ({ page }) => {
     const problems = await openHome(page);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -164,7 +180,7 @@ test.describe('nav on desktop', () => {
 test.describe('nav on a phone', () => {
   test.skip(({ isMobile }) => !isMobile, 'phone layout only');
 
-  test('shows the name and Contact Us but not the section links', async ({ page }) => {
+  test('shows the name and Contact Us but not the section links @req:SPRK-020', async ({ page }) => {
     const problems = await openHome(page);
     const nav = page.locator('nav');
     await expect(nav.getByRole('link', { name: 'Spark Hill' })).toBeVisible();
@@ -176,14 +192,31 @@ test.describe('nav on a phone', () => {
   });
 });
 
+test.describe('contact', () => {
+  test('Contact Us in the header and at the foot opens the Nextdoor page in a new tab @smoke @req:SPRK-020', async ({ page }) => {
+    const problems = await openHome(page);
+    const contact = page.getByRole('link', { name: 'Contact Us' });
+    await expect(contact).toHaveCount(2);
+    for (const link of await contact.all()) {
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', CONTACT_URL);
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', /\bnoopener\b/);
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
 test.describe('a page that does not exist', () => {
   for (const path of ['/no-such-page', '/en-US/no-such-page']) {
-    test(`${path} answers 404 with a way back home`, async ({ page }) => {
+    test(`${path} answers 404 with a way back home @smoke @req:SPRK-022`, async ({ page }) => {
       const problems: string[] = [];
+      const origin = siteOrigin();
       page.on('pageerror', (err) => problems.push(`page error: ${err.message}`));
       page.on('response', (res) => {
         // The page itself is meant to be a 404; anything it loads isn't.
-        if (res.url().startsWith('http://localhost') && res.status() >= 400 && !res.url().endsWith(path)) {
+        if (res.url().startsWith(origin) && res.status() >= 400 && !res.url().endsWith(path)) {
           problems.push(`${res.status()} ${res.url()}`);
         }
       });

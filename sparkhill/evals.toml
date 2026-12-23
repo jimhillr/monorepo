@@ -973,7 +973,10 @@ description = "The live llms.txt answers 200 with Blue Eel's summary."
 
 # The Spark Hill website (SPRK-019 to SPRK-023). The cargo and playwright
 # evals read the reports of the website job (--partial), whose tests are named
-# below. The http evals say `deploy = "cloudflare"`, so only the cd job of
+# below. The playwright evals with stage cd read the report of the @smoke
+# tests that `evals.sh smoke` runs in desktop Chromium against the live site
+# after sparkhill/cloudflare deploys (SMOKE_DIR in cloudflare/mise.toml).
+# The http evals say `deploy = "cloudflare"`, so only the cd job of
 # sparkhill/cloudflare, whose DEPLOY_URL is https://sparkhill.jimhillr.com,
 # runs them. The site is a static export with its own 404.html, so a page
 # that answers 200 is that page; each eval still checks what it says.
@@ -983,7 +986,7 @@ description = "The live llms.txt answers 200 with Blue Eel's summary."
 [[eval]]
 id = "website-home-page-shows"
 requirement = "SPRK-019"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "a visitor arriving at / sees the home page with no errors"
 description = "In desktop and phone Chromium, / goes to /en-US/, titled Spark Hill - Reading Instruction with a description and link preview, one main, one h1 and every section, with no page or console errors and no failed requests."
@@ -991,28 +994,28 @@ description = "In desktop and phone Chromium, / goes to /en-US/, titled Spark Hi
 [[eval]]
 id = "website-hydrates-unchanged"
 requirement = "SPRK-019"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "the page hydrates into the Perseus app without changing it"
 
 [[eval]]
 id = "website-styles-load"
 requirement = "SPRK-019"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "every stylesheet loads and styles the page"
 
 [[eval]]
 id = "website-images-load"
 requirement = "SPRK-019"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "every image loads"
 
 [[eval]]
 id = "website-fits-the-screen"
 requirement = "SPRK-019"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "the page fits the screen width"
 
@@ -1075,6 +1078,14 @@ kind = "cargo"
 filter = "every_view_links_home_and_to_contact"
 
 [[eval]]
+id = "website-contact-opens-nextdoor"
+requirement = "SPRK-020"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "Contact Us in the header and at the foot opens the Nextdoor page in a new tab"
+description = "In the browser, both Contact Us links (header and foot) are visible and open Spark Hill's Nextdoor page in a new tab without the opener."
+
+[[eval]]
 id = "website-phone-header-contact"
 requirement = "SPRK-020"
 stages = ["ci"]
@@ -1134,7 +1145,7 @@ filter = "every_page_anchor_has_a_section"
 [[eval]]
 id = "website-wrong-address"
 requirement = "SPRK-022"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "answers 404 with a way back home"
 description = "/no-such-page and /en-US/no-such-page answer 404 with Page not found, and Go to the home page goes home."

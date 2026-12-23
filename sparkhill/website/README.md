@@ -20,6 +20,13 @@ Hill's reading tutoring, so the crate is `sparkhill_website`.
   tests in `e2e/` on it at desktop and phone widths. `e2e/serve.mjs` serves
   `dist/exported` the way Cloudflare Pages does, so the tests load the same
   files the deploy uploads. `ci` and `test` run it too.
+- After each deploy, the tests tagged `@smoke` (home page, Contact Us,
+  wrong address) run again in desktop Chromium against
+  <https://sparkhill.jimhillr.com> (`SMOKE_DIR` in
+  `../cloudflare/mise.toml`, "After deploy" in
+  [standards/docs/evals.md](../../standards/docs/evals.md)), recording each
+  test's video, screenshot and trace. By hand:
+  `BASE_URL=https://sparkhill.jimhillr.com npx playwright test --grep @smoke --project desktop`.
 
 Files in `static/` are served at `/.perseus/static/`, so stylesheets and
 templates link them there (a root path such as `/fonts/x.ttf` 404s). The

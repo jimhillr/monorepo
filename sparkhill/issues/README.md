@@ -70,9 +70,8 @@ informs when they go on for everyone. Those flags need
      [feedback in the app](user-feedback-phase-6-blue-eel.md)
      (user feedback phases 4 and 5), and Cedar (`auth_sdk/issues/cedar-3-blue-eel.md`).
 4. Cleanup and chores, last:
-   [API folder name](blue-eel-api-folder-name.md),
-   [CSP without style attributes](blue-eel-csp-without-style-attributes.md), and the Spark
-   Hill website's [smoke tests after deploy](website-smoke-after-deploy.md).
+   [API folder name](blue-eel-api-folder-name.md) and
+   [CSP without style attributes](blue-eel-csp-without-style-attributes.md).
 
 ## Expert feedback
 

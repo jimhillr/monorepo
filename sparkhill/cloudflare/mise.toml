@@ -10,6 +10,11 @@ node = "24"
 [env]
 # Production URL. CI shows it on the GitHub deployment and in the job summary.
 DEPLOY_URL = "https://sparkhill.jimhillr.com"
+# After each deploy, the website's @smoke Playwright tests run against
+# DEPLOY_URL ("After deploy" in standards/docs/evals.md). Its desktop
+# Chromium project is named desktop, not the default chromium.
+SMOKE_DIR = "../website"
+SMOKE_PROJECT = "desktop"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-pages.toml"]
