@@ -1005,6 +1005,256 @@ description = "The live llms.txt answers 200 with Blue Eel's summary."
 # runs them. The site is a static export with its own 404.html, so a page
 # that answers 200 is that page; each eval still checks what it says.
 
+# Blue Eel's API Worker under load (PERF-101 to PERF-104;
+# blue_eel_manage_worker). `mise run perf` there serves it with `wrangler
+# dev --local` on the runner, a local D1 seeded from perf/seed.sql
+# (PERF-106) and a stand-in tenant that signs in made-up accounts, so the
+# real token check runs. Each step lasts 10 seconds. The routes that read
+# little hold 1, 20 and 50 requests a second; `/api/me` holds 1 and 20, and
+# the pages with one step 20. The notes, programs and schools pages, which
+# read the most, hold 1 and 5: the whole Worker gets about 50 calls a day
+# (docs/cost.toml), and in the sandbox (2026-12-23) they queue at 20 a
+# second. Budgets are from that run, with room for a shared runner.
+# Nothing touches Cloudflare or Auth0 (PERF-102). New budgets only warn
+# until warn_until (PERF-603).
+
+[[eval]]
+id = "api-health-under-load"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/health"
+duration = "10s"
+p95_ms = 200
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "The health route answers without reading a token or D1."
+
+[[eval]]
+id = "api-me-under-load"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/me"
+header = "Authorization: Bearer ${PERF_TOKEN_EXPERT}"
+rate = [1, 20]
+duration = "10s"
+p95_ms = 200
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "Who an account is, the first call after every sign-in: the token's signature checked, then the expert's roles and agreement read from D1."
+
+[[eval]]
+id = "api-me-refused-under-load"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/me"
+status = 401
+duration = "10s"
+p95_ms = 100
+p99_ms = 200
+warn_until = "2026-12-30"
+description = "A call with no token is refused before D1 is read."
+
+[[eval]]
+id = "api-feedback-under-load"
+requirement = "SPRK-016"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/feedback"
+header = "Authorization: Bearer ${PERF_TOKEN_EXPERT}"
+rate = [1, 5]
+duration = "10s"
+p95_ms = 300
+p99_ms = 500
+warn_until = "2026-12-30"
+description = "The experts' notes on the letters at the most the page lists: 500 notes with 1,000 replies."
+
+[[eval]]
+id = "api-ready-under-load"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/readyz"
+rate = [20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "The deploy's and watchdog's check, with its D1 read cached for 30 seconds."
+
+[[eval]]
+id = "api-tracings-under-load"
+requirement = "SPRK-016"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/tracings"
+header = "Authorization: Bearer ${PERF_TOKEN_EXPERT}"
+rate = [20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "The newest 1,000 of 1,500 uploaded tracings, without their files."
+
+[[eval]]
+id = "api-experts-page-under-load"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/access"
+header = "Authorization: Bearer ${PERF_TOKEN_OWNER}"
+rate = [20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "The admin's Experts page: 12 experts and 20 people asking."
+
+[[eval]]
+id = "api-expert-request-under-load"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/access/request"
+header = "Authorization: Bearer ${PERF_TOKEN_GUARDIAN}"
+rate = [20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "Where someone's own request to be an expert stands."
+
+[[eval]]
+id = "api-flags-page-under-load"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/flags"
+header = "Authorization: Bearer ${PERF_TOKEN_OWNER}"
+rate = [20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "The admin's Flags page."
+
+[[eval]]
+id = "api-own-flags-under-load"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/v1/flags"
+header = "Authorization: Bearer ${PERF_TOKEN_GUARDIAN}"
+rate = [20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "A signed-in caller's own flag choices, read as each page opens."
+
+[[eval]]
+id = "api-guardian-under-load"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/guardian"
+header = "Authorization: Bearer ${PERF_TOKEN_GUARDIAN}"
+rate = [20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "A guardian's page with 3 learners, among 4,000 other learners."
+
+[[eval]]
+id = "api-grants-under-load"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/grants"
+header = "Authorization: Bearer ${PERF_TOKEN_GUARDIAN}"
+rate = [20]
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+warn_until = "2026-12-30"
+description = "A guardian's shares: 3 learners each shared with an expert and one request waiting, among 4,000 other grants."
+
+[[eval]]
+id = "api-learner-session-under-load"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/learner/session"
+header = "Authorization: Bearer ${PERF_TOKEN_GUARDIAN}"
+rate = [20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "The learners and lengths a guardian picks a practice session from."
+
+[[eval]]
+id = "api-programs-under-load"
+requirement = "SPRK-008"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/programs"
+header = "Authorization: Bearer ${PERF_TOKEN_EDUCATOR}"
+rate = [1, 5]
+duration = "10s"
+p95_ms = 500
+p99_ms = 750
+warn_until = "2026-12-30"
+description = "A teacher's 10 programs and the 25 learners in their class."
+
+[[eval]]
+id = "api-schools-under-load"
+requirement = "SPRK-008"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/schools"
+header = "Authorization: Bearer ${PERF_TOKEN_EDUCATOR}"
+rate = [1, 5]
+duration = "10s"
+p95_ms = 300
+p99_ms = 500
+warn_until = "2026-12-30"
+description = "A teacher's school with a class of 25."
+
+[[eval]]
+id = "api-join-refused-under-load"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+method = "POST"
+path = "/api/join"
+status = 400
+rate = [20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "The invitation check, which needs no sign-in, refuses a body that is no code before reading D1."
+
 # SPRK-019: A family can see what Spark Hill offers and who teaches
 
 [[eval]]

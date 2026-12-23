@@ -182,6 +182,16 @@ with what they may do, that a signed-in adult nobody appointed gets a
 `403`, that only the admin opens the Experts page, and that Blue Eel's
 origin is answered while another site's browser is refused.
 
+`mise run perf` runs the load evals (the `api-*-under-load` evals in
+[../evals.toml](../evals.toml), PERF-101 to PERF-104): the Worker under oha
+on this machine with `wrangler dev --local`, never Cloudflare or Auth0. The
+accounts it signs in come from `auth_sdk`'s stand-in tenant
+(the `perf` task in [mise.toml](mise.toml)), and
+[perf/seed.sql](perf/seed.sql) fills the local D1 with who they are and
+more than a year of made-up families, notes and tracings. A new route adds
+its eval there, and its rows to the seed. It needs `wrangler` and `oha`; PR
+CI runs it when this Worker changes.
+
 ## Learners sharing with experts
 
 A guardian shares a learner through a grant they approve (**Grants**
