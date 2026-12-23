@@ -5,7 +5,7 @@
 # when the page writes a storage key this file or the guide leaves out.
 
 app = "Bear Down"
-last_changed = "2026-12-20"
+last_changed = "2026-12-22"
 
 [[stored]]
 key = "bear_down.star"
@@ -20,6 +20,13 @@ kind = "local_storage"
 purpose = "preference"
 lifetime = "Until you pick again or clear site data"
 why = "Dark or Light, if you picked one."
+
+[[stored]]
+key = "jimhillr.consent.v1"
+kind = "local_storage"
+purpose = "necessary"
+lifetime = "12 months, or 6 if you said no to everything, then the page asks again"
+why = "Your answer to the privacy question: which of experiments and measurement you agreed to, and when. Change it under Privacy choices at the bottom of the page."
 
 [[stored]]
 key = "bear_down.watch_market"

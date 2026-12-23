@@ -31,8 +31,9 @@ use data::{
     signed_percent, swing_for, swing_percent, timestamp,
 };
 use design_system_dioxus::{
-    Choice, ConsentPurpose, FooterLink, FundingBanner, Icon, IconName, Runway, SchemeToggle,
-    SiteFooter, Stylesheets, Support, SupportNote, consent_given, set_theme, use_theme,
+    Choice, ConsentProvider, ConsentPurpose, FooterLink, FundingBanner, Icon, IconName,
+    PrivacyChoices, Runway, SchemeToggle, SiteFooter, Stylesheets, Support, SupportNote,
+    consent_given, set_theme, use_theme,
 };
 use dioxus::prelude::*;
 use feedback::{
@@ -71,6 +72,9 @@ const GUIDE: &str = "/help";
 fn privacy_href() -> String {
     format!("{GUIDE}#privacy")
 }
+
+/// What the page keeps and sends, for the consent banner.
+const PRIVACY_MANIFEST: &str = include_str!("../../docs/privacy.toml");
 
 /// The one line in the disagree form, where feedback is collected, before
 /// its Privacy link. Everything else the page keeps or sends is in
@@ -273,6 +277,9 @@ fn App() -> Element {
         }
     };
     rsx! {
+        // Asks for experiments and measurement on a first visit, from
+        // docs/privacy.toml (design_system decision 0001, point 5).
+        ConsentProvider { manifest: PRIVACY_MANIFEST, policy_href: privacy_href(),
         Stylesheets {
             default_theme: "bears",
             app_stylesheet: THEME_CSS.to_string(),
@@ -313,7 +320,12 @@ fn App() -> Element {
             {body}
             SiteFooter { app: "Bear Down", links: footer_links(),
                 SupportNote { support: support() }
+                details { class: "privacy-choices",
+                    summary { "Privacy choices" }
+                    PrivacyChoices {}
+                }
             }
+        }
         }
     }
 }

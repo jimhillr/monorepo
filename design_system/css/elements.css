@@ -415,6 +415,78 @@ textarea {
   padding: 0 var(--ds-space-3);
 }
 
+/* Consent banner and Privacy choices panel (consent_ui.rs, decision 0001
+ * point 5). The banner floats over the foot of the screen, so the page
+ * under it never moves when it appears or goes; the page gets room at its
+ * end and scrolls a focused control clear of it (WCAG 2.4.11). Accept,
+ * Reject and Choose share one style: equally prominent. */
+.ds-consent,
+.ds-consent-panel {
+  font-size: var(--ds-text-sm);
+  max-width: 72ch;
+}
+.ds-consent {
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-sm);
+  bottom: var(--ds-space-3);
+  box-shadow: var(--ds-shadow-3);
+  left: var(--ds-space-3);
+  margin: 0 auto;
+  max-height: min(60vh, 30rem);
+  max-width: 72ch;
+  overflow-y: auto;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  position: fixed;
+  right: var(--ds-space-3);
+  z-index: 50;
+}
+/* At least the banner's greatest height, plus its gap, so the end of the
+ * page can always scroll clear of it. */
+html:has(.ds-consent) { scroll-padding-bottom: calc(min(60vh, 30rem) + var(--ds-space-3)); }
+body:has(.ds-consent) { padding-bottom: calc(min(60vh, 30rem) + 2 * var(--ds-space-3)); }
+.ds-consent p { margin: 0 0 var(--ds-space-2); }
+.ds-consent-lede strong { display: block; }
+.ds-consent p.ds-consent-more { margin: 0; }
+.ds-consent a,
+.ds-consent-panel a { color: var(--ds-color-link); }
+.ds-consent-purposes { margin: 0 0 var(--ds-space-2); padding-left: var(--ds-space-4); }
+.ds-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  margin: var(--ds-space-2) 0;
+}
+.ds-consent-button {
+  background: var(--ds-color-surface);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: var(--ds-weight-strong);
+  min-height: max(var(--ds-target-min), 24px);
+  min-width: 8ch;
+  padding: 0 var(--ds-space-3);
+}
+.ds-consent-button:disabled { cursor: not-allowed; opacity: 0.6; }
+.ds-consent-form {
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-sm);
+  margin: var(--ds-space-2) 0;
+  padding: var(--ds-space-2) var(--ds-space-3);
+}
+.ds-consent-choice { margin: 0 0 var(--ds-space-2); }
+.ds-consent-choice label {
+  align-items: center;
+  display: flex;
+  gap: var(--ds-space-2);
+  min-height: max(var(--ds-target-min), 24px);
+}
+.ds-consent-choice input { height: 24px; margin: 0; width: 24px; }
+.ds-consent-choice details { margin-left: calc(24px + var(--ds-space-2)); }
+.ds-consent-choice ul { margin: var(--ds-space-1) 0; padding-left: var(--ds-space-4); }
+
 /* Consumer display primitives: classes for public-facing apps (built for the
  * stadium theme, but they read only --ds- tokens, so they work in every
  * theme). See README "Display primitives". */

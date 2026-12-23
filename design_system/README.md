@@ -114,6 +114,22 @@ item 5): a status banner with the text it is given (from
 `auth_sdk_access_ui::wire::flags::banner_text`) and a **Stop** button. It
 can't be dismissed; the only way to hide it is to stop the persona.
 
+`ConsentProvider` asks for consent where an app needs it
+([decision 0001](docs/decisions/0001-privacy-and-consent.md) point 5).
+Wrap the app in it with the text of its `docs/privacy.toml`
+(`manifest: include_str!("../../docs/privacy.toml")`) and its Privacy
+link. When no entry needs consent it shows nothing. Otherwise, on a first
+visit with no Global Privacy Control or Do Not Track, a banner floats over
+the foot of the screen (so nothing on the page moves) with **Accept**,
+**Reject** and **Choose**, equally prominent and nothing ticked, and saves
+the answer under `jimhillr.consent.v1` with the manifest's consent hash.
+`use_consent(Purpose::Experiment)` reads it and changes when the visitor
+answers; `consent_given` reads it outside the provider. `PrivacyChoices`
+is the panel to change or withdraw the answer (Bear Down puts it in its
+footer); withdrawing a purpose removes the storage keys its manifest
+entries name. `ConsentScript` loads a vendor's script only after consent
+for its purpose. The preview site shows the banner in every panel.
+
 In the browser (wasm) the picker and `Stylesheets` read and write the
 choice with `web-sys`, not an inline script or `eval`, so they work under a
 strict Content Security Policy like cookbook's and cahokia's
@@ -323,7 +339,7 @@ js/theme.js          applies the saved theme choice; inline it in <head>
 model/               design_system_model: parse, resolve, contrast maths
 cli/                 design_system_cli: render and check
 palette/             design_system_palette: the values as Rust constants (generated)
-dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, PersonaBanner, use_theme for Dioxus 0.7
+dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, PersonaBanner, ConsentProvider, use_theme for Dioxus 0.7
 privacy/             design_system_privacy: the standard privacy page as static HTML, from docs/privacy/policy.md and an app's docs/privacy.toml
 health/              design_system_health: runway bar levels, thresholds, modes, the health.json reader and the 503/429 answers (no dependencies)
 dioxus/assets/       tokens.css and base.css (generated copies of dist/), linked in the browser

@@ -28,3 +28,14 @@ description = "Auth0 application client secret, which a management API token is 
 regex = '''(?i)auth0[_-]?(?:client[_-]?secret|mgmt[_-]?token|management[_-]?token)["']?\s*[:=]\s*["']?([A-Za-z0-9_.-]{32,})["']?'''
 secretGroup = 1
 keywords = ["auth0"]
+
+# The consent banner's localStorage key (design_system decision 0001, point
+# 5) is a fixed public name every app's docs/privacy.toml lists as
+# `key = "jimhillr.consent.v1"`, not a secret. Allowed by its exact value
+# rather than by fingerprint, because the gate's squash gives it a new
+# commit on main.
+[[allowlists]]
+description = "The consent banner's storage key, a public name"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+regexes = ['''key\s*=\s*"jimhillr\.consent\.v1"''']

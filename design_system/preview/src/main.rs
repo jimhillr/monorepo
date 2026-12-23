@@ -8,6 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+mod consent;
 mod icons;
 
 const PAGE_CSS: &str = include_str!("preview.css");
@@ -58,6 +59,7 @@ fn panel(label: &str, r: &Resolved) -> String {
     }
     s.push_str("</p>\n");
     s.push_str(&icons::row());
+    s.push_str(&consent::sample());
     s.push_str("<div class=\"cards\"><div class=\"card\">surface</div><div class=\"card raised\">surface-raised</div></div>\n");
     s.push_str("<div class=\"data\" role=\"img\" aria-label=\"The eight data colours\">");
     for i in 1..=8 {

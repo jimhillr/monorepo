@@ -1,6 +1,6 @@
-//! Reading the visitor's consent answer (design_system decision 0001,
-//! point 5), so an app can keep `measurement`, `experiment` and `replay`
-//! storage and events behind it.
+//! The visitor's consent answer (design_system decision 0001, point 5), so
+//! an app can keep `measurement`, `experiment` and `replay` storage and
+//! events behind it.
 //!
 //! ```ignore
 //! use design_system_dioxus::{ConsentPurpose, consent_given};
@@ -10,32 +10,32 @@
 //! }
 //! ```
 //!
-//! This is the read side of the consent component. The answer lives in
-//! `localStorage` under [`CONSENT_KEY`] as
+//! The answer lives in `localStorage` under [`CONSENT_KEY`] as
 //! `{"hash":"…","at":<ms>,"granted":["experiment"]}`: `hash` is
 //! `design_system_privacy::Manifest::consent_hash` of the app's manifest when
 //! the visitor answered, `at` when they answered (milliseconds since the
 //! epoch), and `granted` the purposes they agreed to. An answer counts only
 //! while it matches the manifest and hasn't expired (12 months for consent,
 //! 6 for a refusal), and Global Privacy Control or Do Not Track counts as
-//! Reject. Until the banner that writes the answer ships
-//! (`design_system/issues/consent-component.md`) nobody has consented, so
-//! every consent-needing purpose reads as refused.
+//! Reject. [`ConsentProvider`](crate::ConsentProvider)'s banner and
+//! [`PrivacyChoices`](crate::PrivacyChoices) panel write it.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// The `localStorage` key that keeps the visitor's answer. It is itself
 /// `necessary` storage.
 pub const CONSENT_KEY: &str = "jimhillr.consent.v1";
 
-/// How long a "yes" to any purpose lasts: 12 months. (A refusal lasts 6,
-/// but a refusal allows nothing, so only the banner needs that.)
+/// How long a "yes" to any purpose lasts: 12 months.
 pub const CONSENT_LIFETIME_MS: f64 = 365.0 * DAY_MS;
+/// How long a refusal of everything lasts before the banner asks again:
+/// 6 months.
+pub const REFUSAL_LIFETIME_MS: f64 = 183.0 * DAY_MS;
 const DAY_MS: f64 = 24.0 * 60.0 * 60.0 * 1000.0;
 
 /// A purpose that needs the visitor's consent (decision 0001, point 1).
 /// `necessary` and `preference` never do, so they aren't here.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum ConsentPurpose {
     /// Counting or timing visits and events.
@@ -46,13 +46,91 @@ pub enum ConsentPurpose {
     Replay,
 }
 
+impl ConsentPurpose {
+    /// Every purpose, in the order the banner lists them.
+    pub const ALL: [ConsentPurpose; 3] = [
+        ConsentPurpose::Measurement,
+        ConsentPurpose::Experiment,
+        ConsentPurpose::Replay,
+    ];
+
+    /// The consent-needing purpose for a manifest purpose, if it is one.
+    pub fn from_purpose(purpose: design_system_privacy::Purpose) -> Option<Self> {
+        use design_system_privacy::Purpose;
+        match purpose {
+            Purpose::Measurement => Some(ConsentPurpose::Measurement),
+            Purpose::Experiment => Some(ConsentPurpose::Experiment),
+            Purpose::Replay => Some(ConsentPurpose::Replay),
+            Purpose::Necessary | Purpose::Preference => None,
+        }
+    }
+
+    /// The manifest purpose it is.
+    pub fn purpose(self) -> design_system_privacy::Purpose {
+        use design_system_privacy::Purpose;
+        match self {
+            ConsentPurpose::Measurement => Purpose::Measurement,
+            ConsentPurpose::Experiment => Purpose::Experiment,
+            ConsentPurpose::Replay => Purpose::Replay,
+        }
+    }
+
+    /// Its name on a switch.
+    pub fn label(self) -> &'static str {
+        match self {
+            ConsentPurpose::Measurement => "Measurement",
+            ConsentPurpose::Experiment => "Experiments",
+            ConsentPurpose::Replay => "Session recording",
+        }
+    }
+
+    /// What it means, in one short line.
+    pub fn summary(self) -> &'static str {
+        match self {
+            ConsentPurpose::Measurement => "count how the site is used",
+            ConsentPurpose::Experiment => "try one version of a page against another",
+            ConsentPurpose::Replay => "record visits to find problems",
+        }
+    }
+}
+
 /// A saved answer, as the banner writes it.
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 struct Answer {
     hash: String,
     at: f64,
     #[serde(default)]
     granted: Vec<ConsentPurpose>,
+}
+
+/// The purposes a saved answer (the raw [`CONSENT_KEY`] value, if any)
+/// grants at `now_ms`, or `None` when there is no current answer for an app
+/// whose consent-needing entries hash to `hash`: none saved, unreadable,
+/// made for another manifest, from the future, or expired (12 months after
+/// a yes to anything, 6 after a refusal of everything). `None` means the
+/// banner asks.
+pub fn current_answer(saved: Option<&str>, hash: &str, now_ms: f64) -> Option<Vec<ConsentPurpose>> {
+    let answer = serde_json::from_str::<Answer>(saved?).ok()?;
+    let lifetime = if answer.granted.is_empty() {
+        REFUSAL_LIFETIME_MS
+    } else {
+        CONSENT_LIFETIME_MS
+    };
+    (answer.hash == hash && answer.at <= now_ms && now_ms - answer.at < lifetime)
+        .then_some(answer.granted)
+}
+
+/// The [`CONSENT_KEY`] value for an answer granting `granted` at `now_ms`.
+pub fn answer_json(hash: &str, now_ms: f64, granted: &[ConsentPurpose]) -> String {
+    let mut granted = granted.to_vec();
+    granted.sort();
+    granted.dedup();
+    let answer = Answer {
+        hash: hash.to_string(),
+        at: now_ms,
+        granted,
+    };
+    serde_json::to_string(&answer).unwrap_or_default()
 }
 
 /// Whether the saved answer `saved` (the raw [`CONSENT_KEY`] value, if any)
@@ -66,37 +144,24 @@ pub fn consent_allows(
     now_ms: f64,
     privacy_signal: bool,
 ) -> bool {
-    if privacy_signal {
-        return false;
-    }
-    let Some(answer) = saved.and_then(|text| serde_json::from_str::<Answer>(text).ok()) else {
-        return false;
-    };
-    answer.hash == hash
-        && answer.at <= now_ms
-        && now_ms - answer.at < CONSENT_LIFETIME_MS
-        && answer.granted.contains(&purpose)
+    !privacy_signal
+        && current_answer(saved, hash, now_ms).is_some_and(|granted| granted.contains(&purpose))
 }
 
 /// Whether this browser has consented to `purpose` for an app whose
 /// consent-needing entries hash to `hash`. Off the web it is always false.
+/// Inside a [`ConsentProvider`](crate::ConsentProvider), prefer
+/// [`use_consent`](crate::use_consent), which also changes when the
+/// visitor answers.
 pub fn consent_given(purpose: ConsentPurpose, hash: &str) -> bool {
     #[cfg(target_arch = "wasm32")]
     {
-        let Some(window) = web_sys::window() else {
-            return false;
-        };
-        let saved = window
-            .local_storage()
-            .ok()
-            .flatten()
-            .and_then(|storage| storage.get_item(CONSENT_KEY).ok().flatten());
         consent_allows(
-            saved.as_deref(),
+            browser::saved().as_deref(),
             purpose,
             hash,
             js_sys::Date::now(),
-            privacy_signal(&window),
+            browser::privacy_signal(),
         )
     }
     #[cfg(not(target_arch = "wasm32"))]
@@ -106,16 +171,79 @@ pub fn consent_given(purpose: ConsentPurpose, hash: &str) -> bool {
     }
 }
 
-/// Whether Global Privacy Control or Do Not Track is on.
+/// The browser side: reading and writing the answer, the privacy signals,
+/// and removing withdrawn purposes' storage.
 #[cfg(target_arch = "wasm32")]
-fn privacy_signal(window: &web_sys::Window) -> bool {
-    let navigator = window.navigator();
-    let get = |target: &wasm_bindgen::JsValue, name: &str| {
-        js_sys::Reflect::get(target, &name.into()).unwrap_or(wasm_bindgen::JsValue::UNDEFINED)
-    };
-    get(&navigator, "doNotTrack").as_string().as_deref() == Some("1")
-        || get(window, "doNotTrack").as_string().as_deref() == Some("1")
-        || get(&navigator, "globalPrivacyControl").as_bool() == Some(true)
+pub(crate) mod browser {
+    use super::CONSENT_KEY;
+    use design_system_privacy::Kind;
+
+    fn storage(kind: Kind) -> Option<web_sys::Storage> {
+        let window = web_sys::window()?;
+        match kind {
+            Kind::SessionStorage => window.session_storage().ok().flatten(),
+            _ => window.local_storage().ok().flatten(),
+        }
+    }
+
+    /// The saved answer, if any.
+    pub fn saved() -> Option<String> {
+        storage(Kind::LocalStorage)?
+            .get_item(CONSENT_KEY)
+            .ok()
+            .flatten()
+    }
+
+    /// Saves an answer. With no storage it lasts until the page reloads.
+    pub fn save(json: &str) {
+        if let Some(storage) = storage(Kind::LocalStorage) {
+            let _ = storage.set_item(CONSENT_KEY, json);
+        }
+    }
+
+    /// Whether Global Privacy Control or Do Not Track is on.
+    pub fn privacy_signal() -> bool {
+        let Some(window) = web_sys::window() else {
+            return false;
+        };
+        let navigator = window.navigator();
+        let get = |target: &wasm_bindgen::JsValue, name: &str| {
+            js_sys::Reflect::get(target, &name.into()).unwrap_or(wasm_bindgen::JsValue::UNDEFINED)
+        };
+        get(&navigator, "doNotTrack").as_string().as_deref() == Some("1")
+            || get(&window, "doNotTrack").as_string().as_deref() == Some("1")
+            || get(&navigator, "globalPrivacyControl").as_bool() == Some(true)
+    }
+
+    /// Removes a stored entry: the key itself and any key under it
+    /// (`bear_down.seen` also removes `bear_down.seen.…`), or the cookie of
+    /// that name. Scripts and IndexedDB keep nothing we can remove here.
+    pub fn remove(kind: Kind, key: &str) {
+        match kind {
+            Kind::LocalStorage | Kind::SessionStorage => {
+                let Some(storage) = storage(kind) else { return };
+                let prefix = format!("{key}.");
+                let len = storage.length().unwrap_or(0);
+                let names: Vec<String> = (0..len)
+                    .filter_map(|i| storage.key(i).ok().flatten())
+                    .filter(|name| name == key || name.starts_with(&prefix))
+                    .collect();
+                for name in names {
+                    let _ = storage.remove_item(&name);
+                }
+            }
+            Kind::Cookie => {
+                if let Some(document) = web_sys::window().and_then(|w| w.document()) {
+                    let _ = js_sys::Reflect::set(
+                        &document,
+                        &"cookie".into(),
+                        &format!("{key}=; Max-Age=0; Path=/; SameSite=Lax").into(),
+                    );
+                }
+            }
+            Kind::IndexedDb | Kind::Script => {}
+        }
+    }
 }
 
 #[cfg(test)]
@@ -236,5 +364,62 @@ mod tests {
     #[test]
     fn off_the_web_nothing_is_consented() {
         assert!(!consent_given(ConsentPurpose::Experiment, "h"));
+    }
+
+    #[test]
+    fn a_refusal_asks_again_after_six_months() {
+        let fresh = saved("h", NOW - REFUSAL_LIFETIME_MS + DAY_MS, "");
+        let stale = saved("h", NOW - REFUSAL_LIFETIME_MS, "");
+        assert_eq!(current_answer(Some(&fresh), "h", NOW), Some(vec![]));
+        assert_eq!(current_answer(Some(&stale), "h", NOW), None);
+        // A yes to anything lasts the full 12 months.
+        let yes = saved("h", NOW - REFUSAL_LIFETIME_MS, r#""measurement""#);
+        assert_eq!(
+            current_answer(Some(&yes), "h", NOW),
+            Some(vec![ConsentPurpose::Measurement])
+        );
+    }
+
+    #[test]
+    fn the_written_answer_reads_back() {
+        let json = answer_json(
+            "h",
+            NOW,
+            &[
+                ConsentPurpose::Replay,
+                ConsentPurpose::Experiment,
+                ConsentPurpose::Replay,
+            ],
+        );
+        assert_eq!(
+            json,
+            r#"{"hash":"h","at":1766000000000.0,"granted":["experiment","replay"]}"#
+        );
+        assert!(consent_allows(
+            Some(&json),
+            ConsentPurpose::Replay,
+            "h",
+            NOW,
+            false
+        ));
+        assert!(!consent_allows(
+            Some(&json),
+            ConsentPurpose::Measurement,
+            "h",
+            NOW,
+            false
+        ));
+        assert_eq!(current_answer(Some(&json), "other", NOW), None);
+    }
+
+    #[test]
+    fn manifest_purposes_map_to_consent_purposes() {
+        use design_system_privacy::Purpose;
+        assert_eq!(ConsentPurpose::from_purpose(Purpose::Necessary), None);
+        assert_eq!(ConsentPurpose::from_purpose(Purpose::Preference), None);
+        assert_eq!(
+            ConsentPurpose::from_purpose(Purpose::Replay),
+            Some(ConsentPurpose::Replay)
+        );
     }
 }

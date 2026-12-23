@@ -544,6 +544,7 @@ name = "design_system_dioxus"
 version = "0.1.0"
 dependencies = [
  "design_system_icons",
+ "design_system_privacy",
  "dioxus",
  "js-sys",
  "serde",
@@ -559,6 +560,15 @@ version = "0.1.0"
 [[package]]
 name = "design_system_icons"
 version = "0.1.0"
+
+[[package]]
+name = "design_system_privacy"
+version = "0.1.0"
+dependencies = [
+ "pulldown-cmark",
+ "serde",
+ "toml",
+]
 
 [[package]]
 name = "digest"

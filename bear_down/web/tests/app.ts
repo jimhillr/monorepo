@@ -15,8 +15,19 @@ async function appReady(page: Page) {
   await page.waitForFunction(() => !document.getElementById('prerender'), null, { timeout: 30_000 });
 }
 
-export const test = base.extend<{ rawGoto: Page['goto'] }>({
-  page: async ({ page, javaScriptEnabled }, use) => {
+export const test = base.extend<{ rawGoto: Page['goto']; freshVisit: boolean }>({
+  // Every test but the consent banner's own starts as a visitor who has
+  // already said no to everything, so the banner, which floats over the
+  // foot of the screen, never covers what a test clicks. `consent()` and
+  // `test.use({ freshVisit: true })` override it.
+  freshVisit: [false, { option: true }],
+  page: async ({ page, javaScriptEnabled, freshVisit }, use) => {
+    if (!freshVisit) {
+      const refusal = JSON.stringify({ hash: consentHash(), at: Date.now(), granted: [] });
+      await page.addInitScript((value) => {
+        if (!localStorage.getItem('jimhillr.consent.v1')) localStorage.setItem('jimhillr.consent.v1', value);
+      }, refusal);
+    }
     if (javaScriptEnabled !== false) {
       const goto = page.goto.bind(page);
       const reload = page.reload.bind(page);
@@ -53,7 +64,7 @@ function consentHash(): string {
 
 /**
  * Saves a consent answer granting `granted` (`experiment`, `measurement`),
- * as the design system's consent banner will (design_system decision 0001),
+ * as the design system's consent banner does (design_system decision 0001),
  * before the page loads.
  */
 export async function consent(page: Page, granted: string[]): Promise<void> {

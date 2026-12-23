@@ -661,6 +661,7 @@ name = "design_system_dioxus"
 version = "0.1.0"
 dependencies = [
  "design_system_icons",
+ "design_system_privacy",
  "dioxus",
  "js-sys",
  "serde",

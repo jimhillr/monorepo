@@ -195,3 +195,9 @@ input {
 .icon-sheet .ds-icon {
   --ds-icon-size: 2.5rem;
 }
+
+/* The consent banner sample sits in each panel instead of floating over the
+ * foot of the screen as it does in an app. */
+.panel .ds-consent { box-shadow: none; margin: var(--ds-space-3) 0; max-height: none; position: static; }
+html:has(.ds-consent) { scroll-padding-bottom: 0; }
+body:has(.ds-consent) { padding-bottom: 0; }

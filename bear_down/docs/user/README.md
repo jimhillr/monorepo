@@ -102,6 +102,11 @@ itself, on this device only; none of them is sent anywhere:
 - **The team you starred**, so the page opens on it (`bear_down.star` in
   `localStorage`). Unstar it to remove it.
 - **Dark or Light**, if you picked one (`ds-theme` in `localStorage`).
+- **Your answer to the privacy question**: which of experiments and
+  measurement you agreed to, and when (`jimhillr.consent.v1` in
+  `localStorage`). Change it any time under **Privacy choices** at the
+  bottom of the page. After 12 months (6 if you said no to both) the page
+  asks again.
 - **In market or Out of market**, if you picked one under
   [How to find the cheapest way to watch](watching.md#how-to-find-the-cheapest-way-to-watch)
   (`bear_down.watch_market` in `localStorage`).

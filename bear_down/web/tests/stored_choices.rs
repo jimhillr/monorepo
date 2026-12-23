@@ -61,12 +61,29 @@ fn theme_key() -> String {
         .to_string()
 }
 
+/// The `localStorage` key the shared consent banner keeps the visitor's answer
+/// under.
+fn consent_key() -> String {
+    let consent = read(&web_dir().join("../../design_system/dioxus/src/consent.rs"));
+    let marker = "pub const CONSENT_KEY: &str = \"";
+    let start = consent
+        .find(marker)
+        .unwrap_or_else(|| panic!("design_system_dioxus names its consent key"))
+        + marker.len();
+    consent[start..]
+        .split('"')
+        .next()
+        .unwrap_or_default()
+        .to_string()
+}
+
 fn all_keys() -> Vec<String> {
     let mut keys: Vec<String> = sources()
         .iter()
         .flat_map(|(_, text)| app_keys(text))
         .collect();
     keys.push(theme_key());
+    keys.push(consent_key());
     keys.sort();
     keys.dedup();
     keys
@@ -92,6 +109,7 @@ fn finds_the_keys_the_page_writes() {
         "bear_down.star",
         "bear_down.watch_market",
         "ds-theme",
+        "jimhillr.consent.v1",
     ] {
         assert!(
             keys.iter().any(|key| key == expected),
