@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-23T17:03:32.909503409Z",
+  "generated_at": "2026-12-23T17:22:00.040706076Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 10.1,
-    "musts_percent": 25.0,
-    "judged_percent": 10.9,
+    "percent": 10.2,
+    "musts_percent": 26.0,
+    "judged_percent": 11.1,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1853,10 +1853,10 @@
       "musts_in_production": 12,
       "coverage": {
         "requirements": 23,
-        "met": 13,
-        "percent": 56.5,
-        "musts_met": 7,
-        "musts_percent": 58.3,
+        "met": 14,
+        "percent": 60.9,
+        "musts_met": 8,
+        "musts_percent": 66.7,
         "warning": true
       },
       "requirements": [
@@ -1947,7 +1947,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-23 07:45:13.191006918 UTC"
+            "first-load-weight failed in cd at 2026-12-23 17:13:54.230896138 UTC"
           ]
         },
         {
@@ -1972,11 +1972,7 @@
           "requirement": "SPRK-017",
           "title": "A guardian chooses which expert sees a learner's practice",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "sign-in-asks-auth0-in-full has no cd results yet",
-            "sign-in-reaches-the-login-page has no cd results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-018",
@@ -1984,7 +1980,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "pages-prerendered failed in cd at 2026-12-23 07:45:13.191006918 UTC"
+            "pages-prerendered failed in cd at 2026-12-23 17:13:54.230896138 UTC"
           ]
         },
         {
