@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-23T09:08:25.457284469Z",
+  "generated_at": "2026-12-23T15:43:53.772656108Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 11.0,
-    "musts_percent": 27.9,
-    "judged_percent": 11.9,
+    "percent": 10.8,
+    "musts_percent": 26.9,
+    "judged_percent": 11.7,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1823,11 +1823,11 @@
       "musts": 12,
       "musts_in_production": 12,
       "coverage": {
-        "requirements": 22,
-        "met": 14,
-        "percent": 63.6,
-        "musts_met": 8,
-        "musts_percent": 66.7,
+        "requirements": 23,
+        "met": 13,
+        "percent": 56.5,
+        "musts_met": 7,
+        "musts_percent": 58.3,
         "warning": true
       },
       "requirements": [
@@ -1943,7 +1943,11 @@
           "requirement": "SPRK-017",
           "title": "A guardian chooses which expert sees a learner's practice",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "sign-in-asks-auth0-in-full has no cd results yet",
+            "sign-in-reaches-the-login-page has no cd results yet"
+          ]
         },
         {
           "requirement": "SPRK-018",
@@ -1986,6 +1990,15 @@
           "title": "The website keeps its visitors' browsers safe",
           "priority": "must",
           "verdict": "met"
+        },
+        {
+          "requirement": "SPRK-024",
+          "title": "Blue Eel's experts can answer what Blue Eel asks them",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
         }
       ]
     },
