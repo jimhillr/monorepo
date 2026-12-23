@@ -11,3 +11,4 @@ pub mod person_seat;
 pub mod record;
 pub mod scaffold;
 pub mod seat;
+pub mod stitch;

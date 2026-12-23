@@ -11,9 +11,12 @@ use image::RgbaImage;
 
 use crate::batch::BatchFile;
 use crate::commands::art::batch::BATCH_FILE;
+use crate::commands::art::stitch::SEAMS;
 use crate::ingest::{Match, Matcher, Reason, by_name, side_by_side};
 use crate::person_seat::{App, UPLOAD};
 use crate::record::{Recorded, RunRecord};
+use crate::seat::Flow;
+use crate::stitch::{change, fit};
 
 /// The kinds of picture the apps download.
 const PICTURES: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
@@ -104,6 +107,11 @@ impl Ingest {
                         _ => "file name".to_owned(),
                     };
                     println!("{file}: {id} try {n} ({how})");
+                    if batch.flow == Flow::Clean
+                        && let Some(sent) = &sent[index]
+                    {
+                        self.measure(&mut run, id, n, sent, &picture)?;
+                    }
                 }
             }
         }
@@ -116,6 +124,35 @@ impl Ingest {
             results.display()
         );
         println!("run record: {}", record.display());
+        Ok(())
+    }
+
+    /// For a clean try: how much it changed away from the stitched
+    /// spread's seams, which it was asked to leave alone (decision 0002
+    /// point 3), kept in the run record.
+    fn measure(
+        &self,
+        run: &mut RunRecord,
+        id: &str,
+        n: u32,
+        sent: &RgbaImage,
+        picture: &RgbaImage,
+    ) -> Result<()> {
+        let path = self.batch.join(SEAMS).join(format!("{id}.png"));
+        if !path.exists() {
+            println!("{id}: no seams beside the batch, so the clean pass isn't measured");
+            return Ok(());
+        }
+        let seams = crate::scaffold::render::read_mask(&read_bytes(&path)?)
+            .with_context(|| format!("decoding {}", path.display()))?;
+        let fitted = fit(picture, sent);
+        let moved = change(sent, &fitted.picture, &seams);
+        run.note_change(id, n, moved.outside)?;
+        println!(
+            "{id} try {n}: changed {:.1}% away from the seams, {:.1}% on them",
+            moved.outside * 100.0,
+            moved.inside * 100.0
+        );
         Ok(())
     }
 

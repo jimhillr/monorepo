@@ -15,6 +15,7 @@ use crate::batch::{
     Ask, BatchFile, BatchItem, cast_id, described, dir_name, keeps, masked, page, prompt,
     spread_id, title_name,
 };
+use crate::commands::art::stitch::SEAMS;
 use crate::person_seat::{App, PROMPT, PersonSeat, UPLOAD, folder_name, reference_name};
 use crate::record::RunRecord;
 use crate::scaffold::book;
@@ -159,6 +160,9 @@ impl Batch {
                 prompt: plan.prompt,
             });
         }
+        if let (Flow::Clean, Some(from)) = (self.flow, &self.from) {
+            Self::copy_seams(from, &dir, &batch)?;
+        }
         write(&dir.join(BATCH_FILE), toml::to_string(&batch)?.as_bytes())?;
         write(&dir.join(PAGE), page(&batch).as_bytes())?;
         let record = run.save(&self.runs)?;
@@ -169,6 +173,26 @@ impl Batch {
         );
         println!("page: {}", dir.join(PAGE).display());
         println!("run record: {}", record.display());
+        Ok(())
+    }
+
+    /// Keep each stitched spread's seams beside the clean batch, outside
+    /// the item folders so they are never uploaded, for ingest to measure
+    /// how much the clean pass changed away from them.
+    fn copy_seams(from: &Path, dir: &Path, batch: &BatchFile) -> Result<()> {
+        for item in &batch.items {
+            let name = format!("{}.png", item.id);
+            let seams = from.join(SEAMS).join(&name);
+            if seams.exists() {
+                write(&dir.join(SEAMS).join(&name), &read_bytes(&seams)?)?;
+            } else {
+                println!(
+                    "{}: no seams in {}, so ingest can't measure the clean pass",
+                    item.id,
+                    from.join(SEAMS).display()
+                );
+            }
+        }
         Ok(())
     }
 
@@ -344,6 +368,11 @@ fn read_png(path: &Path) -> Result<RgbaImage> {
     Ok(image::load_from_memory(&bytes)
         .with_context(|| format!("decoding {}", path.display()))?
         .to_rgba8())
+}
+
+#[expect(clippy::disallowed_methods, reason = "reads a stitched spread's seams")]
+fn read_bytes(path: &Path) -> Result<Vec<u8>> {
+    fs::read(path).with_context(|| format!("reading {}", path.display()))
 }
 
 #[expect(clippy::disallowed_methods, reason = "reads a layer's mask")]

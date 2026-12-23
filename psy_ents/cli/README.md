@@ -25,6 +25,7 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
 | [src/scaffold/](src/scaffold/) | The scaffold step: read `books.json` and the kit's SVG, split it into layers, compose the layered 21:9 SVG, render the picture and masks (resvg). |
 | [src/batch.rs](src/batch.rs) | The batch step: which layers each flow uploads, the prompts, the batch page. |
 | [src/ingest.rs](src/ingest.rs) | The ingest step: match a returned picture to its item by layout, and the side-by-side sheet of tries. |
+| [src/stitch.rs](src/stitch.rs) | The stitch step: lay a returned picture back on the paint canvas, composite pieces through masks, find the seams, and measure how much a clean pass changed away from them. |
 | [src/commands/](src/commands/) | The command line, one module per subcommand. |
 
 ## Commands
@@ -45,9 +46,15 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
   committed; decision 0002 point 7).
 - `psy-ents art ingest --batch <batch folder> --runs <folder> [--app
   flow|gemini] <downloads folder>`: matches the downloaded pictures to their items
-  (see [Ingest](#ingest)) and records each as a try.
+  (see [Ingest](#ingest)) and records each as a try. For a clean batch it
+  also measures each try against the stitched spread's seams.
+- `psy-ents art stitch --scaffolds <book folder> --plate <scene batch>
+  [--figures <figures batch>] [--diagram <diagram batch>] [--spreads 2,5]
+  [--pick figures:2=3]`: puts a Pieces spread back together (see
+  [Stitch](#stitch)) into `target/psy-ents/stitched/<book>/`, ready for
+  `psy-ents art batch --flow clean --from <that folder>`.
 
-Stitch, check and book come next, one per `v4-art-*` to-do in
+Check and book come next, one per `v4-art-*` to-do in
 [../issues/](../issues/).
 
 ## Scaffold
@@ -155,6 +162,46 @@ B, C and C with words) all matched spread 2 out of the version 2 book's
 12 spreads (scores 0.36 to 0.48, next best about 0.2), and the Meet the
 Psy-Ents page matched nothing.
 
+## Stitch
+
+The Pieces recipe ([decision 0002](../docs/decisions/0002-v4-ai-art-pipeline.md)
+point 2) paints the plate (`scene` flow), the figures and the diagram
+insets apart. Once their batches are ingested, `psy-ents art stitch` puts
+each spread back together:
+
+1. **Back on the canvas.** Each piece's chosen try (the latest, or the
+   one `--pick <flow>:<spread>=<try>` names) is laid back on the 21:9 paint
+   canvas, by whichever reading matches its upload's layout better:
+   stretched (the app squeezed the whole upload into its shape) or in the
+   middle (it painted only the middle; the edges become gaps, white paper,
+   for the clean pass to fill). On Jim's pilot pictures, Flow's 16:9
+   answers read best stretched (layout 0.91 to 0.93).
+2. **Through the masks**, bottom first: the plate everywhere, the figures
+   through every `figure:*` mask, the `front` scenery from the plate on
+   top of them, then the diagram through its mask. A spread with a figure
+   or diagram layer needs that batch, and that batch needs a try for it.
+3. **Eggs on top**, rendered alone from the layered scaffold SVG, as the
+   kit drew them: the model never paints them.
+4. **Seams**: every pixel within 24 pixels of a place where two pieces
+   meet.
+
+The output folder holds `spread-NN.png` (what the clean flow uploads),
+`seams/spread-NN.png` and `stitch.toml`: each spread's pieces (flow, the
+layers it shows through, try, hash, placement and layout score), the
+share of the canvas in the seams and in gaps, and whether eggs went on
+top.
+
+The clean batch keeps the seams beside it in `seams/`, outside the item
+folders so they are never uploaded. When a clean try is ingested, it is
+laid back on the canvas and compared with the stitched spread on small
+copies (360 pixels tall): the share of pixels where a channel moved by
+more than 40, away from the seams, goes into the try's
+`changed_outside_seams` in the run record, and the share on the seams is
+printed. The check step ([../issues/v4-art-checks-and-loop.md](../issues/v4-art-checks-and-loop.md))
+sets the limit. For scale: by this measure Jim's pilot "light cleanup" (A)
+changed 40% of spread 2, mostly a new sky with clouds and a retoned
+foreground, against 54% and 68% for the two full repaints.
+
 ## Run record
 
 ```toml
@@ -175,6 +222,7 @@ number = 1
 seat = "fake"
 verdict = "unchecked"   # waiting, unchecked, pass, fail or refused
 result_sha256 = "..."
+changed_outside_seams = 0.012   # clean tries only
 ```
 
 A refusal counts as a failed try, and its reason is kept in `note`.

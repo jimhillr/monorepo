@@ -232,3 +232,196 @@ fn batch_then_ingest_matches_pictures_by_layout() -> Result<()> {
     );
     Ok(())
 }
+
+/// What Flow sends back for an upload: resized to 16:9 and tinted by
+/// `flow`, or left untinted.
+fn repaint(upload: &Path, flow: Option<Flow>) -> Result<RgbaImage> {
+    let mut back = imageops::resize(
+        &image::open(upload)?.to_rgba8(),
+        320,
+        180,
+        FilterType::Triangle,
+    );
+    if let Some(flow) = flow {
+        apply_tint(&mut back, tint(flow));
+    }
+    Ok(back)
+}
+
+/// The folders a Pieces run works in.
+struct Pieces {
+    book: PathBuf,
+    out: PathBuf,
+    runs: PathBuf,
+}
+
+fn s(p: &Path) -> String {
+    p.display().to_string()
+}
+
+impl Pieces {
+    /// Make a batch of `flow`, its stitched pictures `from` for clean.
+    fn batch(&self, flow: &str, from: Option<&Path>) -> Result<PathBuf> {
+        let mut args = vec![
+            "art".to_owned(),
+            "batch".into(),
+            "--flow".into(),
+            flow.into(),
+            "--scaffolds".into(),
+            s(&self.book),
+            "--date".into(),
+            DATE.into(),
+            "--out".into(),
+            s(&self.out),
+            "--runs".into(),
+            s(&self.runs),
+        ];
+        if let Some(from) = from {
+            args.extend(["--from".to_owned(), s(from)]);
+        }
+        run(&args)?;
+        Ok(self.out.join(format!("{DATE}-{BOOK}-{flow}")))
+    }
+
+    /// Answer every item of a batch the way `make` says, named by item so
+    /// the test doesn't lean on layout matching, then ingest.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "reads and writes the test's folders"
+    )]
+    fn answer_all(&self, batch: &Path, make: &dyn Fn(&Path) -> Result<RgbaImage>) -> Result<()> {
+        let downloads = batch.with_extension("downloads");
+        fs::create_dir_all(&downloads)?;
+        for entry in fs::read_dir(batch)? {
+            let folder = entry?.path();
+            let upload = folder.join("upload.png");
+            if !upload.exists() {
+                continue;
+            }
+            let name = folder
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default()
+                .to_owned();
+            make(&upload)?.save(downloads.join(format!("{name}.png")))?;
+        }
+        run(&[
+            "art",
+            "ingest",
+            "--batch",
+            &s(batch),
+            "--runs",
+            &s(&self.runs),
+            &s(&downloads),
+        ])
+    }
+
+    fn stitch(&self, scene: &Path, figures: &Path, out: &Path, pick: &[&str]) -> Result<()> {
+        let mut args = vec![
+            "art".to_owned(),
+            "stitch".into(),
+            "--scaffolds".into(),
+            s(&self.book),
+            "--plate".into(),
+            s(scene),
+            "--figures".into(),
+            s(figures),
+            "--out".into(),
+            s(out),
+        ];
+        for p in pick {
+            args.extend(["--pick".to_owned(), (*p).to_owned()]);
+        }
+        run(&args)
+    }
+}
+
+/// Pip shows the figures' tint, the paper around him the scene's.
+fn check_stitched(done: &Path) -> Result<()> {
+    let picture = image::open(done.join("spread-01.png"))?.to_rgba8();
+    let tinted = |c: [u8; 4], flow: Flow| {
+        let mut one = RgbaImage::from_pixel(1, 1, Rgba(c));
+        apply_tint(&mut one, tint(flow));
+        one.get_pixel(0, 0).0
+    };
+    let close = |a: [u8; 4], b: [u8; 4]| (0..3).all(|c| a[c].abs_diff(b[c]) <= 6);
+    let pip = picture.get_pixel(70, 80).0;
+    let paper = picture.get_pixel(300, 150).0;
+    assert!(
+        close(pip, tinted([40, 60, 30, 255], Flow::Figures)),
+        "{pip:?}"
+    );
+    assert!(
+        close(paper, tinted([250, 250, 250, 255], Flow::Scene)),
+        "{paper:?}"
+    );
+    Ok(())
+}
+
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "reads and writes the test's folders"
+)]
+fn pieces_stitch_then_clean_is_measured_away_from_the_seams() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = Pieces {
+        book: scaffolds(dir.path())?,
+        out: dir.path().join("batches"),
+        runs: dir.path().join("runs"),
+    };
+    let stitched = dir.path().join("stitched");
+    let scene = p.batch("scene", None)?;
+    p.answer_all(&scene, &|u| repaint(u, Some(Flow::Scene)))?;
+    let figures = p.batch("figures", None)?;
+    p.answer_all(&figures, &|u| repaint(u, Some(Flow::Figures)))?;
+    p.stitch(&scene, &figures, &stitched, &[])?;
+    let done = stitched.join(BOOK);
+    let record: crate::commands::art::stitch::StitchFile =
+        toml::from_str(&fs::read_to_string(done.join("stitch.toml"))?)?;
+    assert_eq!(record.spreads.len(), 3);
+    assert_eq!(record.spreads[0].pieces.len(), 2, "plate and Pip");
+    assert_eq!(record.spreads[1].pieces.len(), 1, "no one on spread 2");
+    assert!(record.spreads[0].seam_share > 0.0);
+    assert!(record.spreads[1].seam_share.abs() < f64::EPSILON);
+    assert!(
+        record.spreads[0]
+            .pieces
+            .iter()
+            .all(|p| p.placement == crate::stitch::Placement::Stretched && p.score > 0.9)
+    );
+    check_stitched(&done)?;
+    // Asking for a try that isn't there is an error, not a silent pick.
+    assert!(
+        p.stitch(&scene, &figures, &stitched, &["figures:1=9"])
+            .is_err()
+    );
+
+    // The clean batch sends the stitched spreads and keeps their seams
+    // beside it, out of the folders Jim uploads from.
+    let clean = p.batch("clean", Some(&done))?;
+    assert!(clean.join("seams/spread-01.png").exists());
+    assert!(!clean.join("01-spread-01/seams.png").exists());
+    p.answer_all(&clean, &|u| {
+        let mut back = repaint(u, None)?;
+        if u.to_string_lossy().contains("spread-02") {
+            // A clean pass that repainted everything.
+            for px in back.pixels_mut() {
+                px.0 = [255 - px.0[0], 255 - px.0[1], 255 - px.0[2], 255];
+            }
+        }
+        Ok(back)
+    })?;
+    let record = RunRecord::open(&p.runs, BOOK, DATE)?;
+    let moved = |id: &str| {
+        record
+            .item(id)
+            .and_then(|i| i.tries.last())
+            .and_then(|t| t.changed_outside_seams)
+    };
+    let gentle = moved("spread-01").unwrap_or(1.0);
+    let harsh = moved("spread-02").unwrap_or(0.0);
+    assert!(gentle < 0.02, "{gentle}");
+    assert!(harsh > 0.9, "{harsh}");
+    Ok(())
+}

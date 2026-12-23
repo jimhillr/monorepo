@@ -84,11 +84,20 @@ fn f32_ratio(pixels: u32, units: f32) -> f32 {
 ///
 /// When encoding fails.
 pub fn png(pixmap: &Pixmap) -> Result<Vec<u8>> {
-    let image = RgbaImage::from_raw(pixmap.width(), pixmap.height(), demultiply(pixmap))
-        .context("a picture of the wrong size")?;
+    let image = rgba(pixmap)?;
     let mut out = Cursor::new(Vec::new());
     image.write_to(&mut out, ImageFormat::Png)?;
     Ok(out.into_inner())
+}
+
+/// A rendered picture as straight (not premultiplied) RGBA.
+///
+/// # Errors
+///
+/// Never in practice: the buffer is made to the pixmap's size.
+pub fn rgba(pixmap: &Pixmap) -> Result<RgbaImage> {
+    RgbaImage::from_raw(pixmap.width(), pixmap.height(), demultiply(pixmap))
+        .context("a picture of the wrong size")
 }
 
 fn demultiply(pixmap: &Pixmap) -> Vec<u8> {

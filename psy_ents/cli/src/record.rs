@@ -41,7 +41,7 @@ pub struct Input {
 }
 
 /// One go at an item.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Try {
     /// Counts from 1.
     pub number: u32,
@@ -53,10 +53,14 @@ pub struct Try {
     /// What was wrong, for a failed or refused try.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// For a clean try: the share of pixels it changed away from the
+    /// seams, which it was asked to leave alone (decision 0002 point 3).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changed_outside_seams: Option<f64>,
 }
 
 /// One item and every try at it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ItemRecord {
     pub id: String,
     pub flow: Flow,
@@ -68,7 +72,7 @@ pub struct ItemRecord {
 }
 
 /// A whole run: one book, one day.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RunRecord {
     pub book: String,
     pub date: String,
@@ -243,6 +247,7 @@ impl RunRecord {
             verdict,
             result_sha256,
             note,
+            changed_outside_seams: None,
         });
         Ok(number)
     }
@@ -287,8 +292,27 @@ impl RunRecord {
             verdict: Verdict::Unchecked,
             result_sha256: Some(sha),
             note: None,
+            changed_outside_seams: None,
         });
         Ok(Recorded::New(number))
+    }
+
+    /// Keep how much a clean try changed away from the seams.
+    ///
+    /// # Errors
+    ///
+    /// When the run has no such item or try.
+    pub fn note_change(&mut self, id: &str, number: u32, outside: f64) -> Result<()> {
+        let Some(t) = self
+            .items
+            .iter_mut()
+            .find(|i| i.id == id)
+            .and_then(|i| i.tries.iter_mut().find(|t| t.number == number))
+        else {
+            bail!("the run has no try {number} of {id}");
+        };
+        t.changed_outside_seams = Some((outside * 10_000.0).round() / 10_000.0);
+        Ok(())
     }
 }
 
