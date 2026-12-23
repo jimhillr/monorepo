@@ -58,7 +58,7 @@ use experts::routes::{
 };
 use pages::{
     capital::Capital, congratulations::Congratulations, data::Data, grown_ups::GrownUps,
-    home::Home, join::Join, letter::Letter, my_class::MyClass, my_learners::MyLearners,
+    help::Help, home::Home, join::Join, letter::Letter, my_class::MyClass, my_learners::MyLearners,
     not_found::NotFound, practice_settings::PracticeSettings, privacy::Privacy, sharing::Sharing,
     sign_in::SignIn, start_session::StartSession, welcome::Welcome, word::Word,
 };
@@ -160,6 +160,10 @@ mod routes {
         /// link, a QR code or a typed code opens it.
         #[route("/join")]
         Join {},
+        /// The user guide (`../docs/user`), compiled in, so it works
+        /// offline; the fragment opens a section (`/help#blue-eel-getting-help`).
+        #[route("/help#:section")]
+        Help { section: String },
         /// What Blue Eel keeps (sparkhill decision 0006 item 6).
         #[route("/privacy")]
         Privacy {},

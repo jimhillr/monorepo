@@ -39,10 +39,18 @@ pub fn LeftBar(actor: Actor, on_go: EventHandler<()>) -> Element {
                 }
             }
             Link {
+                to: Route::Help { section: String::new() },
+                onclick: move |_| on_go.call(()),
+                class: "menu-item menu-help",
+                style: "{ITEM} margin-top: auto;",
+                span { class: "menu-item-name", style: NAME, "Help" }
+                span { class: "menu-item-caption", style: CAPTION, "How to use Blue Eel, and where to ask" }
+            }
+            Link {
                 to: Route::Privacy {},
                 onclick: move |_| on_go.call(()),
                 class: "menu-item menu-privacy",
-                style: "{ITEM} margin-top: auto;",
+                style: ITEM,
                 span { class: "menu-item-name", style: NAME, "Privacy" }
                 span { class: "menu-item-caption", style: CAPTION, "What Blue Eel keeps, and where" }
             }

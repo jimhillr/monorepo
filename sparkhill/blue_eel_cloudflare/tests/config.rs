@@ -234,6 +234,8 @@ fn every_route_loads_and_other_addresses_are_404() {
             line.trim()
                 .strip_prefix("#[route(\"/")?
                 .strip_suffix("\")]")
+                // A fragment, such as help's section, is no part of the file.
+                .map(|path| path.split('#').next().unwrap_or(path))
         })
         .filter(|path| !path.is_empty() && !path.starts_with(':'))
         .collect();
@@ -444,6 +446,7 @@ fn llms_names_each_view_in_a_guests_left_bar() {
         })
         .collect();
     assert!(!bar.is_empty(), "no guest views found in actor.rs");
+    bar.push(("Help".to_owned(), "help".to_owned()));
     bar.push(("Privacy".to_owned(), "privacy".to_owned()));
     let listed: Vec<(String, String)> = GUEST_VIEWS
         .iter()

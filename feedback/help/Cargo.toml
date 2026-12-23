@@ -1,0 +1,19 @@
+[package]
+name = "feedback_help"
+description = "In-app user guides: a project's docs/user/*.md compiled into the app at build time, as sections with headings, anchors and plain HTML."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# Only the build side (a product's build.rs) turns Markdown into sections,
+# so the Markdown parser never reaches the app's wasm.
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"], optional = true }
+
+[features]
+# `feedback_help::build`: for a product's build.rs (a build-dependency).
+build = ["dep:pulldown-cmark"]

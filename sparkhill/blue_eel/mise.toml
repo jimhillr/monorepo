@@ -11,6 +11,10 @@
 # affected-by: ../../auth_sdk/token_check
 # The privacy page (src/pages/privacy.rs) compiles in the learner notice.
 # affected-by: ../docs/privacy
+# The help page (src/pages/help.rs) compiles in the user guide with the
+# feedback libraries.
+# affected-by: ../docs/user
+# affected-by: ../../feedback
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

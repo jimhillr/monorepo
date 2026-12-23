@@ -1,9 +1,9 @@
 # The feedback project's Cargo workspace. The crates for later phases
-# (help, manage) join as members:
+# (manage) join as members:
 # standards/docs/plans/2026-11-user-feedback.md#how-it-is-built.
 [workspace]
 resolver = "2"
-members = ["model", "widget", "dioxus", "worker"]
+members = ["model", "help", "widget", "dioxus", "worker"]
 
 [workspace.package]
 version = "0.1.0"
@@ -23,3 +23,4 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 feedback_model = { path = "model" }
 feedback_widget = { path = "widget" }
+feedback_help = { path = "help" }

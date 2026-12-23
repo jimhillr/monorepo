@@ -24,6 +24,10 @@ design_system_dioxus = { path = "../../design_system/dioxus" }
 # links' QR codes, drawn here so no QR service sees a link.
 auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["ui"] }
 qrcodegen = "1.8"
+# The user guide (../docs/user), compiled in by build.rs and shown on
+# /help (src/pages/help.rs, the feedback plan's in-app user guides).
+feedback_help = { path = "../../feedback/help" }
+feedback_dioxus = { path = "../../feedback/dioxus" }
 # A signed consent form travels to the API Worker as base64 in JSON
 # (src/grants/consent_form.rs), as the Worker's own export does.
 base64 = "0.23"
@@ -49,9 +53,10 @@ wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4.80"
 js-sys = "0.3.107"
 
-# Reads the learner notice for the privacy page (build.rs), on the build
-# machine only.
+# Reads the learner notice for the privacy page and compiles the user guide
+# for the help page (build.rs), on the build machine only.
 [build-dependencies]
+feedback_help = { path = "../../feedback/help", features = ["build"] }
 serde = { version = "1", features = ["derive"] }
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 

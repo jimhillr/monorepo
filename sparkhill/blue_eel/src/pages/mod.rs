@@ -2,6 +2,7 @@ pub mod capital;
 pub mod congratulations;
 pub mod data;
 pub mod grown_ups;
+pub mod help;
 pub mod home;
 pub mod join;
 pub mod letter;

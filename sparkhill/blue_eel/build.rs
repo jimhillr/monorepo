@@ -2,7 +2,9 @@
 //! sparkhill decision 0006 item 6) for the privacy page
 //! (`src/pages/privacy.rs`), so the page says exactly what the management
 //! app's Worker says, with no TOML parser in the wasm. Its invitations'
-//! words go to `/join` (`src/pages/join.rs`, decision 0008 item 8).
+//! words go to `/join` (`src/pages/join.rs`, decision 0008 item 8). It also
+//! compiles in the user guide (`../docs/user`) for the help page
+//! (`src/pages/help.rs`); a broken link in it fails the build.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -66,4 +68,5 @@ fn main() {
     fs::write(Path::new(&dir).join("notice.rs"), out).unwrap_or_else(|e| panic!("notice.rs: {e}"));
     fs::write(Path::new(&dir).join("invitations.rs"), words)
         .unwrap_or_else(|e| panic!("invitations.rs: {e}"));
+    feedback_help::build::embed("../docs/user");
 }

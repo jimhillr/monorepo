@@ -24,7 +24,7 @@ use std::{fmt, fs};
 /// head. `index.html` and `404.html` are the home and wrong-page screens;
 /// `site_files` writes the rest, one per route
 /// (`../blue_eel_cloudflare/src/site.rs`, `ROUTES`).
-pub const PAGES: [(&str, &str, Head); 26] = [
+pub const PAGES: [(&str, &str, Head); 27] = [
     ("index.html", "/", page_head::HOME),
     ("letter.html", "/letter", page_head::LETTER),
     ("word.html", "/word", page_head::WORD),
@@ -65,6 +65,7 @@ pub const PAGES: [(&str, &str, Head); 26] = [
     ("sharing.html", "/sharing", page_head::SHARING),
     ("grown-ups.html", "/grown-ups", page_head::GROWN_UPS),
     ("join.html", "/join", page_head::JOIN),
+    ("help.html", "/help", page_head::HELP),
     ("privacy.html", "/privacy", page_head::PRIVACY),
     ("404.html", "/no-such-page", page_head::NOT_FOUND),
 ];
@@ -253,7 +254,7 @@ mod tests {
                 assert!(matches!(route, crate::Route::NotFound { .. }));
             }
         }
-        let words: [&[&str]; 26] = [
+        let words: [&[&str]; 27] = [
             &[
                 ">Blue Eel</h1>",
                 ">Writing made simple!</h2>",
@@ -301,6 +302,7 @@ mod tests {
                 ">The code you were given",
                 ">Open the invitation</button>",
             ],
+            &[">Help</h1>", ">Getting help</h2>", ">Using Blue Eel</h2>"],
             &[
                 ">Privacy</h1>",
                 "What we keep when you add a learner",

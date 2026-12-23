@@ -60,6 +60,9 @@ test('no serious accessibility problem on any screen @smoke @req:SPRK-007 @eval:
   await expectAccessible(page, 'congratulations');
   await page.goto('/privacy');
   await expectAccessible(page, 'privacy');
+  await page.goto('/help');
+  await expect(page.getByRole('searchbox', { name: 'Search the help' })).toBeVisible();
+  await expectAccessible(page, 'help');
   await page.goto('/join');
   await expect(page.getByLabel('The code you were given')).toBeVisible();
   await expectAccessible(page, 'invitation');

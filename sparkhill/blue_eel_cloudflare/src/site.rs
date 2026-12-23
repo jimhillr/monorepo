@@ -16,7 +16,7 @@ pub const ORIGIN: &str = "https://blue-eel.jimhillr.com";
 /// `<route>.html` (tests/config.rs checks this matches `../blue_eel`'s
 /// router), with whether it belongs in the sitemap. The congratulations
 /// screen is reached only by finishing a level, so it isn't listed.
-pub const ROUTES: [(&str, bool); 24] = [
+pub const ROUTES: [(&str, bool); 25] = [
     ("letter", true),
     ("word", true),
     ("capital", true),
@@ -42,6 +42,8 @@ pub const ROUTES: [(&str, bool); 24] = [
     // An invitation's page (sparkhill decision 0008 item 8): opened by a
     // link someone was sent, never searched for.
     ("join", false),
+    // The user guide, compiled into the app (../blue_eel/src/pages/help.rs).
+    ("help", true),
     ("privacy", true),
 ];
 
@@ -72,8 +74,8 @@ pub fn robots() -> String {
     out
 }
 
-/// `sitemap.xml`: the home page, the practice pages, what an account adds
-/// and the privacy page, each with
+/// `sitemap.xml`: the home page, the practice pages, what an account adds,
+/// the help page and the privacy page, each with
 /// `lastmod`, the date (`YYYY-MM-DD`) of the commit being deployed.
 #[must_use]
 pub fn sitemap(lastmod: &str) -> String {
@@ -99,7 +101,7 @@ pub fn sitemap(lastmod: &str) -> String {
 /// The views a guest's left bar lists (sparkhill decision 0007 item 2), in
 /// its order, each as its name, route and what it is for. `llms.txt` lists
 /// them all; tests/config.rs checks they match `../blue_eel/src/actor.rs`.
-pub const GUEST_VIEWS: [(&str, &str, &str); 7] = [
+pub const GUEST_VIEWS: [(&str, &str, &str); 8] = [
     ("Letter Practice", "letter", "trace lowercase letters"),
     ("Word Practice", "word", "trace short words"),
     ("Capital Practice", "capital", "trace capital letters"),
@@ -117,6 +119,11 @@ pub const GUEST_VIEWS: [(&str, &str, &str); 7] = [
         "Sign in",
         "sign-in",
         "one sign-in for every grown-up: a guardian, an educator or one of Blue Eel's experts; learners never sign in",
+    ),
+    (
+        "Help",
+        "help",
+        "the user guide: getting started, practice, sharing and how to get help, for learners, grown-ups, teachers and experts",
     ),
     (
         "Privacy",
@@ -244,7 +251,8 @@ mod tests {
     #[test]
     fn sitemap_lists_home_practice_and_public_pages_only() {
         let sitemap = sitemap("2026-12-08");
-        assert_eq!(sitemap.matches("<url>").count(), 6);
+        assert_eq!(sitemap.matches("<url>").count(), 7);
+        assert!(sitemap.contains("/help</loc>"));
         assert!(sitemap.contains("/grown-ups</loc>"));
         assert!(
             sitemap

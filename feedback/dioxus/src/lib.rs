@@ -1,4 +1,4 @@
-//! The feedback form for our Dioxus 0.7 web apps
+//! The feedback form and in-app user guide for our Dioxus 0.7 web apps
 //! ([plan](../../../standards/docs/plans/2026-11-user-feedback.md#how-it-is-built)).
 //!
 //! - [`FeedbackForm`] keeps what the person picks and types and sends it
@@ -7,6 +7,8 @@
 //! - [`FeedbackFormView`] draws the form with no I/O, so it is tested with
 //!   server-side rendering: every control has a label, and the preview is
 //!   the exact body Send sends (FDBK-002, FDBK-008).
+//! - [`HelpPanel`] and [`HelpLink`] show the project's user guide, compiled in
+//!   with `feedback_help` (phase 3, `help.rs`).
 //!
 //! Styled only with `design_system` tokens, from a linked stylesheet, so a
 //! host's Content Security Policy needs no inline style or script
@@ -14,6 +16,9 @@
 
 use dioxus::prelude::*;
 pub use feedback_widget::{Form, Product, Sent, Topic};
+pub use help::{HelpLink, HelpPanel, SEARCH_LABEL, contents};
+
+mod help;
 
 #[cfg(test)]
 mod tests;

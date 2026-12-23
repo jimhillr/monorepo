@@ -153,7 +153,7 @@ Perseus sites.
 | `feedback/model` | Both | `UserFeedback`, `Vote`, `SupportRequest` and `SupportReply`, plus the review toolbar's `Comment` and `Anchor`. Validation and email and phone scrubbing (moved from telemetry). |
 | `feedback/help` | Browser | In-app user guides (below). Usable on its own. |
 | `feedback/widget` | Browser | Form state, the exact preview, one send per 30 seconds, `web-sys` `fetch` to a same-origin path, and the support request link kept in `localStorage`. |
-| `feedback/dioxus` | Browser | `HelpPanel`, `HelpLink`, `SupportForm`, `SupportThread`, `FeedbackForm`, `QuickVote`. A feature per Dioxus line (`dioxus06`, `dioxus07`). Styled only with design_system custom properties. |
+| `feedback/dioxus` | Browser | `HelpPanel`, `HelpLink`, `SupportForm`, `SupportThread`, `FeedbackForm`, `QuickVote`. Dioxus 0.7 only (2026-12-22: every app has moved off 0.6, so phase 3 built no `dioxus06` feature). Styled only with design_system custom properties. |
 | `feedback/worker` | Server | A `workers-rs` handler a product mounts at `/api/feedback` and `/api/support`: validates with `feedback/model`, rate-limits with the product's own rate-limit binding, drops synthetic traffic, and writes through `product_db`. |
 | `feedback/manage` | Server and browser | The Feedback and Support inbox pages for the management app component of decision 0018: list, filter, reply, close, and export. |
 | `product_db` | Server | The library for a product's own D1 database from [decision 0021](../decisions/0021-tenant-scoped-product-data.md) (amended 2026-12-13). A separate technical-platform project, since every product's runtime data uses it, not only feedback. |

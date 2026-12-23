@@ -148,3 +148,39 @@ requirement = "FDBK-011"
 stages = ["ci"]
 kind = "cargo"
 filter = "feedback_for_another_product_is_refused"
+
+# FDBK-005: Help works offline
+
+[[eval]]
+id = "help-fetches-nothing"
+requirement = "FDBK-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "raw_html_and_pictures_are_dropped"
+description = "The compiled guide holds no raw HTML or pictures, so help loads nothing."
+
+# FDBK-009: An app shows its own user guide
+
+[[eval]]
+id = "help-links-between-pages"
+requirement = "FDBK-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "links_between_guide_pages_open_their_sections"
+description = "Links between guide pages and headings open their sections in the app."
+
+[[eval]]
+id = "help-broken-link-fails"
+requirement = "FDBK-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_broken_link_fails_the_build"
+description = "A link to a missing guide page or heading fails the build."
+
+[[eval]]
+id = "help-panel-order"
+requirement = "FDBK-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_panel_shows_getting_help_first_then_every_page"
+description = "The help panel shows Getting help first, then every page of the guide."

@@ -19,6 +19,7 @@ const PAGES = [
   { path: '/settings', what: 'the Practice settings form' },
   { path: '/sign-in', what: 'the sign-in page and its privacy link' },
   { path: '/privacy', what: 'Privacy\'s links' },
+  { path: '/help', what: 'Help\'s search field and links' },
 ];
 
 for (const screen of [

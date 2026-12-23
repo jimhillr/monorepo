@@ -44,6 +44,10 @@ pub const JOIN: Head = Head {
     title: "Invitation · Blue Eel",
     description: "Open an invitation to Blue Eel: see what it asks, what it would share and when it ends, then sign in to accept or decline it.",
 };
+pub const HELP: Head = Head {
+    title: "Help · Blue Eel",
+    description: "How to use Blue Eel, for learners, grown-ups, teachers and experts: getting started, practice, sharing and how to get help.",
+};
 pub const PRIVACY: Head = Head {
     title: "Privacy · Blue Eel",
     description: "What Blue Eel keeps about learners and the adults around them, where it is kept, for how long, and what sharing with an expert sends.",
@@ -133,7 +137,7 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 26] = [
+    const ALL: [Head; 27] = [
         DATA,
         MY_CLASS,
         SHARED_LEARNERS,
@@ -156,6 +160,7 @@ mod tests {
         CAPITAL,
         CONGRATULATIONS,
         EXPERTS,
+        HELP,
         PRIVACY,
         JOIN,
         GROWN_UPS,

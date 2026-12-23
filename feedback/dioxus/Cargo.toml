@@ -1,6 +1,6 @@
 [package]
 name = "feedback_dioxus"
-description = "The Dioxus feedback form (FeedbackForm) for our web apps, styled only with design_system tokens."
+description = "The Dioxus components of user feedback for our web apps: HelpPanel, HelpLink and FeedbackForm, styled only with design_system tokens."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,7 +15,9 @@ workspace = true
 [dependencies]
 feedback_model = { workspace = true }
 feedback_widget = { workspace = true }
-dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "signals", "hooks", "document", "asset"] }
+# The in-app user guide (src/help.rs); `router` for HelpLink's in-app link.
+feedback_help = { workspace = true }
+dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "signals", "hooks", "document", "asset", "router"] }
 
 [dev-dependencies]
 dioxus-ssr = "0.7"

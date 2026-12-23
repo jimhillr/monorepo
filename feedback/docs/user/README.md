@@ -26,7 +26,8 @@ const TOPICS: &[&str] = &["letter", "checking", "settings", "other"];
 let feedback = UserFeedback::parse(&body, TOPICS)?; // 400 with the error's text
 ```
 
-To add the feedback form to a Dioxus 0.7 app and keep what it sends in
+To show the project's user guide in the app, see [Show your user guide in
+the app](#show-your-user-guide-in-the-app). To add the feedback form to a Dioxus 0.7 app and keep what it sends in
 the product's own Worker, see [Add the feedback form](#add-the-feedback-form).
 Support requests come in phase 5.
 
@@ -121,6 +122,42 @@ characters and cuts the text to `max` characters.
 error names the line. `review::threads(&lines)` gives each comment with its
 replies and whether it is resolved. To place a pin on today's page, read the
 page into `anchor::Element`s and call `anchor::reanchor`.
+
+### Show your user guide in the app
+
+Add the build side and the components:
+
+```toml
+[dependencies]
+feedback_help = { path = "../../feedback/help" }
+feedback_dioxus = { path = "../../feedback/dioxus" }
+
+[build-dependencies]
+feedback_help = { path = "../../feedback/help", features = ["build"] }
+```
+
+Compile the guide in `build.rs`, then show it on a page of its own:
+
+```rust,ignore
+// build.rs
+feedback_help::build::embed("../docs/user");
+
+// src/pages/help.rs, routed at `/help#:section`
+feedback_help::include_guide!();
+
+#[component]
+pub fn Help(section: String) -> Element {
+    rsx! { feedback_dioxus::HelpPanel { guide: GUIDE, open_at: section } }
+}
+```
+
+Every page of `docs/user` shows, `README.md` first, with its
+`## Getting help` at the top. Each heading's anchor is the page's name
+and the heading's slug, such as `#blue-eel-getting-help` (the README's
+headings have no page name). A link to a guide page or heading that
+doesn't exist fails the build, so fix the guide when it does. Put
+`HelpLink { to: "/help#<anchor>", label: "<what it helps with>" }` beside a
+setting to open its section. Pictures show as their words for now.
 
 ## Getting help
 

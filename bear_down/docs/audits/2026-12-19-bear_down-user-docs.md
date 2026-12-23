@@ -103,7 +103,7 @@ put garbled text on the page fans see at `/help`.
   [privacy-note-becomes-link](../../issues/privacy-note-becomes-link.md).
 - Support requests and in-app guides for every product:
   [phase 5](../../../issues/user-feedback-phase-5-support-requests.md),
-  [phase 3](../../../issues/user-feedback-phase-3-in-app-user-guides.md).
+  phase 3 (in-app guides, landed in [feedback/help](../../../feedback/help/)).
 - Event-driven odds refresh:
   [odds-compute-container-seat](../../issues/odds-compute-container-seat.md).
 

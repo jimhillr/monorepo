@@ -6,7 +6,9 @@ use crate::LastPractice;
 use crate::components::learner_session::SessionState;
 use crate::components::page_head::{self, PageHead};
 use crate::components::settings_form::SettingsForm;
+use crate::pages::help;
 use dioxus::prelude::*;
+use feedback_dioxus::HelpLink;
 
 #[component]
 pub fn PracticeSettings() -> Element {
@@ -21,7 +23,13 @@ pub fn PracticeSettings() -> Element {
         section {
             "aria-labelledby": "practice-settings-title",
             style: "max-width: 560px; margin: 0 auto; color: #072A40;",
-            h1 { id: "practice-settings-title", style: "margin: 0 0 16px; color: #178CA4; font-size: 1.4rem;", "Practice settings" }
+            div { style: "display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 16px;",
+                h1 { id: "practice-settings-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "Practice settings" }
+                if !locked {
+                    // The guide's section on these settings, in the app.
+                    HelpLink { to: help::at(help::HOW_TO_SET_UP_A_LEARNER).to_string(), label: "Setting up a learner" }
+                }
+            }
             if locked {
                 p { "A learner is practicing. The settings open once the session on this device ends." }
             } else {

@@ -37,7 +37,7 @@ test('an expert gets their own views and starts on the learners shared with them
   await expect(page).toHaveURL(/\/shared-learners$/);
   // The chip names them by the email Auth0 verified: the one sign-in reads no ID token.
   await expect(page.locator('.actor-name')).toHaveText('ana@example.com');
-  expect(await viewNames(page)).toEqual([...EXPERT_VIEWS, 'Privacy', 'Sign out']);
+  expect(await viewNames(page)).toEqual([...EXPERT_VIEWS, 'Help', 'Privacy', 'Sign out']);
 
   // Each view has its own address, so Back works.
   await goToView(page, /Contact sheets/);
@@ -52,7 +52,7 @@ test('the admin gets Experts and Flags above every expert view', async ({ page }
   await signInAsExpert(page, { admin: true });
   await expect(page).toHaveURL(/\/experts$/);
   await expect(page.getByRole('heading', { name: 'People and access' })).toBeVisible();
-  expect(await viewNames(page)).toEqual(['Experts', 'Flags', ...EXPERT_VIEWS, 'Privacy', 'Sign out']);
+  expect(await viewNames(page)).toEqual(['Experts', 'Flags', ...EXPERT_VIEWS, 'Help', 'Privacy', 'Sign out']);
 });
 
 test('a guest no longer sees the experts\' modes, and an expert finds them in the Practice lab @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {

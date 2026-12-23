@@ -589,6 +589,11 @@ Learners and guardians never need those pages; the
 - **"Sorry, you appear to have turned to the wrong page".** The address
   has a typo or is an old link. Press **Go back** to get to the start.
 
+This guide is also in Blue Eel: press **Help** in the left bar (on a
+phone, open it with the menu button at the top left), or the **?** beside
+**Practice settings**. It works with no signal, and its search finds a
+heading by its words.
+
 To ask a question or report a problem, use **Contact Us** on the
 [Spark Hill website](website.md#getting-help) and say which version you
 have: it is at the foot of the left bar (on a phone, open it with the
