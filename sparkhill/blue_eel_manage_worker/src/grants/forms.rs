@@ -50,6 +50,7 @@ use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::consent::Consent;
 use crate::guardians::tables::LEARNERS;
 use crate::guardians::{at, history, must_guard, unreadable};
+use crate::retention::mail::{About, Notice as MailNotice, queue_for_guardians};
 
 /// How a grant waiting for its signed form is kept in the requests
 /// table's `via`. Its `request_id` is the grant's ID, so a learner and an
@@ -287,6 +288,16 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
             ApiResponse::error(503, "the form could not be kept; try again in a minute")
         })?;
     let scopes = check::read(&waiting.scopes);
+    // Every guardian is told the share started (decision 0006 item 8).
+    let about = About {
+        notice: MailNotice::Shared,
+        learner,
+        email: &waiting.email,
+        until: check::term(kind, req.now),
+    };
+    let told = queue_for_guardians(db, "", about, req.now)
+        .await
+        .map_err(|_| unreadable())?;
     let row = RequestFields {
         learner,
         grantee: req.sub,
@@ -347,6 +358,7 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
             .filter("via", Op::Eq, VIA)
             .into(),
     );
+    writes.extend(told);
     Ok((writes, Once::default()))
 }
 

@@ -31,6 +31,7 @@ pub mod guard;
 pub mod guardians;
 pub mod programs;
 pub mod progress;
+pub mod retention;
 pub mod sessions;
 pub mod status;
 pub mod tracings;
@@ -38,7 +39,9 @@ pub mod tracings;
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
-    use crate::{access, api, flags, grants, guard, guardians, programs, sessions, status};
+    use crate::{
+        access, api, flags, grants, guard, guardians, programs, retention, sessions, status,
+    };
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_authz::flags::D1FlagStore;
     use auth_sdk_token_check::{Policy, Rejection, User};
@@ -129,6 +132,53 @@ mod worker_glue {
         };
         let answer = api::answer(call, user, access.as_ref(), db.as_ref()).await;
         respond(answer, &headers)
+    }
+
+    /// The hourly Cron Trigger in `wrangler.toml` (rights phase 4,
+    /// [`crate::retention`]): the daily sweep in the 03:07 UTC run, then
+    /// the send of waiting guardian emails while `GUARDIAN_MAIL` is on. Each run logs
+    /// what it did, never who.
+    #[event(scheduled)]
+    async fn scheduled(event: worker::ScheduledEvent, env: Env, _ctx: worker::ScheduleContext) {
+        let Some(db) = open_db(&env) else {
+            return;
+        };
+        let now = worker::Date::now().as_millis() / 1000;
+        if event.cron() == retention::CRON && retention::sweeps_at(now) {
+            let swept = retention::sweep(&db, now).await;
+            worker::console_log!("retention sweep: {swept:?}");
+        }
+        if !switch(&env, "GUARDIAN_MAIL") {
+            return;
+        }
+        let Ok(binding) = env.send_email("GUARDIAN_MAIL_SENDER") else {
+            worker::console_log!("guardian mail: no send_email binding");
+            return;
+        };
+        match retention::mail::drain(&db, &CloudflareMail(binding), now).await {
+            Ok(drained) => worker::console_log!("guardian mail: {drained:?}"),
+            Err(e) => worker::console_log!("guardian mail stopped: {e}"),
+        }
+    }
+
+    /// Cloudflare Email Service through the `send_email` binding.
+    struct CloudflareMail(worker::SendEmail);
+
+    impl retention::mail::Sender for CloudflareMail {
+        async fn send(&self, mail: &retention::mail::Mail) -> bool {
+            let from = worker::EmailAddress::new(retention::mail::FROM_NAME, retention::mail::FROM);
+            let message = worker::SendEmailBuilder::new_with_email_address_and_str(
+                &from,
+                &mail.to,
+                &mail.subject,
+            );
+            message.set_text(&mail.text);
+            self.0
+                .send_with_builder(&message)
+                .await
+                .inspect_err(|_| worker::console_log!("guardian mail: a send was refused"))
+                .is_ok()
+        }
     }
 
     /// The CORS headers for Blue Eel's origin, or the 403 for any other

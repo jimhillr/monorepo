@@ -3,7 +3,7 @@
 //! grant. Revoking is the guardian's too.
 
 use auth_sdk_authz::access::{Access, AccessStore};
-use product_db::{Delete, Op};
+use product_db::{Delete, Op, Write};
 
 use super::forms::{self, wait_for_form};
 use super::practice;
@@ -17,6 +17,7 @@ use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::consent::Consent;
 use crate::guardians::{history, must_guard, unreadable};
+use crate::retention::mail::{About, Notice, queue_for_guardians};
 
 /// An expert or educator makes a follow link asking for `scopes`, to hand
 /// to one family, who approves it for one learner within 14 days.
@@ -126,11 +127,11 @@ pub(crate) async fn open<S: AccessStore, D: Db>(
 /// once, with its signed form and the practice it kept, or a grant still
 /// waiting for its form.
 pub(crate) async fn revoke<D: Db>(db: &D, req: Request<'_>, id: &str) -> Outcome {
-    let (learner, grantee) = match live_grant(db, id, req.now).await? {
-        Some(grant) => (grant.learner_id, grant.grantee_sub),
+    let (learner, grantee, email, live) = match live_grant(db, id, req.now).await? {
+        Some(grant) => (grant.learner_id, grant.grantee_sub, grant.email, true),
         None => live_request(db, id, forms::VIA, req.now)
             .await?
-            .map(|w| (w.learner_id, w.grantee_sub))
+            .map(|w| (w.learner_id, w.grantee_sub, w.email, false))
             .ok_or_else(|| ApiResponse::error(404, NOT_SHARED))?,
     };
     if grantee != req.sub {
@@ -138,7 +139,21 @@ pub(crate) async fn revoke<D: Db>(db: &D, req: Request<'_>, id: &str) -> Outcome
             .await
             .map_err(|_| ApiResponse::error(404, NOT_SHARED))?;
     }
-    let mut writes: Vec<product_db::Write> = vec![
+    // A live share's end is told to each guardian but the one who ended
+    // it (decision 0006 item 8); a wait for a form never started one.
+    let mut told = Vec::new();
+    if live {
+        let about = About {
+            notice: Notice::Ended,
+            learner: &learner,
+            email: &email,
+            until: 0,
+        };
+        told = queue_for_guardians(db, req.sub, about, req.now)
+            .await
+            .map_err(|_| unreadable())?;
+    }
+    let mut writes: Vec<Write> = vec![
         Delete::rows(&GRANTS).filter("grant_id", Op::Eq, id).into(),
         Delete::rows(&FORMS).filter("form_id", Op::Eq, id).into(),
         Delete::rows(&REQUESTS)
@@ -148,5 +163,6 @@ pub(crate) async fn revoke<D: Db>(db: &D, req: Request<'_>, id: &str) -> Outcome
     ];
     writes.extend(practice::delete_grant(id));
     writes.push(history(&learner, req.sub, event::REVOKED, id, req.now));
+    writes.extend(told);
     Ok((writes, Once::default()))
 }

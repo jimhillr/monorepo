@@ -10,7 +10,8 @@ use crate::api::ApiResponse;
 use crate::guardians::wire::DataForm;
 
 /// Every grant on `learner`, for their Data page and export, expired ones
-/// too until rights phase 4's cron deletes them.
+/// too until the daily sweep
+/// (`crate::retention`) deletes them.
 ///
 /// # Errors
 ///
@@ -137,7 +138,8 @@ pub fn delete_held(sub: &str) -> Vec<Write> {
 /// (decision 0006 item 5). Their access already stopped, because an
 /// expert receives and opens a grant only while they may `tune`; this
 /// takes the rows away too. Best effort: what is left still answers
-/// nothing, and rights phase 4's cron deletes it.
+/// nothing, and the daily sweep (`crate::retention`)
+/// deletes it.
 pub async fn end_for_removed<D: Db>(db: &D, expert: &str, now: u64) {
     let Ok(rows) = db
         .all::<GrantRow>(

@@ -531,6 +531,19 @@ look after, and do anything with it, without asking anyone:
    learner with a second guardian stays with them. Your jimhillr sign-in
    stays for other apps.
 
+Blue Eel deletes on its own what it no longer needs: a share when it
+ends, a request nobody answered after 14 days, and the history after
+three years. If no guardian of a learner signs in for 24 months, Blue Eel
+deletes the account and the learners only that guardian looks after; it
+will email a warning at 21 months once its emails are on. Signing in once
+keeps everything.
+
+Once its emails are turned on, Blue Eel will email you, from
+`blue-eel@jimhillr.com`, when a share of your
+learner waits for an answer, starts, is renewed or stopped by someone
+else, or ends in 14 days, and when the other guardian deletes a learner.
+Replies to these emails aren't read.
+
 Blue Eel's backups keep copies for up to a year. If one is ever
 restored, everything you deleted is deleted again before Blue Eel runs
 ([sparkhill decision 0006](../decisions/0006-guardian-learner-expert-rights.md)

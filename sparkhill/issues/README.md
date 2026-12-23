@@ -35,8 +35,8 @@ informs when they go on for everyone. Those flags need
    5. Expert: the [expert feedback](#expert-feedback) build-out, phases
       1 to 4 in order (Jim, 2026-12-22: the Bevy experiment and the other
       experts' to-dos wait for real feedback from the experts).
-   6. Guardian: [rights phase 4](blue-eel-rights-4-retention.md),
-      retention and guardian emails.
+   6. Guardian: rights phase 4, retention and guardian emails, is built
+      (2026-12-22).
    7. Educator: [schools](blue-eel-accounts-schools.md), built behind a
       per-user flag. (Educators, programs and the educator's first run
       landed 2026-12-22.)

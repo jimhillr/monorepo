@@ -18,6 +18,7 @@ use crate::feedback::check::id as row_id;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::consent::Consent;
 use crate::guardians::{at, history, must_guard, unreadable};
+use crate::retention::mail::{About, Notice, queue_for_guardians};
 use crate::sessions;
 
 use super::tables::{GRANTS, REQUESTS};
@@ -166,13 +167,20 @@ pub(crate) async fn ask<S: AccessStore, D: Db>(
         kind: Kind::Expert,
         scopes: &scopes,
     };
-    Ok((
-        vec![
-            request_row(&id, "ask", row, req.sub, req.now),
-            history(learner, req.sub, event::REQUESTED, &id, req.now),
-        ],
-        Once::default(),
-    ))
+    // Every guardian, the one who asked too, is emailed that it waits
+    // (decision 0006 item 8).
+    let about = About {
+        notice: Notice::Requested,
+        learner,
+        email: &email,
+        until: 0,
+    };
+    let mut writes = queue_for_guardians(db, "", about, req.now)
+        .await
+        .map_err(|_| unreadable())?;
+    writes.push(request_row(&id, "ask", row, req.sub, req.now));
+    writes.push(history(learner, req.sub, event::REQUESTED, &id, req.now));
+    Ok((writes, Once::default()))
 }
 
 /// The guardian approves the waiting request `id`.
@@ -253,15 +261,30 @@ pub(crate) async fn renew<S: AccessStore, D: Db>(
             "this share has no signed consent form kept; stop it and share again",
         ));
     }
-    Ok((
-        vec![
-            Update::rows(&GRANTS)
-                .set("expires_at", at(check::term(kind, req.now)))
-                .set("notice", i64::from(notice))
-                .filter("grant_id", Op::Eq, id)
-                .into(),
-            history(&grant.learner_id, req.sub, event::RENEWED, id, req.now),
-        ],
-        Once::default(),
-    ))
+    let until = check::term(kind, req.now);
+    // The other guardian is told (decision 0006 item 8).
+    let about = About {
+        notice: Notice::Renewed,
+        learner: &grant.learner_id,
+        email: &grant.email,
+        until,
+    };
+    let mut writes = queue_for_guardians(db, req.sub, about, req.now)
+        .await
+        .map_err(|_| unreadable())?;
+    writes.push(
+        Update::rows(&GRANTS)
+            .set("expires_at", at(until))
+            .set("notice", i64::from(notice))
+            .filter("grant_id", Op::Eq, id)
+            .into(),
+    );
+    writes.push(history(
+        &grant.learner_id,
+        req.sub,
+        event::RENEWED,
+        id,
+        req.now,
+    ));
+    Ok((writes, Once::default()))
 }

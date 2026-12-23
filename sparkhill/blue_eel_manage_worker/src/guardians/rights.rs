@@ -23,6 +23,7 @@ use super::{Request, check, guardians_of, history, learner_ids, must_guard, seco
 use super::{count, zip};
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
+use crate::retention::mail::{About, Notice, queue_for_guardians};
 
 /// The history events this module writes. `restore/replay-deletes.sql`
 /// reads the three deletes and the two pauses.
@@ -454,6 +455,7 @@ pub async fn pause<D: Db>(
 fn delete_rows(learner: &str, sub: &str, now: u64) -> Vec<Write> {
     let mut writes = crate::grants::delete_for_learner(learner);
     writes.extend(crate::programs::delete_for_learner(learner));
+    writes.extend(crate::retention::delete_for_learner(learner));
     writes.extend([
         Delete::rows(&CODES)
             .filter("learner_id", Op::Eq, learner)
@@ -480,7 +482,20 @@ pub async fn delete_learner<D: Db>(
     learner: &str,
 ) -> Result<Vec<Write>, ApiResponse> {
     must_guard(db, req.sub, learner).await?;
-    Ok(delete_rows(learner, req.sub, req.now))
+    // Their other guardian is told by email (decision 0006 item 8),
+    // queued after the batch deletes what was waiting about them.
+    let about = About {
+        notice: Notice::LearnerDeleted,
+        learner,
+        email: "",
+        until: 0,
+    };
+    let told = queue_for_guardians(db, req.sub, about, req.now)
+        .await
+        .map_err(|_| unreadable())?;
+    let mut writes = delete_rows(learner, req.sub, req.now);
+    writes.extend(told);
+    Ok(writes)
 }
 
 /// Delete `req.sub`'s account: each learner only they look after goes;
@@ -492,6 +507,23 @@ pub async fn delete_learner<D: Db>(
 ///
 /// The refusal to send.
 pub async fn delete_account<D: Db>(db: &D, req: Request<'_>) -> Result<Vec<Write>, ApiResponse> {
+    account_rows(db, req.sub, "", req.now).await
+}
+
+/// Every row [`delete_account`] deletes for `sub`, and its history row
+/// with `detail`: empty when they asked, the reason when rights phase 4's
+/// sweep deleted an inactive guardian (`crate::retention`).
+///
+/// # Errors
+///
+/// A 503 when unreadable.
+pub async fn account_rows<D: Db>(
+    db: &D,
+    sub: &str,
+    detail: &str,
+    now: u64,
+) -> Result<Vec<Write>, ApiResponse> {
+    let req = AccountDelete { sub, now };
     let mut writes = Vec::new();
     for learner in learner_ids(db, req.sub).await.map_err(|_| unreadable())? {
         let guardians = count(db, guardians_of(&learner))
@@ -524,7 +556,21 @@ pub async fn delete_account<D: Db>(db: &D, req: Request<'_>) -> Result<Vec<Write
     }
     writes.extend(crate::grants::delete_held(req.sub));
     writes.extend(crate::programs::delete_owned(db, req.sub).await?);
+    writes.extend(crate::retention::delete_for_account(req.sub));
     writes.push(Delete::rows(&ADULTS).filter("sub", Op::Eq, req.sub).into());
-    writes.push(history("", req.sub, event::ACCOUNT_DELETED, "", req.now));
+    writes.push(history(
+        "",
+        req.sub,
+        event::ACCOUNT_DELETED,
+        detail,
+        req.now,
+    ));
     Ok(writes)
+}
+
+/// Who an account delete is for, and when.
+#[derive(Debug, Clone, Copy)]
+struct AccountDelete<'a> {
+    sub: &'a str,
+    now: u64,
 }

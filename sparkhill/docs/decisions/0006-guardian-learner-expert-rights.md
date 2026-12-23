@@ -306,6 +306,12 @@ flowchart LR
    A daily cron on the management Worker (declared in its
    `wrangler.toml`, so it is in the repo) does the deleting through
    `product_db`, within the daily row budget.
+   Built 2026-12-22 (rights phase 4) in the API Worker's
+   `src/retention.rs`: "signed in" is any guardian call, recorded at most
+   once a day; the 24-month delete is the guardian's own account delete;
+   and an hourly cron sends the guardian emails through Cloudflare Email
+   Service. Drawings are kept only on the device, where Blue Eel keeps
+   none yet.
 
 9. **Every change and every look is in an append-only history.** One
    table, `blue_eel_learner_history`, with triggers that refuse updates

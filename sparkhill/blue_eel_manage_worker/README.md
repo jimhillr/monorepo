@@ -253,6 +253,29 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
 - **History.** Every change goes into `blue_eel_learner_history`, which
   triggers keep append-only for three years. It holds IDs and event names,
   never a nickname, an email or a year.
+- **Retention and guardian emails** ([`src/retention.rs`](src/retention.rs),
+  decision 0006 item 8, rights phase 4,
+  [`migrations/0014_blue_eel_retention.sql`](migrations/0014_blue_eel_retention.sql)).
+  One hourly Cron Trigger in [`wrangler.toml`](wrangler.toml) runs the
+  Worker's `scheduled` handler. In the 03:07 UTC run the sweep deletes requests and
+  links past their 14 days, grants past their end with their signed forms,
+  expired invite codes and history past three years, each with a history
+  row (`grant_request_dropped`, `grant_expired`), and deletes the account
+  of a guardian not seen for 24 months exactly as their own **Delete my
+  account** would (`account_deleted`, detail `inactive 24 months`). It
+  queues the 21-month warning and a reminder 14 days before each share
+  ends. "Seen" is `blue_eel_adult_seen`, written after a guardian route call
+  at most once a day, with the email the token verified. Grant changes and
+  a learner's delete queue an email to the learner's other guardians in
+  their own batch (a request waiting goes to every guardian). Every run, while
+  `GUARDIAN_MAIL` is `on`, the Worker sends what waits through Cloudflare
+  Email Service (the `GUARDIAN_MAIL_SENDER` binding, from
+  `blue-eel@jimhillr.com`), at most 20 a run and 60 a day, and deletes each
+  row; unsent mail goes after 7 days. Every step deletes a bounded batch
+  inside the day's row budget, and a step that meets it leaves the rest for
+  tomorrow. Try a run locally with `wrangler dev --test-scheduled` and
+  `curl "http://localhost:8787/__scheduled?cron=7+*+*+*+*"` (the sweep
+  runs only in the 03:00 UTC hour).
 
 Codes and learner IDs come from the runtime's `crypto.getRandomValues`;
 only codes' SHA-256 are kept. Sign-up needs three things: `GUARDIAN_SIGN_UP`

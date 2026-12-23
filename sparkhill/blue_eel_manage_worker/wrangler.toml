@@ -72,6 +72,32 @@ LEARNER_ORIGINS = "https://blue-eel.jimhillr.com https://jimhillr-blue-eel.pages
 # "off" makes every guardian route answer 503; changing it is a
 # needs-human PR.
 GUARDIAN_SIGN_UP = "on"
+# Guardian emails (sparkhill decision 0006 item 8, rights phase 4,
+# src/retention/mail.rs): a request waiting, a share started, renewed,
+# ended or ending in 14 days, a learner deleted by the other guardian,
+# and the 21-month warning. Sent hourly through Cloudflare Email Service
+# (the send_email binding below) from blue-eel@jimhillr.com, at most 60 a
+# day (standards/docs/email.md EML-107). "off" queues and never sends;
+# what waits is dropped after 7 days. Off since Jim, 2026-12-22 ("Land
+# with emails off"); turning it on is a needs-human PR.
+GUARDIAN_MAIL = "off"
+
+# Rights phase 4 (src/retention.rs): one hourly run sends waiting guardian
+# emails, and the 03:07 UTC run first sweeps away what decision 0006 item 8
+# keeps no longer. It runs this Worker, on its own origin (operate decision
+# 0003); `chores schedules` lists it. Cron Triggers are free on every plan
+# (budget in standards/radar/limits.toml).
+# `wrangler dev --test-scheduled` runs it on GET /__scheduled?cron=7+*+*+*+*
+[triggers]
+crons = ["7 * * * *"]
+
+# Cloudflare Email Service (Jim's pick for sign-in email, 2026-12-15;
+# infra/src/stacks/email_sending.rs onboards jimhillr.com). Sending to any
+# address needs Workers Paid, which the account has; 3,000 emails a month
+# are included. Only Blue Eel's own address may send.
+[[send_email]]
+name = "GUARDIAN_MAIL_SENDER"
+allowed_sender_addresses = ["blue-eel@jimhillr.com"]
 
 # Rate limits (src/guard.rs). The binding is free on every plan; periods
 # must be 10 or 60 seconds, and counts are per Cloudflare location.

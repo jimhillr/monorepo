@@ -232,3 +232,21 @@ DELETE FROM blue_eel_grant_drawings WHERE EXISTS (
     AND h.actor = blue_eel_grant_drawings.grantee_sub
     AND h.at >= blue_eel_grant_drawings.at
 );
+
+-- Retention and guardian email (rights phase 4, src/retention.rs). The
+-- sweep's own deletes follow from the clock, so its next run deletes them
+-- again; these follow the guardians' deletes.
+DELETE FROM blue_eel_mail_outbox WHERE learner_id IN (
+  SELECT learner_id FROM blue_eel_learner_history WHERE event = 'learner_deleted'
+);
+DELETE FROM blue_eel_mail_outbox WHERE to_sub IN (
+  SELECT actor FROM blue_eel_learner_history
+  WHERE event = 'account_deleted' AND learner_id = ''
+);
+DELETE FROM blue_eel_adult_seen WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_adult_seen.sub
+    AND h.at >= blue_eel_adult_seen.seen_at
+);

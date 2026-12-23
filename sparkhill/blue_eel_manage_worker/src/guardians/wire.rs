@@ -191,7 +191,7 @@ pub struct DataPage {
     /// show; the code itself is never kept.
     pub invites: Vec<DataInvite>,
     /// Experts and educators the learner is shared with (rights phase 3),
-    /// expired ones too until rights phase 4 deletes them.
+    /// expired ones too until the daily sweep (`crate::retention`) deletes them.
     #[serde(default)]
     pub grants: Vec<DataGrant>,
     /// The signed consent forms kept behind the learner's grants (consent
