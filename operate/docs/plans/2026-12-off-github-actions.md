@@ -20,6 +20,9 @@
    infra plans on PRs, the review decks and the weekly full CI follow the
    relay design (forge decisions 0014 and 0015) and the CI seats of forge decision 0009. This plan
    doesn't touch them.
+   Update 2026-12-23: Jim now wants GitHub private, so CI moves to the
+   Containers seat too; see the private GitHub plan, "Where we are
+   (2026-12-23)".
 2. **Scheduled jobs move to the job engine**, one PR per job. Six of them
    only call HTTP APIs, so they run inside the `jimhillr-operate-jobs`
    Worker as Rust steps. Three need Linux tools (OpenTofu, gitleaks,

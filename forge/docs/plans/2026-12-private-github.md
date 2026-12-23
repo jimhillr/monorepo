@@ -201,6 +201,113 @@ answers once, faster, from the same command they run themselves.
 - **Jim** keeps reviewing on either forge from his phone. Nothing in his
   flow moves, and pane shows the queue without reading GitHub anonymously.
 
+## Where we are (2026-12-23)
+
+Jim, 2026-12-23 05:07 UTC: "continue the migration off of github action
+and into cloudflare jobs. I am desperate to make our github repo private."
+This section maps every workflow still in `.github/workflows/` (31 files)
+and every other blocker to a to-do, and orders them. The phases below stay
+as written; this is the checklist that gets us through them.
+
+### The critical path
+
+1. **A Linux step on Cloudflare Containers** ([job-runner-container](../../../operate/issues/job-runner-container.md)).
+   Jim chose Container steps for jobs that need an OS (2026-12-20). Almost
+   everything left needs one: gitleaks, OpenTofu, cargo builds of our
+   tools, the release builds behind every deploy, and the PR checks. One
+   small runner Worker that starts a pinned image, runs one command and
+   stores the exit code and log in R2 unblocks all of them.
+2. **PR checks on that seat.** GitHub bills about 122,000 minutes a month
+   today (`forge/ci-budgets.toml`, measured 2026-11-29 to 12-05) against
+   2,000 on a private repository, so CI has to leave Actions; no amount of
+   trimming fits 30 to 40 changes a day into 66 minutes a day. This is the
+   [Containers seat](../../issues/private-github-containers-seat.md), built and off
+   until Jim turns it on: he chose to wait for cash flow (below).
+3. **Deploys and OpenTofu on that seat** (phase 5): Push Main's deploy
+   jobs, Weekly CD, Pane redeploy, Tofu state deploy, Infra Apply and Plan.
+4. **The flip** ([phase 7](../../issues/private-github-phase-7-flip.md)),
+   which is also an IaC change: `infra/src/stacks/github.rs` sets
+   `visibility = "public"`, secret scanning and push protection (public
+   only on GitHub Free) and the `Main` rulesets (not enforced on a private
+   Free repository).
+
+This builds on the design already on main: [operate decision 0003](../../../operate/docs/decisions/0003-job-engine.md)
+(the job engine, a private native Cron Worker since #1905), the
+[off-Actions plan](../../../operate/docs/plans/2026-12-off-github-actions.md)
+and its `jobs-*` to-dos, and this plan's phases. New to-dos are only for
+gaps: nothing yet builds the Container step Jim chose on 2026-12-20, nothing
+retires the game-day workflow, and phase 6's token and security-contact
+items are split out of [its to-do](../../issues/private-github-phase-6-public-dependencies.md).
+
+### Every workflow, where it goes
+
+| Workflow | Kind | Next step | Needs |
+| --- | --- | --- | --- |
+| all-free-tier-usage | Job, HTTP | [jobs-free-tier-usage](../../../operate/issues/jobs-free-tier-usage.md) | Jim approves the Infra Mint run |
+| all-public-surfaces | Job, HTTP | [jobs-public-surfaces](../../../operate/issues/jobs-public-surfaces.md) | Jim approves the Infra Mint run |
+| all-retire-resources | Job, HTTP | [jobs-retire-resources](../../../operate/issues/jobs-retire-resources.md) | Jim approves the Infra Mint run |
+| all-dependency-audit | Job | Done (#1878); delete the leftover manual workflow with the jobs below | none |
+| all-security-scans | Job, gitleaks | [jobs-security-scans](../../../operate/issues/jobs-security-scans.md): HTTP parts after the three HTTP jobs, gitleaks on the runner | job-runner-container |
+| infra-drift | Job, OpenTofu | [jobs-infra-drift](../../../operate/issues/jobs-infra-drift.md) | job-runner-container |
+| telemetry-feedback-export, evals-triage | Job, git write | [jobs-feedback-export](../../../operate/issues/jobs-feedback-export.md), [jobs-evals-triage](../../../operate/issues/jobs-evals-triage.md) | relay write route ([relay phase 2](../../issues/relay-worker-phase-2-build.md)) |
+| bear-down-gameday | Product compute | [retire-gameday-workflow](../../../bear_down/issues/retire-gameday-workflow.md) | first Sunday with the odds Container on (2026-12-27) |
+| nightly-downloads | Game builds | [downloads to R2](../issues/forge-phase-1-downloads-to-r2.md) clears the last [private-ready](../../../standards/private-ready-baseline.toml) entries; the macOS build needs a decision (no macOS on Containers, and private macOS minutes count 10x) | Jim, later |
+| tools-chores, tools-clis | Tool releases | [prebuilt-binaries-off-github](../../issues/prebuilt-binaries-off-github.md) | job-runner-container |
+| pull-request-ci, mise-projects, infra-plan, pull-request-review-decks, evals-fire-drill, all-licenses, nightly-ci, nightly-coverage | CI | [Containers seat](../../issues/private-github-containers-seat.md), with [phase 2](../../issues/private-github-phase-2-cheaper-ci.md) cuts to keep its bill small | job-runner-container, Jim's spending choice |
+| push-main, weekly-cd, pane-redeploy, tofu-state-deploy, evals-store, infra-apply, infra-mint | Deploy | [phase 5](../../issues/private-github-phase-5-deploys-off-runners.md), split one workflow per to-do once the runner exists | job-runner-container |
+| all-delete-branches, all-prune-actions-storage | GitHub housekeeping | Delete with the last workflow that uses the Actions cache (phase 7) | none |
+
+### Other blockers to a private repository
+
+| Blocker | To-do |
+| --- | --- |
+| Agent sessions mint a GitHub token with `contents: write`; without rulesets it could write `main` | [agent-github-token-read-only](../../../secrets/issues/agent-github-token-read-only.md) |
+| No `security.txt` on our origins (private vulnerability reporting goes away) | [security-txt-every-origin](../../../risk/issues/security-txt-every-origin.md) |
+| Controlled Chaos evals read GitHub Releases (PRV-001, PRV-002 baseline) | [downloads to R2](../issues/forge-phase-1-downloads-to-r2.md) |
+| GitLab must refuse every `main` write but the gate's | [forge-only-gate-writes-main](../issues/forge-only-gate-writes-main.md), proven by the drill in [phase 6](../../issues/private-github-phase-6-public-dependencies.md) |
+| README badges read Actions; they break once private and vanish with the workflows | Pane badges (pane decision 0002); [phase 7](../../issues/private-github-phase-7-flip.md) |
+| Already cleared | Pane's anonymous reads (PRV-001 baseline has no pane entry), apps link to GitHub (#1711), the gate restores stray `main` commits (`forge/merger/src/coord.rs`), the relay refuses `main` and tags (`secrets/service/src/git_relay.rs`) |
+
+### Run in parallel now (no shared files)
+
+1. job-runner-container (`operate/job_runner/`, new): critical path.
+2. The three HTTP jobs one after another (jobs-free-tier-usage,
+   jobs-public-surfaces, jobs-retire-resources: their Rust is on main;
+   each binds its own key, one per workload, then turns on its cron)
+   (`operate/job_engine/`, `infra/docs/secrets.toml`).
+3. agent-github-token-read-only (`secrets/service/`).
+4. security-txt-every-origin (`risk/`, each site's static folder).
+5. downloads to R2 (`nightly-downloads.yml`, `standards/scripts/downloads.sh`, `controlled_chaos/evals.toml`).
+
+Already running in other threads: phase 2 CI speedups (prebuilt CLIs, no
+idle steps, then the shared CI image).
+
+### Jim's spending choice for the PR checks
+
+**Jim chose "wait for cash flow" (2026-12-23 05:23 UTC).** Jobs and
+deploys still move off Actions, and the Container runner gets built. The PR
+checks stay on Actions and the repository stays public until Jim picks a
+seat, so phase 7 waits on that choice.
+
+The plan above kept the Containers seat built and **off** until cash flow
+allowed (Jim, 2026-12-06), and Cloudflare has a $10 a month budget. Going
+private without paying GitHub means the checks run on Containers, billed
+on active vCPU ($0.000020 a vCPU-second) and provisioned memory
+($0.0000025 a GiB-second) past Workers Paid's included 375 vCPU-minutes
+and 25 GiB-hours ([pricing](https://developers.cloudflare.com/containers/pricing/)).
+Rough estimate, to be measured by the seat's first week:
+
+| Volume | Container money a month |
+| --- | --- |
+| Today's checks uncut (about 1,500 runner-hours) | about $300 to $400 |
+| After phase 2 (about 4,500 minutes a month, the plan's target) | about $20 to $60 |
+| 5x after phase 2 | about $100 to $300 |
+
+So phase 2 has to land before the seat goes on, and the Cloudflare budget
+rises with it. The other seats stay as designed: a self-hosted box on
+Flux (about $15 to $30 a month, more to run) and break-glass on forge
+runners.
+
 ## Roadmap
 
 Each phase is an issue file in [`forge/issues/`](../../issues/) (epic `Private GitHub`).
