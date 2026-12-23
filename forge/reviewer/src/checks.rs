@@ -12,9 +12,6 @@ use serde_json::Value;
 /// Required Pull Request CI aggregator job (`.github/workflows/pull-request-ci.yml`).
 pub const CI_RESULT_CHECK: &str = "CI result";
 
-/// Required PR summary check for non-Dependabot PRs (`.github/workflows/pull-request-summary.yml`).
-pub const PR_SUMMARY_CHECK: &str = "PR summary";
-
 fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k).and_then(Value::as_str)
 }
@@ -131,17 +128,11 @@ mod tests {
             Some("success"),
             "2026-12-02T10:01:00Z",
         );
-        let pr_summary = run_at(
-            PR_SUMMARY_CHECK,
-            "completed",
-            Some("success"),
-            "2026-12-02T10:00:30Z",
-        );
         assert!(
             checks_green(
-                &page(&[ci_cancelled, ci_ok, pr_summary]),
+                &page(&[ci_cancelled, ci_ok]),
                 &empty_status(),
-                &[CI_RESULT_CHECK, PR_SUMMARY_CHECK],
+                &[CI_RESULT_CHECK],
             )
             .is_ok()
         );

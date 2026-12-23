@@ -22,7 +22,7 @@ fn real_policy() -> Policy {
 
 fn green_checks() -> Value {
     json!({
-        "total_count": 3,
+        "total_count": 2,
         "check_runs": [
             {
                 "name": "CI result",
@@ -33,13 +33,6 @@ fn green_checks() -> Value {
             },
             {
                 "name": "CI result",
-                "status": "completed",
-                "conclusion": "success",
-                "started_at": "2026-12-02T10:05:00Z",
-                "app": {"slug": "github-actions"}
-            },
-            {
-                "name": "PR summary",
                 "status": "completed",
                 "conclusion": "success",
                 "started_at": "2026-12-02T10:05:00Z",
@@ -142,6 +135,33 @@ fn approves_eligible_product_plane_agent_pr() {
             ..
         }
     ));
+}
+
+#[test]
+fn agent_pr_needs_ci_result_and_every_other_check_green() {
+    let p = real_policy();
+    let files = vec!["cookbook/src/search.rs".into()];
+    let run = |name: &str, conclusion: &str| {
+        json!({
+            "name": name, "status": "completed", "conclusion": conclusion,
+            "started_at": "2026-12-23T10:00:00Z", "app": {"slug": "github-actions"}
+        })
+    };
+    let page = |runs: &[Value]| json!({"total_count": runs.len(), "check_runs": runs});
+
+    // No `PR summary` check: nothing has posted one since 2026-12-17.
+    let ci = page(&[run("CI result", "success")]);
+    let d = eval_with(&p, &agent_pr(), &files, &ci, &[]);
+    assert!(matches!(d, Decision::Approve { .. }), "{d:?}");
+
+    for checks in [
+        page(&[run("PR checks", "success")]),
+        page(&[run("CI result", "failure")]),
+        page(&[run("CI result", "success"), run("PR checks", "failure")]),
+    ] {
+        let d = eval_with(&p, &agent_pr(), &files, &checks, &[]);
+        assert!(matches!(d, Decision::Skip(_)), "{d:?}");
+    }
 }
 
 #[test]

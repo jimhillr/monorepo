@@ -43,10 +43,10 @@ on any error or unknown path:
 2. **Agent PRs** (`jimhillr-agt-app[bot]` or `jimhillr-agt`): every changed
    file must be in a product-plane project (`plane = "product"` in its
    `docs/project.toml` on main) only, no protected path, a valid
-   `## Attention` section with green tags only, GitHub Actions `PR summary`
-   passing, and within the size cap (`<= 100` files, `<= 1500` changed lines).
-3. **Dependabot PRs** (`dependabot[bot]`): exempt from `## Attention` and
-   `PR summary`; changed files must be dependency manifests/lockfiles in
+   `## Attention` section with green tags only,
+   and within the size cap (`<= 100` files, `<= 1500` changed lines).
+3. **Dependabot PRs** (`dependabot[bot]`): exempt from `## Attention`;
+   changed files must be dependency manifests/lockfiles in
    any plane (excluding `credential`,
    `minting`, `risk`, `cost`, `requirements`, and `quality` domains); rejects
    pinned dependencies listed in [`AGENTS.md`](../../AGENTS.md) (`dioxus` in

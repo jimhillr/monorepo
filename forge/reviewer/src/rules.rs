@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use ci_gate::policy::{Policy, project_of};
 use serde_json::Value;
 
-use crate::checks::{CI_RESULT_CHECK, PR_SUMMARY_CHECK, checks_green};
+use crate::checks::{CI_RESULT_CHECK, checks_green};
 use ci_gate::dependabot::check_bumps;
 use ci_gate::generated::{GeneratedPr, check, check_commits, check_signatures, generator_for};
 
@@ -354,11 +354,9 @@ fn evaluate_agent(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
         return Decision::Skip(reason);
     }
 
-    if let Err(reason) = checks_green(
-        ctx.check_runs,
-        ctx.combined_status,
-        &[CI_RESULT_CHECK, PR_SUMMARY_CHECK],
-    ) {
+    // Not the `PR summary` check: it only warns and always passes, and
+    // `check_agent_attention` above already reads the tags.
+    if let Err(reason) = checks_green(ctx.check_runs, ctx.combined_status, &[CI_RESULT_CHECK]) {
         return Decision::Skip(reason);
     }
 
@@ -426,7 +424,7 @@ fn evaluate_dependabot(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
 /// A generated change (forge decision 0010): the shared
 /// [`ci_gate::generated::check`] the gate also runs, every commit by the
 /// generator itself and signed with a secrets-issued certificate (refused
-/// until the verifier lands), then green CI. No `## Attention` or `PR summary`: the
+/// until the verifier lands), then green CI. No `## Attention`: the
 /// generator writes a fixed description and the diff is data only.
 fn evaluate_generated(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
     let pr = ctx.pr;
