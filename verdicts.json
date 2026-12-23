@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-23T18:37:08.296671975Z",
+  "generated_at": "2026-12-23T18:47:12.633715432Z",
   "coverage": {
     "projects": 41,
-    "projects_with_requirements": 17,
+    "projects_with_requirements": 18,
     "percent": 9.8,
     "musts_percent": 23.6,
     "judged_percent": 11.0,
@@ -1629,13 +1629,41 @@
       "musts": 0,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 0,
+        "requirements": 3,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
         "warning": true
       },
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "OPER-001",
+          "title": "The event hub loses no event and repeats none",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "OPER-002",
+          "title": "Someone is told when a subscriber stops listening",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "OPER-003",
+          "title": "Telling the hub is quick",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        }
+      ]
     },
     {
       "project": "pay",
