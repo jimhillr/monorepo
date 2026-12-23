@@ -11,7 +11,7 @@
 //! Nothing here runs on its own: no timer, no listener, no request until
 //! the host calls [`send`] when the person presses Send (FDBK-001).
 
-use feedback_model::{Error, UserFeedback};
+use feedback_model::{About, Error, UserFeedback};
 
 #[cfg(target_arch = "wasm32")]
 mod browser;
@@ -76,12 +76,40 @@ pub struct Form {
 }
 
 impl Form {
+    /// An empty form for `product`, with its topic already picked when it
+    /// has only one, so there is nothing to ask.
+    #[must_use]
+    pub fn for_product(product: &Product) -> Self {
+        let topic = match product.topics.as_slice() {
+            [only] => Some(only.id.clone()),
+            _ => None,
+        };
+        Self {
+            topic,
+            ..Self::default()
+        }
+    }
+
     /// The feedback this form sends from `page`, checked and scrubbed the
     /// same way the Worker checks it.
     ///
     /// # Errors
     /// No topic picked yet, or a field the model refuses.
     pub fn feedback(&self, product: &Product, page: &str) -> Result<UserFeedback, Error> {
+        self.feedback_on(product, page, None)
+    }
+
+    /// The same, beside something the page showed (`about`), which is sent
+    /// and previewed with the rest.
+    ///
+    /// # Errors
+    /// As [`Form::feedback`].
+    pub fn feedback_on(
+        &self,
+        product: &Product,
+        page: &str,
+        about: Option<&About>,
+    ) -> Result<UserFeedback, Error> {
         let topic = self.topic.clone().ok_or(Error::Field {
             field: "topic",
             rule: "picked".to_owned(),
@@ -94,6 +122,7 @@ impl Form {
             topic,
             rating: self.rating,
             note,
+            about: about.cloned(),
         }
         .checked(&product.topic_ids())
     }
@@ -105,7 +134,20 @@ impl Form {
     /// # Errors
     /// As [`Form::feedback`].
     pub fn preview(&self, product: &Product, page: &str) -> Result<String, Error> {
-        self.feedback(product, page).map(|f| f.body())
+        self.preview_on(product, page, None)
+    }
+
+    /// The exact body Send sends beside `about`.
+    ///
+    /// # Errors
+    /// As [`Form::feedback`].
+    pub fn preview_on(
+        &self,
+        product: &Product,
+        page: &str,
+        about: Option<&About>,
+    ) -> Result<String, Error> {
+        self.feedback_on(product, page, about).map(|f| f.body())
     }
 }
 
@@ -225,6 +267,42 @@ mod tests {
         );
         let sent = UserFeedback::parse(&preview, &product().topic_ids()).unwrap();
         assert_eq!(sent, form.feedback(&product(), "/letters/b").unwrap());
+    }
+
+    #[test]
+    fn what_the_page_showed_is_in_the_preview_and_the_body() {
+        let form = Form {
+            topic: Some("other".into()),
+            rating: None,
+            note: "It mattered".into(),
+        };
+        let about = About {
+            item: "2026_12_PHI_DAL".into(),
+            shown: "doesnt_matter".into(),
+            variant: Some("b".into()),
+        };
+        let preview = form.preview_on(&product(), "/", Some(&about)).unwrap();
+        assert!(
+            preview.ends_with(
+                r#""about":{"item":"2026_12_PHI_DAL","shown":"doesnt_matter","variant":"b"}}"#
+            ),
+            "{preview}"
+        );
+        let sent = UserFeedback::parse(&preview, &product().topic_ids()).unwrap();
+        assert_eq!(sent.about, Some(about));
+        // Without it, the body is as before.
+        assert!(!form.preview(&product(), "/").unwrap().contains("about"));
+    }
+
+    #[test]
+    fn a_product_with_one_topic_starts_with_it_picked() {
+        assert_eq!(Form::for_product(&product()), Form::default());
+        let one = Product {
+            topics: vec![Topic::new("verdict", "The verdict")],
+            ..product()
+        };
+        assert_eq!(Form::for_product(&one).topic.as_deref(), Some("verdict"));
+        assert!(Form::for_product(&one).preview(&one, "/").is_ok());
     }
 
     #[test]

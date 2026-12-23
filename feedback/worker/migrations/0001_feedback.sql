@@ -12,6 +12,9 @@ CREATE TABLE IF NOT EXISTS feedback (
   topic TEXT NOT NULL,
   rating INTEGER,
   note TEXT,
+  about_item TEXT,
+  about_shown TEXT,
+  variant TEXT,
   created_at INTEGER NOT NULL,
   PRIMARY KEY (id)
 );

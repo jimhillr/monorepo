@@ -59,6 +59,10 @@ pub static FEEDBACK: Table = Table {
         Column::new("topic", Kind::Text),
         Column::optional("rating", Kind::Integer),
         Column::optional("note", Kind::Text),
+        // What the page showed beside the form (`feedback_model::About`).
+        Column::optional("about_item", Kind::Text),
+        Column::optional("about_shown", Kind::Text),
+        Column::optional("variant", Kind::Text),
         Column::new("created_at", Kind::Integer),
     ],
     key: &["id"],
@@ -182,6 +186,14 @@ pub fn insert(feedback: &UserFeedback, id: &str, now_ms: i64) -> Insert {
     }
     if let Some(note) = &feedback.note {
         row = row.value("note", note.as_str());
+    }
+    if let Some(about) = &feedback.about {
+        row = row
+            .value("about_item", about.item.as_str())
+            .value("about_shown", about.shown.as_str());
+        if let Some(variant) = &about.variant {
+            row = row.value("variant", variant.as_str());
+        }
     }
     row
 }

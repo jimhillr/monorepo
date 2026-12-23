@@ -19,9 +19,12 @@ pub const MAX_VOTE_NOTE: usize = 200;
 const MAX_PRODUCT: usize = 32;
 const MAX_BUILD: usize = 40;
 const MAX_ITEM: usize = 64;
+const MAX_VARIANT: usize = 16;
 
 /// The feedback form: what it is about, an optional 1 to 5 rating and an
-/// optional note. Nothing else: no id, cookie, screenshot or page content.
+/// optional note, and, when the form sits beside something the page
+/// showed, that thing ([`About`]). Nothing else: no id, cookie, screenshot
+/// or page content.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UserFeedback {
@@ -37,6 +40,44 @@ pub struct UserFeedback {
     pub rating: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// What the page showed that this feedback is about, such as a Bear
+    /// Down game and its verdict. Set by the page, never typed, and shown
+    /// in the preview like every other field (FDBK-002).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about: Option<About>,
+}
+
+/// What the page showed beside the form: an item, what the page said about
+/// it and, when the product runs an A/B test, which variant said it. Short
+/// codes only, so no free text or page content rides along (FDBK-003).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct About {
+    /// What was shown, such as a game id (`2026_12_PHI_DAL`).
+    pub item: String,
+    /// What the page said about it, as a code (`doesnt_matter`, `KC`).
+    pub shown: String,
+    /// The A/B variant that showed it (`a` or `b`), if the product runs a
+    /// test.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant: Option<String>,
+}
+
+impl About {
+    /// The same, with every field checked.
+    ///
+    /// # Errors
+    /// When a field isn't a short code.
+    pub fn checked(self) -> Result<Self, Error> {
+        Ok(Self {
+            item: check::name("about.item", &self.item, MAX_ITEM)?,
+            shown: check::name("about.shown", &self.shown, MAX_ITEM)?,
+            variant: self
+                .variant
+                .map(|v| check::name("about.variant", &v, MAX_VARIANT))
+                .transpose()?,
+        })
+    }
 }
 
 impl UserFeedback {
@@ -66,6 +107,7 @@ impl UserFeedback {
             topic: check::one_of("topic", &self.topic, topics)?,
             rating: self.rating,
             note: check::note(self.note.as_deref(), MAX_NOTE),
+            about: self.about.map(About::checked).transpose()?,
         })
     }
 
@@ -193,6 +235,7 @@ mod tests {
             topic: "settings".into(),
             rating: None,
             note: Some("Too bright".into()),
+            about: None,
         };
         let body = feedback.body();
         assert_eq!(
@@ -200,6 +243,47 @@ mod tests {
             r#"{"product":"blue-eel","build":"abc1234","page":"/","topic":"settings","note":"Too bright"}"#
         );
         assert_eq!(UserFeedback::parse(&body, TOPICS).unwrap(), feedback);
+    }
+
+    #[test]
+    fn feedback_can_say_what_the_page_showed() {
+        // A Bear Down fan disagreeing with a verdict: the game, the verdict
+        // shown and the A/B arm ride in `about`, and nothing else does.
+        let body = r#"{"product":"bear-down","build":"b","page":"/","topic":"other","note":"It mattered",
+            "about":{"item":"2026_12_PHI_DAL","shown":"doesnt_matter","variant":"a"}}"#;
+        let feedback = UserFeedback::parse(body, TOPICS).unwrap();
+        let about = feedback.about.clone().unwrap();
+        assert_eq!(about.item, "2026_12_PHI_DAL");
+        assert_eq!(about.shown, "doesnt_matter");
+        assert_eq!(about.variant.as_deref(), Some("a"));
+        assert_eq!(
+            UserFeedback::parse(&feedback.body(), TOPICS).unwrap(),
+            feedback
+        );
+        assert!(feedback.body().ends_with(
+            r#""about":{"item":"2026_12_PHI_DAL","shown":"doesnt_matter","variant":"a"}}"#
+        ));
+    }
+
+    #[test]
+    fn what_the_page_showed_is_short_codes_only() {
+        let with = |about: &str| {
+            format!(r#"{{"product":"p","build":"b","page":"/","topic":"other","about":{about}}}"#)
+        };
+        let refused = |body: &str| UserFeedback::parse(body, TOPICS).unwrap_err().to_string();
+        assert!(refused(&with(r#"{"item":"a game","shown":"x"}"#)).contains("about.item"));
+        assert!(refused(&with(r#"{"item":"g","shown":"me@example.com"}"#)).contains("about.shown"));
+        assert!(
+            refused(&with(
+                r#"{"item":"g","shown":"x","variant":"a much too long variant"}"#
+            ))
+            .contains("about.variant")
+        );
+        // No other field rides along inside it either (FDBK-003).
+        assert!(matches!(
+            UserFeedback::parse(&with(r#"{"item":"g","shown":"x","id":"u1"}"#), TOPICS),
+            Err(Error::Json(_))
+        ));
     }
 
     #[test]

@@ -7,6 +7,8 @@
 //! - [`FeedbackFormView`] draws the form with no I/O, so it is tested with
 //!   server-side rendering: every control has a label, and the preview is
 //!   the exact body Send sends (FDBK-002, FDBK-008).
+//!   Beside something the page showed, `about` rides in the preview and
+//!   the body, and a product with one topic skips "What is it about?".
 //! - [`HelpPanel`] and [`HelpLink`] show the project's user guide, compiled in
 //!   with `feedback_help` (phase 3, `help.rs`).
 //!
@@ -18,6 +20,7 @@
 //! (FDBK-004).
 
 use dioxus::prelude::*;
+pub use feedback_model::About;
 pub use feedback_widget::{Form, Product, Sent, Topic};
 pub use help::{HelpLink, HelpPanel, SEARCH_LABEL, contents};
 
@@ -50,27 +53,35 @@ pub enum Status {
 
 /// The feedback form, wired to `/api/feedback` on the page's own origin.
 /// `page` overrides the page's own path (for tests); `on_close` adds a
-/// Cancel button that closes the form without sending anything.
+/// Cancel button that closes the form without sending anything. `about`
+/// is what the page showed beside the form (a game and its verdict), sent
+/// and previewed with the rest.
 #[component]
 pub fn FeedbackForm(
     product: Product,
     page: Option<String>,
+    about: Option<About>,
     on_close: Option<EventHandler<()>>,
 ) -> Element {
-    let mut form = use_signal(Form::default);
+    let start = {
+        let product = product.clone();
+        move || Form::for_product(&product)
+    };
+    let mut form = use_signal(start.clone());
     let mut status = use_signal(|| Status::Ready);
     let page = page.unwrap_or_else(current_page);
-    let preview = form.read().preview(&product, &page).ok();
+    let preview = form.read().preview_on(&product, &page, about.as_ref()).ok();
 
     let on_send = {
         let preview = preview.clone();
         move |()| {
             let Some(body) = preview.clone() else { return };
+            let start = start.clone();
             status.set(Status::Sending);
             spawn(async move {
                 let sent = send(&body).await;
                 if sent.is_sent() {
-                    form.set(Form::default());
+                    form.set(start());
                 }
                 status.set(Status::Done(sent));
             });
@@ -129,10 +140,14 @@ pub fn FeedbackFormView(
                 "Only what you pick and type here is sent, and nothing is sent until you press Send."
             }
 
-            fieldset { class: "feedback-choices",
-                legend { "What is it about?" }
-                for topic in product.topics.iter().cloned() {
-                    TopicChoice { key: "{topic.id}", topic, form: form.clone(), on_change }
+            // With one topic there is nothing to pick: `Form::for_product`
+            // has picked it, and the preview shows it.
+            if product.topics.len() > 1 {
+                fieldset { class: "feedback-choices",
+                    legend { "What is it about?" }
+                    for topic in product.topics.iter().cloned() {
+                        TopicChoice { key: "{topic.id}", topic, form: form.clone(), on_change }
+                    }
                 }
             }
 

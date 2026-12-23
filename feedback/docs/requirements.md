@@ -30,7 +30,9 @@ Phase 1 builds only the model, so most are checked by later phases.
 - Priority: must
 - Why: No tracking (SPRK-006).
 - Accept: feedback holds only product, build, page (no query string),
-  topic, rating and note; support adds only subject and question; no id,
+  topic, rating and note, and what the page showed beside the form
+  (an item, what was shown and an A/B variant, as short codes the page
+  sets); support adds only subject and question; no id,
   cookie, storage value, screenshot, DOM or error text; no IP address is
   stored; emails and phone numbers are replaced.
 

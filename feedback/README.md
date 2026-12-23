@@ -29,7 +29,9 @@ root [issues/](../issues/).
 
 - **Only what the person typed or picked.** Each user type refuses any
   field it doesn't declare, drops the page's query string and fragment,
-  and scrubs notes and questions (FDBK-003).
+  and scrubs notes and questions (FDBK-003). Feedback may say what the
+  page showed beside the form (`About`: an item, what was shown and an
+  A/B variant), as short codes the page sets, never free text.
 - **The body is the preview.** `body()` is the exact JSON the widget shows
   and sends, and parses back to the same value (FDBK-002).
 - **Scrubbing** (`feedback_model::clean`) replaces email addresses with
@@ -73,7 +75,8 @@ root [issues/](../issues/).
   doesn't declare and feedback for another product; it answers synthetic
   traffic without keeping it. The product's own rate-limit binding then
   answers 429, and `product_db`'s daily budget 503. The row is the
-  person's choices, the build and the time: no address, cookie or id.
+  person's choices, what the page showed (`about_item`, `about_shown`,
+  `variant`), the build and the time: no address, cookie or id.
 
 ## Support requests
 

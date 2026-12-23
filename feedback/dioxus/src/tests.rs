@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 
-use super::{FeedbackForm, FeedbackFormProps, FeedbackFormView, Status};
+use super::{About, FeedbackForm, FeedbackFormProps, FeedbackFormView, Status};
 use feedback_widget::{Form, Product, Sent, Topic};
 
 fn product() -> Product {
@@ -131,6 +131,7 @@ fn the_wired_form_draws_with_no_request() {
         FeedbackFormProps {
             product: product(),
             page: Some("/".into()),
+            about: None,
             on_close: None,
         },
     );
@@ -138,4 +139,45 @@ fn the_wired_form_draws_with_no_request() {
     let html = dioxus_ssr::render(&dom);
     assert!(html.contains("Send feedback"), "{html}");
     assert!(!html.contains(">Cancel</button>"), "{html}");
+}
+
+fn one_topic() -> Product {
+    Product {
+        name: "bear-down".into(),
+        build: "abc1234".into(),
+        topics: vec![Topic::new("verdict", "The verdict")],
+    }
+}
+
+#[test]
+fn one_topic_is_picked_for_the_person_and_not_asked() {
+    // Bear Down's "Disagree? Tell us why" has one topic, the verdict, so
+    // the form asks only for a rating and a note, and the preview is ready
+    // from the start.
+    let about = About {
+        item: "2026_12_PHI_DAL".into(),
+        shown: "doesnt_matter".into(),
+        variant: Some("a".into()),
+    };
+    let mut dom = VirtualDom::new_with_props(
+        FeedbackForm,
+        FeedbackFormProps {
+            product: one_topic(),
+            page: Some("/".into()),
+            about: Some(about),
+            on_close: None,
+        },
+    );
+    dom.rebuild_in_place();
+    let html = dioxus_ssr::render(&dom);
+    assert!(!html.contains("What is it about?"), "{html}");
+    assert_eq!(html.matches("<legend>").count(), 1, "{html}");
+    // The page's game, verdict and variant are in the preview (FDBK-002).
+    let preview = html.replace("&#34;", "\"").replace("&quot;", "\"");
+    assert!(
+        preview.contains(
+            r#""topic":"verdict","about":{"item":"2026_12_PHI_DAL","shown":"doesnt_matter","variant":"a"}"#
+        ),
+        "{html}"
+    );
 }

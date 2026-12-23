@@ -59,6 +59,21 @@ The form links its own stylesheet, in design_system tokens, so the app's
 Content Security Policy can stay at `connect-src 'self'` with no inline
 style. The topics must match the Worker's.
 
+Beside something the page showed, such as a game and its verdict, pass
+`about`; it is sent and previewed with the rest, as short codes only. With
+one topic, the form picks it and doesn't ask "What is it about?":
+
+```rust,ignore
+use feedback_dioxus::About;
+
+let about = About {
+    item: "2026_12_PHI_DAL".into(),
+    shown: "doesnt_matter".into(),
+    variant: Some("a".into()), // the A/B arm, if any
+};
+rsx! { FeedbackForm { product, about } }
+```
+
 ### Keep feedback in the product's Worker
 
 In the product's Worker crate, with `feedback_worker = { path =

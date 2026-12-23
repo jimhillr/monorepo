@@ -143,6 +143,22 @@ fn the_row_holds_only_what_the_person_sent() {
 }
 
 #[test]
+fn the_row_keeps_what_the_page_showed() {
+    let body = r#"{"product":"blue-eel","build":"abc1234","page":"/","topic":"other","note":"It mattered",
+        "about":{"item":"2026_12_PHI_DAL","shown":"doesnt_matter","variant":"b"}}"#;
+    let Outcome::Keep(feedback) = check(&CONFIG, "POST", ORIGIN, from_page, body.as_bytes()) else {
+        panic!("not kept");
+    };
+    let row = insert(&feedback, &row_id(&[7; 16]), 1_766_400_000_000);
+    let statement = product_db::Statement::insert(&row).unwrap();
+    assert_eq!(
+        statement.sql(),
+        "INSERT INTO feedback (id, build, page, topic, created_at, note, about_item, about_shown, variant) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
+    );
+    product_db::check_statement(&statement).unwrap();
+}
+
+#[test]
 fn the_migration_makes_the_feedback_table() {
     let sql = migration().unwrap();
     assert!(sql.contains("CREATE TABLE IF NOT EXISTS feedback"), "{sql}");
@@ -157,6 +173,9 @@ fn the_migration_makes_the_feedback_table() {
             "topic",
             "rating",
             "note",
+            "about_item",
+            "about_shown",
+            "variant",
             "created_at"
         ]
     );
