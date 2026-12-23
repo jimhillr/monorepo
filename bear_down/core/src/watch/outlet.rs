@@ -30,6 +30,8 @@ pub enum Outlet {
     Netflix,
     /// `YouTube`, free to watch.
     Youtube,
+    /// Peacock, for a game no NBC station shows outside the home markets.
+    Peacock,
     /// A local over-the-air station showing a cable or streaming game in
     /// the two teams' home markets (the league's local-market rule).
     Local,
@@ -37,7 +39,7 @@ pub enum Outlet {
 
 impl Outlet {
     /// Every outlet, in the order above.
-    pub const ALL: [Outlet; 10] = [
+    pub const ALL: [Outlet; 11] = [
         Outlet::Cbs,
         Outlet::Fox,
         Outlet::Nbc,
@@ -47,6 +49,7 @@ impl Outlet {
         Outlet::Prime,
         Outlet::Netflix,
         Outlet::Youtube,
+        Outlet::Peacock,
         Outlet::Local,
     ];
 
@@ -63,6 +66,7 @@ impl Outlet {
             Outlet::Prime => "PRIME",
             Outlet::Netflix => "NETFLIX",
             Outlet::Youtube => "YOUTUBE",
+            Outlet::Peacock => "PEACOCK",
             Outlet::Local => "LOCAL",
         }
     }

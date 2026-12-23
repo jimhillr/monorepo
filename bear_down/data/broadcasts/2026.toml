@@ -5,7 +5,8 @@
 # are left out because the guide only counts games not yet played.
 # Week 18's slots are set after week 17 and are added then.
 #
-# outlets: CBS, FOX, NBC, ABC, ESPN, NFLN, PRIME, NETFLIX, YOUTUBE.
+# outlets: CBS, FOX, NBC, ABC, ESPN, NFLN, PRIME, NETFLIX,
+# YOUTUBE, PEACOCK (a game only on Peacock; one on NBC is just NBC).
 # A game with no over-the-air outlet also airs on a local station in both
 # teams' home markets; that is added automatically.
 # regional = true marks a Sunday afternoon game cross-flexed to the other
@@ -115,9 +116,49 @@ checked = "2026-12-05"
 
 [[game]]
 id = "2026_16_NYG_DET"
-outlets = ["ESPN"]
-source = "https://www.nfl.com/schedules/2026/prime-time/monday-night-football"
-checked = "2026-12-05"
+outlets = ["ESPN", "ABC"]
+source = "https://en.wikipedia.org/wiki/2026_Detroit_Lions_season"
+checked = "2026-12-23"
+
+[[game]]
+id = "2026_16_CIN_IND"
+outlets = ["NFLN"]
+source = "https://en.wikipedia.org/wiki/2026_NFL_season"
+checked = "2026-12-23"
+
+[[game]]
+id = "2026_16_WAS_MIN"
+outlets = ["NFLN"]
+source = "https://en.wikipedia.org/wiki/2026_NFL_season"
+checked = "2026-12-23"
+
+[[game]]
+id = "2026_16_TB_ATL"
+outlets = ["CBS"]
+regional = true
+source = "https://en.wikipedia.org/wiki/2026_Atlanta_Falcons_season"
+checked = "2026-12-23"
+
+[[game]]
+id = "2026_16_LAC_MIA"
+outlets = ["FOX"]
+regional = true
+source = "https://en.wikipedia.org/wiki/2026_Miami_Dolphins_season"
+checked = "2026-12-23"
+
+[[game]]
+id = "2026_16_TEN_LV"
+outlets = ["FOX"]
+regional = true
+source = "https://en.wikipedia.org/wiki/2026_Las_Vegas_Raiders_season"
+checked = "2026-12-23"
+
+[[game]]
+id = "2026_16_SF_KC"
+outlets = ["CBS"]
+regional = true
+source = "https://en.wikipedia.org/wiki/2026_Kansas_City_Chiefs_season"
+checked = "2026-12-23"
 
 # Week 17
 [[game]]
@@ -128,12 +169,52 @@ checked = "2026-12-05"
 
 [[game]]
 id = "2026_17_PHI_SF"
-outlets = ["NBC"]
-source = "Sunday night window, NBC's package: https://www.paramountplus.com/sneak-peak/how-to-watch-nfl-games-2026/"
-checked = "2026-12-05"
+outlets = ["FOX"]
+regional = true
+source = "https://en.wikipedia.org/wiki/2026_NFL_season"
+checked = "2026-12-23"
 
 [[game]]
 id = "2026_17_HOU_GB"
 outlets = ["ESPN"]
-source = "https://www.nfl.com/schedules/2026/prime-time/monday-night-football"
-checked = "2026-12-05"
+source = "https://en.wikipedia.org/wiki/2026_Green_Bay_Packers_season"
+checked = "2026-12-23"
+
+[[game]]
+id = "2026_17_WAS_JAX"
+outlets = ["NBC"]
+source = "https://en.wikipedia.org/wiki/2026_NFL_season"
+checked = "2026-12-23"
+
+[[game]]
+id = "2026_17_KC_LAC"
+outlets = ["PEACOCK"]
+source = "https://en.wikipedia.org/wiki/2026_NFL_season"
+checked = "2026-12-23"
+
+[[game]]
+id = "2026_17_DEN_NE"
+outlets = ["NBC"]
+source = "https://en.wikipedia.org/wiki/2026_NFL_season"
+checked = "2026-12-23"
+
+[[game]]
+id = "2026_17_SEA_CAR"
+outlets = ["CBS"]
+regional = true
+source = "https://en.wikipedia.org/wiki/2026_NFL_season"
+checked = "2026-12-23"
+
+[[game]]
+id = "2026_17_IND_CLE"
+outlets = ["FOX"]
+regional = true
+source = "https://en.wikipedia.org/wiki/2026_Indianapolis_Colts_season"
+checked = "2026-12-23"
+
+[[game]]
+id = "2026_17_MIN_NYJ"
+outlets = ["CBS"]
+regional = true
+source = "https://en.wikipedia.org/wiki/2026_Minnesota_Vikings_season"
+checked = "2026-12-23"

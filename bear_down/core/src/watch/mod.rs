@@ -92,6 +92,23 @@ mod tests {
         Ok(())
     }
 
+    /// An outlet no offer carries would tell a fan nothing shows the game.
+    #[test]
+    fn committed_offers_carry_every_listed_outlet() -> Result<(), String> {
+        let file = SeasonFile::parse(BROADCASTS_2026)?;
+        let offers = parse_offers(SERVICES)?;
+        for entry in file.entries() {
+            for outlet in &entry.outlets {
+                assert!(
+                    offers.iter().any(|offer| offer.carries.contains(outlet)),
+                    "{}: no offer carries {outlet}",
+                    entry.id
+                );
+            }
+        }
+        Ok(())
+    }
+
     #[test]
     fn committed_deals_parse() -> Result<(), String> {
         let offers = parse_offers(SERVICES)?;

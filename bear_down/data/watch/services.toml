@@ -37,12 +37,13 @@ note = "New members from Dec 3, 2026; existing members pay $82.99 until January 
 [[offer]]
 id = "espn-unlimited"
 name = "ESPN Unlimited"
-carries = ["ESPN", "ABC"]
+carries = ["ESPN", "ABC", "NFLN"]
 price_cents = 3199
 period = "month"
 source = "https://support.espn.com/hc/en-us/articles/40375475974036-ESPN-Select-or-Unlimited-Plans-and-Prices"
 vendor_page = true
 checked = "2026-12-05"
+note = "Includes NFL Network."
 
 [[offer]]
 id = "fox-one"
@@ -58,7 +59,7 @@ note = "Launch price; not yet confirmed on foxone.com."
 [[offer]]
 id = "peacock-premium"
 name = "Peacock Premium"
-carries = ["NBC"]
+carries = ["NBC", "PEACOCK"]
 price_cents = 1299
 period = "month"
 source = "https://howply.com/blog/streaming-subscription-prices-2026/"

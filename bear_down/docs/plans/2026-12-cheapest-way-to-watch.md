@@ -64,7 +64,7 @@ and isn't promised, so the page counts it as "maybe" and never relies on it.
 ### Who shows each game
 
 Every game gets a list of **outlets**: a channel (`CBS`, `FOX`, `NBC`,
-`ABC`, `ESPN`, `NFLN`) or a stream (`PRIME`, `NETFLIX`, `YOUTUBE`,
+`ABC`, `ESPN`, `NFLN`) or a stream (`PRIME`, `NETFLIX`, `YOUTUBE`, `PEACOCK`,
 `SUNDAY_TICKET`), each with a reach: `national`, `regional` (the Sunday
 CBS and FOX games) or `home-markets` (the local simulcast of a streaming
 or cable game).
@@ -117,7 +117,8 @@ were read for a per-game network, and none carries one:
   not the Sunday afternoon cross-flexes this file records.
 
 So the cross-check to-do was closed. The season file stays checked by
-hand when the league announces a flex, and the
+hand when the league announces a flex (weeks 16 and 17 on 2026-12-23, from
+Wikipedia's season and team articles), and the
 [freshness evals](../watch-freshness-json.md) still catch a game that
 nothing gives an outlet (`games_without_outlet`), such as week 18 before
 its slots are added.
@@ -152,9 +153,9 @@ and the page says so. Starting figures, from secondary sources found
 | --- | --- | --- | --- |
 | NFL Sunday Ticket (YouTube) | Out-of-market Sunday afternoon games | $240 a season for new users ($378 returning, as a YouTube TV add-on), lower late in the season | [Lilach Bullock](https://www.lilachbullock.com/nfl-sunday-ticket-price/) |
 | YouTube TV | CBS, FOX, NBC, ABC, ESPN, NFLN | $82.99 a month | [Streaming prices 2026](https://howply.com/blog/streaming-subscription-prices-2026/) |
-| ESPN Unlimited | ESPN, ABC | $29.99 a month | [SlashGear](https://www.slashgear.com/1956269/what-is-espn-unlimited-price-how-much-cost-what-included-new-service) |
+| ESPN Unlimited | ESPN, ABC, NFLN | $29.99 a month | [SlashGear](https://www.slashgear.com/1956269/what-is-espn-unlimited-price-how-much-cost-what-included-new-service) |
 | FOX One | FOX | $19.99 a month | [Fortune](https://fortune.com/2025/08/11/espn-fox-sports-streaming-bundle-disney-price/) |
-| Peacock Premium | NBC | $12.99 a month | [Streaming prices 2026](https://howply.com/blog/streaming-subscription-prices-2026/) |
+| Peacock Premium | NBC, PEACOCK | $12.99 a month | [Streaming prices 2026](https://howply.com/blog/streaming-subscription-prices-2026/) |
 | Paramount+ Essential | CBS | $8.99 a month | same |
 | Prime Video | PRIME | $8.99 a month (included with Prime) | same |
 | Netflix Standard with ads | NETFLIX | $8.99 a month | same |

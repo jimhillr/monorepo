@@ -83,6 +83,7 @@ pub fn outlet_name(code: &str) -> &str {
         "PRIME" => "Prime Video",
         "NETFLIX" => "Netflix",
         "YOUTUBE" => "YouTube",
+        "PEACOCK" => "Peacock",
         "LOCAL" => "local station",
         other => other,
     }

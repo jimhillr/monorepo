@@ -496,6 +496,7 @@ fn watch_line(guide: &Guide, id: &str) -> Option<String> {
             "PRIME" => "Prime Video",
             "NETFLIX" => "Netflix",
             "YOUTUBE" => "YouTube",
+            "PEACOCK" => "Peacock",
             "LOCAL" => "local station",
             other => other,
         })
