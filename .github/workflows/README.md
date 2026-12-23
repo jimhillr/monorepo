@@ -164,9 +164,10 @@ Cloudflare secrets as `push-main.yml`. They are two workflows so the README
 has a separate badge for each.
 
 Every deploy, here and in `push-main.yml`, runs only after `ci` passed in
-the same job, and `standards/scripts/deploy-check.sh` skips it when a newer
-commit on main changes the project, so an older run never overwrites a
-newer deploy.
+the same job, one job at a time for each project. `standards/scripts/deploy-check.sh`
+skips it when a newer commit is live, so an older run never overwrites a
+newer deploy, and steps aside for a newer commit on main only while the
+live version is under 30 minutes old.
 
 Tests: `jimhillr/workflow_tests/tests/mise_workflow_tests.rs` and
 `deploy_check_tests.rs`.

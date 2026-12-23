@@ -488,6 +488,62 @@ fn test_deploy_writes_the_url_to_the_job_summary() {
 }
 
 #[test]
+fn test_one_job_at_a_time_deploys_a_project_and_none_is_cancelled() {
+    // deploy-check.sh reads what is live and the deploy follows: without
+    // the group two runs could both read the old commit and the older one
+    // finish last.
+    let (_, parsed) = load("mise-projects.yml");
+    let group = &parsed["jobs"]["project"]["concurrency"];
+    let name = group["group"].as_str().unwrap_or_default();
+    assert!(
+        name.contains("inputs.deploy")
+            && name.contains("format('deploy-{0}', matrix.project)")
+            && name.contains("github.run_id"),
+        "a group per deploying project, shared by every workflow; its own otherwise: {name:?}"
+    );
+    assert_eq!(group["cancel-in-progress"].as_bool(), Some(false));
+    assert_eq!(
+        group["queue"].as_str(),
+        Some("max"),
+        "without it GitHub cancels every waiting job but one"
+    );
+}
+
+#[test]
+fn test_a_run_asks_for_its_turn_before_it_builds() {
+    let steps = mise_projects_steps("project");
+    let turn = step_index(&steps, "Check for a newer deploy");
+    assert_eq!(turn, 1, "right after the checkout");
+    assert!(
+        steps[turn]["env"]["CLOUDFLARE_API_TOKEN"].is_null(),
+        "only the deploy step holds the token"
+    );
+    let not_skipped = "steps.turn.outputs.skip != 'true'";
+    for step in &steps[turn + 1..] {
+        let cond = step["if"].as_str().unwrap_or_default();
+        // The rest hang off the output of a step that is skipped.
+        let follows = [
+            "steps.pw.outputs",
+            "steps.release.outputs",
+            "steps.restore.outputs",
+            "steps.ci.outcome",
+            "steps.pw-check.outputs",
+            "steps.evals.outputs",
+            "steps.deploy.outputs",
+            "steps.cd-evals.outputs",
+        ];
+        assert!(
+            cond.contains(not_skipped) || follows.iter().any(|f| cond.contains(f)),
+            "{:?} would run after the job stepped aside: {cond:?}",
+            step["name"].as_str().or(step["uses"].as_str())
+        );
+    }
+    let deploy = &steps[step_index(&steps, "mise run deploy")];
+    let run = deploy["run"].as_str().unwrap_or_default();
+    assert!(run.contains("--last-look"), "a last look before the upload");
+}
+
+#[test]
 fn test_push_main_can_redeploy_one_project_at_a_ref() {
     let (_, push) = load("push-main.yml");
     let inputs = &push["on"]["workflow_dispatch"]["inputs"];
@@ -552,7 +608,7 @@ fn test_evals_run_after_ci_and_publish_their_results() {
     assert_eq!(
         step["if"].as_str(),
         Some(
-            "${{ !cancelled() && !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' }}"
+            "${{ !cancelled() && !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' && steps.turn.outputs.skip != 'true' }}"
         ),
         "evals should run after a failed ci, so failing evals show, unless ci was skipped"
     );
@@ -920,13 +976,13 @@ fn test_push_main_is_deploy_only_after_one_landing() {
     assert_eq!(
         ci["if"].as_str(),
         Some(
-            "${{ !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' }}"
+            "${{ !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' && steps.turn.outputs.skip != 'true' }}"
         )
     );
     let deploy = &steps[step_index(&steps, "mise run deploy")];
     assert_eq!(
         deploy["if"].as_str(),
-        Some("inputs.deploy"),
+        Some("${{ inputs.deploy && steps.turn.outputs.skip != 'true' }}"),
         "a deploy still waits for ci, when ci runs"
     );
     let plan = mise_projects_steps("plan");

@@ -265,6 +265,20 @@ jobs:
       deployment: >-
         ${{ inputs.deploy && fromJSON(needs.plan.outputs.deploy_urls)[matrix.project]
         && true || false }}
+    # One job at a time deploys a project, whichever workflow it is in, so
+    # the check of what is live and the deploy that follows can't interleave
+    # with another run's. `queue: max` keeps every waiting job (GitHub's
+    # default cancels all but one, which skipped CI and deploys for
+    # back-to-back merges); a waiting job holds no runner. A project
+    # that deploys nothing, or a run without a deploy, has a group of its
+    # own, so nothing waits.
+    concurrency:
+      group: >-
+        ${{ inputs.deploy && fromJSON(needs.plan.outputs.deploy_urls)[matrix.project]
+        && format('deploy-{0}', matrix.project)
+        || format('ci-{0}-{1}', github.run_id, matrix.project) }}
+      cancel-in-progress: false
+      queue: max
     defaults:
       run:
         working-directory: ${{ matrix.project }}
@@ -274,12 +288,47 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.ref }}
 
+      # Does this commit still have a deploy to make? Asked once the job has
+      # its turn and before anything is built, so a run that steps aside
+      # takes a minute, not a whole build. It steps aside when a newer
+      # commit is already live, or when a newer commit on main changes this
+      # project and the live one is under 30 minutes old; past that it
+      # deploys, so steady landings can't keep a project from ever
+      # deploying (standards/scripts/deploy-check.sh). A run that steps
+      # aside skips ci too: its pull request's checks passed, and the newer
+      # commit, which includes it, is checked before it deploys (CI-203 in
+      # standards/docs/ci.md). A rollback (ref given) always deploys.
+      - name: Check for a newer deploy
+        id: turn
+        if: ${{ inputs.deploy && inputs.ref == '' }}
+        env:
+          PROJECT: ${{ matrix.project }}
+          DEPLOY_URL: ${{ fromJSON(needs.plan.outputs.deploy_urls)[matrix.project] }}
+        run: |
+          status=0
+          reason=$(bash "$GITHUB_WORKSPACE/standards/scripts/deploy-check.sh" "$PROJECT") || status=$?
+          echo "$reason"
+          case "$status" in
+            0) ;;
+            3)
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "### Skipped deploy of $PROJECT" >> "$GITHUB_STEP_SUMMARY"
+              echo "$reason" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            # What is live needs the Cloudflare token to read: the deploy
+            # step, which has it, asks again.
+            4) echo "undecided=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
+
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        if: ${{ steps.turn.outputs.skip != 'true' }}
         with:
           working_directory: ${{ matrix.project }}
 
       # evals/ is cached too: `mise run evals` builds the evals CLI there.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ steps.turn.outputs.skip != 'true' }}
         with:
           workspaces: |
             ${{ matrix.project }}
@@ -302,6 +351,7 @@ jobs:
       # restores: the entry is saved by the SMOKE_DIR project's own run.
       - name: Find the Playwright cache
         id: pw
+        if: ${{ steps.turn.outputs.skip != 'true' }}
         run: |
           dir=.
           if [ ! -f package-lock.json ]; then
@@ -333,7 +383,9 @@ jobs:
       # (ref given) never touches it.
       - name: Find the release cache
         id: release
-        if: ${{ inputs.deploy && inputs.ref == '' && github.ref == 'refs/heads/main' }}
+        if: >-
+          ${{ inputs.deploy && inputs.ref == '' && github.ref == 'refs/heads/main'
+          && steps.turn.outputs.skip != 'true' }}
         env:
           PROJECT: ${{ matrix.project }}
         run: |
@@ -383,7 +435,9 @@ jobs:
       # release is reused (above).
       - name: mise run ci
         id: ci
-        if: ${{ !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' }}
+        if: >-
+          ${{ !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true'
+          && steps.turn.outputs.skip != 'true' }}
         run: mise run ci
 
       # Load evals (performance decision 0002, PERF-102): a Worker project
@@ -431,7 +485,9 @@ jobs:
       # settled, a bug in it must not block a PR.
       - name: mise run evals
         id: evals
-        if: ${{ !cancelled() && !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' }}
+        if: >-
+          ${{ !cancelled() && !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true'
+          && steps.turn.outputs.skip != 'true' }}
         continue-on-error: true
         env:
           EVALS_STAGE: ci
@@ -458,7 +514,7 @@ jobs:
       # set (SEC-008, risk/docs/plans/2026-12-side-effect-guards.md, layer
       # 3). Only projects with a wrangler.toml deploy anything.
       - name: mise run release
-        if: inputs.deploy
+        if: ${{ inputs.deploy && steps.turn.outputs.skip != 'true' }}
         run: |
           if [ -f wrangler.toml ]; then
             mise run release
@@ -468,7 +524,7 @@ jobs:
 
       - name: mise run deploy
         id: deploy
-        if: inputs.deploy
+        if: ${{ inputs.deploy && steps.turn.outputs.skip != 'true' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -483,16 +539,19 @@ jobs:
           PROJECT: ${{ matrix.project }}
           DEPLOY_URL: ${{ fromJSON(needs.plan.outputs.deploy_urls)[matrix.project] }}
           ROLLBACK_REF: ${{ inputs.ref }}
+          UNDECIDED: ${{ steps.turn.outputs.undecided }}
         run: |
           set -o pipefail
           # This step only runs once `mise run ci` passed here, or on the
-          # landed PR's head with the same inputs. Deploy only the
-          # latest version of main: skip when a newer commit on main changes
-          # this project (its own run deploys it). A rollback (ref given)
+          # landed PR's head with the same inputs. Never deploy over a newer
+          # commit: a last look at what is live, or the whole question when
+          # the first check couldn't read it. A rollback (ref given)
           # deploys exactly what was asked for.
           if [ -z "$ROLLBACK_REF" ]; then
+            look=(--last-look)
+            [ "$UNDECIDED" != "true" ] || look=()
             status=0
-            reason=$(bash "$GITHUB_WORKSPACE/standards/scripts/deploy-check.sh" "$PROJECT") || status=$?
+            reason=$(bash "$GITHUB_WORKSPACE/standards/scripts/deploy-check.sh" "${look[@]}" "$PROJECT") || status=$?
             echo "$reason"
             if [ "$status" -eq 3 ]; then
               echo "### Skipped deploy of $PROJECT" >> "$GITHUB_STEP_SUMMARY"

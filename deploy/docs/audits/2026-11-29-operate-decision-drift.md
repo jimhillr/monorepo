@@ -78,7 +78,7 @@ Worker, preview deploys).
    `mise-projects.yml` that job also runs `mise run ci` and the evals,
    so pending CI for a middle commit would be cancelled: the bug
    recorded in `push-main.yml`'s comment.
-   Issue: [stopgap-must-not-cancel-ci](../../issues/stopgap-must-not-cancel-ci.md).
+   Done 2026-12-23: [retro](../retros/2026-12-23-deploys-that-never-had-a-turn.md).
 4. **Hand rollbacks don't stick, and nothing covers the gap until
    January.** The plan lists race 3 but only phase 2 fixes it. Nightly
    CD (10:30 UTC) and the next push roll forward. `deploy-check.sh`
