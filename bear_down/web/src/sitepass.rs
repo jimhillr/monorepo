@@ -5,16 +5,18 @@
 //! it as `Authorization: Bearer` when it reads the scores or the odds
 //! (`odds.rs`). No cookie and no storage. Turnstile's script loads only when
 //! the page first reads either. The rules (who uses a pass, when to renew)
-//! are in `live.rs`.
+//! are in `live.rs`. The scores and the odds both want a pass the moment the
+//! page opens, so they share one request for it ([`pass`]).
 
 use std::cell::RefCell;
 
 use js_sys::{Function, Object, Promise, Reflect};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
-use wasm_bindgen_futures::JsFuture;
+use wasm_bindgen_futures::{JsFuture, future_to_promise};
 
 use crate::live::{self, Pass};
+use crate::live_poll::Miss;
 
 const SCRIPT: &str = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 /// Give up on Turnstile after this long and read without a pass.
@@ -23,32 +25,78 @@ const TOKEN_TIMEOUT_MS: i32 = 15_000;
 thread_local! {
     static PASS: RefCell<Option<Pass>> = const { RefCell::new(None) };
     static LOADED: RefCell<bool> = const { RefCell::new(false) };
+    /// The request for a pass now under way, if one is.
+    static ASKING: RefCell<Option<Promise>> = const { RefCell::new(None) };
+    /// Why the last request got no pass.
+    static MISSED: RefCell<Option<Miss>> = const { RefCell::new(None) };
 }
 
 fn js(e: JsValue) -> String {
     format!("{e:?}")
 }
 
-/// Forgets the pass, after the Worker refused it.
-pub fn forget() {
-    PASS.with(|p| p.borrow_mut().take());
+impl From<String> for Miss {
+    fn from(e: String) -> Self {
+        Self::Other(e)
+    }
 }
 
-/// A fresh pass: the one in memory, or a new one.
-pub async fn pass() -> Result<String, String> {
-    let now = js_sys::Date::now();
-    if let Some(p) = PASS.with(|p| p.borrow().clone()).filter(|p| p.fresh(now)) {
-        return Ok(p.pass);
+impl From<&str> for Miss {
+    fn from(e: &str) -> Self {
+        Self::Other(e.to_string())
     }
-    let token = token().await?;
-    let fresh = mint(&token).await?;
-    let out = fresh.pass.clone();
-    PASS.with(|p| *p.borrow_mut() = Some(fresh));
-    Ok(out)
+}
+
+/// Forgets `refused`, after the Worker refused it. A newer pass, asked for
+/// since, stays.
+pub fn forget(refused: &str) {
+    PASS.with(|p| p.borrow_mut().take_if(|p| p.pass == refused));
+}
+
+/// The pass in memory, if it is still fresh.
+fn kept() -> Option<String> {
+    let now = js_sys::Date::now();
+    PASS.with(|p| p.borrow().clone())
+        .filter(|p| p.fresh(now))
+        .map(|p| p.pass)
+}
+
+/// A fresh pass: the one in memory, or a new one. Callers that ask while a
+/// request is under way wait for that one, so opening the page runs
+/// Turnstile once and spends one of the client's passes for the hour.
+pub async fn pass() -> Result<String, Miss> {
+    if let Some(pass) = kept() {
+        return Ok(pass);
+    }
+    let asking = ASKING.with(|a| {
+        a.borrow_mut()
+            .get_or_insert_with(|| future_to_promise(ask()))
+            .clone()
+    });
+    JsFuture::from(asking).await.map_err(js)?;
+    kept().ok_or_else(|| {
+        MISSED
+            .with(|m| m.borrow().clone())
+            .unwrap_or_else(|| "no site pass".into())
+    })
+}
+
+/// Gets a new pass and keeps it, or keeps why there is none. It never
+/// rejects, so a caller that stops waiting leaves no error behind.
+async fn ask() -> Result<JsValue, JsValue> {
+    let new = async { mint(&token().await?).await }.await;
+    let (pass, missed) = match new {
+        Ok(p) => (Some(p), None),
+        Err(e) => (None, Some(e)),
+    };
+    PASS.with(|p| *p.borrow_mut() = pass);
+    MISSED.with(|m| *m.borrow_mut() = missed);
+    ASKING.with(|a| a.borrow_mut().take());
+    Ok(JsValue::UNDEFINED)
 }
 
 /// Trades a Turnstile token for a pass.
-async fn mint(token: &str) -> Result<Pass, String> {
+async fn mint(token: &str) -> Result<Pass, Miss> {
     let window = web_sys::window().ok_or("no browser window")?;
     let init = web_sys::RequestInit::new();
     init.set_method("POST");
@@ -71,10 +119,13 @@ async fn mint(token: &str) -> Result<Pass, String> {
         .map_err(js)?
         .as_string()
         .unwrap_or_default();
-    if !response.ok() {
-        return Err(format!("no site pass: {}", response.status()));
+    if response.status() == 429 {
+        return Err(Miss::SlowDown);
     }
-    Pass::parse(&text)
+    if !response.ok() {
+        return Err(format!("no site pass: {}", response.status()).into());
+    }
+    Ok(Pass::parse(&text)?)
 }
 
 /// Loads Turnstile's script once.

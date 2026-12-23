@@ -13,6 +13,7 @@ mod gameday;
 use bear_down_core::kickoff;
 mod live;
 mod live_odds;
+mod live_poll;
 mod odds;
 mod picture;
 mod said_then;
@@ -40,6 +41,7 @@ use feedback::{
     ARM_ID_KEY, Arm, Assessment, CONSENT_HASH, MAX_NOTE, TELEMETRY_URL, exposure, exposure_key,
     verdict, what_is_sent,
 };
+use live_poll::Miss;
 use view::Place;
 
 /// The page's own styles, linked as a file so the CSP needs no
@@ -562,26 +564,21 @@ async fn fetch_text(path: &str) -> Result<String, String> {
         .ok_or_else(|| format!("{path} is not text"))
 }
 
-/// Fetches the live Worker's file forever, waiting what the file says
-/// between asks (15 seconds while a game is on, up to an hour when none
-/// is). A hidden tab or an offline browser asks nothing and checks again
-/// in 15 seconds. A failed fetch keeps the last file, which ages out by
-/// the trust rules.
+/// Fetches the live Worker's file forever: at once when the page opens,
+/// then at the pace [`live_poll::Pace`] sets. A hidden tab or an offline
+/// browser asks nothing, and asks at once when it is back. A failed fetch
+/// keeps the last file, which ages out by the trust rules.
 async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
+    live_poll::listen();
+    let mut pace = live_poll::Pace::default();
     loop {
-        let wait = if page_visible_and_online() {
-            match fetch_live().await {
-                Ok(f) => {
-                    let wait = f.next_poll_seconds();
-                    feed.set(Some(f));
-                    wait
-                }
-                Err(_) => 60,
-            }
-        } else {
-            15
-        };
-        sleep_ms(wait.saturating_mul(1000)).await;
+        live_poll::until_seen().await;
+        let ask = fetch_live().await.map(|f| {
+            let hint = f.next_poll_seconds();
+            feed.set(Some(f));
+            hint
+        });
+        live_poll::rest(pace.after(&ask)).await;
     }
 }
 
@@ -617,7 +614,7 @@ async fn refresh_odds(
         if let Some(f) = feed.peek().as_ref() {
             plan.on_feed(f, now);
         }
-        if !plan.due(now) || !page_visible_and_online() {
+        if !plan.due(now) || !live_poll::seen() {
             continue;
         }
         let read = odds::fetch(team.peek().clone()).await;
@@ -637,21 +634,13 @@ async fn refresh_odds(
     }
 }
 
-fn page_visible_and_online() -> bool {
-    let Some(window) = web_sys::window() else {
-        return false;
-    };
-    let visible = window.document().is_some_and(|d| !d.hidden());
-    visible && window.navigator().on_line()
-}
-
 /// Reads the live scores. On the Bear Down site itself the page first gets
 /// a site pass (Turnstile, `sitepass.rs`) and sends it; the Worker answers
 /// nothing without one (cost decision 0005), so with no pass the cards keep
 /// their kickoff times. After a 403 the pass is dropped and the next read
 /// gets a new one. No cookies or credentials: nothing about the fan goes to
 /// the live Worker.
-async fn fetch_live() -> Result<live::Feed, String> {
+async fn fetch_live() -> Result<live::Feed, Miss> {
     let host = web_sys::window()
         .and_then(|w| w.location().hostname().ok())
         .unwrap_or_default();
@@ -661,35 +650,19 @@ async fn fetch_live() -> Result<live::Feed, String> {
         None
     };
     let read = read_live(live::LIVE_URL, pass.as_deref()).await;
-    if matches!(read, Err(LiveError::Refused)) {
-        sitepass::forget();
+    if let (Err(Miss::Refused), Some(pass)) = (&read, &pass) {
+        sitepass::forget(pass);
     }
-    read.map_err(LiveError::text)
-}
-
-/// Why a read of the live scores failed.
-enum LiveError {
-    /// The Worker refused the pass (403).
-    Refused,
-    Other(String),
-}
-
-impl LiveError {
-    fn text(self) -> String {
-        match self {
-            Self::Refused => "The live scores refused the site pass.".to_string(),
-            Self::Other(e) => e,
-        }
-    }
+    read
 }
 
 /// One read of the live scores at `url`, with the pass when there is one.
-async fn read_live(url: &str, pass: Option<&str>) -> Result<live::Feed, LiveError> {
+async fn read_live(url: &str, pass: Option<&str>) -> Result<live::Feed, Miss> {
     use wasm_bindgen::JsCast;
     use wasm_bindgen_futures::JsFuture;
 
-    let js = |e: wasm_bindgen::JsValue| LiveError::Other(format!("{e:?}"));
-    let window = web_sys::window().ok_or(LiveError::Other("no browser window".into()))?;
+    let js = |e: wasm_bindgen::JsValue| Miss::Other(format!("{e:?}"));
+    let window = web_sys::window().ok_or(Miss::Other("no browser window".into()))?;
     let init = web_sys::RequestInit::new();
     init.set_cache(web_sys::RequestCache::NoStore);
     init.set_mode(web_sys::RequestMode::Cors);
@@ -710,10 +683,13 @@ async fn read_live(url: &str, pass: Option<&str>) -> Result<live::Feed, LiveErro
         .dyn_into()
         .map_err(js)?;
     if pass.is_some() && response.status() == 403 {
-        return Err(LiveError::Refused);
+        return Err(Miss::Refused);
+    }
+    if response.status() == 429 {
+        return Err(Miss::SlowDown);
     }
     if !response.ok() {
-        return Err(LiveError::Other(format!(
+        return Err(Miss::Other(format!(
             "The live scores answered {}.",
             response.status()
         )));
@@ -722,8 +698,8 @@ async fn read_live(url: &str, pass: Option<&str>) -> Result<live::Feed, LiveErro
         .await
         .map_err(js)?
         .as_string()
-        .ok_or(LiveError::Other("live scores are not text".into()))?;
-    live::Feed::parse(&text).map_err(LiveError::Other)
+        .ok_or(Miss::Other("live scores are not text".into()))?;
+    live::Feed::parse(&text).map_err(Miss::Other)
 }
 
 /// Waits `ms` milliseconds on the browser's timer.

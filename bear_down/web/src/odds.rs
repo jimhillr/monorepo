@@ -223,13 +223,15 @@ pub async fn fetch(team: String) -> Result<Option<Rooting>, String> {
     if !live::uses_pass(&host) {
         return Ok(None);
     }
-    let pass = sitepass::pass().await?;
+    let pass = sitepass::pass()
+        .await
+        .map_err(|e| format!("no site pass: {e:?}"))?;
     let (status, text) = read(&url(&team), &pass).await?;
     match status {
         200 => Rooting::parse(&text).map(Some),
         404 => Ok(None),
         403 => {
-            sitepass::forget();
+            sitepass::forget(&pass);
             Err("The odds API refused the site pass.".to_string())
         }
         other => Err(format!("The odds API answered {other}.")),

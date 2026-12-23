@@ -117,6 +117,8 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
     await page.goto(`${SITE}/`);
     await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
     expect(seen.tokens[0]).toBe('turnstile-token-api-pass-0x4AAAAAAGuA2jodMc4VC_w8');
+    // The scores and the odds open the page together and share one pass.
+    expect(seen.tokens).toHaveLength(1);
     expect(seen.passed).toContain(`Bearer ${PASS}`);
     expect(seen.open).toBe(0);
   });

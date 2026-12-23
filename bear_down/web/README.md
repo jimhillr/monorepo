@@ -22,6 +22,7 @@ bear_down's own "Chicago Bears" theme (`design/theme.css`, inside this crate so 
 - `src/feedback.rs`: the A/B arm, exposure events and the disagree event.
 - `src/teams.rs`: which team's guide shows and its colors; the names are in `bear_down_core::names`.
 - `src/cries.rs`: tests for each team's rallying cry (the words are in `bear_down_core::cries`, [sources](../docs/team-cries.md)).
+- `src/live_poll.rs`: when the page asks for live scores (`src/live.rs` reads the file): at once on opening, then at the pace the file names.
 - `src/gameday.rs`: the scoreboard's header, from `bear_down_core::gameday`, which the prerendered page shares.
 - `src/screens.rs`: Rust tests of the guide and the schedule on the pretend device ([design_system_pretend_device](../../design_system/pretend_device/README.md)), for what the page shows for a guide, a clock and a live scoreboard, with no browser.
 - `tests/`: Playwright tests (they import `tests/app.ts`, whose `page.goto` waits for the app to take over from the prerendered guide) for the A/B arms, disagreeing, past weeks, teams, playoffs, page head and accessibility.
