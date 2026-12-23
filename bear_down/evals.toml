@@ -895,3 +895,162 @@ stages = ["ci"]
 kind = "cargo"
 filter = "the_header_is_the_one_the_app_shows_when_the_guide_was_built"
 description = "The prerendered page carries the same win banner the app shows."
+
+# The live Worker under load (PERF-101 to PERF-104; bear_down/live,
+# `worker = "live"`). `mise run perf` in bear_down/live serves it with
+# `wrangler dev --local` on the runner, the made-up Sunday in
+# live/fixtures/ as its seat, no odds Container, and a local D1 seeded from
+# live/perf/seed.sql with a season of odds (PERF-106). oha holds 1, 20 and
+# 50 requests a second for 10 seconds each: 50 a second is about 1,000 fans
+# while a game is on, since the page asks every 10 to 30 seconds. They
+# never touch Cloudflare (PERF-201). The routes behind a site pass are
+# loaded as a script without a valid pass sees them (a made-up pass, so the
+# Scoreboard Durable Object checks and refuses it); loading them with a real
+# pass needs a Turnstile stub in the lab first
+# (issues/live-load-eval-with-a-pass.md). Budgets are from the first run
+# (2026-12-23, a cloud sandbox: 9 to 15 ms at p95 warm, up to 76 ms for
+# the first /infoz), with room for a shared runner; new budgets only warn
+# until warn_until (PERF-603).
+
+[[eval]]
+id = "live-health-under-load"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/livez"
+duration = "10s"
+p95_ms = 50
+p99_ms = 100
+warn_until = "2026-12-30"
+description = "The health endpoints answer without touching a Durable Object or D1."
+
+[[eval]]
+id = "live-version-under-load"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/version.json"
+duration = "10s"
+p95_ms = 75
+p99_ms = 150
+warn_until = "2026-12-30"
+description = "/version.json, which also wakes the Recorder Durable Object on each call."
+
+[[eval]]
+id = "live-info-under-load"
+requirement = "BEAR-008"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/infoz"
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+warn_until = "2026-12-30"
+description = "/infoz reads the current odds key from D1 (one primary-key row) on every call."
+
+[[eval]]
+id = "live-scoreboard-forged-pass-under-load"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/v1/live/scoreboard.json"
+header = "Authorization: Bearer v1.eyJwZXJmIjp0cnVlfQ.cGVyZg"
+status = 403
+duration = "10s"
+p95_ms = 75
+p99_ms = 150
+warn_until = "2026-12-30"
+description = "A script with a made-up pass is refused 403 site_only by the Scoreboard Durable Object's pass check, quickly."
+
+[[eval]]
+id = "live-samples-forged-pass-under-load"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/v1/live/samples.json"
+header = "Authorization: Bearer v1.eyJwZXJmIjp0cnVlfQ.cGVyZg"
+status = 403
+duration = "10s"
+p95_ms = 75
+p99_ms = 150
+warn_until = "2026-12-30"
+description = "The kept real replies refuse a made-up pass as quickly as the scores."
+
+[[eval]]
+id = "live-old-address-closed-under-load"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/live/scoreboard.json"
+status = 403
+duration = "10s"
+p95_ms = 50
+p99_ms = 100
+warn_until = "2026-12-30"
+description = "The old open address stays closed (403 site_only) without reaching a Durable Object."
+
+[[eval]]
+id = "live-pass-refused-under-load"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+method = "POST"
+path = "/v1/pass"
+status = 403
+duration = "10s"
+p95_ms = 50
+p99_ms = 100
+warn_until = "2026-12-30"
+description = "A pass asked for from off the site is refused before Turnstile is asked (no subrequest)."
+
+[[eval]]
+id = "live-odds-current-forged-pass-under-load"
+requirement = "BEAR-008"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/v1/odds/CHI.json"
+header = "Authorization: Bearer v1.eyJwZXJmIjp0cnVlfQ.cGVyZg"
+status = 403
+duration = "10s"
+p95_ms = 75
+p99_ms = 150
+warn_until = "2026-12-30"
+description = "The current odds refuse a made-up pass before reading D1."
+
+[[eval]]
+id = "live-odds-at-forged-pass-under-load"
+requirement = "BEAR-008"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/v1/odds/CHI/0000000000000000000000000000012c.json"
+header = "Authorization: Bearer v1.eyJwZXJmIjp0cnVlfQ.cGVyZg"
+status = 403
+duration = "10s"
+p95_ms = 75
+p99_ms = 150
+warn_until = "2026-12-30"
+description = "The odds at an inputs key (the seed's current one) refuse a made-up pass before reading D1."
+
+[[eval]]
+id = "live-site-odds-forged-pass-under-load"
+requirement = "BEAR-008"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/v1/site/odds/CHI.json"
+header = "Authorization: Bearer v1.eyJwZXJmIjp0cnVlfQ.cGVyZg"
+status = 403
+duration = "10s"
+p95_ms = 75
+p99_ms = 150
+warn_until = "2026-12-30"
+description = "The page's odds route refuses a made-up pass before reading D1."

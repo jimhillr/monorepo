@@ -153,3 +153,10 @@ Adding one is Jim's call (a paid seat, decision 0015).
 
 `mise run ci`, `mise run test`, `mise run dev` (add `--var SOURCE:fixture`
 to serve the fixture), as in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+`mise run perf` runs the load evals (the `live-*-under-load` evals in
+[../evals.toml](../evals.toml), PERF-101 to PERF-104): the Worker under
+oha on this machine with `wrangler dev --local`, the fixture seat, no odds
+Container and a local D1 seeded from [perf/seed.sql](perf/seed.sql), never
+Cloudflare. It needs `wrangler` and `oha` (`"github:hatoo/oha"` in
+[mise.toml](mise.toml)); PR CI runs it when this Worker changes.
