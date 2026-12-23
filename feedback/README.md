@@ -19,8 +19,8 @@ keeps the data in its own D1 database through [product_db](../product_db/README.
 | [`help`](help/) (`feedback_help`) | Build and browser | In-app user guides: a project's `docs/user/*.md` compiled into the app as sections with anchors | 3 |
 | [`widget`](widget/) (`feedback_widget`) | Browser | The feedback form with no UI framework: what was picked and typed, the exact preview, one send per 30 seconds, the same-origin send; the Ask for help form, the private link's reads and replies, and the links this browser keeps (`localStorage`) | 4, 5 |
 | [`dioxus`](dioxus/) (`feedback_dioxus`) | Browser | `HelpPanel` and `HelpLink` (phase 3), `FeedbackForm` (phase 4), `AskForHelp`, `SupportLink` (the page at `/support/<id>#<secret>`) and `MyRequests` (phase 5) for Dioxus 0.7 apps (every app is on 0.7, so there is no 0.6 feature) | 3, 4, 5 |
-| [`worker`](worker/) (`feedback_worker`) | Server | `/api/feedback` and `/api/support` (ask, read, reply) for a product's Worker; the support tables, the staff answer and close writes, and the retention sweep (`sweep_support`) | 4, 5 |
-| [`manage`](manage/) (`feedback_manage`) | Both | The Feedback and Support inbox pages of a product's app (`ui`: `FeedbackInbox`, `SupportInbox`) and the staff routes behind its own sign-in (`worker`: `handle_staff` on `/api/manage/feedback` and `/api/manage/support`) | 5 |
+| [`worker`](worker/) (`feedback_worker`) | Server | `/api/feedback` and `/api/support` (ask, read, reply) for a product's Worker; the support tables, the staff answer and close writes, and the retention sweep (`sweep_support`); `/api/agent/access` (an agent asks and polls) and its sweep (`sweep_agent_access`) | 4, 5, decision 0001 |
+| [`manage`](manage/) (`feedback_manage`) | Both | The Feedback and Support inbox pages of a product's app (`ui`: `FeedbackInbox`, `SupportInbox`) and the staff routes behind its own sign-in (`worker`: `handle_staff` on `/api/manage/feedback` and `/api/manage/support`); the admin's Agent access page (`AgentAccess`, `handle_agent_admin` on `/api/manage/agent-access`) | 5, decision 0001 |
 
 The later phases are issue files with `epic: "User feedback / ..."` in the
 root [issues/](../issues/).
@@ -125,6 +125,37 @@ product) and the routes they call:
   they open it (FDBK-010).
 - **Only known keys.** A query or action with any other key, or a value
   of the wrong shape, is refused, not ignored.
+
+## Agent access
+
+An agent reads a product's feedback only after the product's admin grants
+it ([decision 0001](docs/decisions/0001-two-kinds-of-feedback-and-the-agent-read-api.md)
+item 4). The route that serves the feedback itself is the
+[next to-do](issues/agent-read-api.md).
+
+```mermaid
+sequenceDiagram
+  accTitle: An admin grants an agent one hour of read-only access
+  accDescr: The agent asks the product's Worker and gets a code, an approve link and a poll secret. The admin opens the link in the product's app and approves. The agent's next poll returns a token once, which works for one hour or until the admin revokes it.
+  participant Agent
+  participant Worker as Product Worker
+  participant Admin
+  Agent->>Worker: POST /api/agent/access (product, reason)
+  Worker-->>Agent: code, approve link, poll secret
+  Agent->>Admin: the approve link
+  Admin->>Worker: signed in: Approve or Deny
+  Agent->>Worker: POST /api/agent/access/poll (code, secret)
+  Worker-->>Agent: pending, denied, expired or the token, once
+```
+
+- **The hour starts at Approve**, not when the agent collects the token.
+- **What the page shows is what is granted.** The kinds and the start date
+  are kept with the request and copied to the grant, so a deploy in
+  between can't widen it.
+- **Only hashes are kept** of the poll secret and the token. Requests are
+  deleted a day after they were made and grants a day after they ended.
+- **The first decision stands.** Two tabs can't both decide, and two polls
+  can't both get a token.
 
 ## Develop
 

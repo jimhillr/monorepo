@@ -166,7 +166,7 @@ flowchart LR
   FDBK-012, an agent sees only agent-safe fields, and FDBK-013, feedback
   carries the sender's role and their identity only by their choice.
 - To-dos: [role tag and opt-in identity](../../issues/role-tag-on-feedback.md),
-  [agent access grants](../../issues/agent-access-grants.md),
+  agent access grants ([built](../../README.md#agent-access)),
   [agent read API](../../issues/agent-read-api.md),
   [triage through the API](../../../issues/user-feedback-phase-9-triage-pane.md),
   and [Blue Eel phase 4](../../../sparkhill/issues/blue-eel-expert-outcomes-reach-the-work.md).

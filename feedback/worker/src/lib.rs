@@ -15,6 +15,11 @@
 //!   private link, with no contact details (FDBK-010). With the `worker`
 //!   feature, `handle_support` serves it and `sweep_support` closes and
 //!   deletes old requests from the product's scheduled handler.
+//! - [`agent`] is `/api/agent/access`: an agent asks for an hour of
+//!   read-only access and the product's admin approves it in the app
+//!   (feedback decision 0001). With the `worker` feature,
+//!   `handle_agent_access` serves it and `sweep_agent_access` deletes old
+//!   requests and grants.
 
 use feedback_model::{MAX_FEEDBACK_BODY, UserFeedback};
 use product_db::{Column, Index, Insert, Kind, Table};
@@ -23,8 +28,12 @@ use product_db::{Column, Index, Insert, Kind, Table};
 mod glue;
 
 #[cfg(all(feature = "worker", target_arch = "wasm32"))]
-pub use glue::{handle_feedback, handle_support, new_row_id, sweep_support};
+pub use glue::{
+    handle_agent_access, handle_feedback, handle_support, new_row_id, sweep_agent_access,
+    sweep_support,
+};
 
+pub mod agent;
 pub mod support;
 
 pub use support::{SupportConfig, check_ask, check_link};

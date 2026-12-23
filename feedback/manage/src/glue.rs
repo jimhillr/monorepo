@@ -1,6 +1,10 @@
 //! [`handle_staff`]: the staff routes in a product's Worker (the `worker`
 //! feature, wasm32 only).
 
+mod agent;
+
+pub use agent::handle_agent_admin;
+
 use worker::{Env, Headers, Request, Response, Result};
 
 use feedback_worker::support::RequestRow;
@@ -118,7 +122,7 @@ fn json(value: &impl serde::Serialize) -> Result<Response> {
 }
 
 fn refused(error: &product_db::Error) -> Result<Response> {
-    worker::console_error!("support inbox: {error}");
+    worker::console_error!("feedback_manage: {error}");
     match error {
         product_db::Error::OverBudget { .. } => answer(503, "no more changes today, try tomorrow"),
         _ => answer(500, "that couldn't be done"),

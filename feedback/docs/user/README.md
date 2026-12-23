@@ -33,6 +33,8 @@ To add Ask for help, see
 [Add Ask for help and the private link](#add-ask-for-help-and-the-private-link).
 To answer requests and read feedback in the product's app, see
 [Add the staff inbox to the product's app](#add-the-staff-inbox-to-the-products-app).
+To let its admin grant an agent an hour of read-only access, see
+[Let the admin grant agents access](#let-the-admin-grant-agents-access).
 
 ## How to ...
 
@@ -200,6 +202,64 @@ person's private link, and **Close the request** ends it. Nobody gave
 contact details, so never ask for an email or phone number in an answer.
 The Feedback page lists what people sent, newest first, by topic. List
 `/api/manage` as a surface in the product's risk model.
+
+### Let the admin grant agents access
+
+An agent reads feedback only while a grant from the product's admin lasts
+([decision 0001](../decisions/0001-two-kinds-of-feedback-and-the-agent-read-api.md)).
+In the product's Worker, mount the agent's routes, which need no sign-in,
+and the admin's, which do:
+
+```rust,ignore
+use feedback_manage::wire::agent::AGENT_PATH;
+use feedback_worker::agent::{ASK_PATH, AgentConfig, POLL_PATH};
+
+const AGENTS: AgentConfig = AgentConfig {
+    product: "blue-eel",
+    kinds: &["form", "support"],           // what a grant unlocks
+    since_days: 90,                         // how far back it reads
+    approve_path: "/manage/agent-access",   // the page's route in the app
+    limiter: "FEEDBACK_LIMITER",
+};
+
+if path == ASK_PATH || path == POLL_PATH {
+    return feedback_worker::handle_agent_access(req, &env, &AGENTS).await;
+}
+if path == AGENT_PATH {
+    // The admin only, not everyone who answers support.
+    let admin = access.is_admin(&user.sub);
+    return feedback_manage::handle_agent_admin(req, &env, admin).await;
+}
+```
+
+Add the tables from `feedback_worker::agent::migration()` to the product's
+migrations (a copy is in
+[worker/migrations](../../worker/migrations/0003_agent_access.sql)), and
+call `feedback_worker::sweep_agent_access(&env)` from the product's daily
+scheduled handler. In the app, route the page at `approve_path` and at
+`approve_path/:code`, for the admin only:
+
+```rust,ignore
+use feedback_manage::ui::{AgentAccess, Topic};
+
+let kinds = vec![Topic::new("form", "Feedback people sent"), Topic::new("support", "Support requests")];
+rsx! { AgentAccess { code, kinds, token } }
+```
+
+An agent then asks, sends the admin the link and polls:
+
+1. `POST /api/agent/access` with `{"product","reason"}` (a reason of at
+   most 200 characters) answers 201 with `code`, `approve_link`, `secret`,
+   `expires_at` and `poll_seconds`.
+2. The admin opens the link, checks the code and what it unlocks, and
+   presses **Approve** or **Deny** within 10 minutes.
+3. `POST /api/agent/access/poll` with `{"code","secret"}`, every
+   `poll_seconds`, answers `{"state"}`: `pending`, `denied`, `expired`, or
+   `granted` with the `token` and its `expires_at`. The token is handed
+   out once and works for 1 hour from Approve.
+
+The same page lists every live grant with **Revoke**, which ends it at
+once. List `/api/agent/access` as a surface in the product's risk model.
 
 ### Show exactly what will be sent
 

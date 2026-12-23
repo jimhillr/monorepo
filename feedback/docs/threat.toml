@@ -1,13 +1,13 @@
 # feedback: risk model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-23"
-summary = "Rust libraries each product embeds so its users can read its guide, ask for help and send feedback to the product's own origin (decision 0020). feedback_model holds the types, checks and scrubbing; feedback_widget and feedback_dioxus are the form that sends only on Send; feedback_worker is the /api/feedback and /api/support routes a product mounts in its own Worker; feedback_manage is the staff inbox and its /api/manage routes behind the product's own sign-in; support requests are read on a private link whose secret only the asker holds. It holds what people wrote, which can contain personal details."
+summary = "Rust libraries each product embeds so its users can read its guide, ask for help and send feedback to the product's own origin (decision 0020). feedback_model holds the types, checks and scrubbing; feedback_widget and feedback_dioxus are the form that sends only on Send; feedback_worker is the /api/feedback and /api/support routes a product mounts in its own Worker; feedback_manage is the staff inbox and the admin's Agent access page, and their /api/manage routes, behind the product's own sign-in; an agent asks for an hour of read-only access on /api/agent/access and only the admin grants it (decision 0001); support requests are read on a private link whose secret only the asker holds. It holds what people wrote, which can contain personal details."
 
 [[surface]]
 name = "library"
 kind = "library"
 access = "none"
 data = "personal"
-notes = "Not published and not deployed. feedback_worker is mounted by each product, whose own risk model lists /api/feedback, /api/support and /api/manage as surfaces."
+notes = "Not published and not deployed. feedback_worker is mounted by each product, whose own risk model lists /api/feedback, /api/support, /api/agent/access and /api/manage as surfaces."
 
 [[threat]]
 id = "FDBK-T1"
@@ -62,3 +62,15 @@ id = "FDBK-T9"
 stride = "elevation-of-privilege"
 what = "Someone who isn't the product's support staff reads the feedback or support inbox, answers a request as the product or closes it, by calling /api/manage directly."
 mitigation = "feedback_manage::server::route answers 403 to anyone the product's Worker didn't say is staff, before the body is read; the product decides that from an access token auth_sdk_token_check verified and its own permission check (auth_sdk decisions 0002 and 0006). The pages send the token as a bearer header with credentials omitted, so a cross-site page can't ride a cookie. Query strings and actions take only known keys with fixed shapes (a 32-hex request id, a state, a topic id) and are refused otherwise. The lists never read a request's secret hash, and a closed request takes no answer (409)."
+
+[[threat]]
+id = "FDBK-T10"
+stride = "information-disclosure"
+what = "An agent's access token leaks, from a log, a file or the agent's chat, and someone else reads the product's feedback with it."
+mitigation = "A token only reads, works only in the product that issued it, and dies 1 hour after the admin approved it or as soon as they press Revoke, so a leak exposes at most an hour of agent-safe data (decision 0001 items 4 and 5). It is 16 random bytes handed out once, to whoever holds the poll secret; the database keeps only the SHA-256 of the token and of the poll secret, and the admin's list never reads either."
+
+[[threat]]
+id = "FDBK-T11"
+stride = "elevation-of-privilege"
+what = "Someone who isn't our agent asks for access, or floods the open route, and tricks the admin into approving it."
+mitigation = "Asking grants nothing: only the product's admin can approve, signed in to the product's app, and feedback_manage answers 403 to anyone else before reading the body. Opening the link decides nothing. The page shows the reason as the agent's own words, exactly what is unlocked and the code to compare, says to approve only an expected request, and never lists waiting requests, so a stranger's reaches the admin only by its link. The poll secret is never in the link. A code dies after 10 minutes, the first decision stands, the grant copies what the page showed, and both routes are rate-limited per address. What is left: an admin who approves a stranger's link gives them an hour of agent-safe data."

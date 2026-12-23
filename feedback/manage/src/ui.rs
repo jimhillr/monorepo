@@ -6,8 +6,10 @@
 //! - [`SupportInbox`] lists requests by state; staff open one, read every
 //!   reply, answer it and close it. The answer shows on the person's
 //!   private link the next time they open it (FDBK-010).
+//! - [`AgentAccess`] shows the admin what an agent asks to read, with
+//!   Approve and Deny, and every live grant with Revoke.
 //!
-//! Both call only the app's own origin, with the staff member's access
+//! They call only the app's own origin, with the staff member's access
 //! token, and only when the page opens or staff press a button. The
 //! `...View` components draw with no I/O, so they are tested with
 //! server-side rendering.
@@ -18,12 +20,15 @@ pub use feedback_dioxus::Topic;
 use feedback_model::MAX_QUESTION;
 
 use crate::wire::{
-    Action, Answer, FeedbackItem, Filter, From, RequestItem, SupportThread, feedback_path,
-    open_path, state_label,
+    Action, Answer, FeedbackItem, Filter, From, RequestItem, SUPPORT_PATH, SupportThread,
+    feedback_path, open_path, state_label,
 };
 
+mod agent;
 #[cfg(target_arch = "wasm32")]
 mod browser;
+
+pub use agent::{AgentAccess, AgentAccessView};
 
 /// The pages' own stylesheet, in the design system's tokens, beside the
 /// feedback form's. Linked as a file so a strict Content Security Policy
@@ -169,7 +174,7 @@ pub fn SupportInbox(subjects: Vec<Topic>, token: String) -> Element {
         let token = act_token.clone();
         busy.set(true);
         spawn(async move {
-            let answer = send::<SupportThread>(&action, &token).await;
+            let answer = send::<SupportThread>(SUPPORT_PATH, &action.body(), &token).await;
             if matches!(answer, Answer::Got(_)) {
                 draft.set(String::new());
                 list.restart();
@@ -400,10 +405,10 @@ async fn load<T: serde::de::DeserializeOwned>(path: &str, token: &str) -> Answer
     browser::call(path, token, None).await
 }
 
-/// Sends `action` to the Support route.
+/// Sends the JSON `body` to `path` on the staff routes.
 #[cfg(target_arch = "wasm32")]
-async fn send<T: serde::de::DeserializeOwned>(action: &Action, token: &str) -> Answer<T> {
-    browser::call(crate::wire::SUPPORT_PATH, token, Some(&action.body())).await
+async fn send<T: serde::de::DeserializeOwned>(path: &str, body: &str, token: &str) -> Answer<T> {
+    browser::call(path, token, Some(body)).await
 }
 
 /// Off the web there is no app to call.
@@ -415,7 +420,7 @@ async fn load<T>(_path: &str, _token: &str) -> Answer<T> {
 
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::unused_async)]
-async fn send<T>(_action: &Action, _token: &str) -> Answer<T> {
+async fn send<T>(_path: &str, _body: &str, _token: &str) -> Answer<T> {
     Answer::Failed("not in a browser".to_owned())
 }
 
