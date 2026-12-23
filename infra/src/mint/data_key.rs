@@ -1,5 +1,5 @@
-//! A product's data key pair (risk issue `encrypt-user-fields-with-our-key`,
-//! `sparkhill/issues/blue-eel-consent-forms-own-key.md`): the same X-Wing
+//! A product's data key pair (risk issue `encrypt-user-fields-with-our-key`;
+//! no product declares one yet, secrets decision 0005): the same X-Wing
 //! key as an authz key, made for the product name `<project>/data`, so its
 //! recipient is never mistaken for, and never opens, the product's grants.
 //! The private opening key goes only into the product's deploy secret; the

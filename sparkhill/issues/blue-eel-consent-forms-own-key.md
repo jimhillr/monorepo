@@ -11,6 +11,6 @@ Keep Blue Eel's signed consent forms unsealed in D1, like the rest of Blue Eel's
 
 1. Store the form as plain bytes in `blue_eel_consent_forms` (a new column replacing `sealed_key` and `sealed_form`, by migration), and drop the sealing from `forms.rs`; the row's existing plain columns (form id, learner, guardian, grantee, method, confirmed-at, type, size, SHA-256) stay.
 2. Add the version of the consent form's wording to the row, and put the same columns, with the SHA-256, on the "consent confirmed" history event, so proof that a form was signed outlives the form and its row.
-3. Remove the `sparkhill-data-key` declaration from [infra/docs/secrets.toml](../../infra/docs/secrets.toml) and its rows in `standards/docs/secret-rotation.md` and `docs/threat.toml`, and delete `SPARKHILL_DATA_OPEN_KEY` if Infra Mint already made it. Update the forms threat in [docs/threat.toml](../docs/threat.toml): a leaked database or Worker now reads forms, as it reads learners.
+3. Update the forms threat in [docs/threat.toml](../docs/threat.toml): a leaked database or Worker now reads forms, as it reads learners. The `sparkhill-data-key` declaration is already gone; if its Infra Mint run (waiting since PR 1915) was approved anyway, delete the unused `SPARKHILL_DATA_OPEN_KEY` from the `production` environment.
 
-Done: forms kept plain with their wording version, the history event carries the record, tests in `src/grants/forms.rs` cover both, and no data key is declared for sparkhill.
+Done: forms kept plain with their wording version, the history event carries the record, and tests in `src/grants/forms.rs` cover both.

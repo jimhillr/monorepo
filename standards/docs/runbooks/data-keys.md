@@ -2,7 +2,9 @@
 
 - **Kind:** on demand (a product starts keeping user data sealed with its
   own key)
-- **Status:** sparkhill (Blue Eel's signed consent forms) first, 2026-12
+- **Status:** no product yet. Blue Eel's consent forms were to be first,
+  but [secrets decision 0005](../../../secrets/docs/decisions/0005-own-keys-only-where-needed.md)
+  keeps them on Cloudflare's encryption instead (2026-12-22)
 - **Time:** about 2 minutes of Jim's time: one PR approval and one Infra
   Mint approval, then one more PR approval for the recipient
 - **Cost:** $0 (one GitHub secret; Infra Mint runs on the free Actions
@@ -19,9 +21,9 @@ with ML-KEM-768, the same seal as the authz keys,
 made for the product name `<project>/data`, so it never opens the
 product's grants and its authz key never opens its data. The public
 recipient (`<project>/authz/data.pub`) seals; only the private opening
-key (`<PROJECT>_DATA_OPEN_KEY`) opens. Blue Eel's first use: each signed
-consent form's one-use key
-([sparkhill/blue_eel_manage_worker/src/grants/forms.rs](../../../sparkhill/blue_eel_manage_worker/src/grants/forms.rs)).
+key (`<PROJECT>_DATA_OPEN_KEY`) opens. Mint one only for a product
+whose threat model asks for it, following item 7 of secrets decision
+0005 (archive the key before anything is sealed to it).
 
 ## Why a person
 

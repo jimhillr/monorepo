@@ -1027,12 +1027,34 @@ fn a_deploy_environment_not_made_yet_is_skipped() -> anyhow::Result<()> {
     Ok(())
 }
 
+/// The declarations plus a data key for sparkhill. No product declares
+/// one since secrets decision 0005, so the tests bring their own.
+fn with_data_key() -> anyhow::Result<Declarations> {
+    let mut d = declared();
+    let extra = Declarations::parse(
+        r#"
+[[credential]]
+id = "sparkhill-data-key"
+mint = "data-key"
+project = "sparkhill"
+level = "deploy"
+targets = ["production"]
+secrets = ["SPARKHILL_DATA_OPEN_KEY"]
+rotation = "never"
+why = "w"
+generation = 1
+runbook = "standards/docs/runbooks/data-keys.md"
+"#,
+    )?;
+    d.credential.extend(extra.credential);
+    Ok(d)
+}
+
 #[test]
 fn a_first_run_makes_the_data_key_apart_from_the_authz_key() -> anyhow::Result<()> {
     use auth_sdk_authz::seal::OpeningKey;
-    let FirstRun {
-        gh, outcome, log, ..
-    } = first_run()?;
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let (outcome, log) = mint(&mut v, &mut gh, &with_data_key()?, &[])?;
     let text = gh
         .get("production", "SPARKHILL_DATA_OPEN_KEY")
         .unwrap_or_default();
@@ -1068,8 +1090,8 @@ fn a_first_run_makes_the_data_key_apart_from_the_authz_key() -> anyhow::Result<(
 }
 
 #[test]
-fn a_data_key_is_never_remade_by_a_raised_generation() {
-    let old = declared();
+fn a_data_key_is_never_remade_by_a_raised_generation() -> anyhow::Result<()> {
+    let old = with_data_key()?;
     let mut new = old.clone();
     for c in &mut new.credential {
         if c.id == "sparkhill-data-key" {
@@ -1080,6 +1102,7 @@ fn a_data_key_is_never_remade_by_a_raised_generation() {
         .err()
         .map(|e| e.to_string());
     assert!(err.is_some_and(|e| e.contains("sparkhill-data-key")));
+    Ok(())
 }
 
 #[test]

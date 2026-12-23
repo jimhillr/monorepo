@@ -24,13 +24,6 @@ scope = "Opens Blue Eel's sealed grants and nothing else; production environment
 setting = "authz-open-keys"
 
 [[secret]]
-name = "SPARKHILL_DATA_OPEN_KEY"
-where = "github"
-used_by = ["nothing yet: the opening and resealing runs in sparkhill/issues/blue-eel-consent-forms-own-key.md"]
-scope = "Opens Blue Eel's kept consent forms and nothing else (never a grant); production environment only, minted by Infra Mint (standards/docs/runbooks/data-keys.md)"
-setting = "authz-open-keys"
-
-[[secret]]
 name = "AUTHZ_RELATIONSHIPS"
 where = "worker"
 used_by = ["standards/tasks/cloudflare-worker-assets.toml deploy, for a Worker that sets AUTHZ_PROJECT"]
