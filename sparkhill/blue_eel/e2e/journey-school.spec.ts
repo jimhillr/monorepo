@@ -202,18 +202,24 @@ test('a class practices on the teacher\'s tablet and only the counts reach the t
   const now = Math.floor(Date.now() / 1000);
   const ends = now + 100 * 86_400;
   worker!.execute(`
-    INSERT INTO blue_eel_adults VALUES ('test|room-teacher', 0, 1, 0, 12, ${now}, 'checkbox', ${now});
-    INSERT INTO blue_eel_schools VALUES ('e2e-school', 'Lake School', 'test|room-teacher', ${now}, 2, ${now});
-    INSERT INTO blue_eel_school_educators VALUES ('e2e-school', 'test|room-teacher', ${now});
-    INSERT INTO blue_eel_classes VALUES ('e2e-class', 'e2e-school', 'Room 7', ${ends}, ${ends}, 'test|room-teacher', ${now});
+    INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
+      VALUES ('test|room-teacher', 0, 1, 0, 12, ${now}, 'checkbox', ${now});
+    INSERT INTO blue_eel_schools (school_id, name, made_by, made_at, terms, agreed_at)
+      VALUES ('e2e-school', 'Lake School', 'test|room-teacher', ${now}, 2, ${now});
+    INSERT INTO blue_eel_school_educators (school_id, educator_sub, since)
+      VALUES ('e2e-school', 'test|room-teacher', ${now});
+    INSERT INTO blue_eel_classes (class_id, school_id, name, ends_at, delete_at, made_by, made_at)
+      VALUES ('e2e-class', 'e2e-school', 'Room 7', ${ends}, ${ends}, 'test|room-teacher', ${now});
     INSERT INTO blue_eel_learners (learner_id, nickname, avatar, consent_level, created_by, created_at, paused) VALUES
       ('e2e-kit', 'Kit', 'owl', 0, 'test|room-teacher', ${now}, 0),
       ('e2e-ada', 'Ada', 'fox', 0, 'test|room-teacher', ${now}, 0);
-    INSERT INTO blue_eel_school_learners VALUES
+    INSERT INTO blue_eel_school_learners (learner_id, class_id, school_id, educator_sub, since, claimed) VALUES
       ('e2e-kit', 'e2e-class', 'e2e-school', 'test|room-teacher', ${now}, 0),
       ('e2e-ada', 'e2e-class', 'e2e-school', 'test|room-teacher', ${now + 1}, 0);
-    INSERT INTO blue_eel_programs VALUES ('e2e-week', 'test|room-teacher', 'Week 1', 'b,d', 'Tracing', ${now}, ${now});
-    INSERT INTO blue_eel_learner_programs VALUES ('e2e-kit', 'e2e-week', 'test|room-teacher', ${now});
+    INSERT INTO blue_eel_programs (program_id, owner_sub, name, practice, technique, made_at, changed_at)
+      VALUES ('e2e-week', 'test|room-teacher', 'Week 1', 'b,d', 'Tracing', ${now}, ${now});
+    INSERT INTO blue_eel_learner_programs (learner_id, program_id, set_by, set_at)
+      VALUES ('e2e-kit', 'e2e-week', 'test|room-teacher', ${now});
   `);
   await connect(page, tenant!, worker!, 'room-teacher', ORIGIN);
   await signIn(page);

@@ -154,6 +154,7 @@ impl Page {
             avatar: learner.avatar.clone(),
             ends_at: run.ends_at,
             shares: false,
+            school: false,
         })
     }
 }

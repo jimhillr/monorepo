@@ -88,6 +88,7 @@ fn session<D: Db>(db: &D, sub: &str, method: &str, body: &str) -> ApiResponse {
             sub,
             verified: true,
             sharing: false,
+            schools: false,
             method,
             body,
             now: NOW + 60,
