@@ -20,10 +20,12 @@ concurrency:
   group: pull-request-ci-${{ github.ref }}
   cancel-in-progress: true
 
-# A pull request whose head is main's own commit has nothing to check: the
-# gate moved its branch onto main as it landed it, so GitHub shows it Merged
-# (forge decision 0018). Every job skips then, CI result included, so a
-# skip can never read as a pass.
+# A pull request whose head is main's own commit, or whose branch the gate
+# just moved (sender jimhillr-gate[bot]), has nothing to check: the gate
+# moves the branch onto the landing commit right before main, so GitHub
+# shows it Merged (forge decision 0018). Only the gate's App can send as
+# that bot, and it writes no branch otherwise. Every job skips then, CI
+# result included, so a skip can never read as a pass.
 # Tool telemetry off in CI: nothing goes to analytics vendors such as
 # PostHog (forge decision 0020, CI egress denied by default).
 env:
@@ -33,7 +35,7 @@ env:
 
 jobs:
   ci:
-    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.sha != github.event.pull_request.base.sha)
+    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.sha != github.event.pull_request.base.sha && github.event.sender.login != 'jimhillr-gate[bot]')
     uses: ./.github/workflows/mise-projects.yml
     with:
       base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
@@ -46,7 +48,7 @@ jobs:
   # CI result or fail on fork tokens.
   checks:
     name: PR checks
-    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.sha != github.event.pull_request.base.sha)
+    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.sha != github.event.pull_request.base.sha && github.event.sender.login != 'jimhillr-gate[bot]')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -268,7 +270,7 @@ jobs:
   ci-result:
     name: CI result
     needs: [ci, checks]
-    if: always() && (github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.sha != github.event.pull_request.base.sha))
+    if: always() && (github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.sha != github.event.pull_request.base.sha && github.event.sender.login != 'jimhillr-gate[bot]'))
     runs-on: ubuntu-24.04
     steps:
       - name: Fail unless every project passed and no secret was found

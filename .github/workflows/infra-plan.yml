@@ -37,7 +37,7 @@ env:
 
 jobs:
   stacks:
-    if: github.event.pull_request.draft == false
+    if: github.event.pull_request.draft == false && github.event.sender.login != 'jimhillr-gate[bot]'
     runs-on: ubuntu-24.04
     outputs:
       stacks: ${{ steps.list.outputs.stacks }}

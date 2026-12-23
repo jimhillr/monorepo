@@ -36,9 +36,9 @@ use crate::fetch::{Ask, fetch_request, parse_fetch, unpack};
 use crate::github_api::{self, Made, Step};
 use crate::github_glue::Hub;
 use crate::land::{
-    AGENT, API_PAGE, Base, MAIN, Node, Outcome, SUBREQUESTS, WALK_DEPTH, another, api_pages, base,
-    basic_auth, before_push, branch_update, header, landing_commit, merge_base, nodes, objects,
-    outcome, summary, tree_of, update,
+    AGENT, API_PAGE, Base, HEAD_WAIT_READS, MAIN, Node, Outcome, SUBREQUESTS, WALK_DEPTH, another,
+    api_pages, base, basic_auth, before_push, branch_update, header, landing_commit, merge_base,
+    nodes, objects, outcome, summary, tree_of, update,
 };
 use crate::stack::{stack_base, stacked_on};
 use crate::trees::{Entry, Merged, merge, parse_tree};
@@ -410,8 +410,12 @@ impl Api {
 
     /// Makes `objects` and moves main from `u.old` to `u.new` without
     /// force, unless main is already there. With `branch` (`SHOW_MERGED`),
-    /// then moves the change's branch to the landing commit too, while it
-    /// is still the approved head, so GitHub shows the pull request merged.
+    /// the change's branch moves to the landing commit first, while it is
+    /// still the approved head, and main second: GitHub marks a pull request
+    /// merged only when a push to its base makes its head reachable, never
+    /// when its head moves onto a commit main already has (2026-12-22: #1916
+    /// landed as 8295c84, its branch moved after main, and it stayed
+    /// Closed). If main doesn't take the commit, the branch goes back.
     async fn land_one(
         &self,
         u: &Update,
@@ -440,54 +444,121 @@ impl Api {
             Made::Refused(why) => return Ok(Outcome::Refused(why)),
             Made::Failed(why) => return Ok(Outcome::Failed(why)),
         }
-        let (status, v) = self
+        let moved = match branch {
+            Some(b) if self.move_branch(b).await => {
+                self.wait_for_head(b).await;
+                Some(b)
+            }
+            _ => None,
+        };
+        let answer = self
             .call(
                 Method::Patch,
                 "git/refs/heads/main",
                 Some(&json!({ "sha": new, "force": false })),
             )
-            .await?;
-        let out = github_api::ref_outcome(status, &v, &new);
-        if out == Outcome::Landed
-            && let Some(b) = branch
-        {
-            self.move_branch(b).await;
+            .await;
+        let out = match &answer {
+            Ok((status, v)) => github_api::ref_outcome(*status, v, &new),
+            // No answer: main may have moved anyway. Read it before
+            // deciding about the branch; the error still ends this run.
+            Err(_) => {
+                let now = self.ref_sha("heads/main").await.ok().flatten();
+                if now.as_deref() == Some(new.as_str()) {
+                    Outcome::Landed
+                } else {
+                    Outcome::Failed("main's move went unanswered".into())
+                }
+            }
+        };
+        if let Some(b) = moved {
+            if out == Outcome::Landed {
+                console_log!("land: github took main and {} together", b.name);
+            } else {
+                self.put_branch_back(b).await;
+            }
         }
+        answer?;
         Ok(out)
     }
 
     /// Moves the change's branch to the landing commit while it is still
-    /// the approved head; a branch that moved on is left as it is. Never
-    /// fails the landing: main has moved already.
-    async fn move_branch(&self, b: &Update) {
-        let short = b.name.trim_start_matches("refs/");
-        let old = hex(&b.old);
-        match self.ref_sha(short).await {
-            Ok(Some(now)) if now == old => {}
-            Ok(now) => {
-                console_log!(
-                    "land: github {} is at {now:?}, not {old}; left as is",
-                    b.name
-                );
-                return;
-            }
-            Err(e) => {
-                console_log!("land: github {} not read: {e}", b.name);
-                return;
+    /// the approved head; a branch that moved on is left as it is, and the
+    /// change shows closed. Never stops the landing. True when it moved.
+    async fn move_branch(&self, b: &Update) -> bool {
+        self.set_branch(&b.name, &hex(&b.old), &hex(&b.new)).await
+    }
+
+    /// Waits, up to [`HEAD_WAIT_READS`] reads a second apart, until GitHub's
+    /// pull request for the moved branch has the landing commit as its
+    /// head: GitHub syncs a pull request's head after the push, and main's
+    /// push only marks it merged once that head is the landing commit.
+    /// Main moves after the last read either way.
+    async fn wait_for_head(&self, b: &Update) {
+        let branch = b.name.trim_start_matches("refs/heads/");
+        let owner = self.repo.split('/').next().unwrap_or_default();
+        let new = hex(&b.new);
+        for _ in 0..HEAD_WAIT_READS {
+            worker::Delay::from(std::time::Duration::from_millis(github_api::PACE_MS)).await;
+            let path = format!("pulls?head={owner}:{branch}&state=open&per_page=1");
+            match self.get(&path).await {
+                Ok(Some(v)) if v.pointer("/0/head/sha").and_then(Value::as_str) == Some(&new) => {
+                    return;
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    console_log!("land: github {branch}'s pull request not read: {e}");
+                    return;
+                }
             }
         }
-        let body = json!({ "sha": hex(&b.new), "force": true });
+        console_log!("land: github {branch}'s pull request doesn't show {new} yet; moving main");
+    }
+
+    /// Main didn't take the landing commit: the branch goes back to the
+    /// approved head, if it is still on the landing commit, so the change
+    /// stays as it was for the next try.
+    async fn put_branch_back(&self, b: &Update) {
+        if self.set_branch(&b.name, &hex(&b.new), &hex(&b.old)).await {
+            console_log!(
+                "land: github main didn't move; {} is back on the approved head",
+                b.name
+            );
+        }
+    }
+
+    /// Moves branch `name` (`refs/heads/...`) from `from` to `to`, only
+    /// while it is still at `from`.
+    async fn set_branch(&self, name: &str, from: &str, to: &str) -> bool {
+        let short = name.trim_start_matches("refs/");
+        match self.ref_sha(short).await {
+            Ok(Some(now)) if now == from => {}
+            Ok(now) => {
+                console_log!("land: github {name} is at {now:?}, not {from}; left as is");
+                return false;
+            }
+            Err(e) => {
+                console_log!("land: github {name} not read: {e}");
+                return false;
+            }
+        }
+        let body = json!({ "sha": to, "force": true });
         match self
             .call(Method::Patch, &format!("git/refs/{short}"), Some(&body))
             .await
         {
-            Ok((200, _)) => console_log!("land: github took main and {} together", b.name),
-            Ok((status, v)) => console_log!(
-                "land: github kept {} ({status}: {}); the change shows closed",
-                b.name,
-                github_api::message(&v)
-            ),
-            Err(e) => console_log!("land: github {} not moved: {e}", b.name),
+            Ok((200, _)) => true,
+            Ok((status, v)) => {
+                console_log!(
+                    "land: github kept {name} at {from} ({status}: {})",
+                    github_api::message(&v)
+                );
+                false
+            }
+            Err(e) => {
+                console_log!("land: github {name} not moved: {e}");
+                false
+            }
         }
     }
 
@@ -952,11 +1023,13 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
     let mut landed = vec![];
     let mut diverged = vec![];
     for r in &in_lease {
-        // The change's branch moves only on the last forge to take main, in
-        // its atomic push (GitLab), or after every forge took main (GitHub's
-        // ref call below): never while another forge's main lacks it.
+        // The change's branch moves on a git forge (GitLab) only when it is
+        // the last to take main, in its atomic push. On GitHub it moves just
+        // before GitHub's main, which goes first: GitHub shows a pull request
+        // merged only when main's push brings its head (`Api::land_one`). A
+        // later forge that fails leaves a split either way, loud below.
         let all_before = landed.len() + 1 == in_lease.len();
-        let branch = (show_merged && r.is_git() && all_before)
+        let branch = (show_merged && (all_before || !r.is_git()))
             .then(|| branch_update(lease, &r.forge, &new))
             .flatten();
         let send = sends.get(&r.forge).unwrap_or(&ours);
@@ -984,15 +1057,7 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
             Err(e) => console_log!("land: push to {} failed: {e}", r.forge),
         }
     }
-    if landed.len() == in_lease.len() {
-        if show_merged {
-            for r in in_lease.iter().filter(|r| !r.is_git()) {
-                if let (Door::Api(a), Some(b)) = (&r.door, branch_update(lease, &r.forge, &new)) {
-                    a.move_branch(&b).await;
-                }
-            }
-        }
-    } else if !landed.is_empty() {
+    if !landed.is_empty() && landed.len() < in_lease.len() {
         // Loud: the coordinator keeps the change open on every forge until
         // a catch-up brings the rest to this main (`State::to_close`).
         console_log!(

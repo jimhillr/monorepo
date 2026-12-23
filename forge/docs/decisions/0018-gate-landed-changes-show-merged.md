@@ -116,6 +116,51 @@ If a forge leaves the change open or closed instead, the fallback above
 already closed it, so nothing breaks. Record what the forge did in the
 research note and set `SHOW_MERGED = "0"` if it misbehaves.
 
+### Amendment: on GitHub the branch moves before main (2026-12-23)
+
+Asked for by: Jim, 2026-12-23 04:24 UTC: "i would like us to return to
+the problem of PRs being labeled as closed even when they are merged."
+
+What the trial found: since the gate writes GitHub through its REST API
+([0019](0019-github-inside-its-documented-limits.md), #1811), the atomic
+push became two ref calls, main first and the branch second. Every GitHub
+landing since stayed Closed. Measured on #1916 (landed as `8295c84`) and
+#1954 (`fbfcce1`): the gate App's `pull_request` `closed` webhook carried
+the landing commit as the head and `merged: false`. So the branch did
+move, and GitHub didn't count it: GitHub marks a pull request merged when
+a push to its base brings in its head, not when the head moves onto a
+commit the base already has.
+
+So, on GitHub only:
+
+1. The branch moves from the approved head to the landing commit first,
+   then the gate reads the pull request (up to `HEAD_WAIT_READS`, 4, a
+   second apart) until it shows that head, then main moves. Main's push
+   now brings the pull request's head, and GitHub marks it merged.
+2. If main doesn't take the commit (it moved, a rule refused it, no
+   answer and main isn't there), the branch goes back to the approved
+   head while it is still on the landing commit. The `Default` ruleset
+   dismisses stale approvals on push, so after such a failure Jim may need
+   to approve again; main moving between the gate's read and its write a
+   second later is the only common cause, and then the change is rebuilt
+   anyway.
+3. GitHub goes first (it may refuse by its own rules), so the pull request
+   shows merged once GitHub's main has the change, even if GitLab then
+   fails and waits for a catch-up. The coordinator still keeps the change
+   in its ledger until every forge's main has it; the split stays loud in
+   the log as before.
+4. The moved branch starts no CI: Pull Request CI and the other pull
+   request workflows skip any event whose sender is `jimhillr-gate[bot]`.
+   Only the gate's App sends as that bot, and it writes no branch except
+   this one. A skipped `CI result` never reads as a pass (the gate needs
+   `success`), so this can't be used to land unchecked work.
+5. GitLab is unchanged: one atomic git push of main and the branch.
+
+Cost at scale: $0 Now, at 5x and at 100x; up to 6 more GitHub reads and
+writes per landing (2 of them only on failure), inside forge decision
+0019's budget (`LEASE_WORST` 130). No CI minutes on the moved branch.
+Claude Code effort: this PR and checking the next three landings.
+
 ## Cost at scale
 
 | | Now (about 20 landings a day) | 5x the projects | 100x the projects |

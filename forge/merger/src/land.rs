@@ -123,13 +123,17 @@ fn by_id(commits: &[Node]) -> HashMap<String, Header> {
 /// last: a failed or quick lease no longer costs the next one a run.
 pub const LEASES_PER_RUN: u32 = 3;
 /// The most one lease is planned to use: lease and report, two forges'
-/// main reads and pushes, GitHub's object, commit and branch calls, the
+/// main reads and pushes, GitHub's object, commit and branch calls (the
+/// move, [`HEAD_WAIT_READS`] reads of the pull request, a move back), the
 /// head's history (up to [`api_pages`] calls on GitHub), a swap (main's
 /// history and 8 tree rounds) and objects for a forge missing them, read one GitHub API call per changed tree and
 /// new file before any main moves (a 36-file change took about 80). A
 /// lease past this stops at the run's budget while it still reads, so
 /// nothing moved, and is tried again.
-pub const LEASE_WORST: u32 = 124;
+pub const LEASE_WORST: u32 = 130;
+/// Reads of the pull request, a second apart, while GitHub takes in its
+/// moved branch before main moves (`SHOW_MERGED`, forge decision 0018).
+pub const HEAD_WAIT_READS: u32 = 4;
 /// The gate's own cap on one run's subrequests. Workers Paid (on since
 /// 2026-12-15) allows 10,000 an invocation; Workers Free allowed 50, which
 /// a change only GitHub holds could outrun while GitLab was sent its new

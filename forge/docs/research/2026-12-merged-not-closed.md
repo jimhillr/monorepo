@@ -4,6 +4,10 @@
 > [forge decision 0018](../decisions/0018-gate-landed-changes-show-merged.md).
 > It also adds the GitLab MR branch and the CI skips this note left for
 > later. The trial is [show-merged-trial](../../issues/show-merged-trial.md).
+>
+> 2026-12-23: GitHub didn't count a branch moved onto main *after* main
+> moved (#1916 stayed Closed), so the gate now moves the branch first and
+> main second ([amendment](../decisions/0018-gate-landed-changes-show-merged.md#amendment-on-github-the-branch-moves-before-main-2026-12-23)).
 
 Jim asked that pull requests the gate lands show **Merged** instead of
 **Closed** on both GitHub and GitLab. Today the gate

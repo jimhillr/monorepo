@@ -37,7 +37,7 @@ env:
 
 jobs:
   drill:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.sender.login != 'jimhillr-gate[bot]')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

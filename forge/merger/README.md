@@ -161,16 +161,24 @@ read: a note naming the main commit and a close, at most 3 a run.
 landing on the change's own forge also moves its branch (same
 repository only, not a fork) from the approved head to the landing commit:
 atomically with main in one git push on GitLab when GitLab is the last
-forge to take main, and on GitHub by a second ref call once main moved on
-every forge, only while the branch is still the approved head (GitHub's
-API has no two-ref update). No forge shows a change merged while another
-forge's main lacks it (2026-12-21, #1831). The forge then finds the head on main and marks the
+forge to take main. On GitHub the branch moves by a ref call just
+*before* GitHub's main, only while it is still the approved head (GitHub's
+API has no two-ref update): GitHub marks a pull request merged only when a
+push to main brings its head, never when the head moves onto a commit main
+already has (2026-12-22: #1916, its branch moved after main, stayed
+Closed). The gate waits up to `HEAD_WAIT_READS` reads for the pull request
+to show the new head, then moves main; if main doesn't take the commit,
+the branch goes back to the approved head. GitHub goes first, so a later
+forge that fails leaves GitHub showing the change merged until the
+catch-up brings that forge's main along. The forge then finds the head on main and marks the
 pull request or MR merged, so it shows as Merged and pane's Acknowledge
 page lists it. Main's SHA is the same on both forges as before, and there
 is no second CI wait. The closing minute still posts the note, reads the
 change first, and skips the close when it is already merged. If GitLab
 refuses the two-ref push, main is pushed alone as before, and if GitHub
-keeps the branch, it is left; either way the change is closed. Pull Request CI and MR pipelines skip the moved head. Design:
+keeps the branch, it is left; either way the change is closed. Pull Request CI and MR pipelines skip the moved head (on GitHub, every
+pull request workflow skips an event the gate's App `jimhillr-gate[bot]`
+sent). Design:
 [merged, not closed](../docs/research/2026-12-merged-not-closed.md).
 
 **When merges stop**, the same closing minutes comment once on each
