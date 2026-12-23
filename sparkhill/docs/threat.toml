@@ -134,6 +134,12 @@ access = "auth0"
 data = "personal"
 notes = "How far an expert has got with Start here (src/start.rs, expert feedback phase 3): the admin and appointed experts only (tune), everyone else gets a 403 before anything is read. Read-only and takes no input: it answers counts of the caller's own answers to open questions, notes at the newest lettering version and uploaded tracings, found by the Auth0 subject in the checked token, so nobody can ask for another expert's. No words, letters, names or IDs are in the answer."
 [[surface.endpoint]]
+path = "/api/whats-new"
+methods = ["GET", "POST", "OPTIONS"]
+access = "auth0"
+data = "personal"
+notes = "What is new since an expert last looked (src/whats_new.rs, expert feedback phase 3): the admin and appointed experts only (tune), everyone else gets a 403 before anything is read. GET answers four counts for the caller, found by the Auth0 subject in the checked token, so nobody can ask for another expert's. POST takes one of two view names and nothing else, and keeps when the caller opened it, through product_db (no raw SQL, the daily row budget). No words, letters, names or IDs are in the answer."
+[[surface.endpoint]]
 path = "/api/tracings"
 methods = ["GET", "POST"]
 access = "auth0"
@@ -414,6 +420,14 @@ id = "SPK-T30"
 stride = "information-disclosure"
 what = "An expert's note on the practice (expert feedback phase 2) carries something about a learner: the tracing, the name or progress of the learner on this device, a name typed as a word to practice, or a device detailed enough to single someone out; or it is sent from a learner's session."
 mitigation = "The note's setup is a closed shape both sides check (deny_unknown_fields): the lab's known modes and choices, one letter or one of the course's three words, one of three width bands, and touch, pen or mouse. A word that isn't the course's own is left out by the app and refused by the Worker. The box shows all of it before Send, and says never to write about a learner. The button is there only for a signed-in expert past the agreement who opened practice from the Practice lab, and never while a learner session is open. /api/feedback checks tune on every call, and notes stay in Blue Eel's own D1 database. Tests: blue_eel_manage_worker/src/feedback/tests.rs, blue_eel/src/experts/practice_note/tests.rs, e2e/practice-note.spec.ts."
+surface = "api"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T33"
+stride = "information-disclosure"
+what = "What's new (expert feedback phase 3) becomes a record of when an expert works: someone reads when another expert last opened Questions or Feedback, the rows grow into a history of visits, or they outlive the expert's role."
+mitigation = "blue_eel_expert_opened holds one row an account and view, written over at each visit, so there is no history: when it was opened, when that visit began, and when each question in the repo was first seen. No route answers a time or anyone else's row; /api/whats-new answers only the caller's four counts, and the lists only mark what is new to the caller. Reading and writing need tune on every call. The rows go when the admin removes the expert. Tests: blue_eel_manage_worker/src/whats_new/tests.rs, blue_eel_manage_worker/src/api.rs, blue_eel/src/experts/whats_new/tests.rs, e2e/whats-new.spec.ts."
 surface = "api"
 covers = ["cloudflare-d1"]
 

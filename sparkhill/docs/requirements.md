@@ -12,9 +12,10 @@ with the live app at <https://blue.eel.education>. SPRK-019 to SPRK-023
 cover the **Spark Hill website** (`website`, deployed by `cloudflare` to
 <https://sparkhill.jimhillr.com>), the public page for Spark Hill's reading
 tutoring. An agent drafted those on 2026-12-22 from the site, its README
-and its e2e tests. SPRK-024 to SPRK-026 are Blue
-Eel again: its questions for the experts, their notes on the practice, and
-the page a new expert starts on.
+and its e2e tests. SPRK-024 to SPRK-026 and
+SPRK-030 are Blue Eel again: its questions for the experts, their notes on
+the practice, the page a new expert starts on, and what is new since each
+expert last looked.
 
 
 Drafted by an agent on 2026-11-27 from the web app's README, the "Blue Eel
@@ -401,3 +402,19 @@ load it since 2026-11-27; the gaps that turned up are in
   is about. An expert sees only their own counts, and nobody but an
   expert or the admin gets any. Hiding it is kept on the device, with
   nothing about who hid it, and its address still opens it.
+
+## SPRK-030: Experts and the admin see what is new since they last looked
+
+- Priority: should
+- Why: an answer, a reply or an outcome sat unseen until someone happened
+  to open the right page (expert feedback phase 3,
+  [issues/README.md](../issues/README.md#expert-feedback)).
+- Accept: the left bar says how many questions and notes have something new
+  since this person last opened **Questions** and **Feedback**, and the
+  lists mark what it is. Opening a view clears its count; a reload or a new
+  sign-in on any device keeps the marks for that visit. A person's own words
+  are never new to them. The admin's pages say how many new answers and
+  notes wait. Nobody sees another person's counts, only an expert past the
+  agreement and the admin get any, and nothing leaves the app: no email and
+  no push. Blue Eel keeps when each person last opened each view, and
+  deletes it when the admin removes them as an expert.

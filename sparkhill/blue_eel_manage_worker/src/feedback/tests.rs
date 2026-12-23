@@ -81,6 +81,10 @@ impl Sqlite {
             "../../migrations/0020_blue_eel_practice_notes.sql"
         ))
         .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0024_blue_eel_expert_opened.sql"
+        ))
+        .unwrap();
         Self { db, budget }
     }
 
@@ -337,7 +341,11 @@ fn an_expert_leaves_a_note_and_everyone_sees_it() {
     assert!(!body.contains("auth0|"), "never the author's account ID");
     let seen_by_admin = get(&db, ADMIN);
     assert!(seen_by_admin.may_set_state);
-    assert_eq!(seen_by_admin.notes, page.notes);
+    // New to everyone but its author.
+    assert!(seen_by_admin.notes[0].new && !note.new);
+    let mut same = seen_by_admin.notes.clone();
+    same[0].new = false;
+    assert_eq!(same, page.notes);
     assert_eq!(history(&db), ["added"]);
 }
 
@@ -413,11 +421,13 @@ fn experts_reply_oldest_first() {
         replies,
         &[
             Reply {
+                new: true,
                 text: "Agreed.".into(),
                 author: "Jim".into(),
                 at: NOW + 1
             },
             Reply {
+                new: false,
                 text: "Thanks!".into(),
                 author: "Ana".into(),
                 at: NOW + 2
@@ -578,10 +588,13 @@ fn the_wire_file_is_what_the_worker_sends_and_takes() {
         at += 60;
     }
     let mut page = get(&db, ADMIN);
-    // The IDs are hashes; the file names them for reading.
-    let ids: Vec<String> = wire.page.notes.iter().map(|n| n.id.clone()).collect();
-    for (note, id) in page.notes.iter_mut().zip(ids) {
-        note.id = id;
+    // The IDs are hashes; the file names them for reading. It also marks
+    // two notes as new and moved for the app, while the admin wrote all of
+    // these, so none is news to them.
+    for (note, named) in page.notes.iter_mut().zip(&wire.page.notes) {
+        assert!(!note.has_news());
+        note.id.clone_from(&named.id);
+        (note.new, note.moved) = (named.new, named.moved);
     }
     assert_eq!(page, wire.page);
     let _: Vec<Note> = page.notes;

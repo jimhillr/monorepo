@@ -887,3 +887,14 @@
   margin: 0;
   color: var(--ds-color-text-muted);
 }
+
+/* What's new: the mark on something new in a list. */
+.news-mark {
+  display: inline-block;
+  padding: 0 var(--ds-space-2);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-strong);
+}

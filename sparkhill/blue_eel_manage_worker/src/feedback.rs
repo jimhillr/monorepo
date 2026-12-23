@@ -18,17 +18,24 @@ pub mod store;
 pub mod tables;
 pub mod wire;
 
+use std::collections::HashSet;
+
 use product_db::{Error, Insert, Op, Order, Select, Update, Write};
 
 use crate::api::ApiResponse;
+use crate::whats_new::wire::View;
+use crate::whats_new::{Marks, count};
 use rows::{FeedbackRow, LETTER, PRACTICE, ReplyRow};
 use sparkhill_tracing::letters::{ALIGNED, LETTER_SET, Letters};
 use store::FeedbackDb;
 use tables::{FEEDBACK, HISTORY, REPLIES};
-use wire::{Action, FeedbackPage, MAX_NOTES, Practice, State};
+use wire::{Action, FeedbackPage, MAX_NOTES, Note, Practice, State};
 
 /// The most replies the page gets in all.
 const MAX_REPLIES: u32 = 5000;
+
+/// What a read that failed says.
+const UNREADABLE: &str = "the notes could not be read; try again in a minute";
 
 /// Who is asking: an expert or the admin, already checked.
 #[derive(Debug, Clone, Copy)]
@@ -58,14 +65,21 @@ pub async fn handle<D: FeedbackDb>(
             return saved_nothing(&error);
         }
     }
-    match page(db, author.admin).await {
+    let Ok(marks) = Marks::for_list(db, author.sub, View::Feedback, now).await else {
+        return ApiResponse::error(503, UNREADABLE);
+    };
+    match page(db, author.admin, &marks).await {
         Ok(page) => ApiResponse::json(200, &serde_json::json!(page)),
-        Err(_) => ApiResponse::error(503, "the notes could not be read; try again in a minute"),
+        Err(_) => ApiResponse::error(503, UNREADABLE),
     }
 }
 
-/// Every note, newest first, with its replies.
-async fn page<D: FeedbackDb>(db: &D, admin: bool) -> Result<FeedbackPage, Error> {
+/// Every note, newest first, with its replies, and `marks` on what is new.
+async fn page<D: FeedbackDb>(
+    db: &D,
+    admin: bool,
+    marks: &Marks<'_>,
+) -> Result<FeedbackPage, Error> {
     let notes: Vec<FeedbackRow> = db
         .all(
             &Select::all(&FEEDBACK)
@@ -76,15 +90,50 @@ async fn page<D: FeedbackDb>(db: &D, admin: bool) -> Result<FeedbackPage, Error>
     let replies: Vec<ReplyRow> = db
         .all(
             &Select::all(&REPLIES)
-                .columns(&["feedback_id", "body", "author_name", "at"])
+                .columns(&["feedback_id", "body", "author_sub", "author_name", "at"])
                 .order_by("at", Order::Asc)
                 .limit(MAX_REPLIES),
         )
         .await?;
     Ok(FeedbackPage {
-        notes: rows::notes(notes, replies),
+        notes: rows::notes(notes, replies, &moved(db, marks).await?, marks),
         may_set_state: admin,
     })
+}
+
+/// The IDs of the notes someone else moved since `marks`.
+async fn moved<D: FeedbackDb>(db: &D, marks: &Marks<'_>) -> Result<HashSet<String>, Error> {
+    #[derive(serde::Deserialize)]
+    struct Moved {
+        feedback_id: String,
+        actor_sub: String,
+        at: i64,
+    }
+    let moves: Vec<Moved> = db
+        .all(
+            &Select::all(&HISTORY)
+                .columns(&["feedback_id", "actor_sub", "at"])
+                .filter("change", Op::Eq, "state")
+                .filter("at", Op::Gt, i64::try_from(marks.since).unwrap_or(i64::MAX))
+                .order_by("at", Order::Desc)
+                .limit(MAX_NOTES),
+        )
+        .await?;
+    Ok(moves
+        .into_iter()
+        .filter(|m| marks.is_new(&m.actor_sub, m.at))
+        .map(|m| m.feedback_id)
+        .collect())
+}
+
+/// How many notes have something new by `marks`, and how many are new.
+///
+/// # Errors
+///
+/// The database's error.
+pub async fn count_new<D: FeedbackDb>(db: &D, marks: &Marks<'_>) -> Result<(u32, u32), Error> {
+    let notes = page(db, false, marks).await?.notes;
+    Ok((count(&notes, Note::has_news), count(&notes, |n| n.new)))
 }
 
 /// The rows `action` writes, or the answer refusing it.
@@ -281,9 +330,7 @@ async fn kind_of<D: FeedbackDb>(db: &D, id: &str) -> Result<String, ApiResponse>
                 .filter("id", Op::Eq, id),
         )
         .await
-        .map_err(|_| {
-            ApiResponse::error(503, "the notes could not be read; try again in a minute")
-        })?;
+        .map_err(|_| ApiResponse::error(503, UNREADABLE))?;
     found
         .into_iter()
         .next()

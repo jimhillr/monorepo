@@ -9,7 +9,7 @@ use crate::experts::access::{Access, Token};
 use crate::experts::agreement::ExpertAgreement;
 use crate::experts::feedback::date;
 use crate::experts::learners::client;
-use crate::experts::start;
+use crate::experts::{start, whats_new};
 
 /// Where the request stands, for the adult signed in with `token`.
 /// `email` is the one their sign-in verified, to show who they ask as.
@@ -203,6 +203,8 @@ fn agreed(
                 account.start_here = true;
             }
         });
+        // Not `spawn`: this page goes as soon as the agreement does.
+        dioxus::core::spawn_forever(whats_new::load(account));
     }
 }
 

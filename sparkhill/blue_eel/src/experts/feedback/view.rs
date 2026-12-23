@@ -10,6 +10,7 @@ use sparkhill_tracing::letters::{LetterSet, Letters};
 use super::wire::{Action, MAX_TEXT, Note, State, TAGS};
 use super::{Notes, Notice, SetupChips, date, on_letter, version_label, waiting};
 use crate::experts::letters::spoken;
+use crate::experts::whats_new::NewMark;
 
 /// A letter's notes, every version's, newest first, and the form for a new
 /// one about `letters` (the version on screen).
@@ -124,7 +125,8 @@ pub fn NotesPage() -> Element {
                     })
                     .filter(|n| version().is_none_or(|v| n.version == v.as_str()))
                     .filter(|n| match showing() {
-                        Showing::Waiting => waiting(n),
+                        // A note just done still shows once, so its author sees it.
+                        Showing::Waiting => waiting(n) || n.has_news(),
                         Showing::Done => !waiting(n),
                         Showing::All => true,
                     })
@@ -302,6 +304,11 @@ fn NoteView(note: Note, show_letter: bool) -> Element {
                     }
                     "about {about}"
                 }
+                if note.new {
+                    NewMark {}
+                } else if note.moved {
+                    NewMark { words: "Changed" }
+                }
                 span { class: "feedback-state feedback-state-{note.state.as_str()}", "{stands}" }
             }
             if !note.tags.is_empty() {
@@ -323,7 +330,12 @@ fn NoteView(note: Note, show_letter: bool) -> Element {
                     for (i, r) in note.replies.iter().enumerate() {
                         li { key: "{i}",
                             p { class: "feedback-text", "{r.text}" }
-                            p { class: "feedback-by", "{r.author}, {date::day(r.at)}" }
+                            p { class: "feedback-by",
+                                "{r.author}, {date::day(r.at)} "
+                                if r.new {
+                                    NewMark {}
+                                }
+                            }
                         }
                     }
                 }

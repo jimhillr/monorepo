@@ -14,6 +14,7 @@
 use crate::Route;
 use crate::actor::Actor;
 use crate::experts::access::Token;
+use crate::experts::whats_new::wire::News;
 use crate::learner_session::Phase;
 use serde::Deserialize;
 
@@ -81,6 +82,9 @@ pub struct Account {
     /// Whether an expert's left bar has Start here: until they hide it on
     /// this device (`experts/start.rs`). Never sent anywhere.
     pub start_here: bool,
+    /// What is new on an expert's Questions and Feedback, once the Worker
+    /// said (`experts/whats_new.rs`).
+    pub news: Option<News>,
     pub token: Token,
 }
 
@@ -123,6 +127,7 @@ impl Account {
                     waiting: wire.waiting,
                     starting: Vec::new(),
                     start_here: true,
+                    news: None,
                     token: Token(token),
                 })
             }
@@ -183,6 +188,7 @@ pub(crate) mod tests {
             waiting: Waiting::default(),
             starting: Vec::new(),
             start_here: true,
+            news: None,
             token: Token("t".into()),
         }
     }

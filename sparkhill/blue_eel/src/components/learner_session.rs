@@ -12,7 +12,7 @@
 //! 10).
 
 use crate::account::{self, Account};
-use crate::experts::start;
+use crate::experts::{start, whats_new};
 use crate::learner_session::{self as session, Answer, Boot, Next, Phase};
 use design_system_icons::svg;
 use dioxus::document::eval;
@@ -161,6 +161,7 @@ async fn start_up(
                             )));
                     }
                     state.account.set(Some(signed_in));
+                    spawn(whats_new::load(state.account));
                     state.phase.set(Phase::Choosing {
                         token,
                         page: session::Page::default(),

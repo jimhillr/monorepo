@@ -24,6 +24,7 @@ fn question(id: &str, about: About) -> Question {
             }],
         },
         version: (about == About::Letters).then(|| "v2".into()),
+        new: false,
         outcome: None,
         answers: Vec::new(),
     }
@@ -32,6 +33,7 @@ fn question(id: &str, about: About) -> Question {
 fn page(admin: bool) -> QuestionsPage {
     let mut answered = question("q1", About::Practice);
     answered.answers.push(Answer {
+        new: false,
         practice: None,
         id: "a1".into(),
         choice: Some("Distracts".into()),
@@ -39,6 +41,7 @@ fn page(admin: bool) -> QuestionsPage {
         author: "Ana".into(),
         at: 1_797_033_600,
         replies: vec![Reply {
+            new: false,
             text: "Agreed".into(),
             author: "Jim".into(),
             at: 1_797_120_000,
@@ -46,6 +49,7 @@ fn page(admin: bool) -> QuestionsPage {
     });
     let mut closed = question("q3", About::Look);
     closed.outcome = Some(Outcome {
+        new: false,
         text: "Keep the classic look".into(),
         by: "Jim".into(),
         at: 1_797_120_000,
@@ -189,4 +193,14 @@ fn each_question_opens_what_it_is_about() {
     assert!(open_words(&letters).starts_with("Open the letters at v2"));
     assert_eq!(asked_on("2026-12-22"), "Dec 22, 2026");
     assert_eq!(asked_on("someday"), "someday");
+}
+
+#[test]
+fn each_new_thing_is_marked_and_nothing_else() {
+    assert!(!render(Some(Ok(page(true)))).contains("news-mark"));
+    let mut news = page(false);
+    news.questions[0].new = true;
+    news.questions[0].answers[0].new = true;
+    news.questions[0].answers[0].replies[0].new = true;
+    assert_eq!(render(Some(Ok(news))).matches("news-mark").count(), 3);
 }

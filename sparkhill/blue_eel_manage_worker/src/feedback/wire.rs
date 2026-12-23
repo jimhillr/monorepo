@@ -48,6 +48,7 @@ pub struct FeedbackPage {
 /// One note: on one letter at one lettering version, or, with
 /// [`Note::practice`], on how practice felt.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // The JSON's own yes-or-no fields.
 pub struct Note {
     pub id: String,
     /// The version's key, `v2`.
@@ -61,7 +62,13 @@ pub struct Note {
     pub author: String,
     /// Seconds since the Unix epoch.
     pub at: u64,
+    /// Someone else sent it since the caller last opened Feedback.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub new: bool,
     pub state: State,
+    /// The caller's own note, moved since they last opened Feedback.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub moved: bool,
     /// The version a `done` note on a letter was answered in.
     pub done_in: Option<String>,
     pub keep_out_of_repo: bool,
@@ -70,6 +77,14 @@ pub struct Note {
     pub practice: Option<Practice>,
     /// Oldest first.
     pub replies: Vec<Reply>,
+}
+
+impl Note {
+    /// Whether anything in it is new to the caller.
+    #[must_use]
+    pub fn has_news(&self) -> bool {
+        self.new || self.moved || self.replies.iter().any(|r| r.new)
+    }
 }
 
 /// What an expert was practicing with when they wrote a note: the whole of
@@ -115,6 +130,9 @@ pub struct Reply {
     pub text: String,
     pub author: String,
     pub at: u64,
+    /// Someone else sent it since the caller last opened Feedback.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub new: bool,
 }
 
 /// Where a note stands (plan section 4, item 2).

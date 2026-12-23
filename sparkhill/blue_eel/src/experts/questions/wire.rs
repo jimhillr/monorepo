@@ -42,10 +42,26 @@ pub struct Question {
     pub lab: Vec<LabChoice>,
     /// The lettering version to open, for a question about the letters.
     pub version: Option<String>,
+    /// Asked since the caller last looked, and still open.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub new: bool,
     /// `None` while the question is open.
     pub outcome: Option<Outcome>,
     /// Oldest first.
     pub answers: Vec<Answer>,
+}
+
+impl Question {
+    /// Whether anything in it is new to the caller.
+    #[must_use]
+    pub fn has_news(&self) -> bool {
+        self.new
+            || self.outcome.as_ref().is_some_and(|o| o.new)
+            || self
+                .answers
+                .iter()
+                .any(|a| a.new || a.replies.iter().any(|r| r.new))
+    }
 }
 
 /// What a question is about, and so what its Open button opens.
@@ -76,6 +92,9 @@ pub struct Outcome {
     pub by: String,
     /// Seconds since the Unix epoch.
     pub at: u64,
+    /// Closed since the caller last looked.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub new: bool,
 }
 
 /// One expert's answer.
@@ -93,6 +112,9 @@ pub struct Answer {
     pub author: String,
     /// Seconds since the Unix epoch.
     pub at: u64,
+    /// Someone else sent it since the caller last looked.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub new: bool,
     /// Oldest first.
     pub replies: Vec<Reply>,
 }
@@ -103,6 +125,9 @@ pub struct Reply {
     pub text: String,
     pub author: String,
     pub at: u64,
+    /// Someone else sent it since the caller last looked.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub new: bool,
 }
 
 /// What the page asks the Worker to do.

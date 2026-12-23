@@ -38,6 +38,7 @@ pub mod sessions;
 pub mod start;
 pub mod status;
 pub mod tracings;
+pub mod whats_new;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {

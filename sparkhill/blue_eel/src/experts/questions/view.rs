@@ -9,6 +9,7 @@ use super::wire::{About, Action, Answer, MAX_TEXT, Question};
 use super::{Notice, Questions};
 use crate::Route;
 use crate::experts::feedback::{SetupChips, date, version_label};
+use crate::experts::whats_new::NewMark;
 use crate::experts::{ExpertState, LabSeed};
 
 /// Every question: the open ones to answer, then the answered ones with
@@ -171,7 +172,12 @@ fn QuestionItem(question: Question) -> Element {
         li { class: "question",
             article { "aria-labelledby": "{heading}",
                 h3 { id: "{heading}", class: "question-words", "{question.words}" }
-                p { class: "feedback-by", "Asked {asked_on(&question.asked)}" }
+                p { class: "feedback-by",
+                    "Asked {asked_on(&question.asked)} "
+                    if question.new {
+                        NewMark {}
+                    }
+                }
                 if !question.lab.is_empty() {
                     p { class: "feedback-chips", "aria-label": "Practice lab setup",
                         for c in question.lab.iter() {
@@ -185,7 +191,12 @@ fn QuestionItem(question: Question) -> Element {
                 if let Some(outcome) = question.outcome.clone() {
                     div { class: "question-outcome",
                         p { strong { "Outcome: " } "{outcome.text}" }
-                        p { class: "feedback-by", "{outcome.by}, {date::day(outcome.at)}" }
+                        p { class: "feedback-by",
+                            "{outcome.by}, {date::day(outcome.at)} "
+                            if outcome.new {
+                                NewMark {}
+                            }
+                        }
                         if may_close {
                             button { class: "manage-link-button", disabled: busy, onclick: reopen, "Reopen" }
                         }
@@ -246,13 +257,23 @@ fn AnswerItem(answer: Answer) -> Element {
             if let Some(practice) = answer.practice.as_ref() {
                 SetupChips { practice: practice.clone() }
             }
-            p { class: "feedback-by", "{answer.author}, {date::day(answer.at)}" }
+            p { class: "feedback-by",
+                "{answer.author}, {date::day(answer.at)} "
+                if answer.new {
+                    NewMark {}
+                }
+            }
             if !answer.replies.is_empty() {
                 ul { class: "feedback-replies",
                     for (i, r) in answer.replies.iter().enumerate() {
                         li { key: "{i}",
                             p { class: "feedback-text", "{r.text}" }
-                            p { class: "feedback-by", "{r.author}, {date::day(r.at)}" }
+                            p { class: "feedback-by",
+                                "{r.author}, {date::day(r.at)} "
+                                if r.new {
+                                    NewMark {}
+                                }
+                            }
                         }
                     }
                 }

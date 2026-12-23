@@ -26,6 +26,8 @@ use crate::feedback::rows::setup;
 use crate::feedback::store::FeedbackDb;
 use crate::feedback::tables::HISTORY;
 use crate::feedback::wire::Practice;
+use crate::whats_new::wire::View;
+use crate::whats_new::{Marks, count};
 use bank::Asked;
 use tables::{ANSWERS, OUTCOMES, REPLIES};
 use wire::{Action, Answer, MAX_ANSWERS, MAX_TEXT, Outcome, Question, QuestionsPage, Reply};
@@ -60,7 +62,10 @@ pub async fn handle<D: FeedbackDb>(
             return saved_nothing(&error);
         }
     }
-    match page(db, asked, author.admin).await {
+    let Ok(marks) = Marks::for_list(db, author.sub, View::Questions, now).await else {
+        return ApiResponse::error(503, UNREADABLE);
+    };
+    match page(db, asked, author.admin, &marks).await {
         Ok(page) => ApiResponse::json(200, &serde_json::json!(page)),
         Err(_) => ApiResponse::error(503, UNREADABLE),
     }
@@ -72,6 +77,7 @@ struct AnswerRow {
     question_id: String,
     choice: Option<String>,
     body: String,
+    author_sub: String,
     author_name: String,
     at: i64,
     practice: Option<String>,
@@ -81,6 +87,7 @@ struct AnswerRow {
 struct ReplyRow {
     answer_id: String,
     body: String,
+    author_sub: String,
     author_name: String,
     at: i64,
 }
@@ -89,16 +96,18 @@ struct ReplyRow {
 struct OutcomeRow {
     question_id: String,
     body: String,
+    closed_by_sub: String,
     closed_by_name: String,
     at: i64,
 }
 
 /// Every question, open ones first and otherwise in the file's order,
-/// each with its outcome, answers and replies.
+/// each with its outcome, answers and replies, and `marks` on what is new.
 async fn page<D: FeedbackDb>(
     db: &D,
     asked: Vec<Asked>,
     admin: bool,
+    marks: &Marks<'_>,
 ) -> Result<QuestionsPage, Error> {
     let answers: Vec<AnswerRow> = db
         .all(
@@ -108,6 +117,7 @@ async fn page<D: FeedbackDb>(
                     "question_id",
                     "choice",
                     "body",
+                    "author_sub",
                     "author_name",
                     "at",
                     "practice",
@@ -119,17 +129,24 @@ async fn page<D: FeedbackDb>(
     let replies: Vec<ReplyRow> = db
         .all(
             &Select::all(&REPLIES)
-                .columns(&["answer_id", "body", "author_name", "at"])
+                .columns(&["answer_id", "body", "author_sub", "author_name", "at"])
                 .order_by("at", Order::Asc)
                 .limit(MAX_REPLIES),
         )
         .await?;
     let outcomes: Vec<OutcomeRow> = db
-        .all(&Select::all(&OUTCOMES).columns(&["question_id", "body", "closed_by_name", "at"]))
+        .all(&Select::all(&OUTCOMES).columns(&[
+            "question_id",
+            "body",
+            "closed_by_sub",
+            "closed_by_name",
+            "at",
+        ]))
         .await?;
     let mut replies_to: HashMap<String, Vec<Reply>> = HashMap::new();
     for reply in replies {
         replies_to.entry(reply.answer_id).or_default().push(Reply {
+            new: marks.is_new(&reply.author_sub, reply.at),
             text: reply.body,
             author: reply.author_name,
             at: seconds(reply.at),
@@ -140,6 +157,7 @@ async fn page<D: FeedbackDb>(
     for row in answers.into_iter().rev() {
         answers_to.entry(row.question_id).or_default().push(Answer {
             replies: replies_to.remove(&row.id).unwrap_or_default(),
+            new: marks.is_new(&row.author_sub, row.at),
             id: row.id,
             choice: row.choice,
             text: row.body,
@@ -154,6 +172,7 @@ async fn page<D: FeedbackDb>(
             (
                 row.question_id,
                 Outcome {
+                    new: marks.is_new(&row.closed_by_sub, row.at),
                     text: row.body,
                     by: row.closed_by_name,
                     at: seconds(row.at),
@@ -165,6 +184,7 @@ async fn page<D: FeedbackDb>(
         .into_iter()
         .map(|q| Question {
             lab: q.lab(),
+            new: !outcome_of.contains_key(&q.id) && marks.new_question(&q.id),
             outcome: outcome_of.remove(&q.id),
             answers: answers_to.remove(&q.id).unwrap_or_default(),
             id: q.id,
@@ -181,6 +201,19 @@ async fn page<D: FeedbackDb>(
         questions,
         may_close: admin,
     })
+}
+
+/// How many questions have something new by `marks`, and how many answers
+/// are new.
+///
+/// # Errors
+///
+/// The database's error.
+pub async fn count_new<D: FeedbackDb>(db: &D, marks: &Marks<'_>) -> Result<(u32, u32), Error> {
+    let asked = bank::questions().unwrap_or_default();
+    let questions = page(db, asked, false, marks).await?.questions;
+    let answers = questions.iter().map(|q| count(&q.answers, |a| a.new)).sum();
+    Ok((count(&questions, Question::has_news), answers))
 }
 
 /// The rows `action` writes, or the answer refusing it.

@@ -1338,3 +1338,22 @@ stages = ["ci"]
 kind = "playwright"
 grep = "@eval:start-here-stays-until-hidden"
 description = "Start here is first in an expert's left bar and where they land; hidden, it stays out of both at the next sign-in on this device, and its address still opens it and brings it back."
+
+# SPRK-030: Experts and the admin see what is new since they last looked
+# (blue_eel/src/experts/whats_new.rs and blue_eel_manage_worker/src/whats_new.rs).
+
+[[eval]]
+id = "whats-new-only-experts-and-the-admin"
+requirement = "SPRK-030"
+stages = ["ci"]
+kind = "cargo"
+filter = "experts_and_the_admin_see_what_is_new_and_nobody_else_does"
+description = "/api/whats-new answers an expert and the admin with their own counts, and refuses anyone else with 403 before anything is read or kept."
+
+[[eval]]
+id = "whats-new-counts-and-marks"
+requirement = "SPRK-030"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:whats-new-counts-and-marks"
+description = "Against the real API Worker: the admin hears of an expert's new note on the page they land on; the expert finds the admin's answer and move counted in the left bar and marked in the lists; opening a view clears its count, a reload and a new sign-in keep the marks, and the database holds one row a view for each account."

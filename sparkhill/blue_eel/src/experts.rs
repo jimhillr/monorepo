@@ -31,6 +31,7 @@ mod split;
 pub(crate) mod start;
 mod tracings;
 mod views;
+pub mod whats_new;
 
 use crate::components::learner_session::{SessionState, sign_in};
 use crate::learner_session as session;

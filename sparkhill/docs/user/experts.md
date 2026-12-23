@@ -94,6 +94,27 @@ bar on this device, and Blue Eel then opens on **Questions**. To bring it
 back, open <https://blue-eel.jimhillr.com/start-here> and select **Keep
 Start here in the left bar**.
 
+## What's new since you last looked
+
+The left bar counts what came in since you last opened a view, such as
+**Questions 2 new** or **Feedback 1 new**:
+
+- **Questions** counts each question that is new, that someone answered or
+  replied to, or that was closed.
+- **Feedback** counts each note that is new or has a new reply, and each
+  of your own that someone else moved, such as to **Taken up**.
+
+Open the view and the count goes. In the list, **New** marks each new
+question, answer, note, reply and outcome, and **Changed** marks a note of
+yours that moved. A reload or a sign-out keeps the marks. Once you have been
+away from the view for half an hour, it marks only what came in since.
+What you wrote yourself never counts as new.
+
+The counts are the same on every device you sign in on, and only you see
+yours: Blue Eel keeps when you last opened **Questions** and **Feedback**,
+and nothing about what you read. It never emails you or sends a
+notification.
+
 ## How to review the letters
 
 Open **Letters** in the left bar.
@@ -139,7 +160,8 @@ on) or **Done in** the version that changed the letter.
 
 **Feedback**, in the left bar, lists every note on every letter and on
 the practice. Pick **All**, **Letters** or **Practice**, a version, and
-**Open and taken up**, **Done** or **All**.
+**Open and taken up**, **Done** or **All**. A done note with something new
+shows under **Open and taken up** too, so you don't miss it.
 
 ## How to leave a note on the practice
 
@@ -237,7 +259,10 @@ another version with the same buttons to compare.
 ## How to give experts access (the admin)
 
 Only the admin has **Experts**, at the top of the left bar. When people
-are asking for access, a note on every other page says how many.
+are asking for access, a note on every other page says how many. When
+experts have written since you last looked, a line on every page says so,
+such as **3 new answers and 1 new note since you last looked.** It goes
+once you open **Questions** and **Feedback**.
 
 - **Asking for access**, first on the page, lists each person who asked
   to join, by the email they signed in with, with the note they wrote

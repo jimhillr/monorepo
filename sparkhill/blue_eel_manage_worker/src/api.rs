@@ -20,7 +20,7 @@ use crate::grants::wire as grants;
 use crate::guardians::wire as guardian;
 use crate::programs::wire as programs;
 use crate::sessions::wire as session;
-use crate::{asks, questions, start, tracings};
+use crate::{asks, questions, start, tracings, whats_new};
 
 /// The prefix the Worker runs for (`run_worker_first` in `wrangler.toml`).
 /// Every other path is a static asset that never reaches the Worker.
@@ -102,6 +102,11 @@ pub enum Route {
     /// with what Blue Eel needs from them (expert feedback phase 3), for
     /// the admin and the experts (`tune`), each their own counts only.
     Start,
+    /// `GET` or `POST` [`whats_new::wire::PATH`]: what came in on
+    /// Questions and Feedback since the caller last opened them (expert
+    /// feedback phase 3), for the admin and the experts (`tune`), each
+    /// their own counts only.
+    WhatsNew,
     /// `GET` or `POST` [`guardian::GUARDIAN_PATH`]: a signed-in adult's
     /// learners, invites and the adult question (sparkhill decision 0006),
     /// answered by [`crate::guardians::route::answer_guardian`].
@@ -160,6 +165,7 @@ impl Route {
                 | Route::Questions
                 | Route::Tracings
                 | Route::Start
+                | Route::WhatsNew
                 | Route::Guardian
                 | Route::Grants
                 | Route::Schools
@@ -179,6 +185,7 @@ impl Route {
                 | Route::Questions
                 | Route::Tracings
                 | Route::Start
+                | Route::WhatsNew
                 | Route::Guardian
                 | Route::Grants
                 | Route::Schools
@@ -197,6 +204,7 @@ impl Route {
                 | Route::Feedback
                 | Route::Questions
                 | Route::Tracings
+                | Route::WhatsNew
                 | Route::Guardian
                 | Route::Grants
                 | Route::Schools
@@ -225,6 +233,7 @@ pub fn route(method: &str, path: &str) -> Route {
         questions::wire::PATH if read_or_write => Route::Questions,
         tracings::wire::PATH if read_or_write => Route::Tracings,
         start::wire::PATH if read => Route::Start,
+        whats_new::wire::PATH if read_or_write => Route::WhatsNew,
         crate::flags::FLAGS_PATH if read_or_write => Route::Flags,
         auth_sdk_authz::flags::api::PATH if read => Route::CallerFlags,
         "/api/me"
@@ -234,6 +243,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | questions::wire::PATH
         | tracings::wire::PATH
         | start::wire::PATH
+        | whats_new::wire::PATH
         | session::SESSION_PATH
         | guardian::GUARDIAN_PATH
         | grants::GRANTS_PATH
@@ -260,6 +270,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | questions::wire::PATH
         | tracings::wire::PATH
         | start::wire::PATH
+        | whats_new::wire::PATH
         | guardian::GUARDIAN_PATH
         | grants::GRANTS_PATH
         | programs::PROGRAMS_PATH
@@ -318,7 +329,8 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Feedback
         | Route::Questions
         | Route::Tracings
-        | Route::Start => {}
+        | Route::Start
+        | Route::WhatsNew => {}
     }
     let user = match user {
         Ok(user) => user,
@@ -346,6 +358,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         Route::Questions => questions_for(&user, access, notes, call).await,
         Route::Tracings => tracings_for(&user, access, notes, call).await,
         Route::Start => start_for(&user, access, notes).await,
+        Route::WhatsNew => news_for(&user, access, notes, call).await,
         Route::Health
         | Route::WrongMethod
         | Route::NotFound
@@ -435,6 +448,22 @@ async fn start_for<S: AccessStore, D: FeedbackDb>(
         return ApiResponse::error(503, start::UNREADABLE);
     };
     start::handle(db, &user.sub).await
+}
+
+/// The what's new route for an appointed `user`: a 403 for anyone else.
+async fn news_for<S: AccessStore, D: FeedbackDb>(
+    user: &User,
+    access: &Access<S>,
+    db: Option<&D>,
+    call: Call<'_>,
+) -> ApiResponse {
+    if !permissions(access, &user.sub).await.tune {
+        return ApiResponse::error(403, NOT_APPOINTED);
+    }
+    let Some(db) = db else {
+        return ApiResponse::error(503, whats_new::UNREADABLE);
+    };
+    whats_new::handle(db, &user.sub, call.method, call.body, call.now).await
 }
 
 #[cfg(test)]
@@ -847,6 +876,35 @@ mod tests {
         assert_eq!(expired.status, 401);
         let no_db = ask(get(Route::Tracings), "auth0|expert", Some(&access));
         assert_eq!(no_db.status, 503);
+    }
+
+    #[test]
+    fn experts_and_the_admin_see_what_is_new_and_nobody_else_does() {
+        assert_eq!(route("GET", "/api/whats-new"), Route::WhatsNew);
+        assert_eq!(route("POST", "/api/whats-new"), Route::WhatsNew);
+        assert_eq!(route("DELETE", "/api/whats-new"), Route::WrongMethod);
+        assert_eq!(route("OPTIONS", "/api/whats-new"), Route::Preflight);
+        let new = Route::WhatsNew;
+        assert!(new.needs_user() && new.uses_db() && new.takes_body());
+        let access = with_expert();
+        let db = Sqlite::new();
+        let opened = r#"{"opened":"questions"}"#;
+        let send = |user| {
+            run(answer(
+                call(Route::WhatsNew, "POST", opened),
+                user,
+                Some(&access),
+                Some(&db),
+            ))
+            .status
+        };
+        assert_eq!(send(Ok(user("auth0|parent"))), 403);
+        assert_eq!(send(Err(Rejection::Expired)), 401);
+        assert_eq!(db.count("blue_eel_expert_opened"), 0);
+        assert_eq!(send(Ok(user("auth0|expert"))), 200);
+        assert_eq!(send(Ok(user("auth0|owner"))), 200);
+        let unbound = ask(get(Route::WhatsNew), "auth0|expert", Some(&access));
+        assert_eq!(unbound.status, 503);
     }
 
     #[test]

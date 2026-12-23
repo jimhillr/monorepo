@@ -107,6 +107,16 @@ pub async fn agreed<S: AccessStore, D: Db>(
     Ok(can.tune && row(db, sub).await?.agreed_at.is_some())
 }
 
+/// When `sub` accepted the expert agreement: when they became an expert.
+/// `None` for the admin, who never needs to.
+///
+/// # Errors
+///
+/// The database's error.
+pub async fn agreed_at<D: Db>(db: &D, sub: &str) -> Result<Option<u64>, product_db::Error> {
+    Ok(row(db, sub).await?.agreed_at.map(seconds))
+}
+
 /// When the admin declined `sub`'s request, within the last 30 days, so
 /// their next sign-in opens the page that says "Not this time".
 ///
@@ -260,8 +270,9 @@ pub async fn after_admin<D: Db>(db: Option<&D>, body: &str, now: u64) {
             .value("declined_at", None::<i64>)
             .or_update(&["note", "declined_at"]),
         // Removing an expert ends every grant they hold (sparkhill decision
-        // 0006 item 5).
+        // 0006 item 5) and forgets when they opened the experts' pages.
         AdminAction::Remove { sub } => {
+            crate::whats_new::forget(db, &sub).await;
             crate::grants::end_for_removed(db, &sub, now).await;
             return;
         }

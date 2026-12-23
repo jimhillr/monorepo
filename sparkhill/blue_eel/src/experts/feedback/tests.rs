@@ -19,6 +19,8 @@ pub fn note(id: &str, version: &str, letter: &str, state: State) -> Note {
         text: format!("Note {id} on {letter}"),
         author: "Ana".into(),
         at: 1_797_033_600,
+        new: false,
+        moved: false,
         state,
         done_in: (state == State::Done).then(|| LetterSet::LATEST.as_str().to_owned()),
         keep_out_of_repo: false,
@@ -47,6 +49,7 @@ fn page(admin: bool) -> FeedbackPage {
     let latest = LetterSet::LATEST.as_str();
     let mut replied = note("n1", latest, "a", State::Open);
     replied.replies.push(Reply {
+        new: false,
         text: "Agreed, it's narrow".into(),
         author: "Jim".into(),
         at: 1_797_120_000,
@@ -216,4 +219,19 @@ fn no_note_links_to_a_forge_or_names_an_account() {
         assert!(!html.contains("github") && !html.contains("gitlab"));
         assert!(!html.contains("auth0|"));
     }
+}
+
+#[test]
+fn a_note_with_news_is_marked_and_shows_even_when_done() {
+    let latest = LetterSet::LATEST.as_str();
+    let mut done = page(false);
+    done.notes = vec![note("n9", latest, "z", State::Done)];
+    let said = done.notes[0].text.clone();
+    let before = render(Some(Ok(done.clone())), None);
+    assert!(!before.contains(&said) && !before.contains("news-mark"));
+    done.notes[0].moved = true;
+    let after = render(Some(Ok(done.clone())), None);
+    assert!(after.contains(&said) && after.contains("Changed"));
+    done.notes[0].new = true;
+    assert!(!render(Some(Ok(done)), None).contains("Changed"));
 }

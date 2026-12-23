@@ -23,6 +23,8 @@ use crate::experts::setup::SetupPage;
 use crate::experts::sheets::SheetsPage;
 use crate::experts::start::StartPage;
 use crate::experts::tracings::TracingsView;
+use crate::experts::whats_new::wire::View as NewsView;
+use crate::experts::whats_new::{AdminNews, use_opened};
 
 /// The experts' pages, one per left-bar view, and the admin's Experts
 /// page.
@@ -263,11 +265,14 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
             if admin && !matches!(page, Page::Experts | Page::Flags) {
                 WaitingNotice { waiting }
             }
+            if admin {
+                AdminNews {}
+            }
             match page {
                 Page::Start => rsx! { StartPage { token: token.0.clone(), admin } },
                 Page::Questions => rsx! { WithQuestions { token: token.0.clone(), name, QuestionsView {} } },
                 Page::Letters => rsx! { WithNotes { token: token.0.clone(), name, LettersPage { letters } } },
-                Page::Feedback => rsx! { WithNotes { token: token.0.clone(), name, NotesPage {} } },
+                Page::Feedback => rsx! { WithNotes { token: token.0.clone(), name, opens: true, NotesPage {} } },
                 Page::Tracings => rsx! { TracingsView { token: token.0.clone() } },
                 Page::Sheets => rsx! { SheetsPage { letters } },
                 Page::Setup => rsx! { SetupPage {} },
@@ -287,14 +292,26 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
 /// Loads the questions for the Questions page.
 #[component]
 fn WithQuestions(token: String, name: String, children: Element) -> Element {
-    use_questions(token, name);
+    let questions = use_questions(token.clone(), name);
+    use_opened(token, NewsView::Questions, move || {
+        questions.loaded().is_some()
+    });
     rsx! { {children} }
 }
 
 /// Loads the notes for the pages that show them (Letters and Feedback).
+/// `opens` on Feedback, whose news it is.
 #[component]
-fn WithNotes(token: String, name: String, children: Element) -> Element {
-    use_notes(token, name);
+fn WithNotes(
+    token: String,
+    name: String,
+    #[props(default)] opens: bool,
+    children: Element,
+) -> Element {
+    let notes = use_notes(token.clone(), name);
+    use_opened(token, NewsView::Feedback, move || {
+        opens && notes.loaded().is_some()
+    });
     rsx! { {children} }
 }
 
