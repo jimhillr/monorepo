@@ -20,6 +20,9 @@ here turns into a rule, move it to the owning doc and leave a link.
 - **Only show a PR when it needs him.** While a PR is a draft or its checks
   are pending or red, don't attach it as a deliverable or word a reply as a
   hand-over; tell Jim once it is green and out of draft (2026-11-26).
+  Right before any ask about one, run `chores creds change ask <branch>`
+  ("Check a change right before asking Jim" in
+  [forge/AGENTS.md](../../forge/AGENTS.md)).
 - **Humans approve, automation merges (2026-11-28).** Jim's job is to tap
   Approve. The merger (`forge/merger`) checks the rules and merges; agents
   never merge by hand and never ask Jim to tap Merge. Word cards as

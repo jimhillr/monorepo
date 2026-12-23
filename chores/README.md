@@ -58,6 +58,7 @@ c creds push                  # current claude/* branch through the relay, never
 c creds delete <branch>       # that claude/* branch through the relay, never main
 c creds pr --title "<title>" --body-file /tmp/pr-body.md   # draft change on the branch's forge
 c creds change update <branch> --ready   # or --draft, --title, --body-file, --close
+c creds change ask <branch>   # right before asking Jim about it: exit 1, and why, if it landed or is closed, a draft, not green or already approved
 c creds token github.com      # a READ-only token on stdout, for API reads only
 c creds stop github.com --reason "429 on POST /pulls"   # after any rate limit
 

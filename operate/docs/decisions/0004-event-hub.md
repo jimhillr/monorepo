@@ -216,8 +216,9 @@ could not be opened from the session.
 Each is one PR and one issue file, in this order. Phases 1 and 4 alone
 stop the stale asks; 2, 3 and 5 make them go away without waiting.
 
-1. `chores` check before an ask
-   ([issue](../../../forge/issues/check-a-change-before-asking.md)).
+1. `chores` check before an ask: done, `chores creds change ask <branch>`
+   ([`ask.rs`](../../../chores/src/ask.rs)), with its rule in
+   [forge/AGENTS.md](../../../forge/AGENTS.md).
 2. The event hub: the envelope crate, the log, subscriptions as files,
    signed delivery, retries, pull
    ([issue](../../issues/event-hub-worker.md)).

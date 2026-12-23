@@ -4,6 +4,7 @@
 
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used))]
 
+mod ask;
 mod authz;
 mod badges;
 mod big_files;
@@ -875,7 +876,7 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
-        CredsAction::Change { action } => relay::run(action)?,
+        CredsAction::Change { action } => return relay::run(action),
         CredsAction::Runs {
             run,
             log,

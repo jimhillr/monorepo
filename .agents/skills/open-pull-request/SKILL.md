@@ -132,6 +132,12 @@ Mark the PR ready for review once **all** of these hold:
 
 Ready for review hands the PR to a human; it is not approval.
 
+Right before you ask Jim about the PR, every time you ask, run
+`chores creds change ask <branch>` (**Dev commands** in `AGENTS.md`). Ask
+only when it exits 0, with a link to the PR and any note it prints;
+otherwise it says why not to ask ("Check a change right before asking
+Jim" in `forge/AGENTS.md`).
+
 ## Never turn on auto-merge
 
 The merge gate lands every approved PR with green checks, as one commit on
