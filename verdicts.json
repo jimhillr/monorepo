@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-23T17:34:04.793710894Z",
+  "generated_at": "2026-12-23T17:37:53.534553126Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 17,
-    "percent": 10.1,
-    "musts_percent": 25.7,
-    "judged_percent": 11.1,
+    "percent": 9.7,
+    "musts_percent": 22.9,
+    "judged_percent": 10.5,
     "warn_below": 80.0,
     "warning": true
   },
@@ -238,7 +238,7 @@
             "live-old-address-closed-under-load has no ci results yet",
             "live-pass-refused-under-load has no ci results yet",
             "live-samples-forged-pass-under-load has no ci results yet",
-            "live-samples-site-only failed 2 of its last 5 cd runs",
+            "live-samples-site-only failed 2 of its last 6 cd runs",
             "live-score-states-on-the-cards has no ci results yet",
             "live-scoreboard-forged-pass-under-load has no ci results yet",
             "live-scoreboard-site-only failed 2 of its last 7 cd runs",
@@ -1861,11 +1861,11 @@
       "musts": 12,
       "musts_in_production": 12,
       "coverage": {
-        "requirements": 25,
-        "met": 14,
-        "percent": 56.0,
-        "musts_met": 8,
-        "musts_percent": 66.7,
+        "requirements": 26,
+        "met": 10,
+        "percent": 38.5,
+        "musts_met": 5,
+        "musts_percent": 41.7,
         "warning": true
       },
       "requirements": [
@@ -1927,7 +1927,11 @@
           "requirement": "SPRK-008",
           "title": "A few letters or words can be practised on their own",
           "priority": "could",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "api-programs-under-load has no ci results yet",
+            "api-schools-under-load has no ci results yet"
+          ]
         },
         {
           "requirement": "SPRK-009",
@@ -1956,7 +1960,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-23 17:13:54.230896138 UTC"
+            "first-load-weight failed in cd at 2026-12-23 17:36:36.424444130 UTC"
           ]
         },
         {
@@ -1969,19 +1973,39 @@
           "requirement": "SPRK-015",
           "title": "Only Blue Eel's admin and its domain experts can use the management app",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "api-expert-request-under-load has no ci results yet",
+            "api-experts-page-under-load has no ci results yet",
+            "api-flags-page-under-load has no ci results yet",
+            "api-health-under-load has no ci results yet",
+            "api-me-refused-under-load has no ci results yet",
+            "api-me-under-load has no ci results yet",
+            "api-ready-under-load has no ci results yet"
+          ]
         },
         {
           "requirement": "SPRK-016",
           "title": "Experts see every letter at its lettering version",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "api-feedback-under-load has no ci results yet",
+            "api-tracings-under-load has no ci results yet"
+          ]
         },
         {
           "requirement": "SPRK-017",
           "title": "A guardian chooses which expert sees a learner's practice",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "api-grants-under-load has no ci results yet",
+            "api-guardian-under-load has no ci results yet",
+            "api-join-refused-under-load has no ci results yet",
+            "api-learner-session-under-load has no ci results yet",
+            "api-own-flags-under-load has no ci results yet"
+          ]
         },
         {
           "requirement": "SPRK-018",
@@ -1989,7 +2013,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "pages-prerendered failed in cd at 2026-12-23 17:13:54.230896138 UTC"
+            "pages-prerendered failed in cd at 2026-12-23 17:36:36.424444130 UTC"
           ]
         },
         {
@@ -2046,6 +2070,15 @@
         {
           "requirement": "SPRK-026",
           "title": "A new expert sees what Blue Eel needs from them, and how far they have got",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-030",
+          "title": "Experts and the admin see what is new since they last looked",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
