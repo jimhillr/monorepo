@@ -14,5 +14,5 @@ code = "src/record.rs"
 
 [[alarm]]
 object = "Oddsmaker"
-schedule = "only while a final waits for nflverse, with ODDS_SEAT on (off until phase 3): 2, 5, 10, 20 and 30 min after the live feed saw it final, then hourly up to 6 h; each try asks the odds Container and writes a new computation to D1 (bear_down decision 0019 point 7)"
+schedule = "only while a final waits for nflverse, with ODDS_SEAT on: 2, 5, 10, 20 and 30 min after the live feed saw it final, then hourly up to 6 h; each try asks the odds Container and writes a new computation to D1 (bear_down decision 0019 point 7)"
 code = "src/oddsmaker.rs"
