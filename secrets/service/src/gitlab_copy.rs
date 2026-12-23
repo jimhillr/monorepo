@@ -25,9 +25,10 @@ use crate::github_push::{ZERO, pkt};
 /// push itself is already on GitHub by then.
 pub const COPY_WAIT_SECS: u64 = 25;
 
-/// The push option that keeps GitLab from starting a pipeline. Its workflow
-/// rules start none for a branch with no merge request either; this holds
-/// even while `.gitlab-ci.yml` can't be read.
+/// The push option that keeps GitLab from running a pipeline: it records a
+/// skipped one with no jobs. Its workflow rules run none for a branch with
+/// no merge request either; this holds even while `.gitlab-ci.yml` can't be
+/// read.
 const CI_SKIP: &str = "ci.skip";
 
 /// GitLab's ref advertisement, as far as a copy needs it.
@@ -134,7 +135,12 @@ pub fn read_report(body: &[u8]) -> Result<(), String> {
         let line = line.trim_end();
         if let Some(why) = line.strip_prefix("unpack ") {
             if why != "ok" {
-                return Err(format!("GitLab couldn't unpack it: {why}"));
+                // GitLab checks a pack's links as it unpacks, so a commit it
+                // never got ends here, not at "missing necessary objects"
+                // (PR 2026, 2026-12-23: "index-pack abnormal exit").
+                return Err(format!(
+                    "GitLab couldn't unpack it, most likely because it never got a commit this push builds on: {why}"
+                ));
             }
         } else if let Some(why) = line.strip_prefix("ng ") {
             return Err(format!("GitLab refused {why}"));
@@ -366,6 +372,35 @@ mod tests {
         // The report keeps 300 characters a line: the command must fit.
         let long = missed(&format!("claude/{}", "b".repeat(60)), &two, "why");
         assert!(long[1].len() <= 300, "{}", long[1].len());
+    }
+
+    #[test]
+    fn a_merge_of_main_needs_the_head_before_it() {
+        // GitLab checks objects on the way in, and unpacks with index-pack.
+        let r = Repos::new("merge");
+        for (k, v) in [
+            ("receive.fsckObjects", "true"),
+            ("receive.unpackLimit", "1"),
+        ] {
+            git(&r.gitlab, &["config", k, v], b"");
+        }
+        let main = text(&r.work, &["rev-parse", "HEAD"]);
+        git(&r.work, &["checkout", "-q", "-b", "x"], b"");
+        let one = r.commit("one");
+        git(&r.work, &["checkout", "-q", "main"], b"");
+        let main2 = r.commit("main2");
+        let to = r.gitlab.to_string_lossy().to_string();
+        git(&r.work, &["push", "-q", &to, "main"], b"");
+        git(&r.work, &["checkout", "-q", "x"], b"");
+        git(&r.work, &["merge", "-q", "-m", "merge main", "main"], b"");
+        let merge = text(&r.work, &["rev-parse", "HEAD"]);
+        let pack = r.pack(&merge, &format!("{one}\n^{main2}"));
+        let why = r.send(&up(&one, &merge), &pack).err().unwrap_or_default();
+        assert!(why.contains("never got a commit"), "{why}");
+        // With the head before it there, the same pack is taken.
+        assert_eq!(r.send(&up(ZERO, &one), &r.pack(&one, &main)), Ok(()));
+        assert_eq!(r.send(&up(&one, &merge), &pack), Ok(()));
+        assert_eq!(r.advertised().at.as_deref(), Some(merge.as_str()));
     }
 
     #[test]

@@ -54,7 +54,7 @@ c claims release              # once the PR is open or the work stops
 # tags; a minted GitHub token only reads.
 c creds setup
 c creds login --label antigravity   # browser-approved 24h/5d session (when no JIMHILLR_AGENT_KEY)
-c creds push                  # current claude/* branch through the relay, its new Git LFS files first; never main
+c creds push                  # current claude/* branch through the relay, its new Git LFS files first; never main; fills in GitLab's copy
 c creds delete <branch>       # that claude/* branch through the relay, never main
 c creds pr --title "<title>" --body-file /tmp/pr-body.md   # draft change on the branch's forge
 c creds change update <branch> --ready   # or --draft, --title, --body-file, --close

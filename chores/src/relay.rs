@@ -30,6 +30,28 @@ pub fn push_url(base: &str, branch: &str) -> String {
     format!("{}/git/push/{branch}.git", base.trim_end_matches('/'))
 }
 
+/// GitLab's own copy of a branch whose change is on GitHub. The relay sends
+/// each push there itself; git pushed here sends whatever that copy lacks.
+pub fn copy_url(base: &str, branch: &str) -> String {
+    format!("{}/git/copy/{branch}.git", base.trim_end_matches('/'))
+}
+
+/// The `git` arguments that bring GitLab's copy to the head just pushed.
+/// Nothing is sent when it is there already.
+pub fn copy_args(url: &str, branch: &str, named: bool) -> Vec<String> {
+    let from = if named {
+        format!("refs/heads/{branch}")
+    } else {
+        "HEAD".to_string()
+    };
+    let refspec = format!("+{from}:refs/heads/{branch}");
+    ["push", "--quiet", "--no-verify", "-o", "ci.skip", url]
+        .into_iter()
+        .map(str::to_string)
+        .chain([refspec])
+        .collect()
+}
+
 /// The URL a clone or fetch goes through, from whichever forge is up.
 pub fn fetch_url(base: &str) -> String {
     format!("{}/git/monorepo.git", base.trim_end_matches('/'))
@@ -78,9 +100,25 @@ fn git_push(root: &Path, branch: &str, delete: bool, named: bool) -> Result<bool
             return Ok(false);
         }
     }
+    let args = push_args(&url, branch, delete, named);
+    let pushed = run_push(root, args, key.as_deref())?;
+    if pushed && !delete {
+        // The relay's own copy fails when GitLab never got a commit this
+        // push builds on: a branch older than the copies, or GitLab down at
+        // the last push. The push itself is done, so this only warns.
+        let args = copy_args(&copy_url(&base, branch), branch, named);
+        if run_push(root, args, key.as_deref())? {
+            println!("relay: GitLab has the same head");
+        } else {
+            eprintln!("relay: pushed, but GitLab has no copy; a big change can't land without it");
+        }
+    }
+    Ok(pushed)
+}
+
+fn run_push(root: &Path, args: Vec<String>, key: Option<&str>) -> Result<bool> {
     let mut cmd = Command::new("git");
-    cmd.current_dir(root)
-        .args(push_args(&url, branch, delete, named));
+    cmd.current_dir(root).args(args);
     // The branch's LFS objects are in the store already; the hook would
     // ask for all of main's too (relay_lfs).
     cmd.env("GIT_LFS_SKIP_PUSH", "1");
@@ -364,6 +402,22 @@ mod tests {
         assert_eq!(
             fetch_url("https://b.example"),
             "https://b.example/git/monorepo.git"
+        );
+    }
+
+    #[test]
+    fn the_copy_is_the_same_head_with_no_pipeline() {
+        let url = copy_url("https://b.example/", "claude/x");
+        assert_eq!(url, "https://b.example/git/copy/claude/x.git");
+        let a = copy_args(&url, "claude/x", false).join(" ");
+        assert_eq!(
+            a,
+            format!("push --quiet --no-verify -o ci.skip {url} +HEAD:refs/heads/claude/x")
+        );
+        let a = copy_args(&url, "claude/x", true);
+        assert_eq!(
+            a.last().map(String::as_str),
+            Some("+refs/heads/claude/x:refs/heads/claude/x")
         );
     }
 
