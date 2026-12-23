@@ -1,4 +1,6 @@
 # Resource record (standards/docs/name-mutability.md, NAM-203).
+# Also bound in operate/events/wrangler.toml: the event hub writes
+# reports/event-hub.json here.
 id = "jhr-os-p1-qkefkb4y"
 type = "os"
 lifecycle = "p1"

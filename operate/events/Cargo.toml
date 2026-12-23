@@ -1,0 +1,52 @@
+[package]
+name = "operate_events"
+description = "The event hub Worker (operate decision 0004): keeps an ordered log of typed events and delivers each to every subscription that asked for its type"
+version = "0.1.0"
+edition = "2024"
+publish = false
+build = "build.rs"
+
+# Its own workspace: the repo has no root Rust workspace (standards/docs/mise.md).
+[workspace]
+exclude = ["envelope"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+events_envelope = { path = "envelope" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[build-dependencies]
+# Reads every `<project>/subscriptions/<name>.toml` into the hub.
+events_envelope = { path = "envelope", features = ["files"] }
+serde_json = "1.0.157"
+
+# The Worker glue only builds for wasm, so `cargo test` checks the log
+# natively without it.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = "0.9.0"
+futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
+# The durable_object macro and the `publish`, `read` and `health` RPC
+# methods (src/rpc.rs). worker-build sets WASM_BINDGEN_USE_JS_SYS=1, so the
+# async exports expand to `js_sys::` and `wasm_bindgen_futures::` paths.
+wasm-bindgen = "0.2.130"
+js-sys = "0.3.107"
+wasm-bindgen-futures = "0.4.80"
+
+[dev-dependencies]
+# The same SQL a Durable Object runs, in memory.
+rusqlite = { version = "0.44", features = ["bundled"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

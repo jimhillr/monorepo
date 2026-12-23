@@ -112,6 +112,11 @@ deploy shows on its commit and in the repo's Deployments list, and the job
 summary lists the production URL, the URL of that exact deployment and the
 commit. Smoke tests and PR comments read the same `DEPLOY_URL`.
 
+A Worker with no public address, such as the
+[event hub](../../operate/events/README.md), has no `DEPLOY_URL`. It sets
+`DEPLOY_PRIVATE = "1"` in the same table instead. Without one of the two, a
+project's changes don't deploy after a normal landing.
+
 Every deploy also puts `/version.json` (project, commit, deploy time, CI
 run) on the live app, and the job then checks that the live file names the
 deployed commit ([deploy/AGENTS.md](../../deploy/AGENTS.md)).

@@ -66,6 +66,8 @@ config_roots = [
   "me",
   "my_lang",
   "operate",
+  "operate/events",
+  "operate/events/envelope",
   "operate/job_engine",
   "operate/job_runner",
   "operate/job_runner/container",

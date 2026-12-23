@@ -1,0 +1,3 @@
+[project]
+name = "operate/events/envelope"
+description = "The event hub's shared types: the CloudEvents envelope, one Rust type for each event type, Standard Webhooks signing and subscription files."

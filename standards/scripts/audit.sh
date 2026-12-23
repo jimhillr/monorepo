@@ -165,6 +165,8 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" i18n strings || errors=$((errors + 1))
   # SCH-001: every agent scheduled task doc has valid front matter.
   "${chores[@]}" schedules --check || errors=$((errors + 1))
+  # EVT-001 to EVT-005: who listens to the event hub (operate/docs/subscription-format.md).
+  "${chores[@]}" subscriptions --check || errors=$((errors + 1))
   # EVL-*: requirements and evals. Warnings only; never fails the audit.
   "${chores[@]}" evals-check || true
   # ISO-*: each project's isolation guide (standards/docs/project-isolation.md).

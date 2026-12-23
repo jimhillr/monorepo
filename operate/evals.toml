@@ -1,0 +1,81 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md.
+#
+# The `cargo` evals name tests in events/src/tests/. The hub has no public
+# address, so no `http` eval can reach it live.
+
+prefix = "OPER"
+
+# OPER-001: The event hub loses no event and repeats none
+
+[[eval]]
+id = "each-subscription-gets-each-event"
+requirement = "OPER-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_event_goes_once_to_each_subscription_that_wants_it"
+
+[[eval]]
+id = "a-repeat-is-kept-once"
+requirement = "OPER-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_event_published_twice_is_kept_once"
+
+[[eval]]
+id = "a-retry-keeps-its-id"
+requirement = "OPER-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_retry_sends_the_same_events_under_the_same_id"
+
+[[eval]]
+id = "a-crash-mid-delivery-retries"
+requirement = "OPER-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_hub_that_dies_mid_delivery_tries_again"
+
+[[eval]]
+id = "a-reader-catches-up"
+requirement = "OPER-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_reader_catches_up_from_its_place"
+
+# OPER-002: Someone is told when a subscriber stops listening
+
+[[eval]]
+id = "a-day-of-failures-alerts"
+requirement = "OPER-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_day_of_failures_parks_and_alerts_then_catches_up"
+
+[[eval]]
+id = "missed-events-are-counted"
+requirement = "OPER-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_log_keeps_a_week_and_says_who_missed_what"
+
+# OPER-003: Telling the hub is quick
+#
+# `mise run perf` in operate/events serves the Worker with `wrangler dev
+# --local` and oha publishes made-up events to it (events/src/lab.rs), on
+# that machine and never on Cloudflare (PERF-102). A new budget only warns
+# until warn_until (PERF-603).
+
+[[eval]]
+id = "publish-under-load"
+requirement = "OPER-003"
+stages = ["ci"]
+kind = "load"
+worker = "events"
+path = "/lab/publish"
+method = "POST"
+duration = "20s"
+p95_ms = 100
+p99_ms = 250
+warn_until = "2027-01-06"
+description = "Each request adds one event to the log. Today's rate is about 250 a day; 50 a second is far past 100 times that."

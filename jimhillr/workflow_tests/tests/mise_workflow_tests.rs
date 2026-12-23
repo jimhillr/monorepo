@@ -230,7 +230,7 @@ fn test_weekly_cd_redeploys_every_deploying_project() {
     assert_eq!(
         job["with"]["deploy_only"].as_bool(),
         Some(true),
-        "only projects with DEPLOY_URL"
+        "only projects with DEPLOY_URL or DEPLOY_PRIVATE"
     );
     assert!(
         job["secrets"]["CLOUDFLARE_ACCOUNT_ID"]
@@ -354,6 +354,35 @@ fn test_every_deploying_project_records_its_production_url() {
             "{}: DEPLOY_URL should be an https URL without a trailing slash, got {url}",
             path.display()
         );
+    }
+}
+
+/// A Worker with no public address sets `DEPLOY_PRIVATE`, and deploys after
+/// one gate landing and each week like a site with a `DEPLOY_URL` (the
+/// event hub, 2026-12-23: the job engine's changes had gone out only when a
+/// push happened to run everything).
+#[test]
+fn test_a_private_worker_deploys_after_one_landing() {
+    let (projects, _) = load("mise-projects.yml");
+    assert!(
+        projects.contains("sorted([*urls, *private])"),
+        "deploy-only keeps the private Workers"
+    );
+    let (push, _) = load("push-main.yml");
+    assert!(
+        push.contains(r"DEPLOY_(URL|PRIVATE)"),
+        "a landing that changes only a private Worker still deploys"
+    );
+    for project in ["operate/events", "operate/job_engine"] {
+        let dir = get_repo_root().join(project);
+        let mise = fs::read_to_string(dir.join("mise.toml")).unwrap_or_default();
+        assert_eq!(
+            env_value(&mise, "DEPLOY_PRIVATE").as_deref(),
+            Some("1"),
+            "{project}"
+        );
+        let wrangler = fs::read_to_string(dir.join("wrangler.toml")).unwrap_or_default();
+        assert!(wrangler.contains("\nworkers_dev = false\n"), "{project}");
     }
 }
 

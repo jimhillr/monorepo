@@ -37,6 +37,7 @@ flowchart TB
       reviewer["jimhillr-forge-reviewer (forge/reviewer Worker)"]
       secrets["jimhillr-secrets (secrets/service Worker + DO)"]
       jobs["jimhillr-operate-jobs (private Cron Worker, workers_dev=false)"]
+      events["jhr-sv-p1-ngsw2kqz (operate/events: event hub, private Worker + DO)"]
       tofu_w["jimhillr-tofu-state (tofu_state Worker)"]
       ds_prev["jimhillr-design-system-preview (Worker)"]
     end
@@ -87,6 +88,7 @@ flowchart TB
   pane -->|"read-only pane App JWT (/api/github/*)"| gh_repo
   jobs -->|"daily OSV lockfile audit"| osv_api
   jobs -->|"write job reports (30d retention)"| dl_r2
+  events -->|"write its report and alerts"| dl_r2
 
   gh_repo -->|"PR / check / review webhooks"| merger
   gh_repo -->|"PR webhooks"| reviewer
@@ -133,6 +135,8 @@ flowchart TB
       reviewer["jimhillr-forge-reviewer (auto-review Worker)"]
       secrets["jimhillr-secrets (push-guard proxy refusing main)"]
       jobs["jimhillr-operate-jobs (live alarm job engine)"]
+      events["Event hub (operate/events, private)"]
+      inbox["Agent inbox (genai/inbox)"]
       deploy_w["jimhillr-deploy (artifact release Worker)"]
       tofu_w["jimhillr-tofu-state (tofu_state Worker)"]
       ds_prev["jimhillr-design-system-preview (Worker)"]
@@ -191,6 +195,10 @@ flowchart TB
   merger -->|"push identical main SHA"| gl_repo
   merger -->|"push identical main SHA"| fj_repo
   reviewer -->|"reviewer App auto-approve"| gh_repo
+
+  merger -->|"publish landed, approved and check events"| events
+  events -->|"signed webhooks"| inbox
+  inbox -->|"wake the coordinating agent"| agent
 
   merger -->|"dispatch ready PR / main build"| runner
   runner -->|"post jimhillr/checks status"| gh_repo

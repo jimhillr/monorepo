@@ -1,0 +1,21 @@
+# operate/events/envelope: rust library, the event hub's shared types (operate decision 0004).
+# Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+
+[task_config]
+includes = ["../../../standards/tasks/rust.toml"]
+
+# Workers use it without `files`, so ci lints it for wasm32 that way too.
+[tasks.ci]
+description = "Everything CI checks, with the subscription file parser, plus clippy for wasm32"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy --all-targets --all-features -- -D warnings",
+  "cargo build --all-features",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test --all-features",
+  "cargo clippy --target wasm32-unknown-unknown -- -D warnings",
+]

@@ -79,6 +79,7 @@ row here before a project's first `docs/requirements.md`.
 | jimhillr | `JIMH` |
 | luggage | `LUGG` |
 | my_lang | `LANG` |
+| operate | `OPER` |
 | pane | `PANE` |
 | me | `ME` |
 | profiles (removed 2026-12-07; never reuse) | `PROF` |

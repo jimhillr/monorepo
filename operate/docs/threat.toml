@@ -82,3 +82,34 @@ where = "worker"
 used_by = ["job_engine/src/glue.rs retire-resources job"]
 scope = "jimhillr-operate-jobs-retire-resources: Account Settings Read and Pages Write (deletes old Pages deployments), this account only; the only job token that can delete. Written by Infra Mint straight into the Worker."
 setting = "job-engine-tokens"
+
+[[surface]]
+name = "event-hub"
+kind = "worker"
+access = "none"
+data = "private"
+notes = "Private Worker `jhr-sv-p1-ngsw2kqz` (operate/events: `workers_dev = false`, `preview_urls = false`, no route), reached only through a service binding. Its EventLog Durable Object keeps 7 days of typed events about our own changes (numbers, commit IDs, branch names, states and links) and sends them signed to the subscriptions in the repo."
+
+[[threat]]
+id = "OP-005"
+stride = "tampering"
+surface = "event-hub"
+covers = ["cloudflare-worker"]
+what = "A stranger's words, such as a pull request title, reach an agent through an event as if they were an instruction, or a forged event makes an agent drop an ask Jim still has to answer."
+mitigation = "No event field holds free text: each is a number, an enum, a time, or a checked commit ID, event ID, branch name or link to our own repository (operate/events/envelope/src/field.rs), unknown fields are refused, and a refusal never repeats the text. Only a Worker bound to the hub by a reviewed PR can publish, and each source may say only the types it sees. Deliveries carry a Standard Webhooks HMAC-SHA256 signature with a 256-bit secret of its own for each subscription, checked with a five-minute limit on age; without a good secret the hub sends nothing."
+
+[[threat]]
+id = "OP-006"
+stride = "information-disclosure"
+surface = "event-hub"
+covers = ["cloudflare-worker"]
+what = "Events are sent somewhere they shouldn't go."
+mitigation = "Targets come only from reviewed subscription files built into the Worker, never from a request. HTTPS targets are plain public addresses with a host name; redirects are not followed. Events hold nothing that isn't already on the forge, and logs carry only subscription names and delivery results."
+
+[[threat]]
+id = "OP-007"
+stride = "denial-of-service"
+surface = "event-hub"
+covers = ["cloudflare-worker"]
+what = "A sender in a loop, or a subscriber that never answers, runs up storage or requests."
+mitigation = "A repeated event ID adds nothing, the log refuses events past 200,000 and clears them after 7 days, each delivery is cut off after 10 seconds, retries wait longer each time and after a day go down to one every 6 hours, and one failing subscriber never holds up another (operate/events/src/retry.rs, log.rs)."
