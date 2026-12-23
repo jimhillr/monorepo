@@ -309,7 +309,7 @@ cf_d1_databases() {
 
 d1_database() {
   local name=${1:-} dbs id count
-  [[ "$name" =~ ^jimhillr-[a-z0-9-]+$ ]] || die "D1 database names are jimhillr-<name>, not '$name'"
+  [[ "$name" =~ ^(jimhillr-[a-z0-9-]+|jhr-db-[a-z0-9-]+)$ ]] || die "D1 database names are jimhillr-<name> or jhr-db-<lifecycle>-<id>, not '$name'"
   need_cf
   dbs=$(cf_d1_databases)
   id=$(awk -v n="$name" '$2 == n { print $1; exit }' <<<"$dbs")
