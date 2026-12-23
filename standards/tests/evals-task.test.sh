@@ -3,7 +3,8 @@
 # `report` saves a command's output and keeps its exit status, `run` passes
 # the saved reports to the evals CLI (cargo is a stub) and does nothing for a
 # project without an evals.toml, `smoke` runs the @smoke Playwright tests
-# against DEPLOY_URL (npm and npx are stubs) or skips with a note, and
+# against DEPLOY_URL (npm and npx are stubs) or skips with a note,
+# `browsers` installs system packages only for a missing library, and
 # `publish` skips a missing results file.
 # Run from anywhere:
 #   bash standards/tests/evals-task.test.sh
@@ -129,9 +130,18 @@ expect smoke-no-url "DEPLOY_URL is not set" "$out"
 smoke no-package 2 SMOKE_DIR=../web DEPLOY_URL=$url
 expect smoke-no-package "no package.json" "$out"
 
+# Playwright's browser folder, with a browser whose libraries are all on
+# the machine (a shell script: ldd finds no library missing in it).
+browsers_dir="$work/browsers"
+mkdir -p "$browsers_dir/chromium-1"
+printf '#!/bin/sh\n' >"$browsers_dir/chromium-1/chrome"
+chmod +x "$browsers_dir/chromium-1/chrome"
+export PLAYWRIGHT_BROWSERS_PATH="$browsers_dir"
+
 touch "$repo/cookbook/web/package.json"
 smoke runs 0 SMOKE_DIR=../web DEPLOY_URL=$url
-expect smoke-runs "npx playwright install --with-deps chromium" "$calls"
+expect smoke-runs "npx playwright install chromium" "$calls"
+refuse smoke-runs "install-deps" "$calls"
 expect smoke-runs "npx playwright test --grep @smoke --project chromium" "$calls"
 expect smoke-runs "BASE_URL=$url" "$calls"
 expect smoke-runs "JSON=$cd_dir/playwright.json in web" "$calls"
@@ -150,6 +160,38 @@ refuse smoke-no-browser "--grep @smoke" "$calls"
 smoke no-npm-packages 0 SMOKE_DIR=../web DEPLOY_URL=$url FAIL_npm=ci
 expect smoke-no-npm-packages "couldn't install the npm packages" "$out"
 smoke no-browser-ci 1 SMOKE_DIR=../web DEPLOY_URL=$url CI=true FAIL_npx=install
+
+# browsers: installs the browsers named, else PLAYWRIGHT_BROWSERS, and their
+# system packages only when ldd finds a library missing.
+# browsers CASE WANT STUBS [VAR=value ...]: runs `evals.sh browsers` in
+# cookbook/web with PATH=STUBS.
+browsers() {
+  local name=$1 want=$2 stubs=$3
+  shift 3
+  : >"$work/calls"
+  out=$(cd "$repo/cookbook/web" && env -u CI -u FAIL_npx -u PLAYWRIGHT_BROWSERS \
+    PATH="$stubs:/usr/bin:/bin" "$@" bash "$script" browsers 2>&1)
+  status=$?
+  calls=$(cat "$work/calls")
+  [ "$status" -eq "$want" ] || fail "browsers $name: exit $status, want $want" "$out"
+}
+browsers libs-present 0 "$work/stubs" PLAYWRIGHT_BROWSERS=chromium
+expect browsers-libs-present "npx playwright install chromium" "$calls"
+refuse browsers-libs-present "install-deps" "$calls"
+browsers all 0 "$work/stubs"
+expect browsers-all "npx playwright install BASE_URL" "$calls"
+mkdir -p "$work/stubs-ldd"
+cp "$work/stubs/"* "$work/stubs-ldd/"
+printf '#!/bin/sh\necho "\tlibgtk-4.so.1 => not found"\n' >"$work/stubs-ldd/ldd"
+chmod +x "$work/stubs-ldd/ldd"
+browsers libs-missing 0 "$work/stubs-ldd" PLAYWRIGHT_BROWSERS="firefox webkit"
+expect browsers-libs-missing "npx playwright install-deps firefox webkit" "$calls"
+expect browsers-libs-missing "libgtk-4.so.1" "$out"
+browsers no-browsers-dir 0 "$work/stubs" PLAYWRIGHT_BROWSERS_PATH="$work/none"
+expect browsers-no-browsers-dir "npx playwright install-deps" "$calls"
+browsers install-fails 1 "$work/stubs" FAIL_npx=install
+refuse browsers-install-fails "install-deps" "$calls"
+browsers deps-fail 1 "$work/stubs-ldd" FAIL_npx=install-deps
 
 if [ "$failures" -gt 0 ]; then
   echo "evals-task: $failures failure(s)"

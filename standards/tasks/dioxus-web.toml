@@ -52,6 +52,9 @@ command -v dx >/dev/null 2>&1 || skip "dx (dioxus-cli) is not installed"
 # the browsers themselves from its cache (.github/workflows/mise-projects.yml).
 # The check is ldd on each browser file, as Playwright's own launch check
 # does, with the file's folder on the library path for its bundled libraries.
+# `evals.sh browsers` (standards/scripts/evals.sh) is the same check for the
+# installs outside this task; keep the two in step. This one stays here so
+# the task runs, and standards/tests/e2e-task.test.sh tests it, outside a clone.
 libs_missing() {
   dir=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}
   [ -d "$dir" ] || { echo "no browsers in $dir"; return 0; }

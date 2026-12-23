@@ -52,6 +52,17 @@
 #       budget broke (a new one only warns until its warn_until), 0 with a
 #       note when there are no load evals. Outside CI (CI unset), a missing
 #       oha or wrangler skips with a note.
+#   evals.sh browsers [BROWSER...]
+#       From a folder with Playwright in node_modules: installs Playwright's
+#       browsers (the ones named, else $PLAYWRIGHT_BROWSERS, else all) and
+#       installs their system packages from the Ubuntu mirror only when a
+#       browser is missing a library. A slow mirror once took 47 minutes
+#       (run 48099660937), and CI's runner image already has what
+#       Chromium needs. The check is ldd on each browser file, as
+#       Playwright's own launch check does, the same as the `e2e` task in
+#       standards/tasks/dioxus-web.toml (keep the two in step). Exits with
+#       the status of the install that failed, else 0. `smoke`, the
+#       sparkhill/website e2e task and the Review decks workflow use it.
 #   evals.sh publish
 #       Writes the job summary for $EVALS_RESULTS ($GITHUB_STEP_SUMMARY, or
 #       standard output). Does nothing when the file doesn't exist.
@@ -87,7 +98,39 @@ evals_cli() {
   cargo run --quiet --manifest-path "$root/evals/Cargo.toml" -p evals_cli -- "$@"
 }
 
+# browsers_missing_libs: prints the libraries a browser in Playwright's
+# folder can't find, one per line; fails when none are missing. Each
+# browser file is checked with its own folder on the library path, for its
+# bundled libraries.
+browsers_missing_libs() {
+  local dir=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright} missing
+  [ -d "$dir" ] || { echo "no browsers in $dir"; return 0; }
+  missing=$(find "$dir" -type f \( -perm -u+x -o -name '*.so' -o -name '*.so.*' \) \
+    -exec sh -c 'for f; do LD_LIBRARY_PATH="${f%/*}" ldd "$f" 2>/dev/null; done' sh {} + \
+    | grep 'not found' | sort -u)
+  [ -n "$missing" ] && printf '%s\n' "$missing"
+}
+
+# install_browsers [BROWSER...]: `evals.sh browsers`.
+install_browsers() {
+  local missing
+  npx playwright install "$@" || return 1
+  missing=$(browsers_missing_libs) || return 0
+  echo "browsers: installing Playwright's system packages, for:" >&2
+  printf '%s\n' "$missing" >&2
+  npx playwright install-deps "$@"
+}
+
 case "${1:-}" in
+  browsers)
+    shift
+    if [ "$#" -eq 0 ]; then
+      # shellcheck disable=SC2086 # a space-separated list of browsers
+      set -- ${PLAYWRIGHT_BROWSERS:-}
+    fi
+    install_browsers "$@"
+    exit $?
+    ;;
   report)
     name=${2:?usage: evals.sh report <name> <command...>}
     shift 2
@@ -158,7 +201,7 @@ case "${1:-}" in
     rm -rf "$out/playwright.json" "$out/test-results"
     cd "$SMOKE_DIR" || exit 2
     npm ci || skip "couldn't install the npm packages"
-    npx playwright install --with-deps chromium || skip "couldn't install Playwright's Chromium"
+    install_browsers chromium || skip "couldn't install Playwright's Chromium"
     project=${SMOKE_PROJECT:-chromium}
     echo "smoke: running the @smoke tests in $SMOKE_DIR ($project) against $DEPLOY_URL"
     BASE_URL="$DEPLOY_URL" PLAYWRIGHT_JSON_OUTPUT_FILE="$out/playwright.json" \

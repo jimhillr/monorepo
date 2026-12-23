@@ -16,6 +16,11 @@ node = "24"
 [task_config]
 includes = ["../../standards/tasks/perseus-web.toml"]
 
+[env]
+# The only browser the smoke tests use. CI's Playwright cache is keyed on it
+# (.github/workflows/mise-projects.yml), and `evals.sh browsers` installs it.
+PLAYWRIGHT_BROWSERS = "chromium"
+
 # Export only (docs/decisions/0001-static-site-on-cloudflare-pages.md): there
 # is no server to `perseus serve`, so dev serves the static export, as
 # Cloudflare Pages does, and rebuilds it on changes.
@@ -52,7 +57,10 @@ skip() {
 }
 npm ci || skip "couldn't install the npm packages"
 mise run release || skip "couldn't export the site"
-npx playwright install --with-deps chromium || skip "couldn't install Playwright's browsers"
+# System packages come from the Ubuntu mirror only when Chromium is missing
+# a library (`evals.sh browsers`).
+bash "$(git rev-parse --show-toplevel)/standards/scripts/evals.sh" browsers \
+  || skip "couldn't install Playwright's browsers"
 mkdir -p target/evals-reports
 rm -f target/evals-reports/playwright.json
 PLAYWRIGHT_JSON_OUTPUT_FILE="$PWD/target/evals-reports/playwright.json" npm test -- --reporter=list,json

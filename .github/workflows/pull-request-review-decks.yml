@@ -83,7 +83,9 @@ jobs:
         run: |
           command -v ffmpeg > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
           npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
+          # System packages only when Chromium is missing a library, so a
+          # slow Ubuntu mirror doesn't hold up the run (`evals.sh browsers`).
+          bash "$GITHUB_WORKSPACE/standards/scripts/evals.sh" browsers chromium
           python -m venv .venv
           .venv/bin/pip install --quiet -r tts/requirements.txt
 
