@@ -1,10 +1,16 @@
 //! Health lights for the repo-wide checks (pane decision 0003): one green,
 //! amber, red or grey light per check in `standards/repo-health.toml`,
-//! worked out from the latest finished run of each check's workflow on
-//! `main`. The pane Worker builds a [`Report`] and serves it as
+//! worked out from the latest report each check's workflow sent pane when
+//! it finished on `main` (`POST /api/reports`, decision 0003 point 4 as
+//! amended 2026-12-23). The pane Worker builds a [`Report`] and serves it as
 //! `GET /api/v1/checks`; the web app and agents read the same JSON. No I/O
 //! here, so the rules are unit tested natively and run the same in the
 //! Worker.
+//!
+//! No data is as bad as bad data (Jim, 2026-12-23): a check whose report is
+//! late for its schedule, or that nothing reports yet, is red, with
+//! [`CheckLight::missing_data`] set and the word "No report", so a missing
+//! report never reads as a failing test.
 
 use serde::{Deserialize, Serialize};
 
@@ -14,9 +20,10 @@ use crate::repo_health::{RepoHealth, Row, anchor};
 /// The API route for every light, and the prefix for one (`/<id>`).
 pub const CHECKS_URL: &str = "/api/v1/checks";
 
-/// Where the lights come from today. When a check moves to the job engine
-/// its light comes from its scorecard instead (pane decision 0002).
-pub const SOURCE_FORGE_RUNS: &str = "forge-runs";
+/// Where the lights come from: the reports jobs push to pane. When a check
+/// moves to the job engine its light comes from its scorecard instead
+/// (pane decision 0002).
+pub const SOURCE_REPORTS: &str = "reports";
 
 const DAY: u64 = 24 * 60 * 60;
 
@@ -40,13 +47,17 @@ pub struct CheckLight {
     /// The domain it belongs to, such as `Build and deploy`.
     pub domain: String,
     pub light: Health,
+    /// True when the light is red because a report is missing or late, not
+    /// because a run failed. Look at the job's schedule, not its tests.
+    #[serde(default)]
+    pub missing_data: bool,
     /// One line on why it has this light.
     pub reason: String,
     /// When it runs, as the file says.
     pub runs: String,
     /// What red means, Markdown, as the file says.
     pub red_means: String,
-    /// Where the light came from ([`SOURCE_FORGE_RUNS`] today).
+    /// Where the light came from ([`SOURCE_REPORTS`] today).
     pub source: String,
     /// When the run behind the light finished, RFC 3339 UTC.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -56,26 +67,26 @@ pub struct CheckLight {
     pub run_url: Option<String>,
 }
 
-/// The latest finished run of one workflow on `main`, as the forge reports
-/// it (GitHub's `workflow_runs[0]`; other forges map to the same fields).
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+/// One finished run of a workflow on `main`, as its job reported it to
+/// pane (the same fields any forge or our job engine can fill in).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Run {
+    /// `success`, `failure`, `timed_out`, `cancelled`, `skipped`, ...
     #[serde(default)]
     pub conclusion: Option<String>,
-    /// When the run last changed, which for a finished run is when it
-    /// finished.
+    /// When the run finished, `YYYY-MM-DDTHH:MM:SSZ`.
     #[serde(default)]
     pub updated_at: String,
     #[serde(default)]
     pub html_url: String,
 }
 
-/// What the Worker learned about one workflow.
+/// What pane knows about one workflow.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lookup {
-    /// The latest finished run on `main`, or `None` when there is none.
+    /// The latest report, or `None` when none has arrived.
     Found(Option<Run>),
-    /// The forge couldn't be read; the text says why.
+    /// Pane couldn't read its own store; the text says why.
     Failed(String),
 }
 
@@ -106,10 +117,11 @@ pub fn workflows(health: &RepoHealth) -> Vec<String> {
     out
 }
 
-/// How old a green run may get before its light turns amber, from the
-/// row's `runs` text. `None` for checks that run on an event (a push, an
-/// approval), which can rightly go quiet for weeks.
-pub fn stale_after(runs: &str) -> Option<u64> {
+/// How long after its last report a check's next report is late, from the
+/// row's `runs` text: a day's grace past the schedule. `None` for checks
+/// that run on an event (a push, an approval), which can rightly go quiet
+/// for weeks; those are late only when no report has ever arrived.
+pub fn late_after(runs: &str) -> Option<u64> {
     let runs = runs.to_ascii_lowercase();
     if runs.contains("hourly") {
         // Hourly only on game days; a week covers the gap between them.
@@ -127,52 +139,85 @@ pub fn stale_after(runs: &str) -> Option<u64> {
     }
 }
 
-/// One workflow's light, from its latest finished run on `main`.
-pub fn run_light(lookup: &Lookup, stale: Option<u64>, now: u64) -> (Health, String) {
+/// One workflow's light from its latest report: the light, why, and
+/// whether it is red for missing data rather than a failed run.
+pub fn run_light(lookup: &Lookup, late: Option<u64>, now: u64) -> (Health, String, bool) {
     let run = match lookup {
-        Lookup::Failed(why) => return (Health::Grey, format!("couldn't read the forge: {why}")),
-        Lookup::Found(None) => return (Health::Grey, "no finished run on main yet".into()),
+        Lookup::Failed(why) => {
+            return (
+                Health::Grey,
+                format!("couldn't read pane's reports: {why}"),
+                false,
+            );
+        }
+        Lookup::Found(None) => {
+            return (
+                Health::Red,
+                "no report yet: its job hasn't reported to pane since reports began".into(),
+                true,
+            );
+        }
         Lookup::Found(Some(run)) => run,
     };
     let when = parse_time(&run.updated_at);
     let age = when.map(|t| now.saturating_sub(t));
+    if let (Some(limit), Some(age)) = (late, age)
+        && age > limit
+    {
+        return (
+            Health::Red,
+            format!(
+                "no report for {}, longer than its schedule allows (over {}); the last one said {}",
+                describe_span(age),
+                describe_span(limit),
+                run.conclusion.as_deref().unwrap_or("nothing"),
+            ),
+            true,
+        );
+    }
     let ago = age.map_or_else(|| "at an unknown time".into(), describe_age);
     match run.conclusion.as_deref() {
-        Some("success") => match (stale, age) {
-            (Some(limit), Some(age)) if age > limit => (
-                Health::Amber,
-                format!(
-                    "last passed {ago}, longer ago than its schedule allows (over {})",
-                    describe_age(limit)
-                ),
-            ),
-            _ => (Health::Green, format!("passed {ago}")),
-        },
-        Some("failure" | "timed_out" | "startup_failure") => (Health::Red, format!("failed {ago}")),
-        Some(other) => (Health::Amber, format!("last run {ago} ended {other}")),
-        None => (Health::Grey, "the latest run has no result".into()),
+        Some("success") => (Health::Green, format!("passed {ago}"), false),
+        Some("failure" | "timed_out" | "startup_failure") => {
+            (Health::Red, format!("failed {ago}"), false)
+        }
+        Some(other) => (
+            Health::Amber,
+            format!("last run {ago} ended {other}"),
+            false,
+        ),
+        None => (
+            Health::Grey,
+            "the latest report has no result".into(),
+            false,
+        ),
     }
 }
 
-/// One check's light: the worst of its workflows' lights. A check with no
-/// workflow badge (a stored result) is grey until its scorecard lands.
+/// One check's light: the worst of its workflows' lights (a failed run
+/// beats a missing report, so the more useful reason shows). A check with
+/// no workflow badge (a stored result) has nothing reporting it yet, which
+/// is red for missing data until its scorecard lands.
 pub fn check_light(
     domain: &str,
     row: &Row,
     lookup: &dyn Fn(&str) -> Lookup,
     now: u64,
 ) -> CheckLight {
-    let stale = stale_after(&row.runs);
-    let mut light = Health::Grey;
-    let mut reason = "no live result yet: a stored result, shown when its scorecard lands".into();
+    let late = late_after(&row.runs);
+    let mut light = Health::Red;
+    let mut missing = true;
+    let mut reason = "no report: nothing reports this check to pane yet".into();
     let mut run: Option<Run> = None;
     let mut first = true;
     for file in row.badge.iter().filter_map(|b| workflow_file(&b.image)) {
         let found = lookup(file);
-        let (this, why) = run_light(&found, stale, now);
-        if first || this > light {
+        let (this, why, this_missing) = run_light(&found, late, now);
+        let worse = this > light || (this == light && missing && !this_missing);
+        if first || worse {
             light = this;
             reason = why;
+            missing = this_missing;
             run = match found {
                 Lookup::Found(r) => r,
                 Lookup::Failed(_) => None,
@@ -185,10 +230,11 @@ pub fn check_light(
         name: row.area.clone(),
         domain: domain.to_owned(),
         light,
+        missing_data: missing,
         reason,
         runs: row.runs.clone(),
         red_means: row.red.clone(),
-        source: SOURCE_FORGE_RUNS.into(),
+        source: SOURCE_REPORTS.into(),
         finished_at: run
             .as_ref()
             .filter(|r| !r.updated_at.is_empty())
@@ -212,25 +258,39 @@ pub fn report(health: &RepoHealth, lookup: &dyn Fn(&str) -> Lookup, now: u64) ->
     }
 }
 
-/// How many checks have each light: green, amber, red, grey.
-pub fn counts(checks: &[CheckLight]) -> [usize; 4] {
-    let count = |h: Health| checks.iter().filter(|c| c.light == h).count();
+/// How many checks are healthy, to look at soon, failing, without a
+/// report (red for missing data), and unknown.
+pub fn counts(checks: &[CheckLight]) -> [usize; 5] {
+    let count = |h: Health, missing: bool| {
+        checks
+            .iter()
+            .filter(|c| c.light == h && c.missing_data == missing)
+            .count()
+    };
     [
-        count(Health::Green),
-        count(Health::Amber),
-        count(Health::Red),
-        count(Health::Grey),
+        count(Health::Green, false),
+        count(Health::Amber, false),
+        count(Health::Red, false),
+        count(Health::Red, true),
+        count(Health::Grey, false),
     ]
 }
 
-/// The word shown beside a light, so colour is never the only cue.
-pub fn word(light: Health) -> &'static str {
+/// The word shown beside a light, so colour is never the only cue. A red
+/// light for missing data says "No report", not "Failing".
+pub fn word(light: Health, missing_data: bool) -> &'static str {
     match light {
         Health::Green => "Healthy",
         Health::Amber => "Look soon",
+        Health::Red if missing_data => "No report",
         Health::Red => "Failing",
         Health::Grey => "Unknown",
     }
+}
+
+/// "3 hours" or "2 days" for a span in seconds.
+pub fn describe_span(secs: u64) -> String {
+    describe_age(secs).trim_end_matches(" ago").to_owned()
 }
 
 /// "5 minutes ago", "3 hours ago" or "2 days ago" for an age in seconds.
@@ -385,61 +445,77 @@ mod tests {
     }
 
     #[test]
-    fn schedules_set_how_stale_green_may_get() {
-        assert_eq!(stale_after("Daily"), Some(2 * DAY));
-        assert_eq!(
-            stale_after("Each push to `main` and nightly"),
-            Some(2 * DAY)
-        );
-        assert_eq!(
-            stale_after("Weekly, and on a push to `main`"),
-            Some(8 * DAY)
-        );
-        assert_eq!(stale_after("Hourly while NFL games finish"), Some(8 * DAY));
-        assert_eq!(stale_after("Quarterly, after Jim approves"), Some(93 * DAY));
-        assert_eq!(stale_after("Every push to `main`"), None);
-        assert_eq!(stale_after("Dependabot's schedule"), None);
+    fn schedules_set_when_a_report_is_late() {
+        assert_eq!(late_after("Daily"), Some(2 * DAY));
+        assert_eq!(late_after("Each push to `main` and nightly"), Some(2 * DAY));
+        assert_eq!(late_after("Weekly, and on a push to `main`"), Some(8 * DAY));
+        assert_eq!(late_after("Hourly while NFL games finish"), Some(8 * DAY));
+        assert_eq!(late_after("Quarterly, after Jim approves"), Some(93 * DAY));
+        assert_eq!(late_after("Every push to `main`"), None);
+        assert_eq!(late_after("Dependabot's schedule"), None);
     }
 
     #[test]
-    fn runs_give_lights() {
+    fn reports_give_lights() {
         let n = now();
         let day = Some(2 * DAY);
-        let light = |l: &Lookup, s| run_light(l, s, n).0;
+        let light = |l: &Lookup, s| {
+            let (h, _, missing) = run_light(l, s, n);
+            (h, missing)
+        };
         assert_eq!(
             light(&run("success", "2026-12-22T06:00:00Z"), day),
-            Health::Green
-        );
-        assert_eq!(
-            light(&run("success", "2026-12-10T06:00:00Z"), day),
-            Health::Amber
+            (Health::Green, false)
         );
         assert_eq!(
             light(&run("success", "2026-12-10T06:00:00Z"), None),
-            Health::Green
+            (Health::Green, false)
         );
         assert_eq!(
             light(&run("failure", "2026-12-22T06:00:00Z"), day),
-            Health::Red
+            (Health::Red, false)
         );
         assert_eq!(
             light(&run("timed_out", "2026-12-22T06:00:00Z"), day),
-            Health::Red
+            (Health::Red, false)
         );
         assert_eq!(
             light(&run("cancelled", "2026-12-22T06:00:00Z"), day),
-            Health::Amber
+            (Health::Amber, false)
         );
-        assert_eq!(light(&Lookup::Found(None), day), Health::Grey);
-        assert_eq!(light(&Lookup::Failed("HTTP 403".into()), day), Health::Grey);
-        let (_, why) = run_light(&run("success", "2026-12-22T06:00:00Z"), day, n);
+        assert_eq!(light(&Lookup::Found(None), day), (Health::Red, true));
+        assert_eq!(light(&Lookup::Found(None), None), (Health::Red, true));
+        assert_eq!(
+            light(&Lookup::Failed("storage".into()), day),
+            (Health::Grey, false)
+        );
+        let (_, why, _) = run_light(&run("success", "2026-12-22T06:00:00Z"), day, n);
         assert_eq!(why, "passed 6 hours ago");
-        let (_, why) = run_light(&run("failure", "2026-12-19T12:00:00Z"), day, n);
-        assert_eq!(why, "failed 3 days ago");
+        let (_, why, _) = run_light(&run("failure", "2026-12-21T12:00:00Z"), day, n);
+        assert_eq!(why, "failed 24 hours ago");
     }
 
     #[test]
-    fn a_check_takes_its_worst_workflow_and_stored_results_are_grey() {
+    fn a_late_report_is_red_for_missing_data_whatever_it_said() {
+        let n = now();
+        for said in ["success", "failure"] {
+            let (light, why, missing) =
+                run_light(&run(said, "2026-12-10T06:00:00Z"), Some(2 * DAY), n);
+            assert_eq!(light, Health::Red);
+            assert!(missing);
+            assert_eq!(
+                why,
+                format!(
+                    "no report for 12 days, longer than its schedule allows (over 2 days); the last one said {said}"
+                )
+            );
+        }
+        assert_eq!(word(Health::Red, true), "No report");
+        assert_eq!(word(Health::Red, false), "Failing");
+    }
+
+    #[test]
+    fn a_check_takes_its_worst_workflow_and_unreported_checks_are_red() {
         let health = RepoHealth {
             domain: vec![Domain {
                 name: "Quality".into(),
@@ -463,28 +539,32 @@ mod tests {
                             "https://raw.githubusercontent.com/o/r/evals/badge.svg",
                         )],
                     ),
+                    row("Weekly CD", "Weekly", vec![wf("weekly-cd.yml")]),
                 ],
             }],
         };
         assert_eq!(
             workflows(&health),
-            ["nightly-coverage.yml", "push-main.yml"]
+            ["nightly-coverage.yml", "push-main.yml", "weekly-cd.yml"]
         );
         let lookup = |file: &str| match file {
             "nightly-coverage.yml" => run("failure", "2026-12-22T03:00:00Z"),
+            "weekly-cd.yml" => Lookup::Found(None),
             _ => run("success", "2026-12-22T11:00:00Z"),
         };
         let report = report(&health, &lookup, now());
         assert_eq!(report.generated_at, NOW);
         assert_eq!(report.overall, Health::Red);
-        let [coverage, evals] = &report.checks[..] else {
-            panic!("two checks");
+        let [coverage, evals, weekly] = &report.checks[..] else {
+            panic!("three checks");
         };
         assert_eq!(coverage.id, "code-coverage");
         assert_eq!(coverage.domain, "Quality");
         assert_eq!(coverage.light, Health::Red);
+        assert!(!coverage.missing_data);
         assert_eq!(coverage.reason, "failed 9 hours ago");
         assert_eq!(coverage.red_means, "it broke");
+        assert_eq!(coverage.source, SOURCE_REPORTS);
         assert_eq!(
             coverage.run_url.as_deref(),
             Some("https://e.x/runs/failure")
@@ -493,10 +573,35 @@ mod tests {
             coverage.finished_at.as_deref(),
             Some("2026-12-22T03:00:00Z")
         );
-        assert_eq!(evals.light, Health::Grey);
+        assert_eq!(evals.light, Health::Red);
+        assert!(evals.missing_data);
+        assert_eq!(
+            evals.reason,
+            "no report: nothing reports this check to pane yet"
+        );
         assert_eq!(evals.run_url, None);
-        assert_eq!(counts(&report.checks), [0, 0, 1, 1]);
-        assert_eq!(word(Health::Red), "Failing");
+        assert_eq!(weekly.light, Health::Red);
+        assert!(weekly.missing_data);
+        assert_eq!(counts(&report.checks), [0, 0, 1, 2, 0]);
+    }
+
+    #[test]
+    fn a_failed_run_outranks_a_missing_report_in_one_check() {
+        let health = RepoHealth {
+            domain: vec![Domain {
+                name: "Build".into(),
+                summary: "s".into(),
+                row: vec![row("Both", "Daily", vec![wf("a.yml"), wf("b.yml")])],
+            }],
+        };
+        let lookup = |file: &str| match file {
+            "a.yml" => Lookup::Found(None),
+            _ => run("failure", "2026-12-22T11:00:00Z"),
+        };
+        let report = report(&health, &lookup, now());
+        assert_eq!(report.checks[0].light, Health::Red);
+        assert!(!report.checks[0].missing_data);
+        assert_eq!(report.checks[0].reason, "failed 60 minutes ago");
     }
 
     #[test]
@@ -511,7 +616,8 @@ mod tests {
         let lookup = |_: &str| Lookup::Found(None);
         let report = report(&health, &lookup, now());
         let json = serde_json::to_string(&report)?;
-        assert!(json.contains("\"light\":\"grey\""), "{json}");
+        assert!(json.contains("\"light\":\"red\""), "{json}");
+        assert!(json.contains("\"missing_data\":true"), "{json}");
         assert!(!json.contains("run_url"), "{json}");
         assert_eq!(serde_json::from_str::<Report>(&json)?, report);
         Ok(())

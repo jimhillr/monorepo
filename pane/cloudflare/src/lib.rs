@@ -9,6 +9,7 @@
 pub mod api;
 pub mod github_app;
 pub mod redirect;
+pub mod reports;
 
 /// The Cloudflare Access check, from the shared crate.
 pub use auth_sdk_edge_flags::access;
@@ -19,17 +20,18 @@ mod worker_glue {
     use crate::api::{self, ApiResponse};
     use crate::github_app;
     use crate::redirect;
+    use crate::reports;
     use auth_sdk_edge_flags::webcrypto;
     use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
-    use pane_model::lights::{self, Lookup, Report, Run};
+    use pane_model::lights::{self, Lookup, Report};
     use pane_model::repo_health::RepoHealth;
+    use product_db::{Delete, Insert, Op, ProductDb, Select, Write};
     use serde_json::Value;
-    use std::collections::HashMap;
     use wasm_bindgen::{JsCast, JsValue};
     use wasm_bindgen_futures::JsFuture;
     use worker::{
-        Cache, Context, Date, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result,
-        Url, event,
+        Context, Date, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result, Url,
+        event,
     };
 
     fn now_secs() -> u64 {
@@ -305,11 +307,6 @@ mod worker_glue {
             .with_headers(headers))
     }
 
-    /// How long a built lights report is reused, so a busy page or agent
-    /// costs GitHub one read per workflow every five minutes at most.
-    const CHECKS_CACHE_SECS: u32 = 300;
-    const CHECKS_CACHE_KEY: &str = "https://pane-cache.invalid/api/v1/checks";
-
     /// The checks the snapshot was built with (`standards/repo-health.toml`
     /// at pane's last deploy), read from the Worker's own assets.
     async fn snapshot_health(env: &Env) -> std::result::Result<RepoHealth, ApiResponse> {
@@ -331,105 +328,160 @@ mod worker_glue {
             .map_err(|_| fail("JSON"))
     }
 
-    /// Builds every check's light: one forge read per workflow, stopping at
-    /// the first rate-limit answer (forge decision 0019).
+    /// Builds every check's light from the latest report of each workflow
+    /// in pane's own database. One read of at most one row per workflow.
     async fn build_report(env: &Env, now: u64) -> std::result::Result<Report, ApiResponse> {
         let health = snapshot_health(env).await?;
-        let mut found: HashMap<String, Lookup> = HashMap::new();
-        match installation_token(env, now, github_app::actions_token_request).await {
-            Err(answer) => {
-                let why = serde_json::from_str::<Value>(&answer.body)
-                    .ok()
-                    .and_then(|v| v["error"].as_str().map(ToOwned::to_owned))
-                    .unwrap_or_else(|| format!("HTTP {}", answer.status));
-                for file in lights::workflows(&health) {
-                    found.insert(file, Lookup::Failed(why.clone()));
-                }
-            }
-            Ok((api, repo, token)) => {
-                let mut stopped: Option<String> = None;
-                for file in lights::workflows(&health) {
-                    if let Some(why) = &stopped {
-                        found.insert(file, Lookup::Failed(why.clone()));
-                        continue;
-                    }
-                    let Some(path) = github_app::latest_main_run_path(&repo, &file) else {
-                        found.insert(file, Lookup::Failed("not a workflow file".into()));
-                        continue;
-                    };
-                    let lookup = match github_call(&api, &token, Method::Get, &path, None).await {
-                        Err(e) => Lookup::Failed(e),
-                        Ok((403 | 429, _)) => {
-                            let why = "GitHub limit reached; stopped reading".to_string();
-                            stopped = Some(why.clone());
-                            Lookup::Failed(why)
-                        }
-                        Ok((200, text)) => {
-                            let run = serde_json::from_str::<Value>(&text)
-                                .ok()
-                                .and_then(|v| v["workflow_runs"].get(0).cloned())
-                                .and_then(|r| serde_json::from_value::<Run>(r).ok());
-                            Lookup::Found(run)
-                        }
-                        Ok((status, _)) => Lookup::Failed(format!("HTTP {status}")),
-                    };
-                    found.insert(file, lookup);
-                }
-            }
-        }
-        let lookup = |file: &str| {
-            found
-                .get(file)
-                .cloned()
-                .unwrap_or_else(|| Lookup::Failed("not read".into()))
+        let read = match ProductDb::open(env) {
+            Ok(db) => db
+                .all::<reports::LatestRow>(&Select::all(&reports::LATEST).limit(500))
+                .await
+                .map_err(|e| e.to_string()),
+            Err(e) => Err(e.to_string()),
+        };
+        let lookup = |file: &str| match &read {
+            Err(why) => Lookup::Failed(why.clone()),
+            Ok(rows) => Lookup::Found(rows.iter().find(|r| r.workflow == file).map(|r| r.run())),
         };
         Ok(lights::report(&health, &lookup, now))
     }
 
+    /// `GET /api/v1/checks[/<id>]`: the lights, worked out from the
+    /// reports on every request, so a report shows as soon as it lands.
+    async fn handle_checks(env: &Env, id: Option<&str>, now: u64) -> Result<Response> {
+        match build_report(env, now).await {
+            Ok(report) => json_response(api::checks_answer(&report, id)),
+            Err(answer) => json_response(answer),
+        }
+    }
+
     thread_local! {
-        /// The last report this isolate built, and when. The Cache API does
-        /// nothing on `*.workers.dev`, where pane lives until it moves to
-        /// `pane.jimhillr.com`, so a warm isolate reuses its own copy first.
-        static LAST_REPORT: std::cell::RefCell<Option<(u64, Report)>> =
+        /// GitHub's OIDC signing keys and when they were fetched (seconds).
+        static GITHUB_KEYS: std::cell::RefCell<Option<(Value, u64)>> =
             const { std::cell::RefCell::new(None) };
     }
 
-    /// `GET /api/v1/checks[/<id>]`: the lights, from this isolate's copy or the cache when it is
-    /// under five minutes old.
-    async fn handle_checks(env: &Env, id: Option<&str>, now: u64) -> Result<Response> {
-        let warm = LAST_REPORT.with(|last| {
-            last.borrow()
-                .as_ref()
-                .filter(|(at, _)| now.saturating_sub(*at) < u64::from(CHECKS_CACHE_SECS))
-                .map(|(_, report)| report.clone())
-        });
-        if let Some(report) = warm {
-            return json_response(api::checks_answer(&report, id));
-        }
-        let cache = Cache::default();
-        if let Ok(Some(mut hit)) = cache.get(CHECKS_CACHE_KEY, false).await
-            && let Ok(text) = hit.text().await
-            && let Ok(report) = serde_json::from_str::<Report>(&text)
+    /// GitHub's OIDC signing key `kid`, from this isolate's copy while it
+    /// is under ten minutes old, otherwise fetched again.
+    async fn github_key(kid: &str, now: u64) -> std::result::Result<Value, String> {
+        let cached = GITHUB_KEYS.with(|k| k.borrow().clone());
+        if let Some((keys, at)) = cached
+            && now.saturating_sub(at) < 600
+            && let Some(key) = access::find_jwk(&keys, kid)
         {
-            return json_response(api::checks_answer(&report, id));
+            return Ok(key);
         }
-        let report = match build_report(env, now).await {
-            Ok(r) => r,
+        let url: Url = reports::GITHUB_JWKS_URL
+            .parse()
+            .map_err(|_| "bad JWKS URL".to_string())?;
+        let mut resp = Fetch::Url(url)
+            .send()
+            .await
+            .map_err(|e| format!("fetching GitHub's keys: {e}"))?;
+        if resp.status_code() != 200 {
+            return Err(format!(
+                "GitHub's keys answered HTTP {}",
+                resp.status_code()
+            ));
+        }
+        let keys: Value = resp
+            .json()
+            .await
+            .map_err(|_| "GitHub's keys aren't JSON".to_string())?;
+        let key = access::find_jwk(&keys, kid);
+        GITHUB_KEYS.with(|k| *k.borrow_mut() = Some((keys, now)));
+        key.ok_or_else(|| "the token's signing key isn't GitHub's".to_string())
+    }
+
+    /// `POST /api/reports`: one finished run from `pane-report.yml`, proved
+    /// by its GitHub Actions OIDC token, kept in pane's own database.
+    async fn handle_report(env: &Env, mut req: Request, now: u64) -> Result<Response> {
+        let auth = req.headers().get("Authorization").ok().flatten();
+        let Some(token) = auth.as_deref().and_then(|a| a.strip_prefix("Bearer ")) else {
+            return json_response(ApiResponse::error(
+                401,
+                "send the job's OIDC token as a Bearer token",
+            ));
+        };
+        let parsed = match access::parse_jwt(token) {
+            Ok(p) => p,
+            Err(e) => return json_response(ApiResponse::error(401, &e.message)),
+        };
+        let claims = match reports::read_claims(token) {
+            Ok(c) => c,
+            Err(why) => return json_response(ApiResponse::error(401, &why)),
+        };
+        if let Err(why) = reports::check_claims(&claims, now) {
+            return json_response(ApiResponse::error(403, &why));
+        }
+        let key = match github_key(&parsed.kid, now).await {
+            Ok(k) => k,
+            Err(why) => return json_response(ApiResponse::error(401, &why)),
+        };
+        if !webcrypto::verify_rs256(&key, parsed.signing_input.as_bytes(), &parsed.signature).await
+        {
+            return json_response(ApiResponse::error(401, "the token's signature is wrong"));
+        }
+        let health = match snapshot_health(env).await {
+            Ok(h) => h,
             Err(answer) => return json_response(answer),
         };
-        LAST_REPORT.with(|last| *last.borrow_mut() = Some((now, report.clone())));
-        if let Ok(text) = serde_json::to_string(&report) {
-            let headers = Headers::new();
-            headers.set("content-type", "application/json; charset=utf-8")?;
-            headers.set("cache-control", &format!("max-age={CHECKS_CACHE_SECS}"))?;
-            if let Ok(stored) = Response::ok(text) {
-                // A failed cache write only costs the next caller a rebuild.
-                let _ = cache
-                    .put(CHECKS_CACHE_KEY, stored.with_headers(headers))
-                    .await;
-            }
+        let text = req.text().await.unwrap_or_default();
+        let report = match reports::check_body(&text, &lights::workflows(&health), now) {
+            Ok(r) => r,
+            Err(why) => return json_response(ApiResponse::error(400, &why)),
+        };
+        let db = match ProductDb::open(env) {
+            Ok(db) => db,
+            Err(e) => return json_response(ApiResponse::error(503, &e.to_string())),
+        };
+        let current = match db
+            .first::<reports::LatestRow>(&Select::all(&reports::LATEST).filter(
+                "workflow",
+                Op::Eq,
+                report.workflow.as_str(),
+            ))
+            .await
+        {
+            Ok(c) => c,
+            Err(e) => return json_response(ApiResponse::error(503, &e.to_string())),
+        };
+        let at = i64::try_from(report.finished_at).unwrap_or_default();
+        let received = i64::try_from(now).unwrap_or_default();
+        let mut writes: Vec<Write> = vec![
+            Insert::row(&reports::REPORTS)
+                .value("workflow", report.workflow.as_str())
+                .value("run_url", report.run_url.as_str())
+                .value("conclusion", report.conclusion.as_str())
+                .value("finished_at", at)
+                .value("received_at", received)
+                .or_update(&["conclusion", "finished_at", "received_at"])
+                .into(),
+            Delete::rows(&reports::REPORTS)
+                .filter("workflow", Op::Eq, report.workflow.as_str())
+                .filter("finished_at", Op::Lt, reports::keep_after(now))
+                .into(),
+        ];
+        let newest = reports::is_newer(&report, current.as_ref());
+        if newest {
+            writes.push(
+                Insert::row(&reports::LATEST)
+                    .value("workflow", report.workflow.as_str())
+                    .value("run_url", report.run_url.as_str())
+                    .value("conclusion", report.conclusion.as_str())
+                    .value("finished_at", at)
+                    .value("received_at", received)
+                    .or_update(&["run_url", "conclusion", "finished_at", "received_at"])
+                    .into(),
+            );
         }
-        json_response(api::checks_answer(&report, id))
+        if let Err(e) = db.write(&writes).await {
+            return json_response(ApiResponse::error(503, &e.to_string()));
+        }
+        json_response(ApiResponse {
+            status: 200,
+            body: serde_json::json!({ "kept": true, "latest": newest }).to_string(),
+        })
     }
 
     #[event(fetch)]
@@ -438,6 +490,13 @@ mod worker_glue {
         let path = req.path();
         if redirect::is_public_bypass(&method, &path) {
             return serve_asset(&env, req, "no-store", false).await;
+        }
+        if path == reports::REPORTS_PATH {
+            // Outside Access: the job's OIDC token is this route's check.
+            if method != "POST" {
+                return json_response(ApiResponse::error(405, "use POST"));
+            }
+            return handle_report(&env, req, now_secs()).await;
         }
         let policy = match read_access_policy(&env) {
             Ok(p) => p,

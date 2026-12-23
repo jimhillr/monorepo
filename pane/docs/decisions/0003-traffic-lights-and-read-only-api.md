@@ -1,6 +1,6 @@
 # 0003. Traffic lights instead of badges, and a read-only API for agents
 
-- Status: Proposed (needs Jim's approval on the PR)
+- Status: Accepted (landed in PR 1946); point 4 amended 2026-12-23 (needs Jim's approval on its PR)
 - Decided by: Jim (asked for both, 2026-12-22; this record needs his approval)
 - Date: 2026-12-22
 - Asked by: Jim
@@ -42,9 +42,10 @@ dependence AGENTS.md says to shrink ("GitHub is only a forge").
    | Light | Word | When |
    | --- | --- | --- |
    | Green | Healthy | The latest finished run on `main` passed, and recently enough for its schedule |
-   | Amber | Look soon | It passed but longer ago than its schedule allows (daily: 2 days, weekly: 8, monthly: 32, quarterly: 93; game-day hourly: 8), or it ended cancelled or skipped |
+   | Amber | Look soon | Its latest run ended cancelled or skipped |
    | Red | Failing | The latest finished run failed or timed out |
-   | Grey | Unknown | No run yet, the forge couldn't be read, or a stored result (coverage, eval coverage) whose scorecard hasn't landed |
+   | Red | No report | Amended 2026-12-23: its report is late for its schedule (daily: 2 days, weekly: 8, monthly: 32, quarterly: 93; game-day hourly: 8), none has arrived yet, or nothing reports it (a stored result such as eval coverage, until its scorecard lands). The API says `missing_data: true` |
+   | Grey | Unknown | Pane couldn't read its own reports, or the page couldn't load the lights |
 
    A check with several workflows takes its worst light; a domain shows
    its worst check; the top line counts each colour. The Health page adds
@@ -67,7 +68,16 @@ dependence AGENTS.md says to shrink ("GitHub is only a forge").
      agent can rely on a field once it ships.
    Anything else an agent needs from pane later is added here as another
    read-only route, never a write.
-4. **The Worker reads the forge for the lights, read-only and rarely.**
+4. **Jobs push their results to pane; pane never reads the forge
+   (amended 2026-12-23, see [Amendment](#amendment-2026-12-23-jobs-push-their-results)).**
+   When a health workflow finishes on `main`, `pane-report.yml` posts
+   the run's result to `POST /api/reports` with the job's GitHub Actions
+   OIDC token, and pane keeps it in its own D1 database. The lights read
+   the latest report per workflow. A report late for its schedule turns
+   the light red with `missing_data: true` and the word "No report".
+
+   *Superseded text, kept for the record:* **The Worker reads the forge
+   for the lights, read-only and rarely.**
    It mints an installation token of pane's own read-only GitHub App per
    build, scoped to one repository with Actions and metadata read only
    (never stored), asks each workflow for its latest finished run on
@@ -90,6 +100,63 @@ dependence AGENTS.md says to shrink ("GitHub is only a forge").
    wraps it for threads and skills. Until that lands, agents read the same
    facts from `chores creds runs` (PR 1940).
 
+## Amendment 2026-12-23: jobs push their results
+
+Every light on the first deploy said Unknown: pane's Worker read GitHub
+with `GITHUB_APP_ID` / `GITHUB_APP_KEY`, which were never set, and the
+only pane App (`jimhillr-pane-app`) has no Actions permission. Jim asked
+(2026-12-23): "Does it make sense to have actions report back to pane
+rather than pane pull from actions?", then: "pane should know how often a
+report should come and no data is just as bad as bad data. Maybe when
+it's red and in the API note that it's red due to missing data as to not
+throw a red herring into debugging", and "Let's just use D1, because I
+think pane is going to likely need a lot of D1 stuff anyway".
+
+So point 4 changes:
+
+1. **`pane-report.yml` reports each run.** It runs on `workflow_run`
+   when any health workflow finishes on `main` (never a pull request's
+   run) and posts `{workflow, conclusion, finished_at, run_url}` to
+   `POST /api/reports`. After each Infra Apply, and on a manual run, it
+   also sends the latest finished run of every workflow (a backfill), so
+   the lights fill as soon as the route opens and a dropped event is
+   repaired. A backfill resends real runs with their real times, so a
+   late check stays late. GitLab CI or our own job engine can post the
+   same body later.
+2. **The job proves who it is with its OIDC token, not a secret.** Pane
+   checks the token's RS256 signature against GitHub's published keys
+   and its claims: issuer GitHub Actions, audience `jimhillr-pane`,
+   repository `jimhillr/monorepo`, ref `main`, and `job_workflow_ref`
+   `pane-report.yml` on `main`. A branch, a fork or another workflow
+   can't report. The body must name a workflow the lights read, a real
+   conclusion, a past time and one of our run URLs.
+3. **`/api/reports` is the one route outside Access**, with its own
+   Access bypass in `infra` (beside `/version.json`), because a CI job
+   can't sign in to Access. It is `POST` only and not under `/api/v1`,
+   which stays read-only (point 3).
+4. **Pane keeps reports in its own D1 database** (`jhr-db-p1-1c5nk0j4`,
+   through `product_db`, so its writes stay inside the daily budget):
+   `pane_check_reports`, one row per run kept 100 days for history, and
+   `pane_check_latest`, the newest report per workflow, which the lights
+   read. An older report arriving late never replaces a newer one.
+5. **No data is red.** Each check's schedule words set when its next
+   report is due (the old amber limits). A report past that, a workflow
+   that has never reported, and a check nothing reports are red, with
+   `missing_data: true`, a reason such as "no report for 3 days, longer
+   than its schedule allows (over 2 days)", and the word "No report"
+   instead of "Failing". Event checks (a push to `main`) have no
+   deadline, so they go red only before their first report. A failed
+   run outranks a missing report within one check, so the more useful
+   reason shows.
+
+Options for storage: a SQLite-backed Durable Object inside pane's
+Worker (no resource to create) or D1 (Jim chose D1: pane will keep more
+data there). Options for the push's proof: an Access service token in a
+GitHub secret (a standing credential, Jim-only to mint) or the OIDC token
+(chosen: nothing stored). Pulling with a new App permission was the
+first fix considered; it kept pane dependent on GitHub's API, against
+AGENTS.md's "GitHub is only a forge".
+
 ## Options
 
 | Option | Money now | Why not |
@@ -103,24 +170,30 @@ dependence AGENTS.md says to shrink ("GitHub is only a forge").
 
 ## Cost at scale
 
-Pane is on Workers Paid (10 million requests a month included). The forge
-reads use the App's own GitHub limit (5,000 an hour).
+Pane is on Workers Paid (10 million requests a month included). Since the
+amendment, pane makes no forge calls; reports cost a Worker request and a
+few D1 rows each.
 
 | Scale | Money a month | Tightest limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now (22 workflows, Jim plus a few agent reads an hour) | $0 | GitHub: at most 24 calls per build, 12 builds an hour per warm isolate, about 290 calls an hour at worst against 5,000; Workers subrequests: 24 of 1,000 a request | This PR, then about 2 PRs (relay route, App permission) |
-| 5x (about 110 workflows) | $0 | GitHub: about 1,350 calls an hour at worst on workers.dev; fine once the shared cache works on `pane.jimhillr.com` | None beyond the move |
-| 100x (about 2,200 workflows) | $0 | Per-workflow reads pass the 1,000-subrequest and 5,000-an-hour limits | One PR: read `GET /actions/runs?branch=main&status=completed` in pages of 100 instead (pane issue `lights-one-forge-read`), or by then most checks read scorecards, which cost no forge calls |
+| Now (22 workflows, about 60 reports a day) | $0 | D1: about 300 of 100,000 rows written a day (10,000 is pane's product_db budget), about 10,000 of 5,000,000 read; one of 10 free databases; GitHub: one OIDC token and, per backfill, 22 reads of 1,000 an hour on the job's own token | This PR |
+| 5x (about 110 workflows) | $0 | D1: about 1,500 rows written a day | None |
+| 100x (about 2,200 workflows) | $0 | D1: about 30,000 rows written a day, past pane's 10,000 budget: keep history for fewer days or only changes of conclusion; the workflow_run list (one file) gets long, so jobs post from a shared step instead | One PR |
 
 ## Downsides
 
-- The lights still read GitHub until each check is a scorecard, so a
-  GitHub outage greys them (they say so, they don't go red).
-- On `*.workers.dev` the five-minute reuse is per isolate only, so a busy
-  minute can cost a few more forge reads.
-- The stale limits come from the schedule words in `repo-health.toml`
-  ("Daily", "Weekly"); a row with an unusual schedule falls back to
-  "never stale" until a scorecard gives it a real `stale_after`.
+- A report depends on GitHub's `workflow_run` event. If GitHub drops
+  one, that check can go red as No report until the next run or the next
+  Infra Apply's backfill; the reason says it is missing data, not a
+  failure.
+- `/api/reports` is reachable without Access. It refuses anything
+  without a valid GitHub OIDC token from `pane-report.yml` on `main`, and
+  can only record a result for a known workflow.
+- Two lists in `pane-report.yml` must follow `repo-health.toml`; a pane
+  test fails when they don't.
+- The due times come from the schedule words in `repo-health.toml`
+  ("Daily", "Weekly"); a row with an unusual schedule has no deadline
+  until a scorecard gives it a real one.
 - Agents can't read the API until the secret management relay and its
   Access service token land, which needs Jim's approval.
 
@@ -128,11 +201,9 @@ reads use the App's own GitHub limit (5,000 an hour).
 
 - [`api-v1-agent-relay`](../../issues/api-v1-agent-relay.md): secret
   management relay route and `chores creds pane checks` (point 5).
-- [`lights-github-app-actions-read`](../../issues/lights-github-app-actions-read.md):
-  make sure pane's read-only GitHub App has Actions: read and pane has
-  its secrets, so the lights aren't grey.
-- [`lights-one-forge-read`](../../issues/lights-one-forge-read.md): one
-  paged runs read instead of one per workflow (the 100x row).
+- [`lights-report-dependabot`](../../issues/lights-report-dependabot.md):
+  Dependabot's dynamic workflow can't trigger `workflow_run`, so its
+  light says No report until it has a reporter.
 - Existing: [`workers-dev-off-pane-host`](../../issues/workers-dev-off-pane-host.md)
   (makes the shared cache work) and
   [`scorecards-replace-repo-health`](../../issues/scorecards-replace-repo-health.md)
@@ -140,7 +211,7 @@ reads use the App's own GitHub limit (5,000 an hour).
 
 ## Revisit
 
-- When a check moves to the job engine, its light reads the scorecard
-  (`source = "scorecard"`), and its forge read goes away.
+- When a check moves to the job engine, the engine posts its report the
+  same way (or its light reads the scorecard, `source = "scorecard"`).
 - If an agent needs to change something through pane, that is a new
   decision: `/api/v1` stays read-only.

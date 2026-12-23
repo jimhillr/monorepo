@@ -1,6 +1,6 @@
 # pane: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-22"
-summary = "Jim's dashboard of the repo, a Worker (jimhillr-pane) with run_worker_first = true enforcing fail-closed Cloudflare Access across static assets and /api/* (RS256 JWKS, Cf-Access-Jwt-Assertion header or CF_Authorization cookie) with only GET/HEAD /version.json bypassed for deploy verification."
+reviewed = "2026-12-23"
+summary = "Jim's dashboard of the repo, a Worker (jimhillr-pane) with run_worker_first = true enforcing fail-closed Cloudflare Access across static assets and /api/* (RS256 JWKS, Cf-Access-Jwt-Assertion header or CF_Authorization cookie) with only GET/HEAD /version.json bypassed for deploy verification and POST /api/reports, which checks a GitHub Actions OIDC token instead."
 
 [[surface]]
 name = "site"
@@ -29,13 +29,19 @@ notes = "pane's read-only API index (pane decision 0003), behind Access like eve
 [[surface.endpoint]]
 path = "/api/v1/checks"
 methods = ["GET", "HEAD"]
-notes = "Repo health traffic lights as JSON (pane decision 0003), behind Access. Built from the latest finished run on main of each workflow in the deployed standards/repo-health.toml, read with an installation token of pane's read-only GitHub App scoped to Actions and metadata read on one repository, minted per build and never stored. Reused for five minutes per isolate (and by the Cache API once pane is on pane.jimhillr.com); stops reading at the first 403 or 429. /api/v1/checks/<id> takes only a lowercase slug."
+notes = "Repo health traffic lights as JSON (pane decision 0003), behind Access. Worked out on each request from the latest report per workflow in pane's D1 database (pane_check_latest); no forge call. /api/v1/checks/<id> takes only a lowercase slug."
 [[surface.endpoint]]
 path = "/version.json"
 methods = ["GET"]
 access = "public"
 data = "public"
 notes = "The Access bypass application (deploy decision 0002)."
+[[surface.endpoint]]
+path = "/api/reports"
+methods = ["POST"]
+access = "token"
+data = "private"
+notes = "Health reports from .github/workflows/pane-report.yml (pane decision 0003 point 4), outside Access through its bypass application. The token is the job's short-lived GitHub Actions OIDC token, nothing stored: RS256 against GitHub's published keys, issuer, audience jimhillr-pane, repository jimhillr/monorepo, ref main, and job_workflow_ref pane-report.yml on main. The body (at most 2 KB) must name a workflow the lights read, a known conclusion, a past time and a run URL of jimhillr/monorepo; written through product_db inside pane's daily row budget. Answers only {kept, latest}."
 
 # Every Pages deploy (push-main.yml, weekly-cd.yml through mise-projects.yml).
 # jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
@@ -103,3 +109,10 @@ stride = "information-disclosure"
 what = "pane.jimhillr.com serves pane's static files, which Access hides on workers.dev, to anyone before Access covers the new host."
 mitigation = "The pane Access application lists pane.jimhillr.com beside the workers.dev host, and infra's Worker custom domain depends_on it, so the host is made only after Access guards it; infra's access_guards_every_host_of_its_worker test fails a Worker host its Access application misses. The Worker (run_worker_first = true) still verifies the Access JWT itself across static assets and /api/* and fails closed."
 surface = "pane.jimhillr.com"
+
+[[threat]]
+id = "PANE-T6"
+stride = "tampering"
+what = "Someone posts a fake health report to /api/reports, the one route outside Access, to turn a red light green or flood pane's database."
+mitigation = "The route takes only a GitHub Actions OIDC token signed by GitHub for audience jimhillr-pane, from repository jimhillr/monorepo, ref main and job_workflow_ref pane-report.yml@refs/heads/main, so a fork, a branch, a pull request or another workflow can't report; pane-report.yml skips runs started by pull requests. A report must name a workflow the lights read, a past time and one of our run URLs, so the worst a valid token can do is resend a real result. Writes go through product_db, whose daily budget refuses a flood, and an older report never replaces the latest."
+surface = "site"

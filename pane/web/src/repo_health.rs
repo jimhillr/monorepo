@@ -29,35 +29,50 @@ async fn load_lights() -> Result<Report, String> {
     serde_json::from_str::<Report>(&text).map_err(|e| e.to_string())
 }
 
-/// One row's light from the report, or grey with why when there is none.
-fn row_light(lights: &Lights, row: &Row) -> (Health, String, Option<String>) {
+/// One row's light from the report, whether it is red for missing data,
+/// why, and the run behind it; grey with why when there is none.
+fn row_light(lights: &Lights, row: &Row) -> (Health, bool, String, Option<String>) {
     let id = anchor(&row.area);
     match lights {
-        None => (Health::Grey, "loading…".into(), None),
-        Some(Err(_)) => (Health::Grey, "couldn't read the lights".into(), None),
+        None => (Health::Grey, false, "loading…".into(), None),
+        Some(Err(_)) => (Health::Grey, false, "couldn't read the lights".into(), None),
         Some(Ok(report)) => report.checks.iter().find(|c| c.id == id).map_or_else(
-            || (Health::Grey, "not in pane's last deploy yet".into(), None),
-            |c: &CheckLight| (c.light, c.reason.clone(), c.run_url.clone()),
+            || {
+                (
+                    Health::Grey,
+                    false,
+                    "not in pane's last deploy yet".into(),
+                    None,
+                )
+            },
+            |c: &CheckLight| (c.light, c.missing_data, c.reason.clone(), c.run_url.clone()),
         ),
     }
 }
 
-/// The worst light in a domain.
-fn domain_light(lights: &Lights, domain: &Domain) -> Health {
-    domain
+/// The worst light in a domain, and whether every red in it is only for
+/// missing data (so the domain says "No report", not "Failing").
+fn domain_light(lights: &Lights, domain: &Domain) -> (Health, bool) {
+    let all: Vec<(Health, bool)> = domain
         .row
         .iter()
-        .map(|r| row_light(lights, r).0)
-        .max()
-        .unwrap_or(Health::Grey)
+        .map(|r| {
+            let (light, missing, _, _) = row_light(lights, r);
+            (light, missing)
+        })
+        .collect();
+    let worst = all.iter().map(|(l, _)| *l).max().unwrap_or(Health::Grey);
+    let missing = all.iter().filter(|(l, _)| *l == worst).all(|(_, m)| *m);
+    (worst, worst == Health::Red && missing)
 }
 
 /// A traffic light: a coloured dot and a word, so colour is never the only
-/// cue.
+/// cue. Red for missing data says "No report", so it isn't read as a failing
+/// test.
 #[component]
-fn Light(light: Health) -> Element {
+fn Light(light: Health, #[props(default)] missing: bool) -> Element {
     let class = health_class(light);
-    let word = lights::word(light);
+    let word = lights::word(light, missing);
     rsx! {
         span { class: "light light-{class}", "data-light": "{class}",
             span { class: "dot", "aria-hidden": "true" }
@@ -81,7 +96,8 @@ fn Overall(lights: Lights, mut reload: Resource<Result<Report, String>>) -> Elem
             }
         },
         Some(Ok(report)) => {
-            let [green, amber, red, grey] = lights::counts(&report.checks);
+            let [green, amber, red, no_report, grey] = lights::counts(&report.checks);
+            let overall_missing = report.overall == Health::Red && red == 0;
             let checked = lights::parse_time(&report.generated_at)
                 .and_then(|at| {
                     u64::try_from(crate::now())
@@ -91,9 +107,9 @@ fn Overall(lights: Lights, mut reload: Resource<Result<Report, String>>) -> Elem
                 .map_or_else(|| report.generated_at.clone(), lights::describe_age);
             rsx! {
                 p { class: "overall", "data-testid": "health-overall",
-                    Light { light: report.overall }
-                    " {green} healthy, {amber} to look at soon, {red} failing, {grey} unknown. "
-                    span { class: "muted", "Checked {checked}; pane rechecks at most every five minutes." }
+                    Light { light: report.overall, missing: overall_missing }
+                    " {green} healthy, {amber} to look at soon, {red} failing, {no_report} with no report, {grey} unknown. "
+                    span { class: "muted", "Checked {checked}. Each check's job reports to pane when it finishes; a late report turns its light red as No report." }
                 }
             }
         }
@@ -136,13 +152,19 @@ pub fn Summary(snapshot: Snapshot) -> Element {
                     li { key: "{domain.name}", class: "domain-card", "data-testid": "health-domain",
                         Link { class: "domain-name", to: Route::Health {},
                             span { "{domain.name}" }
-                            Light { light: domain_light(&lights, &domain) }
+                            {
+                                let (light, missing) = domain_light(&lights, &domain);
+                                rsx! { Light { light, missing } }
+                            }
                         }
                         ul { class: "lights",
                             for row in domain.row.iter() {
                                 li { key: "{row.area}", "data-testid": "health-light",
                                     span { class: "check-name", "{row.area}" }
-                                    Light { light: row_light(&lights, row).0 }
+                                    {
+                                        let (light, missing, _, _) = row_light(&lights, row);
+                                        rsx! { Light { light, missing } }
+                                    }
                                 }
                             }
                         }
@@ -162,7 +184,7 @@ pub fn Detail(snapshot: Snapshot) -> Element {
     let health = snapshot.repo_health;
     rsx! {
         p {
-            "Every check that guards the whole repo, grouped by domain, with a light from the latest run on "
+            "Every check that guards the whole repo, grouped by domain, with a light from the latest report its job sent from "
             code { "main" }
             ". The README lists the same checks, from the same file ("
             code { "{pane_model::repo_health::SOURCE}" }
@@ -188,10 +210,10 @@ pub fn Detail(snapshot: Snapshot) -> Element {
 #[component]
 fn DomainSection(domain: Domain, commit: String, lights: Lights) -> Element {
     let id = anchor(&domain.name);
-    let light = domain_light(&lights, &domain);
+    let (light, missing) = domain_light(&lights, &domain);
     rsx! {
         section { class: "group", id: "{id}", "data-testid": "health-section",
-            h2 { Light { light } " {domain.name} " span { class: "muted count", "{domain.row.len()}" } }
+            h2 { Light { light, missing } " {domain.name} " span { class: "muted count", "{domain.row.len()}" } }
             p { class: "muted", "{domain.summary}" }
             ul { class: "rows",
                 for row in domain.row {
@@ -205,7 +227,7 @@ fn DomainSection(domain: Domain, commit: String, lights: Lights) -> Element {
 #[component]
 fn CheckRow(row: Row, commit: String, lights: Lights) -> Element {
     let id = anchor(&row.area);
-    let (light, reason, run_url) = row_light(&lights, &row);
+    let (light, missing, reason, run_url) = row_light(&lights, &row);
     let checks = markdown::to_html(&row.checks, "README.md", &commit);
     let red = markdown::to_html(&row.red, "README.md", &commit);
     let runs = markdown::to_html(&format!("Runs: {}", row.runs), "README.md", &commit);
@@ -213,7 +235,7 @@ fn CheckRow(row: Row, commit: String, lights: Lights) -> Element {
     rsx! {
         li { id: "{id}", class: "check", "data-testid": "health-check",
             p { class: "row-text",
-                Light { light }
+                Light { light, missing }
                 " "
                 strong { "{row.area}" }
                 span { class: "muted", ": {reason}" }

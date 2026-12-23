@@ -38,7 +38,18 @@ enabled = true
 #   jimhillr-pane.
 # - ACCESS_ALLOWED_EMAILS (optional): comma-separated allowlist of emails
 #   (case-insensitive) for defense-in-depth on top of the Access policy.
-#
+# pane's own D1 database (pane decision 0003 point 4, as amended
+# 2026-12-23): the health reports jobs push to POST /api/reports, read by
+# /api/v1/checks. The deploy finds or creates it within the free D1 budget,
+# writes its ID here in a copy and applies migrations/ (free-tiers.sh
+# d1-database, the shared cloudflare-worker-assets deploy task). The ID
+# below is a placeholder.
+[[d1_databases]]
+binding = "DB"
+database_name = "jhr-db-p1-1c5nk0j4"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
 # Read-only GitHub App credentials for `/api/github/*` (private GitHub Phase 6):
 # - GITHUB_APP_ID: read-only GitHub App ID (var or secret)
 # - GITHUB_APP_KEY: GitHub App private key (.pem text, Worker secret)

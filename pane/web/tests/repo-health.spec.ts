@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
  * check in standards/repo-health.toml, the same file the README's Repo health
  * tables are written from (pane decision 0003). The snapshot is served with a
  * fixed `repo_health` block and /api/v1/checks with fixed lights, so the
- * tests don't depend on the real file's rows or GitHub; the smoke test checks
+ * tests don't depend on the real file's rows or the reports in pane's database; the smoke test checks
  * the real site shows some.
  */
 
@@ -50,15 +50,16 @@ const REPO_HEALTH = {
 };
 
 /** The read-only API's lights for REPO_HEALTH's checks. */
-const light = (id: string, name: string, domain: string, value: string, reason: string, run_url?: string) => ({
+const light = (id: string, name: string, domain: string, value: string, reason: string, run_url?: string, missing_data = false) => ({
   id,
   name,
   domain,
   light: value,
+  missing_data,
   reason,
   runs: 'Daily',
   red_means: 'it broke',
-  source: 'forge-runs',
+  source: 'reports',
   ...(run_url ? { run_url, finished_at: '2026-12-22T12:00:00Z' } : {}),
 });
 
@@ -68,7 +69,7 @@ const LIGHTS = {
   checks: [
     light('main-ci-cd', 'Main CI/CD', 'Build and deploy', 'green', 'passed 5 minutes ago', 'https://github.com/jimhillr/monorepo/actions/runs/1'),
     light('nightly-ci', 'Nightly CI', 'Build and deploy', 'red', 'failed 3 hours ago', 'https://github.com/jimhillr/monorepo/actions/runs/2'),
-    light('secrets-and-free-tiers', 'Secrets and free tiers', 'Risk', 'amber', 'last passed 9 days ago, longer ago than its schedule allows (over 8 days)'),
+    light('secrets-and-free-tiers', 'Secrets and free tiers', 'Risk', 'red', 'no report for 9 days, longer than its schedule allows (over 8 days); the last one said success', undefined, true),
   ],
 };
 
@@ -92,14 +93,15 @@ test('Today opens with a traffic light per check, by domain @req:PANE-014', asyn
 
   const summary = page.getByTestId('today-health');
   await expect(summary.getByRole('heading', { name: /Repo health/ })).toContainText('3 checks');
-  await expect(summary.getByTestId('health-overall')).toContainText('1 healthy, 1 to look at soon, 1 failing, 0 unknown');
+  await expect(summary.getByTestId('health-overall')).toContainText('1 healthy, 0 to look at soon, 1 failing, 1 with no report, 0 unknown');
   const domains = summary.getByTestId('health-domain');
   await expect(domains).toHaveCount(2);
   // A domain is as bad as its worst check, and the word goes with the colour.
   await expect(domains.nth(0).getByRole('link', { name: /Build and deploy/ })).toContainText('Failing');
   await expect(domains.nth(1)).toContainText('Risk');
   await expect(domains.nth(1).getByTestId('health-light')).toHaveCount(1);
-  await expect(domains.nth(1).getByTestId('health-light')).toContainText('Look soon');
+  // Red for a missing report says so, so it isn't read as a failing test.
+  await expect(domains.nth(1).getByTestId('health-light')).toContainText('No report');
   await expect(domains.nth(0).getByTestId('health-light').nth(0)).toContainText('Healthy');
   await expect(summary.getByRole('img')).toHaveCount(0);
 
@@ -136,7 +138,9 @@ test('the Health page drills into each check @req:PANE-014', async ({ page }) =>
   await page.goto('/health');
   const secrets = page.locator('#secrets-and-free-tiers');
   await expect(secrets.getByRole('link', { name: 'Money' })).toBeVisible();
-  await expect(secrets).toContainText('Look soon');
+  await expect(secrets).toContainText('No report');
+  await expect(secrets).toContainText('no report for 9 days');
+  await expect(secrets).not.toContainText('Failing');
   await expect(secrets.getByRole('link', { name: 'Latest run' })).toHaveCount(0);
   // Nightly CI has no pane page.
   await expect(page.locator('#nightly-ci')).not.toContainText('In pane');

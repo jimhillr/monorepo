@@ -133,7 +133,10 @@ pub fn access_apps() -> Vec<AccessApp> {
             "jimhillr",
         )
         .also_at("pane.jimhillr.com")
-        .bypass_path("/version.json"),
+        .bypass_path("/version.json")
+        // Jobs push their health reports here with a GitHub Actions OIDC
+        // token, which the Worker checks instead (pane decision 0003 point 4).
+        .bypass_path("/api/reports"),
         // Secret management's approval and session pages (secrets/service,
         // `/admin/*`). Made by hand on 2026-12-01 and adopted here (security
         // rule 8); the import keeps its AUD tag, which secret management's
@@ -452,7 +455,7 @@ mod tests {
             .find(|a| a.project == "pane")
             .ok_or_else(|| anyhow::anyhow!("pane access app missing"))?;
         assert_eq!(pane.domain, deploy_host);
-        assert_eq!(pane.bypass_paths, vec!["/version.json"]);
+        assert_eq!(pane.bypass_paths, vec!["/version.json", "/api/reports"]);
         Ok(())
     }
 }

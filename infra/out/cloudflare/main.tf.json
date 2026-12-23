@@ -767,7 +767,15 @@
           },
           {
             "type": "public",
+            "uri": "jimhillr-pane.jim-hill-r.workers.dev/api/reports"
+          },
+          {
+            "type": "public",
             "uri": "pane.jimhillr.com/version.json"
+          },
+          {
+            "type": "public",
+            "uri": "pane.jimhillr.com/api/reports"
           }
         ],
         "domain": "jimhillr-pane.jim-hill-r.workers.dev/version.json",

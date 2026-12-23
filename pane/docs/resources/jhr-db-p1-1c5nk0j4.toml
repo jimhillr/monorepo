@@ -1,0 +1,8 @@
+# What jhr-db-p1-1c5nk0j4 is for (standards/docs/name-mutability.md).
+id = "jhr-db-p1-1c5nk0j4"
+type = "db"
+lifecycle = "p1"
+purpose = "pane's own database: the health reports jobs push to pane, which the repo health lights read (pane decision 0003 point 4)"
+created = "2026-12-23"
+# Where it is bound, so a reader can find the code that uses it.
+bound_in = ["pane/cloudflare/wrangler.toml"]

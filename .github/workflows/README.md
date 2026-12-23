@@ -214,6 +214,20 @@ puts the new verdicts and runs on each Project page's Requirements section
 pending redeploy (`pane-redeploy` concurrency group). Tests:
 `jimhillr/workflow_tests/tests/pane_redeploy_workflow_tests.rs`.
 
+## pane-report.yml (Pane report)
+
+Runs when any workflow with a light on pane's Repo health finishes on
+`main` (`workflow_run`; never a pull request's run) and posts that run's
+result to pane's `POST /api/reports`, which keeps it in pane's D1
+database. After each Infra Apply, and on `workflow_dispatch`, it also
+sends the latest finished run of every such workflow. The job signs in
+with its own GitHub Actions OIDC token (`id-token: write`, audience
+`jimhillr-pane`); no secret is stored. Pane turns a light red as "No
+report" when its report is late, so this workflow failing shows on
+pane too ([pane decision 0003](../../pane/docs/decisions/0003-traffic-lights-and-read-only-api.md)
+point 4). Its two lists follow the badges in `standards/repo-health.toml`;
+`pane/cloudflare/tests/integration_tests.rs` fails when they don't.
+
 ## bear-down-gameday.yml (Bear Down game day)
 
 Runs every 10 minutes while NFL games finish, September to February: Sunday

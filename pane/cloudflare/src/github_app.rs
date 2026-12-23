@@ -134,37 +134,6 @@ pub fn read_only_token_request(repo_name: &str) -> Value {
     })
 }
 
-/// Like [`read_only_token_request`], but only what the health lights need
-/// (pane decision 0003): read the workflow runs, nothing else. Asked for on
-/// its own so a missing Actions permission on the App greys the lights
-/// without breaking the other `/api/github/*` routes.
-#[must_use]
-pub fn actions_token_request(repo_name: &str) -> Value {
-    json!({
-        "repositories": [repo_name],
-        "permissions": {
-            "actions": "read",
-            "metadata": "read",
-        }
-    })
-}
-
-/// The GitHub API path for the latest finished run of `workflow` on `main`,
-/// or `None` when `workflow` isn't a plain workflow file name.
-#[must_use]
-pub fn latest_main_run_path(repo: &str, workflow: &str) -> Option<String> {
-    let ok = (workflow.ends_with(".yml") || workflow.ends_with(".yaml"))
-        && workflow
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
-        && !workflow.contains("..");
-    ok.then(|| {
-        format!(
-            "/repos/{repo}/actions/workflows/{workflow}/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1"
-        )
-    })
-}
-
 /// Maps an `/api/github/<rest>` subpath + optional query string to the exact
 /// read-only GitHub REST API path for `repo` (e.g. `"jimhillr/monorepo"`).
 /// Returns `None` for any disallowed route or malformed parameter.
@@ -235,29 +204,6 @@ fn is_iso_date(s: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn actions_token_reads_runs_only() {
-        let body = actions_token_request("monorepo");
-        assert_eq!(body["repositories"], json!(["monorepo"]));
-        assert_eq!(
-            body["permissions"],
-            json!({ "actions": "read", "metadata": "read" })
-        );
-    }
-
-    #[test]
-    fn latest_run_path_takes_only_workflow_files() {
-        assert_eq!(
-            latest_main_run_path("o/r", "push-main.yml").as_deref(),
-            Some(
-                "/repos/o/r/actions/workflows/push-main.yml/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1"
-            )
-        );
-        for bad in ["push-main", "../x.yml", "a/b.yml", "a?b.yml", ".."] {
-            assert_eq!(latest_main_run_path("o/r", bad), None, "{bad}");
-        }
-    }
 
     #[test]
     fn token_request_is_read_only_and_single_repo() {

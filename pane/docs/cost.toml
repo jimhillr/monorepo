@@ -1,7 +1,7 @@
 # pane: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-22"
+reviewed = "2026-12-23"
 summary = "Dioxus review dashboard served by a Cloudflare Worker with static assets. $0 a month."
-notes = "run_worker_first = true runs the Worker across page and static-asset requests as well as /api/* for fail-closed Cloudflare Access enforcement; workers_requests_per_day = 500 stays $0/month (<0.5% of the 100,000/day Workers Free limit). Phase 3 adds the cached /api/github/* routes and Phase 7 /api/free-tiers. The read-only /api/v1/checks route (pane decision 0003) adds at most 24 GitHub API calls per build, reused five minutes per isolate, on the App's own 5,000-an-hour limit: $0. The old Pages project jimhillr-pane is retired; All Retire Resources deletes it (standards/resources.toml)."
+notes = "run_worker_first = true runs the Worker across page and static-asset requests as well as /api/* for fail-closed Cloudflare Access enforcement; workers_requests_per_day = 500 stays $0/month (<0.5% of the 100,000/day Workers Free limit). Phase 3 adds the cached /api/github/* routes and Phase 7 /api/free-tiers. The repo health lights (pane decision 0003, amended 2026-12-23) read no forge: jobs push their results to POST /api/reports and /api/v1/checks reads them from pane's own D1 database, $0. The old Pages project jimhillr-pane is retired; All Retire Resources deletes it (standards/resources.toml)."
 
 [[service]]
 blip = "Cloudflare Workers"
@@ -11,3 +11,16 @@ why = "The Worker `jimhillr-pane` serves the Dioxus build from Workers static as
 workers = 1
 # One person's dashboard: page, asset, and API requests together stay around 500/day (<0.5% of the 100,000/day Workers Free limit).
 workers_requests_per_day = 500
+
+[[service]]
+blip = "Cloudflare D1"
+plan = "free"
+why = "pane's own database, jhr-db-p1-1c5nk0j4: the health reports jobs push to pane (pane decision 0003 point 4), one small row per finished run of a health workflow on main (about 22 workflows), kept 100 days, plus the latest report per workflow that the lights read. Under 1 MB of D1 Free's 5 GB. One of the account's 10 free databases (the fourth); the deploy creates it within the free D1 budget if it is missing."
+[service.usage]
+d1_databases = 1
+# Each page view or agent read of the lights reads about 25 latest rows,
+# and each report reads 1: a few hundred views a day, about 10,000 of 5,000,000.
+d1_rows_read_per_day = 10000
+# A report writes its history row, the latest row and the budget charge:
+# about 60 reports a day (more on busy push days), about 300 of 100,000.
+d1_rows_written_per_day = 300

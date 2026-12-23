@@ -35,20 +35,27 @@ reaching any route:
 | --- | --- |
 | `GET /api/health` | `{"status":"ok"}` |
 | `GET /api/v1` | The read-only API's routes ([pane decision 0003](../docs/decisions/0003-traffic-lights-and-read-only-api.md)) |
-| `GET /api/v1/checks` | Every repo health check's traffic light (`pane_model::lights::Report`), rebuilt at most every five minutes from each workflow's latest finished run on `main` |
+| `GET /api/v1/checks` | Every repo health check's traffic light (`pane_model::lights::Report`), worked out on each request from the latest report of each workflow in pane's D1 database; `missing_data: true` on a red that means a late or missing report |
 | `GET /api/v1/checks/<id>` | One check's light, `404` for an unknown slug |
 | `GET /api/github/*` | The read-only GitHub allowlist (`src/github_app.rs`) |
 | Any other `/api/*` | `404` `{"error":"no such API route"}` |
 
+One route skips Access, because a CI job can't sign in to it:
+
+| Route | Answer |
+| --- | --- |
+| `POST /api/reports` | A health workflow's result from `.github/workflows/pane-report.yml`, proved by the job's GitHub Actions OIDC token (signature, issuer, audience `jimhillr-pane`, repository, `main`, and `pane-report.yml` as the workflow); kept in the D1 database `jhr-db-p1-1c5nk0j4` through `product_db` ([`src/reports.rs`](src/reports.rs), [pane decision 0003](../docs/decisions/0003-traffic-lights-and-read-only-api.md) point 4). `401` without a valid token, `403` for a token from anywhere else, `400` for a body that isn't one of our runs |
+
 ## Cloudflare Access
 
 `jimhillr-pane.jim-hill-r.workers.dev` sits behind Cloudflare Access allowing
-only Jim, with a Bypass policy solely for `/version.json` so post-deploy
-introspection stays green ([deploy decision 0002](../../deploy/docs/decisions/0002-status-endpoints.md)).
+only Jim, with a Bypass policy only for `/version.json`, so post-deploy
+introspection stays green, and `/api/reports`, which checks its own OIDC token ([deploy decision 0002](../../deploy/docs/decisions/0002-status-endpoints.md)).
 The Access application, policies, and runtime variables are managed in
 [`infra`](../../infra/README.md) IaC (never by hand in the dashboard).
 
-As defense in depth, every request except `GET`/`HEAD` `/version.json` verifies
+As defense in depth, every request except `GET`/`HEAD` `/version.json` and
+`POST /api/reports` verifies
 the `Cf-Access-Jwt-Assertion` header (falling back to the `CF_Authorization`
 cookie) against `https://<ACCESS_TEAM>.cloudflareaccess.com/cdn-cgi/access/certs`
 (RS256) and fails closed:

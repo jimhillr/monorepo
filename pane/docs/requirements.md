@@ -154,7 +154,10 @@ later phases and have no evals until they are built.
 - Accept: Today opens with a Repo health summary that lists every check
   in the README's Repo health tables, grouped into the same domains, each
   with a green, amber, red or grey light and a word (Healthy, Look soon,
-  Failing, Unknown); both are read from `standards/repo-health.toml`, so a
+  Failing, No report, Unknown); a check whose report is late for its
+  schedule, or that nothing reports, is red with the word No report, and
+  the API marks it `missing_data` (Jim, 2026-12-23: "no data is just as
+  bad as bad data"); both are read from `standards/repo-health.toml`, so a
   check added to one is in the other. A domain shows its worst light and
   opens the Health page, which shows each check's light, why it has it,
   a link to the run behind it, when it runs, what it checks, what red

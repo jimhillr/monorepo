@@ -1,0 +1,149 @@
+# Reports each repo health workflow's result to pane when it finishes on
+# `main`, so pane's traffic lights never read the forge (pane decision 0003
+# point 4, as amended 2026-12-23: jobs push, pane doesn't pull). Pane
+# keeps the reports in its own D1 database and turns a check red as
+# "No report" when its next report is late for its schedule.
+#
+# - workflow_run: one report, for the run that just finished. Runs started
+#   by a pull request are never reported.
+# - After each Infra Apply, and on workflow_dispatch: also a backfill, the
+#   latest finished run on main of every workflow below. The Infra Apply
+#   that opens pane's report route fills the lights at once, and later ones
+#   repair any event GitHub dropped. A backfill only resends real runs with
+#   their real times, so a late check stays late.
+#
+# The job proves who it is with its GitHub Actions OIDC token, for the
+# audience jimhillr-pane. Pane takes a report only from this file on main
+# of jimhillr/monorepo, so no secret is stored anywhere, and a branch or
+# a fork can't send one. POST /api/reports is pane's only route outside
+# Cloudflare Access (infra/src/stacks/mod.rs).
+#
+# Keep both lists in step with the workflow badges in
+# standards/repo-health.toml: pane/cloudflare/tests/integration_tests.rs
+# fails when a workflow is missing here. Dependabot's dynamic workflow
+# can't trigger workflow_run, so its light says "No report" until its
+# to-do lands (pane/issues/lights-report-dependabot.md).
+name: Pane report
+
+'on':
+  workflow_run:
+    workflows:
+      - Push Main CI/CD
+      - Nightly CI
+      - Weekly CD
+      - Nightly downloads
+      - Deploy tofu_state
+      - Pane redeploy
+      - Tools Chores
+      - Tools CLIs
+      - Bear Down game day
+      - Nightly coverage
+      - Evals Triage
+      - All Licenses
+      - All Dependency Audit
+      - All Free Tier Usage
+      - All Security Scans
+      - All Public Surfaces
+      - Infra Apply
+      - Infra Drift
+      - Infra Mint
+      - All Retire Resources
+      - All Prune Actions Storage
+      - Telemetry Feedback Export
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+# id-token: the OIDC token pane checks. actions: read, for the backfill's
+# list of runs. Nothing else.
+permissions:
+  id-token: write
+  actions: read
+
+# Tool telemetry off in CI: nothing goes to analytics vendors such as
+# PostHog (forge decision 0020, CI egress denied by default).
+env:
+  DO_NOT_TRACK: "1"
+  DISABLE_TELEMETRY: "1"
+  WRANGLER_SEND_METRICS: "false"
+  PANE: https://pane.jimhillr.com
+  # Every workflow file the lights read, for the backfill.
+  WORKFLOWS: >-
+    push-main.yml nightly-ci.yml weekly-cd.yml nightly-downloads.yml
+    tofu-state-deploy.yml pane-redeploy.yml tools-chores.yml tools-clis.yml
+    bear-down-gameday.yml nightly-coverage.yml evals-triage.yml
+    all-licenses.yml all-dependency-audit.yml all-free-tier-usage.yml
+    all-security-scans.yml all-public-surfaces.yml infra-apply.yml
+    infra-drift.yml infra-mint.yml all-retire-resources.yml
+    all-prune-actions-storage.yml telemetry-feedback-export.yml
+
+jobs:
+  report:
+    # A run started by a pull request says nothing about main.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.event != 'pull_request' &&
+       github.event.workflow_run.event != 'pull_request_target')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One report at a time per workflow; a backfill waits for the others.
+    concurrency:
+      group: pane-report-${{ github.event.workflow_run.path || 'backfill' }}
+      cancel-in-progress: false
+    steps:
+      - name: Send the result to pane
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          RUN_PATH: ${{ github.event.workflow_run.path }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_UPDATED: ${{ github.event.workflow_run.updated_at }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -euo pipefail
+
+          # A fresh OIDC token per report: each lasts minutes.
+          token() {
+            curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jimhillr-pane" | jq -r .value
+          }
+
+          # report WORKFLOW CONCLUSION FINISHED_AT RUN_URL
+          report() {
+            local body status
+            body=$(jq -nc --arg w "$1" --arg c "$2" --arg f "$3" --arg u "$4" \
+              '{workflow: $w, conclusion: $c, finished_at: $f, run_url: $u}')
+            status=$(curl -sS -o answer.json -w '%{http_code}' -X POST \
+              -H "Authorization: Bearer $(token)" \
+              -H 'Content-Type: application/json' \
+              --data "$body" "$PANE/api/reports")
+            echo "$1 $2 $3: HTTP $status $(cat answer.json)"
+            echo "| \`$1\` | $2 | $3 | $status |" >> "$GITHUB_STEP_SUMMARY"
+            [ "$status" = 200 ]
+          }
+
+          echo "| Workflow | Result | Finished | Pane |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$EVENT" = workflow_run ]; then
+            report "$(basename "$RUN_PATH")" "$RUN_CONCLUSION" "$RUN_UPDATED" "$RUN_URL"
+            [ "$(basename "$RUN_PATH")" = infra-apply.yml ] || exit 0
+          fi
+
+          # Backfill: the latest finished run on main of each workflow.
+          failed=0
+          for file in $WORKFLOWS; do
+            run=$(gh api "repos/$GH_REPO/actions/workflows/$file/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1" \
+              --jq '.workflow_runs[0] // empty | [.conclusion, .updated_at, .html_url] | @tsv')
+            if [ -z "$run" ]; then
+              echo "| \`$file\` | no finished run on main | | |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            IFS=$'\t' read -r conclusion updated url <<<"$run"
+            report "$file" "$conclusion" "$updated" "$url" || failed=1
+          done
+          exit "$failed"

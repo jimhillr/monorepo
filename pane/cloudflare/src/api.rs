@@ -80,7 +80,7 @@ fn index() -> String {
         "routes": [
             {
                 "path": CHECKS_URL,
-                "returns": "every repo-wide check's light (green, amber, red or grey), why, and the run behind it",
+                "returns": "every repo-wide check's light (green, amber, red or grey), why, and the run behind it; missing_data is true when it is red because its report is missing or late, not because a run failed",
             },
             {
                 "path": format!("{CHECKS_URL}/<id>"),
@@ -109,7 +109,7 @@ pub fn route(method: &str, path: &str) -> ApiResponse {
 mod tests {
     use super::*;
     use pane_model::Health;
-    use pane_model::lights::SOURCE_FORGE_RUNS;
+    use pane_model::lights::SOURCE_REPORTS;
 
     #[test]
     fn health_answers_ok() {
@@ -184,10 +184,11 @@ mod tests {
             name: "Main CI/CD".into(),
             domain: "Build and deploy".into(),
             light: Health::Red,
+            missing_data: false,
             reason: "failed 1 hour ago".into(),
             runs: "Every push".into(),
             red_means: "it broke".into(),
-            source: SOURCE_FORGE_RUNS.into(),
+            source: SOURCE_REPORTS.into(),
             finished_at: None,
             run_url: None,
         };

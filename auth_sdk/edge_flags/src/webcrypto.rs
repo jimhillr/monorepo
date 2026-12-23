@@ -96,8 +96,10 @@ async fn import(subtle: &SubtleCrypto, jwk: &serde_json::Value) -> Option<Crypto
 }
 
 /// Whether `signature` is `jwk`'s RS256 signature over `data`. Any failure
-/// counts as a bad signature, so it can only ever refuse.
-async fn verify_rs256(jwk: &serde_json::Value, data: &[u8], signature: &[u8]) -> bool {
+/// counts as a bad signature, so it can only ever refuse. Public so a Worker
+/// can check another issuer's RS256 tokens (pane checks GitHub Actions
+/// OIDC tokens) with the same code.
+pub async fn verify_rs256(jwk: &serde_json::Value, data: &[u8], signature: &[u8]) -> bool {
     let Some(subtle) = subtle() else {
         return false;
     };

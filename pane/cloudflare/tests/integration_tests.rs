@@ -118,3 +118,59 @@ fn test_gitignore_has_cloudflare_entries() -> Result {
     }
     Ok(())
 }
+
+/// Every workflow the lights read reports to pane: `pane-report.yml` names
+/// its file (for the backfill) and its `name:` (for `workflow_run`). A new
+/// badge in `standards/repo-health.toml` without them would sit at "No
+/// report" (pane decision 0003 point 4).
+#[test]
+fn test_pane_report_covers_every_light() -> Result {
+    let health: pane_model::repo_health::RepoHealth =
+        toml::from_str(&fs::read_to_string("../../standards/repo-health.toml")?)?;
+    let reporter = fs::read_to_string("../../.github/workflows/pane-report.yml")?;
+    let backfill: Vec<&str> = reporter
+        .split("WORKFLOWS: >-")
+        .nth(1)
+        .and_then(|rest| rest.split("\n\njobs:").next())
+        .unwrap_or_default()
+        .split_whitespace()
+        .collect();
+    let files = pane_model::lights::workflows(&health);
+    assert!(!files.is_empty());
+    for file in &files {
+        assert!(
+            backfill.contains(&file.as_str()),
+            "add {file} to WORKFLOWS in .github/workflows/pane-report.yml"
+        );
+        let text = fs::read_to_string(format!("../../.github/workflows/{file}"))?;
+        let name = text
+            .lines()
+            .find_map(|l| l.strip_prefix("name: "))
+            .ok_or_else(|| format!("{file} has no name"))?;
+        assert!(
+            reporter.contains(&format!("\n      - {name}\n")),
+            "add {name} ({file}) to workflow_run.workflows in .github/workflows/pane-report.yml"
+        );
+    }
+    assert_eq!(
+        backfill.len(),
+        files.len(),
+        "WORKFLOWS lists a workflow the lights don't read"
+    );
+    Ok(())
+}
+
+/// Pane keeps the reports in its own D1 database, named by a resource ID
+/// (NAM-202) that has its record, with the migrations the deploy applies.
+#[test]
+fn test_reports_database_is_declared() -> Result {
+    let config = wrangler()?;
+    let dbs = config["d1_databases"].as_array().ok_or("no d1_databases")?;
+    assert_eq!(dbs.len(), 1, "one D1 database per Worker");
+    assert_eq!(dbs[0]["binding"].as_str(), Some("DB"));
+    assert_eq!(dbs[0]["migrations_dir"].as_str(), Some("migrations"));
+    let name = dbs[0]["database_name"].as_str().ok_or("no database_name")?;
+    assert!(name.starts_with("jhr-db-p1-"), "{name}");
+    assert!(Path::new(&format!("../docs/resources/{name}.toml")).exists());
+    Ok(())
+}
