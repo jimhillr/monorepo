@@ -8,13 +8,15 @@
 //! [`DataPanel`] only renders what it is given, so the SSR tests check it
 //! natively; [`LearnerData`] loads it and sends what the guardian does.
 
-use crate::components::learner_session::Picture;
+use crate::components::learner_session::{Picture, SessionState};
 use crate::components::schools::letter_words;
+use crate::forget;
 use crate::guardian_mode::wire::{
     DataEvent, DataPage, ExportFile, GUARDIAN_PATH, GuardianAction, GuardianPage,
 };
 use crate::guardian_mode::{self};
-use crate::learner_session::{Answer, call_path_js};
+use crate::learner_session::{Answer, Page, Phase, call_path_js};
+use clear_tablet::ClearTablet;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::AVATARS;
@@ -32,6 +34,27 @@ async fn send<T: serde::de::DeserializeOwned>(
             .unwrap_or_default(),
     );
     guardian_mode::read_as(answer.status, &answer.body)
+}
+
+/// Removes what this tablet keeps for the learner with ID `id`, just
+/// deleted. A session of theirs that is running here ends with them, and
+/// the guardian stays signed in.
+async fn clear_deleted(id: String, session: Option<SessionState>) {
+    let ids = [id];
+    let phase = session.map_or(Phase::Off, |s| (s.phase)());
+    if let Some(js) = forget::deleted_js(&ids, &phase) {
+        let _ = eval(&js).join::<String>().await;
+    }
+    if let (true, Some(mut state), Some(token)) = (
+        forget::runs_for(&ids, &phase),
+        session,
+        phase.guardian_token(),
+    ) {
+        state.phase.set(Phase::Choosing {
+            token: token.to_owned(),
+            page: Page::default(),
+        });
+    }
 }
 
 /// The call that saves `file` as a download: the zip the Worker built,
@@ -209,6 +232,7 @@ pub fn LearnerData(token: String) -> Element {
     let mut error = use_signal(|| None::<String>);
     let mut busy = use_signal(|| false);
     let mut saved = use_signal(|| None::<String>);
+    let session = try_use_context::<SessionState>();
     let loading = token.clone();
     use_future(move || {
         let token = loading.clone();
@@ -274,6 +298,9 @@ pub fn LearnerData(token: String) -> Element {
             }
             match send::<GuardianPage>(&token, Some(&action)).await {
                 Ok(next) => {
+                    if let GuardianAction::DeleteLearner { learner } = action {
+                        clear_deleted(learner, session).await;
+                    }
                     let still = picked()
                         .filter(|id| next.learners.iter().any(|l| &l.id == id))
                         .or_else(|| next.learners.first().map(|l| l.id.clone()));
@@ -480,9 +507,15 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
                     }
                 }
             }
+            ClearTablet { key: "{id}-clear", id: id.clone(), nickname: learner.nickname.clone(), busy }
             if asking() {
-                p { role: "alert", class: "eel-strong",
-                    "Delete {learner.nickname} for good? Everything above goes at once, for every guardian, and can't be brought back."
+                div { role: "alert",
+                    p { class: "eel-strong",
+                        "Delete {learner.nickname} for good? Everything above goes at once, for every guardian, with their practice on this tablet, and can't be brought back."
+                    }
+                    p { class: "eel-plain",
+                        "Another tablet keeps its copy. To remove it there, first open Data on that tablet and press Clear {learner.nickname} from this tablet."
+                    }
                 }
                 div { class: "eel-row",
                     button {
@@ -593,6 +626,7 @@ fn AccountData(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
     }
 }
 
+mod clear_tablet;
 #[cfg(test)]
 mod flow_tests;
 #[cfg(test)]

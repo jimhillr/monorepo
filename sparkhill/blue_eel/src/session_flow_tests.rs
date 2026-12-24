@@ -588,6 +588,44 @@ fn your_account_deletes_everything_or_only_blue_eels_data() {
 }
 
 #[test]
+fn deleting_everything_clears_the_tablet_of_the_learners_that_go() {
+    use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianAction};
+    let mut family = crate::test_worker::guardian_page();
+    let mine = family.learners[0].id.clone();
+    let mut shared = family.learners[0].clone();
+    shared.id = "l-shared".into();
+    shared.guardians = 2;
+    family.learners.push(shared);
+    let delete = serde_json::to_string(&GuardianAction::DeleteAccount).unwrap_or_default();
+    let family = crate::test_worker::ok(&family);
+    let mut screen = open(&[
+        signed_in_to_delete(),
+        clock(),
+        account(&["guardian"]),
+        (
+            session::call_path_js(GUARDIAN_PATH, TOKEN, None),
+            family.clone(),
+        ),
+        (
+            session::call_path_js(GUARDIAN_PATH, TOKEN, Some(&delete)),
+            family,
+        ),
+    ]);
+    screen.click("Delete only my Blue Eel data");
+    assert_has(&screen.html(), &["goes from this tablet too"]);
+    screen.click("Yes, delete my Blue Eel data");
+    assert!(screen.ran(&crate::forget::clear_js(&mine)));
+    assert!(!screen.ran_containing("@l-shared"));
+}
+
+#[test]
+fn a_guardian_whose_learners_cant_be_read_is_told_the_tablet_may_keep_them() {
+    let mut screen = open(&[signed_in_to_delete(), clock(), account(&["guardian"])]);
+    screen.click("Delete my account");
+    assert_has(&screen.html(), &["clear each one on Data first"]);
+}
+
+#[test]
 fn an_educator_or_expert_deletes_their_account_the_same_way() {
     let mut screen = open(&[signed_in_to_delete(), clock(), account(&["educator"])]);
     screen.click("Delete my account");

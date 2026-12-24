@@ -460,6 +460,14 @@ grep = "@eval:forget-a-learner-in-the-browser"
 description = "Forget this learner in Practice settings asks first, then removes that learner's progress, place, modes and saved name from the device and keeps every other learner's and the device's settings (SPK-T17)."
 
 [[eval]]
+id = "delete-clears-the-tablet"
+requirement = "SPRK-006"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:delete-clears-the-tablet"
+description = "Deleting a learner on Data, or the account that only looks after them, also removes their progress, place, modes and last session's choices from the browser in use and keeps everyone else's; Clear from this tablet does it without deleting the learner (SPK-T17)."
+
+[[eval]]
 id = "connects-only-to-itself-live"
 requirement = "SPRK-006"
 stages = ["cd"]

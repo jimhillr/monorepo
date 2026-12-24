@@ -73,7 +73,7 @@ pub fn Privacy() -> Element {
             section { style: SECTION, "aria-labelledby": "privacy-device",
                 h2 { id: "privacy-device", style: "margin: 0; font-size: 1.2rem;", "On this device" }
                 p { style: "margin: 0;",
-                    "A learner's name, settings, progress and tracings stay in this browser on this device. Blue Eel sends none of it anywhere unless a guardian shares a learner's practice with an expert, or a teacher has a learner practice in their class (below). Forget this learner in Practice settings deletes one learner's data; clearing the browser's site data for Blue Eel deletes everything."
+                    "A learner's name, settings, progress and tracings stay in this browser on this device. Blue Eel sends none of it anywhere unless a guardian shares a learner's practice with an expert, or a teacher has a learner practice in their class (below). Forget this learner in Practice settings deletes one learner's data; a guardian deletes theirs from this device on Data, with Clear from this tablet or by deleting the learner; clearing the browser's site data for Blue Eel deletes everything."
                 }
             }
             section { style: SECTION, "aria-labelledby": "privacy-guardians",

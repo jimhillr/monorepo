@@ -175,9 +175,15 @@ test('a guardian sees, saves, pauses and deletes a learner on Data, and the Work
   await expect(data.getByRole('button', { name: 'Resume Kit' })).toBeVisible();
   expect(worker!.query(`SELECT paused FROM blue_eel_learners WHERE learner_id = '${kit}'`)).toEqual([{ paused: 1 }]);
 
+  // Kit practiced on this tablet, and so did a guest.
+  await page.evaluate((id) => {
+    for (const who of [`@${id}`, 'Ada']) localStorage.setItem(`blueeel.progress.letter.${who}`, '{}');
+  }, kit);
   await data.getByRole('button', { name: 'Delete Kit…' }).click();
   await data.getByRole('button', { name: 'Yes, delete Kit' }).click();
   await expect(data).toContainText("You don't look after any learners yet");
+  const practice = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('blueeel.progress.')));
+  expect(practice).toEqual(['blueeel.progress.letter.Ada']);
   expect(worker!.query(`SELECT learner_id FROM blue_eel_learners WHERE learner_id = '${kit}'`)).toEqual([]);
   const events = worker!
     .query(`SELECT event FROM blue_eel_learner_history WHERE learner_id = '${kit}' ORDER BY at, rowid`)

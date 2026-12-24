@@ -175,7 +175,7 @@ const calls = {
     let removed = 0;
     try {
       const mine = (key) => {
-        if (key === 'blueeel.place.' + learner || key === 'blueeel.share.' + learner) return true;
+        if (['blueeel.place.', 'blueeel.share.', 'blueeel.session_choices.'].some((prefix) => key === prefix + learner)) return true;
         for (const prefix of ['blueeel.progress.', 'blueeel.mode.']) {
           if (!key.startsWith(prefix)) continue;
           const rest = key.slice(prefix.length);

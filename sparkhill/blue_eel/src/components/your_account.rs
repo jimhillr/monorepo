@@ -7,6 +7,7 @@
 use crate::Route;
 use crate::account::{Account, Role};
 use crate::components::learner_session::{SessionState, read_account, sign_in as start_sign_in};
+use crate::forget;
 use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianAction, GuardianPage};
 use crate::learner_session::{Answer, Phase, call_path_js, sign_out_js};
 use auth_sdk_access_ui::ui::{AccountGate, DeleteAccount, SignIn};
@@ -21,6 +22,36 @@ pub const AT_ONCE: &str = "On Blue Eel some things are erased straight away, and
     you approved or were given, and a school only you teach at, with its learners no guardian \
     has claimed. A learner with another guardian stays with them.";
 
+/// What a guardian reads on both confirm screens about the practice their
+/// learners left in browsers, which the Worker can't reach.
+#[component]
+fn TabletWords(known: bool) -> Element {
+    rsx! {
+        p {
+            if known {
+                "The practice of each learner this deletes goes from this tablet too. "
+            } else {
+                "Blue Eel couldn't read your learners, so their practice may stay on this tablet: clear each one on Data first. "
+            }
+            "Another tablet keeps its copy. To remove it there, first open Data on that tablet and press Clear from this tablet for each learner."
+        }
+    }
+}
+
+/// The IDs of the learners that go with the account of the guardian with
+/// `token`, or `None` when the Worker didn't say.
+async fn learners_to_clear(token: &str) -> Option<Vec<String>> {
+    let answer = Answer::parse(
+        &eval(&call_path_js(GUARDIAN_PATH, token, None))
+            .join::<String>()
+            .await
+            .unwrap_or_default(),
+    );
+    crate::guardian_mode::read_as::<GuardianPage>(answer.status, &answer.body)
+        .ok()
+        .map(|page| forget::deleted_with_account(&page.learners))
+}
+
 /// The two ways to delete, for the signed-in `account`.
 #[component]
 pub fn AccountCards(account: Account) -> Element {
@@ -30,9 +61,27 @@ pub fn AccountCards(account: Account) -> Element {
     let email = account.email.clone();
     let closed = sign_in.clone();
     let experts = try_use_context::<crate::experts::ExpertState>();
+    // Read before anything is deleted: afterwards the Worker can't say.
+    let mut clearing = use_signal(|| None::<Vec<String>>);
+    let reading = (guardian && account.persona.is_none()).then(|| account.token.0.clone());
+    use_future(move || {
+        let token = reading.clone();
+        async move {
+            if let Some(token) = token {
+                clearing.set(learners_to_clear(&token).await);
+            }
+        }
+    });
     // From here on the app shows this account only Keep my account.
     let on_done = move |_| {
         let mut state = state;
+        // Before the phase changes, which takes this page away.
+        if let Some(js) = forget::deleted_js(
+            &clearing.peek().clone().unwrap_or_default(),
+            &(state.phase)(),
+        ) {
+            eval(&js);
+        }
         if let Some(mut experts) = experts {
             experts.access.set(None);
         }
@@ -59,6 +108,7 @@ pub fn AccountCards(account: Account) -> Element {
                 on_done,
                 p { {AT_ONCE} }
                 if guardian {
+                    TabletWords { known: clearing().is_some() }
                     p {
                         Link { to: Route::Data {}, class: "text-link", "Save a copy of your data" }
                         " first if you want one."
@@ -69,14 +119,18 @@ pub fn AccountCards(account: Account) -> Element {
         section { class: "account-card", "aria-labelledby": "delete-blue-eel-data",
             h2 { id: "delete-blue-eel-data", "Delete only what Blue Eel keeps" }
             p { "Your learners, programs, shares, notes and roles on Blue Eel go. Your jimhillr account stays for our other apps, and you can start on Blue Eel again." }
-            OnlyBlueEel { token: account.token.0.clone() }
+            OnlyBlueEel { token: account.token.0.clone(), guardian, clearing }
         }
     }
 }
 
 /// The button that deletes only what Blue Eel keeps (PRIV-203), at once.
 #[component]
-fn OnlyBlueEel(token: String) -> Element {
+fn OnlyBlueEel(
+    token: String,
+    guardian: bool,
+    clearing: ReadSignal<Option<Vec<String>>>,
+) -> Element {
     let mut asking = use_signal(|| false);
     let mut busy = use_signal(|| false);
     let mut failed = use_signal(|| None::<String>);
@@ -94,6 +148,11 @@ fn OnlyBlueEel(token: String) -> Element {
             match crate::guardian_mode::read_as::<GuardianPage>(answer.status, &answer.body) {
                 // Every role and learner this page load knew is gone.
                 Ok(_) => {
+                    let ids = clearing.peek().clone().unwrap_or_default();
+                    // Signing out forgets any running session.
+                    if let Some(js) = forget::deleted_js(&ids, &Phase::Off) {
+                        let _ = eval(&js).join::<String>().await;
+                    }
                     let _ = eval(&sign_out_js()).join::<String>().await;
                 }
                 Err(words) => failed.set(Some(words)),
@@ -109,6 +168,9 @@ fn OnlyBlueEel(token: String) -> Element {
             if asking() {
                 p { role: "alert",
                     "Delete everything Blue Eel keeps about you now? You can't undo this. Each learner only you look after is deleted; a learner with another guardian stays with them. You are signed out."
+                }
+                if guardian {
+                    TabletWords { known: clearing().is_some() }
                 }
                 div { class: "access-choices",
                     button { r#type: "button", class: "access-remove", disabled: busy(), onclick: on_delete, "Yes, delete my Blue Eel data" }

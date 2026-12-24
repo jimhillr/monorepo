@@ -166,6 +166,8 @@ fn deleting_a_learner_asks_first_then_shows_who_is_left() {
     screen.click("Delete Robin…");
     screen.click("Yes, delete Robin");
     assert_eq!(times(&screen, &call(GUARDIAN_PATH, Some(&delete))), 1);
+    assert_eq!(times(&screen, &forget::clear_js(ROBIN)), 1);
+    assert!(!screen.ran(&forget::clear_js(KIT)));
     let html = words(&screen);
     assert_has(&html, &["Nickname: Kit."]);
     assert!(!html.contains("Robin"), "{html}");
@@ -184,6 +186,28 @@ fn a_delete_the_worker_refuses_keeps_the_learner_and_says_why() {
     screen.click("Yes, delete Robin");
     screen.assert_role("alert", "Try again in a minute.");
     assert_has(&words(&screen), &["Nickname: Robin."]);
+    assert!(!screen.ran(&forget::clear_js(ROBIN)));
+}
+
+#[test]
+fn clearing_the_tablet_asks_first_and_deletes_nothing_at_blue_eel() {
+    let mut screen = screen(&family(), &[(forget::clear_js(KIT), "4".to_owned())]);
+    screen.click("Kit");
+    screen.click("Clear Kit from this tablet…");
+    screen.assert_role("alert", "Clear Kit from this tablet?");
+    screen.click("Keep it");
+    assert!(!screen.ran(&forget::clear_js(KIT)));
+    let before = posted(&screen, GUARDIAN_PATH);
+    screen.click("Clear Kit from this tablet…");
+    screen.click("Yes, clear Kit");
+    assert!(screen.ran(&forget::clear_js(KIT)));
+    screen.assert_role("status", "Kit's practice is cleared from this tablet.");
+    assert_eq!(posted(&screen, GUARDIAN_PATH), before);
+    // Robin never practiced here.
+    screen.click("Robin");
+    screen.click("Clear Robin from this tablet…");
+    screen.click("Yes, clear Robin");
+    screen.assert_role("status", "This tablet keeps nothing for Robin.");
 }
 
 #[test]

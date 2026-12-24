@@ -597,11 +597,18 @@ on the device doesn't remove them there; their guardian deletes
 them there under **Data** (see
 [How to see, save or delete a learner's data](#how-to-see-save-or-delete-a-learners-data)).
 
+A guardian's learner isn't listed under **Student**. To remove one from
+the tablet you are holding without deleting them, sign in, open **Data**,
+pick them, and press **Clear** and the name **from this tablet**, then
+**Yes, clear** and the name.
+
 What Blue Eel keeps on this device, in the browser's storage:
 
 - **For each learner, by name:** their progress in each level (and in
   each Sequence), their place in the course, any expert's setup from a
-  setup link, and their sharing key once a grown-up shares.
+  setup link, and their sharing key once a grown-up shares. A guardian's
+  or a teacher's learner is kept under an ID instead of a name, with the
+  choices for their last session.
 - **The Student name** saved last, the **Sequence** and the
   **Technique**.
 - **For the device:** the role last picked from the header's chip, and
@@ -634,7 +641,16 @@ look after, and do anything with it, without asking anyone:
    - **Delete** the learner: everything about them goes at once, for both
      guardians, and any session running for them stops. Only the
      history keeps that it happened, for three years, as the record of
-     your consent, never their nickname.
+     your consent, never their nickname. Their practice goes from the
+     tablet you are holding too.
+   - **Clear from this tablet** removes only the practice this tablet
+     keeps for the learner. They stay on your list.
+   - **Another tablet keeps its copy** when you delete a learner, because
+     Blue Eel can't reach it. Before you delete them, open **Data** on
+     that tablet and press **Clear** and the name **from this tablet**.
+     Once they are deleted they are no longer listed there, and clearing
+     the browser's site data for Blue Eel is what removes the copy, with
+     everyone else's practice on that tablet.
 4. Under **Your account**, **Save a copy of everything** saves every
    learner's data and what you confirmed about yourself in one zip. To
    delete your account, see
@@ -683,7 +699,9 @@ it back.
 every share you approved or were given, and a school only you teach at
 (with its learners no guardian has claimed) are erased straight away, and
 keeping your account doesn't bring them back. Guardians: save a copy on
-**Data** first if you want one.
+**Data** first if you want one. The practice of each learner deleted goes
+from the tablet you are holding too; clear any other tablet first, as
+[above](#how-to-see-save-or-delete-a-learners-data).
 
 Four things stay: the history of each learner, with your account's ID,
 for three years, as the record of your consent; for an expert, the log
