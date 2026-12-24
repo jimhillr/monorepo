@@ -110,6 +110,9 @@ file that declares it.
   deleted or kept has waited more than a day, and names the product or
   Auth0 it waits on, never the person
   ([what to do](../../../auth_sdk/account_worker/README.md#when-something-is-stuck)).
+  **Google search audit**, under Quality, says when somebody last read
+  Google's reports on our sites: yellow from 60 days, red (No report) from
+  90 ([what to do](../../../standards/docs/runbooks/google-search-audit.md)).
 
 **Add** is a placeholder for a later phase of the
 [review dashboard plan](../plans/2026-11-review-dashboard.md).

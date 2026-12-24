@@ -24,6 +24,11 @@ A check no workflow runs, such as Account deletions, has a `service` in the
 file instead of badges. Pane's Worker asks that service itself, so its light
 is only on pane, and the README says "On pane".
 
+A check done by hand, such as Google search audit, has a `review`: the day
+it was last done and the age in days that turns its light yellow, then red.
+The PR that records the check moves the date, and never without a check
+behind it. Triage can't fix this one: it asks Jim, with the runbook.
+
 <!-- repo-health:start -->
 
 ### Build and deploy
@@ -50,6 +55,7 @@ is only on pane, and the README says "On pane".
 | Eval coverage | Each push to `main` and nightly | not a pass or fail: yellow or red means a project, or the repo on average, has under 80% of its `must` requirements met on production evidence ([evals.md](evals.md#eval-coverage)). Each gap is a `TODO` or `FIX` issue in the project, worked like any other |
 | Eval triage | Daily | triage couldn't file the issues for requirements that aren't green |
 | Licenses | Weekly, and on a pull request or push to `main` that changes dependencies | a dependency or vendored asset carries a license the policy doesn't allow or names none, a font no project claims, or a lockfile that can't be read. The run summary has the table and the findings |
+| Google search audit | By hand, due every 60 days | nobody has checked for 90 days (yellow from 60). Do the check, then set its date ([how](runbooks/google-search-audit.md)) |
 
 ### Threats
 

@@ -15,7 +15,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::Health;
-use crate::repo_health::{RepoHealth, Row, anchor};
+use crate::repo_health::{RepoHealth, Review, Row, anchor};
 
 /// The API route for every light, and the prefix for one (`/<id>`).
 pub const CHECKS_URL: &str = "/api/v1/checks";
@@ -30,6 +30,10 @@ const DAY: u64 = 24 * 60 * 60;
 /// The source of a check whose light is a service's own answer, for a check
 /// no workflow runs ([`Row::service`]).
 pub const SOURCE_SERVICE: &str = "service";
+
+/// The source of a check whose light is the age of its last review by hand
+/// ([`Row::review`]).
+pub const SOURCE_REVIEW: &str = "review";
 
 /// Every check's light, grouped by domain in the file's order.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -61,7 +65,8 @@ pub struct CheckLight {
     pub runs: String,
     /// What red means, Markdown, as the file says.
     pub red_means: String,
-    /// Where the light came from: [`SOURCE_REPORTS`] or [`SOURCE_SERVICE`].
+    /// Where the light came from: [`SOURCE_REPORTS`], [`SOURCE_SERVICE`] or
+    /// [`SOURCE_REVIEW`].
     pub source: String,
     /// When the run behind the light finished, RFC 3339 UTC.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -205,9 +210,44 @@ pub fn run_light(lookup: &Lookup, late: Option<u64>, now: u64) -> (Health, Strin
     }
 }
 
+/// The light for a check done by hand, from the day it was last done:
+/// green, then yellow, then red as it gets old. Red is for missing data: the
+/// check is overdue, it didn't find a fault.
+pub fn review_light(review: &Review, now: u64) -> (Health, String, bool) {
+    let Some(last) = parse_time(&format!("{}T00:00:00Z", review.last)) else {
+        let why = format!("its last check has no readable date: {:?}", review.last);
+        return (Health::Red, why, true);
+    };
+    if last > now + DAY {
+        let why = format!("its last check is dated in the future: {}", review.last);
+        return (Health::Red, why, true);
+    }
+    let days = now.saturating_sub(last) / DAY;
+    let ago = match days {
+        0 => "today".to_owned(),
+        1 => "1 day ago".to_owned(),
+        n => format!("{n} days ago"),
+    };
+    let due = format!("last checked {ago} ({})", review.last);
+    if days >= review.red_after_days {
+        let limit = review.red_after_days;
+        (
+            Health::Red,
+            format!("overdue: {due}, and it is due every {limit} days"),
+            true,
+        )
+    } else if days >= review.yellow_after_days {
+        let left = review.red_after_days - days;
+        let unit = if left == 1 { "day" } else { "days" };
+        (Health::Amber, format!("{due}, red in {left} {unit}"), false)
+    } else {
+        (Health::Green, due, false)
+    }
+}
+
 /// One check's light: the worst of its workflows' lights (a failed run
-/// beats a missing report, so the more useful reason shows), or what its
-/// service says. A check with
+/// beats a missing report, so the more useful reason shows), what its
+/// service says, or how old its last review is. A check with
 /// no workflow badge (a stored result) has nothing reporting it yet, which
 /// is red for missing data until its scorecard lands.
 pub fn check_light(
@@ -238,6 +278,9 @@ pub fn check_light(
         }
         first = false;
     }
+    if let Some(review) = &row.review {
+        (light, reason, missing) = review_light(review, now);
+    }
     CheckLight {
         id: anchor(&row.area),
         name: row.area.clone(),
@@ -247,9 +290,10 @@ pub fn check_light(
         reason,
         runs: row.runs.clone(),
         red_means: row.red.clone(),
-        source: match row.service {
-            Some(_) => SOURCE_SERVICE.into(),
-            None => SOURCE_REPORTS.into(),
+        source: match (&row.service, &row.review) {
+            (_, Some(_)) => SOURCE_REVIEW.into(),
+            (Some(_), None) => SOURCE_SERVICE.into(),
+            (None, None) => SOURCE_REPORTS.into(),
         },
         finished_at: run
             .as_ref()
@@ -411,6 +455,7 @@ mod tests {
             red: "it broke".into(),
             pane: None,
             service: None,
+            review: None,
             badge: badges,
         }
     }
@@ -643,6 +688,58 @@ mod tests {
         let silent = light(Lookup::NoAnswer("it answered 503".into()));
         assert_eq!((silent.light, silent.missing_data), (Health::Red, true));
         assert_eq!(silent.reason, "it answered 503");
+    }
+
+    #[test]
+    fn a_review_goes_yellow_then_red_as_it_gets_old() {
+        let mut row = row("Google search audit", "Every 60 days", vec![]);
+        let mut light = |last: &str| {
+            row.review = Some(Review {
+                last: last.into(),
+                yellow_after_days: 60,
+                red_after_days: 90,
+            });
+            let nothing = |_: &str| -> Lookup { panic!("asks nobody") };
+            let c = check_light("Quality", &row, &nothing, now());
+            assert_eq!(c.source, SOURCE_REVIEW);
+            assert_eq!((c.run_url, c.finished_at), (None, None));
+            (c.light, c.missing_data, c.reason)
+        };
+        // NOW is 2026-12-22: 0, 59, 60, 89 and 90 days after these.
+        let says = |h, missing, why: &str| (h, missing, why.to_owned());
+        assert_eq!(
+            light("2026-12-22"),
+            says(Health::Green, false, "last checked today (2026-12-22)")
+        );
+        assert_eq!(light("2026-10-24").0, Health::Green);
+        assert_eq!(
+            light("2026-10-23"),
+            says(
+                Health::Amber,
+                false,
+                "last checked 60 days ago (2026-10-23), red in 30 days"
+            )
+        );
+        assert_eq!(
+            light("2026-09-24"),
+            says(
+                Health::Amber,
+                false,
+                "last checked 89 days ago (2026-09-24), red in 1 day"
+            )
+        );
+        assert_eq!(
+            light("2026-09-23"),
+            says(
+                Health::Red,
+                true,
+                "overdue: last checked 90 days ago (2026-09-23), and it is due every 90 days"
+            )
+        );
+        for bad in ["", "soon", "2027-12-22"] {
+            let (light, missing, _) = light(bad);
+            assert_eq!((light, missing), (Health::Red, true), "{bad}");
+        }
     }
 
     #[test]

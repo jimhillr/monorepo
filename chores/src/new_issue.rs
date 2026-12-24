@@ -61,7 +61,7 @@ fn check_slug(slug: &str) -> Result<()> {
     Ok(())
 }
 
-fn check_date(date: &str) -> Result<()> {
+pub fn check_date(date: &str) -> Result<()> {
     let b = date.as_bytes();
     let ok = b.len() == 10
         && b[4] == b'-'

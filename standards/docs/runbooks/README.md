@@ -54,6 +54,7 @@ and apply tokens, the Auth0 read and apply apps and the Android release key.
 | --- | --- |
 | [Answer a settings check](settings-check.md) | A `settings-check-<id>.md` task appears (weekly digest) |
 | [Approve a credential change run](approve-credential-run.md) | GitHub asks you to review an `infra-credentials` deployment |
+| [Check how Google sees our sites](google-search-audit.md) | Pane's Google search audit light is yellow (60 days) or red (90 days) |
 | [Review a PR that needs a person](review-a-pr.md) | A PR is labelled `needs-human`, or waits for your approval |
 | [Set or raise a budget](set-a-budget.md) | An agent asks for a budget number |
 | [Recover from a disaster](../../../reliability/docs/runbooks/disaster-recovery.md) | Something in `reliability/docs/backups/inventory.md` is lost, and the yearly tabletop drill |

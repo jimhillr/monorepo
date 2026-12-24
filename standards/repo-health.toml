@@ -10,7 +10,9 @@
 # repo-health.md), an optional `pane` route that drills into the detail in
 # pane, and one or more badges (`alt`, `image`, `link`). A check no workflow
 # runs has a `service` instead of badges: pane's Worker asks that service
-# itself (pane/cloudflare/src/lib.rs), and its light is only on pane. Links
+# itself (pane/cloudflare/src/lib.rs), and its light is only on pane. A
+# check done by hand has a `review` instead: the day it was `last` done, and
+# the age in days that turns its light yellow, then red. Links
 # in Markdown are relative to the repo root.
 
 [[domain]]
@@ -122,7 +124,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/bear-down-gameday
 
 [[domain]]
 name = "Quality"
-summary = "How much of the code is tested, whether risk-critical code is proven, and how many requirements are met in production."
+summary = "How much of the code is tested, whether risk-critical code is proven, how many requirements are met in production, and whether we still check how Google sees our sites."
 
 [[domain.row]]
 area = "Code coverage"
@@ -179,6 +181,16 @@ red = "a dependency or vendored asset carries a license the policy doesn't allow
 alt = "Licenses"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-licenses.yml/badge.svg"
 link = "https://github.com/jimhillr/monorepo/actions/workflows/all-licenses.yml"
+
+[[domain.row]]
+area = "Google search audit"
+runs = "By hand, due every 60 days"
+checks = "Whether Google finds, indexes and trusts our sites: somebody reads Search Console and its findings become to-dos ([how](standards/docs/runbooks/google-search-audit.md))"
+red = "nobody has checked for 90 days (yellow from 60). Do the check, then set its date ([how](standards/docs/runbooks/google-search-audit.md))"
+[domain.row.review]
+last = "2026-12-23"
+yellow_after_days = 60
+red_after_days = 90
 
 [[domain]]
 name = "Threats"

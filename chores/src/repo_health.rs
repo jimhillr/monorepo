@@ -55,8 +55,21 @@ pub struct Row {
     /// A service pane asks itself, for a check no workflow runs.
     #[serde(default)]
     pub service: Option<String>,
+    /// When a check done by hand was last done.
+    #[serde(default)]
+    pub review: Option<Review>,
     #[serde(default)]
     pub badge: Vec<Badge>,
+}
+
+/// The last day a check was done by hand, and the age in days that turns
+/// pane's light yellow, then red.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Review {
+    pub last: String,
+    pub yellow_after_days: u64,
+    pub red_after_days: u64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -75,18 +88,38 @@ pub fn parse(text: &str) -> Result<RepoHealth> {
             bail!("domain {:?} has no rows", domain.name);
         }
         for row in &domain.row {
-            if row.badge.is_empty() == row.service.is_none() {
-                bail!("row {:?} needs badges or a service, not both", row.area);
+            let sources = [
+                !row.badge.is_empty(),
+                row.service.is_some(),
+                row.review.is_some(),
+            ];
+            if sources.iter().filter(|s| **s).count() != 1 {
+                bail!(
+                    "row {:?} needs badges, a service or a review, and only one of them",
+                    row.area
+                );
+            }
+            if let Some(review) = &row.review {
+                check_review(review).with_context(|| format!("row {:?}", row.area))?;
             }
         }
     }
     Ok(health)
 }
 
+/// A review needs a real date, and to go yellow before it goes red.
+fn check_review(review: &Review) -> Result<()> {
+    crate::new_issue::check_date(&review.last)?;
+    if review.yellow_after_days >= review.red_after_days {
+        bail!("a review goes yellow before it goes red");
+    }
+    Ok(())
+}
+
 /// A row's badges as Markdown images that link to their runs. A service's
-/// light is only on pane.
+/// or a review's light is only on pane.
 fn badges(row: &Row) -> String {
-    if row.service.is_some() {
+    if row.badge.is_empty() {
         return "On pane".into();
     }
     row.badge
@@ -271,6 +304,19 @@ link = "https://example.com/b"
     fn rejects_unknown_fields_and_empty_rows() {
         assert!(parse("[[domain]]\nname = \"a\"\nsummary = \"b\"\nrow = []\n").is_err());
         assert!(parse(&SAMPLE.replace("pane =", "nope =")).is_err());
+    }
+
+    #[test]
+    fn a_review_row_needs_a_date_and_yellow_before_red() {
+        let row = |last: &str, yellow: u32| {
+            parse(&format!(
+                "[[domain]]\nname = \"D\"\nsummary = \"s\"\n[[domain.row]]\narea = \"A\"\nruns = \"r\"\nchecks = \"c\"\nred = \"r\"\n[domain.row.review]\nlast = \"{last}\"\nyellow_after_days = {yellow}\nred_after_days = 90\n"
+            ))
+        };
+        let health = row("2026-12-23", 60).unwrap();
+        assert!(readme_table(&health).contains("| A | On pane | r | c |"));
+        assert!(row("Dec 23", 60).is_err());
+        assert!(row("2026-12-23", 90).is_err());
     }
 
     #[test]

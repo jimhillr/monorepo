@@ -36,7 +36,7 @@ Whether `main` builds, passes its evals and deploys, now and every night.
 
 ### Quality
 
-How much of the code is tested, whether risk-critical code is proven, and how many requirements are met in production.
+How much of the code is tested, whether risk-critical code is proven, how many requirements are met in production, and whether we still check how Google sees our sites.
 
 | Area | Status | Runs | Checks |
 | --- | --- | --- | --- |
@@ -45,6 +45,7 @@ How much of the code is tested, whether risk-critical code is proven, and how ma
 | Eval coverage | [![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badge.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json) | Each push to `main` and nightly | Share of every project's requirements met on production evidence, mean over all projects (a project with no requirements counts as 0%), with `must` requirements shown separately. Under 80% of musts met is a warning ([evals.md](standards/docs/evals.md#eval-coverage)) |
 | Eval triage | [![Evals triage](https://github.com/jimhillr/monorepo/actions/workflows/evals-triage.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/evals-triage.yml) | Daily | Files a `FIX` or `TODO` issue for each requirement that is not green and has no open issue, on the `evals-triage` branch for PR triage to open ([evals.md](standards/docs/evals.md#triage)) |
 | Licenses | [![Licenses](https://github.com/jimhillr/monorepo/actions/workflows/all-licenses.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-licenses.yml) | Weekly, and on a pull request or push to `main` that changes dependencies | The license audit (`chores licenses`): every crate and npm package in a tracked lockfile and every vendored font against the allowed licenses in `standards/licenses.toml`, and what each project owes for what it ships (LIC-001 to LIC-006, [licenses.md](standards/docs/licenses.md)) |
+| Google search audit | On pane | By hand, due every 60 days | Whether Google finds, indexes and trusts our sites: somebody reads Search Console and its findings become to-dos ([how](standards/docs/runbooks/google-search-audit.md)) |
 
 ### Threats
 

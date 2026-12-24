@@ -157,6 +157,13 @@ So point 4 changes:
    service can't push, because a shared service never calls the dev plane
    ([planes](../../../standards/docs/planes.md)). No answer is red, with
    `missing_data: true`. The light's `source` is `service`.
+7. **A check done by hand goes yellow, then red, with age.** Jim,
+   2026-12-24: "We should add a dashboard light for the Google search
+   audit. Goes red if it hasn't been checked in 90 days. Yellow in 60".
+   Its row has a `review`: the day it was last done and the two ages. The
+   date is a line in the repo, so the PR that records the check's findings
+   moves it, and no database or job is needed. Red is `missing_data: true`,
+   since overdue isn't a fault found, and the `source` is `review`.
 
 Options for storage: a SQLite-backed Durable Object inside pane's
 Worker (no resource to create) or D1 (Jim chose D1: pane will keep more

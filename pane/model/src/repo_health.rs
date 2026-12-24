@@ -29,8 +29,8 @@ pub struct Domain {
     pub row: Vec<Row>,
 }
 
-/// One check: a workflow (or a stored result) and its badges, or a service
-/// pane asks itself.
+/// One check: a workflow (or a stored result) and its badges, a service pane
+/// asks itself, or a review done by hand.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Row {
@@ -48,8 +48,24 @@ pub struct Row {
     /// for a check no workflow runs. It has no badge.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service: Option<String>,
+    /// The day a person or agent last did this check by hand, for a check no
+    /// workflow or service can do. It has no badge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review: Option<Review>,
     #[serde(default)]
     pub badge: Vec<Badge>,
+}
+
+/// When a check done by hand was last done, and how old that may get.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Review {
+    /// The day it was last done, `YYYY-MM-DD` UTC.
+    pub last: String,
+    /// Yellow from this many days after `last`.
+    pub yellow_after_days: u64,
+    /// Red from this many days after `last`.
+    pub red_after_days: u64,
 }
 
 /// A status badge: GitHub's image and the page of runs it links to.
@@ -103,6 +119,7 @@ mod tests {
             red: "r".into(),
             pane: None,
             service: None,
+            review: None,
             badge: vec![Badge {
                 alt: "A".into(),
                 image: "https://e.x/a.svg".into(),

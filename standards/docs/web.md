@@ -444,6 +444,9 @@ domain. WEB-507 to WEB-513 cover public sites.
   content helpful and first-hand) is an [audit](audits.md) an agent runs
   once a month per public product, reading the job's records. It writes
   issue files like every audit; it never calls the consoles itself.
+  Until the search jobs run, Jim reads Search Console himself at least
+  every 90 days ([runbook](runbooks/google-search-audit.md)), and pane's
+  Google search audit light says when that is due.
 
 ## Lighthouse CI
 
