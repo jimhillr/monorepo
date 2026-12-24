@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T05:49:05.802978731Z",
+  "generated_at": "2026-12-24T05:52:49.627806913Z",
   "coverage": {
     "projects": 41,
-    "projects_with_requirements": 19,
-    "percent": 10.8,
+    "projects_with_requirements": 18,
+    "percent": 8.4,
     "musts_percent": 19.6,
-    "judged_percent": 11.5,
+    "judged_percent": 9.1,
     "warn_below": 80.0,
     "warning": true
   },
@@ -2183,20 +2183,13 @@
       "musts": 0,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 1,
-        "met": 1,
-        "percent": 100.0,
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
         "musts_met": 0,
-        "warning": false
+        "warning": true
       },
-      "requirements": [
-        {
-          "requirement": "SPON-001",
-          "title": "The portal names its own address",
-          "priority": "should",
-          "verdict": "met"
-        }
-      ]
+      "requirements": []
     },
     {
       "project": "standards",
