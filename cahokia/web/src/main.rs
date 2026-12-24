@@ -27,6 +27,8 @@ use views::history::History;
 #[cfg(target_arch = "wasm32")]
 use views::home::Home;
 
+#[cfg(any(target_arch = "wasm32", test))]
+mod page_head;
 mod views;
 
 /// Auth0 tenant. `ProviderConfig::auth0` builds the issuer (with the trailing
@@ -51,6 +53,20 @@ enum Route {
     Explore {},
     #[route("/family-tree")]
     FamilyTree {},
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Route {
+    /// The page's title and description.
+    fn head(&self) -> page_head::Head {
+        match self {
+            Self::Home {} => page_head::HOME,
+            Self::About {} => page_head::ABOUT,
+            Self::History {} => page_head::HISTORY,
+            Self::Explore {} => page_head::EXPLORE,
+            Self::FamilyTree {} => page_head::FAMILY_TREE,
+        }
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -154,6 +170,8 @@ fn WebNavbar() -> Element {
     });
 
     let route = use_route::<Route>();
+    let head = route.head();
+    use_effect(use_reactive!(|head| page_head::set_head(head)));
 
     rsx! {
         // Every page names its address on the canonical host.

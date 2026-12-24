@@ -65,7 +65,7 @@ Screenshots and the raw walk (`walk.json`) are in the inbox folder,
 5. **Every page is titled "CahokiaCahokia", with no description.** dx
    writes `Dioxus.toml`'s title into a `<title>` that already has it, and
    no route sets its own (WEB-101).
-   [page-titles-and-descriptions](../../web/issues/page-titles-and-descriptions.md)
+   `page-titles-and-descriptions` (done)
 6. **The page is blank until the wasm runs.** `index.html` is an empty
    `<div id="main">`; with the wasm held back, the page stays white with
    no text at all (WEB-306, WEB-201).
