@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-24T19:18:55.883806527Z",
+  "generated_at": "2026-12-24T19:44:45.961822060Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
-    "percent": 11.3,
+    "percent": 11.4,
     "musts_percent": 20.6,
     "judged_percent": 11.5,
     "warn_below": 80.0,
@@ -125,8 +125,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 9,
-        "percent": 39.1,
+        "met": 10,
+        "percent": 43.5,
         "musts_met": 3,
         "musts_percent": 42.9,
         "warning": true
@@ -306,11 +306,7 @@
           "requirement": "BEAR-020",
           "title": "This week's injury reports in one place",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "injuries-refresh-before-kickoff has no ci results yet",
-            "injuries-refresh-keeps-only-a-report has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-021",
