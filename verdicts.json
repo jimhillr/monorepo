@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T01:21:57.659322250Z",
+  "generated_at": "2026-12-24T01:49:59.438196411Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 18,
@@ -216,7 +216,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-24 00:32:00.781432203 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-24 01:48:44.995305590 UTC"
           ]
         },
         {
@@ -225,7 +225,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-watch-games-have-outlets failed 4 of its last 7 cd runs",
+            "live-watch-games-have-outlets failed 3 of its last 7 cd runs",
             "watch-plan-words has no ci results yet"
           ]
         },
@@ -235,7 +235,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-24 00:32:00.781432203 UTC"
+            "live-archive-index failed in cd at 2026-12-24 01:48:44.995305590 UTC"
           ]
         },
         {
@@ -278,7 +278,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "standings-page-in-a-browser failed in cd at 2026-12-24 00:32:00.781432203 UTC"
+            "standings-page-in-a-browser failed in cd at 2026-12-24 01:48:44.995305590 UTC"
           ]
         },
         {
