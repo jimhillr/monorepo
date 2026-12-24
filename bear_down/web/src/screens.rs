@@ -10,6 +10,7 @@
 //! 2026 week 12 for the Bears.
 
 mod past_weeks;
+mod settled;
 mod teams;
 mod watch;
 

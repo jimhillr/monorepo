@@ -57,6 +57,7 @@ mod prerender;
 mod record;
 mod rooting;
 mod scorecard;
+mod settled;
 mod sitemap;
 mod stale;
 mod standings;

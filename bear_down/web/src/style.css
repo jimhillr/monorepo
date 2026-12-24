@@ -634,6 +634,8 @@ main {
 .calibration th:first-child { text-align: left; }
 .calibration thead th { font-weight: var(--ds-weight-strong); vertical-align: bottom; }
 .status { color: var(--ds-color-text-muted); }
+.settled-line { margin: var(--ds-space-3) 0; }
+.settled-next { margin-top: var(--ds-space-3); }
 .error { color: var(--ds-color-danger); }
 /* The odds API couldn't be read (odds.rs): in the footer, or under the week ahead in its size. */
 .odds-stale { font-size: var(--ds-text-sm); margin: var(--ds-space-1) 0; }

@@ -5,6 +5,7 @@
 
 pub mod how;
 pub mod schedule;
+pub mod settled;
 pub mod watch;
 
 /// A chance or a change in one as a percent, with as many places as it

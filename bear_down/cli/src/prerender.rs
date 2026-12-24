@@ -19,18 +19,22 @@ use bear_down_core::{Setting, cries, kickoff, lean_line};
 use design_system_icons::{IconName, svg};
 
 use crate::rooting::{GameEntry, Guide, SwingEntry};
+use crate::settled;
 
 /// The guide's page, inside `<div id="prerender">`.
 pub fn render(guide: &Guide) -> String {
     let now = now_ms(guide);
     let mut body = String::from("<div class=\"guide\">\n<div class=\"guide-side\">\n");
     body += &scoreboard(guide, now);
-    body += &goal_toggle(guide);
-    let _ = writeln!(
-        body,
-        "<p class=\"explain\">Ranked by how much each game moves the {}' Super Bowl chance.</p>",
-        escape(nickname(&guide.team))
-    );
+    // Nothing to rank for a team that is out (settled.rs).
+    if !settled::is_out(guide) {
+        body += &goal_toggle(guide);
+        let _ = writeln!(
+            body,
+            "<p class=\"explain\">Ranked by how much each game moves the {}' Super Bowl chance.</p>",
+            escape(nickname(&guide.team))
+        );
+    }
     body += "</div>\n";
     body += &games(guide, now);
     body += &footer(guide);
@@ -256,15 +260,9 @@ fn goal_toggle(guide: &Guide) -> String {
 /// The week's games, ranked by their swing on the Super Bowl chance.
 fn games(guide: &Guide, now: f64) -> String {
     let nick = nickname(&guide.team);
-    let eliminated = guide.focus.odds.playoffs <= 0.0
-        || (guide.round.is_some() && guide.focus.odds.champion <= 0.0);
     let mut html = String::from("<section class=\"games\">\n");
-    if eliminated {
-        let _ = writeln!(
-            html,
-            "<p class=\"status\">The {} have been eliminated from the playoffs, so there is nothing left to root for this season.</p>",
-            escape(nick)
-        );
+    if settled::is_out(guide) {
+        html += &settled::body(guide, now);
     } else if guide.games.is_empty() {
         html += "<p class=\"status\">No games this week.</p>\n";
     } else {
@@ -493,7 +491,7 @@ fn meter_step(swing: f64, max_swing: f64) -> u32 {
 }
 
 /// The channel and service for the team's own game this week, in market.
-fn watch_line(guide: &Guide, id: &str) -> Option<String> {
+pub(crate) fn watch_line(guide: &Guide, id: &str) -> Option<String> {
     let watch = guide.watch.as_ref()?;
     let game = watch.in_market.games.iter().find(|g| g.id == id)?;
     let offer = watch
@@ -734,10 +732,47 @@ mod tests {
     fn says_when_there_is_nothing_to_root_for() {
         let mut guide = sample();
         guide.focus.odds.playoffs = 0.0;
-        assert!(render(&guide).contains("have been eliminated"));
+        // The Bears' week 12 game is already played, with no watch plan.
+        assert!(render(&guide).contains("nothing left to root for"));
         let mut guide = sample();
         guide.games.clear();
         assert!(render(&guide).contains("No games this week."));
+    }
+
+    #[test]
+    fn a_team_that_is_out_still_sees_its_own_game() -> anyhow::Result<()> {
+        let mut guide = sample();
+        guide.team = "PHI".to_string();
+        guide.banner = None;
+        guide.focus.odds.playoffs = 0.0;
+        guide.generated_at = "2026-11-25T14:00:00Z".to_string();
+        let html = render(&guide);
+        assert!(
+            html.contains("so no result can change their chances."),
+            "{html}"
+        );
+        assert_eq!(html.matches("<li class=\"game").count(), 1);
+        assert!(html.contains("<li class=\"game top-pick\" data-game=\"2026_12_PHI_DAL\">"));
+        assert!(html.contains("Eagles at Cowboys</span><span class=\"ds-num meta\">Thu, Nov 26 \u{b7} 4:30 PM ET \u{b7} Cowboys 74% to win (betting line)</span>"), "{html}");
+        assert!(html.contains("data-tone=\"accent\">Root for the Philadelphia Eagles</span>"));
+        assert!(html.contains("<a href=\"/schedule?team=PHI\">See every game this week</a>"));
+        // Nothing to rank, so no goal tabs and no ranking line.
+        assert!(!html.contains("games-head"));
+        assert!(!html.contains("Ranked by"));
+
+        // Its game played and in the guide: the next one, and how to see it.
+        guide.team = "CHI".to_string();
+        guide.watch = Some(serde_json::from_str(include_str!(
+            "../../web/tests/fixtures/watch-chi.json"
+        ))?);
+        let html = render(&guide);
+        assert_eq!(html.matches("<li class=\"game").count(), 1);
+        assert!(html.contains("<span class=\"watch-on\">Watch: "), "{html}");
+
+        // In the playoffs it has none.
+        guide.round = Some("divisional".to_string());
+        assert!(!render(&guide).contains("<li class=\"game"));
+        Ok(())
     }
 
     #[test]

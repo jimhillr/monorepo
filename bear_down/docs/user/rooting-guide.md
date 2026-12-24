@@ -58,8 +58,11 @@ A game with no pick says one of:
 - **Can't matter:** neither result can change anything for the Bears this
   season.
 
-If the Bears have been eliminated, the page says so instead of listing
-games. The footer says when the page was last updated; tap the time to see
+If your team has been eliminated, no game can change its odds, so the page
+says so and shows your team's own game instead of a ranking: when it is, who
+is likely to win, where to watch it and, while it is on, the score. Once it
+is played, the next one takes its place. **See every game this week** opens
+the Schedule. The footer says when the page was last updated; tap the time to see
 how many seasons it simulated and the latest game it includes.
 
 ## How to change what the games are ranked by

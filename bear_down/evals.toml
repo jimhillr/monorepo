@@ -33,6 +33,14 @@ filter = "any_team_gets_its_own_guide"
 description = "For the Steelers too, every game left appears once and their own game is a pick."
 
 [[eval]]
+id = "own-game-when-out"
+requirement = "BEAR-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_team_that_is_out_still_sees_its_own_game"
+description = "A team eliminated from the playoffs still gets its own game as a pick, with its kickoff and where to watch it, and no ranking."
+
+[[eval]]
 id = "guide-page-verdicts"
 requirement = "BEAR-001"
 stages = ["ci", "cd"]

@@ -21,6 +21,7 @@ mod picture;
 mod said_then;
 #[cfg(test)]
 mod screens;
+mod settled;
 mod sitepass;
 mod teams;
 mod view;
@@ -1041,48 +1042,51 @@ fn Guide(
 
                 // The schedule, watch plan, standings, injuries and stats
                 // are in the menu (decision 0021), not linked from here.
-                div { class: "games-head",
-                    div { class: "ds-segmented toggle", role: "group", aria_label: "Rank games by",
-                        button {
-                            class: if goal_now == Goal::SuperBowl { "active" },
-                            aria_pressed: goal_now == Goal::SuperBowl,
-                            onclick: move |_| goal.set(Goal::SuperBowl),
-                            "{nick} Super Bowl"
-                        }
-                        if goals.contains(&Goal::Playoffs) {
+                // Nothing to rank for a team that is out (settled.rs).
+                if !rooting.eliminated() {
+                    div { class: "games-head",
+                        div { class: "ds-segmented toggle", role: "group", aria_label: "Rank games by",
                             button {
-                                class: if goal_now == Goal::Playoffs { "active" },
-                                aria_pressed: goal_now == Goal::Playoffs,
-                                onclick: move |_| goal.set(Goal::Playoffs),
-                                // A phone shows "Playoffs"; its name stays in full (style.css).
-                                span { class: "goal-full", "Make the playoffs" }
-                                span { class: "goal-short", aria_hidden: "true", "Playoffs" }
+                                class: if goal_now == Goal::SuperBowl { "active" },
+                                aria_pressed: goal_now == Goal::SuperBowl,
+                                onclick: move |_| goal.set(Goal::SuperBowl),
+                                "{nick} Super Bowl"
                             }
-                        }
-                        if goals.contains(&Goal::NfcNorth) {
-                            button {
-                                class: if goal_now == Goal::NfcNorth { "active" },
-                                aria_pressed: goal_now == Goal::NfcNorth,
-                                onclick: move |_| goal.set(Goal::NfcNorth),
-                                "NFC North"
+                            if goals.contains(&Goal::Playoffs) {
+                                button {
+                                    class: if goal_now == Goal::Playoffs { "active" },
+                                    aria_pressed: goal_now == Goal::Playoffs,
+                                    onclick: move |_| goal.set(Goal::Playoffs),
+                                    // A phone shows "Playoffs"; its name stays in full (style.css).
+                                    span { class: "goal-full", "Make the playoffs" }
+                                    span { class: "goal-short", aria_hidden: "true", "Playoffs" }
+                                }
+                            }
+                            if goals.contains(&Goal::NfcNorth) {
+                                button {
+                                    class: if goal_now == Goal::NfcNorth { "active" },
+                                    aria_pressed: goal_now == Goal::NfcNorth,
+                                    onclick: move |_| goal.set(Goal::NfcNorth),
+                                    "NFC North"
+                                }
                             }
                         }
                     }
-                }
-                p { class: "explain",
-                    match goal_now {
-                        Goal::SuperBowl => format!("Ranked by how much each game moves the {nick}' Super Bowl chance."),
-                        Goal::Playoffs => format!("Ranked by how much each game moves the {nick}' playoff chance."),
-                        Goal::NfcNorth => "Ranked by how much each game moves the chance all four NFC North teams reach the divisional round.".to_string(),
-                    }
-                    if by_stake {
-                        " A game on now moves up or down by how much it can still change."
+                    p { class: "explain",
+                        match goal_now {
+                            Goal::SuperBowl => format!("Ranked by how much each game moves the {nick}' Super Bowl chance."),
+                            Goal::Playoffs => format!("Ranked by how much each game moves the {nick}' playoff chance."),
+                            Goal::NfcNorth => "Ranked by how much each game moves the chance all four NFC North teams reach the divisional round.".to_string(),
+                        }
+                        if by_stake {
+                            " A game on now moves up or down by how much it can still change."
+                        }
                     }
                 }
             }
             section { class: "games",
                 if rooting.eliminated() {
-                    p { class: "status", "The {nick} have been eliminated from the playoffs, so there is nothing left to root for this season." }
+                    settled::Settled { rooting: rooting.clone(), live: !archived, now, score: own_score.clone(), prefs }
                 } else if no_games {
                     p { class: "status", "No games this week." }
                 } else {
