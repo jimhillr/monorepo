@@ -5,9 +5,10 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-/// The grown-ups' screens already moved to classes. A file whose last
+/// The screens already moved to classes. A file whose last
 /// `style:` goes joins the list.
-const MOVED: [&str; 16] = [
+const MOVED: [&str; 20] = [
+    "components/class_pictures.rs",
     "components/grants.rs",
     "components/learner_data.rs",
     "components/my_class.rs",
@@ -21,9 +22,12 @@ const MOVED: [&str; 16] = [
     "components/schools/school_card.rs",
     "components/set_up_family.rs",
     "pages/data.rs",
+    "pages/join.rs",
+    "pages/join/grants.rs",
     "pages/my_class.rs",
     "pages/my_learners.rs",
     "pages/sharing.rs",
+    "pages/start_session.rs",
 ];
 
 fn read(path: &str) -> String {

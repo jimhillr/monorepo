@@ -15,13 +15,6 @@ use crate::{SettingsSaved, programs};
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::AVATARS;
 
-const GRID: &str =
-    "display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px;";
-const TILE: &str = "display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 112px; padding: 10px; background: white; border: 3px solid #178CA4; border-radius: 16px; color: #072A40; font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer; overflow-wrap: anywhere;";
-const BACK: &str = "align-self: flex-start; background: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 10px 16px; min-height: 44px; border-radius: 8px; font-size: 1rem; cursor: pointer;";
-const TITLE: &str = "margin: 0; color: #0B5563; font-size: 1.6rem;";
-const DOT: &str = "width: 28px; height: 28px; border-radius: 50%; border: 3px solid #178CA4; box-sizing: border-box;";
-
 /// How many pictures a learner taps after their own.
 const CODE: usize = 3;
 
@@ -76,23 +69,21 @@ pub fn ClassPictures(token: String, class: HandedOver) -> Element {
     let picked = who();
     rsx! {
         section {
-            class: "class-pictures",
+            class: "class-pictures eel-tablet",
             "aria-label": "{class.name}",
-            style: "max-width: 760px; margin: 0 auto; color: #072A40; display: flex; flex-direction: column; gap: 16px;",
             if let Some(learner) = picked {
-                h1 { style: "{TITLE} display: flex; align-items: center; gap: 12px;",
+                h1 { class: "eel-tablet-title eel-with-picture eel-gap-12",
                     Picture { name: learner.avatar.clone(), size: 56, decorative: true }
                     "{learner.nickname}, tap your three pictures"
                 }
                 Tapped { count: tapped.read().len() }
                 Problem { words: wrong() }
-                div { style: GRID,
+                div { class: "eel-tiles",
                     for picture in AVATARS {
                         button {
                             key: "{picture.name}",
                             r#type: "button",
-                            class: "code-picture",
-                            style: TILE,
+                            class: "code-picture eel-tile",
                             aria_label: picture.label,
                             disabled: busy(),
                             onclick: {
@@ -112,7 +103,7 @@ pub fn ClassPictures(token: String, class: HandedOver) -> Element {
                 }
                 button {
                     r#type: "button",
-                    style: BACK,
+                    class: "eel-button-quiet eel-button-quiet-3",
                     disabled: busy(),
                     onclick: move |_| {
                         who.set(None);
@@ -122,15 +113,14 @@ pub fn ClassPictures(token: String, class: HandedOver) -> Element {
                     "That's not me"
                 }
             } else {
-                h1 { style: TITLE, "Tap your picture" }
+                h1 { class: "eel-tablet-title", "Tap your picture" }
                 Problem { words: wrong() }
-                div { style: GRID,
+                div { class: "eel-tiles",
                     for learner in class.learners.clone() {
                         button {
                             key: "{learner.id}",
                             r#type: "button",
-                            class: "class-picture",
-                            style: TILE,
+                            class: "class-picture eel-tile",
                             disabled: busy(),
                             onclick: {
                                 let learner = learner.clone();
@@ -151,12 +141,12 @@ pub fn ClassPictures(token: String, class: HandedOver) -> Element {
 #[component]
 fn Tapped(count: usize) -> Element {
     rsx! {
-        div { class: "code-dots", role: "status", style: "display: flex; align-items: center; gap: 10px;",
+        div { class: "code-dots eel-dots", role: "status",
             for n in 0..CODE {
                 span {
                     key: "{n}",
                     aria_hidden: "true",
-                    style: if n < count { "{DOT} background: #178CA4;" } else { "{DOT} background: white;" },
+                    class: if n < count { "eel-dot eel-dot-on" } else { "eel-dot" },
                 }
             }
             span { "{count} of {CODE}" }
@@ -169,7 +159,7 @@ fn Tapped(count: usize) -> Element {
 fn Problem(words: Option<String>) -> Element {
     rsx! {
         if let Some(words) = words {
-            p { role: "alert", style: "margin: 0; color: #9B1C1C; font-size: 1.1rem; font-weight: 600;", "{words}" }
+            p { role: "alert", class: "eel-failed eel-failed-big", "{words}" }
         }
     }
 }

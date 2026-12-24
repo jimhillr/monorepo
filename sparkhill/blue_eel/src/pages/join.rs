@@ -63,13 +63,6 @@ pub fn words_for(invitation: &Invitation) -> Option<InvitationWords> {
         .copied()
 }
 
-const CARD: &str = "background: white; border: 2px solid #178CA4; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;";
-const BUTTON: &str = "background-color: #0E7A80; color: white; border: none; padding: 12px 16px; border-radius: 8px; font-size: 1.05rem; cursor: pointer; min-height: 44px;";
-const QUIET_BUTTON: &str = "background: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 10px 14px; border-radius: 8px; font-size: 1rem; cursor: pointer; min-height: 44px;";
-const INPUT: &str = "font-size: 1.1rem; padding: 10px; border: 2px solid #178CA4; border-radius: 8px; letter-spacing: 0.08em;";
-const NOTE: &str = "margin: 0; font-size: 0.9rem; color: #3D5A6C;";
-const FAILED: &str = "margin: 0; color: #9B1C1C;";
-
 /// What the Worker said about the code, and the device's clock then.
 type Looked = (String, Result<Invitation, String>, u64);
 
@@ -80,10 +73,9 @@ pub fn Join() -> Element {
     rsx! {
         PageHead { head: page_head::JOIN }
         section {
-            class: "join",
+            class: "join eel-page eel-page-words",
             "aria-labelledby": "join-title",
-            style: "max-width: 560px; margin: 0 auto; color: #072A40; display: flex; flex-direction: column; gap: 14px; line-height: 1.5;",
-            h1 { id: "join-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "Invitation" }
+            h1 { id: "join-title", class: "eel-title", "Invitation" }
             GrownUpsPart { part: Part::Join { token } }
         }
     }
@@ -137,15 +129,15 @@ pub fn Invited(token: Option<String>) -> Element {
                         }
                     }
                 } else {
-                    p { role: "alert", style: FAILED, "This invitation needs a newer Blue Eel. Reload the page and try again." }
+                    p { role: "alert", class: "eel-failed", "This invitation needs a newer Blue Eel. Reload the page and try again." }
                 }
             },
             Some((_, Err(words), _)) => rsx! {
-                p { role: "alert", style: FAILED, "{words}" }
+                p { role: "alert", class: "eel-failed", "{words}" }
                 TypeCode { on_code }
             },
             None if opening => rsx! {
-                p { role: "status", style: NOTE, "Opening the invitation…" }
+                p { role: "status", class: "eel-note", "Opening the invitation…" }
             },
             None if code().is_some() => rsx! { TypeCode { on_code } },
             None => rsx! {},
@@ -158,18 +150,18 @@ pub fn Invited(token: Option<String>) -> Element {
 #[component]
 pub fn InvitationCard(words: InvitationWords, ends: String) -> Element {
     rsx! {
-        article { class: "invitation", style: CARD, "aria-labelledby": "invitation-title",
-            h2 { id: "invitation-title", style: "margin: 0; font-size: 1.2rem;", "{words.title}" }
-            p { style: "margin: 0;", "{words.asks}" }
-            h3 { style: "margin: 0; font-size: 1rem;", "If you accept" }
-            ul { style: "margin: 0;",
+        article { class: "invitation eel-card eel-card-2", "aria-labelledby": "invitation-title",
+            h2 { id: "invitation-title", class: "eel-plain eel-title-3", "{words.title}" }
+            p { class: "eel-plain", "{words.asks}" }
+            h3 { class: "eel-heading eel-heading-3", "If you accept" }
+            ul { class: "eel-plain",
                 for (i, line) in words.shares.iter().enumerate() { li { key: "{i}", "{line}" } }
             }
-            h3 { style: "margin: 0; font-size: 1rem;", "Never shared" }
-            ul { style: "margin: 0;",
+            h3 { class: "eel-heading eel-heading-3", "Never shared" }
+            ul { class: "eel-plain",
                 for (i, line) in words.never.iter().enumerate() { li { key: "{i}", "{line}" } }
             }
-            p { style: "margin: 0; font-weight: 600;", "{ends}" }
+            p { class: "eel-strong", "{ends}" }
         }
     }
 }
@@ -180,14 +172,14 @@ fn TypeCode(on_code: EventHandler<String>) -> Element {
     let mut text = use_signal(String::new);
     rsx! {
         form {
-            style: CARD,
+            class: "eel-card eel-card-2",
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
                 if let Some(code) = typed(&text()) {
                     on_code.call(code);
                 }
             },
-            label { style: "display: flex; flex-direction: column; gap: 6px; font-weight: 600;",
+            label { class: "eel-field eel-field-6",
                 "The code you were given"
                 input {
                     r#type: "text",
@@ -196,13 +188,13 @@ fn TypeCode(on_code: EventHandler<String>) -> Element {
                     autocapitalize: "characters",
                     maxlength: 14,
                     placeholder: "K7M2-QX9P-WR",
-                    style: INPUT,
+                    class: "eel-input eel-input-code",
                     value: "{text}",
                     oninput: move |e| text.set(e.value()),
                 }
             }
-            p { style: NOTE, "Ten letters and digits. Spaces and dashes don't matter." }
-            button { r#type: "submit", style: BUTTON, disabled: typed(&text()).is_none(), "Open the invitation" }
+            p { class: "eel-note", "Ten letters and digits. Spaces and dashes don't matter." }
+            button { r#type: "submit", class: "eel-button eel-button-2", disabled: typed(&text()).is_none(), "Open the invitation" }
         }
     }
 }
@@ -270,28 +262,28 @@ fn Respond(token: String, code: String) -> Element {
     };
     if declined() {
         return rsx! {
-            p { role: "status", style: CARD,
+            p { role: "status", class: "eel-card eel-card-2",
                 "You declined. Nothing was shared, and the invitation ends by itself. Let whoever sent it know if you'd like them to."
             }
-            Link { to: Route::Home {}, style: "color: #0E7A80; font-weight: 600;", "Back to Blue Eel" }
+            Link { to: Route::Home {}, class: "eel-way-back", "Back to Blue Eel" }
         };
     }
     let loaded = page.read().clone();
     rsx! {
         match loaded {
-            None => rsx! { p { role: "status", style: NOTE, "Checking your account…" } },
-            Some(Err(words)) => rsx! { p { role: "alert", style: FAILED, "{words}" } },
+            None => rsx! { p { role: "status", class: "eel-note", "Checking your account…" } },
+            Some(Err(words)) => rsx! { p { role: "alert", class: "eel-failed", "{words}" } },
             Some(Ok(page)) if !page.adult.as_ref().is_some_and(|a| a.guardian) => rsx! {
-                p { style: "margin: 0; font-weight: 600;", "First, one question: guardians on Blue Eel are adults." }
+                p { class: "eel-strong", "First, one question: guardians on Blue Eel are adults." }
                 GuardianPanel { page, error: error(), busy: busy(), on_action: on_adult }
             },
             Some(Ok(_)) => rsx! {
                 if let Some(words) = error() {
-                    p { role: "alert", style: FAILED, "{words}" }
+                    p { role: "alert", class: "eel-failed", "{words}" }
                 }
-                div { style: "display: flex; gap: 12px; flex-wrap: wrap;",
-                    button { r#type: "button", style: BUTTON, disabled: busy(), onclick: accept, "Accept" }
-                    button { r#type: "button", style: QUIET_BUTTON, disabled: busy(), onclick: decline, "Decline" }
+                div { class: "eel-row eel-gap-12",
+                    button { r#type: "button", class: "eel-button eel-button-2", disabled: busy(), onclick: accept, "Accept" }
+                    button { r#type: "button", class: "eel-button-quiet eel-button-quiet-2", disabled: busy(), onclick: decline, "Decline" }
                 }
             },
         }

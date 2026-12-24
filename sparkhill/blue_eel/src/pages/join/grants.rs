@@ -10,7 +10,7 @@
 //!   refuses anyone who isn't an appointed expert past the agreement or
 //!   an adult who confirmed they teach.
 
-use super::{BUTTON, CARD, FAILED, NOTE, QUIET_BUTTON, send};
+use super::send;
 use crate::Route;
 use crate::components::grants::SharingKeeps;
 use crate::components::my_learners::GuardianPanel;
@@ -25,10 +25,10 @@ use dioxus::prelude::*;
 #[component]
 fn Declined() -> Element {
     rsx! {
-        p { role: "status", style: CARD,
+        p { role: "status", class: "eel-card eel-card-2",
             "You declined. Nothing was shared, and the invitation ends by itself. Let whoever sent it know if you'd like them to."
         }
-        Link { to: Route::Home {}, style: "color: #0E7A80; font-weight: 600;", "Back to Blue Eel" }
+        Link { to: Route::Home {}, class: "eel-way-back", "Back to Blue Eel" }
     }
 }
 
@@ -80,15 +80,15 @@ pub fn ApproveFollow(token: String, code: String) -> Element {
     let loaded = page.read().clone();
     rsx! {
         match loaded {
-            None => rsx! { p { role: "status", style: NOTE, "Checking your account…" } },
-            Some(Err(words)) => rsx! { p { role: "alert", style: FAILED, "{words}" } },
+            None => rsx! { p { role: "status", class: "eel-note", "Checking your account…" } },
+            Some(Err(words)) => rsx! { p { role: "alert", class: "eel-failed", "{words}" } },
             Some(Ok(page)) if !page.adult.as_ref().is_some_and(|a| a.guardian) || page.learners.is_empty() => rsx! {
-                p { style: "margin: 0; font-weight: 600;", "First, set up your family: guardians on Blue Eel are adults, and the request is for one of your learners." }
+                p { class: "eel-strong", "First, set up your family: guardians on Blue Eel are adults, and the request is for one of your learners." }
                 GuardianPanel { page, error: error(), busy: busy(), on_action: on_adult }
             },
             Some(Ok(page)) => rsx! {
                 if let Some(words) = error() {
-                    p { role: "alert", style: FAILED, "{words}" }
+                    p { role: "alert", class: "eel-failed", "{words}" }
                 }
                 if page.learners.len() > 1 {
                     label { class: "eel-field",
@@ -103,10 +103,10 @@ pub fn ApproveFollow(token: String, code: String) -> Element {
                         }
                     }
                 } else if let Some(l) = page.learners.first() {
-                    p { style: "margin: 0;", "For {l.nickname}." }
+                    p { class: "eel-plain", "For {l.nickname}." }
                 }
                 SharingKeeps { items: page.notice_items.clone() }
-                label { style: "display: flex; gap: 8px; align-items: flex-start;",
+                label { class: "eel-check",
                     input {
                         r#type: "checkbox",
                         name: "agree",
@@ -115,10 +115,10 @@ pub fn ApproveFollow(token: String, code: String) -> Element {
                     }
                     "I'm their parent or legal guardian, I've read what sharing keeps, and I approve it."
                 }
-                div { style: "display: flex; gap: 12px; flex-wrap: wrap;",
+                div { class: "eel-row eel-gap-12",
                     button {
                         r#type: "button",
-                        style: BUTTON,
+                        class: "eel-button eel-button-2",
                         disabled: busy() || !agreed() || picked().is_empty(),
                         onclick: move |_| {
                             let token = token.clone();
@@ -140,7 +140,7 @@ pub fn ApproveFollow(token: String, code: String) -> Element {
                     }
                     button {
                         r#type: "button",
-                        style: QUIET_BUTTON,
+                        class: "eel-button-quiet eel-button-quiet-2",
                         disabled: busy(),
                         onclick: move |_| {
                             let _ = eval(&invitation::forget_js());
@@ -181,14 +181,14 @@ pub fn AcceptShare(token: String, code: String) -> Element {
     };
     rsx! {
         if let Some(words) = error() {
-            p { role: "alert", style: FAILED, "{words}" }
+            p { role: "alert", class: "eel-failed", "{words}" }
         }
-        p { style: NOTE, "Only Blue Eel's experts, and adults who confirmed they teach, can accept." }
-        div { style: "display: flex; gap: 12px; flex-wrap: wrap;",
-            button { r#type: "button", style: BUTTON, disabled: busy(), onclick: accept, "Accept" }
+        p { class: "eel-note", "Only Blue Eel's experts, and adults who confirmed they teach, can accept." }
+        div { class: "eel-row eel-gap-12",
+            button { r#type: "button", class: "eel-button eel-button-2", disabled: busy(), onclick: accept, "Accept" }
             button {
                 r#type: "button",
-                style: QUIET_BUTTON,
+                class: "eel-button-quiet eel-button-quiet-2",
                 disabled: busy(),
                 onclick: move |_| {
                     let _ = eval(&invitation::forget_js());

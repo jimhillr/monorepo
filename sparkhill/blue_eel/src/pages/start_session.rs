@@ -25,15 +25,6 @@ use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 use sparkhill_tracing::modes::DECLARED;
 
-const FIELD: &str = "font-size: 1.05rem; padding: 10px 12px; border: 2px solid #178CA4; border-radius: 8px; background: white; width: 100%; box-sizing: border-box;";
-const LABEL: &str = "display: flex; flex-direction: column; gap: 6px; color: #072A40; font-size: 1rem; font-weight: 600;";
-const GROUP: &str =
-    "border: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px;";
-const LEGEND: &str = "font-weight: 600; margin-bottom: 8px; padding: 0;";
-const CHOICE: &str = "display: flex; align-items: center; gap: 6px; padding: 8px 12px; border: 2px solid #178CA4; border-radius: 8px; background: white;";
-const HINT: &str = "margin: 0; font-size: 0.9rem; color: #3D5A6C;";
-const BUTTON: &str = "background-color: #0E7A80; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 1.1rem; cursor: pointer;";
-
 /// What a session practices: one of the three levels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Level {
@@ -303,9 +294,9 @@ pub fn StartSession() -> Element {
     rsx! {
         PageHead { head: page_head::START_SESSION }
         section {
+            class: "eel-page",
             "aria-labelledby": "start-session-title",
-            style: "max-width: 560px; margin: 0 auto; color: #072A40; display: flex; flex-direction: column; gap: 14px;",
-            h1 { id: "start-session-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "Start a session" }
+            h1 { id: "start-session-title", class: "eel-title", "Start a session" }
             match phase {
                 Phase::Choosing { token, .. } => rsx! { GrownUpsPart { part: Part::SessionForm { token } } },
                 Phase::Off => rsx! {
@@ -315,7 +306,7 @@ pub fn StartSession() -> Element {
                     }
                 },
                 Phase::Locked { session, .. } | Phase::Unlocked { session, .. } => rsx! {
-                    p { style: "margin: 0;",
+                    p { class: "eel-plain",
                         "{session.nickname} is practicing. End that session before you start another."
                     }
                 },
@@ -481,23 +472,21 @@ pub fn SessionForm(token: String) -> Element {
     };
     rsx! {
         form {
-            class: "start-session",
-            style: "display: flex; flex-direction: column; gap: 18px;",
+            class: "start-session eel-stack eel-gap-18",
             onsubmit: start,
             if page.learners.is_empty() {
-                p { style: "margin: 0;",
+                p { class: "eel-plain",
                     "You haven't added any learners yet. Add them under "
                     Link { to: Route::MyLearners {}, "My learners" }
                     "."
                 }
             } else {
-                fieldset { style: GROUP,
-                    legend { style: LEGEND, "Learner" }
+                fieldset { class: "eel-group eel-row",
+                    legend { class: "eel-legend eel-legend-8", "Learner" }
                     for l in page.learners.clone() {
                         label {
                             key: "{l.id}",
-                            class: "session-learner",
-                            style: "{CHOICE} flex-direction: column; min-width: 96px;",
+                            class: "session-learner eel-choice-low eel-choice-learner",
                             input {
                                 r#type: "radio",
                                 name: "learner",
@@ -523,12 +512,12 @@ pub fn SessionForm(token: String) -> Element {
                     }
                 }
                 if let Some(line) = program_note() {
-                    p { class: "session-program", style: HINT, "{line}" }
+                    p { class: "session-program eel-note", "{line}" }
                 }
-                fieldset { style: GROUP,
-                    legend { style: LEGEND, "What to practice" }
+                fieldset { class: "eel-group eel-row",
+                    legend { class: "eel-legend eel-legend-8", "What to practice" }
                     for l in Level::ALL {
-                        label { key: "{l.name()}", style: CHOICE,
+                        label { key: "{l.name()}", class: "eel-choice-low",
                             input {
                                 r#type: "radio",
                                 name: "practice",
@@ -541,7 +530,7 @@ pub fn SessionForm(token: String) -> Element {
                         }
                     }
                 }
-                label { style: LABEL,
+                label { class: "eel-field eel-field-6",
                     "Sequence"
                     input {
                         r#type: "text",
@@ -550,26 +539,26 @@ pub fn SessionForm(token: String) -> Element {
                         maxlength: 200,
                         placeholder: "b, d, hi",
                         value: "{sequence}",
-                        style: FIELD,
+                        class: "eel-input eel-input-2 eel-input-wide",
                         oninput: move |e| sequence.set(e.value()),
                     }
-                    span { style: "font-weight: 400; font-size: 0.85rem; color: #555;", "Letters or words to practice. Leave it empty for the whole course." }
+                    span { class: "eel-field-hint", "Letters or words to practice. Leave it empty for the whole course." }
                 }
-                label { style: LABEL,
+                label { class: "eel-field eel-field-6",
                     "Technique"
                     select {
                         name: "technique",
-                        style: FIELD,
+                        class: "eel-input eel-input-2 eel-input-wide",
                         onchange: move |e| technique.set(Technique::choose("", &e.value())),
                         for t in Technique::ALL {
                             option { value: t.as_str(), selected: technique() == t, "{t.as_str()}" }
                         }
                     }
                 }
-                fieldset { style: GROUP,
-                    legend { style: LEGEND, "How long?" }
+                fieldset { class: "eel-group eel-row",
+                    legend { class: "eel-legend eel-legend-8", "How long?" }
                     for m in page.lengths.clone() {
-                        label { key: "{m}", style: CHOICE,
+                        label { key: "{m}", class: "eel-choice-low",
                             input {
                                 r#type: "radio",
                                 name: "minutes",
@@ -583,12 +572,12 @@ pub fn SessionForm(token: String) -> Element {
                     }
                 }
                 if let Some(Some(line)) = setup() {
-                    p { class: "expert-setup", style: HINT, "{line}" }
+                    p { class: "expert-setup eel-note", "{line}" }
                 }
-                p { style: HINT,
+                p { class: "eel-note",
                     "Hand the tablet to your learner after Start. Until the time is up, only practice is open, and Blue Eel signs you out at the end."
                 }
-                button { r#type: "submit", style: BUTTON, disabled: busy(), "Start" }
+                button { r#type: "submit", class: "eel-button eel-button-3", disabled: busy(), "Start" }
             }
         }
     }
