@@ -7,6 +7,11 @@
 //! and the sequence under `SEQUENCE_KEY`. Nothing leaves the device, so the
 //! live app's Upload Practice switch, which sends tracings to S3, is left
 //! out (SPRK-006).
+//!
+//! While a learner session runs (`learner_session.rs`), its sequence and
+//! technique are kept with the session instead, and read in place of the
+//! device's own, so however the session ends the next person practices
+//! what was saved here before it.
 
 use crate::progress::{DEFAULT_LEARNER, LEARNER_KEY};
 use crate::state::known_expressions;
@@ -56,12 +61,28 @@ impl Settings {
 
     /// The call that saves these settings. A blank name or sequence is
     /// removed, so the default learner and the whole course come back.
+    /// During a session the sequence and technique are saved for the
+    /// session only.
     pub fn save_js(&self) -> String {
         let student = self.student.trim();
         let sequence: String = self.sequence.trim().chars().take(MAX_SEQUENCE).collect();
         let name = crate::progress::learner_name(student);
+        let student = (LEARNER_KEY, (!student.is_empty()).then_some(name.as_str()));
+        if self.session.is_some() {
+            return crate::device::then(&[
+                crate::device::local_write(&[student]),
+                crate::device::call(
+                    "settings.saveForSession",
+                    (
+                        crate::learner_session::STORAGE_KEY,
+                        &sequence,
+                        self.technique.as_str(),
+                    ),
+                ),
+            ]);
+        }
         crate::device::local_write(&[
-            (LEARNER_KEY, (!student.is_empty()).then_some(name.as_str())),
+            student,
             (
                 SEQUENCE_KEY,
                 (!sequence.is_empty()).then_some(sequence.as_str()),
@@ -75,7 +96,8 @@ impl Settings {
 /// (`{"student": ..., "sequence": ..., "technique": ..., "session": ...}`),
 /// with empty values when storage is blocked (private windows). `session`
 /// is the learner of a guardian's session on this device that hasn't
-/// ended, or `null`.
+/// ended, or `null`; while there is one, `sequence` and `technique` are the
+/// session's.
 pub fn load_js() -> String {
     crate::device::call(
         "settings.load",
@@ -220,6 +242,20 @@ mod tests {
         assert_eq!(
             js,
             r#"[["store.write","local",[["blueeel.learner","a'); alert(1); ('"],["blueeel.sequence","b, c"],["blueeel.technique","Freeform"]]]]"#
+        );
+    }
+
+    #[test]
+    fn a_session_s_letters_are_kept_with_it_not_as_the_device_s() {
+        let settings = Settings {
+            student: "Ada".to_string(),
+            sequence: " b, d ".to_string(),
+            technique: Technique::Pattern,
+            session: Some("l1".to_string()),
+        };
+        assert_eq!(
+            settings.save_js(),
+            r#"[["store.write","local",[["blueeel.learner","Ada"]]],["settings.saveForSession","blueeel.learner_session","b, d","Pattern"]]"#
         );
     }
 

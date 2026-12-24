@@ -63,11 +63,11 @@ impl Level {
     }
 }
 
-/// What a guardian last picked for one learner's session (sparkhill
-/// decision 0008 item 5), kept on this device under [`choices_key`], so
-/// the learner's **Start** on My learners opens the form filled in and a
-/// usual day is two taps. It holds only the form's choices and is never
-/// sent.
+/// What one learner's last session on this device practiced (sparkhill
+/// decision 0008 item 5), kept under [`choices_key`], so the learner's
+/// **Start** on My learners opens the form filled in and a usual day is two
+/// taps, and [`begin`] can tell a newly picked technique. It holds only the
+/// form's choices, or the class's program, and is never sent.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LastChoices {
     pub level: String,
@@ -208,22 +208,34 @@ pub struct Start {
     pub level: Level,
     pub sequence: String,
     pub technique: Technique,
+    pub minutes: u16,
     /// A teacher starts it, for a learner in their class.
     pub school: bool,
 }
 
 impl Start {
-    /// A class's session, on the learner's `program`, or on the whole
-    /// course of letters.
+    /// A class's session of `minutes`, on the learner's `program`, or on
+    /// the whole course of letters.
     #[must_use]
-    pub fn at_school(program: Option<&Program>) -> Start {
+    pub fn at_school(program: Option<&Program>, minutes: u16) -> Start {
         Start {
             level: program.map_or(Level::Letters, level_for),
             sequence: program.map(|p| p.practice.join(", ")).unwrap_or_default(),
             technique: program
                 .and_then(|p| Technique::parse(&p.technique))
                 .unwrap_or_default(),
+            minutes,
             school: true,
+        }
+    }
+
+    /// What is kept of it for the learner's next session.
+    fn choices(&self) -> LastChoices {
+        LastChoices {
+            level: self.level.name().to_owned(),
+            sequence: self.sequence.clone(),
+            technique: self.technique.as_str().to_owned(),
+            minutes: self.minutes,
         }
     }
 }
@@ -262,8 +274,21 @@ pub async fn begin(
             .await
             .unwrap_or_default(),
     );
-    // Kept as the device's settings; the learner's practice is kept under
-    // their ID (`settings::learner`).
+    let last = LastChoices::parse(
+        &eval(&load_choices_js(&chosen.id))
+            .join::<String>()
+            .await
+            .unwrap_or_default(),
+    );
+    // The learner's own last technique: the device's never follows a
+    // session, so it says nothing about what this learner was on.
+    let was = last
+        .and_then(|l| Technique::parse(&l.technique))
+        .unwrap_or(before.technique);
+    eval(&start.choices().save_js(&chosen.id));
+    // Kept with the session (`Settings::save_js`), so the device's own come
+    // back when it ends; the learner's practice is kept under their ID
+    // (`settings::learner`).
     let picked = Settings {
         student: before.student.clone(),
         sequence: start.sequence,
@@ -271,7 +296,7 @@ pub async fn begin(
         session: Some(chosen.id),
     };
     eval(&picked.save_js());
-    if picked.technique != before.technique {
+    if picked.technique != was {
         eval(&place::reset_round_js(&place::key(&settings::learner(
             &picked,
         ))));
@@ -442,27 +467,19 @@ pub fn SessionForm(token: String) -> Element {
             return;
         };
         spawn(async move {
-            let last = LastChoices {
-                level: level().name().to_owned(),
-                sequence: sequence(),
-                technique: technique().as_str().to_owned(),
-                minutes: minutes(),
-            };
             let action = session::start_action(&chosen.id, minutes());
             let start = Start {
                 level: level(),
                 sequence: sequence(),
                 technique: technique(),
+                minutes: minutes(),
                 school: false,
             };
-            let kept = last.save_js(&chosen.id);
             busy.set(true);
             let started = begin(token, chosen, &action, start, state, saves).await;
             busy.set(false);
             match started {
                 Ok(route) => {
-                    // Kept for this learner's next Start on My learners.
-                    eval(&kept);
                     problem.set(None);
                     nav.push(route);
                 }

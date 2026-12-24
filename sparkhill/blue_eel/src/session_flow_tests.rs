@@ -289,6 +289,45 @@ fn a_signed_in_guardian_sets_the_session_up_and_the_learner_only_practices() {
     assert!(!html.contains("href=\"/settings\""), "{html}");
 }
 
+/// Starts Sky's session on Pattern from the form, on a tablet set to
+/// Tracing whose last session with Sky was on `last`.
+fn sky_on_pattern_after(last: &str) -> Screen {
+    use crate::pages::start_session::load_choices_js;
+    let choices =
+        serde_json::json!({ "level": "Letters", "sequence": "", "technique": last, "minutes": 15 });
+    let mut screen = open(&[
+        signed_in_from("/session"),
+        clock(),
+        account(&["guardian"]),
+        guardian_page(),
+        (load_choices_js("l-sky"), choices.to_string()),
+        (
+            session::call_js(TOKEN, Some(&session::start_action("l-sky", 15))),
+            serde_json::json!({
+                "status": 200,
+                "body": format!(r#"{{"learner":"l-sky","ends_at":{}}}"#, NOW + 15 * 60),
+            })
+            .to_string(),
+        ),
+    ]);
+    screen.pick("Sky", "l-sky");
+    screen.pick("15 minutes", "15");
+    screen.pick("technique", "Pattern");
+    screen.submit("Start");
+    screen
+}
+
+#[test]
+fn a_new_technique_restarts_the_round_and_the_same_one_does_not() {
+    let restart = crate::place::reset_round_js(&crate::place::key("@l-sky"));
+    // Sky may have moved on to Freeform since: picking Pattern again,
+    // whatever the tablet's own technique is, leaves them there.
+    let same = sky_on_pattern_after("Pattern");
+    assert!(same.ran_containing("settings.saveForSession"));
+    assert!(!same.ran(&restart));
+    assert!(sky_on_pattern_after("Tracing").ran(&restart));
+}
+
 /// The Worker's own wire files, so the screens use what it answers.
 const GUARDIANS_WIRE: &str = include_str!("../../blue_eel_manage_worker/tests/guardians-wire.json");
 const GRANTS_WIRE: &str = include_str!("../../blue_eel_manage_worker/tests/grants-wire.json");

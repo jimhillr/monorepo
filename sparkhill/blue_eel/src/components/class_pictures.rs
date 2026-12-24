@@ -39,7 +39,8 @@ pub fn ClassPictures(token: String, class: HandedOver) -> Element {
             let action = session::school_start_action(&chosen.id, minutes, &pictures);
             let started = match programs::send(&token, None).await {
                 Ok(page) => {
-                    let start = Start::at_school(program_of(&chosen.id, &page.learners).as_ref());
+                    let program = program_of(&chosen.id, &page.learners);
+                    let start = Start::at_school(program.as_ref(), minutes);
                     begin(token, chosen, &action, start, state, saves).await
                 }
                 Err(words) => Err(words),

@@ -83,7 +83,7 @@ const calls = {
     } catch (e) { return ''; }
   },
 
-  /** The saved settings (`settings.rs`) as JSON. */
+  /** The saved settings (`settings.rs`) as JSON, with a running session's own sequence and technique over the device's. */
   'settings.load'(learnerKey, sequenceKey, techniqueKey, runningKey) {
     let student = '', sequence = '', technique = '', session = null;
     try {
@@ -91,9 +91,22 @@ const calls = {
       sequence = localStorage.getItem(sequenceKey) || '';
       technique = localStorage.getItem(techniqueKey) || '';
       const running = JSON.parse(localStorage.getItem(runningKey) || 'null');
-      if (running && typeof running.learner === 'string' && running.ends_at * 1000 > Date.now()) session = running.learner;
+      if (running && typeof running.learner === 'string' && running.ends_at * 1000 > Date.now()) {
+        session = running.learner;
+        if (typeof running.sequence === 'string') sequence = running.sequence;
+        if (typeof running.technique === 'string') technique = running.technique;
+      }
     } catch (e) {}
     return JSON.stringify({ student, sequence, technique, session });
+  },
+
+  /** Keeps `sequence` and `technique` with the session under `runningKey`, so they go when it does; the device's own stay as they are. */
+  'settings.saveForSession'(runningKey, sequence, technique) {
+    try {
+      const running = JSON.parse(localStorage.getItem(runningKey) || 'null');
+      if (running) localStorage.setItem(runningKey, JSON.stringify({ ...running, sequence, technique }));
+    } catch (e) {}
+    return 'ok';
   },
 
   /** Puts the place under `key` back on the technique chosen in Settings (`place.rs`). */

@@ -88,15 +88,24 @@ async function mock(page: Page, guardianOf = ['l-robin']): Promise<Seen> {
 /**
  * Signs a guardian in from Start a session, which the sign-in comes back to
  * (sparkhill decision 0008 item 9), and starts `learner`'s session on the
- * letters.
+ * letters, or on `practice`.
  */
-async function startSession(page: Page, minutes: string, learner = 'Robin') {
+async function startSession(
+  page: Page,
+  minutes: string,
+  learner = 'Robin',
+  practice?: { sequence: string; technique: string },
+) {
   await page.goto('/session');
   await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
   const form = page.getByRole('region', { name: 'Start a session' });
   await expect(form.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
   await form.getByRole('radio', { name: learner, exact: true }).check();
   await form.getByRole('radio', { name: `${minutes} minutes` }).check();
+  if (practice) {
+    await form.getByRole('textbox', { name: 'Sequence' }).fill(practice.sequence);
+    await form.getByRole('combobox', { name: 'Technique' }).selectOption(practice.technique);
+  }
   await form.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(form).toBeHidden();
 }
@@ -233,6 +242,76 @@ test('two learners sharing a tablet keep their own progress', async ({ page }) =
   const keys = await page.evaluate(() => Object.keys(localStorage));
   expect(keys).toContain('blueeel.progress.letter.@l-robin');
   expect(keys.some((k) => k.startsWith('blueeel.progress.letter.Standard'))).toBe(false);
+});
+
+test.describe("a session's letters go when it ends", () => {
+  // What a parent saved in Practice settings, before anyone's session.
+  const OWN = { 'blueeel.sequence': 'c, a', 'blueeel.technique': 'Freeform' };
+
+  /** Robin's session on b and d with Pattern, on a tablet set to OWN. */
+  async function sessionOnOtherLetters(page: Page) {
+    await page.goto('/');
+    await page.evaluate((own) => {
+      for (const [key, value] of Object.entries(own)) localStorage.setItem(key, value);
+    }, OWN);
+    await startSession(page, '15', 'Robin', { sequence: 'b, d', technique: 'Pattern' });
+    await practices(page, 'b', 'Pattern');
+  }
+
+  /** The letter practice opens on `letter`, with `technique`. */
+  async function practices(page: Page, letter: string, technique: string) {
+    await expect(page).toHaveURL(/\/letter$/);
+    await page.getByRole('button', { name: 'Start' }).click();
+    await expect(page.locator('main b')).toHaveText(letter);
+    const place = () =>
+      page.evaluate(() =>
+        Object.keys(localStorage)
+          .filter((k) => k.startsWith('blueeel.place.'))
+          .map((k) => JSON.parse(localStorage.getItem(k) ?? '{}').round),
+      );
+    await expect.poll(place).toContain(technique);
+  }
+
+  /** The next person, with no account, practices what the parent saved. */
+  async function theTabletsOwnAreBack(page: Page) {
+    const kept = await page.evaluate((keys) => keys.map((k) => [k, localStorage.getItem(k)]), Object.keys(OWN));
+    expect(Object.fromEntries(kept)).toEqual(OWN);
+    await page.goto('/letter');
+    await practices(page, 'c', 'Freeform');
+  }
+
+  test('when the time is up', async ({ page }) => {
+    const seen = await mock(page);
+    await sessionOnOtherLetters(page);
+    await page.clock.fastForward('15:01');
+    await expect.poll(() => seen.logouts).toBe(1);
+    await expect(page.locator('.session-ended')).toBeVisible();
+    await theTabletsOwnAreBack(page);
+  });
+
+  test('with End session now', async ({ page }) => {
+    const seen = await mock(page);
+    await sessionOnOtherLetters(page);
+    await bar(page).getByRole('button', { name: 'Grown-up' }).click();
+    await bar(page).getByRole('button', { name: 'End session now' }).click();
+    await expect.poll(() => seen.logouts).toBe(1);
+    await expect(page.locator('.session-ended')).toBeVisible();
+    await theTabletsOwnAreBack(page);
+  });
+
+  test('after a reload, which keeps the letters until then', async ({ page }) => {
+    const seen = await mock(page);
+    await sessionOnOtherLetters(page);
+    await page.reload();
+    await practices(page, 'b', 'Pattern');
+    // The tablet is off when the time is up, and opened again later.
+    await page.goto('about:blank');
+    await page.clock.setSystemTime(new Date(START.getTime() + 20 * 60 * 1000));
+    await page.goto('/');
+    await expect.poll(() => seen.logouts).toBe(1);
+    await expect(page.locator('.session-ended')).toBeVisible();
+    await theTabletsOwnAreBack(page);
+  });
 });
 
 test('the Back button after signing out never shows the adult signed in', async ({ page }) => {

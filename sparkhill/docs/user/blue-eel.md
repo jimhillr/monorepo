@@ -526,7 +526,9 @@ While the session runs, the learner sees only practice: the header shows
 their picture and name under **Learner**, and the minutes left. There is
 no left bar, no settings, no setup links and no sharing, and they stay
 hidden if the page is reloaded. Each learner's progress is kept under
-them, so two learners sharing a tablet never mix.
+them, so two learners sharing a tablet never mix. The session's Sequence
+and Technique are for that session only: when it ends, the tablet goes
+back to the ones saved in Practice settings.
 
 - **To change something mid-session**, press **Grown-up** and sign in
   again. Your features come back; press **Lock and hand back** to lock
@@ -536,8 +538,9 @@ them, so two learners sharing a tablet never mix.
   again to start another.
 
 Blue Eel never keeps your password. It keeps only the session itself
-(which learner and when it ends) on the tablet, and Blue Eel's server
-records when you started and ended it, as the learner notice says.
+(which learner, what they practice and when it ends) on the tablet, and
+Blue Eel's server records when you started and ended it, as the learner
+notice says.
 
 ## How to invite a second guardian
 
@@ -602,8 +605,10 @@ What Blue Eel keeps on this device, in the browser's storage:
 - **The Student name** saved last, the **Sequence** and the
   **Technique**.
 - **For the device:** the role last picked from the header's chip, and
-  while a guardian's or a teacher's learner session runs, which learner
-  and when it ends.
+  while a guardian's or a teacher's learner session runs, which learner,
+  when it ends, and its Sequence and Technique. For each learner who has
+  had a session here, what their last one practiced and how long it was,
+  so the next one starts from it.
 
 Clearing the browser's site data for Blue Eel removes all of it.
 
