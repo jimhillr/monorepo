@@ -62,8 +62,9 @@ until then the file says `no_source`. What's left is in
   page is told to ask once a minute instead of every 15 seconds.
 - **Limits just above what the page needs.** The page reads 4 times a
   minute. One pass gets 6 calls a minute (`src/gate.rs`); one client (an
-  IP address, or an IPv6 /64) gets 12 files a minute, 6,000 a UTC day and
-  12 new site passes an hour. Too fast gets `429 slow_down`; past its day
+  IP address, or an IPv6 /64) gets 30 files a minute, 6,000 a UTC day and
+  60 new site passes an hour: six screens, a busy home or a small bar, with
+  room for reloads. Too fast gets `429 slow_down`; past its day
   only that client is told `paused` (`src/clients.rs`, counted by
   `pay_gate`'s [limits](../../pay/gate/src/limits.rs)). The Durable Object
   counts a salted hash of the address in memory only, with a new random

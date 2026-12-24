@@ -45,8 +45,9 @@ flowchart LR
 
 - **One poller, one copy** (already true). Fans never reach BALLDONTLIE.
 - **Limits come from the page.** Per pass: the page's need plus half.
-  Per client (an IP address or an IPv6 /64): three pages' worth. The
-  numbers for Bear Down are in decision point 1.
+  Per client (an IP address or an IPv6 /64): six pages' worth and room
+  for reloads (three until 2026-12-24). The numbers for Bear Down are in
+  decision point 1.
 - **A pass is bound to its client**, so it can't be earned once and spent
   from many addresses.
 - **Push.** One connection per visit; the object sends each new file.
@@ -130,8 +131,10 @@ Each phase is one PR and one thread. Issue files carry the detail.
    Rework [PR 1964](https://github.com/jimhillr/monorepo/pull/1964) to
    decision point 1's numbers and land it: 6 reads a minute per pass, 12 a
    minute and 6,000 a day per client, 12 passes an hour per client, the
-   300,000 breaker, the edge rule left at 20 in 10 seconds. Its thread,
-   "Stop scripts from using up live scores", does this. $0.
+   300,000 breaker, the edge rule left at 20 in 10 seconds. (Since
+   2026-12-24: 30 a minute and 60 passes an hour, decision 0006's
+   [amendment](../decisions/0006-site-only-apis-bounded-per-client.md#amendment-2026-12-24-a-busy-home-and-a-small-bar).)
+   Its thread, "Stop scripts from using up live scores", does this. $0.
 2. **Client-bound pass and shared limits in `pay_gate`.**
    Done (2026-12-23, [`pay_gate`](../../../pay/gate/)):
    the pass carries a keyed hash of the client, the per-client counts move

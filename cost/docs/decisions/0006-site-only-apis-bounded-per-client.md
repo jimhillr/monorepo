@@ -1,6 +1,7 @@
 # cost 0006. A site-only API gives each caller what one page needs, pushes instead of being polled, and has no switch a script can flip for everyone
 
 - Status: Proposed; accepted by Jim's approval of the pull request that adds it
+- Amended: 2026-12-24, [a busy home and a small bar](#amendment-2026-12-24-a-busy-home-and-a-small-bar)
 - Date: 2026-12-23
 - Asked by: Jim (project thread, 2026-12-23 04:46 UTC: "I think our
   turnstile solution is the wrong solution if it can be spoofed. Anything
@@ -70,12 +71,12 @@ decision. "Client" is one IP address, or one IPv6 /64.
 | # | Who | Wants | Stopped by |
 | --- | --- | --- | --- |
 | 1 | A plain script (curl, a bot framework without a browser) | Scores as a data feed; or to flood | No pass: `403` in the Worker with no Durable Object call. Flood: the edge rule blocks the IP before the Worker runs. A new edge rule drops calls that don't carry a browser's own headers, also before the Worker runs |
-| 2 | A script driving a headless browser, one address | A free feed of BALLDONTLIE's data, which their terms forbid us to offer | It gets a pass, as any fan does. The pass works only from the address that got it, and that client gets what a household gets: 12 reads a minute, 6,000 a day. That is the page, not a feed |
-| 3 | The same, wanting to turn scores off for everyone | The old cap drain | Nothing shared is cheap to spend. The breaker (below) takes 50 clients running all day, and once push is in, a spent breaker no longer touches fans who are connected |
+| 2 | A script driving a headless browser, one address | A free feed of BALLDONTLIE's data, which their terms forbid us to offer | It gets a pass, as any fan does. The pass works only from the address that got it, and that client gets what a small bar gets: 30 reads a minute, 6,000 a day. That is the page, not a feed |
+| 3 | The same, wanting to turn scores off for everyone | The old cap drain | Nothing shared is cheap to spend. The breaker (below) takes 50 clients, each at full speed for over three hours, and once push is in, a spent breaker no longer touches fans who are connected |
 | 4 | The same, on many addresses (rented proxies) | To drain the breaker or run up the bill | Bounded per client, so the cost is linear in addresses rented. The breaker caps served reads at about $1.40 a month. Refused calls still bill: see Downsides |
 | 5 | A large flood of junk from thousands of addresses | An outage or a bill | Cloudflare's own DDoS protection, which is free and not billed; then the edge rule; then the $5 billing alert and the [runbook](../plans/2026-12-site-only-api-protection.md#if-the-bill-alert-fires) |
 | 6 | Another website's page calling our API from its visitors' browsers | Our scores on their site | CORS answers only our origin; Turnstile checks the hostname; `Origin` is checked at the edge and in the Worker |
-| 7 | A real fan with many tabs, a sports bar on one router | Scores | Served. Limits are per pass first, and a client's share covers three screens. Past it only the extra screens slow to one read a minute. Push removes the limit that bites here |
+| 7 | A real fan with many tabs, a sports bar on one router | Scores | Served. Limits are per pass first, and a client's share covers six screens (three until the 2026-12-24 amendment). Past it some screens slow to one read a minute; past the hour's passes a screen has no live scores until the next clock hour. Push removes the read limit, not the pass limit |
 
 What "real traffic from our website" can honestly mean, then: a caller
 that loaded our page in something that passes a browser check, from one
@@ -88,21 +89,22 @@ BALLDONTLIE's), refused with a 402 offer (cost 0005, unchanged).
 1. **Size every limit from the page, and write the page's need down.**
    Each `site-only` endpoint declares in `docs/api.toml` what one open
    page needs (reads a minute, passes an hour), and the limits are
-   derived from it: per pass, the page's need plus half; per client, three
-   pages' worth. `cost api-check` fails an endpoint without them
-   (API-011). Bear Down's page, measured from its code
+   derived from it: per pass, the page's need plus half; per client, six
+   pages' worth and room for reloads. `cost api-check` fails an endpoint
+   without them (API-011). Bear Down's page, measured from its code
    (`bear_down/web/src/main.rs`, `live.rs`, `odds.rs`):
 
    | What the page does | Its real rate | Limit per pass | Limit per client |
    | --- | --- | --- | --- |
-   | Reads the scoreboard while a game is on and the tab is visible | 4 a minute (one every 15 seconds); none when hidden; hourly when no game is on | 6 a minute (was 12) | 12 a minute, 6,000 a UTC day |
-   | Gets a site pass | 4 to 5 an hour (a pass lasts 15 minutes) | n/a | 12 an hour |
-   | Reads the odds after a final | At most 6 per page visit, minutes apart | Inside the 6 a minute | Inside the 12 a minute |
+   | Reads the scoreboard while a game is on and the tab is visible | 4 a minute (one every 15 seconds); none when hidden; hourly when no game is on | 6 a minute (was 12) | 30 a minute (12 until 2026-12-24), 6,000 a UTC day |
+   | Gets a site pass | 4 to 5 an hour (a pass lasts 15 minutes and is renewed a minute early), and one on every full page load | n/a | 60 an hour (12 until 2026-12-24) |
+   | Reads the odds after a final | At most 6 per page visit, minutes apart | Inside the 6 a minute | Not counted per client |
    | Loads (pass, scores, odds, and a CORS preflight for each) | 6 requests in the first seconds | n/a | Edge rule: 20 in 10 seconds, kept |
 
    6,000 a day is two screens through a whole Sunday of games (10.5 hours
-   each). Past a limit only that caller is told to slow down (`429`), or
-   that its day is done; nobody else notices.
+   each), or six screens through one game (about 4 hours). Past a limit
+   only that caller is told to slow down (`429`), or that its day is done;
+   nobody else notices.
 2. **A pass works only for the client that got it.** The pass payload
    gains a keyed hash of the client (HMAC under the pass key, 8 bytes), and
    a call from another address is refused. A pass can no longer be earned
@@ -121,8 +123,8 @@ BALLDONTLIE's), refused with a 402 offer (cost 0005, unchanged).
    Cloudflare has no spending limit and Jim's rule is a hard cap: 300,000
    a UTC day, which holds the worst month to about $1.40 (PR 1964's
    working). With decision points 1 and 2 it takes 50 clients at full
-   speed all day to reach it, where it took one. Past 80% every page is
-   slowed to one read a minute, as today. The breaker counts in memory
+   speed for over three hours to reach it, where it took one. Past 80%
+   every page is slowed to one read a minute, as today. The breaker counts in memory
    and writes its count once a minute, not on every read.
 5. **Push the scores; polling becomes the fallback.** The page opens one
    WebSocket to the `Scoreboard` Durable Object (the Hibernation API) and
@@ -192,7 +194,7 @@ Money is a month, at Now. Effort is Claude Code sessions.
 | A. Leave it: one shared 30,000 cap, 12 a minute a pass | $0 | No | Barely | Everyone, when it is drained | 0 |
 | B. PR 1964 as opened: 300,000 cap, 3,000 a day a client | $0, at most about $1.40 | Mostly: needs 100 addresses | No: a client can still read 12 a minute a pass on many passes | A second screen at home on a long Sunday | Done |
 | C. Drop the cap, rely on the $5 billing alert | $0, open-ended | Yes | No | None | 1 |
-| **D. This decision: limits from the page, client-bound pass, breaker for the bill only, push (recommended)** | $0, at most about $1.40 | Yes, fully once push is in | Yes: a caller gets one household's worth | A fourth screen behind one address slows to once a minute until push | About 9 over five phases |
+| **D. This decision: limits from the page, client-bound pass, breaker for the bill only, push (recommended)** | $0, at most about $1.40 | Yes, fully once push is in | Yes: a caller gets one household's worth | Past six screens behind one address, some slow to once a minute; past 60 passes in an hour, some lose scores until the next clock hour | About 9 over five phases |
 | E. Sign-in required for live scores | $0 to 25,000 users on Auth0 Free | Yes | Yes | Every fan needs an account; Bear Down has none | 6 or more |
 | F. Check the pass at the edge (WAF HMAC), or Bot Management | Pro plan about $25 a zone, or Enterprise | Yes, and refused calls are free | Yes | None | 2; over the $10 Cloudflare budget, and the key would sit in OpenTofu state (rejected in cost 0005) |
 
@@ -227,7 +229,7 @@ Money is a month, at Now. Effort is Claude Code sessions.
 
 - **A patient scraper with a real browser still reads our page.** Nothing
   on a public page stops that, and this decision doesn't pretend to. It
-  gets one household's worth, which is not a substitute data feed.
+  gets one address's worth, which is not a substitute data feed.
 - **Refused requests still cost $0.30 a million when they pass the edge
   rule.** One address held to the edge rule's 2 a second costs at most
   about $0.05 a day; 100 addresses flooding all month would be about
@@ -236,17 +238,20 @@ Money is a month, at Now. Effort is Claude Code sessions.
   runbook. Checking the pass at the edge would end it and needs the Pro
   plan (option F).
 - **People who share an address share a limit.** A sports bar or an
-  office behind one IPv4 address gets three screens at full speed and the
+  office behind one IPv4 address gets six screens at full speed and the
   rest once a minute, until push (6 sockets a client, and no per-read
-  limit to hit). Phones on mobile data mostly have their own IPv6 /64.
+  limit to hit). Past 60 new passes in an hour (more than about 12
+  screens, or many reloads) a screen has no live scores until the next
+  clock hour, push or not. Six screens also use up the day's 6,000 reads
+  in about four hours, and then that address has none until midnight UTC. Phones on mobile data mostly have their own IPv6 /64.
 - **Managed mode may show a fan a checkbox.** Rarely, but Invisible never
   did.
 - **Push is new code on the hot path**: reconnects, a deploy dropping
   every socket at once, and one more thing to load-test. Polling stays as
   the fallback for that reason.
-- The breaker can still be spent by about 50 rented addresses running all
-  day. Until push lands, that pauses polling fans for the rest of the UTC
-  day. After push it pauses only new connects and fallback polling.
+- The breaker can still be spent by about 50 rented addresses in a little
+  over three hours (over eight before the 2026-12-24 amendment). Until push
+  lands, that pauses polling fans for the rest of the UTC day. After push it pauses only new connects and fallback polling.
 
 ## Cost at scale
 
@@ -266,3 +271,45 @@ million used by other projects), 1 million Durable Object requests,
 
 None open. Approving the pull request accepts points 1 to 9, including
 Managed mode for Turnstile and reworking PR 1964 rather than closing it.
+
+## Amendment 2026-12-24: a busy home and a small bar
+
+The speed audit of 2026-12-24 found that 12 new passes an hour was too
+few. This decision said a fourth screen behind one address only slows
+down. It didn't: an open page needs a new pass every 14 minutes, and every
+full page load takes another, because the pass lives only in the page's
+memory. So a home with three or four screens, or one fan reloading often,
+used up the hour's passes, and the next screen to need one had no live
+scores until the next clock hour.
+
+| Limit, per client | Was | Now | Sized for |
+| --- | --- | --- | --- |
+| New site passes a clock hour | 12 | 60 | Six open screens (up to 5 each, 30) and 30 page loads |
+| Reads a minute | 12 | 30 | Six screens at 4 a minute, and a reload of each |
+| Reads a UTC day | 6,000 | 6,000 | Unchanged: six screens for about 4 hours, four for about 6, two for a whole Sunday |
+
+Six is a busy home (four screens) or a small bar, the same number as may
+hold a pushed connection. The limit per pass (6 calls a minute), the
+300,000 breaker and the edge rule are unchanged. The edge rule still
+blocks an address for 10 seconds after 20 requests in 10 seconds, so four
+or more screens opened in the same few seconds can be held up briefly.
+A test plays a four-hour game for both (`bear_down/live/src/clients.rs`).
+
+**What it still doesn't cover: a long afternoon.** The speed audit played
+the numbers against the real limit code. Four screens keep their scores
+from 18:00 to 24:00 UTC, but five or six use up the 6,000 reads first and
+then have none until midnight UTC (up to about 1 hour 45 minutes).
+10,800 a day would cover six screens, and would let 28 addresses spend the
+breaker instead of 50. The day's limit is Jim's call and stays at 6,000.
+
+**What it gives a script.** Nothing more in a day: 6,000 reads an address,
+as before. It can take them faster, so 50 addresses together could spend
+the breaker in 3 hours 20 minutes instead of 8 hours 20 minutes. Passes
+aren't counted by the breaker: an address asking for every pass it may
+have, all month, costs about $0.02 (it was under $0.01).
+
+| Scale | Money a month from this change | What binds |
+| --- | --- | --- |
+| Now (up to about 40 fans at once) | $0: a refused ask is billed like a served one, and all of it is inside the included use. Worst case under attack by 50 addresses: about $1.40 of reads, unchanged, and about $1.00 of passes (was $0.20), under the $5 alert | Nothing near |
+| 5x (about 200 fans at once) | $0 more: by polling alone about $0.10, as before | Durable Object requests, by polling |
+| 100x (about 4,000 fans at once) | $0 more: the breaker still holds served reads to about $1.40 | The breaker, until push is on for every page |

@@ -6,7 +6,7 @@
 //! and pause live scores for every fan. These limits are per client
 //! instead, and sized just above what the page itself needs (Jim,
 //! 2026-12-23: "we know what our site needs, so set the rate limit just
-//! above that"), so a script gets no more than one fan does.
+//! above that"), so a script gets no more than one home or small bar does.
 //!
 //! The counting is `pay_gate`'s ([`pay_gate::limits`]), shared by every
 //! product API: in memory only, by a hash of the address with a random salt
@@ -17,17 +17,26 @@ use pay_gate::limits::Limits;
 
 use crate::push::CONNECTS_PER_HOUR;
 
+/// The screens behind one address these numbers are sized for: a busy home
+/// (four) or a small bar (six), as many as may hold a socket
+/// ([`SOCKETS_PER_CLIENT`](crate::push::SOCKETS_PER_CLIENT)).
+pub const SCREENS: u32 = 6;
 /// Files one client may be served in a minute. The page asks once every
-/// 15 seconds while a game is on (4 a minute); 12 is two screens in one
-/// home plus a reload each. Past it the client is answered `429 slow_down`.
-pub const READS_PER_MINUTE: u32 = 12;
-/// Files one client may be served in a UTC day: 2% of the cap, or two
-/// screens asking every 15 seconds through a 10.5-hour Sunday of games
-/// (about 5,040). A household or office behind one address shares it.
+/// 15 seconds while a game is on (4 a minute) and once when it loads, so
+/// this is [`SCREENS`] screens and a reload of each. Past it the client is
+/// answered `429 slow_down`. It was 12 until 2026-12-24.
+pub const READS_PER_MINUTE: u32 = SCREENS * (4 + 1);
+/// Files one client may be served in a UTC day: 2% of the cap. It lasts two
+/// screens a 10.5-hour Sunday of games (about 5,040), four screens about
+/// 6 hours and six about 4, one whole game. A household, bar or office
+/// behind one address shares it.
 pub const CLIENT_DAILY_SHARE: u32 = 6_000;
-/// New site passes one client may get in an hour. One screen needs four (a
-/// pass lasts 15 minutes); 12 is two screens plus reloads.
-pub const PASSES_PER_HOUR: u32 = 12;
+/// New site passes one client may get in a clock hour. An open page needs a
+/// new one every 14 minutes, so up to five, and every full page load takes
+/// another, since the pass lives only in the page's memory. This is
+/// [`SCREENS`] open screens (30) and 30 page loads. At 12, until 2026-12-24,
+/// a third screen could lose its scores until the next clock hour.
+pub const PASSES_PER_HOUR: u32 = SCREENS * 5 + 30;
 /// The most clients counted at once, about 5 MB of memory. Past it a new
 /// client is served uncounted: only the daily cap holds it, and reaching
 /// this many addresses takes a botnet, not a script.
@@ -71,6 +80,56 @@ mod tests {
         let mut c = clients();
         let shares = fan(&mut c, "203.0.113.9", NOW, 4 * 60 * 12);
         assert!(shares.iter().all(|s| *s == Share::Serve));
+    }
+
+    /// Screens behind one address through one game, each as the page really
+    /// asks: a read every 15 seconds, a pass on load and every 14 minutes
+    /// after, and a full reload (a pass and a read) every `reload` seconds.
+    /// Answers how many asks were refused.
+    fn refused(limits: Limits, screens: u64, hours: u64, reload: u64) -> usize {
+        let mut c = Clients::new(limits);
+        c.start_day(NOW, [7; 32]);
+        let home = Client::of(Some("203.0.113.9"));
+        let mut passed = vec![None; usize::try_from(screens).unwrap()];
+        let mut refused = 0;
+        for at in 0..hours * 3_600 {
+            for (n, pass) in (0..screens).zip(&mut passed) {
+                // Screens open a few seconds apart.
+                let Some(age) = at.checked_sub(n * 7) else {
+                    continue;
+                };
+                let loads = age % reload == 0;
+                if loads || pass.is_none_or(|p| at >= p + 14 * 60) {
+                    refused += usize::from(!c.mint(&home, NOW + at));
+                    *pass = Some(at);
+                }
+                if loads || age % 15 == 0 {
+                    refused += usize::from(c.serve(&home, NOW + at) != Share::Serve);
+                }
+            }
+        }
+        refused
+    }
+
+    /// The speed audit of 2026-12-24: at 12 passes an hour, three or four
+    /// screens at home lost their scores until the next clock hour.
+    #[test]
+    fn a_busy_home_keeps_its_scores_through_a_game() {
+        let old = Limits {
+            passes_per_hour: 12,
+            ..LIMITS
+        };
+        assert!(refused(old, 3, 1, 60 * 60) > 0);
+        assert_eq!(refused(LIMITS, 4, 4, 30 * 60), 0);
+        // One fan reloading every two minutes, alone.
+        assert_eq!(refused(LIMITS, 1, 4, 2 * 60), 0);
+    }
+
+    #[test]
+    fn a_small_bar_keeps_its_scores_through_a_game() {
+        assert_eq!(refused(LIMITS, u64::from(SCREENS), 4, 60 * 60), 0);
+        // Far past what the numbers are for, the limits still bite.
+        assert!(refused(LIMITS, 12, 1, 60 * 60) > 0);
     }
 
     /// The audit's attack (risk audit 2026-12-23): a few clients holding

@@ -82,13 +82,16 @@ limit. Where the text above differs, these win.
   know what our site needs, so set the rate limit just above that"). The
   page reads once every 15 seconds, 4 a minute. One site pass gets 6 calls
   a minute (`live/src/gate.rs`, was 12). One client, an IP address or an
-  IPv6 /64, gets 12 files a minute (two screens in one home), 6,000 a UTC
-  day (two screens through a 10.5-hour Sunday, 2% of the cap) and 12 new
-  site passes an hour (`live/src/clients.rs`). Too fast gets `429
-  slow_down`; past its day that client alone is told `paused` until
+  IPv6 /64, gets 30 files a minute, 6,000 a UTC day (two screens
+  through a 10.5-hour Sunday, 2% of the cap) and 60 new site passes an
+  hour (`live/src/clients.rs`): six screens, a busy home or a small bar,
+  with room for reloads. (Until 2026-12-24 it was 12 files a minute and 12
+  passes, and a home with three or four screens ran out of passes: [cost
+  decision 0006's amendment](../../../cost/docs/decisions/0006-site-only-apis-bounded-per-client.md#amendment-2026-12-24-a-busy-home-and-a-small-bar).)
+  Too fast gets `429 slow_down`; past its day that client alone is told `paused` until
   midnight UTC. Neither costs budget. Spending the cap now takes about 50
-  addresses all day, not one. The zone's edge rule stays at 20 requests
-  in 10 seconds: a page load is 6 at once, and two devices starting
+  addresses for over three hours, not one. The zone's edge rule stays at
+  20 requests in 10 seconds: a page load is 6 at once, and two devices starting
   together must not be blocked. [Cost
   decision 0006](../../../cost/docs/decisions/0006-site-only-apis-bounded-per-client.md)
   is the longer-term design. Its phase 2 is in: a pass works only from
