@@ -22,6 +22,8 @@
 //! claimed their child sees it on the learner's Data page
 //! ([`for_data`]), with each session and each time a teacher opened it.
 
+use std::collections::HashMap;
+
 use product_db::{Delete, Insert, Op, Order, Select, Write};
 use serde::Deserialize;
 
@@ -58,6 +60,7 @@ const EVENTS: (&str, &str) = (event::SESSION_STARTED, event::SESSION_ENDED);
 
 #[derive(Debug, Deserialize)]
 struct SeedRow {
+    class_id: String,
     seed: String,
 }
 
@@ -364,17 +367,24 @@ pub(super) async fn set_codes<D: Db>(
 }
 
 /// The seed of `class`'s picture codes, while they are on.
-pub(super) async fn seed_of<D: Db>(db: &D, class: &str) -> Result<Option<String>, ApiResponse> {
+async fn seed_of<D: Db>(db: &D, class: &str) -> Result<Option<String>, ApiResponse> {
+    Ok(seeds_of(db, &[class]).await?.remove(class))
+}
+
+/// The seed of each of `classes` whose picture codes are on, by class.
+pub(super) async fn seeds_of<D: Db>(
+    db: &D,
+    classes: &[&str],
+) -> Result<HashMap<String, String>, ApiResponse> {
     let rows: Vec<SeedRow> = db
-        .all(
-            &Select::all(&PICTURE_CODES)
-                .columns(&["seed"])
-                .filter("class_id", Op::Eq, class)
-                .limit(1),
+        .all_of(
+            &Select::all(&PICTURE_CODES).columns(&["class_id", "seed"]),
+            "class_id",
+            classes,
         )
         .await
         .map_err(|_| unreadable())?;
-    Ok(rows.into_iter().next().map(|r| r.seed))
+    Ok(rows.into_iter().map(|r| (r.class_id, r.seed)).collect())
 }
 
 /// `learner`'s three pictures with the class's `seed`, for their

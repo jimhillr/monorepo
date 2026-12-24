@@ -39,7 +39,7 @@ mod d1;
 
 pub use batch::{Write, WriteBatch};
 pub use error::Error;
-pub use query::{Delete, Insert, Op, Order, Select, Update};
+pub use query::{Delete, Insert, MAX_ANY_OF, Op, Order, Select, Update};
 pub use schema::{Column, DELETED_AT, Index, Kind, Table, add_soft_delete, migration};
 pub use scope::Scope;
 pub use statement::{Statement, check_statement};

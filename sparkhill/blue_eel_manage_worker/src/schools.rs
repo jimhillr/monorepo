@@ -40,7 +40,11 @@ mod educator_tests;
 #[cfg(test)]
 mod practice_tests;
 #[cfg(test)]
+mod size_tests;
+#[cfg(test)]
 mod tests;
+
+use std::collections::HashMap;
 
 use product_db::{Delete, Insert, Op, Order, Select, Update, Write};
 use serde::Deserialize;
@@ -191,6 +195,7 @@ struct LinkRow {
 
 #[derive(Debug, Deserialize)]
 struct LearnerRow {
+    learner_id: String,
     nickname: String,
     avatar: String,
 }
@@ -581,14 +586,69 @@ async fn classes_of<D: Db>(db: &D, school: &str) -> Result<Vec<ClassRow>, ApiRes
 }
 
 async fn links_in<D: Db>(db: &D, class: &str) -> Result<Vec<LinkRow>, product_db::Error> {
-    db.all(
+    links_of(db, &[class]).await
+}
+
+/// The links of every class in `classes`, oldest first.
+async fn links_of<D: Db>(db: &D, classes: &[&str]) -> Result<Vec<LinkRow>, product_db::Error> {
+    db.all_of(
         &Select::all(&SCHOOL_LEARNERS)
             .columns(&LINK_COLUMNS)
-            .filter("class_id", Op::Eq, class)
             .order_by("since", Order::Asc)
-            .limit(u32::try_from(MAX_CLASS_LEARNERS).unwrap_or(40) + 1),
+            .limit(most(MAX_CLASS_LEARNERS, classes)),
+        "class_id",
+        classes,
     )
     .await
+}
+
+/// The query limit for up to `each` rows, and one over, in every one of
+/// `of`.
+fn most(each: usize, of: &[&str]) -> u32 {
+    u32::try_from((each + 1) * of.len()).unwrap_or(u32::MAX)
+}
+
+/// Every class of `schools` with its links: the schools in the order
+/// given, each one's classes and each class's learners oldest first. Two
+/// queries, however many classes there are.
+async fn rooms<D: Db>(
+    db: &D,
+    schools: &[&str],
+) -> Result<Vec<(ClassRow, Vec<LinkRow>)>, ApiResponse> {
+    let mut classes: Vec<ClassRow> = db
+        .all_of(
+            &Select::all(&CLASSES)
+                .columns(&CLASS_COLUMNS)
+                .order_by("made_at", Order::Asc)
+                .limit(most(MAX_CLASSES, schools)),
+            "school_id",
+            schools,
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    // A stable sort, so each school's classes stay oldest first.
+    classes.sort_by_key(|c| schools.iter().position(|s| *s == c.school_id));
+    let links = links_of(db, &class_ids(&classes))
+        .await
+        .map_err(|_| unreadable())?;
+    let mut by_class: HashMap<String, Vec<LinkRow>> = HashMap::new();
+    for link in links {
+        by_class
+            .entry(link.class_id.clone())
+            .or_default()
+            .push(link);
+    }
+    Ok(classes
+        .into_iter()
+        .map(|class| {
+            let links = by_class.remove(&class.class_id).unwrap_or_default();
+            (class, links)
+        })
+        .collect())
+}
+
+fn class_ids(classes: &[ClassRow]) -> Vec<&str> {
+    classes.iter().map(|c| c.class_id.as_str()).collect()
 }
 
 /// `learner`'s link to a school `sub` acts for; the same 404 as a learner
@@ -618,16 +678,14 @@ async fn learner_link<D: Db>(db: &D, sub: &str, learner: &str) -> Result<LinkRow
 ///
 /// The refusal to send when they can't be read.
 pub async fn educator_learners<D: Db>(db: &D, sub: &str) -> Result<Vec<String>, ApiResponse> {
-    let mut learners = Vec::new();
-    for school in school_ids(db, sub).await? {
-        for class in classes_of(db, &school).await? {
-            let links = links_in(db, &class.class_id)
-                .await
-                .map_err(|_| unreadable())?;
-            learners.extend(links.into_iter().map(|l| l.learner_id));
-        }
-    }
-    Ok(learners)
+    let schools = school_ids(db, sub).await?;
+    let schools: Vec<&str> = schools.iter().map(String::as_str).collect();
+    Ok(rooms(db, &schools)
+        .await?
+        .into_iter()
+        .flat_map(|(_, links)| links)
+        .map(|link| link.learner_id)
+        .collect())
 }
 
 /// Ending `link`: a learner no guardian claimed is deleted with every row
@@ -794,57 +852,39 @@ pub async fn sweep<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> 
     Ok(deleted)
 }
 
-/// `sub`'s page, with what the action just made or opened.
+/// `sub`'s page, with what the action just made or opened. It takes a
+/// few queries, one more a school and one more for each lot of learners,
+/// never one a learner (D1 answers at most 1,000 a request).
 async fn page<D: Db>(
     db: &D,
     sub: &str,
     notice: Notice,
     shown: Shown,
 ) -> Result<SchoolsPage, ApiResponse> {
+    let ids = school_ids(db, sub).await?;
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut rows: Vec<SchoolRow> = db
+        .all_of(
+            &Select::all(&SCHOOLS).columns(&["school_id", "name", "terms"]),
+            "school_id",
+            &ids,
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    let mut classes = classes_on_page(db, &ids).await?;
     let mut schools = Vec::new();
-    for id in school_ids(db, sub).await? {
-        let row = must_act(db, sub, &id).await?;
-        let mut classes = Vec::new();
-        for class in classes_of(db, &id).await? {
-            let codes = practice::seed_of(db, &class.class_id).await?;
-            let mut learners = Vec::new();
-            for link in links_in(db, &class.class_id)
-                .await
-                .map_err(|_| unreadable())?
-            {
-                let rows: Vec<LearnerRow> = db
-                    .all(
-                        &Select::all(&LEARNERS)
-                            .columns(&["nickname", "avatar"])
-                            .filter("learner_id", Op::Eq, link.learner_id.as_str())
-                            .limit(1),
-                    )
-                    .await
-                    .map_err(|_| unreadable())?;
-                if let Some(learner) = rows.into_iter().next() {
-                    learners.push(ClassLearner {
-                        pictures: practice::shown(codes.as_deref(), &link.learner_id),
-                        id: link.learner_id,
-                        nickname: learner.nickname,
-                        avatar: learner.avatar,
-                        claimed: link.claimed != 0,
-                    });
-                }
-            }
-            classes.push(Class {
-                id: class.class_id,
-                name: class.name,
-                ends_at: seconds(class.ends_at),
-                delete_at: seconds(class.delete_at),
-                learners,
-            });
-        }
+    for id in ids {
+        let at = rows
+            .iter()
+            .position(|row| row.school_id == id)
+            .ok_or_else(not_yours)?;
+        let row = rows.swap_remove(at);
         schools.push(School {
+            educators: educators::on_page(db, id).await?,
+            classes: classes.remove(id).unwrap_or_default(),
             id: row.school_id,
             name: row.name,
             terms: u32::try_from(row.terms).unwrap_or(0),
-            educators: educators::on_page(db, &id).await?,
-            classes,
         });
     }
     Ok(SchoolsPage {
@@ -856,4 +896,56 @@ async fn page<D: Db>(
         invite: shown.invite,
         progress: shown.progress,
     })
+}
+
+/// The classes of each of `schools` with their learners, by school.
+async fn classes_on_page<D: Db>(
+    db: &D,
+    schools: &[&str],
+) -> Result<HashMap<String, Vec<Class>>, ApiResponse> {
+    let (classes, links): (Vec<ClassRow>, Vec<Vec<LinkRow>>) =
+        rooms(db, schools).await?.into_iter().unzip();
+    let codes = practice::seeds_of(db, &class_ids(&classes)).await?;
+    let ids: Vec<&str> = links
+        .iter()
+        .flatten()
+        .map(|l| l.learner_id.as_str())
+        .collect();
+    let rows: Vec<LearnerRow> = db
+        .all_of(
+            &Select::all(&LEARNERS).columns(&["learner_id", "nickname", "avatar"]),
+            "learner_id",
+            &ids,
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    let mut named: HashMap<String, LearnerRow> = rows
+        .into_iter()
+        .map(|row| (row.learner_id.clone(), row))
+        .collect();
+    let mut by_school: HashMap<String, Vec<Class>> = HashMap::new();
+    for (class, links) in classes.into_iter().zip(links) {
+        let codes = codes.get(&class.class_id).map(String::as_str);
+        let learners = links
+            .into_iter()
+            .filter_map(|link| {
+                let learner = named.remove(&link.learner_id)?;
+                Some(ClassLearner {
+                    pictures: practice::shown(codes, &link.learner_id),
+                    id: link.learner_id,
+                    nickname: learner.nickname,
+                    avatar: learner.avatar,
+                    claimed: link.claimed != 0,
+                })
+            })
+            .collect();
+        by_school.entry(class.school_id).or_default().push(Class {
+            id: class.class_id,
+            name: class.name,
+            ends_at: seconds(class.ends_at),
+            delete_at: seconds(class.delete_at),
+            learners,
+        });
+    }
+    Ok(by_school)
 }

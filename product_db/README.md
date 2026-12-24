@@ -15,7 +15,9 @@ and inside the free plan:
 - **No raw SQL.** Products build queries with `Select`, `Insert` (with
   `or_update` for upserts and `or_add` for counters), `Update` and
   `Delete`. Column names are checked against the table and every value is
-  a bound parameter.
+  a bound parameter. `any_of` reads every row on a list in one query, up
+  to `MAX_ANY_OF` (90) values, because D1 binds at most
+  [100 parameters a query](https://developers.cloudflare.com/d1/platform/limits/).
   `check_statement` refuses anything but one plain statement on one table
   (no `OR`, subqueries, joins, unions, `PRAGMA`, `ATTACH` or literals), and
   `ProductDb` runs it again before each query leaves the Worker.

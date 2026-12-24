@@ -45,6 +45,10 @@ current.
 - **Read rows.** `db.all::<Row>(&Select::all(&FEEDBACK).filter("topic",
   Op::Eq, topic).order_by("created_at", Order::Desc).limit(50)).await?`,
   or `first` for one row and `.count()` for `n`.
+- **Read the rows on a list.** `Select::all(&FEEDBACK).any_of("id", ids)`
+  is one query for up to `MAX_ANY_OF` (90) values; ask in lots for more.
+  Never loop over rows with a query each: D1 allows 1,000 queries a
+  request, and each one waits for the last.
 - **Write.** `db.write(&[Insert::row(&FEEDBACK).value("id", id)
   .value("topic", topic).into()]).await?` runs every change in the slice as
   one transaction. `or_update(&["note"])` makes an insert an upsert, and

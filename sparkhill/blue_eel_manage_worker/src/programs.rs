@@ -35,6 +35,8 @@ pub mod wire;
 #[cfg(test)]
 mod tests;
 
+use std::collections::{HashMap, HashSet};
+
 use product_db::{Delete, Insert, Op, Order, Select, Update, Write};
 use serde::Deserialize;
 
@@ -101,10 +103,23 @@ struct AssignedRow {
     set_at: i64,
 }
 
+/// One learner on the page and the program they practice.
 #[derive(Debug, Deserialize)]
-struct LearnerRow {
+struct SetRow {
+    learner_id: String,
+    program_id: String,
+}
+
+/// One learner on the page.
+#[derive(Debug, Deserialize)]
+struct NamedRow {
+    learner_id: String,
     nickname: String,
     avatar: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct LearnerRow {
     paused: i64,
 }
 
@@ -378,7 +393,7 @@ async fn learner_row<D: Db>(db: &D, learner: &str) -> Result<Option<LearnerRow>,
     let rows: Vec<LearnerRow> = db
         .all(
             &Select::all(&LEARNERS)
-                .columns(&["nickname", "avatar", "paused"])
+                .columns(&["paused"])
                 .filter("learner_id", Op::Eq, learner)
                 .limit(1),
         )
@@ -397,57 +412,98 @@ fn program(row: ProgramRow, sub: &str) -> Program {
     }
 }
 
-/// The program `learner` practices, as `sub` sees it.
-async fn program_of<D: Db>(
+/// The program each of `learners` practices, by learner. `owned` are the
+/// ones already read; the rest are another adult's.
+async fn programs_of<D: Db>(
     db: &D,
-    learner: &str,
-    sub: &str,
-) -> Result<Option<Program>, ApiResponse> {
-    let Some(set) = assigned(db, learner).await? else {
-        return Ok(None);
-    };
-    Ok(program_row(db, &set.program_id)
-        .await?
-        .map(|row| program(row, sub)))
+    learners: &[&str],
+    owned: &[ProgramRow],
+) -> Result<HashMap<String, ProgramRow>, ApiResponse> {
+    let set: Vec<SetRow> = db
+        .all_of(
+            &Select::all(&LEARNER_PROGRAMS).columns(&["learner_id", "program_id"]),
+            "learner_id",
+            learners,
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    let mut programs: HashMap<&str, ProgramRow> = owned
+        .iter()
+        .map(|p| (p.program_id.as_str(), p.clone()))
+        .collect();
+    let mut others: Vec<&str> = set
+        .iter()
+        .map(|s| s.program_id.as_str())
+        .filter(|id| !programs.contains_key(id))
+        .collect();
+    others.sort_unstable();
+    others.dedup();
+    let read: Vec<ProgramRow> = db
+        .all_of(
+            &Select::all(&PROGRAMS).columns(&PROGRAM_COLUMNS),
+            "program_id",
+            &others,
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    for row in read {
+        if let Some(&id) = others.iter().find(|id| **id == row.program_id) {
+            programs.insert(id, row);
+        }
+    }
+    Ok(set
+        .iter()
+        .filter_map(|s| {
+            let program = programs.get(s.program_id.as_str())?;
+            Some((s.learner_id.clone(), program.clone()))
+        })
+        .collect())
 }
 
-/// `sub`'s page at `now`.
+/// `sub`'s page at `now`, with a fixed number of queries and one more for
+/// each lot of learners, never one a learner: D1 answers at most 1,000 a
+/// request, and a teacher may have 2,400 learners.
 async fn page<D: Db>(db: &D, sub: &str, now: u64) -> Result<ProgramsPage, ApiResponse> {
-    let programs = owned(db, sub)
-        .await?
-        .into_iter()
-        .map(|row| program(row, sub))
-        .collect();
+    let owned = owned(db, sub).await?;
     let guarded = learner_ids(db, sub).await.map_err(|_| unreadable())?;
-    let mut learners = Vec::new();
     let shared = held(db, sub, now).await?;
     let taught = crate::schools::educator_learners(db, sub).await?;
-    let all = guarded
+    let mut seen = HashSet::new();
+    let all: Vec<(&str, Via)> = guarded
         .iter()
-        .map(|id| (id, Via::Guardian))
-        .chain(
-            shared
-                .iter()
-                .filter(|id| !guarded.contains(id))
-                .map(|id| (id, Via::Grant)),
+        .map(|id| (id.as_str(), Via::Guardian))
+        .chain(shared.iter().map(|id| (id.as_str(), Via::Grant)))
+        .chain(taught.iter().map(|id| (id.as_str(), Via::School)))
+        .filter(|(id, _)| seen.insert(*id))
+        .collect();
+    let ids: Vec<&str> = all.iter().map(|(id, _)| *id).collect();
+    let rows: Vec<NamedRow> = db
+        .all_of(
+            &Select::all(&LEARNERS).columns(&["learner_id", "nickname", "avatar"]),
+            "learner_id",
+            &ids,
         )
-        .chain(
-            taught
-                .iter()
-                .filter(|id| !guarded.contains(id) && !shared.contains(id))
-                .map(|id| (id, Via::School)),
-        );
-    for (id, via) in all {
-        if let Some(row) = learner_row(db, id).await? {
-            learners.push(ProgramLearner {
-                id: id.clone(),
+        .await
+        .map_err(|_| unreadable())?;
+    let mut named: HashMap<String, NamedRow> = rows
+        .into_iter()
+        .map(|row| (row.learner_id.clone(), row))
+        .collect();
+    let mut practiced = programs_of(db, &ids, &owned).await?;
+    let learners = all
+        .into_iter()
+        .filter_map(|(id, via)| {
+            let row = named.remove(id)?;
+            Some(ProgramLearner {
                 nickname: row.nickname,
                 avatar: row.avatar,
                 via,
-                program: program_of(db, id, sub).await?,
-            });
-        }
-    }
+                program: practiced.remove(id).map(|p| program(p, sub)),
+                id: row.learner_id,
+            })
+        })
+        .collect();
+    let programs = owned.into_iter().map(|row| program(row, sub)).collect();
     Ok(ProgramsPage { programs, learners })
 }
 

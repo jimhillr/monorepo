@@ -132,6 +132,14 @@ fn every_select(owner: &str) -> Vec<(Select, &'static str)> {
         ),
         (Select::all(&PICTURES).count(), "pictures"),
         (
+            Select::all(&PICTURES).any_of("id", ["p1", "p2"]),
+            "pictures",
+        ),
+        (
+            Select::all(&PICTURES).any_of("owner_sub", [owner]),
+            "pictures",
+        ),
+        (
             Select::all(&SETTINGS).filter("sub", Op::Eq, owner),
             "settings",
         ),

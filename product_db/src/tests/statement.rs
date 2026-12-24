@@ -3,7 +3,9 @@
 
 use crate::budget;
 use crate::query::Params;
-use crate::{Delete, Error, Insert, Op, Order, Select, Statement, Update, Value, check_statement};
+use crate::{
+    Delete, Error, Insert, MAX_ANY_OF, Op, Order, Select, Statement, Update, Value, check_statement,
+};
 
 use super::sqlite::{db, rows, run};
 use super::tables::{FEEDBACK, NOTES};
@@ -36,6 +38,11 @@ fn every_shape() -> Vec<Statement> {
             .unwrap(),
         );
         out.push(Statement::delete(&Delete::rows(&NOTES).filter("id", op, 1)).unwrap());
+    }
+    for ids in [vec![], vec!["a"], vec!["a", "b", "c"]] {
+        let listed = Select::all(&FEEDBACK).any_of("id", ids);
+        out.push(Statement::select(&listed).unwrap());
+        out.push(Statement::select(&listed.filter("rating", Op::Ge, 3).limit(9)).unwrap());
     }
     out.push(Statement::select(&Select::all(&FEEDBACK)).unwrap());
     out.push(Statement::select(&Select::all(&FEEDBACK).limit(1)).unwrap());
@@ -129,6 +136,9 @@ fn test_unknown_columns_are_refused() {
         1
     ))));
     assert!(unknown(Statement::select(
+        &Select::all(&FEEDBACK).any_of("x", [1])
+    )));
+    assert!(unknown(Statement::select(
         &Select::all(&FEEDBACK).columns(&["id; DROP"])
     )));
     assert!(unknown(Statement::select(
@@ -200,6 +210,32 @@ fn test_filters_order_limit_and_upserts() {
         &Statement::delete(&Delete::rows(&FEEDBACK).filter("id", Op::Eq, "a")).unwrap(),
     );
     assert_eq!(rows(&db, &Select::all(&FEEDBACK).count()), ["2"]);
+}
+
+#[test]
+fn test_any_of_reads_the_rows_listed_and_refuses_too_many() {
+    let db = db();
+    for (id, at) in [("a", 3), ("b", 1), ("c", 2)] {
+        let insert = Insert::row(&FEEDBACK)
+            .value("id", id)
+            .value("topic", "help")
+            .value("created_at", at);
+        run(&db, &Statement::insert(&insert).unwrap());
+    }
+    let ids = |q: Select| rows(&db, &q.columns(&["id"]).order_by("id", Order::Asc));
+    let listed = |ids: &[&str]| Select::all(&FEEDBACK).any_of("id", ids.iter().copied());
+    assert_eq!(ids(listed(&["c", "a", "nobody", "a"])), ["a", "c"]);
+    assert_eq!(
+        ids(listed(&["c", "a"]).filter("created_at", Op::Gt, 2)),
+        ["a"]
+    );
+    assert_eq!(ids(listed(&[])), Vec::<String>::new());
+    let evil = listed(&["a') OR 1 = 1 --"]);
+    assert!(!Statement::select(&evil).unwrap().sql().contains("OR"));
+    assert_eq!(ids(evil), Vec::<String>::new());
+    let of = |n: usize| Statement::select(&Select::all(&NOTES).any_of("id", vec![1; n]));
+    assert!(of(MAX_ANY_OF).is_ok());
+    assert!(matches!(of(MAX_ANY_OF + 1), Err(Error::BadQuery { .. })));
 }
 
 #[test]

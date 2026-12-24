@@ -43,6 +43,10 @@ fn test_each_scope_reads_only_its_own_rows() {
     write(&mut db, 1, 100, &[add(&real(), "r1"), add(&sample(), "s1")]).unwrap();
     assert_eq!(ids(&db, &real()), ["r1"]);
     assert_eq!(ids(&db, &sample()), ["s1"]);
+    let either = Select::all(&FEEDBACK)
+        .columns(&["id"])
+        .any_of("id", ["r1", "s1"]);
+    assert_eq!(rows(&db, &sample().select(&either)), ["s1"]);
     let count = sample().select(&Select::all(&FEEDBACK).count());
     assert_eq!(rows(&db, &count), ["1"]);
 }

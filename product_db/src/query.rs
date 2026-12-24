@@ -66,11 +66,30 @@ pub(crate) struct Pin {
     pub(crate) value: Value,
 }
 
+/// The most values one [`Select::any_of`] takes: D1 binds at most 100
+/// parameters a query, and the other filters need some of them.
+pub const MAX_ANY_OF: usize = 90;
+
 #[derive(Debug, Clone, PartialEq)]
 struct Filter {
     column: String,
-    op: Op,
-    value: Value,
+    test: Test,
+}
+
+/// What a filter asks of its column.
+#[derive(Debug, Clone, PartialEq)]
+enum Test {
+    Compare(Op, Value),
+    AnyOf(Vec<Value>),
+}
+
+impl Filter {
+    fn compare(column: &str, op: Op, value: Value) -> Self {
+        Self {
+            column: column.to_owned(),
+            test: Test::Compare(op, value),
+        }
+    }
 }
 
 /// Collects the `?N` values in order.
@@ -107,13 +126,26 @@ fn conditions(
     for f in filters {
         sql.push_str(if sql.is_empty() { " WHERE" } else { " AND" });
         let column = table.column_or_deleted_at(&f.column, library)?;
-        match f.op {
-            Op::IsNull | Op::IsNotNull => {
-                let _ = write!(sql, " {column} {}", f.op.sql());
+        match &f.test {
+            Test::Compare(op @ (Op::IsNull | Op::IsNotNull), _) => {
+                let _ = write!(sql, " {column} {}", op.sql());
             }
-            op => {
-                let p = params.push(f.value.clone());
+            Test::Compare(op, value) => {
+                let p = params.push(value.clone());
                 let _ = write!(sql, " {column} {} {p}", op.sql());
+            }
+            Test::AnyOf(values) => {
+                if values.len() > MAX_ANY_OF {
+                    return Err(Error::BadQuery {
+                        message: format!(
+                            "a query on `{}` lists {} values; {MAX_ANY_OF} is the most",
+                            table.name,
+                            values.len()
+                        ),
+                    });
+                }
+                let slots: Vec<String> = values.iter().map(|v| params.push(v.clone())).collect();
+                let _ = write!(sql, " {column} IN ({})", slots.join(", "));
             }
         }
     }
@@ -158,10 +190,23 @@ impl Select {
 
     #[must_use]
     pub fn filter(mut self, column: &str, op: Op, value: impl Into<Value>) -> Self {
+        self.filters.push(Filter::compare(column, op, value.into()));
+        self
+    }
+
+    /// Only the rows whose `column` is one of `values`, at most
+    /// [`MAX_ANY_OF`] of them: one query for a list, where a loop of
+    /// queries would run into D1's limit on queries a request. No values
+    /// match no row. Ask in lots for a longer list.
+    #[must_use]
+    pub fn any_of<V: Into<Value>>(
+        mut self,
+        column: &str,
+        values: impl IntoIterator<Item = V>,
+    ) -> Self {
         self.filters.push(Filter {
             column: column.to_owned(),
-            op,
-            value: value.into(),
+            test: Test::AnyOf(values.into_iter().map(Into::into).collect()),
         });
         self
     }
@@ -220,11 +265,7 @@ impl Select {
         let mut sql = format!("SELECT {columns} FROM {}", t.name);
         let mut filters = self.filters.clone();
         if t.owner().is_some() && !self.including_deleted {
-            filters.push(Filter {
-                column: DELETED_AT.to_owned(),
-                op: Op::IsNull,
-                value: Value::Null,
-            });
+            filters.push(Filter::compare(DELETED_AT, Op::IsNull, Value::Null));
         }
         if !self.including_deleted && self.filters.iter().any(|f| f.column == DELETED_AT) {
             return Err(Error::UnknownColumn {
@@ -409,11 +450,7 @@ impl Update {
 
     #[must_use]
     pub fn filter(mut self, column: &str, op: Op, value: impl Into<Value>) -> Self {
-        self.filters.push(Filter {
-            column: column.to_owned(),
-            op,
-            value: value.into(),
-        });
+        self.filters.push(Filter::compare(column, op, value.into()));
         self
     }
 
@@ -474,11 +511,7 @@ impl Delete {
 
     #[must_use]
     pub fn filter(mut self, column: &str, op: Op, value: impl Into<Value>) -> Self {
-        self.filters.push(Filter {
-            column: column.to_owned(),
-            op,
-            value: value.into(),
-        });
+        self.filters.push(Filter::compare(column, op, value.into()));
         self
     }
 

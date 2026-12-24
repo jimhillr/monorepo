@@ -1320,10 +1320,10 @@ kind = "load"
 worker = "blue_eel_manage_worker"
 path = "/api/programs"
 header = "Authorization: Bearer ${PERF_TOKEN_EDUCATOR}"
-rate = [1, 5]
+rate = [1, 20]
 duration = "10s"
-p95_ms = 500
-p99_ms = 750
+p95_ms = 100
+p99_ms = 300
 warn_until = "2026-12-30"
 description = "A teacher's 10 programs and the 25 learners in their class."
 
@@ -1335,10 +1335,10 @@ kind = "load"
 worker = "blue_eel_manage_worker"
 path = "/api/schools"
 header = "Authorization: Bearer ${PERF_TOKEN_EDUCATOR}"
-rate = [1, 5]
+rate = [1, 20]
 duration = "10s"
-p95_ms = 300
-p99_ms = 500
+p95_ms = 100
+p99_ms = 300
 warn_until = "2026-12-30"
 description = "A teacher's school with a class of 25."
 
