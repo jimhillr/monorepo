@@ -110,6 +110,24 @@ fn test_mise_toml_uses_worker_assets_tasks_and_builds_the_web_app() -> Result {
     Ok(())
 }
 
+/// Pane refuses a report for a light its last deploy didn't know, so a
+/// change to the list of lights deploys pane, and that deploy asks for
+/// every light's latest result (the first Formal verification report was
+/// refused, 2026-12-24).
+#[test]
+fn test_a_new_light_deploys_pane_and_gets_its_report() -> Result {
+    let tasks = fs::read_to_string("mise.toml")?;
+    assert!(
+        tasks
+            .lines()
+            .any(|l| l == "# affected-by: ../../standards/repo-health.toml")
+    );
+    let reporter = fs::read_to_string("../../.github/workflows/pane-report.yml")?;
+    assert!(reporter.contains("$PANE/version.json"));
+    assert!(reporter.contains("[ \"$deployed_by\" = \"$RUN_URL\" ] || exit 0"));
+    Ok(())
+}
+
 #[test]
 fn test_gitignore_has_cloudflare_entries() -> Result {
     let content = fs::read_to_string(".gitignore")?;

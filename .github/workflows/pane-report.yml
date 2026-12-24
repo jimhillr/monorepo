@@ -6,10 +6,12 @@
 #
 # - workflow_run: one report, for the run that just finished. Runs started
 #   by a pull request are never reported.
-# - After each Infra Apply, and on workflow_dispatch: also a backfill, the
-#   latest finished run on main of every workflow below. The Infra Apply
-#   that opens pane's report route fills the lights at once, and later ones
-#   repair any event GitHub dropped. A backfill only resends real runs with
+# - After each Infra Apply, each run that deployed pane, and on
+#   workflow_dispatch: also a backfill, the latest finished run on main of
+#   every workflow below. The Infra Apply that opens pane's report route
+#   fills the lights at once, and later ones repair any event GitHub
+#   dropped. Pane refuses a workflow its last deploy doesn't know, so a new
+#   light's first run is refused, and the deploy that adds it fills it. A backfill only resends real runs with
 #   their real times, so a late check stays late.
 #
 # The job proves who it is with its GitHub Actions OIDC token, for the
@@ -135,7 +137,9 @@ jobs:
 
           if [ "$EVENT" = workflow_run ]; then
             report "$(basename "$RUN_PATH")" "$RUN_CONCLUSION" "$RUN_UPDATED" "$RUN_URL"
-            [ "$(basename "$RUN_PATH")" = infra-apply.yml ] || exit 0
+            # /version.json names the run that deployed pane.
+            deployed_by=$(curl -fsS "$PANE/version.json" | jq -r .run) || deployed_by=""
+            [ "$(basename "$RUN_PATH")" = infra-apply.yml ] || [ "$deployed_by" = "$RUN_URL" ] || exit 0
           fi
 
           # Backfill: the latest finished run on main of each workflow.

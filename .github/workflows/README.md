@@ -224,7 +224,8 @@ pending redeploy (`pane-redeploy` concurrency group). Tests:
 Runs when any workflow with a light on pane's Repo health finishes on
 `main` (`workflow_run`; never a pull request's run) and posts that run's
 result to pane's `POST /api/reports`, which keeps it in pane's D1
-database. After each Infra Apply, and on `workflow_dispatch`, it also
+database. After each Infra Apply, each run that deployed pane, and on
+`workflow_dispatch`, it also
 sends the latest finished run of every such workflow. The job signs in
 with its own GitHub Actions OIDC token (`id-token: write`, audience
 `jimhillr-pane`); no secret is stored. Pane turns a light red as "No

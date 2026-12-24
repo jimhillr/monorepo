@@ -117,8 +117,9 @@ So point 4 changes:
 1. **`pane-report.yml` reports each run.** It runs on `workflow_run`
    when any health workflow finishes on `main` (never a pull request's
    run) and posts `{workflow, conclusion, finished_at, run_url}` to
-   `POST /api/reports`. After each Infra Apply, and on a manual run, it
-   also sends the latest finished run of every workflow (a backfill), so
+   `POST /api/reports`. After each Infra Apply, each run that deployed
+   pane (added 2026-12-24, since pane refuses a light its last deploy
+   didn't know), and on a manual run, it also sends the latest finished run of every workflow (a backfill), so
    the lights fill as soon as the route opens and a dropped event is
    repaired. A backfill resends real runs with their real times, so a
    late check stays late. GitLab CI or our own job engine can post the
