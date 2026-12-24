@@ -82,7 +82,7 @@ until then the file says `no_source`. What's left is in
   The table is `src/record.rs`, and `migrations/0001_bear_down_record.sql`
   is its migration, which a test keeps equal and the deploy applies.
 - **The odds API** (decision 0019 points 3 to 5): the site's release step
-  appends every computation's 32 guides to `bear_down_odds` and names the
+  adds every computation's 32 guides to `bear_down_odds` and names the
   current one in `bear_down_odds_current`, with the SQL in
   `bear_down_core::odds` and its own token. The tables and read queries are
   in `src/odds.rs` (`migrations/0002_bear_down_odds.sql`; tests run them on
@@ -93,6 +93,11 @@ until then the file says `no_source`. What's left is in
   set to the key (`If-None-Match` -> `304`), gated by a valid site pass
   (verified via the `Scoreboard` Durable Object's `/check` without spending
   the scoreboard's daily budget), and never answering a `provisional` row.
+  The table keeps the newest 30 computations (`KEEP` in `src/odds.rs`),
+  about three days of them, and always the current and the provisional
+  one: triggers (`migrations/0006_bear_down_odds_bounded.sql`) remove the
+  older ones when a new key is named, and an older key answers `404`. What
+  each build published stays in the record for good.
 - **Provisional odds for our own page** (fast-guide-refresh step 4,
   decision 0019 point 5). When a final both sources agree on (`confirmed`)
   is still missing from nflverse's `games.csv`, the `Scoreboard` hands its

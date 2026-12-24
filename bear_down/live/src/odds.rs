@@ -6,11 +6,16 @@
 //! and [`guide_query`] to answer `/v1/odds/<team>.json` and
 //! `/v1/odds/<team>/<inputs>.json`.
 //!
-//! `bear_down_odds` is append-only, as the record is: triggers refuse any
-//! update or delete, so every number we served stays answerable. The
-//! current key can only name a computation the table holds for every team,
-//! and can't be removed. `migrations/0002_bear_down_odds.sql` is
-//! [`migration`], and a test keeps the two equal.
+//! A row of `bear_down_odds` never changes, and the table never holds more
+//! than the newest [`KEEP`] computations and the two being served: naming a
+//! computation current or provisional removes the older ones, in the
+//! database itself ([`bounded_migration`]), whichever writer does it. What
+//! each build published stays in the record for good. The current key can
+//! only name a computation the table holds for every team, and can't be
+//! removed. `migrations/0002_bear_down_odds.sql` is [`migration`], and a
+//! test keeps the two equal.
+
+use std::fmt::Write as _;
 
 use bear_down_core::Team;
 use product_db::{Column, Index, Kind, Op, Select, Table};
@@ -21,7 +26,8 @@ use serde::Deserialize;
 pub const CURRENT_CACHE: &str = "private, max-age=30";
 
 /// `Cache-Control` for `GET /v1/odds/<team>/<inputs>.json`: private (per
-/// site pass), and immutable because `bear_down_odds` rows are append-only.
+/// site pass), and immutable because a `bear_down_odds` row never changes
+/// (it is removed once [`KEEP`] newer computations are in, then a 404).
 pub const IMMUTABLE_CACHE: &str = "private, max-age=86400, immutable";
 
 /// One team's guide from one computation.
@@ -66,7 +72,8 @@ pub static CURRENT: Table = Table {
 };
 
 /// The triggers that keep [`ODDS`] append-only and [`CURRENT`] pointing at
-/// a whole computation.
+/// a whole computation. [`bounded_migration`] replaces the one that refuses
+/// every delete.
 const GUARDS: &str = "CREATE TRIGGER IF NOT EXISTS bear_down_odds_no_update
 BEFORE UPDATE ON bear_down_odds
 BEGIN SELECT RAISE(ABORT, 'the odds are append-only'); END;
@@ -139,6 +146,58 @@ pub fn provisional_migration() -> Result<String, product_db::Error> {
     let mut sql = product_db::migration(&[&PROVISIONAL])?;
     sql.push_str(PROVISIONAL_GUARDS);
     Ok(sql)
+}
+
+/// How many computations [`ODDS`] keeps, newest first. The current and the
+/// provisional one stay too, however old, so the table holds at most
+/// `KEEP + 2`. At 7 to 10 computations a day that is three days or more, and
+/// about 30 MB: 2.7 MB in each nightly backup, which keeps 87 copies in a
+/// budget of 1 GiB for every database together (cost.toml).
+pub const KEEP: u32 = 30;
+
+/// The statement that removes every computation past [`KEEP`], never the
+/// current or the provisional one.
+fn trim() -> String {
+    format!(
+        "DELETE FROM bear_down_odds
+WHERE inputs NOT IN (SELECT inputs FROM bear_down_odds GROUP BY inputs ORDER BY MAX(computed_at) DESC, inputs LIMIT {KEEP})
+AND inputs NOT IN (SELECT inputs FROM bear_down_odds_current)
+AND inputs NOT IN (SELECT inputs FROM bear_down_odds_provisional);"
+    )
+}
+
+/// `migrations/0006_bear_down_odds_bounded.sql`: [`ODDS`] stops growing.
+/// A delete is refused only for the computations being served, instead of
+/// for every row; naming a computation in [`CURRENT`] or [`PROVISIONAL`]
+/// removes the ones past [`KEEP`], in the same transaction; and the backlog
+/// goes once, here, so no request or alarm pays for it.
+#[must_use]
+pub fn bounded_migration() -> String {
+    let trim = trim();
+    let mut sql = format!(
+        "-- The odds table keeps the newest {KEEP} computations and the ones being served
+-- (Bear Down decision 0019, amendment 2026-12-24). This removes the older rows.
+DROP TRIGGER IF EXISTS bear_down_odds_no_delete;
+CREATE TRIGGER IF NOT EXISTS bear_down_odds_served_no_delete
+BEFORE DELETE ON bear_down_odds
+WHEN OLD.inputs IN (SELECT inputs FROM bear_down_odds_current) OR OLD.inputs IN (SELECT inputs FROM bear_down_odds_provisional)
+BEGIN SELECT RAISE(ABORT, 'the odds being served stay'); END;
+"
+    );
+    for table in [CURRENT.name, PROVISIONAL.name] {
+        for (suffix, event) in [("insert", "INSERT"), ("update", "UPDATE")] {
+            let _ = write!(
+                sql,
+                "CREATE TRIGGER IF NOT EXISTS {table}_trim_{suffix}
+AFTER {event} ON {table}
+BEGIN {trim} END;
+"
+            );
+        }
+    }
+    sql.push_str(&trim);
+    sql.push('\n');
+    sql
 }
 
 /// The row returned by [`current_key`].

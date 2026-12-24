@@ -1,7 +1,8 @@
 //! The odds in Bear Down's own D1 database (decision 0019 points 3 and 7):
-//! one row per team per computation in `bear_down_odds`, appended and never
-//! changed, and one row in `bear_down_odds_current` naming the computation
-//! the API serves. The live Worker's migration makes the tables
+//! one row per team per computation in `bear_down_odds`, never changed, and
+//! one row in `bear_down_odds_current` naming the computation the API serves.
+//! Moving that key removes all but the newest computations (a trigger in
+//! `live/migrations/0006_bear_down_odds_bounded.sql`). The live Worker's migration makes the tables
 //! (`live/migrations/0002_bear_down_odds.sql`); this module writes the SQL
 //! the computing job sends with `wrangler d1 execute` and the deploy
 //! token, so the Worker's tests can run the same text on SQLite.

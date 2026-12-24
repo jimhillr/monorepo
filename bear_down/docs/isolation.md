@@ -54,7 +54,7 @@ and the live Worker (`live/`, named by a resource ID) with its
 `Scoreboard`, `Recorder` and `Oddsmaker` Durable Objects and the odds
 Container and its own D1 database `jimhillr-bear-down`
 (the published record, [decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md),
-and every computation's odds,
+and the newest computations' odds,
 [decision 0019](decisions/0019-odds-computed-on-events-served-by-the-api.md)),
 on Workers Paid. The live Worker's daily cap (300,000 requests, and
 6,000 for any one client) keeps its worst month inside the Cloudflare
@@ -112,8 +112,9 @@ direct uploads; Workers Free: 100,000 requests a day; one SQLite Durable
 Object on the free plan; a zone's first rate limiting rule is free). Data:
 the scoreboard keeps only the current week's scores, which the new Worker
 fetches again at its first alarm; the record and the odds move with the
-export in step 4 (the record about 1 MB a season, the odds about 0.6 to 1
-MB a computation and up to about 200 MB a season; D1 Free holds 5 GB).
+export in step 4 (the record about 1 MB a season, the odds about 1 MB a
+computation and about 30 MB in all, since only the newest 30 are kept; D1
+Free holds 5 GB).
 Load `bear_down_odds` before `bear_down_odds_current`, as the export
 does, since the current key may name only a whole computation. Verify: `mise run
 evals` passes against the new URLs, and `/live/scoreboard.json` on the new

@@ -229,7 +229,7 @@ active CPU now, so it is lower.
   If Jim ever turns Paid off, this seat stops and the gameday workflow
   carries the odds again, as today.
 - **A second path that writes odds.** Both the release step and
-  `Oddsmaker` write D1. Rows are keyed and append-only, the same SQL runs
+  `Oddsmaker` write D1. Rows are keyed and never changed, the same SQL runs
   in both, and the batch makes a key current only after all 32 rows, so
   the worst case is a computation written twice and ignored.
 - **The Container has internet access.** It holds no secret and can only

@@ -49,7 +49,7 @@ notes = "Current computation's rooting guide for one team from bear_down_odds / 
 path = "/v1/odds/{team}/{inputs}.json"
 access = "site-only"
 sources = ["nflverse"]
-notes = "Past computation's rooting guide for one team by inputs key, append-only and immutable (bear_down decision 0019 point 4); site-only until x402 is ready, never serves provisional rows."
+notes = "Past computation's rooting guide for one team by inputs key, immutable while kept: the newest 30 computations, about three days, then a 404 (bear_down decision 0019 point 4, amendment 2026-12-24); site-only until x402 is ready, never serves provisional rows."
 
 [[endpoint]]
 path = "/v1/live/samples.json"

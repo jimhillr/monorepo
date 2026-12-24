@@ -10,17 +10,33 @@ use super::*;
 
 const MIGRATION: &str = include_str!("../../migrations/0002_bear_down_odds.sql");
 
-fn database() -> Connection {
+const PROVISIONAL_MIGRATION: &str =
+    include_str!("../../migrations/0004_bear_down_odds_provisional.sql");
+const BOUNDED_MIGRATION: &str = include_str!("../../migrations/0006_bear_down_odds_bounded.sql");
+
+/// The odds tables before `0006`, when nothing removed a row.
+fn unbounded_database() -> Connection {
     let db = Connection::open_in_memory().unwrap();
     db.execute_batch(include_str!("../../migrations/0001_bear_down_record.sql"))
         .unwrap();
     db.execute_batch(MIGRATION).unwrap();
+    db.execute_batch(PROVISIONAL_MIGRATION).unwrap();
+    db
+}
+
+fn database() -> Connection {
+    let db = unbounded_database();
+    db.execute_batch(BOUNDED_MIGRATION).unwrap();
     db
 }
 
 fn guide(team: &str, key: &str) -> String {
+    guide_at(team, key, "2026-12-14T04:27:37Z")
+}
+
+fn guide_at(team: &str, key: &str, at: &str) -> String {
     serde_json::json!({
-        "generated_at": "2026-12-14T04:27:37Z",
+        "generated_at": at,
         "season": 2026,
         "week": 15,
         "model": "2026-12-14",
@@ -36,6 +52,29 @@ fn computation(key: &str) -> Computation {
         .map(|team| Row::from_guide(&guide(team.abbr(), key)).unwrap())
         .collect();
     Computation::new(rows).unwrap()
+}
+
+/// Computation `n` of a season, one an hour: key `k<n>`.
+fn nth(n: u32) -> Computation {
+    let at = format!("2026-12-{:02}T{:02}:00:00Z", 1 + n / 24, n % 24);
+    let rows = Team::all()
+        .map(|team| Row::from_guide(&guide_at(team.abbr(), &format!("k{n:03}"), &at)).unwrap())
+        .collect();
+    Computation::new(rows).unwrap()
+}
+
+/// The keys the table holds, in order.
+fn keys(db: &Connection) -> Vec<String> {
+    db.prepare("SELECT DISTINCT inputs FROM bear_down_odds ORDER BY inputs")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
+}
+
+fn names(numbers: std::ops::Range<u32>) -> Vec<String> {
+    numbers.map(|n| format!("k{n:03}")).collect()
 }
 
 fn current(db: &Connection) -> Option<String> {
@@ -128,13 +167,13 @@ fn a_partial_batch_leaves_the_old_key_current_and_a_retry_finishes_it() {
 }
 
 #[test]
-fn odds_cant_be_changed_or_removed() {
+fn odds_cant_be_changed_and_the_ones_being_served_cant_be_removed() {
     let db = database();
     publish(&db, &computation("aaa"));
     let update = db.execute("UPDATE bear_down_odds SET guide = '{}'", []);
     assert!(update.unwrap_err().to_string().contains("append-only"));
     let delete = db.execute("DELETE FROM bear_down_odds", []);
-    assert!(delete.unwrap_err().to_string().contains("append-only"));
+    assert!(delete.unwrap_err().to_string().contains("being served"));
     let gone = db.execute("DELETE FROM bear_down_odds_current", []);
     assert!(gone.unwrap_err().to_string().contains("only ever replaced"));
     assert_eq!(count(&db), 32);
@@ -325,16 +364,6 @@ fn etag_formatting_and_matching() {
     assert!(!etag_matches(None, "abc123"));
 }
 
-const PROVISIONAL_MIGRATION: &str =
-    include_str!("../../migrations/0004_bear_down_odds_provisional.sql");
-
-/// [`database`] with the provisional table too.
-fn database_with_provisional() -> Connection {
-    let db = database();
-    db.execute_batch(PROVISIONAL_MIGRATION).unwrap();
-    db
-}
-
 #[test]
 fn the_provisional_migration_is_its_table() {
     assert_eq!(
@@ -342,9 +371,7 @@ fn the_provisional_migration_is_its_table() {
         provisional_migration().unwrap(),
         "regenerate migrations/0004_bear_down_odds_provisional.sql from odds::provisional_migration()"
     );
-    database_with_provisional()
-        .execute_batch(PROVISIONAL_MIGRATION)
-        .unwrap();
+    database().execute_batch(PROVISIONAL_MIGRATION).unwrap();
 }
 
 fn provisional_computation(key: &str) -> Computation {
@@ -364,7 +391,7 @@ fn set_provisional(db: &Connection, key: &str, at: &str) -> rusqlite::Result<usi
 
 #[test]
 fn the_provisional_pointer_names_only_a_whole_provisional_computation() {
-    let db = database_with_provisional();
+    let db = database();
     publish(&db, &computation("aaa"));
     // An ordinary computation can't be named provisional.
     assert!(set_provisional(&db, "aaa", "2026-12-14T06:00:00Z").is_err());
@@ -434,7 +461,7 @@ fn query_site_guide(db: &Connection, inputs: &str, provisional: bool) -> Option<
 
 #[test]
 fn site_queries_read_the_kind_of_row_asked_for_without_a_scan() {
-    let db = database_with_provisional();
+    let db = database();
     publish(&db, &computation("aaa"));
     db.execute_batch(&insert_rows(&provisional_computation("ppp")).unwrap())
         .unwrap();
@@ -459,4 +486,122 @@ fn site_queries_read_the_kind_of_row_asked_for_without_a_scan() {
             assert!(!plan.contains("SCAN"), "a site query did a SCAN: {plan}");
         }
     }
+}
+
+#[test]
+fn the_bounded_migration_is_its_triggers() {
+    assert_eq!(
+        BOUNDED_MIGRATION,
+        bounded_migration(),
+        "regenerate migrations/0006_bear_down_odds_bounded.sql from odds::bounded_migration()"
+    );
+    database().execute_batch(BOUNDED_MIGRATION).unwrap();
+}
+
+#[test]
+fn the_table_never_holds_more_than_the_newest_computations() {
+    let db = database();
+    for n in 0..KEEP * 3 {
+        publish(&db, &nth(n));
+        assert!(keys(&db).len() <= KEEP as usize, "after computation {n}");
+    }
+    // Every one kept is whole, and they are the newest.
+    assert_eq!(keys(&db), names(KEEP * 2..KEEP * 3));
+    assert_eq!(count(&db), i64::from(KEEP) * 32);
+}
+
+#[test]
+fn the_migration_removes_the_backlog_and_nothing_being_served() {
+    let db = unbounded_database();
+    for n in 0..71 {
+        publish(&db, &nth(n));
+    }
+    // An old provisional computation, and a current key gone back to an old
+    // one (a betting line that moved and moved back).
+    let mut rows = provisional_computation("ppp").rows().to_vec();
+    for row in &mut rows {
+        row.computed_at = "2026-11-30T00:00:00Z".to_owned();
+    }
+    let provisional = Computation::new(rows).unwrap();
+    db.execute_batch(&insert_rows(&provisional).unwrap())
+        .unwrap();
+    set_provisional(&db, "ppp", "2026-12-14T06:00:00Z").unwrap();
+    db.execute_batch(&set_current("k003", "2026-12-24T05:00:00Z"))
+        .unwrap();
+    let served = query_guide(&db, "k003", Team::BEARS);
+    assert_eq!(keys(&db).len(), 72);
+
+    db.execute_batch(BOUNDED_MIGRATION).unwrap();
+
+    let mut left = vec!["k003".to_owned()];
+    left.extend(names(71 - KEEP..71));
+    left.push("ppp".to_owned());
+    assert_eq!(keys(&db), left);
+    assert_eq!(count(&db), i64::from(KEEP + 2) * 32);
+    assert_eq!(current(&db).as_deref(), Some("k003"));
+    assert_eq!(query_guide(&db, "k003", Team::BEARS), served);
+    assert!(query_site_guide(&db, "ppp", true).is_some());
+
+    // Once something newer is served, the old current one goes.
+    publish(&db, &nth(71));
+    assert!(!keys(&db).contains(&"k003".to_owned()));
+    assert_eq!(keys(&db).len(), KEEP as usize + 1);
+}
+
+#[test]
+fn a_provisional_computation_trims_too() {
+    let db = database();
+    for n in 0..KEEP {
+        publish(&db, &nth(n));
+    }
+    // Rows alone remove nothing: only naming a whole computation does.
+    db.execute_batch(&insert_rows(&nth(KEEP)).unwrap()).unwrap();
+    assert_eq!(keys(&db).len(), KEEP as usize + 1);
+    let mut rows = nth(KEEP + 1).rows().to_vec();
+    for row in &mut rows {
+        row.provisional = true;
+    }
+    let provisional = Computation::new(rows).unwrap();
+    db.execute_batch(&insert_rows(&provisional).unwrap())
+        .unwrap();
+    set_provisional(&db, provisional.key(), "2026-12-24T06:00:00Z").unwrap();
+    assert_eq!(keys(&db), names(2..KEEP + 2));
+}
+
+#[test]
+fn half_a_computation_waiting_for_its_retry_is_kept() {
+    let db = database();
+    for n in 0..KEEP {
+        publish(&db, &nth(n));
+    }
+    let next = nth(KEEP);
+    let half: String = insert_rows(&next)
+        .unwrap()
+        .lines()
+        .take(17)
+        .collect::<Vec<_>>()
+        .join("\n");
+    db.execute_batch(&half).unwrap();
+    // Another computation lands before the retry.
+    publish(&db, &nth(KEEP + 1));
+    publish(&db, &next);
+    assert_eq!(current(&db).as_deref(), Some(next.key()));
+}
+
+#[test]
+fn a_computation_removed_and_made_again_is_whole_and_current() {
+    let db = database();
+    for n in 0..=KEEP {
+        publish(&db, &nth(n));
+    }
+    assert!(!keys(&db).contains(&"k000".to_owned()));
+    // The same inputs again, computed now.
+    let rows = Team::all()
+        .map(|team| {
+            Row::from_guide(&guide_at(team.abbr(), "k000", "2026-12-24T07:00:00Z")).unwrap()
+        })
+        .collect();
+    publish(&db, &Computation::new(rows).unwrap());
+    assert_eq!(current(&db).as_deref(), Some("k000"));
+    assert_eq!(keys(&db).len(), KEEP as usize);
 }

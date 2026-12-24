@@ -7,6 +7,8 @@
 - Changes: point 5 of [0015](0015-live-data-apart-from-the-simulation.md)
   (the simulation's output stays static files) and the nightly rebuild of
   [0009](0009-cloudflare-pages-nightly-cd.md)
+- Amended: 2026-12-24, [only the newest computations are kept](#amendment-2026-12-24-only-the-newest-computations-are-kept)
+  (point 3)
 - Keeps: [0016](0016-track-record-in-bear-downs-own-database.md) (the
   record in Bear Down's own D1 database)
 - Related: [odds-compute-container-seat](../../issues/odds-compute-container-seat.md),
@@ -87,7 +89,8 @@ reads also lets new odds reach fans without a deploy.
    `team`, `season`, `week`, `model`, `computed_at`, `guide` as JSON, the
    same shape as `teams/<team>.json`). Rows are appended, never changed,
    like the record (triggers refuse updates and deletes), so every number
-   we ever served stays answerable. The computing job writes its 32 rows
+   we ever served stays answerable (since the 2026-12-24 amendment, only
+   the newest 30 computations are kept). The computing job writes its 32 rows
    in one batch and only then marks the key current, so a reader never
    sees half a computation.
 4. **The API serves them.** The API Worker
@@ -199,3 +202,51 @@ rows of about 43 KB.
   API serves only a key the job marked current after a full batch.
 - Seat (a) still depends on a forge runner and on a clock outside the
   product until seat (b) turns on.
+
+## Amendment 2026-12-24: only the newest computations are kept
+
+Point 3 kept every computation for good, on an estimate of one a day. The
+cost audit of 2026-12-24 (finding 1) found otherwise, and measuring again
+agreed: a computation is 32 rows and
+996 KB (91 KB gzipped), and the record shows 31 different inputs keys in
+the three days to 2026-12-24, because a moved betting line changes the
+key too. So the table grew by 7 to 10 MB a day with nothing removing
+rows. Storage is cheap (5 GB included), but the nightly backup keeps 87
+copies of each database in a 1 GiB budget and refuses one past 24 MiB
+gzipped, and this table alone would pass the first at about 136
+computations, around New Year, and the second at about 270, in January.
+
+Where the text above differs, these win:
+
+- **The table keeps the newest 30 computations**, about three days, and
+  always the current and the provisional one, however old: at most 32
+  computations, about 30 MB. A row still never changes.
+- **The database removes the older ones itself.** Triggers on
+  `bear_down_odds_current` and `bear_down_odds_provisional`
+  (`live/migrations/0006_bear_down_odds_bounded.sql`) do it in the
+  transaction that names a new key, so both writers, the release step and
+  the odds Container's `Oddsmaker`, are covered and neither needs new
+  code. The database refuses to delete a computation being served.
+- **"Every number we ever served stays answerable" now means the
+  [record](0016-track-record-in-bear-downs-own-database.md)**, which keeps
+  what each build of the site published (every team's playoff and Super
+  Bowl odds and every game's chance) for good and which this doesn't
+  touch. `GET /v1/odds/<team>/<inputs>.json` answers 404 for a key past
+  the newest 30. What is lost is the rest of an old guide (its reasons and
+  ranked games) and any computation served between two builds of the site.
+
+**Reads checked:** the API's current and past routes, the page's route,
+`/infoz`, the `Oddsmaker`'s current key and the release step's reuse of
+current rows all read the current or provisional computation, or a key
+someone holds from an answer cached for at most a day. `odds_tally` comes
+from the `Oddsmaker`'s own storage and the record from its own table.
+
+**Not chosen:** leaving the table out of the backup (it would still grow
+without end, and a restored site would have no odds until the next
+computation), and keeping rows by age (a busy week would break the bound).
+
+| Scale | Money a month | Tightest limit | Claude Code effort |
+| --- | --- | --- | --- |
+| Now | $0 | Backup storage: about 240 MB of the 1 GiB budget (2.7 MB, 87 copies) | This change |
+| 5x fans | $0 | The same: computations follow games and betting lines, not fans | None |
+| 100x fans | $0 | The same | None |
