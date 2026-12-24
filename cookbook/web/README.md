@@ -7,7 +7,7 @@ The `web` project is the browser-based frontend for the Cookbook application. It
 - **Daily Recipes**: Browse recipes for each day of the year (1-365) at `/recipe/{day}`
   - Recipes are loaded from markdown files in the `../content` directory
   - Each recipe displays title, description, ingredients, instructions, prep/cook time, servings, and tags
-  - Previous / next day links move between recipes, wrapping from day 365 back to day 1
+  - Previous / next day links move between recipes in the order the weekly plans date them
 - **Weekly Meal Plans**: Access meal plans for each week of the year (1-52) at `/plan/{week}`, with a shopping list that sums each ingredient across the week's recipes and lists staples (oils, salt and pepper, garlic) apart
 - **Input Validation**: Automatically validates day and week numbers to ensure they're within valid ranges
 - **Phone layout**: below 768 px the header stays on one row and its Home / Recipes / Plans links move into the sidebar, which the menu button opens

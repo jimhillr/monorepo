@@ -1,7 +1,6 @@
 //! A recipe page, by recipe day (1-365).
 
 use chrono::Local;
-use cookbook_core::calendar::adjacent_recipe_days;
 use cookbook_core::duration;
 use cookbook_core::safety::{allergen_line, undercooked_notes};
 use cookbook_core::{RecipeReader, RecipeStatus};
@@ -9,7 +8,7 @@ use cookbook_data_md::embedded::EmbeddedRecipeStore;
 use dioxus::prelude::*;
 
 use crate::route::Route;
-use crate::schedule::recipe_day_in_plan;
+use crate::schedule::{adjacent_recipe_days, recipe_day_in_plan};
 
 #[component]
 pub fn Recipe(day: u32) -> Element {
@@ -24,10 +23,10 @@ pub fn Recipe(day: u32) -> Element {
         }
     } else {
         let store = EmbeddedRecipeStore::global();
-        let (previous_day, next_day) = adjacent_recipe_days(day);
         // The day and week the plan puts this recipe on, so a shared link
         // says when it's for and leads to the week's shopping list.
         let in_plan = recipe_day_in_plan(day, Local::now().date_naive());
+        let (previous_day, next_day) = adjacent_recipe_days(day, in_plan.map(|(_, date)| date));
 
         // Use get_by_id with legacy day-based ID format
         match store.get_by_id(&format!("day-{}", day)) {

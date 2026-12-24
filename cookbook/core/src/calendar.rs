@@ -66,13 +66,27 @@ pub fn week_start(date: NaiveDate) -> NaiveDate {
     date - Duration::days(date.weekday().num_days_from_monday().into())
 }
 
-/// The recipe days before and after `day`, wrapping round the year: day 1
-/// follows day 365, as the recipes repeat every year.
-#[must_use]
-pub fn adjacent_recipe_days(day: u32) -> (u32, u32) {
-    let previous = if day <= 1 { RECIPE_DAYS } else { day - 1 };
-    let next = if day >= RECIPE_DAYS { 1 } else { day + 1 };
-    (previous, next)
+/// The recipe days the plans put on the dates before and after `date`, the
+/// one recipe `day` is on (see [`recipe_day_in_plan`]).
+///
+/// It goes by date, not by adding one to `day`, because week 53's recipes are
+/// out of number order. A recipe no plan puts on a date goes by number, with
+/// day 1 following day 365.
+pub fn adjacent_recipe_days(
+    plans: &impl PlanReader,
+    recipes: &impl RecipeReader,
+    day: u32,
+    date: Option<NaiveDate>,
+) -> (u32, u32) {
+    let by_number = (
+        if day <= 1 { RECIPE_DAYS } else { day - 1 },
+        if day >= RECIPE_DAYS { 1 } else { day + 1 },
+    );
+    let planned = |date| recipe_day_for_date(plans, recipes, date);
+    (
+        date.and_then(|d| d.pred_opt()).map_or(by_number.0, planned),
+        date.and_then(|d| d.succ_opt()).map_or(by_number.1, planned),
+    )
 }
 
 /// A date as "Sun, 28-Dec", with no leading zero on the day.
@@ -355,15 +369,11 @@ mod tests {
     }
 
     #[test]
-    fn adjacent_recipe_days_wrap_round_the_year() {
-        assert_eq!(adjacent_recipe_days(10), (9, 11));
-        assert_eq!(adjacent_recipe_days(1), (365, 2));
-        assert_eq!(adjacent_recipe_days(365), (364, 1));
-        for day in 1..=RECIPE_DAYS {
-            let (previous, next) = adjacent_recipe_days(day);
-            assert!((1..=RECIPE_DAYS).contains(&previous), "before {day}");
-            assert!((1..=RECIPE_DAYS).contains(&next), "after {day}");
-        }
+    fn adjacent_recipe_days_go_by_number_without_a_date() {
+        let adjacent = |day| adjacent_recipe_days(&Plans, &Recipes::new(), day, None);
+        assert_eq!(adjacent(10), (9, 11));
+        assert_eq!(adjacent(1), (365, 2));
+        assert_eq!(adjacent(365), (364, 1));
     }
 
     #[test]
@@ -424,6 +434,21 @@ mod tests {
         assert_eq!(in_plan(1, date(2027, 1, 4)), Some((1, date(2027, 1, 4))));
         // Both past: the latest.
         assert_eq!(in_plan(1, date(2027, 3, 1)), Some((1, date(2027, 1, 4))));
+    }
+
+    #[test]
+    fn adjacent_recipe_days_follow_the_plans_dates() {
+        let recipes = Recipes::new();
+        let adjacent = |day, date| adjacent_recipe_days(&RepeatingPlans, &recipes, day, Some(date));
+        // Week 53 is days 362 to 365, then 1 to 3.
+        assert_eq!(adjacent(364, date(2026, 12, 27)), (363, 362), "into it");
+        assert_eq!(adjacent(362, date(2026, 12, 28)), (364, 363), "its Monday");
+        assert_eq!(adjacent(3, date(2027, 1, 3)), (2, 1), "out of it");
+        assert_eq!(adjacent(1, date(2027, 1, 4)), (3, 2), "week 1's Monday");
+        // The same recipe in an ordinary week.
+        assert_eq!(adjacent(362, date(2026, 12, 25)), (361, 363));
+        // A year with no week 53 goes from week 52 straight to week 1.
+        assert_eq!(adjacent(364, date(2028, 1, 2)), (363, 1));
     }
 
     #[test]

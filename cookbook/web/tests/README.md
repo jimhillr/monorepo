@@ -113,7 +113,7 @@ The test suite covers:
   one row and its Home / Recipes / Plans links move into the sidebar
   - `nav.ts` has `mainNavLink`, which finds those links at any width
 - **Recipe Day Links** (`recipe-day-nav.spec.ts`): previous / next day links
-  on each recipe, wrapping from day 365 to day 1
+  on each recipe, in the order the plans' dates go, through week 53 too
 - **Authentication Navbar**: Tests the authentication navbar functionality
   - Navbar visibility on all pages
   - "Sign in with jimhillr" button, and its loading and error states

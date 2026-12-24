@@ -48,7 +48,8 @@ one this week's plan puts on today.
 - **This week's recipes:** open the sidebar. **Daily Recipes** lists this
   week's plan, one recipe a day from Monday to Sunday, by date.
 - **The day before or after:** at the bottom of a recipe, press **← Previous
-  day** or **Next day →**. After day 365 it goes round to day 1.
+  day** or **Next day →**. They follow the dates in the weekly plans, so
+  the last dinner of one year leads to the first of the next.
 - **A particular day:** change the number at the end of the address, such as
   `https://cookbook.jimhillr.com/recipe/200`.
 

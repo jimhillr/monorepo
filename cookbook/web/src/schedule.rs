@@ -84,6 +84,17 @@ pub fn recipe_day_in_plan(day: u32, today: NaiveDate) -> Option<(u32, NaiveDate)
     )
 }
 
+/// The recipe days before and after recipe `day`, by the `date` its plan
+/// puts it on.
+pub fn adjacent_recipe_days(day: u32, date: Option<NaiveDate>) -> (u32, u32) {
+    calendar::adjacent_recipe_days(
+        EmbeddedPlanStore::global(),
+        EmbeddedRecipeStore::global(),
+        day,
+        date,
+    )
+}
+
 /// The shopping list for ISO `week`; empty when the week has no plan.
 pub fn get_week_shopping_list(week: u32) -> ShoppingList {
     calendar::week_shopping_list(
@@ -292,6 +303,29 @@ mod tests {
                 "day {day} on {today}"
             );
             today = today.succ_opt().expect("a next day");
+        }
+    }
+
+    #[test]
+    fn test_adjacent_recipe_days_are_yesterdays_and_tomorrows_dinners() {
+        // On every day of a 53-week year and a 52-week one, today's recipe
+        // links to the dinners the plans put on yesterday and tomorrow, though
+        // week 53's recipes are out of number order (COOK-006).
+        let mut today = test_date(2026, 1, 1);
+        while today <= test_date(2027, 12, 31) {
+            let day = recipe_day_for_date(today);
+            let date = recipe_day_in_plan(day, today).map(|(_week, date)| date);
+            let yesterday = today.pred_opt().expect("a previous day");
+            let tomorrow = today.succ_opt().expect("a next day");
+            assert_eq!(
+                adjacent_recipe_days(day, date),
+                (
+                    recipe_day_for_date(yesterday),
+                    recipe_day_for_date(tomorrow)
+                ),
+                "day {day} on {today}"
+            );
+            today = tomorrow;
         }
     }
 
