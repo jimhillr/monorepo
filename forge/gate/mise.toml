@@ -26,6 +26,9 @@ wrangler d1 migrations apply jimhillr-gate --local
 exec wrangler dev --local --test-scheduled --port 8787
 '''
 
+# Push Main CI/CD runs `deploy` in every project it checks when a push is not
+# one gate landing (a batch, a hand run of every project), so this passes
+# and deploys nothing; an `exit 1` here showed main red for no fault.
 [tasks.deploy]
-description = "Refuses: the gate is local only until forge phase 2 (Jim's approval, decision 0010)"
-run = "echo 'forge/gate is local only in phase 0; deploying needs forge phase 2 and Jim approval' >&2; exit 1"
+description = "Nothing here: the gate is local only until forge phase 2 (Jim's approval, decision 0010)"
+run = "echo 'deploy: forge/gate is local only in phase 0, so nothing was deployed; deploying needs forge phase 2 and Jim approval'"

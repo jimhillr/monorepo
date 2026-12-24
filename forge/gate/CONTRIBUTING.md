@@ -25,4 +25,4 @@ mise run dev
 
 ## Deploying
 
-Don't. The gate is local only until forge phase 2, which needs Jim's approval as a credential change (decision 0010). `mise run deploy` refuses.
+Don't. The gate is local only until forge phase 2, which needs Jim's approval as a credential change (decision 0010). `mise run deploy` deploys nothing and says so.

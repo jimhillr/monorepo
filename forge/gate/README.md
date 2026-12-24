@@ -2,7 +2,7 @@
 
 `jimhillr/gate`, the merge gate from [decision 0001](../docs/decisions/0001-provider-agnostic-processes.md) point 2: a Cloudflare Worker (Rust, `worker` 0.9) with D1.
 
-**Phase 0: local only.** It runs only under `wrangler dev` with a local D1, against the throwaway sandbox `jim.hill.r/forge-sandbox`. Nothing is deployed and `mise run deploy` refuses. Deploying is forge phase 2 and needs Jim's approval as a credential change (decision 0010).
+**Phase 0: local only.** It runs only under `wrangler dev` with a local D1, against the throwaway sandbox `jim.hill.r/forge-sandbox`. Nothing is deployed: `mise run deploy` only says so. Deploying is forge phase 2 and needs Jim's approval as a credential change (decision 0010).
 
 ## What it does
 
