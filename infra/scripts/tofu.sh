@@ -9,7 +9,9 @@
 #                                      plan.txt, report.json, plan.sha256
 #   tofu.sh apply   STACK ROLE DIR     apply exactly DIR/plan.tfplan after
 #                                      checking DIR/plan.sha256
-#   tofu.sh drift   STACK              refresh-only plan; exit 2 on drift
+#   tofu.sh drift   STACK              refresh-only plan; exit 2 on drift,
+#                                      not on settings the read credential
+#                                      can't see (src/hidden.rs)
 #   tofu.sh rekey   STACK              re-encrypt STACK's state with the
 #                                      current passphrase, after a rotation
 #
@@ -456,13 +458,44 @@ apply() {
 
 drift() {
   init "$1"
-  local code=0
-  (cd "$here/out/$1" && tofu plan -no-color -refresh-only -lock=false -detailed-exitcode) || code=$?
+  local code=0 dir edited=1 why="" note="none"
+  dir=$(mktemp -d)
+  (cd "$here/out/$1" && tofu plan -no-color -refresh-only -lock=false -detailed-exitcode -out="$dir/drift.tfplan") || code=$?
   case "$code" in
-    0) echo "### Drift: $1: none" | summary ;;
-    2) echo "### Drift: $1: the live settings differ from state; see the log" | summary; return 2 ;;
+    0) ;;
+    2)
+      # The JSON plan holds values, so it goes as soon as it is read.
+      (cd "$here/out/$1" && tofu show -json "$dir/drift.tfplan") >"$dir/drift.json"
+      infra drift "$dir/drift.json" --report "$dir/report.json"
+      rm -f "$dir/drift.json"
+      if jq -e '.only_unread == true' "$dir/report.json" >/dev/null 2>&1; then
+        code=0
+        note="none; the differences in the log are settings the vendor doesn't show the read credential, or ones it writes itself"
+      fi
+      ;;
+  esac
+  rm -rf "$dir"
+  case "$code" in
+    0) ;;
+    2) drifted "$1" "the live settings differ from state; see the log"; return 2 ;;
     *) die "drift plan failed for $1" ;;
   esac
+  # A refresh can't show a bypass someone added to a ruleset by hand.
+  if [ "$1" = github ]; then
+    edited=0
+    why=$(github_rulesets_edited) || edited=$?
+  fi
+  case "$edited" in
+    0) drifted "$1" "ruleset \`$why\` was edited after the last apply, outside this code"; return 2 ;;
+    1) drifted "$1" "$note" ;;
+    *) drifted "$1" "can't tell whether a ruleset was edited since the last apply: $why"; return 2 ;;
+  esac
+}
+
+# Say a stack's drift result in the log and the job summary.
+drifted() {
+  echo "### Drift: $1: $2"
+  echo "### Drift: $1: $2" | summary
 }
 
 # Re-encrypt a stack's state under the current generation's key. The key

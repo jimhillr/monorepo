@@ -96,6 +96,13 @@ nothing.
   apply of that stack sets it back
   ([to-do](issues/see-hand-edits-the-read-credentials-cant.md)).
 
+The weekly Infra Drift run reads with the same credentials, so
+`tofu.sh drift` follows the same rule: a refresh that only loses those
+settings, or only sees values the vendor writes itself (`etag`, a domain
+that finished setting up), isn't drift. Any other difference is, and so is a ruleset edited since the last
+apply, or not being able to tell. The log names what differs in
+`plan-summary: ` lines.
+
 ### What a plan changes, for agents
 
 The guard prints one `plan-summary: ` line per changed resource: its

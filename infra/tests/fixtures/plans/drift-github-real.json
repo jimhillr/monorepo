@@ -1,0 +1,320 @@
+{
+  "format_version": "1.2",
+  "resource_drift": [
+    {
+      "address": "github_repository.jimhillr",
+      "mode": "managed",
+      "type": "github_repository",
+      "name": "r",
+      "provider_name": "registry.opentofu.org/integrations/github",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "allow_auto_merge": false,
+          "allow_forking": true,
+          "allow_merge_commit": false,
+          "allow_rebase_merge": false,
+          "allow_squash_merge": true,
+          "allow_update_branch": false,
+          "archive_on_destroy": null,
+          "archived": false,
+          "auto_init": false,
+          "default_branch": "main",
+          "delete_branch_on_merge": true,
+          "description": "d",
+          "etag": "W/\"full\"",
+          "fork": "false",
+          "full_name": "o/r",
+          "git_clone_url": "",
+          "gitignore_template": null,
+          "has_discussions": false,
+          "has_downloads": false,
+          "has_issues": false,
+          "has_projects": false,
+          "has_wiki": false,
+          "homepage_url": "",
+          "html_url": "h",
+          "http_clone_url": "c",
+          "id": "r",
+          "ignore_vulnerability_alerts_during_read": null,
+          "is_template": false,
+          "license_template": null,
+          "merge_commit_message": "PR_TITLE",
+          "merge_commit_title": "MERGE_MESSAGE",
+          "name": "r",
+          "node_id": "n",
+          "pages": [],
+          "primary_language": "Rust",
+          "private": false,
+          "repo_id": 1,
+          "security_and_analysis": [],
+          "source_owner": "",
+          "source_repo": "",
+          "squash_merge_commit_message": "BLANK",
+          "squash_merge_commit_title": "PR_TITLE",
+          "ssh_clone_url": "",
+          "svn_url": "",
+          "template": [],
+          "topics": [],
+          "visibility": "public",
+          "vulnerability_alerts": null,
+          "web_commit_signoff_required": false
+        },
+        "after": {
+          "allow_auto_merge": false,
+          "allow_forking": true,
+          "allow_merge_commit": false,
+          "allow_rebase_merge": false,
+          "allow_squash_merge": false,
+          "allow_update_branch": false,
+          "archive_on_destroy": null,
+          "archived": false,
+          "auto_init": false,
+          "default_branch": "main",
+          "delete_branch_on_merge": false,
+          "description": "d",
+          "etag": "W/\"full\"",
+          "fork": "false",
+          "full_name": "o/r",
+          "git_clone_url": "",
+          "gitignore_template": null,
+          "has_discussions": false,
+          "has_downloads": false,
+          "has_issues": false,
+          "has_projects": false,
+          "has_wiki": false,
+          "homepage_url": "",
+          "html_url": "h",
+          "http_clone_url": "c",
+          "id": "r",
+          "ignore_vulnerability_alerts_during_read": null,
+          "is_template": false,
+          "license_template": null,
+          "merge_commit_message": "",
+          "merge_commit_title": "",
+          "name": "r",
+          "node_id": "n",
+          "pages": [],
+          "primary_language": "Rust",
+          "private": false,
+          "repo_id": 1,
+          "security_and_analysis": [],
+          "source_owner": "",
+          "source_repo": "",
+          "squash_merge_commit_message": "",
+          "squash_merge_commit_title": "",
+          "ssh_clone_url": "",
+          "svn_url": "",
+          "template": [],
+          "topics": [],
+          "visibility": "public",
+          "vulnerability_alerts": null,
+          "web_commit_signoff_required": false
+        },
+        "after_unknown": {},
+        "before_sensitive": {
+          "pages": [],
+          "security_and_analysis": [],
+          "template": [],
+          "topics": []
+        },
+        "after_sensitive": {
+          "pages": [],
+          "security_and_analysis": [],
+          "template": [],
+          "topics": []
+        }
+      }
+    },
+    {
+      "address": "github_repository_ruleset.ci",
+      "mode": "managed",
+      "type": "github_repository_ruleset",
+      "name": "ci",
+      "provider_name": "registry.opentofu.org/integrations/github",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "bypass_actors": [
+            {
+              "actor_id": 5,
+              "actor_type": "Integration",
+              "bypass_mode": "always"
+            }
+          ],
+          "conditions": [
+            {
+              "ref_name": [
+                {
+                  "exclude": [],
+                  "include": [
+                    "~DEFAULT_BRANCH"
+                  ]
+                }
+              ]
+            }
+          ],
+          "enforcement": "active",
+          "etag": "W/\"full\"",
+          "id": "7",
+          "name": "CI",
+          "node_id": "q",
+          "repository": "r",
+          "rules": [
+            {
+              "branch_name_pattern": [],
+              "commit_author_email_pattern": [],
+              "commit_message_pattern": [],
+              "committer_email_pattern": [],
+              "copilot_code_review": [],
+              "creation": false,
+              "deletion": true,
+              "file_extension_restriction": [],
+              "file_path_restriction": [],
+              "max_file_path_length": [],
+              "max_file_size": [],
+              "merge_queue": [],
+              "non_fast_forward": false,
+              "pull_request": [],
+              "required_code_scanning": [],
+              "required_deployments": [],
+              "required_linear_history": false,
+              "required_signatures": false,
+              "required_status_checks": [],
+              "tag_name_pattern": [],
+              "update": false,
+              "update_allows_fetch_and_merge": false
+            }
+          ],
+          "ruleset_id": 7,
+          "target": "branch"
+        },
+        "after": {
+          "bypass_actors": [],
+          "conditions": [
+            {
+              "ref_name": [
+                {
+                  "exclude": [],
+                  "include": [
+                    "~DEFAULT_BRANCH"
+                  ]
+                }
+              ]
+            }
+          ],
+          "enforcement": "active",
+          "etag": "W/\"read\"",
+          "id": "7",
+          "name": "CI",
+          "node_id": "q",
+          "repository": "r",
+          "rules": [
+            {
+              "branch_name_pattern": [],
+              "commit_author_email_pattern": [],
+              "commit_message_pattern": [],
+              "committer_email_pattern": [],
+              "copilot_code_review": [],
+              "creation": false,
+              "deletion": true,
+              "file_extension_restriction": [],
+              "file_path_restriction": [],
+              "max_file_path_length": [],
+              "max_file_size": [],
+              "merge_queue": [],
+              "non_fast_forward": false,
+              "pull_request": [],
+              "required_code_scanning": [],
+              "required_deployments": [],
+              "required_linear_history": false,
+              "required_signatures": false,
+              "required_status_checks": [],
+              "tag_name_pattern": [],
+              "update": false,
+              "update_allows_fetch_and_merge": false
+            }
+          ],
+          "ruleset_id": 7,
+          "target": "branch"
+        },
+        "after_unknown": {},
+        "before_sensitive": {
+          "bypass_actors": [
+            {}
+          ],
+          "conditions": [
+            {
+              "ref_name": [
+                {
+                  "exclude": [],
+                  "include": [
+                    false
+                  ]
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "branch_name_pattern": [],
+              "commit_author_email_pattern": [],
+              "commit_message_pattern": [],
+              "committer_email_pattern": [],
+              "copilot_code_review": [],
+              "file_extension_restriction": [],
+              "file_path_restriction": [],
+              "max_file_path_length": [],
+              "max_file_size": [],
+              "merge_queue": [],
+              "pull_request": [],
+              "required_code_scanning": [],
+              "required_deployments": [],
+              "required_status_checks": [],
+              "tag_name_pattern": []
+            }
+          ]
+        },
+        "after_sensitive": {
+          "bypass_actors": [],
+          "conditions": [
+            {
+              "ref_name": [
+                {
+                  "exclude": [],
+                  "include": [
+                    false
+                  ]
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "branch_name_pattern": [],
+              "commit_author_email_pattern": [],
+              "commit_message_pattern": [],
+              "committer_email_pattern": [],
+              "copilot_code_review": [],
+              "file_extension_restriction": [],
+              "file_path_restriction": [],
+              "max_file_path_length": [],
+              "max_file_size": [],
+              "merge_queue": [],
+              "pull_request": [],
+              "required_code_scanning": [],
+              "required_deployments": [],
+              "required_status_checks": [],
+              "tag_name_pattern": []
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "output_changes": {}
+}

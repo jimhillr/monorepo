@@ -22,7 +22,8 @@ pub struct Planned {
     /// `block.attribute`.
     pub attributes: Vec<String>,
     /// The plan's credential can't read these attributes, and the last apply
-    /// already set them so (`hidden.rs`).
+    /// already set them so; in a drift check, they are ones it can't read or
+    /// the vendor writes itself (`hidden.rs`).
     pub unread: bool,
 }
 
@@ -31,13 +32,25 @@ pub fn planned(plan: &Value) -> Vec<Planned> {
     resource_changes(plan)
         .filter(|change| str_field(change, "mode") != "data")
         .filter(|change| !matches!(actions(change)[..], [] | ["no-op"] | ["read"]))
-        .map(|change| Planned {
-            address: str_field(change, "address").to_string(),
-            actions: actions(change).iter().map(|a| (*a).to_string()).collect(),
-            attributes: changed_names(change),
-            unread: hidden::unread(plan, change),
-        })
+        .map(|change| named(change, hidden::unread(plan, change)))
         .collect()
+}
+
+/// Every resource whose live settings a refresh-only plan found different
+/// from the state.
+fn drifted(plan: &Value) -> Vec<Planned> {
+    hidden::resource_drift(plan)
+        .map(|drift| named(drift, hidden::unread_drift(drift)))
+        .collect()
+}
+
+fn named(change: &Value, unread: bool) -> Planned {
+    Planned {
+        address: str_field(change, "address").to_string(),
+        actions: actions(change).iter().map(|a| (*a).to_string()).collect(),
+        attributes: changed_names(change),
+        unread,
+    }
 }
 
 /// The names of the attributes a change touches. A block (a list holding one
@@ -93,9 +106,17 @@ fn block(value: Option<&Value>) -> Option<&[Value]> {
 /// The lines for a plan job's log: one per resource, then the count, so a
 /// reader can tell "no changes" from "no summary".
 pub fn lines(plan: &Value) -> anyhow::Result<Vec<String>> {
-    let planned = planned(plan);
+    printed(&planned(plan))
+}
+
+/// The same lines for a refresh-only plan: what drifted.
+pub fn drift_lines(plan: &Value) -> anyhow::Result<Vec<String>> {
+    printed(&drifted(plan))
+}
+
+fn printed(planned: &[Planned]) -> anyhow::Result<Vec<String>> {
     let mut lines = Vec::new();
-    for change in &planned {
+    for change in planned {
         lines.push(format!("{PREFIX}{}", serde_json::to_string(change)?));
     }
     lines.push(format!("{PREFIX}{{\"resources\":{}}}", planned.len()));
@@ -130,6 +151,27 @@ mod tests {
         // secret management's test reads the same file.
         let printed = include_str!("../../secrets/service/tests/fixtures/plan-summary.txt");
         assert_eq!(lines(&plan)?, printed.lines().collect::<Vec<_>>());
+        Ok(())
+    }
+
+    #[test]
+    fn names_what_drifted_and_never_a_value() -> anyhow::Result<()> {
+        let plan = json!({ "resource_drift": [{
+            "address": "github_repository_ruleset.ci", "mode": "managed",
+            "type": "github_repository_ruleset",
+            "change": {
+                "actions": ["update"],
+                "before": { "enforcement": "active", "etag": "a", "name": "CI" },
+                "after": { "enforcement": "disabled", "etag": "b", "name": "CI" }
+            }
+        }]});
+        assert_eq!(
+            drift_lines(&plan)?,
+            [
+                r#"plan-summary: {"address":"github_repository_ruleset.ci","actions":["update"],"attributes":["enforcement","etag"],"unread":false}"#,
+                r#"plan-summary: {"resources":1}"#,
+            ]
+        );
         Ok(())
     }
 

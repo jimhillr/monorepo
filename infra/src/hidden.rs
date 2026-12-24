@@ -19,6 +19,13 @@
 //! GitHub's edit time with the last apply. A hand edit of a merge setting
 //! or a connection option isn't seen
 //! (infra/issues/see-hand-edits-the-read-credentials-cant.md).
+//!
+//! The weekly drift check reads with the same credentials, but its plan is
+//! refresh-only: OpenTofu lists what differs between the state and the live
+//! settings under `resource_drift` and compares nothing with the code. There
+//! a difference counts as unread only when every attribute in it is one of
+//! [`UNREAD`] that now reads as left out, or one the vendor writes itself
+//! ([`VENDOR_WRITES`], [`SETTLES`]).
 
 use crate::guard::{actions, changed_attributes, resource_changes, str_field};
 use serde_json::Value;
@@ -64,6 +71,79 @@ const UNREAD: &[Unread] = &[
     },
 ];
 
+/// Attributes no one can set: the vendor's version tag of its own answer
+/// (GitHub's differs for each credential), when it last changed the object,
+/// and what it works out from the files. A ruleset edit also changes its
+/// `etag`; `tofu.sh` catches that by the edit time.
+const VENDOR_WRITES: &[(&str, &str)] = &[
+    ("cloudflare_email_routing_settings", "modified"),
+    ("github_repository", "etag"),
+    ("github_repository", "primary_language"),
+    ("github_repository_ruleset", "etag"),
+];
+
+/// Setup progress the vendor reports, still pending when an apply ends.
+/// Reaching `active` is the apply finishing; any other value is drift.
+const SETTLES: &[(&str, &str)] = &[("cloudflare_r2_custom_domain", "status")];
+
+fn vendor_writes(kind: &str, drift: &Value, name: &str) -> bool {
+    VENDOR_WRITES.contains(&(kind, name))
+        || (SETTLES.contains(&(kind, name))
+            && drift
+                .pointer(&format!("/change/after/{name}"))
+                .and_then(Value::as_object)
+                .is_some_and(|parts| !parts.is_empty() && parts.values().all(|v| v == "active")))
+}
+
+/// Each resource whose live settings differ from the state.
+pub fn resource_drift(plan: &Value) -> impl Iterator<Item = &Value> {
+    plan.get("resource_drift")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+}
+
+/// Whether a difference a refresh found is only settings the read credential
+/// can't see and attributes the vendor writes itself.
+pub fn unread_drift(drift: &Value) -> bool {
+    let kind = str_field(drift, "type");
+    let settings: Vec<String> = changed_attributes(drift)
+        .into_iter()
+        .filter(|name| !vendor_writes(kind, drift, name))
+        .collect();
+    if actions(drift) != ["update"] {
+        return false;
+    }
+    if settings.is_empty() {
+        return true;
+    }
+    UNREAD
+        .iter()
+        .find(|hidden| hidden.kind == kind)
+        .is_some_and(|hidden| {
+            settings
+                .iter()
+                .all(|name| hidden.attributes.contains(&name.as_str()))
+                && all_left_out(hidden, drift, "after")
+        })
+}
+
+/// Whether a refresh-only plan found differences and every one of them is
+/// [`unread_drift`].
+pub fn only_unread_drift(plan: &Value) -> bool {
+    let mut drifts = resource_drift(plan).peekable();
+    drifts.peek().is_some() && !outputs_change(plan) && drifts.all(unread_drift)
+}
+
+/// Whether every setting in `hidden` reads as left out on one side of a
+/// change.
+fn all_left_out(hidden: &Unread, change: &Value, side: &str) -> bool {
+    hidden
+        .attributes
+        .iter()
+        .all(|name| left_out(change.pointer(&format!("/change/{side}/{name}"))))
+}
+
 /// Whether everything `change` would do is set again what the last apply
 /// already set and the read credential can't see.
 pub fn unread(plan: &Value, change: &Value) -> bool {
@@ -77,19 +157,11 @@ pub fn unread(plan: &Value, change: &Value) -> bool {
     if actions(change) != ["update"] || changed.is_empty() {
         return false;
     }
-    if !hidden
-        .attributes
-        .iter()
-        .all(|name| left_out(change.pointer(&format!("/change/before/{name}"))))
-    {
+    if !all_left_out(hidden, change, "before") {
         return false;
     }
     // What the last apply left in the state, before this plan's refresh.
-    let Some(applied) = plan
-        .get("resource_drift")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
+    let Some(applied) = resource_drift(plan)
         .find(|drift| str_field(drift, "address") == str_field(change, "address"))
         .and_then(|drift| drift.pointer("/change/before"))
     else {
@@ -160,8 +232,11 @@ pub fn only_unread(plan: &Value) -> bool {
     let mut changes = resource_changes(plan)
         .filter(|change| !matches!(actions(change)[..], [] | ["no-op"] | ["read"]))
         .peekable();
-    let outputs_change = plan
-        .get("output_changes")
+    changes.peek().is_some() && !outputs_change(plan) && changes.all(|change| unread(plan, change))
+}
+
+fn outputs_change(plan: &Value) -> bool {
+    plan.get("output_changes")
         .and_then(Value::as_object)
         .into_iter()
         .flatten()
@@ -169,8 +244,7 @@ pub fn only_unread(plan: &Value) -> bool {
             output
                 .get("actions")
                 .is_some_and(|a| *a != serde_json::json!(["no-op"]))
-        });
-    changes.peek().is_some() && !outputs_change && changes.all(|change| unread(plan, change))
+        })
 }
 
 /// How the provider records a setting GitHub left out.
@@ -277,6 +351,101 @@ mod tests {
         door["resource_changes"][1]["change"]["before"]["bypass_actors"] =
             json!([{ "actor_id": 9 }]);
         assert!(!only_unread(&door));
+    }
+
+    /// OpenTofu's own refresh-only plan of a repository and a ruleset whose
+    /// state holds every setting, read with a token that isn't shown them.
+    fn drift() -> Value {
+        serde_json::from_str(include_str!(
+            "../tests/fixtures/plans/drift-github-real.json"
+        ))
+        .unwrap_or_default()
+    }
+
+    #[test]
+    fn a_refresh_that_only_loses_unread_settings_is_not_drift() {
+        assert_eq!(resource_drift(&drift()).count(), 2);
+        assert!(only_unread_drift(&drift()));
+        // Only what GitHub writes itself.
+        let mut vendor = drift();
+        vendor["resource_drift"] = json!([{
+            "address": "github_repository.jimhillr", "type": "github_repository",
+            "change": {
+                "actions": ["update"],
+                "before": { "etag": "a", "primary_language": "Rust" },
+                "after": { "etag": "b", "primary_language": "HTML" }
+            }
+        }]);
+        assert!(only_unread_drift(&vendor));
+    }
+
+    #[test]
+    fn a_domain_that_finished_setting_up_is_not_drift() {
+        let mut plan = json!({ "resource_drift": [{
+            "address": "cloudflare_r2_custom_domain.x", "type": "cloudflare_r2_custom_domain",
+            "change": {
+                "actions": ["update"],
+                "before": { "enabled": true, "status": { "ownership": "pending", "ssl": "initializing" } },
+                "after": { "enabled": true, "status": { "ownership": "active", "ssl": "active" } }
+            }
+        }]});
+        assert!(only_unread_drift(&plan));
+        for status in [
+            json!({ "ownership": "active", "ssl": "error" }),
+            json!({ "ownership": "deactivated", "ssl": "active" }),
+            json!({}),
+            Value::Null,
+        ] {
+            plan["resource_drift"][0]["change"]["after"]["status"] = status;
+            assert!(!only_unread_drift(&plan));
+        }
+        plan["resource_drift"][0]["change"]["after"] =
+            json!({ "enabled": false, "status": { "ownership": "active", "ssl": "active" } });
+        assert!(!only_unread_drift(&plan));
+    }
+
+    #[test]
+    fn a_hand_edit_the_refresh_can_read_is_drift() {
+        for (at, name, value) in [
+            (0, "has_issues", json!(true)),
+            (0, "visibility", json!("private")),
+            // One merge setting that reads as on: GitHub did show them.
+            (0, "allow_merge_commit", json!(true)),
+            (1, "enforcement", json!("disabled")),
+            (1, "bypass_actors", json!([{ "actor_id": 9 }])),
+        ] {
+            let mut plan = drift();
+            plan["resource_drift"][at]["change"]["after"][name] = value;
+            assert!(!only_unread_drift(&plan), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_resource_that_is_gone_or_of_another_type_is_drift() {
+        let mut gone = drift();
+        gone["resource_drift"][1]["change"]["actions"] = json!(["delete"]);
+        gone["resource_drift"][1]["change"]["after"] = Value::Null;
+        assert!(!only_unread_drift(&gone));
+        let mut other = drift();
+        other["resource_drift"][1]["type"] = json!("auth0_client");
+        assert!(!only_unread_drift(&other));
+        let mut output = drift();
+        output["output_changes"] = json!({ "x": { "actions": ["update"] } });
+        assert!(!only_unread_drift(&output));
+        assert!(!only_unread_drift(&json!({})), "nothing listed, can't tell");
+    }
+
+    #[test]
+    fn connection_options_auth0_leaves_out_are_not_drift() {
+        let mut plan = connection();
+        let live = plan["resource_changes"][0]["change"]["before"].clone();
+        plan["resource_drift"][0]["type"] = json!("auth0_connection");
+        plan["resource_drift"][0]["change"]["actions"] = json!(["update"]);
+        plan["resource_drift"][0]["change"]["before"]["name"] = json!("db");
+        plan["resource_drift"][0]["change"]["after"] = live;
+        assert!(only_unread_drift(&plan));
+        plan["resource_drift"][0]["change"]["after"]["name"] = json!("renamed");
+        assert!(!only_unread_drift(&plan));
     }
 
     /// The database connection's plan, with options Auth0 filled in itself.
