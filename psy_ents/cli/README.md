@@ -71,8 +71,8 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
   [--next]`: checks what came back, takes the review's verdicts and makes
   the next batch (see [Check](#check)).
 - `psy-ents art book --books <books.json> --scaffolds <book folder>
-  [--batch <whole or clean batch>]... [--runs <folder>] [--draft] [--clue
-  <egg.svg>] [--front 2:right] [--back 1:left]`: makes the three PDFs (see
+  [--batch <whole or clean batch>]... [--runs <folder>] [--draft]
+  [--front 2:right] [--back 1:left]`: makes the three PDFs (see
   [Book](#book)) in `target/psy-ents/books/<book>/`.
 
 ## Scaffold
@@ -127,7 +127,7 @@ Two checks are printed and kept in `scaffold.toml`:
 
 The kit writes its side with `ONLY=svg`
 ([v3/tools](../v3/tools/README.md#layers-for-version-4)): the spreads, the
-two covers and `clue.svg`, the book step's `--clue`. Go Climbing is tagged; the other
+two covers. Go Climbing is tagged; the other
 books are in
 [../issues/v4-art-tag-other-books.md](../issues/v4-art-tag-other-books.md).
 
@@ -347,8 +347,9 @@ bytes.
   (`2:right`) or a picture file.
 - **Portraits** on the Meet page are cut from the painted spreads, where
   each psy-ent shows largest and clear of the words.
-- `--clue` is a small drawing of one hidden thing for the Meet page; the
-  output says when there is none.
+- **The clue:** the back cover ends with the book's `hint`, one line about
+  one hidden thing. The hidden things themselves are never on the covers or
+  the pages after the story (Jim, 2026-12-24).
 
 A draft of Go Climbing, all 12 spreads, takes about 12 seconds and 13 MB a
 PDF. The PDFs stay out of git until a book is approved, then go to Git LFS

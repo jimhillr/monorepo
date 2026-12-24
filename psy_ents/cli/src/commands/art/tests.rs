@@ -341,7 +341,10 @@ fn a_cast_batch_shows_each_character_alone_and_matches_by_name() -> Result<()> {
             *arg = s(&dir.path().join("posed"));
         }
     }
-    let said = run(&args).err().map_or_else(String::new, |e| e.to_string());
+    let Err(refused) = run(&args) else {
+        anyhow::bail!("a posed page must draw them whole");
+    };
+    let said = refused.to_string();
     assert!(said.contains("not drawn whole on spread-02"), "{said}");
     assert!(
         fs::read_to_string(cast.join("02-cast-kate/prompt.txt"))?

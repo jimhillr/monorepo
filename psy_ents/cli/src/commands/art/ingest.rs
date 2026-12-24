@@ -42,6 +42,19 @@ pub struct Ingest {
     downloads: PathBuf,
 }
 
+/// Say that a picture matched nothing, and what came closest.
+fn say_unsure(file: &str, top: &[(usize, f64)], ids: &[String]) {
+    let near = top
+        .iter()
+        .map(|(i, s)| format!("{} {s:.2}", ids[*i]))
+        .collect::<Vec<_>>()
+        .join(", ");
+    println!(
+        "{file}: no clear match (closest: {}); kept in results/unsure. Rename it in the downloads to hold its item id and ingest again.",
+        if near.is_empty() { "none" } else { &near }
+    );
+}
+
 impl Ingest {
     /// Match, keep and record every picture in the downloads folder.
     ///
@@ -92,15 +105,7 @@ impl Ingest {
                 Match::Unsure(top) => {
                     unsure += 1;
                     copy(&path, &results.join("unsure").join(file))?;
-                    let near = top
-                        .iter()
-                        .map(|(i, s)| format!("{} {s:.2}", ids[*i]))
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    println!(
-                        "{file}: no clear match (closest: {}); kept in results/unsure. Rename it in the downloads to hold its item id and ingest again.",
-                        if near.is_empty() { "none" } else { &near }
-                    );
+                    say_unsure(file, &top, &ids);
                     continue;
                 }
             };

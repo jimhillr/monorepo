@@ -158,7 +158,7 @@ pub fn prompt_for_all(items: &[BatchItem], keys: usize) -> Option<String> {
         "This project has {count} drawings of the pages of {from} and {sheets} character sheets. I call each by its name.\n\n\
          {names}\n\n\
          Make {count} new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two drawings in one. For each, edit the drawing I name, and attach only the character sheets I name beside it as references. Name each new image after its drawing with -painted added, such as {first}-painted.\n\n\
-         For every image: repaint the drawing as a page of {STYLE}. {KEEP} Draw only the characters named for it, each exactly as on their sheet, once. {LOOSE} Keep the pale wash area soft and quiet with no detail, because the words go there later. Add no arrows or marks that aren't in the drawing. {NO_WORDS}\n\n\
+         For every image: repaint the drawing as a page of {STYLE}. {LIVELY} Draw only the characters named for it, each exactly as on their sheet, once. {LOOSE} {ROOM} Add no arrows or marks that aren't in the drawing. {NO_WORDS}\n\n\
          The images:{list}\n\n\
          If you can't make all {count} in one go, make as many as you can in this order, then tell me which are left."
     ))
@@ -326,6 +326,11 @@ pub fn masked(paint: &RgbaImage, masks: &[GrayImage]) -> RgbaImage {
 }
 
 const KEEP: &str = "Keep every shape where it is: the same poses, places and sizes.";
+/// For the painted pages. The drawings are stiff, and the model kept them so:
+/// "robotic" arms and legs (Jim, 2026-12-24).
+const LIVELY: &str = "Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike.";
+/// Where the words go. A cover shows no wash: it came back as a pale box.
+const ROOM: &str = "Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later.";
 const LOOSE: &str = "Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows.";
 /// For a page with a science inset.
 pub const INSET: &str = "Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too.";
@@ -408,7 +413,7 @@ pub fn prompt(flow: Flow, ask: &Ask) -> String {
         }
         Flow::Whole => write!(
             p,
-            "Repaint the {page} as {part} of {STYLE}. {keep}{who}{sheets} {inset} Keep the pale wash area soft and quiet with no detail, because the words go there later. {NO_WORDS}"
+            "Repaint the {page} as {part} of {STYLE}. {LIVELY}{who}{sheets} {inset} {ROOM} {NO_WORDS}"
         ),
         Flow::Scene => write!(
             p,
@@ -498,7 +503,10 @@ mod tests {
             whole.starts_with("Repaint the first attached picture"),
             "{whole}"
         );
-        assert!(whole.contains("same poses, places and sizes"), "{whole}");
+        assert!(
+            whole.contains("in the same place, at the same size") && whole.contains("soft elbows"),
+            "{whole}"
+        );
         assert!(whole.contains("Pip, Miss Willow"), "{whole}");
         assert!(whole.contains("character sheets"), "{whole}");
         assert!(whole.contains("as one spread of"), "{whole}");

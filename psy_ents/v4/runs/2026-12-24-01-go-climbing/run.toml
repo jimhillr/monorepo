@@ -426,15 +426,15 @@ result_sha256 = "953709a64685a1d92cb5b9266c93d000ba922ea57b56f9b283e5fbd9eeb640e
 [[item]]
 id = "cover-front"
 flow = "whole"
-prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Ben, Fern, Kate, Pip, Twig. The second picture is their character sheets, in rows from the top left: Ben, Fern, Kate, Pip, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ben's helmet, when he wears one, is a round climbing helmet with no brim, like Kate's. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere. Fix what went wrong last time: a made-up piece of rope runs up from Ben's hand to the cliff; the only rope is the pink one in the drawing."
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ben, Kate, Twig, Fern, Pip. The second picture is their character sheets, in rows from the top left: Ben, Kate, Twig, Fern, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ben's helmet is a round climbing helmet with no brim, like Kate's. The only rope is the pink one in the drawing: it runs from Ben's hands up to Kate. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole-2/05-cover-front/upload.png"
-sha256 = "a86dfc15f720640801782bc88b6c5a293df51444422e8293a0e12b13345b913c"
+path = "target/psy-ents/batches/r2/2026-12-24-01-go-climbing-whole/01-cover-front/upload.png"
+sha256 = "228559e8dc92dadb63bb5c3a8b6cc8204289569eadb45697805083b0e793be03"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole-2/sheets/ben-fern-kate-pip-twig.png"
-sha256 = "f1484a5a80f557fba0c95d8e114a5db4047b4a16266135da36b391843f91377d"
+path = "target/psy-ents/batches/r2/2026-12-24-01-go-climbing-whole/sheets/ben-kate-twig-fern-pip.png"
+sha256 = "92a14cfd9212f3f623f9519aed5c66f026b9d30b2777fef4bf993c738ba050c8"
 
 [[item.try]]
 number = 1
@@ -448,6 +448,11 @@ number = 2
 seat = "person-flow"
 verdict = "pass"
 result_sha256 = "b7d2f2d21c51633df30198608f426b6044ac9bf26ebb1a2bba957c0f613f8388"
+
+[[item.try]]
+number = 3
+seat = "person-flow"
+verdict = "waiting"
 
 [[item]]
 id = "cover-back"
