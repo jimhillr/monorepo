@@ -7,12 +7,16 @@
 //!
 //! An exposure says a ranking was opened in an arm, and the page sends one
 //! only with the fan's consent. It is kept as a count per day, arm, week,
-//! tab and team, so there is no row, time or id for any one visit. Plain
-//! Rust, so `cargo test` checks it natively.
+//! tab and team, so there is no row, time or id for any one visit.
+//!
+//! What a fan wrote is deleted after [`KEEP_NOTES_DAYS`], as the privacy
+//! page promises: the `Recorder` Durable Object, which wakes every 15
+//! minutes anyway, sweeps once a UTC day ([`expired`], [`delete_through`]).
+//! Plain Rust, so `cargo test` checks it natively.
 
 use bear_down_core::Team;
 use feedback_worker::{Config, FEEDBACK, front_door, is_synthetic};
-use product_db::{Column, Insert, Kind, Table};
+use product_db::{Column, Delete, Insert, Kind, Op, Order, Select, Table};
 use serde::Deserialize;
 
 use crate::time;
@@ -32,6 +36,14 @@ pub const EXPOSURE_LIMITER: &str = "EXPOSURE_LIMITER";
 /// taken from fans: half of `product_db`'s daily budget, so a script can
 /// never spend what the published record needs (`src/record.rs`).
 pub const FAN_ROWS_PER_DAY: u64 = product_db::budget::ROWS_WRITTEN_PER_DAY / 2;
+
+/// Days a fan's feedback is kept: the "about 90 days" of
+/// `../docs/privacy.toml` and the user guide.
+pub const KEEP_NOTES_DAYS: u64 = 90;
+
+/// The most feedback one step of the sweep reads and deletes, so a step
+/// spends little of the database's day.
+pub const SWEEP_PAGE: u32 = 200;
 
 /// The largest exposure body, in bytes.
 pub const MAX_EXPOSURE_BODY: usize = 256;
@@ -161,6 +173,46 @@ impl Exposure {
 #[must_use]
 pub fn within_day(rows_written: u64) -> bool {
     rows_written < FAN_ROWS_PER_DAY
+}
+
+/// When a fan sent something, in Unix milliseconds, from [`expired`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub struct SentAt {
+    pub created_at: i64,
+}
+
+/// Whether today's sweep is still to do, given the UTC day (since
+/// 1970-01-01) the last one finished.
+#[must_use]
+pub fn sweep_due(last_swept: Option<u64>, now: u64) -> bool {
+    last_swept != Some(now / time::DAY)
+}
+
+/// The UTC day of a finished sweep as a date, such as `2027-03-24`.
+#[must_use]
+pub fn swept_date(day: u64) -> Option<String> {
+    time::format(day.checked_mul(time::DAY)?)
+        .get(..10)
+        .map(str::to_owned)
+}
+
+/// The oldest feedback kept longer than [`KEEP_NOTES_DAYS`] at `now` (Unix
+/// seconds), at most [`SWEEP_PAGE`] of it, oldest first.
+#[must_use]
+pub fn expired(now: u64) -> Select {
+    let before = now.saturating_sub(KEEP_NOTES_DAYS * time::DAY) * 1000;
+    Select::all(&FEEDBACK)
+        .columns(&["created_at"])
+        .filter("created_at", Op::Lt, i64::try_from(before).unwrap_or(0))
+        .order_by("created_at", Order::Asc)
+        .limit(SWEEP_PAGE)
+}
+
+/// Deletes all feedback sent up to and including `last`, the newest that
+/// [`expired`] found.
+#[must_use]
+pub fn delete_through(last: SentAt) -> Delete {
+    Delete::rows(&FEEDBACK).filter("created_at", Op::Le, last.created_at)
 }
 
 #[cfg(test)]

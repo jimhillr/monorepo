@@ -4,6 +4,9 @@
 //! to Bear Down's own D1 database, unless a kept build has the same inputs
 //! key (decision 0019 point 3). Nothing here serves the record: the
 //! site's deploy reads it from D1 with its own token (decision 0016).
+//!
+//! On its first look of a UTC day it also deletes the feedback fans sent
+//! over 90 days ago (`src/fans.rs`), so that needs no schedule of its own.
 
 use bear_down_core::Team;
 use bear_down_core::record as published;
@@ -14,11 +17,14 @@ use worker::{
 };
 
 use super::ask::ask;
-use super::{USER_AGENT, var};
+use super::{USER_AGENT, fans as fans_glue, now, var};
+use crate::fans;
 use crate::record::{self, RECORD_EVERY, StampRow, Step};
 
 /// The last build the recorder handled (recorded, or past the season).
 const LAST: &str = "last_published_at";
+/// The UTC day (since 1970-01-01) the last sweep of old feedback finished.
+const SWEPT: &str = "feedback_swept_day";
 
 fn recorder_stub(env: &Env) -> Result<worker::Stub> {
     env.durable_object("RECORDER")?
@@ -35,6 +41,25 @@ pub async fn wake(env: &Env) {
     };
     if let Err(e) = woken {
         console_log!("recorder wake failed: {e}");
+    }
+}
+
+/// The date the last sweep of old feedback finished, for `/infoz`: the
+/// Worker keeps no logs, so this is how anyone sees that it runs.
+pub async fn swept_on(env: &Env) -> Option<String> {
+    let read = async {
+        recorder_stub(env)?
+            .fetch_with_str("https://recorder/swept")
+            .await?
+            .json::<Option<u64>>()
+            .await
+    };
+    match read.await {
+        Ok(day) => fans::swept_date(day?),
+        Err(e) => {
+            console_log!("reading the last sweep failed: {e}");
+            None
+        }
     }
 }
 
@@ -115,6 +140,27 @@ impl Recorder {
         storage.put(LAST, stamp).await.map_err(|e| e.to_string())?;
         Ok("recorded")
     }
+
+    /// Today's sweep of old feedback, unless it is done. One that failed or
+    /// ran out of the day's writes goes on at the next look.
+    async fn sweep(&self) -> std::result::Result<(), String> {
+        let storage = self.state.storage();
+        let last: Option<u64> = storage.get(SWEPT).await.map_err(|e| e.to_string())?;
+        let now = now();
+        if !fans::sweep_due(last, now) {
+            return Ok(());
+        }
+        if fans_glue::sweep(&self.env)
+            .await
+            .map_err(|e| e.to_string())?
+        {
+            storage
+                .put(SWEPT, now / crate::time::DAY)
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
 }
 
 impl DurableObject for Recorder {
@@ -123,8 +169,13 @@ impl DurableObject for Recorder {
     }
 
     /// Internal only, reached through the `RECORDER` binding: starts the
-    /// alarm when there is none (after a deploy, or a lost alarm).
-    async fn fetch(&self, _req: Request) -> Result<Response> {
+    /// alarm when there is none (after a deploy, or a lost alarm). `/swept`
+    /// only answers the day the last sweep finished, or `null`.
+    async fn fetch(&self, req: Request) -> Result<Response> {
+        if req.path() == "/swept" {
+            let day: Option<u64> = self.state.storage().get(SWEPT).await?;
+            return Response::from_json(&day);
+        }
         if self.state.storage().get_alarm().await?.is_none() {
             self.state.storage().set_alarm(0).await?;
         }
@@ -136,6 +187,9 @@ impl DurableObject for Recorder {
         if let Err(e) = &outcome {
             // The site's or the database's failure only: nothing about fans.
             console_log!("record: {e}");
+        }
+        if let Err(e) = self.sweep().await {
+            console_log!("feedback sweep: {e}");
         }
         let wait_ms = i64::try_from(RECORD_EVERY * 1000).unwrap_or(i64::MAX);
         self.state.storage().set_alarm(wait_ms).await?;

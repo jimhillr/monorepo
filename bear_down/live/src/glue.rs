@@ -334,6 +334,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         }
         Route::Health => text("ok\n", 200, "no-store"),
         Route::Info => {
+            let feedback_swept_on = recorder::swept_on(&env).await;
             let odds_inputs = odds::current_inputs(&env).await;
             let odds_tally = oddsmaker::tally(&env).await;
             let injuries = injuries::tally(&env).await;
@@ -347,6 +348,8 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                     "client_daily_share": CLIENT_DAILY_SHARE,
                     "client_reads_per_minute": READS_PER_MINUTE,
                     "access": "site",
+                    "feedback_kept_days": crate::fans::KEEP_NOTES_DAYS,
+                    "feedback_swept_on": feedback_swept_on,
                     "live_push": var(&env, "LIVE_PUSH"),
                     "legacy_open": gate::legacy_open(&var(&env, "LEGACY_OPEN")),
                     "odds_inputs": odds_inputs,

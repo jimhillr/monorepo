@@ -38,8 +38,16 @@ fn database() -> Connection {
 }
 
 fn run(db: &Connection, insert: &Insert) {
-    let statement = Statement::insert(insert).unwrap();
-    let values: Vec<Sql> = statement
+    execute(db, &Statement::insert(insert).unwrap());
+}
+
+fn execute(db: &Connection, statement: &Statement) -> usize {
+    db.execute(statement.sql(), params_from_iter(bound(statement)))
+        .unwrap()
+}
+
+fn bound(statement: &Statement) -> Vec<Sql> {
+    statement
         .values()
         .iter()
         .map(|v| match v {
@@ -48,9 +56,7 @@ fn run(db: &Connection, insert: &Insert) {
             Value::Real(n) => Sql::Real(*n),
             Value::Null => Sql::Null,
         })
-        .collect();
-    db.execute(statement.sql(), params_from_iter(values))
-        .unwrap();
+        .collect()
 }
 
 #[test]
@@ -191,5 +197,134 @@ fn fans_leave_the_record_room_to_write() {
     let left = product_db::budget::ROWS_WRITTEN_PER_DAY - FAN_ROWS_PER_DAY;
     let looks_a_day = time::DAY / crate::record::RECORD_EVERY;
     let rows_a_build = 1 + product_db::budget::rows_per_write(&crate::record::RECORD);
-    assert!(looks_a_day * rows_a_build < left);
+    // The fans' share can be passed by one page of the sweep at most.
+    let page = u64::from(SWEEP_PAGE) * product_db::budget::rows_per_write(&FEEDBACK);
+    assert!(looks_a_day * rows_a_build + page < left);
+}
+
+/// Keeps `count` notes, sent a second apart from `from` (Unix seconds).
+fn keep_notes(db: &Connection, from: u64, count: u64) {
+    for i in 0..count {
+        let sent = i64::try_from((from + i) * 1000).unwrap();
+        run(
+            db,
+            &Insert::row(&FEEDBACK)
+                .value("id", format!("{sent}"))
+                .value("build", "abc1234")
+                .value("page", "/")
+                .value("topic", "verdict")
+                .value("note", "It mattered")
+                .value("created_at", sent),
+        );
+    }
+}
+
+/// One step of the sweep at `now`, as the Worker runs it: how many rows it
+/// deleted, or `None` when nothing is old enough.
+fn sweep_step(db: &Connection, now: u64) -> Option<usize> {
+    let find = Statement::select(&expired(now)).unwrap();
+    let mut rows = db.prepare(find.sql()).unwrap();
+    let old: Vec<SentAt> = rows
+        .query_map(params_from_iter(bound(&find)), |r| {
+            Ok(SentAt {
+                created_at: r.get(0)?,
+            })
+        })
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    let last = *old.last()?;
+    let delete = Statement::delete(&delete_through(last)).unwrap();
+    Some(execute(db, &delete))
+}
+
+fn notes_left(db: &Connection) -> i64 {
+    db.query_row("SELECT COUNT(*) FROM feedback", [], |r| r.get(0))
+        .unwrap()
+}
+
+#[test]
+fn feedback_is_deleted_after_90_days_and_not_before() {
+    let db = database();
+    let limit = NOW - KEEP_NOTES_DAYS * time::DAY;
+    keep_notes(&db, limit - 2, 2);
+    // Sent exactly 90 days ago, and a moment ago: both stay.
+    keep_notes(&db, limit, 1);
+    keep_notes(&db, NOW, 1);
+    assert_eq!(sweep_step(&db, NOW), Some(2));
+    assert_eq!(sweep_step(&db, NOW), None);
+    assert_eq!(notes_left(&db), 2);
+    // The next day's sweep takes the one that has turned 90 days old.
+    assert_eq!(sweep_step(&db, NOW + time::DAY), Some(1));
+    assert_eq!(notes_left(&db), 1);
+}
+
+#[test]
+fn a_sweep_goes_a_page_at_a_time_and_finishes() {
+    let db = database();
+    let page = u64::from(SWEEP_PAGE);
+    keep_notes(&db, NOW - 100 * time::DAY, page * 2 + 5);
+    let page = usize::try_from(SWEEP_PAGE).unwrap();
+    assert_eq!(sweep_step(&db, NOW), Some(page));
+    assert_eq!(sweep_step(&db, NOW), Some(page));
+    assert_eq!(sweep_step(&db, NOW), Some(5));
+    assert_eq!(sweep_step(&db, NOW), None);
+}
+
+/// The exposures are only counts, kept while the two versions are compared.
+#[test]
+fn a_sweep_leaves_the_counts() {
+    let Outcome::Count(seen) = send(&[], SEEN) else {
+        panic!("a real exposure should count");
+    };
+    let db = database();
+    run(&db, &seen.insert(NOW - 100 * time::DAY));
+    keep_notes(&db, NOW - 100 * time::DAY, 1);
+    assert_eq!(sweep_step(&db, NOW), Some(1));
+    let counted: i64 = db
+        .query_row("SELECT COUNT(*) FROM exposures", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(counted, 1);
+}
+
+/// The sweep finds old feedback by its index, never by reading the table.
+#[test]
+fn a_sweep_reads_only_old_feedback() {
+    let db = database();
+    for statement in [
+        Statement::select(&expired(NOW)).unwrap(),
+        Statement::delete(&delete_through(SentAt { created_at: 1 })).unwrap(),
+    ] {
+        let plan: String = db
+            .query_row(
+                &format!("EXPLAIN QUERY PLAN {}", statement.sql()),
+                params_from_iter(bound(&statement)),
+                |r| r.get(3),
+            )
+            .unwrap();
+        assert!(plan.contains("feedback_by_time"), "{plan}");
+    }
+}
+
+#[test]
+fn a_finished_sweep_waits_for_the_next_utc_day() {
+    let today = NOW / time::DAY;
+    assert!(sweep_due(None, NOW));
+    assert!(sweep_due(Some(today - 1), NOW));
+    assert!(!sweep_due(Some(today), NOW));
+    assert!(!sweep_due(Some(today), NOW + time::DAY - 1));
+    assert!(sweep_due(Some(today), NOW + time::DAY));
+    assert_eq!(swept_date(today).as_deref(), Some("2026-12-23"));
+}
+
+/// The privacy file and the guide promise what the sweep keeps.
+#[test]
+fn the_privacy_promise_is_what_the_sweep_does() {
+    let kept = format!("bout {KEEP_NOTES_DAYS} days");
+    for text in [
+        include_str!("../../../docs/privacy.toml"),
+        include_str!("../../../docs/user/rooting-guide.md"),
+    ] {
+        assert!(text.contains(&kept));
+    }
 }

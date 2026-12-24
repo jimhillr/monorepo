@@ -140,11 +140,17 @@ until then the file says `no_source`. What's left is in
   adds one to that day's count, with no row for the visit. Both answer 202,
   keep nothing from synthetic traffic, are limited per address, and stop for
   the day (503) at half the database's daily rows, so the record keeps its
-  own. Tables: `migrations/0005_bear_down_feedback.sql`. The page has sent here
-  since 2026-12-24 (`web/src/feedback.rs`).
+  own. Tables: `migrations/0005_bear_down_feedback.sql`. Feedback is
+  deleted 90 days after it was sent, as the
+  [privacy page](../docs/privacy.toml) promises: the `Recorder`, awake every
+  15 minutes anyway, sweeps on its first look of a UTC day, 200 rows a step
+  within the fans' share of the day's writes, and a sweep that didn't
+  finish goes on at the next look. The exposure counts stay. The page has
+  sent here since 2026-12-24 (`web/src/feedback.rs`).
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
   `odds_inputs`, read by the game-day workflow's `bear_down stale --current`,
-  `odds_seat`, and `odds_tally`: the Oddsmaker's counts, how many finals
+  `feedback_swept_on`, the UTC date the last sweep of old feedback
+  finished, `odds_seat`, and `odds_tally`: the Oddsmaker's counts, how many finals
   are pending, the Container's seconds and how long each of the last 32
   finals took to reach the odds, with no game or score, and `injuries`:
   when the kept report was read and when the next look is due)
