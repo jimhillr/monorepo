@@ -154,8 +154,11 @@ recipe fails CI (COOK-016 in [requirements.md](requirements.md)):
   minimum ([chart](https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures)):
   165°F (74°C) for poultry, 160°F (71°C) for ground meat and fresh
   sausage, 145°F (63°C) for pork, beef, lamb and veal (then rest 3
-  minutes) and for fish. Broth, canned, cooked, cured and smoked meat
-  don't count. Write each meat, hottest first:
+  minutes) and for fish. A whole fully cooked ham is reheated to 140°F
+  (60°C) when it was packaged in a USDA-inspected plant and 165°F (74°C)
+  otherwise ([USDA on hams](https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/meat-catfish/hams-and-food-safety)),
+  and its recipe gives both. Broth and other canned, cooked, cured and
+  smoked meat don't count. Write each meat, hottest first:
   `165°F (74°C) for the chicken; 145°F (63°C) for the pork, then rest 3 minutes`.
 - **Allergens come from the ingredients.** The nine major US allergens
   (milk, eggs, fish, shellfish, tree nuts, peanuts, wheat, soy, sesame)

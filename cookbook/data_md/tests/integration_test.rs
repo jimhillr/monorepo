@@ -365,6 +365,124 @@ fn test_every_recipe_passes_the_safety_checks() {
     );
 }
 
+/// Every recipe in `content/`, by its `day-<n>` tag.
+fn recipes_by_day() -> BTreeMap<u32, cookbook_core::Recipe> {
+    let recipes =
+        MarkdownRecipeStore::new("../content").and_then(|store| RecipeReader::get_all(&store));
+    let Ok(recipes) = recipes else {
+        panic!("Should read every recipe: {recipes:?}");
+    };
+    recipes
+        .into_iter()
+        .filter_map(|recipe| {
+            let day = recipe
+                .tags
+                .iter()
+                .find_map(|tag| tag.strip_prefix("day-")?.parse().ok())?;
+            Some((day, recipe))
+        })
+        .collect()
+}
+
+/// The recipes whose pages once left out an allergen (2026-12-24 risk audit).
+#[test]
+fn test_safety_allergens_once_missed_are_listed() {
+    let recipes = recipes_by_day();
+    for (day, line) in [
+        (162, "Contains: milk, wheat"),
+        (200, "Contains: milk, shellfish, wheat"),
+        (244, "Contains: milk, eggs, fish, shellfish, wheat"),
+        (264, "Contains: milk, wheat"),
+    ] {
+        assert_eq!(
+            cookbook_core::safety::allergen_line(&recipes[&day]).as_deref(),
+            Some(line),
+            "day {day}: {}",
+            recipes[&day].title
+        );
+    }
+}
+
+/// No ingredient hides an allergen inside a longer word, as "crabmeat" once
+/// hid "crab": each word that holds an allergen's name is either on the word
+/// list or a known look-alike.
+#[test]
+fn test_safety_no_ingredient_hides_an_allergen_in_a_longer_word() {
+    use cookbook_core::safety::Food;
+    const NAMES: [(&str, Food); 18] = [
+        ("milk", Food::Milk),
+        ("butter", Food::Milk),
+        ("cheese", Food::Milk),
+        ("cream", Food::Milk),
+        ("egg", Food::Eggs),
+        ("fish", Food::Fish),
+        ("salmon", Food::Fish),
+        ("crab", Food::Shellfish),
+        ("shrimp", Food::Shellfish),
+        ("lobster", Food::Shellfish),
+        ("nut", Food::TreeNuts),
+        ("almond", Food::TreeNuts),
+        ("peanut", Food::Peanuts),
+        ("wheat", Food::Wheat),
+        ("bread", Food::Wheat),
+        ("flour", Food::Wheat),
+        ("soy", Food::Soy),
+        ("sesame", Food::Sesame),
+    ];
+    const SIMILAR_WORDS: [&str; 9] = [
+        "buttery",
+        "butternut",
+        "coconut",
+        "doughnut",
+        "eggplant",
+        "nutmeg",
+        "peanut",
+        "creamy",
+        "creamed",
+    ];
+    let mut hidden = Vec::new();
+    for (day, recipe) in recipes_by_day() {
+        for line in &recipe.ingredients {
+            let lower = line.to_lowercase();
+            for word in lower.split(|c: char| !c.is_alphanumeric()) {
+                let singular = word.strip_suffix('s').unwrap_or(word);
+                for (name, food) in NAMES {
+                    if singular.contains(name)
+                        && singular != name
+                        && !SIMILAR_WORDS.contains(&singular)
+                        && food.found_in(word).is_none()
+                    {
+                        hidden.push(format!("day {day}: \"{word}\" in \"{line}\""));
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        hidden.is_empty(),
+        "words that may hide an allergen; add each to the lists in core/src/safety/foods.rs \
+         or to SIMILAR_WORDS:\n{}",
+        hidden.join("\n")
+    );
+}
+
+/// The Christmas ham's page gives the USDA's reheating temperatures and its
+/// steps reach them.
+#[test]
+fn test_safety_holiday_ham_is_reheated_to_the_usda_temperature() {
+    use cookbook_core::safety::temperatures_f;
+    let recipes = recipes_by_day();
+    let ham = &recipes[&362];
+    let stated = ham.safe_temperature.as_deref().map(temperatures_f);
+    assert_eq!(stated, Some(vec![140, 165]));
+    let bakes: Vec<u32> = ham
+        .instructions
+        .get(1)
+        .map(|s| temperatures_f(s))
+        .unwrap_or_default();
+    assert_eq!(bakes, vec![140, 165]);
+}
+
 /// The slow dishes keep their hours: these two once read as "3 min" and "2 min".
 #[test]
 fn test_cook_times_in_hours_are_read_in_full() {

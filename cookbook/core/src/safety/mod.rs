@@ -301,6 +301,25 @@ mod tests {
     }
 
     #[test]
+    fn lists_allergens_under_every_name_a_recipe_uses() {
+        let cases: [(&str, &str); 9] = [
+            ("1 lb lump crabmeat, picked over for shell", "shellfish"),
+            ("1 crusty loaf, sliced, for serving", "wheat"),
+            ("1 round Italian loaf, about 9 inches", "wheat"),
+            ("2 round loaves", "wheat"),
+            ("8 oz fideo", "wheat"),
+            ("4 slices pepper jack", "milk"),
+            ("1 lb sole fillets", "fish"),
+            ("8 oz thin rice vermicelli noodles", ""),
+            ("1 head butter or green leaf lettuce", ""),
+        ];
+        for (line, names) in cases {
+            let expected = (!names.is_empty()).then(|| format!("Contains: {names}"));
+            assert_eq!(allergen_line(&recipe(&[], &[line])), expected, "{line}");
+        }
+    }
+
+    #[test]
     fn hidden_gluten_mixes_are_not_listed_as_wheat() {
         let r = recipe(&[], &["1 packet taco seasoning", "1 chicken bouillon cube"]);
         assert_eq!(allergen_line(&r), None);

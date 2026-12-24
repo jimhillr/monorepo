@@ -144,6 +144,13 @@ const MILK: &[&str] = &[
     "white chocolate",
     "cream of mushroom",
     "cream of chicken",
+    "colby",
+    "pepper jack",
+    "romano",
+    "asiago",
+    "fontina",
+    "havarti",
+    "muenster",
 ];
 
 const MILK_NOT: &[&str] = &[
@@ -165,6 +172,8 @@ const MILK_NOT: &[&str] = &[
     "butter bean",
     "cream of tartar",
     "cream soda",
+    "butter or green leaf lettuce",
+    "romano bean",
 ];
 
 const EGGS: &[&str] = &[
@@ -213,6 +222,12 @@ const FISH: &[&str] = &[
     "imitation crab",
     "surimi",
     "fish ball",
+    "sole",
+    "grouper",
+    "perch",
+    "herring",
+    "whitefish",
+    "caviar",
 ];
 
 const SHELLFISH: &[&str] = &[
@@ -224,6 +239,7 @@ const SHELLFISH: &[&str] = &[
     "crayfish",
     "langostino",
     "seafood",
+    "crabmeat",
 ];
 
 const MOLLUSKS: &[&str] = &[
@@ -357,6 +373,13 @@ const WHEAT: &[&str] = &[
     "surimi",
     "cream of mushroom",
     "cream of chicken",
+    "loaf",
+    "loaves",
+    "ditalini",
+    "orecchiette",
+    "angel hair",
+    "fideo",
+    "somen",
 ];
 
 const WHEAT_NOT: &[&str] = &[
@@ -377,6 +400,7 @@ const WHEAT_NOT: &[&str] = &[
     "corn tortilla",
     "rice noodle",
     "rice paper",
+    "rice vermicelli noodle",
     "rice vermicelli",
     "glass noodle",
     "cellophane noodle",
@@ -387,6 +411,7 @@ const WHEAT_NOT: &[&str] = &[
     "corn cake",
     "cake pan",
     "tortilla chip",
+    "loaf pan",
 ];
 
 const SOY: &[&str] = &[

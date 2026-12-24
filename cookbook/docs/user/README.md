@@ -67,6 +67,7 @@ Above the ingredients, a box gives the safety facts:
   how hot the thickest part must get on an instant-read thermometer
   before it's safe to eat, from the USDA (165°F for chicken and turkey,
   160°F for ground meat and sausage, 145°F for pork, beef, lamb and fish).
+  A whole cooked ham says how hot to reheat it.
 - **Contains**, the major allergens in the ingredients: milk, eggs, fish,
   shellfish, tree nuts, peanuts, wheat, soy and sesame. When a line gives
   a choice, such as "butter or olive oil", both count.

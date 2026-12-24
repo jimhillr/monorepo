@@ -3,12 +3,13 @@
 //!
 //! A recipe that cooks raw poultry, ground meat, pork, or whole cuts of beef,
 //! lamb or veal says how hot the inside must get in its `Safe Temperature:`
-//! line. Already-cooked or cured meat (rotisserie chicken, smoked sausage,
-//! bacon, ham) and broth don't count.
+//! line, and so does one that reheats a whole fully cooked ham. Other cooked or
+//! cured meat (rotisserie chicken, smoked sausage, bacon, sliced ham) and
+//! broth don't count.
 
 use super::terms::{first_term, normalize};
 
-/// Raw meat that must reach a safe internal temperature.
+/// Meat that must reach a safe internal temperature: raw, or a whole cooked ham.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum RawMeat {
     /// Chicken, turkey, duck, and ground poultry: 165°F.
@@ -21,16 +22,21 @@ pub enum RawMeat {
     WholeCuts,
     /// Fish fillets and steaks: 145°F, or until the flesh is opaque and flakes.
     Fish,
+    /// A whole fully cooked ham, reheated: 140°F when it was packaged in a
+    /// USDA-inspected plant, 165°F otherwise
+    /// (<https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/meat-catfish/hams-and-food-safety>).
+    CookedHam,
 }
 
 impl RawMeat {
     /// Every kind, hottest first.
-    pub const ALL: [RawMeat; 5] = [
+    pub const ALL: [RawMeat; 6] = [
         RawMeat::Poultry,
         RawMeat::GroundMeat,
         RawMeat::Pork,
         RawMeat::WholeCuts,
         RawMeat::Fish,
+        RawMeat::CookedHam,
     ];
 
     /// The USDA's safe minimum internal temperature, in degrees Fahrenheit.
@@ -40,6 +46,7 @@ impl RawMeat {
             RawMeat::Poultry => 165,
             RawMeat::GroundMeat => 160,
             RawMeat::Pork | RawMeat::WholeCuts | RawMeat::Fish => 145,
+            RawMeat::CookedHam => 140,
         }
     }
 
@@ -52,6 +59,7 @@ impl RawMeat {
             RawMeat::Pork => "pork",
             RawMeat::WholeCuts => "beef, lamb or veal",
             RawMeat::Fish => "fish",
+            RawMeat::CookedHam => "fully cooked ham",
         }
     }
 
@@ -64,6 +72,10 @@ impl RawMeat {
             RawMeat::Pork => (PORK, PORK_NOT),
             RawMeat::WholeCuts => (WHOLE_CUTS, WHOLE_CUTS_NOT),
             RawMeat::Fish => (FISH, FISH_NOT),
+            // Its own name says "cooked", which rules out every other kind.
+            RawMeat::CookedHam => {
+                return first_term(&normalize(ingredient, HAM_NOT, &["leftover"]), HAM);
+            }
         };
         let qualifiers = [
             "vegan",
@@ -273,6 +285,16 @@ const FISH_NOT: &[&str] = &[
     "tuna in olive oil",
 ];
 
+const HAM: &[&str] = &[
+    "spiral ham",
+    "cooked ham",
+    "bone-in ham",
+    "whole ham",
+    "half ham",
+];
+
+const HAM_NOT: &[&str] = &["diced cooked ham", "chopped cooked ham", "deli ham"];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -309,6 +331,25 @@ mod tests {
             RawMeat::WholeCuts.found_in("1 1/2 lb flank steak"),
             Some("steak")
         );
+    }
+
+    #[test]
+    fn a_whole_cooked_ham_needs_reheating_but_diced_ham_does_not() {
+        for line in [
+            "1 fully cooked bone-in spiral ham (8 to 10 lb)",
+            "1 fully cooked ham",
+        ] {
+            assert!(RawMeat::CookedHam.found_in(line).is_some(), "{line}");
+        }
+        for line in [
+            "2 cups diced cooked ham",
+            "4 slices deli ham",
+            "1 leftover ham bone (optional)",
+            "8 oz smoked ham steak, diced",
+        ] {
+            assert_eq!(RawMeat::CookedHam.found_in(line), None, "{line}");
+        }
+        assert_eq!(RawMeat::CookedHam.minimum_f(), 140);
     }
 
     #[test]
