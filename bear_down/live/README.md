@@ -198,5 +198,9 @@ to serve the fixture), as in [CONTRIBUTING.md](CONTRIBUTING.md).
 [../evals.toml](../evals.toml), PERF-101 to PERF-104): the Worker under
 oha on this machine with `wrangler dev --local`, the fixture seat, no odds
 Container and a local D1 seeded from [perf/seed.sql](perf/seed.sql), never
-Cloudflare. It needs `wrangler` and `oha` (`"github:hatoo/oha"` in
+Cloudflare. The routes behind a site pass are loaded with a real one: a
+stand-in on 127.0.0.1 answers for Turnstile
+([perf/siteverify.json](perf/siteverify.json)), which the Worker asks only
+when `JIMHILLR_PERF` is set and both the site and the stand-in are on
+127.0.0.1 ([src/verifier.rs](src/verifier.rs)), never in production. It needs `wrangler` and `oha` (`"github:hatoo/oha"` in
 [mise.toml](mise.toml)); PR CI runs it when this Worker changes.

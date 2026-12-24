@@ -28,6 +28,7 @@ use crate::routes::{self, Route, SECURITY_HEADERS};
 use crate::sample::{self, Kept, Samples};
 use crate::schedule;
 use crate::source::{self, Source, SourceError};
+use crate::verifier::Verifier;
 
 mod ask;
 mod fans;
@@ -230,13 +231,16 @@ struct PassAsk {
 /// `Origin` check is a first filter only; Turnstile's answer is the guard.
 #[expect(
     clippy::disallowed_methods,
-    reason = "verifies a Turnstile token with Cloudflare siteverify"
+    reason = "verifies a Turnstile token with Cloudflare siteverify (src/verifier.rs)"
 )]
 async fn mint_pass(mut req: Request, env: &Env) -> Result<Response> {
-    let allowed = var(env, "ALLOWED_ORIGIN");
-    let site_host = allowed.strip_prefix("https://").unwrap_or_default();
+    let turnstile_seat = Verifier::of(
+        &var(env, "ALLOWED_ORIGIN"),
+        &var(env, "JIMHILLR_PERF"),
+        &var(env, "SITEVERIFY_STUB"),
+    );
     let origin = req.headers().get("Origin")?;
-    if !pay_gate::origin_is(origin.as_deref(), site_host) {
+    if !turnstile_seat.sent_from_the_site(origin.as_deref()) {
         return site_only(&req, env);
     }
     let Ok(secret) = env.secret(TURNSTILE_SECRET).map(|s| s.to_string()) else {
@@ -257,7 +261,7 @@ async fn mint_pass(mut req: Request, env: &Env) -> Result<Response> {
     init.with_method(worker::Method::Post)
         .with_headers(h)
         .with_body(Some(turnstile::request_body(&secret, &token).into()));
-    let verified = match Request::new_with_init(turnstile::SITEVERIFY_URL, &init) {
+    let verified = match Request::new_with_init(&turnstile_seat.url, &init) {
         Ok(r) => match Fetch::Request(r).send().await {
             Ok(mut res) => res.text().await.ok(),
             Err(_) => None,
@@ -269,7 +273,7 @@ async fn mint_pass(mut req: Request, env: &Env) -> Result<Response> {
         console_log!("turnstile siteverify unreachable");
         return json_status(answer::pass_unavailable(), 503, &req, env);
     };
-    if turnstile::check(&verified, site_host).is_err() {
+    if turnstile::check(&verified, &turnstile_seat.site_host).is_err() {
         return site_only(&req, env);
     }
     from_board(&req, env, "/pass", None, "no-store").await

@@ -18,6 +18,8 @@
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
+use crate::before::{self, Before, is_header, is_method};
+
 /// The default profile: the cold, single-user time, then 20 and 50
 /// requests a second (PERF-103).
 pub const DEFAULT_RATES: [u32; 3] = [1, 20, 50];
@@ -65,6 +67,19 @@ pub struct Load {
     /// `header`, so a lab password made for the run is never committed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub basic_auth: Option<String>,
+    /// The request's body, with `${NAME}` replaced as in `header`. Set the
+    /// content type with `header`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
+    /// `false` leaves out the header that marks our own checks, for a route
+    /// that keeps nothing from synthetic traffic: without it the write
+    /// itself is loaded. Safe only because a load run never leaves the
+    /// runner (PERF-102).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub synthetic: Option<bool>,
+    /// One request made first, whose answer gives `${BEFORE}`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<Before>,
     /// Requests a second at each step ([`DEFAULT_RATES`] when unset).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rate: Option<Vec<u32>>,
@@ -126,11 +141,14 @@ impl Load {
 }
 
 /// The fields a `load` eval accepts besides the common ones.
-pub const FIELDS: [&str; 12] = [
+pub const FIELDS: [&str; 15] = [
     "path",
     "method",
     "header",
     "basic_auth",
+    "body",
+    "synthetic",
+    "before",
     "rate",
     "duration",
     "p95_ms",
@@ -162,14 +180,12 @@ pub fn check(load: &Load) -> Vec<String> {
         problems.push("path must start with /".into());
     }
     if let Some(method) = &load.method
-        && (method.is_empty() || !method.chars().all(|c| c.is_ascii_uppercase()))
+        && !is_method(method)
     {
         problems.push(format!("method `{method}` must be uppercase, like GET"));
     }
     if let Some(header) = &load.header
-        && !header
-            .split_once(':')
-            .is_some_and(|(name, _)| !name.trim().is_empty())
+        && !is_header(header)
     {
         problems.push(format!("header `{header}` must be \"name: value\""));
     }
@@ -179,6 +195,9 @@ pub fn check(load: &Load) -> Vec<String> {
             .is_some_and(|(user, _)| !user.is_empty())
     {
         problems.push("basic_auth must be \"user:password\"".into());
+    }
+    if let Some(before) = &load.before {
+        problems.extend(before::check(before));
     }
     match &load.rate {
         Some(rates) if rates.is_empty() => problems.push("rate is empty".into()),
@@ -240,6 +259,9 @@ mod tests {
             method: None,
             header: None,
             basic_auth: None,
+            body: None,
+            synthetic: None,
+            before: None,
             rate: None,
             duration: None,
             p95_ms: 20,
@@ -278,6 +300,15 @@ mod tests {
             method: Some("get".into()),
             header: Some("no colon".into()),
             basic_auth: Some("nouser".into()),
+            body: None,
+            synthetic: None,
+            before: Some(Before {
+                path: "v1/pass".into(),
+                method: None,
+                header: None,
+                body: None,
+                take: "pass".into(),
+            }),
             rate: Some(vec![0]),
             duration: Some("10m".into()),
             p95_ms: 0,
@@ -293,6 +324,7 @@ mod tests {
             "method `get`",
             "header `no colon`",
             "basic_auth",
+            "before.path",
             "rate 0",
             "duration `10m`",
             "p95_ms must be more than 0",

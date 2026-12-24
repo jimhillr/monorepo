@@ -10,13 +10,19 @@ use chrono::NaiveDate;
 use evals_model::{Load, ResultStatus};
 use serde_json::Value;
 
+use crate::before::{self, Ask};
 use crate::http::{Outcome, SYNTHETIC_HEADER};
 
-/// Runs oha. A trait so tests can answer without a Worker.
+/// Sends a load run's requests: oha's, and the one a `before` makes. A
+/// trait so tests can answer without a Worker.
 pub trait Oha {
     /// Runs oha with `args` and returns what it printed, or why it
     /// couldn't run.
     fn run(&self, args: &[String]) -> Result<String, String>;
+
+    /// Sends one request and returns the body of its 200, or why there is
+    /// none.
+    fn ask(&self, ask: &Ask) -> Result<String, String>;
 }
 
 /// The real oha, from the project's mise tools (`"github:hatoo/oha"`).
@@ -35,6 +41,10 @@ impl Oha for OhaCli {
             ));
         }
         String::from_utf8(output.stdout).map_err(|e| format!("oha printed non-UTF-8: {e}"))
+    }
+
+    fn ask(&self, ask: &Ask) -> Result<String, String> {
+        before::send(ask)
     }
 }
 
@@ -62,7 +72,7 @@ pub fn is_loopback(base: &str) -> bool {
 }
 
 /// Replaces each `${NAME}` in `text` with that environment variable.
-fn expand(text: &str, env: &dyn Fn(&str) -> Option<String>) -> Result<String, String> {
+pub fn expand(text: &str, env: &dyn Fn(&str) -> Option<String>) -> Result<String, String> {
     let mut out = String::new();
     let mut rest = text;
     while let Some(start) = rest.find("${") {
@@ -94,6 +104,9 @@ struct Step {
     p99_ms: f64,
     requests: u64,
     errors: u64,
+    /// How many answers had each status, so a route that also answers 429
+    /// shows how many reads were really timed.
+    statuses: Vec<(String, u64)>,
 }
 
 impl Step {
@@ -107,9 +120,19 @@ impl Step {
     }
 
     fn describe(&self) -> String {
+        let statuses: Vec<String> = self
+            .statuses
+            .iter()
+            .map(|(status, count)| format!("{count} x {status}"))
+            .collect();
         format!(
-            "{}/s: p95 {:.1} ms, p99 {:.1} ms, {} of {} failed",
-            self.rate, self.p95_ms, self.p99_ms, self.errors, self.requests
+            "{}/s: p95 {:.1} ms, p99 {:.1} ms, {} of {} failed ({})",
+            self.rate,
+            self.p95_ms,
+            self.p99_ms,
+            self.errors,
+            self.requests,
+            statuses.join(", ")
         )
     }
 }
@@ -121,10 +144,12 @@ fn read_summary(json: &str, rate: u32, ok: &[u16]) -> Result<Step, String> {
         serde_json::from_str(json).map_err(|e| format!("oha's JSON summary didn't parse: {e}"))?;
     let mut requests = 0;
     let mut errors = 0;
+    let mut seen = Vec::new();
     if let Some(statuses) = value["statusCodeDistribution"].as_object() {
         for (status, count) in statuses {
             let count = count.as_u64().unwrap_or(0);
             requests += count;
+            seen.push((status.clone(), count));
             if !status.parse::<u16>().is_ok_and(|s| ok.contains(&s)) {
                 errors += count;
             }
@@ -153,6 +178,7 @@ fn read_summary(json: &str, rate: u32, ok: &[u16]) -> Result<Step, String> {
         p99_ms,
         requests,
         errors,
+        statuses: seen,
     })
 }
 
@@ -178,9 +204,11 @@ fn oha_args(
         "-w".into(),
         "-m".into(),
         load.method.clone().unwrap_or_else(|| "GET".into()),
-        "-H".into(),
-        format!("{}: {}", SYNTHETIC_HEADER.0, SYNTHETIC_HEADER.1),
     ];
+    if load.synthetic != Some(false) {
+        args.push("-H".into());
+        args.push(format!("{}: {}", SYNTHETIC_HEADER.0, SYNTHETIC_HEADER.1));
+    }
     if let Some(header) = &load.header {
         args.push("-H".into());
         args.push(expand(header, env)?);
@@ -188,6 +216,10 @@ fn oha_args(
     if let Some(auth) = &load.basic_auth {
         args.push("-a".into());
         args.push(expand(auth, env)?);
+    }
+    if let Some(body) = &load.body {
+        args.push("-d".into());
+        args.push(expand(body, env)?);
     }
     args.push(url.to_string());
     Ok(args)
@@ -217,11 +249,29 @@ pub fn run(
             "refused to load {base}: only a Worker on this runner is ever loaded (PERF-102, PERF-201)"
         ));
     }
-    let url = format!("{}{}", base.trim_end_matches('/'), load.path);
+    let base = base.trim_end_matches('/');
+    let url = format!("{base}{}", load.path);
+    let lab = |name: &str| match name {
+        "PERF_URL" => Some(base.to_string()),
+        _ => env(name),
+    };
+    let taken = match load
+        .before
+        .as_ref()
+        .map(|b| before::run(b, base, oha, &lab))
+    {
+        Some(Ok(value)) => Some(value),
+        Some(Err(why)) => return error(format!("before: {why}")),
+        None => None,
+    };
+    let env = |name: &str| match name {
+        "BEFORE" => taken.clone(),
+        _ => lab(name),
+    };
     let ok = load.statuses();
     let mut steps = Vec::new();
     for rate in load.rates() {
-        let args = match oha_args(load, &url, rate, env) {
+        let args = match oha_args(load, &url, rate, &env) {
             Ok(args) => args,
             Err(why) => return error(why),
         };
@@ -306,6 +356,7 @@ mod tests {
     struct Fake {
         replies: RefCell<Vec<Result<String, String>>>,
         calls: RefCell<Vec<Vec<String>>>,
+        asked: RefCell<Vec<Ask>>,
     }
 
     impl Fake {
@@ -313,6 +364,7 @@ mod tests {
             Self {
                 replies: RefCell::new(replies),
                 calls: RefCell::new(Vec::new()),
+                asked: RefCell::new(Vec::new()),
             }
         }
     }
@@ -321,6 +373,12 @@ mod tests {
         fn run(&self, args: &[String]) -> Result<String, String> {
             self.calls.borrow_mut().push(args.to_vec());
             self.replies.borrow_mut().remove(0)
+        }
+
+        /// Answers as `POST /v1/pass` does.
+        fn ask(&self, ask: &Ask) -> Result<String, String> {
+            self.asked.borrow_mut().push(ask.clone());
+            Ok(r#"{"pass":"v1.a.b","expires_at":5}"#.into())
         }
     }
 
@@ -336,6 +394,9 @@ mod tests {
             method: None,
             header: None,
             basic_auth: None,
+            body: None,
+            synthetic: None,
+            before: None,
             rate: Some(vec![1, 20]),
             duration: Some("5s".into()),
             p95_ms: 20,
@@ -454,7 +515,12 @@ mod tests {
         )]);
         let out = run(&limited, BASE, &fake, day("2026-12-22"), &no_env);
         assert_eq!(out.status, ResultStatus::Pass, "{}", out.note);
-        assert!(out.note.contains("20 of 1020 failed"), "{}", out.note);
+        assert!(
+            out.note
+                .contains("20 of 1020 failed (900 x 200, 100 x 429, 20 x 503)"),
+            "{}",
+            out.note
+        );
     }
 
     #[test]
@@ -526,5 +592,66 @@ mod tests {
             Err(true)
         );
         assert!(expand("${OPEN", &no_env).is_err());
+    }
+
+    #[test]
+    fn a_body_is_sent_and_only_a_kept_send_drops_the_synthetic_header() {
+        let mut send = load();
+        send.rate = Some(vec![1]);
+        send.method = Some("POST".into());
+        send.body = Some(r#"{"seen":1}"#.into());
+        let args = |load: &Load| {
+            let fake = Fake::new(vec![summary(0.001, 0.002, r#""200": 5"#, "")]);
+            let out = run(load, BASE, &fake, day("2026-12-24"), &no_env);
+            assert_eq!(out.status, ResultStatus::Pass, "{}", out.note);
+            assert!(fake.asked.borrow().is_empty());
+            fake.calls.borrow()[0].join(" ")
+        };
+        let marked = args(&send);
+        assert!(marked.contains("-H x-jimhillr-synthetic: 1"), "{marked}");
+        assert!(marked.contains(r#"-d {"seen":1} http://"#), "{marked}");
+        send.synthetic = Some(false);
+        assert!(!args(&send).contains("synthetic"));
+    }
+
+    #[test]
+    fn a_token_asked_for_first_goes_with_every_request() {
+        let mut passed = load();
+        passed.rate = Some(vec![1, 20]);
+        passed.header = Some("Authorization: Bearer ${BEFORE}".into());
+        passed.before = Some(evals_model::Before {
+            path: "/v1/pass".into(),
+            method: Some("POST".into()),
+            header: Some("Origin: ${PERF_URL}".into()),
+            body: Some(r#"{"token":"perf"}"#.into()),
+            take: "pass".into(),
+        });
+        let ok = || summary(0.001, 0.002, r#""200": 5"#, "");
+        let fake = Fake::new(vec![ok(), ok()]);
+        let out = run(&passed, BASE, &fake, day("2026-12-24"), &no_env);
+        assert_eq!(out.status, ResultStatus::Pass, "{}", out.note);
+        let asked = fake.asked.borrow();
+        assert_eq!(asked.len(), 1, "once, not once a step");
+        assert_eq!(asked[0].url, "http://127.0.0.1:8790/v1/pass");
+        assert_eq!(
+            asked[0].header,
+            Some(("Origin".into(), "http://127.0.0.1:8790".into()))
+        );
+        for call in fake.calls.borrow().iter() {
+            let args = call.join(" ");
+            assert!(
+                args.contains("-H Authorization: Bearer v1.a.b http://"),
+                "{args}"
+            );
+        }
+
+        if let Some(before) = &mut passed.before {
+            before.take = "token".into();
+        }
+        let fake = Fake::new(vec![]);
+        let out = run(&passed, BASE, &fake, day("2026-12-24"), &no_env);
+        assert_eq!(out.status, ResultStatus::Error);
+        assert!(out.note.contains("no text field `token`"), "{}", out.note);
+        assert!(fake.calls.borrow().is_empty());
     }
 }

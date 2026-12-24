@@ -54,6 +54,11 @@ cargo run -p evals_cli -- run --stage cd --project cookbook \
 cargo run -p evals_cli -- run --stage ci --project tofu_state \
   --load-url http://127.0.0.1:8790
 
+# A stand-in upstream for a load run (PERF-107): answers every request on
+# 127.0.0.1 with one JSON file, until it is stopped. bear_down/live's perf
+# task answers for Turnstile's siteverify with it.
+cargo run -p evals_cli -- stub --file perf/siteverify.json --port 8791
+
 # Write the job summary table ($GITHUB_STEP_SUMMARY, or stdout).
 cargo run -p evals_cli -- publish
 

@@ -70,7 +70,7 @@ notes = "The same file pushed over a WebSocket while a game is on, for a valid s
 [[surface.endpoint]]
 path = "/v1/pass"
 methods = ["POST", "OPTIONS"]
-notes = "A Turnstile token from the site in, a 15-minute site pass out, good only from the client that got it (HMAC-SHA-256, keys made and kept by the Durable Object). Origin must be the site; Turnstile's siteverify must say the site's hostname and the api-pass action. Without the TURNSTILE_SECRET_KEY Worker secret it answers 503 pass_unavailable."
+notes = "A Turnstile token from the site in, a 15-minute site pass out, good only from the client that got it (HMAC-SHA-256, keys made and kept by the Durable Object). Origin must be the site; Turnstile's siteverify must say the site's hostname and the api-pass action. Without the TURNSTILE_SECRET_KEY Worker secret it answers 503 pass_unavailable. A load run on our own machine uses a stand-in for siteverify, only when JIMHILLR_PERF is set and both ALLOWED_ORIGIN and the stand-in are http on 127.0.0.1 (live/src/verifier.rs, tested); production's https site always asks Turnstile."
 [[surface.endpoint]]
 path = "/v1/live/samples.json"
 methods = ["GET", "HEAD", "OPTIONS"]

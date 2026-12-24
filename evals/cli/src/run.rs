@@ -352,6 +352,10 @@ kind = "cost"
         fn run(&self, _: &[String]) -> Result<String, String> {
             Ok(r#"{"latencyPercentiles":{"p95":0.002,"p99":0.003},"statusCodeDistribution":{"200":10},"errorDistribution":{}}"#.into())
         }
+
+        fn ask(&self, _: &crate::before::Ask) -> Result<String, String> {
+            Err("no eval here asks first".into())
+        }
     }
 
     fn collect(

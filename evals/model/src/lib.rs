@@ -5,6 +5,7 @@
 //! callers read the files and pass their text in, so pane can run the same
 //! rules on the same data.
 
+mod before;
 mod evals;
 mod human_id;
 mod ids;
@@ -14,6 +15,7 @@ mod results;
 mod settings;
 mod verdict;
 
+pub use before::Before;
 pub use evals::{Eval, EvalsFile, Kind, METRIC_SOURCES, Stage, parse_evals};
 pub use human_id::{free_human_task_id, human_task_id, read_human_task_id};
 pub use ids::{is_kebab_case, parse_requirement_id, snake_case_id};

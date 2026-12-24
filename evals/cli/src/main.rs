@@ -1,5 +1,6 @@
 //! The `evals` command. See `evals/README.md`.
 
+mod before;
 mod check;
 mod coverage;
 mod drill;
@@ -10,6 +11,7 @@ mod publish;
 mod reports;
 mod run;
 mod store;
+mod stub;
 mod triage;
 
 use std::fs::{self, OpenOptions};
@@ -104,6 +106,16 @@ enum Command {
         /// it run. Unset, the project itself.
         #[arg(long, requires = "load_url")]
         worker: Option<String>,
+    },
+    /// A stand-in upstream for a load run (PERF-107): answers every request
+    /// on 127.0.0.1 with one JSON file until it is stopped.
+    Stub {
+        /// The JSON it answers with.
+        #[arg(long)]
+        file: PathBuf,
+        /// The port on 127.0.0.1.
+        #[arg(long)]
+        port: u16,
     },
     /// Settings made by hand (standards/settings.toml) that Jim checks on a
     /// schedule, and his answers (standards/settings-checks.jsonl).
@@ -298,6 +310,15 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
             } else {
                 ExitCode::SUCCESS
             })
+        }
+        Command::Stub { file, port } => {
+            let json =
+                fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
+            let listener =
+                stub::listen(port).with_context(|| format!("listening on 127.0.0.1:{port}"))?;
+            println!("evals stub: answering on http://127.0.0.1:{port}");
+            stub::serve(&listener, &json);
+            Ok(ExitCode::SUCCESS)
         }
         Command::Run {
             stage,

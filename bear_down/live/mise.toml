@@ -23,6 +23,34 @@ DEPLOY_URL = "https://api.bear-down.jimhillr.com"
 CONTAINER_OFF_VARS = "ODDS_SEAT:off"
 # `mise run perf` (the load evals in ../evals.toml, `worker = "live"`) hands
 # these to `wrangler dev --local`: the made-up Sunday in fixtures/ instead
-# of BALLDONTLIE, no odds Container, and a loopback origin, so the Recorder
-# that /version.json wakes reads nothing outside the runner (PERF-107).
-PERF_VARS = "SOURCE:fixture ODDS_SEAT:off ALLOWED_ORIGIN:http://127.0.0.1:9"
+# of BALLDONTLIE, no odds Container, no kept replies, and the run's own
+# address as the site, so the routes fans send to answer and the Recorder
+# that /version.json wakes reads only this Worker, which has no guide for
+# it (PERF-107). SITEVERIFY_STUB is the stand-in for Turnstile the perf task
+# below starts (src/verifier.rs), and the secret it is sent is the run's own.
+PERF_PORT = "8790"
+PERF_VARS = "SOURCE:fixture ODDS_SEAT:off RECORD_REPLY_DAY: ALLOWED_ORIGIN:http://127.0.0.1:8790 SITEVERIFY_STUB:http://127.0.0.1:8791 TURNSTILE_SECRET_KEY:$PERF_PASSWORD"
+
+# The shared perf task (standards/scripts/evals.sh perf), with a stand-in
+# for Turnstile's siteverify on loopback, so the evals get real site passes
+# and nothing asks Cloudflare.
+[tasks.perf]
+description = "Load evals: the Worker under oha on this machine, with a stand-in for Turnstile and a seeded local D1, never Cloudflare (PERF-102)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(git rev-parse --show-toplevel)
+cargo build --quiet --manifest-path "$root/evals/Cargo.toml" -p evals_cli
+cargo run --quiet --manifest-path "$root/evals/Cargo.toml" -p evals_cli -- stub --file perf/siteverify.json --port 8791 &
+stub=$!
+trap 'kill "$stub" 2>/dev/null || true' EXIT
+for _ in $(seq 1 30); do
+  curl -sf -o /dev/null http://127.0.0.1:8791 && break
+  kill -0 "$stub" 2>/dev/null || { echo "perf: the siteverify stub did not start" >&2; exit 1; }
+  sleep 1
+done
+# The page only ever sends this season's rankings (src/fans.rs).
+PERF_SEASON=$(date -u +%Y)
+export PERF_SEASON
+bash "$root/standards/scripts/evals.sh" perf
+'''

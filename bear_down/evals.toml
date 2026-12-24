@@ -973,10 +973,10 @@ description = "The prerendered page carries the same win banner the app shows."
 # 50 requests a second for 10 seconds each: 50 a second is about 1,000 fans
 # while a game is on, since the page asks every 10 to 30 seconds. They
 # never touch Cloudflare (PERF-201). The routes behind a site pass are
-# loaded as a script without a valid pass sees them (a made-up pass, so the
-# Scoreboard Durable Object checks and refuses it); loading them with a real
-# pass needs a Turnstile stub in the lab first
-# (issues/live-load-eval-with-a-pass.md). Budgets are from the first run
+# loaded twice: as a script without a valid pass sees them (a made-up pass,
+# refused by the Worker), and with a real pass each eval gets for itself just
+# before it runs (`before`; a stand-in for Turnstile answers, live/mise.toml).
+# Budgets are from the first run
 # (2026-12-23, a cloud sandbox: 9 to 15 ms at p95 warm, up to 76 ms for
 # the first /infoz), with room for a shared runner; new budgets only warn
 # until warn_until (PERF-603).
@@ -1138,3 +1138,165 @@ p95_ms = 75
 p99_ms = 150
 warn_until = "2026-12-30"
 description = "The page's odds route refuses a made-up pass before reading D1."
+
+# With a real site pass. A pass is good for 6 reads a minute and a client
+# for 12 (live/src/gate.rs, live/src/clients.rs), and oha is one client, so
+# the 1-a-second step times mostly the reads themselves, cold ones included,
+# and the 20 and 50 steps time a page or script asking far too fast being
+# told 429. Each result's note counts the answers by status. The WebSocket
+# has no eval with a real pass: oha can't hold one open.
+
+[[eval]]
+id = "live-scoreboard-with-a-pass-under-load"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/v1/live/scoreboard.json"
+before = { method = "POST", path = "/v1/pass", header = "Origin: ${PERF_URL}", body = '{"token":"perf"}', take = "pass" }
+header = "Authorization: Bearer ${BEFORE}"
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+status = [200, 429]
+warn_until = "2026-12-31"
+description = "The scores the page reads, from the Scoreboard Durable Object: 6 reads, then 429 slow_down for the rest of the minute."
+
+[[eval]]
+id = "live-samples-with-a-pass-under-load"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/v1/live/samples.json"
+before = { method = "POST", path = "/v1/pass", header = "Origin: ${PERF_URL}", body = '{"token":"perf"}', take = "pass" }
+header = "Authorization: Bearer ${BEFORE}"
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+status = [404, 429]
+warn_until = "2026-12-31"
+description = "The kept real replies with no day set to keep them, as on every day but one: a real pass gets 404, then 429."
+
+[[eval]]
+id = "live-odds-current-with-a-pass-under-load"
+requirement = "BEAR-008"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/v1/odds/CHI.json"
+before = { method = "POST", path = "/v1/pass", header = "Origin: ${PERF_URL}", body = '{"token":"perf"}', take = "pass" }
+header = "Authorization: Bearer ${BEFORE}"
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+status = [200, 429]
+warn_until = "2026-12-31"
+description = "The current odds from D1 (two primary-key reads) for a real pass, then 429 before D1 is read."
+
+[[eval]]
+id = "live-odds-at-with-a-pass-under-load"
+requirement = "BEAR-008"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/v1/odds/CHI/0000000000000000000000000000012c.json"
+before = { method = "POST", path = "/v1/pass", header = "Origin: ${PERF_URL}", body = '{"token":"perf"}', take = "pass" }
+header = "Authorization: Bearer ${BEFORE}"
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+status = [200, 429]
+warn_until = "2026-12-31"
+description = "The odds at an inputs key from D1 (one primary-key read) for a real pass, then 429 before D1 is read."
+
+[[eval]]
+id = "live-site-odds-with-a-pass-under-load"
+requirement = "BEAR-008"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+path = "/v1/site/odds/CHI.json"
+before = { method = "POST", path = "/v1/pass", header = "Origin: ${PERF_URL}", body = '{"token":"perf"}', take = "pass" }
+header = "Authorization: Bearer ${BEFORE}"
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+status = [200, 429]
+warn_until = "2026-12-31"
+description = "The odds the page itself reads from D1 (three primary-key reads, the seed's provisional guide) for a real pass, then 429 before D1 is read."
+
+# What fans send (live/src/fans.rs). Synthetic sends are checked and never
+# kept; `synthetic = false` leaves that mark out, so the write to the local
+# D1 is loaded too. One address may keep 5 notes and 30 exposures a minute,
+# so the 1-a-second step times the writes and the others mostly the 429.
+
+[[eval]]
+id = "live-feedback-synthetic-under-load"
+requirement = "BEAR-010"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+method = "POST"
+path = "/api/feedback"
+header = "Content-Type: application/json"
+body = '{"product":"bear-down","build":"perf","page":"/","topic":"verdict","note":"It mattered","about":{"item":"KC.playoffs.2026_16_PHI_DAL","shown":"doesnt_matter","variant":"a"}}'
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+status = [202]
+warn_until = "2026-12-31"
+description = "A note from our own checks: read, checked against the day's budget in D1, and never kept."
+
+[[eval]]
+id = "live-feedback-kept-under-load"
+requirement = "BEAR-010"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+method = "POST"
+path = "/api/feedback"
+header = "Content-Type: application/json"
+synthetic = false
+body = '{"product":"bear-down","build":"perf","page":"/","topic":"verdict","note":"It mattered","about":{"item":"KC.playoffs.2026_16_PHI_DAL","shown":"doesnt_matter","variant":"a"}}'
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+status = [202, 429]
+warn_until = "2026-12-31"
+description = "A fan's note kept in D1, then 429 past 5 a minute."
+
+[[eval]]
+id = "live-exposure-synthetic-under-load"
+requirement = "BEAR-010"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+method = "POST"
+path = "/api/exposure"
+header = "Content-Type: application/json"
+body = '{"arm":"a","season":${PERF_SEASON},"week":16,"tab":"playoffs","team":"KC"}'
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+status = [202]
+warn_until = "2026-12-31"
+description = "An exposure from our own checks: read, checked and never counted."
+
+[[eval]]
+id = "live-exposure-counted-under-load"
+requirement = "BEAR-010"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+method = "POST"
+path = "/api/exposure"
+header = "Content-Type: application/json"
+synthetic = false
+body = '{"arm":"a","season":${PERF_SEASON},"week":16,"tab":"playoffs","team":"KC"}'
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+status = [202, 429]
+warn_until = "2026-12-31"
+description = "A ranking opened, added to the day's count in D1, then 429 past 30 a minute."
