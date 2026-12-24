@@ -102,6 +102,9 @@ pub struct Report {
     pub games: Vec<ReportGame>,
     /// Teams with no game this week.
     pub byes: Vec<String>,
+    /// The playing teams whose final report is in `teams`: only then does a
+    /// player with no status count as expected to play.
+    pub final_reports: Vec<String>,
     /// Each team's players on the report, keyed by nflverse abbreviation.
     pub teams: BTreeMap<String, Vec<Player>>,
 }
@@ -129,7 +132,9 @@ pub struct Player {
     pub injury: String,
     /// The last practice of the week, in plain words.
     pub practice: Option<String>,
-    /// "Out", "Doubtful" or "Questionable" once the final report is out.
+    /// "Out", "Doubtful" or "Questionable" once the final report is out;
+    /// `None` until then, or when the player is expected to play
+    /// (`Report::final_reports` tells which).
     pub status: Option<String>,
 }
 
@@ -275,6 +280,19 @@ pub fn report(
     for players in teams.values_mut() {
         players.sort_by_key(|player| (status_rank(player.status.as_deref()), player.name.clone()));
     }
+    let final_reports = games
+        .iter()
+        .flat_map(|game| [(&game.away_team, game), (&game.home_team, game)])
+        .filter(|(team, game)| {
+            // Last week's reports are all final.
+            report_week != week
+                || teams
+                    .get(*team)
+                    .is_some_and(|players| players.iter().any(|player| player.status.is_some()))
+                || final_report_read(game.gameday, updated_at.as_deref())
+        })
+        .map(|(team, _)| team.clone())
+        .collect();
     let behind = week.is_some()
         && match updated_at.as_deref().and_then(epoch_seconds) {
             Some(updated) => {
@@ -306,8 +324,35 @@ pub fn report(
             })
             .collect(),
         byes,
+        final_reports,
         teams,
     })
+}
+
+/// Whether nflverse's file, last changed at `updated_at`, is late enough to
+/// hold the final reports for a game on `gameday`. nflverse doesn't mark
+/// them, and about one in fifty gives nobody a status, so this goes by the
+/// day the league wants them: two days before a Saturday, Sunday or Monday
+/// game, and the day before any other. It counts them from the end of that
+/// day, US Eastern, so a file read too early never says "expected to play".
+fn final_report_read(gameday: bear_down_core::Date, updated_at: Option<&str>) -> bool {
+    use bear_down_core::kickoff;
+
+    const DAY_MS: f64 = 86_400_000.0;
+    let days = kickoff::days_from_civil(
+        i64::from(gameday.year),
+        u32::from(gameday.month),
+        u32::from(gameday.day),
+    );
+    // Day 0, 1970-01-01, was a Thursday, so 2, 3 and 4 are Saturday to Monday.
+    let two_days_before = (2..=4).contains(&days.rem_euclid(7));
+    let gameday_starts = kickoff::kickoff_ms(&gameday.to_string(), Some("00:00"));
+    match (updated_at.and_then(kickoff::rfc3339_ms), gameday_starts) {
+        (Some(updated), Some(starts)) => {
+            updated >= starts - if two_days_before { DAY_MS } else { 0.0 }
+        }
+        _ => false,
+    }
 }
 
 /// Out first, then Doubtful, Questionable and players with no game status.
@@ -522,6 +567,51 @@ pub(crate) mod tests {
         let report = report_at(16, Some("2024-12-17T07:00:00Z"), "2024-12-17T09:00:00Z");
         assert_eq!(report.week, Some(16));
         assert_eq!(report.report_week, Some(15));
+    }
+
+    #[test]
+    fn knows_whose_final_report_is_in() {
+        // Thursday morning: only teams with a status have reported.
+        let thursday = report_at(15, Some("2024-12-12T07:00:00Z"), "2024-12-12T09:00:00Z");
+        for team in ["CHI", "MIN", "DET"] {
+            assert!(thursday.final_reports.contains(&team.to_string()), "{team}");
+        }
+        assert!(!thursday.final_reports.contains(&"GB".to_string()));
+        // Saturday morning: Sunday's teams have, with a status or without.
+        let saturday = report_at(15, Some("2024-12-14T07:00:00Z"), "2024-12-14T09:00:00Z");
+        assert!(saturday.final_reports.contains(&"GB".to_string()));
+        // Last week's reports, shown before this week's first, are final.
+        let next = report_at(16, Some("2024-12-17T07:00:00Z"), "2024-12-17T09:00:00Z");
+        assert_eq!(next.final_reports.len(), 32);
+    }
+
+    #[test]
+    fn final_reports_come_two_days_before_a_weekend_or_monday_game() {
+        let read = |day: &str, updated: &str| {
+            let Ok(day) = day.parse() else {
+                panic!("{day} should be a date");
+            };
+            final_report_read(day, Some(updated))
+        };
+        // The game, then the first moment its final report counts as read:
+        // midnight Eastern after the day it is due.
+        for (day, before, after) in [
+            // Thursday's on Wednesday, Friday's on Thursday.
+            ("2026-12-24", "2026-12-24T04:59:59Z", "2026-12-24T05:00:00Z"),
+            ("2026-12-25", "2026-12-25T04:59:59Z", "2026-12-25T05:00:00Z"),
+            // Saturday's on Thursday, Sunday's on Friday, Monday's on Saturday.
+            ("2026-12-26", "2026-12-25T04:59:59Z", "2026-12-25T05:00:00Z"),
+            ("2026-12-27", "2026-12-26T04:59:59Z", "2026-12-26T05:00:00Z"),
+            ("2026-12-28", "2026-12-27T04:59:59Z", "2026-12-27T05:00:00Z"),
+        ] {
+            assert!(!read(day, before), "{day} at {before}");
+            assert!(read(day, after), "{day} at {after}");
+        }
+        // Not knowing how old the file is, it doesn't guess.
+        let Ok(sunday) = "2026-12-27".parse() else {
+            panic!("a date");
+        };
+        assert!(!final_report_read(sunday, None));
     }
 
     #[test]

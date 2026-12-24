@@ -17,7 +17,7 @@ page that says so and no `injuries.json`, so the `cd` eval
 line of compact JSON, so that eval can look for `"behind":false`:
 
 ```json
-{"format":"bear-down-injuries/1","season":2026,"week":14,"report_week":14,"updated_at":"2026-12-13T17:01:13Z","built_at":"2026-12-14T03:03:29Z","behind":false,"source":"nflverse injuries","license":"CC-BY-4.0","games":[{"id":"2026_14_CHI_MIA","away":"CHI","home":"MIA","gameday":"2026-12-13","gametime":"13:00"}],"byes":["ARI","DAL"],"teams":{"CHI":[{"name":"Colston Loveland","position":"TE","injury":"Knee","practice":"Did not practice","status":"Out"}]}}
+{"format":"bear-down-injuries/1","season":2026,"week":14,"report_week":14,"updated_at":"2026-12-13T17:01:13Z","built_at":"2026-12-14T03:03:29Z","behind":false,"source":"nflverse injuries","license":"CC-BY-4.0","games":[{"id":"2026_14_CHI_MIA","away":"CHI","home":"MIA","gameday":"2026-12-13","gametime":"13:00"}],"byes":["ARI","DAL"],"final_reports":["CHI"],"teams":{"CHI":[{"name":"Colston Loveland","position":"TE","injury":"Knee","practice":"Did not practice","status":"Out"}]}}
 ```
 
 | Field | Meaning |
@@ -32,11 +32,12 @@ line of compact JSON, so that eval can look for `"behind":false`:
 | `source`, `license` | `nflverse injuries` and `CC-BY-4.0`, which the page shows. |
 | `games` | The week's games in kickoff order: nflverse `id`, `away` and `home` abbreviations, `gameday` (`YYYY-MM-DD`) and `gametime` (`HH:MM` US Eastern, or `null`). |
 | `byes` | Teams with no game in a regular-season week. |
+| `final_reports` | The playing teams whose final report is in. nflverse doesn't mark it, so a team counts once any of its players has a status, or once `updated_at` is past the day the report is due (US Eastern): two days before a Saturday, Sunday or Monday game, the day before any other. Every playing team when `report_week` is an earlier week. |
 | `teams` | Each playing team's players on the `report_week` report, by abbreviation, Out first, then Doubtful, Questionable and no status, each by name. A team nobody is listed for is left out. |
 
 Each player has `name`, `position`, `injury` (the report's injuries, or
 the practice report's before the final one; "Rest (not an injury)" for a
 rest day), `practice` (the week's last practice: "Did not practice",
 "Limited" or "Full", or `null`) and `status` ("Out", "Doubtful",
-"Questionable", or `null` before the final report or when the player is
-expected to play).
+"Questionable", or `null`: expected to play when the team is in
+`final_reports`, not known yet when it isn't).

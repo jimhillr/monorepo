@@ -42,9 +42,11 @@ with your team and its opponent together:
 - **Each player listed**: position, injury, how much they practiced at
   the week's last practice (**Did not practice**, **Limited** or
   **Full**) and their game status (**Out**, **Doubtful** or
-  **Questionable**). **None** means the player is expected to
-  play; game statuses come with the final report, the day before the
-  game.
+  **Questionable**). **None** means the player is expected to play.
+  **Not known yet** means the team's final report, which has the game
+  statuses, wasn't in when the page was built. That report comes two
+  days before a Saturday, Sunday or Monday game and the day before any
+  other, and shows here once the page is rebuilt after that day.
 - **Teams on a bye** are listed at the bottom.
 
 A line under the games says when nflverse last updated the reports and

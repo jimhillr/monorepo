@@ -159,9 +159,10 @@ fn team_report(
     gameday: Date,
 ) -> String {
     let mut html = format!("<h3>{}</h3>\n", name(team));
+    let final_in = report.final_reports.iter().any(|reported| reported == team);
     let Some(players) = players.filter(|players| !players.is_empty()) else {
         let reported = report.report_week.unwrap_or(week);
-        let yet = if reported == week {
+        let yet = if reported == week && !final_in {
             format!(
                 " yet; its final report comes out the day before its game ({})",
                 day_name(gameday)
@@ -172,6 +173,7 @@ fn team_report(
         let _ = writeln!(html, "<p>No one on the week {reported} report{yet}.</p>");
         return html;
     };
+    let no_status = if final_in { "None" } else { "Not known yet" };
     html += "<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Player</th><th scope=\"col\">Game status</th><th scope=\"col\">Injury</th><th scope=\"col\">Practice</th></tr></thead>\n<tbody>\n";
     for player in players {
         let _ = writeln!(
@@ -179,7 +181,7 @@ fn team_report(
             "<tr><th scope=\"row\">{} ({})</th><td>{}</td><td>{}</td><td>{}</td></tr>",
             escape(&player.name),
             escape(&player.position),
-            escape(player.status.as_deref().unwrap_or("None")),
+            escape(player.status.as_deref().unwrap_or(no_status)),
             escape(&player.injury),
             escape(player.practice.as_deref().unwrap_or("Not listed")),
         );
@@ -192,7 +194,8 @@ fn team_report(
 const READING: &str = "<h2 id=\"reading\">Reading a report</h2>
 <ul>
 <li><strong>Practice</strong>: the last practice of the week, Did not practice, Limited or Full.</li>
-<li><strong>Game status</strong>, from the final report the day before: <strong>Out</strong>, <strong>Doubtful</strong> (unlikely to play), <strong>Questionable</strong> (uncertain). <strong>None</strong>: expected to play.</li>
+<li><strong>Game status</strong>, from the team's final report: <strong>Out</strong>, <strong>Doubtful</strong> (unlikely to play), <strong>Questionable</strong> (uncertain). <strong>None</strong>: expected to play. <strong>Not known yet</strong>: that report wasn't in when this page was built, so we can't say.</li>
+<li><strong>Final reports</strong> come two days before a Saturday, Sunday or Monday game, and the day before any other. This page has them once it is rebuilt after that day; the line under the games says when it was built.</li>
 <li><strong>Rest (not an injury)</strong>: a planned day off, usually for a veteran.</li>
 </ul>
 ";
@@ -234,9 +237,27 @@ mod tests {
         assert!(html.contains("<th scope=\"row\">D'Andre Swift (RB)</th>"));
         assert!(html.contains("<td>Toe, turf</td>"));
         // A team with no one listed says so instead of an empty table.
-        assert!(html.contains("<h3>Green Bay Packers</h3>\n<p>No one on the week 15 report yet"));
+        assert!(html.contains("<h3>Green Bay Packers</h3>\n<p>No one on the week 15 report.</p>"));
         // Every team playing has an anchor for the guide's link.
         assert_eq!(html.matches("<span id=\"").count(), 32);
+    }
+
+    #[test]
+    fn says_none_only_once_the_final_report_is_in() {
+        let status = |mut report: Report, final_in: bool| {
+            if !final_in {
+                report.final_reports.retain(|team| team != "CHI");
+            }
+            let html = page(&report);
+            let row = html.lines().find(|line| line.contains("Kyler Gordon"));
+            row.unwrap_or_default().to_string()
+        };
+        let report = || report_at(15, Some("2024-12-12T07:00:00Z"), "2024-12-12T09:00:00Z");
+        assert!(status(report(), true).contains("<td>None</td>"));
+        assert!(status(report(), false).contains("<td>Not known yet</td>"));
+        // A team with no one listed is still waiting for its report too.
+        assert!(page(&report()).contains("<p>No one on the week 15 report yet"));
+        assert!(html(15).contains("<strong>Not known yet</strong>: that report wasn't in"));
     }
 
     #[test]
