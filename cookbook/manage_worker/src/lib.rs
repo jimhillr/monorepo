@@ -15,7 +15,7 @@ pub mod api;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
-    use crate::api::{self, ApiResponse, Caller, Curator, PERMISSION};
+    use crate::api::{self, ApiResponse, Caller, Curator};
     use auth_sdk_token_check::{Policy, Rejection};
     use worker::{Context, Env, Headers, Method, Request, Response, Result, event};
 
@@ -71,11 +71,10 @@ mod worker_glue {
 
     /// The tenant and API from `[vars]` in `wrangler.toml`.
     fn policy(env: &Env) -> Option<Policy> {
-        Some(Policy {
-            issuer: env.var("AUTH0_ISSUER").ok()?.to_string(),
-            audience: env.var("AUTH0_AUDIENCE").ok()?.to_string(),
-            permission: Some(PERMISSION.to_string()),
-        })
+        Some(api::policy(
+            env.var("AUTH0_ISSUER").ok()?.to_string(),
+            env.var("AUTH0_AUDIENCE").ok()?.to_string(),
+        ))
     }
 
     async fn check(req: &Request, env: &Env) -> std::result::Result<Curator, Rejection> {

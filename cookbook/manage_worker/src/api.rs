@@ -2,7 +2,7 @@
 //! `cargo test` checks them natively. Every route but [`Route::Health`]
 //! needs a curator's token; the Worker checks it before calling a route.
 
-use auth_sdk_token_check::Rejection;
+use auth_sdk_token_check::{Policy, Rejection};
 
 /// A curator: someone whose token holds [`PERMISSION`].
 pub use auth_sdk_token_check::User as Curator;
@@ -14,6 +14,17 @@ pub const PREFIX: &str = "/api/";
 /// The permission every route but health needs (the `cookbook-manager`
 /// role in Auth0).
 pub const PERMISSION: &str = "manage:cookbook";
+
+/// What a token must say to be a curator's: from `issuer`, for `audience`,
+/// and holding [`PERMISSION`].
+#[must_use]
+pub fn policy(issuer: String, audience: String) -> Policy {
+    Policy {
+        issuer,
+        audience,
+        permission: Some(PERMISSION.to_string()),
+    }
+}
 
 /// An HTTP response, before it is turned into a `worker::Response`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -144,6 +155,12 @@ pub fn answer(route: Route, curator: Result<Curator, Rejection>) -> ApiResponse 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use auth_sdk_token_check::{LEEWAY_SECONDS, token};
+    use base64::Engine;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use serde_json::{Value, json};
+
+    const NOW: u64 = 1_800_000_000;
 
     fn curator() -> Result<Curator, Rejection> {
         Ok(Curator {
@@ -215,6 +232,70 @@ mod tests {
                 .body
                 .contains("only the cookbook curators")
         );
+    }
+
+    /// The claims of a curator's token, with `key` set to `value`.
+    fn claims_with(key: &str, value: Value) -> Value {
+        let mut claims = json!({
+            "iss": "https://tenant.example/",
+            "sub": "auth0|curator",
+            "aud": ["https://manage.example/api"],
+            "exp": NOW + 3600,
+            "permissions": [PERMISSION],
+        });
+        claims[key] = value;
+        claims
+    }
+
+    /// What `/api/me` answers to a token with `claims`, checked against the
+    /// Worker's own [`policy`]. The signature counts as good: WebCrypto
+    /// checks it in the Worker, and `tests/e2e.rs` covers that.
+    fn me_with(claims: &Value) -> ApiResponse {
+        let part = |value: &Value| URL_SAFE_NO_PAD.encode(value.to_string());
+        let token = format!(
+            "{}.{}.{}",
+            part(&json!({"alg": "RS256", "kid": "k1"})),
+            part(claims),
+            URL_SAFE_NO_PAD.encode("signature")
+        );
+        let policy = policy(
+            "https://tenant.example/".into(),
+            "https://manage.example/api".into(),
+        );
+        let checked = token::parse(&token)
+            .and_then(|unverified| unverified.verified(true))
+            .and_then(|verified| verified.check(&policy, NOW));
+        answer(Route::Me, checked)
+    }
+
+    #[test]
+    fn a_token_breaking_any_curator_rule_is_refused() {
+        // The token every case below breaks in one way is let in.
+        let good = me_with(&claims_with("sub", json!("auth0|curator")));
+        assert_eq!(good.status, 200, "{}", good.body);
+
+        for (key, value, status, reason) in [
+            ("iss", json!("https://evil.example/"), 401, "another issuer"),
+            (
+                "aud",
+                json!("https://other.example/api"),
+                401,
+                "another API",
+            ),
+            ("exp", json!(NOW - LEEWAY_SECONDS), 401, "expired"),
+            ("nbf", json!(NOW + LEEWAY_SECONDS + 1), 401, "not valid yet"),
+            (
+                "permissions",
+                json!(["read:cookbook"]),
+                403,
+                "only the cookbook curators",
+            ),
+            ("permissions", json!([]), 403, "only the cookbook curators"),
+        ] {
+            let response = me_with(&claims_with(key, value.clone()));
+            assert_eq!(response.status, status, "{key} = {value}");
+            assert!(response.body.contains(reason), "{}", response.body);
+        }
     }
 
     #[test]

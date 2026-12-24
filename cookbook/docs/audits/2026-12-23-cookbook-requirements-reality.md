@@ -57,7 +57,7 @@ Progress toward the book itself has not moved: 0 of 365 recipes are
    has never produced a result; the second's last result is 2026-12-08,
    and COOK-011 is still `met` on it. EVL-003 is a warning, so CI stays
    green. Issue:
-   [eval-filters-match-real-tests](../../issues/eval-filters-match-real-tests.md).
+   `eval-filters-match-real-tests`, fixed on 2026-12-24.
 2. **COOK-016, a must, has no production eval.** `evals check` warns
    EVL-004 and the verdict is `unknown`. The live site does show the
    safety lines (recipe 358: "Contains: milk, wheat", the guide note and

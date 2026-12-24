@@ -257,8 +257,8 @@ id = "manage-token-rules"
 requirement = "COOK-011"
 stages = ["ci"]
 kind = "cargo"
-filter = "each_broken_rule_is_refused"
-description = "A token from another issuer, for another API, expired, not yet valid or without manage:cookbook is refused."
+filter = "a_token_breaking_any_curator_rule_is_refused"
+description = "Against the management Worker's own policy, a token from another issuer, for another API, expired, not yet valid or without manage:cookbook is refused."
 
 [[eval]]
 id = "manage-api-live-refuses-strangers"
