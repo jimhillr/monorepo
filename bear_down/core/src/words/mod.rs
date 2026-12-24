@@ -42,6 +42,13 @@ pub fn gain(swing: f64) -> String {
     format!("+{}", percent(swing.abs()))
 }
 
+/// What the picks do for the fan, in the scoreboard under the team's
+/// name: the first thing a newcomer reads that isn't a number or a cry
+/// (decision 0021, part 4: 15 words or fewer).
+pub fn purpose(nickname: &str) -> String {
+    format!("Who to root for this week to help the {nickname}.")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,6 +63,18 @@ mod tests {
         assert_eq!(percent(1e-9), "<0.001%");
         assert_eq!(percent(-1e-9), "-<0.001%");
         assert_eq!(gain(-0.0123), "+1.2%");
+    }
+
+    #[test]
+    fn the_purpose_reads_right_for_every_team() {
+        assert_eq!(
+            purpose("Bears"),
+            "Who to root for this week to help the Bears."
+        );
+        for team in crate::names::ALL {
+            let nickname = crate::names::nickname(team);
+            assert!(purpose(nickname).split_whitespace().count() <= 15);
+        }
     }
 
     #[test]

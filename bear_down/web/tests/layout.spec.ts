@@ -56,6 +56,12 @@ test('a phone keeps the masthead to one row above the menu and the goal toggle t
   expect(actions.y).toBeLessThan(picker.y + picker.height);
   await expect(page.locator('#main .masthead-actions .team-star')).toBeVisible();
   await expect(page.locator('#main .brand-crest')).toHaveCount(0);
+  // The button says it changes the team, and the scoreboard what the page is for.
+  await expect(page.locator('#main .team-picker-word')).toBeVisible();
+  const wordBox = await box(page, '#main .team-picker-word');
+  expect(wordBox.y).toBeGreaterThan(picker.y);
+  expect(wordBox.y + wordBox.height).toBeLessThan(picker.y + picker.height);
+  await expect(page.locator('#main .purpose')).toHaveText("Who to root for this week to help the Bears.");
   // The menu is the only row under it, and the whole masthead stays short.
   const menu = await box(page, '#main .site-nav');
   expect(menu.y).toBeGreaterThanOrEqual(picker.y + picker.height - 1);

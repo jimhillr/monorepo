@@ -424,6 +424,8 @@ fn TeamPicker(team: Signal<String>, showing: Signal<Option<ArchiveWeek>>) -> Ele
     let selected = team();
     rsx! {
         label { class: "team-picker",
+            // A phone shows "Team CHI"; the picker's name stays in full (style.css).
+            span { class: "team-picker-word", aria_hidden: "true", "Team" }
             span { class: "team-monogram", aria_hidden: "true", "{selected}" }
             span { class: "team-picker-label", "Your team " }
             select {
@@ -1000,6 +1002,10 @@ fn Guide(
                                 h2 {
                                     "{name} "
                                     span { class: "ds-num record", "{record}" }
+                                }
+                                // What the page is for, unless there is nothing to pick.
+                                if !archived && !no_games && !rooting.eliminated() {
+                                    p { class: "purpose", {bear_down_core::words::purpose(&nick)} }
                                 }
                             }
                         }

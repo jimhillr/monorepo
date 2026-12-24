@@ -24,7 +24,8 @@ says when the checks run).
 2. The top of the page shows the Bears' record, the week and season, and
    their odds of winning the Super Bowl, making the playoffs, reaching the
    divisional round, and all four NFC North teams reaching the divisional
-   round. A header above it, in your team's colors, follows the
+   round. A line under the team's name says what the page is for: who to
+   root for this week to help the Bears. A header above it, in your team's colors, follows the
    schedule: on game day it shows the opponent, the kickoff time and your
    team's rallying cry, then "Game on!" once it kicks off. For three days
    after a win it celebrates it with the score and a line or two about
@@ -43,7 +44,7 @@ team" below.
 ## How to pick your team
 
 The team at the top left of the page opens a list of all 32 NFL teams (on
-a phone it shows just your team's short name, such as CHI; tap it). Choose yours
+a phone it says "Team" over your team's short name, such as CHI; tap it). Choose yours
 and the page shows that team's guide: its record and odds, and which games
 to root for to help that team win the Super Bowl or make the playoffs,
 with every explanation written for that team.

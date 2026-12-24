@@ -330,7 +330,7 @@ pub fn brier_score(
             ratings.record(game);
         }
     }
-    (count > 0).then(|| (total / count as f64, count))
+    (count > 0).then_some((total / count as f64, count))
 }
 
 /// 1 for a home win, 0 for an away win, 0.5 for a tie, `None` if unplayed.

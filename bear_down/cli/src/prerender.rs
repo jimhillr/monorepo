@@ -86,7 +86,7 @@ fn masthead(guide: &Guide, place: Place) -> String {
     };
     format!(
         "<header class=\"ds-masthead\"><div class=\"masthead-inner\">\n\
-<label class=\"team-picker\"><span class=\"team-monogram\" aria-hidden=\"true\">{abbr}</span><span class=\"team-picker-label\">Your team </span><select disabled>{options}</select></label>\n\
+<label class=\"team-picker\"><span class=\"team-picker-word\" aria-hidden=\"true\">Team</span><span class=\"team-monogram\" aria-hidden=\"true\">{abbr}</span><span class=\"team-picker-label\">Your team </span><select disabled>{options}</select></label>\n\
 <h1 class=\"brand\"><span class=\"{wordmark}\">{cry}</span></h1>\n\
 {menu}\n\
 <div class=\"masthead-actions\">\
@@ -143,9 +143,10 @@ fn scoreboard(guide: &Guide, now: f64) -> String {
     };
     let _ = writeln!(
         html,
-        "<div class=\"hero-body\"><div class=\"hero-head\"><div><div class=\"week-row\"><p class=\"ds-eyebrow week\">{}</p></div><h2>{} <span class=\"ds-num record\">{record}</span></h2></div></div>",
+        "<div class=\"hero-body\"><div class=\"hero-head\"><div><div class=\"week-row\"><p class=\"ds-eyebrow week\">{}</p></div><h2>{} <span class=\"ds-num record\">{record}</span></h2>{purpose}</div></div>",
         escape(&when(guide)),
         escape(name(&guide.team)),
+        purpose = purpose(guide),
     );
     let odds = &guide.focus.odds;
     html += "<dl class=\"odds\">";
@@ -160,6 +161,18 @@ fn scoreboard(guide: &Guide, now: f64) -> String {
     }
     html += "</dl></div>\n</section>\n";
     html
+}
+
+/// What the page is for, unless there is nothing to pick: no games this
+/// week, or a team that is out of the playoffs.
+fn purpose(guide: &Guide) -> String {
+    let odds = &guide.focus.odds;
+    let out = odds.playoffs <= 0.0 || (guide.round.is_some() && odds.champion <= 0.0);
+    if out || guide.games.is_empty() {
+        return String::new();
+    }
+    let line = bear_down_core::words::purpose(nickname(&guide.team));
+    format!("<p class=\"purpose\">{}</p>", escape(&line))
 }
 
 /// The header the app shows at `now` (`bear_down_core::gameday`).
@@ -583,6 +596,18 @@ mod tests {
             html.matches("<button").count(),
             html.matches(" disabled>").count() - html.matches("<select").count()
         );
+    }
+
+    #[test]
+    fn says_what_the_page_is_for_while_there_are_picks() {
+        let line = "</h2><p class=\"purpose\">Who to root for this week to help the Bears.</p>";
+        assert!(render(&sample()).contains(line));
+        let mut out = sample();
+        out.focus.odds.playoffs = 0.0;
+        assert!(!render(&out).contains("class=\"purpose\""));
+        let mut idle = sample();
+        idle.games.clear();
+        assert!(!render(&idle).contains("class=\"purpose\""));
     }
 
     #[test]

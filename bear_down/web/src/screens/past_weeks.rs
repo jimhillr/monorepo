@@ -169,3 +169,16 @@ fn a_week_from_before_the_record_or_without_one_keeps_the_note_alone() {
         assert!(by_class(&html, "said-then").is_empty(), "{html}");
     }
 }
+
+/// A newcomer's first question, answered in the scoreboard: what the page
+/// is for. A past week's picks are over, so it doesn't say it there.
+#[test]
+fn this_week_says_what_the_page_is_for_and_a_past_week_does_not() {
+    let mut screen = browsing("DET", &[week(11)], None);
+    assert_eq!(
+        text(one(&screen.html(), "purpose")),
+        "Who to root for this week to help the Lions."
+    );
+    screen.pick(PICKER, "2026-11");
+    assert!(!screen.html().contains("purpose"));
+}
