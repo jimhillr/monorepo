@@ -132,6 +132,26 @@ pub const PRACTICE_LAB: Head = Head {
     title: "Practice lab · Blue Eel experts",
     description: "For a Blue Eel expert: try the tracing check, live feedback, lettering versions and other modes on this device.",
 };
+pub const SEND_FEEDBACK: Head = Head {
+    title: "Send feedback · Blue Eel",
+    description: "Tell Blue Eel what works and what doesn't. Nothing is sent until you press Send, and you see exactly what it sends first.",
+};
+pub const ASK_FOR_HELP: Head = Head {
+    title: "Ask for help · Blue Eel",
+    description: "Ask Blue Eel a question without an email or a name, and read the answer on a private link that only you have.",
+};
+pub const SUPPORT_REQUEST: Head = Head {
+    title: "Your question · Blue Eel",
+    description: "Your question to Blue Eel and every answer, on a private link: read it, reply to it, and keep the link to yourself.",
+};
+pub const SUPPORT_INBOX: Head = Head {
+    title: "Support · Blue Eel experts",
+    description: "For Blue Eel's admin: what grown-ups asked with Ask for help, the questions waiting first, to answer on their private links.",
+};
+pub const FEEDBACK_INBOX: Head = Head {
+    title: "People's feedback · Blue Eel experts",
+    description: "For Blue Eel's admin: everything people sent with Send feedback, newest first, by what it is about and how it went.",
+};
 pub const NOT_FOUND: Head = Head {
     title: "Page not found · Blue Eel",
     description: "This page isn't part of Blue Eel. Go back to the start to practice writing letters, words and capitals by tracing them.",
@@ -153,7 +173,12 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 29] = [
+    const ALL: [Head; 34] = [
+        SEND_FEEDBACK,
+        ASK_FOR_HELP,
+        SUPPORT_REQUEST,
+        SUPPORT_INBOX,
+        FEEDBACK_INBOX,
         DATA,
         PERSONAS,
         MY_CLASS,

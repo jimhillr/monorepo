@@ -13,20 +13,28 @@ preview_urls = false
 [build]
 command = "worker-build --release"
 
-# The experts' pages moved into Blue Eel (standards decision 0044), so the
-# only static asset is the page that sends people to its /experts page
-# (public/). Static asset requests are free and unlimited; only /api/* runs
-# the Worker and counts against the free plan's 100,000 requests a day.
+# Blue Eel itself (user feedback phase 6): the release bundle of
+# ../blue_eel, built by ../blue_eel_cloudflare's release (release:assets in
+# mise.toml), so the feedback form and Ask for help post to this Worker on
+# the page's own origin, which connect-src 'self' already allows (FDBK-004).
+# A Workers route on blue-eel.jimhillr.com sends every request here
+# (infra zones.rs, Target::Routed). Static asset requests are free and
+# unlimited; only the paths below run the Worker and count against the
+# free plan's 100,000 requests a day. `_headers` in the bundle sets each
+# page's security headers, and 404.html answers any other address with a
+# real 404 (WEB-106), as Pages did.
 [assets]
-directory = "public"
+directory = "../blue_eel/dist/public"
 binding = "ASSETS"
-not_found_handling = "single-page-application"
+not_found_handling = "404-page"
 # The status paths (deploy decision 0002, src/status.rs) run the Worker
-# too, so the single-page fallback never answers them with a page.
+# too, so the 404 page never answers them.
 # /v1/flags is each person's flag choices (auth_sdk decision 0007, rule
 # API-009, src/flags.rs).
 run_worker_first = [
   "/api/*",
+  # A private support link's page (src/help_desk.rs SUPPORT_PAGE).
+  "/support/*",
   "/v1/flags",
   "/livez",
   "/livez/*",
@@ -103,7 +111,7 @@ allowed_sender_addresses = ["blue-eel@jimhillr.com"]
 # must be 10 or 60 seconds, and counts are per Cloudflare location.
 # Namespaces are per account: telemetry and sponsor hold 1001 and 1002;
 # 1003 and 1004 held decision 0005's learner-key limits, retired with
-# device-keyed sharing (2026-12-22).
+# device-keyed sharing (2026-12-22). 1008 is Blue Eel's feedback limit.
 # One IP address on the routes that need a signed-in adult, before the
 # token is read (threat SPK-T16, src/guard.rs): the experts' and admin's
 # pages, guardian mode and learner sessions.
@@ -113,6 +121,16 @@ namespace_id = "1005"
 
   [ratelimits.simple]
   limit = 120
+  period = 60
+
+# Send feedback and Ask for help (user feedback phase 6, src/help_desk.rs):
+# five sends a minute from one address, which is never stored.
+[[ratelimits]]
+name = "FEEDBACK_LIMITER"
+namespace_id = "1008"
+
+  [ratelimits.simple]
+  limit = 5
   period = 60
 
 # One IP address on /api/join, which needs no sign-in and tells whether a

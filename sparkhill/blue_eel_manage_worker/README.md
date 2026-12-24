@@ -11,10 +11,13 @@ guardian's grant, and the experts' pages. Blue Eel calls it from its own origin,
 It used to be the management app's Worker, under another name and
 host, both retired on 2026-12-19
 ([resources](../../standards/resources.toml)); the folder keeps its old
-name. Its only static asset is [`public/index.html`](public/index.html),
-which sends a visitor to Blue Eel's experts' pages. Static assets are
-free and unlimited, and `run_worker_first` sends only `/api/*` to the
-Rust code.
+name. It also serves Blue Eel's pages on <https://blue-eel.jimhillr.com>
+(user feedback phase 6): a Workers route on that host sends every request
+here, and the static assets are Blue Eel's built site
+(`../blue_eel/dist/public`, from [`../blue_eel_cloudflare`](../blue_eel_cloudflare/README.md)'s
+release), with its `_headers`. Static assets are free and unlimited, and
+`run_worker_first` sends only `/api/*`, `/support/*` and the status paths
+to the Rust code.
 
 Why it's named: it began as the Worker behind Blue Eel's management app
 (`blue_eel` plus `manage_worker`). The app folded into Blue Eel and the
@@ -59,8 +62,8 @@ never the token or who asked.
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
 | `GET`, `POST /api/flags` | `appoint` | Blue Eel's Flags page ([`src/flags.rs`](src/flags.rs), `auth_sdk` decision 0007): each flag in [`../authz/flags.toml`](../authz/flags.toml), its state for everyone and the people with their own choice, and the history; `POST` sets a state, gives the admin or an appointed expert their own choice, or clears it, each with a reason. `server::handle_flags` |
 | `GET /v1/flags` | nothing (a token, when sent, must pass) | The caller's own flag choices, `{"flags":{"learner_sharing":"off"},"persona":null}` ([`src/flags.rs`](src/flags.rs), rule API-009): theirs with a token that passes, the defaults otherwise; `Cache-Control: private, no-store` |
+| `GET`, `POST /api/notes` | `tune` (moving a note: `appoint`) | The experts' notes on the letters and on the practice, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
 | `GET`, `POST /api/personas` | the admin or the tester level | Blue Eel's Personas page and switcher ([`src/persona/route.rs`](src/persona/route.rs), `auth_sdk` decision 0007): the personas in [`../authz/personas.toml`](../authz/personas.toml) and the caller's own history; `POST` starts or stops the caller's own persona, loading a fresh sample family, refused (409) during a real learner session. `server::handle_personas` |
-| `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters and on the practice, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
 | `GET`, `POST /api/questions` | `tune` (closing or reopening a question: `appoint`) | The questions Blue Eel asks its experts, [`src/questions.rs`](src/questions.rs): every question from `../docs/expert-questions.toml` with its answers, replies and outcome; `POST` answers, replies, or closes or reopens a question |
 | `GET /api/start` | `tune` | How far the caller has got with the experts' **Start here** page, [`src/start.rs`](src/start.rs): counts of their own answers to the open questions, notes at the newest lettering version and uploaded tracings, and of the letters with 10 or more. It writes nothing |
 | `GET /api/tracings/scorecard` | `tune` | How often each tracing check agrees with the experts' labels, [`src/scorecard.rs`](src/scorecard.rs): for each letter and lettering version, how many tracings, and each check's `agreed`, `wrong_passes` and `wrong_misses`. Counts only. It scores up to 25 tracings that today's checks haven't scored, and `waiting` says how many are left |
@@ -70,6 +73,10 @@ never the token or who asked.
 | `GET`, `POST /api/schools` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator, with the `school_accounts` flag on for them | Schools ([`src/schools.rs`](src/schools.rs), sparkhill decision 0006 item 10, rights phase 6): the school notice's terms and the list to send home, and the schools this educator acts for with their classes and learners; `POST` adds a school (agreeing the terms), agrees again after the notice changes, adds a class or a learner, makes a claim code, removes a learner, turns a class's picture codes on or off, opens a class's progress, ends the school, invites another teacher, joins a school with a teacher's code or leaves one |
 | `GET`, `POST /api/grants` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` and sharing is on for them: `LEARNER_SHARING` is `on`, or the admin turned the `learner_sharing` flag on for them or for everyone | Grants ([`src/grants.rs`](src/grants.rs), sparkhill decision 0006 item 5, rights phase 3): requests waiting for this guardian, grants on their learners and grants this adult holds; `POST` shares by an expert's email, makes a share or follow link, accepts one, asks from a learner session, approves, declines, renews, revokes, or opens a learner shared with them |
 | `POST /api/join` | anyone, while `GUARDIAN_SIGN_UP` is `on`, within 10 calls a minute per IP | What kind of invitation a code opens and when it ends, for Blue Eel's `/join` page before sign-in, [`src/guardians/join.rs`](src/guardians/join.rs) (sparkhill decision 0008 item 8); never who made it or for which learner |
+| `POST /api/feedback` | anyone, from Blue Eel's own origin, within 5 calls a minute per IP (`FEEDBACK_LIMITER`) | Send feedback ([`src/help_desk.rs`](src/help_desk.rs), SPRK-011): [`feedback_worker`](../../feedback/worker/README.md)'s `handle_feedback`, tenant `blue_eel`; `202` |
+| `POST /api/support`, `/api/support/read`, `/api/support/reply` | anyone, from Blue Eel's own origin, within 5 calls a minute per IP; reading and replying need the link's secret | Ask for help: `handle_support` keeps the question and answers with a private link, `/support/<id>#<secret>`, no email asked |
+| `GET /support/<id>` | nothing | The page behind that link, Blue Eel's prerendered `support.html` with its page headers, `no-store` and `noindex` |
+| `GET`, `POST /api/manage/feedback`, `/api/manage/support` | `appoint` (the admin), from Blue Eel's own origin | The admin's People's feedback and Support pages, [`feedback_manage`](../../feedback/manage/README.md)'s `handle_staff` |
 | `GET`, `POST /api/learner/session` | a guardian's token with a verified email, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on`; or a teacher's, with the `school_accounts` flag on for them, for a learner in their class | A timed learner session, [`src/sessions.rs`](src/sessions.rs): the guardian's learners and the lengths (15, 30, 45 or 60 minutes); `POST` starts one, checks it is still running, or ends it early. With `school` set, a teacher does the same ([`src/schools/practice.rs`](src/schools/practice.rs)), and `tried` counts one finished tracing for the class |
 
 `/api/access/request` records a request with the email from the token's
@@ -143,6 +150,12 @@ is one more, from `migrations/0024_blue_eel_expert_opened.sql`:
   within 30 minutes is the same visit) and, for Questions, when they first
   saw each question. Removing the expert deletes their rows.
 
+The help desk's tables (feedback, support requests and their replies) are
+`feedback_worker`'s own, created by
+`migrations/0025_blue_eel_help_desk.sql`, which a test keeps equal to
+`feedback_worker`'s migrations. The daily cron sweeps support requests
+past their retention (`sweep_support`).
+
 The experts' uploaded tracings (management app phase 5,
 [`src/tracings.rs`](src/tracings.rs)) are two more:
 `migrations/0006_blue_eel_tracings.sql` is
@@ -198,7 +211,7 @@ or grants, or delete the account. Tested in
 
 ```bash
 mise run ci        # fmt, clippy (native and wasm), tests, and tests/e2e.rs
-mise run deploy    # wrangler deploy, with public/ as the static assets
+mise run deploy    # wrangler deploy, with Blue Eel's built site as the static assets
 ```
 
 `tests/e2e.rs` builds the Worker with worker-build and runs it under

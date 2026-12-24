@@ -560,9 +560,9 @@ mod tests {
         assert_eq!(route("POST", "/api/access/request"), Route::AccessRequest);
         assert_eq!(route("PUT", "/api/access/request"), Route::WrongMethod);
         assert_eq!(route("GET", "/api/letters"), Route::NotFound);
-        assert_eq!(route("GET", "/api/feedback"), Route::Feedback);
-        assert_eq!(route("POST", "/api/feedback"), Route::Feedback);
-        assert_eq!(route("DELETE", "/api/feedback"), Route::WrongMethod);
+        assert_eq!(route("GET", "/api/notes"), Route::Feedback);
+        assert_eq!(route("POST", "/api/notes"), Route::Feedback);
+        assert_eq!(route("DELETE", "/api/notes"), Route::WrongMethod);
         assert!(Route::Feedback.takes_body());
         assert_eq!(route("GET", "/api/flags"), Route::Flags);
         assert_eq!(route("POST", "/api/flags"), Route::Flags);
@@ -1028,8 +1028,8 @@ mod tests {
             "/api/me",
             "/api/access",
             "/api/access/request",
-            "/api/feedback",
             "/api/questions",
+            "/api/notes",
             "/api/tracings",
             "/api/grants",
             "/api/learner/session",

@@ -7,6 +7,7 @@
 use auth_sdk_access_ui::ui::{FlagsAdmin, PeopleAndAccess, WaitingNotice};
 use auth_sdk_access_ui::wire;
 use dioxus::prelude::*;
+use feedback_manage::ui::{FeedbackInbox, SupportInbox};
 use sparkhill_tracing::letters::{LetterSet, Letters};
 
 #[cfg(test)]
@@ -39,6 +40,11 @@ pub enum Page {
     /// Blue Eel's per-user flags (`auth_sdk` decision 0007): the admin
     /// only (`appoint`).
     Flags,
+    /// What grown-ups asked with Ask for help (user feedback phase 6):
+    /// the admin only.
+    Support,
+    /// What people sent with Send feedback: the admin only.
+    Inbox,
     /// The learners who shared their practice with this expert.
     Learners,
     /// The experts' uploaded tracings, for the scorecard.
@@ -54,11 +60,13 @@ pub enum Page {
 
 impl Page {
     #[cfg(test)]
-    pub const ALL: [Page; 11] = [
+    pub const ALL: [Page; 13] = [
         Page::Experts,
         Page::Flags,
         Page::Start,
         Page::Questions,
+        Page::Support,
+        Page::Inbox,
         Page::Learners,
         Page::Tracings,
         Page::Feedback,
@@ -77,6 +85,8 @@ impl Page {
             Page::Flags => View::Flags,
             Page::Start => View::StartHere,
             Page::Questions => View::Questions,
+            Page::Support => View::SupportInbox,
+            Page::Inbox => View::FeedbackInbox,
             Page::Learners => View::SharedLearners,
             Page::Tracings => View::Tracings,
             Page::Feedback => View::Feedback,
@@ -95,6 +105,8 @@ impl Page {
             Page::Flags => page_head::FLAGS,
             Page::Start => page_head::START_HERE,
             Page::Questions => page_head::QUESTIONS,
+            Page::Support => page_head::SUPPORT_INBOX,
+            Page::Inbox => page_head::FEEDBACK_INBOX,
             Page::Learners => page_head::SHARED_LEARNERS,
             Page::Tracings => page_head::TRACINGS,
             Page::Feedback => page_head::FEEDBACK,
@@ -114,6 +126,8 @@ impl Page {
             Page::Flags => Route::Flags {},
             Page::Start => Route::StartHere {},
             Page::Questions => Route::Questions {},
+            Page::Support => Route::SupportInbox {},
+            Page::Inbox => Route::FeedbackInbox {},
             Page::Learners => Route::SharedLearners {},
             Page::Tracings => Route::Tracings {},
             Page::Feedback => Route::Feedback {},
@@ -132,6 +146,8 @@ impl Page {
             Page::Flags => "Flags",
             Page::Start => "Start here",
             Page::Questions => "Questions",
+            Page::Support => "Support",
+            Page::Inbox => "People's feedback",
             Page::Learners => "Learners shared with me",
             Page::Tracings => "Tracings",
             Page::Feedback => "Feedback",
@@ -153,6 +169,8 @@ impl Page {
             Page::Flags => {
                 "Where Blue Eel's admin turns a feature on for everyone, for no one, or only for the experts listed."
             }
+            Page::Support => "Where Blue Eel's admin answers what grown-ups ask with Ask for help.",
+            Page::Inbox => "Where Blue Eel's admin reads what people send with Send feedback.",
             Page::Learners => {
                 "Practice that learners' guardians chose to share with you, one of Blue Eel's domain experts."
             }
@@ -175,13 +193,22 @@ impl Page {
         }
     }
 
-    /// What an expert gets at this address: the Experts and Flags pages
-    /// are the admin's, so an expert who opens one sees the learners shared
-    /// with them (the server refuses them the appointments and flags
-    /// anyway).
+    /// Whether only the admin may open this page: Experts, Flags and the
+    /// two inboxes.
+    #[must_use]
+    pub fn admin_only(self) -> bool {
+        matches!(
+            self,
+            Page::Experts | Page::Flags | Page::Support | Page::Inbox
+        )
+    }
+
+    /// What an expert gets at this address: the admin's pages
+    /// ([`Page::admin_only`]) show an expert the learners shared with them
+    /// instead (the server refuses them those pages' data anyway).
     #[must_use]
     pub fn for_role(self, admin: bool) -> Page {
-        if matches!(self, Page::Experts | Page::Flags) && !admin {
+        if self.admin_only() && !admin {
             Page::Learners
         } else {
             self
@@ -262,7 +289,7 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
     let letters = try_use_context::<crate::experts::ExpertState>().map_or(own, |s| s.letters);
     rsx! {
         div { class: "manage-main",
-            if admin && !matches!(page, Page::Experts | Page::Flags) {
+            if admin && !page.admin_only() {
                 WaitingNotice { waiting }
             }
             if admin {
@@ -283,6 +310,18 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
                 },
                 Page::Flags => rsx! {
                     FlagsAdmin { url: crate::experts::api_url(wire::flags::FLAGS_PATH), token: token.0.clone() }
+                },
+                // Same origin: the Worker that serves Blue Eel answers them
+                // (user feedback phase 6, ../../blue_eel_manage_worker/src/help_desk.rs).
+                Page::Support => rsx! {
+                    document::Link { rel: "stylesheet", href: feedback_manage::ui::MANAGE_CSS }
+                    h1 { class: "manage-page-title", "Support inbox" }
+                    SupportInbox { subjects: crate::help_desk::subjects(), token: token.0.clone() }
+                },
+                Page::Inbox => rsx! {
+                    document::Link { rel: "stylesheet", href: feedback_manage::ui::MANAGE_CSS }
+                    h1 { class: "manage-page-title", "People's feedback" }
+                    FeedbackInbox { topics: crate::help_desk::topics(), token: token.0.clone() }
                 },
             }
         }
@@ -419,7 +458,11 @@ mod tests {
         for page in Page::ALL {
             let html = render_at(expert(true, 0), page);
             assert!(!html.contains("manage-nav"), "{page:?}");
-            assert!(!html.contains("manage-tab"), "{page:?}");
+            // The Support inbox's Waiting, Answered, Closed and All
+            // buttons filter its list; they are not navigation.
+            if page != Page::Support {
+                assert!(!html.contains("manage-tab"), "{page:?}");
+            }
         }
     }
 

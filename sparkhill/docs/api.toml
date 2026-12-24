@@ -55,7 +55,7 @@ sources = []
 notes = "Sign-in pass: asking to join as an expert with a short note, where that request stands, and accepting the expert agreement (sparkhill decision 0008 item 7)."
 
 [[endpoint]]
-path = "/api/feedback"
+path = "/api/notes"
 access = "site-only"
 sources = []
 notes = "Sign-in pass, appointed experts and the admin: notes on the letters."
@@ -95,3 +95,24 @@ path = "/api/grants"
 access = "site-only"
 sources = []
 notes = "Sign-in pass with a verified email, while LEARNER_SHARING is on (off today): a guardian's shares and requests, and an expert's or educator's held learners."
+
+# Blue Eel's help desk (user feedback phase 6, SPRK-011): the Worker also
+# serves Blue Eel's pages, and these answer only same-origin calls from
+# them, on blue-eel.jimhillr.com.
+[[endpoint]]
+path = "/api/feedback"
+access = "site-only"
+sources = []
+notes = "Send feedback: same-origin POST only, 5 a minute per IP; what the grown-up picked and typed, the page path and the build (feedback_worker)."
+
+[[endpoint]]
+path = "/api/support"
+access = "site-only"
+sources = []
+notes = "Ask for help, with /api/support/read and /api/support/reply for the private link: same-origin POST only, no email or name (feedback_worker)."
+
+[[endpoint]]
+path = "/api/manage/support"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, Blue Eel's admin only, same origin: the Support inbox, and /api/manage/feedback for People's feedback (feedback_manage)."

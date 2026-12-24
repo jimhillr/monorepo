@@ -59,10 +59,10 @@ need are built (2026-12-23).
      design-system look ([default](blue-eel-design-system-default.md),
      [Dioxus 0.7 styles](webapp-dioxus-0-7-for-design-system.md)).
    - Waiting on the retirement date and the DNS move:
-     [redirect blue.eel.education](redirect-blue-eel-education.md).
-   - Waiting on another project:
-     [feedback in the app](user-feedback-phase-6-blue-eel.md)
-     (user feedback phases 4 and 5), and Cedar (`auth_sdk/issues/cedar-3-blue-eel.md`).
+     [redirect blue.eel.education](redirect-blue-eel-education.md); waiting on
+     the Workers route over blue-eel.jimhillr.com:
+     [retire the Pages project](blue-eel-retire-pages-project.md).
+   - Waiting on another project: Cedar (`auth_sdk/issues/cedar-3-blue-eel.md`).
 4. Cleanup and chores, last:
    [API folder name](blue-eel-api-folder-name.md) and
    [CSP without style attributes](blue-eel-csp-without-style-attributes.md).

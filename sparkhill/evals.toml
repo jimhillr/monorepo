@@ -663,6 +663,55 @@ kind = "playwright"
 grep = "@eval:menu-and-settings-in-the-browser"
 description = "The menu opens Letter and Word Practice; the settings panel has Student, Sequence and Technique and no upload switch; Save starts the level again; Escape or a tap outside closes either, Tab stays inside while it is open, and focus goes back to its button. After deploy Save restarting the level, Tab staying inside and the experts' settings are checked in CI only."
 
+# SPRK-011: A grown-up can get help, ask for support and send feedback
+# (user feedback phase 6: blue_eel/src/help_desk.rs and
+# blue_eel_manage_worker/src/help_desk.rs).
+
+[[eval]]
+id = "help-desk-pages-draw"
+requirement = "SPRK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_forms_draw_without_sending_anything"
+
+[[eval]]
+id = "help-desk-routes"
+requirement = "SPRK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "each_path_goes_to_its_desk"
+
+[[eval]]
+id = "only-the-admin-reads-the-inbox"
+requirement = "SPRK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_the_admin_reads_the_inbox"
+
+[[eval]]
+id = "send-feedback-sends-what-it-shows"
+requirement = "SPRK-011"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:send-feedback-sends-what-it-shows"
+description = "Send feedback from the menu sends no request until Send and exactly one on Send, whose body is the preview it showed: the topic, rating and note (an email replaced), the page it was opened from and the build, nothing about a learner, only to Blue Eel's own origin (FDBK-001, FDBK-002, FDBK-004)."
+
+[[eval]]
+id = "ask-for-help-private-link"
+requirement = "SPRK-011"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:ask-for-help-private-link"
+description = "Ask for help sends exactly the preview on Send, shows the private link and keeps it under Your questions; the link's page reads the request and shows the answer (FDBK-010)."
+
+[[eval]]
+id = "help-desk-accessible"
+requirement = "SPRK-011"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:help-desk-accessible"
+description = "Send feedback, Ask for help and a private link's page pass axe, fit a 360 px wide screen, and Send feedback works with the keyboard alone (FDBK-008)."
+
 # SPRK-012: After a miss, Blue Eel says what to change
 
 [[eval]]

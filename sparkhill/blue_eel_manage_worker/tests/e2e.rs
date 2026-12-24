@@ -303,7 +303,7 @@ fn experts_page(
         (
             "feedback, preflight",
             "OPTIONS",
-            "/api/feedback",
+            "/api/notes",
             preflight,
             204,
             "",
@@ -410,7 +410,7 @@ fn feedback(
             "only Blue Eel's admin",
         ),
     ] {
-        let (status, got) = send(port, method, "/api/feedback", &headers, body)?;
+        let (status, got) = send(port, method, "/api/notes", &headers, body)?;
         if status != want_status
             || !got.contains(want_body)
             || (status == 403 && got.contains("tail"))

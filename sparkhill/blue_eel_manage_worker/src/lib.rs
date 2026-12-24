@@ -1,9 +1,12 @@
 //! `jimhillr-blue-eel-api`: Blue Eel's API Worker, at `api.blue-eel.jimhillr.com`.
 //! Its pages, the experts' included, are all in Blue Eel (standards
-//! decision 0044), which calls it from its own origin (`LEARNER_ORIGINS`);
-//! Workers static assets serve only the page that sends a visitor
-//! there (`public/`), and `run_worker_first` in `wrangler.toml`
-//! sends only `/api/*` here. Every route but health checks two things, in
+//! decision 0044), which calls it from its own origin (`LEARNER_ORIGINS`).
+//! Since user feedback phase 6 it also serves Blue Eel itself on
+//! `blue-eel.jimhillr.com`: Workers static assets hold Blue Eel's built
+//! site, and `run_worker_first` in `wrangler.toml` sends only `/api/*`,
+//! `/support/*` and the status paths here. The help desk ([`help_desk`]:
+//! Send feedback, Ask for help and the admin's inboxes) is the shared
+//! feedback crates'. Every other route but health checks two things, in
 //! order:
 //!
 //! 1. **Who:** the adult's Auth0 access token, with the shared
@@ -29,6 +32,7 @@ pub mod flags;
 pub mod grants;
 pub mod guard;
 pub mod guardians;
+pub mod help_desk;
 pub mod persona;
 pub mod programs;
 pub mod progress;
@@ -46,8 +50,8 @@ pub mod whats_new;
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
     use crate::{
-        access, api, flags, grants, guard, guardians, persona, programs, retention, schools,
-        sessions, status,
+        access, api, flags, grants, guard, guardians, help_desk, persona, programs, retention,
+        schools, sessions, status,
     };
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_authz::flags::D1FlagStore;
@@ -64,9 +68,11 @@ mod worker_glue {
         if let Some(ask) = status::ask(&method, &path, query.as_deref().unwrap_or_default()) {
             return status_call(&env, &ask, ip.as_deref()).await;
         }
+        if let Some(desk) = help_desk::desk(&path) {
+            return help_desk_call(desk, req, &env, ip.as_deref()).await;
+        }
         if !api::is_api(&path) {
-            // Only reached if run_worker_first changes: hand the request to
-            // the static assets as Cloudflare would.
+            // Only if run_worker_first changes: the static assets answer.
             return env.assets("ASSETS")?.fetch_request(req).await;
         }
         let route = api::route(&method, &path);
@@ -78,32 +84,19 @@ mod worker_glue {
                 return respond(refused, &Headers::new());
             }
         }
-        if route == api::Route::Guardian {
-            return guardian_call(req, &env, route, &method).await;
-        }
-        if route == api::Route::Grants {
-            return grants_call(req, &env, route, &method).await;
-        }
-        if route == api::Route::Programs {
-            return programs_call(req, &env, &method).await;
-        }
-        if route == api::Route::Schools {
-            return schools_call(req, &env, &method).await;
-        }
-        if route == api::Route::LearnerSession {
-            return session_call(req, &env, route, &method).await;
-        }
-        if route == api::Route::Join {
-            return join_call(req, &env, ip.as_deref()).await;
-        }
-        if matches!(route, api::Route::Flags | api::Route::CallerFlags) {
-            return flags_call(req, &env, route, &method).await;
-        }
-        if route == api::Route::Personas {
-            return personas_call(req, &env, &method).await;
-        }
-        if route == api::Route::Preflight {
-            return preflight(&req, &env);
+        match route {
+            api::Route::Guardian => return guardian_call(req, &env, route, &method).await,
+            api::Route::Grants => return grants_call(req, &env, route, &method).await,
+            api::Route::Programs => return programs_call(req, &env, &method).await,
+            api::Route::Schools => return schools_call(req, &env, &method).await,
+            api::Route::LearnerSession => return session_call(req, &env, route, &method).await,
+            api::Route::Join => return join_call(req, &env, ip.as_deref()).await,
+            api::Route::Flags | api::Route::CallerFlags => {
+                return flags_call(req, &env, route, &method).await;
+            }
+            api::Route::Personas => return personas_call(req, &env, &method).await,
+            api::Route::Preflight => return preflight(&req, &env),
+            _ => {}
         }
         // The experts' pages are in Blue Eel (standards decision 0044):
         // its origin gets the CORS headers, any other site's browser a 403.
@@ -251,6 +244,12 @@ mod worker_glue {
         if event.cron() == retention::CRON && retention::sweeps_at(now) {
             let swept = retention::sweep(&db, now).await;
             worker::console_log!("retention sweep: {swept:?}");
+            // Support requests: answered ones close after 30 days without a
+            // reply, closed ones go after 12 months (user feedback phase 6).
+            match feedback_worker::sweep_support(&env).await {
+                Ok(deleted) => worker::console_log!("support sweep: {deleted} deleted"),
+                Err(e) => worker::console_log!("support sweep stopped: {e}"),
+            }
         }
         if !switch(&env, "GUARDIAN_MAIL") {
             return;
@@ -394,6 +393,73 @@ mod worker_glue {
             let limiter = self.0.as_ref()?;
             limiter.limit(key.to_owned()).await.ok().map(|o| o.success)
         }
+    }
+    /// Blue Eel's help desk (user feedback phase 6, [`help_desk`]): Send
+    /// feedback and Ask for help through `feedback_worker`, the admin's
+    /// inbox, and the page behind a support link.
+    async fn help_desk_call(
+        desk: help_desk::Desk,
+        req: Request,
+        env: &Env,
+        ip: Option<&str>,
+    ) -> Result<Response> {
+        match desk {
+            help_desk::Desk::Feedback => {
+                feedback_worker::handle_feedback(req, env, &help_desk::FEEDBACK).await
+            }
+            help_desk::Desk::Support => {
+                feedback_worker::handle_support(req, env, &help_desk::SUPPORT).await
+            }
+            help_desk::Desk::Staff => staff_call(req, env, ip).await,
+            help_desk::Desk::SupportLink => support_page(&req, env).await,
+        }
+    }
+
+    /// The admin's Support and Feedback inbox (user feedback phase 6):
+    /// only from Blue Eel's own origin (no CORS), behind the signed-in
+    /// per-IP limit, with an Auth0 token, and only Blue Eel's admin is
+    /// staff ([`help_desk::is_staff`]); anyone else gets
+    /// `feedback_manage`'s 403 before the body is read.
+    async fn staff_call(req: Request, env: &Env, ip: Option<&str>) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(&req) {
+            let refused = api::ApiResponse {
+                status: 403,
+                body: r#"{"error":"only Blue Eel's own pages may call this"}"#.into(),
+            };
+            return respond(refused, &headers);
+        }
+        let limiter = Binding(env.rate_limiter(guard::ADULT_LIMITER).ok());
+        if let Some(refused) = guard::limit(&limiter, ip, false).await {
+            return respond(refused, &headers);
+        }
+        let user = match check(&req, env).await {
+            Ok(user) => user,
+            Err(rejection) => {
+                worker::console_log!("refused an inbox call: {}", rejection.reason());
+                return respond(api::ApiResponse::refused(rejection), &headers);
+            }
+        };
+        let allowed = match load(env) {
+            Some(access) => help_desk::is_staff(access::permissions(&access, &user.sub).await),
+            None => false,
+        };
+        feedback_manage::handle_staff(req, env, allowed).await
+    }
+
+    /// A private link's page, `/support/<id>`: Blue Eel's prerendered
+    /// `/support` page for every id, with 200 and the page headers.
+    async fn support_page(req: &Request, env: &Env) -> Result<Response> {
+        let mut url = req.url()?;
+        url.set_path(help_desk::SUPPORT_PAGE);
+        url.set_query(None);
+        let page = env.assets("ASSETS")?.fetch(url.to_string(), None).await?;
+        let headers = Headers::new();
+        headers.set("content-type", "text/html; charset=utf-8")?;
+        for (name, value) in help_desk::PAGE_HEADERS {
+            headers.set(name, value)?;
+        }
+        Ok(page.with_headers(headers))
     }
 
     /// A guardian's call (sparkhill decision 0006): their Auth0 token,

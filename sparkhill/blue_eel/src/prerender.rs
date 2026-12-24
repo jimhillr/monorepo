@@ -24,7 +24,7 @@ use std::{fmt, fs};
 /// head. `index.html` and `404.html` are the home and wrong-page screens;
 /// `site_files` writes the rest, one per route
 /// (`../blue_eel_cloudflare/src/site.rs`, `ROUTES`).
-pub const PAGES: [(&str, &str, Head); 31] = [
+pub const PAGES: [(&str, &str, Head); 36] = [
     ("index.html", "/", page_head::HOME),
     ("letter.html", "/letter", page_head::LETTER),
     ("word.html", "/word", page_head::WORD),
@@ -39,6 +39,16 @@ pub const PAGES: [(&str, &str, Head); 31] = [
     ("personas.html", "/personas", page_head::PERSONAS),
     ("start-here.html", "/start-here", page_head::START_HERE),
     ("questions.html", "/questions", page_head::QUESTIONS),
+    (
+        "support-inbox.html",
+        "/support-inbox",
+        page_head::SUPPORT_INBOX,
+    ),
+    (
+        "feedback-inbox.html",
+        "/feedback-inbox",
+        page_head::FEEDBACK_INBOX,
+    ),
     (
         "shared-learners.html",
         "/shared-learners",
@@ -70,6 +80,14 @@ pub const PAGES: [(&str, &str, Head); 31] = [
     ("join.html", "/join", page_head::JOIN),
     ("help.html", "/help", page_head::HELP),
     ("privacy.html", "/privacy", page_head::PRIVACY),
+    (
+        "send-feedback.html",
+        "/send-feedback",
+        page_head::SEND_FEEDBACK,
+    ),
+    ("ask.html", "/ask", page_head::ASK_FOR_HELP),
+    // Every private link, /support/<id>, is served this page.
+    ("support.html", "/support/link", page_head::SUPPORT_REQUEST),
     ("money.html", "/money", page_head::MONEY),
     ("404.html", "/no-such-page", page_head::NOT_FOUND),
 ];
@@ -258,7 +276,7 @@ mod tests {
                 assert!(matches!(route, crate::Route::NotFound { .. }));
             }
         }
-        let words: [&[&str]; 31] = [
+        let words: [&[&str]; 36] = [
             &[
                 ">Blue Eel</h1>",
                 ">Writing made simple!</h2>",
@@ -282,6 +300,8 @@ mod tests {
             &[">Personas</h1>", ">Sign in</button>"],
             &[">Start here</h1>", ">Sign in</button>"],
             &[">Questions</h1>", ">Sign in</button>"],
+            &[">Support</h1>", ">Sign in</button>"],
+            &[">People&#39;s feedback</h1>", ">Sign in</button>"],
             &[">Learners shared with me</h1>", ">Sign in</button>"],
             &[">Tracings</h1>", ">Sign in</button>"],
             &[">Feedback</h1>", ">Sign in</button>"],
@@ -316,6 +336,13 @@ mod tests {
                 "Sharing practice with an expert",
                 "href=\"https://sparkhill.jimhillr.com\"",
             ],
+            &[">Tell Blue Eel what you think</h1>", ">Send feedback</h2>"],
+            &[
+                ">Get help with Blue Eel</h1>",
+                ">Ask for help</h2>",
+                ">Your questions</h2>",
+            ],
+            &[">Your question to Blue Eel</h1>"],
             &[
                 ">Where the money goes</h1>",
                 "Blue Eel is free and stays free.",

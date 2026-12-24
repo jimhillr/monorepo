@@ -252,7 +252,12 @@ impl Actor {
             Actor::Admin { .. } => vec![
                 Section {
                     title: "Admin",
-                    views: vec![View::Experts, View::Flags],
+                    views: vec![
+                        View::Experts,
+                        View::Flags,
+                        View::SupportInbox,
+                        View::FeedbackInbox,
+                    ],
                 },
                 expert,
             ],
@@ -291,6 +296,9 @@ pub enum View {
     Experts,
     /// The admin's per-user flags (auth_sdk decision 0007).
     Flags,
+    /// The admin's Support and Feedback inbox (user feedback phase 6).
+    SupportInbox,
+    FeedbackInbox,
     /// The admin's and testers' personas (auth_sdk decision 0007 item 5),
     /// in the left bar's Testing section.
     Personas,
@@ -338,7 +346,7 @@ impl View {
 
     /// Every view, for the tests that check each has words and a route.
     #[cfg(test)]
-    pub const ALL: [View; 24] = [
+    pub const ALL: [View; 26] = [
         View::Personas,
         View::Letter,
         View::Word,
@@ -346,6 +354,8 @@ impl View {
         View::Settings,
         View::Experts,
         View::Flags,
+        View::SupportInbox,
+        View::FeedbackInbox,
         View::GrownUps,
         View::SignIn,
         View::Welcome,
@@ -374,6 +384,8 @@ impl View {
             View::Settings => Route::PracticeSettings {},
             View::Experts => Route::Experts {},
             View::Flags => Route::Flags {},
+            View::SupportInbox => Route::SupportInbox {},
+            View::FeedbackInbox => Route::FeedbackInbox {},
             View::Personas => Route::Personas {},
             View::GrownUps => Route::GrownUps {},
             View::SignIn => Route::SignIn {},
@@ -405,6 +417,8 @@ impl View {
             View::Settings => "Practice settings",
             View::Experts => "Experts",
             View::Flags => "Flags",
+            View::SupportInbox => "Support",
+            View::FeedbackInbox => "People's feedback",
             View::Personas => "Personas",
             View::GrownUps => "What an account adds",
             View::SignIn => "Sign in",
@@ -436,6 +450,8 @@ impl View {
             View::Settings => "Who is practicing, what and how",
             View::Experts => "Appoint Blue Eel's domain experts",
             View::Flags => "Turn features on for everyone or a few",
+            View::SupportInbox => "Answer what grown-ups ask",
+            View::FeedbackInbox => "Read what people send",
             View::Personas => "See Blue Eel as someone else, on sample data",
             View::GrownUps => "For parents, educators and experts",
             View::SignIn => "One sign-in, or a free account, for every grown-up",
@@ -534,10 +550,18 @@ mod tests {
         assert_eq!(Actor::pick(&open, Some("Guardian")), Actor::Guardian);
         assert_eq!(Actor::pick(&open, Some("Learner")).role(), "Admin");
         let admin = Actor::pick(&open, None);
-        assert_eq!(views(&admin)[..2], [View::Experts, View::Flags]);
+        assert_eq!(
+            views(&admin)[..4],
+            [
+                View::Experts,
+                View::Flags,
+                View::SupportInbox,
+                View::FeedbackInbox
+            ]
+        );
         assert_eq!(admin.first_route(), Route::Experts {});
         // Then every expert view, and no practice or settings.
-        assert_eq!(views(&admin)[2..], View::EXPERT);
+        assert_eq!(views(&admin)[4..], View::EXPERT);
         assert!(!views(&admin).contains(&View::Settings));
         assert_eq!(
             views(&Actor::Guardian),

@@ -159,6 +159,30 @@
 /privacy
   Cache-Control: public, max-age=0, must-revalidate
 
+# Blue Eel's help desk (user feedback phase 6): forms, the page every
+# private support link opens (the Worker serves /support/<id> with it and
+# these headers, ../blue_eel_manage_worker/src/help_desk.rs), and the
+# admin's inbox. None of it is content to search.
+/send-feedback
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/ask
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/support
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/support-inbox
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/feedback-inbox
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
 /money
   Cache-Control: public, max-age=0, must-revalidate
 

@@ -59,6 +59,11 @@ export async function mockExpert(page: Page, { admin = false } = {}): Promise<vo
           : {};
     await route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   });
+  // The admin's Support and People's feedback inbox call Blue Eel's own
+  // origin (user feedback phase 6, src/experts/views.rs): empty lists.
+  await page.route(`${ORIGIN}/api/manage/**`, async (route) => {
+    await route.fulfill({ status: 200, headers: { 'content-type': 'application/json' }, body: '[]' });
+  });
 }
 
 /** A new expert's Start here, with nothing sent yet. */

@@ -16,13 +16,16 @@ pub const ORIGIN: &str = "https://blue-eel.jimhillr.com";
 /// `<route>.html` (tests/config.rs checks this matches `../blue_eel`'s
 /// router), with whether it belongs in the sitemap. The congratulations
 /// screen is reached only by finishing a level, so it isn't listed.
-pub const ROUTES: [(&str, bool); 29] = [
+pub const ROUTES: [(&str, bool); 34] = [
     ("letter", true),
     ("word", true),
     ("capital", true),
     ("congratulations", false),
     ("experts", false),
     ("flags", false),
+    // The admin's inbox (user feedback phase 6).
+    ("support-inbox", false),
+    ("feedback-inbox", false),
     ("start-here", false),
     ("questions", false),
     ("shared-learners", false),
@@ -48,6 +51,12 @@ pub const ROUTES: [(&str, bool); 29] = [
     // The user guide, compiled into the app (../blue_eel/src/pages/help.rs).
     ("help", true),
     ("privacy", true),
+    // Send feedback and Ask for help (user feedback phase 6): forms, not
+    // content. `support` is the page the Worker answers every private
+    // link, `/support/<id>`, with (../blue_eel_manage_worker/src/help_desk.rs).
+    ("send-feedback", false),
+    ("ask", false),
+    ("support", false),
     // Where the money goes, which the runway bar links (../blue_eel/src/health.rs).
     ("money", true),
 ];

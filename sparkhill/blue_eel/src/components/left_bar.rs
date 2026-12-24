@@ -71,6 +71,23 @@ pub fn LeftBar(actor: Actor, news: News, on_go: EventHandler<()>) -> Element {
                 span { class: "menu-item-name", style: NAME, "Help" }
                 span { class: "menu-item-caption", style: CAPTION, "How to use Blue Eel, and where to ask" }
             }
+            // Blue Eel's help desk (user feedback phase 6, SPRK-011).
+            Link {
+                to: Route::AskForHelp {},
+                onclick: move |_| on_go.call(()),
+                class: "menu-item menu-ask",
+                style: ITEM,
+                span { class: "menu-item-name", style: NAME, "Ask for help" }
+                span { class: "menu-item-caption", style: CAPTION, "A private link to read the answer, no email" }
+            }
+            Link {
+                to: Route::SendFeedback {},
+                onclick: move |_| on_go.call(()),
+                class: "menu-item menu-send-feedback",
+                style: ITEM,
+                span { class: "menu-item-name", style: NAME, "Send feedback" }
+                span { class: "menu-item-caption", style: CAPTION, "Tell us what works and what doesn't" }
+            }
             Link {
                 to: Route::Privacy {},
                 onclick: move |_| on_go.call(()),

@@ -20,7 +20,7 @@ access = "public"
 data = "public"
 previews = "public"
 headers = "sparkhill/blue_eel_cloudflare/_headers"
-notes = "Dioxus web app (sparkhill/blue_eel); the deploy copies _headers into its build output. Anything a child types stays in the browser. The page connects only to itself, Auth0 and Blue Eel's API Worker at api.blue-eel.jimhillr.com (connect-src), and to the Worker only with a signed-in adult's token: no learner key, and no tracing is sent (decision 0005's device sharing was retired on 2026-12-22). Served on its custom domain in the jimhillr.com zone (a proxied CNAME to jimhillr-blue-eel.pages.dev, TLS 1.2+, HTTPS only, ssl strict)."
+notes = "Dioxus web app (sparkhill/blue_eel); the deploy copies _headers into its build output. Anything a child types stays in the browser. The page connects only to itself, Auth0 and Blue Eel's API Worker at api.blue-eel.jimhillr.com (connect-src), and to the Worker only with a signed-in adult's token: no learner key, and no tracing is sent (decision 0005's device sharing was retired on 2026-12-22). Since user feedback phase 6, a Workers route on blue-eel.jimhillr.com/* sends every request to Blue Eel's API Worker, which serves the same bundle and _headers as static assets and runs only for /api/*, /support/* and the status paths, so Send feedback and Ask for help post to the page's own origin (endpoints under `api`, SPK-T34). The proxied CNAME to jimhillr-blue-eel.pages.dev stays until the Pages project retires (sparkhill/issues/blue-eel-retire-pages-project.md); TLS 1.2+, HTTPS only, ssl strict."
 
 # The Pages projects' own hosts, which still serve the same sites after
 # the move to jimhillr.com (Jim, 2026-12-13), until they are retired.
@@ -50,8 +50,8 @@ kind = "worker"
 url = "https://api.blue-eel.jimhillr.com/api/me"
 access = "auth0"
 data = "personal"
-headers = "sparkhill/blue_eel_manage_worker/public/_headers"
-notes = "Blue Eel's API Worker jimhillr-blue-eel-api (sparkhill/blue_eel_manage_worker), on its only host, api.blue-eel (SUB-002, cost decision 0005; a Workers custom domain in the jimhillr.com zone, TLS 1.2+, HTTPS only; workers_dev = false). The management app's pages moved into Blue Eel (standards decision 0044) and its hosts were retired on 2026-12-19; the only static asset left is a page with no script that sends visitors to Blue Eel. Blue Eel calls /api/* from its own origin: LEARNER_ORIGINS get the CORS headers, any other site's browser a 403, on every route. The experts' token now lives in Blue Eel's memory on Blue Eel's origin, whose CSP is looser than the old app's (style attributes; SPK-T15), so a script injected into Blue Eel could use a signed-in expert's token: the pages never render HTML from the server, and the token is never stored. Only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The relationships come from the AUTHZ_RELATIONSHIPS secret, opened from the admin's sealed grant by the deploy (standards/docs/runbooks/authz-keys.md); without it nobody gets in. preview_urls = false."
+headers = "sparkhill/blue_eel_cloudflare/_headers"
+notes = "Blue Eel's API Worker jimhillr-blue-eel-api (sparkhill/blue_eel_manage_worker), on its only host, api.blue-eel (SUB-002, cost decision 0005; a Workers custom domain in the jimhillr.com zone, TLS 1.2+, HTTPS only; workers_dev = false). The management app's pages moved into Blue Eel (standards decision 0044) and its hosts were retired on 2026-12-19; its static assets are now Blue Eel itself (user feedback phase 6), also served on blue-eel.jimhillr.com by a Workers route, where the help desk routes (/api/feedback, /api/support, /api/manage/*) answer only same-origin calls. Blue Eel calls /api/* from its own origin: LEARNER_ORIGINS get the CORS headers, any other site's browser a 403, on every route. The experts' token now lives in Blue Eel's memory on Blue Eel's origin, whose CSP is looser than the old app's (style attributes; SPK-T15), so a script injected into Blue Eel could use a signed-in expert's token: the pages never render HTML from the server, and the token is never stored. Only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The relationships come from the AUTHZ_RELATIONSHIPS secret, opened from the admin's sealed grant by the deploy (standards/docs/runbooks/authz-keys.md); without it nobody gets in. preview_urls = false."
 [[surface.endpoint]]
 path = "/api/health"
 methods = ["GET", "HEAD"]
@@ -116,7 +116,7 @@ access = "auth0"
 data = "personal"
 notes = "Ask to join (src/asks.rs, sparkhill decision 0008 item 7): any signed-in adult sees only where their own request stands (waiting, approved, not this time) and can ask with a short note (at most 500 characters, control characters dropped, rendered as text). Records the email only from the verified email claim of a token the Worker checked (auth_sdk_token_check EMAIL_CLAIM, set by infra's verified-email-for-managers Action), never from the request; without the claim it records nothing and says to ask the admin directly. An appointed expert accepts the expert agreement here; until they do, /api/learners answers 403. The note goes when the admin answers, and requests or declines older than 30 days are deleted at the next request."
 [[surface.endpoint]]
-path = "/api/feedback"
+path = "/api/notes"
 methods = ["GET", "POST"]
 access = "auth0"
 data = "personal"
@@ -199,6 +199,30 @@ methods = ["POST", "OPTIONS"]
 access = "public"
 data = "public"
 notes = "What kind of invitation a code opens, for Blue Eel's /join page before sign-in (src/guardians/join.rs, sparkhill decision 0008 item 8). No token. 503 while GUARDIAN_SIGN_UP is off. 10 calls a minute per IP (JOIN_IP_LIMITER) before the body is read. POST {code} answers only the kind (a second guardian's invite, a school learner's claim code, a follow or share link) and when it ends, never who made it, for which learner, or an email; a wrong, used or expired code answers the same 404. Reads one code row and writes nothing. POST, so codes never sit in an address or a log line. Threat SPK-T20."
+[[surface.endpoint]]
+path = "/api/feedback"
+methods = ["POST"]
+access = "public"
+data = "personal"
+notes = "Send feedback (user feedback phase 6, src/help_desk.rs, feedback_worker::handle_feedback; was the experts' notes until they moved to /api/notes). No token. Only a same-origin POST of JSON from Blue Eel's own pages on blue-eel.jimhillr.com (Origin and Sec-Fetch-Site checked; any other site 403), at most 5 a minute per IP (FEEDBACK_LIMITER, the address never stored), the product's daily write budget (503 past it), synthetic traffic answered and dropped. feedback_model checks the body: product, build, page path (no query), one of the topics, an optional rating and a note of at most 500 characters with emails and phone numbers replaced; nothing else is accepted, and the app never puts a learner's name, progress or tracing in it (SPRK-011). Kept in Blue Eel's own D1 (the feedback table) through product_db; only the admin reads it (/api/manage/feedback). Threat SPK-T34."
+[[surface.endpoint]]
+path = "/api/support"
+methods = ["POST"]
+access = "public"
+data = "personal"
+notes = "Ask for help (user feedback phase 6, feedback_worker::handle_support), and /api/support/read and /api/support/reply for the private link. No token, no email or name asked. The same front door as /api/feedback (same origin, FEEDBACK_LIMITER, daily budget, synthetic dropped). Asking answers 201 with a request id and a random 128-bit secret; only the secret's SHA-256 is kept, and reading or replying needs both, so a wrong link answers the same 404 as none. The question (at most 2,000 characters, scrubbed) and replies are kept in Blue Eel's own D1 (support_requests, support_replies); answered requests close after 30 days without a reply and closed ones are deleted after 12 months by the daily sweep. Threat SPK-T34."
+[[surface.endpoint]]
+path = "/api/manage/support"
+methods = ["GET", "POST"]
+access = "auth0"
+data = "personal"
+notes = "The admin's Support inbox, and /api/manage/feedback for People's feedback (feedback_manage::handle_staff, user feedback phase 6). Only from Blue Eel's own origin (no CORS; another origin 403), behind ADULT_IP_LIMITER, with an Auth0 access token, and only Blue Eel's admin (appoint on blue_eel:main) is staff: appointed experts and everyone else get a 403 before the body is read. Lists requests and feedback, opens one request with its replies, answers it or closes it."
+[[surface.endpoint]]
+path = "/support/*"
+methods = ["GET"]
+access = "public"
+data = "public"
+notes = "A private support link's page: the Worker answers every /support/<id> with Blue Eel's prerendered /support page and its security headers, no-store and noindex. The secret is in the URL fragment, which browsers never send, so the Worker sees only the id and reads nothing."
 [[surface.endpoint]]
 path = "/api/learner/session"
 methods = ["GET", "POST", "OPTIONS"]
@@ -439,7 +463,7 @@ covers = ["cloudflare-d1"]
 id = "SPK-T30"
 stride = "information-disclosure"
 what = "An expert's note on the practice (expert feedback phase 2) carries something about a learner: the tracing, the name or progress of the learner on this device, a name typed as a word to practice, or a device detailed enough to single someone out; or it is sent from a learner's session."
-mitigation = "The note's setup is a closed shape both sides check (deny_unknown_fields): the lab's known modes and choices, one letter or one of the course's three words, one of three width bands, and touch, pen or mouse. A word that isn't the course's own is left out by the app and refused by the Worker. The box shows all of it before Send, and says never to write about a learner. The button is there only for a signed-in expert past the agreement who opened practice from the Practice lab, and never while a learner session is open. /api/feedback checks tune on every call, and notes stay in Blue Eel's own D1 database. Tests: blue_eel_manage_worker/src/feedback/tests.rs, blue_eel/src/experts/practice_note/tests.rs, e2e/practice-note.spec.ts."
+mitigation = "The note's setup is a closed shape both sides check (deny_unknown_fields): the lab's known modes and choices, one letter or one of the course's three words, one of three width bands, and touch, pen or mouse. A word that isn't the course's own is left out by the app and refused by the Worker. The box shows all of it before Send, and says never to write about a learner. The button is there only for a signed-in expert past the agreement who opened practice from the Practice lab, and never while a learner session is open. /api/notes checks tune on every call, and notes stay in Blue Eel's own D1 database. Tests: blue_eel_manage_worker/src/feedback/tests.rs, blue_eel/src/experts/practice_note/tests.rs, e2e/practice-note.spec.ts."
 surface = "api"
 covers = ["cloudflare-d1"]
 
@@ -456,5 +480,13 @@ id = "SPK-T28"
 stride = "elevation-of-privilege"
 what = "Schools (sparkhill decision 0006 item 10, rights phase 6) let the wrong adult reach a child: someone poses as a teacher to add learners or to read a class, a teacher reaches another school's class or a family's own learners, a claim code lets a stranger take a learner, a teacher's invitation lets a stranger into a school, a school learner's data outlives the class or is used beyond its handwriting practice, their drawings leave the tablet, a learner on a shared tablet starts as a classmate or reaches the teacher's pages, or schools open for everyone before the legal review covers school consent."
 mitigation = "/api/schools answers only an adult with a verified email who answered the adult question as a teacher, and only when the admin turned the school_accounts flag on for them (an admin or appointed expert, picked from a list, SPK-T26); a store error leaves it off. The teacher agrees to the committed school notice's terms, by version, for each school, and agrees again before adding a learner after it changes. Every school, class and learner is checked against blue_eel_school_educators on each call, and anything else answers the same 404 as none; a school learner gets no guardian, no grant and no drawings, only a nickname, a picture, a class and a program, and the teacher never reaches a family's own learners. A claim code is random, shown once, kept only as its SHA-256, works 14 days, counts against the guardian's 5-wrong-codes-an-hour limit, and /join shows only its kind and end. A second teacher joins only with a code a teacher of that school made (random, shown once, SHA-256 only, 14 days, its own kind so it never works as a guardian's invite or claim and a claim code never makes a teacher), must also be a flagged, confirmed teacher with a verified email, agrees the current school notice themselves, and counts against the same 5 wrong codes an hour; a school has at most 10 teachers counting live invitations, and a teacher who leaves or deletes their account loses the school at once with the invitations they made, while ending the school deletes every invitation. Unclaimed learners are deleted on the 31 August after the class ends by the daily sweep, and at once when the teacher removes them, ends the school or deletes their account, through the same delete rows as a guardian's. A teacher starts a learner's session only while their school agreed to the notice as it is now, the class lasts and no guardian paused the learner; it never counts as a guardian's session, nor a guardian's as theirs. On the tablet nothing of the teacher's shows while the class's pictures do or a session runs, their token stays in memory only, and a reload signs them out. Practice at school is kept as counts of letters and words alone: Blue Eel sends no drawing and the Worker refuses one. The counts are deleted with the school's link, a claimed learner's too, and again after a restore, and a claimed learner's guardian sees them and each time a teacher opened them. A class's picture codes keep classmates from starting as each other; anyone who watches can learn one (720 codes, no limit on tries), so they protect nothing else. History rows hold IDs only. Tests: blue_eel_manage_worker/src/schools/tests.rs and practice_tests.rs."
+surface = "api"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T34"
+stride = "information-disclosure"
+what = "Blue Eel's help desk (user feedback phase 6, SPRK-011) collects or shows more than it should: Send feedback or Ask for help carries a learner's name, progress or tracing, a contact detail or the page's query; another site posts into it or reads it; spam floods the database; someone reads another person's question by guessing a link; an appointed expert or a stranger reads the inbox; or a support link's secret reaches the server or a log."
+mitigation = "The forms send only when Send is pressed, only what the grown-up picked and typed, the path of the page they came from (no query) and the build, and show exactly that first (FDBK-001, FDBK-002); feedback_model refuses any other field, cuts the text and replaces emails and phone numbers, and the forms ask people not to write a learner's name. The Worker serves Blue Eel's pages, so the routes take only same-origin POSTs (Origin and Sec-Fetch-Site checked; any other site 403) and the CSP stays connect-src 'self' for them (FDBK-004). FEEDBACK_LIMITER allows 5 sends a minute per IP (never stored) and product_db's daily write budget caps the rows; synthetic traffic is dropped. A private link is a random id and 128-bit secret, of which only the SHA-256 is kept; the secret stays in the URL fragment, so /support/<id> reaches the Worker without it; a wrong link answers the same 404 as none. Only Blue Eel's admin (appoint) reads the inbox, from Blue Eel's own origin with an Auth0 token, behind ADULT_IP_LIMITER; experts get a 403. Answered requests close after 30 days without a reply and closed ones go after 12 months (the daily sweep). Tests: blue_eel_manage_worker/src/help_desk.rs, feedback/worker and feedback/manage tests, blue_eel/src/help_desk.rs, e2e/help-desk.spec.ts."
 surface = "api"
 covers = ["cloudflare-d1"]

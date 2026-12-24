@@ -55,3 +55,15 @@ pub fn SetupLinks() -> Element {
 pub fn PracticeLab() -> Element {
     rsx! { ExpertsAt { page: Page::Lab } }
 }
+
+/// The admin's Support inbox (user feedback phase 6).
+#[component]
+pub fn SupportInbox() -> Element {
+    rsx! { ExpertsAt { page: Page::Support } }
+}
+
+/// The admin's inbox of what people sent with Send feedback.
+#[component]
+pub fn FeedbackInbox() -> Element {
+    rsx! { ExpertsAt { page: Page::Inbox } }
+}

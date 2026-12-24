@@ -11,7 +11,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 /// The route: `GET` the notes, `POST` an [`Action`] and get them after it.
-pub const PATH: &str = "/api/feedback";
+/// It was `/api/feedback` until user feedback phase 6 gave that path to
+/// the feedback form everyone sees (`feedback_worker`).
+pub const PATH: &str = "/api/notes";
 
 /// The tags an expert can put on a note (plan section 4, item 2).
 pub const TAGS: [&str; 5] = ["shape", "order", "direction", "start point", "size"];

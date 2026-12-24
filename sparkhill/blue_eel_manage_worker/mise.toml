@@ -9,6 +9,10 @@
 # affected-by: ../../product_db
 # Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
 # affected-by: ../../risk/docs/security.txt
+# affected-by: ../../feedback
+# affected-by: ../blue_eel
+# affected-by: ../blue_eel_bevy
+# affected-by: ../blue_eel_cloudflare
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
@@ -28,11 +32,14 @@ AUTHZ_PROJECT = "sparkhill"
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]
 
-# release:assets builds nothing: the only asset is public/, the page that
-# sends people to Blue Eel's /experts page (standards decision 0044).
+# release:assets builds Blue Eel itself (user feedback phase 6): the
+# Worker serves its release bundle, ../blue_eel/dist/public, which
+# ../blue_eel_cloudflare's release builds with its headers, route pages,
+# robots.txt, sitemap and llms.txt (wrangler.toml [assets]).
 [tasks."release:assets"]
-description = "Nothing to build: public/ is the whole static site"
-run = "true"
+description = "Build Blue Eel's release bundle, which this Worker serves"
+dir = "{{config_root}}/../blue_eel_cloudflare"
+run = "mise run release"
 
 [tasks."ci:check-tools"]
 description = "Fail, naming what is missing, when ci can't run here"

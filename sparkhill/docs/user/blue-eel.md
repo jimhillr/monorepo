@@ -675,8 +675,19 @@ phone, open it with the menu button at the top left), or the **?** beside
 **Practice settings**. It works with no signal, and its search finds a
 heading by its words.
 
-To ask a question or report a problem, use **Contact Us** on the
-[Spark Hill website](website.md#getting-help) and say which version you
-have: it is at the foot of the left bar (on a phone, open it with the
-menu button at the top left), beside "© 2020", such as `v0.1.0`. Blue Eel
-itself sends nothing anywhere, so it has no feedback button.
+To ask a question, press **Ask for help** in the left bar (on a phone,
+open it with the menu button at the top left). Pick what you need help
+with, type your question and press **Send**. You don't give an email or
+a name: Blue Eel gives you a private link instead, and keeps it in this
+browser under **Your questions** on the same page. Open the link later to
+read the answer and reply. Anyone with the link can read it, so keep it
+to yourself, and please don't write a learner's name.
+
+To tell us what works and what doesn't, press **Send feedback** in the
+left bar, pick what it is about, add a rating or a note if you like, and
+press **Send**. Before you press it, **What Send sends** shows exactly
+what will be sent: what you picked and typed (email addresses and phone
+numbers are removed), the address of the page you came from and Blue
+Eel's version. Nothing is sent until you press **Send**, and it goes only
+to Blue Eel, never to anyone else. You can also use **Contact Us** on the
+[Spark Hill website](website.md#getting-help).

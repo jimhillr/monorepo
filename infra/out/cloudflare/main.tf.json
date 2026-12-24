@@ -765,6 +765,16 @@
       }
     },
     "cloudflare_workers_route": {
+      "jimhillr_com_blue_eel": {
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "pattern": "blue-eel.jimhillr.com/*",
+        "script": "jimhillr-blue-eel-api",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_www": {
         "depends_on": [
           "cloudflare_zero_trust_access_application.www_preview"

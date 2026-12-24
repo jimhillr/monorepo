@@ -234,8 +234,11 @@ fn every_route_loads_and_other_addresses_are_404() {
             line.trim()
                 .strip_prefix("#[route(\"/")?
                 .strip_suffix("\")]")
-                // A fragment, such as help's section, is no part of the file.
+                // A fragment, such as help's section, is no part of the
+                // file, nor is a path parameter, such as a support link's
+                // id (the Worker serves every /support/<id> support.html).
                 .map(|path| path.split('#').next().unwrap_or(path))
+                .map(|path| path.split("/:").next().unwrap_or(path))
         })
         .filter(|path| !path.is_empty() && !path.starts_with(':'))
         .collect();

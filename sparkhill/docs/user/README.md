@@ -52,8 +52,10 @@ with both; each has its own page with the details.
   progress that seems lost, a page that won't zoom) are answered in
   [Using Blue Eel](blue-eel.md#getting-help).
 - The website's are in [Using the Spark Hill website](website.md#getting-help).
-- To ask a question or report a problem with either, press **Contact Us**
-  at the top of the website. It opens Spark Hill's Nextdoor page, which
-  takes messages. Say which page you were on, what you pressed and what
-  happened. Blue Eel has no feedback button, because it sends nothing
-  anywhere.
+- In Blue Eel, press **Ask for help** in the left bar to ask a question
+  and get a private link to the answer, with no email or name, or **Send
+  feedback** to say what works and what doesn't
+  ([how](blue-eel.md#getting-help)).
+- For the website, press **Contact Us** at the top of it. It opens Spark
+  Hill's Nextdoor page, which takes messages. Say which page you were on,
+  what you pressed and what happened.

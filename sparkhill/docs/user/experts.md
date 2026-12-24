@@ -328,6 +328,26 @@ it and for the expert who receives it. While **learner_sharing** is on
 for you, everything else about a share stays the same: a guardian of the
 learner approves it, and you upload the consent form they signed.
 
+## How to answer questions and read feedback (the admin)
+
+Only the admin has **Support** and **People's feedback**, under **Admin**
+in the left bar. They hold what grown-ups send with **Ask for help** and
+**Send feedback** in the practice menu.
+
+1. **Support** lists questions waiting for an answer first; **Answered**,
+   **Closed** and **All** show the rest. **Open** shows the question, the
+   page it was asked from and every reply.
+2. Type your answer and select **Send answer**. It appears on the
+   person's private link the next time they open it, and they can reply
+   there. **Close the request** ends it; an answered request with no reply
+   for 30 days closes by itself, and a closed one is deleted after 12
+   months.
+3. Nobody gave contact details, so never ask for an email address or a
+   phone number in an answer, and never name a learner.
+4. **People's feedback** lists what people sent, newest first, with the
+   topic, rating, note and the page it came from. Pick a topic to see only
+   those.
+
 ## How to see Blue Eel as someone else (Personas, the admin and testers)
 
 The admin, and anyone the admin gave the **Tester** level on **People

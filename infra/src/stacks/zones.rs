@@ -47,6 +47,11 @@ pub enum Target {
     /// never deletes; the record and Pages project retire later (Jim,
     /// 2026-12-12, jimhillr/www's edge flags Worker).
     Routed(&'static str),
+    /// [`Target::Routed`] to a Worker named otherwise than the Pages
+    /// project: the Pages project, then the Worker (its name without
+    /// `jimhillr-`). Blue Eel (user feedback phase 6): its API Worker,
+    /// `blue-eel-api`, serves its pages and the help desk on its own origin.
+    RoutedTo(&'static str, &'static str),
     /// A DNS-only (not proxied) `CNAME` to a name outside the zone, for a
     /// vendor that serves the host with its own certificate and must see
     /// the record itself, such as Auth0's managed certificates for the
@@ -185,9 +190,14 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Pages("sparkhill"),
                 existing_record: None,
             },
+            // Blue Eel's API Worker serves its pages too (user feedback
+            // phase 6), so Send feedback and Ask for help post to the
+            // page's own origin: a Workers route over the Pages host, as
+            // for www. The Pages project and record retire later
+            // (sparkhill/issues/blue-eel-retire-pages-project.md).
             Host {
                 label: "blue-eel",
-                target: Target::Pages("blue_eel"),
+                target: Target::RoutedTo("blue_eel", "blue-eel-api"),
                 existing_record: None,
             },
             // Blue Eel's API Worker (SUB-002, cost decision 0005), which
@@ -351,7 +361,7 @@ impl Zone {
     /// none: its custom domain makes its own record.
     pub fn cname_target(&self, host: &Host) -> Option<String> {
         match host.target {
-            Target::Pages(project) | Target::Routed(project) => {
+            Target::Pages(project) | Target::Routed(project) | Target::RoutedTo(project, _) => {
                 Some(format!("{}.pages.dev", super::pages_project(project)))
             }
             Target::Redirect(to) => Some(self.fqdn(to)),
@@ -424,10 +434,12 @@ fn add_zone(
                 &format!("{}/{record}", zone.id),
             );
         }
-        if let Target::Routed(name) = host.target {
+        if let Target::Routed(name) | Target::RoutedTo(_, name) = host.target {
             add_worker_route(stack, zone, host, name, &tf_id, guards);
         }
-        if let Target::Pages(project) | Target::Routed(project) = host.target {
+        if let Target::Pages(project) | Target::Routed(project) | Target::RoutedTo(project, _) =
+            host.target
+        {
             BuildPagesDomain {
                 tf_id,
                 account_id: account_id.into(),
@@ -676,6 +688,7 @@ fn add_redirects(stack: &mut terrars::Stack, zone: &Zone) {
             Target::Pages(_)
             | Target::Worker(_)
             | Target::Routed(_)
+            | Target::RoutedTo(..)
             | Target::DnsOnly(_)
             | Target::Bucket(_) => None,
         })
@@ -805,7 +818,10 @@ mod tests {
                     !NOT_A_PROJECT.contains(&label),
                     "{label} is reserved (SUB-004)"
                 );
-                if let Target::Pages(project) | Target::Routed(project) = host.target {
+                if let Target::Pages(project)
+                | Target::Routed(project)
+                | Target::RoutedTo(project, _) = host.target
+                {
                     assert_eq!(
                         label,
                         project.replace('_', "-"),
@@ -836,7 +852,7 @@ mod tests {
         let host = |label| zone.hosts.iter().find(|h| h.label == label);
         assert_eq!(
             host("blue-eel").map(|h| h.target.clone()),
-            Some(Target::Pages("blue_eel"))
+            Some(Target::RoutedTo("blue_eel", "blue-eel-api"))
         );
         assert_eq!(
             host("blue-eel")

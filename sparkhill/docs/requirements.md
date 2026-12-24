@@ -106,8 +106,10 @@ load it since 2026-11-27; the gaps that turned up are in
   with one of Blue Eel's experts (SPRK-017; Jim, 2026-12-13).
 - Accept: until a grown-up shares (SPRK-017), using the app makes no
   request to any other site, and none to its own site carrying a name or
-  a tracing; the site's security headers let the page connect only to
-  its own origin and the management app's Worker; there is no sign-in,
+  a tracing, except what the user reads and sends from Help, to the
+  app's own origin (SPRK-011); the site's security headers let the page
+  connect only to its own origin and the management app's Worker; there
+  is no sign-in,
   cookie or third-party script; and there are no analytics, not even
   Cloudflare Web Analytics, which Pages would add as a beacon script
   (Jim: Blue Eel stays analytics-free; the `infra` stack leaves it off).
@@ -167,13 +169,34 @@ load it since 2026-11-27; the gaps that turned up are in
   level again with them; Escape or a tap outside closes either. It has no
   Upload Practice switch, since nothing leaves the device (SPRK-006).
 
+## SPRK-011: A grown-up can get help, ask for support and send feedback
+
+- Priority: should
+- Why: Families and teachers need a way to ask about Blue Eel and to say
+  what works, and SPRK-006 rules out collecting an email, a name or any
+  tracking to do it (the
+  [user feedback plan](../../standards/docs/plans/2026-11-user-feedback.md),
+  phase 6).
+- Accept: the practice menu has **Help**, **Ask for help** and **Send
+  feedback**. Each form sends nothing until Send is pressed and exactly one
+  request when it is (FDBK-001); what it sends is the preview it shows
+  (FDBK-002): the topic or subject picked, what was typed (emails and phone
+  numbers removed), the path of the page it was opened from without its
+  query, and the build, and never a learner's name, progress or tracing; it
+  goes only to Blue Eel's own origin (FDBK-004), whose Worker keeps it in
+  Blue Eel's own database. Ask for help gives a private link
+  (`/support/<id>#<secret>`) where the answer appears and the grown-up can
+  reply, and lists the links this browser keeps (FDBK-010). The forms
+  pass axe, work with the keyboard alone and fit a 360 px wide screen
+  (FDBK-008). Only Blue Eel's admin reads what was sent and answers, on
+  the Support and People's feedback pages.
+
 ## SPRK-012: Blue Eel says what to change
 
 - Priority: should
 - Why: "Try again!" tells a learner that a letter was wrong but not what
   to do about it; naming the one thing to change (a stroke backwards, a
-  line missing) helps them get it right next time. SPRK-011 is kept for
-  the feedback and support buttons.
+  line missing) helps them get it right next time.
 - Accept: with the `curves` or `compare` check (the experts' choices of
   the `tracing-check` mode), a missed tracing that gets another try shows
   one short line, at most six words, for its most useful reason in place

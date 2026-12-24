@@ -137,6 +137,8 @@ dependencies = [
  "auth_sdk_token_check",
  "base64",
  "chacha20",
+ "feedback_manage",
+ "feedback_worker",
  "product_db",
  "rusqlite",
  "serde",
@@ -332,6 +334,38 @@ name = "fallible-streaming-iterator"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
+
+[[package]]
+name = "feedback_manage"
+version = "0.1.0"
+dependencies = [
+ "feedback_model",
+ "feedback_worker",
+ "product_db",
+ "serde",
+ "serde_json",
+ "worker",
+]
+
+[[package]]
+name = "feedback_model"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "feedback_worker"
+version = "0.1.0"
+dependencies = [
+ "feedback_model",
+ "product_db",
+ "serde",
+ "sha2",
+ "web-sys",
+ "worker",
+]
 
 [[package]]
 name = "fiat-crypto"

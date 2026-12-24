@@ -278,7 +278,10 @@ mod tests {
             .collect();
         for zone in zones::zones() {
             for host in &zone.hosts {
-                if let zones::Target::Worker(name) | zones::Target::Routed(name) = host.target {
+                if let zones::Target::Worker(name)
+                | zones::Target::Routed(name)
+                | zones::Target::RoutedTo(_, name) = host.target
+                {
                     let service = zones::worker_service(name);
                     assert!(
                         workers.contains(&service),
@@ -401,7 +404,7 @@ mod tests {
             let served = zones::zones().iter().any(|zone| {
                 zone.hosts.iter().any(|host| {
                     zone.fqdn(host.label) == custom
-                        && matches!(host.target, zones::Target::Pages(p)
+                        && matches!(host.target, zones::Target::Pages(p) | zones::Target::RoutedTo(p, _)
                             if pages_project(p) == app.pages_project)
                 })
             });

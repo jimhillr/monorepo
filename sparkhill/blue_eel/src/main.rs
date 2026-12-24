@@ -14,6 +14,7 @@ mod forget;
 mod grants;
 mod guardian_mode;
 mod health;
+mod help_desk;
 mod learner_session;
 mod look;
 mod modes;
@@ -57,10 +58,11 @@ use dioxus::document::eval;
 use dioxus::prelude::*;
 use experts::Experts;
 use experts::routes::{
-    ContactSheets, Feedback, Flags, Lettering, PracticeLab, Questions, SetupLinks, SharedLearners,
-    StartHere, Tracings,
+    ContactSheets, Feedback, FeedbackInbox, Flags, Lettering, PracticeLab, Questions, SetupLinks,
+    SharedLearners, StartHere, SupportInbox, Tracings,
 };
 use health::HealthBar;
+use help_desk::{AskPage as AskForHelp, SendFeedback, SupportRequestPage as SupportRequest};
 use pages::{
     capital::Capital, congratulations::Congratulations, data::Data, grown_ups::GrownUps,
     help::Help, home::Home, join::Join, letter::Letter, money::Money, my_class::MyClass,
@@ -115,6 +117,12 @@ mod routes {
         /// `experts/routes.rs`).
         #[route("/flags")]
         Flags {},
+        /// The admin's Support and Feedback inbox (user feedback phase 6,
+        /// `experts/routes.rs`): what grown-ups asked and sent.
+        #[route("/support-inbox")]
+        SupportInbox {},
+        #[route("/feedback-inbox")]
+        FeedbackInbox {},
         /// An expert's views (sparkhill decision 0007 item 2,
         /// `experts/routes.rs`). Start here is a new expert's first.
         #[route("/start-here")]
@@ -181,6 +189,15 @@ mod routes {
         /// What Blue Eel keeps (sparkhill decision 0006 item 6).
         #[route("/privacy")]
         Privacy {},
+        /// Send feedback and Ask for help, from the practice menu, and the
+        /// page a private support link opens (user feedback phase 6,
+        /// `help_desk.rs`). The link's secret is in its fragment.
+        #[route("/send-feedback")]
+        SendFeedback {},
+        #[route("/ask")]
+        AskForHelp {},
+        #[route("/support/:id")]
+        SupportRequest { id: String },
         /// Where the money goes, which the runway bar's explainer opens
         /// (`health.rs`).
         #[route("/money")]
@@ -192,6 +209,17 @@ mod routes {
 }
 
 impl Route {
+    /// Whether this is one of the help desk's pages (Send feedback, Ask for
+    /// help and a private link), which are always on the design system:
+    /// the feedback crates' forms are drawn in its tokens.
+    #[must_use]
+    pub fn is_help_desk(&self) -> bool {
+        matches!(
+            self,
+            Route::SendFeedback {} | Route::AskForHelp {} | Route::SupportRequest { .. }
+        )
+    }
+
     /// Whether this is one of the experts' pages, which are always on the
     /// design system.
     #[must_use]
@@ -202,6 +230,8 @@ impl Route {
                 | Route::Flags {}
                 | Route::StartHere {}
                 | Route::Questions {}
+                | Route::SupportInbox {}
+                | Route::FeedbackInbox {}
                 | Route::SharedLearners {}
                 | Route::Tracings {}
                 | Route::Feedback {}
@@ -290,6 +320,18 @@ fn Shell() -> Element {
     // The practice page to go back to after saving Practice settings.
     let mut last_practice = use_context_provider(|| LastPractice(Signal::new(Route::Home {}))).0;
     let route = use_route::<Route>();
+    // The page Send feedback or Ask for help was opened from (help_desk.rs).
+    let mut came_from = use_context_provider(|| {
+        help_desk::CameFrom(Signal::new(
+            help_desk::came_from(&route).unwrap_or_else(|| "/".into()),
+        ))
+    })
+    .0;
+    use_effect(use_reactive!(|route| {
+        if let Some(path) = help_desk::came_from(&route) {
+            came_from.set(path);
+        }
+    }));
     use_effect(use_reactive!(|route| {
         if matches!(
             route,
@@ -334,8 +376,10 @@ fn Shell() -> Element {
     let letters_font = letters_font().flatten();
     // The look mode (src/look.rs): the design system, if the learner chose
     // it, applied again after every save of the settings panel. The
-    // experts' pages (src/experts.rs) are always on the design system.
-    let on_experts = use_route::<Route>().is_experts();
+    // experts' pages (src/experts.rs) and the help desk (src/help_desk.rs)
+    // are always on the design system.
+    let route = use_route::<Route>();
+    let on_experts = route.is_experts() || route.is_help_desk();
     let mut experts_look = use_signal(|| on_experts);
     use_effect(use_reactive!(|on_experts| experts_look.set(on_experts)));
     use_resource(move || async move {
