@@ -148,6 +148,10 @@ fn batch_args(dir: &Path, flow: &str) -> Vec<String> {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test: makes folders in a temp folder"
+)]
 fn a_character_with_an_approved_sheet_is_not_asked_for_again() -> Result<()> {
     let dir = tempfile::tempdir()?;
     scaffolds(dir.path())?;
@@ -330,10 +334,92 @@ fn a_cast_batch_shows_each_character_alone_and_matches_by_name() -> Result<()> {
     assert!(!cast.join("results/cast-pip/try-2.png").exists());
     assert!(cast.join("results/unsure/image.png").exists());
     assert!(!cast.join("02-cast-kate/upload.png").exists());
+    let mut args = batch_args(dir.path(), "cast");
+    args.extend(["--pose".into(), "kate=spread-02".into()]);
+    for arg in &mut args {
+        if *arg == s(&out) {
+            *arg = s(&dir.path().join("posed"));
+        }
+    }
+    let said = run(&args).err().map_or_else(String::new, |e| e.to_string());
+    assert!(said.contains("not drawn whole on spread-02"), "{said}");
     assert!(
         fs::read_to_string(cast.join("02-cast-kate/prompt.txt"))?
             .contains("Kate (a child who climbs)")
     );
+    Ok(())
+}
+
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test: makes and reads batches in a temp folder"
+)]
+fn two_books_go_up_together_and_come_back_apart() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    scaffolds(dir.path())?;
+    let (out, runs) = (dir.path().join("batches"), dir.path().join("runs"));
+    run(&batch_args(dir.path(), "cast"))?;
+    let first = out.join(format!("{DATE}-{BOOK}-cast"));
+    // Keep Pip only: a character no page draws has nothing to upload.
+    let mut batch: crate::batch::BatchFile =
+        toml::from_str(&fs::read_to_string(first.join("batch.toml"))?)?;
+    batch.items.truncate(1);
+    fs::write(first.join("batch.toml"), toml::to_string(&batch)?)?;
+    // The same batch again, as if for book 5.
+    let second = dir.path().join("fifth");
+    batch.book = "05-go-storm-chasing".into();
+    fs::create_dir_all(second.join("upload"))?;
+    fs::write(second.join("batch.toml"), toml::to_string(&batch)?)?;
+    let pip = "upload/cast-pip.jpg";
+    fs::copy(first.join(pip), second.join(pip))?;
+    let joined = dir.path().join("joined");
+    let together = [
+        "art",
+        "together",
+        "--batch",
+        &s(&second),
+        "--batch",
+        &s(&first),
+        "--out",
+        &s(&joined),
+    ];
+    run(&together)?;
+    for name in ["book-01-cast-pip", "book-05-cast-pip", "key"] {
+        assert!(joined.join(format!("upload/{name}.jpg")).exists(), "{name}");
+    }
+    let words = fs::read_to_string(joined.join("prompt-for-all.txt"))?;
+    assert!(words.contains("1. book-01-cast-pip: Pip."), "{words}");
+    assert!(run(&together).is_err(), "never writes over an upload");
+
+    // One download for both books: each takes only its own.
+    let back = dir.path().join("back");
+    fs::create_dir_all(&back)?;
+    let painted = repaint(
+        &joined.join("upload/book-01-cast-pip.jpg"),
+        Some(Flow::Cast),
+    )?;
+    for name in [
+        "book-01-cast-pip",
+        "book_05_cast_pip",
+        "key",
+        "character-pip",
+    ] {
+        painted.save(back.join(format!("{name}-painted.png")))?;
+    }
+    run(&[
+        "art",
+        "ingest",
+        "--batch",
+        &s(&first),
+        "--runs",
+        &s(&runs),
+        &s(&back),
+    ])?;
+    assert!(first.join("results/cast-pip/try-1.png").exists());
+    assert!(!first.join("results/unsure").exists());
+    let record = fs::read_dir(first.join("results/cast-pip"))?.count();
+    assert_eq!(record, 2, "one try and its side-by-side");
     Ok(())
 }
 

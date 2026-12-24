@@ -1,0 +1,30 @@
+book = "16-do-yoga-in-a-meadow"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-ollie"
+flow = "cast"
+prompt = "Make a character sheet for Ollie, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Ollie is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-16-do-yoga-in-a-meadow-cast/01-cast-ollie/upload.png"
+sha256 = "cc487a89c1e0974ec0cd5d938378a65659e94fc7dcb2c15392c317ef007e1b52"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-wren"
+flow = "cast"
+prompt = "Make a character sheet for Wren (children), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Wren is a child, Ollie's big sister. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-16-do-yoga-in-a-meadow-cast/02-cast-wren/upload.png"
+sha256 = "3d3390b85a16055b0770f35328231f6201ecd990c18b8b6731ae467a3df614dd"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

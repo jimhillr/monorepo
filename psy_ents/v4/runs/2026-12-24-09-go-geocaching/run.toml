@@ -1,0 +1,44 @@
+book = "09-go-geocaching"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-jo"
+flow = "cast"
+prompt = "Make a character sheet for Jo, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Jo is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-09-go-geocaching-cast/01-cast-jo/upload.png"
+sha256 = "6198edd073d94036ea32f781cf9950c45b6788c471778adbd7f0e1d30688817d"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-kai"
+flow = "cast"
+prompt = "Make a character sheet for Kai (children), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Kai is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-09-go-geocaching-cast/02-cast-kai/upload.png"
+sha256 = "ff41fe6da54e014224cc19ab82e0345302c2b3e10d3e03671312bbfb37b530d5"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-mom"
+flow = "cast"
+prompt = "Make a character sheet for Mom, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Mom is a grown-up. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-09-go-geocaching-cast/03-cast-mom/upload.png"
+sha256 = "0726e6a47f64ce8868904806848ea72c29cb248fd61b5542d236b2f637e04682"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

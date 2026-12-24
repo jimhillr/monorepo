@@ -1,0 +1,58 @@
+book = "12-raft-the-canyon"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-ty"
+flow = "cast"
+prompt = "Make a character sheet for Ty, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Ty is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-12-raft-the-canyon-cast/01-cast-ty/upload.png"
+sha256 = "2a7748442f9c5295c4ab3b77181741fa5e82ca211b1d740a7ca7d7c308f3c378"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-ida"
+flow = "cast"
+prompt = "Make a character sheet for Ida (children), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Ida is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-12-raft-the-canyon-cast/02-cast-ida/upload.png"
+sha256 = "15ca4847d0e58a8c3437949df3a1ce05baa16d589f5621af1b7d0bf5d1dd207f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-mom"
+flow = "cast"
+prompt = "Make a character sheet for Mom, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Mom is a grown-up. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-12-raft-the-canyon-cast/03-cast-mom/upload.png"
+sha256 = "660f8b9859cb0a8739504e6566ed48b78a56a308e3eafd65e94eabd2248887c3"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-dad"
+flow = "cast"
+prompt = "Make a character sheet for Dad, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Dad is a grown-up. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-12-raft-the-canyon-cast/04-cast-dad/upload.png"
+sha256 = "3bdae267fac8e46fcfcf89d9f1fc7036a4f9baf2dc327be2276d08cd2b7df09f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

@@ -1,0 +1,44 @@
+book = "07-build-a-treehouse"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-nell"
+flow = "cast"
+prompt = "Make a character sheet for Nell, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Nell is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-07-build-a-treehouse-cast/01-cast-nell/upload.png"
+sha256 = "8b5dcd93d63a24228881819ef4aff1a6e8455aafeb98ffb3172fcceeb38acd4a"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-cole"
+flow = "cast"
+prompt = "Make a character sheet for Cole (children), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Cole is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-07-build-a-treehouse-cast/02-cast-cole/upload.png"
+sha256 = "4927c1674bf781c8280b056ca5ed509c0abd74a1610b317c10a094912522c339"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-gramps"
+flow = "cast"
+prompt = "Make a character sheet for Gramps, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Gramps is a grandfather. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-07-build-a-treehouse-cast/03-cast-gramps/upload.png"
+sha256 = "9cb31d331d4c1ac48c86f3e1318e2659d1b3b5ddd07fe3e30b1458fcfa1bd4d4"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

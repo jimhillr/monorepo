@@ -52,6 +52,11 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
   [Batch](#batch)) in `target/psy-ents/batches/` and notes each item as
   waiting in the run record under `--runs` (`../v4/runs` for a real run,
   committed; decision 0002 point 7).
+- `psy-ents art together --batch <batch> --batch <batch> --out <folder>`: one
+  upload and one prompt for several books' batches, so many books take one
+  Flow session. Names start with `book-NN-`, with a key for every 16
+  pictures. Run ingest on each book's own batch with the same downloads: it
+  keeps only that book's pictures.
 - `psy-ents art ingest --batch <batch folder> --runs <folder> [--app
   flow|gemini] <downloads folder>`: matches the downloaded pictures to their items
   (see [Ingest](#ingest)) and records each as a try. For a clean batch it
@@ -144,7 +149,7 @@ Cast sheets are `<--cast>/<character>.png` (`miss-willow.png`), or
 `<--cast>/<book>/<character>.png` for a book's own people, which goes first:
 five books have a Dad. The approved ones are in
 [../v4/cast/](../v4/cast/README.md). A character without
-one is named in the output; the cast flow asks for those alone, or only for `--who maple,dad`. `--note ben="Ben's helmet has
+one is named in the output; the cast flow asks for those alone, or only for `--who maple,dad`. `--pose lin=spread-02` picks the page a character's drawing is taken from. `--note ben="Ben's helmet has
 no brim."` adds a sentence to that character's sheet and every page they are
 on, for something a sheet got wrong or a drawing can't show. With a page's
 name (`--note spread-07="Sam swims on his front."`) it is said there only. Prompts are one line each,

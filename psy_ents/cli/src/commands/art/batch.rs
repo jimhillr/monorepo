@@ -96,6 +96,11 @@ pub struct Batch {
     /// `spread-07=Sam swims on his front.` Can be repeated.
     #[arg(long, value_parser = note)]
     note: Vec<(String, String)>,
+    /// Which page's drawing a character's sheet starts from, for the cast
+    /// flow: `lin=spread-02`. Can be repeated. Where they show largest and
+    /// whole when left out, which can be behind something they hold.
+    #[arg(long, value_parser = pose_on)]
+    pose: Vec<(String, Page)>,
     /// For the clean flow: the stitched pictures, `spread-NN.png` and `cover-front.png`.
     #[arg(long)]
     from: Option<PathBuf>,
@@ -117,6 +122,15 @@ fn note(arg: &str) -> Result<(String, String), String> {
     arg.split_once('=')
         .map(|(who, say)| (book::slug(who), say.trim().to_owned()))
         .ok_or_else(|| "expected <character or page>=<sentence>".to_owned())
+}
+
+/// `<character>=<page>`, the page as in item ids (`spread-02`).
+fn pose_on(arg: &str) -> Result<(String, Page), String> {
+    let (who, page) = arg
+        .split_once('=')
+        .ok_or_else(|| "expected <character>=<page>".to_owned())?;
+    let page = page.parse().map_err(|e| format!("{e}"))?;
+    Ok((book::slug(who), page))
 }
 
 /// One item before it is handed off.
@@ -242,7 +256,7 @@ pub fn hand_off(
             part: plan.part,
         });
     }
-    if let Some(all) = prompt_for_all(&batch.items) {
+    if let Some(all) = prompt_for_all(&batch.items, 1) {
         write(&dir.join(PROMPT_FOR_ALL), all.as_bytes())?;
         let named: Vec<_> = named.into_iter().collect();
         let picture = key(&named, &Renderer::new(None))?;
@@ -521,7 +535,11 @@ impl Batch {
             }
             let layer = format!("figure:{figure}");
             let mut best: Option<(&PageEntry, Sitting)> = None;
+            let on = self.pose.iter().find(|(who, _)| *who == figure);
             for page in &manifest.pages {
+                if on.is_some_and(|(_, p)| *p != page.page) {
+                    continue;
+                }
                 let Some(l) = page
                     .layers
                     .iter()
@@ -535,6 +553,9 @@ impl Batch {
                 {
                     best = Some((page, s));
                 }
+            }
+            if let (Some((_, page)), None) = (on, &best) {
+                bail!("{name} is not drawn whole on {page}");
             }
             let picture = best
                 .map(|(page, s)| {
@@ -589,7 +610,7 @@ fn inline(picture: &RgbaImage) -> Result<String> {
     Ok(format!("data:image/jpeg;base64,{}", STANDARD.encode(bytes)))
 }
 
-fn jpeg(picture: &RgbaImage) -> Result<Vec<u8>> {
+pub fn jpeg(picture: &RgbaImage) -> Result<Vec<u8>> {
     jpeg_at(picture, UPLOAD_QUALITY)
 }
 

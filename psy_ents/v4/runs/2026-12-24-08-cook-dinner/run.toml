@@ -1,0 +1,58 @@
+book = "08-cook-dinner"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-tess"
+flow = "cast"
+prompt = "Make a character sheet for Tess, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Tess is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-08-cook-dinner-cast/01-cast-tess/upload.png"
+sha256 = "4c9c6b6b46a6c548574550c5021207ccaa52dac72a9ea563f2112d846bee6fd3"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-ray"
+flow = "cast"
+prompt = "Make a character sheet for Ray (children), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Ray is a child and holds nothing: leave the leaves out. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-08-cook-dinner-cast/02-cast-ray/upload.png"
+sha256 = "fc99fad1bfe630fdbef7bbbf1475219eab800ae91f7a49961a104cc67e072238"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-dad"
+flow = "cast"
+prompt = "Make a character sheet for Dad, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Dad is a grown-up. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-08-cook-dinner-cast/03-cast-dad/upload.png"
+sha256 = "2e428d665b705247af72a96a03d9f8a18d98b606cc2321c1bc693ae7cff3e889"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-gran"
+flow = "cast"
+prompt = "Make a character sheet for Gran, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Gran is a grandmother. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-08-cook-dinner-cast/04-cast-gran/upload.png"
+sha256 = "26270e9910d9e994761003c4890f748f90825c311450897646900b4667cd9080"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

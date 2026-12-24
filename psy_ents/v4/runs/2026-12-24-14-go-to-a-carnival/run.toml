@@ -1,0 +1,44 @@
+book = "14-go-to-a-carnival"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-mina"
+flow = "cast"
+prompt = "Make a character sheet for Mina, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Mina is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-14-go-to-a-carnival-cast/01-cast-mina/upload.png"
+sha256 = "0da2b386176a6401a5eea63680d734d7343bc76b110ee3a2d5cb07e119cbfe19"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-theo"
+flow = "cast"
+prompt = "Make a character sheet for Theo (children), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Theo is a small child, Mina's little brother. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-14-go-to-a-carnival-cast/02-cast-theo/upload.png"
+sha256 = "662a6d1c89dea37edc403aa9a1043c4aa14148799fcc501928179eb7de967833"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-dad"
+flow = "cast"
+prompt = "Make a character sheet for Dad, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Dad is a grown-up. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-14-go-to-a-carnival-cast/03-cast-dad/upload.png"
+sha256 = "26796c5d7f31264b9137e1d900cd73482286866f28291a35a192ca55687fb3bc"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

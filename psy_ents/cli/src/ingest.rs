@@ -241,6 +241,16 @@ pub enum Reason {
     Layout(f64),
 }
 
+/// The number of the book a file name says, when several books went up
+/// together: `05` in `book-05-cast-dad-painted.jpg`.
+#[must_use]
+pub fn book_in(file_name: &str) -> Option<String> {
+    let name = format!("-{}", slug(file_name));
+    let (_, rest) = name.split_once("-book-")?;
+    let number: String = rest.chars().take_while(char::is_ascii_digit).collect();
+    (!number.is_empty()).then_some(number)
+}
+
 /// The item whose id the file name holds, the longest if several do
 /// (`cast-miss-willow` before `cast-miss`).
 #[must_use]

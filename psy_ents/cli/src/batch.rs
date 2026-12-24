@@ -3,6 +3,7 @@
 //! here works on values; `commands/art/batch.rs` reads and writes the
 //! files.
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use image::{GrayImage, Rgba, RgbaImage};
@@ -93,19 +94,48 @@ pub fn everyone(items: &[BatchItem]) -> Vec<String> {
     out
 }
 
+/// What names start with when several books go up together: `book-05-`.
+#[must_use]
+pub fn book_prefix(book: &str) -> String {
+    format!("{BOOK}{}-", book.split('-').next().unwrap_or_default())
+}
+
+/// The book's number in a name such as `book-05-cast-dad`, and the rest.
+#[must_use]
+pub fn of_book(id: &str) -> (Option<&str>, &str) {
+    id.strip_prefix(BOOK)
+        .and_then(|r| r.split_once('-'))
+        .filter(|(n, _)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        .map_or((None, id), |(n, rest)| (Some(n), rest))
+}
+
+/// How many books the items come from.
+fn books(items: &[BatchItem]) -> usize {
+    items
+        .iter()
+        .map(|i| of_book(&i.id).0)
+        .collect::<BTreeSet<_>>()
+        .len()
+}
+
 /// One prompt for the whole batch, for an app that works through many
 /// pictures by itself (Flow's Agent). It calls each picture by the name it
-/// was uploaded under. `None` when an item has no part in it.
+/// was uploaded under, and `keys` pictures say which is which. `None` when
+/// an item has no part in it.
 #[must_use]
-pub fn prompt_for_all(items: &[BatchItem]) -> Option<String> {
-    if items.first()?.id.starts_with(CAST) {
-        return cast_for_all(items);
+pub fn prompt_for_all(items: &[BatchItem], keys: usize) -> Option<String> {
+    if of_book(&items.first()?.id).1.starts_with(CAST) {
+        return cast_for_all(items, keys);
     }
     let mut list = String::new();
     for (i, item) in items.iter().enumerate() {
         let part = item.part.as_ref()?;
-        let page: Page = item.id.parse().ok()?;
-        let _ = write!(list, "\n{}. {} ({}).", i + 1, item.id, page.title());
+        let (book, id) = of_book(&item.id);
+        let page: Page = id.parse().ok()?;
+        let book = book.map_or_else(String::new, |n| {
+            format!(" of book {}", n.trim_start_matches('0'))
+        });
+        let _ = write!(list, "\n{}. {} ({}{book}).", i + 1, item.id, page.title());
         if part.characters.is_empty() {
             list.push_str(" No characters.");
         } else {
@@ -118,10 +148,14 @@ pub fn prompt_for_all(items: &[BatchItem]) -> Option<String> {
     }
     let first = &items.first()?.id;
     let count = items.len();
-    let names = names();
+    let names = names(keys);
     let sheets = everyone(items).len();
+    let from = match books(items) {
+        1 => "one children's picture book".to_owned(),
+        n => format!("{n} children's picture books in one series"),
+    };
     Some(format!(
-        "This project has {count} drawings of the pages of one children's picture book and {sheets} character sheets. I call each by its name.\n\n\
+        "This project has {count} drawings of the pages of {from} and {sheets} character sheets. I call each by its name.\n\n\
          {names}\n\n\
          Make {count} new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two drawings in one. For each, edit the drawing I name, and attach only the character sheets I name beside it as references. Name each new image after its drawing with -painted added, such as {first}-painted.\n\n\
          For every image: repaint the drawing as a page of {STYLE}. {KEEP} Draw only the characters named for it, each exactly as on their sheet, once. {LOOSE} Keep the pale wash area soft and quiet with no detail, because the words go there later. Add no arrows or marks that aren't in the drawing. {NO_WORDS}\n\n\
@@ -130,19 +164,30 @@ pub fn prompt_for_all(items: &[BatchItem]) -> Option<String> {
     ))
 }
 
-/// Flow's Agent sees IDs, not file names, so the key says which is which.
-fn names() -> String {
+/// Flow's Agent sees IDs, not file names, so the keys say which is which.
+fn names(keys: usize) -> String {
+    let (keys, the_key) = if keys > 1 {
+        (
+            format!("The {keys} called {KEY}-1 to {KEY}-{keys} show the rest small"),
+            "a key",
+        )
+    } else {
+        (
+            format!("The one called {KEY} shows them all small"),
+            "the key",
+        )
+    };
     format!(
-        "You may see only an ID for each picture, not its name. The one called {KEY} shows them all small, each with its name under it. First look at every picture, find it on the key, and rename it in the project to that name. Then list the names with their IDs and go straight on. Never paint the key or use it as a reference."
+        "You may see only an ID for each picture, not its name. {keys}, each with its name under it. First look at every picture, find it on {the_key}, and rename it in the project to that name. Then list the names with their IDs and go straight on. Never paint {the_key} or use it as a reference."
     )
 }
 
 /// The one prompt for a batch of character sheets.
-fn cast_for_all(items: &[BatchItem]) -> Option<String> {
+fn cast_for_all(items: &[BatchItem], keys: usize) -> Option<String> {
     let mut list = String::new();
     for (i, item) in items.iter().enumerate() {
         let part = item.part.as_ref()?;
-        let name = title_name(item.id.strip_prefix(CAST)?);
+        let name = title_name(of_book(&item.id).1.strip_prefix(CAST)?);
         let _ = write!(list, "\n{}. {}: {name}.", i + 1, item.id);
         for say in &part.own {
             let _ = write!(list, " {say}");
@@ -150,9 +195,14 @@ fn cast_for_all(items: &[BatchItem]) -> Option<String> {
     }
     let first = &items.first()?.id;
     let count = items.len();
-    let names = names();
+    let names = names(keys);
+    let from = if books(items) > 1 {
+        "book series. Two characters with the same name in different books are different people"
+    } else {
+        "book"
+    };
     Some(format!(
-        "This project has {count} drawings, each of one character from the same children's picture book. I call each by its name.\n\n\
+        "This project has {count} drawings, each of one character from the same children's picture {from}. I call each by its name.\n\n\
          {names}\n\n\
          Make {count} new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two characters in one. Name each new image after its drawing with -painted added, such as {first}-painted.\n\n\
          For every image: make a character sheet of the one character in the drawing I name, for {STYLE}: {SHEET} All {count} sheets are painted the same way, as if by one artist. {NO_WORDS}\n\n\
@@ -304,6 +354,8 @@ pub struct Ask {
 const STYLE: &str = "a soft watercolor children's picture book";
 /// What every cast sheet's id starts with.
 const CAST: &str = "cast-";
+/// What a name starts with when several books go up together.
+const BOOK: &str = "book-";
 /// What a character sheet shows and how it is painted.
 const SHEET: &str = "a front view, a side view and three poses, on plain white. Keep the drawing's shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline.";
 const NO_WORDS: &str = "Paint no letters, words or labels anywhere.";
@@ -514,7 +566,7 @@ mod tests {
             item("spread-02", part(&["miss-willow", "ben"], &[INSET])),
             item("cover-back", part(&["ben"], &["Ben's helmet has no brim."])),
         ];
-        let all = prompt_for_all(&items).unwrap_or_default();
+        let all = prompt_for_all(&items, 1).unwrap_or_default();
         assert!(
             all.contains("2 drawings") && all.contains("2 character sheets"),
             "{all}"
@@ -543,14 +595,35 @@ mod tests {
             sheet("cast-pip", &[]),
             sheet("cast-miss-willow", &["She wears round glasses."]),
         ];
-        let all = prompt_for_all(&cast).unwrap_or_default();
+        let all = prompt_for_all(&cast, 1).unwrap_or_default();
         assert!(all.contains("The one called key"), "{all}");
         assert!(all.contains("such as cast-pip-painted"), "{all}");
         assert!(
             all.contains("2. cast-miss-willow: Miss Willow. She wears round glasses."),
             "{all}"
         );
+        let two = [
+            sheet("book-05-cast-dad", &[]),
+            sheet("book-08-cast-dad", &[]),
+        ];
+        let all = prompt_for_all(&two, 4).unwrap_or_default();
+        assert!(all.contains("The 4 called key-1 to key-4 show"), "{all}");
+        assert!(all.contains("are different people"), "{all}");
+        assert!(all.contains("2. book-08-cast-dad: Dad."), "{all}");
+        let two = [
+            item("book-03-spread-02", part(&["moss"], &[])),
+            item("book-04-cover-front", part(&["book-04-dad"], &[])),
+        ];
+        let all = prompt_for_all(&two, 1).unwrap_or_default();
+        assert!(all.contains("pages of 2 children's picture books"), "{all}");
+        assert!(
+            all.contains(
+                "1. book-03-spread-02 (one spread of book 3). Characters: character-moss."
+            ),
+            "{all}"
+        );
+        assert!(all.contains("character-book-04-dad."), "{all}");
         items.push(item("cast-pip", None));
-        assert_eq!(prompt_for_all(&items), None);
+        assert_eq!(prompt_for_all(&items, 1), None);
     }
 }

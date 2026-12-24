@@ -23,6 +23,14 @@ of each character is also his to choose.
 
 Jim never runs a command: the agent does everything outside Flow.
 
+## How many sessions
+
+Jim, 2026-12-24: one session for every new character in the series, then
+batches of four books. That is six sessions for 20 books. Version 4 already
+had books 1 and 2, so it runs all the other characters, then books 3 and 4
+as a test, then 5 to 8, 9 to 12, 13 to 16 and 17 to 20. `art together` joins
+the books' batches into one zip and one prompt.
+
 ## Session 1: the new characters
 
 Every later picture copies these sheets, so they come first. Each character is
@@ -36,7 +44,7 @@ letters.
 
 ## Session 2: the spreads, then the covers
 
-Once all six sheets are approved, the agent posts a zip of every picture and
+Once every sheet is approved, the agent posts a zip of every picture and
 one prompt that calls them by name. One of them is a key: the Agent sees only
 an ID for each picture, so it looks the names up there. One upload, one prompt, one
 download:
