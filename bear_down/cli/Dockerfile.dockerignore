@@ -1,10 +1,13 @@
 # The odds Container's build context is the repository root (see the
 # Dockerfile). Send only the Bear Down folder (the CLI compiles in its data,
-# docs and web files) and design_system, whose crates the workspace names;
-# never target/, .env files or .git (IMG-006).
+# docs and web files) and design_system and feedback, whose crates the
+# workspace names: Cargo reads every member's manifest, so a new path
+# dependency anywhere in the workspace needs its folder here too. Never
+# target/, .env files or .git (IMG-006).
 *
 !bear_down
 !design_system
+!feedback
 **/target
 **/.env*
 **/.git

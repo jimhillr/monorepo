@@ -1,6 +1,12 @@
 # bear_down/live: cloudflare-worker project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
 #
+# The odds Container's image, which this project's release builds and its
+# deploy ships (wrangler.toml, [[containers]]): a change to how it is built
+# deploys this project.
+# affected-by: ../cli/Dockerfile
+# affected-by: ../cli/Dockerfile.dockerignore
+#
 # What fans send is checked and scrubbed by feedback/model, which
 # feedback/worker pulls in: a fix there must redeploy this Worker.
 # affected-by: ../../feedback
