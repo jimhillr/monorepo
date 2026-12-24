@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T18:06:53.007836437Z",
+  "generated_at": "2026-12-24T18:18:27.164668801Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
-    "percent": 10.9,
-    "musts_percent": 19.6,
-    "judged_percent": 11.1,
+    "percent": 11.4,
+    "musts_percent": 20.6,
+    "judged_percent": 11.5,
     "warn_below": 80.0,
     "warning": true
   },
@@ -676,13 +676,13 @@
     {
       "project": "cookbook",
       "musts": 5,
-      "musts_in_production": 4,
+      "musts_in_production": 5,
       "coverage": {
         "requirements": 14,
-        "met": 5,
-        "percent": 35.7,
-        "musts_met": 4,
-        "musts_percent": 80.0,
+        "met": 8,
+        "percent": 57.1,
+        "musts_met": 5,
+        "musts_percent": 100.0,
         "warning": false
       },
       "requirements": [
@@ -759,10 +759,7 @@
           "requirement": "COOK-010",
           "title": "Every recipe says how close it is to the book",
           "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "COOK-011",
@@ -783,19 +780,13 @@
           "requirement": "COOK-014",
           "title": "The book previews exactly as it prints",
           "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "COOK-016",
           "title": "The recipes are safe to cook from",
           "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
+          "verdict": "met"
         }
       ]
     },
