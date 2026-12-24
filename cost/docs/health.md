@@ -49,7 +49,26 @@ without the money signal would hide it.
   red only because Jim fronts the costs slows nothing (decision 0004,
   Jim's answer).
 
+## How it reaches each site
+
+Every deploy run makes the files afresh: the `plan` job of
+[mise-projects.yml](../../.github/workflows/mise-projects.yml) runs
+`cost money` and `cost health`, and the shared deploy tasks in
+`standards/tasks/` copy `target/health/<product>/health.json` into the
+site as `/health.json` and put its `as_of` into `/version.json` as
+`health_as_of`. A site of a project that isn't a product ships none. If the
+step fails, the deploy goes on without the file and the bar says it doesn't
+know.
+
+These files have the money level and Jim's manual levels, but no capacity
+meters: a deploy run can't read the daily usage. So today the bar never
+warns ahead of time that an app is near a free limit; it still turns red the
+moment the host refuses a request. They also age: a site not deployed for 3
+days shows a gray bar. The [daily refresh](../../operate/issues/runway-bar-daily-health.md)
+fixes both.
+
 ## Where it runs
+
 
 The `health` job of the daily All Free Tier Usage workflow runs
 `cost money` and `cost health` after the usage and billing jobs and keeps

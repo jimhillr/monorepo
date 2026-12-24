@@ -105,7 +105,18 @@ deployed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}
 dir=$(sed -n 's/^pages_build_output_dir *= *"\(.*\)"/\1/p' wrangler.toml)
 [ -d "$dir" ] || { echo "deploy: pages_build_output_dir $dir from wrangler.toml is not a folder; run \`mise run release\` first"; exit 1; }
-printf '{"project":"%s","commit":"%s","deployed_at":"%s","run":"%s"}\n' "$project" "$commit" "$deployed_at" "$run" > "$dir/version.json"
+# health.json: the runway bar's data, which the deploy's CI run made for each
+# product (mise-projects.yml, cost/docs/health.md). None made (a local
+# deploy, a project that isn't a product) ships none, and an old one in a
+# reused build goes too: the bar then says it doesn't know.
+health="$root/target/health/${project%%/*}/health.json"
+health_as_of=""
+rm -f "$dir/health.json"
+if [ -f "$health" ]; then
+  cp "$health" "$dir/health.json"
+  health_as_of=$(jq -r '.as_of // ""' "$health")
+fi
+printf '{"project":"%s","commit":"%s","deployed_at":"%s","run":"%s","health_as_of":"%s"}\n' "$project" "$commit" "$deployed_at" "$run" "$health_as_of" > "$dir/version.json"
 # security.txt (RFC 9116): every site serves the one copy in risk/docs
 # (THR-014). The project's mise.toml names it on an affected-by line, so a
 # new Expires redeploys the site.

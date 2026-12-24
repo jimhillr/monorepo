@@ -6,9 +6,9 @@
 //!
 //! Blue Eel stays analytics-free (SPRK-006): the bar asks only for
 //! `/health.json` on Blue Eel's own origin, the same file for everyone, with
-//! no cookies, and stores nothing (`e2e/runway.spec.ts`). Until each build
-//! ships that file (`deploy/issues/runway-bar-phase-4-ship-health-json.md`)
-//! the strip is gray.
+//! no cookies, and stores nothing (`e2e/runway.spec.ts`). Each deploy
+//! ships that file (`cost/docs/health.md`); the strip is gray when it is
+//! missing or old.
 //!
 //! Its look is the design system's `css/health.css`. The classic look links
 //! none of the design system's sheets (`look.rs`), so that one file is

@@ -204,6 +204,34 @@ jobs:
                   out.write(f"projects={json.dumps(sorted([*urls, *private]))}\n")
           print("Deploy URLs:", urls, "private:", private)
 
+      # The runway bar's data (cost/docs/health.md): one health.json per
+      # product, made here once a run because `cost money` needs the full
+      # history and this job already has the cost CLI's cache. The shared
+      # deploy tasks ship each product's file at /health.json. It has the
+      # money level and Jim's manual levels but no capacity meters yet
+      # (operate/issues/runway-bar-daily-health.md). It must never stop a
+      # deploy: without it the bar just says it doesn't know.
+      - name: Runway bar health
+        id: health
+        if: ${{ inputs.deploy && steps.affected.outputs.projects != '[]' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          cost() { cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli -- "$@"; }
+          cost money --out target/money
+          cost health --runway target/money/runway.json --out target/health
+
+      - name: Keep the health files for the deploys
+        if: ${{ inputs.deploy && steps.health.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deploy-health
+          path: target/health
+          overwrite: true  # a re-run makes them again
+          retention-days: 1  # read by this run's deploys (RES-003)
+
   # Each project deploys from the environment that holds its own
   # Cloudflare token (`deploy-<project>`, limited to main), so one
   # project's build never holds another's token (iam decision 0002). The
@@ -532,6 +560,16 @@ jobs:
           else
             echo "release: no wrangler.toml, so nothing for deploy to upload"
           fi
+
+      # Each product's health.json, for the deploy task to ship (the plan
+      # job's "Runway bar health"). None is fine: the site ships none.
+      - name: Get the health files
+        if: ${{ inputs.deploy && steps.turn.outputs.skip != 'true' }}
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: deploy-health
+          path: target/health
 
       - name: mise run deploy
         id: deploy

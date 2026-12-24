@@ -43,7 +43,7 @@ flowchart LR
   money -->|"suite money signal"| health
   usage -->|"per-product capacity, projected"| health
   override --> health
-  health -->|"health.json per product"| build["Daily rebuild of each app<br/>from main"]
+  health -->|"health.json per product"| build["Every deploy of the app<br/>(daily refresh: phase 4b)"]
   build --> origin["App's own origin<br/>/health.json (static, same for all)"]
   deg --> build
 ```
@@ -127,7 +127,8 @@ otherwise, and lands in its own PR.
 | 1 | [design_system](../../health/) (done) | `design_system_health` crate: levels, thresholds, modes, the `health.json` reader and the response body helpers (reusing `pay402`'s type once it exists), with tests | 1 session |
 | 2 | [cost](../../../cost/docs/health.md) (done) | `cost health`: money in hand only (Jim's answer), capacity per product from the usage and billing jobs, `health.toml` overrides, `health.json` per product | 1 to 2 sessions |
 | 3 | [design_system](../../README.md#runway-bar-and-graceful-degradation) (done) | `RunwayBar`, the explainer, health tokens in every theme, the no-JS CSS version, the preview sheet with screenshots for Jim; `Runway` and `FundingBanner` move onto it | 1 session |
-| 4 | [deploy](../../../deploy/issues/runway-bar-phase-4-ship-health-json.md) | Ship `health.json` in every app build and rebuild each app daily from main, so the level is at most a day old | Half a session |
+| 4 | [cost](../../../cost/docs/health.md#how-it-reaches-each-site) (done) | Ship `health.json` with every deploy of a product's site | Half a session |
+| 4b | [operate](../../../operate/issues/runway-bar-daily-health.md) | Refresh each site's `health.json` daily from the job engine, with the capacity meters, so the level is at most a day old | 1 session |
 | 5 | [design_system](../../issues/runway-bar-phase-5-degradation-check.md) | `docs/degradation.toml` format and a `chores degradation` check for DEG-102, DEG-103 and DEG-106 | 1 session |
 | 6 | [design_system](../../issues/runway-bar-phase-6-server-throttle.md) | Server side: the `x-jimhillr-health` header, per-route and per-pass limits, 503 and 429 with the shared body, an hourly level in each product's KV (its token scope declared under IAM, Jim approves) | 1 to 2 sessions |
 | 7 | [bear_down](../../../bear_down/issues/runway-bar-adopt.md), [sparkhill](../../../sparkhill/blue_eel/README.md#runway-bar) (done) | First adopters: Bear Down (live-score polling conserves first) and Blue Eel (proves the bar adds no tracking); other apps get their own issues as they adopt | Half a session each |
