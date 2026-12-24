@@ -84,8 +84,9 @@ pub struct Batch {
     /// attached to every item that character is in.
     #[arg(long)]
     cast: Option<PathBuf>,
-    /// Something to say on every page a character is on, such as what their
-    /// sheet got wrong: `ben=Ben's helmet has no brim.` Can be repeated.
+    /// Something to say on a character's own sheet and on every page they
+    /// are on, or on one page: `ben=Ben's helmet has no brim.` or
+    /// `spread-07=Sam swims on his front.` Can be repeated.
     #[arg(long, value_parser = note)]
     note: Vec<(String, String)>,
     /// For the clean flow: the stitched pictures, `spread-NN.png` and `cover-front.png`.
@@ -104,11 +105,11 @@ pub struct Batch {
     runs: PathBuf,
 }
 
-/// `<character>=<sentence>`, the character as in layer names.
+/// `<character or page>=<sentence>`, named as in layers and items.
 fn note(arg: &str) -> Result<(String, String), String> {
     arg.split_once('=')
         .map(|(who, say)| (book::slug(who), say.trim().to_owned()))
-        .ok_or_else(|| "expected <character>=<sentence>".to_owned())
+        .ok_or_else(|| "expected <character or page>=<sentence>".to_owned())
 }
 
 /// One item before it is handed off.
@@ -458,7 +459,7 @@ impl Batch {
                 notes: if with_people {
                     self.note
                         .iter()
-                        .filter(|(who, _)| figures.contains(who))
+                        .filter(|(who, _)| figures.contains(who) || *who == id)
                         .map(|(_, say)| say.clone())
                         .collect()
                 } else {
@@ -527,6 +528,16 @@ impl Batch {
                         .with_context(|| format!("{name} on {}", page.page))
                 })
                 .transpose()?;
+            let notes: Vec<String> = self
+                .note
+                .iter()
+                .filter(|(who, _)| *who == figure)
+                .map(|(_, say)| say.clone())
+                .collect();
+            let part = picture.is_some().then(|| Part {
+                characters: Vec::new(),
+                own: notes.clone(),
+            });
             out.push(Planned {
                 id: cast_id(&figure),
                 picture,
@@ -535,11 +546,12 @@ impl Batch {
                     Flow::Cast,
                     &Ask {
                         character: Some((name, note)),
+                        notes,
                         ..Ask::default()
                     },
                 ),
                 eggs: false,
-                part: None,
+                part,
             });
         }
         Ok(out)

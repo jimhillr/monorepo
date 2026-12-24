@@ -151,7 +151,7 @@ impl Ingest {
     /// back. Only a whole batch goes up as one project; a good clean pass
     /// may hardly change its upload, so there nothing is taken for a copy.
     fn uploads(&self, flow: Flow, sent: &[Option<RgbaImage>]) -> Result<Vec<RgbaImage>> {
-        if flow != Flow::Whole {
+        if !matches!(flow, Flow::Whole | Flow::Cast) {
             return Ok(Vec::new());
         }
         let mut out: Vec<RgbaImage> = sent.iter().flatten().map(small).collect();

@@ -283,9 +283,12 @@ fn a_cast_batch_shows_each_character_alone_and_matches_by_name() -> Result<()> {
     // Only its name says whose sheet a picture is.
     let sheets = dir.path().join("sheets");
     fs::create_dir_all(&sheets)?;
-    pip.save(sheets.join("image.png"))?;
+    let painted = repaint(&cast.join("01-cast-pip/upload.png"), Some(Flow::Cast))?;
+    painted.save(sheets.join("image.png"))?;
     // Flow puts the character in the name it gives a download.
-    pip.save(sheets.join("Character_sheet_for_Pip_744f4e67.png"))?;
+    painted.save(sheets.join("Character_sheet_for_Pip_744f4e67.png"))?;
+    // The drawing itself, back in the downloaded project, is not a try.
+    pip.save(sheets.join("cast-pip_1234abcd.png"))?;
     run(&[
         "art",
         "ingest",
@@ -296,6 +299,7 @@ fn a_cast_batch_shows_each_character_alone_and_matches_by_name() -> Result<()> {
         &s(&sheets),
     ])?;
     assert!(cast.join("results/cast-pip/try-1.png").exists());
+    assert!(!cast.join("results/cast-pip/try-2.png").exists());
     assert!(cast.join("results/unsure/image.png").exists());
     assert!(!cast.join("02-cast-kate/upload.png").exists());
     assert!(

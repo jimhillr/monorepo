@@ -142,16 +142,17 @@ is one flow for one book:
 
 Cast sheets are `<--cast>/<character>.png` (`miss-willow.png`); a
 character without one is named in the output. `--note ben="Ben's helmet has
-no brim."` adds a sentence to every page that character is on, for something
-their sheet got wrong. Prompts are one line each,
+no brim."` adds a sentence to that character's sheet and every page they are
+on, for something a sheet got wrong or a drawing can't show. With a page's
+name (`--note spread-07="Sam swims on his front."`) it is said there only. Prompts are one line each,
 keep the scaffold's poses and places, and never ask for painted words.
 
 The batch folder, `<date>-<book>-<flow>/`, holds:
 
 | File | What it is |
 | --- | --- |
-| `upload/`, `prompt-for-all.txt` | Whole flow: what Jim gets, the folder as one zip. It has every page (`spread-02.jpg`) and character sheet (`character-ben.jpg`) once, at full size, and `key.jpg`, all of them small with their names, since the Agent sees only an ID for each. The one prompt calls them by those names, for Flow's Agent to work through |
-| `batch.html` | One item at a time: the cast flow, or when the one prompt doesn't work. He opens it in a browser: every item in order, with buttons to save its pictures and copy its prompt. The pictures inside are JPEG copies, so a whole book is about 30 MB, not over 100 |
+| `upload/`, `prompt-for-all.txt` | Whole and cast flows: what Jim gets, the folder as one zip. It has every page (`spread-02.jpg`) and character sheet (`character-ben.jpg`), or for the cast flow every character's drawing (`cast-ben.jpg`), once, at full size, and `key.jpg`, all of them small with their names, since the Agent sees only an ID for each. The one prompt calls them by those names, for Flow's Agent to work through |
+| `batch.html` | One item at a time, for when the one prompt doesn't work. He opens it in a browser: every item in order, with buttons to save its pictures and copy its prompt. The pictures inside are JPEG copies, so a whole book is about 30 MB, not over 100 |
 | `NN-<item>/upload.png` | The picture to upload first |
 | `NN-<item>/ref-1-<names>.png` | The cast sheets of who is on the page, on one picture, two across: Flow takes only 4 pictures in a prompt, so each item is at most 2 uploads |
 | `sheets/` | Each character's sheet, and the joined ones |

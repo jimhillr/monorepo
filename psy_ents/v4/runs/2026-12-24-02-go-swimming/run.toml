@@ -1,0 +1,72 @@
+book = "02-go-swimming"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-moss"
+flow = "cast"
+prompt = "Make a character sheet for Moss (can see through things), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-cast/01-cast-moss/upload.png"
+sha256 = "ffe2b29d696ca42d2293983835361090dd7d0ce62fbc883ea0c2425490a7cf1f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-reed"
+flow = "cast"
+prompt = "Make a character sheet for Reed (can talk to animals), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-cast/02-cast-reed/upload.png"
+sha256 = "ca2c19d57badf6a6ec6cb787358a2b1549f4f6d495e7df21db295a99ba78aaf1"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-kelp"
+flow = "cast"
+prompt = "Make a character sheet for Kelp (can feel what others feel), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Kelp is a small seaweed tree: the wavy fronds are part of Kelp, and Kelp holds nothing. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-cast/03-cast-kelp/upload.png"
+sha256 = "1953ac242add556fb2dc7c6d9ab38ded730492a8e8c31aaeea4492b68fc9d051"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-sam"
+flow = "cast"
+prompt = "Make a character sheet for Sam (a child), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Sam has bare feet and wears a T-shirt and swim shorts. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-cast/04-cast-sam/upload.png"
+sha256 = "02953d31982eda041bce23485145795a86d12330d5960c3ff95bb8b73f8b019f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-lou"
+flow = "cast"
+prompt = "Make a character sheet for Lou (a grown-up), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Lou is a grown-up woman with bare feet, a sun hat, a T-shirt and swim shorts. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-cast/05-cast-lou/upload.png"
+sha256 = "d9d48cc5155ca0b6bb03e85969dabbc0d2f82dfebd195844fe49e6a64cf12052"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

@@ -55,17 +55,17 @@ pub struct BatchItem {
     #[serde(default)]
     pub eggs: bool,
     /// Its part of the one prompt that asks for the whole batch at once;
-    /// only the whole flow has one.
+    /// only the whole and cast flows have one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part: Option<Part>,
 }
 
-/// What the one prompt says about one page.
+/// What the one prompt says about one page or character sheet.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Part {
     /// Whose sheets go with it, as in file names (`miss-willow`).
     pub characters: Vec<String>,
-    /// Sentences that are about this page alone.
+    /// Sentences that are about this page or character alone.
     pub own: Vec<String>,
 }
 
@@ -98,6 +98,9 @@ pub fn everyone(items: &[BatchItem]) -> Vec<String> {
 /// was uploaded under. `None` when an item has no part in it.
 #[must_use]
 pub fn prompt_for_all(items: &[BatchItem]) -> Option<String> {
+    if items.first()?.id.starts_with(CAST) {
+        return cast_for_all(items);
+    }
     let mut list = String::new();
     for (i, item) in items.iter().enumerate() {
         let part = item.part.as_ref()?;
@@ -115,12 +118,44 @@ pub fn prompt_for_all(items: &[BatchItem]) -> Option<String> {
     }
     let first = &items.first()?.id;
     let count = items.len();
+    let names = names();
     let sheets = everyone(items).len();
     Some(format!(
         "This project has {count} drawings of the pages of one children's picture book and {sheets} character sheets. I call each by its name.\n\n\
-         You may see only an ID for each picture, not its name. The one called {KEY} shows them all small, each with its name under it. First look at every picture, find it on the key, and rename it in the project to that name. Then list the names with their IDs and go straight on. Never paint the key or use it as a reference.\n\n\
+         {names}\n\n\
          Make {count} new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two drawings in one. For each, edit the drawing I name, and attach only the character sheets I name beside it as references. Name each new image after its drawing with -painted added, such as {first}-painted.\n\n\
          For every image: repaint the drawing as a page of {STYLE}. {KEEP} Draw only the characters named for it, each exactly as on their sheet, once. {LOOSE} Keep the pale wash area soft and quiet with no detail, because the words go there later. Add no arrows or marks that aren't in the drawing. {NO_WORDS}\n\n\
+         The images:{list}\n\n\
+         If you can't make all {count} in one go, make as many as you can in this order, then tell me which are left."
+    ))
+}
+
+/// Flow's Agent sees IDs, not file names, so the key says which is which.
+fn names() -> String {
+    format!(
+        "You may see only an ID for each picture, not its name. The one called {KEY} shows them all small, each with its name under it. First look at every picture, find it on the key, and rename it in the project to that name. Then list the names with their IDs and go straight on. Never paint the key or use it as a reference."
+    )
+}
+
+/// The one prompt for a batch of character sheets.
+fn cast_for_all(items: &[BatchItem]) -> Option<String> {
+    let mut list = String::new();
+    for (i, item) in items.iter().enumerate() {
+        let part = item.part.as_ref()?;
+        let name = title_name(item.id.strip_prefix(CAST)?);
+        let _ = write!(list, "\n{}. {}: {name}.", i + 1, item.id);
+        for say in &part.own {
+            let _ = write!(list, " {say}");
+        }
+    }
+    let first = &items.first()?.id;
+    let count = items.len();
+    let names = names();
+    Some(format!(
+        "This project has {count} drawings, each of one character from the same children's picture book. I call each by its name.\n\n\
+         {names}\n\n\
+         Make {count} new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two characters in one. Name each new image after its drawing with -painted added, such as {first}-painted.\n\n\
+         For every image: make a character sheet of the one character in the drawing I name, for {STYLE}: {SHEET} All {count} sheets are painted the same way, as if by one artist. {NO_WORDS}\n\n\
          The images:{list}\n\n\
          If you can't make all {count} in one go, make as many as you can in this order, then tell me which are left."
     ))
@@ -146,7 +181,7 @@ pub fn spread_id(number: usize) -> String {
 /// A cast sheet's item id, `cast-miss-willow`.
 #[must_use]
 pub fn cast_id(figure: &str) -> String {
-    format!("cast-{figure}")
+    format!("{CAST}{figure}")
 }
 
 /// A character's name from its layer slug: `miss-willow` is `Miss Willow`.
@@ -267,6 +302,10 @@ pub struct Ask {
 }
 
 const STYLE: &str = "a soft watercolor children's picture book";
+/// What every cast sheet's id starts with.
+const CAST: &str = "cast-";
+/// What a character sheet shows and how it is painted.
+const SHEET: &str = "a front view, a side view and three poses, on plain white. Keep the drawing's shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline.";
 const NO_WORDS: &str = "Paint no letters, words or labels anywhere.";
 
 /// The prompt for one item of `flow`.
@@ -312,7 +351,7 @@ pub fn prompt(flow: Flow, ask: &Ask) -> String {
             };
             write!(
                 p,
-                "Make a character sheet for {name}{note}, for {STYLE}: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. {NO_WORDS}"
+                "Make a character sheet for {name}{note}, for {STYLE}: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline.{sheets} {NO_WORDS}"
             )
         }
         Flow::Whole => write!(
@@ -488,6 +527,27 @@ mod tests {
         );
         assert!(
             all.contains("2. cover-back (the back cover). Characters: character-ben. Ben's helmet has no brim."),
+            "{all}"
+        );
+        let sheet = |id: &str, own: &[&str]| {
+            let own = own.iter().map(|s| (*s).to_owned()).collect();
+            item(
+                id,
+                Some(Part {
+                    characters: Vec::new(),
+                    own,
+                }),
+            )
+        };
+        let cast = [
+            sheet("cast-pip", &[]),
+            sheet("cast-miss-willow", &["She wears round glasses."]),
+        ];
+        let all = prompt_for_all(&cast).unwrap_or_default();
+        assert!(all.contains("The one called key"), "{all}");
+        assert!(all.contains("such as cast-pip-painted"), "{all}");
+        assert!(
+            all.contains("2. cast-miss-willow: Miss Willow. She wears round glasses."),
             "{all}"
         );
         items.push(item("cast-pip", None));
