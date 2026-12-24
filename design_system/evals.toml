@@ -48,6 +48,7 @@ requirement = "DSGN-001"
 stages = ["cd"]
 kind = "http"
 path = "/tokens.css"
+deploy = "preview"
 body_contains = "[data-a11y=\"on\"]"
 description = "The live token stylesheet carries the accessible-mode overrides."
 
