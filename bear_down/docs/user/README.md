@@ -48,9 +48,10 @@ and the page shows that team's guide: its record and odds, and which games
 to root for to help that team win the Super Bowl or make the playoffs,
 with every explanation written for that team.
 
-- The address changes to include the team (for example `?team=DET` for
+- The address changes to the team's own (for example `/teams/DET` for
   the Lions), so you can bookmark it or send the link to a friend and it
-  opens on that team. The menu keeps your team as you move between pages.
+  opens on that team; a preview of the link names the team too. Older
+  `?team=DET` links still work. The menu keeps your team as you move between pages.
 - Picking a team doesn't stick: next time the page opens on the Bears. To
   make it open on your team every time, tap the star (☆) at the top right,
   beside the light or dark button; it fills in (★) and your browser remembers it. Tap it again

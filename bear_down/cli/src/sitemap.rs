@@ -10,16 +10,17 @@ use crate::page::SITE_URL;
 use crate::prerender::escape;
 use crate::rooting::Guide;
 
-/// The whole file. The guide, the app's other places, the standings,
+/// The whole file, with the page of each of `teams` the release wrote one
+/// for (`team_pages.rs`). The guides, the app's other places, the standings,
 /// injuries and stats pages change with each build, so they carry the
 /// guide's date; the help and money pages change only when their words do,
 /// which the build doesn't know, so they carry none.
-pub fn sitemap(guide: &Guide) -> String {
+pub fn sitemap(guide: &Guide, teams: &[&str]) -> String {
     let lastmod = escape(guide.generated_at.get(..10).unwrap_or(&guide.generated_at));
     let mut text = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
     );
-    for path in built_each_time() {
+    for path in built_each_time(teams) {
         let _ = write!(
             text,
             "  <url>\n    <loc>{SITE_URL}{path}</loc>\n    <lastmod>{lastmod}</lastmod>\n  </url>\n"
@@ -32,7 +33,7 @@ pub fn sitemap(guide: &Guide) -> String {
 }
 
 /// The addresses of the pages made from the build's data.
-fn built_each_time() -> impl Iterator<Item = String> {
+fn built_each_time(teams: &[&str]) -> impl Iterator<Item = String> {
     std::iter::once(Place::Picks.path())
         .chain(crate::places::places().map(Place::path))
         .chain([
@@ -41,6 +42,7 @@ fn built_each_time() -> impl Iterator<Item = String> {
             crate::stats::PATH,
         ])
         .map(str::to_string)
+        .chain(teams.iter().map(|team| Place::Picks.href(Some(team))))
         .chain(names::ALL.map(|team| Place::Stats.href(Some(team))))
 }
 

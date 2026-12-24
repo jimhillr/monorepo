@@ -4,7 +4,7 @@
 //! help, money) write it with [`html`], so the menu never differs between
 //! them.
 
-use crate::BEARS;
+use crate::{BEARS, names};
 
 /// A place the menu links to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,9 +93,13 @@ impl Place {
     }
 
     /// The app's own place at the address `path`, with or without `.html`
-    /// or a trailing slash; `None` for any other address.
+    /// or a trailing slash; `None` for any other address. A team's own page
+    /// (`/teams/DET`) is its rooting guide.
     #[must_use]
     pub fn from_path(path: &str) -> Option<Self> {
+        if team_from_path(path).is_some() {
+            return Some(Self::Picks);
+        }
         let path = path.strip_suffix(".html").unwrap_or(path);
         let path = match path.trim_end_matches('/') {
             "" | "/index" => "/",
@@ -112,13 +116,15 @@ impl Place {
         matches!(self, Self::Picks | Self::Schedule | Self::Watch | Self::How)
     }
 
-    /// Where the place is, for `team`'s fan: every place keeps the team in
+    /// Where the place is, for `team`'s fan: the rooting guide is the
+    /// team's own page, every other place keeps the team in
     /// the address (none for the Bears, the default), the injuries page
     /// opens on the team's game and the stats page on the team. With no
     /// team (a page for the whole league) the links are the plain ones.
     #[must_use]
     pub fn href(self, team: Option<&str>) -> String {
         match (self, team) {
+            (Self::Picks, Some(team)) => team_path(team),
             (Self::Injuries, Some(team)) => {
                 let game = format!("{}#{}", self.path(), team.to_ascii_lowercase());
                 keep_team(&game, Some(team))
@@ -127,6 +133,31 @@ impl Place {
             _ => keep_team(self.path(), team),
         }
     }
+}
+
+/// `team`'s rooting guide: a page of its own (`/teams/DET`), written by
+/// `bear_down page` with the team's name, colors and picks in it, so a
+/// shared link shows them before the app runs. The Bears' is the site's
+/// front page.
+#[must_use]
+pub fn team_path(team: &str) -> String {
+    if team == BEARS {
+        Place::Picks.path().to_string()
+    } else {
+        format!("/teams/{team}")
+    }
+}
+
+/// The team whose rooting guide is at `path` (`/teams/DET`, in any case,
+/// with or without `.html` or a trailing slash); `None` for any other
+/// address.
+#[must_use]
+pub fn team_from_path(path: &str) -> Option<&'static str> {
+    let path = path.strip_suffix(".html").unwrap_or(path);
+    let asked = path.trim_end_matches('/').strip_prefix("/teams/")?;
+    names::ALL
+        .into_iter()
+        .find(|team| team.eq_ignore_ascii_case(asked))
 }
 
 /// `address`, one of the site's own with or without a `#section`, with
@@ -183,7 +214,7 @@ mod tests {
 
     #[test]
     fn another_teams_links_keep_the_team() {
-        assert_eq!(Place::Picks.href(Some("DET")), "/?team=DET");
+        assert_eq!(Place::Picks.href(Some("DET")), "/teams/DET");
         assert_eq!(Place::Watch.href(Some("DET")), "/watch?team=DET");
         assert_eq!(Place::Stats.href(Some("DET")), "/stats/DET");
         assert_eq!(Place::Standings.href(Some("DET")), "/standings?team=DET");
@@ -194,6 +225,21 @@ mod tests {
         );
         assert_eq!(keep_team("/money", Some("CHI")), "/money");
         assert_eq!(keep_team("/help#privacy", None), "/help#privacy");
+    }
+
+    #[test]
+    fn every_teams_guide_has_an_address_that_names_it() {
+        for team in names::ALL.into_iter().filter(|team| *team != BEARS) {
+            assert_eq!(team_from_path(&team_path(team)), Some(team));
+            assert_eq!(Place::from_path(&team_path(team)), Some(Place::Picks));
+        }
+        assert_eq!(team_path(BEARS), "/");
+        for path in ["/teams/det", "/teams/DET.html", "/teams/DET/"] {
+            assert_eq!(team_from_path(path), Some("DET"), "{path}");
+        }
+        for path in ["/", "/teams", "/teams/", "/teams/XYZ", "/stats/DET"] {
+            assert_eq!(team_from_path(path), None, "{path}");
+        }
     }
 
     #[test]

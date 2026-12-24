@@ -78,7 +78,7 @@ test.describe('Generated files on the deployed site', () => {
     const chiefs: Guide = await (await request.get('/teams/KC.json')).json();
     await stubTelemetry(page);
     await page.clock.setFixedTime(new Date(chiefs.generated_at));
-    await page.goto('/?arm=a&team=KC');
+    await page.goto('/teams/KC?arm=a');
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
     await expect(page.locator('li.game')).toHaveCount(chiefs.games.length);
     await expect(page.locator('.explain')).toContainText("moves the Chiefs' Super Bowl chance");

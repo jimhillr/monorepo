@@ -56,6 +56,14 @@ pick.
   where they were, and Past weeks shows on every team's guide (BEAR-014).
   All 32 teams' past weeks are about 21 MB and 417 files now, up to about
   550 at the end of the regular season, far inside Pages' 20,000 files.
+- **Update, 2026-12-24: a page of its own for every team.** The team is in
+  the path (`/teams/DET`), not `?team=DET`. `bear_down page` writes
+  `teams/<team>.html` beside each guide: the app's page with that team's
+  picks, colors, title and link preview already in it, so a shared link
+  never shows the Bears first (WEB-201). The Bears stay at `/`, older
+  `/?team=` links move to the new address when the app starts, and the
+  site's other places still carry `?team=`. That is 31 more files a
+  deploy and no more simulating.
 
 The other options Jim was offered were per-team colors (32 themes through
 the design system) and a team-neutral site name and address. Either can

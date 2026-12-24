@@ -25,6 +25,18 @@ test.describe('Before the app runs', () => {
     // The app's controls are drawn but wait for it.
     await expect(guide.locator('.team-picker select')).toBeDisabled();
   });
+
+  test('a shared team link shows its own team without JavaScript', { tag: ['@smoke', '@req:BEAR-012'] }, async ({ page }) => {
+    test.skip(!process.env.BASE_URL, 'the pages are written at build time; the dev server has none');
+    await page.goto('/teams/DET');
+    await expect(page).toHaveTitle('Restore the Roar: which NFL games to root for this week');
+    await expect(page.locator('html')).toHaveAttribute('data-variant', 'det');
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /^Detroit Lions: /);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/teams\/DET$/);
+    const guide = page.locator('#prerender');
+    await expect(guide.getByRole('heading', { level: 1 })).toHaveText('Restore the Roar');
+    await expect(guide.locator('.ds-hero h2')).toContainText(/Detroit Lions\s+\d+-\d+/);
+  });
 });
 
 /** Holds back requests for `pattern` until the returned function is called. */
@@ -89,6 +101,51 @@ test('the app swaps in its guide with nothing moving', async ({ page, rawGoto })
   await expect(page.locator('#main li.game').first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   expect(await layout(page)).toEqual(firstPaint);
+});
+
+/**
+ * A team's own page (`teams/DET.html`, cli/src/team_pages.rs) is the
+ * bundled index with that team's guide and colors in it. The dev server
+ * has none, so this serves the dev index with the committed fixture, which
+ * a CLI test keeps the same as what the deploy writes.
+ */
+test('the app takes over a shared team link with nothing moving and no other team', { tag: '@req:BEAR-012' }, async ({ page, rawGoto }) => {
+  const lions = { ...sample, team: 'DET', banner: null };
+  await page.clock.setFixedTime(new Date(sample.generated_at));
+  const index = await (await page.request.get('/')).text();
+  const fragment = readFileSync(join(__dirname, 'fixtures', 'prerender', 'teams-DET.html'), 'utf8');
+  const html = index
+    .replace(/<!-- prerender:start -->[\s\S]*<!-- prerender:end -->/, () => `<!-- prerender:start -->\n${fragment}<!-- prerender:end -->`)
+    .replace('data-ds-default="bears"', 'data-ds-default="bears" data-variant="det"');
+  await page.route((url) => url.pathname === '/teams/DET', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: html }),
+  );
+  await page.route('**/teams/DET.json', (route) => route.fulfill({ json: lions }));
+  // Every team's colors the page ever has, from the first paint on.
+  await page.addInitScript(() => {
+    const seen = ((window as unknown as { variants: (string | null)[] }).variants = []) as (string | null)[];
+    new MutationObserver(() => seen.push(document.documentElement?.getAttribute('data-variant') ?? null))
+      .observe(document, { attributes: true, attributeFilter: ['data-variant'], subtree: true });
+  });
+  const releaseApp = await hold(page, '**/*.wasm');
+  const releaseGuide = await hold(page, '**/teams/DET.json');
+  await rawGoto('/teams/DET?arm=a');
+  const prerendered = page.locator('#prerender');
+  await expect(prerendered.locator('.ds-hero h2')).toContainText('Detroit Lions');
+  await expect(page.locator('html')).toHaveAttribute('data-variant', 'det');
+  await fontsLoaded(page);
+  const firstPaint = await layout(page);
+  releaseApp();
+  await expect(page.locator('#main .ds-masthead')).toBeAttached();
+  await expect(page.locator('#main')).toBeHidden();
+  expect(await layout(page)).toEqual(firstPaint);
+  releaseGuide();
+  await expect(prerendered).toHaveCount(0);
+  await expect(page.locator('#main .ds-hero h2')).toContainText('Detroit Lions');
+  expect(await layout(page)).toEqual(firstPaint);
+  await expect(page).toHaveURL(/\/teams\/DET\?arm=a$/);
+  const variants = await page.evaluate(() => (window as unknown as { variants: (string | null)[] }).variants);
+  expect(variants.filter((variant) => variant !== 'det')).toEqual([]);
 });
 
 test('the sample guide is in the committed page', async () => {

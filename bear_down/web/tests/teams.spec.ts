@@ -64,7 +64,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
 
     await picker(page).selectOption({ label: 'Kansas City Chiefs' });
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
-    await expect(page).toHaveURL(/\?arm=a&team=KC$/);
+    await expect(page).toHaveURL(/\/teams\/KC\?arm=a$/);
     // The Chiefs' colors (decision 0012): a variant of the bears theme.
     const html = page.locator('html');
     // Its rallying cry is the heading and the tab's title (decision 0014).
@@ -114,10 +114,12 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
     await expect(picker(page)).toHaveValue('CHI');
     expect(await page.evaluate(() => localStorage.getItem('bear_down.team'))).toBeNull();
-    // A link in any case opens on its team, whose past weeks are its own.
+    // An older link, in any case, opens on its team at the team's own
+    // address; its past weeks are its own.
     const past = await stubPastWeek(page);
     await page.goto('/?team=kc');
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
+    await expect(page).toHaveURL(/\/teams\/KC$/);
     await page.getByLabel('See what the guide says about an earlier week').selectOption({ label: 'Week 11, 2025 season' });
     await expect(page.locator('.bears .week')).toHaveText('Week 11, 2025 season');
     expect(past).toEqual(['/archive/teams/KC/2025-week-11.json']);

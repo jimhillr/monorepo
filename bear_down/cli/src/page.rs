@@ -50,7 +50,8 @@ pub struct Args {
     index: String,
     /// Where to write `robots.txt`, `sitemap.xml`, `llms.txt`, the pages of
     /// the app's own places (`schedule.html`, `watch.html` and
-    /// `how-it-works.html`, `places.rs`), the money and help pages
+    /// `how-it-works.html`, `places.rs`), each other team's own page
+    /// (`teams/DET.html`, `team_pages.rs`, from the guides beside it), the money and help pages
     /// (`money.html`, `help.html` and `help/`) and the static pages'
     /// stylesheet and script (`pages.css`, `pages.js`), if anywhere.
     site: Option<String>,
@@ -101,9 +102,10 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     if let Some(dir) = &args.site {
         let record = args.record.as_deref().and_then(read_record);
         crate::places::write(Path::new(dir), &filled, &guide, record.as_ref())?;
+        let teams = crate::team_pages::write(Path::new(dir), &filled)?;
         for (name, text) in [
             ("robots.txt", robots()),
-            ("sitemap.xml", crate::sitemap::sitemap(&guide)),
+            ("sitemap.xml", crate::sitemap::sitemap(&guide, &teams)),
             ("llms.txt", llms(record.as_ref())),
             ("money.html", crate::money::page()),
             (
@@ -118,7 +120,8 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
         }
         crate::help::write(Path::new(dir))?;
         eprintln!(
-            "bear_down: wrote the schedule, watch and how-it-works pages, robots.txt, sitemap.xml, llms.txt, the money and help pages and their pages.css and pages.js to {dir}"
+            "bear_down: wrote the schedule, watch and how-it-works pages, {} team pages, robots.txt, sitemap.xml, llms.txt, the money and help pages and their pages.css and pages.js to {dir}",
+            teams.len()
         );
     }
     Ok(())
@@ -174,10 +177,11 @@ pub fn llms(record: Option<&crate::record::report::Report>) -> String {
 
 > A weekly NFL rooting guide: which of this week's games to root for to help a team's Super Bowl and playoff odds, ranked and explained from 100,000 simulated seasons. It is rebuilt from nflverse results every 10 minutes while games finish on game days.
 
-The page opens on the Chicago Bears; `?team=KC` (any nflverse abbreviation) opens another team's guide, and its other pages take the same. The guides are plain JSON on the same site.
+The page opens on the Chicago Bears. Another team's guide is at `/teams/KC` (any nflverse abbreviation), and the site's other pages take the team as `?team=KC`. The guides are plain JSON on the same site.
 
 ## Pages
 
+- [Another team's guide]({SITE_URL}/teams/KC): the same rooting guide for any team, by nflverse abbreviation (KC is the Chiefs)
 - [Schedule]({SITE_URL}{schedule}): every game of the week in kickoff order, with its channel, betting line, our win chance and how much it matters to the Bears
 - [Watch]({SITE_URL}{watch}): the cheapest way to watch the Bears' remaining games at home, with when to subscribe and cancel
 - [How it works]({SITE_URL}{how}): what the model uses and can't see, and its published record scored against what happened.{accuracy}
@@ -185,7 +189,7 @@ The page opens on the Chicago Bears; `?team=KC` (any nflverse abbreviation) open
 ## Data
 
 - [This week's Bears guide]({SITE_URL}/rooting.json): the record, odds and every game of the week with its swing on each goal and why, as JSON
-- [Another team's guide]({SITE_URL}/teams/KC.json): the same for any team, by nflverse abbreviation (KC is the Chiefs)
+- [Another team's guide as JSON]({SITE_URL}/teams/KC.json): the same for any team, by nflverse abbreviation (KC is the Chiefs)
 - [Standings]({SITE_URL}/standings): every division and both conferences' playoff seeding, with the tiebreaker that decides each tie and who has clinched or is eliminated, as HTML
 - [Injury reports]({SITE_URL}/injuries): each team's injury report for this week's games (player, position, injury, practice and game status) from nflverse, as HTML; the same as JSON at [injuries.json]({SITE_URL}/injuries.json)
 - [Stats]({SITE_URL}/stats.json): every team's season stats with its league rank, its last game and its leaders, from nflverse, as JSON (`bear-down-stats/1`); also as HTML at {SITE_URL}/stats and {SITE_URL}/stats/CHI

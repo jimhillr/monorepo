@@ -81,20 +81,9 @@ pub fn page(
         render(guide, place, record),
         &index[end..]
     );
-    let url = format!("{SITE_URL}{}", place.path());
     // The Bears', the default team; the app sets the fan's own (`App`).
     let title = place_title(place, BEARS);
-    let description = description(place);
-    html = set_between(&html, "<title>", "</title>", &title);
-    for (open, value) in [
-        ("<link rel=\"canonical\" href=\"", url.as_str()),
-        ("<meta property=\"og:url\" content=\"", url.as_str()),
-        ("<meta property=\"og:title\" content=\"", title.as_str()),
-        ("<meta name=\"description\" content=\"", description),
-        ("<meta property=\"og:description\" content=\"", description),
-    ] {
-        html = set_between(&html, open, "\"", value);
-    }
+    html = set_head(&html, place.path(), &title, &title, description(place));
     if let Some(href) = stylesheet
         && let Some(at) = html.find("</head>")
     {
@@ -104,6 +93,30 @@ pub fn page(
         );
     }
     Ok(html)
+}
+
+/// `html`, made from `index.html`, with the head of the page at `path`:
+/// its tab title, the title a shared link shows, its description and its
+/// address. All as HTML, already escaped.
+pub fn set_head(
+    html: &str,
+    path: &str,
+    title: &str,
+    shared_title: &str,
+    description: &str,
+) -> String {
+    let url = format!("{SITE_URL}{path}");
+    let mut html = set_between(html, "<title>", "</title>", title);
+    for (open, value) in [
+        ("<link rel=\"canonical\" href=\"", url.as_str()),
+        ("<meta property=\"og:url\" content=\"", url.as_str()),
+        ("<meta property=\"og:title\" content=\"", shared_title),
+        ("<meta name=\"description\" content=\"", description),
+        ("<meta property=\"og:description\" content=\"", description),
+    ] {
+        html = set_between(&html, open, "\"", value);
+    }
+    html
 }
 
 /// `html` with what follows the first `open` outside a comment, up to

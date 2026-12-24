@@ -43,6 +43,7 @@ fn write_site(site: &Path) -> anyhow::Result<()> {
     let at = |name: &str| site.join(name).to_string_lossy().into_owned();
     let none = at("no-such-file.csv");
     std::fs::write(site.join("index.html"), INDEX)?;
+    crate::team_pages::tests::write_guides(site)?;
     let args = |list: &[&str]| {
         list.iter()
             .map(|arg| (*arg).to_string())
@@ -135,10 +136,11 @@ fn lists_every_page_the_release_writes_at_its_canonical_address() -> anyhow::Res
 #[test]
 fn only_pages_made_from_the_data_carry_the_build_date() -> anyhow::Result<()> {
     let guide: Guide = serde_json::from_str(&std::fs::read_to_string(SAMPLE)?)?;
-    let sitemap = sitemap(&guide);
+    let sitemap = sitemap(&guide, &["DET"]);
     for (path, dated) in [
         ("/", true),
         ("/schedule", true),
+        ("/teams/DET", true),
         ("/standings", true),
         ("/stats/CHI", true),
         ("/help", false),
@@ -148,7 +150,7 @@ fn only_pages_made_from_the_data_carry_the_build_date() -> anyhow::Result<()> {
         let entry = format!("<loc>{SITE_URL}{path}</loc>\n    <lastmod>2026-11-26</lastmod>");
         assert_eq!(sitemap.contains(&entry), dated, "{path}");
     }
-    // A team or a week in the address is the same page, never listed.
+    // A team or a week in the query is the same page, never listed.
     assert!(!sitemap.contains("?team") && !sitemap.contains("?week"));
     Ok(())
 }

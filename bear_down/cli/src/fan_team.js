@@ -17,6 +17,11 @@
     var hash = parts[1] ? "#" + parts[1] : "";
     // A file, such as /rooting.json, or another site.
     if (path.indexOf("//") === 0 || path.indexOf(".") >= 0) return;
+    // The picks: a page of the team's own, or the front page for the Bears.
+    if (path === "/" || path.indexOf("/teams/") === 0) {
+      link.setAttribute("href", team === "CHI" ? "/?team=CHI" : "/teams/" + team);
+      return;
+    }
     if (link.closest(".site-nav")) {
       if (path.indexOf("/stats") === 0) {
         link.setAttribute("href", "/stats/" + team);

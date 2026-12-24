@@ -108,7 +108,8 @@ every page, with the one being read marked:
   app's places keep `?team=`. *Added 2026-12-24:* the links to the static
   pages carry it too (`/standings?team=DET`), and `/pages.js` puts it back
   into their links. It is only in the address; nothing is stored, and with
-  script off those links are the plain ones.
+  script off those links are the plain ones. The team's picks are at
+  `/teams/DET`, a page of their own (decision 0011).
 - Help, Privacy and where the money goes stay in the footer, which every
   page now has.
 

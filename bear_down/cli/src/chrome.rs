@@ -268,7 +268,7 @@ mod tests {
     #[test]
     fn a_teams_page_keeps_the_team_in_the_menu_and_its_colors() {
         let html = header(Some(Place::Stats), Some("DET"));
-        assert!(html.contains("<a class=\"ds-display brand-wordmark\" href=\"/?team=DET\">"));
+        assert!(html.contains("<a class=\"ds-display brand-wordmark\" href=\"/teams/DET\">"));
         assert!(html.contains("<a href=\"/stats/DET\" aria-current=\"page\">Stats</a>"));
         assert!(html.contains("<a href=\"/injuries?team=DET#det\">Injuries</a>"));
         assert!(html.contains("<a href=\"/standings?team=DET\">Standings</a>"));
@@ -309,6 +309,8 @@ mod tests {
         // The addresses the script names, should a place ever move.
         assert_eq!(Place::Stats.path(), "/stats");
         assert_eq!(Place::Injuries.path(), "/injuries");
+        assert_eq!(nav::team_path("DET"), "/teams/DET");
+        assert_eq!(nav::team_path(BEARS), "/");
         assert!(script().ends_with(FAN_TEAM_JS));
     }
 }

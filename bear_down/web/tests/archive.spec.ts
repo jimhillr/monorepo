@@ -173,16 +173,16 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await expect(shown(page)).toHaveText(weekLabel(week11));
     await page.getByRole('button', { name: 'Back to this week' }).click();
     await page.getByLabel('Your team').selectOption({ label: 'Detroit Lions' });
-    await expect(page).toHaveURL(/\/\?team=DET$/);
+    await expect(page).toHaveURL(/\/teams\/DET$/);
     await picker(page).selectOption({ label: weekLabel(week11) });
-    await expect(page).toHaveURL(/\/\?team=DET&week=2025-11$/);
+    await expect(page).toHaveURL(/\/teams\/DET\?week=2025-11$/);
     await expect(team).toContainText('Detroit Lions');
     // Picking a team on a past week goes back to this week.
     await page.getByLabel('Your team').selectOption({ label: 'Kansas City Chiefs' });
-    await expect(page).toHaveURL(/\/\?team=KC$/);
+    await expect(page).toHaveURL(/\/teams\/KC$/);
     await expect(page.getByRole('note')).toHaveCount(0);
     await page.goBack();
-    await expect(page).toHaveURL(/\/\?team=DET$/);
+    await expect(page).toHaveURL(/\/teams\/DET$/);
     await expect(team).toContainText('Detroit Lions');
     await page.goBack();
     await expect(page.getByLabel('Your team')).toHaveValue('KC');

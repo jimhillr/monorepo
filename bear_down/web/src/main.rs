@@ -384,7 +384,7 @@ fn set_team_colors(team: &str) {
     };
 }
 
-/// The team the page opens on: `?team=` if it names one, then the team the
+/// The team the page opens on: the one the address names, then the team the
 /// fan starred, then the Bears. Picking a team is only browsing; a star opts
 /// in to opening on it (Jim, 2026-12-05: "Lets make sure it always
 /// defaults to bears", then "Put a star on a team and it will always load
@@ -393,10 +393,12 @@ fn initial_team() -> String {
     if let Some(storage) = local_storage() {
         let _ = storage.remove_item(teams::OLD_STORAGE_KEY);
     }
-    let search = web_sys::window()
-        .and_then(|window| window.location().search().ok())
-        .unwrap_or_default();
-    teams::opening(&search, starred_team().as_deref()).to_string()
+    teams::opening(
+        &view::pathname(),
+        &view::search(),
+        starred_team().as_deref(),
+    )
+    .to_string()
 }
 
 /// The team this browser starred, if any.
@@ -476,7 +478,7 @@ fn TeamStar(team: Signal<String>) -> Element {
     }
 }
 
-/// Puts `team` in the address bar (`?team=DET`, nothing for the Bears unless
+/// Puts `team` in the address bar (`/teams/DET`, nothing for the Bears unless
 /// a star would open another team) without reloading, keeping any other
 /// query parameter such as `?arm=` but a past week: picking a team goes back
 /// to this week.
@@ -484,30 +486,17 @@ fn set_address(team: &str) {
     let Some(window) = window() else {
         return;
     };
-    let location = window.location();
-    let path = location.pathname().unwrap_or_else(|_| "/".to_string());
-    let search = location.search().unwrap_or_default();
-    let mut params: Vec<String> = search
-        .trim_start_matches('?')
-        .split('&')
-        .filter(|pair| !pair.is_empty() && !pair.starts_with("team=") && !pair.starts_with("week="))
-        .map(str::to_string)
-        .collect();
-    let team_query = teams::query(team, starred_team().as_deref());
-    if let Some(pair) = team_query.strip_prefix('?') {
-        params.push(pair.to_string());
-    }
-    let query = if params.is_empty() {
-        String::new()
-    } else {
-        format!("?{}", params.join("&"))
-    };
+    let search = view::search();
+    let place = view::from_address(&view::pathname(), &search);
+    let starred = starred_team();
+    let address = view::address(
+        &search,
+        place,
+        teams::to_name(team, starred.as_deref()),
+        None,
+    );
     if let Ok(history) = window.history() {
-        let _ = history.replace_state_with_url(
-            &wasm_bindgen::JsValue::NULL,
-            "",
-            Some(&format!("{path}{query}")),
-        );
+        let _ = history.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&address));
     }
 }
 

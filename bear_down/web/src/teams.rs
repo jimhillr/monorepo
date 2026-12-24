@@ -26,10 +26,16 @@ pub fn from_query(search: &str) -> Option<&'static str> {
         .and_then(known)
 }
 
-/// The team the page opens on: the one its query string names, then the one
+/// The team an address names: its own page's (`/teams/DET`), else `?team=`,
+/// which the other places use and older links to a team's guide have.
+pub fn from_address(path: &str, search: &str) -> Option<&'static str> {
+    team_from_path(path).or_else(|| from_query(search))
+}
+
+/// The team the page opens on: the one its address names, then the one
 /// the fan `starred`, then the Bears (Jim, 2026-12-05).
-pub fn opening(search: &str, starred: Option<&str>) -> &'static str {
-    from_query(search)
+pub fn opening(path: &str, search: &str, starred: Option<&str>) -> &'static str {
+    from_address(path, search)
         .or_else(|| starred.and_then(known))
         .unwrap_or(bear_down_core::BEARS)
 }
@@ -44,15 +50,11 @@ pub fn guide_path(team: &str) -> String {
     }
 }
 
-/// The query string that links to `team`'s guide: none for the Bears, the
+/// The team an address has to name to show `team`: none for the Bears, the
 /// page's default, unless the fan `starred` another team, which a plain
 /// address would open on.
-pub fn query(team: &str, starred: Option<&str>) -> String {
-    if team == bear_down_core::BEARS && opening("", starred) == team {
-        String::new()
-    } else {
-        format!("?team={team}")
-    }
+pub fn to_name<'a>(team: &'a str, starred: Option<&str>) -> Option<&'a str> {
+    (team != bear_down_core::BEARS || opening("/", "", starred) != team).then_some(team)
 }
 
 /// The team's color variant of the "bears" theme, set as `data-variant` on
@@ -63,6 +65,7 @@ pub fn variant(team: &str) -> Option<String> {
 }
 
 pub use bear_down_core::names::{ALL, name, nickname};
+use bear_down_core::nav::team_from_path;
 
 #[cfg(test)]
 mod tests {
@@ -97,22 +100,25 @@ mod tests {
         assert_eq!(known(" gb "), Some("GB"));
         assert_eq!(guide_path("CHI"), "/rooting.json");
         assert_eq!(guide_path("DET"), "/teams/DET.json");
-        assert_eq!(query("CHI", None), "");
-        assert_eq!(query("CHI", Some("CHI")), "");
-        assert_eq!(query("CHI", Some("GB")), "?team=CHI");
-        assert_eq!(query("SF", None), "?team=SF");
-        assert_eq!(query("SF", Some("SF")), "?team=SF");
+        assert_eq!(to_name("CHI", None), None);
+        assert_eq!(to_name("CHI", Some("CHI")), None);
+        assert_eq!(to_name("CHI", Some("GB")), Some("CHI"));
+        assert_eq!(to_name("SF", None), Some("SF"));
+        assert_eq!(to_name("SF", Some("SF")), Some("SF"));
     }
 
     #[test]
     fn a_link_wins_over_a_star_and_anything_unknown_opens_on_the_bears() {
-        assert_eq!(opening("?team=det", None), "DET");
-        assert_eq!(opening("?arm=a&team=KC", Some("GB")), "KC");
-        assert_eq!(opening("?arm=a", Some("GB")), "GB");
-        assert_eq!(opening("?team=XYZ", Some("GB")), "GB");
-        assert_eq!(opening("?team=XYZ", None), "CHI");
-        assert_eq!(opening("", Some("XYZ")), "CHI");
-        assert_eq!(opening("", None), "CHI");
+        assert_eq!(opening("/", "?team=det", None), "DET");
+        assert_eq!(opening("/", "?arm=a&team=KC", Some("GB")), "KC");
+        assert_eq!(opening("/teams/KC", "?arm=a", Some("GB")), "KC");
+        assert_eq!(opening("/teams/KC", "?team=DET", None), "KC");
+        assert_eq!(opening("/schedule", "?team=DET", None), "DET");
+        assert_eq!(opening("/", "?arm=a", Some("GB")), "GB");
+        assert_eq!(opening("/", "?team=XYZ", Some("GB")), "GB");
+        assert_eq!(opening("/", "?team=XYZ", None), "CHI");
+        assert_eq!(opening("/", "", Some("XYZ")), "CHI");
+        assert_eq!(opening("/", "", None), "CHI");
     }
 
     #[test]

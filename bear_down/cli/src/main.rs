@@ -62,6 +62,7 @@ mod stale;
 mod standings;
 mod stats;
 mod stats_page;
+mod team_pages;
 mod tls;
 mod watch;
 mod week_ahead;

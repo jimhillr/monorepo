@@ -5,8 +5,8 @@ import { expect, type APIRequestContext } from '@playwright/test';
  * served `/rooting.json` is a fixture with picks, and a test that finds none
  * fails. Against the deployed site the Bears guide can have no pick late in
  * a week (only games the Bears have no stake in are left), so a live run
- * falls back to the first other team whose guide has one, opened with
- * `?team=`. Only fetches: at most 32 small GETs (PERF-201).
+ * falls back to the first other team whose guide has one, opened at
+ * its own address. Only fetches: at most 32 small GETs (PERF-201).
  */
 export const live = !!process.env.BASE_URL;
 
@@ -39,7 +39,7 @@ export async function guideWithAPick(request: APIRequestContext, arm = 'a'): Pro
     const response = await request.get(`/teams/${team}.json`);
     if (!response.ok()) continue;
     const guide: Guide = await response.json();
-    if (hasPick(guide)) return { guide, path: `/?arm=${arm}&team=${team}`, picks: true };
+    if (hasPick(guide)) return { guide, path: `/teams/${team}?arm=${arm}`, picks: true };
   }
   return { guide: bears, path: `/?arm=${arm}`, picks: false };
 }

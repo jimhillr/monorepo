@@ -51,7 +51,7 @@ test(
       if (!offersTab(candidate)) continue;
       if (!guide || (hasPick(candidate) && !hasPick(guide))) {
         guide = candidate;
-        path = team === 'CHI' ? '/?arm=a' : `/?arm=a&team=${team}`;
+        path = team === 'CHI' ? '/?arm=a' : `/teams/${team}?arm=a`;
       }
       if (hasPick(guide) || !live) break;
     }
