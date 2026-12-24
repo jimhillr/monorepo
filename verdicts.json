@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T22:00:12.434497552Z",
+  "generated_at": "2026-12-24T22:10:23.046447407Z",
   "coverage": {
     "projects": 42,
     "projects_with_requirements": 20,
@@ -2690,7 +2690,8 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "first-session-judged has no judge results yet"
+            "first-session-judged has no judge results yet",
+            "first-try-shows-what-to-do has no ci results yet"
           ]
         },
         {
