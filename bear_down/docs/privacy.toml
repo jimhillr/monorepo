@@ -87,7 +87,7 @@ why = "Cloudflare Turnstile runs when the page needs a new pass for live scores 
 what = "Feedback, only when you tap Send under Disagree? Tell us why: the game, the verdict shown, the team whose guide you are reading, the ranking you are on, the version of the page (A or B, and its build number), the page's address and what you wrote. The form shows exactly what it sends. Email addresses and phone numbers are taken out first. No id."
 to = "Bear Down itself: bear-down.jimhillr.com, kept in Bear Down's own database on Cloudflare"
 why = "To find verdicts that are wrong or badly explained. Sent only because you chose to, so it is offered under Do Not Track and Global Privacy Control too."
-kept = "About 90 days. What you wrote stays private and is never published."
+kept = "About 2 years, so there is time to use it in the off season. What you sent before December 28, 2026 is kept only about 90 days, as this page said then. What you wrote stays private and is never published."
 purpose = "necessary"
 counts_only = true
 

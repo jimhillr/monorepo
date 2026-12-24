@@ -135,8 +135,10 @@ Here is exactly what the page sends and where it goes:
   has Do Not Track or Global Privacy Control turned on, it is never sent.
 - **Your IP address** is read only to stop one
   device from sending too much at once. It is never stored.
-- **Where it ends up:** what you wrote is kept for about 90 days, then
-  deleted, and is never shared with anyone. Opening a ranking only adds one
+- **Where it ends up:** what you wrote is kept for about 2 years, so
+  there is time to use it in the off season, then deleted, and is never
+  shared with anyone. What you sent before December 28, 2026 is deleted
+  after about 90 days, as this page said then. Opening a ranking only adds one
   to that day's count. We count how many fans disagreed with which
   verdicts, and how many views each version got, to decide what to fix.
   Only counts are kept longer.

@@ -12,8 +12,9 @@ emails and phone numbers replaced in the browser and again in the Worker.
 The live Worker (live/src/fans.rs) keeps them in Bear Down's own D1
 database: `feedback` holds what the fan typed and the codes the page
 showed, never an address, cookie or id; `exposures` holds only counts a
-day. Feedback is deleted for good 90 days after it was sent, by a daily
-sweep in the same Worker (BEAR-T15); the weekly per-arm counts land with
+day. Feedback is deleted for good 2 years after it was sent (90 days for what
+was sent before 2026-12-28, as the page said then), by a daily sweep in the
+same Worker (BEAR-T15); the weekly per-arm counts land with
 bear_down/issues/user-feedback-phase-7-arm-summary.md.
 Until 2026-12-24 both went to the telemetry Worker, which still holds what
 it got before then for its 90 days. In the
@@ -238,7 +239,7 @@ id = "BEAR-T15"
 stride = "information-disclosure"
 covers = ["cloudflare-d1"]
 what = "What fans write, or which rankings a person opens, leaks from Bear Down's own feedback and exposure tables or names someone."
-mitigation = "No route reads either table back; only the deploy token's D1 access and the Worker's own binding reach the database (iam). feedback_model refuses any field it doesn't know and replaces emails and phone numbers before a note is kept. An exposure is added to a count per day, arm, week, tab and team, so there is no row, time or id for a visit, and it is dropped under Do Not Track and Global Privacy Control even if the page sends it. Feedback is deleted 90 days after it was sent: the Recorder sweeps on its first look of each UTC day, while the day's writes are still unspent, and /infoz says when it last finished (test feedback_is_deleted_after_90_days_and_not_before). Left: D1's own point-in-time history can hold a deleted row for up to 30 days more. The address is used only by Cloudflare's rate limiter and never stored; Workers Logs are off and the Worker logs only the database's failures (live/src/fans.rs, live/src/glue/fans.rs)."
+mitigation = "No route reads either table back; only the deploy token's D1 access and the Worker's own binding reach the database (iam). feedback_model refuses any field it doesn't know and replaces emails and phone numbers before a note is kept. An exposure is added to a count per day, arm, week, tab and team, so there is no row, time or id for a visit, and it is dropped under Do Not Track and Global Privacy Control even if the page sends it. Feedback is deleted 2 years after it was sent, or 90 days for what was sent before 2026-12-28 under the page's old promise (Jim, 2026-12-24: 2 years, to have time to use it): the Recorder sweeps on its first look of each UTC day, while the day's writes are still unspent, and /infoz says when it last finished (test feedback_is_deleted_after_2_years_and_not_before). Left: D1's own point-in-time history can hold a deleted row for up to 30 days more. The address is used only by Cloudflare's rate limiter and never stored; Workers Logs are off and the Worker logs only the database's failures (live/src/fans.rs, live/src/glue/fans.rs)."
 surface = "live"
 
 [[threat]]

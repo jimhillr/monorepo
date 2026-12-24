@@ -37,9 +37,17 @@ pub const EXPOSURE_LIMITER: &str = "EXPOSURE_LIMITER";
 /// never spend what the published record needs (`src/record.rs`).
 pub const FAN_ROWS_PER_DAY: u64 = product_db::budget::ROWS_WRITTEN_PER_DAY / 2;
 
-/// Days a fan's feedback is kept: the "about 90 days" of
-/// `../docs/privacy.toml` and the user guide.
-pub const KEEP_NOTES_DAYS: u64 = 90;
+/// Days a fan's feedback is kept: the "about 2 years" of
+/// `../docs/privacy.toml` and the user guide (Jim, 2026-12-24: "We need
+/// plenty of time to incorporate it", which may be the off season).
+pub const KEEP_NOTES_DAYS: u64 = 2 * 365;
+
+/// Days feedback sent before [`OLD_PROMISE_UNTIL`] is kept: the page said
+/// "about 90 days" when the fan sent it, and that promise stands.
+pub const OLD_PROMISE_DAYS: u64 = 90;
+
+/// 2026-12-28T00:00:00Z, once the page says 2 years.
+pub const OLD_PROMISE_UNTIL: u64 = 1_798_416_000;
 
 /// The most feedback one step of the sweep reads and deletes, so a step
 /// spends little of the database's day.
@@ -196,11 +204,23 @@ pub fn swept_date(day: u64) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// The oldest feedback kept longer than [`KEEP_NOTES_DAYS`] at `now` (Unix
-/// seconds), at most [`SWEEP_PAGE`] of it, oldest first.
+/// The time (Unix seconds) before which all feedback is too old at `now`:
+/// [`KEEP_NOTES_DAYS`] back, or [`OLD_PROMISE_DAYS`] back for what was sent
+/// under the old promise.
+#[must_use]
+pub fn kept_since(now: u64) -> u64 {
+    let old_promise = now
+        .saturating_sub(OLD_PROMISE_DAYS * time::DAY)
+        .min(OLD_PROMISE_UNTIL);
+    now.saturating_sub(KEEP_NOTES_DAYS * time::DAY)
+        .max(old_promise)
+}
+
+/// The oldest feedback that is too old at `now` ([`kept_since`]), at most
+/// [`SWEEP_PAGE`] of it, oldest first.
 #[must_use]
 pub fn expired(now: u64) -> Select {
-    let before = now.saturating_sub(KEEP_NOTES_DAYS * time::DAY) * 1000;
+    let before = kept_since(now) * 1000;
     Select::all(&FEEDBACK)
         .columns(&["created_at"])
         .filter("created_at", Op::Lt, i64::try_from(before).unwrap_or(0))

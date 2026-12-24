@@ -6,7 +6,7 @@
 //! site's deploy reads it from D1 with its own token (decision 0016).
 //!
 //! On its first look of a UTC day it also deletes the feedback fans sent
-//! over 90 days ago (`src/fans.rs`), so that needs no schedule of its own.
+//! over 2 years ago (`src/fans.rs`), so that needs no schedule of its own.
 
 use bear_down_core::Team;
 use bear_down_core::record as published;

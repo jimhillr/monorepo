@@ -243,32 +243,50 @@ fn notes_left(db: &Connection) -> i64 {
         .unwrap()
 }
 
+/// Well after the old promise's last feedback has gone: 2030-12-22.
+const LATER: u64 = NOW + 4 * 365 * time::DAY;
+
 #[test]
-fn feedback_is_deleted_after_90_days_and_not_before() {
+fn feedback_is_deleted_after_2_years_and_not_before() {
     let db = database();
-    let limit = NOW - KEEP_NOTES_DAYS * time::DAY;
+    let limit = LATER - KEEP_NOTES_DAYS * time::DAY;
     keep_notes(&db, limit - 2, 2);
-    // Sent exactly 90 days ago, and a moment ago: both stay.
+    // Sent exactly 2 years ago, and a moment ago: both stay.
     keep_notes(&db, limit, 1);
-    keep_notes(&db, NOW, 1);
-    assert_eq!(sweep_step(&db, NOW), Some(2));
-    assert_eq!(sweep_step(&db, NOW), None);
+    keep_notes(&db, LATER, 1);
+    assert_eq!(sweep_step(&db, LATER), Some(2));
+    assert_eq!(sweep_step(&db, LATER), None);
     assert_eq!(notes_left(&db), 2);
-    // The next day's sweep takes the one that has turned 90 days old.
-    assert_eq!(sweep_step(&db, NOW + time::DAY), Some(1));
+    // The next day's sweep takes the one that has turned 2 years old.
+    assert_eq!(sweep_step(&db, LATER + time::DAY), Some(1));
     assert_eq!(notes_left(&db), 1);
+}
+
+/// Feedback sent while the page said 90 days goes at 90 days; what is sent
+/// from then on stays 2 years.
+#[test]
+fn the_old_promise_stands_for_what_was_sent_under_it() {
+    let db = database();
+    keep_notes(&db, OLD_PROMISE_UNTIL - 1, 2);
+    let old_gone = OLD_PROMISE_UNTIL + OLD_PROMISE_DAYS * time::DAY;
+    assert_eq!(sweep_step(&db, old_gone - 1), None);
+    assert_eq!(sweep_step(&db, old_gone), Some(1));
+    let new_gone = OLD_PROMISE_UNTIL + KEEP_NOTES_DAYS * time::DAY;
+    assert_eq!(sweep_step(&db, new_gone), None);
+    assert_eq!(sweep_step(&db, new_gone + 1), Some(1));
+    assert_eq!(time::format(OLD_PROMISE_UNTIL), "2026-12-28T00:00:00Z");
 }
 
 #[test]
 fn a_sweep_goes_a_page_at_a_time_and_finishes() {
     let db = database();
     let page = u64::from(SWEEP_PAGE);
-    keep_notes(&db, NOW - 100 * time::DAY, page * 2 + 5);
+    keep_notes(&db, LATER - 1000 * time::DAY, page * 2 + 5);
     let page = usize::try_from(SWEEP_PAGE).unwrap();
-    assert_eq!(sweep_step(&db, NOW), Some(page));
-    assert_eq!(sweep_step(&db, NOW), Some(page));
-    assert_eq!(sweep_step(&db, NOW), Some(5));
-    assert_eq!(sweep_step(&db, NOW), None);
+    assert_eq!(sweep_step(&db, LATER), Some(page));
+    assert_eq!(sweep_step(&db, LATER), Some(page));
+    assert_eq!(sweep_step(&db, LATER), Some(5));
+    assert_eq!(sweep_step(&db, LATER), None);
 }
 
 /// The exposures are only counts, kept while the two versions are compared.
@@ -278,9 +296,9 @@ fn a_sweep_leaves_the_counts() {
         panic!("a real exposure should count");
     };
     let db = database();
-    run(&db, &seen.insert(NOW - 100 * time::DAY));
-    keep_notes(&db, NOW - 100 * time::DAY, 1);
-    assert_eq!(sweep_step(&db, NOW), Some(1));
+    run(&db, &seen.insert(LATER - 1000 * time::DAY));
+    keep_notes(&db, LATER - 1000 * time::DAY, 1);
+    assert_eq!(sweep_step(&db, LATER), Some(1));
     let counted: i64 = db
         .query_row("SELECT COUNT(*) FROM exposures", [], |r| r.get(0))
         .unwrap();
@@ -320,11 +338,14 @@ fn a_finished_sweep_waits_for_the_next_utc_day() {
 /// The privacy file and the guide promise what the sweep keeps.
 #[test]
 fn the_privacy_promise_is_what_the_sweep_does() {
-    let kept = format!("bout {KEEP_NOTES_DAYS} days");
+    let kept = format!("bout {} years", KEEP_NOTES_DAYS / 365);
+    let old = format!("about {OLD_PROMISE_DAYS} days");
     for text in [
         include_str!("../../../docs/privacy.toml"),
         include_str!("../../../docs/user/rooting-guide.md"),
     ] {
         assert!(text.contains(&kept));
+        assert!(text.contains("December 28, 2026"));
+        assert!(text.contains(&old));
     }
 }

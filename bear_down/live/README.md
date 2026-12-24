@@ -141,7 +141,8 @@ until then the file says `no_source`. What's left is in
   keep nothing from synthetic traffic, are limited per address, and stop for
   the day (503) at half the database's daily rows, so the record keeps its
   own. Tables: `migrations/0005_bear_down_feedback.sql`. Feedback is
-  deleted 90 days after it was sent, as the
+  deleted 2 years after it was sent (90 days for what was sent before
+  2026-12-28, when the page said so), as the
   [privacy page](../docs/privacy.toml) promises: the `Recorder`, awake every
   15 minutes anyway, sweeps on its first look of a UTC day, 200 rows a step
   within the fans' share of the day's writes, and a sweep that didn't
