@@ -7,8 +7,8 @@ name: Infra Drift
 
 'on':
   schedule:
-    # Mondays at 3:30 PM UTC (7:30 AM Pacific), after All Free Tier Usage.
-    - cron: '30 15 * * 1'
+    # Mondays at 3:43 PM UTC (7:43 AM Pacific), after All Free Tier Usage.
+    - cron: '43 15 * * 1'
   workflow_dispatch:
 
 permissions:

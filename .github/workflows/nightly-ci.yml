@@ -1,6 +1,6 @@
 ---
-# Each night: `mise run ci` in every project, even quiet ones, so toolchain
-# drift and dependency releases show up within a day. Weekly CD
+# Each week: `mise run ci` in every project, even quiet ones, so toolchain
+# drift and dependency releases show up within a week. Weekly CD
 # (weekly-cd.yml) redeploys the sites separately, so the README has one badge
 # for each.
 name: Nightly CI

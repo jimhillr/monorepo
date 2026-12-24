@@ -36,9 +36,9 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 | Area | Runs | Red means |
 | --- | --- | --- |
 | Main CI/CD | Every push to `main` | `mise run //:audit` failed (standards, issue files, human-task runbooks ISS-004, cost check, eval check, security rules), or CI, evals or a deploy failed in a project the push changed |
-| Nightly CI | Daily | the audit, CI or evals failed in some project, often after a toolchain or dependency release |
+| Nightly CI | Weekly | the audit, CI or evals failed in some project, often after a toolchain or dependency release |
 | Weekly CD | Weekly | a site's CI or deploy failed, often an expired secret |
-| Nightly downloads | Daily | a game's macOS or Android build or publish failed |
+| Nightly downloads | Weekly | a game's macOS or Android build or publish failed |
 | tofu_state | Push to `main` | the state Worker didn't deploy |
 | Pane redeploy | After each eval run on `main` | pane wasn't redeployed after an eval run, so its Requirements section shows older results |
 | Tools chores | Push to `main` that changes `chores/` | the chores release didn't build, so jobs can't download the new version |
@@ -50,9 +50,9 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 
 | Area | Runs | Red means |
 | --- | --- | --- |
-| Code coverage | Daily | a project's tests failed under cargo-llvm-cov, or results weren't stored. A project under 85% (COV-001) fails it unless `standards/coverage.toml` lists it: add tests, in a fix PR like any other |
+| Code coverage | Weekly | a project's tests failed under cargo-llvm-cov, or results weren't stored. A project under 85% (COV-001) fails it unless `standards/coverage.toml` lists it: add tests, in a fix PR like any other |
 | Formal verification | Weekly, and on a push to `main` that changes a proof | a proof found an input that breaks its property, ran over 2 minutes or didn't run, so code that decides who someone is, what they may do or what they pay may be wrong. The run summary names it. Green doesn't mean every risk-critical crate has proofs yet: the summary lists those with none |
-| Eval coverage | Each push to `main` and nightly | not a pass or fail: yellow or red means a project, or the repo on average, has under 80% of its `must` requirements met on production evidence ([evals.md](evals.md#eval-coverage)). Each gap is a `TODO` or `FIX` issue in the project, worked like any other |
+| Eval coverage | Each push to `main` and weekly | not a pass or fail: yellow or red means a project, or the repo on average, has under 80% of its `must` requirements met on production evidence ([evals.md](evals.md#eval-coverage)). Each gap is a `TODO` or `FIX` issue in the project, worked like any other |
 | Eval triage | Daily | triage couldn't file the issues for requirements that aren't green |
 | Licenses | Weekly, and on a pull request or push to `main` that changes dependencies | a dependency or vendored asset carries a license the policy doesn't allow or names none, a font no project claims, or a lockfile that can't be read. The run summary has the table and the findings |
 | Google search audit | By hand, due every 60 days | nobody has checked for 90 days (yellow from 60). Do the check, then set its date ([how](runbooks/google-search-audit.md)) |

@@ -7,7 +7,20 @@ schedule) has a status badge in the "Repo health" table of the root
 README, and PR triage checks them three times a day
 ([standards/docs/repo-health.md](../../standards/docs/repo-health.md)).
 A new workflow like that adds its badge in the same PR;
-`jimhillr/workflow_tests/tests/readme_badges_tests.rs` fails otherwise.
+`jimhillr/workflow_tests/tests/readme_badges_tests.rs` fails otherwise,
+and when a row's `runs` words don't match its cron, because pane decides
+from those words when a report is late.
+
+**A schedule stops with its account.** GitHub runs a schedule as whoever
+last changed its `cron:` line on `main`, and stops it, without a word,
+when that account is gone. Five schedules (Evals Triage, Infra Drift,
+All Retire Resources, Telemetry Feedback Export and Infra Mint) last ran
+before the `jimhillr-agt` user was deleted on 2026-12-19; every schedule
+whose cron line the gate had landed kept running. A commit that changes the
+cron line starts it again, as the gate's account, so if the gate ever
+moves to a new account, change every `cron:` line once. The lasting
+answer is our own job engine
+([plan](../../operate/docs/plans/2026-12-off-github-actions.md)).
 
 ## CI/CD with mise
 
@@ -59,7 +72,7 @@ for write fails to start when a caller (pull requests) grants only read.
 
 ### evals-triage.yml
 
-Daily at 4:30 AM Pacific, after Nightly CI and Weekly CD. Runs
+Daily at 4:43 AM Pacific, after Nightly CI and Weekly CD. Runs
 `standards/scripts/evals.sh triage`, which writes a `FIX` or `TODO` issue
 file for each requirement that is not green and has no open issue, and
 force-pushes them as one commit to the `evals-triage` branch; PR triage
@@ -156,8 +169,9 @@ which is how to roll back (see `standards/docs/mise.md`).
 
 ### nightly-ci.yml and weekly-cd.yml
 
-**Nightly CI** runs `mise run ci` in every project at 2 AM Pacific, so new
-toolchain or dependency releases show up within a day, even in quiet
+**Nightly CI** runs `mise run ci` in every project on Sundays at 2 AM
+Pacific (weekly, despite its name, since [forge decision 0009](../../forge/docs/decisions/0009-private-github.md)), so new
+toolchain or dependency releases show up within a week, even in quiet
 projects. **Weekly CD** runs Sundays at 2:30 AM Pacific in every project that deploys (has
 `DEPLOY_URL` or `DEPLOY_PRIVATE`), running `mise run ci` then `mise run deploy`, so expired
 secrets and broken deploys show up within a week. It needs the same
@@ -175,7 +189,7 @@ Tests: `jimhillr/workflow_tests/tests/mise_workflow_tests.rs` and
 
 ### nightly-downloads.yml
 
-**Nightly downloads** runs at 2:30 AM Pacific, with Weekly CD, for every
+**Nightly downloads** runs on Sundays at 2:30 AM Pacific, with Weekly CD, for every
 game with `RELEASE_TAG` in its `mise.toml` (`mise run //:downloads`). It runs
 `mise run ci`, then `mise run release:macos` on a `macos-15` runner and
 `mise run release:android` on Ubuntu, and publishes both with
@@ -290,7 +304,7 @@ Tests: `chores/src/verify/tests.rs` and
 
 ## nightly-coverage.yml
 
-**Nightly coverage** runs at 3:30 AM Pacific and by hand: one job per
+**Nightly coverage** runs on Sundays at 3:30 AM Pacific and by hand: one job per
 top-level Rust project (`standards/scripts/coverage.sh projects`) runs
 `mise run ci:deps` and then `coverage.sh run`, which runs the project's
 tests under cargo-llvm-cov and writes its line coverage. A last **store**
@@ -305,7 +319,7 @@ Tests: `jimhillr/workflow_tests/tests/coverage_workflow_tests.rs` and
 
 ## telemetry-feedback-export.yml
 
-**Telemetry Feedback Export** runs Tuesdays at 6 AM Pacific (after Monday
+**Telemetry Feedback Export** runs Tuesdays at 6:17 AM Pacific (after Monday
 Night Football) and by hand. One job, the only one with `contents: write`,
 reads the last 8 days of bear_down's `feedback` and `exposure` events from
 the telemetry Worker's Analytics Engine dataset (`standards/scripts/feedback.sh
@@ -405,7 +419,7 @@ The workflow never deletes the default branch or `evals-results`, and skips any 
 
 ## all-retire-resources.yml
 
-Deletes temporary resources every Monday at 4 PM UTC, an hour after the
+Deletes temporary resources every Monday at 4:17 PM UTC, about an hour after the
 resource sweep, following "Temporary resources" in
 [standards/docs/resources.md](../../standards/docs/resources.md#temporary-resources):
 

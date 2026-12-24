@@ -30,8 +30,8 @@ name: All Retire Resources
 # resources are deleted only from the default branch.
 on:
   schedule:
-    # Mondays at 4 PM UTC (8 AM Pacific), after the 3 PM sweep.
-    - cron: '0 16 * * 1'
+    # Mondays at 4:17 PM UTC (8:17 AM Pacific), after the 3 PM sweep.
+    - cron: '17 16 * * 1'
   workflow_dispatch:
     inputs:
       dry_run:

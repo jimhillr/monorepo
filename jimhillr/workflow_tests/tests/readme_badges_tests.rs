@@ -84,3 +84,77 @@ fn test_health_badges_point_at_existing_workflows() {
         );
     }
 }
+
+/// How often a cron expression runs, as the health table's `runs` words:
+/// a year in months is quarterly or monthly, a weekday is weekly, anything
+/// else is daily or more often.
+fn cadence(cron: &str) -> &'static str {
+    let fields: Vec<&str> = cron.split_whitespace().collect();
+    let [_, _, day, month, weekday] = fields[..] else {
+        panic!("cron {cron:?} should have 5 fields");
+    };
+    match (day, month, weekday) {
+        ("*", _, "*") => "daily",
+        ("*", _, _) => "weekly",
+        (_, "*", _) => "monthly",
+        _ => "quarterly",
+    }
+}
+
+#[test]
+fn test_cadence_of_a_cron() {
+    assert_eq!(cadence("43 12 * * *"), "daily");
+    assert_eq!(cadence("0 10 * * 0"), "weekly");
+    assert_eq!(cadence("5 4 1 * *"), "monthly");
+    assert_eq!(cadence("23 14 1 1,4,7,10 *"), "quarterly");
+}
+
+/// Pane turns a light red as "No report" when its next report is late for
+/// the row's `runs` words, so the words must say what the cron does. When
+/// Nightly CI moved to Sundays and its row still said "Daily", its light was
+/// red five days a week (2026-12-24).
+#[test]
+fn test_health_rows_say_how_often_their_workflow_runs() {
+    let root = get_repo_root();
+    let text = fs::read_to_string(root.join("standards/repo-health.toml"))
+        .unwrap_or_else(|e| panic!("read repo-health.toml: {e}"));
+    let health: toml::Value =
+        toml::from_str(&text).unwrap_or_else(|e| panic!("parse repo-health.toml: {e}"));
+    let list = |v: &toml::Value, key: &str| -> Vec<toml::Value> {
+        v.get(key)
+            .and_then(|l| l.as_array())
+            .cloned()
+            .unwrap_or_default()
+    };
+    let mut checked = 0;
+    for row in list(&health, "domain").iter().flat_map(|d| list(d, "row")) {
+        let runs = row["runs"].as_str().unwrap_or_default().to_lowercase();
+        // Only during NFL games: many crons, and its own words.
+        if runs.starts_with("hourly") {
+            continue;
+        }
+        for badge in list(&row, "badge") {
+            let link = badge["link"].as_str().unwrap_or_default();
+            let Some((_, file)) = link.split_once("/actions/workflows/") else {
+                continue;
+            };
+            let file = file.split('?').next().unwrap_or_default();
+            // Dependabot's dynamic workflow has no file here.
+            let Ok(workflow) = fs::read_to_string(root.join(".github/workflows").join(file)) else {
+                continue;
+            };
+            let parsed: serde_yaml::Value =
+                serde_yaml::from_str(&workflow).unwrap_or_else(|e| panic!("parse {file}: {e}"));
+            for cron in parsed["on"]["schedule"].as_sequence().into_iter().flatten() {
+                let cron = cron["cron"].as_str().unwrap_or_default();
+                assert!(
+                    runs.starts_with(cadence(cron)),
+                    "{file} runs {} ({cron}), but its row in standards/repo-health.toml says {runs:?}: fix `runs` and run `chores repo-health --write`",
+                    cadence(cron)
+                );
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 10, "only {checked} schedules checked");
+}

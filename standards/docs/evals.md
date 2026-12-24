@@ -545,7 +545,7 @@ files them, not a Claude session, so a quiet day costs nothing (Jim,
 2026-11-27, decision 1 of the
 [executive review](../../docs/reviews/2026-11-27-evals/review.md)).
 
-`evals-triage.yml` runs daily at 4:30 AM Pacific, after Nightly CI and
+`evals-triage.yml` runs daily at 4:43 AM Pacific, after Nightly CI and
 Weekly CD have stored their results, and runs
 `bash standards/scripts/evals.sh triage`. That computes every verdict
 again from the `evals-results` branch and `main` (`evals triage`) and, in a

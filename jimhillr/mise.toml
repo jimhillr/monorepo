@@ -7,6 +7,7 @@
 # affected-by: ../standards/tasks
 # affected-by: ../mise.toml
 # affected-by: ../AGENTS.md
+# affected-by: ../standards/repo-health.toml
 # model checks its enums against these:
 # affected-by: ../standards/reviewers.toml
 

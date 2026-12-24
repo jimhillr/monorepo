@@ -17,7 +17,7 @@
 
 [[domain]]
 name = "Build and deploy"
-summary = "Whether `main` builds, passes its evals and deploys, now and every night."
+summary = "Whether `main` builds, passes its evals and deploys, now and every week."
 
 [[domain.row]]
 area = "Main CI/CD"
@@ -32,8 +32,8 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/push-main.yml"
 
 [[domain.row]]
 area = "Nightly CI"
-runs = "Daily"
-checks = "Audit, CI and evals in every project, so toolchain and dependency drift shows within a day"
+runs = "Weekly"
+checks = "Audit, CI and evals in every project, so toolchain and dependency drift shows within a week"
 red = "the audit, CI or evals failed in some project, often after a toolchain or dependency release"
 [[domain.row.badge]]
 alt = "Nightly CI"
@@ -53,7 +53,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/weekly-cd.yml"
 
 [[domain.row]]
 area = "Nightly downloads"
-runs = "Daily"
+runs = "Weekly"
 checks = "macOS and Android builds of the games"
 red = "a game's macOS or Android build or publish failed"
 pane = "/deliverables"
@@ -128,7 +128,7 @@ summary = "How much of the code is tested, whether risk-critical code is proven,
 
 [[domain.row]]
 area = "Code coverage"
-runs = "Daily"
+runs = "Weekly"
 checks = "Line coverage of every Rust project with cargo-llvm-cov, total over all projects (COV-001: under 85% fails the run, except the projects listed in `standards/coverage.toml`)"
 red = "a project's tests failed under cargo-llvm-cov, or results weren't stored. A project under 85% (COV-001) fails it unless `standards/coverage.toml` lists it: add tests, in a fix PR like any other"
 [[domain.row.badge]]
@@ -152,7 +152,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/weekly-verificati
 
 [[domain.row]]
 area = "Eval coverage"
-runs = "Each push to `main` and nightly"
+runs = "Each push to `main` and weekly"
 checks = "Share of every project's requirements met on production evidence, mean over all projects (a project with no requirements counts as 0%), with `must` requirements shown separately. Under 80% of musts met is a warning ([evals.md](standards/docs/evals.md#eval-coverage))"
 red = "not a pass or fail: yellow or red means a project, or the repo on average, has under 80% of its `must` requirements met on production evidence ([evals.md](standards/docs/evals.md#eval-coverage)). Each gap is a `TODO` or `FIX` issue in the project, worked like any other"
 pane = "/projects"

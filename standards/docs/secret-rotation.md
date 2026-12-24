@@ -81,7 +81,7 @@ These aren't secrets, or aren't ours to rotate:
 
 ## The quarterly run
 
-On the 1st of January, April, July and October at 14:17 UTC (9:17 AM New
+On the 1st of January, April, July and October at 14:23 UTC (9:23 AM New
 York), **Infra Mint** starts with `rotate` = `auto` and waits for Jim's
 approval in `infra-credentials`. Once he approves, it:
 

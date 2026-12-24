@@ -26,8 +26,8 @@ name: Infra Mint
     paths:
       - 'infra/docs/secrets.toml'
   schedule:
-    # 14:17 UTC on the 1st of January, April, July and October.
-    - cron: '17 14 1 1,4,7,10 *'
+    # 14:23 UTC on the 1st of January, April, July and October.
+    - cron: '23 14 1 1,4,7,10 *'
   workflow_dispatch:
 
 permissions:

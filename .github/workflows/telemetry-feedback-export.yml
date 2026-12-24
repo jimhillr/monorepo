@@ -13,8 +13,8 @@ name: Telemetry Feedback Export
 
 'on':
   schedule:
-    # 6 AM Pacific Time on Tuesday (14:00 UTC), after Monday Night Football.
-    - cron: '0 14 * * 2'
+    # 6:17 AM Pacific Time on Tuesday (14:17 UTC), after Monday Night Football.
+    - cron: '17 14 * * 2'
   workflow_dispatch:
     inputs:
       days:

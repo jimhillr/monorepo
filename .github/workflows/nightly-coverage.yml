@@ -1,4 +1,4 @@
-# Each night: line coverage of every Rust project with cargo-llvm-cov
+# Each week: line coverage of every Rust project with cargo-llvm-cov
 # (COV-001, standards/docs/testing.md#code-coverage), stored on the
 # coverage-results data branch, where the README's coverage badge lives.
 # It runs the same tests as `mise run ci`. A project under the 85% minimum
