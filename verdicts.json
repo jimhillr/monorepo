@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T07:44:09.813216438Z",
+  "generated_at": "2026-12-24T07:57:22.282492036Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
@@ -835,7 +835,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "live-tokens-have-accessible-mode failed 3 of its last 7 cd runs"
+            "live-tokens-have-accessible-mode failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -853,7 +853,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-theme-script-saves-choice failed 3 of its last 7 cd runs"
+            "live-theme-script-saves-choice failed in cd at 2026-12-24 07:43:05.901904806 UTC"
           ]
         },
         {
@@ -871,8 +871,8 @@
           "priority": "could",
           "verdict": "at-risk",
           "reasons": [
-            "live-preview-loads-only-its-own-files failed 3 of its last 7 cd runs",
-            "live-preview-shows-gamey failed 3 of its last 7 cd runs"
+            "live-preview-loads-only-its-own-files failed in cd at 2026-12-24 07:43:05.901904806 UTC",
+            "live-preview-shows-gamey failed in cd at 2026-12-24 07:43:05.901904806 UTC"
           ]
         },
         {
@@ -2013,7 +2013,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed 6 of its last 7 cd runs"
+            "first-load-weight failed 5 of its last 7 cd runs"
           ]
         },
         {
@@ -2070,7 +2070,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "pages-prerendered failed 6 of its last 7 cd runs"
+            "pages-prerendered failed 5 of its last 7 cd runs"
           ]
         },
         {
