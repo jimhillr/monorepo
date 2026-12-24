@@ -6,7 +6,7 @@ A dev-plane project. It owns how everything we run stays up: the uptime and reco
 - Roadmap: [docs/roadmap.md](docs/roadmap.md)
 - Rules: [vendor redundancy](docs/vendor-redundancy.md) (REL-1xx), [uptime and failure domains](docs/uptime.md) (REL-2xx)
 - Register: [every vendor dependency and its three seats](docs/vendors.md)
-- Decisions: [0001 A reliability domain](docs/decisions/0001-reliability-domain.md), [0002 Two SaaS seats and one self-hosted seat](docs/decisions/0002-two-saas-one-self-hosted.md), [0005 Recover a product whose data is broken](docs/decisions/0005-recover-a-product-whose-data-is-broken.md) (proposed)
+- Decisions: [0001 A reliability domain](docs/decisions/0001-reliability-domain.md), [0002 Two SaaS seats and one self-hosted seat](docs/decisions/0002-two-saas-one-self-hosted.md), [0005 Recover a product whose data is broken](docs/decisions/0005-recover-a-product-whose-data-is-broken.md)
 - Plans: [vendor seats and uptime](docs/plans/2026-11-vendor-seats-and-uptime.md), [break-glass disaster recovery](docs/plans/2026-12-break-glass-dr.md)
 - Runbooks: [docs/runbooks](docs/runbooks) (the break-glass procedures)
 - Issues: [docs/issues](docs/issues)

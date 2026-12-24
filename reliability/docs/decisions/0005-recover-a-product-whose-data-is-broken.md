@@ -1,6 +1,6 @@
 # 0005. Recover a product whose data is broken: stop, copy, restore, run what fits, revert, then win back what was lost
 
-- Status: Proposed (accepted when Jim approves the PR that adds it)
+- Status: Accepted (Jim, 2026-12-24, [#2108](https://github.com/jimhillr/monorepo/pull/2108))
 - Date: 2026-12-24
 - Deciders: Jim
 - Asked by: Jim, 2026-12-24 06:47 UTC: "As a part of this, we should
