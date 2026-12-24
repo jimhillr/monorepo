@@ -107,7 +107,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
 }
 
 fn read_schedule(games: &str) -> anyhow::Result<Schedule> {
-    Ok(Schedule::parse(&crate::read_games(games)?)?)
+    crate::schedule::parse(&crate::read_games(games)?)
 }
 
 /// The whole page for `season`, built at `built_at` (RFC 3339 UTC).
@@ -183,7 +183,7 @@ fn freshness(season: &Season<'_>, built_at: &str) -> String {
         let _ = write!(
             text,
             " Next game: {}. No final here an hour after it ends means the page is behind.",
-            kickoff_name(game.gameday, game.gametime)
+            kickoff_name(&game.id, game.gameday, game.gametime)
         );
     }
     text += "</p>\n";
@@ -232,7 +232,7 @@ fn behind_note(next: &Game, built_at: &str) -> String {
     format!(
         "<p class=\"behind\" data-stale-after=\"{after}\"{hidden}><strong>Not updated since {}.</strong> The game that kicked off {} should be here by now, so these standings may be missing its result.</p>\n<script src=\"{STALE_SCRIPT}\" defer></script>\n",
         moment_label(built_at),
-        kickoff_name(next.gameday, next.gametime),
+        kickoff_name(&next.id, next.gameday, next.gametime),
     )
 }
 
@@ -372,9 +372,10 @@ pub(crate) fn day_name(date: Date) -> String {
     format!("{month} {}", date.day)
 }
 
-/// "Mon, Dec 14 · 1:00 PM ET", or the day alone when nflverse lists no time.
-pub(crate) fn kickoff_name(date: Date, time: Option<Kickoff>) -> String {
-    kickoff::label(
+/// "Mon, Dec 14 · 1:00 PM ET", or "time not set" when nflverse lists none.
+pub(crate) fn kickoff_name(id: &str, date: Date, time: Option<Kickoff>) -> String {
+    kickoff::game_label(
+        id,
         &date.to_string(),
         time.map(|time| time.to_string()).as_deref(),
     )
@@ -466,14 +467,19 @@ mod tests {
             html.contains("Worked out by Bear Down from nflverse results through Dec 9; built Sun, Dec 13 · 7:31 PM ET."),
             "{html}"
         );
-        // The fixture has no kickoff times, so the day alone.
-        assert!(html.contains("Next game: Thu, Dec 12. No final here an hour after it ends"));
+        // The fixture has no kickoff times.
+        assert!(
+            html.contains(
+                "Next game: Thu, Dec 12, time not set. No final here an hour after it ends"
+            )
+        );
         let date = Date {
             year: 2024,
             month: 12,
             day: 12,
         };
-        let at = |hour, minute| kickoff_name(date, Some(Kickoff { hour, minute }));
+        let at =
+            |hour, minute| kickoff_name("2026_14_CHI_GB", date, Some(Kickoff { hour, minute }));
         assert_eq!(at(20, 15), "Thu, Dec 12 · 8:15 PM ET");
         assert_eq!(at(0, 5), "Thu, Dec 12 · 12:05 AM ET");
         assert_eq!(at(12, 0), "Thu, Dec 12 · 12:00 PM ET");

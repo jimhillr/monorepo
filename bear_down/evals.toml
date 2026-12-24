@@ -496,6 +496,24 @@ body_contains = "\"games_without_outlet\":[]"
 description = "Every regular-season game still to be played has an outlet. On a miss, the file names the games: add them to data/broadcasts/<season>.toml with a source."
 
 [[eval]]
+id = "watch-moved-game-slots"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "watch::slots::"
+description = "A game the league moved has its new day and time while nflverse lists the old ones, week 18 has no time while nflverse lists a placeholder, and a kickoff its channel can't show is flagged."
+
+[[eval]]
+id = "live-watch-kickoffs-fit-channels"
+requirement = "BEAR-013"
+stages = ["cd"]
+kind = "http"
+path = "/watch-freshness.json"
+deploy = "cloudflare"
+body_contains = "\"kickoffs_to_check\":[]"
+description = "Every regular-season game still to be played kicks off in a slot its channel shows, and has a time once the league sets it. On a miss, the file names the games: docs/watch-freshness-json.md says how to correct one."
+
+[[eval]]
 id = "watch-deal-age-rule"
 requirement = "BEAR-013"
 stages = ["ci"]

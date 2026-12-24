@@ -243,7 +243,7 @@ pub fn WatchView(
                         ul { class: "watch-games",
                             for game in plan.games.iter() {
                                 li { key: "{game.id}",
-                                    span { class: "watch-when", "{kickoff::label(&game.gameday, game.gametime.as_deref())}" }
+                                    span { class: "watch-when", "{kickoff::game_label(&game.id, &game.gameday, game.gametime.as_deref())}" }
                                     span { class: "teams", "{matchup(&game.away, &game.home)}" }
                                     span { class: "meta", "{game_line(game, inside, &offers)}" }
                                     match channel_source(game) {

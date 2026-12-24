@@ -56,6 +56,7 @@ mod places;
 mod prerender;
 mod record;
 mod rooting;
+mod schedule;
 mod scorecard;
 mod settled;
 mod sitemap;
@@ -216,7 +217,7 @@ fn main() -> ExitCode {
 fn run(args: &Args) -> anyhow::Result<()> {
     eprintln!("bear_down: reading {}", args.games);
     let csv = read_games(&args.games)?;
-    let schedule = Schedule::parse(&csv)?;
+    let schedule = crate::schedule::parse(&csv)?;
     let schedule = match args.week {
         Some(week) => as_of(&schedule, args.season, week)?,
         None => schedule,

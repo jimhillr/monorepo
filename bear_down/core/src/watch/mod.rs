@@ -15,6 +15,7 @@ mod markets;
 mod offers;
 mod outlet;
 mod season_file;
+mod slots;
 mod solver;
 mod team_games;
 
@@ -44,6 +45,7 @@ pub use outlet::{
     with_local_simulcast,
 };
 pub use season_file::{GameEntry, SeasonFile};
+pub use slots::{Moved, with_league_slots};
 pub use solver::{Coverage, MAX_GAMES, MONTH_DAYS, Plan, Subscription, WatchGame, cheapest};
 pub use team_games::{LAST_WEEK, remaining_games};
 

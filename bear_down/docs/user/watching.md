@@ -23,11 +23,12 @@ regular-season games at home, without an antenna.
    **Subscribe and cancel** (the day to sign up for each service and the
    last day to cancel before it renews). A monthly plan runs 30 days from
    the day you subscribe; NFL Sunday Ticket is paid once for the rest of
-   the season. Week 18's channels are set only after week 17, so its game
-   is counted once they are. Under each game, Bear Down says where its
-   channel comes from: the date we checked it and a link to where we found
-   it, or, for a Sunday afternoon game, the league's rule that puts it on
-   CBS or FOX.
+   the season. Week 18's days, times and channels are set only after
+   week 17: until then its game says "Jan 9 or 10, time not set", and it
+   is counted once its channel is known. Under each game, Bear Down says
+   where its channel comes from: the date we checked it and a link to
+   where we found it, or, for a Sunday afternoon game, the league's rule
+   that puts it on CBS or FOX.
    When another plan costs at most $10 more (fewer subscriptions, say),
    a line under the total names it, such as "For $7.04 more: FOX One and
    YouTube TV, 3 subscriptions instead of 7". Tap it to see its steps.
@@ -78,7 +79,8 @@ day, so you don't need another site to follow your week.
   good or bad for your team. Tap it to see what we said before it: who
   we rooted for, the line, our win chance and where it was on.
 
-- Each game shows its kickoff time (US Eastern), the betting line, such
+- Each game shows its kickoff time (US Eastern), or "Time not set"
+  until the league sets it, the betting line, such
   as "Line: Chiefs by 3.5", and our chance for the favorite to win.
 - **TV** names who shows it. "In some markets" means a Sunday afternoon
   CBS or FOX game that only some areas get. Beside it, Bear Down says

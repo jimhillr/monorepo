@@ -7,7 +7,7 @@
 
 use std::fmt::Write as _;
 
-use bear_down_core::kickoff::moment_label;
+use bear_down_core::kickoff::{self, moment_label};
 use bear_down_core::nav::Place;
 use bear_down_core::{Date, Team};
 
@@ -139,12 +139,19 @@ fn game_section(report: &Report, game: &ReportGame, week: u8) -> String {
         "<details class=\"report-game\"><summary><h2>{} at {}</h2> <span class=\"when\">{}</span></summary>\n<div class=\"report-body\"><span id=\"{}\"></span><span id=\"{}\"></span>\n",
         short(&game.away),
         short(&game.home),
-        kickoff_name(day, time),
+        kickoff_name(&game.id, day, time),
         game.away.to_lowercase(),
         game.home.to_lowercase(),
     );
+    let set = !kickoff::day_not_set(&game.id, game.gametime.as_deref());
     for team in [&game.away, &game.home] {
-        html += &team_report(team, report.teams.get(team), report, week, day);
+        html += &team_report(
+            team,
+            report.teams.get(team),
+            report,
+            week,
+            set.then_some(day),
+        );
     }
     html += "</div></details>\n";
     html
@@ -156,7 +163,7 @@ fn team_report(
     players: Option<&Vec<Player>>,
     report: &Report,
     week: u8,
-    gameday: Date,
+    gameday: Option<Date>,
 ) -> String {
     let mut html = format!("<h3>{}</h3>\n", name(team));
     let final_in = report.final_reports.iter().any(|reported| reported == team);
@@ -164,8 +171,8 @@ fn team_report(
         let reported = report.report_week.unwrap_or(week);
         let yet = if reported == week && !final_in {
             format!(
-                " yet; its final report comes out the day before its game ({})",
-                day_name(gameday)
+                " yet; its final report comes out the day before its game{}",
+                gameday.map_or_else(String::new, |day| format!(" ({})", day_name(day)))
             )
         } else {
             String::new()
@@ -227,7 +234,7 @@ mod tests {
     fn shows_both_teams_of_each_game_with_anchors() {
         let html = html(15);
         assert!(html.contains("<h1>Week 15 NFL injury reports</h1>"));
-        assert!(html.contains("<details class=\"report-game\"><summary><h2>Bears at Vikings</h2> <span class=\"when\">Mon, Dec 16</span></summary>\n<div class=\"report-body\"><span id=\"chi\"></span><span id=\"min\"></span>\n"), "{html}");
+        assert!(html.contains("<details class=\"report-game\"><summary><h2>Bears at Vikings</h2> <span class=\"when\">Mon, Dec 16, time not set</span></summary>\n<div class=\"report-body\"><span id=\"chi\"></span><span id=\"min\"></span>\n"), "{html}");
         // Every game starts closed.
         assert!(!html.contains("<details class=\"report-game\" open"));
         assert!(html.contains("<h3>Chicago Bears</h3>"));

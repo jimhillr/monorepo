@@ -29,7 +29,6 @@ pub mod report;
 use std::time::SystemTime;
 
 use anyhow::{Context as _, bail};
-use bear_down_core::Schedule;
 use bear_down_core::record::{Entry, parse_lines};
 
 /// The `record score` command's options.
@@ -117,7 +116,7 @@ fn from_d1(text: &str) -> Result<String, String> {
 }
 
 pub fn run(args: &Args) -> anyhow::Result<()> {
-    let schedule = Schedule::parse(&crate::read_games(&args.games)?).context("games.csv")?;
+    let schedule = crate::schedule::parse(&crate::read_games(&args.games)?).context("games.csv")?;
     let backtest = std::fs::read_to_string(&args.backtest)
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok());

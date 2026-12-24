@@ -1,9 +1,9 @@
 //! `bear_down freshness`: writes `watch-freshness.json`, which says what in
 //! the cheapest-way-to-watch data is out of date today (BEAR-013, phase 4
 //! of `docs/plans/2026-12-cheapest-way-to-watch.md`). The release task
-//! writes it into the site, and two `cd` evals fail while either list in it
-//! is not empty, so the nightly deploy catches a price nobody rechecked or
-//! a game nobody gave an outlet. The format is in
+//! writes it into the site, and a `cd` eval for each list in it fails while
+//! it is not empty, so the nightly deploy catches a price nobody
+//! rechecked, a game nobody gave an outlet or a moved game. The format is in
 //! `docs/watch-freshness-json.md`; change both together.
 //!
 //! `bear_down freshness [--out <path>] [--games <path or URL>]`.
@@ -11,7 +11,6 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, bail};
-use bear_down_core::Schedule;
 use bear_down_core::watch::{
     BROADCASTS_2026, DEALS, Freshness, MAX_PRICE_AGE_DAYS, SERVICES, SeasonFile, freshness,
     from_day_number, parse_deals, parse_offers, stale_deals,
@@ -44,6 +43,7 @@ pub struct File {
     /// Deals checked over 45 days ago or past their last day, oldest first.
     pub stale_deals: Vec<StaleDealEntry>,
     pub games_without_outlet: Vec<String>,
+    pub kickoffs_to_check: Vec<String>,
 }
 
 /// One deal overdue for a check, or over and still listed.
@@ -85,14 +85,15 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
 /// Writes the file. It fails only when the data can't be read: an out of
 /// date price is the evals' to report, not a reason to stop the deploy.
 pub fn run(args: &Args) -> anyhow::Result<()> {
-    let schedule = Schedule::parse(&crate::read_games(&args.games)?)?;
+    let schedule = crate::schedule::parse(&crate::read_games(&args.games)?)?;
     let season = schedule.latest_season().context("games.csv has no games")?;
     let file = build(&season, today())?;
     eprintln!(
-        "bear_down: {} offers and {} deals past {MAX_PRICE_AGE_DAYS} days or over, {} games without an outlet{}",
+        "bear_down: {} offers and {} deals past {MAX_PRICE_AGE_DAYS} days or over, {} games without an outlet, {} kickoffs to check{}",
         file.stale_offers.len(),
         file.stale_deals.len(),
         file.games_without_outlet.len(),
+        file.kickoffs_to_check.len(),
         if file.in_season {
             ""
         } else {
@@ -114,6 +115,7 @@ pub fn build(season: &Season, today: Date) -> anyhow::Result<File> {
         in_season,
         stale_offers,
         games_without_outlet,
+        kickoffs_to_check,
     } = freshness(season, &file, &offers, today).map_err(anyhow::Error::msg)?;
     let deals_due = if in_season {
         stale_deals(&deals, today, MAX_PRICE_AGE_DAYS).map_err(anyhow::Error::msg)?
@@ -144,6 +146,7 @@ pub fn build(season: &Season, today: Date) -> anyhow::Result<File> {
             })
             .collect(),
         games_without_outlet,
+        kickoffs_to_check,
     })
 }
 
@@ -163,6 +166,7 @@ pub fn today() -> Date {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bear_down_core::Schedule;
 
     fn season_csv(rows: &[&str]) -> String {
         let header = "game_id,season,game_type,week,gameday,gametime,away_team,away_score,home_team,home_score,location,result,spread_line,div_game";

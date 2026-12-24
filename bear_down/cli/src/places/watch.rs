@@ -99,7 +99,11 @@ pub fn body(guide: &Guide) -> String {
         let _ = write!(
             html,
             "<li><span class=\"watch-when\">{}</span><span class=\"teams\">{}</span><span class=\"meta\">{}</span>{}</li>",
-            escape(&kickoff::label(&game.gameday, game.gametime.as_deref())),
+            escape(&kickoff::game_label(
+                &game.id,
+                &game.gameday,
+                game.gametime.as_deref()
+            )),
             escape(&matchup(&game.away, &game.home)),
             escape(&words::game_line(
                 &game.watch,

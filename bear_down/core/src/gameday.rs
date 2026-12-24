@@ -31,6 +31,8 @@ pub struct Header {
 /// One game on the schedule, as the header needs it.
 #[derive(Clone, Copy, Debug)]
 pub struct Fixture<'a> {
+    /// The nflverse game id.
+    pub id: &'a str,
     pub gameday: &'a str,
     pub gametime: Option<&'a str>,
     pub home: &'a str,
@@ -53,6 +55,7 @@ pub struct Schedule<'a> {
 
 /// One of the team's games.
 struct Matchup<'a> {
+    id: &'a str,
     gameday: &'a str,
     gametime: Option<&'a str>,
     home: bool,
@@ -72,6 +75,7 @@ fn next_game<'a>(schedule: &Schedule<'a>, now_ms: f64) -> Option<Matchup<'a>> {
         })
         .min_by(|a, b| (a.gameday, a.gametime).cmp(&(b.gameday, b.gametime)))
         .map(|g| Matchup {
+            id: g.id,
             gameday: g.gameday,
             gametime: g.gametime,
             home: g.home == team,
@@ -128,14 +132,20 @@ pub fn header(schedule: &Schedule<'_>, now_ms: f64) -> Option<Header> {
                     format!("Game on! {}.", matchup(game)),
                     format!(
                         "Kicked off {}.",
-                        kickoff::label(game.gameday, game.gametime)
+                        kickoff::game_label(game.id, game.gameday, game.gametime)
                     ),
                 ));
             }
-            Status::Upcoming if is_today(game.gameday, now_ms) => {
+            Status::Upcoming
+                if is_today(game.gameday, now_ms)
+                    && !kickoff::day_not_set(game.id, game.gametime) =>
+            {
                 return Some(hype(
                     format!("Gameday! {}.", matchup(game)),
-                    format!("Kickoff {}.", kickoff::label(game.gameday, game.gametime)),
+                    format!(
+                        "Kickoff {}.",
+                        kickoff::game_label(game.id, game.gameday, game.gametime)
+                    ),
                 ));
             }
             _ => {}
@@ -156,7 +166,10 @@ pub fn header(schedule: &Schedule<'_>, now_ms: f64) -> Option<Header> {
     next.map(|game| {
         hype(
             format!("Next up: {}.", matchup(&game)),
-            format!("{}.", kickoff::label(game.gameday, game.gametime)),
+            format!(
+                "{}.",
+                kickoff::game_label(game.id, game.gameday, game.gametime)
+            ),
         )
     })
 }

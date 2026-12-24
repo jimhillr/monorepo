@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 use std::time::SystemTime;
 
 use anyhow::{Context, bail};
-use bear_down_core::{Game, Schedule, Season};
+use bear_down_core::{Game, Season};
 use serde::Serialize;
 
 /// Where the page is served.
@@ -143,7 +143,7 @@ pub struct Player {
 pub fn run(args: &Args) -> anyhow::Result<()> {
     let built_at = crate::rfc3339(SystemTime::now());
     let report = crate::read_games(&args.games)
-        .and_then(|text| Ok(Schedule::parse(&text)?))
+        .and_then(|text| crate::schedule::parse(&text))
         .and_then(|schedule| {
             let season = schedule.latest_season().context("games.csv has no games")?;
             let source = args
@@ -494,6 +494,7 @@ fn practice_words(status: &str) -> Option<String> {
 pub(crate) mod tests {
     use super::*;
     use bear_down_core::GameType;
+    use bear_down_core::Schedule;
 
     /// Every 2002 to 2025 game; see `core/fixtures/README.md`.
     const SEASONS: &str = include_str!("../../core/fixtures/seasons.csv");

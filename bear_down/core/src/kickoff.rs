@@ -198,6 +198,47 @@ pub fn label(gameday: &str, gametime: Option<&str>) -> String {
     }
 }
 
+/// What a game says when the league hasn't set its time.
+const NOT_SET: &str = "time not set";
+
+/// Whether the league hasn't set even the day of game `id` yet: a game of
+/// the last week without a time, which it puts on Saturday or Sunday once
+/// the week before is played.
+pub fn day_not_set(id: &str, gametime: Option<&str>) -> bool {
+    let week = id.split('_').nth(1).and_then(|week| week.parse().ok());
+    gametime.and_then(parse_time).is_none() && week == Some(crate::watch::LAST_WEEK)
+}
+
+/// The day of game `id`: "Sun, Dec 6", or "Jan 9 or 10" while the league
+/// hasn't set it ([`day_not_set`]; `gameday` is then the Sunday).
+pub fn day_label(id: &str, gameday: &str, gametime: Option<&str>) -> String {
+    let sunday = label(gameday, None);
+    let Some((year, month, day)) = parse_date(gameday).filter(|_| day_not_set(id, gametime)) else {
+        return sunday;
+    };
+    let (year, month, before) = civil_from_days(days_from_civil(year, month, day) - 1);
+    let saturday = label(&format!("{year:04}-{month:02}-{before:02}"), None);
+    match (saturday.split_once(", "), sunday.split_once(", ")) {
+        (Some((_, saturday)), Some((_, sunday))) if before < day => {
+            format!(
+                "{saturday} or {}",
+                sunday.rsplit(' ').next().unwrap_or(sunday)
+            )
+        }
+        (Some((_, saturday)), Some((_, sunday))) => format!("{saturday} or {sunday}"),
+        _ => sunday,
+    }
+}
+
+/// When game `id` kicks off: "Sun, Dec 6 · 1:00 PM ET", or "Sun, Dec 6,
+/// time not set" and "Jan 9 or 10, time not set" before the league sets it.
+pub fn game_label(id: &str, gameday: &str, gametime: Option<&str>) -> String {
+    if gametime.and_then(parse_time).is_some() || parse_date(gameday).is_none() {
+        return label(gameday, gametime);
+    }
+    format!("{}, {NOT_SET}", day_label(id, gameday, gametime))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -225,6 +266,34 @@ mod tests {
         assert_eq!(label("2026-12-06", None), "Sun, Dec 6");
         assert_eq!(label("2026-12-06", Some("late")), "Sun, Dec 6");
         assert_eq!(label("soon", Some("13:00")), "soon");
+    }
+
+    #[test]
+    fn a_game_without_a_time_says_so() {
+        let week_18 = "2026_18_CHI_MIN";
+        assert_eq!(
+            game_label(week_18, "2027-01-10", None),
+            "Jan 9 or 10, time not set"
+        );
+        assert_eq!(day_label(week_18, "2027-01-10", None), "Jan 9 or 10");
+        assert_eq!(
+            day_label("2022_18_CHI_MIN", "2023-01-01", None),
+            "Dec 31 or Jan 1"
+        );
+        // Set, or another week's: the day is known.
+        assert_eq!(
+            game_label(week_18, "2027-01-09", Some("20:00")),
+            "Sat, Jan 9 · 8:00 PM ET"
+        );
+        assert_eq!(
+            day_label(week_18, "2027-01-09", Some("20:00")),
+            "Sat, Jan 9"
+        );
+        assert_eq!(
+            game_label("2026_19_CHI_GB", "2027-01-17", None),
+            "Sun, Jan 17, time not set"
+        );
+        assert_eq!(game_label(week_18, "soon", None), "soon");
     }
 
     #[test]

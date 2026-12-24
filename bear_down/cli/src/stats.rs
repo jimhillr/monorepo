@@ -146,7 +146,7 @@ pub struct LastGame {
 pub fn run(args: &Args) -> anyhow::Result<()> {
     let built_at = crate::rfc3339(SystemTime::now());
     let schedule = crate::read_games(&args.games)
-        .and_then(|text| Ok(Schedule::parse(&text)?))
+        .and_then(|text| crate::schedule::parse(&text))
         .map_err(|error| eprintln!("bear_down: stats without the schedule: {error:#}"))
         .ok();
     let season = schedule

@@ -13,6 +13,7 @@ use bear_down_core::kickoff;
 /// to say (no game left and no recent win).
 pub fn header(rooting: &Rooting, now_ms: f64) -> Option<Header> {
     let week = rooting.games.iter().map(|g| Fixture {
+        id: &g.id,
         gameday: &g.gameday,
         gametime: g.gametime.as_deref(),
         home: &g.home,
@@ -20,6 +21,7 @@ pub fn header(rooting: &Rooting, now_ms: f64) -> Option<Header> {
     });
     let rest = rooting.watch.iter().flat_map(|w| {
         w.in_market.games.iter().map(|g| Fixture {
+            id: &g.id,
             gameday: &g.gameday,
             gametime: g.gametime.as_deref(),
             home: &g.home,

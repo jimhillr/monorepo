@@ -11,6 +11,10 @@
 # teams' home markets; that is added automatically.
 # regional = true marks a Sunday afternoon game cross-flexed to the other
 # network.
+# gameday, gametime (US Eastern) and moved_from ("YYYY-MM-DD HH:MM") go
+# together on a game the league moved while nflverse still lists the old
+# slot. The new slot is used only while nflverse shows moved_from, so
+# leave them in place: they do nothing once nflverse catches up.
 # A source that names a window (Thursday or Sunday night) was set from
 # that window's package. No automated cross-check confirms it: ESPN was
 # dropped (decision 0015) and no free source whose terms allow a nightly
@@ -171,8 +175,11 @@ checked = "2026-12-05"
 id = "2026_17_PHI_SF"
 outlets = ["FOX"]
 regional = true
+gameday = "2027-01-03"
+gametime = "16:25"
+moved_from = "2027-01-03 20:20"
 source = "https://en.wikipedia.org/wiki/2026_NFL_season"
-checked = "2026-12-23"
+checked = "2026-12-24"
 
 [[game]]
 id = "2026_17_HOU_GB"
@@ -183,20 +190,29 @@ checked = "2026-12-23"
 [[game]]
 id = "2026_17_WAS_JAX"
 outlets = ["NBC"]
+gameday = "2027-01-02"
+gametime = "16:30"
+moved_from = "2027-01-03 13:00"
 source = "https://en.wikipedia.org/wiki/2026_NFL_season"
-checked = "2026-12-23"
+checked = "2026-12-24"
 
 [[game]]
 id = "2026_17_KC_LAC"
 outlets = ["PEACOCK"]
+gameday = "2027-01-02"
+gametime = "20:00"
+moved_from = "2027-01-03 13:00"
 source = "https://en.wikipedia.org/wiki/2026_NFL_season"
-checked = "2026-12-23"
+checked = "2026-12-24"
 
 [[game]]
 id = "2026_17_DEN_NE"
 outlets = ["NBC"]
+gameday = "2027-01-03"
+gametime = "20:20"
+moved_from = "2027-01-03 13:00"
 source = "https://en.wikipedia.org/wiki/2026_NFL_season"
-checked = "2026-12-23"
+checked = "2026-12-24"
 
 [[game]]
 id = "2026_17_SEA_CAR"

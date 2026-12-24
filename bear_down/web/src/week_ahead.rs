@@ -52,6 +52,13 @@ pub enum Row<'a> {
 }
 
 impl Row<'_> {
+    fn id(&self) -> &str {
+        match self {
+            Row::Upcoming(game) => &game.id,
+            Row::Final(game) => &game.id,
+        }
+    }
+
     fn gameday(&self) -> &str {
         match self {
             Row::Upcoming(game) => &game.gameday,
@@ -91,7 +98,7 @@ pub fn kickoff_order<'a>(games: &'a [Game], played: &'a [Played]) -> Vec<Row<'a>
 pub fn by_day<'a>(rows: &[Row<'a>]) -> Vec<(String, Vec<Row<'a>>)> {
     let mut days: Vec<(String, Vec<Row<'a>>)> = Vec::new();
     for &row in rows {
-        let day = kickoff::label(row.gameday(), None);
+        let day = kickoff::day_label(row.id(), row.gameday(), row.gametime());
         match days.last_mut() {
             Some((last, list)) if *last == day => list.push(row),
             _ => days.push((day, vec![row])),

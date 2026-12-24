@@ -6,7 +6,8 @@ use std::collections::HashMap;
 use serde::Deserialize;
 
 use super::outlet::{Broadcast, Outlet, Reach, sunday_afternoon_network, with_local_simulcast};
-use crate::games::{Date, Game};
+use super::slots::Moved;
+use crate::games::{Date, Game, Kickoff};
 
 /// One game's entry in the season file.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -20,6 +21,15 @@ pub struct GameEntry {
     /// flex): still regional, but not on the network the rule gives.
     #[serde(default)]
     pub regional: bool,
+    /// The day and US Eastern kickoff the league moved the game to, when
+    /// nflverse still had the old slot (`moved_from`, `YYYY-MM-DD HH:MM`).
+    /// All three or none ([`super::slots`]).
+    #[serde(default)]
+    pub gameday: Option<String>,
+    #[serde(default)]
+    pub gametime: Option<String>,
+    #[serde(default)]
+    pub moved_from: Option<String>,
     /// Where the outlets were found.
     pub source: String,
     /// When they were last checked, `YYYY-MM-DD`.
@@ -40,6 +50,29 @@ pub struct SeasonFile {
     /// The season it covers.
     pub season: u16,
     entries: HashMap<String, GameEntry>,
+    moved: HashMap<String, Moved>,
+}
+
+impl GameEntry {
+    /// The move the entry records, if any.
+    fn moved(&self) -> Result<Option<Moved>, String> {
+        match (&self.gameday, &self.gametime, &self.moved_from) {
+            (None, None, None) => Ok(None),
+            (Some(day), Some(time), Some(from)) => {
+                let (from_day, from_time) = from
+                    .split_once(' ')
+                    .ok_or("moved_from: expected YYYY-MM-DD HH:MM")?;
+                let slot = |day: &str, time: &str| -> Result<(Date, Kickoff), String> {
+                    Ok((day.parse()?, time.parse()?))
+                };
+                Ok(Some(Moved {
+                    to: slot(day, time)?,
+                    from: slot(from_day, from_time)?,
+                }))
+            }
+            _ => Err("gameday, gametime and moved_from go together".to_owned()),
+        }
+    }
 }
 
 impl SeasonFile {
@@ -52,6 +85,7 @@ impl SeasonFile {
     pub fn parse(text: &str) -> Result<SeasonFile, String> {
         let file: File = toml::from_str(text).map_err(|error| error.to_string())?;
         let mut entries = HashMap::new();
+        let mut moves = HashMap::new();
         for entry in file.game {
             if entry.outlets.is_empty() {
                 return Err(format!("{}: no outlets", entry.id));
@@ -66,6 +100,12 @@ impl SeasonFile {
             if !entry.id.starts_with(&format!("{}_", file.season)) {
                 return Err(format!("{}: not a {} game", entry.id, file.season));
             }
+            if let Some(moved) = entry
+                .moved()
+                .map_err(|error| format!("{}: {error}", entry.id))?
+            {
+                moves.insert(entry.id.clone(), moved);
+            }
             if let Some(old) = entries.insert(entry.id.clone(), entry) {
                 return Err(format!("{}: listed twice", old.id));
             }
@@ -73,6 +113,7 @@ impl SeasonFile {
         Ok(SeasonFile {
             season: file.season,
             entries,
+            moved: moves,
         })
     }
 
@@ -80,6 +121,12 @@ impl SeasonFile {
     #[must_use]
     pub fn entry(&self, game_id: &str) -> Option<&GameEntry> {
         self.entries.get(game_id)
+    }
+
+    /// The move the file records for a game, if any.
+    #[must_use]
+    pub fn moved(&self, game_id: &str) -> Option<Moved> {
+        self.moved.get(game_id).copied()
     }
 
     /// Every entry, in no particular order.
@@ -154,6 +201,11 @@ checked = "2026-12-05"
             SAMPLE.replace("2026_15_NE_KC", "2026_16_GB_CHI"),
             SAMPLE.replace("2026_15_NE_KC", "2025_15_NE_KC"),
             SAMPLE.replace("https://example.com/mnf", " "),
+            // Half a move, and one from nowhere.
+            format!("{SAMPLE}gametime = \"16:30\"\n"),
+            format!(
+                "{SAMPLE}gameday = \"2026-12-19\"\ngametime = \"16:30\"\nmoved_from = \"Sunday\"\n"
+            ),
         ];
         for text in bad {
             assert!(SeasonFile::parse(&text).is_err(), "{text}");

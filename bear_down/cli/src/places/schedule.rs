@@ -25,6 +25,13 @@ enum Row<'a> {
 }
 
 impl Row<'_> {
+    fn id(&self) -> &str {
+        match self {
+            Row::Upcoming(game) => &game.id,
+            Row::Final(game) => &game.id,
+        }
+    }
+
     fn gameday(&self) -> &str {
         match self {
             Row::Upcoming(game) => &game.gameday,
@@ -72,7 +79,7 @@ pub fn body(guide: &Guide) -> String {
     }
     let mut day = None;
     for row in &rows {
-        let label = kickoff::label(row.gameday(), None);
+        let label = kickoff::day_label(row.id(), row.gameday(), row.gametime());
         if day.as_ref() != Some(&label) {
             if day.is_some() {
                 html += "</ul>";

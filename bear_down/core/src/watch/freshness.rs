@@ -1,12 +1,13 @@
 //! What the watch freshness evals check (BEAR-013, phase 4 of
 //! `docs/plans/2026-12-cheapest-way-to-watch.md`): in season, no price in
 //! `data/watch/services.toml` checked over 45 days ago, and no game still to
-//! be played without an outlet. A wrong answer costs a fan real money, so
-//! the build reports both and a `cd` eval fails on either.
+//! be played without an outlet or with a kickoff its channel can't show. A wrong answer costs a fan real money, so
+//! the build reports them and a `cd` eval fails on each.
 
 use super::calendar::{add_days, day_number};
 use super::offers::Offer;
 use super::season_file::SeasonFile;
+use super::slots::kickoffs_to_check;
 use super::team_games::LAST_WEEK;
 use crate::games::{Date, GameType, Season};
 
@@ -40,6 +41,9 @@ pub struct Freshness {
     /// season file nor the Sunday afternoon rule gives an outlet, in date
     /// order.
     pub games_without_outlet: Vec<String>,
+    /// Ids of regular-season games still to be played whose day or time
+    /// can't be right for their channel, or isn't set when it should be.
+    pub kickoffs_to_check: Vec<String>,
 }
 
 /// Checks `offers` and the outlets of `season`'s remaining games on
@@ -60,6 +64,7 @@ pub fn freshness(
             in_season,
             stale_offers: Vec::new(),
             games_without_outlet: Vec::new(),
+            kickoffs_to_check: Vec::new(),
         });
     }
     let mut stale_offers = Vec::new();
@@ -79,6 +84,7 @@ pub fn freshness(
         in_season,
         stale_offers,
         games_without_outlet: games_without_outlet(season, file),
+        kickoffs_to_check: kickoffs_to_check(season, file),
     })
 }
 

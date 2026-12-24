@@ -37,9 +37,14 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 Each game has `id`, `gameday`, `gametime`, `away`, `home`,
 `home_win_probability`, `odds_source` and one swing object per goal.
 `gametime` is the kickoff, `HH:MM` in US Eastern time as nflverse lists it,
-or `null` when it has none; the page shows "Sun, Nov 29 · 4:25 PM ET" and
-marks a game that has kicked off. Guides written before it was added don't
-have it. `odds_source` says where
+or `null` when the league hasn't set it; the page shows "Sun, Nov 29 ·
+4:25 PM ET" and marks a game that has kicked off. Two corrections are made
+to nflverse's slots first (`core/src/watch/slots.rs`): a moved game has the
+new day and time from `data/broadcasts/<season>.toml` while nflverse still
+lists the old ones, and a week 18 game has a null `gametime` while nflverse
+lists the whole week at one placeholder slot (its `gameday` is then the
+Sunday, and the page says "Jan 9 or 10, time not set"). Guides written
+before `gametime` was added don't have it. `odds_source` says where
 `home_win_probability` comes from: `line` (the betting line in nflverse's
 `spread_line`) or `elo` (Elo ratings, for a game with no line yet), and the
 page shows it beside the win chance (BEAR-007). Guides written before it was

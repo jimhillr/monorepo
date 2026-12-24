@@ -192,7 +192,7 @@ fn export(answer: &Path, out: &Path, teams_dir: &Path) -> anyhow::Result<()> {
 /// `https://bear-down.jimhillr.com` or a local site folder) into `dir`,
 /// skipping any week already written in `dir`.
 fn copy_archive(from: &str, dir: &Path, games: &str) -> anyhow::Result<()> {
-    let schedule = bear_down_core::Schedule::parse(&crate::read_games(games)?)?;
+    let schedule = crate::schedule::parse(&crate::read_games(games)?)?;
     let mut teams = vec![Team::BEARS];
     teams.extend(Team::all().filter(|&t| t != Team::BEARS));
     let weeks = crate::archive::past_weeks(&schedule);

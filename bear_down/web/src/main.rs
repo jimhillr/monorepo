@@ -1295,7 +1295,7 @@ fn GameRow(
     prefs: watch_view::Prefs,
 ) -> Element {
     let s = goal.swing(&game);
-    let when = kickoff::label(&game.gameday, game.gametime.as_deref());
+    let when = kickoff::game_label(&game.id, &game.gameday, game.gametime.as_deref());
     let status = if live {
         kickoff::status(&game.gameday, game.gametime.as_deref(), now)
     } else {

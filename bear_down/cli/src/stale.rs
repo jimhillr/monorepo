@@ -83,7 +83,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
 /// Prints `rebuild=true` or `rebuild=false`. Fails only when the results
 /// file can't be read, since a rebuild would fail on it too.
 pub fn run(args: &Args) -> anyhow::Result<()> {
-    let schedule = Schedule::parse(&crate::read_games(&args.games)?)?;
+    let schedule = crate::schedule::parse(&crate::read_games(&args.games)?)?;
     let verdict = match &args.live {
         Some(live_source) => match crate::read_games(live_source) {
             Ok(live) => verdict(&schedule, &live),

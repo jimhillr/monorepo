@@ -135,7 +135,7 @@ fn is_game_id(id: &str) -> bool {
 /// Answers `request` from `games.csv`'s text.
 pub fn answer(csv: &str, request: &Request, simulations: Option<u32>) -> anyhow::Result<Answer> {
     request.check()?;
-    let schedule = Schedule::parse(csv)?;
+    let schedule = crate::schedule::parse(csv)?;
     let (scored, waiting) = sort_pending(&schedule, &request.pending);
     let (schedule, provisional) = fill_in(schedule, &request.live, &waiting);
     let mut key = crate::inputs::key(&schedule, simulations);

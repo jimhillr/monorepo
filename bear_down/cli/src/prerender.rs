@@ -190,6 +190,7 @@ fn purpose(guide: &Guide) -> String {
 /// The header the app shows at `now` (`bear_down_core::gameday`).
 fn header(guide: &Guide, now: f64) -> Option<Header> {
     let week = guide.games.iter().map(|g| Fixture {
+        id: &g.id,
         gameday: &g.gameday,
         gametime: g.gametime.as_deref(),
         home: &g.home,
@@ -197,6 +198,7 @@ fn header(guide: &Guide, now: f64) -> Option<Header> {
     });
     let rest = guide.watch.iter().flat_map(|w| {
         w.in_market.games.iter().map(|g| Fixture {
+            id: &g.id,
             gameday: &g.gameday,
             gametime: g.gametime.as_deref(),
             home: &g.home,
@@ -348,7 +350,7 @@ fn is_played(game: &GameEntry, now: f64) -> bool {
 fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) -> String {
     let s = &game.champion;
     let (away, home) = (nickname(&game.away), nickname(&game.home));
-    let when = kickoff::label(&game.gameday, game.gametime.as_deref());
+    let when = kickoff::game_label(&game.id, &game.gameday, game.gametime.as_deref());
     let status = kickoff::status(&game.gameday, game.gametime.as_deref(), now);
     let played = status == kickoff::Status::Played;
     let home_p = percent(game.home_win_probability);
