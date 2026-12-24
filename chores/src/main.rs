@@ -807,13 +807,16 @@ enum CredsAction {
     /// Delete a claude/* branch through the relay. Never main.
     Delete { branch: String },
     /// Read CI runs on main through the relay (read only): the latest runs,
-    /// one run's jobs and failed steps (`--run`), or the tail of its failed
-    /// jobs' logs (`--run <id> --log`).
+    /// one run's jobs and failed steps (`--run`), the tail of its failed
+    /// jobs' logs (`--run <id> --log`), or what its infra plans change, in
+    /// names only (`--run <id> --plan`).
     Runs {
         #[arg(long)]
         run: Option<u64>,
         #[arg(long, requires = "run")]
         log: bool,
+        #[arg(long, requires = "run", conflicts_with = "log")]
+        plan: bool,
         #[arg(long, requires = "log")]
         lines: Option<u32>,
         /// `main` (the default) or a `claude/*` branch.
@@ -890,6 +893,7 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
         CredsAction::Runs {
             run,
             log,
+            plan,
             lines,
             branch,
             workflow,
@@ -898,6 +902,7 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
         } => runs::run(&runs::Ask {
             run,
             log,
+            plan,
             lines,
             branch,
             workflow,

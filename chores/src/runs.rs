@@ -8,6 +8,9 @@
 //!   `chores creds runs --run <id>`         one run, its jobs and failed steps.
 //!   `chores creds runs --run <id> --log [--lines 80]`
 //!            the tail of each failed job's log.
+//!   `chores creds runs --run <id> --plan`
+//!            what each infra plan of the run changes: resource addresses,
+//!            actions and attribute names, never values.
 
 use anyhow::Result;
 
@@ -16,6 +19,7 @@ use anyhow::Result;
 pub struct Ask {
     pub run: Option<u64>,
     pub log: bool,
+    pub plan: bool,
     pub lines: Option<u32>,
     pub branch: Option<String>,
     pub workflow: Option<String>,
@@ -33,6 +37,7 @@ pub fn path(ask: &Ask) -> String {
             }
             format!("/runs/{id}/log")
         }
+        Some(id) if ask.plan => format!("/runs/{id}/plan"),
         Some(id) => format!("/runs/{id}"),
         None => {
             if let Some(b) = &ask.branch {
@@ -94,5 +99,11 @@ mod tests {
             ..Ask::default()
         };
         assert_eq!(path(&log), "/runs/42/log?lines=30");
+        let plan = Ask {
+            run: Some(42),
+            plan: true,
+            ..Ask::default()
+        };
+        assert_eq!(path(&plan), "/runs/42/plan");
     }
 }

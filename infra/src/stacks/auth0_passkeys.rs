@@ -28,6 +28,10 @@
 //! other option means the live connection differs from these; read the
 //! plan before applying.
 //!
+//! Plans can't read these options (`hidden.rs`), so a line removed here
+//! would never be applied. To stop using an option, set it to Auth0's
+//! default; the test `no_option_is_dropped` holds the list.
+//!
 //! The import ID comes from the `auth0_connection` data source, looked up
 //! by name, so no connection ID is written into the repo. The connection
 //! keeps no secret: it has no custom database scripts or configuration.
@@ -171,6 +175,36 @@ mod tests {
             true
         );
         assert!(o.get("configuration").is_none(), "no secret in state");
+        Ok(())
+    }
+
+    #[test]
+    fn no_option_is_dropped() -> anyhow::Result<()> {
+        let json = synth()?;
+        let options =
+            json["resource"]["auth0_connection"]["username_password"]["options"][0].as_object();
+        let names: Vec<&str> = options
+            .into_iter()
+            .flatten()
+            .map(|(name, _)| name.as_str())
+            .filter(|name| *name != "dynamic")
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "authentication_methods",
+                "brute_force_protection",
+                "disable_self_service_change_password",
+                "disable_signup",
+                "import_mode",
+                "mfa",
+                "passkey_options",
+                "password_policy",
+                "requires_username",
+                "strategy_version",
+            ],
+            "set an option to Auth0's default instead of removing it"
+        );
         Ok(())
     }
 

@@ -1,4 +1,5 @@
-//! `GET /runs`, `GET /runs/<id>` and `GET /runs/<id>/log`: read-only CI
+//! `GET /runs`, `GET /runs/<id>`, `GET /runs/<id>/log` and
+//! `GET /runs/<id>/plan` (`crate::plan_lines`): read-only CI
 //! runs on `main` and on agents' `claude/*` branches, for sessions, which can't reach the forge's API
 //! themselves (pane decision 0003). Sessions see why a check on `main` is
 //! red (the run, its failed jobs and steps, and the tail of each failed
@@ -44,6 +45,8 @@ pub enum Op {
     Run(u64),
     /// The tail of each failed job's log in one run.
     Log { run: u64, lines: u32 },
+    /// What each infra plan of one run changes, in names only.
+    Plan(u64),
 }
 
 /// Parses a request. Only `GET`, and only runs on `main` or `claude/*`.
@@ -91,7 +94,8 @@ pub fn parse(method: &str, path: &str, query: Option<&str>) -> Result<Op, String
             run: run_id(id)?,
             lines: number(get("lines"), DEFAULT_LINES, MAX_LINES, "lines")?,
         }),
-        _ => Err("use /runs, /runs/<id> or /runs/<id>/log".into()),
+        [id, "plan"] => Ok(Op::Plan(run_id(id)?)),
+        _ => Err("use /runs, /runs/<id>, /runs/<id>/log or /runs/<id>/plan".into()),
     }
 }
 
@@ -313,7 +317,7 @@ pub fn tail(log: &str, lines: u32) -> Vec<String> {
 }
 
 /// Drops GitHub's `2026-12-22T10:00:00.1234567Z ` line prefix.
-fn strip_timestamp(line: &str) -> &str {
+pub(crate) fn strip_timestamp(line: &str) -> &str {
     let b = line.as_bytes();
     let stamped = b.len() > 20
         && b[4] == b'-'
@@ -412,6 +416,7 @@ mod tests {
     #[test]
     fn parses_run_and_log_requests() {
         assert_eq!(parse("GET", "/runs/42", None), Ok(Op::Run(42)));
+        assert_eq!(parse("GET", "/runs/42/plan", None), Ok(Op::Plan(42)));
         assert_eq!(
             parse("GET", "/runs/42/log", Some("lines=10")),
             Ok(Op::Log { run: 42, lines: 10 })

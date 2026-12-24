@@ -394,7 +394,14 @@
     },
     "auth0_flow": {
       "verify_email_check": {
-        "actions": "[]",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "ignore_changes": [
+            "actions"
+          ],
+          "prevent_destroy": false,
+          "replace_triggered_by": []
+        },
         "name": "jimhillr verify email: retired"
       },
       "verify_email_send": {
@@ -405,6 +412,14 @@
     "auth0_flow_vault_connection": {
       "verify_email": {
         "app_id": "AUTH0",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "ignore_changes": [
+            "account_name"
+          ],
+          "prevent_destroy": false,
+          "replace_triggered_by": []
+        },
         "name": "jimhillr-verify-email"
       }
     },
@@ -421,7 +436,7 @@
           }
         ],
         "name": "jimhillr verify email",
-        "nodes": "${replace(\"[{\\\"alias\\\":\\\"Send the link\\\",\\\"config\\\":{\\\"flow_id\\\":\\\"__SEND_FLOW_ID__\\\",\\\"next_node\\\":\\\"open_link\\\"},\\\"coordinates\\\":{\\\"x\\\":300,\\\"y\\\":0},\\\"id\\\":\\\"send\\\",\\\"type\\\":\\\"FLOW\\\"},{\\\"alias\\\":\\\"Open the link\\\",\\\"config\\\":{\\\"components\\\":[{\\\"category\\\":\\\"BLOCK\\\",\\\"config\\\":{\\\"content\\\":\\\"<h2>Verify your email</h2><p>Your jimhillr account's email isn't verified yet, so this sign-in needs one more step. We just emailed a link to <b>{{context.user.email}}</b>.</p><p>Open that link, then come back here and press <b>Continue</b>.</p><p>No email after a few minutes? Check your spam folder, or close this page and sign in again to get a new link.</p>\\\"},\\\"id\\\":\\\"why\\\",\\\"type\\\":\\\"RICH_TEXT\\\"},{\\\"category\\\":\\\"BLOCK\\\",\\\"config\\\":{\\\"text\\\":\\\"Continue\\\"},\\\"id\\\":\\\"continue\\\",\\\"type\\\":\\\"NEXT_BUTTON\\\"}],\\\"next_node\\\":\\\"$ending\\\"},\\\"coordinates\\\":{\\\"x\\\":600,\\\"y\\\":0},\\\"id\\\":\\\"open_link\\\",\\\"type\\\":\\\"STEP\\\"}]\", \"__SEND_FLOW_ID__\", auth0_flow.verify_email_send.id)}",
+        "nodes": "${replace(\"[{\\\"alias\\\":\\\"Send the link\\\",\\\"config\\\":{\\\"flow_id\\\":\\\"__SEND_FLOW_ID__\\\",\\\"next_node\\\":\\\"open_link\\\"},\\\"coordinates\\\":{\\\"x\\\":300,\\\"y\\\":0},\\\"id\\\":\\\"send\\\",\\\"type\\\":\\\"FLOW\\\"},{\\\"alias\\\":\\\"Open the link\\\",\\\"config\\\":{\\\"components\\\":[{\\\"category\\\":\\\"BLOCK\\\",\\\"config\\\":{\\\"content\\\":\\\"\\\\u003ch2\\\\u003eVerify your email\\\\u003c/h2\\\\u003e\\\\u003cp\\\\u003eYour jimhillr account's email isn't verified yet, so this sign-in needs one more step. We just emailed a link to \\\\u003cb\\\\u003e{{context.user.email}}\\\\u003c/b\\\\u003e.\\\\u003c/p\\\\u003e\\\\u003cp\\\\u003eOpen that link, then come back here and press \\\\u003cb\\\\u003eContinue\\\\u003c/b\\\\u003e.\\\\u003c/p\\\\u003e\\\\u003cp\\\\u003eNo email after a few minutes? Check your spam folder, or close this page and sign in again to get a new link.\\\\u003c/p\\\\u003e\\\"},\\\"id\\\":\\\"why\\\",\\\"type\\\":\\\"RICH_TEXT\\\"},{\\\"category\\\":\\\"BLOCK\\\",\\\"config\\\":{\\\"text\\\":\\\"Continue\\\"},\\\"id\\\":\\\"continue\\\",\\\"type\\\":\\\"NEXT_BUTTON\\\"}],\\\"next_node\\\":\\\"$ending\\\"},\\\"coordinates\\\":{\\\"x\\\":600,\\\"y\\\":0},\\\"id\\\":\\\"open_link\\\",\\\"type\\\":\\\"STEP\\\"}]\", \"__SEND_FLOW_ID__\", auth0_flow.verify_email_send.id)}",
         "start": "{\"coordinates\":{\"x\":0,\"y\":0},\"next_node\":\"send\"}"
       }
     },
@@ -446,8 +461,7 @@
         ],
         "webauthn_roaming": [
           {
-            "enabled": false,
-            "user_verification": "required"
+            "enabled": false
           }
         ]
       }

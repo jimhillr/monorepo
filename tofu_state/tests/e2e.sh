@@ -109,6 +109,9 @@ body=$(curl -sf -u "tofu:$read_pw" "$addr") || fail "GET with the read password"
 jq -e '.encrypted_data' >/dev/null <<<"$body" || fail "stored state is not encrypted"
 grep -q 'e2e-plaintext-marker' <<<"$body" && fail "plaintext reached the Worker"
 pass "the Worker only sees ciphertext"
+curl -sf -o /dev/null -D - -u "tofu:$read_pw" "$addr" | grep -qiE '^x-state-written-at: [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z' ||
+  fail "GET doesn't say when the state was stored"
+pass "GET says when the state was stored"
 
 TF_HTTP_PASSWORD=$read_pw tofu_in plan -input=false -lock=false -detailed-exitcode >"$work/plan.log" 2>&1 ||
   { cat "$work/plan.log" >&2; fail "plan with the read password"; }

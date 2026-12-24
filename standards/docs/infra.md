@@ -161,12 +161,21 @@ plans every PR.
 
 Infra Drift runs a refresh-only plan of every stack each Monday. Drift
 means someone changed a managed setting in a dashboard. Fix it with a PR,
-one of two ways:
+one of these ways:
 
 - **The dashboard change was deliberate:** change the construct or stack to
   match, synth, and check the PR's plan shows no changes for that setting.
 - **It wasn't:** re-run Infra Apply on `main` (or merge any `infra`
   change), which sets it back to the code.
+- **Or neither: the plan never settles.** When the same resource shows an
+  update on every plan and applying changes nothing, the code and the
+  provider write the same setting differently, or the plan can't read it.
+  Name the attribute (`chores creds runs --run <id> --plan`) and make the
+  code ask for what the provider reads back. Ignore an attribute only when
+  the vendor writes it itself, that one attribute only, with the reason
+  beside it. Settings GitHub hides from the read App are handled in
+  `infra/src/hidden.rs`
+  ([infra README](../../infra/README.md#settings-the-read-credential-cant-see)).
 
 Ask Jim which it was when you can't tell; don't overwrite a dashboard
 change he may have made on purpose. A stack whose secrets aren't set up

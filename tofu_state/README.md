@@ -10,7 +10,7 @@ touches git.
 
 | Request | Who | What it does |
 | --- | --- | --- |
-| `GET /states/<stack>` | read or write password | The latest state, or `204` when there is none |
+| `GET /states/<stack>` | read or write password | The latest state, with when it was stored in `X-State-Written-At`, or `204` when there is none |
 | `POST /states/<stack>` | write password | Stores a new version. While locked, only the lock holder (`?ID=`) may write |
 | `LOCK /states/<stack>` | write password | Takes the lock, or `409` with the holder's lock info |
 | `UNLOCK /states/<stack>` | write password | Releases the lock, only for the same lock ID |

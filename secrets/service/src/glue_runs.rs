@@ -1,4 +1,5 @@
-//! `GET /runs`, `/runs/<id>` and `/runs/<id>/log`, agent-authorized routes
+//! `GET /runs`, `/runs/<id>`, `/runs/<id>/log` and `/runs/<id>/plan`,
+//! agent-authorized routes
 //! (the `fetch` handler in `glue`): read-only CI runs on `main`, with each
 //! failed job's failed steps and the tail of its log (pane decision 0003,
 //! rules in `crate::runs`). Reads go through the relay's GitHub App token,
@@ -16,6 +17,7 @@ use worker::{Env, Headers, Method, Request, RequestInit, RequestRedirect, Respon
 use crate::changes::Call;
 use crate::glue::{forge_token, json_err};
 use crate::glue_relay::send;
+use crate::plan_lines;
 use crate::routing::Forge;
 use crate::runs::{self, Op};
 
@@ -64,6 +66,7 @@ pub async fn handle(req: Request, env: &Env) -> Result<Response> {
             .await
             .map(|(run, jobs)| json!({ "run": run, "jobs": jobs })),
         Op::Log { run, lines } => log_tails(env, &token, run, lines).await,
+        Op::Plan(run) => plan_summaries(env, &token, run).await,
     };
     match answer {
         Ok(v) => Response::from_json(&v),
@@ -105,6 +108,26 @@ async fn log_tails(
         }));
     }
     Ok(json!({ "run": run, "failed_jobs": logs }))
+}
+
+/// Each plan job's summary lines. The rest of the log holds values, so an
+/// unreadable log is an error here and never a quote from it.
+async fn plan_summaries(env: &Env, token: &str, id: u64) -> std::result::Result<Value, String> {
+    let (run, jobs) = run_and_jobs(env, token, id).await?;
+    let mut plans = Vec::new();
+    for job in plan_lines::plan_jobs(&jobs) {
+        let summary = match job_log(token, job.id).await {
+            Ok(text) => json!(plan_lines::read(&text)),
+            Err(e) => json!({ "error": e }),
+        };
+        plans.push(json!({
+            "stack": plan_lines::stack(&job.name),
+            "url": job.url,
+            "conclusion": job.conclusion,
+            "summary": summary,
+        }));
+    }
+    Ok(json!({ "run": run, "plans": plans }))
 }
 
 /// One job's whole log. GitHub answers the API call with a redirect to a

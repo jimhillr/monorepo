@@ -27,6 +27,15 @@ pub const MFA_ON: bool = false;
 
 /// Add the tenant's MFA factors: every one off unless [`MFA_ON`].
 pub fn add(stack: &mut terrars::Stack) {
+    let mut roaming = BuildGuardian_WebauthnRoaming {
+        enabled: MFA_ON.into(),
+    }
+    .build();
+    // Auth0 has no such setting while the factor is off, so asking for one
+    // was a change on every plan.
+    if MFA_ON {
+        roaming = roaming.set_user_verification("required");
+    }
     BuildGuardian {
         tf_id: "jimhillr".into(),
         policy: POLICY.into(),
@@ -34,13 +43,7 @@ pub fn add(stack: &mut terrars::Stack) {
     .build(stack)
     .set_otp(MFA_ON)
     .set_recovery_code(MFA_ON)
-    .set_webauthn_roaming(vec![
-        BuildGuardian_WebauthnRoaming {
-            enabled: MFA_ON.into(),
-        }
-        .build()
-        .set_user_verification("required"),
-    ])
+    .set_webauthn_roaming(vec![roaming])
     .set_webauthn_platform(vec![
         BuildGuardian_WebauthnPlatform {
             enabled: MFA_ON.into(),
@@ -68,6 +71,7 @@ mod tests {
         assert_eq!(g["otp"], false);
         assert_eq!(g["recovery_code"], false);
         assert_eq!(g["webauthn_roaming"][0]["enabled"], false);
+        assert!(g["webauthn_roaming"][0].get("user_verification").is_none());
         assert_eq!(g["webauthn_platform"][0]["enabled"], false);
         assert_eq!(g["lifecycle"]["prevent_destroy"], true);
         Ok(())

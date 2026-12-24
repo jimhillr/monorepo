@@ -15,7 +15,9 @@
 mod constructs;
 mod declared;
 mod guard;
+mod hidden;
 mod mint;
+mod plan_summary;
 mod scopes;
 mod stacks;
 mod synth;
@@ -71,9 +73,11 @@ enum Command {
         limits: PathBuf,
         /// Write the plan's credential changes and deletes here as JSON,
         /// `{"credential_change": bool, "changes": [...], "delete": bool,
-        /// "deletes": [...]}`, so the workflow applies it in
+        /// "deletes": [...], "only_unread": bool}`, so the workflow applies it in
         /// `infra-credentials` when `credential_change` is true (decision 0010)
         /// and labels the PR `iac-delete` when `delete` is (infra decision 0003).
+        /// `only_unread` means the plan only sets again what its credential
+        /// can't read (`hidden.rs`).
         #[arg(long)]
         report: Option<PathBuf>,
     },
@@ -158,6 +162,10 @@ fn guard_command(plan: &Path, limits: &Path, report: Option<&Path>) -> anyhow::R
         std::fs::read_to_string(plan).with_context(|| format!("reading {}", plan.display()))?;
     let json: serde_json::Value = serde_json::from_str(&text)
         .with_context(|| format!("{} is not plan JSON", plan.display()))?;
+    // First, so a plan the guards fail is still summarized.
+    for line in plan_summary::lines(&json)? {
+        println!("{line}");
+    }
     let findings = guard::check(&json, &guard::read_budgets(limits)?);
     for finding in &findings {
         eprintln!("{finding}");
@@ -190,6 +198,7 @@ fn guard_command(plan: &Path, limits: &Path, report: Option<&Path>) -> anyhow::R
             "changes": changes,
             "delete": !deletes.is_empty(),
             "deletes": deletes,
+            "only_unread": hidden::only_unread(&json),
         });
         std::fs::write(report, serde_json::to_string_pretty(&body)? + "\n")
             .with_context(|| format!("writing {}", report.display()))?;

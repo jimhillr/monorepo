@@ -30,6 +30,8 @@ reviewer of `infra-credentials`, and GitHub enforces it server-side.
    waiting run.
 2. Read the plan in the run's summary: the credential resources it creates
    or changes, and the PR it came from. Check it matches what the PR said.
+   An agent can list them for you, names only, with
+   `chores creds runs --run <id> --plan`.
 3. If it does: Review deployments > tick `infra-credentials` > Approve and
    deploy. If not: Reject, and say why in the PR.
 

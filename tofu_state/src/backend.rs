@@ -18,6 +18,11 @@ use base64::Engine;
 /// The largest state body accepted. D1 allows 2 MB a row; ours are a few KB.
 pub const MAX_STATE_BYTES: usize = 1_000_000;
 
+/// The header that says when the state in a `GET` was stored, which is when
+/// the last apply finished (UTC, RFC 3339). `infra` compares it with the time
+/// of a hand edit it can't otherwise see (infra/src/hidden.rs).
+pub const WRITTEN_AT_HEADER: &str = "X-State-Written-At";
+
 /// How many versions of each stack's state are kept (decision 0009, item 3).
 pub const KEEP_VERSIONS: u32 = 10;
 
@@ -54,6 +59,8 @@ pub struct Request<'a> {
 pub struct Response {
     pub status: u16,
     pub body: String,
+    /// When the state in the body was stored, for [`WRITTEN_AT_HEADER`].
+    pub written_at: Option<String>,
 }
 
 impl Response {
@@ -61,6 +68,7 @@ impl Response {
         Self {
             status,
             body: body.into(),
+            written_at: None,
         }
     }
 
@@ -73,6 +81,13 @@ impl Response {
     }
 }
 
+/// A stored state and when it was stored.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Stored {
+    pub body: String,
+    pub written_at: String,
+}
+
 /// A store failure. Its message is for the Worker's own log and never holds
 /// state contents.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,7 +97,7 @@ pub struct StoreError(pub String);
 #[allow(async_fn_in_trait)]
 pub trait Store {
     /// The latest state of a stack.
-    async fn state(&self, stack: &str) -> Result<Option<String>, StoreError>;
+    async fn state(&self, stack: &str) -> Result<Option<Stored>, StoreError>;
     /// Add a new version and delete all but the last [`KEEP_VERSIONS`].
     async fn put_state(&self, stack: &str, body: &str) -> Result<(), StoreError>;
     /// Take the lock atomically. `Ok(None)` means it was taken; `Ok(Some(info))`
@@ -117,7 +132,10 @@ pub async fn handle<S: Store>(store: &S, passwords: Passwords<'_>, req: Request<
 
 async fn get<S: Store>(store: &S, stack: &str) -> Result<Response, StoreError> {
     Ok(match store.state(stack).await? {
-        Some(body) => Response::json(200, body),
+        Some(stored) => Response {
+            written_at: Some(stored.written_at),
+            ..Response::json(200, stored.body)
+        },
         None => Response::new(204, ""),
     })
 }
@@ -262,7 +280,7 @@ mod tests {
     }
 
     impl Store for MemStore {
-        async fn state(&self, stack: &str) -> Result<Option<String>, StoreError> {
+        async fn state(&self, stack: &str) -> Result<Option<Stored>, StoreError> {
             if self.fail {
                 return Err(StoreError("down".into()));
             }
@@ -270,7 +288,11 @@ mod tests {
                 .states
                 .borrow()
                 .get(stack)
-                .and_then(|v| v.last().cloned()))
+                .and_then(|v| v.last().cloned())
+                .map(|body| Stored {
+                    body,
+                    written_at: WRITTEN_AT.into(),
+                }))
         }
         async fn put_state(&self, stack: &str, body: &str) -> Result<(), StoreError> {
             let mut states = self.states.borrow_mut();
@@ -306,6 +328,8 @@ mod tests {
             Ok(())
         }
     }
+
+    const WRITTEN_AT: &str = "2026-12-24T01:48:02Z";
 
     const PASSWORDS: Passwords<'static> = Passwords {
         read: "read-secret",
@@ -382,7 +406,8 @@ mod tests {
             200
         );
         let got = send(&store, "GET", "/states/auth0", "read-secret", "");
-        assert_eq!(got, Response::json(200, r#"{"v":2}"#));
+        assert_eq!((got.status, got.body.as_str()), (200, r#"{"v":2}"#));
+        assert_eq!(got.written_at.as_deref(), Some(WRITTEN_AT));
     }
 
     #[test]

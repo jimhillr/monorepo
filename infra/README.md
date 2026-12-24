@@ -73,6 +73,39 @@ environment, after Jim approves that run (decision 0010). The lists are
 `src/guard.rs`; the second is a list of what's safe, so a new attribute
 counts as a credential until it is added there.
 
+### Settings the read credential can't see
+
+Plans read with credentials every pull request can use, so those stay
+narrow, and vendors leave some settings out of the answers they get: GitHub
+a repository's merge settings and a ruleset's bypass list, Auth0 a
+connection's options (they need `read:connections_options`, which also
+shows a social connection's client secret; only the credential-level apply
+holds it). Such a plan always looks like it turns those settings back on.
+`src/hidden.rs` marks an update **unread** only when every attribute it
+changes is one of those, reads as left out, and was already set to exactly
+what the code asks by the last apply. When that is the whole plan,
+`scripts/tofu.sh` writes `changes=no`, so Jim isn't asked to approve
+nothing.
+
+- A hand edit of a ruleset still counts as a change: `tofu.sh` compares
+  GitHub's edit time of each managed ruleset with the time the state was
+  last stored (`X-State-Written-At`, `tofu_state`), and counts "can't tell"
+  as a change. Re-encrypting the state with `tofu.sh rekey` stores it anew,
+  so run Infra Apply first if a ruleset may have been edited by hand.
+- A hand edit of a merge setting or a connection option isn't seen; the next
+  apply of that stack sets it back
+  ([to-do](issues/see-hand-edits-the-read-credentials-cant.md)).
+
+### What a plan changes, for agents
+
+The guard prints one `plan-summary: ` line per changed resource: its
+address, the actions, and the names of the attributes that change, never a
+value. `chores creds runs --run <id> --plan` reads those lines for any Infra
+Plan or Infra Apply run (`GET /runs/<id>/plan` in `secrets/service`). Say
+what they list when asking Jim to approve a run. `"unread": true` marks an
+update of the kind above, and `"complete": false` a summary that is missing
+or partial.
+
 ## Workflows
 
 The `github` stack has no everyday apply level: GitHub can't separate its

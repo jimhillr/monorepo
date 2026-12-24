@@ -180,7 +180,10 @@ fn auth0_needs(kind: &str) -> Option<Need> {
             ],
         ),
         // The database connection (passkeys) and the sign-in prompt settings.
-        // Auth0 asks for a separate scope to change a connection's options.
+        // Auth0 asks for separate scopes to read and change a connection's
+        // options. Only the credential-level apply holds the read one: it
+        // also shows a social connection's client secret, and every pull
+        // request can use the read credential (hidden.rs handles the plan).
         "auth0_connection" => (
             &["read:connections"],
             &["update:connections", "update:connections_options"],

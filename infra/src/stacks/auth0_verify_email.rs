@@ -63,6 +63,17 @@ fn hcl_string(text: &str) -> String {
     out
 }
 
+/// `value` as the auth0 provider writes JSON it reads back: Go escapes `<`,
+/// `>` and `&`. The provider compares a JSON list as text, so the same list
+/// written plainly was a change on every plan.
+fn as_auth0_reads(value: &Value) -> String {
+    value
+        .to_string()
+        .replace('<', "\\u003c")
+        .replace('>', "\\u003e")
+        .replace('&', "\\u0026")
+}
+
 /// `text` with each placeholder replaced, at apply time, by its resource's
 /// ID (OpenTofu's `replace`), since a `${...}` written in a string is
 /// escaped as text.
@@ -150,7 +161,11 @@ pub fn add(stack: &mut terrars::Stack) -> PrimExpr<String> {
         app_id: "AUTH0".into(),
         name: VAULT_CONNECTION_NAME.into(),
     }
-    .build(stack);
+    .build(stack)
+    // Auth0 writes this display label itself once Infra Mint fills the
+    // connection. The provider can't clear it, so leaving it unset was a
+    // change on every plan. Only the label: any other attribute still shows.
+    .ignore_changes_to_attr("account_name");
 
     let send = BuildFlow {
         tf_id: "verify_email_send".into(),
@@ -164,19 +179,22 @@ pub fn add(stack: &mut terrars::Stack) -> PrimExpr<String> {
     );
     let send = send.set_actions(actions);
 
-    // The old code-check Flow, emptied: nothing calls it, and it stays
+    // The old code-check Flow: nothing calls it, and it stays
     // through the 7-day grace before a delete (standards/docs/resources.md);
-    // infra/issues/delete-verify-email-check-flow.md removes it.
+    // infra/issues/delete-verify-email-check-flow.md removes it. Its
+    // actions are ignored, not set to `[]`: the provider drops an empty list
+    // from its request, so Auth0 still holds the old code check and every
+    // plan emptied it again. Only a delete takes them away.
     BuildFlow {
         tf_id: "verify_email_check".into(),
         name: "jimhillr verify email: retired".into(),
     }
     .build(stack)
-    .set_actions("[]");
+    .ignore_changes_to_attr("actions");
 
     let form_nodes = with_ids(
         stack,
-        nodes(SEND_FLOW_ID).to_string(),
+        as_auth0_reads(&nodes(SEND_FLOW_ID)),
         vec![(SEND_FLOW_ID, send.id())],
     );
     let form = BuildForm {
@@ -206,6 +224,18 @@ mod tests {
             hcl_string("a \"b\"\n${x} %{y} \\"),
             "\"a \\\"b\\\"\\n$${x} %%{y} \\\\\""
         );
+    }
+
+    #[test]
+    fn json_is_written_as_the_provider_reads_it_back() -> anyhow::Result<()> {
+        let value = json!([{ "content": "<b>a & b</b>" }]);
+        let text = as_auth0_reads(&value);
+        assert_eq!(
+            text,
+            r#"[{"content":"\u003cb\u003ea \u0026 b\u003c/b\u003e"}]"#
+        );
+        assert_eq!(serde_json::from_str::<Value>(&text)?, value);
+        Ok(())
     }
 
     #[test]

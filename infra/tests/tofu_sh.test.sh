@@ -50,7 +50,7 @@ case "\$1" in
   guard)
     report=""
     while [ \$# -gt 0 ]; do [ "\$1" = "--report" ] && report=\$2; shift; done
-    echo "{\"credential_change\": \${STUB_CREDENTIAL:-false}, \"changes\": [], \"delete\": \${STUB_DELETE:-false}, \"deletes\": [{\"address\": \"auth0_client.old\", \"verb\": \"deletes\"}]}" >"\$report"
+    echo "{\"credential_change\": \${STUB_CREDENTIAL:-false}, \"changes\": [], \"delete\": \${STUB_DELETE:-false}, \"only_unread\": \${STUB_UNREAD:-false}, \"deletes\": [{\"address\": \"auth0_client.old\", \"verb\": \"deletes\"}]}" >"\$report"
     echo "guard: ok"
     exit "\${STUB_GUARD_EXIT:-0}" ;;
 esac
@@ -91,6 +91,10 @@ case "\$method \$url" in
     else
       echo '[{"id":"cgr-1","scope":["read:clients","update:clients","read:client_grants","create:client_grants","update:client_grants","custom:keep"]}]'
     fi ;;
+  "GET https://gh/repos/o/r/rulesets"*)
+    printf '%s\n' "\${STUB_RULESETS:-[]}" ;;
+  "GET https://state.example.com/states/github")
+    [ -z "\${STUB_WRITTEN_AT:-}" ] || printf 'HTTP/2 200\r\nx-state-written-at: %s\r\n\r\n' "\$STUB_WRITTEN_AT" ;;
   "PATCH https://a0.example/api/v2/client-grants/cgr-1")
     echo '{"id":"cgr-1"}' ;;
   *)
@@ -219,6 +223,28 @@ grep -q "tofu state pull" "$work/tofu.log" && grep -q 'pushed: {"plain":"state"}
   ok "state on the old key is pulled and pushed back" || fail "rekey: $(cat "$work/tofu.log")"
 grep -q "Rekey: auth0: re-encrypted with key_provider.pbkdf2.gen_2" "$work/summary.md" && ok "rekey writes a summary" || fail "rekey summary"
 
+# Settings the read App can't see: no change when the last apply set them and
+# no ruleset was edited since; a change when one was, or when it can't be told.
+unread_plan() {
+  base_env GH_INFRA_READ_TOKEN=gh-read STUB_CREDENTIAL=true GITHUB_REPOSITORY=o/r GH_API=https://gh "$@" \
+    bash "$script" plan github read "$work/unread" >"$work/unread.log" 2>&1 || fail "unread plan: $(cat "$work/unread.log")"
+}
+rulesets='[{"name":"Main","updated_at":"2026-12-08T10:00:00.123-08:00"},{"name":"Main history","updated_at":"2026-12-08T18:00:00Z"},{"name":"CI","updated_at":"2026-12-24T01:48:01Z"},{"name":"Default","updated_at":"2027-01-01T00:00:00Z"}]'
+unread_plan STUB_UNREAD=true STUB_WRITTEN_AT=2026-12-24T01:48:02Z STUB_RULESETS="$rulesets"
+grep -q "^changes=no" "$work/unread/result" && grep -q "^credential_change=no" "$work/unread/result" &&
+  grep -q "Nothing to apply" "$work/unread.log" && ok "settings the read App can't see don't ask for an apply" || fail "unread: $(cat "$work/unread/result")"
+unread_plan STUB_UNREAD=true STUB_WRITTEN_AT=2026-12-24T01:48:00Z STUB_RULESETS="$rulesets"
+grep -q "^changes=yes" "$work/unread/result" && grep -q "^credential_change=yes" "$work/unread/result" &&
+  grep -q 'Ruleset `CI` was edited after the last apply' "$work/unread.log" && ok "a ruleset edited by hand asks for an apply" || fail "edited: $(cat "$work/unread/result")"
+for unknown in "STUB_WRITTEN_AT=" "STUB_WRITTEN_AT=garbage" "STUB_RULESETS=[]"; do
+  unread_plan STUB_UNREAD=true STUB_WRITTEN_AT=2026-12-24T01:48:02Z STUB_RULESETS="$rulesets" "$unknown"
+  grep -q "^changes=yes" "$work/unread/result" && ok "can't tell counts as a change ($unknown)" || fail "$unknown: $(cat "$work/unread/result")"
+done
+base_env STUB_CREDENTIAL=true STUB_UNREAD=true bash "$script" plan auth0 read "$work/unread" >"$work/unread.log" 2>&1 || fail "unread auth0 plan"
+grep -q "^changes=no" "$work/unread/result" && ok "auth0 options the read app can't see don't ask for an apply" || fail "unread auth0: $(cat "$work/unread/result")"
+unread_plan STUB_WRITTEN_AT=2026-12-24T01:48:02Z STUB_RULESETS="$rulesets"
+grep -q "^changes=yes" "$work/unread/result" && ok "any other change still asks" || fail "other change: $(cat "$work/unread/result")"
+
 # github: the read App's token for plans, the infra App's for credential
 # applies, and no everyday apply level (decision 0010).
 code=0
@@ -291,7 +317,7 @@ grep -q "::add-mask::a0-mgmt-token" "$work/a0.log" &&
 
 : >"$work/tofu.log"
 : >"$work/curl.log"
-full_scopes='["read:clients","update:clients","create:clients","delete:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","read:flows","create:flows","update:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections","read:connections","update:connections","update:connections_options","read:prompts","update:prompts"]'
+full_scopes='["read:clients","update:clients","create:clients","delete:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","read:flows","create:flows","update:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections","read:connections","read:connections_options","update:connections","update:connections_options","read:prompts","update:prompts"]'
 base_env AUTH0_INFRA_CREDENTIALS_DOMAIN=a0.example AUTH0_INFRA_CREDENTIALS_CLIENT_ID=cred-id \
   AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET=cred-secret \
   STUB_A0_GRANTS="[{\"id\":\"cgr-1\",\"scope\":$full_scopes}]" \

@@ -33,8 +33,9 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 die() { echo "tofu.sh: $*" >&2; exit 1; }
 CF_API=${CF_API:-https://api.cloudflare.com/client/v4}
+GH_API=${GH_API:-https://api.github.com}
 AUTH0_SCHEME=${AUTH0_SCHEME:-https}
-AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","delete:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","read:flows","create:flows","update:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections","read:connections","update:connections","update:connections_options","read:prompts","update:prompts"]'
+AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","delete:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","read:flows","create:flows","update:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections","read:connections","read:connections_options","update:connections","update:connections_options","read:prompts","update:prompts"]'
 cf_ephemeral_token_id=""
 cf_cleanup() {
   if [ -n "$cf_ephemeral_token_id" ] && [ -n "${CLOUDFLARE_INFRA_CREDENTIALS_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
@@ -317,6 +318,34 @@ init() {
 
 summary() { cat >>"${GITHUB_STEP_SUMMARY:-/dev/null}"; }
 
+# Whether a ruleset the github stack manages was edited after the last apply:
+# 0 yes (prints its name), 1 no, 2 can't tell (prints why). The read
+# credential can't see a bypass list, so the plan alone can't show a door
+# someone added by hand; GitHub does say when each ruleset last changed, and
+# the state Worker when the last apply ended. Can't tell counts as a change.
+github_rulesets_edited() {
+  local applied since list names name at edited=""
+  list=$(curl -sS --fail --max-time 30 -K- "$GH_API/repos/$GITHUB_REPOSITORY/rulesets?per_page=100" \
+    <<<"header = \"Authorization: Bearer $GITHUB_TOKEN\"") || { echo "GitHub didn't list the rulesets"; return 2; }
+  names=$(jq -r '.resource.github_repository_ruleset[].name' "$here/out/github/main.tf.json") && [ -n "$names" ] ||
+    { echo "the stack names no ruleset"; return 2; }
+  while IFS= read -r name; do
+    at=$(jq -r --arg n "$name" '[.[] | select(.name == $n) | .updated_at][0] // empty' <<<"$list") &&
+      [ -n "$at" ] && at=$(date -u -d "$at" +%s) || { echo "GitHub gave no edit time for \`$name\`"; return 2; }
+    edited+="$at $name"$'\n'
+  done <<<"$names"
+  applied=$(curl -sS --fail --max-time 30 -o /dev/null -D - -K- "$TOFU_STATE_ORIGIN/states/github" \
+    <<<"user = \"tofu:$TF_HTTP_PASSWORD\"" | tr -d '\r' | sed -n 's/^x-state-written-at: *//Ip') &&
+    [ -n "$applied" ] && since=$(date -u -d "$applied" +%s) || { echo "the state Worker gave no time for the last apply"; return 2; }
+  while read -r at name; do
+    if [ -n "$at" ] && [ "$at" -gt "$since" ]; then
+      echo "$name"
+      return 0
+    fi
+  done <<<"$edited"
+  return 1
+}
+
 plan() {
   local out=$3 lock=${TOFU_LOCK:-true} code=0
   mkdir -p "$out"
@@ -353,6 +382,25 @@ plan() {
   [ "$code" -eq 2 ] && changes=yes
   jq -e '.credential_change == true' "$out/report.json" >/dev/null 2>&1 && credential=yes
   jq -e '.delete == true' "$out/report.json" >/dev/null 2>&1 && delete=yes
+  # A plan that only sets again what its credential can't read, exactly as the
+  # last apply set it, changes nothing (src/hidden.rs), unless someone edited
+  # a ruleset since.
+  local unread="" edited=1 why=""
+  if jq -e '.only_unread == true' "$out/report.json" >/dev/null 2>&1; then
+    if [ "$1" = github ]; then
+      edited=0
+      why=$(github_rulesets_edited) || edited=$?
+    fi
+    case "$edited" in
+      0) unread="Ruleset \`$why\` was edited after the last apply, outside this code. Its bypass list may have changed; an apply sets it back." ;;
+      1)
+        changes=no credential=no
+        unread="Nothing to apply: the updates in this plan are settings the vendor doesn't show the read credential, and the last apply already set them so."
+        ;;
+      *) unread="These updates are settings GitHub doesn't show the read credential. They count as a change because it can't be told whether a ruleset was edited since the last apply: $why." ;;
+    esac
+    echo "$unread" >>"$out/guard.txt"
+  fi
   echo "changes=$changes" >"$out/result"
   echo "credential_change=$credential" >>"$out/result"
   echo "delete=$delete" >>"$out/result"
@@ -360,6 +408,7 @@ plan() {
   {
     echo "### Plan: $1"
     echo
+    [ -z "$unread" ] || printf '%s\n\n' "$unread"
     [ "$credential" = yes ] && echo "**Credential change**: applies only after Jim approves it in \`infra-credentials\` (decision 0010)." && echo
     if [ "$delete" = yes ]; then
       echo "**Deletes** (infra decision 0003): the PR's Attention section must say what each takes down and for how long; any downtime needs Jim's approval."

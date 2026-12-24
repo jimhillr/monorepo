@@ -266,18 +266,18 @@ pub fn check(plan: &Value, budgets: &Budgets) -> Vec<Finding> {
     findings
 }
 
-fn resource_changes(plan: &Value) -> impl Iterator<Item = &Value> {
+pub fn resource_changes(plan: &Value) -> impl Iterator<Item = &Value> {
     plan.get("resource_changes")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
 }
 
-fn str_field<'a>(value: &'a Value, key: &str) -> &'a str {
+pub fn str_field<'a>(value: &'a Value, key: &str) -> &'a str {
     value.get(key).and_then(Value::as_str).unwrap_or_default()
 }
 
-fn actions(change: &Value) -> Vec<&str> {
+pub fn actions(change: &Value) -> Vec<&str> {
     change
         .pointer("/change/actions")
         .and_then(Value::as_array)
@@ -387,7 +387,7 @@ fn is_set(value: Option<&Value>) -> bool {
     }
 }
 
-fn is_unknown(value: Option<&Value>) -> bool {
+pub fn is_unknown(value: Option<&Value>) -> bool {
     match value {
         Some(Value::Bool(b)) => *b,
         Some(Value::Array(items)) => items.iter().any(|v| is_unknown(Some(v))),
@@ -743,7 +743,7 @@ pub struct CredentialChange {
 
 /// The top-level attributes whose value differs between `before` and
 /// `after`, or that are unknown until apply.
-fn changed_attributes(change: &Value) -> Vec<String> {
+pub fn changed_attributes(change: &Value) -> Vec<String> {
     let empty = serde_json::Map::new();
     let object = |pointer: &str| {
         change

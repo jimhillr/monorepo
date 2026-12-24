@@ -24,7 +24,7 @@ pub fn version_json(var: impl Fn(&str) -> Option<String>) -> String {
 
 #[cfg(target_arch = "wasm32")]
 mod worker_entry {
-    use crate::backend::{self, KEEP_VERSIONS, Passwords, StoreError};
+    use crate::backend::{self, KEEP_VERSIONS, Passwords, StoreError, Stored, WRITTEN_AT_HEADER};
     use worker::{
         Context, D1Database, Env, Request, Response, Result, event, wasm_bindgen::JsValue,
     };
@@ -36,14 +36,25 @@ mod worker_entry {
     }
 
     impl backend::Store for D1Store {
-        async fn state(&self, stack: &str) -> std::result::Result<Option<String>, StoreError> {
-            self.0
-                .prepare("SELECT body FROM states WHERE stack = ?1 ORDER BY version DESC LIMIT 1")
+        async fn state(&self, stack: &str) -> std::result::Result<Option<Stored>, StoreError> {
+            let rows = self
+                .0
+                .prepare(
+                    "SELECT body, created_at FROM states WHERE stack = ?1 \
+                     ORDER BY version DESC LIMIT 1",
+                )
                 .bind(&[JsValue::from_str(stack)])
                 .map_err(store_error)?
-                .first::<String>(Some("body"))
+                .raw::<String>()
                 .await
-                .map_err(store_error)
+                .map_err(store_error)?;
+            Ok(rows.into_iter().next().and_then(|row| {
+                let mut row = row.into_iter();
+                Some(Stored {
+                    body: row.next()?,
+                    written_at: row.next()?,
+                })
+            }))
         }
 
         async fn put_state(&self, stack: &str, body: &str) -> std::result::Result<(), StoreError> {
@@ -184,6 +195,9 @@ mod worker_entry {
             Response::ok(response.body)?
         };
         let mut out = out.with_status(response.status);
+        if let Some(written_at) = &response.written_at {
+            out.headers_mut().set(WRITTEN_AT_HEADER, written_at)?;
+        }
         let content_type = if response.status == 200 || response.status == 409 {
             "application/json"
         } else {

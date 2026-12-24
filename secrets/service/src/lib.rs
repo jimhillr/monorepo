@@ -24,6 +24,7 @@ pub mod gitlab_copy;
 pub mod lfs_relay;
 pub mod log_format;
 pub mod pack;
+pub mod plan_lines;
 pub mod policy;
 pub mod routing;
 pub mod runs;
