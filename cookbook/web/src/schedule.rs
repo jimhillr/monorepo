@@ -150,7 +150,7 @@ mod tests {
                 "sidebar on {today}"
             );
             let recipe_days: Vec<u32> = days.iter().map(|(d, _)| *d).collect();
-            assert_eq!(recipe_days, [362, 363, 364, 365, 1, 2, 3]);
+            assert_eq!(recipe_days, [270, 271, 254, 365, 102, 272, 265]);
         }
     }
 
@@ -280,7 +280,7 @@ mod tests {
 
     #[test]
     fn test_todays_recipe_page_names_today_all_year() {
-        // Week 53 repeats days that weeks 52 and 1 also hold, so from 28
+        // Week 53 brings back days that other weeks also hold, so from 28
         // December 2026 to 3 January 2027 the recipe page must pick week 53
         // (COOK-006). Two years cover a 53-week year and a 52-week one.
         let mut today = test_date(2026, 1, 1);
@@ -939,20 +939,14 @@ mod tests {
     fn test_get_week_shopping_list_adds_up_without_water_or_leftovers() {
         // Week 52 asked for 10 1/2 cups of water, and for the bone and the
         // cooked ham left from its own Christmas ham.
-        for week in [52, 53] {
-            let list = get_week_shopping_list(week);
-            let ham: Vec<String> = list
-                .items
-                .iter()
-                .filter(|line| line.item.contains("ham"))
-                .map(ToString::to_string)
-                .collect();
-            assert_eq!(
-                ham,
-                ["1 fully cooked bone-in spiral ham (8 to 10 lb)"],
-                "week {week}"
-            );
-        }
+        let week_52 = get_week_shopping_list(52);
+        let ham: Vec<String> = week_52
+            .items
+            .iter()
+            .filter(|line| line.item.contains("ham"))
+            .map(ToString::to_string)
+            .collect();
+        assert_eq!(ham, ["1 fully cooked bone-in spiral ham (8 to 10 lb)"]);
         // Week 48 roasts a turkey breast, then makes a soup and a casserole
         // of what is left. The broth is still to buy.
         let week_48 = get_week_shopping_list(48);

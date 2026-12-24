@@ -47,7 +47,7 @@ Complete, In progress and "missing" states, and the not-a-curator page.
 2. **"One recipe for every day" isn't true around the new year.** In 2026
    week 53 repeats days 362 to 364 from week 52, and days 1 to 3 come back
    in week 1 of 2027.
-   [year-end-weeks-repeat-recipes](../../issues/year-end-weeks-repeat-recipes.md)
+   `year-end-weeks-repeat-recipes`, since done
 3. **The management app has no Sign out** (PR #1145), and its guide
    doesn't say how to leave a shared computer signed out.
    [manage-sign-out](../../issues/manage-sign-out.md)

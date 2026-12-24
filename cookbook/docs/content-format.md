@@ -208,6 +208,14 @@ The `Year:` and `Days:` lines and the `## Recipe Days` list in today's plan
 files are left from the day-numbered layout and aren't read. The plan's
 dates are always the current year's ISO week.
 
+Week 53 comes only in years with 53 ISO weeks (2026, 2032, 2037). It is an
+**encore week**: dishes brought back from other weeks, so it needs no recipes
+of its own. A dish comes back only when its two weeks are at least 12 weeks
+apart, across the new year too
+(`test_no_recipe_is_planned_again_within_a_season` in `data_md`). Until
+[holidays move out of the plans](../issues/holidays-move-content.md), its
+Thursday holds the New Year's Eve steak, which is in no other week.
+
 ## Other files
 
 `content/intro.md` is the book's introduction, shown on the home page.

@@ -194,6 +194,34 @@ fn test_every_recipe_file_states_a_known_status() {
     );
 }
 
+/// The fewest weeks between two plans that share a recipe. Week 53 brings back
+/// dishes from other weeks, and only from a different season.
+const WEEKS_BETWEEN_REPEATS: usize = 12;
+
+/// No dish is planned again within a season, across the new year too, in years
+/// of 52 and of 53 weeks (COOK-007).
+#[test]
+fn test_no_recipe_is_planned_again_within_a_season() {
+    let store = MarkdownRecipeStore::new("../content").expect("Should load content directory");
+    for weeks_in_year in [52, 53] {
+        let mut last_planned = BTreeMap::new();
+        // Two years in a row, so the second new year follows the first.
+        for (position, week) in (1..=weeks_in_year).chain(1..=52).enumerate() {
+            let plan = store
+                .get_by_week(week)
+                .unwrap_or_else(|e| panic!("week-{week}.md should parse: {e}"));
+            for uuid in plan.recipe_uuids {
+                if let Some((before, earlier_week)) = last_planned.insert(uuid, (position, week)) {
+                    assert!(
+                        position - before >= WEEKS_BETWEEN_REPEATS,
+                        "weeks {earlier_week} and {week} both plan recipe {uuid}"
+                    );
+                }
+            }
+        }
+    }
+}
+
 /// Every weekly plan file names a theme and lists its staples (COOK-008).
 #[test]
 fn test_every_plan_file_has_a_theme() {

@@ -95,7 +95,7 @@ could see are still open and still true.
 - Water and leftovers on the shopping list: filed by this actor's
   requirements-reality run today, waiting in the same harvest.
 - Repeated recipes around the new year:
-  [year-end-weeks-repeat-recipes](../../issues/year-end-weeks-repeat-recipes.md).
+  `year-end-weeks-repeat-recipes`, since done.
 - `CookbookCookbook` as every title:
   [web-duplicate-page-title](../../issues/web-duplicate-page-title.md).
 - Landmarks and two top headings:

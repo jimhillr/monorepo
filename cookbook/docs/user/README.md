@@ -85,7 +85,7 @@ recipe's title.
 
 1. Press **Plans** (or **View Meal Plans** on the home page) to open this
    week's plan. Weeks run Monday to Sunday and are numbered the standard
-   way, so a year has 52 or 53 of them.
+   way, so a year has 52 or 53 of them (see "Years with 53 weeks" below).
 2. Each week's plan opens with its **Theme**, once the curators have chosen
    one, and **Kitchen Staples** (items the week assumes you already have on
    hand, with how much its recipes use), followed by the **Shopping List**.
@@ -100,6 +100,15 @@ write the year's recipes a week at a time. Those days are marked **Not a
 real recipe yet** on the plan, the recipe page says so at the top, and the
 shopping list leaves them out, so you never shop for them. A week of
 stand-ins has nothing to buy yet.
+
+### Years with 53 weeks
+
+Most years have 52 weeks. Every five or six years there is a 53rd, and 2026
+is one: week 53 runs from Monday, December 28, 2026 to Sunday, January 3,
+2027. It's an encore week. It brings back six dinners from other times of
+the year, plus a steak for New Year's Eve, so you won't cook the same dish
+twice around the new year. Week 1 then starts on Monday, January 4. The next
+year with a week 53 is 2032.
 
 ## How to use the shopping list on a phone
 

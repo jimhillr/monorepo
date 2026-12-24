@@ -23,18 +23,18 @@ test.describe('Recipe day and week', { tag: '@req:COOK-006' }, () => {
   });
 
   test('names today and this week when two plans hold the recipe', async ({ page }) => {
-    // Day 362 is in week 52's plan (25 December) and week 53's (28 December).
+    // Day 270 is in week 39's plan (September) and week 53's (28 December).
     await page.clock.setFixedTime(new Date(2026, 11, 28, 12, 0, 0));
     await page.goto('/');
     await page.getByRole('link', { name: 'Browse Recipes' }).click();
-    await expect(page).toHaveURL(/\/recipe\/362$/);
+    await expect(page).toHaveURL(/\/recipe\/270$/);
 
     const when = page.locator('.recipe-when');
     await expect(when.locator('time')).toHaveText('Monday 28 December');
     await when.getByRole('link', { name: "Week 53's plan and shopping list" }).click();
     await expect(page).toHaveURL(/\/plan\/53$/);
     const todayInPlan = page.locator('.plan-recipes .recipe-item', { hasText: '(Mon, 28-Dec)' });
-    await expect(todayInPlan.getByRole('link')).toHaveAttribute('href', '/recipe/362');
+    await expect(todayInPlan.getByRole('link')).toHaveAttribute('href', '/recipe/270');
   });
 
   test('leaves the internal day tag off', async ({ page }) => {

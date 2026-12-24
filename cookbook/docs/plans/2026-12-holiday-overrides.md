@@ -176,10 +176,9 @@ Holidays are placed by date, so a 53-week year needs nothing special: in
 2026 New Year's Eve lands on the Thursday of week 53, in 2027 on the
 Friday of week 52. Week 53's plan is shown only in years that have one
 (2026, 2032, 2037), as today. Because those years are rare, week 53 is an
-**encore week** of seven favorites from elsewhere in the year (it already
-repeats week 52's ham, soup and chicken marsala) and is never a holiday's
-only home. This fixes today's gap where the New Year's Eve steak appears
-only in 53-week years.
+**encore week** of favorites from elsewhere in the year (six of its seven
+days already are) and is never a holiday's only home. This fixes today's gap
+where the New Year's Eve steak appears only in 53-week years.
 
 ### 5. The printed book
 

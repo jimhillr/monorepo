@@ -194,8 +194,8 @@ pub fn recipe_day_for_date(
 /// on, seen from `today` (see [`plan_week_dates`]). `None` when no plan has
 /// it.
 ///
-/// Around a 53-week new year more than one plan can have the same recipe.
-/// Then it's this week's plan, else the next one to come, else the latest
+/// Week 53 brings back recipes from other weeks, so more than one plan can
+/// have the same recipe. Then it's this week's plan, else the next one to come, else the latest
 /// one past, so today's recipe always names today.
 pub fn recipe_day_in_plan(
     plans: &impl PlanReader,
