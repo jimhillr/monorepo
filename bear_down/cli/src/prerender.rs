@@ -590,6 +590,7 @@ pub fn escape(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use anyhow::Context as _;
 
     fn sample() -> Guide {
         let json = include_str!("../../web/public/rooting.json");
@@ -811,6 +812,17 @@ mod tests {
         let html = render(&guide);
         assert_eq!(html.matches("<li class=\"game").count(), 1);
         assert!(html.contains("<span class=\"watch-on\">Watch: "), "{html}");
+
+        // Week 18 before the league sets its time.
+        guide.generated_at = "2027-01-04T14:00:00Z".to_string();
+        let plan = guide.watch.as_mut().context("a watch plan")?;
+        let last = plan.in_market.games.last_mut().context("a game")?;
+        last.gametime = None;
+        let html = render(&guide);
+        assert!(
+            html.contains("<span class=\"ds-num meta\">Jan 9 or 10, time not set</span>"),
+            "{html}"
+        );
 
         // In the playoffs it has none.
         guide.round = Some("divisional".to_string());

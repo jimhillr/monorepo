@@ -117,7 +117,7 @@ fn OwnCard(
         None => kickoff::status(&game.gameday, game.gametime.as_deref(), now),
     };
     let played = status == Status::Played;
-    let mut meta = kickoff::label(&game.gameday, game.gametime.as_deref());
+    let mut meta = kickoff::game_label(&game.id, &game.gameday, game.gametime.as_deref());
     if let Some(chance) = &game.chance {
         meta = format!("{meta} \u{b7} {chance}");
     }

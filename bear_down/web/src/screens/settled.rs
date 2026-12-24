@@ -87,3 +87,17 @@ fn once_its_game_is_played_the_next_one_shows_with_its_channel() {
     assert!(by_class(&html, "game").is_empty());
     assert!(text(&html).contains("nothing left to root for this season"));
 }
+
+/// The league sets week 18 only after week 17: until then the card names
+/// both days it could be, as the Watch page does.
+#[test]
+fn week_18_says_its_time_is_not_set() {
+    let mut json = out("CHI");
+    json["watch"] = serde_json::from_str(WATCH).unwrap_or_else(|e| panic!("{e}"));
+    let games = json["watch"]["in_market"]["games"].as_array_mut();
+    let last = games.and_then(|games| games.last_mut());
+    last.unwrap_or_else(|| panic!("a game"))["gametime"] = Value::Null;
+    let html = page(&json, "2027-01-04T15:00:00Z", None);
+    let own = card(&html, "2026_18_CHI_MIN");
+    assert_eq!(text(one(own, "meta")), "Jan 9 or 10, time not set");
+}

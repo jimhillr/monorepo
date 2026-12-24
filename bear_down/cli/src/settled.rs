@@ -97,7 +97,7 @@ pub fn body(guide: &Guide, now: f64) -> String {
 fn card(guide: &Guide, game: &OwnGame<'_>, now: f64) -> String {
     let status = kickoff::status(game.gameday, game.gametime, now);
     let played = status == Status::Played;
-    let mut meta = kickoff::label(game.gameday, game.gametime);
+    let mut meta = kickoff::game_label(game.id, game.gameday, game.gametime);
     if let Some(chance) = &game.chance {
         meta = format!("{meta} \u{b7} {chance}");
     }
