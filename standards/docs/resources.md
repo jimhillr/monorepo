@@ -205,6 +205,7 @@ run:
 | Resource | Rule |
 | --- | --- |
 | Pages preview deployments | Non-production deployments older than 14 days go, keeping the newest one per branch with an open PR. Production deployments other than the current one go after 30 days. |
+| A trial's own `s1` resources | A trial that makes a throwaway Worker or database (`s1`, made-up data) deletes it at the end of the same run, and touches only names that are `s1` resource IDs and that it made itself. |
 | Actions caches of a PR | None: only runs on `main` save caches (`save-if` and `cache_save` in the workflows). |
 | Superseded and idle Actions caches | Daily, `all-prune-actions-storage.yml` keeps only the newest `v0-rust-` cache of each family and `release-` cache of each project on each ref, and deletes any cache not restored for 3 days, so the pool stays under its budget and current caches aren't evicted. |
 | Branches of merged or closed PRs | Deleted 7 days after the PR closes (GitHub keeps the commits and a "Restore branch" button). |

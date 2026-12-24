@@ -41,6 +41,7 @@ config_roots = [
   "cost",
   "cued",
   "deploy",
+  "deploy/spikes/versions_trial",
   "design_system",
   "design_system/preview",
   "design_system/privacy_inbox",

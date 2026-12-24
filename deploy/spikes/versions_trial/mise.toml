@@ -1,0 +1,34 @@
+# deploy/spikes/versions_trial: cloudflare-worker project with its own deploy task.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+node = "24"
+"npm:wrangler" = "4"
+
+[env]
+# No DEPLOY_URL: the Worker is gone by the time the deploy step ends, so
+# there is no live /version.json to check.
+DEPLOY_PRIVATE = "1"
+# Where the Worker answers while the trial runs.
+TRIAL_URL = "https://jhr-sv-s1-gqkcz6yj.jim-hill-r.workers.dev"
+
+[task_config]
+includes = ["../../../standards/tasks/cloudflare-worker.toml"]
+
+[tasks.release]
+description = "Build the Worker bundle and the trial program, with no secrets in the environment (SEC-008)"
+run = [
+  "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release",
+  "cargo build --release --bin trial",
+]
+
+[tasks.deploy]
+description = "Run the trial: make the throwaway Worker and database, try every claim, delete both"
+# Builds nothing (SEC-008): it runs the program release built.
+shell = "bash -c"
+run = '''
+trial="${CARGO_TARGET_DIR:-target}/release/trial"
+[ -x "$trial" ] || { echo "deploy: no trial program at $trial; run \`mise run release\` first (deploy builds nothing, SEC-008)"; exit 1; }
+exec "$trial"
+'''

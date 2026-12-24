@@ -1,0 +1,3 @@
+# Written by the trial program.
+.wrangler.trial-*.toml
+.trial-output-*.ndjson
