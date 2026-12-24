@@ -73,6 +73,9 @@ worker = "0.9"
 
 # tests/e2e.rs signs its own tokens with base64, a normal dependency above.
 [dev-dependencies]
+# tests/e2e/personas.rs runs the Worker as each persona, signed in by
+# auth_sdk's stand-in tenant (decision 0007 item 8).
+auth_sdk_token_check = { path = "../../auth_sdk/token_check", features = ["test-identities"] }
 # The feedback tests run product_db's statements in SQLite, the engine D1
 # runs, as product_db's own tests do.
 rusqlite = { version = "0.44", features = ["bundled"] }

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { testTenantCommand } from '../../../auth_sdk/token_check/playwright/persona';
+import { startPersona, testTenantCommand } from '../../../auth_sdk/token_check/playwright/persona';
 
 /**
  * The stand-in Auth0 tenant (auth_sdk decision 0007 item 8, `test-tenant`
@@ -44,6 +44,25 @@ export class TestTenant {
     return execFileSync(cmd, [...args, 'token', '--dir', this.dir, '--name', name, '--audience', audience], {
       encoding: 'utf8',
     }).trim();
+  }
+
+  /**
+   * Turns the persona `key` on at the Worker at `app` and returns its
+   * synthetic account's name for {@link token}. Asks for access and gives
+   * the tester level first, as `admin`: Blue Eel's request needs a note
+   * (sparkhill decision 0008 item 7), which `startPersona` doesn't send.
+   */
+  async persona(key: string, app: string, audience: string, admin: string): Promise<string> {
+    const name = `persona-${key.replaceAll('_', '-')}`;
+    const post = async (as: string, path: string, body: object) => {
+      const headers = { authorization: `Bearer ${this.token(as, audience)}`, 'content-type': 'application/json' };
+      const answer = await fetch(`${app}${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
+      if (!answer.ok) throw new Error(`${path} answered ${answer.status}: ${await answer.text()}`);
+    };
+    await post(name, '/api/access/request', { action: 'ask', note: 'A test persona.' });
+    await post(admin, '/api/access', { action: 'approve', sub: `test|${name}`, relation: 'tester' });
+    startPersona({ dir: this.dir, app, audience, admin }, key);
+    return name;
   }
 
   /** Stops serving and removes the tenant's folder. */

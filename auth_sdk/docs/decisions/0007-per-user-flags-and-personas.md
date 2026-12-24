@@ -240,8 +240,8 @@ Issue files, one per phase (epic "Flags and personas"):
 4. sparkhill: Blue Eel flags and personas: done, in Blue Eel's API Worker
    ([`src/flags.rs`](../../../sparkhill/blue_eel_manage_worker/src/flags.rs),
    [`src/persona.rs`](../../../sparkhill/blue_eel_manage_worker/src/persona.rs))
-   and its Flags and Personas pages; tests against the real Worker remain
-   ([to-do](../../../sparkhill/issues/blue-eel-personas-against-the-real-worker.md))
+   and its Flags and Personas pages, with each persona run against the
+   real Worker under `wrangler dev`
 5. auth_sdk: sign-in at the edge: done, in
    [`auth_sdk_edge_flags::signin`](../../edge_flags/README.md#sign-in-at-the-edge)
    and an Auth0 application per site in infra's `auth0` stack

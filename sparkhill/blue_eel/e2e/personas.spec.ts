@@ -7,7 +7,8 @@ import { goToView, openLeftBar } from './settings-panel';
  * src/components/persona_bar.rs): the admin and testers see Blue Eel as a
  * guardian, a learner, a domain expert or an educator, on sample rows
  * only. The Worker's side, sample rows and refusals, is tested in
- * blue_eel_manage_worker/src/persona/tests.rs; here the Worker is mocked.
+ * blue_eel_manage_worker/src/persona/tests.rs and tests/e2e/personas.rs, and
+ * guardian-worker.spec.ts runs both together; here the Worker is mocked.
  */
 
 const API = 'https://api.blue-eel.jimhillr.com/api';
@@ -21,8 +22,8 @@ const CORS = {
 const PERSONAS = [
   ['guardian', 'Guardian', 'A parent or legal guardian of the sample family: My learners, Start a session and Data.'],
   ['learner', 'Learner', 'Sample Ava in a timed learner session, with the guardian\'s pages off.'],
-  ['domain_expert', 'Domain expert', 'An appointed domain expert, with only sample notes and tracings.'],
-  ['educator', 'Educator', 'A teacher with no programs yet, on My class, who can make and change sample programs.'],
+  ['domain_expert', 'Domain expert', 'An appointed domain expert, with a few sample notes and labeled tracings.'],
+  ['educator', 'Educator', 'A teacher on My class, with a sample school and class and no programs yet, who can make and change sample programs.'],
 ].map(([key, name, description]) => ({ key, name, description, level: null, sample: 'sample_family', flags: [] }));
 
 /** The admin, with the Worker answering `/api/me` and `/api/personas` as for `persona` (none when null). */

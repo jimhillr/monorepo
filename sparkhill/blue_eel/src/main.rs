@@ -586,7 +586,11 @@ fn Shell() -> Element {
                     } else if let learner_session::Phase::Picking { token, class } = (session.phase)() {
                         GrownUpsPart { part: Part::ClassPictures { token, class } }
                     } else {
-                        Outlet::<Route> {}
+                        // A new page when a persona starts or stops, so
+                        // none keeps what it read as the other account.
+                        for on in [components::persona_bar::on_now(session)] {
+                            Outlet::<Route> { key: "{on}" }
+                        }
                     }
                 }
             }

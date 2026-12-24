@@ -15,7 +15,7 @@
 
 [[sample]]
 key = "sample_family"
-description = "A sample guardian with two sample learners, Sample Ava and Sample Ben, who have no real progress or drawings and are kept on the device only (consent level 0)."
+description = "A sample guardian with two sample learners, Sample Ava and Sample Ben, who have no real progress or drawings and are kept on the device only (consent level 0). The domain expert also gets sample notes and tracings, and the educator a sample class."
 
 [[persona]]
 key = "guardian"
@@ -32,12 +32,15 @@ sample = "sample_family"
 [[persona]]
 key = "domain_expert"
 name = "Domain expert"
-description = "An appointed domain expert, starting from the expert agreement, with only sample notes and tracings. Views as the domain expert level, so admin pages are gone."
+description = "An appointed domain expert, starting from the expert agreement, with a few sample notes and labeled tracings. Views as the domain expert level, so admin pages are gone."
 level = "domain_expert"
 sample = "sample_family"
 
 [[persona]]
 key = "educator"
 name = "Educator"
-description = "A teacher with no programs yet, on My class, who can make and change sample programs."
+description = "A teacher on My class, with a sample school and class and no programs yet, who can make and change sample programs."
+# My class shows schools only while this is on; the persona has it on for
+# itself, on its sample school, whatever the admin set for the account.
+flags = { school_accounts = "on" }
 sample = "sample_family"

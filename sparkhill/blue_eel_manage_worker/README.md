@@ -205,6 +205,9 @@ domain expert or an educator ([`src/persona.rs`](src/persona.rs),
 `auth_sdk` decision 0007). A persona acts as the tester's own sample
 account, `sample|<hash of their sub>`, never as them, on a sample family
 loaded fresh each time it starts ([`src/persona/sample.rs`](src/persona/sample.rs)).
+The domain expert also gets three sample notes and three labeled tracings,
+and the educator a sample school and class. As experts share their notes,
+one tester's sample notes show to another tester's domain expert too.
 Every table a persona reaches has a `sample` column
 (`migrations/0022_blue_eel_personas.sql` is `persona::migration()`, and a
 test keeps the two equal), and every query on them goes through
@@ -212,7 +215,9 @@ test keeps the two equal), and every query on them goes through
 every real session and the crons. A persona can't give or change consent
 or grants, or delete the account. Tested in
 [`src/persona/tests.rs`](src/persona/tests.rs), one test tagged
-`@persona:<key>` per persona (PER-006). Threat SPK-T29.
+`@persona:<key>` per persona (PER-006), and against the real Worker under
+`wrangler dev` in [`tests/e2e/personas.rs`](tests/e2e/personas.rs).
+Threat SPK-T29.
 
 ## Agents reading the feedback
 

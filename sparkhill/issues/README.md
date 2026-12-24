@@ -43,9 +43,6 @@ need are built (2026-12-23).
 2. Admin, after auth_sdk is ready:
    - [Admin in the app](admin-in-app-2-blue-eel.md), after auth_sdk's
      `admin-in-app-1`.
-   - [Personas against the real Worker](blue-eel-personas-against-the-real-worker.md):
-     the flags and personas are built (2026-12-23); their tests run on
-     SQLite, and running them under `wrangler dev` remains.
 3. Waiting on people or on other projects. No agent can start these yet:
    - Waiting on the domain experts, who join through the app (they ask
      to join, the admin approves under **Experts**); the

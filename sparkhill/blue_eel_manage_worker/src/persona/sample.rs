@@ -2,7 +2,8 @@
 //! `../authz/personas.toml`): a sample guardian, who is the tester's own
 //! sample account ([`super::sample_sub`]), with two sample learners kept on
 //! the device only (consent level 0), with no progress, drawings, grants
-//! or programs.
+//! or programs. The domain expert also gets sample notes and tracings
+//! ([`expert`]) and the educator a sample school and class ([`class`]).
 //!
 //! [`load`] writes it fresh each time a persona starts, in one batch on
 //! sample rows only: the sample learners' rows and links are replaced, the
@@ -16,7 +17,7 @@
 
 use product_db::{Delete, Insert, Op, Write};
 
-use super::{EDUCATOR, GUARDIAN, LEARNER, is_sample_sub};
+use super::{DOMAIN_EXPERT, EDUCATOR, GUARDIAN, LEARNER, is_sample_sub};
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::check::hash;
 use crate::guardians::rights::Leaving;
@@ -30,6 +31,12 @@ use crate::sessions::{ENDED, STARTED};
 /// persona practices as the first.
 pub const LEARNERS_: [(&str, &str); 2] = [("Sample Ava", "fox"), ("Sample Ben", "owl")];
 
+/// What the domain expert finds to look at.
+mod expert;
+
+/// What the educator finds to look at.
+mod class;
+
 /// The learner persona's session: the longest length Blue Eel offers.
 #[must_use]
 pub fn session_minutes() -> u16 {
@@ -41,6 +48,12 @@ pub fn session_minutes() -> u16 {
 #[must_use]
 pub fn learner_ids(sub: &str) -> [String; 2] {
     [0, 1].map(|n| hash(&format!("blue_eel sample learner\n{sub}\n{n}"))[..32].to_owned())
+}
+
+/// The ID of `sub`'s sample `what`, the same each time as
+/// [`learner_ids`] are, and never another tester's.
+fn id(sub: &str, what: &str) -> String {
+    hash(&format!("blue_eel sample {what}\n{sub}"))[..32].to_owned()
 }
 
 /// Why a load or an unload refused.
@@ -68,7 +81,11 @@ pub async fn load<D: Db>(
     if !is_sample_sub(sub) {
         return Err(Refused::NotSample);
     }
-    let mut writes = clear(db, sub, now).await?;
+    let cleared = clear(db, sub, now).await?;
+    // `once`: a second start in the same second ends the same school again.
+    let mut writes: Vec<Write> = cleared.into_iter().map(once).collect();
+    writes.extend(expert::clear(sub));
+    writes.extend(class::clear(sub));
     let guardian = matches!(persona, GUARDIAN | LEARNER);
     let educator = persona == EDUCATOR;
     // The adult question, answered for the sample account (an adult, by
@@ -114,6 +131,11 @@ pub async fn load<D: Db>(
                     .into(),
             );
         }
+    }
+    match persona {
+        DOMAIN_EXPERT => writes.extend(expert::load(sub, now)),
+        EDUCATOR => writes.extend(class::load(sub, now)),
+        _ => {}
     }
     let mut ends_at = None;
     if persona == LEARNER {

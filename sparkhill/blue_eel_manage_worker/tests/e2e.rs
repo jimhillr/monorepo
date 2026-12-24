@@ -8,6 +8,7 @@
 //! only the admin opens the Experts page, and that guardian accounts work
 //! end to end with `GUARDIAN_SIGN_UP` on, including a guardian's data
 //! rights: an export is a zip and a deleted learner's session stops at once.
+//! `e2e/personas.rs` runs the same Worker as each of Blue Eel's personas.
 //!
 //! Ignored by plain `cargo test` because it needs worker-build, wrangler and
 //! openssl; `mise run ci` runs it with `cargo test --test e2e -- --ignored`
@@ -18,11 +19,15 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::json;
+
+#[path = "e2e/personas.rs"]
+mod personas;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -172,7 +177,13 @@ fn serve_jwks(listener: TcpListener, jwks: String) {
     });
 }
 
-fn start(port: u16, dir: PathBuf, issuer: &str) -> Result<Server> {
+/// Held while `worker-build` runs: two builds writing `build/` at once
+/// could leave it half written.
+static BUILD: Mutex<()> = Mutex::new(());
+
+/// Builds the Worker and serves it on `port` with `relationships`, trusting
+/// the stand-in tenant at `issuer`.
+fn start(port: u16, dir: PathBuf, issuer: &str, relationships: &str) -> Result<Server> {
     let assets = dir.join("assets");
     std::fs::create_dir_all(&assets)?;
     std::fs::write(
@@ -184,10 +195,13 @@ fn start(port: u16, dir: PathBuf, issuer: &str) -> Result<Server> {
     let env_file = dir.join("authz.env");
     std::fs::write(
         &env_file,
-        format!("AUTHZ_RELATIONSHIPS=\"{RELATIONSHIPS}\"\n"),
+        format!("AUTHZ_RELATIONSHIPS=\"{relationships}\"\n"),
     )?;
 
-    let built = Command::new("worker-build").arg("--release").status()?;
+    let built = {
+        let _alone = BUILD.lock().unwrap_or_else(PoisonError::into_inner);
+        Command::new("worker-build").arg("--release").status()?
+    };
     if !built.success() {
         return Err("worker-build failed".into());
     }
@@ -911,7 +925,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
     let bearer = |token: String| vec![format!("Authorization: Bearer {token}")];
 
     let port = free_port()?;
-    let server = start(port, dir.clone(), &issuer)?;
+    let server = start(port, dir.clone(), &issuer, RELATIONSHIPS)?;
 
     let cases: Vec<(&str, Vec<String>, u16, &str)> = vec![
         ("no token", vec![], 401, "sign in first"),

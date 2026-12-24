@@ -362,6 +362,8 @@ fails in CI and is skipped anywhere else. The Worker runs with
 RS256 tokens from auth_sdk's stand-in tenant (`e2e/test-tenant.ts`), so a
 new adult signs in, adds a learner and starts their session, and someone
 who answers as a child is kept out, with the Worker's D1 checked each time.
+Its last test signs in as the guardian persona and checks the banner,
+**Stop**, and that the tester's own learner never shows while it is on.
 
 Every test runs under the Content Security Policy the live site sends
 (`../blue_eel_cloudflare/_headers`): `e2e/csp.ts` adds it to each page

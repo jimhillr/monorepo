@@ -385,6 +385,10 @@ expert** or an **Educator** sees it, on a sample family only: a sample
 guardian with **Sample Ava** and **Sample Ben**, who have no real
 progress or drawings.
 
+The **Domain expert** also has a few sample notes and labeled tracings,
+and the **Educator** a **Sample School** with one class: Sample Cam and
+Sample Dan, who have some progress, and Sample Fay, who has none yet.
+
 1. Pick a persona and select **Start**. A banner at the top of every
    page says **You're seeing this app as** that persona, and until when:
    8 hours at most. Only you see it.

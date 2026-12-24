@@ -20,12 +20,17 @@ import { AUDIENCE, connect as connectWorker, signIn } from './worker-sign-in';
  *
  * guardian-mode.spec.ts and learner-session.spec.ts cover the same pages
  * with the Worker mocked; this one proves the pages and the Worker agree.
- * When Blue Eel has personas (issues/flags-personas-4-blue-eel.md), these
- * run as the guardian persona.
+ * These adults are real to the Worker, because a persona may not give
+ * consent. The last test signs in as the guardian persona (auth_sdk
+ * decision 0007): a tester with a learner of their own sees the sample
+ * family in its place until they select Stop.
  */
 
 /** Blue Eel's own origin, the only one the tenant's token endpoint answers here. */
 const ORIGIN = new URL(process.env.BASE_URL ?? 'http://localhost:8080').origin;
+
+/** The stand-in tenant's account that is the Worker's admin. */
+const ADMIN = 'jim';
 
 let worker: ManageWorker | undefined;
 let tenant: TestTenant | undefined;
@@ -44,12 +49,13 @@ test.beforeAll(async ({ baseURL }, testInfo) => {
   // A cold build compiles test-tenant and the Worker first.
   testInfo.setTimeout(15 * 60 * 1000);
   tenant = await TestTenant.start();
-  worker = await ManageWorker.start(new URL(baseURL!).origin, {
+  const vars = {
     LEARNER_SHARING: 'off',
     GUARDIAN_SIGN_UP: 'on',
     AUTH0_ISSUER: tenant.issuer,
     AUTH0_AUDIENCE: AUDIENCE,
-  });
+  };
+  worker = await ManageWorker.start(new URL(baseURL!).origin, vars, `test|${ADMIN}`);
 });
 
 test.afterAll(async () => {
@@ -177,4 +183,47 @@ test('a guardian sees, saves, pauses and deletes a learner on Data, and the Work
     .query(`SELECT event FROM blue_eel_learner_history WHERE learner_id = '${kit}' ORDER BY at, rowid`)
     .map((r) => r.event);
   expect(events).toEqual(expect.arrayContaining(['exported', 'learner_paused', 'learner_deleted']));
+});
+
+/** Makes the account `name` a guardian with one real learner, as My learners does. */
+async function addLearner(name: string, nickname: string) {
+  const headers = {
+    authorization: `Bearer ${tenant!.token(name, AUDIENCE)}`,
+    'content-type': 'application/json',
+    'cf-ipcountry': 'US',
+  };
+  const call = async (body?: object) => {
+    const init = body ? { method: 'POST', headers, body: JSON.stringify(body) } : { headers };
+    const answer = await fetch(`${worker!.origin}/api/guardian`, init);
+    expect(answer.status, await answer.clone().text()).toBe(200);
+    return answer.json();
+  };
+  const { notice } = await call();
+  await call({ action: 'confirm_adult', role: 'guardian', birth_year: 1980, notice });
+  await call({ action: 'add_learner', nickname, avatar: 'cat' });
+}
+
+test('the guardian persona shows the sample family, never a real learner, until Stop @persona:guardian', async ({ page }) => {
+  // Building and calling test-tenant takes a few seconds each time.
+  test.slow();
+  // The account test-tenant uses for this persona, with a learner of its own.
+  await addLearner('persona-guardian', 'Rosa');
+  const name = await tenant!.persona('guardian', worker!.origin, AUDIENCE, ADMIN);
+  expect(name).toBe('persona-guardian');
+
+  await connect(page, name);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/learners$/);
+  const banner = page.getByRole('status', { name: 'Viewing as a persona' });
+  await expect(banner).toContainText("You're seeing this app as Guardian");
+  const view = page.getByRole('region', { name: 'My learners' });
+  await expect(view).toContainText('Sample Ava');
+  await expect(view).toContainText('Sample Ben');
+  await expect(page.locator('body')).not.toContainText('Rosa');
+
+  await banner.getByRole('button', { name: 'Stop' }).click();
+  await expect(banner).toHaveCount(0);
+  await goToView(page, /^My learners/);
+  await expect(view).toContainText('Rosa');
+  await expect(page.locator('body')).not.toContainText('Sample Ava');
 });

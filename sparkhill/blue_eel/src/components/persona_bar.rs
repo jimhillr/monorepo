@@ -28,13 +28,23 @@ fn id_token(state: SessionState) -> Option<String> {
     (state.account)()?.id_token.map(|t| t.0)
 }
 
+/// Which persona is on, and until when; empty for none. The page starts
+/// afresh when it changes (`main.rs`).
+#[must_use]
+pub fn on_now(state: SessionState) -> String {
+    (state.account)()
+        .and_then(|a| a.persona)
+        .map_or_else(String::new, |p| format!("{}-{}", p.key, p.expires_at))
+}
+
 /// Reads the account again with `token` and opens its home: after a
-/// persona starts or stops.
+/// persona starts or stops. It outlives the page that asked, which goes
+/// when the persona changes.
 pub fn refresh(state: SessionState, token: String) {
     let tokens = (token, id_token(state));
     let experts = try_use_context::<crate::experts::ExpertState>();
     let nav = navigator();
-    spawn(async move {
+    dioxus::core::spawn_forever(async move {
         read_account(state, experts, Some(nav), tokens, None).await;
     });
 }

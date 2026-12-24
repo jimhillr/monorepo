@@ -16,10 +16,12 @@ use product_db::{Op, Select};
 use super::*;
 use crate::access::tests::{NOW, run, with_expert};
 use crate::api::{ApiResponse, Route};
+use crate::feedback::Author;
 use crate::feedback::tests::Sqlite;
 use crate::guardians::consent::{Consent, Notice};
 use crate::guardians::tables::{ADULTS, LEARNERS};
 use crate::guardians::wire::GuardianPage;
+use crate::schools::wire::SchoolsPage;
 use crate::sessions::wire::SessionPage;
 
 const ADMIN: &str = "auth0|owner";
@@ -296,6 +298,72 @@ fn starting_again_loads_the_sample_family_afresh() {
     assert!(nicknames(&again).starts_with(&["Sample Ava".to_owned(), "Sample Ben".to_owned()]));
 }
 
+/// `sub`'s call to `/api/schools` on `db`.
+fn schools<D: Db>(db: &D, sub: &str, method: &str, body: &str) -> SchoolsPage {
+    let answer = run(crate::schools::handle(
+        db,
+        crate::schools::Request {
+            sub,
+            verified: true,
+            method,
+            body,
+            now: NOW,
+            random: &RANDOM,
+        },
+    ));
+    assert_eq!(answer.status, 200, "{}", answer.body);
+    serde_json::from_str(&answer.body).unwrap()
+}
+
+#[test]
+fn what_a_persona_looks_at_is_the_same_after_any_other_persona_or_tester() {
+    let db = Sqlite::with_personas();
+    let access = with_expert();
+    let flags = flags();
+    run(access.appoint(ADMIN, PAT, "tester", "pat@example.com", "tries", NOW)).unwrap();
+    // Twice each in the same second, and beside another tester's.
+    for persona in [EDUCATOR, DOMAIN_EXPERT, GUARDIAN, EDUCATOR, DOMAIN_EXPERT] {
+        for who in [ADMIN, PAT, ADMIN] {
+            start(&access, &flags, &db, who, persona);
+        }
+    }
+    let notes = |sub: &str| {
+        let sub = sample_sub(sub);
+        db.query_i64(&format!(
+            "SELECT COUNT(*) FROM blue_eel_feedback WHERE author_sub = '{sub}'"
+        ))
+    };
+    assert_eq!((notes(ADMIN), notes(PAT)), (3, 3));
+    assert_eq!(db.count("blue_eel_tracings"), 6);
+    assert_eq!(db.count("blue_eel_tracing_scores"), 6);
+    // Only an educator has a class.
+    for table in ["schools", "classes", "school_learners", "class_letters"] {
+        assert_eq!(db.count(&format!("blue_eel_{table}")), 0, "{table}");
+    }
+}
+
+#[test]
+fn a_sample_class_another_tester_took_over_starts_afresh() {
+    let db = Sqlite::with_personas();
+    let access = with_expert();
+    let flags = flags();
+    let me = sample_sub(ADMIN);
+    let sample = Scoped::new(&db, true);
+    start(&access, &flags, &db, ADMIN, EDUCATOR);
+    let first = schools(&sample, &me, "GET", "");
+    let learner = &first.schools[0].classes[0].learners[0].id;
+    // Another tester joined the school, and one claimed a learner.
+    db.write_sql(&format!(
+        "INSERT INTO blue_eel_school_educators (school_id, educator_sub, since, sample)
+           SELECT school_id, 'sample|other', since, 1 FROM blue_eel_school_educators;
+         INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since, sample)
+           VALUES ('{learner}', 'sample|other', 5, 1);
+         UPDATE blue_eel_school_learners SET claimed = 1 WHERE learner_id = '{learner}';"
+    ));
+    start(&access, &flags, &db, ADMIN, EDUCATOR);
+    assert_eq!(schools(&sample, &me, "GET", "").schools, first.schools);
+}
+
 // @persona:learner
 #[test]
 fn the_learner_persona_is_a_timed_session_that_stop_ends() {
@@ -382,6 +450,26 @@ fn the_domain_expert_persona_narrows_the_admin_to_an_expert() {
         "{}",
         answer.body
     );
+    let expert = Author {
+        sub: &me.sub,
+        admin: false,
+    };
+    let notes = run(crate::feedback::handle(
+        &acting.db(&db),
+        expert,
+        "GET",
+        "",
+        NOW,
+    ));
+    let notes: serde_json::Value = serde_json::from_str(&notes.body).unwrap();
+    assert_eq!(notes["notes"].as_array().unwrap().len(), 3);
+    assert_eq!(notes["notes"][1]["replies"].as_array().unwrap().len(), 1);
+    // The labels agree with what Blue Eel's curves check says.
+    let card = run(crate::scorecard::handle(&acting.db(&db)));
+    let card: serde_json::Value = serde_json::from_str(&card.body).unwrap();
+    let rows = card["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 3, "{card}");
+    assert!(rows.iter().all(|r| r["curves"]["agreed"] == 1), "{card}");
     // Appointing anyone through the stand-in is refused.
     let appointed = run(stand_in.appoint(&me.sub, PAT, "domain_expert", "", "try", NOW));
     assert!(appointed.is_err());
@@ -420,7 +508,7 @@ fn a_persona_never_adds_a_permission() {
 
 // @persona:educator
 #[test]
-fn the_educator_persona_starts_on_my_class_with_no_programs() {
+fn the_educator_persona_starts_on_my_class_with_a_class_and_no_programs() {
     let db = Sqlite::with_personas();
     let access = with_expert();
     let flags = flags();
@@ -434,6 +522,15 @@ fn the_educator_persona_starts_on_my_class_with_no_programs() {
         .unwrap();
     assert_eq!(adults[0]["educator"], 1);
     assert_eq!(adults[0]["guardian"], 0);
+    let class = &schools(&acting.db(&db), &me.sub, "GET", "").schools[0].classes[0];
+    let open = format!(r#"{{"action":"class_progress","class":"{}"}}"#, class.id);
+    let progress = schools(&acting.db(&db), &me.sub, "POST", &open).progress;
+    assert_eq!(class.learners.len(), 3);
+    assert_eq!(progress.unwrap().learners.len(), 2);
+    // Schools are on for the persona alone, not for the tester.
+    assert!(run(crate::flags::schools_on(Some(&flags), ADMIN, NOW)));
+    let _ = run(flags.stop_persona(ADMIN, NOW));
+    assert!(!run(crate::flags::schools_on(Some(&flags), ADMIN, NOW)));
     let answer = run(crate::programs::handle(
         &acting.db(&db),
         crate::programs::Request {

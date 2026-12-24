@@ -543,10 +543,11 @@ mod worker_glue {
         };
         let db = scoped(db.as_ref(), acting.as_ref());
         let sharing = switch(env, "LEARNER_SHARING");
-        // Only a teacher's session asks whether schools are on for them.
-        let schools = match &user {
-            Ok(user) if sessions::wire::SessionAction::body_for_school(&body) => {
-                flags::schools_on(flag_store(env).as_ref(), &user.sub, call.now).await
+        // Only a teacher's session asks whether schools are on for them:
+        // for their own account, which the flags and a persona are kept by.
+        let schools = match &acting {
+            Some(acting) if sessions::wire::SessionAction::body_for_school(&body) => {
+                flags::schools_on(flag_store(env).as_ref(), &acting.real.sub, call.now).await
             }
             _ => false,
         };

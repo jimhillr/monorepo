@@ -132,7 +132,7 @@ async fn upload<D: FeedbackDb>(
 }
 
 /// The tracing's row, its history line and what the checks say of it.
-fn rows(checked: &Checked, sub: &str, at: i64) -> [Write; 3] {
+pub(crate) fn rows(checked: &Checked, sub: &str, at: i64) -> [Write; 3] {
     let tracing = Insert::row(&TRACINGS)
         .value("id", checked.id.as_str())
         .value("version", checked.version.as_str())
