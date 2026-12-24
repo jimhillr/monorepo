@@ -19,4 +19,5 @@ pub mod settings_form;
 pub mod setup_prompt;
 pub mod share_panel;
 pub mod sign_in_here;
+pub mod sign_in_stopped;
 pub mod your_account;

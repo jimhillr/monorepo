@@ -56,8 +56,7 @@ fn tablet(codes: bool, stored: Option<&Session>, then: &[(String, String)]) -> S
     adult["adult"]["educator"] = json!(true);
     let mut programs = file("programs");
     programs["learners"][0]["id"] = json!(ROBIN);
-    let boot =
-        json!({ "stored": stored, "token": TOKEN, "error": null, "dev": true, "back": "/class" });
+    let boot = json!({ "stored": stored, "token": TOKEN, "dev": true, "back": "/class" });
     let who = json!({ "sub": "auth0|t", "roles": ["educator"], "waiting": {} });
     let flags = json!({ "flags": { "school_accounts": "on" }, "persona": null });
     let get = |path: &str, body: &Value| (call_path_js(path, TOKEN, None), answer(200, body));

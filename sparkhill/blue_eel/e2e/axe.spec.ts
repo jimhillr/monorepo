@@ -58,6 +58,12 @@ test('no serious accessibility problem on any screen @smoke @req:SPRK-007 @eval:
 
   await page.goto('/congratulations');
   await expectAccessible(page, 'congratulations');
+
+  // A sign-in that didn't finish (e2e/sign-in-stopped.spec.ts), once the
+  // design system's sheets are in.
+  await page.goto('/?state=not-ours&error=server_error');
+  await expect(page.locator('.access-card')).toHaveCSS('display', 'grid');
+  await expectAccessible(page, 'sign-in stopped');
   await page.goto('/privacy');
   await expectAccessible(page, 'privacy');
   await page.goto('/money');

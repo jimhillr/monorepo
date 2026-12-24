@@ -57,6 +57,7 @@ use components::icon::Icon;
 use components::learner_session::{LearnerHeader, SessionBar, SessionState};
 use components::left_bar::LeftBar;
 use components::setup_prompt::SetupPrompt;
+use components::sign_in_stopped::SignInStopped;
 use design_system_icons::IconName;
 use dioxus::document::eval;
 use dioxus::prelude::*;
@@ -415,7 +416,15 @@ fn Shell() -> Element {
     // experts' pages (src/experts.rs), the help desk (src/help_desk.rs) and
     // Your account are always on the design system.
     let closed = (session.closed)().is_some();
-    let on_experts = use_route::<Route>().on_design_system() || closed;
+    // Why a sign-in didn't finish takes the page's place (auth_sdk decision
+    // 0009 item 1), on the design system too, until the person goes on. Every
+    // sign-in comes back to `/`, so any other page is after that.
+    let mut stopped = session.stopped;
+    let at_home = matches!(use_route::<Route>(), Route::Home {});
+    use_effect(use_reactive!(|at_home| if !at_home {
+        stopped.set(None);
+    }));
+    let on_experts = use_route::<Route>().on_design_system() || closed || stopped().is_some();
     let mut experts_look = use_signal(|| on_experts);
     use_effect(use_reactive!(|on_experts| experts_look.set(on_experts)));
     use_resource(move || async move {
@@ -499,6 +508,7 @@ fn Shell() -> Element {
                     } else {
                         Link {
                             to: Route::Home {},
+                            onclick: move |_| stopped.set(None),
                             class: "brand",
                             style: "color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700; white-space: nowrap;",
                             "Blue Eel"
@@ -571,6 +581,8 @@ fn Shell() -> Element {
                     // address the tablet is on.
                     if let Some(sign_in) = (session.closed)() {
                         GrownUpsPart { part: Part::ClosedAccount { sign_in } }
+                    } else if let Some(stopped) = stopped() {
+                        SignInStopped { stopped }
                     } else if let learner_session::Phase::Picking { token, class } = (session.phase)() {
                         GrownUpsPart { part: Part::ClassPictures { token, class } }
                     } else {

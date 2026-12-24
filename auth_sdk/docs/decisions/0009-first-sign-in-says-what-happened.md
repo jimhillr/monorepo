@@ -268,7 +268,7 @@ Items 1 to 3 need no change at Auth0 and no approval run: the app keeps
 the code Auth0 sends and shows the right card. Until the Action sends its
 fixed code, the app matches the Action's present sentence exactly. That
 is one small pull request
-([to-do](../../issues/first-sign-in-1-say-what-happened.md)) and fixes
+and fixes
 what Jim saw, including the true answer for an account being erased.
 
 ## Options considered
@@ -354,7 +354,7 @@ design leans on is checked on the live tenant by a to-do.
 The to-dos are the `first-sign-in-*` files, in order; the epic's note is
 in [`auth_sdk/issues/README.md`](../../issues/README.md#a-better-first-sign-in).
 
-1. [Say what happened](../../issues/first-sign-in-1-say-what-happened.md):
+1. Say what happened (done):
    the words, the card and Blue Eel. Goes first, alone.
 2. [Check what Auth0 reveals](../../issues/first-sign-in-check-what-auth0-reveals.md).
 3. [The standing in the token check](../../issues/first-sign-in-2-email-standing.md).

@@ -183,6 +183,15 @@ persona don't count in the app's numbers.
    token when they aren't). An app with no flags gets a reader that never
    calls anything ([how](../../README.md#flags-in-the-browser)).
 
+## How to say why a sign-in didn't finish
+
+Every app should say what happened, not only "Sign-in failed". Tell the
+library which refusals your sign-in provider uses for an unconfirmed email
+and a blocked account, and mount `SignInStopped`: it picks one of six
+messages (confirm your email, the account is blocked, you left, it started
+in another tab, the connection dropped, anything else) and gives the next
+step as a button ([how](../../access_ui/README.md#a-sign-in-that-didnt-finish)).
+
 ## How to add Delete my account to an app
 
 Do this as soon as an app keeps something on our side for a signed-in

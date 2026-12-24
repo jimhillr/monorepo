@@ -15,6 +15,9 @@
 # feedback libraries.
 # affected-by: ../docs/user
 # affected-by: ../../feedback
+# A test (src/components/sign_in_stopped.rs) reads the sentence the
+# Post-Login Action refuses an unconfirmed email with.
+# affected-by: ../../infra/src/stacks/auth0.rs
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

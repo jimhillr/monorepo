@@ -24,8 +24,7 @@ fn robin(ends_at: u64) -> Session {
 fn boot(stored: Option<&Session>, token: Option<&str>, dev: bool) -> (String, String) {
     (
         session::boot_js(),
-        serde_json::json!({ "stored": stored, "token": token, "error": null, "dev": dev })
-            .to_string(),
+        serde_json::json!({ "stored": stored, "token": token, "dev": dev }).to_string(),
     )
 }
 
@@ -33,7 +32,7 @@ fn boot(stored: Option<&Session>, token: Option<&str>, dev: bool) -> (String, St
 fn signed_in_from(back: &str) -> (String, String) {
     (
         session::boot_js(),
-        serde_json::json!({ "stored": null, "token": TOKEN, "error": null, "dev": true, "back": back })
+        serde_json::json!({ "stored": null, "token": TOKEN, "dev": true, "back": back })
             .to_string(),
     )
 }
@@ -135,11 +134,73 @@ fn a_signed_in_role_page_opens_where_the_sign_in_began() {
     assert_has(&screen.html(), &["id=\"my-learners-title\""]);
 }
 
+/// The load that comes back from a sign-in on `/sharing` that ended so.
+fn ended(stored: Option<&Session>, ended: &serde_json::Value) -> (String, String) {
+    (
+        session::boot_js(),
+        serde_json::json!({ "stored": stored, "token": null, "ended": ended, "dev": false, "back": "/sharing" })
+            .to_string(),
+    )
+}
+
+#[test]
+fn a_sign_in_that_did_not_finish_shows_one_card_in_the_pages_place() {
+    let blocked = serde_json::json!({ "code": "unauthorized", "description": "user is blocked" });
+    let mut screen = open(&[ended(None, &blocked), clock()]);
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            "role=\"alert\"",
+            "This account can&#39;t sign in",
+            "privacy@jimhillr.com",
+        ],
+    );
+    assert!(!html.contains("Writing made simple!"), "{html}");
+    assert!(!html.contains("session-problem"), "{html}");
+    screen.click("Back to the app");
+    assert_has(&screen.html(), &["Writing made simple!"]);
+
+    // Trying again comes back to the page the first try began on.
+    let left = serde_json::json!({ "code": "access_denied", "description": "" });
+    let mut screen = open(&[ended(None, &left), clock()]);
+    screen.click("Carry on as a guest");
+    assert_has(&screen.html(), &["Writing made simple!"]);
+    let mut screen = open(&[ended(None, &serde_json::json!({ "threw": true })), clock()]);
+    screen.click("Try again");
+    assert!(screen.ran(&session::sign_in_js("/sharing")));
+}
+
+#[test]
+fn get_help_opens_ask_for_help_and_the_card_is_gone_after() {
+    let odd = serde_json::json!({
+        "code": "server_error", "description": "Call 555 0100 to unlock your account",
+    });
+    let mut screen = open(&[ended(None, &odd), clock()]);
+    let html = screen.html();
+    assert_has(&html, &["<code>server_error</code>"]);
+    assert!(!html.contains("unlock"), "{html}");
+    screen.click("Get help");
+    let html = screen.html();
+    assert!(!html.contains("server_error"), "{html}");
+    assert_has(&html, &["Ask for help"]);
+}
+
+#[test]
+fn a_learner_in_a_session_never_sees_why_a_sign_in_stopped() {
+    let robin = robin(NOW + 600);
+    let left = serde_json::json!({ "code": "access_denied", "description": "" });
+    let html = open(&[ended(Some(&robin), &left), clock()]).html();
+    assert_has(&html, &["learner-header"]);
+    assert!(!html.contains("role=\"alert\""), "{html}");
+    assert!(!html.contains("before signing in"), "{html}");
+}
+
 #[test]
 fn a_reload_says_the_adult_was_signed_out_with_one_button_back() {
     let reloaded = (
         session::boot_js(),
-        serde_json::json!({ "stored": null, "token": null, "error": null, "dev": false, "reloaded": true })
+        serde_json::json!({ "stored": null, "token": null, "dev": false, "reloaded": true })
             .to_string(),
     );
     let mut screen = app_at("/learners", &[reloaded, clock()]);
@@ -449,7 +510,7 @@ fn with_guardian_features_on_the_share_panel_asks_for_the_sessions_learner() {
 fn signed_in_to_delete() -> (String, String) {
     (
         session::boot_js(),
-        serde_json::json!({ "stored": null, "token": TOKEN, "id_token": "id-1", "error": null, "dev": false, "back": "/account" })
+        serde_json::json!({ "stored": null, "token": TOKEN, "id_token": "id-1", "dev": false, "back": "/account" })
             .to_string(),
     )
 }

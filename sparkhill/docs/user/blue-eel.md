@@ -115,6 +115,27 @@ Reloading the page signs you out, and Blue Eel says so ("You were signed
 out when the page reloaded") with a **Sign in** button that brings you
 back to the same page.
 
+**If signing in doesn't finish,** Blue Eel says what happened in the
+middle of the page, with the next step as a button:
+
+- **Confirm your email to carry on**: open the link we sent to the
+  address you signed up with (it may be in spam), then press **Sign in
+  again**.
+- **This account can't sign in**: the account is blocked. If you asked us
+  to erase it, that is under way; in a few hours you can make a new
+  account with the same address. If you didn't ask, write to
+  privacy@jimhillr.com.
+- **You left before signing in**: nothing changed. Press **Sign in** when
+  you're ready.
+- **That sign-in started somewhere else**: it began in another tab or on
+  another device. Press **Sign in** to start it here.
+- **We couldn't reach sign-in**: check the connection, then press **Try
+  again**.
+- **Sign-in didn't finish**: press **Try again**. If it keeps happening,
+  press **Get help** and tell us the short code the page shows.
+
+**Carry on as a guest** goes back to Blue Eel without signing in.
+
 ## For teachers: My class
 
 **My class** is a teacher's home. The first time, **Set up your class**

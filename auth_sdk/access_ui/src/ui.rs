@@ -9,6 +9,8 @@
 //!   **Request access** button; [`NoAccessView`] draws it with no I/O.
 //! - [`WaitingNotice`] tells the admin, anywhere in the app, that people
 //!   are asking for access.
+//! - [`SignInStopped`] says why a sign-in didn't finish, for any app
+//!   (decision 0009).
 //! - [`DeleteAccount`] and [`AccountGate`]: **Delete my account** and
 //!   **Keep my account**, for any app with accounts (decision 0008).
 //!
@@ -24,6 +26,7 @@ use crate::wire::{
 mod account;
 mod client;
 mod flags;
+mod stopped;
 #[cfg(test)]
 mod tests;
 
@@ -34,6 +37,7 @@ pub use flags::{
     FlagsAdmin, FlagsView, PersonaSwitcher, PersonaSwitcherView, PersonasAdmin, PersonasView,
     stop_persona,
 };
+pub use stopped::SignInStopped;
 
 /// The page's stylesheet, in the design system's tokens. Linked as a file
 /// so an app's Content Security Policy needs no inline styles.

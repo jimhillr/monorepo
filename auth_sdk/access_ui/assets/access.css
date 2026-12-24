@@ -178,3 +178,44 @@
 .access-account > button {
   justify-self: start;
 }
+
+/* A sign-in that didn't finish (src/ui/stopped.rs). */
+.access-stopped {
+  max-width: 28rem;
+}
+
+.access-card {
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  display: grid;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-5);
+}
+
+.access-card h1,
+.access-card p {
+  margin: 0;
+}
+
+.access-card h1 {
+  font-size: var(--ds-text-xl);
+}
+
+.access-card code {
+  overflow-wrap: anywhere;
+}
+
+.access-card button {
+  min-height: 2.75rem;
+}
+
+.access-tag {
+  background: var(--ds-color-accent-soft);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-color-text);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-strong);
+  justify-self: start;
+  padding: var(--ds-space-1) var(--ds-space-2);
+}

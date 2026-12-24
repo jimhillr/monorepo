@@ -57,7 +57,9 @@
 //! on with `localStorage["blueeel.dev.guardian"] = "on"`; release builds
 //! never read that key.
 
+use crate::components::sign_in_stopped::REFUSALS;
 use crate::share::API_ORIGIN;
+use auth_sdk_access_ui::wire::sign_in::{Ended, Outcome};
 use serde::{Deserialize, Serialize};
 
 /// The switch, on since 2026-12-14 (a needs-human PR); the Worker's
@@ -198,8 +200,9 @@ pub struct Boot {
     /// account needs one under an hour old (`auth_sdk` decision 0008).
     #[serde(default)]
     pub id_token: Option<String>,
-    /// Why a sign-in didn't finish: `denied`, `state` or `failed`.
-    pub error: Option<String>,
+    /// How a sign-in that didn't finish ended.
+    #[serde(default)]
+    pub ended: Option<Ended>,
     /// The debug builds' switch.
     pub dev: bool,
     /// The page the sign-in that finished on this load began on, to go
@@ -218,6 +221,30 @@ impl Boot {
     pub fn parse(answer: &str) -> Boot {
         serde_json::from_str(answer).unwrap_or_default()
     }
+
+    /// Why nobody is signed in after a sign-in, in the words every product
+    /// shares (`auth_sdk` decision 0009 item 1), for [`Stopped`]'s card. A
+    /// learner in a session never sees a word about one (sparkhill
+    /// decision 0008 item 11), so then there is nothing to say.
+    #[must_use]
+    pub fn stopped(&self) -> Option<Stopped> {
+        if self.stored.is_some() {
+            return None;
+        }
+        Some(Stopped {
+            outcome: self.ended.as_ref()?.outcome(&REFUSALS),
+            back: return_to(self.back.as_deref().unwrap_or("/")),
+        })
+    }
+}
+
+/// A sign-in that didn't finish, until the person signs in again or
+/// carries on without.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stopped {
+    pub outcome: Outcome,
+    /// The page it began on, for the next try to come back to.
+    pub back: String,
 }
 
 /// The class a teacher handed the tablet to, on this page load only.
@@ -340,7 +367,7 @@ pub fn next(boot: Boot, now: u64) -> Next {
             id_token: boot.id_token,
             back: boot.back.map(|b| return_to(&b)),
         },
-        (None, None) if boot.reloaded && boot.error.is_none() => Next::Reloaded,
+        (None, None) if boot.reloaded && boot.ended.is_none() => Next::Reloaded,
         (None, None) => Next::Stay(Phase::Off),
     }
 }
@@ -360,16 +387,6 @@ pub fn time_left(ends_at: u64, now: u64) -> String {
         0 => "Time's up".to_owned(),
         1 => "1 minute left".to_owned(),
         minutes => format!("{minutes} minutes left"),
-    }
-}
-
-/// The sentence for a sign-in that didn't finish.
-#[must_use]
-pub fn sign_in_problem(error: &str) -> &'static str {
-    match error {
-        "denied" => "Sign-in was cancelled. Nothing changed.",
-        "state" => "That sign-in didn't match this tablet. Please try again.",
-        _ => "Sign-in didn't work. Check the connection and try again.",
     }
 }
 
@@ -924,7 +941,7 @@ mod tests {
         // A sign-in that failed says why instead.
         let failed = Boot {
             reloaded: true,
-            error: Some("failed".into()),
+            ended: Some(Ended::default()),
             ..Boot::default()
         };
         assert_eq!(next(failed, 100), Next::Stay(Phase::Off));
@@ -936,6 +953,45 @@ mod tests {
         assert!(
             device_call("session.signOut").contains("sessionStorage.removeItem(keys.signedIn)")
         );
+    }
+
+    /// Every way `session.boot` can end a sign-in reaches the outcome the
+    /// shared rule picks (`auth_sdk`'s `wire::sign_in` tests the rule).
+    #[test]
+    fn a_sign_in_that_did_not_finish_says_why_but_never_to_a_learner() {
+        let boot = |ended: &str, stored: &str| {
+            Boot::parse(&format!(
+                r#"{{"stored":{stored},"token":null,"ended":{ended},"dev":false,"back":"/learners"}}"#
+            ))
+        };
+        for (ended, outcome) in [
+            (r#"{"elsewhere":true}"#, Outcome::Elsewhere),
+            (r#"{"threw":true}"#, Outcome::Unreachable),
+            (
+                r#"{"code":"unauthorized","description":"user is blocked"}"#,
+                Outcome::Blocked,
+            ),
+            (
+                r#"{"code":"access_denied","description":""}"#,
+                Outcome::Left,
+            ),
+            (
+                r#"{"code":"invalid_grant","description":"x"}"#,
+                Outcome::Other(Some("invalid_grant".into())),
+            ),
+        ] {
+            assert_eq!(
+                boot(ended, "null").stopped(),
+                Some(Stopped {
+                    outcome,
+                    back: "/learners".into()
+                }),
+                "{ended}"
+            );
+            let session = serde_json::to_string(&session(200)).unwrap_or_default();
+            assert_eq!(boot(ended, &session).stopped(), None, "{ended}");
+        }
+        assert_eq!(boot("null", "null").stopped(), None);
     }
 
     #[test]
@@ -979,12 +1035,13 @@ mod tests {
     #[test]
     fn boot_only_reads_the_device_unless_a_sign_in_is_coming_back() {
         let js = device_call("session.boot");
-        // The one request is inside the branch that needs this tablet's own
-        // pending sign-in.
+        // The one request comes after the branch that stops anything but
+        // this tablet's own pending sign-in.
         let fetch = js.find("fetch(").unwrap_or(0);
-        let guard = js.find("if (pending && state)").unwrap_or(usize::MAX);
+        let guard = js
+            .find("if (!pending || state !== pending.state) out.ended")
+            .unwrap_or(usize::MAX);
         assert!(guard < fetch);
         assert_eq!(js.matches("fetch(").count(), 1);
-        assert!(js.contains("state !== pending.state"));
     }
 }

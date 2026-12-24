@@ -13,7 +13,7 @@
 
 use crate::account::{self, Account};
 use crate::experts::{start, whats_new};
-use crate::learner_session::{self as session, Answer, Boot, Next, Phase, Session};
+use crate::learner_session::{self as session, Answer, Boot, Next, Phase, Session, Stopped};
 use auth_sdk_access_ui::ui::SignIn;
 use design_system_icons::svg;
 use dioxus::document::eval;
@@ -32,6 +32,9 @@ pub struct SessionState {
     pub available: Signal<bool>,
     /// The last thing that went wrong, for a guardian to read.
     pub problem: Signal<Option<String>>,
+    /// The sign-in that didn't finish on this load, whose card takes the
+    /// page's place (`components/sign_in_stopped.rs`).
+    pub stopped: Signal<Option<Stopped>>,
     /// The device's clock (seconds), kept by [`SessionBar`] while a
     /// session runs, for the time left in the header.
     pub clock: Signal<u64>,
@@ -56,6 +59,7 @@ impl SessionState {
             phase: Signal::new(Phase::Off),
             available: Signal::new(false),
             problem: Signal::new(None),
+            stopped: Signal::new(None),
             clock: Signal::new(0),
             account: Signal::new(None),
             role: Signal::new(None),
@@ -128,11 +132,7 @@ async fn start_up(
             .unwrap_or_default(),
     );
     state.available.set(session::available(boot.dev));
-    if let Some(error) = &boot.error {
-        state
-            .problem
-            .set(Some(session::sign_in_problem(error).to_owned()));
-    }
+    state.stopped.set(boot.stopped());
     match session::next(boot, now().await) {
         Next::Stay(phase) => state.phase.set(phase),
         Next::SignOut => finish(state, experts, None).await,

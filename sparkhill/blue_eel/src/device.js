@@ -364,10 +364,11 @@ const calls = {
    * Reads the stored session and, on the page load that comes back from
    * Auth0, swaps the code for a token (PKCE) and takes the code out of the
    * address. Returns a `Boot` as JSON. Sends nothing unless this tab
-   * started a sign-in.
+   * started a sign-in. When it didn't finish, `ended` says how, as
+   * `auth_sdk` reads it (`wire::sign_in::Ended`); Rust picks the words.
    */
   async 'session.boot'(keys, debug, tokenUrl, client) {
-    const out = { stored: null, token: null, id_token: null, error: null, dev: false, back: null, reloaded: false };
+    const out = { stored: null, token: null, id_token: null, ended: null, dev: false, back: null, reloaded: false };
     try { out.stored = JSON.parse(localStorage.getItem(keys.store) || 'null'); } catch (e) {}
     if (debug) { try { out.dev = localStorage.getItem(keys.dev) === 'on'; } catch (e) {} }
     let pending = null;
@@ -376,31 +377,38 @@ const calls = {
     try { was = sessionStorage.getItem(keys.signedIn) === '1'; sessionStorage.removeItem(keys.signedIn); } catch (e) {}
     const params = new URLSearchParams(location.search);
     const state = params.get('state');
-    if (pending && state) {
-      out.back = typeof pending.back === 'string' ? pending.back : null;
-      const code = params.get('code');
-      const error = params.get('error');
+    const code = params.get('code');
+    const error = params.get('error');
+    if (state && (pending || code || error)) {
+      const description = params.get('error_description') || '';
+      out.back = pending && typeof pending.back === 'string' ? pending.back : null;
       for (const k of ['code', 'state', 'error', 'error_description']) params.delete(k);
       const rest = params.toString();
       history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-      if (state !== pending.state) out.error = 'state';
-      else if (error) out.error = error === 'access_denied' ? 'denied' : 'failed';
+      if (!pending || state !== pending.state) out.ended = { elsewhere: true };
+      else if (error) out.ended = { code: error, description };
       else if (code) {
+        let response = null;
         try {
-          const response = await fetch(tokenUrl, {
+          response = await fetch(tokenUrl, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ grant_type: 'authorization_code', client_id: client, code_verifier: pending.verifier, code, redirect_uri: location.origin + '/' }),
             credentials: 'omit',
             referrerPolicy: 'no-referrer',
           });
-          const body = await response.json();
-          if (response.ok && typeof body.access_token === 'string') {
+        } catch (e) { out.ended = { threw: true }; }
+        if (response) {
+          let body = null;
+          try { body = await response.json(); } catch (e) {}
+          if (response.ok && body && typeof body.access_token === 'string') {
             out.token = body.access_token;
             out.id_token = typeof body.id_token === 'string' ? body.id_token : null;
+          } else {
+            const text = (value, otherwise) => (typeof value === 'string' ? value : otherwise);
+            out.ended = { code: text(body && body.error, 'http_' + response.status), description: text(body && body.error_description, '') };
           }
-          else out.error = 'failed';
-        } catch (e) { out.error = 'failed'; }
+        }
       }
     }
     if (out.token) { try { sessionStorage.setItem(keys.signedIn, '1'); } catch (e) {} }

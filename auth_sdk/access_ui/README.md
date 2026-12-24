@@ -206,6 +206,44 @@ rsx! {
 - `on_sign_in_again` calls `WebAuthProvider::sign_in_again(audience,
   Duration::from_secs(3600))`.
 
+## A sign-in that didn't finish
+
+[Decision 0009](../docs/decisions/0009-first-sign-in-says-what-happened.md)
+items 1 to 3: one message for each way a sign-in can end without an account,
+for any sign-in provider. `wire::sign_in` (no feature needed) picks it and
+holds the words; `ui::SignInStopped` draws the card.
+
+```rust
+use auth_sdk_access_ui::{ui::SignInStopped, wire::sign_in::{AUTH0_BLOCKED, Ended, Refusals}};
+
+// What your provider and your own rules in it send, word for word.
+const REFUSALS: Refusals = Refusals {
+    unconfirmed: &[("access_denied", "email_not_confirmed")],
+    blocked: &[AUTH0_BLOCKED],
+};
+
+// From the address the browser came back to, or the token request.
+let ended = Ended { code, description, threw, elsewhere };
+rsx! {
+    SignInStopped {
+        outcome: ended.outcome(&REFUSALS),
+        on_sign_in, // starts the sign-in again
+        on_leave,   // back to the app, for a blocked account
+        on_help,    // the app's own way to ask for help
+        // Why your app blocks accounts, and who to ask.
+        blocked: rsx! { "..." },
+    }
+}
+```
+
+- `elsewhere` is a `state` that doesn't match the one this tab sent.
+  Check it first: it is what stops a link somebody made up.
+- `threw` is a token request that got no answer. A refusal is an answer:
+  pass its `error` as `code`.
+- **Never show `description`.** It comes from the page's address. It is only
+  compared with your `Refusals`; `Ended` leaves it out of its
+  `Debug` text too.
+
 ## Development
 
 ```bash

@@ -29,6 +29,7 @@ pub const ADMIN: &str = "The admin";
 
 pub mod account;
 pub mod flags;
+pub mod sign_in;
 
 /// One level the admin can give, from the app's `authz/levels.toml`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

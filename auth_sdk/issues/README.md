@@ -81,7 +81,7 @@ limited day instead of a refusal, then can only confirm or delete
 itself, gets one reminder at day 7 and is removed at day 14 by one daily job
 for every jimhillr account, with no person and no app in the loop:
 [decision 0009](../docs/decisions/0009-first-sign-in-says-what-happened.md).
-Step 1 (the messages) goes first and alone. Steps 2 to 4 are here, Blue
+Step 1 (the messages, in [`access_ui`](../access_ui/README.md#a-sign-in-that-didnt-finish) and Blue Eel) is done. Steps 2 to 4 are here, Blue
 Eel's pages in `sparkhill/issues/`, and the last step (the Auth0 Action
 and the mail's words) and the sign-up code trial in `infra/issues/`.
 The Action changes only after every product holds back.
