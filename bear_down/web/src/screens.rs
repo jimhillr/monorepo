@@ -907,8 +907,9 @@ fn the_menu_links_every_place_and_the_static_pages_for_the_team() {
     assert_eq!(href("How it works"), "/how-it-works");
 
     let kc = links(&menu(Place::How, "KC").html());
-    assert!(kc.contains(&("Injuries".into(), "/injuries#kc".into(), None)));
+    assert!(kc.contains(&("Injuries".into(), "/injuries?team=KC#kc".into(), None)));
     assert!(kc.contains(&("Stats".into(), "/stats/KC".into(), None)));
+    assert!(kc.contains(&("Standings".into(), "/standings?team=KC".into(), None)));
     assert!(kc.contains(&(
         "How it works".into(),
         "/how-it-works".into(),
@@ -929,9 +930,30 @@ fn the_guide_carries_none_of_the_static_pages() {
 // ---- The footer and the Support note (revenue phase 2) ----
 
 #[component]
-fn PageEnd() -> Element {
+fn PageEnd(team: String) -> Element {
     rsx! {
-        crate::Footer {}
+        crate::Footer { team }
+    }
+}
+
+fn page_end(team: &str) -> Screen {
+    let props = PageEndProps {
+        team: team.to_string(),
+    };
+    Screen::new(PageEnd, props, &[])
+}
+
+/// Help, Privacy and the money page keep another team in their address,
+/// so their menu leads back to it (decision 0021).
+#[test]
+fn the_footers_own_pages_keep_the_team() {
+    let html = page_end("DET").html();
+    for address in [
+        "/help?team=DET#privacy",
+        "/help?team=DET#getting-help",
+        "/money?team=DET",
+    ] {
+        assert!(html.contains(&format!("href=\"{address}\"")), "{address}");
     }
 }
 
@@ -939,7 +961,7 @@ fn PageEnd() -> Element {
 /// Down serves itself; nothing links the forge (Jim, 2026-12-05, PRV-002).
 #[test]
 fn the_footer_links_about_privacy_and_help_and_no_source() {
-    let screen = Screen::new(PageEnd, (), &[]);
+    let screen = page_end("CHI");
     screen.assert_role("navigation", "Bear Down");
     let html = screen.html();
     let footer = one(&html, "ds-site-footer");
@@ -962,7 +984,7 @@ fn the_footer_links_about_privacy_and_help_and_no_source() {
 /// money page; no sponsor link.
 #[test]
 fn the_support_note_says_free_and_links_only_the_money_page() {
-    let html = Screen::new(PageEnd, (), &[]).html();
+    let html = page_end("CHI").html();
     let note = one(&html, "ds-support");
     assert!(note.starts_with("<details id=\"support\"") || note.contains("id=\"support\""));
     assert!(!note[..note.find('>').unwrap_or(0)].contains(" open"));

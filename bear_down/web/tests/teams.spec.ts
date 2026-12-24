@@ -78,7 +78,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     // The menu follows the team (decision 0021).
     const menu = page.getByRole('navigation', { name: 'Site menu' });
     await expect(menu.getByRole('link', { name: 'Stats' })).toHaveAttribute('href', '/stats/KC');
-    await expect(menu.getByRole('link', { name: 'Injuries' })).toHaveAttribute('href', '/injuries#kc');
+    await expect(menu.getByRole('link', { name: 'Injuries' })).toHaveAttribute('href', '/injuries?team=KC#kc');
     await expect(menu.getByRole('link', { name: 'Schedule' })).toHaveAttribute('href', '/schedule?arm=a&team=KC');
     await expect(page.getByRole('button', { name: 'Chiefs Super Bowl' })).toBeVisible();
     await expect(page.locator('.explain')).toContainText("moves the Chiefs' Super Bowl chance");

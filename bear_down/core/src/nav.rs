@@ -112,28 +112,35 @@ impl Place {
         matches!(self, Self::Picks | Self::Schedule | Self::Watch | Self::How)
     }
 
-    /// Where the place is, for `team`'s fan: the app's places keep the team
-    /// in the address (none for the Bears, the default), the injuries page
+    /// Where the place is, for `team`'s fan: every place keeps the team in
+    /// the address (none for the Bears, the default), the injuries page
     /// opens on the team's game and the stats page on the team. With no
     /// team (a page for the whole league) the links are the plain ones.
     #[must_use]
     pub fn href(self, team: Option<&str>) -> String {
-        let other = team.filter(|team| *team != BEARS);
-        match self {
-            Self::Injuries => match team {
-                Some(team) => format!("/injuries#{}", team.to_ascii_lowercase()),
-                None => self.path().to_string(),
-            },
-            Self::Stats => match team {
-                Some(team) => format!("/stats/{team}"),
-                None => self.path().to_string(),
-            },
-            Self::Standings => self.path().to_string(),
-            Self::Picks | Self::Schedule | Self::Watch | Self::How => match other {
-                Some(team) => format!("{}?team={team}", self.path()),
-                None => self.path().to_string(),
-            },
+        match (self, team) {
+            (Self::Injuries, Some(team)) => {
+                let game = format!("{}#{}", self.path(), team.to_ascii_lowercase());
+                keep_team(&game, Some(team))
+            }
+            (Self::Stats, Some(team)) => format!("{}/{team}", self.path()),
+            _ => keep_team(self.path(), team),
         }
+    }
+}
+
+/// `address`, one of the site's own with or without a `#section`, with
+/// `team` in its query, so the page it opens can lead back to the team's
+/// guide: `/help#privacy` is `/help?team=DET#privacy`. As it is for the
+/// Bears, the default, and for no team.
+#[must_use]
+pub fn keep_team(address: &str, team: Option<&str>) -> String {
+    let Some(team) = team.filter(|team| *team != BEARS) else {
+        return address.to_string();
+    };
+    match address.split_once('#') {
+        Some((path, section)) => format!("{path}?team={team}#{section}"),
+        None => format!("{address}?team={team}"),
     }
 }
 
@@ -179,6 +186,14 @@ mod tests {
         assert_eq!(Place::Picks.href(Some("DET")), "/?team=DET");
         assert_eq!(Place::Watch.href(Some("DET")), "/watch?team=DET");
         assert_eq!(Place::Stats.href(Some("DET")), "/stats/DET");
+        assert_eq!(Place::Standings.href(Some("DET")), "/standings?team=DET");
+        assert_eq!(Place::Injuries.href(Some("DET")), "/injuries?team=DET#det");
+        assert_eq!(
+            keep_team("/help#privacy", Some("DET")),
+            "/help?team=DET#privacy"
+        );
+        assert_eq!(keep_team("/money", Some("CHI")), "/money");
+        assert_eq!(keep_team("/help#privacy", None), "/help#privacy");
     }
 
     #[test]

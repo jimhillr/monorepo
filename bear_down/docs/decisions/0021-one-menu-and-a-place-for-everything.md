@@ -105,7 +105,10 @@ every page, with the one being read marked:
   app, each with an address to share, and the browser's Back button
   follows them. Old `?view=schedule` links still work.
 - The menu keeps the fan's team: Stats and Injuries open on it, and the
-  app's places keep `?team=`.
+  app's places keep `?team=`. *Added 2026-12-24:* the links to the static
+  pages carry it too (`/standings?team=DET`), and `/pages.js` puts it back
+  into their links. It is only in the address; nothing is stored, and with
+  script off those links are the plain ones.
 - Help, Privacy and where the money goes stay in the footer, which every
   page now has.
 

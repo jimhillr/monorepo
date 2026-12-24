@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 
 use bear_down_core::kickoff::moment_label;
 use bear_down_core::names::{self, name, nickname};
-use bear_down_core::nav::Place;
+use bear_down_core::nav::{Place, keep_team};
 use bear_down_core::stats::{Category, Line, PlayerSeason};
 
 use crate::prerender::escape;
@@ -56,7 +56,7 @@ pub fn team(stats: &Stats, team: &str) -> String {
     let _ = writeln!(
         body,
         "<p><a href=\"{}\">League leaders and every team</a></p>",
-        crate::stats::PATH
+        keep_team(crate::stats::PATH, Some(team))
     );
     crate::chrome::page(
         Some(Place::Stats),

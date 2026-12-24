@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect, type Page } from './app';
 
 /**
@@ -82,6 +84,54 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     await expect(menu(page).getByRole('link', { name: 'How it works' })).toBeInViewport();
     for (const link of await menu(page).getByRole('link').all()) {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  // The dev server has no static pages, so this serves the links `bear_down
+  // standings` writes (cli/src/chrome.rs, whose tests pin them) with the real
+  // script, read from disk; the @smoke test below walks the live pages.
+  test('Standings and back stays on the fan\'s team', async ({ page }) => {
+    const sample = JSON.parse(readFileSync(join(__dirname, '..', 'public', 'rooting.json'), 'utf8'));
+    const script = readFileSync(join(__dirname, '..', '..', 'cli', 'src', 'fan_team.js'), 'utf8');
+    const links = PLACES.map((label) => `<li><a href="/${label === 'Picks' ? '' : label.toLowerCase().replaceAll(' ', '-')}">${label}</a></li>`);
+    const html = `<!DOCTYPE html><html lang="en-US"><head><title>NFL standings</title><script src="/pages.js"></script></head><body>
+<a class="team-pill" href="/?team=KC">Chiefs</a><nav class="site-nav" aria-label="Site menu"><ul>${links.join('')}</ul></nav>
+<main><a href="/stats/KC">Chiefs stats</a> <a href="/rooting.json">Data</a> <a href="#marks">Marks</a></main>
+<footer><a href="/help#privacy">Privacy</a></footer></body></html>`;
+    await page.route(/\/teams\/DET\.json$/, (route) => route.fulfill({ json: { ...sample, team: 'DET', banner: null } }));
+    await page.route(/\/standings(\?.*)?$/, (route) => route.fulfill({ contentType: 'text/html', body: html }));
+    await page.route('**/pages.js', (route) => route.fulfill({ contentType: 'text/javascript', body: script }));
+    const hrefs = () => page.locator('a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+
+    await page.goto('/?team=DET');
+    await menu(page).getByRole('link', { name: 'Standings' }).click();
+    await expect(page).toHaveURL(/\/standings\?team=DET$/);
+    expect(await hrefs()).toEqual([
+      '/?team=KC', // the pill names its own team
+      '/?team=DET', '/schedule?team=DET', '/watch?team=DET', '/standings?team=DET',
+      '/injuries?team=DET#det', '/stats/DET', '/how-it-works?team=DET',
+      '/stats/KC?team=DET', '/rooting.json', '#marks', '/help?team=DET#privacy',
+    ]);
+    await menu(page).getByRole('link', { name: 'Picks' }).click();
+    await expect(page).toHaveURL(/\/\?team=DET$/);
+    await expect(page.getByLabel('Your team')).toHaveValue('DET');
+
+    // No team, or one that isn't a team, leaves the plain links.
+    for (const search of ['', '?team=XYZ']) {
+      await Object.getPrototypeOf(page).goto.call(page, `/standings${search}`);
+      expect((await hrefs()).slice(1, 7)).toEqual(['/', '/schedule', '/watch', '/standings', '/injuries', '/stats']);
+    }
+  });
+
+  test('the live league pages lead back to the fan\'s team', { tag: '@smoke' }, async ({ page }) => {
+    test.skip(!process.env.BASE_URL, 'the pages are written at build time; the dev server has none');
+    for (const place of ['Standings', 'Injuries', 'Stats']) {
+      await page.goto('/?team=DET');
+      await menu(page).getByRole('link', { name: place }).click();
+      await expect(current(page)).toHaveText(place);
+      await menu(page).getByRole('link', { name: 'Picks' }).click();
+      await expect(page).toHaveURL(/\/\?team=DET$/);
+      await expect(page.getByLabel('Your team')).toHaveValue('DET');
     }
   });
 

@@ -11,6 +11,7 @@ mod data;
 mod feedback;
 mod gameday;
 use bear_down_core::kickoff;
+use bear_down_core::nav::keep_team;
 mod live;
 mod live_odds;
 mod live_poll;
@@ -71,9 +72,10 @@ const GUIDE: &str = "/help";
 
 /// Where every Privacy link goes: the guide's Privacy section until the
 /// app serves the standard page at `/privacy` from `docs/privacy.toml`
-/// (design_system decision 0001, point 9), then `/privacy`.
-fn privacy_href() -> String {
-    format!("{GUIDE}#privacy")
+/// (design_system decision 0001, point 9), then `/privacy`. It keeps the
+/// fan's `team`, so the guide's menu leads back to it (decision 0021).
+fn privacy_href(team: &str) -> String {
+    keep_team(&format!("{GUIDE}#privacy"), Some(team))
 }
 
 /// What the page keeps and sends, for the consent banner.
@@ -93,28 +95,31 @@ const PRIVACY_LINE: &str =
 /// yet.
 const SPONSOR_URL: Option<&str> = None;
 
-/// How people can support Bear Down, for the footer note.
-fn support() -> Support {
-    Support::new("Bear Down").with_sponsor(SPONSOR_URL)
+/// How people can support Bear Down, for the footer note; its money page
+/// keeps the fan's `team`.
+fn support(team: &str) -> Support {
+    let mut support = Support::new("Bear Down").with_sponsor(SPONSOR_URL);
+    support.ledger_url = keep_team(&support.ledger_url, Some(team));
+    support
 }
 
 /// The standard footer's links (Jim, 2026-12-05: "a more standard footer
-/// with about, privacy etc..").
-fn footer_links() -> Vec<FooterLink> {
+/// with about, privacy etc.."), keeping the fan's `team` on our own pages.
+fn footer_links(team: &str) -> Vec<FooterLink> {
     vec![
         FooterLink::about(),
-        FooterLink::privacy(privacy_href()),
-        FooterLink::help(format!("{GUIDE}#getting-help")),
+        FooterLink::privacy(privacy_href(team)),
+        FooterLink::help(keep_team(&format!("{GUIDE}#getting-help"), Some(team))),
     ]
 }
 
 /// The site's footer: About, Privacy and Help, the Support note and the
 /// Privacy choices.
 #[component]
-fn Footer() -> Element {
+fn Footer(team: String) -> Element {
     rsx! {
-        SiteFooter { app: "Bear Down", links: footer_links(),
-            SupportNote { support: support() }
+        SiteFooter { app: "Bear Down", links: footer_links(&team),
+            SupportNote { support: support(&team) }
             details { class: "privacy-choices",
                 summary { "Privacy choices" }
                 PrivacyChoices {}
@@ -285,7 +290,7 @@ fn App() -> Element {
     rsx! {
         // Asks for experiments and measurement on a first visit, from
         // docs/privacy.toml (design_system decision 0001, point 5).
-        ConsentProvider { manifest: PRIVACY_MANIFEST, policy_href: privacy_href(),
+        ConsentProvider { manifest: PRIVACY_MANIFEST, policy_href: privacy_href(&team()),
         Stylesheets {
             default_theme: "bears",
             app_stylesheet: THEME_CSS.to_string(),
@@ -320,7 +325,7 @@ fn App() -> Element {
         }
         main {
             {body}
-            Footer {}
+            Footer { team: team() }
         }
         }
     }
@@ -1536,7 +1541,7 @@ fn DisagreeBox(assessment: Assessment, matchup: String, shown: String) -> Elemen
                 // (design_system decision 0001, point 9).
                 p { class: "privacy",
                     "{PRIVACY_LINE} "
-                    a { href: privacy_href(), "Privacy" }
+                    a { href: privacy_href(&assessment.team), "Privacy" }
                 }
                 div { class: "disagree-actions",
                     button {

@@ -73,9 +73,13 @@ const PAGES_JS: &str = r#"
 })();
 "#;
 
-/// `/pages.js`: [`THEME_JS`], then [`PAGES_JS`].
+/// Keeps the team in the address (`/standings?team=DET`) on the page's
+/// links, after [`PAGES_JS`]. A file, so the browser test runs the same one.
+const FAN_TEAM_JS: &str = include_str!("fan_team.js");
+
+/// `/pages.js`: [`THEME_JS`], [`PAGES_JS`], then [`FAN_TEAM_JS`].
 pub fn script() -> String {
-    format!("{THEME_JS}{PAGES_JS}")
+    format!("{THEME_JS}{PAGES_JS}{FAN_TEAM_JS}")
 }
 
 /// The static pages' own rules, after the app's stylesheets in
@@ -166,12 +170,14 @@ fn icon(name: IconName) -> String {
     svg(name, None).replace(" xmlns=\"http://www.w3.org/2000/svg\"", "")
 }
 
-/// The bottom of a static page: the app footer's own links.
-pub fn footer() -> String {
+/// The bottom of a static page: the app footer's own links, keeping
+/// `team` as the menu does.
+pub fn footer(team: Option<&str>) -> String {
     format!(
-        "<footer class=\"site-foot\"><a href=\"{help}\">Help</a> · <a href=\"{help}#privacy\">Privacy</a> · <a href=\"{money}\">Where the money goes</a></footer>\n",
-        help = crate::help::PATH,
-        money = crate::money::PATH,
+        "<footer class=\"site-foot\"><a href=\"{help}\">Help</a> · <a href=\"{privacy}\">Privacy</a> · <a href=\"{money}\">Where the money goes</a></footer>\n",
+        help = nav::keep_team(crate::help::PATH, team),
+        privacy = nav::keep_team(&format!("{}#privacy", crate::help::PATH), team),
+        money = nav::keep_team(crate::money::PATH, team),
     )
 }
 
@@ -219,7 +225,7 @@ pub fn page(
         html_attributes(team),
         crate::money::STYLESHEET_PATH,
         header(current, team),
-        footer(),
+        footer(team),
     )
 }
 
@@ -254,12 +260,15 @@ mod tests {
         let html = header(Some(Place::Stats), Some("DET"));
         assert!(html.contains("<a class=\"ds-display brand-wordmark\" href=\"/?team=DET\">"));
         assert!(html.contains("<a href=\"/stats/DET\" aria-current=\"page\">Stats</a>"));
-        assert!(html.contains("<a href=\"/injuries#det\">Injuries</a>"));
+        assert!(html.contains("<a href=\"/injuries?team=DET#det\">Injuries</a>"));
+        assert!(html.contains("<a href=\"/standings?team=DET\">Standings</a>"));
         assert!(html.contains(
             "<span class=\"team-monogram\" aria-hidden=\"true\">DET</span>Detroit Lions</a>"
         ));
         let html = page(Some(Place::Stats), Some("DET"), "T", "D", "");
         assert!(html.contains("data-variant=\"det\""));
+        assert!(html.contains("<a href=\"/help?team=DET#privacy\">Privacy</a>"));
+        assert!(html.contains("<a href=\"/money?team=DET\">"));
         // The Bears' colors are the theme itself.
         let html = page(Some(Place::Stats), Some("CHI"), "T", "D", "");
         assert!(!html.contains("data-variant"));
@@ -276,5 +285,20 @@ mod tests {
         for banned in ["fetch(", "XMLHttpRequest", "sendBeacon", "http"] {
             assert!(!js.contains(banned), "{banned}");
         }
+    }
+
+    /// `/pages.js` puts the address's team back into the links by the
+    /// rules `Place::href` writes them with, for the same 32 teams, and
+    /// stores nothing. What it does in a page is tests/menu.spec.ts.
+    #[test]
+    fn the_script_keeps_the_team_as_the_menu_does() {
+        let teams = bear_down_core::names::ALL.join(" ");
+        assert!(FAN_TEAM_JS.contains(&format!("var TEAMS = \"{teams}\";")));
+        assert!(!FAN_TEAM_JS.contains("localStorage"));
+        assert!(!FAN_TEAM_JS.contains("cookie"));
+        // The addresses the script names, should a place ever move.
+        assert_eq!(Place::Stats.path(), "/stats");
+        assert_eq!(Place::Injuries.path(), "/injuries");
+        assert!(script().ends_with(FAN_TEAM_JS));
     }
 }
