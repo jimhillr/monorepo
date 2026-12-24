@@ -11,8 +11,9 @@ who asked. The sender doesn't know who listens.
   with a secret of its own for each subscription.
 
 The [merger](../../forge/merger/README.md#telling-the-event-hub) publishes
-each change it lands; reviews, closes and checks are
-[next](../../forge/issues/merger-publishes-change-events.md). Nobody
+each change it lands, and the reviews, closes and finished checks it hears of
+from GitHub. GitLab's are
+[next](../../forge/issues/relay-gitlab-status-from-webhooks.md). Nobody
 subscribes yet: the first is the
 [agent inbox](../../genai/issues/agent-inbox-worker.md).
 

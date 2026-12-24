@@ -73,7 +73,8 @@ async fn publish_all(coord: &Coord<'_>) -> Result<()> {
     Ok(())
 }
 
-async fn send(env: &Env, event: String) -> std::result::Result<Told, String> {
+/// Sends one event (`Event::to_json`) and reads the hub's answer.
+pub(crate) async fn send(env: &Env, event: String) -> std::result::Result<Told, String> {
     let hub: EventHub = env
         .service("EVENTS")
         .map_err(|e| format!("no EVENTS binding ({e})"))?

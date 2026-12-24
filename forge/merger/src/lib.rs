@@ -22,6 +22,7 @@ pub mod bridge;
 pub mod coord;
 pub mod decide;
 pub mod fetch;
+pub mod forge_events;
 pub mod front;
 pub mod gate_view;
 pub mod github_api;
@@ -46,6 +47,8 @@ pub mod wire;
 mod bridge_glue;
 #[cfg(target_arch = "wasm32")]
 mod coord_glue;
+#[cfg(target_arch = "wasm32")]
+mod forge_events_glue;
 #[cfg(target_arch = "wasm32")]
 mod gate_rpc;
 #[cfg(target_arch = "wasm32")]
@@ -816,7 +819,7 @@ mod glue {
     /// report, which only a verified OIDC token of the pinned gate job may
     /// call (`crate::oidc`). Nothing else here writes.
     #[event(fetch)]
-    async fn fetch(r: Request, env: Env, _c: worker::Context) -> Result<Response> {
+    async fn fetch(r: Request, env: Env, ctx: worker::Context) -> Result<Response> {
         if r.path() == "/health" {
             return Response::from_json(&serde_json::json!({"status": "ok"}));
         }
@@ -842,7 +845,7 @@ mod glue {
             return crate::coord_glue::report(&env, r).await;
         }
         if r.method() == Method::Post && r.path() == "/v1/webhooks/github" {
-            return crate::coord_glue::webhook(&env, r).await;
+            return crate::coord_glue::webhook(&env, &ctx, r).await;
         }
         Response::error("not found: the merger runs on its 5-minute cron", 404)
     }

@@ -107,9 +107,10 @@ binding = "LFS_STORE"
 service = "jhr-sv-p1-9f4h12dt"
 
 # The event hub (operate/events, operate decision 0004), told of each landing
-# over its `publish` RPC method (src/outbox_glue.rs). Not a route, so no
-# shared secret. The hub never calls back, and a landing never fails or
-# stops because of it.
+# (src/outbox_glue.rs) and of the reviews, closes and finished checks GitHub's
+# webhooks report (src/forge_events_glue.rs), over its `publish` RPC method. Not
+# a route, so no shared secret. The hub never calls back, and a landing never
+# fails or stops because of it.
 [[services]]
 binding = "EVENTS"
 service = "jhr-sv-p1-ngsw2kqz"

@@ -275,6 +275,33 @@ when its lease ran out, as if someone had written main by hand. Now the gate
 finds that main in the record it wrote first, takes it as its own landing,
 and catches the other forge up.
 
+What people and checks do on GitHub reaches the hub from the same webhooks
+as the [relay feed](#relay-feed) ([`src/forge_events.rs`](src/forge_events.rs)
+holds the rules, [`src/forge_events_glue.rs`](src/forge_events_glue.rs) makes
+the calls), for `claude/*` branches and never with a title or other typed
+text:
+
+| Event | When |
+| --- | --- |
+| `forge.change.approved` | A collaborator or the reviewer App approves the newest commit of an open pull request. The repository is public, so anyone else's review tells nothing. |
+| `forge.change.changes_requested` | One of them asks for changes. |
+| `forge.change.closed` | A pull request is closed without landing. |
+| `forge.checks.finished` | Every check on the newest commit has finished, `passed` by the gate's own rule for green or `failed`. |
+
+- **Never in a landing's way.** The hub is told beside the webhook's work,
+  after its answer if need be, with one try of at most 5 seconds. A failure
+  is only logged, so an event can be lost; `chores creds change ask` still
+  checks before anyone asks Jim.
+- **A landing is told once, by the gate.** A merged pull request publishes
+  nothing here. Before any other event the coordinator is asked whether the
+  gate landed that commit (`State::gate_landed`: its landed list and
+  `outbox`), and if it did, or can't say, nothing is published.
+- **Checks cost a few GitHub reads for each push.** Nothing is read before
+  the commit's `CI result` finishes. Then all its checks are read once, and
+  again only when a slower or re-run check finishes, until all have passed.
+  The commits still awaited are kept beside the gate's state, not in it. A
+  commit with more than 100 check runs has no event.
+
 ### Agents read the gate
 
 Agent sessions can't pass the `forge_merger` Access app, so the gate's

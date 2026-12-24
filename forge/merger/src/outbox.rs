@@ -185,6 +185,26 @@ impl State {
         ))
     }
 
+    /// Whether the gate landed the change `sha` is the head of, or `sha` is
+    /// the commit it became (`SHOW_MERGED` moves the branch there). A
+    /// forge's webhook can arrive before the landing's report, so a landing
+    /// that is out counts too, once its commit is written down.
+    #[must_use]
+    pub fn gate_landed(&self, sha: &str) -> bool {
+        let is = |l: &Landing| l.sha == sha || l.head == sha || l.carried.iter().any(|c| c == sha);
+        // Written down, then never pushed: a run that failed leaves these.
+        let real = |l: &Landing| {
+            l.on_main
+                || self
+                    .lease
+                    .as_ref()
+                    .is_some_and(|out| out.head_sha == l.head)
+                || self.forge_main.values().any(|m| *m == l.sha)
+        };
+        self.landed.iter().any(|(h, m)| h == sha || m == sha)
+            || self.outbox.iter().any(|l| is(l) && real(l))
+    }
+
     /// The landings to tell the hub of, oldest first, at most [`PER_RUN`].
     #[must_use]
     pub fn unpublished(&self) -> Vec<Landing> {

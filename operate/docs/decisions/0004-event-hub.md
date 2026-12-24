@@ -223,11 +223,11 @@ stop the stale asks; 2, 3 and 5 make them go away without waiting.
    signed delivery, retries, pull
    (built: [operate/events](../../events/README.md), with
    [the file format](../subscription-format.md)).
-3. The merger publishes to the hub: its own landings directly (built:
-   [the merger](../../../forge/merger/README.md#telling-the-event-hub)),
-   and review and check events from webhooks, GitHub first and GitLab when
-   its webhooks land
-   ([issue](../../../forge/issues/merger-publishes-change-events.md)).
+3. The merger publishes to the hub: its own landings directly, and review,
+   close and check events from GitHub's webhooks (built:
+   [the merger](../../../forge/merger/README.md#telling-the-event-hub)).
+   GitLab's follow when its webhooks land
+   ([issue](../../../forge/issues/relay-gitlab-status-from-webhooks.md)).
 4. The agent inbox with the Claude module, the scheduled task and its
    doc ([issue](../../../genai/issues/agent-inbox-worker.md)).
 5. The relay's own record becomes a subscriber of the hub instead of a

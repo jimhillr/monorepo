@@ -194,6 +194,36 @@ fn only_the_landing_that_is_out_is_written_down() {
     assert_eq!(s.unpublished().len(), 1);
 }
 
+/// A forge's own merged or closed webhook for a landing, whenever it comes:
+/// about the approved head, or the commit `SHOW_MERGED` moved the branch to.
+#[test]
+fn a_late_webhook_about_a_landing_finds_it() {
+    let (mut s, l) = leased();
+    assert!(!s.gate_landed("h1"), "closed by hand before it landed");
+    s.about_to_land(l.lease_id, M1, vec!["lo".into()], T0)
+        .unwrap();
+    // The push is out and the run hasn't reported.
+    for sha in ["h1", "lo", M1] {
+        assert!(s.gate_landed(sha), "{sha}");
+    }
+    report(&mut s, &l, M1);
+    s.published(M1);
+    let s = restarted(&s);
+    assert!(s.outbox.is_empty());
+    assert!(s.gate_landed("h1") && s.gate_landed(M1));
+    assert!(!s.gate_landed("h2") && !s.gate_landed(M0));
+}
+
+#[test]
+fn a_change_closed_after_its_landing_failed_was_closed_by_hand() {
+    let (mut s, l) = leased();
+    s.about_to_land(l.lease_id, M1, vec![], T0).unwrap();
+    s.report(crate::land::unfinished(&l, "out of calls"))
+        .unwrap();
+    assert_eq!(s.outbox.len(), 1, "its record is still there");
+    assert!(!s.gate_landed("h1"));
+}
+
 #[test]
 fn a_change_on_both_forges_is_told_once() {
     let mut s = State::default();

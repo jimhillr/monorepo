@@ -12,14 +12,15 @@
 
 use serde_json::{Value, json};
 use worker::{
-    DurableObject, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result, State,
-    console_log, durable_object,
+    Context, DurableObject, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result,
+    State, console_log, durable_object,
 };
 
 use ci_gate::policy::Policy;
 
 use crate::coord::{self, Approval, Next, Seen, Snapshot};
 use crate::decide::{GateInputs, Note, gate_rules, standing_approvals};
+use crate::forge_events::Heard;
 use crate::front;
 use crate::github_glue::Hub;
 use crate::hub::{
@@ -108,6 +109,12 @@ impl Coordinator {
         body: Option<Value>,
     ) -> Result<Option<Value>> {
         let storage = self.state.storage();
+        // The event hub's own note, kept apart from the gate's state.
+        if let (Method::Post, Some(b)) = (&method, &body)
+            && let Some(v) = crate::forge_events_glue::object(&storage, path, b).await?
+        {
+            return Ok(Some(v));
+        }
         let mut st: coord::State = match storage.get::<String>(KEY).await? {
             Some(t) => serde_json::from_str(&t).map_err(err)?,
             None => coord::State {
@@ -192,6 +199,9 @@ impl Coordinator {
             // A read, like the one above.
             (Method::Get, "/unpublished") => {
                 return Ok(Some(json!({ "landings": st.unpublished() })));
+            }
+            (Method::Post, "/gate-landed") => {
+                return Ok(Some(json!({ "landed": st.gate_landed(s(&v, "sha")) })));
             }
             (Method::Post, "/landing") => {
                 let carried = serde_json::from_value(v["carried"].clone()).map_err(err)?;
@@ -1009,7 +1019,11 @@ pub async fn report(env: &Env, mut req: Request) -> Result<Response> {
 /// GitHub read now, as the odd-minute cron would, and the coordinator's
 /// alarm lands what is ready within seconds. Off (404) until the Worker
 /// has the secret `GITHUB_WEBHOOK_SECRET`; 401 for a bad signature.
-pub async fn webhook(env: &Env, mut req: Request) -> Result<Response> {
+///
+/// What it says also goes to the event hub ([`crate::forge_events_glue`]),
+/// beside this work and never in its way: a review or a close at once, a
+/// finished check after the gate's own reads of GitHub.
+pub async fn webhook(env: &Env, ctx: &Context, mut req: Request) -> Result<Response> {
     let Ok(secret) = env.secret("GITHUB_WEBHOOK_SECRET") else {
         return Response::error("webhooks are off", 404);
     };
@@ -1020,38 +1034,53 @@ pub async fn webhook(env: &Env, mut req: Request) -> Result<Response> {
         return Response::error("bad signature", 401);
     }
     let payload: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+    let mut later = None;
+    match crate::forge_events_glue::hear(env, &event, &payload) {
+        Some(check @ Heard::Check(_)) => later = Some(check),
+        Some(done) => ctx.wait_until(crate::forge_events_glue::tell(env.clone(), done)),
+        None => {}
+    }
+    let answer = act_on(env, &event, &payload).await;
+    if let Some(check) = later {
+        ctx.wait_until(crate::forge_events_glue::tell(env.clone(), check));
+    }
+    answer
+}
+
+/// The gate's own work for a verified webhook.
+async fn act_on(env: &Env, event: &str, payload: &Value) -> Result<Response> {
     // The relay keeps claude/* PR state and checks from these, so threads
     // stop reading GitHub for status. Also in dry run: it writes nothing
     // to a forge.
-    crate::relay_feed_glue::forward(env, &event, &payload).await;
+    crate::relay_feed_glue::forward(env, event, payload).await;
     if !live(env) {
         return Ok(Response::empty()?.with_status(204));
     }
     let mut handled = false;
-    if let Some(ev) = crate::pr_summary::parse_event(&event, &payload) {
+    if let Some(ev) = crate::pr_summary::parse_event(event, payload) {
         if let Err(e) = post_pr_summary(env, &ev).await {
             console_log!("coordinator: PR summary for #{} failed: {e}", ev.number);
         }
         handled = true;
     }
-    if let Some(ev) = crate::human_review::trigger(&event, &payload) {
+    if let Some(ev) = crate::human_review::trigger(event, payload) {
         handled = true;
         if let Err(e) = handle_human_review(env, ev.number).await {
             console_log!("human-review: #{}: failed: {e}", ev.number);
         }
     }
-    if let Some(ev) = crate::pr_cleanup::parse_event(&event, &payload) {
+    if let Some(ev) = crate::pr_cleanup::parse_event(event, payload) {
         handled = true;
         if let Err(e) = cleanup_pr_caches(env, &ev).await {
             console_log!("pr-cleanup: #{}: failed: {e}", ev.number);
         }
     }
-    if !crate::hook::worth_a_read(&event, &payload) {
+    if !crate::hook::worth_a_read(event, payload) {
         return Ok(Response::empty()?.with_status(if handled { 202 } else { 204 }));
     }
     console_log!("coordinator: webhook {event}: reading github now");
     let minute = (now_ms() / 60_000) as usize;
-    let must = crate::hook::head_of(&event, &payload);
+    let must = crate::hook::head_of(event, payload);
     let (path, body) = match github_snapshot(env, minute, must).await {
         Ok(s) => ("/observe", serde_json::to_value(s).map_err(err)?),
         Err(e) => {
