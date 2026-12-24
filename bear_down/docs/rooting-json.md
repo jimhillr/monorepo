@@ -382,9 +382,10 @@ The places' prerendered markup for the same sample is in
 
 The simulation downloads nflverse `games.csv` (decision 0006) unless `--games` gives a
 local path or another URL, and runs 100,000 simulations unless
-`--simulations` says otherwise. Games close to the 0.05-point line get up to
-four times as many. A weekly build takes under a minute in a release build
-for one team, and about four minutes for all 32 on four cores.
+`--simulations` says otherwise. Games too close to call get up to ten
+times as many ([decision 0022](decisions/0022-a-pick-changes-only-with-news.md)).
+A weekly build for all 32 teams takes about a minute on four cores in a
+release build.
 
 ### The odds Container
 
@@ -396,7 +397,9 @@ inputs key or null>, "pending": [<nflverse game ids>]}`: it downloads
 `waiting`, and returns the inputs `key` with all 32 `guides` (each in the
 shape of `teams/<team>.json`), or `guides: null` when the key is the
 current one. The guides are the ones the release step builds for the same
-code and `games.csv`.
+code and `games.csv`. While `games.csv` has lost most of the week's betting lines,
+the answer is the current key, no guides and every pending game waiting
+([decision 0022](decisions/0022-a-pick-changes-only-with-news.md)).
 
 A request may also name `live` (`[{"id", "away_score", "home_score"}]`,
 finals both live sources agree on) and `known` (the provisional key last

@@ -136,6 +136,20 @@ fn is_game_id(id: &str) -> bool {
 pub fn answer(csv: &str, request: &Request, simulations: Option<u32>) -> anyhow::Result<Answer> {
     request.check()?;
     let schedule = crate::schedule::parse(csv)?;
+    // A file that has lost its betting lines makes no odds: the current ones
+    // stay, and every pending game waits for the next try.
+    if let Some(current) = &request.current
+        && let Some(reason) = crate::schedule::lines_lost(&schedule)
+    {
+        eprintln!("bear_down: {reason}; keeping the current odds");
+        return Ok(Answer {
+            key: current.clone(),
+            scored: Vec::new(),
+            waiting: request.pending.clone(),
+            provisional: Vec::new(),
+            guides: None,
+        });
+    }
     let (scored, waiting) = sort_pending(&schedule, &request.pending);
     let (schedule, provisional) = fill_in(schedule, &request.live, &waiting);
     let mut key = crate::inputs::key(&schedule, simulations);
@@ -322,6 +336,34 @@ mod tests {
         assert_eq!(answer.guides, None, "games.csv hasn't changed");
         assert!(answer.scored.is_empty());
         assert_eq!(answer.waiting, vec![CAR_TB.to_string()]);
+    }
+
+    #[test]
+    fn a_file_without_lines_keeps_the_current_odds_and_waits() {
+        // A real final came in the same update that lost the lines.
+        let lost: String = with_car_tb_final()
+            .lines()
+            .map(|line| {
+                let mut cols: Vec<&str> = line.split(',').collect();
+                if cols[0].starts_with("2025_18_") {
+                    cols[11] = "";
+                }
+                cols.join(",") + "\n"
+            })
+            .collect();
+        let current = key_of(GAMES);
+        let held = ok(answer(
+            &lost,
+            &request(Some(&current), &[CAR_TB]),
+            SIMULATIONS,
+        ));
+        assert_eq!(held.key, current);
+        assert_eq!(held.guides, None);
+        assert!(held.scored.is_empty(), "the final is tried again");
+        assert_eq!(held.waiting, vec![CAR_TB.to_string()]);
+        // With no odds at all, Elo's are better than none.
+        let first = ok(answer(&lost, &request(None, &[CAR_TB]), SIMULATIONS));
+        assert!(first.guides.is_some());
     }
 
     #[test]

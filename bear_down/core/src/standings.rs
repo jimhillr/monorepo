@@ -364,6 +364,9 @@ const MIN_WILD_CARD_COMMON_GAMES: u32 = 4;
 pub struct Standings {
     /// `versus[a][b]` is team `a`'s record against team `b`.
     versus: [[Record; 32]; 32],
+    /// Each team's overall record: the sum of its row of `versus`, kept
+    /// because seeding a season reads it hundreds of times.
+    overall: [Record; 32],
 }
 
 impl Default for Standings {
@@ -377,6 +380,7 @@ impl Standings {
     pub fn new() -> Self {
         Standings {
             versus: [[Record::default(); 32]; 32],
+            overall: [Record::default(); 32],
         }
     }
 
@@ -420,11 +424,33 @@ impl Standings {
         };
         self.versus[home.index()][away.index()] += home_result;
         self.versus[away.index()][home.index()] += away_result;
+        self.overall[home.index()] += home_result;
+        self.overall[away.index()] += away_result;
+    }
+
+    /// Turns the result of a played game that wasn't a tie around: the loser
+    /// won. `home_won` says who won it so far.
+    pub(crate) fn turn_around(&mut self, home: Team, away: Team, home_won: bool) {
+        let (winner, loser) = if home_won { (home, away) } else { (away, home) };
+        for won in [
+            &mut self.versus[winner.index()][loser.index()],
+            &mut self.overall[winner.index()],
+        ] {
+            won.wins -= 1;
+            won.losses += 1;
+        }
+        for lost in [
+            &mut self.versus[loser.index()][winner.index()],
+            &mut self.overall[loser.index()],
+        ] {
+            lost.losses -= 1;
+            lost.wins += 1;
+        }
     }
 
     /// `team`'s overall record.
     pub fn record(&self, team: Team) -> Record {
-        self.versus[team.index()].iter().copied().sum()
+        self.overall[team.index()]
     }
 
     /// `team`'s record in games against `opponent`.
@@ -795,6 +821,22 @@ mod tests {
             Ok(standings) => standings,
             Err(error) => panic!("{year} standings: {error}"),
         }
+    }
+
+    #[test]
+    fn turning_a_result_around_is_playing_the_other_one() {
+        let (home, away) = (team("CHI"), team("GB"));
+        let played = |outcome| {
+            let mut standings = Standings::new();
+            standings.add_result(away, home, Outcome::HomeWin);
+            standings.add_result(home, away, outcome);
+            standings
+        };
+        let mut turned = played(Outcome::HomeWin);
+        turned.turn_around(home, away, true);
+        assert_eq!(turned, played(Outcome::AwayWin));
+        turned.turn_around(home, away, false);
+        assert_eq!(turned, played(Outcome::HomeWin));
     }
 
     #[test]

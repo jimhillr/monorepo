@@ -18,6 +18,10 @@
 //! for `bear_down_core::odds::READ_CURRENT_SQL`; an answer that can't be
 //! read, or no current key, counts as stale.
 //!
+//! While `games.csv` has lost most of the week's betting lines
+//! (`crate::schedule::lines_lost`) and D1 has odds, nothing is rebuilt
+//! either: those odds stay until the lines are back (decision 0022).
+//!
 //! `bear_down stale --live <rooting.json path or URL> [--games <path or
 //! URL>] [--current <wrangler json path or URL>]` prints `rebuild=true` or `rebuild=false` on stdout, in the form
 //! `$GITHUB_OUTPUT` takes, and the reason on stderr. A live guide it can't
@@ -100,7 +104,9 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
             let current = crate::read_games(source)
                 .map_err(|error| format!("{error:#}"))
                 .and_then(|text| bear_down_core::odds::current_from_d1(&text));
-            with_d1(&schedule, verdict, current)
+            let kept = matches!(current, Ok(Some(_)));
+            let verdict = with_d1(&schedule, verdict, current);
+            hold(verdict, kept, crate::schedule::lines_lost(&schedule))
         }
     };
     eprintln!("bear_down: {}", verdict.reason);
@@ -160,6 +166,19 @@ pub fn with_d1(
         )),
         Ok(None) => Verdict::rebuild("D1 holds no current odds".to_string()),
         Err(error) => Verdict::rebuild(format!("D1's current key couldn't be read: {error}")),
+    }
+}
+
+/// `verdict`, but no rebuild while `games.csv` has lost its betting lines
+/// (`lost` says how many) and D1 has odds to keep (`kept`): the next run
+/// finds the lines back.
+fn hold(verdict: Verdict, kept: bool, lost: Option<String>) -> Verdict {
+    match lost {
+        Some(reason) if verdict.rebuild && kept => Verdict {
+            rebuild: false,
+            reason: format!("{reason}; keeping D1's current odds until they are back"),
+        },
+        _ => verdict,
     }
 }
 
@@ -327,6 +346,16 @@ mod tests {
         let site_behind = verdict(&schedule(("13", "27")), &live(Some(&now)));
         let new = crate::inputs::key(&schedule(("13", "27")), None);
         assert!(with_d1(&schedule(("13", "27")), site_behind, Ok(Some(new))).rebuild);
+    }
+
+    #[test]
+    fn a_file_without_lines_keeps_d1s_odds() {
+        let stale = || Verdict::rebuild("the inputs changed".to_string());
+        let lost = || Some("no lines".to_string());
+        assert!(!hold(stale(), true, lost()).rebuild);
+        // Nothing to keep, or nothing lost: as before.
+        assert!(hold(stale(), false, lost()).rebuild);
+        assert!(hold(stale(), true, None).rebuild);
     }
 
     #[test]
