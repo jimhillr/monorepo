@@ -87,6 +87,10 @@ pub fn event_words(e: &DataEvent) -> String {
         "grant_declined" => "declined a request to share this learner".to_owned(),
         "grant_renewed" => "renewed a share of this learner".to_owned(),
         "grant_revoked" => "ended a share of this learner".to_owned(),
+        "grant_expired" => "ended a share of this learner on its end date".to_owned(),
+        "grant_request_dropped" => {
+            "ended a request to share this learner that wasn't finished in time".to_owned()
+        }
         "grant_opened" => "opened this learner's shared practice".to_owned(),
         "program_set" => "set this learner's program".to_owned(),
         "program_cleared" => "took this learner's program off".to_owned(),

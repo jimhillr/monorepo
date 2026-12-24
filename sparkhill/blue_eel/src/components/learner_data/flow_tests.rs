@@ -252,8 +252,7 @@ fn a_refused_copy_saves_no_file() {
 }
 
 /// The events in a learner's history read in the guardian's words, not as
-/// the event's own name. Two have no words yet
-/// (`issues/blue-eel-history-words-for-ended-shares.md`).
+/// the event's own name.
 #[test]
 fn history_events_have_words_of_their_own() {
     for (event, what) in [
@@ -274,6 +273,14 @@ fn history_events_have_words_of_their_own() {
         ("grant_declined", "declined a request to share this learner"),
         ("grant_renewed", "renewed a share of this learner"),
         ("grant_revoked", "ended a share of this learner"),
+        (
+            "grant_expired",
+            "ended a share of this learner on its end date",
+        ),
+        (
+            "grant_request_dropped",
+            "ended a request to share this learner that wasn't finished in time",
+        ),
         ("grant_opened", "opened this learner's shared practice"),
         ("program_set", "set this learner's program"),
         ("program_cleared", "took this learner's program off"),
@@ -308,6 +315,7 @@ fn history_events_have_words_of_their_own() {
             ("you", "You"),
             ("an expert or educator", "An expert or educator"),
             ("their teacher", "Their teacher"),
+            ("Blue Eel", "Blue Eel"),
         ] {
             let row = DataEvent {
                 at: 1_797_033_600,
