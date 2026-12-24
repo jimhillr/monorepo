@@ -115,3 +115,13 @@ estimated cost at more users (Jim, 2026-12-23,
 and cost decision 0004's estimate, is done; phase 2 measures users and
 traffic so the page stops guessing; phase 3 serves it to agents. The
 profiles themselves are cost's per-user estimates phase 3.
+
+## System map
+
+An interactive map of our system design at `/system`, to explore, filter
+and flag (Jim, 2026-12-23,
+[decision 0005](../docs/decisions/0005-system-map.md)). Phase 1 is the
+file format, the check and the page; phase 2 writes the dev plane's and
+Bear Down's files; phase 3 adds the target switch and flags; phase 4 adds
+the filters in Jim's order; phase 5 covers every other project. Phase 2's
+two to-dos can run side by side, and so can phase 3's.

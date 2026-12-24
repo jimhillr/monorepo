@@ -42,6 +42,9 @@ add pages: it puts a summary on top of them and makes the rest drill-downs.
 - **Live pull requests.** PRs and their checks on Today and Project pages
   from GitHub, not only from the last snapshot
   ([show-live-data-app-prs-today](../issues/show-live-data-app-prs-today.md)).
+- **System map.** Our system design as a map to explore, filter by concern
+  and flag, today's and the target's ([PANE-018](requirements.md),
+  [decision 0005](decisions/0005-system-map.md)).
 - **Fewer pages in the nav.** Today, Projects and Health up top, the rest
   behind More and reachable from the dashboard
   ([simplify-pane-nav](../issues/simplify-pane-nav.md)).

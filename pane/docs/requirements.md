@@ -209,3 +209,20 @@ later phases and have no evals until they are built.
   when each was read, and says so when a report is missing, unreadable or
   over two days old. A row the job couldn't read says Not checked, never
   Within budget. The same reports are at `GET /api/v1/jobs/<job>`.
+
+## PANE-018: The system design can be explored and flagged
+
+- Priority: should
+- Why: Jim, 2026-12-23: "Can we build an interactive diagrams interface
+  into pane?", to review our system design, and "I'd love filters for each
+  concern maybe by domain. How data flows, privacy , risk, etc..."
+- Accept: the System page opens on the three planes and zooms into a
+  project and then its parts. Every Worker, site, database and bucket the
+  repo declares is on it, with the arrows its bindings make and those its
+  project wrote down. A switch shows today's design or the target one,
+  with each difference named and linked to its to-do, and no box moves.
+  Filters show data flow, privacy, risk, health and cost, and say "Not
+  written down" where a fact is missing. Tapping a part or an arrow shows
+  what it is and why, and flagging it makes a to-do. It works on a phone,
+  by keyboard and as a list
+  ([pane decision 0005](decisions/0005-system-map.md)).
