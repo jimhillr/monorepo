@@ -34,6 +34,11 @@ pub struct Surface {
     pub kind: Kind,
     #[serde(default)]
     pub url: Option<String>,
+    /// The deployed Worker's name, when no `url` is on its `workers.dev`
+    /// address (a custom domain, or a private Worker with no address), so
+    /// the live check can tie the two together.
+    #[serde(default)]
+    pub worker: Option<String>,
     pub access: Access,
     pub data: Data,
     /// What Pages preview URLs expose. Required for `kind = "pages"`.

@@ -283,6 +283,7 @@ notes = "optional"
 name = "site"                     # unique in the file
 kind = "pages"                    # pages | worker | api | desktop | mobile | cli | library
 url = "https://jimhillr-cookbook.pages.dev"   # optional
+worker = "jimhillr-cookbook-api"  # optional, worker and api only: the Worker's name when no url is on its workers.dev address
 access = "public"                 # public | auth0 | cloudflare-access | token (a machine's shared secret) | none (not deployed)
 data = "public"                   # public | personal | private (Jim-only) | secret
 previews = "public"               # pages only, and required there: what preview URLs expose
@@ -423,7 +424,9 @@ what the threat models say, through `threat live`:
 - **Orphans.** Every Pages project and Worker on the account must be
   claimed by a surface: a Pages project when a surface's `url` is on
   `<name>.pages.dev` or one of its custom domains, a Worker when a surface's
-  `url` is on `<name>.<account>.workers.dev`. An unclaimed one (a stray such
+  `url` is on `<name>.<account>.workers.dev` or its `worker` is the
+  Worker's name (a private Worker, or one only on a custom domain, has no
+  workers.dev address). An unclaimed one (a stray such
   as `pane-dbc.pages.dev`) fails the run, and the run's `threat-live`
   artifact holds a `kind: fix` issue file for it, which PR triage commits
   (see [repo-health.md](repo-health.md)). The fix is to claim it in the
@@ -433,7 +436,8 @@ what the threat models say, through `threat live`:
   newest preview of each claimed Pages project are requested once, without
   following redirects. A `cloudflare-access` surface (or preview) must
   redirect to `*.cloudflareaccess.com`; an `auth0` or `token` API must
-  answer `401` or `403`; a `public` one must answer below `400` and not
+  answer `401` or `403`, so its `url` names a route that needs the token
+  (`/api/me`), not a public landing route; a `public` one must answer below `400` and not
   redirect to Access. Rule 11 changes the first: once
   [risk/issues/live-check-landing-pages.md](../../risk/issues/live-check-landing-pages.md)
   is done, a `cloudflare-access` surface's `/` must answer `200` (its

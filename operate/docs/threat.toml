@@ -12,6 +12,7 @@ notes = "Files in the repo only."
 [[surface]]
 name = "job-engine"
 kind = "worker"
+worker = "jimhillr-operate-jobs"
 access = "none"
 data = "private"
 notes = "Private Cron Worker (`workers_dev = false`, `preview_urls = false`, no route). Triggered by Cloudflare native Cron Triggers, and by a Worker bound to it in a reviewed PR (pane) with POST /run/<job>, for the jobs in src/run.rs STARTABLE only: those that change nothing, never retire-resources, and at most once a minute each. Writes JSON reports to `jhr-os-p1-qkefkb4y` R2."
@@ -35,6 +36,7 @@ mitigation = "The Worker has no public address, so only a Worker bound to it by 
 [[surface]]
 name = "job-runner"
 kind = "worker"
+worker = "jhr-sv-p1-7fmhtn6d"
 access = "none"
 data = "private"
 notes = "Private Worker `jhr-sv-p1-7fmhtn6d` (operate/job_runner: `workers_dev = false`, `preview_urls = false`, no route), reached only through a service binding or its own daily Cron Trigger. Its Runner Durable Object starts the job runner Container (`jhr-cp-p1-2ecdx1a4`, `job-runner serve` on distroless static, uid 65532), which fetches one commit read-only and runs one step from the allow-list in src/step.rs; logs and results go to `jhr-os-p1-qkefkb4y` R2 under runs/."
@@ -94,6 +96,7 @@ setting = "job-engine-tokens"
 [[surface]]
 name = "event-hub"
 kind = "worker"
+worker = "jhr-sv-p1-ngsw2kqz"
 access = "none"
 data = "private"
 notes = "Private Worker `jhr-sv-p1-ngsw2kqz` (operate/events: `workers_dev = false`, `preview_urls = false`, no route), reached only through a service binding. Its EventLog Durable Object keeps 7 days of typed events about our own changes (numbers, commit IDs, branch names, states and links) and sends them signed to the subscriptions in the repo."

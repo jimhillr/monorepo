@@ -36,6 +36,7 @@ notes = "Static HTML written by `www` (Dioxus SSR at build time) from each produ
 [[surface]]
 name = "www.jimhillr.com"
 kind = "worker"
+worker = "jimhillr-www"
 url = "https://www.jimhillr.com"
 access = "public"
 data = "public"

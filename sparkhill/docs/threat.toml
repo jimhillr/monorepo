@@ -47,6 +47,7 @@ notes = "The same Pages project as `Blue Eel`, on its pages.dev host. Still no W
 [[surface]]
 name = "api"
 kind = "worker"
+worker = "jimhillr-blue-eel-api"
 url = "https://api.blue-eel.jimhillr.com/api/me"
 access = "auth0"
 data = "personal"

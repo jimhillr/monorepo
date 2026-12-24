@@ -12,6 +12,7 @@ notes = "Not published. Its users' surfaces and [auth] live in their own threat 
 [[surface]]
 name = "account-service"
 kind = "worker"
+worker = "jhr-sv-p1-aa57ecnj"
 access = "none"
 data = "private"
 notes = "The account service (account_worker/, decision 0008), jhr-sv-p1-aa57ecnj: workers_dev = false, preview_urls = false and no route, so only product Workers and pane, with a service binding, reach it, and an hourly cron. Pane reads GET /v1/stuck, which any bound Worker may: how many accounts have waited more than a day and which product or Auth0 they wait on, never an account ID or its hash. Keeps which accounts are being deleted in its own D1 database, and calls Auth0's Management API. RS256 and TLS to Auth0 are classical-only because Auth0 offers no post-quantum option."

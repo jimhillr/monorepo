@@ -21,8 +21,26 @@ fn now_secs() -> u64 {
     Date::now().as_millis() / 1000
 }
 
+/// The status routes, each with the headers every public surface sends
+/// (security rule 3).
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
+    let mut response = status(&req, &env)?;
+    let headers = response.headers_mut();
+    headers.set("X-Content-Type-Options", "nosniff")?;
+    headers.set("Referrer-Policy", "no-referrer")?;
+    headers.set(
+        "Strict-Transport-Security",
+        "max-age=31536000; includeSubDomains",
+    )?;
+    headers.set(
+        "Content-Security-Policy",
+        "default-src 'none'; frame-ancestors 'none'",
+    )?;
+    Ok(response)
+}
+
+fn status(req: &Request, env: &Env) -> Result<Response> {
     match (req.method(), req.path().as_str()) {
         (Method::Get, "/health" | "/livez" | "/readyz" | "/startupz" | "/healthz") => {
             Response::ok("ok")

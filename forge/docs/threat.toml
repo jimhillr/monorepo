@@ -127,6 +127,7 @@ notes = "Also /livez, /readyz, /startupz and /healthz: the text ok."
 [[surface]]
 name = "lfs"
 kind = "worker"
+worker = "jhr-sv-p1-9f4h12dt"
 url = "https://forge-lfs.jimhillr.com/ci/objects/batch"
 access = "token"
 data = "private"

@@ -148,8 +148,12 @@ fn claims_pages(surface: &Surface, project: &PagesProject) -> bool {
         .any(|d| on_host(&host, d))
 }
 
-/// Whether a surface's URL is on this Worker's `workers.dev` address.
+/// Whether a surface names this Worker, or its URL is on the Worker's
+/// `workers.dev` address.
 fn claims_worker(surface: &Surface, worker: &str) -> bool {
+    if surface.worker.as_deref() == Some(worker) {
+        return true;
+    }
     surface
         .url
         .as_deref()
@@ -267,7 +271,7 @@ pub fn check_live(
             findings.push(LiveFinding {
                 project: None,
                 message: format!(
-                    "Worker `{w}` is deployed, but no docs/threat.toml has a surface on its workers.dev address"
+                    "Worker `{w}` is deployed, but no docs/threat.toml names it (`worker`) or has a surface on its workers.dev address"
                 ),
             });
             orphans.push(Orphan {
@@ -679,7 +683,7 @@ previews = "cloudflare-access"
             findings,
             [
                 "Pages project `pane-dbc` is deployed, but no docs/threat.toml has a surface on it",
-                "Worker `stray` is deployed, but no docs/threat.toml has a surface on its workers.dev address",
+                "Worker `stray` is deployed, but no docs/threat.toml names it (`worker`) or has a surface on its workers.dev address",
             ]
         );
         assert_eq!(
@@ -695,6 +699,36 @@ previews = "cloudflare-access"
             "{text}"
         );
         assert!(text.contains("added: 2026-11-30\n"), "{text}");
+    }
+
+    /// A private Worker, or one only on a custom domain, has no
+    /// `workers.dev` address to claim it by. Only its exact name does.
+    #[test]
+    fn test_a_worker_can_be_claimed_by_name() {
+        let private = r#"
+reviewed = "2026-11-27"
+summary = "x"
+
+[[surface]]
+name = "jobs"
+kind = "worker"
+worker = "jhr-sv-p1-jobs"
+access = "none"
+data = "private"
+"#;
+        let file = parse_threat_file(private).expect("private");
+        let models = [Model {
+            project: "jobs",
+            file: &file,
+        }];
+        let account = Account {
+            pages: vec![],
+            workers: Some(vec!["jhr-sv-p1-jobs".into(), "jhr-sv-p1-jobs2".into()]),
+        };
+        assert!(targets(&models, &account).is_empty(), "nothing to request");
+        let (findings, orphans) = check_live(&models, &account, &[], today());
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert_eq!(orphans[0].name, "jhr-sv-p1-jobs2");
     }
 
     #[test]

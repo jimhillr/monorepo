@@ -12,10 +12,15 @@ notes = "Nothing is served. The risk is what the workflows can change: infra-pla
 [[surface]]
 name = "account.jimhillr.com"
 kind = "api"
-url = "https://account.jimhillr.com"
+url = "https://account.jimhillr.com/userinfo"
 access = "auth0"
 data = "personal"
-notes = "The sign-in page for every jimhillr app: Auth0 Universal Login on our own name (auth0 decision 0005). A DNS-only CNAME in the cloudflare stack (zones.rs, SIGN_IN_ORIGIN) points it at Auth0's edge, which holds the certificate (auth0_managed_certs, TLS 1.2+) and serves every path; nothing of ours runs there, so Auth0 sets the headers. Not proxied, so Cloudflare's zone settings and rate limits don't apply; Auth0's own attack protection does."
+notes = "The sign-in page for every jimhillr app: Auth0 Universal Login on our own name (auth0 decision 0005). A DNS-only CNAME in the cloudflare stack (zones.rs, SIGN_IN_ORIGIN) points it at Auth0's edge, which holds the certificate (auth0_managed_certs, TLS 1.2+) and serves every path; nothing of ours runs there, so Auth0 sets the headers. Not proxied, so Cloudflare's zone settings and rate limits don't apply; Auth0's own attack protection does. The live check requests GET /userinfo, the route that answers with a person's data, which must refuse a request without a token."
+[[surface.endpoint]]
+path = "/"
+access = "public"
+data = "public"
+notes = "Auth0 answers 302 to https://jimhillr.com/; it holds nothing."
 [[surface.endpoint]]
 path = "/*"
 notes = "Auth0's sign-in, sign-up, password reset and OAuth endpoints for the tenant."

@@ -15,11 +15,11 @@ notes = "Static build of the theme preview. preview/_headers is copied into dist
 [[surface]]
 name = "privacy inbox"
 kind = "worker"
-url = "https://jhr-sv-p1-22g4tq5b.jim-hill-r.workers.dev"
+url = "https://jhr-sv-p1-22g4tq5b.jim-hill-r.workers.dev/version.json"
 access = "public"
 data = "public"
 headers = "design_system/privacy_inbox/src/glue.rs"
-notes = "privacy_inbox: only the status routes answer over HTTP. Mail to privacy@jimhillr.com reaches it from Email Routing (the email handler), and pane reads and closes requests over Workers RPC on a service binding, which no route serves (decision 0005)."
+notes = "privacy_inbox: only the status routes answer over HTTP. Mail to privacy@jimhillr.com reaches it from Email Routing (the email handler), and pane reads and closes requests over Workers RPC on a service binding, which no route serves (decision 0005). The live check requests GET /version.json; the root is a 404."
 
 [[surface.endpoint]]
 path = "/*"

@@ -141,6 +141,15 @@ fn check_names(file: &ThreatFile, out: &mut Findings) {
                 ),
             );
         }
+        if s.worker.is_some() && !matches!(s.kind, Kind::Worker | Kind::Api) {
+            out.add(
+                Code::Thr002,
+                format!(
+                    "surface `{}`: `worker` is only for kind = \"worker\" or \"api\"",
+                    s.name
+                ),
+            );
+        }
     }
 }
 
@@ -552,6 +561,10 @@ mod tests {
         assert!(msgs.contains(&"threat id `T1` is listed twice"), "{msgs:?}");
         let previews = "[[surface]]\nname = \"api\"\nkind = \"worker\"\naccess = \"none\"\ndata = \"public\"\npreviews = \"none\"\n";
         assert_eq!(codes(previews), ["THR-002"]);
+        let named = "[[surface]]\nname = \"cli\"\nkind = \"cli\"\nworker = \"w\"\naccess = \"none\"\ndata = \"public\"\n";
+        assert_eq!(codes(named), ["THR-002"]);
+        let worker = named.replace("kind = \"cli\"", "kind = \"worker\"");
+        assert!(codes(&worker).is_empty());
     }
 
     #[test]
