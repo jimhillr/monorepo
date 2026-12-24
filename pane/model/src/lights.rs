@@ -27,6 +27,10 @@ pub const SOURCE_REPORTS: &str = "reports";
 
 const DAY: u64 = 24 * 60 * 60;
 
+/// The source of a check whose light is a service's own answer, for a check
+/// no workflow runs ([`Row::service`]).
+pub const SOURCE_SERVICE: &str = "service";
+
 /// Every check's light, grouped by domain in the file's order.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Report {
@@ -57,7 +61,7 @@ pub struct CheckLight {
     pub runs: String,
     /// What red means, Markdown, as the file says.
     pub red_means: String,
-    /// Where the light came from ([`SOURCE_REPORTS`] today).
+    /// Where the light came from: [`SOURCE_REPORTS`] or [`SOURCE_SERVICE`].
     pub source: String,
     /// When the run behind the light finished, RFC 3339 UTC.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -81,13 +85,18 @@ pub struct Run {
     pub html_url: String,
 }
 
-/// What pane knows about one workflow.
+/// What pane knows about one workflow or service.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lookup {
     /// The latest report, or `None` when none has arrived.
     Found(Option<Run>),
     /// Pane couldn't read its own store; the text says why.
     Failed(String),
+    /// A service said how it is, just now.
+    Answered { light: Health, reason: String },
+    /// A service didn't answer, or not in words pane knows; the text says
+    /// why. No data, so it is red.
+    NoAnswer(String),
 }
 
 /// The workflow file a badge image shows, such as `push-main.yml` from
@@ -157,6 +166,8 @@ pub fn run_light(lookup: &Lookup, late: Option<u64>, now: u64) -> (Health, Strin
                 true,
             );
         }
+        Lookup::Answered { light, reason } => return (*light, reason.clone(), false),
+        Lookup::NoAnswer(why) => return (Health::Red, why.clone(), true),
         Lookup::Found(Some(run)) => run,
     };
     let when = parse_time(&run.updated_at);
@@ -195,7 +206,8 @@ pub fn run_light(lookup: &Lookup, late: Option<u64>, now: u64) -> (Health, Strin
 }
 
 /// One check's light: the worst of its workflows' lights (a failed run
-/// beats a missing report, so the more useful reason shows). A check with
+/// beats a missing report, so the more useful reason shows), or what its
+/// service says. A check with
 /// no workflow badge (a stored result) has nothing reporting it yet, which
 /// is red for missing data until its scorecard lands.
 pub fn check_light(
@@ -210,8 +222,9 @@ pub fn check_light(
     let mut reason = "no report: nothing reports this check to pane yet".into();
     let mut run: Option<Run> = None;
     let mut first = true;
-    for file in row.badge.iter().filter_map(|b| workflow_file(&b.image)) {
-        let found = lookup(file);
+    let workflows = row.badge.iter().filter_map(|b| workflow_file(&b.image));
+    for asked in workflows.chain(row.service.as_deref()) {
+        let found = lookup(asked);
         let (this, why, this_missing) = run_light(&found, late, now);
         let worse = this > light || (this == light && missing && !this_missing);
         if first || worse {
@@ -220,7 +233,7 @@ pub fn check_light(
             missing = this_missing;
             run = match found {
                 Lookup::Found(r) => r,
-                Lookup::Failed(_) => None,
+                Lookup::Failed(_) | Lookup::Answered { .. } | Lookup::NoAnswer(_) => None,
             };
         }
         first = false;
@@ -234,7 +247,10 @@ pub fn check_light(
         reason,
         runs: row.runs.clone(),
         red_means: row.red.clone(),
-        source: SOURCE_REPORTS.into(),
+        source: match row.service {
+            Some(_) => SOURCE_SERVICE.into(),
+            None => SOURCE_REPORTS.into(),
+        },
         finished_at: run
             .as_ref()
             .filter(|r| !r.updated_at.is_empty())
@@ -394,6 +410,7 @@ mod tests {
             checks: "c".into(),
             red: "it broke".into(),
             pane: None,
+            service: None,
             badge: badges,
         }
     }
@@ -602,6 +619,30 @@ mod tests {
         assert_eq!(report.checks[0].light, Health::Red);
         assert!(!report.checks[0].missing_data);
         assert_eq!(report.checks[0].reason, "failed 60 minutes ago");
+    }
+
+    #[test]
+    fn a_service_gives_its_own_light_and_silence_is_red() {
+        let mut row = row("Account deletions", "Hourly", vec![]);
+        row.service = Some("account-service".into());
+        let light = |said: Lookup| {
+            let lookup = move |asked: &str| {
+                assert_eq!(asked, "account-service");
+                said.clone()
+            };
+            check_light("Data", &row, &lookup, now())
+        };
+        let well = light(Lookup::Answered {
+            light: Health::Green,
+            reason: "none are stuck".into(),
+        });
+        assert_eq!((well.light, well.missing_data), (Health::Green, false));
+        assert_eq!(well.reason, "none are stuck");
+        assert_eq!(well.source, SOURCE_SERVICE);
+        assert_eq!((well.run_url, well.finished_at), (None, None));
+        let silent = light(Lookup::NoAnswer("it answered 503".into()));
+        assert_eq!((silent.light, silent.missing_data), (Health::Red, true));
+        assert_eq!(silent.reason, "it answered 503");
     }
 
     #[test]

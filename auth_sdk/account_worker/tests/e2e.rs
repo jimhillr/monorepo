@@ -211,4 +211,20 @@ fn persona_flow(tenant: &TestTenant, management: &Management, account: &Worker, 
     let calls = management.calls();
     assert_eq!(calls[1..], ["DELETE /api/v2/users/test%7Cada"]);
     assert_eq!(ada.send("GET", "/notes", "").body, "his");
+
+    // Pane hears of an account that waits more than a day, and on what,
+    // but never whose it is.
+    let stuck = || {
+        let url = format!("{}/v1/stuck", account.url);
+        request("GET", &url, &[], "").unwrap().body
+    };
+    assert_eq!(stuck(), r#"{"accounts":0,"or_more":false,"waiting_on":[]}"#);
+    assert_eq!(bob.ask("erase_now", 60).0, 200);
+    account
+        .sql("UPDATE accounts SET rev = rev - 86400000, blocked_at = NULL, next_at = 0 WHERE phase = 'blocked'")
+        .unwrap();
+    assert_eq!(
+        stuck(),
+        r#"{"accounts":1,"or_more":false,"waiting_on":[{"name":"auth0","accounts":1},{"name":"stand_in","accounts":1}]}"#
+    );
 }

@@ -14,7 +14,7 @@ name = "account-service"
 kind = "worker"
 access = "none"
 data = "private"
-notes = "The account service (account_worker/, decision 0008), jhr-sv-p1-aa57ecnj: workers_dev = false, preview_urls = false and no route, so only product Workers with a service binding reach it, and an hourly cron. Keeps which accounts are being deleted in its own D1 database, and calls Auth0's Management API. RS256 and TLS to Auth0 are classical-only because Auth0 offers no post-quantum option."
+notes = "The account service (account_worker/, decision 0008), jhr-sv-p1-aa57ecnj: workers_dev = false, preview_urls = false and no route, so only product Workers and pane, with a service binding, reach it, and an hourly cron. Pane reads GET /v1/stuck, which any bound Worker may: how many accounts have waited more than a day and which product or Auth0 they wait on, never an account ID or its hash. Keeps which accounts are being deleted in its own D1 database, and calls Auth0's Management API. RS256 and TLS to Auth0 are classical-only because Auth0 offers no post-quantum option."
 
 # The account service's Auth0 key (standards/docs/runbooks/auth0-account-service.md).
 [[secret]]
@@ -127,7 +127,7 @@ id = "AUTH-T17"
 stride = "information-disclosure"
 surface = "account-service"
 what = "Data the person thinks is gone stays or comes back: a product misses the message, a row is written after the erase, a late message reopens a closed account, or Auth0 forgets the person while a product still has rows."
-mitigation = "Each change has a revision that only grows, and a product counts as done only when it answers with the current one; the hourly cron asks the rest again. Erasing waits two hours after the sign-in is blocked, longer than an access token lives, so nothing can write a row afterward. The Auth0 user is deleted only when every registered product has answered. A list of products that doesn't parse, or a missing binding, stops the service instead of skipping a product. A product also refuses calls from its own database (OwnedTables::closed), so it stays closed when this service is down. Tested with each product and Auth0 down (account_worker/src/service/tests/journey.rs)."
+mitigation = "Each change has a revision that only grows, and a product counts as done only when it answers with the current one; the hourly cron asks the rest again. Erasing waits two hours after the sign-in is blocked, longer than an access token lives, so nothing can write a row afterward. The Auth0 user is deleted only when every registered product has answered. A list of products that doesn't parse, or a missing binding, stops the service instead of skipping a product. A product also refuses calls from its own database (OwnedTables::closed), so it stays closed when this service is down. An account that has waited more than a day turns a light on pane red (src/service/stuck.rs), read from the rows themselves so a stopped cron shows too. Tested with each product and Auth0 down (account_worker/src/service/tests/)."
 
 [[threat]]
 id = "AUTH-T18"
@@ -135,4 +135,4 @@ stride = "information-disclosure"
 surface = "account-service"
 covers = ["cloudflare-d1"]
 what = "The deletion records say who deleted their account."
-mitigation = "The database holds the Auth0 ID only until the erase, then a SHA-256 of it and dates for 400 days (PRIV-304), and never a name or email. Only this Worker binds it. Logs name products and steps, never an account."
+mitigation = "The database holds the Auth0 ID only until the erase, then a SHA-256 of it and dates for 400 days (PRIV-304), and never a name or email. Only this Worker binds it. Logs, and the count pane shows, name products and steps, never an account."

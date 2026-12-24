@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 
-use auth_sdk_account::wire::{AccountState, Action, Applied, Standing};
+use auth_sdk_account::wire::{AccountState, Action, Applied, Standing, Stuck};
 use futures_executor::block_on;
 use product_db::{Error, Select, Statement, Value, Write, WriteBatch, migration};
 use rusqlite::types::Value as Sql;
@@ -53,7 +53,16 @@ impl World {
     }
 
     pub fn ask(&self, action: Action) -> Result<AccountState, AskError> {
-        block_on(self.service().ask(ADA, action))
+        self.ask_as(ADA, action)
+    }
+
+    pub fn ask_as(&self, sub: &str, action: Action) -> Result<AccountState, AskError> {
+        block_on(self.service().ask(sub, action))
+    }
+
+    /// What pane is told.
+    pub fn stuck(&self) -> Stuck {
+        block_on(self.service().stuck()).unwrap()
     }
 
     pub fn state(&self) -> AccountState {

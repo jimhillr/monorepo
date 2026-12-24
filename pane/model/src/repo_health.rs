@@ -29,7 +29,8 @@ pub struct Domain {
     pub row: Vec<Row>,
 }
 
-/// One check: a workflow (or a stored result) and its badges.
+/// One check: a workflow (or a stored result) and its badges, or a service
+/// pane asks itself.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Row {
@@ -43,6 +44,11 @@ pub struct Row {
     /// The pane page that holds the detail behind it, such as `/money`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pane: Option<String>,
+    /// A service pane's Worker asks how it is, such as `account-service`,
+    /// for a check no workflow runs. It has no badge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub service: Option<String>,
+    #[serde(default)]
     pub badge: Vec<Badge>,
 }
 
@@ -96,6 +102,7 @@ mod tests {
             checks: "c".into(),
             red: "r".into(),
             pane: None,
+            service: None,
             badge: vec![Badge {
                 alt: "A".into(),
                 image: "https://e.x/a.svg".into(),

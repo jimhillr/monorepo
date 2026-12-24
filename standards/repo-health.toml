@@ -8,8 +8,10 @@
 # Each row: `area` (its name), `runs` (when), `checks` (what it checks,
 # Markdown, for the README), `red` (what a red badge means, Markdown, for
 # repo-health.md), an optional `pane` route that drills into the detail in
-# pane, and one or more badges (`alt`, `image`, `link`). Links in Markdown
-# are relative to the repo root.
+# pane, and one or more badges (`alt`, `image`, `link`). A check no workflow
+# runs has a `service` instead of badges: pane's Worker asks that service
+# itself (pane/cloudflare/src/lib.rs), and its light is only on pane. Links
+# in Markdown are relative to the repo root.
 
 [[domain]]
 name = "Build and deploy"
@@ -281,7 +283,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions
 
 [[domain]]
 name = "Data"
-summary = "Exports that copy product data back into the repo."
+summary = "Exports that copy product data back into the repo, and people's deleted accounts."
 
 [[domain.row]]
 area = "Fan feedback export"
@@ -293,3 +295,10 @@ alt = "Telemetry feedback export"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/telemetry-feedback-export.yml/badge.svg"
 link = "https://github.com/jimhillr/monorepo/actions/workflows/telemetry-feedback-export.yml"
 
+
+[[domain.row]]
+area = "Account deletions"
+runs = "Hourly, and asked each time pane loads"
+checks = "Every account somebody deleted or kept moves on in every product and in Auth0 ([the account service](auth_sdk/account_worker/README.md))"
+red = "an account has waited more than a day to be deleted, erased or kept. The light names the product or Auth0 it waits on, never whose account it is: fix that one, and the next hourly run finishes the job ([what to do](auth_sdk/account_worker/README.md#when-something-is-stuck)). No report means the account service itself didn't answer"
+service = "account-service"

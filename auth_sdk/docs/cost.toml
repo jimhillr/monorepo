@@ -10,7 +10,7 @@ why = "The account service, jhr-sv-p1-aa57ecnj: private, reached over service bi
 [service.usage]
 workers = 1
 cron_triggers = 1
-# 24 cron runs, and a few calls for each person who deletes or keeps an account.
+# 24 cron runs, one read for each load of pane's lights, and a few calls for each person who deletes or keeps an account.
 workers_requests_per_day = 100
 
 [[service]]
@@ -19,7 +19,8 @@ plan = "free"
 why = "The account service's own database, jhr-db-p1-ay1mg3fm: one small row per account being deleted, kept 400 days after the erase, and one per product while it answers. One of the account's 10 free databases; the deploy creates it within the free D1 budget if it is missing."
 [service.usage]
 d1_databases = 1
-# The hourly run reads the due rows by index; a delete reads a handful.
+# The hourly run and pane's count read the due rows by index; a delete
+# reads a handful.
 d1_rows_read_per_day = 500
 # About 20 rows for one account from delete to erased, at most a few a day.
 d1_rows_written_per_day = 100

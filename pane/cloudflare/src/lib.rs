@@ -7,6 +7,7 @@
 //! [`api::route`].
 
 pub mod api;
+pub mod deletions;
 pub mod github_app;
 pub mod redirect;
 pub mod reports;
@@ -18,6 +19,7 @@ pub use auth_sdk_edge_flags::access;
 mod worker_glue {
     use crate::access::{self, AccessError, AccessPolicy};
     use crate::api::{self, ApiResponse};
+    use crate::deletions;
     use crate::github_app;
     use crate::redirect;
     use crate::reports;
@@ -330,7 +332,8 @@ mod worker_glue {
     }
 
     /// Builds every check's light from the latest report of each workflow
-    /// in pane's own database. One read of at most one row per workflow.
+    /// in pane's own database (one read of at most one row per workflow),
+    /// and from what the account service says.
     async fn build_report(env: &Env, now: u64) -> std::result::Result<Report, ApiResponse> {
         let health = snapshot_health(env).await?;
         let read = match ProductDb::open(env) {
@@ -340,11 +343,25 @@ mod worker_glue {
                 .map_err(|e| e.to_string()),
             Err(e) => Err(e.to_string()),
         };
-        let lookup = |file: &str| match &read {
+        let deletions = deletions::lookup(ask_account_service(env).await);
+        let lookup = |asked: &str| match &read {
+            _ if asked == deletions::SERVICE => deletions.clone(),
             Err(why) => Lookup::Failed(why.clone()),
-            Ok(rows) => Lookup::Found(rows.iter().find(|r| r.workflow == file).map(|r| r.run())),
+            Ok(rows) => Lookup::Found(rows.iter().find(|r| r.workflow == asked).map(|r| r.run())),
         };
         Ok(lights::report(&health, &lookup, now))
+    }
+
+    /// The account service's answer about stuck deletions, over its binding:
+    /// the status and the body.
+    async fn ask_account_service(env: &Env) -> std::result::Result<(u16, String), String> {
+        let service = env.service("ACCOUNT").map_err(|e| e.to_string())?;
+        let mut answer = service
+            .fetch(deletions::url(), None)
+            .await
+            .map_err(|e| e.to_string())?;
+        let body = answer.text().await.map_err(|e| e.to_string())?;
+        Ok((answer.status_code(), body))
     }
 
     /// `GET /api/v1/checks[/<id>]`: the lights, worked out from the

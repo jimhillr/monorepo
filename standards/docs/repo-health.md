@@ -20,6 +20,10 @@ pane's Repo health summary (Today and the Health page) reads it too, so the
 README and pane never disagree. `mise run //:audit` fails (HLT-001) when a
 table differs from the file, so edit the TOML, never the tables.
 
+A check no workflow runs, such as Account deletions, has a `service` in the
+file instead of badges. Pane's Worker asks that service itself, so its light
+is only on pane, and the README says "On pane".
+
 <!-- repo-health:start -->
 
 ### Build and deploy
@@ -71,6 +75,7 @@ table differs from the file, so edit the TOML, never the tables.
 | Area | Runs | Red means |
 | --- | --- | --- |
 | Fan feedback export | Weekly | the weekly export from Analytics Engine to the `feedback-data` branch failed |
+| Account deletions | Hourly, and asked each time pane loads | an account has waited more than a day to be deleted, erased or kept. The light names the product or Auth0 it waits on, never whose account it is: fix that one, and the next hourly run finishes the job ([what to do](../../auth_sdk/account_worker/README.md#when-something-is-stuck)). No report means the account service itself didn't answer |
 
 <!-- repo-health:end -->
 

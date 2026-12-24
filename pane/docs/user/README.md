@@ -106,6 +106,10 @@ file that declares it.
   schedule allows), Failing (red) or Unknown (grey: no run yet, or pane
   couldn't read the forge). Each says why and links to the run behind it.
   Today shows the same lights by domain at the top.
+  **Account deletions**, under Data, turns red when an account somebody
+  deleted or kept has waited more than a day, and names the product or
+  Auth0 it waits on, never the person
+  ([what to do](../../../auth_sdk/account_worker/README.md#when-something-is-stuck)).
 
 **Add** is a placeholder for a later phase of the
 [review dashboard plan](../plans/2026-11-review-dashboard.md).

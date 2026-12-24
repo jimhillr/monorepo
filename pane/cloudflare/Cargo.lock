@@ -32,6 +32,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "auth_sdk_account"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "auth_sdk_edge_flags"
 version = "0.1.0"
 dependencies = [
@@ -489,6 +496,7 @@ dependencies = [
 name = "pane_cloudflare"
 version = "0.1.0"
 dependencies = [
+ "auth_sdk_account",
  "auth_sdk_edge_flags",
  "js-sys",
  "pane_model",

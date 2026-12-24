@@ -22,12 +22,14 @@
 mod advance;
 mod ask;
 mod record;
+mod stuck;
 #[cfg(test)]
 mod tests;
 
 pub use advance::Swept;
 pub use ask::AskError;
 pub use record::{ACCOUNTS, ANSWERS, Phase, Row};
+pub use stuck::{STUCK_LIMIT, STUCK_MS};
 
 use auth_sdk_account::wire::{Applied, Current};
 use product_db::{Error, Select, Write};

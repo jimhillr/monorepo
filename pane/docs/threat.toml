@@ -29,7 +29,7 @@ notes = "pane's read-only API index (pane decision 0003), behind Access like eve
 [[surface.endpoint]]
 path = "/api/v1/checks"
 methods = ["GET", "HEAD"]
-notes = "Repo health traffic lights as JSON (pane decision 0003), behind Access. Worked out on each request from the latest report per workflow in pane's D1 database (pane_check_latest); no forge call. /api/v1/checks/<id> takes only a lowercase slug."
+notes = "Repo health traffic lights as JSON (pane decision 0003), behind Access. Worked out on each request from the latest report per workflow in pane's D1 database (pane_check_latest), and from the account service over a private service binding (GET /v1/stuck: counts of accounts and product names, never an account ID); no forge call. /api/v1/checks/<id> takes only a lowercase slug."
 [[surface.endpoint]]
 path = "/api/v1/jobs/*"
 methods = ["GET", "HEAD"]

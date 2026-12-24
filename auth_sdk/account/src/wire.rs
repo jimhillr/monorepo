@@ -104,3 +104,27 @@ pub struct Who {
 pub struct Applied {
     pub rev: u64,
 }
+
+/// Where the account service says which deletions are stuck. Only counts
+/// and names of what they wait on, so pane may ask it.
+pub const STUCK_PATH: &str = "/v1/stuck";
+
+/// Accounts that have waited more than a day for something that takes
+/// minutes or hours. Never whose they are.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Stuck {
+    pub accounts: usize,
+    /// There may be more: the service looks at a limited number at once.
+    #[serde(default)]
+    pub or_more: bool,
+    /// What they wait on. One account can wait on several.
+    pub waiting_on: Vec<WaitingOn>,
+}
+
+/// One thing that holds accounts up.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WaitingOn {
+    /// A product's name, `auth0`, or `the hourly run`.
+    pub name: String,
+    pub accounts: usize,
+}

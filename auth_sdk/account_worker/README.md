@@ -12,12 +12,14 @@ It has no public address. Products call it over a service binding:
 | `GET /v1/<product>/deletion` | a product, with the person's token | Says if the account is open, deleted or being erased |
 | `POST /v1/<product>/deletion` | the same | Deletes, erases now or keeps the account |
 | `POST /v1/standing` | a product | Says how it must treat one account |
+| `GET /v1/stuck` | pane | Counts the accounts that have waited more than a day, and names what they wait on |
 | Hourly cron | Cloudflare | Tries again what failed, and moves on what is due |
 
 ## Where things are
 
 - `src/service/`: the whole flow, with no Workers code. `ask.rs` is what a
-  person asks, `advance.rs` what happens next, `record.rs` what is kept.
+  person asks, `advance.rs` what happens next, `record.rs` what is kept,
+  `stuck.rs` what pane is told.
 - `src/registry.rs`: the `PRODUCTS` list. Empty until the first product
   registers ([how](../docs/user/README.md#how-to-add-delete-my-account-to-an-app)),
   and until then the service does nothing.
@@ -34,9 +36,20 @@ nothing changes.
 
 ## When something is stuck
 
-The hourly log says which product or Auth0 call failed, never whose
-account. Nothing has to be done by hand: once it answers again, the next
-hour finishes the job.
+The service tries again every hour. Once an account has waited more than
+a day, the **Account deletions** light in pane's repo health turns red and
+names what it waits on, never whose account it is:
+
+- **a product, such as `blue_eel`:** its Worker is down, or its delete
+  handler fails. This Worker's hourly log says how it answered.
+- **`auth0`:** Auth0 refuses the block or the delete. The log says why; an
+  expired or missing key is the usual reason
+  ([runbook](../../standards/docs/runbooks/auth0-account-service.md)).
+- **the hourly run:** the cron has stopped, or fails before it gets to the
+  account.
+
+Fix that one thing. The accounts themselves need nothing done by hand: the
+next hourly run finishes the job and the light turns green.
 
 ## Development
 

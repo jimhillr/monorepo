@@ -4,6 +4,7 @@
 #![allow(clippy::unused_async_trait_impl)] // Everything here answers at once.
 
 mod journey;
+mod stuck;
 mod world;
 
 use product_db::migration;

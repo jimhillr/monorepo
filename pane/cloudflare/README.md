@@ -35,7 +35,7 @@ reaching any route:
 | --- | --- |
 | `GET /api/health` | `{"status":"ok"}` |
 | `GET /api/v1` | The read-only API's routes ([pane decision 0003](../docs/decisions/0003-traffic-lights-and-read-only-api.md)) |
-| `GET /api/v1/checks` | Every repo health check's traffic light (`pane_model::lights::Report`), worked out on each request from the latest report of each workflow in pane's D1 database; `missing_data: true` on a red that means a late or missing report |
+| `GET /api/v1/checks` | Every repo health check's traffic light (`pane_model::lights::Report`), worked out on each request from the latest report of each workflow in pane's D1 database, and from what the account service answers over its binding ([`src/deletions.rs`](src/deletions.rs)); `missing_data: true` on a red that means a late or missing report |
 | `GET /api/v1/checks/<id>` | One check's light, `404` for an unknown slug |
 | `GET /api/v1/jobs/<job>` | The job engine's latest `free-tier-usage` or `billing-check` report, as the job wrote it to operate's R2 bucket (binding `JOB_REPORTS`); `404` before its first run and for any other name |
 | `GET /api/github/*` | The read-only GitHub allowlist (`src/github_app.rs`) |

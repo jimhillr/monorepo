@@ -127,24 +127,12 @@ impl<D: Db, V: Vendor, P: Products> Service<'_, D, V, P> {
     /// Tells every product that hasn't applied this revision, and records
     /// the ones that now have.
     async fn tell_products(&self, row: &Row) -> Result<Told, Error> {
-        #[derive(Deserialize)]
-        struct Answer {
-            product: String,
-        }
         let Some(sub) = row.sub.as_deref() else {
             return Ok(Told::Some);
         };
-        let answered = Select::all(&ANSWERS)
-            .columns(&["product"])
-            .filter("sub_hash", Op::Eq, row.sub_hash.as_str())
-            .filter("rev", Op::Eq, int(row.rev));
-        let answered = self.db.all::<Answer>(&answered).await?;
         let mut told = Told::All;
         let mut writes = Vec::new();
-        for name in self.products.names() {
-            if answered.iter().any(|a| a.product == name) {
-                continue;
-            }
+        for name in self.behind(row).await? {
             match self.products.changed(&name, sub).await {
                 Ok(applied) if applied.rev == row.rev => writes.push(
                     Insert::row(&ANSWERS)
@@ -161,6 +149,22 @@ impl<D: Db, V: Vendor, P: Products> Service<'_, D, V, P> {
             self.db.write(&writes).await?;
         }
         Ok(told)
+    }
+
+    /// The products that haven't applied this revision.
+    pub(super) async fn behind(&self, row: &Row) -> Result<Vec<String>, Error> {
+        #[derive(Deserialize)]
+        struct Answer {
+            product: String,
+        }
+        let answered = Select::all(&ANSWERS)
+            .columns(&["product"])
+            .filter("sub_hash", Op::Eq, row.sub_hash.as_str())
+            .filter("rev", Op::Eq, int(row.rev));
+        let answered = self.db.all::<Answer>(&answered).await?;
+        let mut names = self.products.names();
+        names.retain(|name| !answered.iter().any(|a| a.product == *name));
+        Ok(names)
     }
 
     async fn move_to(&self, row: &Row, phase: Phase) -> Result<(), Error> {

@@ -52,6 +52,10 @@ pub struct Row {
     #[serde(default)]
     #[allow(dead_code)]
     pub pane: Option<String>,
+    /// A service pane asks itself, for a check no workflow runs.
+    #[serde(default)]
+    pub service: Option<String>,
+    #[serde(default)]
     pub badge: Vec<Badge>,
 }
 
@@ -71,16 +75,20 @@ pub fn parse(text: &str) -> Result<RepoHealth> {
             bail!("domain {:?} has no rows", domain.name);
         }
         for row in &domain.row {
-            if row.badge.is_empty() {
-                bail!("row {:?} has no badge", row.area);
+            if row.badge.is_empty() == row.service.is_none() {
+                bail!("row {:?} needs badges or a service, not both", row.area);
             }
         }
     }
     Ok(health)
 }
 
-/// A row's badges as Markdown images that link to their runs.
+/// A row's badges as Markdown images that link to their runs. A service's
+/// light is only on pane.
 fn badges(row: &Row) -> String {
+    if row.service.is_some() {
+        return "On pane".into();
+    }
     row.badge
         .iter()
         .map(|b| format!("[![{}]({})]({})", b.alt, b.image, b.link))
@@ -263,5 +271,14 @@ link = "https://example.com/b"
     fn rejects_unknown_fields_and_empty_rows() {
         assert!(parse("[[domain]]\nname = \"a\"\nsummary = \"b\"\nrow = []\n").is_err());
         assert!(parse(&SAMPLE.replace("pane =", "nope =")).is_err());
+    }
+
+    #[test]
+    fn a_service_row_has_no_badge() {
+        let row = "[[domain]]\nname = \"D\"\nsummary = \"s\"\n[[domain.row]]\narea = \"A\"\nruns = \"Hourly\"\nchecks = \"c\"\nred = \"r\"\n";
+        assert!(parse(row).is_err());
+        let health = parse(&format!("{row}service = \"a\"\n")).unwrap();
+        assert!(readme_table(&health).contains("| A | On pane | Hourly | c |"));
+        assert!(parse(&SAMPLE.replace("pane = ", "service = \"a\"\npane = ")).is_err());
     }
 }

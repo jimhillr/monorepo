@@ -1,12 +1,12 @@
 //! The Worker: products' questions over service bindings, and the hourly
-//! cron. It has no public address, so everything here comes from a
-//! product's Worker, which is still trusted with nothing it can't show a
-//! person's own tokens for.
+//! cron. It has no public address, so everything here comes from pane, which
+//! only counts what is stuck, or from a product's Worker, which is still
+//! trusted with nothing it can't show a person's own tokens for.
 
 mod auth0;
 mod products;
 
-use auth_sdk_account::wire::{Action, Ask, Refused, Who};
+use auth_sdk_account::wire::{Action, Ask, Refused, STUCK_PATH, Who};
 use auth_sdk_token_check::{Policy, RecentSignIn, Rejection};
 use product_db::{Error, ProductDb, Select, Write};
 use serde::Serialize;
@@ -77,6 +77,12 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         };
         return match parts.service().standing(&who.sub).await {
             Ok(current) => json(&current, 200),
+            Err(e) => unavailable(&e.to_string()),
+        };
+    }
+    if path == STUCK_PATH && req.method() == Method::Get {
+        return match parts.service().stuck().await {
+            Ok(stuck) => json(&stuck, 200),
             Err(e) => unavailable(&e.to_string()),
         };
     }

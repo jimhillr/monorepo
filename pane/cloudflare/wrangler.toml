@@ -58,6 +58,14 @@ migrations_dir = "migrations"
 binding = "JOB_REPORTS"
 bucket_name = "jhr-os-p1-qkefkb4y"
 
+# The account service (auth_sdk decision 0008), private and reachable only
+# over a binding: /api/v1/checks asks it how many deletions are stuck
+# (src/deletions.rs). It never calls pane. Its Worker must be deployed
+# before pane, or pane's deploy fails.
+[[services]]
+binding = "ACCOUNT"
+service = "jhr-sv-p1-aa57ecnj"
+
 # Read-only GitHub App credentials for `/api/github/*` (private GitHub Phase 6):
 # - GITHUB_APP_ID: read-only GitHub App ID (var or secret)
 # - GITHUB_APP_KEY: GitHub App private key (.pem text, Worker secret)

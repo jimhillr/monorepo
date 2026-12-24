@@ -120,6 +120,9 @@ and 100,000 at 100x, with 1% of them deleting in a month.
   or remove any account. It is in one Worker with no public address,
   about 100 lines that call two endpoints, and rotates each quarter.
 - **A product that never answers stops the erase.** Its rows and the
-  Auth0 user stay, though hidden and blocked. The log names the product
-  every hour; [an alert](../../issues/account-service-alert.md) is a to-do.
+  Auth0 user stay, though hidden and blocked. The service tries again
+  every hour, and after a day the Account deletions light on pane turns
+  red and names the product. Pane asks for that count over a service
+  binding of its own, because a shared service never calls the dev plane
+  ([planes](../../../standards/docs/planes.md)).
 - **Two hours, not at once,** for **Erase now instead**.

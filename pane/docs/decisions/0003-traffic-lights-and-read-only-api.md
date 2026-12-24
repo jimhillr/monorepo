@@ -148,6 +148,14 @@ So point 4 changes:
    deadline, so they go red only before their first report. A failed
    run outranks a missing report within one check, so the more useful
    reason shows.
+6. **A check no workflow runs is asked, not reported.** Added with
+   [auth_sdk 0008](../../../auth_sdk/docs/decisions/0008-delete-my-account.md)'s
+   Account deletions light: its row in `standards/repo-health.toml` has a
+   `service` instead of badges, and pane's Worker asks that service over a
+   private service binding each time it works out the lights. The account
+   service can't push, because a shared service never calls the dev plane
+   ([planes](../../../standards/docs/planes.md)). No answer is red, with
+   `missing_data: true`. The light's `source` is `service`.
 
 Options for storage: a SQLite-backed Durable Object inside pane's
 Worker (no resource to create) or D1 (Jim chose D1: pane will keep more
