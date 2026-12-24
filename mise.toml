@@ -23,6 +23,7 @@ config_roots = [
   "auth_sdk/authz",
   "auth_sdk/edge_flags",
   "auth_sdk/token_check",
+  "av4",
   "bear_down",
   "bear_down/cloudflare",
   "bear_down/live",

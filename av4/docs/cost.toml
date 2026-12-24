@@ -1,0 +1,3 @@
+# av4: cost analysis. Format and rules: standards/docs/cost.md
+reviewed = "2026-12-24"
+summary = "A desktop app that runs on the customer's own computer with a local SQLite file. No server, no account, no outside service. $0 a month."

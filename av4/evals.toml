@@ -1,0 +1,350 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md.
+#
+# Every eval so far is a `cargo` eval in stage ci: the tests in core/tests,
+# named for their requirement (avf_033_... checks AVF-033). Requirements
+# with no eval here are not ported yet; each has a step in
+# docs/decisions/0001-port-av4-to-rust.md. Release-stage evals (against the
+# installed app) come with the desktop app: issues/release-stage-evals.md.
+
+prefix = "AVF"
+
+# AVF-001: A new database has every table the original had
+
+[[eval]]
+id = "a-new-database-has-every-table-the-original-had"
+requirement = "AVF-001"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-002: Money is kept exactly, to four decimals
+
+[[eval]]
+id = "money-is-kept-exactly-to-four-decimals"
+requirement = "AVF-002"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-003: A new database starts with the original's settings
+
+[[eval]]
+id = "a-new-database-starts-with-the-originals-settings"
+requirement = "AVF-003"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-004: A new database starts with Fixed and Regular earnings
+
+[[eval]]
+id = "a-new-database-starts-with-fixed-and-regular-earnings"
+requirement = "AVF-004"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-005: Each year has thirty campaigns, made once
+
+[[eval]]
+id = "each-year-has-thirty-campaigns-made-once"
+requirement = "AVF-005"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-006: A database says which layout it has, and a newer one is refused
+
+[[eval]]
+id = "a-database-says-which-layout-it-has-and-a-newer-one-is-refused"
+requirement = "AVF-006"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-009: Card details are only ever stored encrypted
+# So far: no column holds them in the clear. The encrypted storage itself
+# is issues/card-details-encrypted.md.
+
+[[eval]]
+id = "no-column-keeps-card-details-in-the-clear"
+requirement = "AVF-009"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-010: Next campaign stops at 30
+
+[[eval]]
+id = "next-campaign-stops-at-30"
+requirement = "AVF-010"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-011: Previous campaign stops at 1
+
+[[eval]]
+id = "previous-campaign-stops-at-1"
+requirement = "AVF-011"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-012: The title bar names the campaign, year and version
+
+[[eval]]
+id = "the-title-bar-names-the-campaign-year-and-version"
+requirement = "AVF-012"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-020: A new customer gets the lowest unused number
+
+[[eval]]
+id = "a-new-customer-gets-the-lowest-unused-number"
+requirement = "AVF-020"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-021: A new customer starts with the original's values
+
+[[eval]]
+id = "a-new-customer-starts-with-the-originals-values"
+requirement = "AVF-021"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-022: Deleting a customer removes everything about them
+
+[[eval]]
+id = "deleting-a-customer-removes-everything-about-them"
+requirement = "AVF-022"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-023: Names keep their apostrophes and quotes
+
+[[eval]]
+id = "names-keep-their-apostrophes-and-quotes"
+requirement = "AVF-023"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-024: Number boxes keep only the number
+
+[[eval]]
+id = "number-boxes-keep-only-the-number"
+requirement = "AVF-024"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-030: A line total is the priced quantity times the price
+
+[[eval]]
+id = "a-line-total-is-the-priced-quantity-times-the-price"
+requirement = "AVF-030"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-031: A half cent rounds to the even cent
+
+[[eval]]
+id = "a-half-cent-rounds-to-the-even-cent"
+requirement = "AVF-031"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-032: A line discount comes off its own line
+
+[[eval]]
+id = "a-line-discount-comes-off-its-own-line"
+requirement = "AVF-032"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-033: A customer's discount skips lines that have their own
+
+[[eval]]
+id = "a-customers-discount-skips-lines-that-have-their-own"
+requirement = "AVF-033"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-034: A discount typed for this order only replaces the customer's
+
+[[eval]]
+id = "a-discount-typed-for-this-order-only-replaces-the-customers"
+requirement = "AVF-034"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-035: The processing charge is added once per order
+
+[[eval]]
+id = "the-processing-charge-is-added-once-per-order"
+requirement = "AVF-035"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-036: An order of only back orders can skip the charge
+
+[[eval]]
+id = "an-order-of-only-back-orders-can-skip-the-charge"
+requirement = "AVF-036"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-037: Tax 1 is charged on the taxed lines
+
+[[eval]]
+id = "tax-1-is-charged-on-the-taxed-lines"
+requirement = "AVF-037"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-038: Tax 2 has its own rate and can be charged on tax 1
+
+[[eval]]
+id = "tax-2-has-its-own-rate-and-can-be-charged-on-tax-1"
+requirement = "AVF-038"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-039: Tax can be worked out after discounts
+
+[[eval]]
+id = "tax-can-be-worked-out-after-discounts"
+requirement = "AVF-039"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-040: A customer's own tax rate replaces the one in Options
+
+[[eval]]
+id = "a-customers-own-tax-rate-replaces-the-one-in-options"
+requirement = "AVF-040"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-041: The processing charge is taxed only when Options says so
+
+[[eval]]
+id = "the-processing-charge-is-taxed-only-when-options-says-so"
+requirement = "AVF-041"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-042: Special charges, credits and surcharges are added as set
+
+[[eval]]
+id = "special-charges-credits-and-surcharges-are-added-as-set"
+requirement = "AVF-042"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-043: The grand total is the sum of the rows above it
+
+[[eval]]
+id = "the-grand-total-is-the-sum-of-the-rows-above-it"
+requirement = "AVF-043"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-044: An order is saved as the original's rows, in its order and words
+
+[[eval]]
+id = "an-order-is-saved-as-the-originals-rows-in-its-order-and-words"
+requirement = "AVF-044"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-045: An order remembers its switches
+
+[[eval]]
+id = "an-order-remembers-its-switches"
+requirement = "AVF-045"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-046: A back ordered item moves to the next order
+
+[[eval]]
+id = "a-back-ordered-item-moves-to-the-next-order"
+requirement = "AVF-046"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-047: Unavailable and substituted items get their messages
+
+[[eval]]
+id = "unavailable-and-substituted-items-get-their-messages"
+requirement = "AVF-047"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-048: Blank lines are not saved
+
+[[eval]]
+id = "blank-lines-are-not-saved"
+requirement = "AVF-048"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-049: An order gets the customer's lowest unused number
+
+[[eval]]
+id = "an-order-gets-the-customers-lowest-unused-number"
+requirement = "AVF-049"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-050: Savings against regular prices can be shown
+
+[[eval]]
+id = "savings-against-regular-prices-can-be-shown"
+requirement = "AVF-050"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-051: Each line's tax can be printed on the order
+
+[[eval]]
+id = "each-lines-tax-can-be-printed-on-the-order"
+requirement = "AVF-051"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-060: A payment comes off what the order owes
+
+[[eval]]
+id = "a-payment-comes-off-what-the-order-owes"
+requirement = "AVF-060"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-061: A balance is named Paid In Full, Credit Due or Balance Due
+
+[[eval]]
+id = "a-balance-is-named-paid-in-full-credit-due-or-balance-due"
+requirement = "AVF-061"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-062: What is owed from earlier campaigns can be shown
+
+[[eval]]
+id = "what-is-owed-from-earlier-campaigns-can-be-shown"
+requirement = "AVF-062"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-063: Payments are numbered within a customer's campaign
+
+[[eval]]
+id = "payments-are-numbered-within-a-customers-campaign"
+requirement = "AVF-063"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-113: Registration and evaluation work as in the original
+# Only the ten-customer limit so far; the code check is
+# issues/registration-and-evaluation.md.
+
+[[eval]]
+id = "evaluation-limit-is-ten-customers"
+requirement = "AVF-113"
+stages = ["ci"]
+kind = "cargo"

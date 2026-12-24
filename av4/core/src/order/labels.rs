@@ -1,0 +1,83 @@
+//! The words the old program wrote on an order's rows.
+
+use crate::money::Money;
+use crate::text::left;
+
+/// The longest label the product column held.
+pub(crate) const LABEL_WIDTH: usize = 30;
+
+/// The longest back order message.
+const BO_MESSAGE_WIDTH: usize = 50;
+
+pub(crate) const SUBTOTAL: &str = "**  Sub Total";
+pub(crate) const LINE_DISCOUNTS: &str = "**  Line Item Discounts";
+pub(crate) const PROCESSING_CHARGE: &str = "**  Processing Charge";
+pub(crate) const GRAND_TOTAL: &str = "**  Grand Total";
+
+/// Thirty dashes: the line under the items.
+pub(crate) fn dashes() -> String {
+    "-".repeat(LABEL_WIDTH)
+}
+
+/// "(Discount 10% for $-1.50)" on a discounted line. The amount is
+/// negative, as the old program wrote it.
+pub(crate) fn line_discount(percent: Money, amount: Money) -> String {
+    format!(
+        "(Discount {}% for ${})",
+        percent.percent_label(),
+        amount.grouped()
+    )
+}
+
+/// "**  Special Discount 10%".
+pub(crate) fn order_discount(percent: Money) -> String {
+    left(
+        &format!("**  Special Discount {}%", percent.percent_label()),
+        LABEL_WIDTH,
+    )
+}
+
+/// "**  TAX1  8.25%".
+pub(crate) fn tax(description: &str, rate: Money) -> String {
+    left(
+        &format!("**  {description}  {}%", rate.shortest()),
+        LABEL_WIDTH,
+    )
+}
+
+/// "TAX1  .83": one tax's part of an item's tax message.
+pub(crate) fn tax_message_part(description: &str, amount: Money) -> String {
+    format!("{description}  {}", amount.grouped_no_leading_zero())
+}
+
+/// "**  Shipping".
+pub(crate) fn starred(description: &str) -> String {
+    format!("**  {description}")
+}
+
+/// "**  Surcharge Percent 2.5%".
+pub(crate) fn flat_percent(description: &str, percent: Money) -> String {
+    format!("**  {description} {}%", percent.shortest_no_leading_zero())
+}
+
+/// "** Back Ordered ** 2@4.99": the option's message, cut short if need
+/// be so the quantity and price always fit in fifty characters.
+pub(crate) fn back_ordered(message: &str, quantity: i64, unit_price: Money) -> String {
+    let tail = format!(" {quantity}@{}", unit_price.plain_cents_no_leading_zero());
+    let room = BO_MESSAGE_WIDTH.saturating_sub(tail.chars().count());
+    format!("{}{tail}", left(message, room))
+}
+
+/// "Saved $2.00 off reg price of $10.00".
+pub(crate) fn saved(saved: Money, regular: Money) -> String {
+    format!(
+        "Saved {} off reg price of {}",
+        saved.dollars(),
+        regular.dollars()
+    )
+}
+
+/// "**  Total Savings $3.50".
+pub(crate) fn total_savings(amount: Money) -> String {
+    format!("**  Total Savings {}", amount.dollars())
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Av4: an order slip with a total line</title>
+  <!-- Generated from av4/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#008080"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <rect x="8" y="5" width="16" height="22" rx="1.5" fill="#f4f1e8"/>
+    <line x1="11" y1="10" x2="21" y2="10" stroke="#008080" stroke-width="1.5"/>
+    <line x1="11" y1="14" x2="21" y2="14" stroke="#008080" stroke-width="1.5"/>
+    <line x1="11" y1="18" x2="18" y2="18" stroke="#008080" stroke-width="1.5"/>
+    <line x1="11" y1="23" x2="21" y2="23" stroke="#fffaf0" stroke-width="2"/>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+[package]
+name = "av4_core"
+description = "AV4's rules without a screen: money, campaigns, order totals, payments and the SQLite database"
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+rusqlite.workspace = true
+thiserror.workspace = true

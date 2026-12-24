@@ -67,6 +67,7 @@ row here before a project's first `docs/requirements.md`.
 | --- | --- |
 | athenaeum | `ATHN` |
 | auth_sdk | `AUTH` |
+| av4 | `AVF` |
 | bear_down | `BEAR` |
 | bogan | `BOGN` |
 | cahokia | `CAHO` |

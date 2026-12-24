@@ -1,0 +1,10 @@
+# av4: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-24"
+summary = "A library with no network, no secrets and no deployed part. It reads and writes one SQLite file the caller opens. Redo this before the desktop app ships: that file holds a representative's customers (names, addresses, phones, what they bought and owe), so backups, exports, emailed reports and the import of old databases all need a risk model. The original's own files hold real customers' data and stay out of the repository (docs/legacy/what-stays-out.md)."
+
+[[surface]]
+name = "av4_core"
+kind = "library"
+access = "none"
+data = "personal"
+notes = "Rules and SQLite storage only. Card details are not stored yet; when they are, only encrypted (AVF-009), and that step needs its own risk model. SQL takes typed values as parameters, never built into the statement. Tests use made-up customers."

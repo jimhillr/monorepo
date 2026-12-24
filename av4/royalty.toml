@@ -1,0 +1,3 @@
+[project]
+name = "av4"
+description = "A direct-sales representative's customers, orders, payments and campaign totals on their own computer. A Rust port of Jim's Visual Basic original."

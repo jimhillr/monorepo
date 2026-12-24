@@ -1,0 +1,13 @@
+# Project metadata (decision 0022). The gate reads `plane` from main to
+# decide who may approve a change here (standards/docs/planes.md).
+name = "av4"
+plane = "product"
+kind = "app"
+owner = "jimhillr"
+# Not on the public jimhillr site yet: nothing to show, and the product has
+# its own customers and its own name (SierraSoft Ltd.). Jim decides when
+# and whether it is listed.
+showcase = false
+# SDLC phase (standards/docs/product-lifecycle.md): planned, building, preview,
+# live, promoted, on-hold or retired. It moves only through its phase gate.
+phase = "planned"

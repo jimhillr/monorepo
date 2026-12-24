@@ -1,0 +1,9 @@
+# av4's spelling settings for `chores spelling` (standards/docs/spelling.md).
+#
+# words: words this project uses on purpose that the spell check would
+# flag, lowercase, each with its reason below. A misspelling or a British
+# spelling never goes here: fix it.
+#   quanity: the original database's own column names ("Orders Quanity",
+#     "Products Quanity On Hand"). They are quoted so an old database can
+#     be matched to the new one; the port's own column is `quantity`.
+words = ["quanity"]

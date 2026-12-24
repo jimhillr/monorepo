@@ -1,0 +1,34 @@
+# AV4
+
+AV4 keeps a direct-sales representative's customers, orders, payments and
+campaign totals on their own computer. Jim wrote the original for Avon
+representatives in the late 1990s, in Visual Basic 6 with a Microsoft
+Access database, and sold it as SierraSoft Ltd. People still use it, and
+it can no longer be maintained.
+
+This project ports it to Rust: a desktop app built with Dioxus, with the
+data in SQLite. Jim, 2026-12-24: "Ultimately, we should have a set of
+requirements defined based on the original codebase that are all passing
+on the new codebase."
+
+## Where it stands
+
+It is being built. There is no app to run yet.
+
+- [`core/`](core/) is the `av4_core` crate: the old program's rules with
+  no screen. It works out an order to the cent the way the original did,
+  names balances, numbers customers and orders, and creates the SQLite
+  database with the original's tables and starting values.
+- [Requirements](docs/requirements.md) say what the original did and the
+  port must do. Each one with a check names its tests in
+  [`evals.toml`](evals.toml).
+- [The original's files](docs/legacy/README.md) are mapped folder by
+  folder and file by file, with the database, the screens, the reports
+  and the order sums. The files themselves hold real customers' data and
+  are [kept out of this repository](docs/legacy/what-stays-out.md).
+- [The port plan](docs/decisions/0001-port-av4-to-rust.md) and the
+  [roadmap](docs/roadmap.md) give the steps; each step is a file in
+  [`issues/`](issues/).
+
+See the [user guide](docs/user/README.md) for who it is for, and
+[CONTRIBUTING.md](CONTRIBUTING.md) to work on it.

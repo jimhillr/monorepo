@@ -1,0 +1,12 @@
+# av4: rust project (the whole Cargo workspace). Standard tasks: ci, fix,
+# build, test, dev, release, deploy. Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy" }
+
+[task_config]
+includes = ["../standards/tasks/rust.toml"]
+
+[tasks.dev]
+description = "Nothing to run yet: the desktop app is not built"
+run = "echo 'dev: av4 has no app to run yet; try mise run test'"

@@ -1,0 +1,15 @@
+# av4's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+# An order slip: a sheet of paper with item lines and a total at the foot,
+# on the teal of a classic Windows desktop.
+motif = "an order slip with a total line"
+sky = "#008080"
+accent = "#f4f1e8"
+art = '''
+<rect x="8" y="5" width="16" height="22" rx="1.5" fill="{accent}"/>
+<line x1="11" y1="10" x2="21" y2="10" stroke="{sky}" stroke-width="1.5"/>
+<line x1="11" y1="14" x2="21" y2="14" stroke="{sky}" stroke-width="1.5"/>
+<line x1="11" y1="18" x2="18" y2="18" stroke="{sky}" stroke-width="1.5"/>
+<line x1="11" y1="23" x2="21" y2="23" stroke="{ink}" stroke-width="2"/>
+'''
