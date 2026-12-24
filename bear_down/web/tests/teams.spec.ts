@@ -149,6 +149,7 @@ test('a star makes the page open on that team, and taking it off goes back to th
   await expect(heading).toContainText('Green Bay Packers');
   await expect(star).toHaveAttribute('aria-pressed', 'false');
   await expect(star).toHaveAccessibleName('Always open on the Packers');
+  await expect(star.locator('svg.ds-icon-star')).toBeVisible();
 
   // Browsing alone doesn't stick.
   await page.goto('/?arm=a');
@@ -159,6 +160,7 @@ test('a star makes the page open on that team, and taking it off goes back to th
   await star.click();
   await expect(star).toHaveAttribute('aria-pressed', 'true');
   await expect(star).toHaveAccessibleName('Stop opening on the Packers');
+  await expect(star.locator('svg.ds-icon-star-filled')).toBeVisible();
   await page.goto('/?arm=a');
   await expect(heading).toContainText('Green Bay Packers');
   // A link that names a team still wins.

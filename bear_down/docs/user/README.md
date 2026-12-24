@@ -54,9 +54,9 @@ with every explanation written for that team.
   opens on that team; a preview of the link names the team too. Older
   `?team=DET` links still work. The menu keeps your team as you move between pages.
 - Picking a team doesn't stick: next time the page opens on the Bears. To
-  make it open on your team every time, tap the star (☆) at the top right,
-  beside the light or dark button; it fills in (★) and your browser remembers it. Tap it again
-  to go back to the Bears.
+  make it open on your team every time, tap the star at the top right,
+  beside the light or dark button; it fills in and your browser
+  remembers it. Tap it again to go back to the Bears.
 - The page takes on your team's colors: the scoreboard at the top and the
   buttons and highlights change to match. They are adjusted where needed so
   text stays easy to read in light, dark and accessible mode.

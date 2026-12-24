@@ -94,6 +94,8 @@ icons! {
     Download => "download", "An arrow down onto a line", actions::DOWNLOAD;
     SignIn => "sign-in", "An arrow into a doorway", actions::SIGN_IN;
     SignOut => "sign-out", "An arrow out of a doorway", actions::SIGN_OUT;
+    Star => "star", "A star's outline", actions::STAR;
+    StarFilled => "star-filled", "A filled star", actions::STAR_FILLED;
     // People.
     Account => "account", "A person's head and shoulders", people::ACCOUNT;
     AccountSignedIn => "account-signed-in", "A person with a check badge", people::ACCOUNT_SIGNED_IN;

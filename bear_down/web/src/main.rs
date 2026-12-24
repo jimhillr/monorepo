@@ -516,10 +516,13 @@ fn TeamStar(team: Signal<String>) -> Element {
     let mut starred = use_signal(starred_team);
     let is_starred = starred().as_deref() == Some(selected.as_str());
     let nickname = teams::nickname(&selected);
-    let (star, star_label) = if is_starred {
-        ("\u{2605}", format!("Stop opening on the {nickname}"))
+    let (icon, star_label) = if is_starred {
+        (
+            IconName::StarFilled,
+            format!("Stop opening on the {nickname}"),
+        )
     } else {
-        ("\u{2606}", format!("Always open on the {nickname}"))
+        (IconName::Star, format!("Always open on the {nickname}"))
     };
     rsx! {
         button {
@@ -534,7 +537,7 @@ fn TeamStar(team: Signal<String>) -> Element {
                 set_starred_team(next.as_deref());
                 starred.set(next);
             },
-            "{star}"
+            Icon { name: icon }
         }
     }
 }

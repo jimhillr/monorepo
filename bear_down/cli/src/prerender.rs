@@ -102,12 +102,13 @@ fn masthead(guide: &Guide, place: Place) -> String {
 <h1 class=\"brand\"><span class=\"{wordmark}\">{cry}</span></h1>\n\
 {menu}\n\
 <div class=\"masthead-actions\">\
-<button type=\"button\" class=\"team-star\" aria-pressed=\"false\" aria-label=\"Always open on the {nick}\" disabled>\u{2606}</button>\
+<button type=\"button\" class=\"team-star\" aria-pressed=\"false\" aria-label=\"Always open on the {nick}\" disabled>{star}</button>\
 <button type=\"button\" class=\"ds-scheme-toggle\" disabled>{moon}Dark</button>\
 </div>\n</div></header>\n",
         cry = escape(cry),
         abbr = escape(team),
         options = team_options(team),
+        star = svg(IconName::Star, None),
         moon = svg(IconName::Moon, None),
         menu = nav::html(Some(place), Some(team)),
     )

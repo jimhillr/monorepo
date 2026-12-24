@@ -127,12 +127,15 @@ body { margin: 0; }
   padding: var(--ds-space-1) 0;
 }
 .team-star {
+  align-items: center;
   background: var(--ds-color-surface);
   border: var(--ds-border-width) solid var(--ds-color-border-strong);
   border-radius: var(--ds-radius-pill);
   color: var(--ds-color-text-muted);
   cursor: pointer;
+  display: inline-flex;
   font-size: var(--ds-text-lg);
+  justify-content: center;
   line-height: 1;
   min-height: max(var(--ds-target-min), 40px);
   min-width: max(var(--ds-target-min), 40px);

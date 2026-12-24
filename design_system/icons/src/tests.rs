@@ -88,6 +88,17 @@ fn every_icon_stays_on_the_grid() {
 }
 
 #[test]
+fn the_filled_star_is_the_same_star_filled() {
+    // Same outline, so a favorite button doesn't move when it is pressed.
+    assert_eq!(
+        IconName::StarFilled.body(),
+        IconName::Star
+            .body()
+            .replace("/>", " fill=\"currentColor\"/>")
+    );
+}
+
+#[test]
 fn a_labeled_icon_is_a_named_image() {
     let s = svg(IconName::Close, Some("Close \"menu\""));
     assert!(
