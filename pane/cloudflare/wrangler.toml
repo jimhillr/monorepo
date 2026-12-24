@@ -58,6 +58,13 @@ migrations_dir = "migrations"
 binding = "JOB_REPORTS"
 bucket_name = "jhr-os-p1-qkefkb4y"
 
+# The job engine (operate decision 0003), private and reachable only over a
+# binding: POST /api/jobs/<job>/run asks it to run a job now (decision
+# 0006). Its Worker must be deployed before pane, or pane's deploy fails.
+[[services]]
+binding = "JOB_ENGINE"
+service = "jimhillr-operate-jobs"
+
 # The account service (auth_sdk decision 0008), private and reachable only
 # over a binding: /api/v1/checks asks it how many deletions are stuck
 # (src/deletions.rs). It never calls pane. Its Worker must be deployed

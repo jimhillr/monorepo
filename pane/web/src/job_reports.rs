@@ -2,7 +2,8 @@
 //! vendor billing against the budgets, from the job engine's reports
 //! (`pane_model::job_reports`, `GET /api/v1/jobs/<job>`). Each section says
 //! when its report was made, and says so plainly when there is none or it is
-//! too old, so old numbers never pass for today's.
+//! too old, so old numbers never pass for today's. Each has a **Run now** button
+//! (`run_now`).
 
 use dioxus::prelude::*;
 use pane_model::job_reports::{
@@ -11,6 +12,7 @@ use pane_model::job_reports::{
 use serde::de::DeserializeOwned;
 
 use crate::requirements::health_class;
+use crate::run_now::RunNow;
 use crate::scale::grouped;
 
 /// A report, `None` when the job has never run, or why it couldn't be read.
@@ -47,8 +49,8 @@ fn limit(text: &str) -> String {
 
 #[component]
 pub fn JobReports() -> Element {
-    let usage = use_resource(|| load::<UsageReport>(USAGE));
-    let billing = use_resource(|| load::<BillingReport>(BILLING));
+    let mut usage = use_resource(|| load::<UsageReport>(USAGE));
+    let mut billing = use_resource(|| load::<BillingReport>(BILLING));
     let usage_state = usage.read().clone();
     let billing_state = billing.read().clone();
     rsx! {
@@ -57,6 +59,7 @@ pub fn JobReports() -> Element {
             p { class: "muted",
                 "What the account uses of each vendor allowance, read once a day. Red means our budget is used up, or 80% of the limit where we set no budget."
             }
+            RunNow { job: USAGE, what: "the free tiers check", on_done: move |()| usage.restart() }
             match usage_state {
                 Some(Ok(Some(report))) => rsx! {
                     Taken { taken_at: report.taken_at.clone() }
@@ -82,6 +85,7 @@ pub fn JobReports() -> Element {
             p { class: "muted",
                 "Whether each vendor stays free or within its budget, read once a day with a read-only key."
             }
+            RunNow { job: BILLING, what: "the vendor billing check", on_done: move |()| billing.restart() }
             match billing_state {
                 Some(Ok(Some(report))) => rsx! {
                     Taken { taken_at: report.taken_at.clone() }

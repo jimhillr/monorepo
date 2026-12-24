@@ -709,3 +709,28 @@ td.usage input[type="range"] {
 .table-scroll {
   overflow-x: auto;
 }
+
+/* Run now beside a check's report (pane decision 0006). */
+.run-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3);
+  margin: var(--ds-space-3) 0;
+}
+
+.run-now button {
+  min-height: 2.75rem;
+  padding: var(--ds-space-2) var(--ds-space-4);
+  font: inherit;
+  color: var(--ds-color-text);
+  background: var(--ds-color-surface);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-sm);
+  cursor: pointer;
+}
+
+.run-now button[aria-disabled="true"] {
+  color: var(--ds-color-text-muted);
+  cursor: default;
+}

@@ -95,6 +95,8 @@ file that declares it.
   vendor allowance the account uses, and **Vendor billing** whether each
   vendor stays free or within its budget. Both are read once a day, and the
   page says when; "Not checked" means the job couldn't read that row.
+  **Run now** runs a check again straight away, for example after fixing
+  what it found; it takes up to a minute.
 - **Scale** shows each product in preview or live with its users a month
   (not measured yet), what it cost this month and what it would cost a
   month at 1,000, 5,000, 25,000 and 100,000 users, then what gives first at

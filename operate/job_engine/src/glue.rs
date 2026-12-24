@@ -2,13 +2,15 @@
 //!
 //! No public HTTP surface (`workers_dev = false`), no Durable Object: each
 //! native Cloudflare Cron Trigger runs its pure-Rust job module and writes the
-//! JSON report to R2 (`ARTIFACTS` bucket -> `reports/<job>.json`).
+//! JSON report to R2 (`ARTIFACTS` bucket -> `reports/<job>.json`). The `fetch`
+//! handler is reached only over a service binding and starts one of the jobs
+//! in `run::STARTABLE` (pane decision 0006).
 
 use std::collections::BTreeSet;
 
 use worker::{
-    Env, Fetch, Headers, Method, Request, RequestInit, ScheduleContext, ScheduledEvent,
-    console_error, console_log, event,
+    Context, Env, Fetch, Headers, Method, Request, RequestInit, Response, ScheduleContext,
+    ScheduledEvent, console_error, console_log, event,
 };
 
 use crate::billing::{self, BillingReport, VendorBudget};
@@ -16,6 +18,7 @@ use crate::free_tiers::{self, CloudflareSnapshot, Limits, UsageReport};
 use crate::osv::{self, DependencyAuditReport};
 use crate::public_surfaces::{self, LiveAccount};
 use crate::retire::{self, PagesProject, RetireReport};
+use crate::run::{self, Answer, Ask, Stored};
 
 const CF_API: &str = "https://api.cloudflare.com/client/v4";
 const GH_API: &str = "https://api.github.com";
@@ -488,14 +491,70 @@ async fn run_retire_resources(env: &Env) {
     }
 }
 
+/// Runs a job to its end. `false` when no job has that name.
+async fn run_job(env: &Env, job: Option<&str>) -> bool {
+    match job {
+        Some("dependency-audit") => run_dependency_audit(env).await,
+        Some("free-tier-usage") => run_free_tier_usage(env).await,
+        Some("billing-check") => run_billing_check(env).await,
+        Some("public-surfaces") => run_public_surfaces(env).await,
+        Some("retire-resources") => run_retire_resources(env).await,
+        _ => return false,
+    }
+    true
+}
+
 #[event(scheduled)]
 pub async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
-    match crate::job_for_cron(&event.cron()) {
-        Some("dependency-audit") => run_dependency_audit(&env).await,
-        Some("free-tier-usage") => run_free_tier_usage(&env).await,
-        Some("billing-check") => run_billing_check(&env).await,
-        Some("public-surfaces") => run_public_surfaces(&env).await,
-        Some("retire-resources") => run_retire_resources(&env).await,
-        _ => console_error!("operate-jobs: unmapped cron `{}`", event.cron()),
+    if !run_job(&env, crate::job_for_cron(&event.cron())).await {
+        console_error!("operate-jobs: unmapped cron `{}`", event.cron());
     }
+}
+
+/// The job's report as R2 holds it now, without reading it.
+async fn stored_report(env: &Env, job: &str) -> worker::Result<Option<Stored>> {
+    let head = env
+        .bucket("ARTIFACTS")?
+        .head(format!("reports/{job}.json"))
+        .await?;
+    Ok(head.map(|object| Stored {
+        version: object.version(),
+        at_ms: object.uploaded().as_millis(),
+    }))
+}
+
+fn answer(status: u16, answer: &Answer) -> worker::Result<Response> {
+    Ok(Response::from_json(answer)?.with_status(status))
+}
+
+fn refuse(status: u16, job: &str, error: &str) -> worker::Result<Response> {
+    answer(
+        status,
+        &Answer {
+            job: job.to_owned(),
+            error: Some(error.to_owned()),
+        },
+    )
+}
+
+/// `POST /run/<job>` from a bound Worker: runs the job as its cron would and
+/// answers when its report is written.
+#[event(fetch)]
+pub async fn fetch(req: Request, env: Env, _ctx: Context) -> worker::Result<Response> {
+    let job = match run::ask(req.method().as_ref(), &req.path()) {
+        Ask::Run(job) => job,
+        Ask::WrongMethod => return refuse(405, "", "use POST"),
+        Ask::NotFound => return refuse(404, "", "no job by that name can be started by hand"),
+    };
+    let before = stored_report(&env, job).await?;
+    let now = worker::Date::now().as_millis();
+    if let Some(wait) = run::wait_secs(before.as_ref(), now) {
+        let why = format!("it ran less than a minute ago; try again in {wait} seconds");
+        return refuse(429, job, &why);
+    }
+    console_log!("operate-jobs [{job}]: started by hand");
+    run_job(&env, Some(job)).await;
+    let after = stored_report(&env, job).await?;
+    let (status, body) = run::finished(job, before.as_ref(), after.as_ref());
+    answer(status, &body)
 }

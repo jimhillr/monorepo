@@ -19,6 +19,7 @@ mod privacy;
 mod repo_health;
 mod requirements;
 mod resources;
+mod run_now;
 mod scale;
 mod view;
 mod visits;

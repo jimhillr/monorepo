@@ -25,6 +25,7 @@ mod worker_glue {
     use crate::reports;
     use auth_sdk_edge_flags::webcrypto;
     use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
+    use pane_model::job_runs;
     use pane_model::lights::{self, Lookup, Report};
     use pane_model::privacy;
     use pane_model::repo_health::RepoHealth;
@@ -387,6 +388,48 @@ mod worker_glue {
         }
     }
 
+    /// `POST /api/jobs/<job>/run`: asks the job engine to run a job now, over
+    /// its `JOB_ENGINE` binding, and answers when its report is written (pane
+    /// decision 0006). For a signed-in person only, never a service token.
+    async fn handle_job_run(env: &Env, req: &Request, job: &str, actor: &str) -> Result<Response> {
+        if !privacy::is_person(actor) {
+            return json_response(ApiResponse::error(403, "only a person can start a job"));
+        }
+        if req.method() != Method::Post {
+            return json_response(ApiResponse::error(405, "use POST"));
+        }
+        if !sends_json(req) {
+            return json_response(ApiResponse::error(415, "send it as application/json"));
+        }
+        match ask_job_engine(env, job).await {
+            Ok((status, body)) => json_response(ApiResponse { status, body }),
+            Err(e) => {
+                worker::console_log!("job engine call failed: {e}");
+                json_response(ApiResponse::error(502, "the job engine didn't answer"))
+            }
+        }
+    }
+
+    /// Whether the body is said to be JSON, which a cross-site form can't do.
+    fn sends_json(req: &Request) -> bool {
+        req.headers()
+            .get("content-type")
+            .ok()
+            .flatten()
+            .is_some_and(|t| t.starts_with("application/json"))
+    }
+
+    /// The job engine's answer to running `job` now: the status and the body.
+    async fn ask_job_engine(env: &Env, job: &str) -> Result<(u16, String)> {
+        let mut init = RequestInit::new();
+        init.with_method(Method::Post);
+        let mut answer = env
+            .service("JOB_ENGINE")?
+            .fetch(job_runs::engine_url(job), Some(init))
+            .await?;
+        Ok((answer.status_code(), answer.text().await?))
+    }
+
     thread_local! {
         /// GitHub's OIDC signing keys and when they were fetched (seconds).
         static GITHUB_KEYS: std::cell::RefCell<Option<(Value, u64)>> =
@@ -570,12 +613,7 @@ mod worker_glue {
                     return json_response(ApiResponse::error(405, "use POST"));
                 }
                 // A JSON body only, so a cross-site form can't post here.
-                let json = req
-                    .headers()
-                    .get("content-type")
-                    .ok()
-                    .flatten()
-                    .is_some_and(|t| t.starts_with("application/json"));
+                let json = sends_json(&req);
                 let body = req.json::<privacy::CloseBody>().await;
                 let (true, Ok(body)) = (json, body) else {
                     return json_response(ApiResponse::error(
@@ -633,6 +671,9 @@ mod worker_glue {
         };
         if let Some(target) = privacy::target(&path) {
             return handle_privacy(req, &env, target, &actor).await;
+        }
+        if let Some(job) = job_runs::target(&path) {
+            return handle_job_run(&env, &req, job, &actor).await;
         }
         if path.starts_with("/api/github/") {
             if method != "GET" {

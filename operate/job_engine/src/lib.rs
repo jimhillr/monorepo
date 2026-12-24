@@ -2,7 +2,8 @@
 //! scheduled jobs (`operate/docs/decisions/0003-job-engine.md`).
 //!
 //! Runs natively on Cloudflare `[triggers] crons` with `workers_dev = false`
-//! (zero public URL, zero Durable Objects) and writes JSON reports to R2.
+//! (zero public URL, zero Durable Objects) and writes JSON reports to R2. A
+//! bound Worker (pane) can also start some of them by hand ([`run`]).
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
@@ -11,6 +12,7 @@ pub mod free_tiers;
 pub mod osv;
 pub mod public_surfaces;
 pub mod retire;
+pub mod run;
 
 #[cfg(target_arch = "wasm32")]
 mod glue;

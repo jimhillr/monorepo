@@ -3,7 +3,8 @@
 The job engine for deterministic scheduled jobs
 ([operate decision 0003](../docs/decisions/0003-job-engine.md), amended
 2026-12-22): one private Cloudflare Worker, `jimhillr-operate-jobs`, that
-native Cron Triggers start. It has no public address and no HTTP routes.
+native Cron Triggers start. It has no public address; its one HTTP route is
+reached only over a service binding.
 
 - **Schedule:** `[triggers] crons` in [`wrangler.toml`](wrangler.toml).
   `job_for_cron` in [`src/lib.rs`](src/lib.rs) maps each cron to its job;
@@ -12,6 +13,12 @@ native Cron Triggers start. It has no public address and no HTTP routes.
   06:40) and `billing-check` (daily 06:45) are on. `public-surfaces` and
   `retire-resources` are built and off, each with a to-do in
   [operate/issues](../issues/).
+- **By hand:** a bound Worker sends `POST /run/<job>` for a job in
+  `STARTABLE` ([`src/run.rs`](src/run.rs)); pane's **Run now** buttons do
+  ([pane decision 0006](../../pane/docs/decisions/0006-start-checks-from-pane.md)).
+  It answers when the report is written: `200` done, `404` not a job that
+  can be started, `429` it ran under a minute ago, `500` no new report. Only
+  a job that changes nothing goes on that list.
 - **Reports:** each run writes `reports/<job>.json` to the private R2 bucket
   [`jhr-os-p1-qkefkb4y`](../docs/resources/jhr-os-p1-qkefkb4y.toml). A run
   of the two cost jobs that can't read something still writes its report

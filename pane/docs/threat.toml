@@ -1,5 +1,5 @@
 # pane: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-23"
+reviewed = "2026-12-24"
 summary = "Jim's dashboard of the repo, a Worker (jimhillr-pane) with run_worker_first = true enforcing fail-closed Cloudflare Access across static assets and /api/* (RS256 JWKS, Cf-Access-Jwt-Assertion header or CF_Authorization cookie) with only GET/HEAD /version.json bypassed for deploy verification and POST /api/reports, which checks a GitHub Actions OIDC token instead."
 
 [[surface]]
@@ -34,6 +34,10 @@ notes = "Repo health traffic lights as JSON (pane decision 0003), behind Access.
 path = "/api/v1/jobs/*"
 methods = ["GET", "HEAD"]
 notes = "The job engine's daily free-tier-usage and billing-check reports, behind Access. Reads only those two named objects from operate's private R2 bucket (pane_model::job_reports::JOBS); any other name is 404. Counts, plan prices and amounts, never card or address details."
+[[surface.endpoint]]
+path = "/api/jobs/*"
+methods = ["POST"]
+notes = "Run now (pane decision 0006): POST /api/jobs/<job>/run starts one of the read-only jobs in pane_model::job_reports::JOBS on the job engine over the private JOB_ENGINE service binding, and answers when its report is written. Behind Access and only for a person (an email), never a service token; must be application/json, which a cross-site form can't send. Any other name is 404. The engine keeps its own list and refuses a second run within a minute. Not part of the read-only /api/v1 API."
 [[surface.endpoint]]
 path = "/api/privacy/*"
 methods = ["GET", "POST"]

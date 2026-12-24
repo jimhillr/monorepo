@@ -1,5 +1,5 @@
 # operate: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-23"
+reviewed = "2026-12-24"
 summary = "Private Cloudflare Cron Worker (`jimhillr-operate-jobs`, `workers_dev = false`, zero public HTTP routes) running deterministic scheduled jobs and writing reports to R2."
 
 [[surface]]
@@ -14,7 +14,7 @@ name = "job-engine"
 kind = "worker"
 access = "none"
 data = "private"
-notes = "Private Cron Worker (`workers_dev = false`, `preview_urls = false`, no `fetch` handler). Triggered only by Cloudflare native Cron Triggers; writes JSON reports to `jhr-os-p1-qkefkb4y` R2."
+notes = "Private Cron Worker (`workers_dev = false`, `preview_urls = false`, no route). Triggered by Cloudflare native Cron Triggers, and by a Worker bound to it in a reviewed PR (pane) with POST /run/<job>, for the jobs in src/run.rs STARTABLE only: those that change nothing, never retire-resources, and at most once a minute each. Writes JSON reports to `jhr-os-p1-qkefkb4y` R2."
 
 [[threat]]
 id = "OP-001"
@@ -23,6 +23,14 @@ surface = "job-engine"
 covers = ["cloudflare-r2"]
 what = "Job reports written to R2 (`jhr-os-p1-qkefkb4y`) could be exposed if the bucket were made public."
 mitigation = "The R2 bucket has no public domain or r2.dev access and holds only internal operational summaries (zero secrets or user PII), with 30-day lifecycle expiration (decision 0047)."
+
+[[threat]]
+id = "OP-008"
+stride = "elevation-of-privilege"
+surface = "job-engine"
+covers = ["cloudflare-worker"]
+what = "Someone who reaches the run route starts a job that deletes things, or starts jobs over and over until a vendor limits or bills us."
+mitigation = "The Worker has no public address, so only a Worker bound to it by a reviewed PR can call it. Pane, the only one, lets through only a person signed in through Access and only JSON requests. The job names are a list in code (src/run.rs STARTABLE) of jobs that only read and write their own report; retire-resources, the one job that deletes, is not on it, and a test holds that. A job whose report is under a minute old isn't run again."
 
 [[surface]]
 name = "job-runner"

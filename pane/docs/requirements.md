@@ -226,3 +226,17 @@ later phases and have no evals until they are built.
   what it is and why, and flagging it makes a to-do. It works on a phone,
   by keyboard and as a list
   ([pane decision 0005](decisions/0005-system-map.md)).
+
+## PANE-019: A check can be started from pane
+
+- Priority: should
+- Why: Jim, 2026-12-24: "I think a feature to start the runs from within
+  pane would be awesome. As we move these checks off of github, we could
+  probably have pane send a request to start them on our cloudflare
+  runner no?"
+- Accept: each report pane shows from our job engine has a **Run now**
+  button that starts the job on our own runner, says it is running, and
+  then shows the new report, or says why it didn't run. Only a signed-in
+  person can start one, only checks that change nothing can be started,
+  and each runs at most once a minute
+  ([pane decision 0006](decisions/0006-start-checks-from-pane.md)).

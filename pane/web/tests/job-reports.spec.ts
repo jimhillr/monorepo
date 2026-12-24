@@ -63,3 +63,45 @@ test('Money says so when a report is missing or old @req:PANE-017', async ({ pag
   await expect(page.getByTestId('free-tiers').getByTestId('job-taken')).toContainText('3 days ago, so the job has stopped reporting');
   await expect(page.getByTestId('vendor-billing').getByTestId('job-no-report')).toHaveText("No report yet. The job hasn't run.");
 });
+
+test('Run now starts a check and shows its new report @req:PANE-019', async ({ page }) => {
+  let taken = hoursAgo(20);
+  let finish = () => {};
+  const running = new Promise<void>((done) => (finish = done));
+  await page.route('**/api/v1/jobs/free-tier-usage', (route) => route.fulfill({ json: usage(taken) }));
+  await serve(page, 'billing-check', { json: billing(hoursAgo(20)) });
+  await page.route('**/api/jobs/free-tier-usage/run', async (route) => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().headers()['content-type']).toContain('application/json');
+    await running;
+    taken = new Date().toISOString();
+    await route.fulfill({ json: { job: 'free-tier-usage' } });
+  });
+  await page.goto('/money');
+
+  const tiers = page.getByTestId('free-tiers');
+  await expect(tiers.getByTestId('job-taken')).toHaveText('Read 20 hours ago.');
+  const button = tiers.getByRole('button', { name: 'Run the free tiers check now' });
+  await button.click();
+  await expect(tiers.getByRole('status')).toHaveText('Running. This can take up to a minute.');
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  finish();
+  await expect(tiers.getByTestId('job-taken')).not.toContainText('20 hours');
+  await expect(tiers.getByRole('status')).toHaveText('');
+  await expect(tiers.getByRole('alert')).toHaveCount(0);
+});
+
+test('Run now says why a check did not start @req:PANE-019', async ({ page }) => {
+  await serve(page, 'free-tier-usage', { json: usage(hoursAgo(3)) });
+  await serve(page, 'billing-check', { json: billing(hoursAgo(3)) });
+  await page.route('**/api/jobs/billing-check/run', (route) =>
+    route.fulfill({ status: 429, json: { job: 'billing-check', error: 'it ran less than a minute ago; try again in 40 seconds' } }),
+  );
+  await page.goto('/money');
+
+  const vendors = page.getByTestId('vendor-billing');
+  await vendors.getByRole('button', { name: 'Run the vendor billing check now' }).click();
+  await expect(vendors.getByRole('alert')).toHaveText("Couldn't run it: it ran less than a minute ago; try again in 40 seconds");
+  // The report it had stays on the page.
+  await expect(vendors.getByRole('row', { name: /^Cloudflare/ })).toContainText('Within budget');
+});

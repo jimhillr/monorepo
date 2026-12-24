@@ -299,6 +299,13 @@ fn check_configured_api(port: u16) -> Result<()> {
                 "missing Cloudflare Access JWT",
             ),
             (
+                "POST",
+                "/api/jobs/billing-check/run",
+                &["Content-Type: application/json"],
+                401,
+                "missing Cloudflare Access JWT",
+            ),
+            (
                 "GET",
                 "/api/nope",
                 &[],

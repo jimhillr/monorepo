@@ -411,3 +411,26 @@ requirement = "PANE-017"
 stages = ["ci"]
 kind = "cargo"
 filter = "an_unread_row_is_never_green"
+
+# PANE-019: A check can be started from pane
+
+[[eval]]
+id = "run-now-button"
+requirement = "PANE-019"
+stages = ["ci"]
+kind = "playwright"
+description = "Run now on the Money page starts the job, says it is running and shows the new report, or says why it didn't run."
+
+[[eval]]
+id = "run-now-only-shown-jobs"
+requirement = "PANE-019"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_jobs_pane_shows_can_be_started"
+
+[[eval]]
+id = "run-now-engine-agrees"
+requirement = "PANE-019"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_job_engine_lets_each_one_be_started"
