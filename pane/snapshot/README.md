@@ -1,7 +1,7 @@
 # pane_snapshot
 
-Reads a checkout of the monorepo and writes the `snapshot.json` that
-[pane](../) shows. It is named for what it makes: a snapshot of the repo at
+Reads a checkout of the monorepo and writes the `snapshot.json` and
+`system-map.json` that [pane](../) shows. It is named for what it makes: a snapshot of the repo at
 one commit, built fresh on every deploy and never committed.
 
 ## Usage
@@ -56,6 +56,17 @@ results line that doesn't parse.
 
 Everywhere, `target/`, `node_modules/`, `dist/` and hidden directories are
 skipped, as are code blocks in Markdown.
+
+## system-map.json
+
+The binary also writes `system-map.json` beside `--out`, for the System page
+([pane decision 0005](../docs/decisions/0005-system-map.md)). It holds every
+zoom level already laid out, made from the same deploy files as
+`resources` (parts and bindings), each project's `docs/system.toml`
+(calls, outside vendors, reasons), the `plane` in its
+`docs/project.toml`, and the `purpose` in its `docs/resources/<id>.toml`
+records. A system file that doesn't read, or names a part that isn't there,
+fails the run.
 
 The types are in [`pane_model`](../model). The parsers in `src/parse.rs` are
 pure functions over file contents; `src/repo.rs` walks the checkout.

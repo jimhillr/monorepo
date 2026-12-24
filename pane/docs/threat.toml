@@ -13,7 +13,7 @@ notes = "Protected by Cloudflare Access (managed in infra IaC, allowing only Jim
 [[surface.endpoint]]
 path = "/*"
 methods = ["GET", "HEAD"]
-notes = "The app's static files, /data/snapshot.json included, behind Access."
+notes = "The app's static files, /data/snapshot.json and /data/system-map.json included, behind Access."
 [[surface.endpoint]]
 path = "/api/health"
 methods = ["GET", "HEAD"]

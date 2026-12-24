@@ -14,6 +14,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::resources::{Declared, Resources};
 
+mod layout;
+mod levels;
+pub mod page;
+
 /// Where a project keeps its file, from the project's folder.
 pub const SYSTEM_FILE: &str = "docs/system.toml";
 
@@ -160,6 +164,21 @@ impl PartKind {
         }
     }
 
+    /// Its name on the map.
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Worker => "Worker",
+            Self::Pages => "Site",
+            Self::DurableObject => "Durable Object",
+            Self::Container => "Container",
+            Self::D1 => "Database",
+            Self::Kv => "Key-value store",
+            Self::R2 => "Bucket",
+            Self::Queue => "Queue",
+        }
+    }
+
     fn from_id(id: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|k| k.id() == id)
     }
@@ -182,6 +201,8 @@ pub struct Part {
     pub name: String,
     /// The projects whose files declare it.
     pub projects: Vec<String>,
+    /// The files that declare it, from the repo root.
+    pub sources: Vec<String>,
 }
 
 impl Part {
@@ -231,6 +252,7 @@ impl Parts {
                     kind: PartKind::from_id(&r.kind)?,
                     name: r.name.clone(),
                     projects: r.projects.clone(),
+                    sources: r.sources.clone(),
                 })
             })
             .collect(),
@@ -272,8 +294,7 @@ impl Parts {
 }
 
 /// One arrow a deploy file declares: a Worker's service binding, which lets
-/// it call another Worker. Bindings to the resources a Worker keeps are in
-/// the inventory.
+/// it call another Worker. Bindings to what a Worker keeps are [`Use`]s.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Binding {
     /// The Worker that calls.
@@ -284,13 +305,30 @@ pub struct Binding {
     pub source: String,
 }
 
+/// An arrow to or from something a Worker or site keeps or starts: its
+/// database, bucket, queue, Durable Object or Container.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Use {
+    /// A part, by its full name.
+    pub from: String,
+    /// The same as `from`.
+    pub to: String,
+    /// The deploy file, from the repo root.
+    pub source: String,
+}
+
 /// Everything the map is made from, before any layout.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemMap {
     pub parts: Parts,
     pub bindings: Vec<Binding>,
+    pub uses: Vec<Use>,
     /// Each project's file. A project without one is still on the map.
     pub files: BTreeMap<String, SystemFile>,
+    /// Every project and the plane its `docs/project.toml` names.
+    pub planes: BTreeMap<String, String>,
+    /// What each resource ID is for, from its resource record (NAM-203).
+    pub purposes: BTreeMap<String, String>,
 }
 
 #[cfg(test)]

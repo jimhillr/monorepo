@@ -5,6 +5,7 @@ use std::fs;
 use std::process::Command;
 
 use pane_model::Snapshot;
+use pane_model::system_map::page::MapPage;
 
 mod common;
 use common::FixtureRepo;
@@ -27,6 +28,10 @@ fn binary_writes_a_readable_snapshot() -> TestResult {
     assert_eq!(s.commit, "deadbeef");
     assert_eq!(s.projects.len(), 3);
     assert_eq!(s.taken_at.len(), 20, "defaults to now as RFC 3339");
+    let map = fs::read_to_string(repo_dir.0.join("out/data/system-map.json"))?;
+    let map: MapPage = serde_json::from_str(&map)?;
+    assert_eq!(map.commit, "deadbeef");
+    assert_eq!(map.levels[0].boxes.len(), 3, "opens on the three planes");
     Ok(())
 }
 

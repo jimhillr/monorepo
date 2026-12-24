@@ -82,6 +82,30 @@ the repo disagree is listed first, under Drift. Until a build has the
 sweep's report, every resource says "Not checked". Each name opens the
 file that declares it.
 
+## How to explore how our systems fit together
+
+**System** is a map of everything the repo deploys. It opens on the three
+planes. Tap a plane to see its projects, then a project to see its
+Workers, sites, databases and buckets. The line at the top takes you back
+up. An arrow points from what calls to what it calls, and a dashed box
+belongs to another project.
+
+- **Tap a part** to see what it is for, who runs it, what it calls and what
+  calls it, with links to its files, decisions and open to-dos.
+- **Tap an arrow** to see what it carries and where that was read from. The
+  list under the map has the same boxes and arrows as links.
+- **Vendor** answers "what does an outage at Cloudflare hit?": it fades
+  what isn't concerned and says so in the list.
+- The address holds what you are looking at, so you can send any view as a
+  link.
+
+Boxes and their bindings come from the deploy files, so they are always
+there. Calls over HTTP and outside vendors are only there once somebody
+writes them in the project's `docs/system.toml`
+([the format](../../../standards/docs/system-diagrams.md#the-system-file)).
+Until then the project says "Arrows not written yet", and a fact nobody
+wrote says "Not written down".
+
 ## How to look into a project
 
 - **Projects** lists every project, priority ones first; open one for its

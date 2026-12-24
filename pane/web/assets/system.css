@@ -1,0 +1,224 @@
+/* The System page (src/system.rs, pane decision 0005). Only --ds- tokens;
+ * lengths inside the SVG are its own units, laid out in pane_model. */
+
+.trail ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1);
+  list-style: none;
+  margin: var(--ds-space-3) 0;
+  padding: 0;
+}
+
+.trail li + li::before {
+  color: var(--ds-color-text-muted);
+  content: "›";
+  margin-right: var(--ds-space-1);
+}
+
+.trail [aria-current] {
+  font-weight: var(--ds-weight-strong);
+}
+
+.system-map {
+  display: block;
+  height: auto;
+  margin: var(--ds-space-3) auto;
+  max-width: 28rem;
+  overflow: visible;
+  width: 100%;
+}
+
+.map-box,
+.arrow {
+  cursor: pointer;
+}
+
+.map-box rect {
+  fill: var(--ds-color-surface);
+  stroke: var(--ds-color-border-strong);
+  stroke-width: 1.5;
+}
+
+/* One that opens a map of its own, which its › says too. */
+.map-box.opens rect {
+  fill: var(--ds-color-accent-soft);
+}
+
+/* Not this level's own: dashed, and its words say where it lives. */
+.map-box.next-door rect {
+  fill: var(--ds-color-bg);
+  stroke-dasharray: 5 4;
+}
+
+.map-box:hover rect,
+.map-box.on rect {
+  stroke: var(--ds-color-accent);
+  stroke-width: 3;
+}
+
+.map-box:focus-visible {
+  outline: none;
+}
+
+.map-box:focus-visible rect {
+  stroke: var(--ds-color-focus);
+  stroke-dasharray: none;
+  stroke-width: 4;
+}
+
+.map-box text {
+  fill: var(--ds-color-text);
+}
+
+.map-box .name {
+  font-size: 14px;
+  font-weight: var(--ds-weight-strong);
+}
+
+.map-box .more {
+  font-size: 18px;
+}
+
+.map-box .small {
+  fill: var(--ds-color-text-muted);
+  font-size: 12px;
+}
+
+.arrow path {
+  fill: none;
+}
+
+.arrow .line {
+  stroke: var(--ds-color-text-muted);
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.arrow .head {
+  fill: var(--ds-color-text-muted);
+}
+
+/* A finger is wider than a line. */
+.arrow .reach {
+  pointer-events: stroke;
+  stroke: transparent;
+  stroke-width: 14;
+}
+
+.arrow:hover .line,
+.arrow.on .line {
+  stroke: var(--ds-color-accent);
+  stroke-width: 3;
+}
+
+.arrow:hover .head,
+.arrow.on .head {
+  fill: var(--ds-color-accent);
+}
+
+/* The vendor filter's answer is also in words, on the box and in the list. */
+.map-box.off,
+.arrow.off {
+  opacity: 0.35;
+}
+
+.calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1) var(--ds-space-3);
+  margin-top: var(--ds-space-1);
+  overflow-wrap: anywhere;
+}
+
+.details {
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-md);
+  overflow-wrap: anywhere;
+  padding: var(--ds-space-4);
+}
+
+.details-top {
+  align-items: start;
+  display: flex;
+  gap: var(--ds-space-3);
+  justify-content: space-between;
+}
+
+.details-top button {
+  flex: none;
+  font: inherit;
+  min-height: var(--ds-target-min);
+  padding: 0 var(--ds-space-3);
+}
+
+.details h2 {
+  font-size: var(--ds-text-lg);
+  margin: 0;
+}
+
+.details h2:focus {
+  outline: none;
+}
+
+.details h3 {
+  font-size: var(--ds-text-base);
+  margin: var(--ds-space-3) 0 0;
+}
+
+.details p,
+.details dl {
+  margin: var(--ds-space-2) 0 0;
+}
+
+.details dt {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+  margin-top: var(--ds-space-2);
+}
+
+.details dd {
+  margin: 0;
+}
+
+/* A computer: the map and the details side by side. */
+@media (min-width: 1000px) {
+  .system-view.with-details {
+    align-items: start;
+    display: grid;
+    gap: var(--ds-space-5);
+    grid-template-columns: minmax(0, 28rem) minmax(16rem, 1fr);
+  }
+
+  .details {
+    max-height: calc(100vh - 2 * var(--ds-space-4));
+    overflow-y: auto;
+    position: sticky;
+    top: var(--ds-space-4);
+  }
+}
+
+/* A phone: the details come up from the bottom, over the page. */
+@media (max-width: 999px) {
+  /* Room to scroll the last box above them. */
+  .system-view.with-details {
+    padding-bottom: 50vh;
+  }
+
+  .details {
+    border-radius: var(--ds-radius-lg) var(--ds-radius-lg) 0 0;
+    bottom: 0;
+    box-shadow: var(--ds-shadow-3);
+    left: 0;
+    max-height: 50vh;
+    overflow-y: auto;
+    position: fixed;
+    right: 0;
+    z-index: 10;
+  }
+}
+
+.idle {
+  margin-top: var(--ds-space-4);
+}

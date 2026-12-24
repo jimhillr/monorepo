@@ -21,6 +21,7 @@ mod requirements;
 mod resources;
 mod run_now;
 mod scale;
+mod system;
 mod view;
 mod visits;
 
@@ -31,10 +32,12 @@ use money::Money;
 use priorities::PrioritiesView;
 use resources::{Resources, ResourcesStat};
 use scale::Scale;
+use system::System;
 use view::{Bucket, WorkFilter};
 use visits::Visits;
 
 const MAIN_CSS: Asset = asset!("/assets/main.css");
+const SYSTEM_CSS: Asset = asset!("/assets/system.css");
 /// Pane's design system theme. Its one user picks only light or dark.
 const THEME: &str = "professional";
 const SNAPSHOT_URL: &str = "/data/snapshot.json";
@@ -99,6 +102,7 @@ fn App() -> Element {
         document::Link { rel: "apple-touch-icon", href: "/apple-touch-icon.png" }
         design_system_dioxus::Stylesheets { default_theme: THEME }
         document::Link { rel: "stylesheet", href: MAIN_CSS }
+        document::Link { rel: "stylesheet", href: SYSTEM_CSS }
         Router::<Route> {}
     }
 }
@@ -132,6 +136,12 @@ mod route {
         Scale {},
         #[route("/resources")]
         Resources {},
+        #[route("/system?:at&:vendor&:open")]
+        System {
+            at: Option<String>,
+            vendor: Option<String>,
+            open: Option<String>,
+        },
         #[route("/projects/:..path")]
         ProjectPage { path: Vec<String> },
         #[route("/deliverables")]
@@ -156,7 +166,7 @@ mod route {
 use route::Route;
 
 /// The nav entries, in order.
-fn nav() -> [(Route, &'static str); 15] {
+fn nav() -> [(Route, &'static str); 16] {
     [
         (Route::Today {}, "Today"),
         (Route::Backlog {}, "Backlog"),
@@ -168,6 +178,14 @@ fn nav() -> [(Route, &'static str); 15] {
         (Route::Money {}, "Money"),
         (Route::Scale {}, "Scale"),
         (Route::Resources {}, "Resources"),
+        (
+            Route::System {
+                at: None,
+                vendor: None,
+                open: None,
+            },
+            "System",
+        ),
         (Route::Deliverables {}, "Deliverables"),
         (Route::Reviews {}, "Reviews"),
         (Route::HumanIssues {}, "Human issues"),

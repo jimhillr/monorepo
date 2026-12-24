@@ -12,11 +12,14 @@
 //! `verdicts.json`, the Requirements light is grey. `--resources` is the weekly
 //! resource sweep's `report.json`; without it the Resources page shows only
 //! what the repo declares, each resource "not checked".
+//!
+//! The System page's `system-map.json` is written beside `--out`.
 
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
-use pane_snapshot::{evals, repo, resources, time};
+use pane_model::system_map::page;
+use pane_snapshot::{evals, repo, resources, system_map, time};
 
 struct Args {
     repo: Option<PathBuf>,
@@ -102,11 +105,15 @@ fn run() -> Result<(), String> {
     if let Some(file) = &args.resources {
         snapshot.resources.merge_live(resources::read_sweep(file)?);
     }
+    let map = system_map::page(&repo_dir, &commit)?;
+    let map = serde_json::to_string(&map).map_err(|e| e.to_string())?;
     let json = snapshot.to_json().map_err(|e| e.to_string())?;
     if let Some(parent) = args.out.parent().filter(|p| !p.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
     std::fs::write(&args.out, json).map_err(|e| format!("{}: {e}", args.out.display()))?;
+    let map_file = args.out.with_file_name(page::FILE);
+    std::fs::write(&map_file, map).map_err(|e| format!("{}: {e}", map_file.display()))?;
     eprintln!(
         "pane_snapshot: {} projects, {} work items -> {}",
         snapshot.projects.len(),

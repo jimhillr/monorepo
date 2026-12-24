@@ -50,6 +50,8 @@ const NAV: [string, string, string][] = [
   ['Money', '/money', 'Money'],
   ['Scale', '/scale', 'Scale'],
   ['Resources', '/resources', 'Resources'],
+  // The router writes the ? of a page with optional query fields.
+  ['System', '/system?', 'System'],
   ['Deliverables', '/deliverables', 'Deliverables'],
   ['Reviews', '/reviews', 'Reviews'],
   ['Human issues', '/human-issues', 'Human issues'],

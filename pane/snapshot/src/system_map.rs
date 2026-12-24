@@ -6,9 +6,17 @@ use std::fs;
 use std::path::Path;
 
 use pane_model::resources::Resources;
+use pane_model::system_map::page::MapPage;
 use pane_model::system_map::{Parts, SYSTEM_FILE, SystemFile, SystemMap};
 
+use serde::Deserialize;
+
 use crate::{repo, resources};
+
+/// Where a project says what each of its resource IDs is for (NAM-203).
+const RECORDS: &str = "docs/resources/";
+/// Where a project names its plane.
+const PROJECT_FILE: &str = "docs/project.toml";
 
 /// The map's facts, and the system files that couldn't be used, so one bad
 /// file doesn't hide what is wrong with the others.
@@ -42,6 +50,7 @@ pub fn read(root: &Path) -> Result<Read, String> {
             let text = text()?;
             resources::wrangler(&mut declared, &rel, top, &text)?;
             found.map.bindings.extend(resources::bindings(&rel, &text)?);
+            found.map.uses.extend(resources::uses(&rel, &text)?);
         } else if resources::is_infra_stack(&rel) {
             resources::infra_stack(&mut declared, &rel, &text()?)?;
         } else if rel == resources::RESOURCES_TOML {
@@ -53,11 +62,50 @@ pub fn read(root: &Path) -> Result<Read, String> {
                 }
                 Err(why) => found.bad_files.push(BadFile { path: rel, why }),
             }
+        } else if rel == format!("{top}/{PROJECT_FILE}") {
+            let project: ProjectFile = parse(&rel, &text()?)?;
+            found.map.planes.insert(top.to_owned(), project.plane);
+        } else if rel.starts_with(&format!("{top}/{RECORDS}")) && rel.ends_with(".toml") {
+            let record: Record = parse(&rel, &text()?)?;
+            found.map.purposes.insert(record.id, record.purpose);
         }
     }
     declared.sort();
     found.map.parts = Parts::from_resources(&declared);
     Ok(found)
+}
+
+/// The System page's data for the checkout at `root`, taken at `commit`.
+///
+/// # Errors
+///
+/// When [`read`] fails or a system file is wrong, so a bad file never
+/// reaches pane as a missing arrow.
+pub fn page(root: &Path, commit: &str) -> Result<MapPage, String> {
+    let read = read(root)?;
+    if let Some(bad) = read.bad_files.first() {
+        return Err(format!("{}: {}", bad.path, bad.why));
+    }
+    MapPage::build(&read.map, commit)
+}
+
+/// As much of a `docs/project.toml` as the map needs.
+#[derive(Deserialize)]
+struct ProjectFile {
+    #[serde(default)]
+    plane: String,
+}
+
+/// As much of a resource record as the map needs.
+#[derive(Deserialize)]
+struct Record {
+    id: String,
+    #[serde(default)]
+    purpose: String,
+}
+
+fn parse<T: serde::de::DeserializeOwned>(rel: &str, text: &str) -> Result<T, String> {
+    toml::from_str(text).map_err(|e| format!("{rel}: {e}"))
 }
 
 /// Parse the system file at `rel`, which must be its project's own.
@@ -72,6 +120,9 @@ fn system_file(rel: &str, project: &str, text: &str) -> Result<SystemFile, Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
+
+    use pane_model::system_map::page::MOST_BOXES;
     use pane_model::system_map::{Sensitivity, Target};
 
     /// The example in `standards/docs/system-diagrams.md`.
@@ -133,6 +184,32 @@ todo = "bear_down/issues/x.md"
         assert_eq!(found.bad_files, []);
         assert!(found.map.parts.find("jimhillr-pane").is_ok());
         assert!(found.map.bindings.iter().any(|b| b.from == "jimhillr-pane"));
+        Ok(())
+    }
+
+    /// PANE-018: nothing we deploy is missing, and no picture is too full.
+    #[test]
+    fn every_declared_part_of_this_repo_is_on_the_map() -> Result<(), String> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let page = page(&root, "abc")?;
+        let drawn: BTreeSet<&str> = page
+            .levels
+            .iter()
+            .flat_map(|l| &l.sheets)
+            .flat_map(|s| s.boxes.iter().map(|b| b.id.as_str()))
+            .collect();
+        let declared = read(&root)?.map.parts;
+        assert!(declared.iter().count() > 0);
+        for part in declared.iter() {
+            assert!(drawn.contains(part.full_name().as_str()), "{}", part.name);
+        }
+        for level in &page.levels {
+            for sheet in &level.sheets {
+                assert!(sheet.boxes.len() <= MOST_BOXES, "{}", level.title);
+            }
+            let drawn: usize = level.sheets.iter().map(|s| s.boxes.len()).sum();
+            assert_eq!(drawn, level.boxes.len(), "{}", level.title);
+        }
         Ok(())
     }
 }

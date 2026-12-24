@@ -412,6 +412,29 @@ stages = ["ci"]
 kind = "cargo"
 filter = "an_unread_row_is_never_green"
 
+# PANE-018: The system design can be explored and flagged
+
+[[eval]]
+id = "system-map-has-every-part"
+requirement = "PANE-018"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_declared_part_of_this_repo_is_on_the_map"
+
+[[eval]]
+id = "system-map-splits-a-full-level"
+requirement = "PANE-018"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_level_over_the_limit_is_split_with_connected_boxes_together"
+
+[[eval]]
+id = "system-page"
+requirement = "PANE-018"
+stages = ["ci"]
+kind = "playwright"
+description = "The System page zooms from the planes to a part on a phone, by keyboard and as a list, shows a part's and an arrow's facts with gaps named, and says what a vendor's outage hits."
+
 # PANE-019: A check can be started from pane
 
 [[eval]]

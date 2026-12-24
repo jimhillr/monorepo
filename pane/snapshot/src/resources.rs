@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use pane_model::resources::{Declared, Resources, SweepReport};
-use pane_model::system_map::Binding;
+use pane_model::system_map::{Binding, Use};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -160,6 +160,67 @@ pub fn bindings(rel: &str, contents: &str) -> Result<Vec<Binding>, String> {
             source: rel.to_owned(),
         })
         .collect())
+}
+
+/// What the `wrangler.toml` at `rel` binds or starts besides other Workers:
+/// databases, buckets, queues, Durable Objects and Containers.
+///
+/// # Errors
+///
+/// When the file is not valid TOML.
+pub fn uses(rel: &str, contents: &str) -> Result<Vec<Use>, String> {
+    let w: Wrangler = toml::from_str(contents).map_err(|e| format!("{rel}: {e}"))?;
+    let Some(name) = w.name else {
+        return Ok(Vec::new());
+    };
+    let kind = if w.pages_build_output_dir.is_some() {
+        "pages"
+    } else {
+        "worker"
+    };
+    let me = format!("{kind}:{name}");
+    let mut found = Vec::new();
+    let mut add = |from: &str, to: String| {
+        found.push(Use {
+            from: from.to_owned(),
+            to,
+            source: rel.to_owned(),
+        });
+    };
+    for db in w
+        .d1_databases
+        .iter()
+        .filter_map(|d| d.database_name.as_ref())
+    {
+        add(&me, format!("d1:{db}"));
+    }
+    for binding in w.kv_namespaces.iter().filter_map(|k| k.binding.as_ref()) {
+        add(&me, format!("kv:{name}/{binding}"));
+    }
+    for bucket in w.r2_buckets.iter().filter_map(|r| r.bucket_name.as_ref()) {
+        add(&me, format!("r2:{bucket}"));
+    }
+    for queue in w.queues.producers.iter().filter_map(|q| q.queue.as_ref()) {
+        add(&me, format!("queue:{queue}"));
+    }
+    for queue in w.queues.consumers.iter().filter_map(|q| q.queue.as_ref()) {
+        add(&format!("queue:{queue}"), me.clone());
+    }
+    for d in &w.durable_objects.bindings {
+        if let Some(class) = &d.class_name {
+            let owner = d.script_name.as_ref().unwrap_or(&name);
+            add(&me, format!("durable-object:{owner}/{class}"));
+        }
+    }
+    for c in &w.containers {
+        if let Some(app) = &c.name {
+            // A Container is started by its Durable Object class.
+            let class = c.class_name.as_ref();
+            let starter = class.map(|class| format!("durable-object:{name}/{class}"));
+            add(starter.as_ref().unwrap_or(&me), format!("container:{app}"));
+        }
+    }
+    Ok(found)
 }
 
 /// Add what an infra stack's synthesized `main.tf.json` at `rel` defines.
@@ -319,6 +380,38 @@ crons = ["*/5 * * * *"]
         );
         assert_eq!(bindings("b", "main = \"x.js\"\n")?, []);
         assert!(bindings("c", "name = ").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn uses_say_what_a_worker_keeps_and_starts() -> Result<(), String> {
+        let arrows = |text: &str| -> Result<Vec<String>, String> {
+            let found = uses("forge/merger/wrangler.toml", text)?;
+            Ok(found
+                .iter()
+                .map(|u| format!("{} > {}", u.from, u.to))
+                .collect())
+        };
+        assert_eq!(
+            arrows(MERGER)?,
+            [
+                "worker:jimhillr-merger > d1:jimhillr-store",
+                "worker:jimhillr-merger > kv:jimhillr-merger/CACHE",
+                "worker:jimhillr-merger > r2:jimhillr-backups",
+                "worker:jimhillr-merger > queue:jobs",
+                "worker:jimhillr-merger > durable-object:jimhillr-merger/Coordinator",
+                "worker:jimhillr-merger > durable-object:someone-else/Remote",
+                "durable-object:jimhillr-merger/Coordinator > container:jhr-cp-p1-aaaaaaaa",
+            ]
+        );
+        let site = "name = \"site\"\npages_build_output_dir = \"dist\"\n\
+                    [[queues.consumers]]\nqueue = \"jobs\"\n[[containers]]\nname = \"box\"\n";
+        assert_eq!(
+            arrows(site)?,
+            ["queue:jobs > pages:site", "pages:site > container:box"]
+        );
+        assert_eq!(arrows("main = \"x.js\"\n")?, Vec::<String>::new());
+        assert!(arrows("name = ").is_err());
         Ok(())
     }
 

@@ -13,7 +13,7 @@ Living architecture maps of every deployed workload, its vendor and infrastructu
 
 Each project can say how it fits together in `<project>/docs/system.toml`
 ([pane decision 0005](../../pane/docs/decisions/0005-system-map.md)).
-Pane's System page will draw it. The boxes, and the arrows their bindings
+Pane's System page draws it. The boxes, and the arrows their bindings
 make, come from the deploy files (`wrangler.toml`, `infra` and
 `standards/resources.toml`), so the file holds only what those can't say.
 A project with no file is still on the map, with its boxes alone.

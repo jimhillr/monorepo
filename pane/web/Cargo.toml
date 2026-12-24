@@ -19,7 +19,7 @@ pane_model = { path = "../model" }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
-web-sys = { version = "0.3", features = ["Storage", "Window"] }
+web-sys = { version = "0.3", features = ["Document", "DomRect", "Element", "Storage", "SvgElement", "Window"] }
 
 [features]
 default = ["web"]
