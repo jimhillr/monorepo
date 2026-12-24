@@ -1,7 +1,8 @@
 # 0049: Prove risk-critical code with Kani, starting at 5% of its functions
 
-- Status: Proposed (Jim chose Kani and the 5% start on 2026-12-16; the
-  rest is proposed in this record)
+- Status: Accepted (Jim chose Kani and the 5% start on 2026-12-16, and
+  approved the rest on 2026-12-19 in
+  [#1720](https://github.com/jimhillr/monorepo/pull/1720))
 - Date: 2026-12-19
 - Deciders: Jim
 - Asked by: Jim, 2026-12-16 15:47 UTC: "We need to add standards around

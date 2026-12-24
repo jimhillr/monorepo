@@ -57,14 +57,13 @@ floor = 5
 | FV-002 | **Coverage.** At least 5% of the non-test functions in each listed crate are named on a harness's `Proves:` line, and the harness passes. A crate's `floor` only goes up, like the quality ratchet (QUAL-501); 5% is the starting floor for every crate. | `chores verify --check` ([issue](../issues/formal-verification-1-measure-and-run.md)) | Not yet |
 | FV-003 | **Flows.** Every risk-critical flow has at least one harness proving its decision property (the access check never grants without a relationship, a checkout never leaves its limits, a token check never accepts an expired or wrongly signed token), not only its input validation. | Review; the project's `formal-verification-*` issue | Not yet |
 | FV-004 | **Shape.** Harnesses live in the crate, in `src/verification.rs` behind `#[cfg(kani)] mod verification;`, so they reach private functions and never enter a build, a Worker or PR CI's `cargo test`. The crate allows the `kani` cfg (`unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }` under `[lints.rust]`). Each harness has a `/// Proves: \`fn\`` line naming what it covers, says its property and its bound in its doc comment, and asserts a property, not only "doesn't panic". | Review, `chores verify --check` | In force for new harnesses |
-| FV-005 | **Cost.** Each harness finishes in under 2 minutes and 4 GB of memory on a CI runner. One that doesn't is narrowed (smaller bound, concrete values for the parts not under proof) or the code is made checkable (see below), never left slow. | `chores verify run` time box | In force for new harnesses |
-| FV-006 | **Runs.** Proofs run on every PR that changes a project with harnesses, and every harness weekly, from the repo (never a hidden cron). A failing proof fails the PR like a failing test. Kani's version is pinned. | `chores verify run` in PR CI and a weekly workflow ([issue](../issues/formal-verification-1-measure-and-run.md)) | Not yet |
+| FV-005 | **Cost.** Each harness finishes in under 2 minutes and 4 GB of memory on a CI runner. One that doesn't is narrowed (smaller bound, concrete values for the parts not under proof) or the code is made checkable (see below), never left slow. | `chores verify run` stops a harness at 2 minutes; memory by review | In force |
+| FV-006 | **Runs.** Proofs run on every PR that changes a project with harnesses, and every harness weekly, from the repo (never a hidden cron). A failing proof fails the PR like a failing test. Kani's version is pinned. | `chores verify run` in [Weekly verification](../../.github/workflows/weekly-verification.yml), with a light on pane's repo health; on every PR that changes a listed crate, not yet ([issue](../issues/formal-verification-1-prove-on-pull-requests.md)) | In force weekly and on PRs that change a proof |
 | FV-007 | **Findings.** A counterexample Kani finds becomes, in the PR that fixes it, a named unit test with the failing input inline that asserts the right behavior, as FUZZ-005 asks for fuzzing. | Review | In force |
 
 ## How to write a harness
 
-Install once: `cargo install --locked kani-verifier && cargo kani setup`
-(it brings its own pinned nightly; the project's build stays on stable).
+Install once: `chores verify setup`, the version CI proves with (it brings its own pinned nightly; the project's build stays on stable).
 Then add `src/verification.rs`:
 
 ```rust
@@ -98,7 +97,8 @@ fn object_ids_hold_no_separator() {
 ```
 
 Run `cargo kani` in the crate (`cargo kani -p <crate>` in a workspace), or
-`cargo kani --harness <name>` for one. Before trusting a new harness,
+`cargo kani --harness <name>` for one; `chores verify run` proves every
+harness in the repo, as CI does. Before trusting a new harness,
 break the code on purpose and check that Kani fails: a proof that can't
 fail proves nothing.
 

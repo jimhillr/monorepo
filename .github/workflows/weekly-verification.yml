@@ -1,0 +1,79 @@
+# Each week: every Kani proof over risk-critical code (FV-006,
+# standards/docs/formal-verification.md, decision 0049). `chores verify run`
+# reads the crates each project lists in its docs/verification.toml and
+# proves every harness in them, one at a time, 2 minutes each at most
+# (FV-005). Red when a proof fails, runs out of time or doesn't run. A
+# listed crate with no proof yet is named in the run summary, and doesn't
+# turn the run red until `verify --check` holds each crate to its floor
+# (standards/issues/formal-verification-1-measure-and-run.md).
+#
+# Its light is the "Formal verification" row in standards/repo-health.toml.
+# It also runs when a change lands on main, or a pull request changes, a
+# harness, a list of crates or this check. Every other pull request that
+# touches a listed crate gets its proofs from the to-do above.
+#
+# Kani isn't cached: idle caches are deleted after 3 days
+# (all-prune-actions-storage.yml), so a weekly run would never find one.
+# Read-only, no secrets.
+name: Weekly verification
+
+'on':
+  schedule:
+    # Sundays at 12:23 PM UTC (4:23 AM Pacific), after Nightly coverage
+    - cron: '23 12 * * 0'
+  push:
+    branches: [main]
+    paths:
+      - '**/src/verification.rs'
+      - '**/docs/verification.toml'
+      - 'chores/src/verify/**'
+      - '.github/workflows/weekly-verification.yml'
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '**/src/verification.rs'
+      - '**/docs/verification.toml'
+      - 'chores/src/verify/**'
+      - '.github/workflows/weekly-verification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-verification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Tool telemetry off in CI: nothing goes to analytics vendors such as
+# PostHog (forge decision 0020, CI egress denied by default).
+env:
+  DO_NOT_TRACK: "1"
+  DISABLE_TELEMETRY: "1"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  prove:
+    name: Kani proofs
+    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.sender.login != 'jimhillr-gate[bot]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # chores' build that main saves (the audit cache in mise-projects.yml).
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: chores
+          shared-key: audit
+          save-if: false
+
+      - name: Build chores
+        run: cargo build --locked --manifest-path chores/Cargo.toml
+
+      - name: Install the pinned Kani
+        run: chores/target/debug/chores verify setup
+
+      - name: Prove every harness
+        run: chores/target/debug/chores verify run --summary "$GITHUB_STEP_SUMMARY"

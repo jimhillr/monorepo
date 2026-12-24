@@ -122,7 +122,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/bear-down-gameday
 
 [[domain]]
 name = "Quality"
-summary = "How much of the code is tested and how many requirements are met in production."
+summary = "How much of the code is tested, whether risk-critical code is proven, and how many requirements are met in production."
 
 [[domain.row]]
 area = "Code coverage"
@@ -137,6 +137,16 @@ link = "https://github.com/jimhillr/monorepo/tree/coverage-results"
 alt = "Nightly coverage"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/nightly-coverage.yml/badge.svg"
 link = "https://github.com/jimhillr/monorepo/actions/workflows/nightly-coverage.yml"
+
+[[domain.row]]
+area = "Formal verification"
+runs = "Weekly, and on a push to `main` that changes a proof"
+checks = "Every Kani proof over risk-critical code (`chores verify run`): each holds for every input up to its bound, not just the ones a test picked (FV-006, [formal-verification.md](standards/docs/formal-verification.md))"
+red = "a proof found an input that breaks its property, ran over 2 minutes or didn't run, so code that decides who someone is, what they may do or what they pay may be wrong. The run summary names it. Green doesn't mean every risk-critical crate has proofs yet: the summary lists those with none"
+[[domain.row.badge]]
+alt = "Weekly verification"
+image = "https://github.com/jimhillr/monorepo/actions/workflows/weekly-verification.yml/badge.svg"
+link = "https://github.com/jimhillr/monorepo/actions/workflows/weekly-verification.yml"
 
 [[domain.row]]
 area = "Eval coverage"

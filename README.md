@@ -36,11 +36,12 @@ Whether `main` builds, passes its evals and deploys, now and every night.
 
 ### Quality
 
-How much of the code is tested and how many requirements are met in production.
+How much of the code is tested, whether risk-critical code is proven, and how many requirements are met in production.
 
 | Area | Status | Runs | Checks |
 | --- | --- | --- | --- |
 | Code coverage | [![Coverage](https://raw.githubusercontent.com/jimhillr/monorepo/coverage-results/badge.svg)](https://github.com/jimhillr/monorepo/tree/coverage-results) [![Nightly coverage](https://github.com/jimhillr/monorepo/actions/workflows/nightly-coverage.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/nightly-coverage.yml) | Daily | Line coverage of every Rust project with cargo-llvm-cov, total over all projects (COV-001: under 80% is a warning for now) |
+| Formal verification | [![Weekly verification](https://github.com/jimhillr/monorepo/actions/workflows/weekly-verification.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/weekly-verification.yml) | Weekly, and on a push to `main` that changes a proof | Every Kani proof over risk-critical code (`chores verify run`): each holds for every input up to its bound, not just the ones a test picked (FV-006, [formal-verification.md](standards/docs/formal-verification.md)) |
 | Eval coverage | [![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badge.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json) | Each push to `main` and nightly | Share of every project's requirements met on production evidence, mean over all projects (a project with no requirements counts as 0%), with `must` requirements shown separately. Under 80% of musts met is a warning ([evals.md](standards/docs/evals.md#eval-coverage)) |
 | Eval triage | [![Evals triage](https://github.com/jimhillr/monorepo/actions/workflows/evals-triage.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/evals-triage.yml) | Daily | Files a `FIX` or `TODO` issue for each requirement that is not green and has no open issue, on the `evals-triage` branch for PR triage to open ([evals.md](standards/docs/evals.md#triage)) |
 | Licenses | [![Licenses](https://github.com/jimhillr/monorepo/actions/workflows/all-licenses.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-licenses.yml) | Weekly, and on a pull request or push to `main` that changes dependencies | The license audit (`chores licenses`): every crate and npm package in a tracked lockfile and every vendored font against the allowed licenses in `standards/licenses.toml`, and what each project owes for what it ships (LIC-001 to LIC-006, [licenses.md](standards/docs/licenses.md)) |

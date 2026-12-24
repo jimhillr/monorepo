@@ -57,6 +57,7 @@ mod subscriptions;
 mod sweep;
 mod tools;
 mod user_docs;
+mod verify;
 mod wrapped_checks;
 
 use std::path::{Path, PathBuf};
@@ -484,6 +485,12 @@ enum Command {
     /// we owe for what we ship. `--offline` (the audit) skips Cargo
     /// lockfiles; the All Licenses workflow runs it all.
     Licenses(licenses::Args),
+    /// FV-005 and FV-006: the Kani proofs over risk-critical code
+    /// (standards/docs/formal-verification.md). `setup` installs the pinned
+    /// Kani, `run` proves every harness. Run by the Weekly verification
+    /// workflow.
+    #[command(subcommand)]
+    Verify(verify::Command),
     /// SPL-001 to SPL-004: spell check the repo in American English with
     /// typos and each project's docs/spelling.toml (standards/docs/spelling.md).
     /// Run by `mise run //:audit`.
@@ -1312,6 +1319,11 @@ fn run() -> Result<ExitCode> {
         }
         Command::Skills => {
             if !skills::run(&root)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Verify(command) => {
+            if !verify::run(&root, &command)? {
                 return Ok(ExitCode::FAILURE);
             }
         }

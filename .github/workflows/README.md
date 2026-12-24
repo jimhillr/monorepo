@@ -273,6 +273,20 @@ with the Marp CLI through `standards/scripts/review-decks.sh` (also
 `review-decks` artifact. See
 [docs/reviews/README.md](../../docs/reviews/README.md).
 
+## weekly-verification.yml
+
+**Weekly verification** runs Sundays at 4:23 AM Pacific, by hand, and on a
+push to `main` or a pull request that changes a proof, a
+`docs/verification.toml` or the check itself. It installs the pinned Kani
+(`chores verify setup`) and proves every harness in every risk-critical
+crate (`chores verify run`, FV-006 in
+[standards/docs/formal-verification.md](../../standards/docs/formal-verification.md)).
+The run summary has each crate's proofs and names the listed crates with
+none yet. Kani isn't cached, since a cache idle for 3 days is deleted.
+
+Tests: `chores/src/verify/tests.rs` and
+`jimhillr/workflow_tests/tests/verification_workflow_tests.rs`.
+
 ## nightly-coverage.yml
 
 **Nightly coverage** runs at 3:30 AM Pacific and by hand: one job per

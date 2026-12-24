@@ -212,6 +212,15 @@ c licenses --base origin/main     # only the projects a branch changed
 c licenses --summary              # Markdown table for a run summary
 c licenses --notices cookbook     # third-party notices for one project
 
+# FV-005, FV-006: prove every Kani harness in the crates each project's
+# docs/verification.toml lists, 2 minutes each at most. Fails when one isn't
+# proven, doesn't run, or sits in a crate nobody lists. `setup` installs the
+# pinned Kani (about 5 minutes the first time).
+# Rules: standards/docs/formal-verification.md.
+c verify setup
+c verify run
+c verify run --summary /tmp/proofs.md   # also append the Markdown table
+
 # BIG-001 to BIG-004: big files go in Git LFS (forge decision 0021). Fails
 # an ordinary blob of 1 MiB or more not in forge/big-files.toml, a file
 # .gitattributes sends to LFS that isn't a pointer, and with --base a change
@@ -355,6 +364,7 @@ project with no baseline yet, saying how to write one.
 | `name-mutability`, `resource-id` | `mise run //:audit` (any skill's hooks) | Nothing: a new D1 database or Pages project could tie a project name to a resource that can't be renamed |
 | `effects` | `mise run //:audit` and the Security summary in PR CI | Nothing: a PR could add a call home, a file write or a read of a secret that only a reviewer reading every line would catch |
 | `licenses` | `mise run //:audit` (`--offline`) and All Licenses (PR, push and weekly) | Nothing: dependency licenses were never checked, and cargo-deny's license check failed on our own unlicensed crates |
+| `verify` | none (the Weekly verification workflow) | Nothing: the proofs in `auth_sdk/authz` and `pay/core` ran only when someone remembered to |
 | `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |
 | `human-ids` | `human-issues-digest`, `write-issue` | Numbering human tasks by hand, where two PRs at once pick the same number |

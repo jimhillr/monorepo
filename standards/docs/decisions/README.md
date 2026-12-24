@@ -61,7 +61,7 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0046](0046-y2038-time-safety.md) | Keep every time in 64 bits, tested past 2038, with one date library (TIME rules) | Accepted |
 | [0048](0048-every-name-can-change.md) | Every name can change: fixed-name resources are named by a random ID with a record of what they are for, and a project renames in one PR | Proposed |
 | [0047](0047-cloudflare-r2-artifacts.md) | Use Cloudflare R2 for build artifacts, prebuilt tools, and game downloads within a 5 GB / 5-bucket budget | Accepted |
-| [0049](0049-formal-verification-with-kani.md) | Prove risk-critical code with Kani, starting at 5% of its functions per crate, on PRs and weekly | Proposed |
+| [0049](0049-formal-verification-with-kani.md) | Prove risk-critical code with Kani, starting at 5% of its functions per crate, on PRs and weekly | Accepted |
 | [0051](0051-no-automatic-sign-in-redirect.md) | Never redirect to sign-in on its own; every app has a landing page with a Sign in button | Accepted |
 | [0052](0052-search-presence-and-reputation.md) | Watch search presence and site reputation with Search Console, Bing Webmaster Tools and a daily job | Proposed |
 | [0053](0053-e2e-ui-testing.md) | Keep Playwright for what needs a browser, test the rest in Rust; one browser matrix and shared config; rustwright on Hold | Proposed |
