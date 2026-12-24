@@ -28,7 +28,12 @@ Each game in the list shows:
   much it moves the Bears' playoff odds, which are bigger numbers and easier
   to feel. Now and then the two goals disagree: a pick that helps the Super
   Bowl chance can cost playoff odds, and then that number has a minus sign,
-  such as "−1.4% playoff odds".
+  such as "−1.4% playoff odds". A line on the card then says why the pick
+  stands: "A trade-off: a Seahawks win lowers the Bears' playoff odds to
+  96.5%, from 97.9% with a 49ers win. But when the Bears do get in, it
+  leaves them a better shot at the Super Bowl." When the Super Bowl gain is
+  tiny, the line says that too. If getting in is what you care about, use
+  **Make the playoffs** below.
 - **Probably the Packers** instead of "Root for the Packers" marks a lean:
   the pick holds with the model as it is, but turns the other way under a
   reasonable change to its assumptions, such as the betting line being off,

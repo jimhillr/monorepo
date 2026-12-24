@@ -10,8 +10,10 @@ mod cries;
 mod data;
 mod feedback;
 mod gameday;
+use bear_down_core::Tier;
 use bear_down_core::kickoff;
 use bear_down_core::nav::keep_team;
+use bear_down_core::words::costs_playoffs::TradeOff;
 mod live;
 mod live_odds;
 mod live_poll;
@@ -1295,6 +1297,22 @@ fn GameRow(
             let gain = swing_for(team, &game.home, game.playoffs.swing);
             format!("{} playoff odds", signed_percent(gain))
         });
+    // Where the goals disagree, the card says why the pick stands.
+    let trade_off = (goal == Goal::SuperBowl && status != kickoff::Status::Played)
+        .then(|| {
+            TradeOff {
+                team: &team,
+                home: &game.home,
+                away: &game.away,
+                champion_pick: root.as_deref(),
+                small: tier == Tier::Small,
+                playoff_pick: game.playoffs.root_for.as_deref(),
+                playoffs_if_home_wins: game.playoffs.if_home_wins,
+                playoffs_if_away_wins: game.playoffs.if_away_wins,
+            }
+            .line()
+        })
+        .flatten();
     let pct = if max_swing > 0.0 {
         ((s.swing.abs() / max_swing) * 100.0).clamp(4.0, 100.0)
     } else {
@@ -1359,6 +1377,9 @@ fn GameRow(
                         None => rsx! { span { class: "ds-pill root", "{no_pick_label(tier)}" } },
                     }
                 }
+            }
+            if let Some(line) = trade_off {
+                p { class: "trade-off", "{line}" }
             }
             // The team's odds with this game going the other way, behind one
             // tap (live-games-by-stakes). An estimate, like the live odds.

@@ -436,6 +436,11 @@ main {
   display: block;
   height: 100%;
 }
+/* Why a pick that costs playoff odds stands (words/costs_playoffs.rs). */
+.trade-off {
+  font-size: var(--ds-text-sm);
+  margin: var(--ds-space-2) 0 0;
+}
 /* The prerendered guide's meters (bear_down page), in steps of 5: the app
  * sets each width exactly from script, which the CSP allows. */
 .meter-fill.pct-5 { width: 5%; }

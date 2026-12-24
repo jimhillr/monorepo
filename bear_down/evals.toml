@@ -127,6 +127,13 @@ kind = "cargo"
 filter = "channel_shares_add_up_to_the_swing"
 
 [[eval]]
+id = "trade-off-says-why-the-pick-stands"
+requirement = "BEAR-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_super_bowl_pick_that_costs_playoff_odds_says_so"
+
+[[eval]]
 id = "live-guide-has-explanations"
 requirement = "BEAR-004"
 stages = ["cd"]

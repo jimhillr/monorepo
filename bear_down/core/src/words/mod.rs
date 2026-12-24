@@ -3,6 +3,7 @@
 //! one edit. Each function takes plain values, not either crate's types;
 //! each crate keeps its own markup.
 
+pub mod costs_playoffs;
 pub mod how;
 pub mod schedule;
 pub mod settled;

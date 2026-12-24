@@ -243,6 +243,21 @@ fn a_super_bowl_pick_that_costs_playoff_odds_says_so() {
         .filter(|i| text(i).contains('\u{2212}'))
         .count();
     assert_eq!(costs, 1);
+    // That card says why the pick stands, without a tap; no other does.
+    assert_eq!(by_class(&html, "trade-off").len(), 1);
+    let line = text(one(sea, "trade-off"));
+    assert!(
+        line.starts_with("A trade-off: a Seahawks win lowers the Bears' playoff odds to 96.5%, from 97.9% with a 49ers win."),
+        "{line}"
+    );
+    assert!(line.contains("a better shot at the Super Bowl"), "{line}");
+}
+
+/// A game that is over has no pick, so it has no trade-off either.
+#[test]
+fn a_finished_game_has_no_trade_off() {
+    let html = guide(&sample(), Arm::A, "2026-11-30T03:00:00Z", None).html();
+    assert!(by_class(&html, "trade-off").is_empty());
 }
 
 /// A pick whose direction didn't hold under every second opinion is a

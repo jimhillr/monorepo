@@ -15,7 +15,8 @@ use std::fmt::Write as _;
 use bear_down_core::gameday::{self, Fixture, Header, Schedule};
 use bear_down_core::names::{name, nickname};
 use bear_down_core::nav::{self, Place};
-use bear_down_core::{Setting, cries, kickoff, lean_line};
+use bear_down_core::words::costs_playoffs::TradeOff;
+use bear_down_core::{Setting, Tier, cries, kickoff, lean_line};
 use design_system_icons::{IconName, svg};
 
 use crate::rooting::{GameEntry, Guide, SwingEntry};
@@ -382,9 +383,27 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) 
     html += "</div><div class=\"pick\">";
     html += &verdict(game, s, pick, played, max_swing);
     html += "</div></div>";
+    if let Some(line) = trade_off(guide, game, pick) {
+        let _ = write!(html, "<p class=\"trade-off\">{}</p>", escape(&line));
+    }
     html += &why_and_feedback(guide, game);
     html += "</li>\n";
     html
+}
+
+/// Why a `pick` that costs playoff odds stands, as the app's card says it.
+fn trade_off(guide: &Guide, game: &GameEntry, pick: Option<&str>) -> Option<String> {
+    TradeOff {
+        team: &guide.team,
+        home: &game.home,
+        away: &game.away,
+        champion_pick: pick,
+        small: game.champion.tier == Tier::Small.name(),
+        playoff_pick: game.playoffs.root_for.as_deref(),
+        playoffs_if_home_wins: game.playoffs.if_home_wins,
+        playoffs_if_away_wins: game.playoffs.if_away_wins,
+    }
+    .line()
 }
 
 /// The card's one row that opens: "Why it matters" and, on this week's
@@ -626,6 +645,11 @@ mod tests {
             ),
             "{first}"
         );
+        assert!(
+            first.contains("</div></div><p class=\"trade-off\">A trade-off: a Seahawks win lowers the Bears' playoff odds to "),
+            "{first}"
+        );
+        assert_eq!(html.matches("class=\"trade-off\"").count(), 1);
         assert!(
             first.contains("Sun, Nov 29 \u{b7} 4:25 PM ET \u{b7} 49ers 59% to win (betting line)"),
             "{first}"
