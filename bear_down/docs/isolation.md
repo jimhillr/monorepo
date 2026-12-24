@@ -51,7 +51,7 @@ Every project's Workers and Pages run in one free Cloudflare account, so
 there is one deploy token to mint and rotate and one set of free-tier
 budgets to guard. Bear Down owns the Pages project `jimhillr-bear-down`
 and the live Worker (`live/`, named by a resource ID) with its
-`Scoreboard`, `Recorder` and `Oddsmaker` Durable Objects and the odds
+`Scoreboard`, `Recorder`, `Oddsmaker` and `Injuries` Durable Objects and the odds
 Container and its own D1 database `jimhillr-bear-down`
 (the published record, [decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md),
 and every computation's odds,

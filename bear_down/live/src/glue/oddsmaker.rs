@@ -4,9 +4,13 @@
 //! computation, checks the answer and writes it to D1 through the `DB`
 //! binding. It holds no credential and logs only counts.
 //!
+//! As the Container's only caller it also fetches the morning's injury
+//! reports for the `Injuries` object ([`injuries`], `src/injuries.rs`).
+//!
 //! Behind `ODDS_SEAT`: with the seat `off` (as it ships) the `Scoreboard`
 //! hands nothing off and an alarm does nothing.
 
+use std::cell::Cell;
 use std::time::Duration;
 
 use product_db::ProductDb;
@@ -68,6 +72,32 @@ pub async fn hand_off(env: &Env, handoff: Handoff) {
     }
 }
 
+/// Whether the odds Container may be started.
+pub fn is_on(env: &Env) -> bool {
+    seat(env) == Seat::Container
+}
+
+/// The injuries page as the Container writes it now
+/// (`cli/src/compute/injuries.rs`), or why not.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "builds a request to the Oddsmaker Durable Object (no network)"
+)]
+pub async fn injuries(env: &Env) -> std::result::Result<String, String> {
+    let asked = async {
+        let mut init = RequestInit::new();
+        init.with_method(Method::Post);
+        let req = Request::new_with_init("https://oddsmaker/injuries", &init)?;
+        let mut res = stub(env)?.fetch_with_request(req).await?;
+        Ok::<_, worker::Error>((res.status_code(), res.text().await?))
+    };
+    match asked.await {
+        Ok((200, page)) => Ok(page),
+        Ok((_, why)) => Err(why),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 /// The `Oddsmaker`'s counts and how many finals are pending, for `/infoz`;
 /// `None` with the seat off or when it can't be read. Counts and waits only:
 /// no game, no score.
@@ -124,11 +154,15 @@ fn start(container: &Container) -> std::result::Result<(), String> {
     runtime.start(&options).map_err(|e| js_text(&e))
 }
 
-/// Starts the Container when it isn't running and asks it to compute,
-/// trying its port while it starts. The Container is reachable only
+/// Starts the Container when it isn't running and posts `body` to `path`,
+/// trying its port while it starts: its answer, whole. The Container is reachable only
 /// through this Durable Object. (`worker::Fetcher::fetch` isn't on the
 /// effect list yet: standards/issues/effects-container-fetcher.md.)
-async fn ask_container(state: &State, ask: &Ask) -> std::result::Result<Answer, String> {
+async fn ask_container(
+    state: &State,
+    path: &str,
+    body: &str,
+) -> std::result::Result<String, String> {
     let container = state
         .container()
         .ok_or("no container is configured for the Oddsmaker")?;
@@ -136,7 +170,7 @@ async fn ask_container(state: &State, ask: &Ask) -> std::result::Result<Answer, 
         start(&container)?;
     }
     let port = container.get_tcp_port(PORT).map_err(|e| e.to_string())?;
-    let body = serde_json::to_string(ask).map_err(|e| e.to_string())?;
+    let url = format!("http://container{path}");
     let mut last = String::new();
     for _ in 0..START_TRIES {
         let h = Headers::new();
@@ -145,8 +179,8 @@ async fn ask_container(state: &State, ask: &Ask) -> std::result::Result<Answer, 
         let mut init = RequestInit::new();
         init.with_method(Method::Post)
             .with_headers(h)
-            .with_body(Some(body.clone().into()));
-        match port.fetch("http://container/compute", Some(init)).await {
+            .with_body(Some(body.into()));
+        match port.fetch(&url, Some(init)).await {
             Ok(mut res) => {
                 let status = res.status_code();
                 let text = res.text().await.map_err(|e| e.to_string())?;
@@ -156,7 +190,7 @@ async fn ask_container(state: &State, ask: &Ask) -> std::result::Result<Answer, 
                 if text.len() > MAX_ANSWER {
                     return Err(format!("the answer is {} bytes", text.len()));
                 }
-                return serde_json::from_str(&text).map_err(|e| e.to_string());
+                return Ok(text);
             }
             // Not listening yet: the Container is still starting.
             Err(e) => last = e.to_string(),
@@ -172,6 +206,9 @@ async fn ask_container(state: &State, ask: &Ask) -> std::result::Result<Answer, 
 pub struct Oddsmaker {
     state: State,
     env: Env,
+    /// How many asks the Container is answering now. A computation and the
+    /// injury reports can overlap, and only the last one stops it.
+    asking: Cell<u32>,
 }
 
 impl Oddsmaker {
@@ -187,6 +224,27 @@ impl Oddsmaker {
         let text =
             serde_json::to_string(value).map_err(|e| worker::Error::RustError(e.to_string()))?;
         self.state.storage().put(key, text).await
+    }
+
+    /// Asks the Container, and stops it once nothing else is asking.
+    async fn ask(&self, path: &str, body: &str) -> std::result::Result<String, String> {
+        self.asking.set(self.asking.get() + 1);
+        let answer = ask_container(&self.state, path, body).await;
+        self.asking.set(self.asking.get().saturating_sub(1));
+        if self.asking.get() == 0
+            && let Some(container) = self.state.container()
+            && container.running()
+        {
+            // A failure here only costs time.
+            let _ = container.destroy(None).await;
+        }
+        answer
+    }
+
+    async fn compute(&self, ask: &Ask) -> std::result::Result<Answer, String> {
+        let body = serde_json::to_string(ask).map_err(|e| e.to_string())?;
+        let answer = self.ask("/compute", &body).await?;
+        serde_json::from_str(&answer).map_err(|e| e.to_string())
     }
 
     async fn pending(&self) -> Result<Pending> {
@@ -225,7 +283,7 @@ impl Oddsmaker {
             known: pending.provisional.clone(),
         };
         let asked_at = now();
-        let asked = ask_container(&self.state, &ask).await;
+        let asked = self.compute(&ask).await;
         counts.container_seconds += now().saturating_sub(asked_at);
         let answer = match asked {
             Ok(answer) => answer,
@@ -235,10 +293,6 @@ impl Oddsmaker {
                 return Tried::default();
             }
         };
-        if let Some(container) = self.state.container() {
-            // Stopped as soon as it answers; a failure here only costs time.
-            let _ = container.destroy(None).await;
-        }
         let computation = match oddsmaker::check(&ask, &answer) {
             Err(e) => {
                 console_log!("odds: answer refused: {e}");
@@ -296,13 +350,18 @@ struct Tried {
 
 impl DurableObject for Oddsmaker {
     fn new(state: State, env: Env) -> Self {
-        Self { state, env }
+        Self {
+            state,
+            env,
+            asking: Cell::new(0),
+        }
     }
 
     /// Internal only, reached through the `ODDSMAKER` binding:
     /// `POST /final` with a [`Handoff`] adds its games to the pending set
-    /// and sets the first try's alarm when none is set, and `GET /tally` reads
-    /// the counts. Nothing else.
+    /// and sets the first try's alarm when none is set, `GET /tally` reads
+    /// the counts, and `POST /injuries` answers the Container's injuries
+    /// page. Nothing else.
     async fn fetch(&self, mut req: Request) -> Result<Response> {
         if req.path() == "/tally" && req.method() == Method::Get {
             let counts: Counts = self.load(COUNTS).await?;
@@ -310,6 +369,12 @@ impl DurableObject for Oddsmaker {
                 "pending": self.pending().await?.games.len(),
                 "counts": counts,
             }));
+        }
+        if req.path() == "/injuries" && req.method() == Method::Post {
+            return match self.ask("/injuries", "").await {
+                Ok(page) => Response::ok(page),
+                Err(e) => Ok(Response::ok(e)?.with_status(502)),
+            };
         }
         if req.path() != "/final" || req.method() != Method::Post {
             return Ok(Response::ok("not found")?.with_status(404));

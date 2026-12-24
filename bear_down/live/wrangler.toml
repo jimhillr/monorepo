@@ -114,6 +114,17 @@ new_sqlite_classes = ["Oddsmaker"]
 tag = "v6"
 deleted_classes = ["RetiredOddsmaker"]
 
+# The injury reports, newer than the last deploy (src/injuries.rs, BEAR-020):
+# one SQLite-backed Durable Object that, each morning in season, asks the
+# Oddsmaker's Container for the page and keeps it for /api/injuries.
+[[durable_objects.bindings]]
+name = "INJURIES"
+class_name = "Injuries"
+
+[[migrations]]
+tag = "v7"
+new_sqlite_classes = ["Injuries"]
+
 # The odds Container: `bear_down compute serve` from ../cli/Dockerfile,
 # built from the repository root, on Durable Object scheduling (the policy
 # Cloudflare moved Containers to; the default one is deprecated). The

@@ -13,7 +13,7 @@ const FULL: &str = "no more today, try tomorrow\n";
 
 /// Whether the request came to the site's own host, not the API host, which
 /// reaches this Worker too but has no pages to send from.
-fn on_the_site(req: &Request, env: &Env) -> Result<bool> {
+pub(super) fn on_the_site(req: &Request, env: &Env) -> Result<bool> {
     Ok(req.url()?.origin().ascii_serialization() == var(env, "ALLOWED_ORIGIN"))
 }
 

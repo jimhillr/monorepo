@@ -13,6 +13,11 @@
 //! is static HTML that reads with script off, so it adds nothing to the guide's first
 //! paint (rule 3).
 //!
+//! A deploy writes the page, and every morning in season the live Worker
+//! asks the odds Container for a newer one (`compute/injuries.rs`), which
+//! the page picks up without a deploy (`docs/injuries-json.md`, "Every
+//! morning").
+//!
 //! `bear_down injuries [--out <path>] [--json <path>] [--games <path or URL>]
 //! [--injuries <path or URL>]`, run by the release task after
 //! `bear_down page --site`, which writes the stylesheet it links.
@@ -138,10 +143,22 @@ pub struct Player {
     pub status: Option<String>,
 }
 
-/// Writes the page and the file. When the games or injuries can't be read,
-/// it writes a page that says so and still succeeds (rule 2).
-pub fn run(args: &Args) -> anyhow::Result<()> {
-    let built_at = crate::rfc3339(SystemTime::now());
+impl Args {
+    /// What the odds Container reads (`compute/injuries.rs`), which writes
+    /// no files: `games.csv`, and the season's release file when `injuries`
+    /// is `None`.
+    pub fn reading(games: &str, injuries: Option<&str>) -> Self {
+        Args {
+            out: String::new(),
+            json: String::new(),
+            games: games.to_string(),
+            injuries: injuries.map(str::to_string),
+        }
+    }
+}
+
+/// This week's report from the files `args` names, read now.
+pub fn read(args: &Args, built_at: &str) -> anyhow::Result<Report> {
     let report = crate::read_games(&args.games)
         .and_then(|text| crate::schedule::parse(&text))
         .and_then(|schedule| {
@@ -151,8 +168,16 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
                 .clone()
                 .unwrap_or_else(|| injuries_url(season.year));
             let (csv, updated_at) = read_injuries(&source)?;
-            report(&season, &csv, updated_at, &built_at)
+            report(&season, &csv, updated_at, built_at)
         });
+    report.context("couldn't read this week's injury reports")
+}
+
+/// Writes the page and the file. When the games or injuries can't be read,
+/// it writes a page that says so and still succeeds (rule 2).
+pub fn run(args: &Args) -> anyhow::Result<()> {
+    let built_at = crate::rfc3339(SystemTime::now());
+    let report = read(args, &built_at);
     let html = match &report {
         Ok(report) => crate::injuries_page::page(report),
         Err(error) => {

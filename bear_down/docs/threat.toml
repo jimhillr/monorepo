@@ -99,6 +99,10 @@ notes = "Only on the site's own host, through the Workers route bear-down.jimhil
 path = "/api/exposure"
 methods = ["POST"]
 notes = "As /api/feedback: same-origin JSON under 256 bytes naming a real arm, season, week, tab and team and nothing else, 30 a minute per address; dropped under Do Not Track and Global Privacy Control. Kept as a count per day (live/src/fans.rs)."
+[[surface.endpoint]]
+path = "/api/injuries"
+methods = ["GET", "HEAD"]
+notes = "Only on the site's own host, as /api/feedback. The injuries page's report as the Worker last read it from nflverse (CC-BY-4.0, public), or 204 when it has none; reads nothing about the caller (live/src/injuries.rs, BEAR-T17)."
 
 [[surface]]
 name = "live-workers-dev"
@@ -220,7 +224,7 @@ surface = "live"
 id = "BEAR-T13"
 stride = "tampering"
 what = "A poisoned games.csv, or a compromised odds Container, hands the Oddsmaker bad guides, which it writes to D1 and the odds API then serves as current."
-mitigation = "The Container (bear_down compute serve, on since phase 3, 2026-12-21, on Durable Object scheduling since 2026-12-22: `standard-4`, at most one instance as the one Oddsmaker is its only caller, its image built by Push Main CI/CD from main with no secrets and pushed to Cloudflare's registry by the deploy) holds no secret and no fan data, makes one outbound call (games.csv from raw.githubusercontent.com, nflverse's nfldata, over rustls on aws-lc-rs with the hybrid X25519MLKEM768 key exchange first and roots from the base's /etc/ssl/certs, cli/src/tls.rs: post-quantum under security rule 6, for the cryptography inventory once its [[crypto]] table exists) and is reachable only through the Oddsmaker Durable Object, never from the internet. The Oddsmaker writes only through the live Worker's DB binding (one database, no token), and only after checking the answer (live/src/oddsmaker.rs): an inputs key of 32 hex digits, games it asked about, 32 guides of distinct teams under 100 KB each, all naming that key. The batch is one transaction, the rows are append-only and the current key needs all 32 (migrations/0002), so a bad answer is dropped and counted and a failed write leaves the old key current. A poisoned games.csv misleads the release step equally (BEAR-T3)."
+mitigation = "The Container (bear_down compute serve, on since phase 3, 2026-12-21, on Durable Object scheduling since 2026-12-22: `standard-4`, at most one instance as the one Oddsmaker is its only caller, its image built by Push Main CI/CD from main with no secrets and pushed to Cloudflare's registry by the deploy) holds no secret and no fan data, makes only nflverse calls (games.csv from raw.githubusercontent.com and, for BEAR-T17, injury reports from its GitHub releases, over rustls on aws-lc-rs with the hybrid X25519MLKEM768 key exchange first and roots from the base's /etc/ssl/certs, cli/src/tls.rs: post-quantum under security rule 6, for the cryptography inventory once its [[crypto]] table exists) and is reachable only through the Oddsmaker Durable Object, never from the internet. The Oddsmaker writes only through the live Worker's DB binding (one database, no token), and only after checking the answer (live/src/oddsmaker.rs): an inputs key of 32 hex digits, games it asked about, 32 guides of distinct teams under 100 KB each, all naming that key. The batch is one transaction, the rows are append-only and the current key needs all 32 (migrations/0002), so a bad answer is dropped and counted and a failed write leaves the old key current. A poisoned games.csv misleads the release step equally (BEAR-T3)."
 surface = "live"
 
 [[threat]]
@@ -243,4 +247,11 @@ id = "BEAR-T16"
 stride = "denial-of-service"
 what = "A script floods /api/feedback or /api/exposure, runs up the Cloudflare bill, skews the A/B test, or spends the database's daily rows so the published record (BEAR-016) can't be kept."
 mitigation = "The zone's rate limiting rule covers bear-down.jimhillr.com/api/* as it does the API host (20 requests in 10 seconds, infra rate_limit.rs), and the Worker allows an address 5 sends and 30 exposures a minute. Fans' writes stop with a 503 once the database has written 5,000 rows that day, half of product_db's budget, so the record always has the rest (test fans_leave_the_record_room_to_write). An exposure must name a real arm, this season, week, tab and team, which bounds the rows a script can make. Left: from many addresses a script can still fill the fans' half of a day or add false counts; the A/B decision stays a requirement change Jim approves (BEAR-T5)."
+surface = "live"
+
+[[threat]]
+id = "BEAR-T17"
+stride = "tampering"
+what = "A poisoned nflverse injuries file, or a compromised odds Container, puts markup into the injuries page that runs script or sends fans off the site."
+mitigation = "The CLI escapes every name, position, injury and status it writes. The live Worker refuses an answer that has a script, frame, form, image, style or any http(s) address in it, that isn't headed as the page is, or that is over 500 KB, and keeps the last good one (live/src/injuries.rs, test keeps_only_the_injuries_page). /injuries.js reads only the site's own origin, and the site's CSP allows scripts only as the site's own files. A false status from nflverse would mislead the built page equally; the page names its source and date."
 surface = "live"

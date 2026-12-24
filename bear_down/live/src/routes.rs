@@ -46,6 +46,10 @@ pub enum Route<'a> {
     /// `/api/exposure` on the site's own host: an A/B exposure, sent only
     /// with consent (`src/fans.rs`).
     Exposure,
+    /// `GET /api/injuries` on the site's own host: the injuries page's
+    /// report when the Worker has read one since the deploy
+    /// (`src/injuries.rs`).
+    Injuries,
     /// `/livez`, `/readyz`, `/healthz`, `/startupz`.
     Health,
     /// `/infoz`: what the Worker is, which seat it polls and the current odds key; cacheable.
@@ -107,7 +111,8 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
     }
     let known = matches!(
         path,
-        "/live/scoreboard.json"
+        crate::injuries::PATH
+            | "/live/scoreboard.json"
             | "/v1/live/scoreboard.json"
             | "/v1/live/samples.json"
             | "/v1/live/socket"
@@ -132,6 +137,7 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
         ("GET", "/v1/live/socket") => Route::Socket,
         ("POST", "/v1/pass") => Route::Pass,
         ("GET" | "HEAD", "/live/scoreboard.json") => Route::Scoreboard,
+        ("GET" | "HEAD", crate::injuries::PATH) => Route::Injuries,
         ("GET" | "HEAD", "/livez" | "/readyz" | "/healthz" | "/startupz") => Route::Health,
         ("GET" | "HEAD", "/infoz") => Route::Info,
         ("GET" | "HEAD", "/version.json") => Route::Version,
@@ -197,6 +203,8 @@ mod tests {
             assert_eq!(route(method, "/api/feedback"), Route::Feedback);
             assert_eq!(route(method, "/api/exposure"), Route::Exposure);
         }
+        assert_eq!(route("GET", "/api/injuries"), Route::Injuries);
+        assert_eq!(route("POST", "/api/injuries"), Route::MethodNotAllowed);
         assert_eq!(route("POST", "/api/other"), Route::NotFound);
         // The record is never served: the site's build reads it from D1.
         assert_eq!(route("GET", "/v1/record/entries.jsonl"), Route::NotFound);

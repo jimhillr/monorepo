@@ -30,18 +30,40 @@ fn shell(title: &str, description: &str, body: &str) -> String {
     )
 }
 
+/// What the page says: its title, and what goes in `<main>`.
+pub struct Content {
+    /// Plain words with nothing to escape.
+    pub title: String,
+    /// HTML with no script and no link off the site.
+    pub body: String,
+}
+
 /// The whole page.
 pub fn page(report: &Report) -> String {
+    let content = content(report);
+    let body = content.body + &fresh_script(&report.built_at);
+    shell(&content.title, DESCRIPTION, &body)
+}
+
+/// Swaps in a newer report than the one built at `built_at` when the live
+/// Worker has one (`web/public/injuries.js`, a file for the CSP's
+/// `script-src 'self'`). With script off, or no answer, the page stays as
+/// it was built.
+fn fresh_script(built_at: &str) -> String {
+    format!("<script src=\"/injuries.js\" data-built-at=\"{built_at}\" defer></script>\n")
+}
+
+/// The report as the page shows it.
+pub fn content(report: &Report) -> Content {
     let Some(week) = report.week else {
-        return shell(
-            "NFL injury reports",
-            DESCRIPTION,
-            &format!(
+        return Content {
+            title: "NFL injury reports".to_string(),
+            body: format!(
                 "<h1>NFL injury reports</h1>\n<p>The {} season is over, so there are no injury reports until next season's first week. Built {}.</p>\n",
                 report.season,
                 moment_label(&report.built_at)
             ),
-        );
+        };
     };
     let title = format!("Week {week} NFL injury reports");
     let mut body = format!("<h1>{title}</h1>\n{}", notice(report, week));
@@ -63,7 +85,7 @@ pub fn page(report: &Report) -> String {
     }
     body += &source(report);
     body += READING;
-    shell(&title, DESCRIPTION, &body)
+    Content { title, body }
 }
 
 /// The page when the reports couldn't be read this time (rule 2).
@@ -72,8 +94,10 @@ pub fn unavailable(built_at: &str) -> String {
         "NFL injury reports",
         DESCRIPTION,
         &format!(
-            "<h1>NFL injury reports</h1>\n<p>We couldn't read this week's injury reports at the last build ({}). They return with the next build.</p>\n",
-            moment_label(built_at)
+            "<h1>NFL injury reports</h1>\n<p>We couldn't read this week's injury reports at the last build ({}). They return once we can.</p>\n{}",
+            moment_label(built_at),
+            // Any report the live Worker has beats none.
+            fresh_script("")
         ),
     )
 }
@@ -202,7 +226,7 @@ const READING: &str = "<h2 id=\"reading\">Reading a report</h2>
 <ul>
 <li><strong>Practice</strong>: the last practice of the week, Did not practice, Limited or Full.</li>
 <li><strong>Game status</strong>, from the team's final report: <strong>Out</strong>, <strong>Doubtful</strong> (unlikely to play), <strong>Questionable</strong> (uncertain). <strong>None</strong>: expected to play. <strong>Not known yet</strong>: that report wasn't in when this page was built, so we can't say.</li>
-<li><strong>Final reports</strong> come two days before a Saturday, Sunday or Monday game, and the day before any other. This page has them once it is rebuilt after that day; the line under the games says when it was built.</li>
+<li><strong>Final reports</strong> come two days before a Saturday, Sunday or Monday game, and the day before any other. They show here the next morning, soon after nflverse has them (about 2 AM ET); the line under the games says when this page was built.</li>
 <li><strong>Rest (not an injury)</strong>: a planned day off, usually for a veteran.</li>
 </ul>
 ";
@@ -293,6 +317,26 @@ mod tests {
         ));
         assert!(html.contains("Week 16's first reports come out midweek"));
         assert!(html.contains("these are the week 15 reports"));
+    }
+
+    #[test]
+    fn asks_for_a_newer_report_than_its_own() {
+        // /injuries.js compares with when this page was built.
+        assert!(html(15).contains(
+            "<script src=\"/injuries.js\" data-built-at=\"2024-12-14T09:00:00Z\" defer></script>\n</main>"
+        ));
+        // A page with no report takes any.
+        assert!(unavailable("2026-12-14T00:31:07Z").contains("data-built-at=\"\""));
+        // What it is handed has no script of its own.
+        let report = report_at(15, Some("2024-12-14T07:00:00Z"), "2024-12-14T09:00:00Z");
+        let content = content(&report);
+        assert_eq!(content.title, "Week 15 NFL injury reports");
+        assert!(
+            content
+                .body
+                .starts_with("<h1>Week 15 NFL injury reports</h1>")
+        );
+        assert!(!content.body.contains("<script"));
     }
 
     #[test]

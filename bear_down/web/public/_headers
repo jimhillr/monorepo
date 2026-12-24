@@ -68,6 +68,10 @@
 /injuries.json
   Cache-Control: public, max-age=0, must-revalidate
 
+# Swaps in a newer report than the page's own (live/src/injuries.rs).
+/injuries.js
+  Cache-Control: public, max-age=0, must-revalidate
+
 # The stats pages and their data (`bear_down stats`, decision 0018).
 /stats
   Cache-Control: public, max-age=0, must-revalidate

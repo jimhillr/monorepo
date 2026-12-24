@@ -20,6 +20,39 @@ line of compact JSON, so that eval can look for `"behind":false`:
 {"format":"bear-down-injuries/1","season":2026,"week":14,"report_week":14,"updated_at":"2026-12-13T17:01:13Z","built_at":"2026-12-14T03:03:29Z","behind":false,"source":"nflverse injuries","license":"CC-BY-4.0","games":[{"id":"2026_14_CHI_MIA","away":"CHI","home":"MIA","gameday":"2026-12-13","gametime":"13:00"}],"byes":["ARI","DAL"],"final_reports":["CHI"],"teams":{"CHI":[{"name":"Colston Loveland","position":"TE","injury":"Knee","practice":"Did not practice","status":"Out"}]}}
 ```
 
+## Every morning
+
+The site is built only when it deploys, but nflverse updates its file every
+day at about 2 AM US Eastern, so a final report could miss a Thursday to
+Saturday game. So the page takes a newer report from Bear Down's own live
+Worker, with no deploy and no new odds ([live/src/injuries.rs](../live/src/injuries.rs)):
+
+1. From September to February the Worker's `Injuries` Durable Object wakes
+   at 07:15 UTC, and hourly to 12:15 while nflverse's file isn't that day's.
+   It also looks once right after the first deploy that has it. A look that
+   fails is tried again after 5 minutes, 3 times.
+2. Each look asks the odds Container (`POST /injuries` on `bear_down compute
+   serve`, [cli/src/compute/injuries.rs](../cli/src/compute/injuries.rs)) for
+   the page as nflverse has it now: `built_at`, `updated_at`, `title` and
+   `body`, the HTML of `<main>` from the same code as the built page.
+3. The Worker refuses an answer with anything in it but a report, and keeps
+   the last good one.
+4. `/injuries` asks for it (`GET /api/injuries` on the site's own host,
+   [web/public/injuries.js](../web/public/injuries.js)) and shows it when its
+   `built_at` is later than the page's own. With script off, or no answer,
+   the page stays as it was built, and says when that was.
+
+`GET /infoz` on the API host says under `injuries` when the kept report was
+read, how old nflverse's file was, when the next look is due and how many
+looks failed. `injuries.json` itself is written only by a deploy. The schedule
+is Bear Down's own, listed by `chores schedules` from
+[alarms.toml](../live/alarms.toml), and not the job engine's, which no
+product may depend on
+([operate decision 0003](../../operate/docs/decisions/0003-job-engine.md)).
+`ODDS_SEAT = "off"` turns it off with the Container.
+
+## Fields
+
 | Field | Meaning |
 | --- | --- |
 | `format` | Always `bear-down-injuries/1`. |

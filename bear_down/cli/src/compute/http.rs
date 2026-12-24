@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use super::Args;
 use super::answer::{self, Request};
+use super::injuries;
 
 /// The longest request line and headers together.
 const MAX_HEAD: usize = 16 * 1024;
@@ -136,10 +137,15 @@ pub fn route(method: &str, path: &str, body: &[u8], args: &Args, busy: &Mutex<()
         ("GET", "/livez" | "/readyz" | "/startupz" | "/healthz") => Response::text(200, "ok\n"),
         ("GET", "/infoz" | "/version.json") => Response::json(200, info()),
         ("POST", "/compute") => compute(body, args, busy),
+        // A download and a page, so it needn't wait for a computation.
+        ("POST", "/injuries") => match injuries::answer(args) {
+            Ok(json) => Response::json(200, json),
+            Err(error) => Response::error(502, &format!("{error:#}")),
+        },
         (_, "/livez" | "/readyz" | "/startupz" | "/healthz" | "/infoz" | "/version.json") => {
             Response::error(405, "use GET")
         }
-        (_, "/compute") => Response::error(405, "use POST"),
+        (_, "/compute" | "/injuries") => Response::error(405, "use POST"),
         _ => Response::error(404, "not found"),
     }
 }
@@ -223,6 +229,9 @@ mod tests {
             listen: "127.0.0.1:0".to_string(),
             games: concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/compute/games.csv").to_string(),
             simulations: Some(20),
+            injuries: Some(
+                concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/injuries.csv").to_string(),
+            ),
         }
     }
 
@@ -314,6 +323,30 @@ mod tests {
             &busy,
         );
         assert_eq!(response.status, 409);
+    }
+
+    #[test]
+    fn injuries_are_answered_while_a_computation_runs() {
+        let busy = Mutex::new(());
+        let _running = busy.lock().unwrap_or_else(|e| panic!("{e}"));
+        let response = route("POST", "/injuries", b"", &fixture_args(), &busy);
+        assert_eq!(response.status, 200, "{}", response.body);
+        let json: serde_json::Value =
+            serde_json::from_str(&response.body).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(json["title"], "Week 18 NFL injury reports");
+        assert!(json["built_at"].is_string() && json["updated_at"].is_string());
+        let get = route("GET", "/injuries", b"", &fixture_args(), &busy);
+        assert_eq!(get.status, 405);
+    }
+
+    #[test]
+    fn injuries_that_cannot_be_read_are_a_bad_gateway() {
+        let args = Args {
+            injuries: Some("/nowhere/injuries.csv".to_string()),
+            ..fixture_args()
+        };
+        let response = route("POST", "/injuries", b"", &args, &Mutex::new(()));
+        assert_eq!(response.status, 502);
     }
 
     #[test]

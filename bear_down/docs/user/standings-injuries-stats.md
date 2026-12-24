@@ -46,7 +46,7 @@ with your team and its opponent together:
   **Not known yet** means the team's final report, which has the game
   statuses, wasn't in when the page was built. That report comes two
   days before a Saturday, Sunday or Monday game and the day before any
-  other, and shows here once the page is rebuilt after that day.
+  other, and shows here the next morning, soon after 2 AM ET.
 - **Teams on a bye** are listed at the bottom.
 
 A line under the games says when nflverse last updated the reports and
@@ -55,7 +55,8 @@ Sunday games) the top of the page says it shows the week before's. The
 reports come from nflverse, which republishes the league's
 reports and updates them every day in season; if nflverse hasn't updated
 for more than three days during the season, the page says **Not updated
-since** with the date at the top. Players ruled inactive about 90 minutes before
+since** with the date at the top. The page picks up each morning's reports
+when you open it; with JavaScript off it shows the ones from its last build. Players ruled inactive about 90 minutes before
 kickoff aren't on it, since teams announce those after the last report.
 
 ## How to check how accurate the odds are

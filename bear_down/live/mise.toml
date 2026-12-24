@@ -10,6 +10,12 @@
 # What fans send is checked and scrubbed by feedback/model, which
 # feedback/worker pulls in: a fix there must redeploy this Worker.
 # affected-by: ../../feedback
+#
+# The odds Container writes the injuries page too (cli/Dockerfile), so a
+# change to that page ships here as well as with the site:
+# affected-by: ../cli/src/injuries.rs
+# affected-by: ../cli/src/injuries_page.rs
+# affected-by: ../cli/src/compute/injuries.rs
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

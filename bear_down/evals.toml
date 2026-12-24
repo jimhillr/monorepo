@@ -801,6 +801,22 @@ filter = "says_it_is_behind_past_three_days_in_season"
 description = "In season, an nflverse injuries file more than 72 hours old marks injuries.json and the page as behind; out of season nothing is."
 
 [[eval]]
+id = "injuries-refresh-before-kickoff"
+requirement = "BEAR-020"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_final_report_shows_hours_before_a_friday_game"
+description = "The live Worker's last look of the morning at nflverse's reports comes hours before the week's earliest kickoff."
+
+[[eval]]
+id = "injuries-refresh-keeps-only-a-report"
+requirement = "BEAR-020"
+stages = ["ci"]
+kind = "cargo"
+filter = "keeps_only_the_injuries_page"
+description = "The live Worker refuses an answer with a script, form, frame or outside address in it, and keeps the last good report."
+
+[[eval]]
 id = "guide-links-the-injuries"
 requirement = "BEAR-020"
 stages = ["ci"]

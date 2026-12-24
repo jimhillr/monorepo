@@ -123,6 +123,14 @@ until then the file says `no_source`. What's left is in
   in `wrangler.toml` on `standard-4`. The first `Oddsmaker`'s namespace
   was renamed `RetiredOddsmaker` (migration `v4`) and deleted (`v6`):
   on this Worker no Container application was ever bound to it.
+- **The morning's injury reports** (BEAR-020, `src/injuries.rs`,
+  [format](../docs/injuries-json.md#every-morning)). From September to
+  February the `Injuries` Durable Object asks the odds Container for the
+  injuries page at 07:15 UTC, soon after nflverse updates, and hourly to
+  12:15 until that day's update is in. It asks through the `Oddsmaker`, the
+  Container's only caller, computes no odds and deploys nothing. `GET
+  /api/injuries` on the site's own host hands the last good one to
+  `/injuries`; `204` when there is none.
 - **What fans send** (`src/fans.rs`), on the site's own origin: a Workers
   route (infra's `worker_paths.rs`) sends only `bear-down.jimhillr.com/api/*`
   here, and Pages serves the rest. `POST /api/feedback` is the shared
@@ -138,7 +146,8 @@ until then the file says `no_source`. What's left is in
   `odds_inputs`, read by the game-day workflow's `bear_down stale --current`,
   `odds_seat`, and `odds_tally`: the Oddsmaker's counts, how many finals
   are pending, the Container's seconds and how long each of the last 32
-  finals took to reach the odds, with no game or score)
+  finals took to reach the odds, with no game or score, and `injuries`:
+  when the kept report was read and when the next look is due)
   and `/version.json`.
 
 ## Who may read it

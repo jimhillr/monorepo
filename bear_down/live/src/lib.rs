@@ -20,6 +20,7 @@ pub mod deadline;
 pub mod fans;
 pub mod format;
 pub mod gate;
+pub mod injuries;
 pub mod odds;
 pub mod oddsmaker;
 pub mod push;

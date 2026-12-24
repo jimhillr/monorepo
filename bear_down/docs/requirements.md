@@ -322,7 +322,9 @@ net is, including when the net is close to zero.
   when nflverse last updated the file and when the page was built, says
   that pregame inactives aren't in it, and says "Not updated since" when
   the file is more than three days old in season. It never fails the
-  build when a file can't be read (it says so instead), keeps no player
+  build when a file can't be read (it says so instead). Each morning in
+  season it shows nflverse's new reports without a deploy
+  ([how](injuries-json.md#every-morning)). It keeps no player
   ids or headshot links, links nothing off the site, reads with script off
   and adds only a link to the guide's first paint
   ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)).

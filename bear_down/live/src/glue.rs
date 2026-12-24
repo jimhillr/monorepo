@@ -32,6 +32,7 @@ use crate::verifier::Verifier;
 
 mod ask;
 mod fans;
+mod injuries;
 mod odds;
 mod oddsmaker;
 mod push;
@@ -324,6 +325,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::SiteOdds { team } => odds::serve_site(&req, &env, team).await,
         Route::Feedback => fans::feedback(req, &env).await,
         Route::Exposure => fans::exposure(req, &env).await,
+        Route::Injuries => injuries::serve(&req, &env).await,
         Route::Pass => pass_in_time(req, &env).await,
         Route::Preflight => {
             let h = headers("text/plain; charset=utf-8", "public, max-age=7200")?;
@@ -334,6 +336,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::Info => {
             let odds_inputs = odds::current_inputs(&env).await;
             let odds_tally = oddsmaker::tally(&env).await;
+            let injuries = injuries::tally(&env).await;
             json(
                 serde_json::json!({
                     "project": "bear_down/live",
@@ -349,6 +352,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                     "odds_inputs": odds_inputs,
                     "odds_seat": crate::oddsmaker::Seat::named(&var(&env, "ODDS_SEAT")).name(),
                     "odds_tally": odds_tally,
+                    "injuries": injuries,
                 })
                 .to_string(),
                 "public, max-age=30",
@@ -356,8 +360,10 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         }
         Route::Version => {
             // The deploy reads this right after it ships, so it also wakes
-            // the recorder (its alarm then keeps itself going).
+            // the recorder and the injury reports (their alarms then keep
+            // themselves going).
             recorder::wake(&env).await;
+            injuries::wake(&env).await;
             json(
                 crate::version_json(|n| env.var(n).ok().map(|v| v.to_string())),
                 "no-store",

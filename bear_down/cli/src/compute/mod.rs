@@ -27,13 +27,15 @@
 //!
 //! It also serves `/livez`, `/readyz`, `/startupz`, `/healthz`, `/infoz`
 //! and `/version.json`, like every deployed thing. It holds no secret and
-//! no fan data, and makes one kind of outbound call: `games.csv`.
+//! no fan data, and its only outbound calls are nflverse's `games.csv` and,
+//! for `POST /injuries`, its injury reports (`injuries.rs`).
 //!
 //! Usage: `bear_down compute serve [--listen <addr:port>] [--games <path or
-//! URL>] [--simulations <n>]`.
+//! URL>] [--simulations <n>] [--injuries <path or URL>]`.
 
 mod answer;
 mod http;
+mod injuries;
 
 use anyhow::{Context, bail};
 
@@ -41,7 +43,7 @@ use anyhow::{Context, bail};
 /// because its Durable Object reaches it from outside the instance.
 pub const LISTEN: &str = "0.0.0.0:8080";
 
-const USAGE: &str = "usage: bear_down compute serve [--listen <addr:port>] [--games <path or URL>] [--simulations <n>]";
+const USAGE: &str = "usage: bear_down compute serve [--listen <addr:port>] [--games <path or URL>] [--simulations <n>] [--injuries <path or URL>]";
 
 /// The `compute` subcommand's options.
 #[derive(Debug, Clone, PartialEq)]
@@ -53,6 +55,9 @@ pub struct Args {
     /// How many seasons to simulate; `None` is the weekly default, which is
     /// what the release step uses, so the keys agree.
     pub simulations: Option<u32>,
+    /// A local path or an http(s) URL for nflverse's injuries file, read on
+    /// every `POST /injuries`; the season's release file when `None`.
+    pub injuries: Option<String>,
 }
 
 pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
@@ -66,12 +71,14 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
         listen: LISTEN.to_string(),
         games: crate::GAMES_URL.to_string(),
         simulations: None,
+        injuries: None,
     };
     while let Some(arg) = args.next() {
         let mut value = || args.next().with_context(|| format!("{arg} needs a value"));
         match arg.as_str() {
             "--listen" => parsed.listen = value()?,
             "--games" => parsed.games = value()?,
+            "--injuries" => parsed.injuries = Some(value()?),
             "--simulations" => {
                 let text = value()?;
                 let count: u32 = text
@@ -111,6 +118,7 @@ mod tests {
                 listen: LISTEN.to_string(),
                 games: crate::GAMES_URL.to_string(),
                 simulations: None,
+                injuries: None,
             })
         );
     }
@@ -125,12 +133,15 @@ mod tests {
                 "--games",
                 "g.csv",
                 "--simulations",
-                "500"
+                "500",
+                "--injuries",
+                "i.csv"
             ]),
             Ok(Args {
                 listen: "127.0.0.1:0".to_string(),
                 games: "g.csv".to_string(),
                 simulations: Some(500),
+                injuries: Some("i.csv".to_string()),
             })
         );
     }
