@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T16:08:50.189977966Z",
+  "generated_at": "2026-12-24T16:31:55.333473562Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
-    "percent": 11.2,
-    "musts_percent": 21.5,
-    "judged_percent": 11.7,
+    "percent": 10.9,
+    "musts_percent": 19.6,
+    "judged_percent": 11.1,
     "warn_below": 80.0,
     "warning": true
   },
@@ -125,10 +125,10 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 13,
-        "percent": 56.5,
-        "musts_met": 5,
-        "musts_percent": 71.4,
+        "met": 10,
+        "percent": 43.5,
+        "musts_met": 3,
+        "musts_percent": 42.9,
         "warning": true
       },
       "requirements": [
@@ -151,13 +151,19 @@
           "requirement": "BEAR-003",
           "title": "Every game explains how it reaches the Bears",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "division-rivals-are-named has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-004",
           "title": "Conflicting effects are named and netted",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "trade-off-says-why-the-pick-stands has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-005",
@@ -219,7 +225,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-24 16:07:43.375565803 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-24 16:30:30.470497141 UTC"
           ]
         },
         {
@@ -228,6 +234,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
+            "watch-flex-settled-slots has no ci results yet",
             "watch-plan-words has no ci results yet"
           ]
         },
@@ -237,7 +244,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-24 16:07:43.375565803 UTC"
+            "live-archive-index failed in cd at 2026-12-24 16:30:30.470497141 UTC"
           ]
         },
         {
@@ -272,7 +279,10 @@
           "requirement": "BEAR-018",
           "title": "The week ahead in one place",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "week-ahead-games-on-or-over has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-019",
@@ -280,7 +290,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "standings-page-in-a-browser failed 2 of its last 7 cd runs"
+            "standings-out-by-record has no ci results yet"
           ]
         },
         {
