@@ -225,7 +225,7 @@ One file each in `forge/issues/` (epic "Big files in LFS (forge decision
 | 40 | lfs-move-existing-objects: done 2026-12-23 (see Amendments) | Migration 1 |
 | 50 | big-files-check: done, `chores big-files` ([standards/docs/big-files.md](../../../standards/docs/big-files.md)) | 1, 8 |
 | 60 | gate-checks-lfs-objects: done, [Git LFS files](../../merger/README.md#git-lfs-files) in the gate | 7 |
-| 70 | [lfs-psy-ents-books](../../../psy_ents/issues/lfs-psy-ents-books.md) | Migration 2 or 3 |
+| 70 | lfs-psy-ents-books: done (Migration 2), [the books](../../../psy_ents/docs/series-production.md) | Migration 2 or 3 |
 | 80 | [lfs-backups-and-second-seat](../../issues/lfs-backups-and-second-seat.md) | 6, 9 |
 | 90 | [lfs-self-hosted-seat](../../issues/lfs-self-hosted-seat.md) (backlog) | 9 |
 

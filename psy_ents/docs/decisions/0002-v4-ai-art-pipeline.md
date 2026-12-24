@@ -4,8 +4,8 @@
   process per book.")
 - Date: 2026-12-22
 - Deciders: Jim
-- Number: project-local (psy_ents). Decision 0001 (the picture book
-  series) is in [PR 1881](https://github.com/jimhillr/monorepo/pull/1881).
+- Number: project-local (psy_ents). Decision
+  [0001](0001-picture-book-series.md) is the picture book series.
 - Asked by: Jim, 2026-12-22: "Let's just use our current art strategy for
   v3, but begin working on an automated method for having you call out to
   flow, in parallel, for v4. I used flow with nano banana for the AI art

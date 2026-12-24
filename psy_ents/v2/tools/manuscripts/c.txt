@@ -1,0 +1,343 @@
+=== 9 | A bright morning in the park
+humans: Jo and Kai (children), with their mom walking behind
+cast: Maple (whirl-flight), Moss (see-through sight), Twig (thought-hearing)
+egg easy otter: sitting on top of the hollow log, spread 11
+egg hard otter: a tiny otter drawn on the map, beside the pond, spread 2
+egg snail: riding on the compass
+egg mitten: inside the cache box, among the small treasures
+egg number: 9 pebbles in the black and white row
+egg acorn: the squirrel buries it in grid square C-3
+egg door: at the foot of the tree beside the hollow log
+egg hat: one of the two brown hares wears it
+@
+Somewhere inside the park, they say,
+a small box hides, tucked well away.
+A geocache! To find and sign.
+Jo held the clues. "The first is mine!"
+Kai held the map. And close behind
+flew Maple, Moss and Twig. Let's find!
+> A park gate in the morning. Jo holds a sheet of paper clues, Kai a paper map. Mom follows with a flask. Maple, Moss and Twig come behind.
+@map
+A *map*'s a picture, looking down,
+of all the ground: a park, a town.
+So Maple whirled above the trees:
+pond, bridge and path. The map shows these.
+> Left: the paper map. Right: the same park seen from above by spinning Maple, with the pond, the bridge and the path matching.
+@grid
+The map had lines across and through
+that made squares. Kai knew what to do:
+"A *grid*! Each square has its own name.
+Start in B-2." And off they came.
+> The map with a grid, letters along the top and numbers down the side. Square B-2, with the bridge in it, is ringed.
+@cipher
+The first clue read, "HP OPSUI." What?
+"Is that a word?" "No, it is not.
+A *cipher*: letters swapped about
+to keep a secret getting out."
+> The clue sheet with HP OPSUI in big letters. Jo and Kai stare at it, heads tilted.
+@key
+A tiny note below it said,
+"Go one step back." Jo scratched her head.
+"The *key*! Each letter, one before.
+H back to G... 'GO NORTH'! There's more!"
+> An alphabet strip with small arrows stepping back one letter: H to G, P to O. Under it, GO NORTH appears.
+@algorithm
+Clue two had steps, in order, so:
+"Ten steps. Turn left. Hop log. Then go!"
+An *algorithm*: step by step,
+just follow it, and keep in step.
+> Clue two as a numbered list with little pictures: 1 footprints, 2 a left arrow, 3 a log.
+@bug
+They walked ten steps. They turned. But where's
+the log? Just mud, and two brown hares.
+Twig heard Kai think, "I turned us right!"
+A *bug*'s a slip. Go back. Set right.
+> Jo and Kai in a muddy patch, with two hares watching. A dotted trail shows the wrong turn, and Kai looks at his hands, left and right.
+@magnet
+Clue three: "Now north." But which way's that?
+Jo's compass needle, thin and flat,
+swung round. "A *magnet*! It will show
+the north, wherever we may go."
+> A big compass in Jo's hand, the red end of the needle on N. The log, now found, is behind them.
+@east
+"Then east." Which way? Kai thought it through.
+"This morning, when the sun was new,
+it rose beyond that hill, at least.
+The Sun comes up there. That is *east*!"
+> Kai points to a hill with the morning sun above it. A small picture shows the Sun rising in the east and setting in the west.
+@binary
+The last clue: pebbles, black and white,
+laid in a row. "Two kinds? That's light!"
+"It's *binary*. With only two,
+you still can spell out any clue."
+> Nine pebbles in a row on a flat rock, some black and some white. Jo matches them to a little chart on the clue sheet.
+@battery
+"Look in the log," the pebbles said.
+Moss saw the box, deep in, ahead.
+Jo's flashlight shone. Its *battery*
+keeps power stored, for you and me.
+> A hollow log. A purple see-through circle shows the box deep inside. Jo's flashlight beam points in, with a cut-away of its battery.
+@
+They signed the book: "Jo. Kai. Today."
+They took a marble, blue and gray,
+and left a shell for someone new.
+The next to find it could be you!
+> The open box with a small logbook, a pencil and tiny treasures. Jo signs, Kai holds up a marble, Mom claps.
+
+=== 10 | A snowy afternoon on the hill
+humans: Hope and her brother Dean (children)
+cast: Burr (slow-time), Reed (creature-talk), Kelp (feel-along)
+egg easy otter: sliding down the hill on its belly, spread 7
+egg hard otter: white on white in a snowdrift, only its nose and eyes showing, spread 3
+egg snail: wearing a tiny scarf, its flag stiff with frost
+egg mitten: FOUND! Dean pulls it out of the snow on spread 6 and wears it to the end
+egg number: 10 geese in the V
+egg acorn: the squirrel digs in the snow for it
+egg door: at the foot of a snowy fir, with a tiny shovel beside it
+egg hat: the sleeping bear wears it
+@
+The hill was white. The sled was red.
+"A baby hare!" Hope stopped and said.
+"It's all alone. Let's take it home."
+Burr, Reed and Kelp, beneath a dome
+of snowy fern, heard Reed ask, "Where?"
+"Down in the valley," said the hare.
+> A snowy hill with a red sled. Hope kneels by a small white hare. Burr, Reed and Kelp shelter under a snowy fern.
+@tracks
+But which way's down the valley? Look:
+small prints, like writing in a book.
+"*Tracks*! Mother's feet went through this way."
+They show who walked, and where, today.
+> A line of hare footprints leading away down the hill. Dean points along them.
+@camouflage
+The baby hopped down off the sled.
+"It's gone!" "It can't be," Hope then said.
+White fur on snow is hard to see.
+That's *camouflage*. "There! By the tree!"
+> A white snowfield where the hare is nearly invisible, only two ear tips and an eye. Dean and Hope search.
+@insulation
+Hope tucked it in her puffy coat.
+Kelp felt it warm, from toes to throat.
+The fluff traps air and holds heat in.
+That's *insulation*: warm, though thin.
+> The hare's head pokes from Hope's puffy coat. A cut-away of the coat shows fluff and trapped air. Kelp glows cozy through a purple link.
+@snowflake
+New snow came down. Burr slowed the fall
+so we could see one, clear and small:
+a *snowflake*: frozen water, spun
+with six fine arms on every one.
+> Falling snow held still inside a purple clock-swirl. One big six-armed flake in the middle.
+@static
+Dean pulled his woolly hat off. Zap!
+His hair stood up! A crackle-snap!
+"That's *static*: tiny charge that clings
+when wool rubs hair. It prickles, stings!"
+> Dean with his hair standing on end and tiny sparks, hat in hand. A red mitten pokes out of the snow at his feet.
+@melt and freeze
+The sled ran slow. Dean had a thought:
+he poured the water that they'd brought.
+Warm makes snow *melt*. Then cold will *freeze*
+it hard as glass. They flew with ease!
+> Dean pours water from a flask along the sled track. The track turns shiny blue, and the sled zooms off.
+@adaptation
+"Look at its feet!" Big, wide and furred,
+like snowshoes! Reed passed on its word:
+"An *adaptation* helps us fit
+the place we live. I'm proud of it!"
+> Close on the hare's big furry hind foot beside a snowshoe drawn the same shape.
+@migration
+Honk! Honk! A V of geese flew by,
+all heading south across the sky.
+*Migration*: when the cold comes on,
+they travel far till winter's gone.
+> Ten geese in a V across a pale sky. The children look up from the sled.
+@hibernation
+The tracks went past a cave. Inside,
+a big bear slept, curled on its side.
+"Shh. *Hibernation*: sleeping through
+the winter. Let's not wake it. Phew!"
+> A snowy den with a bear asleep inside, Zs rising. The children tiptoe past, pulling the sled.
+@seasons
+The sun sank early. Blue shade grew.
+"In winter, days are short. It's true.
+The Earth leans. That's what *seasons* are:
+it tilts us from, then to, our star."
+> Long blue shadows and a low orange sun. A small picture shows the tilted Earth going round the Sun.
+@
+One last long slide! And at the end,
+the mother hare came round the bend.
+The baby hopped home, safe and sound.
+Tread softly: winter sleeps all round.
+> The bottom of the hill at dusk. The baby hare bounds to its mother. The children wave, and the Psy-Ents wave too.
+
+=== 11 | A calm, sunny day out at sea
+humans: Lin and Gus (children), with their dive guide Ana (a grown-up)
+cast: Kelp (feel-along), Reed (creature-talk), Pip (shrinking), with Mr Rowan (safe-bubble)
+egg easy otter: a sea otter floating by the boat, cracking a shell, spread 1
+egg hard otter: one clump of coral has an otter's shape, spread 6
+egg snail: on the rail of the boat, enjoying the ride
+egg mitten: a pair of red mittens now, drying on the boat rail
+egg number: 11 small fish in one group
+egg acorn: the squirrel stands on a far-off island, tiny, holding it
+egg door: at the foot of a branching coral
+egg hat: a crab wears it
+@
+The sea lay calm. The boat rocked slow.
+"A turtle lives down there, you know,"
+said Ana. Lin and Gus said, "Where?"
+Splash! Down they sank to find its lair.
+Then Rowan's bubble dived with Reed,
+with Pip, and Kelp, the young seaweed.
+> A small boat on a calm sea. Two young divers and Ana slip under. The Psy-Ents follow in a purple bubble.
+@oxygen
+Each diver wore a tank of air.
+"Why bring it down?" asked Kelp. "What's there?"
+"The air holds *oxygen*, you see.
+All bodies need it. Breathe with me!"
+> A cut-away of a yellow air tank full of tiny dots. The red ones are marked O for oxygen.
+@pressure
+Down deeper, Gus's ears felt tight.
+Kelp felt it too. "A squeeze, all right!"
+The water up above pressed in.
+That squeeze is *pressure* on your skin.
+> Gus deep down with arrows pressing in from every side. Kelp shares the feeling through a purple link.
+@valve
+Pip shrank, and in Lin's mouthpiece found
+a little gate that swung around.
+A *valve* lets air go just one way:
+air in for Lin, the sea at bay.
+> A cut-away of the mouthpiece with a small flap. Tiny Pip watches air go through one way.
+@transparent
+But where's the turtle? Lin looked through
+her mask: clear glass, a perfect view.
+*Transparent* things let light pass by,
+so what's beyond can reach your eye.
+> Lin's face behind her clear mask, looking all around. Arrows of light pass straight through the glass.
+@coral
+No turtle. But a garden, bright
+with pink and gold. "Is it rock?" "Not quite.
+It's *coral*: tiny creatures. They
+build stony walls, a bit each day."
+> A bright coral reef. A round zoom shows the tiny coral animals with their little arms.
+@habitat
+In every crack, somebody stayed:
+a crab, an eel, a shrimp in shade.
+A *habitat*'s a home: the place
+that gives you food and hiding space.
+> The reef with a crab, an eel and a shrimp each in its own hole. Still no turtle.
+@plankton
+The water sparkled, full of specks.
+Pip shrank again to run some checks:
+"They're *plankton*! Living, drifting, small:
+the tiniest sea life of all."
+> Sunlit water full of specks. A round zoom shows tiny Pip among odd, pretty plankton shapes.
+@food chain
+Small fish eat plankton. Big eat small.
+A *food chain* links them, one and all.
+"And turtles?" Reed asked round. "They eat
+the jellyfish. Their favorite treat."
+> A chain of arrows: plankton, small fish, big fish. To one side, a jellyfish and a turtle outline with a question mark.
+@symbiosis
+A clownfish hid where stingers sway.
+They keep the bigger fish away.
+He cleans them. Each one helps its friend.
+That's *symbiosis* in the end.
+> A clownfish snug in a waving anemone. A bigger fish turns away.
+@pollution
+Then something pale came drifting past.
+A jellyfish? Lin caught it fast.
+A plastic bag! "*Pollution*'s when
+our trash gets where it shouldn't." Then...
+> A pale plastic bag drifting, looking just like the jellyfish from before. Lin grabs it.
+@
+...out from behind it, slow and grand,
+the turtle swam, right past Lin's hand!
+It might have eaten that, poor thing.
+They took the bag up. Seabirds sing.
+> The sea turtle glides between Lin and Gus. Above, Ana holds the bag by the boat ladder. The Psy-Ents cheer in their bubble.
+
+=== 12 | A long day on the river
+humans: Ty and Ida (children), with their mom, rafting to their dad's camp
+cast: Fern (thought-lifting), Reed (creature-talk), Maple (whirl-flight)
+egg easy otter: floating on its back beside the raft, waving, spread 3 (the otter family in the story is extra)
+egg hard otter: the stripes of the canyon wall make an otter's shape, spread 6
+egg snail: on the raft's rope
+egg mitten: the pair of red mittens is tied to the dry bag
+egg number: 12 candles on Dad's cake
+egg acorn: the squirrel sits on a rock ledge with it
+egg door: at the foot of the cottonwood tree at camp
+egg hat: a lizard wears it
+@
+Dad's birthday cake sat in a sack,
+tied to the raft, right at the back.
+"Dad's camp is ten bends down," said Mom.
+"We'll float there before dark. Stay calm."
+And on the raft, unseen, sat three:
+Fern, Reed and Maple. "Whee!" said she.
+> A yellow raft at a river bank. Ty and Ida in life jackets, Mom with the oars, a dry bag tied at the back. Fern, Reed and Maple sit on the side tube.
+@canyon
+The walls rose up on either side,
+so high the sky looked thin, not wide.
+"A *canyon*! And the river made
+it, bit by bit, in sun and shade."
+> The small raft between two tall red walls, with a thin strip of sky above.
+@current
+Nobody paddled. Still they went!
+"What moves us?" Ida asked. "What's sent
+us on?" "The *current*: water's flow.
+It carries all that floats. Let's go!"
+> The raft drifting with the oars up. Arrows in the water show the flow, with a leaf floating along too.
+@rock
+Bump! Something hard stood in the way.
+The raft stuck fast. "Push off!" "Okay!"
+(Fern gave a secret lift.) "A *rock*:
+the hard stuff of the Earth. Don't knock!"
+> The raft nosed up against a big boulder. Mom pushes with an oar, and a purple glow under the raft helps without anyone seeing.
+@erosion
+The rock was smooth, and round, and worn.
+"It looked much rougher, newly born.
+The river rubs it, grain by grain.
+*Erosion*: worn by stream and rain."
+> Ty runs his hand over the smooth boulder. A small picture shows a rough rock, then a rounder one, then a pebble.
+@layers
+Up whirled small Maple, wall to wall:
+red stripe, gold stripe, brown stripe, and tall.
+"They're *layers*: mud laid down, then more.
+The oldest ones are near the floor."
+> The canyon wall in bold stripes of red, gold and brown. Maple spins up past them. An arrow at the bottom says oldest.
+@sediment
+A side creek joined. The water turned
+to brown, like cocoa. Ida learned:
+"It's *sediment*: sand, mud and clay
+the river carries on its way."
+> Clear green water meets brown water from a side creek. A jar shows the brown water settling into sand and mud at the bottom.
+@echo
+"Hello!" yelled Ty. "Hello... lo... lo!"
+"Who's that?" "It's you!" laughed Mom. "You know,
+sound bounces off the canyon wall.
+An *echo* answers every call."
+> Ty shouts with his hands round his mouth. Curved sound lines go to the wall and bounce back.
+@predator
+A bird dropped like a stone. Splash! Then
+flew up, a fish in claws, again.
+"An osprey. She's a *predator*:
+she hunts to eat. That's what they're for."
+> An osprey lifting from the river with a fish. The children watch, mouths open.
+@traits
+Two otter pups slid down the bank
+with Mother. Same sleek fur, same prank!
+Reed asked them why. "We get our *traits*:
+our looks, our ways, from Mom. First-rate!"
+> A mother otter and two pups sliding down a mud bank, all alike. Purple speech ripples between Reed and a pup.
+@algae
+The camp! But at the landing, green
+and slippery rocks. "That slimy sheen
+is *algae*: tiny, living, wet.
+Step slow. Don't drop the cake! Not yet..."
+> Mom steps onto green rocks holding the dry bag high. A round zoom shows the algae as tiny green living dots. Dad waves from the camp.
+@
+The sun went down. The fire burned bright.
+Dad cut the cake by lantern light.
+Inside: red stripe, gold stripe, and brown.
+"A canyon cake!" The best in town.
+> The camp at sunset. Dad cuts a cake whose layers match the canyon wall behind them.

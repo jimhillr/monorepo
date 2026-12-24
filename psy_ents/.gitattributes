@@ -1,0 +1,5 @@
+# Every picture of a book version is a Git LFS file, like the book PDFs (the
+# root .gitattributes), so git holds only pointers (forge decision 0021).
+# The SVG drawings are text and stay ordinary files.
+/v*/**/*.png filter=lfs diff=lfs merge=lfs -text
+/v*/**/*.jpg filter=lfs diff=lfs merge=lfs -text

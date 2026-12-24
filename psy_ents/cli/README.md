@@ -313,7 +313,7 @@ bytes.
 
 A draft of Go Climbing, all 12 spreads, takes about 12 seconds and 13 MB a
 PDF. The PDFs stay out of git until a book is approved, then go to Git LFS
-([../issues/lfs-psy-ents-books.md](../issues/lfs-psy-ents-books.md)).
+([big files](../../standards/docs/big-files.md)).
 
 ## Run record
 
