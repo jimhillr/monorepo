@@ -9,10 +9,11 @@ use bear_down_core::Team;
 use bear_down_core::record as published;
 use product_db::ProductDb;
 use worker::{
-    DurableObject, Env, Fetch, Headers, Request, RequestInit, Response, Result, State, console_log,
+    DurableObject, Env, Headers, Request, RequestInit, Response, Result, State, console_log,
     durable_object,
 };
 
+use super::ask::ask;
 use super::{USER_AGENT, var};
 use crate::record::{self, RECORD_EVERY, StampRow, Step};
 
@@ -49,11 +50,11 @@ async fn site_text(url: &str) -> std::result::Result<String, String> {
     let mut init = RequestInit::new();
     init.with_headers(h);
     let req = Request::new_with_init(url, &init).map_err(fail)?;
-    let mut res = Fetch::Request(req).send().await.map_err(fail)?;
-    if res.status_code() != 200 {
-        return Err(format!("{url}: HTTP {}", res.status_code()));
+    let answer = ask(req).await.map_err(fail)?;
+    if answer.status != 200 {
+        return Err(format!("{url}: HTTP {}", answer.status));
     }
-    res.text().await.map_err(fail)
+    Ok(answer.body)
 }
 
 /// Keeps what the site published, one row a build.

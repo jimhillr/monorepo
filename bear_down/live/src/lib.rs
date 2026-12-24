@@ -16,6 +16,7 @@ pub mod board;
 pub mod budget;
 pub mod clients;
 pub mod crosscheck;
+pub mod deadline;
 pub mod fans;
 pub mod format;
 pub mod gate;

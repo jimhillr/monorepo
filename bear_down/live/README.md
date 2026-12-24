@@ -19,6 +19,10 @@ until then the file says `no_source`. What's left is in
   calls a score source. It polls about every 10 seconds while a game is on
   and otherwise sleeps until ten minutes before the next kickoff (at most 6
   hours), on Durable Object alarms. No Cron Trigger, KV or R2.
+- **No server can stop it by going silent.** A score source, Turnstile or
+  the site that hasn't answered in full in 8 seconds has failed
+  (`src/deadline.rs`, PERF-401): the last scores stay with their age, and
+  the next poll is set as usual.
 - **Our own format.** Each source's reply becomes a
   [`bear-down-live/1`](../docs/live-format.md) file, so the page never sees
   a vendor's format and swapping sources changes one adapter

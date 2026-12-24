@@ -21,6 +21,7 @@ use crate::board;
 use crate::budget::{Allowance, Budget, Counter, DAILY_CAP};
 use crate::clients::{CLIENT_DAILY_SHARE, LIMITS, READS_PER_MINUTE};
 use crate::crosscheck;
+use crate::deadline::ANSWER_WITHIN;
 use crate::format::{FORMAT, FeedState, Scoreboard as File};
 use crate::gate::{self, KeyCache, Keys, Limiter};
 use crate::routes::{self, Route, SECURITY_HEADERS};
@@ -28,6 +29,7 @@ use crate::sample::{self, Kept, Samples};
 use crate::schedule;
 use crate::source::{self, Source, SourceError};
 
+mod ask;
 mod fans;
 mod odds;
 mod oddsmaker;
@@ -273,6 +275,18 @@ async fn mint_pass(mut req: Request, env: &Env) -> Result<Response> {
     from_board(&req, env, "/pass", None, "no-store").await
 }
 
+/// [`mint_pass`], or `503 pass_unavailable` when it takes too long, so a
+/// silent Turnstile never leaves the page waiting. Answering ends whatever
+/// the request still had open.
+async fn pass_in_time(req: Request, env: &Env) -> Result<Response> {
+    let late = json_status(answer::pass_unavailable(), 503, &req, env)?;
+    if let Some(answered) = ask::in_time(mint_pass(req, env)).await {
+        return answered;
+    }
+    console_log!("no pass in {ANSWER_WITHIN} seconds");
+    Ok(late)
+}
+
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let method = req.method().to_string();
@@ -306,7 +320,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::SiteOdds { team } => odds::serve_site(&req, &env, team).await,
         Route::Feedback => fans::feedback(req, &env).await,
         Route::Exposure => fans::exposure(req, &env).await,
-        Route::Pass => mint_pass(req, &env).await,
+        Route::Pass => pass_in_time(req, &env).await,
         Route::Preflight => {
             let h = headers("text/plain; charset=utf-8", "public, max-age=7200")?;
             cors(&h, &req, &env)?;
@@ -364,7 +378,8 @@ fn seat_named(env: &Env, var_name: &str) -> Option<Box<dyn Source>> {
     source::named(&var(env, var_name), key)
 }
 
-/// Fetches one seat's reply, as it came.
+/// Fetches one seat's reply, as it came. A seat that doesn't answer in time
+/// (`src/deadline.rs`) is a failed fetch like any other.
 #[expect(
     clippy::disallowed_methods,
     reason = "fetches live scores from the score seat's URL"
@@ -382,11 +397,11 @@ async fn fetch_reply(seat: &dyn Source, now: u64) -> std::result::Result<String,
             let mut init = RequestInit::new();
             init.with_headers(h);
             let req = Request::new_with_init(&url, &init).map_err(fail)?;
-            let mut res = Fetch::Request(req).send().await.map_err(fail)?;
-            if res.status_code() != 200 {
-                return Err(SourceError(format!("HTTP {}", res.status_code())));
+            let answer = ask::ask(req).await.map_err(fail)?;
+            if answer.status != 200 {
+                return Err(SourceError(format!("HTTP {}", answer.status)));
             }
-            res.text().await.map_err(fail)?
+            answer.body
         }
     };
     Ok(body)
