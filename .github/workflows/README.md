@@ -457,29 +457,14 @@ costs a few Actions minutes a week.
 Tests: `jimhillr/workflow_tests/tests/retire_resources_workflow_tests.rs`
 and the unit tests in `chores/src/retire.rs` and `chores/src/retire_approved.rs`.
 
-## pull-request-closed-cleanup.yml
-
-Runs when a pull request closes, merged or not, and deletes the Actions
-caches scoped to its `refs/pull/N/merge` ref (GitHub's documented cache
-clean-up pattern). Those caches can only ever be restored by that PR, but they
-count toward the repo's 10 GB cache limit until GitHub evicts them after 7
-unused days. It never touches `main`'s caches or another PR's, and the run
-summary says how many it deleted. Phase 2 of the
-[resource cleanup plan](../../standards/docs/plans/2026-11-resource-cleanup.md).
-
-### Permissions
-
-- `actions: write` - To list and delete caches
-
-Tests: `jimhillr/workflow_tests/tests/pull_request_closed_cleanup_workflow_tests.rs`.
-
 ## all-prune-actions-storage.yml
 
 Runs daily at 06:30 UTC, half an hour before
 [all-free-tier-usage.yml](all-free-tier-usage.yml), and keeps Actions
 storage inside its budgets (`github_cache_bytes`, `github_artifact_bytes`).
 On each ref it keeps only the newest `v0-rust-` cache of a family (the key
-without its environment and lockfile hashes), deletes any cache not
+without its environment and lockfile hashes) and the newest `release-` cache
+of a project, deletes any cache not
 restored for 3 days, and deletes `smoke-*` artifacts older than 2 days.
 Without it main's superseded caches filled the 10 GB pool, GitHub evicted
 current caches, and builds ran cold. A manual run is a dry run unless

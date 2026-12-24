@@ -117,6 +117,8 @@ jobs:
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           install: false
+          # A PR's caches count toward the 10 GB pool and serve only that PR.
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
       # The audit builds the admin CLIs: chores, the evals CLI (`evals
       # check`), the cost CLI (`cost check`) and the risk CLI (`risk
@@ -365,6 +367,7 @@ jobs:
         if: ${{ steps.turn.outputs.skip != 'true' }}
         with:
           working_directory: ${{ matrix.project }}
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
       # evals/ is cached too: `mise run evals` builds the evals CLI there.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -722,11 +725,12 @@ jobs:
           path: ${{ steps.release.outputs.path }}
           key: ${{ steps.release.outputs.prefix }}${{ github.sha }}
 
-      # The smoke run's JSON report, and each test's video, screenshot and
-      # trace (open a trace at https://trace.playwright.dev), kept only when a
-      # smoke test failed, for 2 days. About 50 MB a deploy: keeping every passing run
-      # for a week filled artifact storage to 8.6 GB against its 400 MB
-      # budget (github_artifact_bytes, standards/docs/free-tiers.md). A pass
+      # The smoke run's JSON report, and each failing test's video, screenshot
+      # and trace (open a trace at https://trace.playwright.dev), kept only when
+      # a smoke test failed, for 2 days. Each playwright.config.ts drops a
+      # passing test's recordings: with them one failing test stored 40 to
+      # 220 MB a deploy, and storage reached 8.4 GB against its 400 MB budget
+      # (github_artifact_bytes, standards/docs/free-tiers.md). A pass
       # is still recorded in the cd eval results above.
       - name: Upload smoke report
         if: ${{ !cancelled() && steps.cd-evals.outputs.smoke_failed == 'true' }}

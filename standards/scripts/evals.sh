@@ -29,8 +29,8 @@
 #       (default chromium); only Chromium is installed, so it must be a
 #       Chromium one, which keeps the run to a minute or two (PR CI already
 #       ran every browser). Writes the JSON report to
-#       target/evals-reports/cd/playwright.json and each test's video,
-#       screenshot and trace to target/evals-reports/cd/test-results/.
+#       target/evals-reports/cd/playwright.json and each failing
+#       test's video, screenshot and trace to target/evals-reports/cd/test-results/.
 #       Exits 0 with a note when there is no SMOKE_DIR, 2 when DEPLOY_URL
 #       or SMOKE_DIR's package.json is missing, else with Playwright's
 #       status. Outside CI (CI unset), a tool that can't be installed, such

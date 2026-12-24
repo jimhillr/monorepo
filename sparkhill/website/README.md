@@ -24,8 +24,8 @@ Hill's reading tutoring, so the crate is `sparkhill_website`.
   wrong address) run again in desktop Chromium against
   <https://sparkhill.jimhillr.com> (`SMOKE_DIR` in
   `../cloudflare/mise.toml`, "After deploy" in
-  [standards/docs/evals.md](../../standards/docs/evals.md)), recording each
-  test's video, screenshot and trace. By hand:
+  [standards/docs/evals.md](../../standards/docs/evals.md)), keeping each
+  failing test's video, screenshot and trace. By hand:
   `BASE_URL=https://sparkhill.jimhillr.com npx playwright test --grep @smoke --project desktop`.
 
 Files in `static/` are served at `/.perseus/static/`, so stylesheets and

@@ -18,7 +18,7 @@ const synthetic = (device: (typeof devices)[string]) => ({
  *
  * With BASE_URL set (the `smoke` task after a deploy, see
  * standards/docs/evals.md), they run against that site instead: no dev
- * server, and every test records its video, screenshot and trace. Run the
+ * server, and only a failing test keeps its video, screenshot and trace. Run the
  * `@smoke` tests against production by hand with:
  *   BASE_URL=https://cookbook.jimhillr.com npx playwright test --grep @smoke --project chromium
  *
@@ -67,13 +67,14 @@ export default defineConfig({
     baseURL: liveURL ?? 'http://localhost:8080',
 
     /* Collect trace when retrying the failed test. A live (smoke) run
-       records the trace, screenshot and video of every test as evidence
-       (standards/docs/plans/2026-11-deploy-feedback.md, phase 3a). */
-    trace: liveURL ? 'on' : 'on-first-retry',
+       keeps the trace, screenshot and video of a failing test only: a run
+       is uploaded only when a test fails, and all of them filled artifact
+       storage (standards/docs/plans/2026-11-deploy-feedback.md, phase 3a). */
+    trace: liveURL ? 'retain-on-failure' : 'on-first-retry',
 
-    screenshot: liveURL ? 'on' : 'off',
+    screenshot: liveURL ? 'only-on-failure' : 'off',
 
-    video: liveURL ? 'on' : 'off',
+    video: liveURL ? 'retain-on-failure' : 'off',
     // A sandbox whose Chromium doesn't match this Playwright can point at it
     // (the e2e task in standards/tasks/dioxus-web.toml sets it).
     launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined },

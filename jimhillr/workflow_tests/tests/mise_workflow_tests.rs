@@ -1040,3 +1040,47 @@ fn test_the_account_service_deploys_after_one_landing() {
     let mise = fs::read_to_string(dir.join("mise.toml")).unwrap_or_default();
     assert_eq!(env_value(&mise, "DEPLOY_PRIVATE").as_deref(), Some("1"));
 }
+
+/// A cache a pull request saves serves only that pull request, and counts
+/// toward the repo's 10 GB pool: mise-action saves one unless told not to.
+#[test]
+fn test_pull_requests_save_no_mise_cache() {
+    for name in ["mise-projects.yml", "pull-request-ci.yml", "infra-plan.yml"] {
+        let (content, _) = load(name);
+        let uses = content.matches("uses: jdx/mise-action@").count();
+        let off = content.matches("cache_save: false").count();
+        let main_only = content
+            .matches("cache_save: ${{ github.ref == 'refs/heads/main' }}")
+            .count();
+        assert!(uses > 0, "{name} has no mise-action step");
+        assert_eq!(
+            uses,
+            off + main_only,
+            "every mise-action step in {name} must save its cache from main only"
+        );
+    }
+}
+
+/// A smoke report is uploaded when one test fails, so a live run that kept
+/// every passing test's recordings stored up to 220 MB for one failure.
+#[test]
+fn test_live_smoke_runs_keep_only_failing_tests_recordings() {
+    let root = get_repo_root();
+    for project in [
+        "bear_down/web",
+        "cahokia/web",
+        "cookbook/web",
+        "sparkhill/blue_eel",
+        "sparkhill/website",
+    ] {
+        let config = fs::read_to_string(root.join(project).join("playwright.config.ts"))
+            .unwrap_or_else(|e| panic!("{project}: {e}"));
+        for want in [
+            "trace: liveURL ? 'retain-on-failure'",
+            "screenshot: liveURL ? 'only-on-failure'",
+            "video: liveURL ? 'retain-on-failure'",
+        ] {
+            assert!(config.contains(want), "{project} must set {want}");
+        }
+    }
+}

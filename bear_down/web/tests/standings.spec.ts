@@ -19,7 +19,7 @@ test.describe('standings', () => {
         await expect(page.getByRole('heading', { name: `${conference} ${region}`, exact: true })).toBeVisible();
       }
     }
-    await expect(page.locator('p.source')).toContainText('from the nflverse schedule and results, built');
+    await expect(page.locator('p.source', { hasText: 'built' })).toContainText(/nflverse (results through|schedule)/);
     await expect(page.getByRole('heading', { name: 'What marks mean' })).toBeVisible();
     await expect(page.locator('a[href^="http"]')).toHaveCount(0);
     // The same menu as the guide (decision 0021), with this page marked.

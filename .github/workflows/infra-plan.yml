@@ -122,6 +122,7 @@ jobs:
         if: steps.ready.outputs.ready == 'true'
         with:
           working_directory: infra
+          cache_save: false  # only this PR could read it (mise-projects.yml)
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: steps.ready.outputs.ready == 'true'

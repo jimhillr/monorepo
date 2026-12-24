@@ -90,3 +90,82 @@ fn test_values_reach_the_script_through_env() {
         "Values must reach the script through env, not inline expressions"
     );
 }
+
+/// Runs the step's own script as a dry run against a stub `gh` that lists
+/// `caches` and one page of `artifacts` (id, size, created_at, name).
+fn dry_run(caches: &str, artifacts: &str) -> std::process::Output {
+    use std::os::unix::fs::PermissionsExt;
+    let (_, yaml) = workflow();
+    let script = yaml["jobs"]["prune"]["steps"][0]["run"]
+        .as_str()
+        .expect("the prune step must have a script");
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("the clock is past 1970")
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("prune-{}-{nanos}", std::process::id()));
+    fs::create_dir_all(&dir).expect("Failed to make a temp folder");
+    fs::write(dir.join("caches.in"), caches).expect("Failed to write caches");
+    fs::write(dir.join("artifacts.in"), artifacts).expect("Failed to write artifacts");
+    let gh = dir.join("gh");
+    fs::write(
+        &gh,
+        "#!/bin/bash\ncase \"$*\" in\n  'cache list'*) cat caches.in ;;\n  *'&page=1 '*) cat artifacts.in ;;\n  *DELETE*) exit 9 ;;\nesac\n",
+    )
+    .expect("Failed to write the stub gh");
+    fs::set_permissions(&gh, fs::Permissions::from_mode(0o755)).expect("Failed to chmod");
+    let path = format!(
+        "{}:{}",
+        dir.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let out = std::process::Command::new("bash")
+        .args(["-e", "-c", script])
+        .current_dir(&dir)
+        .env("PATH", path)
+        .env("GH_REPO", "o/r")
+        .env("DRY_RUN", "true")
+        .env("CACHE_IDLE_DAYS", "3")
+        .env("SMOKE_KEEP_DAYS", "2")
+        .env("GITHUB_STEP_SUMMARY", dir.join("summary.md"))
+        .output()
+        .expect("Failed to run the script");
+    fs::remove_dir_all(&dir).expect("Failed to remove the temp folder");
+    out
+}
+
+/// On 2026-12-22 the run stopped before deleting anything, because the last
+/// artifact of a page was a smoke report too new to delete.
+#[test]
+fn test_a_page_ending_on_a_fresh_smoke_report_still_prunes() {
+    let out = dry_run(
+        "[]",
+        "1\t10\t2020-01-01T00:00:00Z\tsmoke-old\n2\t10\t2099-01-01T00:00:00Z\tsmoke-fresh\n",
+    );
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}");
+    assert!(text.contains("smoke-old"), "{text}");
+    assert!(!text.contains("smoke-fresh"), "{text}");
+}
+
+#[test]
+fn test_keeps_only_the_newest_release_cache_of_a_project() {
+    let cache = |id: u32, project: &str, sha: char, created: &str| {
+        let sha = sha.to_string().repeat(40);
+        format!(
+            r#"{{"id":{id},"key":"release-{project}-{sha}","ref":"refs/heads/main","createdAt":"{created}","lastAccessedAt":"2099-01-01T00:00:00Z","sizeInBytes":5}}"#
+        )
+    };
+    let caches = format!(
+        "[{},{},{}]",
+        cache(1, "bear_down-cloudflare", 'a', "2098-01-01T00:00:00Z"),
+        cache(2, "bear_down-cloudflare", 'b', "2098-01-02T00:00:00Z"),
+        cache(3, "cookbook-cloudflare", 'c', "2098-01-01T00:00:00Z"),
+    );
+    let out = dry_run(&caches, "");
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}");
+    let listed: Vec<&str> = text.lines().filter(|l| l.starts_with("cache ")).collect();
+    assert_eq!(listed.len(), 1, "{text}");
+    assert!(listed[0].starts_with("cache 1 (superseded"), "{text}");
+}

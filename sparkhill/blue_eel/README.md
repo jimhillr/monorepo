@@ -369,8 +369,8 @@ the menu, settings and sequence, saved progress, privacy, install,
 accessibility, page titles, the wrong page, first paint, speed, word fit
 and turning the phone) also run against the live site after every deploy, and
 their report feeds the `cd` evals in `../evals.toml`. With `BASE_URL` set,
-the tests start no dev server and record a video, screenshot and trace of
-each test. To run them against production by hand:
+the tests start no dev server and keep a video, screenshot and trace of
+each failing test. To run them against production by hand:
 
 ```bash
 BASE_URL=https://blue-eel.jimhillr.com npx playwright test --grep @smoke --project chromium
