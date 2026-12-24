@@ -10,7 +10,9 @@
 //!            the baseline, or an ID whose type doesn't match the resource;
 //!   NAM-203  an ID without a record, a record whose ID isn't in use, two
 //!            records with one ID, a record file not named after its ID,
-//!            and a record that doesn't parse or has no purpose;
+//!            a record that doesn't parse or has no purpose, and two
+//!            `wrangler.toml` files that deploy one Worker, Pages project
+//!            or Container application;
 //!   NAM-207  a baseline entry no longer in use (delete its lines: the
 //!            baseline only shrinks);
 //!   NAM-209  a lifecycle code that isn't `p`, `s`, `d` or `l` and a rank,
@@ -198,6 +200,30 @@ fn check_record(file: &RecordFile, used: &BTreeSet<&str>, findings: &mut Vec<Fin
     }
 }
 
+/// Two files that deploy one resource: each deploy would replace the
+/// other's. Databases, buckets and queues may be bound from several files.
+fn check_one_owner(names: &[FixedName], findings: &mut Vec<Finding>) {
+    let mut owners: BTreeMap<(scan::Resource, &str), &str> = BTreeMap::new();
+    for n in names.iter().filter(|n| n.resource.has_one_owner()) {
+        match owners.get(&(n.resource, n.name.as_str())) {
+            Some(first) if *first != n.file => findings.push(Finding {
+                rule: "NAM-203",
+                message: format!(
+                    "{} and {first} both claim {} `{}`, so each deploy would replace the \
+                     other's; give one its own with `chores resource-id new`",
+                    n.file,
+                    n.resource.label(),
+                    n.name
+                ),
+            }),
+            Some(_) => {}
+            None => {
+                owners.insert((n.resource, &n.name), &n.file);
+            }
+        }
+    }
+}
+
 /// Check the names in use against the baseline and the records.
 pub fn compare(names: &[FixedName], baseline: &[FixedName], records: &[RecordFile]) -> Report {
     let mut report = Report::default();
@@ -219,6 +245,7 @@ pub fn compare(names: &[FixedName], baseline: &[FixedName], records: &[RecordFil
             report.ids += 1;
         }
     }
+    check_one_owner(names, &mut report.findings);
     for b in baseline.iter().filter(|b| !names.contains(b)) {
         report.findings.push(Finding {
             rule: "NAM-207",

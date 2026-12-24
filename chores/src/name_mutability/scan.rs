@@ -30,6 +30,11 @@ impl Resource {
         }
     }
 
+    /// Whether the file that names it also deploys it, so only one may.
+    pub fn has_one_owner(self) -> bool {
+        matches!(self, Self::Worker | Self::Pages | Self::Container)
+    }
+
     /// How the audit names it.
     pub fn label(self) -> &'static str {
         match self {

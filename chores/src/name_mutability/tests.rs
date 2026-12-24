@@ -253,6 +253,37 @@ fn record_problems_fail() {
 }
 
 #[test]
+fn two_files_claiming_one_worker_fail() {
+    // What main holds after two branches each added the same new Worker.
+    let id = "jhr-sv-p1-k7m2x9qa";
+    let records = vec![
+        record(
+            &format!("a/docs/resources/{id}.toml"),
+            &db_record(id).replace("\"db\"", "\"sv\""),
+        ),
+        record(&format!("a/docs/resources/{ID}.toml"), &db_record(ID)),
+    ];
+    let one = vec![
+        name("a/wrangler.toml", Resource::Worker, id),
+        name("a/wrangler.toml", Resource::D1, ID),
+        // Another Worker may bind the same database.
+        name("b/wrangler.toml", Resource::D1, ID),
+    ];
+    let report = compare(&one, &[], &records);
+    assert!(report.ok(), "{}", render(&report));
+
+    let mut two = one;
+    two.push(name("b/wrangler.toml", Resource::Worker, id));
+    let report = compare(&two, &[], &records);
+    assert_eq!(rules(&report), vec!["NAM-203"]);
+    assert!(
+        report.findings[0]
+            .message
+            .contains("b/wrangler.toml and a/wrangler.toml both claim Worker")
+    );
+}
+
+#[test]
 fn record_paths() {
     assert!(records::is_record_path(
         "bear_down/docs/resources/jhr-db-p1-k7m2x9qa.toml"

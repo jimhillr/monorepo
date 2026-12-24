@@ -255,6 +255,62 @@ fn test_res001_a_removed_binding_needs_a_retirement() {
     assert!(text(&out).contains("d1 `jimhillr-db`"), "{}", text(&out));
 }
 
+const TRIAL: &str = "name = \"jimhillr-trial\"\n";
+
+/// `repo` with a `main` that landed a new Worker after `branch` left it,
+/// checked out on `branch`, which changed something else.
+fn behind_main() -> PathBuf {
+    let dir = repo(&[("site/wrangler.toml", SITE)]);
+    git(&dir, &["checkout", "-q", "-B", "main"]);
+    write(&dir, "trial/wrangler.toml", TRIAL);
+    git(&dir, &["add", "-A"]);
+    git(&dir, &["commit", "-q", "-m", "add a Worker"]);
+    git(&dir, &["checkout", "-q", "-b", "branch", "base"]);
+    write(&dir, "README.md", "A change.\n");
+    git(&dir, &["add", "-A"]);
+    git(&dir, &["commit", "-q", "-m", "change"]);
+    dir
+}
+
+#[test]
+fn test_res001_a_branch_behind_main_is_not_blamed_for_new_claims() {
+    let dir = behind_main();
+    let out = check(&dir, Some("main"));
+    assert!(out.status.success(), "{}", text(&out));
+}
+
+#[test]
+fn test_res001_a_branch_behind_main_still_answers_for_what_it_drops() {
+    let dir = behind_main();
+    git(&dir, &["rm", "-q", "site/wrangler.toml"]);
+    git(&dir, &["commit", "-q", "-m", "drop the site"]);
+    let out = check(&dir, Some("main"));
+    assert!(!out.status.success());
+    let t = text(&out);
+    assert!(t.contains("error[RES-001] pages `jimhillr-old`"), "{t}");
+    assert!(!t.contains("jimhillr-trial"), "{t}");
+
+    // PR CI checks the branch merged with main, with the same answer.
+    git(&dir, &["checkout", "-q", "--detach", "main"]);
+    git(&dir, &["merge", "-q", "--no-ff", "-m", "merge", "branch"]);
+    let out = check(&dir, Some("main"));
+    assert!(!out.status.success());
+    let t = text(&out);
+    assert!(t.contains("error[RES-001] pages `jimhillr-old`"), "{t}");
+    assert!(!t.contains("jimhillr-trial"), "{t}");
+}
+
+#[test]
+fn test_res001_dropping_a_claim_merged_in_from_main_fails() {
+    let dir = behind_main();
+    git(&dir, &["merge", "-q", "--no-ff", "-m", "merge", "main"]);
+    assert!(check(&dir, Some("main")).status.success());
+    git(&dir, &["rm", "-q", "trial/wrangler.toml"]);
+    let out = check(&dir, Some("main"));
+    let t = text(&out);
+    assert!(t.contains("error[RES-001] worker `jimhillr-trial`"), "{t}");
+}
+
 #[test]
 fn test_res001_a_missing_base_is_an_error() {
     let dir = repo(&[]);

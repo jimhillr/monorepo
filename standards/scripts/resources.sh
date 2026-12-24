@@ -11,6 +11,10 @@
 #                  or [[keep]] entry in standards/resources.toml. Runs only
 #                  with a base: RESOURCES_BASE, else AFFECTED_BASE (PR CI's
 #                  audit sets it; the pre-push hook sets RESOURCES_BASE).
+#                  Compares with the commit where the branch left the base
+#                  (their merge base), so a claim that landed on main since
+#                  isn't taken for one this branch dropped. GitHub PR CI
+#                  runs it on the branch merged with main.
 #         RES-002  No tracked file outside standards/resources.toml and dated
 #                  history (plans, decisions, reviews, changelogs, issue
 #                  files) mentions a retired `url`, or a retired `name` unless
@@ -548,7 +552,12 @@ case "${1:-}" in
   sweep) sweep ;;
   check)
     status=0
-    py check "${RESOURCES_BASE:-${AFFECTED_BASE:-}}" || status=1
+    base=${RESOURCES_BASE:-${AFFECTED_BASE:-}}
+    # Where the branch left the base (RES-001). With no merge base (a
+    # shallow clone, or a base that isn't a commit, which py reports), the
+    # base as given.
+    if [ -n "$base" ] && fork=$(git merge-base "$base" HEAD 2>/dev/null); then base=$fork; fi
+    py check "$base" || status=1
     retention || status=1
     exit "$status"
     ;;
