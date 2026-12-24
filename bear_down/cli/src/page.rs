@@ -17,7 +17,7 @@ use std::path::Path;
 use anyhow::{Context, bail};
 use bear_down_core::nav::Place;
 
-use crate::prerender::{escape, render};
+use crate::prerender::render;
 use crate::rooting::Guide;
 
 /// Marks where the rendered guide starts in `index.html`.
@@ -103,7 +103,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
         crate::places::write(Path::new(dir), &filled, &guide, record.as_ref())?;
         for (name, text) in [
             ("robots.txt", robots()),
-            ("sitemap.xml", sitemap(&guide)),
+            ("sitemap.xml", crate::sitemap::sitemap(&guide)),
             ("llms.txt", llms(record.as_ref())),
             ("money.html", crate::money::page()),
             (
@@ -154,34 +154,6 @@ pub fn robots() -> String {
     text.push_str("User-agent: *\nAllow: /\n\nSitemap: ");
     text.push_str(SITE_URL);
     text.push_str("/sitemap.xml\n");
-    text
-}
-
-/// `sitemap.xml`: the guide and the pages of the app's other places
-/// (schedule, watch, how it works), last changed when it was built, the
-/// standings, injuries and league stats pages, built with it, and the
-/// money page (WEB-105).
-pub fn sitemap(guide: &Guide) -> String {
-    let lastmod = escape(guide.generated_at.get(..10).unwrap_or(&guide.generated_at));
-    let mut text = String::from(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
-    );
-    let built = std::iter::once("/")
-        .chain(crate::places::places().map(Place::path))
-        .chain([
-            crate::standings::PATH,
-            crate::injuries::PATH,
-            crate::stats::PATH,
-        ]);
-    for path in built {
-        text += &format!(
-            "  <url>\n    <loc>{SITE_URL}{path}</loc>\n    <lastmod>{lastmod}</lastmod>\n  </url>\n"
-        );
-    }
-    text += &format!(
-        "  <url>\n    <loc>{SITE_URL}{}</loc>\n  </url>\n</urlset>\n",
-        crate::money::PATH
-    );
     text
 }
 
@@ -326,6 +298,7 @@ pub fn order_stylesheets(html: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::prerender::escape;
 
     fn sample() -> Guide {
         let json = include_str!("../../web/public/rooting.json");
@@ -401,22 +374,6 @@ mod tests {
         let robots = robots();
         assert!(robots.contains("User-agent: GPTBot\nDisallow: /"));
         assert!(robots.ends_with(&format!("Sitemap: {SITE_URL}/sitemap.xml\n")));
-        let sitemap = sitemap(&sample());
-        assert!(sitemap.contains(&format!("<loc>{SITE_URL}/</loc>")));
-        assert!(sitemap.contains("<lastmod>2026-11-26</lastmod>"));
-        assert!(sitemap.contains(&format!("<loc>{SITE_URL}/money</loc>")));
-        assert!(sitemap.contains(&format!("<loc>{SITE_URL}/standings</loc>")));
-        assert!(sitemap.contains(&format!("<loc>{SITE_URL}/injuries</loc>")));
-        assert!(sitemap.contains(&format!("<loc>{SITE_URL}/stats</loc>")));
-        for path in ["/schedule", "/watch", "/how-it-works"] {
-            assert!(
-                sitemap.contains(&format!(
-                    "<loc>{SITE_URL}{path}</loc>\n    <lastmod>2026-11-26</lastmod>"
-                )),
-                "{path}"
-            );
-        }
-        assert_eq!(sitemap.matches("<url>").count(), 8);
         let llms = llms(None);
         assert!(llms.starts_with("# Bear Down\n\n> "));
         assert!(llms.contains("\n## Pages\n"));

@@ -30,7 +30,7 @@ test.describe('Page head and accessibility', () => {
     await page.goto('/');
     await expect(page.locator('li.game').first()).toBeVisible();
 
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
     await expect(page).toHaveTitle('Bear Down: which NFL games to root for this week');
 
     const title = await page.title();

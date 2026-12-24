@@ -195,8 +195,10 @@ fn html_attributes(team: Option<&str>) -> String {
     )
 }
 
-/// A whole static page around `body`.
+/// A whole static page around `body`, served at `path` (`/standings`,
+/// without a team). `title` and `description` are HTML, already escaped.
 pub fn page(
+    path: &str,
     current: Option<Place>,
     team: Option<&str>,
     title: &str,
@@ -211,7 +213,7 @@ pub fn page(
 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
 <title>{title} · Bear Down</title>
 <meta name=\"description\" content=\"{description}\">
-<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">
+{}<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">
 <link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">
 <script src=\"{SCRIPT_PATH}\"></script>
 <link rel=\"stylesheet\" href=\"{}\">
@@ -223,6 +225,7 @@ pub fn page(
 </html>
 ",
         html_attributes(team),
+        crate::head::tags(path, title, description),
         crate::money::STYLESHEET_PATH,
         header(current, team),
         footer(team),
@@ -235,7 +238,14 @@ mod tests {
 
     #[test]
     fn every_page_has_the_name_the_menu_and_the_footer() {
-        let html = page(Some(Place::Standings), None, "T", "D", "<h1>T</h1>\n");
+        let html = page(
+            "/standings",
+            Some(Place::Standings),
+            None,
+            "T",
+            "D",
+            "<h1>T</h1>\n",
+        );
         assert!(html.contains("<a class=\"ds-display brand-wordmark\" href=\"/\">Bear Down</a>"));
         assert!(html.contains("<a href=\"/standings\" aria-current=\"page\">Standings</a>"));
         assert!(html.contains("<a href=\"/how-it-works\">How it works</a>"));
@@ -248,8 +258,8 @@ mod tests {
         assert!(!html.contains("team-monogram"));
         // Nothing off the site, and script only as a file of the site's
         // own (WEB-201, the CSP's script-src 'self').
-        assert!(!html.contains("http"));
-        assert_eq!(html.matches("<script").count(), 1);
+        assert!(!crate::head::without_own_addresses(&html).contains("http"));
+        assert_eq!(html.matches("<script src=").count(), 1);
         assert!(html.contains("<script src=\"/pages.js\"></script>"));
         // The toggle needs the script, so it starts hidden.
         assert!(html.contains("<button type=\"button\" class=\"ds-scheme-toggle\" hidden>"));
@@ -265,12 +275,12 @@ mod tests {
         assert!(html.contains(
             "<span class=\"team-monogram\" aria-hidden=\"true\">DET</span>Detroit Lions</a>"
         ));
-        let html = page(Some(Place::Stats), Some("DET"), "T", "D", "");
+        let html = page("/stats/DET", Some(Place::Stats), Some("DET"), "T", "D", "");
         assert!(html.contains("data-variant=\"det\""));
         assert!(html.contains("<a href=\"/help?team=DET#privacy\">Privacy</a>"));
         assert!(html.contains("<a href=\"/money?team=DET\">"));
         // The Bears' colors are the theme itself.
-        let html = page(Some(Place::Stats), Some("CHI"), "T", "D", "");
+        let html = page("/stats/CHI", Some(Place::Stats), Some("CHI"), "T", "D", "");
         assert!(!html.contains("data-variant"));
         assert!(html.contains("href=\"/\" aria-label=\"The Bears' picks\""));
     }

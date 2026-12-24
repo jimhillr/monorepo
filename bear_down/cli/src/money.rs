@@ -32,6 +32,7 @@ pub const STYLESHEET_PATH: &str = "/pages.css";
 /// The whole page.
 pub fn page() -> String {
     crate::chrome::page(
+        PATH,
         None,
         None,
         "Where the money goes",
@@ -70,7 +71,7 @@ mod tests {
     #[test]
     fn links_nothing_off_the_site_and_has_no_inline_script() {
         let html = page();
-        let lower = html.to_lowercase();
+        let lower = crate::head::without_own_addresses(&html).to_lowercase();
         for banned in [
             "github", "http://", "https://", "<script>", "style=", "money.md", "ledger", "budget",
         ] {

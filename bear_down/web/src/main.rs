@@ -1631,7 +1631,7 @@ mod tests {
 
     #[test]
     fn page_head_has_lang_charset_viewport_title_description_and_og_tags() {
-        assert!(INDEX_HTML.contains(r#"<html lang="en""#));
+        assert!(INDEX_HTML.contains(r#"<html lang="en-US""#));
         assert!(INDEX_HTML.contains(r#"<meta charset="utf-8">"#));
         assert!(
             INDEX_HTML.contains(

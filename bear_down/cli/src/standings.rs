@@ -382,7 +382,7 @@ pub(crate) fn kickoff_name(date: Date, time: Option<Kickoff>) -> String {
 
 /// The standings page around `body`, with the site's menu (`chrome.rs`).
 fn shell(title: &str, description: &str, body: &str) -> String {
-    crate::chrome::page(Some(Place::Standings), None, title, description, body)
+    crate::chrome::page(PATH, Some(Place::Standings), None, title, description, body)
 }
 
 #[cfg(test)]
@@ -622,7 +622,7 @@ mod tests {
     #[test]
     fn links_nothing_off_the_site_and_needs_no_script() {
         for html in [html(2024, 15), unavailable("2026-12-14T00:31:07Z")] {
-            let lower = html.to_lowercase();
+            let lower = crate::head::without_own_addresses(&html).to_lowercase();
             for banned in [
                 "github", "http://", "https://", "<script>", "style=", "<img",
             ] {

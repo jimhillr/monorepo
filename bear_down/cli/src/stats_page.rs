@@ -38,7 +38,14 @@ pub fn league(stats: &Stats) -> String {
         );
     }
     body += "</ul>\n";
-    crate::chrome::page(Some(Place::Stats), None, &title, DESCRIPTION, &body)
+    crate::chrome::page(
+        crate::stats::PATH,
+        Some(Place::Stats),
+        None,
+        &title,
+        DESCRIPTION,
+        &body,
+    )
 }
 
 /// `/stats/<team>`: one team's section.
@@ -59,6 +66,7 @@ pub fn team(stats: &Stats, team: &str) -> String {
         keep_team(crate::stats::PATH, Some(team))
     );
     crate::chrome::page(
+        &Place::Stats.href(Some(team)),
         Some(Place::Stats),
         Some(team),
         &title,

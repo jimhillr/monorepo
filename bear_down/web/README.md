@@ -14,7 +14,7 @@ there), once the deploy builds one
 The page uses the shared [design system](../../design_system/README.md) with
 bear_down's own "Chicago Bears" theme (`design/theme.css`, inside this crate so `asset!` can link it as a file; the CSP allows no inline styles).
 
-- `index.html`: the page shell (`lang="en"`, title, description and Open Graph tags) and this week's guide prerendered in the app's markup (`bear_down page`), which the app swaps for its own once its guide loads.
+- `index.html`: the page shell (`lang="en-US"`, title, description and Open Graph tags) and this week's guide prerendered in the app's markup (`bear_down page`), which the app swaps for its own once its guide loads.
 - `src/main.rs`: the page, the rooting guide and its tabs.
 - `src/view.rs`: the site's menu and which of the app's places is showing, by its address (`/schedule`, `/watch`, `/how-it-works`; older `?view=` links still work; decision 0021); the places are in `bear_down_core::nav`, which the static pages share.
 - `src/watch_view.rs`: the watch plan (`/watch`); `src/week_ahead.rs`: the schedule (`/schedule`); `src/accuracy.rs`: how it works (`/how-it-works`). The deploy writes a page for each with it prerendered (`bear_down page`, `cli/src/places/`).

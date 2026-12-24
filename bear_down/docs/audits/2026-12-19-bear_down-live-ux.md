@@ -76,7 +76,7 @@ are where the new problems are.
    Open Graph or JSON-LD on any of them (WEB-103, 108, 205); the sitemap
    leaves out /help and the 32 /stats/<team> pages (WEB-105), which
    `llms.txt` links. `lang` is `en` on four pages, `en-US` on three.
-   [section-pages-in-the-sitemap.md](../../issues/section-pages-in-the-sitemap.md)
+   `section-pages-in-the-sitemap` (done 2026-12-24)
 5. **A shared team link paints the Bears first.** `/?team=DET` serves the
    Bears' prerendered guide, title and Open Graph tags; the Lions appear
    only once the wasm runs, and never with JavaScript off or in a link

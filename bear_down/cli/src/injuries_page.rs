@@ -20,7 +20,14 @@ const DESCRIPTION: &str = "Each NFL team's injury report for this week's games: 
 
 /// The injuries page around `body`, with the site's menu (`chrome.rs`).
 fn shell(title: &str, description: &str, body: &str) -> String {
-    crate::chrome::page(Some(Place::Injuries), None, title, description, body)
+    crate::chrome::page(
+        crate::injuries::PATH,
+        Some(Place::Injuries),
+        None,
+        title,
+        description,
+        body,
+    )
 }
 
 /// The whole page.
@@ -270,7 +277,7 @@ mod tests {
     #[test]
     fn links_nothing_off_the_site_and_has_no_inline_script() {
         for html in [html(15), unavailable("2026-12-14T00:31:07Z")] {
-            let lower = html.to_lowercase();
+            let lower = crate::head::without_own_addresses(&html).to_lowercase();
             for banned in [
                 "github", "http://", "https://", "<script>", "style=", "<img", "00-00",
             ] {

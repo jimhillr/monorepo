@@ -250,7 +250,14 @@ pub fn page(guide_page: &GuidePage) -> String {
     } else {
         guide_page.title
     };
-    crate::chrome::page(None, None, title, guide_page.description, &body)
+    crate::chrome::page(
+        &guide_page.href(),
+        None,
+        None,
+        title,
+        guide_page.description,
+        &body,
+    )
 }
 
 /// Writes `help.html`, and every other page and the screenshots under

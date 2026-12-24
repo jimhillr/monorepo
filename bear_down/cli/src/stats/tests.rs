@@ -119,7 +119,10 @@ fn pages_name_their_source_and_link_nothing_off_the_site() {
         );
     }
     for page in [team, league] {
-        assert!(!page.contains("href=\"http"), "{page}");
+        assert!(
+            !crate::head::without_own_addresses(&page).contains("href=\"http"),
+            "{page}"
+        );
         assert!(!page.contains("<script>"), "no inline script");
     }
     // A team with no games yet still gets a page.
