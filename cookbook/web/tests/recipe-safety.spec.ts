@@ -9,7 +9,7 @@ import { pageReady } from './nav';
  * Day 344 is Greek Lemon Chicken and Potatoes, a draft with chicken thighs
  * and feta. Placeholders show none of it (cookbook_core::safety tests).
  */
-test.describe('Recipe safety', { tag: '@req:COOK-016' }, () => {
+test.describe('Recipe safety', { tag: ['@req:COOK-016', '@smoke'] }, () => {
   test('a chicken recipe shows its safe temperature, allergens and draft note', async ({ page }) => {
     await page.goto('/recipe/344');
     await pageReady(page);

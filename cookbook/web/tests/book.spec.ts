@@ -21,7 +21,7 @@ async function bookReady(page: Page): Promise<void> {
   await animationsDone(page);
 }
 
-test.describe('Book viewer', { tag: '@req:COOK-014' }, () => {
+test.describe('Book viewer', { tag: ['@req:COOK-014', '@smoke'] }, () => {
   test('opens at the title page, then the intro, recipes and index', async ({ page }) => {
     await page.goto('/book');
     await bookReady(page);

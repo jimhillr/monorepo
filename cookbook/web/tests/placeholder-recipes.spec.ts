@@ -10,7 +10,7 @@ import { pageReady } from './nav';
  * recipe, so the placeholder cases retired with the last placeholder week.
  * These cases check that real draft recipes still show as normal.
  */
-test.describe('Placeholder recipes', { tag: '@req:COOK-010' }, () => {
+test.describe('Placeholder recipes', { tag: ['@req:COOK-010', '@smoke'] }, () => {
   test('a draft recipe page shows as normal', async ({ page }) => {
     await page.goto('/recipe/344');
     await pageReady(page);
