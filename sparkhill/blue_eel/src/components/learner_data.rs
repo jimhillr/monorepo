@@ -594,4 +594,6 @@ fn AccountData(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
 }
 
 #[cfg(test)]
+mod flow_tests;
+#[cfg(test)]
 mod tests;

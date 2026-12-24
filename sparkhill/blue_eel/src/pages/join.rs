@@ -34,6 +34,8 @@ use crate::learner_session::{Answer, call_path_js};
 use dioxus::document::eval;
 use dioxus::prelude::*;
 
+#[cfg(test)]
+mod flow_tests;
 mod grants;
 use grants::{AcceptShare, ApproveFollow};
 

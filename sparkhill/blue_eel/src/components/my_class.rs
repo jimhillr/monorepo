@@ -14,6 +14,8 @@
 //! SSR tests check them natively; [`MyClass`] loads both pages and sends
 //! what the educator does.
 
+#[cfg(test)]
+mod flow_tests;
 mod program_form;
 #[cfg(test)]
 mod tests;

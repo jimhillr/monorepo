@@ -579,4 +579,6 @@ pub fn GrantCodeCard(code: GrantCode) -> Element {
 }
 
 #[cfg(test)]
+mod flow_tests;
+#[cfg(test)]
 mod tests;

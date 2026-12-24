@@ -99,3 +99,44 @@ fn answers_from_saved_state() {
 fn names_what_it_could_press() {
     Screen::new(SignUp, (), &[]).click("Nope");
 }
+
+#[component]
+fn Snack() -> Element {
+    let mut fruit = use_signal(|| "apple");
+    let mut extras = use_signal(Vec::<&str>::new);
+    rsx! {
+        for name in ["apple", "pear"] {
+            input { r#type: "radio", name: "fruit", value: "{name}", onchange: move |_| fruit.set(name) }
+        }
+        for name in ["nuts", "honey"] {
+            input {
+                r#type: "checkbox",
+                name: "extra",
+                value: "{name}",
+                onchange: move |e| {
+                    extras.write().retain(|x| *x != name);
+                    if e.checked() {
+                        extras.write().push(name);
+                    }
+                },
+            }
+        }
+        p { "{fruit} with {extras:?}" }
+    }
+}
+
+#[test]
+fn chooses_a_radio_button_and_ticks_a_checkbox_by_value() {
+    let mut screen = Screen::new(Snack, (), &[]);
+    screen.choose("fruit", "pear");
+    screen.tick("extra", "honey", true);
+    screen.assert_role("paragraph", "pear with [\"honey\"]");
+    screen.tick("extra", "honey", false);
+    screen.assert_role("paragraph", "pear with []");
+}
+
+#[test]
+#[should_panic(expected = "nothing to change says \"fruit=plum\"")]
+fn names_the_choice_it_could_not_find() {
+    Screen::new(Snack, (), &[]).choose("fruit", "plum");
+}
