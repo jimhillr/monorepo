@@ -5,6 +5,8 @@
 //! `forge/docs/research/2026-12-ci-minutes.md`.
 
 mod fetch;
+#[cfg(test)]
+mod fetch_tests;
 mod stats;
 #[cfg(test)]
 mod tests;
