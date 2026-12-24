@@ -42,11 +42,10 @@ run = [
   "mkdir -p public/bevy && cp ../blue_eel_bevy/dist/web/game.js ../blue_eel_bevy/dist/web/game_bg.wasm public/bevy/",
 ]
 
-# No `--wasm-split`: dioxus-cli 0.7.10 drops text the main file still uses
-# when it splits out the experts' pages (src/experts/split.rs), which broke
-# sign-in on the live site (../issues/blue-eel-experts-lazy-bundle.md).
-# `--debug-symbols=false` lets wasm-opt strip the name section (dx defaults
-# it to true).
+# `--wasm-split` with the `split` feature puts what a learner never opens in
+# files of its own (src/parts.rs), which keeps a first visit under
+# SPRK-013's 600 KB. `--debug-symbols=false` lets wasm-opt strip the name
+# section (dx defaults it to true).
 [tasks.release]
-description = "Release bundle into dist/"
-run = "dx bundle --platform web --release --debug-symbols=false --out-dir dist"
+description = "Release bundle into dist/, split so a first visit is small"
+run = "dx bundle --platform web --release --wasm-split --debug-symbols=false --features split --out-dir dist"

@@ -69,7 +69,20 @@ struct Item {
     says: String,
 }
 
+/// Keeps each text apart from every other in a split build (src/parts.rs).
+/// Above `-O0`, wasm-ld stores a text that ends another inside it, and the
+/// splitter, blanking the longer one, blanks both. This is the linker's own
+/// level: rustc and wasm-opt still optimize the code.
+fn keep_texts_apart() {
+    if env::var_os("CARGO_FEATURE_SPLIT").is_some()
+        && env::var("CARGO_CFG_TARGET_ARCH").is_ok_and(|arch| arch == "wasm32")
+    {
+        println!("cargo::rustc-link-arg-bins=-O0");
+    }
+}
+
 fn main() {
+    keep_texts_apart();
     println!("cargo::rerun-if-changed={NOTICE}");
     let text = fs::read_to_string(NOTICE).unwrap_or_else(|e| panic!("{NOTICE}: {e}"));
     let notice: Notice = toml::from_str(&text).unwrap_or_else(|e| panic!("{NOTICE}: {e}"));

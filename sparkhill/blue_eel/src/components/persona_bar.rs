@@ -10,7 +10,8 @@
 
 use crate::account::LEARNER_PERSONA;
 use crate::components::learner_session::{SessionState, finish, read_account};
-use auth_sdk_access_ui::ui::{PersonaSwitcher, stop_persona};
+use crate::grown_ups::{GrownUpsPart, Part};
+use auth_sdk_access_ui::ui::{PersonaSwitcher, PersonasAdmin, stop_persona};
 use auth_sdk_access_ui::wire::flags::{PERSONAS_PATH, banner_text};
 use design_system_dioxus::PersonaBanner;
 use dioxus::prelude::*;
@@ -41,6 +42,17 @@ pub fn refresh(state: SessionState, token: String) {
 /// The banner, while the signed-in account has a persona on.
 #[component]
 pub fn PersonaBar() -> Element {
+    let on = (use_context::<SessionState>().account)().is_some_and(|a| a.persona.is_some());
+    rsx! {
+        if on {
+            GrownUpsPart { part: Part::PersonaBanner }
+        }
+    }
+}
+
+/// [`PersonaBar`]'s banner and its **Stop**.
+#[component]
+pub fn Banner() -> Element {
     let state = use_context::<SessionState>();
     let experts = try_use_context::<crate::experts::ExpertState>();
     let nav = navigator();
@@ -77,6 +89,20 @@ pub fn Switcher(token: String) -> Element {
     let again = token.clone();
     rsx! {
         PersonaSwitcher {
+            url: url(),
+            token,
+            on_change: move |_| refresh(state, again.clone()),
+        }
+    }
+}
+
+/// The Personas page's choices (`pages/personas.rs`).
+#[component]
+pub fn PersonasPanel(token: String) -> Element {
+    let state = use_context::<SessionState>();
+    let again = token.clone();
+    rsx! {
+        PersonasAdmin {
             url: url(),
             token,
             on_change: move |_| refresh(state, again.clone()),

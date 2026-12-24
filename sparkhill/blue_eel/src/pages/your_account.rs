@@ -6,7 +6,7 @@ use crate::Route;
 use crate::components::learner_session::SessionState;
 use crate::components::page_head::{self, PageHead};
 use crate::components::sign_in_here::SignInHere;
-use crate::components::your_account::AccountCards;
+use crate::grown_ups::{GrownUpsPart, Part};
 use dioxus::prelude::*;
 
 #[component]
@@ -19,7 +19,7 @@ pub fn YourAccount() -> Element {
             style: "max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;",
             h1 { style: "margin: 0; font-size: 1.4rem;", "Your account" }
             if let Some(account) = (state.account)() {
-                AccountCards { account }
+                GrownUpsPart { part: Part::YourAccount { account } }
             } else {
                 SignInHere {
                     purpose: "Delete your account, with 90 days to change your mind, or only what Blue Eel keeps about you. Sign in first, so we know it's yours.",

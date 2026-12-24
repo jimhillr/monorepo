@@ -271,15 +271,23 @@ Eel's access schema on every call. The pages are on the design system,
 with `public/assets/experts.css` linked only there. They never open while
 a learner session runs, and an expert's sign-in never unlocks one.
 
-They are in the one wasm file every visitor downloads. From 2026-12-22
-to 2026-12-23 the release split them into their own file
-(`src/experts/split.rs`, the `experts-split` feature), but dioxus-cli
-0.7.10's splitter dropped text the main file still used and broke
-sign-in, so it is off until
-[the to-do](../issues/blue-eel-experts-lazy-bundle.md) is done.
+The release fetches them as their own wasm file, only when an adult opens
+one of them (standards decision 0044 item 5, `src/experts/split.rs`), and
+does the same with what only a grown-up opens: My learners, Data,
+Sharing, My class, Your account, the session form, invitations, personas
+and the help desk's forms (`src/grown_ups.rs`). A first visit, about
+570 KB of JavaScript and wasm compressed, leaves both out (SPRK-013's limit is 600 KB); the grown-ups'
+file is about 470 KB and the experts' about 350 KB. Before you add
+something to the main file, ask whether a learner practicing with no
+account needs it. `e2e/speed.spec.ts` weighs the live site after each
+deploy.
+
+`src/parts.rs` says how the split works and why `build.rs` passes `-O0` to
+the linker: without it dioxus-cli 0.7.10's splitter blanks text the main
+file still uses, which broke sign-in on 2026-12-22. The release stops if
+that could happen again (`split_check` in `../blue_eel_cloudflare`), and
 `e2e/release-build.spec.ts` checks sign-in on the live site after each
-deploy. Keep `--debug-symbols=false` in `mise run release`: dx defaults
-it to true.
+deploy. `dx serve`, the tests and the prerender don't split.
 
 ## Technology
 
@@ -301,7 +309,7 @@ target, dioxus-cli 0.7.10, Node 24, wrangler and worker-build) with
 ```bash
 mise run dev      # dx serve on port 8080 with hot reload (the port Playwright expects)
 mise run build    # cargo build
-mise run release  # dx bundle --release into dist/
+mise run release  # dx bundle --release into dist/, split into three wasm files
 ```
 
 `mise run bevy` puts the Bevy practice screen's web build in
@@ -396,7 +404,7 @@ with `dioxus-ssr`, the renderer Dioxus 0.7's static generation uses, into
 `index.html`'s empty `#first-paint`, and sets the route's own title,
 description and Open Graph title and description. Search engines and
 agents read each page's words with no script, and a learner sees the page
-before the 1 MB wasm has downloaded and run (on a throttled phone the
+before the wasm has downloaded and run (on a throttled phone the
 largest paint of `/` and `/letter` fell from about 5.9 s to 0.26 s with
 the hand copy this replaced). Its buttons are disabled and it has no
 element ids; it shows only while `#main` is empty and

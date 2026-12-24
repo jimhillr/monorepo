@@ -8,6 +8,7 @@
 
 use crate::Route;
 use crate::components::learner_session::SessionState;
+use crate::grown_ups::{GrownUpsPart, Part};
 use crate::share;
 use dioxus::prelude::*;
 
@@ -47,7 +48,7 @@ pub fn SharePanel(
             style: "border: 2px solid #0E7A80; border-radius: 8px; padding: 10px 12px 12px; margin-top: 18px; display: flex; flex-direction: column; gap: 12px; color: #072A40;",
             h2 { style: "margin: 0; color: #0E7A80; font-size: 1.1rem;", "Share with an expert" }
             if let (Some(session), Some(token)) = (session, token) {
-                AskForm { shown, session, token }
+                GrownUpsPart { part: Part::AskToShare { shown, session, token } }
             } else {
                 p { style: "margin: 0; font-size: 0.9rem;",
                     "If one of Blue Eel's experts asks to see {shown}'s practice, a parent or guardian shares it from their account: sign in, add the learner under My learners, then share under "
@@ -74,7 +75,7 @@ fn SharingLink() -> Element {
 /// The email form for the session's learner `session`, with the
 /// guardian's `token`.
 #[component]
-fn AskForm(shown: String, session: String, token: String) -> Element {
+pub fn AskForm(shown: String, session: String, token: String) -> Element {
     let mut email = use_signal(String::new);
     let mut busy = use_signal(|| false);
     let mut notice = use_signal(|| None::<Result<&'static str, String>>);

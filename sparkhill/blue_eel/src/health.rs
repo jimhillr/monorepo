@@ -24,6 +24,7 @@
 use crate::Route;
 use crate::account::Account;
 use crate::components::learner_session::SessionState;
+use crate::grown_ups::{GrownUpsPart, Part};
 use crate::learner_session::{Answer, call_path_js};
 use design_system_dioxus::{HEALTH_PATH, HealthReport, RunwayBar, Support, bar_shows};
 use dioxus::document::eval;
@@ -58,10 +59,23 @@ pub fn read(answer: &Answer) -> HealthReport {
     }
 }
 
-/// The bar, which asks the API once each time it appears. The money page opens in the app: loading it afresh would sign
-/// an adult out, since a sign-in lives in memory only (decision 0006).
+/// The bar. While only someone the admin chose sees it, its code loads with
+/// the grown-ups' part, out of a learner's first visit (SPRK-013); once it
+/// shows to everyone it belongs in the main file, and this puts it there.
 #[component]
 pub fn HealthBar() -> Element {
+    if bar_shows(RUNWAY_BAR, false) {
+        rsx! { Bar {} }
+    } else {
+        rsx! { GrownUpsPart { part: Part::HealthBar, quiet: true } }
+    }
+}
+
+/// The bar itself, which asks the API once each time it appears. The money
+/// page opens in the app: loading it afresh would sign an adult out, since
+/// a sign-in lives in memory only (decision 0006).
+#[component]
+pub fn Bar() -> Element {
     let nav = navigator();
     let session = use_context::<SessionState>();
     let report = use_resource(move || async move {

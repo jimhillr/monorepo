@@ -11,12 +11,13 @@
 mod tests;
 pub mod wire;
 
+use dioxus::document::eval;
 use dioxus::prelude::*;
 
 use crate::account::{Account, Role};
 use crate::actor;
 use crate::components::learner_session::SessionState;
-use crate::experts::feedback::client;
+use crate::learner_session::{Answer, call_path_js};
 use wire::{News, Opened, PATH, View};
 
 impl News {
@@ -50,11 +51,20 @@ impl News {
 
 /// Asks the Worker for `account`'s news, or tells it they opened a view.
 /// `None` when it can't be read: the counts only help, so nothing says so.
+/// It runs right after any sign-in, in the main file, so it calls the way
+/// the rest of the main file does and leaves the experts' `reqwest` to
+/// their own download (SPRK-013).
 async fn call(token: &str, opened: Option<View>) -> Option<News> {
-    let opened = opened.map(|opened| Opened { opened });
-    client::call(&crate::experts::api_url(PATH), token, opened.as_ref())
-        .await
-        .ok()
+    let opened = opened.and_then(|opened| serde_json::to_string(&Opened { opened }).ok());
+    let answer = Answer::parse(
+        &eval(&call_path_js(PATH, token, opened.as_deref()))
+            .join::<String>()
+            .await
+            .unwrap_or_default(),
+    );
+    (answer.status == 200)
+        .then(|| serde_json::from_str(&answer.body).ok())
+        .flatten()
 }
 
 /// Whether `account` has the pages that count news: an expert past the

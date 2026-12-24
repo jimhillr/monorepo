@@ -113,9 +113,9 @@ not in the repo.
   (plus 52 KB of JavaScript), measured on this build; the
   `first-load-weight` eval allows 600 KB compressed and was due to fail
   from 2026-12-15. Cloudflare's Brotli may bring it nearer, but it was
-  265 KB on 2026-11-29. Splitting the experts' pages out:
-  [blue-eel-experts-lazy-bundle.md](../../issues/blue-eel-experts-lazy-bundle.md)
-  (backlog; worth raising if the live eval is red).
+  265 KB on 2026-11-29. Fixed on 2026-12-23: the
+  signed-in and experts' pages load as files of their own
+  ([parts.rs](../../blue_eel/src/parts.rs)).
 - Two looks in one app (classic for learners, design system for experts):
   [blue-eel-design-system-default.md](../../issues/blue-eel-design-system-default.md).
 - Pinch zoom off (axe `meta-viewport`): SPRK-007's choice, excluded in the

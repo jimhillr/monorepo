@@ -167,3 +167,21 @@ fn each_answer_shows_where_it_was_asked_for_and_says_what_happened() {
         "You already act for that school."
     );
 }
+
+#[test]
+fn a_learner_in_any_of_the_teachers_classes_is_theirs() {
+    let json: serde_json::Value = serde_json::from_str(WIRE).unwrap();
+    let body = json["page"].to_string();
+    for learner in wire()
+        .page
+        .schools
+        .iter()
+        .flat_map(|s| &s.classes)
+        .flat_map(|c| &c.learners)
+    {
+        assert!(has_learner(&body, &learner.id), "{}", learner.id);
+    }
+    assert!(!has_learner(&body, "someone-else"));
+    assert!(!has_learner(&body, ""));
+    assert!(!has_learner("not json", "someone-else"));
+}

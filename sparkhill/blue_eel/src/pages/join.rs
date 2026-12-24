@@ -24,6 +24,7 @@ use crate::components::learner_session::{SessionState, now};
 use crate::components::my_learners::GuardianPanel;
 use crate::components::page_head::{self, PageHead};
 use crate::components::sign_in_here::SignInHere;
+use crate::grown_ups::{GrownUpsPart, Part};
 use crate::guardian_mode::invitation::{self, kind_name};
 use crate::guardian_mode::wire::{
     GUARDIAN_PATH, GuardianAction, GuardianPage, Invitation, InvitationKind,
@@ -74,6 +75,22 @@ type Looked = (String, Result<Invitation, String>, u64);
 pub fn Join() -> Element {
     let state = use_context::<SessionState>();
     let token = (state.phase)().guardian_token().map(str::to_owned);
+    rsx! {
+        PageHead { head: page_head::JOIN }
+        section {
+            class: "join",
+            "aria-labelledby": "join-title",
+            style: "max-width: 560px; margin: 0 auto; color: #072A40; display: flex; flex-direction: column; gap: 14px; line-height: 1.5;",
+            h1 { id: "join-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "Invitation" }
+            GrownUpsPart { part: Part::Join { token } }
+        }
+    }
+}
+
+/// Everything under the page's heading: the invitation the code opens, or
+/// where to type one.
+#[component]
+pub fn Invited(token: Option<String>) -> Element {
     // `None` until the address and this tab's storage are read.
     let mut code = use_signal(|| None::<String>);
     use_future(move || async move {
@@ -101,42 +118,35 @@ pub fn Join() -> Element {
     let shown: Option<Looked> = looked.read().clone().flatten();
     let opening = code().as_deref().and_then(typed).is_some() && shown.is_none();
     rsx! {
-        PageHead { head: page_head::JOIN }
-        section {
-            class: "join",
-            "aria-labelledby": "join-title",
-            style: "max-width: 560px; margin: 0 auto; color: #072A40; display: flex; flex-direction: column; gap: 14px; line-height: 1.5;",
-            h1 { id: "join-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "Invitation" }
-            match shown {
-                Some((code, Ok(invitation), now)) => rsx! {
-                    if let Some(words) = words_for(&invitation) {
-                        InvitationCard { words, ends: invitation::ends(invitation.expires_at, now) }
-                        if let Some(token) = token {
-                            match invitation.kind {
-                                InvitationKind::SecondGuardian | InvitationKind::SchoolLearner => rsx! { Respond { token, code } },
-                                InvitationKind::FollowLearner => rsx! { ApproveFollow { token, code } },
-                                InvitationKind::ShareLearner => rsx! { AcceptShare { token, code } },
-                            }
-                        } else {
-                            SignInHere {
-                                purpose: "To accept or decline, sign in with your jimhillr account. Nothing is shared until you accept.",
-                                back: Route::Join {},
-                            }
+        match shown {
+            Some((code, Ok(invitation), now)) => rsx! {
+                if let Some(words) = words_for(&invitation) {
+                    InvitationCard { words, ends: invitation::ends(invitation.expires_at, now) }
+                    if let Some(token) = token {
+                        match invitation.kind {
+                            InvitationKind::SecondGuardian | InvitationKind::SchoolLearner => rsx! { Respond { token, code } },
+                            InvitationKind::FollowLearner => rsx! { ApproveFollow { token, code } },
+                            InvitationKind::ShareLearner => rsx! { AcceptShare { token, code } },
                         }
                     } else {
-                        p { role: "alert", style: FAILED, "This invitation needs a newer Blue Eel. Reload the page and try again." }
+                        SignInHere {
+                            purpose: "To accept or decline, sign in with your jimhillr account. Nothing is shared until you accept.",
+                            back: Route::Join {},
+                        }
                     }
-                },
-                Some((_, Err(words), _)) => rsx! {
-                    p { role: "alert", style: FAILED, "{words}" }
-                    TypeCode { on_code }
-                },
-                None if opening => rsx! {
-                    p { role: "status", style: NOTE, "Opening the invitation…" }
-                },
-                None if code().is_some() => rsx! { TypeCode { on_code } },
-                None => rsx! {},
-            }
+                } else {
+                    p { role: "alert", style: FAILED, "This invitation needs a newer Blue Eel. Reload the page and try again." }
+                }
+            },
+            Some((_, Err(words), _)) => rsx! {
+                p { role: "alert", style: FAILED, "{words}" }
+                TypeCode { on_code }
+            },
+            None if opening => rsx! {
+                p { role: "status", style: NOTE, "Opening the invitation…" }
+            },
+            None if code().is_some() => rsx! { TypeCode { on_code } },
+            None => rsx! {},
         }
     }
 }

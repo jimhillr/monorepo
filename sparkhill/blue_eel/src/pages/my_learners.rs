@@ -5,9 +5,9 @@
 
 use crate::Route;
 use crate::components::learner_session::SessionState;
-use crate::components::my_learners::MyLearners as Learners;
 use crate::components::page_head::{self, PageHead};
 use crate::components::sign_in_here::SignInHere;
+use crate::grown_ups::{GrownUpsPart, Part};
 use dioxus::prelude::*;
 
 #[component]
@@ -21,7 +21,7 @@ pub fn MyLearners() -> Element {
             style: "max-width: 560px; margin: 0 auto; color: #072A40; display: flex; flex-direction: column; gap: 14px;",
             h1 { id: "my-learners-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "My learners" }
             if let Some(token) = token {
-                Learners { token }
+                GrownUpsPart { part: Part::MyLearners { token } }
             } else {
                 SignInHere {
                     purpose: "A guardian's home: add your learners with a nickname and a picture, invite a second guardian, and start a timed session from here. Sign in to see yours.",

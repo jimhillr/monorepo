@@ -13,6 +13,7 @@ use crate::Route;
 use crate::components::learner_session::{Picture, SessionState, call};
 use crate::components::page_head::{self, PageHead};
 use crate::components::sign_in_here::SignInHere;
+use crate::grown_ups::{GrownUpsPart, Part};
 use crate::learner_session::{self as session, Learner, Phase, Session};
 use crate::modes::{self, ModeDeclaration};
 use crate::programs::wire::{Program, ProgramLearner};
@@ -306,7 +307,7 @@ pub fn StartSession() -> Element {
             style: "max-width: 560px; margin: 0 auto; color: #072A40; display: flex; flex-direction: column; gap: 14px;",
             h1 { id: "start-session-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "Start a session" }
             match phase {
-                Phase::Choosing { token, .. } => rsx! { SessionForm { token } },
+                Phase::Choosing { token, .. } => rsx! { GrownUpsPart { part: Part::SessionForm { token } } },
                 Phase::Off => rsx! {
                     SignInHere {
                         purpose: "Where a guardian lets one of their learners practice for a set time. Until the time is up, only practice is open, and Blue Eel signs you out at the end. Sign in to start one.",
@@ -356,7 +357,7 @@ async fn fill(
 
 /// The form, for the guardian with `token`.
 #[component]
-fn SessionForm(token: String) -> Element {
+pub fn SessionForm(token: String) -> Element {
     let state = use_context::<SessionState>();
     let mut phase = state.phase;
     let mut problem = state.problem;

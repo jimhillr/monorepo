@@ -48,7 +48,8 @@ what was new and replaces the first.
    2000). Splitting again is already a to-do, but 815 KB was over too. The
    same file is 829 KB at brotli's highest level, against 1,095 KB as
    served. The eval fails after every deploy but only warns.
-   [blue-eel-first-load-over-budget.md](../../issues/blue-eel-first-load-over-budget.md)
+   Fixed by PR 2059, which splits the app into parts that load when
+   opened ([parts.rs](../../blue_eel/src/parts.rs)): 571 KB.
 2. **Four evals match no test, all for musts** (fix, priority): one for
    SPRK-005 and three for SPRK-015 (EVL-003). The tests were renamed or
    left with the management app, and EVL-003 only warns. Two more evals'
@@ -104,8 +105,8 @@ what was new and replaces the first.
 
 ## Already tracked
 
-- Splitting the experts' pages out of the first download:
-  [blue-eel-experts-lazy-bundle.md](../../issues/blue-eel-experts-lazy-bundle.md).
+- Splitting the experts' pages out of the first download: done with
+  finding 1.
 - In open pull requests: help and support (SPRK-011, PR 1997); deleting an
   account, including the expert's "last opened" rows that main leaves
   behind (SPRK-029, PR 2015); the uploaded tracings scorecard (SPRK-031,

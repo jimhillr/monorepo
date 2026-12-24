@@ -3,7 +3,7 @@ import { expect, test, type Page } from './csp';
 /**
  * What only the built site can get wrong. `dx serve` and the Rust tests run
  * a different build from the one people use, so on 2026-12-22 a release-only
- * step (`dx bundle --wasm-split`) blanked the sign-in address while every
+ * step (`dx bundle --wasm-split`, src/parts.rs) blanked the sign-in address while every
  * test passed: Auth0 got `/authorize?&&&&` and answered with an error page.
  * The `@smoke` tests run after each deploy against the live site (BASE_URL).
  */
@@ -47,8 +47,42 @@ test("sign-in opens Auth0's login page, not an error @smoke @req:SPRK-017 @eval:
   await expect(page.getByRole('textbox', { name: /email/i })).toBeVisible();
 });
 
+/** Every wasm file the page asks for, by file name. */
+function wasmFiles(page: Page): string[] {
+  const files: string[] = [];
+  page.on('request', (request) => {
+    const name = new URL(request.url()).pathname.split('/').pop() ?? '';
+    if (name.endsWith('.wasm')) files.push(name);
+  });
+  return files;
+}
+
+/** The split parts (src/parts.rs), which only a built site has. */
+const parts = (files: string[]) => files.filter((name) => name.startsWith('module_'));
+
+test("a learner's visit downloads neither the grown-ups' nor the experts' part @smoke", async ({ page }) => {
+  test.skip(!process.env.BASE_URL, 'dx serve does not split the wasm');
+  const files = wasmFiles(page);
+  await page.goto('/letter');
+  await expect(page.getByRole('button', { name: 'Start' })).toBeEnabled();
+  expect(files.filter((name) => name.startsWith('blue_eel_bg'))).toHaveLength(1);
+  expect(parts(files)).toEqual([]);
+});
+
+test("a grown-up's page fetches its part and works @smoke", async ({ page }) => {
+  const files = wasmFiles(page);
+  await page.goto('/join');
+  const open = page.locator('#main').getByRole('button', { name: 'Open the invitation' });
+  await expect(open).toBeDisabled();
+  await page.locator('#main').getByLabel('The code you were given').fill('K7M2-QX9P-WR');
+  await expect(open).toBeEnabled();
+  if (process.env.BASE_URL) expect(parts(files)).toHaveLength(1);
+});
+
 test("an experts' page draws @smoke", async ({ page }) => {
+  const files = wasmFiles(page);
   await page.goto('/experts');
   await expect(page.getByRole('heading', { name: 'Experts', level: 1 })).toBeVisible();
   await expect(page.locator('#main').getByRole('button', { name: 'Sign in' })).toBeVisible();
+  if (process.env.BASE_URL) expect(parts(files)).toHaveLength(1);
 });

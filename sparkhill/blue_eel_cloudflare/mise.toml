@@ -39,6 +39,9 @@ run = [
   "cargo metadata --locked --format-version 1 > /dev/null",
   "cargo metadata --locked --format-version 1 --manifest-path ../blue_eel_bevy/Cargo.toml > /dev/null",
   "mise run release",
+  # The linker's file `dx bundle` split: no text may sit inside another, or
+  # the splitter blanks text the main file uses (src/split.rs).
+  "cargo run --quiet --manifest-path \"{{config_root}}/Cargo.toml\" --bin split_check -- \"${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/wasm-release/blue_eel.wasm\"",
   "cp \"{{config_root}}/_headers\" dist/public/_headers",
   # WEB-305: a year, immutable, for each file dx named with its content hash
   # (dx 0.7 names them like blue_eel-dxh70d39c1cf548031.js).

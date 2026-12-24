@@ -11,7 +11,9 @@ deploys the website, in its own Pages project (see that decision's
 [`../blue_eel_manage_worker`](../blue_eel_manage_worker/README.md).
 
 - `mise run release` runs the web app's own `release` task, `dx bundle`,
-  which writes the site to `../blue_eel/dist/public`, then `site_files`
+  which writes the site to `../blue_eel/dist/public`, then `split_check`
+  (`src/split.rs`), which fails if splitting the wasm could have lost text
+  the app uses, then `site_files`
   (`src/site.rs`) adds `robots.txt`, `sitemap.xml` and `llms.txt` (web
   standard WEB-105, WEB-202, WEB-206) and the route pages below, each with
   its own canonical link and `og:url` (WEB-103, WEB-108).

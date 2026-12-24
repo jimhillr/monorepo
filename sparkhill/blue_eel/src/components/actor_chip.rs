@@ -9,7 +9,7 @@
 use crate::Route;
 use crate::actor::Actor;
 use crate::components::learner_session::{Picture, SessionState};
-use crate::components::persona_bar::Switcher;
+use crate::grown_ups::{GrownUpsPart, Part};
 use crate::learner_session as session;
 use dioxus::document::eval;
 use dioxus::prelude::*;
@@ -85,7 +85,7 @@ pub fn ActorChip(actor: Actor, open: Vec<Actor>, on_pick: EventHandler<&'static 
                         Link { to: Route::YourAccount {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Your account" }
                         if let Some(token) = switcher {
                             div { class: "actor-personas", style: "padding: 6px 14px;",
-                                Switcher { token }
+                                GrownUpsPart { part: Part::Switcher { token } }
                             }
                         }
                         button {

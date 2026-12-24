@@ -10,6 +10,7 @@ use crate::components::learner_session::SessionState;
 use crate::components::my_learners::{FAILED, NOTE};
 use crate::components::page_head::{self, PageHead};
 use crate::components::sign_in_here::SignInHere;
+use crate::grown_ups::{GrownUpsPart, Part};
 use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianPage};
 use crate::guardian_mode::{self};
 use crate::learner_session::{Answer, call_path_js};
@@ -27,7 +28,7 @@ pub fn Sharing() -> Element {
             style: "max-width: 560px; margin: 0 auto; color: #072A40; display: flex; flex-direction: column; gap: 14px;",
             h1 { id: "sharing-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "Sharing" }
             if let Some(token) = token {
-                Learners { token }
+                GrownUpsPart { part: Part::Sharing { token } }
             } else {
                 SignInHere {
                     purpose: "Where a guardian shares one of their learners with an expert or a teacher, answers their requests, and stops sharing. Sign in to see your learners.",
@@ -40,7 +41,7 @@ pub fn Sharing() -> Element {
 
 /// The guardian's learners and the notice's words, then their grants.
 #[component]
-fn Learners(token: String) -> Element {
+pub fn Learners(token: String) -> Element {
     let mut page = use_signal(|| None::<Result<GuardianPage, String>>);
     let loading = token.clone();
     use_future(move || {

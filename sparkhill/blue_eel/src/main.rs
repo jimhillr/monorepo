@@ -12,6 +12,7 @@ mod flow_tests;
 mod font;
 mod forget;
 mod grants;
+mod grown_ups;
 mod guardian_mode;
 mod health;
 mod help_desk;
@@ -19,6 +20,7 @@ mod learner_session;
 mod look;
 mod modes;
 mod pages;
+mod parts;
 mod patterns;
 mod place;
 #[cfg(not(target_arch = "wasm32"))]
@@ -47,13 +49,11 @@ use sparkhill_tracing::{labelled, letters, tracing_check};
 
 use actor::Actor;
 use components::actor_chip::ActorChip;
-use components::class_pictures::ClassPictures;
 use components::focus_trap;
 use components::icon::Icon;
 use components::learner_session::{LearnerHeader, SessionBar, SessionState};
 use components::left_bar::LeftBar;
 use components::setup_prompt::SetupPrompt;
-use components::your_account::ClosedAccount;
 use design_system_icons::IconName;
 use dioxus::document::eval;
 use dioxus::prelude::*;
@@ -62,6 +62,7 @@ use experts::routes::{
     ContactSheets, Feedback, FeedbackInbox, Flags, Lettering, PracticeLab, Questions, SetupLinks,
     SharedLearners, StartHere, SupportInbox, Tracings,
 };
+use grown_ups::{GrownUpsPart, Part};
 use health::HealthBar;
 use help_desk::{AskPage as AskForHelp, SendFeedback, SupportRequestPage as SupportRequest};
 use pages::{
@@ -261,9 +262,12 @@ impl Route {
 fn App() -> Element {
     use_hook(|| {
         // Every `eval` below runs Blue Eel's own JavaScript files, never
-        // code from a string (src/device.rs, SPK-T15).
+        // code from a string (src/device.rs, SPK-T15). At the root, so a task
+        // that outlives its page (`spawn_forever`) finds it too.
         #[cfg(target_arch = "wasm32")]
-        provide_context(Rc::new(device::WebDevice) as Rc<dyn dioxus::document::Document>);
+        dioxus::core::provide_root_context(
+            Rc::new(device::WebDevice) as Rc<dyn dioxus::document::Document>
+        );
         let history = dioxus::history::history();
         dioxus::history::provide_history_context(Rc::new(query_history::QueryKeeping(history)));
     });
@@ -549,9 +553,9 @@ fn Shell() -> Element {
                     // A class's pictures take the page's place, whatever
                     // address the tablet is on.
                     if let Some(sign_in) = (session.closed)() {
-                        ClosedAccount { sign_in }
+                        GrownUpsPart { part: Part::ClosedAccount { sign_in } }
                     } else if let learner_session::Phase::Picking { token, class } = (session.phase)() {
-                        ClassPictures { token, class }
+                        GrownUpsPart { part: Part::ClassPictures { token, class } }
                     } else {
                         Outlet::<Route> {}
                     }

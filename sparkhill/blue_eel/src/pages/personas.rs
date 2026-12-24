@@ -6,9 +6,8 @@
 use crate::Route;
 use crate::components::learner_session::SessionState;
 use crate::components::page_head::{self, PageHead};
-use crate::components::persona_bar::{refresh, url};
 use crate::components::sign_in_here::SignInHere;
-use auth_sdk_access_ui::ui::PersonasAdmin;
+use crate::grown_ups::{GrownUpsPart, Part};
 use dioxus::prelude::*;
 
 /// What the page says to an account that may not use personas.
@@ -25,15 +24,8 @@ pub fn Personas() -> Element {
             style: "max-width: 720px; margin: 0 auto; color: #072A40;",
             match account {
                 Some(account) if account.personas => {
-                    let token = account.token.0.clone();
-                    let again = token.clone();
-                    rsx! {
-                        PersonasAdmin {
-                            url: url(),
-                            token,
-                            on_change: move |_| refresh(state, again.clone()),
-                        }
-                    }
+                    let token = account.token.0;
+                    rsx! { GrownUpsPart { part: Part::Personas { token } } }
                 }
                 Some(_) => rsx! {
                     h1 { style: "color: #178CA4; font-size: 1.4rem;", "Personas" }

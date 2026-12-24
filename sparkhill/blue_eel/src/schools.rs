@@ -36,11 +36,23 @@ pub struct Refusal {
 /// Whether the learner with ID `learner` is in a class of the teacher
 /// with `token`.
 pub async fn teaches(token: &str, learner: &str) -> bool {
-    send(token, None).await.is_ok_and(|page| {
-        page.schools
+    let answer = call(SCHOOLS_PATH, token, None).await;
+    answer.status == 200 && has_learner(&answer.body, learner)
+}
+
+/// Whether a class on the schools page in `body` has the learner with ID
+/// `learner`. It reads only the IDs: this runs in the main file when a
+/// session is unlocked, and reading the whole [`SchoolsPage`] would keep
+/// the school pages' code in every learner's download (SPRK-013).
+#[must_use]
+pub fn has_learner(body: &str, learner: &str) -> bool {
+    let list = |v: &serde_json::Value, key: &str| v[key].as_array().cloned().unwrap_or_default();
+    serde_json::from_str::<serde_json::Value>(body).is_ok_and(|page| {
+        list(&page, "schools")
             .iter()
-            .flat_map(|s| &s.classes)
-            .any(|c| c.learners.iter().any(|l| l.id == learner))
+            .flat_map(|school| list(school, "classes"))
+            .flat_map(|class| list(&class, "learners"))
+            .any(|l| l["id"] == learner)
     })
 }
 

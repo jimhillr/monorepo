@@ -10,13 +10,15 @@
 //! origin (FDBK-001 to FDBK-004). Nothing here reads a learner's name,
 //! progress or tracing (SPRK-006, SPRK-011). The Worker checks every body
 //! against the same ids (`../blue_eel_manage_worker/src/help_desk.rs`,
-//! whose test reads this file).
+//! whose test reads this file). The forms themselves load on demand
+//! (`crate::grown_ups`).
 
 use crate::Route;
 use crate::components::page_head::{self, PageHead};
+use crate::grown_ups::{GrownUpsPart, Part};
 use dioxus::prelude::*;
 use feedback_dioxus::support::Helpdesk;
-use feedback_dioxus::{AskForHelp, FeedbackForm, MyRequests, Product, SupportLink, Topic};
+use feedback_dioxus::{Product, Topic};
 
 /// The product's name in every body.
 pub const PRODUCT: &str = "blue-eel";
@@ -107,7 +109,7 @@ pub fn SendFeedback() -> Element {
             p { class: "help-desk-lead",
                 "Tell us what works and what doesn't. Nothing is sent until you press Send, and you see exactly what it sends first. Please don't write a learner's name."
             }
-            FeedbackForm { product: product(), page }
+            GrownUpsPart { part: Part::SendFeedback { page } }
         }
     }
 }
@@ -124,8 +126,7 @@ pub fn AskPage() -> Element {
             p { class: "help-desk-lead",
                 "Ask anything about Blue Eel. You don't give an email or a name: you get a private link where the answer appears. Please don't write a learner's name."
             }
-            AskForHelp { desk: desk(), page }
-            MyRequests {}
+            GrownUpsPart { part: Part::AskForHelp { page } }
         }
     }
 }
@@ -141,7 +142,7 @@ pub fn SupportRequestPage(id: String) -> Element {
         document::Link { rel: "stylesheet", href: feedback_dioxus::FEEDBACK_CSS }
         div { class: "page help-desk",
             h1 { "Your question to Blue Eel" }
-            SupportLink { desk: desk() }
+            GrownUpsPart { part: Part::SupportLink }
         }
     }
 }
