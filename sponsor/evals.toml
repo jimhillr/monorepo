@@ -1,0 +1,46 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md.
+
+prefix = "SPON"
+
+# SPON-001: The portal names its own address
+
+[[eval]]
+id = "deploy-names-own-address"
+requirement = "SPON-001"
+stages = ["ci"]
+kind = "cargo"
+description = "With the origin wrangler.toml deploys, pages, llms.txt and Stripe's return URLs all name sponsor.jimhillr.com."
+
+[[eval]]
+id = "live-home-canonical"
+requirement = "SPON-001"
+stages = ["cd"]
+kind = "http"
+path = "/"
+body_contains = "<link rel=\"canonical\" href=\"https://sponsor.jimhillr.com/\">"
+
+[[eval]]
+id = "live-app-page-canonical"
+requirement = "SPON-001"
+stages = ["cd"]
+kind = "http"
+path = "/bear-down"
+body_contains = "<link rel=\"canonical\" href=\"https://sponsor.jimhillr.com/bear-down\">"
+
+[[eval]]
+id = "live-llms-txt-links"
+requirement = "SPON-001"
+stages = ["cd"]
+kind = "http"
+path = "/llms.txt"
+body_contains = "(https://sponsor.jimhillr.com/bear-down)"
+
+[[eval]]
+id = "live-old-address-canonical"
+requirement = "SPON-001"
+stages = ["cd"]
+kind = "http"
+url = "https://jimhillr-sponsor.jim-hill-r.workers.dev/"
+body_contains = "<link rel=\"canonical\" href=\"https://sponsor.jimhillr.com/\">"
+description = "Until workers.dev is off (infra/issues/workers-dev-off-everywhere.md), the old address names sponsor.jimhillr.com as canonical, so it isn't indexed as a second site."

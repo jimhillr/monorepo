@@ -8,11 +8,10 @@ skipping it locks nothing.
 
 ## Getting started
 
-Open the app's sponsor page, at `sponsor.jimhillr.com/<app>` (for now
-`jimhillr-sponsor.jim-hill-r.workers.dev/<app>`), or follow the "Sponsor"
-link inside the app. Pick an amount and one time or every month, then
-press "Sponsor … on Stripe". You pay on Stripe's secure page; we never see
-your card.
+Open the app's sponsor page, at `sponsor.jimhillr.com/<app>`, or follow
+the "Sponsor" link inside the app. Pick an amount and one time or every
+month, then press "Sponsor … on Stripe". You pay on Stripe's secure page;
+we never see your card.
 
 ## How to ...
 

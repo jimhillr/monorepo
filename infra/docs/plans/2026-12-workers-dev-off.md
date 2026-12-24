@@ -63,7 +63,7 @@ when the URL changes:
 | `jimhillr-tofu-state` ([tofu_state](../../../tofu_state/wrangler.toml)) | `tofu-state.jimhillr.com` | The `TOFU_STATE_ORIGIN` repo variable, which every infra plan and apply reads; [evals](../../../tofu_state/evals.toml), [threat model](../../../tofu_state/docs/threat.toml) | Run Infra Mint, which sets the variable |
 | `jimhillr-pane` ([pane/cloudflare](../../../pane/cloudflare/wrangler.toml)) | `pane.jimhillr.com` | The Access app and its `/version.json` bypass in [stacks/mod.rs](../../src/stacks/mod.rs), `ACCESS_DOMAIN` and `DEPLOY_URL` in [mise.toml](../../../pane/cloudflare/mise.toml), the project's `deploy_url` in [pane/model](../../../pane/model/src/lib.rs) | Approve the Access change (a credential change) |
 | `jimhillr-telemetry` ([telemetry](../../../telemetry/wrangler.toml)) | `telemetry.jimhillr.com` | `TELEMETRY_URL` and the privacy text in [bear_down/web](../../../bear_down/web/src/feedback.rs), `ENDPOINT` and the CSP `connect-src` in [controlled_chaos](../../../controlled_chaos/src/telemetry.rs) ([_headers](../../../controlled_chaos/web/_headers)), both apps' evals | None |
-| `jimhillr-sponsor` ([sponsor](../../../sponsor/wrangler.toml)) | `sponsor.jimhillr.com` ([name check](../../../sponsor/docs/names/sponsor-jimhillr-com.md)) | `PORTAL_ORIGIN` (Stripe's return URLs), `SPONSOR_URL` in [me](../../../me/src/lib.rs) and [jimhillr/www](../../../jimhillr/www/src/lib.rs) | None |
+| `jimhillr-sponsor` ([sponsor](../../../sponsor/wrangler.toml)) | `sponsor.jimhillr.com` ([name check](../../../sponsor/docs/names/sponsor-jimhillr-com.md)) | `PORTAL_ORIGIN` (Stripe's return URLs), `SPONSOR_URL` in [me](../../../me/src/lib.rs) and [jimhillr/www](../../../jimhillr/www/src/lib.rs) | Done 2026-12-24 |
 | `jimhillr-blue-eel-api` ([sparkhill](../../../sparkhill/blue_eel_manage_worker/wrangler.toml)) | `api.blue-eel.jimhillr.com` (cost decision 0005; renamed from the management Worker on 2026-12-19, `workers_dev = false`) | `API_ORIGIN` and the CSP `connect-src` in [Blue Eel](../../../sparkhill/blue_eel/src/share.rs) | Done 2026-12-19 |
 | `jimhillr-cookbook-manage` ([cookbook](../../../cookbook/manage_worker/wrangler.toml)) | `manage.cookbook.jimhillr.com` (sparkhill decision 0003) | Evals and threat model only; it folds into Cookbook and retires instead ([issue](../../../cookbook/issues/one-app-with-authz.md)) | None |
 
@@ -104,7 +104,7 @@ Each phase is issue files with the `Workers off workers.dev` epic.
    its first deploy).
 3. **Each project moves its holders to the new host**, one PR each:
    [telemetry](../../../telemetry/issues/workers-dev-off-telemetry-host.md),
-   [sponsor](../../../sponsor/issues/workers-dev-off-sponsor-host.md),
+   sponsor (done 2026-12-24),
    [pane](../../../pane/issues/workers-dev-off-pane-host.md),
    Blue Eel manage (done 2026-12-13),
    [cookbook manage](../../../cookbook/issues/one-app-with-authz.md) (retired, not moved),

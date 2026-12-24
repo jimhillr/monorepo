@@ -19,11 +19,10 @@ binding = "ASSETS"
 run_worker_first = ["/*", "!/style.css", "!/tokens.css", "!/base.css", "!/themes/*", "!/icons/*", "!/favicon.svg", "!/robots.txt", "!/version.json", "!/.well-known/*"]
 
 # Public values, not secrets. PORTAL_ORIGIN is where Stripe sends people
-# back; it moves to https://sponsor.jimhillr.com once its route exists
-# (sponsor/issues/custom-domain.md). The Stripe key is a Worker secret,
-# STRIPE_PORTAL_KEY, never a var.
+# back, and the address every canonical link and llms.txt names (WEB-103).
+# The Stripe key is a Worker secret, STRIPE_PORTAL_KEY, never a var.
 [vars]
-PORTAL_ORIGIN = "https://jimhillr-sponsor.jim-hill-r.workers.dev"
+PORTAL_ORIGIN = "https://sponsor.jimhillr.com"
 
 # Funnel counts: app, placement and event only, no identifiers. 100,000
 # data points a day free; the dataset is made on the first write.

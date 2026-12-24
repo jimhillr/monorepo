@@ -26,7 +26,7 @@ gates are in [threat.md](threat.md).
 | PH-202 work as issue files | Met | [issues/](../issues/) |
 | PH-203 `mise run ci` green on `main` | Met | Push Main CI/CD deploys it from `main` |
 | PH-204 cost and threat files pass | Met | `threat check`: 0 findings (2026-12-12); [cost.toml](cost.toml) |
-| PH-301 deployed at `sponsor.jimhillr.com` with `/version.json` and health paths | Not met | Health paths and `/version.json` answer, but only on `workers.dev`: [custom-domain.md](../issues/custom-domain.md) |
+| PH-301 deployed at `sponsor.jimhillr.com` with `/version.json` and health paths | Met | Health paths and `/version.json` answer on `sponsor.jimhillr.com` (checked 2026-12-24) |
 | PH-302 a `must` per journey with a green production eval | Not met | [requirements-and-evals.md](../issues/requirements-and-evals.md) |
 | PH-303 user guide passes DOC-005 to DOC-008 | Met | `chores user-docs`: no findings for sponsor |
 | PH-304 user trust: data named, privacy page, live check, no Critical or High | Not met | Data named in [threat.toml](threat.toml); no privacy page ([privacy-page.md](../issues/privacy-page.md)); High risks R3, R4 and R7 in [threat.md](threat.md) |

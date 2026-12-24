@@ -16,8 +16,8 @@ node = "24"
 "cargo:worker-build" = "0.9.0"
 
 [env]
-# Production URL until sponsor.jimhillr.com is routed (issues/custom-domain.md).
-DEPLOY_URL = "https://jimhillr-sponsor.jim-hill-r.workers.dev"
+# The Worker's custom domain on the jimhillr.com zone (infra/src/stacks/zones.rs).
+DEPLOY_URL = "https://sponsor.jimhillr.com"
 
 [task_config]
 includes = ["../standards/tasks/cloudflare-worker-assets.toml"]

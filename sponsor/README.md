@@ -4,8 +4,7 @@ The sponsorship portal
 ([cost decision 0001](../cost/docs/decisions/0001-sponsorship-portal-and-payments.md),
 [plan](../cost/docs/plans/2026-12-sponsorship-portal.md)): a Rust
 Cloudflare Worker, `jimhillr-sponsor`, at
-<https://jimhillr-sponsor.jim-hill-r.workers.dev> until
-`sponsor.jimhillr.com` is routed. Plane `shared`, kind `service`.
+<https://sponsor.jimhillr.com>. Plane `shared`, kind `service`.
 
 | Path | What it does |
 | --- | --- |

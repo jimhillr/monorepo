@@ -87,6 +87,7 @@ row here before a project's first `docs/requirements.md`.
 | reliability | `RELY` |
 | royalty | `ROYL` |
 | sparkhill | `SPRK` |
+| sponsor | `SPON` |
 | standards | `STND` |
 | starcraft | `STAR` |
 | telemetry | `TELE` |

@@ -59,8 +59,9 @@ stack ([infra/issues/stripe-stack.md](../../../infra/issues/stripe-stack.md)).
    support phone empty. Save.
 5. **Test it** (test mode): open an app's sponsor page, sponsor $5
    **monthly** with the card 4242 4242 4242 4242 and an email you can
-   read. Check the receipt arrives with a manage link, open it, cancel,
-   and see the subscription show as cancelled in the dashboard. Then
+   read. Check Stripe brings you back to `sponsor.jimhillr.com` and the
+   receipt arrives with a manage link, open it, cancel, and see the
+   subscription show as cancelled in the dashboard. Then
    sponsor $5 **one time**, refund it from the dashboard, and check the
    refund email arrives.
 6. Repeat steps 1 to 4 in live mode, then reply "Stripe self-service on"

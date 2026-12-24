@@ -48,7 +48,7 @@ url = "https://sponsor.jimhillr.com/"
 access = "public"
 data = "public"
 headers = "sponsor/src/routes.rs"
-notes = "The Worker of the `pages` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Stripe still returns people to workers.dev until PORTAL_ORIGIN moves (sponsor/issues/workers-dev-off-sponsor-host.md). The live check requests the same path as on workers.dev."
+notes = "The Worker of the `pages` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Stripe returns people here, and every canonical link names it (PORTAL_ORIGIN). The live check requests the same path as on workers.dev."
 [[surface.endpoint]]
 path = "/*"
 methods = []
@@ -120,4 +120,4 @@ mitigation = "preview_urls = false, so old versions answer no URL; the key is a 
 id = "SPON-T10"
 stride = "spoofing"
 what = "People learn to trust a workers.dev address, which anyone can register a look-alike of (jimhillr-sponsor.someone.workers.dev)."
-mitigation = "Apps link only to this portal, and Stripe's page shows the account's verified name and the JIMHILLR APPS descriptor. Open (Medium, docs/threat.md R5): the portal moves to sponsor.jimhillr.com before the live key; issues/custom-domain.md."
+mitigation = "Apps link only to this portal, and Stripe's page shows the account's verified name and the JIMHILLR APPS descriptor. Our pages, links and Stripe's return address name only sponsor.jimhillr.com. Open (Medium, docs/threat.md R5): the workers.dev address still answers until infra/issues/workers-dev-off-everywhere.md."

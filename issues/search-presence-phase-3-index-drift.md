@@ -21,4 +21,4 @@ The job must know which exclusions are meant, so it files no issue for them. The
 - "Page with redirect" (2 pages): `jimhillr.com` to `www` and `app` to `me` are the `Target::Redirect` hosts in [zones.rs](../infra/src/stacks/zones.rs); every `http://` address goes to `https://` too, and `pane` sends visitors to its sign-in page ([to-do](../pane/issues/landing-page-no-access-redirect.md)).
 - "Blocked by robots.txt" (1 page): `account.jimhillr.com`, the sign-in host, where Auth0 serves `Disallow: /`. It is the only host we found that disallows everything.
 
-The fourth, a canonical Google chose differently, is most likely the [sponsor portal](../sponsor/issues/workers-dev-off-sponsor-host.md).
+The fourth, a canonical Google chose differently, is most likely the sponsor portal, whose pages named their `workers.dev` address until 2026-12-24.
