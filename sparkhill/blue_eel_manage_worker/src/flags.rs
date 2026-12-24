@@ -38,6 +38,10 @@ pub const LEARNER_SHARING: &str = "learner_sharing";
 /// consent (sparkhill decision 0006 item 10, rights phase 6).
 pub const SCHOOL_ACCOUNTS: &str = "school_accounts";
 
+/// The runway bar, for someone previewing it (`design_system` decision
+/// 0004): `GET /api/me` says so to them.
+pub const RUNWAY_BAR: &str = "runway_bar";
+
 /// Blue Eel's flags over `store`, or `None` when `flags.toml` doesn't
 /// parse (the audit's PER-001 keeps that off `main`), which leaves every
 /// flag at its default.

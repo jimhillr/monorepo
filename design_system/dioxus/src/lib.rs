@@ -47,6 +47,7 @@ mod persona;
 pub use persona::{PersonaBanner, STOP_LABEL};
 mod runway;
 pub use design_system_health::HealthReport;
+pub use design_system_health::bar_shows;
 pub use runway::{RunwayBar, note_answer};
 mod support;
 pub use support::{LEDGER_LABEL, MONEY_PATH, NOT_DEDUCTIBLE, Support, SupportNote};

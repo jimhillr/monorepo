@@ -536,6 +536,16 @@ repo, rather than in any one agent tool's settings.
   One commander thread is the only one that asks Jim for anything about
   it, from one tested playbook, one step at a time. Rules in
   [operate/AGENTS.md](operate/AGENTS.md).
+- **Every feature flag can be on for chosen people (Jim, 2026-12-23).**
+  "Things behind feature flags should be able to be turned on for a subset
+  of users. For example I might want to turn it on for me so I can test
+  and preview it even though it's not ready for all users." So a new flag
+  is a per-user flag, set on the app's Flags page
+  ([auth_sdk decision 0007](auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md)),
+  never only a build-time switch; one that must wait before everyone gets
+  it says for what in `people_only`. An app that can't do this yet has a
+  to-do for it:
+  [decision 0018](standards/docs/decisions/0018-feature-flags.md#amendment-every-flag-can-be-on-for-chosen-people-jim-2026-12-23).
 - **Never idle without saying why (Jim, 2026-11-26).** Before an agent's
   thread goes quiet, it posts a short message saying what it is waiting on
   (a hook or CI run, a review, an answer) and roughly when it expects to

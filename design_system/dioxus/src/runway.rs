@@ -6,7 +6,7 @@
 //!
 //! rsx! {
 //!     header { class: "ds-masthead",
-//!         RunwayBar { support: Support::new("Bear Down") }
+//!         RunwayBar { app_on: RUNWAY_BAR, support: Support::new("Bear Down") }
 //!         // the app's own header
 //!     }
 //! }
@@ -15,12 +15,18 @@
 //! note_answer(status, health_header.as_deref(), &error_body);
 //! ```
 //!
+//! It shows to everyone only when the flag for every app and the app's own
+//! (`app_on`) are both on, and as a `preview` to people the app's admin
+//! chose ([`bar_shows`]). While hidden it draws and requests nothing.
+//!
 //! In the browser it reads `/health.json` from the app's own origin once,
 //! with no cookies. It turns yellow or red at once when an answer passed to
 //! [`note_answer`] says so. It makes no other request and stores nothing
 //! (DEG-106).
 
-use design_system_health::{BAR_CLASS, HealthReport, Live, MONEY_LABEL, SPONSOR_LABEL, Showing};
+use design_system_health::{
+    BAR_CLASS, HealthReport, Live, MONEY_LABEL, SPONSOR_LABEL, Showing, bar_shows,
+};
 use dioxus::prelude::*;
 use std::rc::Rc;
 
@@ -44,8 +50,11 @@ pub fn note_answer(status: u16, health: Option<&str>, body: &str) {
     }
 }
 
-/// The 4-pixel strip that shows the app's health, and the explainer it
-/// opens. Put it first inside the app's header. `report` is the health the
+/// The runway bar, or nothing while its flags are off. Put it first inside
+/// the app's header.
+///
+/// `app_on` is the app's own flag, a constant in its code; `preview` is
+/// whether this person was given the app's `runway_bar` flag. `report` is the health the
 /// page starts with, if the build has one; without it the strip is neutral
 /// until `/health.json` arrives.
 ///
@@ -59,10 +68,21 @@ pub fn note_answer(status: u16, health: Option<&str>, body: &str) {
 /// then stop loading.
 #[component]
 pub fn RunwayBar(
+    app_on: bool,
+    #[props(default)] preview: bool,
     support: Support,
     #[props(default)] report: HealthReport,
     on_money: Option<EventHandler<()>>,
 ) -> Element {
+    if !bar_shows(app_on, preview) {
+        return rsx! {};
+    }
+    rsx! { Strip { support, report, on_money } }
+}
+
+/// The strip and the explainer it opens.
+#[component]
+fn Strip(support: Support, report: HealthReport, on_money: Option<EventHandler<()>>) -> Element {
     #[allow(unused_mut)] // only the browser sets it
     let mut report = use_signal(|| report);
     let mut open = use_signal(|| false);
@@ -231,6 +251,8 @@ mod tests {
     fn bar(report: HealthReport) -> Screen {
         let support = Support::new("Bear Down");
         let props = RunwayBarProps {
+            app_on: false,
+            preview: true,
             support,
             report,
             on_money: None,
@@ -252,6 +274,22 @@ mod tests {
         );
         assert!(!html.contains("ds-runway-note"), "{html}");
         assert!(screen.scripts().is_empty(), "stores and runs nothing");
+    }
+
+    #[test]
+    fn an_app_whose_flag_is_off_draws_nothing() {
+        let props = RunwayBarProps {
+            app_on: false,
+            preview: false,
+            support: Support::new("Bear Down"),
+            report: red_for_money(),
+            on_money: None,
+        };
+        assert!(
+            !Screen::new(RunwayBar, props, &[])
+                .html()
+                .contains("ds-runway")
+        );
     }
 
     #[test]
@@ -297,7 +335,7 @@ mod tests {
     fn WithRouter() -> Element {
         let mut page = use_signal(|| "practice");
         rsx! {
-            RunwayBar { support: Support::new("Bear Down"), on_money: move |()| page.set("money") }
+            RunwayBar { app_on: false, preview: true, support: Support::new("Bear Down"), on_money: move |()| page.set("money") }
             main { "On {page}" }
         }
     }
@@ -317,7 +355,7 @@ mod tests {
     #[component]
     fn WithApi() -> Element {
         rsx! {
-            RunwayBar { support: Support::new("Bear Down").with_sponsor(Some("https://sponsor.example.com/bear-down")) }
+            RunwayBar { app_on: false, preview: true, support: Support::new("Bear Down").with_sponsor(Some("https://sponsor.example.com/bear-down")) }
             button { onclick: move |_| note_answer(200, Some("critical"), ""), "shed" }
             button { onclick: move |_| note_answer(200, None, ""), "plain" }
             button { onclick: move |_| note_answer(200, Some("good"), ""), "well" }

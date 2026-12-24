@@ -103,6 +103,9 @@ pub struct FlagView {
     pub default: String,
     /// The choice "on for everyone" gives.
     pub on: String,
+    /// What must happen before it can be on for everyone, if anything.
+    #[serde(default)]
+    pub people_only: Option<String>,
     pub state: StateView,
     /// The people with their own setting, which wins over the state.
     pub people: Vec<SettingView>,

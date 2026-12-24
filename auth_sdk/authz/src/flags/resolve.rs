@@ -50,7 +50,8 @@ impl Resolved {
     /// everyone, then the code default. `None` for either list means its
     /// read failed, which leaves that layer out. Rows naming a flag,
     /// choice, state or persona the app doesn't declare, and expired rows,
-    /// count as no row.
+    /// count as no row. A `people_only` flag is never on for everyone,
+    /// whatever its state says.
     #[must_use]
     pub fn resolve(
         flags: &Flags,
@@ -65,8 +66,8 @@ impl Resolved {
                 continue;
             };
             let choice = match state {
-                State::On => &flag.on,
-                State::Off | State::Some => &flag.default,
+                State::On if flag.people_only.is_none() => &flag.on,
+                State::On | State::Off | State::Some => &flag.default,
             };
             resolved.choices.insert(flag.key.clone(), choice.clone());
         }

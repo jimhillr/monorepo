@@ -245,6 +245,7 @@ bear_down/authz/
 key = "sponsor"
 description = "The sponsor buttons on the home page."
 # choices = ["off", "on"], default = "off", on = "on" when left out
+# people_only = "sponsorship is live": until then, on only for chosen people
 
 # personas.toml
 [[sample]]
@@ -266,7 +267,7 @@ sample = "sample_family"    # optional: the sample rows it runs on
 
   | Code | What fails |
   | --- | --- |
-  | PER-001 | A flag key or choice that isn't a plain identifier or is used twice, no description, fewer than two choices, or a `default` or `on` that isn't a choice (or `on` equal to `default`) |
+  | PER-001 | A flag key or choice that isn't a plain identifier or is used twice, no description, fewer than two choices, or a `default` or `on` that isn't a choice (or `on` equal to `default`), or an empty `people_only` |
   | PER-002 | A persona or sample key that isn't a plain identifier or is used twice, or a persona without a name or description |
   | PER-003 | A persona sets a flag that isn't declared, or a choice that flag doesn't have |
   | PER-004 | A persona views as a level `levels.toml` doesn't have (`admin` never is one) |

@@ -17,7 +17,7 @@ pub struct BarLinks<'a> {
 /// The bar as a `<details>`: pressing the strip opens the explainer and
 /// pressing it again closes it, with no script. Put it first inside the
 /// page's header. The level is the one at build time, so rebuild the page
-/// daily.
+/// daily. Leave it out unless [`crate::bar_shows`].
 #[must_use]
 pub fn bar_html(links: &BarLinks<'_>, showing: Showing) -> String {
     let app = links.app;

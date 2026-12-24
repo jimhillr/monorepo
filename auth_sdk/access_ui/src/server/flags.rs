@@ -219,6 +219,7 @@ async fn flags_page<A: AccessStore, F: FlagStore>(
             choices: flag.choices.clone(),
             default: flag.default.clone(),
             on: flag.on.clone(),
+            people_only: flag.people_only.clone(),
             state: states
                 .iter()
                 .find(|s| s.flag == flag.key)

@@ -114,7 +114,8 @@ Every management app gets these by depending on this crate:
   with their own choice, their end date and why; a picker to give one
   person (the admin or anyone with a level, never a typed ID) their own
   choice, with an optional end date; **Clear**; and the history, in
-  plain words. Every change needs a reason.
+  plain words. Every change needs a reason. A flag with `people_only` in
+  `flags.toml` can't be set to **On for everyone**, and says why.
 - **Personas** (the admin and testers): each persona in
   `authz/personas.toml`, the level it views as and its sample data, a
   button to turn it on for your own account (8 hours, or until

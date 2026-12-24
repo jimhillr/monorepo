@@ -22,6 +22,7 @@ fn flags_sample() -> FlagsPage {
             choices: vec!["off".into(), "on".into()],
             default: "off".into(),
             on: "on".into(),
+            people_only: None,
             state: StateView::Some,
             people: vec![SettingView {
                 sub: "auth0|ann".into(),
@@ -229,4 +230,14 @@ fn a_403_reads_as_who_may_use_the_page() {
         refused,
         Err("Only the admin can see and change flags.".to_owned())
     );
+}
+
+#[test]
+fn a_flag_for_chosen_people_only_never_offers_everyone() {
+    let mut page = flags_sample();
+    page.flags[0].people_only = Some("sponsorship is live".into());
+    let html = draw(Flags, FlagsProps { page, notice: None });
+    assert!(!html.contains("On for everyone"), "{html}");
+    assert!(html.contains("until sponsorship is live"), "{html}");
+    assert!(html.contains("Only the people listed"), "{html}");
 }

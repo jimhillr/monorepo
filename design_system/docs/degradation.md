@@ -34,6 +34,7 @@ stops our code, and the app shell says so.
 | DEG-108 | **Never lose work.** Read paths degrade first. A write of someone's own content is queued or refused with a message, never dropped silently. |
 | DEG-109 | **Only Jim sets a level by hand**, with a reason and an end date, in `standards/money/health.toml`. |
 | DEG-110 | **Customer words only.** The explainer says the app is free and stays free and that sponsorships support the whole suite of apps; it never promises money goes to one app, never links to GitHub or internal docs, and is prerendered on the app's own origin. |
+| DEG-111 | **The bar waits for its flags.** It shows to everyone only when `BAR_ON` (every app together, off until sponsorship is live) and the app's own flag are both on, and earlier only to people the app's admin chose, as a preview. An app may leave its flag off for good. |
 
 ## The runway bar
 

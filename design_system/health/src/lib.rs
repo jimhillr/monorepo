@@ -19,6 +19,7 @@ mod html;
 mod json;
 mod level;
 mod report;
+mod switch;
 mod thresholds;
 mod time;
 
@@ -27,6 +28,7 @@ pub use bar::{BAR_CLASS, Live, MONEY_LABEL, SPONSOR_LABEL, Showing};
 pub use html::{BarLinks, bar_html};
 pub use level::{Class, Level, Mode, Treatment};
 pub use report::{Cause, HealthReport, Meter, MoneySignal};
+pub use switch::{BAR_ON, bar_shows};
 pub use thresholds::{
     CRITICAL_MONTHS, CRITICAL_PCT, DEFAULT_LOW_MONTHS, MoneyStatus, WATCH_PCT, capacity_level,
     money_level,

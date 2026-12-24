@@ -96,6 +96,9 @@ pub struct Account {
     /// Whether the account may use personas (the admin and testers): the
     /// account menu offers the switcher and the left bar the Personas page.
     pub personas: bool,
+    /// Whether the admin turned the `runway_bar` flag on for this account
+    /// (`health.rs`).
+    pub runway_bar: bool,
 }
 
 /// A persona the account has on, as `/api/me` says.
@@ -125,6 +128,8 @@ struct Wire {
     persona: Option<Persona>,
     #[serde(default)]
     personas: bool,
+    #[serde(default)]
+    runway_bar: bool,
 }
 
 /// The status of every signed-in call of an account its owner deleted: the
@@ -174,6 +179,7 @@ impl Account {
                     id_token: None,
                     persona: wire.persona,
                     personas: wire.personas,
+                    runway_bar: wire.runway_bar,
                 })
             }
             401 => Err(REFUSED.to_owned()),
@@ -245,6 +251,7 @@ pub(crate) mod tests {
             id_token: None,
             persona: None,
             personas: false,
+            runway_bar: false,
         }
     }
 

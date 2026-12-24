@@ -766,3 +766,47 @@ fn a_tester_may_only_turn_personas_on_for_themselves() {
         assert!(f.stop_persona(BOB, NOW + 1).await.unwrap().is_some());
     });
 }
+
+#[test]
+fn a_people_only_flag_is_on_for_chosen_people_and_never_for_everyone() {
+    const FLAG: &str = r#"
+[[flag]]
+key = "bar"
+description = "A bar."
+people_only = "sponsorship is live"
+"#;
+    let flags = Flags::parse(FLAG).unwrap();
+    let service = FlagService::new(flags.clone(), Personas::default(), MemoryFlagStore::new());
+    let a = access();
+    let refused = run(service.set_state(&a, JIM, "bar", State::On, "try", NOW));
+    assert_eq!(
+        refused.unwrap_err().to_string(),
+        "`bar` can't be on for everyone until sponsorship is live; you can turn it on for chosen people"
+    );
+    run(service.set_for(
+        &a,
+        "auth0|jim",
+        "auth0|jim",
+        "bar",
+        "on",
+        "preview",
+        None,
+        NOW,
+    ))
+    .unwrap();
+    assert!(run(service.resolve(Some("auth0|jim"), NOW)).is_on("bar"));
+    assert!(!run(service.resolve(Some("auth0|ann"), NOW)).is_on("bar"));
+    assert!(!run(service.resolve(None, NOW)).is_on("bar"));
+    // A row left from before the flag was held back turns nothing on.
+    let on = [StateRow {
+        flag: "bar".into(),
+        state: "on".into(),
+        set_by: "auth0|jim".into(),
+        set_at: NOW,
+    }];
+    assert!(!Resolved::resolve(&flags, &Personas::default(), Some(&on), None, NOW).is_on("bar"));
+
+    let empty = FLAG.replace("sponsorship is live", " ");
+    let error = Flags::parse(&empty).unwrap_err().to_string();
+    assert!(error.contains("PER-001"), "{error}");
+}

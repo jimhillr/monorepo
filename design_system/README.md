@@ -253,7 +253,7 @@ use design_system_dioxus::{RunwayBar, Support, note_answer};
 
 rsx! {
     header { class: "ds-masthead",
-        RunwayBar { support: Support::new("Bear Down") }
+        RunwayBar { app_on: RUNWAY_BAR, support: Support::new("Bear Down") }
         // the app's own header, its controls at least 8 pixels below the strip
     }
 }
@@ -261,6 +261,15 @@ rsx! {
 // In the app's API client, after each answer:
 note_answer(status, health_header, &error_body);
 ```
+
+**Who sees it.** Everyone, when two flags are both on: `BAR_ON` in
+`health/src/switch.rs` for every app together, which a test holds off until
+the `sponsor` project is `live`, and the app's own `app_on`, a constant in
+its code. Chosen people can preview it at any time: the app declares a
+`runway_bar` flag in its `authz/flags.toml`, its admin turns it on for them
+on the Flags page, and the app passes `preview: true`, as Blue Eel does. An
+app that never shows the bar keeps `app_on` false. While hidden, the bar
+draws and requests nothing.
 
 An app whose router has the money page passes `on_money: move |()| { nav.push(..); }`,
 so the link doesn't reload the app and lose a sign-in kept in memory. An app

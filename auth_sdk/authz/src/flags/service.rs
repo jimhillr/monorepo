@@ -106,7 +106,8 @@ impl<S: FlagStore> FlagService<S> {
     /// # Errors
     ///
     /// [`FlagError`] when the actor isn't an admin, the flag isn't
-    /// declared, there's no reason, or the store fails (nothing changes).
+    /// declared or can't be on for everyone yet, there's no reason, or the
+    /// store fails (nothing changes).
     pub async fn set_state<A: AccessStore>(
         &self,
         access: &Access<A>,
@@ -117,7 +118,14 @@ impl<S: FlagStore> FlagService<S> {
         now: u64,
     ) -> Result<HistoryEntry, FlagError> {
         self.may_set(access, actor, why).await?;
-        self.declared(flag)?;
+        if let Some(until) = &self.declared(flag)?.people_only
+            && state == State::On
+        {
+            return Err(FlagError::PeopleOnly {
+                flag: flag.to_owned(),
+                until: until.clone(),
+            });
+        }
         let before = self
             .store
             .states()

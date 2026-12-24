@@ -210,6 +210,9 @@ pub struct Acting {
     pub real: User,
     /// Their persona, while one is on.
     pub persona: Option<ActivePersona>,
+    /// Whether the real account previews the runway bar
+    /// ([`crate::flags::RUNWAY_BAR`]).
+    pub runway_bar: bool,
 }
 
 impl Acting {
@@ -219,6 +222,7 @@ impl Acting {
         Self {
             real: user,
             persona: None,
+            runway_bar: false,
         }
     }
 
@@ -260,13 +264,14 @@ impl Acting {
 /// Who `user` acts as at `now`: their persona if one is on and declared.
 /// No store, or one that can't be read, means no persona.
 pub async fn acting<F: FlagStore>(flags: Option<&FlagService<F>>, user: User, now: u64) -> Acting {
-    let persona = match flags {
-        Some(flags) => flags.resolve(Some(&user.sub), now).await.persona().cloned(),
-        None => None,
+    let Some(flags) = flags else {
+        return Acting::real(user);
     };
+    let resolved = flags.resolve(Some(&user.sub), now).await;
     Acting {
         real: user,
-        persona,
+        persona: resolved.persona().cloned(),
+        runway_bar: resolved.is_on(crate::flags::RUNWAY_BAR),
     }
 }
 

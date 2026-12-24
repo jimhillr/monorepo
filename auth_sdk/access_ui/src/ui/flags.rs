@@ -192,6 +192,9 @@ fn FlagCard(
         article { class: "access-flag",
             h2 { "{flag.description}" }
             p { class: "access-note", "Flag " code { "{flag.key}" } ". Choices: {flag.choices.join(\", \")}; everyone gets {flag.default} unless it is on." }
+            if let Some(until) = &flag.people_only {
+                p { class: "access-note", "It can't be on for everyone until {until}. Turn it on for chosen people below to preview it." }
+            }
             label { class: "access-field",
                 span { "{why_label}" }
                 input {
@@ -216,7 +219,7 @@ fn FlagCard(
                             state.set(s);
                         }
                     },
-                    for s in StateView::ALL {
+                    for s in StateView::ALL.into_iter().filter(|s| *s != StateView::On || flag.people_only.is_none()) {
                         option { value: "{s.as_str()}", selected: s == state(), "{s.label()}" }
                     }
                 }

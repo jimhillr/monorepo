@@ -16,6 +16,8 @@ pub enum FlagError {
     UnknownFlag(String),
     /// The flag has no such choice.
     UnknownChoice { flag: String, choice: String },
+    /// The flag can't be on for everyone yet, only for chosen people.
+    PeopleOnly { flag: String, until: String },
     /// The app declares no such persona.
     UnknownPersona(String),
     /// A change needs a reason, for the history.
@@ -36,6 +38,10 @@ impl fmt::Display for FlagError {
             Self::UnknownChoice { flag, choice } => {
                 write!(f, "`{choice}` isn't one of the choices for `{flag}`")
             }
+            Self::PeopleOnly { flag, until } => write!(
+                f,
+                "`{flag}` can't be on for everyone until {until}; you can turn it on for chosen people"
+            ),
             Self::UnknownPersona(key) => write!(f, "`{key}` isn't one of this app's personas"),
             Self::NeedsWhy => write!(f, "say why, for the history"),
             Self::EndsInThePast => write!(f, "the end date has already passed"),

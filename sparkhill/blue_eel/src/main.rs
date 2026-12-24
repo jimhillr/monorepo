@@ -356,7 +356,7 @@ fn Shell() -> Element {
     // The runway bar (src/health.rs) is behind its flag, and never shows to
     // a learner in a session: the explainer and its link are for grown-ups,
     // and a session has no way out of practice (decision 0007 item 5).
-    let runway_bar = health::RUNWAY_BAR && !locked;
+    let runway_bar = health::shows((session.account)().as_ref()) && !locked;
     // The font, letters and aligned modes (src/modes.rs): the letters font
     // of the learner's letter set, aligned to the guide lines when they
     // chose that too, if they chose the font, read again after every save

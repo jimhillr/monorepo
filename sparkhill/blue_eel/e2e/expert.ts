@@ -18,8 +18,8 @@ const CORS = {
   'access-control-allow-methods': 'GET, POST',
 };
 
-/** Mocks Auth0 and the Worker for an expert named Ana (`admin` for Blue Eel's admin). */
-export async function mockExpert(page: Page, { admin = false } = {}): Promise<void> {
+/** Mocks Auth0 and the Worker for an expert named Ana (`admin` for Blue Eel's admin, `runwayBar` for someone previewing the runway bar). */
+export async function mockExpert(page: Page, { admin = false, runwayBar = false } = {}): Promise<void> {
   const sub = admin ? 'auth0|owner' : 'auth0|expert';
   await page.route(`${AUTH0}/authorize**`, async (route) => {
     const url = new URL(route.request().url());
@@ -45,7 +45,7 @@ export async function mockExpert(page: Page, { admin = false } = {}): Promise<vo
     const path = new URL(route.request().url()).pathname;
     const body =
       path === '/api/me'
-        ? { sub, email: 'ana@example.com', roles: [admin ? 'admin' : 'expert'], waiting: admin ? { expert_requests: 0 } : {} }
+        ? { sub, email: 'ana@example.com', roles: [admin ? 'admin' : 'expert'], waiting: admin ? { expert_requests: 0 } : {}, runway_bar: runwayBar }
         : path === '/api/flags'
           ? FLAGS_PAGE
         : path === '/api/questions'
@@ -121,8 +121,8 @@ const FLAGS_PAGE = {
 };
 
 /** Signs in from the left bar's Sign in, which opens the expert's home (decision 0008 item 9). */
-export async function signInAsExpert(page: Page, { admin = false } = {}): Promise<void> {
-  await mockExpert(page, { admin });
+export async function signInAsExpert(page: Page, { admin = false, runwayBar = false } = {}): Promise<void> {
+  await mockExpert(page, { admin, runwayBar });
   await goToView(page, /Sign in/);
   await page.getByRole('button', { name: 'Sign in or create an account' }).click();
   await expect(page.locator('.actor-role')).toHaveText(admin ? 'Admin' : 'Expert');

@@ -222,3 +222,33 @@ per-isolate token bucket at $0 if it is.
   anonymous caller can use a route's whole bucket. The product API
   design's site passes and Turnstile are what stop abuse; these limits
   only protect our budget.
+
+## Amendment: the bar is behind flags (Jim, 2026-12-23)
+
+Jim, 2026-12-23: "For the runway bar, we should have a feature flag in
+every app enabling it and a global feature flag enabling it. It can't be
+enabled until sponsorship is live and some apps will have it permanently
+disabled. Blue eel will likely never have it shown up but we want it there
+just in case we want to enable it", and "Things behind feature flags should
+be able to be turned on for a subset of users. For example I might want to
+turn it on for me so I can test and preview it even though it's not ready
+for all users."
+
+1. **Everyone sees the bar only when two flags are both on:** `BAR_ON` in
+   `design_system/health/src/switch.rs`, for every app together, and the
+   app's own `app_on`. Both are off today. Points 3 and 4 above hold only
+   while they are on. An app may keep its flag off for good.
+2. **`BAR_ON` can't go on before sponsorship is live:** a test fails unless
+   the `sponsor` project's phase is `live`, which only Jim approves.
+3. **Chosen people can preview it at any time.** An app with an admin
+   declares `runway_bar` in its `authz/flags.toml`
+   ([auth_sdk 0007](../../../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md)),
+   with `people_only`, so the Flags page can turn it on for chosen people
+   but not for everyone.
+4. **The two flags for everyone are compiled in**, so changing one takes an
+   approved PR. Most visitors aren't signed in and every page is
+   prerendered: a flag read at run time would cost a request on every page
+   view and make the bar flash.
+
+The money pages stay public whatever the flags say. Cost: $0 at every
+scale in the table above, since a hidden bar requests nothing.

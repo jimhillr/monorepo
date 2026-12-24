@@ -144,9 +144,9 @@ fn v1_flags_gives_the_caller_theirs_and_strangers_the_defaults() {
     assert_eq!(expert.status, 200);
     assert_eq!(
         expert.body,
-        r#"{"flags":{"learner_sharing":"on","school_accounts":"off"},"persona":null}"#
+        r#"{"flags":{"learner_sharing":"on","runway_bar":"off","school_accounts":"off"},"persona":null}"#
     );
-    let defaults = r#"{"flags":{"learner_sharing":"off","school_accounts":"off"},"persona":null}"#;
+    let defaults = r#"{"flags":{"learner_sharing":"off","runway_bar":"off","school_accounts":"off"},"persona":null}"#;
     assert_eq!(run(for_caller(Some(&flags), None, NOW)).body, defaults);
     assert_eq!(
         run(for_caller(
@@ -157,4 +157,42 @@ fn v1_flags_gives_the_caller_theirs_and_strangers_the_defaults() {
         .body,
         defaults
     );
+}
+
+#[test]
+fn the_runway_bar_is_previewed_by_chosen_people_and_never_on_for_everyone() {
+    let flags = flags();
+    let all = post(
+        &flags,
+        r#"{"action":"set_state","flag":"runway_bar","state":"on","why":"all"}"#,
+    );
+    assert_eq!(all.status, 400, "{}", all.body);
+    assert!(
+        all.body.contains("until sponsorship is live"),
+        "{}",
+        all.body
+    );
+    let me = post(
+        &flags,
+        r#"{"action":"set_for","sub":"auth0|owner","flag":"runway_bar","choice":"on","why":"preview","ends_at":null}"#,
+    );
+    assert_eq!(me.status, 200, "{}", me.body);
+    let sees = |sub: &str| {
+        let user = auth_sdk_token_check::User {
+            sub: sub.to_owned(),
+            email: None,
+        };
+        let acting = run(crate::persona::acting(Some(&flags), user, NOW));
+        let answer = crate::persona::route::me(
+            ApiResponse {
+                status: 200,
+                body: "{}".to_owned(),
+            },
+            &acting,
+            false,
+        );
+        answer.body.contains(r#""runway_bar":true"#)
+    };
+    assert!(sees("auth0|owner"));
+    assert!(!sees("auth0|expert"));
 }

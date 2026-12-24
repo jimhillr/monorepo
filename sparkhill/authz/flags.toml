@@ -21,3 +21,11 @@ description = "Learner sharing: guardians share practice with an expert or educa
 [[flag]]
 key = "school_accounts"
 description = "School accounts: educators add learners for a class with the school's consent."
+
+# runway_bar: on for someone shows them the runway bar, the strip that says
+# how Blue Eel is doing (design_system decision 0004, amendment of
+# 2026-12-23; ../blue_eel/src/health.rs), so they can preview it.
+[[flag]]
+key = "runway_bar"
+description = "Runway bar: the thin strip that shows how Blue Eel is doing."
+people_only = "sponsorship is live"

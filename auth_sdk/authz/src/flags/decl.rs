@@ -11,6 +11,7 @@
 //! # choices = ["off", "on"]   the default
 //! # default = "off"           the default
 //! # on = "on"                 what "on for everyone" gives; the first choice that isn't the default
+//! # people_only = "sponsorship is live"   until then, on only for chosen people, never for everyone
 //! ```
 //!
 //! ```toml
@@ -33,7 +34,7 @@
 //!
 //! | Code | What fails |
 //! | --- | --- |
-//! | PER-001 | `flags.toml`: a key that isn't a plain identifier or is used twice, no description, fewer than two choices, a choice that isn't a plain identifier or is used twice, or a `default` or `on` that isn't one of the choices (or `on` equal to `default`) |
+//! | PER-001 | `flags.toml`: a key that isn't a plain identifier or is used twice, no description, fewer than two choices, a choice that isn't a plain identifier or is used twice, or a `default` or `on` that isn't one of the choices (or `on` equal to `default`), or an empty `people_only` |
 //! | PER-002 | `personas.toml`: a persona or sample key that isn't a plain identifier or is used twice, or a persona without a name or description |
 //! | PER-003 | A persona sets a flag `flags.toml` doesn't declare, or a choice that flag doesn't have |
 //! | PER-004 | A persona views as a level `levels.toml` doesn't have (`admin` never is one) |
@@ -63,6 +64,10 @@ pub struct Flag {
     pub default: String,
     /// What everyone gets when the state is `on`.
     pub on: String,
+    /// What must happen before it can be on for everyone, such as
+    /// "sponsorship is live". Until the app's code drops this line, only
+    /// chosen people can have it on, to preview it. `None` for most flags.
+    pub people_only: Option<String>,
 }
 
 impl Flag {
@@ -94,6 +99,7 @@ struct FlagEntry {
     choices: Option<Vec<String>>,
     default: Option<String>,
     on: Option<String>,
+    people_only: Option<String>,
 }
 
 impl Flags {
@@ -162,12 +168,23 @@ impl Flags {
                     &format!("flag `{key}`'s `on` must be one of its choices and not the default"),
                 ));
             }
+            if entry
+                .people_only
+                .as_ref()
+                .is_some_and(|until| until.trim().is_empty())
+            {
+                return Err(fail(
+                    "PER-001",
+                    &format!("flag `{key}`'s `people_only` must say what it waits for"),
+                ));
+            }
             flags.push(Flag {
                 key,
                 description: entry.description,
                 choices,
                 default,
                 on,
+                people_only: entry.people_only,
             });
         }
         Ok(Self { flags })

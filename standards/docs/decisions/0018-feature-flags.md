@@ -549,3 +549,36 @@ flags": generated routes (phase 1b), the API's `flags` store replacing
 the site Worker's KV (phase 3, rewritten), the browser apps' call (phase
 4), and the personal site (phase 2, rewritten to deploy assets-only until
 it marks a part).
+
+## Amendment: every flag can be on for chosen people (Jim, 2026-12-23)
+
+- Status: Accepted (Jim's own rule)
+
+Jim, 2026-12-23: "Things behind feature flags should be able to be turned
+on for a subset of users. For example I might want to turn it on for me so
+I can test and preview it even though it's not ready for all users."
+
+1. **Every flag is a per-user flag**
+   ([auth_sdk decision 0007](../../../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md)):
+   declared in the app's `authz/flags.toml` and turned on for chosen people
+   on its Flags page, while everyone else keeps the default. A build-time
+   switch alone isn't enough, since nobody can preview it on the live app.
+2. **A flag that isn't ready for everyone says why.** `people_only =
+   "sponsorship is live"` lets the admin turn it on for chosen people and
+   refuses **On for everyone** until a PR takes the line out. The runway
+   bar in Blue Eel is the first
+   ([design_system decision 0004](../../../design_system/docs/decisions/0004-runway-bar-and-graceful-degradation.md#amendment-the-bar-is-behind-flags-jim-2026-12-23)).
+3. **A preview never widens what someone may do** (item 7 above): it
+   changes only how the app looks and behaves for them.
+
+Where each app with unreleased parts stands:
+
+| App | Today | To-do |
+| --- | --- | --- |
+| Blue Eel | Per-user flags | None |
+| www.jimhillr.com | `/preview`, for Cloudflare account members only | [Phase 6](../../../jimhillr/issues/flags-personas-6-www-off-preview.md) |
+| Bear Down | No sign-in, so no per-user flags | [Phase 7](../../../bear_down/issues/flags-personas-7-bear-down.md) |
+| The personal site (`me`) | Build-time switch only | [Per-user flags](../../../me/issues/flags-for-chosen-people.md) |
+
+Any other app adds per-user flags with its first flag. Cost: $0 at every
+scale in decision 0007's table.

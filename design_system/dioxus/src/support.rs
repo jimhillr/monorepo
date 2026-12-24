@@ -7,7 +7,7 @@
 //!
 //! let support = Support::new("Bear Down");
 //! rsx! {
-//!     RunwayBar { support: support.clone() }
+//!     RunwayBar { app_on: RUNWAY_BAR, support: support.clone() }
 //!     SiteFooter { app: "Bear Down", links: vec![], SupportNote { support } }
 //! }
 //! ```

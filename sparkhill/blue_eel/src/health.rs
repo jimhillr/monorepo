@@ -17,10 +17,14 @@
 
 //!
 //! **The bar is off** ([`RUNWAY_BAR`]; Jim, 2026-12-23): no strip, no
-//! `/health.json` request and the header at its plain height.
+//! `/health.json` request and the header at its plain height, except for
+//! someone the admin turned the `runway_bar` flag on for (the Flags page),
+//! who previews it while signed in ([`shows`]).
 
 use crate::Route;
-use design_system_dioxus::{RunwayBar, Support};
+use crate::account::Account;
+use crate::components::learner_session::SessionState;
+use design_system_dioxus::{RunwayBar, Support, bar_shows};
 use dioxus::prelude::*;
 
 /// Blue Eel's flag for the runway bar, off for everyone. It can't go on
@@ -30,13 +34,27 @@ use dioxus::prelude::*;
 /// flashes.
 pub const RUNWAY_BAR: bool = false;
 
+/// Whether the bar shows to `account` (`None` when signed out).
+#[must_use]
+pub fn shows(account: Option<&Account>) -> bool {
+    bar_shows(RUNWAY_BAR, previews(account))
+}
+
+/// Whether the admin turned the `runway_bar` flag on for `account`.
+fn previews(account: Option<&Account>) -> bool {
+    account.is_some_and(|a| a.runway_bar)
+}
+
 /// The bar. The money page opens in the app: loading it afresh would sign
 /// an adult out, since a sign-in lives in memory only (decision 0006).
 #[component]
 pub fn HealthBar() -> Element {
     let nav = navigator();
+    let session = use_context::<SessionState>();
     rsx! {
         RunwayBar {
+            app_on: RUNWAY_BAR,
+            preview: previews((session.account)().as_ref()),
             support: Support::new("Blue Eel"),
             on_money: move |()| {
                 nav.push(Route::Money {});
@@ -47,34 +65,28 @@ pub fn HealthBar() -> Element {
 
 #[cfg(test)]
 mod tests {
-    use crate::test_device::{app_at, assert_has};
+    use super::*;
+    use crate::account::Role;
+    use crate::account::tests::holding;
+    use crate::test_device::app_at;
 
     const COPY: &str = include_str!("../public/assets/runway.css");
     const APP_CSS: &str = include_str!("../public/assets/app.css");
 
     #[test]
-    fn the_flag_decides_whether_the_strip_shows() {
-        let mut screen = app_at("/letter", &[]);
-        if !super::RUNWAY_BAR {
-            for page in ["/", "/letter", "/money"] {
-                let html = app_at(page, &[]).html();
-                assert!(!html.contains("runway"), "{page} shows the bar: {html}");
-            }
-            return;
+    fn nobody_signed_out_sees_the_strip() {
+        for page in ["/", "/letter", "/money"] {
+            let html = app_at(page, &[]).html();
+            assert!(!html.contains("runway"), "{page} shows the bar: {html}");
         }
-        assert_has(
-            &screen.html(),
-            &["<div class=\"ds-runway\" data-level=\"unknown\">"],
-        );
-        let html = screen.html();
-        let at = |part: &str| html.find(part).unwrap_or(usize::MAX);
-        assert!(at("<header") < at("ds-runway") && at("ds-runway") < at("aria-label=\"Menu\""));
-        screen.click("Blue Eel health");
-        assert_has(&screen.html(), &["Blue Eel is free and stays free."]);
-        screen.click("Where the money goes");
-        let html = screen.html();
-        assert_has(&html, &[">Where the money goes</h1>"]);
-        assert!(!html.contains("ds-runway-note"), "the explainer closed");
+    }
+
+    #[test]
+    fn only_someone_it_was_turned_on_for_previews_it() {
+        let mut account = holding(&[Role::Admin]);
+        assert!(!shows(Some(&account)) && !shows(None));
+        account.runway_bar = true;
+        assert!(shows(Some(&account)));
     }
 
     #[test]

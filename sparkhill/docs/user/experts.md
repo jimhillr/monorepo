@@ -312,8 +312,15 @@ leaves feedback, and later sets Blue Eel's defaults.
 
 Only the admin has **Flags**, under **Experts** in the left bar. It turns
 a feature that is off for everyone on for the experts who should try it
-first. Today there is one flag, **learner_sharing**: sharing a learner's
-practice with an expert or educator.
+first. The flags are:
+
+- **learner_sharing**: sharing a learner's practice with an expert or
+  educator.
+- **school_accounts**: educators adding learners for a class with the
+  school's consent.
+- **runway_bar**: a preview of the thin strip that shows how Blue Eel is
+  doing. Turn it on for yourself or an expert to see it, from the next time
+  they sign in. It can't be on for everyone until sponsorship is live.
 
 1. Under the flag, pick **Only the people listed**, **On for everyone** or
    **Off for everyone**, and say why. **Only the people listed** changes
