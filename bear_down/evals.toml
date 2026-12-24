@@ -117,6 +117,13 @@ path = "/rooting.json"
 deploy = "cloudflare"
 body_contains = "\"channels\""
 
+[[eval]]
+id = "division-rivals-are-named"
+requirement = "BEAR-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_division_rival_is_named_with_its_division"
+
 # BEAR-004: Conflicting effects are named and netted
 
 [[eval]]
@@ -704,7 +711,23 @@ kind = "cargo"
 filter = "finished_games_show_the_final_score_and_whether_it_was_good_or_bad"
 description = "A finished game shows its score and whether it was good or bad for the team, collapsed, opening onto what we said before it."
 
+[[eval]]
+id = "week-ahead-games-on-or-over"
+requirement = "BEAR-018"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_schedule_"
+description = "A game that has kicked off shows its live score or In progress, and one that is over its final or Played, never a kickoff still to come."
+
 # BEAR-019: The full standings in one place
+
+[[eval]]
+id = "standings-out-by-record"
+requirement = "BEAR-019"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_team_is_out_once_one_division_uses_up_the_wild_cards"
+description = "A team out on wins and losses alone, like the 2026 Cowboys before week 16, is marked eliminated."
 
 [[eval]]
 id = "standings-page-has-every-division"

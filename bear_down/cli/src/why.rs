@@ -367,13 +367,11 @@ fn rivalry(
             nickname(opponent)
         ))
     } else if other.division() == division {
-        Some(format!(
-            "The {} ({}) are {} rival of {} ({}).",
-            nickname(other),
-            record(other),
-            a_or_an(&division.to_string()),
-            the(focus),
-            record(focus)
+        Some(division_rival(
+            other,
+            standings.record(other),
+            focus,
+            standings.record(focus),
         ))
     } else if other.conference() == conference && playoff_odds(other) >= CONTENDER {
         Some(format!(
@@ -393,6 +391,19 @@ fn rivalry(
     } else {
         None
     }
+}
+
+/// "The Lions (11-3) are an NFC North rival of the Bears (11-3)."
+fn division_rival(rival: Team, rival_record: Record, focus: Team, record: Record) -> String {
+    let division = focus.division().to_string();
+    format!(
+        "The {} ({}) are {} {division} rival of {} ({}).",
+        nickname(rival),
+        format_record(rival_record),
+        a_or_an(&division),
+        the(focus),
+        format_record(record)
+    )
 }
 
 /// [`rivalry`] for a playoff game: the focus team's own game keeps it
@@ -647,6 +658,27 @@ mod tests {
         assert_eq!(a_win(Team::BEARS), "a Bears win");
         let eagles = Team::from_abbr("PHI").unwrap_or(Team::BEARS);
         assert_eq!(a_win(eagles), "an Eagles win");
+    }
+
+    #[test]
+    fn a_division_rival_is_named_with_its_division() {
+        let team = |abbr: &str| match Team::from_abbr(abbr) {
+            Some(team) => team,
+            None => panic!("{abbr} should be a team"),
+        };
+        let record = |wins, losses| Record {
+            wins,
+            losses,
+            ties: 0,
+        };
+        assert_eq!(
+            division_rival(team("DET"), record(11, 3), team("CHI"), record(11, 3)),
+            "The Lions (11-3) are an NFC North rival of the Bears (11-3)."
+        );
+        assert_eq!(
+            division_rival(team("BUF"), record(9, 5), team("NE"), record(10, 4)),
+            "The Bills (9-5) are an AFC East rival of the Patriots (10-4)."
+        );
     }
 
     #[test]

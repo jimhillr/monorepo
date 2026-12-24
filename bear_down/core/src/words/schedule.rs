@@ -6,7 +6,7 @@
 
 use super::{gain, percent};
 use crate::Tier;
-use crate::kickoff;
+use crate::kickoff::{self, Status};
 use crate::names::nickname;
 
 /// The sentence under the heading.
@@ -17,6 +17,15 @@ pub const NO_GAMES: &str = "No games this week.";
 
 /// A finished game's time column.
 pub const FINAL: &str = "Final";
+
+/// The time column of a game on now, without a live score.
+pub const IN_PROGRESS: &str = "In progress";
+
+/// The time column of a game that is over, without a live final.
+pub const PLAYED: &str = "Played";
+
+/// The pill on a game that is over but not yet in the guide.
+pub const UPDATING: &str = "Played, updating soon";
 
 /// The heading: "Schedule: Week 16".
 pub fn heading(when: &str) -> String {
@@ -41,6 +50,45 @@ pub fn time_label(gameday: &str, gametime: Option<&str>) -> String {
     match full.split_once(" \u{b7} ") {
         Some((_, time)) => time.to_string(),
         None => "Time not set".to_string(),
+    }
+}
+
+/// The time column of a game the guide has no result for, by the clock:
+/// its kickoff time, "In progress" or "Played".
+pub fn clock_label(status: Status, gameday: &str, gametime: Option<&str>) -> String {
+    match status {
+        Status::Upcoming => time_label(gameday, gametime),
+        Status::InProgress => IN_PROGRESS.to_string(),
+        Status::Played => PLAYED.to_string(),
+    }
+}
+
+/// The line and our chance on a game the guide has no result for, in the
+/// past tense once it has kicked off: both were for before it.
+pub fn odds_line(
+    status: Status,
+    spread_line: Option<f64>,
+    home_win_probability: f64,
+    home: &str,
+    away: &str,
+) -> String {
+    let line = line_label(spread_line, home, away);
+    if status == Status::Upcoming {
+        line.map(|text| line_prefix(&text)).unwrap_or_default()
+            + &chance_label(home_win_probability, home, away)
+    } else {
+        line.map(|text| line_was(&text)).unwrap_or_default()
+            + &chance_before(home_win_probability, home, away)
+    }
+}
+
+/// Who shows a game the guide has no result for: "TV: CBS", or "Was on
+/// CBS" once it is over.
+pub fn on_tv(status: Status, tv: &str) -> String {
+    if status == Status::Played {
+        was_on(tv)
+    } else {
+        tv_line(tv)
     }
 }
 
@@ -266,6 +314,25 @@ mod tests {
     fn times_read_alone_or_say_they_are_not_set() {
         assert_eq!(time_label("2026-12-20", Some("13:00")), "1:00 PM ET");
         assert_eq!(time_label("2026-12-20", None), "Time not set");
+    }
+
+    #[test]
+    fn a_game_that_has_kicked_off_is_never_still_to_come() {
+        let clock = |status| clock_label(status, "2026-12-20", Some("13:00"));
+        assert_eq!(clock(Status::Upcoming), "1:00 PM ET");
+        assert_eq!(clock(Status::InProgress), "In progress");
+        assert_eq!(clock(Status::Played), "Played");
+        let odds = |status| odds_line(status, Some(7.0), 0.62, "CHI", "KC");
+        assert_eq!(
+            odds(Status::Upcoming),
+            "Line: Bears by 7 \u{b7} Bears 62% to win"
+        );
+        assert_eq!(
+            odds(Status::InProgress),
+            "The line was Bears by 7. We had the Bears 62% to win."
+        );
+        assert_eq!(on_tv(Status::InProgress, "CBS"), "TV: CBS");
+        assert_eq!(on_tv(Status::Played, "CBS"), "Was on CBS");
     }
 
     #[test]

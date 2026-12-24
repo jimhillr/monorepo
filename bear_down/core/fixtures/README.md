@@ -26,6 +26,13 @@ with today's divisions.
 To refresh or add a season, filter a new download to those seasons and
 columns.
 
+## season-2026-week-15.csv
+
+`season-2026-week-15.csv` holds the 2026 regular season as it stood before
+week 16, in the same 13 columns, downloaded 2026-12-24. It is a real season
+with a team out of the race while fewer than seven teams are ahead of it
+(the Cowboys). Never refresh it: with later scores it tests nothing.
+
 ## kickoffs.csv
 
 `kickoffs.csv` holds the kickoff time (`gametime`, US Eastern) of every 2014

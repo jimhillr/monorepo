@@ -6,7 +6,9 @@
 //! keeps its markup; both take their words from
 //! `bear_down_core::words::schedule`. It reads only `rooting.json`: the
 //! schedule and lines from nflverse, the channels from our broadcast file
-//! or the league's Sunday afternoon rule (`docs/rooting-json.md`).
+//! or the league's Sunday afternoon rule (`docs/rooting-json.md`). Once a
+//! game kicks off, the live scores (`live.rs`) and the clock say where it
+//! stands until the guide has its result.
 
 use bear_down_core::words::schedule as words;
 use dioxus::prelude::*;
@@ -14,6 +16,7 @@ use serde::Deserialize;
 
 use crate::data::{Game, Goal, Rooting};
 use crate::kickoff;
+use crate::live::{Feed, Score};
 use crate::teams;
 use crate::week_final::{FinalGame, Played};
 
@@ -97,22 +100,6 @@ pub fn by_day<'a>(rows: &[Row<'a>]) -> Vec<(String, Vec<Row<'a>>)> {
     days
 }
 
-/// The kickoff time alone ("1:00 PM ET"), or "Time not set".
-pub fn time_label(game: &Game) -> String {
-    words::time_label(&game.gameday, game.gametime.as_deref())
-}
-
-/// The betting line in words: "Chiefs by 3.5", "Pick'em", or `None`
-/// without one.
-pub fn line_label(game: &Game) -> Option<String> {
-    words::line_label(game.spread_line, &game.home, &game.away)
-}
-
-/// The favorite's win chance: "Chiefs 62% to win".
-pub fn chance_label(game: &Game) -> String {
-    words::chance_label(game.home_win_probability, &game.home, &game.away)
-}
-
 /// Who shows the game: "CBS, in some markets", "Prime Video", or why it
 /// isn't known.
 pub fn tv_label(tv: Option<&Tv>) -> String {
@@ -158,6 +145,16 @@ pub fn is_stale(built_ms: f64, now_ms: f64) -> bool {
     built_ms.is_finite() && now_ms - built_ms > STALE_AFTER_MS
 }
 
+/// Where a game the guide has no result for stands. A live score knows
+/// better than the clock, which only counts four hours from kickoff.
+pub fn stage(game: &Game, score: Option<&Score>, now_ms: f64) -> kickoff::Status {
+    match score {
+        Some(score) if score.on => kickoff::Status::InProgress,
+        Some(_) => kickoff::Status::Played,
+        None => kickoff::status(&game.gameday, game.gametime.as_deref(), now_ms),
+    }
+}
+
 /// The week ahead: the menu's Schedule.
 #[component]
 pub fn WeekAhead(
@@ -166,9 +163,16 @@ pub fn WeekAhead(
     goal: Goal,
     /// The page's "doesn't matter" line for this browser's A/B arm.
     line: f64,
-    /// Now, in ms since the epoch, to tell whether the guide is stale.
+    /// When the app drew this, in ms since the epoch.
     now: f64,
+    /// The live scores, when the live Worker has some (BEAR-015).
+    live_feed: Signal<Option<Feed>>,
+    /// The page's clock, which moves on only while a game is on.
+    clock: Signal<f64>,
 ) -> Element {
+    let now = now.max(clock());
+    let feed = live_feed.read();
+    let live_status = feed.as_ref().and_then(|f| f.status(now));
     let rows = kickoff_order(&rooting.games, &rooting.played);
     let days = by_day(&rows);
     let built = kickoff::moment_label(&rooting.generated_at);
@@ -182,13 +186,30 @@ pub fn WeekAhead(
             if days.is_empty() {
                 p { class: "status", "{words::NO_GAMES}" }
             }
+            if let Some(status) = live_status {
+                p { class: "live-status", role: "status",
+                    if status.delayed {
+                        span { class: "ds-pill delayed", "Delayed" }
+                        " "
+                    }
+                    "{status.text}"
+                }
+            }
             for (day, list) in days {
                 h3 { class: "week-day", key: "{day}", "{day}" }
                 ul { class: "week-games",
                     for row in list {
                         match row {
                             Row::Upcoming(game) => rsx! {
-                                WeekGame { key: "{game.id}", game: game.clone(), team: rooting.team.clone(), goal, line }
+                                WeekGame {
+                                    key: "{game.id}",
+                                    game: game.clone(),
+                                    team: rooting.team.clone(),
+                                    goal,
+                                    line,
+                                    now,
+                                    score: feed.as_ref().and_then(|f| f.score(&game.id, now)),
+                                }
                             },
                             Row::Final(game) => rsx! {
                                 FinalGame { key: "{game.id}", game: game.clone(), team: rooting.team.clone() }
@@ -205,28 +226,56 @@ pub fn WeekAhead(
     }
 }
 
-/// One game of the week.
+/// One game of the week without a result in the guide: still to come, on
+/// now, or over with the guide still catching up.
 #[component]
-fn WeekGame(game: Game, team: String, goal: Goal, line: f64) -> Element {
-    let matchup = words::matchup(&game.away, &game.home);
+fn WeekGame(
+    game: Game,
+    team: String,
+    goal: Goal,
+    line: f64,
+    now: f64,
+    score: Option<Score>,
+) -> Element {
+    let stage = stage(&game, score.as_ref(), now);
     let own = game.away == team || game.home == team;
-    let line_text = line_label(&game);
-    let chance = chance_label(&game);
-    let tv = tv_label(game.tv.as_ref());
+    let time = score.as_ref().map_or_else(
+        || words::clock_label(stage, &game.gameday, game.gametime.as_deref()),
+        |score| score.detail.clone(),
+    );
+    let matchup = score.as_ref().map_or_else(
+        || words::matchup(&game.away, &game.home),
+        |score| score.line.clone(),
+    );
+    let delayed = score.as_ref().is_some_and(|score| score.delayed);
+    let chance = words::odds_line(
+        stage,
+        game.spread_line,
+        game.home_win_probability,
+        &game.home,
+        &game.away,
+    );
+    let tv = words::on_tv(stage, &tv_label(game.tv.as_ref()));
     let source = tv_source(game.tv.as_ref());
-    let (matters, pick) = matters_label(&game, goal, line);
+    // No pick on a game that is over, as on its card in the guide.
+    let (matters, pick) = if stage == kickoff::Status::Played {
+        (words::UPDATING.to_string(), false)
+    } else {
+        matters_label(&game, goal, line)
+    };
     rsx! {
         li { class: if own { "week-game own" } else { "week-game" }, "data-game": "{game.id}",
-            span { class: "ds-num week-time", "{time_label(&game)}" }
-            span { class: "teams", "{matchup}" }
-            span { class: "ds-num meta",
-                if let Some(text) = line_text {
-                    "{words::line_prefix(&text)}"
+            span { class: "ds-num week-time", "{time}" }
+            span { class: "teams",
+                "{matchup}"
+                if delayed {
+                    " "
+                    span { class: "ds-pill delayed", "Delayed" }
                 }
-                "{chance}"
             }
+            span { class: "ds-num meta", "{chance}" }
             span { class: "week-tv",
-                "{words::tv_line(&tv)}"
+                "{tv}"
                 if let Some((text, url)) = source {
                     span { class: "watch-source",
                         " ({text}"
@@ -311,28 +360,11 @@ mod tests {
         assert_eq!(days[0].0, "Fri, Dec 18");
         assert_eq!(days[1].1.len(), 3);
         let upcoming = |row: Row<'_>| match row {
-            Row::Upcoming(game) => time_label(game),
+            Row::Upcoming(game) => words::time_label(&game.gameday, game.gametime.as_deref()),
             Row::Final(_) => "Final".to_string(),
         };
         assert_eq!(upcoming(days[1].1[0]), "1:00 PM ET");
         assert_eq!(upcoming(days[1].1[2]), "Time not set");
-    }
-
-    #[test]
-    fn the_line_names_the_favorite() {
-        let mut g = game("2026-12-20", Some("13:00"));
-        g.away = "KC".to_string();
-        g.home = "CHI".to_string();
-        g.spread_line = Some(-3.5);
-        assert_eq!(line_label(&g).as_deref(), Some("Chiefs by 3.5"));
-        g.spread_line = Some(7.0);
-        assert_eq!(line_label(&g).as_deref(), Some("Bears by 7"));
-        g.spread_line = Some(0.0);
-        assert_eq!(line_label(&g).as_deref(), Some("Pick'em"));
-        g.spread_line = None;
-        assert_eq!(line_label(&g), None);
-        g.home_win_probability = 0.38;
-        assert_eq!(chance_label(&g), "Chiefs 62% to win");
     }
 
     #[test]

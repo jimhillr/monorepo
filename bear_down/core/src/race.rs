@@ -10,7 +10,7 @@
 //! [`Race::status`] beside every team.
 
 use crate::games::Season;
-use crate::standings::{Standings, Team, wild_cards};
+use crate::standings::{Division, Standings, Team, wild_cards};
 
 /// Where a team stands in the playoff race.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +43,7 @@ pub struct Race {
     points: [u32; 32],
     max_points: [u32; 32],
     seeds: usize,
+    wild_cards: usize,
 }
 
 impl Race {
@@ -66,20 +67,31 @@ impl Race {
             points,
             max_points,
             seeds: wild_cards(season.year) + 4,
+            wild_cards: wild_cards(season.year),
         }
     }
 
     /// Whether `team` can still make the playoffs. It can't once its
     /// division has a team already ahead of its best finish (so it can't win
-    /// the division) and its conference has at least as many such teams as
-    /// there are seeds: at most four of them win divisions, so the rest take
-    /// every wild card.
+    /// the division) and such teams are sure to take every wild card. In
+    /// each division all of them but its one winner need a wild card, and
+    /// each would get it before `team`.
     pub fn alive(&self, team: Team) -> bool {
         let best = self.max_points[team.index()];
-        let ahead = |other: &Team| *other != team && self.points[other.index()] > best;
-        let division_led = team.division().teams().iter().any(ahead);
-        let conference_ahead = team.conference().teams().filter(ahead).count();
-        !(division_led && conference_ahead >= self.seeds)
+        let ahead = |division: Division| {
+            division
+                .teams()
+                .into_iter()
+                .filter(|&other| other != team && self.points[other.index()] > best)
+                .count()
+        };
+        let wild_cards_gone: usize = team
+            .conference()
+            .divisions()
+            .into_iter()
+            .map(|division| ahead(division).saturating_sub(1))
+            .sum();
+        !(ahead(team.division()) > 0 && wild_cards_gone >= self.wild_cards)
     }
 
     /// Whether `team` has won its division for sure: no rival can reach
@@ -135,6 +147,8 @@ mod tests {
 
     /// Every 2002 to 2025 game; see `fixtures/README.md`.
     const SEASONS: &str = include_str!("../fixtures/seasons.csv");
+    /// The 2026 season through week 15; see `fixtures/README.md`.
+    const SEASON_2026: &str = include_str!("../fixtures/season-2026-week-15.csv");
 
     fn team(abbr: &str) -> Team {
         match Team::from_abbr(abbr) {
@@ -221,6 +235,27 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_team_is_out_once_one_division_uses_up_the_wild_cards() {
+        // Before week 16 of 2026 the 5-9 Cowboys can reach 8-9. The Giants
+        // (8-5-1) are past that in the NFC East, and so are the 49ers and
+        // Seahawks, and the Bears, Lions and Vikings. That is only six
+        // teams, but three of them need the three wild cards.
+        let schedule = match Schedule::parse(SEASON_2026) {
+            Ok(schedule) => schedule,
+            Err(error) => panic!("2026 fixture should parse: {error}"),
+        };
+        let Some(season) = schedule.season(2026) else {
+            panic!("schedule should have 2026");
+        };
+        let race = match Standings::from_season(&season) {
+            Ok(standings) => Race::new(&season, &standings),
+            Err(error) => panic!("2026 should have standings: {error}"),
+        };
+        assert_eq!(race.status(team("DAL")), Status::Eliminated);
+        assert_ne!(race.status(team("NYG")), Status::Eliminated);
     }
 
     #[test]

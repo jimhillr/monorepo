@@ -86,6 +86,10 @@ day, so you don't need another site to follow your week.
   league's Sunday afternoon rule. Week 18 and playoff channels say
   "not set yet" until the league sets them, and a game missing from our
   channel list says "not listed".
+- A game on now shows the live score, quarter and clock, or
+  **In progress** when there is no fresh score. Once it is over it shows
+  the final, or **Played**, and says **Played, updating soon** until our
+  odds have the result.
 - The pill says what the game means for your team on the goal you
   picked under **Picks** (Super Bowl odds until you pick another): who
   to root for and by how much, or that it doesn't matter. Your

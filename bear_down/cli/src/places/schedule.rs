@@ -14,7 +14,7 @@ use bear_down_core::names::nickname;
 use bear_down_core::words::schedule::{self as words, Outcome};
 use bear_down_core::{Setting, Tier, kickoff, lean_line};
 
-use crate::prerender::{escape, when};
+use crate::prerender::{escape, now_ms, when};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 use crate::week_ahead::{PlayedEntry, Tv};
 
@@ -57,6 +57,7 @@ pub fn body(guide: &Guide) -> String {
             b.gametime(),
         ))
     });
+    let now = now_ms(guide);
     let mut html = String::from(
         "<section class=\"week-ahead\" id=\"week-ahead\" aria-labelledby=\"week-ahead-title\">",
     );
@@ -84,7 +85,7 @@ pub fn body(guide: &Guide) -> String {
             day = Some(label);
         }
         html += &match row {
-            Row::Upcoming(game) => upcoming(game, &guide.team),
+            Row::Upcoming(game) => upcoming(game, &guide.team, now),
             Row::Final(game) => finished(game, &guide.team),
         };
     }
@@ -101,31 +102,36 @@ pub fn body(guide: &Guide) -> String {
     html
 }
 
-/// A game still to come (`WeekGame`).
-fn upcoming(game: &GameEntry, team: &str) -> String {
+/// A game without a result (`WeekGame`), as the clock has it at `now`, when
+/// the guide was built; live scores need the app.
+fn upcoming(game: &GameEntry, team: &str, now: f64) -> String {
+    let status = kickoff::status(&game.gameday, game.gametime.as_deref(), now);
     let own = game.away == team || game.home == team;
     let mut html = format!(
-        "<li class=\"{}\" data-game=\"{}\"><span class=\"ds-num week-time\">{}</span><span class=\"teams\">{}</span><span class=\"ds-num meta\">",
+        "<li class=\"{}\" data-game=\"{}\"><span class=\"ds-num week-time\">{}</span><span class=\"teams\">{}</span><span class=\"ds-num meta\">{}</span><span class=\"week-tv\">{}{}</span>",
         if own { "week-game own" } else { "week-game" },
         escape(&game.id),
-        escape(&words::time_label(&game.gameday, game.gametime.as_deref())),
+        escape(&words::clock_label(
+            status,
+            &game.gameday,
+            game.gametime.as_deref()
+        )),
         escape(&words::matchup(&game.away, &game.home)),
-    );
-    if let Some(line) = words::line_label(game.spread_line, &game.home, &game.away) {
-        html += &escape(&words::line_prefix(&line));
-    }
-    let _ = write!(
-        html,
-        "{}</span><span class=\"week-tv\">{}{}</span>",
-        escape(&words::chance_label(
+        escape(&words::odds_line(
+            status,
+            game.spread_line,
             game.home_win_probability,
             &game.home,
             &game.away
         )),
-        escape(&words::tv_line(&tv_label(game.tv.as_ref()))),
+        escape(&words::on_tv(status, &tv_label(game.tv.as_ref()))),
         source(game.tv.as_ref()),
     );
-    let (matters, pick) = matters_label(&game.champion);
+    let (matters, pick) = if status == kickoff::Status::Played {
+        (words::UPDATING.to_string(), false)
+    } else {
+        matters_label(&game.champion)
+    };
     let _ = write!(
         html,
         "<span class=\"{}\">{}</span></li>",

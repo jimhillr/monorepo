@@ -263,7 +263,7 @@ fn App() -> Element {
                     p { class: "status error", "Couldn't load this week's rooting guide. {e}" }
                 },
                 Some(Ok(r)) if place == Place::Schedule => rsx! {
-                    week_ahead::WeekAhead { key: "{r.team}", goal: r.offered(goal()), rooting: r.clone(), line: current_arm().line(), now: js_sys::Date::now() }
+                    week_ahead::WeekAhead { key: "{r.team}", goal: r.offered(goal()), rooting: r.clone(), line: current_arm().line(), now: js_sys::Date::now(), live_feed, clock }
                 },
                 Some(Ok(r)) if place == Place::Watch => rsx! {
                     watch_view::WatchView { key: "{r.team}", prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }

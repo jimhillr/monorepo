@@ -278,9 +278,14 @@ net is, including when the net is close to zero.
   our win chance, who shows it (with where that comes from: the date we
   checked it and a link, or the Sunday afternoon rule), and how much it
   matters to the fan's team on the goal tab picked in the guide (the
-  Super Bowl until the fan picks another), the team's own game marked. The section names its sources and build time and says when the
-  guide is more than 26 hours old. It reads only `rooting.json`, so the
-  guide's first paint doesn't grow.
+  Super Bowl until the fan picks another), the team's own game marked. A
+  game on now shows its live score, quarter and clock, or "In progress"
+  without a fresh score; one that is over but not yet in the guide shows
+  the live final, or "Played", and "Played, updating soon" in place of a
+  pick. The section names its sources and build time and says when the
+  guide is more than 26 hours old. It reads only `rooting.json` and the
+  live scores the page already has, so the guide's first paint doesn't
+  grow.
 
 ## BEAR-019: The full standings in one place
 

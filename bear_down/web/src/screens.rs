@@ -591,18 +591,26 @@ fn games_not_on_have_no_stake_and_no_what_if() {
 // ---- The week ahead, the menu's Schedule (BEAR-018) ----
 
 #[component]
-fn ScheduleAt(rooting: Rooting, now: f64) -> Element {
+fn ScheduleAt(rooting: Rooting, now: f64, feed: Option<Feed>) -> Element {
+    let live_feed = use_signal(|| feed.clone());
+    let clock = use_signal(|| now);
     rsx! {
-        WeekAhead { rooting: rooting.clone(), goal: Goal::SuperBowl, line: Arm::A.line(), now }
+        WeekAhead { rooting: rooting.clone(), goal: Goal::SuperBowl, line: Arm::A.line(), now, live_feed, clock }
     }
 }
 
 /// The schedule for this guide, `now` being one hour after it was built
 /// unless it says otherwise.
 fn schedule(json: &Value, now: &str) -> String {
+    live_schedule(json, now, None)
+}
+
+/// [`schedule`] with the live Worker's scoreboard `feed`.
+fn live_schedule(json: &Value, now: &str, feed: Option<Feed>) -> String {
     let props = ScheduleAtProps {
         rooting: rooting(json),
         now: ms(now),
+        feed,
     };
     Screen::new(ScheduleAt, props, &[]).html()
 }
@@ -810,6 +818,68 @@ fn finished_games_show_the_final_score_and_whether_it_was_good_or_bad() {
         upcoming,
         original["games"].as_array().map_or(0, Vec::len) - 2
     );
+}
+
+/// The schedule's row for `id`: its time column, teams, pill and all of
+/// its words.
+fn week_row(html: &str, id: &str) -> [String; 4] {
+    let row = by_class(html, "week-game")
+        .into_iter()
+        .find(|r| attr(r, "data-game") == Some(id))
+        .unwrap_or_else(|| panic!("no row for {id}"));
+    let part = |class| text(one(row, class));
+    [
+        part("week-time"),
+        part("teams"),
+        part("week-matters"),
+        text(row),
+    ]
+}
+
+/// Without live scores the clock alone says a game is on or over, as in
+/// the guide.
+#[test]
+fn the_schedule_knows_a_game_is_on_or_over_by_the_clock() {
+    let html = schedule(&sample(), SUNDAY_EVENING);
+    let [time, teams, pill, all] = week_row(&html, "2026_12_SEA_SF");
+    assert_eq!(time, "In progress");
+    assert_eq!(teams, "Seahawks at 49ers");
+    assert!(pill.starts_with("Root for the Seahawks"), "{pill}");
+    assert!(all.contains("We had the "), "{all}");
+    let [time, teams, pill, all] = week_row(&html, "2026_12_NO_CIN");
+    assert_eq!(time, "Played");
+    assert_eq!(teams, "Saints at Bengals");
+    assert_eq!(pill, "Played, updating soon");
+    assert!(
+        all.contains("Was on ") && !all.contains("Root for"),
+        "{all}"
+    );
+    // Sunday night's game hasn't started.
+    let [time, _, _, all] = week_row(&html, "2026_12_LV_CLE");
+    assert!(time.ends_with(" PM ET"), "{time}");
+    assert!(!all.contains("We had the "), "{all}");
+}
+
+/// With them, the score and the game clock, then the final.
+#[test]
+fn the_schedule_shows_live_scores_and_finals() {
+    let feed = |age| Some(scoreboard(age, "live", three_games()));
+    let html = live_schedule(&sample(), SUNDAY_AFTERNOON, feed(8));
+    let [time, teams, pill, _] = week_row(&html, "2026_12_SEA_SF");
+    assert_eq!(time, "Q3 4:12");
+    assert_eq!(teams, "Seahawks 17, 49ers 14");
+    assert!(pill.starts_with("Root for the Seahawks"), "{pill}");
+    let [time, teams, pill, _] = week_row(&html, "2026_12_NO_CIN");
+    assert_eq!(time, "Final");
+    assert_eq!(teams, "Saints 20, Bengals 23");
+    assert_eq!(pill, "Played, updating soon");
+    assert!(text(one(&html, "live-status")).starts_with("Live scores updated 8 seconds ago"));
+    // Old scores come down, as in the guide; finals stay.
+    let html = live_schedule(&sample(), SUNDAY_AFTERNOON, feed(150));
+    let [time, teams, ..] = week_row(&html, "2026_12_SEA_SF");
+    assert_eq!(time, "In progress");
+    assert_eq!(teams, "Seahawks at 49ers");
+    assert_eq!(week_row(&html, "2026_12_NO_CIN")[0], "Final");
 }
 
 // ---- Why it matters (decision 0021, part 3) ----

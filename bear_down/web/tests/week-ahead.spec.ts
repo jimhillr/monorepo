@@ -15,6 +15,9 @@ import { join } from 'node:path';
  */
 const sample = JSON.parse(readFileSync(join(__dirname, '..', 'public', 'rooting.json'), 'utf8'));
 
+/** Before the week's first kickoff, so every game still shows its pick. */
+const BEFORE_THE_WEEK = new Date('2026-11-24T12:00:00-05:00');
+
 type Game = {
   id: string;
   gameday: string;
@@ -37,7 +40,7 @@ function weekAhead(): object {
   }));
   // Shuffle so the page has to put them in kickoff order itself.
   games.reverse();
-  return { ...sample, games, generated_at: new Date().toISOString() };
+  return { ...sample, games, generated_at: BEFORE_THE_WEEK.toISOString() };
 }
 
 async function serve(page: Page, body: object): Promise<void> {
@@ -50,6 +53,8 @@ async function serve(page: Page, body: object): Promise<void> {
 }
 
 const section = (page: Page) => page.locator('section.week-ahead');
+
+test.beforeEach(({ page }) => page.clock.setFixedTime(BEFORE_THE_WEEK));
 
 test('the week ahead passes axe', async ({ page }) => {
   await serve(page, partlyPlayed());
@@ -72,7 +77,7 @@ function partlyPlayed(): object {
     // We rooted for the away team, and it lost.
     { ...b, away_score: 10, home_score: 24, champion: { root_for: b.away, tier: 'small', swing: -0.0004 } },
   ].map(({ playoffs, nfc_north, odds_source, ...game }) => game);
-  return { ...sample, games: rest, played, generated_at: new Date().toISOString() };
+  return { ...sample, games: rest, played, generated_at: BEFORE_THE_WEEK.toISOString() };
 }
 
 test(
