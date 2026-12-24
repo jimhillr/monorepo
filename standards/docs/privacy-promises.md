@@ -2,7 +2,8 @@
 
 Every promise a privacy page makes is kept by software, never by a
 person reading mail. The design is
-[risk decision 0004](../../risk/docs/decisions/0004-self-serve-data-deletion.md);
+[risk decision 0004](../../risk/docs/decisions/0004-self-serve-data-deletion.md)
+and, for requests, [risk decision 0005](../../risk/docs/decisions/0005-privacy-requests-are-self-service.md);
 the rules below put it into effect. They sit under
 [user trust comes first](user-trust.md), so they outrank cost and speed.
 
@@ -38,6 +39,13 @@ like, soft delete for 90 days, then full delete after that."
 | PRIV-402 | Every restore replays the deletion records before the product serves again. | Restore drill | Blue Eel: met ([restore/README.md](../../sparkhill/blue_eel_manage_worker/restore/README.md)). Others: same to-do |
 | PRIV-403 | The privacy page states the longest time a deleted person's data can sit in a locked backup. | `chores privacy check` | Open: same to-do |
 | PRIV-501 | Mail to `privacy@` never reaches a personal inbox: an Email Worker auto-replies with in-app instructions, stores the request long-term and shows it in pane as a human task, answered within 30 days. | Review; [privacy_inbox](../../design_system/privacy_inbox/README.md) tests | Built ([design_system 0005](../../design_system/docs/decisions/0005-privacy-inbox.md)); shows in pane once [bind-privacy-inbox](../../pane/issues/bind-privacy-inbox.md) lands |
+| PRIV-502 | Every app's `privacy.toml` has a `[rights]` table: see, copy, correct, delete and stop each name the route or component that does it, or say why nothing is held. The privacy page prints it. | `chores privacy check` | Open: [privacy-rights-table-check](../../chores/issues/privacy-rights-table-check.md) |
+| PRIV-503 | A product's automatic answer is in its own name, names every right's button, says why we point to the app (an email can't show an account is yours), and says a reply reaches a person, by a date 28 days out. | [privacy_inbox](../../design_system/privacy_inbox/README.md) tests | Open: [privacy-answer-names-every-button](../../design_system/issues/privacy-answer-names-every-button.md) |
+| PRIV-504 | A product's Admin inbox lists a request only when automation has run out: the person wrote again, the answer couldn't be sent to a person, or the message is urgent by the word list or sender. The rest get one nudge on day 14 and close on day 28. Rules are code, never a model. | privacy_inbox tests | Open: [privacy-inbox-lanes](../../design_system/issues/privacy-inbox-lanes.md) |
+| PRIV-505 | Nothing a person does by hand discloses or deletes on an email's word alone. Signing in is the check; mail from the account's verified address shows control of that mailbox and no more; a parent outside the account signs the parent form. Never ask for ID by email. | Review; runbook | Open: [blue-eel-parent-outside-the-account](../../sparkhill/issues/blue-eel-parent-outside-the-account.md) |
+| PRIV-506 | Every refusal says why, that a reply gets another look, and where to complain. | Review; runbook | Open: [privacy-legal-demands-runbook](../../risk/issues/privacy-legal-demands-runbook.md) |
+| PRIV-507 | Pane shows each product's privacy state as a row with counts only: yellow when anything needs a person, red when it is urgent, near its date or late, or when the product's workflow test hasn't passed in 90 days. Nothing is answered in pane. | `attention()` tests | Open: [products-strip-privacy-red](../../pane/issues/products-strip-privacy-red.md) |
+| PRIV-508 | A job on our own engine tests the whole workflow for each product against the live services with a throwaway account, and cleans up after itself. | Job engine | Open: [jobs-privacy-workflow](../../operate/issues/jobs-privacy-workflow.md) |
 
 ## How to add a promise
 

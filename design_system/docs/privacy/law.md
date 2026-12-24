@@ -7,6 +7,9 @@ working summary for engineers, not legal advice. Where a source was a
 secondary summary rather than the law itself, the row says so. Re-check
 the "Watch" rows before relying on them.
 
+What people can ask of us (see, copy, correct, delete and the rest) is
+on its own page, [requests-law.md](requests-law.md).
+
 ## The short version
 
 We serve free sites to anyone, anywhere, so we take the strictest rule
