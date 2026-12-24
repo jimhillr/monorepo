@@ -50,20 +50,24 @@ findings 2 and 3 are about.
    That happens to any reader whose browser or network blocks Auth0, and
    they see an error on every page about a sign-in readers don't need.
    With Auth0 reachable the button fits. Issue:
-   [account-button-fits-phone-header](../../issues/account-button-fits-phone-header.md).
+   `account-button-fits-phone-header`, fixed by
+   [#1161](https://github.com/jimhillr/monorepo/pull/1161).
 2. **Every week's theme says "(placeholder)" to readers.** All 53 week
    files carry "theme to be curated (placeholder)", and each plan page
    shows it. Issue:
-   [hide-placeholder-themes](../../issues/hide-placeholder-themes.md).
+   `hide-placeholder-themes`, fixed by
+   [#1161](https://github.com/jimhillr/monorepo/pull/1161).
 3. **Staples are listed twice on each plan.** "Kitchen Staples" (olive
    oil, salt, pepper, garlic, "assumed on hand") and the shopping list's
    own "Staples" (14 cloves garlic, 14 tablespoons olive oil, "you may
    already have these"). Issue:
-   [one-staples-list-per-plan](../../issues/one-staples-list-per-plan.md).
+   `one-staples-list-per-plan`, fixed by
+   [#1161](https://github.com/jimhillr/monorepo/pull/1161).
 4. **A recipe doesn't say its day or link its week.** A shared recipe
    link shows no date and no way to the week's plan or shopping list, and
    shows the internal `day-339` tag. Issue:
-   [recipe-shows-its-day-and-week](../../issues/recipe-shows-its-day-and-week.md).
+   `recipe-shows-its-day-and-week`, fixed by
+   [#1161](https://github.com/jimhillr/monorepo/pull/1161).
 
 ## Smaller notes
 
