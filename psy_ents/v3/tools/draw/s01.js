@@ -2,9 +2,10 @@
 // Redrawn after Jim's nit-pick review of 2026-12-22 (see nits.md): a forest of giant trees, a real fallen log,
 // ents riding inside the pack, a chalk bag on the harness, a lens close-up, a three-bolt anchor, nothing floating.
 const K = require('./sc.js');
-const { skyS, sunS, cloudC, ridge, forestBand, meadow, sunbeams, crag, tree, boulder, fernF, mushroomM, canopy, shadow, leafP, E, P, rope, qd, arrow, lines, win, zoom, card, link, glow, waves, sp, f, rng, lin, shade, mix } = K;
-const KATE = { skin: '#B9774A', hair: '#2E1C14', style: 'pony', shirt: '#8E5BD9', stripe: '#C9A6F5', pants: '#1FA7A0', shoe: '#F2C230', hat: 'helmet', hatC: '#FF6B4A', harness: true, chalk: true };
-const BEN = { adult: true, skin: '#F0C29E', hair: '#8A5A2B', shirt: '#3FA65B', pants: '#3B5FB6', hat: 'helmet', hatC: '#FFC531', harness: true, beard: '#8A5A2B' };
+const { skyS, sunS, cloudC, ridge, forestBand, meadow, sunbeams, crag, tree, boulder, fernF, mushroomM, canopy, shadow, leafP, E, P, rope, qd, arrow, lines, win, zoom, card, link, glow, waves, figure, front, sp, f, rng, lin, shade, mix } = K;
+const KATE = { id: 'kate', skin: '#B9774A', hair: '#2E1C14', style: 'pony', shirt: '#8E5BD9', stripe: '#C9A6F5', pants: '#1FA7A0', shoe: '#F2C230', hat: 'helmet', hatC: '#FF6B4A', harness: true, chalk: true };
+const BEN = { id: 'ben', adult: true, skin: '#F0C29E', hair: '#8A5A2B', shirt: '#3FA65B', pants: '#3B5FB6', hat: 'helmet', hatC: '#FFC531', harness: true, beard: '#8A5A2B' };
+const LAYERED = require('./layers.js').ON;
 const flipX = (g) => `<g transform="translate(1325 0) scale(-1 1)">${g}</g>`;
 const kite = (x, y, s = 1, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" filter="url(#ink)"><path d="M0 -24 L17 0 L0 30 L-17 0Z" fill="#E0362C"/><path d="M0 -24 L0 30 M-17 0 L17 0" stroke="#A8261F" stroke-width="1.4"/><path d="M0 30 q-10 12 0 22 q8 8 -2 18" stroke="#FFD23F" stroke-width="2.4" fill="none"/></g>`;
 const QD = (pts) => pts.map(q => qd(q[0], q[1])).join('');
@@ -56,6 +57,9 @@ const ledge = (x0, x1, y) => `<g filter="url(#ink)"><path d="M${x0} ${y} Q${(x0 
 const packBack = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${shadow(4, 2, 70, 10, 0.26)}<g filter="url(#ink)"><path d="M-50 -112 Q-54 -168 0 -170 Q54 -168 50 -112Z" fill="#A83218"/><rect x="-7" y="-180" width="14" height="12" rx="5" fill="none" stroke="#5A3A2A" stroke-width="4"/><path d="M-56 -108 Q-60 -124 0 -126 Q60 -124 56 -108 L58 -40 L-58 -40Z" fill="#B8381C"/></g><ellipse cx="0" cy="-108" rx="53" ry="14" fill="#5E1E10"/></g>`;
 const packFront = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><g filter="url(#ink)"><rect x="-72" y="-62" width="20" height="50" rx="8" fill="#C7401F"/><rect x="52" y="-62" width="20" height="50" rx="8" fill="#C7401F"/><path d="M-57 -108 Q0 -88 57 -108 Q62 -50 58 -8 Q0 8 -58 -8 Q-62 -50 -57 -108Z" fill="#E4572E"/></g><path d="M-57 -108 Q0 -88 57 -108" stroke="#FFB08A" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M-34 -96 L-36 -6 M34 -96 L36 -6" stroke="#8C3F2A" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="-41" y="-66" width="10" height="8" rx="2" fill="#3C3C4A"/><rect x="29" y="-66" width="10" height="8" rx="2" fill="#3C3C4A"/></g>`;
 const pocketFront = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><g filter="url(#ink)"><path d="M-26 -44 Q0 -36 26 -44 L28 -8 Q0 0 -28 -8Z" fill="#C7401F"/></g><path d="M-26 -44 Q0 -36 26 -44" stroke="#FFB08A" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="0" cy="-24" r="3.2" fill="#FFD23F"/></g>`;
+// the pack's front with someone in its pocket. In the layered drawing the front stacks over every figure, so it gets a
+// hole where the pocket rider shows, with the same pack behind it.
+const packOver = (x, y, s = 1) => { const art = packFront(x, y, s); return LAYERED ? art + `<defs><clipPath id="pocket"><path clip-rule="evenodd" d="M-20 -20 H1345 V695 H-20Z M${x - 34 * s} ${y - 84 * s} H${x + 34 * s} V${y - 14 * s} H${x - 34 * s}Z"/></clipPath></defs>` + front(`<g clip-path="url(#pocket)">${art}</g>`) : art; };
 const pack = (x, y, s = 1) => packBack(x, y, s) + packFront(x, y, s) + `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ink)"><path d="M-56 -108 Q-58 -150 0 -152 Q58 -150 56 -108 Q0 -84 -56 -108Z" fill="#C7401F"/><rect x="-5" y="-112" width="10" height="22" rx="2" fill="#8C3F2A"/><rect x="-7" y="-96" width="14" height="9" rx="2" fill="#3C3C4A"/></g>` + pocketFront(x, y - 4 * s, s);
 // the anchor climbers really build: three bolts in the rock, a sling from each to one master point, a locking carabiner
 // there, and the rope running through it. The carabiner is the pulley. (Jim, 2026-12-22)
@@ -105,7 +109,7 @@ exports.spreads = [
   () => grove(5, { near: [[60, 180, 600, 1]], gap: [300, 700] }) + crag(700, { seed: 7, holds: [[900, 150, 34], [786, 304, 22]] }) + kite(900, 116, 1.0, 25)
     + win(245, 425, 330, 220, `<rect x="-210" y="-140" width="420" height="280" fill="#5A2E22"/><path d="M-210 -60 q100 -30 210 0 t210 0 l0 200 l-420 0Z" fill="#8C3A1F"/><path d="M-210 10 q110 -40 210 0 t210 -10 l0 150 l-420 0Z" fill="#E4572E"/><path d="M-210 60 q100 -30 210 0 t210 0 l0 80 l-420 0Z" fill="#FFB52E"/><path d="M-130 84 q60 -20 120 0 t140 0" stroke="#FFF0A0" stroke-width="10" fill="none" stroke-linecap="round"/>` + [[-120, -84], [20, -92], [120, -76]].map(([x, y]) => `<path d="M${x} ${y} l14 -8 l12 10 l-6 12 l-16 0Z" fill="#B8AFA4" opacity=".8"/>`).join(''))
     + E('willow', 580, 646, 1.6, { look: [-3, -3], armL: [-46, -58] }) + link(512, 530, 418, 452, { lift: 46 })
-    + packBack(850, 668, 1.3) + E('twig', 850, 548, 1.0, { noShadow: true, look: [3, -4], armR: [30, -40] }) + packFront(850, 668, 1.3) + E('fern', 850, 640, 0.6, { noShadow: true, look: [3, -4] }) + pocketFront(850, 664, 1.3)
+    + packBack(850, 668, 1.3) + E('twig', 850, 548, 1.0, { noShadow: true, look: [3, -4], armR: [30, -40] }) + packOver(850, 668, 1.3) + E('fern', 850, 640, 0.6, { noShadow: true, look: [3, -4] }) + front(pocketFront(850, 664, 1.3))
     + rope('M960 664 q-18 12 -34 0 q-12 -10 -26 2') + P(BEN, 1010, 560, 'belay', { s: 2.25, look: [2, -2] }) + P(KATE, 1140, 588, 'hold', { s: 2.3, look: [1, -4], mouth: 'grin' })
     + boulder(1226, 660, 56, 26, 4, '#B8AFA4')
     + zoom(1222, 330, 74, `<rect x="-90" y="-90" width="180" height="180" fill="#D9CFC6"/>` + Array.from({ length: 46 }, (_, i) => { const r = rng(i + 3), x = (r() - 0.5) * 170, y = (r() - 0.5) * 170; return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(4 + r() * 7)}" fill="${['#3A3A40', '#F2A0A8', '#FFFFFF', '#8C8C96'][i % 4]}"/>`; }).join(''), { from: [1250, 500] }),
@@ -114,7 +118,7 @@ exports.spreads = [
     + P(KATE, 290, 300, 'climb', { s: 3.0, noShadow: true, look: [2, 3] }) + arrow(480, 200, 480, 420, '#3BA7F0', 18)
     + tree(1240, 610, 1.25, undefined, 3)
     + boulder(900, 606, 92, 48, 4, '#B8AFA4') + E('willow', 900, 566, 1.6, { look: [3, 0], armR: [44, -40] }) + E('twig', 745, 646, 1.5, { look: [3, -2] }) + E('fern', 572, 650, 1.5, { look: [3, -2] })
-    + E('pip', 1120, 652, 1.7, { eyes: 'closed', mouth: 'o' }) + K.acorn(1120, 492, 1.6, 20) + lines(1120, 462, 3, 16, -90, 60, '#fff'),
+    + E('pip', 1120, 652, 1.7, { eyes: 'closed', mouth: 'o' }) + front(K.acorn(1120, 492, 1.6, 20) + lines(1120, 462, 3, 16, -90, 60, '#fff')),
   // 4 friction: close on Kate climbing, Twig on her shoelace; the snail and the ladybug each on a hold
   () => crag(-60, { seed: 11, bot: 720, holds: [[1236, 476, 44], [150, 378, 26]] }) + P(KATE, 620, 250, 'climb', { s: 5.2, noShadow: true, look: [-2, 2] })
     + E('twig', 706, 458, 1.5, { noShadow: true, eyes: 'happy', armL: [-36, -30], rot: -12 }) + waves(640, 60, 700, 380, 6)
@@ -122,13 +126,13 @@ exports.spreads = [
   // 5 perspiration: Kate dips a damp hand in the chalk bag on her harness; Fern on a ledge, dusted white
   () => grove(5, { near: [[110, 170, 600, 2]], gap: [330, 600], sun: 420 }) + crag(640, { seed: 9 })
     + P(KATE, 1010, 410, 'climb', { s: 4.4, noShadow: true, hands: [[-11, 3], [22, -52]], look: [-2, 2] })
-    + K.drop(958, 238, 0.42) + K.drop(1052, 226, 0.36) + K.drop(1030, 262, 0.3)
-    + `<g fill="#fff" opacity=".8" filter="url(#b2)"><circle cx="952" cy="402" r="15"/><circle cx="934" cy="388" r="10"/><circle cx="968" cy="386" r="8"/><circle cx="940" cy="420" r="7"/></g>`
-    + ledge(736, 862, 520) + E('fern', 800, 520, 1.35, { noShadow: true, eyes: 'happy', look: [3, -2] }) + `<g fill="#fff" opacity=".85" filter="url(#b1)"><circle cx="780" cy="398" r="7"/><circle cx="812" cy="388" r="9"/><circle cx="832" cy="412" r="6"/><circle cx="764" cy="424" r="5"/><circle cx="800" cy="470" r="5"/></g>`,
+    + front(K.drop(958, 238, 0.42) + K.drop(1052, 226, 0.36) + K.drop(1030, 262, 0.3))
+    + front(`<g fill="#fff" opacity=".8" filter="url(#b2)"><circle cx="952" cy="402" r="15"/><circle cx="934" cy="388" r="10"/><circle cx="968" cy="386" r="8"/><circle cx="940" cy="420" r="7"/></g>`)
+    + ledge(736, 862, 520) + E('fern', 800, 520, 1.35, { noShadow: true, eyes: 'happy', look: [3, -2] }) + front(`<g fill="#fff" opacity=".85" filter="url(#b1)"><circle cx="780" cy="398" r="7"/><circle cx="812" cy="388" r="9"/><circle cx="832" cy="412" r="6"/><circle cx="764" cy="424" r="5"/><circle cx="800" cy="470" r="5"/></g>`),
   // 6 bacteria: Kate, normal size, holds up her bandaged thumb; a lens shows the skin and the bacteria up close
   () => grove(5, { near: [[640, 150, 590, 4]], gap: [700, 900], sun: 760 }) + crag(1000, { seed: 7 })
-    + boulder(800, 628, 120, 62, 6, '#B8AFA4') + P(KATE, 800, 560, 'sit', { s: 2.5, hat: null, hands: [[-30, -34], [10, 4]], look: [-3, -2], mouth: 'smile' })
-    + `<g transform="translate(724 472) rotate(-18)" filter="url(#ink)"><rect x="-9" y="-7" width="18" height="12" rx="3" fill="#FF8FC0"/><rect x="-3" y="-7" width="6" height="12" fill="#FFD6E6"/></g>`
+    + boulder(800, 628, 120, 62, 6, '#B8AFA4') + figure('kate', P(KATE, 800, 560, 'sit', { s: 2.5, hat: null, hands: [[-30, -34], [10, 4]], look: [-3, -2], mouth: 'smile' })
+    + `<g transform="translate(724 472) rotate(-18)" filter="url(#ink)"><rect x="-9" y="-7" width="18" height="12" rx="3" fill="#FF8FC0"/><rect x="-3" y="-7" width="6" height="12" fill="#FFD6E6"/></g>`)
     + E('pip', 936, 650, 1.3, { look: [-3, -3], armL: [-40, -30] })
     + zoom(340, 452, 150, `<rect x="-160" y="-160" width="320" height="320" fill="#C98A5E"/>` + Array.from({ length: 9 }, (_, i) => `<path d="M-170 ${-140 + i * 38} q90 ${-34 + i * 5} 180 -4 t170 6" fill="none" stroke="#A86B42" stroke-width="5" stroke-linecap="round" opacity=".55"/>`).join('')
       + `<g filter="url(#ink)"><path d="M52 -170 L170 -170 L170 170 L40 170 Q58 0 52 -170Z" fill="#FF8FC0"/></g><path d="M92 -170 L170 -170 L170 170 L86 170 Q98 0 92 -170Z" fill="#FFD6E6"/>` + Array.from({ length: 18 }, (_, i) => `<circle cx="${112 + (i % 3) * 20}" cy="${-140 + Math.floor(i / 3) * 52}" r="3" fill="#F5A8C8"/>`).join('') + germs(3), { from: [724, 470], spot: 14 }),
@@ -147,7 +151,7 @@ exports.spreads = [
   // 9 momentum: Kate comes off; Twig and Fern gasp from a ledge, the others from the ground
   () => grove(5, { near: [[260, 190, 604, 2]], gap: [440, 620], sun: false }) + crag(620, { seed: 7 }) + QD([[820, 520], [828, 420], [818, 320]]) + rope('M736 556 L820 532 L828 432 L818 332 Q830 400 900 330')
     + P(BEN, 716, 592, 'belay', { s: 1.9, look: [2, -3] })
-    + P(KATE, 930, 320, 'cheer', { s: 3.0, noShadow: true, mouth: 'o', eyes: 'wide', rot: -14 }) + lines(930, 150, 4, 34, -90, 60, '#fff', 5)
+    + P(KATE, 930, 320, 'cheer', { s: 3.0, noShadow: true, mouth: 'o', eyes: 'wide', rot: -14 }) + front(lines(930, 150, 4, 34, -90, 60, '#fff', 5))
     + ledge(1070, 1290, 336) + E('twig', 1126, 336, 1.15, { ...WOW, noShadow: true }) + E('fern', 1234, 336, 1.15, { ...WOW, noShadow: true, armL: [-36, -56], armR: [36, -56] })
     + E('pip', 1040, 656, 1.4, WOW) + E('willow', 1196, 656, 1.4, { eyes: 'wide', mouth: 'o' }),
   // 10 tension: the rope holds Kate; Fern, on a ledge, catches her with a thought she does not need
@@ -159,10 +163,10 @@ exports.spreads = [
   () => grove(5, { near: [[170, 190, 604, 3]], gap: [470, 680], sun: 560 }) + crag(690, { seed: 7 })
     + rope(`M812 520 L${thru(1000, 150, 1.1)[0] - 4} ${thru(1000, 150, 1.1)[1]} L${thru(1000, 150, 1.1)[0] + 5} 330`) + anchor(1000, 150, 1.1)
     + E('pip', 916, 372, 0.62, { noShadow: true, mouth: 'grin', armR: [20, -44], rot: 20 })
-    + P(KATE, 1006, 372, 'stand', { s: 2.8, noShadow: true, hands: [[-6, -42], [22, -18]], mouth: 'grin' }) + kite(1106, 330, 1.5, 20)
+    + P(KATE, 1006, 372, 'stand', { s: 2.8, noShadow: true, hands: [[-6, -42], [22, -18]], mouth: 'grin' }) + front(kite(1106, 330, 1.5, 20))
     + P(BEN, 790, 566, 'belay', { s: 2.1, look: [2, -3] }) + arrow(1190, 250, 1190, 400, '#3BA7F0', 12) + E('twig', 1190, 655, 1.5, { flip: true, look: [-2, -4] }),
   // 12 ending: packing up; the ents walk home along the log
   () => grove(9, { near: [[700, 140, 588, 4], [1300, 180, 600, 7]], gap: [640, 1000], sun: 820 }) + flipX(crag(1130, { seed: 7 }))
-    + kite(742, 330, 1.2, 15) + `<path d="M734 368 Q660 470 566 546" stroke="#fff" stroke-width="1.6" fill="none"/>` + P(BEN, 290, 616, 'crouch', { s: 1.6, hat: null, eyes: 'happy' }) + pack(410, 662, 0.75) + P(KATE, 552, 602, 'wave', { s: 1.7, hat: null, hands: [[-12, 4], [14, -34]], mouth: 'grin' })
+    + kite(742, 330, 1.2, 15) + `<path d="M734 368 Q660 470 566 546" stroke="#fff" stroke-width="1.6" fill="none"/>` + P(BEN, 290, 616, 'crouch', { s: 1.6, hat: null, eyes: 'happy' }) + front(pack(410, 662, 0.75)) + P(KATE, 552, 602, 'wave', { s: 1.7, hat: null, hands: [[-12, 4], [14, -34]], mouth: 'grin' })
     + log2(830, 1250, 632, 30) + E('willow', 880, 606, 1.25, { flip: true }) + E('twig', 990, 606, 1.3, { flip: true, eyes: 'happy' }) + E('fern', 1100, 606, 1.3, { flip: true }) + E('pip', 1206, 606, 1.2, { armL: [-36, -50], mouth: 'grin' }),
 ];

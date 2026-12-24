@@ -1,5 +1,6 @@
 // Shared scene helpers for the version 2 books.
 const K = require('./fig4.js');
+const LY = require('./layers.js');
 const { f, rng, nid, lin, rad, shade, skyS, sunS, cloudC, ridge, forestBand, meadow, tree, pineT, P, E } = K;
 const PSY = K.PSY, SCI = K.SCI;
 let cid = 0;
@@ -62,10 +63,17 @@ const lens2 = (x, y, r, inner, o = {}) => { const id = 'zc' + (++cid), c = SCI; 
   return g + `<circle cx="${x + 5}" cy="${y + 8}" r="${r + 8}" fill="#1E2A3A" opacity=".22" filter="url(#b5)"/><defs><clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath></defs><g clip-path="url(#${id})"><rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${o.bg || '#FFF8E7'}"/><g transform="translate(${x} ${y})">${inner}</g><path d="M${f(x - r * 0.72)} ${f(y - r * 0.2)} A${f(r * 0.78)} ${f(r * 0.78)} 0 0 1 ${f(x - r * 0.1)} ${f(y - r * 0.76)}" fill="none" stroke="#fff" stroke-width="${f(r * 0.09)}" stroke-linecap="round" opacity=".55"/></g><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="8"/><circle cx="${x}" cy="${y}" r="${r + 4}" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/><circle cx="${x}" cy="${y}" r="${r - 4.5}" fill="none" stroke="${shade(c, 0.7)}" stroke-width="1.6" opacity=".6"/>`; };
 const see2 = (x, y, r, inner, o = {}) => zoom2(x, y, r, inner, { psy: true, ...o });
 const win2 = (x, y, w, h, inner, o = {}) => magic(ringPts(x, y, w / 2, h / 2, 84, 5), `<rect x="${-w / 2 - 10}" y="${-h / 2 - 10}" width="${w + 20}" height="${h + 20}" fill="#FFF8E7"/>` + inner, x, y, { stars: 12, ...o }) + (o.clock === false ? '' : `<g transform="translate(${x + w / 2 - 8} ${y - h / 2 + 8})"><circle r="15" fill="#fff" stroke="${PSY}" stroke-width="4"/><path d="M0 -8 L0 0 L6 4" fill="none" stroke="${PSY}" stroke-width="3" stroke-linecap="round"/></g>`);
-const glow2 = (x, y, rx, ry) => { const pts = ringPts(x, y, rx, ry, 60); return `<path d="${wavy(pts, 8, 7)}" fill="${PSY}" opacity=".3" filter="url(#b5)"/><path d="${wavy(pts.map(([px, py, nx, ny]) => [px - nx * rx * 0.2, py - ny * ry * 0.2, nx, ny]), 5, 9, 1)}" fill="${LAV}" opacity=".3" filter="url(#b2)"/><path d="${wavy(pts, 5, 9)}" fill="none" stroke="${PSY}" stroke-width="3" opacity=".65"/>` + rim(pts, 8, Math.round(x + y)); };
+const glow2 = (x, y, rx, ry) => { const pts = ringPts(x, y, rx, ry, 60); if (LY.ON) return glowRing(pts, x, y); return `<path d="${wavy(pts, 8, 7)}" fill="${PSY}" opacity=".3" filter="url(#b5)"/><path d="${wavy(pts.map(([px, py, nx, ny]) => [px - nx * rx * 0.2, py - ny * ry * 0.2, nx, ny]), 5, 9, 1)}" fill="${LAV}" opacity=".3" filter="url(#b2)"/><path d="${wavy(pts, 5, 9)}" fill="none" stroke="${PSY}" stroke-width="3" opacity=".65"/>` + rim(pts, 8, Math.round(x + y)); };
+// version 4: the glow lies over the painted figure, so its middle is clear and only its edge is purple
+const glowRing = (pts, x, y) => { const [gf, gd] = rad([[0, PSY, 0], [0.7, PSY, 0.03], [1, PSY, 0.42]]); return gd + `<path d="${wavy(pts, 8, 7)}" fill="${gf}"/><path d="${wavy(pts, 5, 9)}" fill="none" stroke="${PSY}" stroke-width="3" opacity=".65"/>` + rim(pts, 8, Math.round(x + y)); };
 const slow2 = (x, y, rx, ry) => glow2(x, y, rx, ry) + `<g transform="translate(${x + rx * 0.72} ${y - ry * 0.72})"><path d="M-8 -11 L8 -11 L-8 11 L8 11Z" fill="#fff" stroke="${PSY}" stroke-width="3" stroke-linejoin="round"/></g>`;
 // ---------- who stands where: every figure a scene draws is noted, so the build can check overlaps ----------
 const REG = [];
-const E2 = (kind, x, y, s = 1, o = {}) => { if (s > 0.01) { const h = ['willow', 'maeve', 'rowan'].includes(kind) ? 145 : 112; REG.push({ t: 'E', n: kind, x, y, s, box: [x - 36 * s, y - h * s, x + 36 * s, y + 5 * s] }); } return K.E(kind, x, y, s, o); };
-const P2 = (who, x, y, pose, o = {}) => { const s = o.s || 1; REG.push({ t: 'P', n: who.adult ? 'adult' : 'child', x, y, s, box: [x - 17 * s, y - (who.adult ? 70 : 56) * s, x + 17 * s, y + 42 * s] }); return K.P(who, x, y, pose, o); };
-Object.assign(module.exports, { zoom: zoom2, see: see2, win: win2, link: link2, glow: glow2, slow: slow2, lens: lens2, magic, ringPts, E: E2, P: P2, REG, LAV });
+const FULL = { willow: 'miss-willow', maeve: 'miss-maeve', rowan: 'mr-rowan' }; // the names books.json uses
+const E2 = (kind, x, y, s = 1, o = {}) => { if (s > 0.01) { const h = ['willow', 'maeve', 'rowan'].includes(kind) ? 145 : 112; REG.push({ t: 'E', n: kind, x, y, s, box: [x - 36 * s, y - h * s, x + 36 * s, y + 5 * s] }); } return LY.tag('figure:' + (FULL[kind] || kind), K.E(kind, x, y, s, o)); };
+const P2 = (who, x, y, pose, o = {}) => { const s = o.s || 1; REG.push({ t: 'P', n: who.adult ? 'adult' : 'child', x, y, s, box: [x - 17 * s, y - (who.adult ? 70 : 56) * s, x + 17 * s, y + 42 * s] }); const art = K.P(who, x, y, pose, o); return who.id ? LY.tag('figure:' + who.id, art) : art; };
+// ---------- version 4 layers (layers.js): each helper knows what it draws; a scene tags the rest itself ----------
+const as = (layer, draw) => (...a) => LY.tag(layer, draw(...a));
+const figure = (id, art) => LY.tag('figure:' + id, art), front = (art) => LY.tag('front', art); // something a figure wears or holds; scenery in front of the figures
+Object.assign(module.exports, { zoom: (x, y, r, inner, o = {}) => LY.tag(o.psy ? 'powers' : 'diagram', zoom2(x, y, r, inner, o)), see: as('powers', see2), win: as('powers', win2), link: as('powers', link2), glow: as('powers', glow2), slow: as('powers', slow2), waves: as('powers', K.waves), talk: as('powers', talk), magic: as('powers', magic),
+  lens: as('diagram', lens2), card: as('diagram', card), arrow: as('diagram', K.arrow), ringPts, E: E2, P: P2, REG, LAV, figure, front });

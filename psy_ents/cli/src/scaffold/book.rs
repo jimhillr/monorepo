@@ -99,6 +99,18 @@ pub fn names(list: &str) -> Vec<String> {
         .collect()
 }
 
+/// Whether `text` has `name` as whole words: `Ben` is not in `bench`.
+fn mentions(text: &str, name: &str) -> bool {
+    text.match_indices(name).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let after = text[at + name.len()..].chars().next();
+        ![before, after]
+            .into_iter()
+            .flatten()
+            .any(char::is_alphanumeric)
+    })
+}
+
 impl Book {
     /// Everyone who should get a layer of their own: the psy-ents, then the
     /// people, as layer slugs.
@@ -107,6 +119,18 @@ impl Book {
         names(&self.cast)
             .iter()
             .chain(&names(&self.humans))
+            .map(|n| slug(n))
+            .collect()
+    }
+
+    /// Whom a spread's staging note names, as layer slugs. A spread with no
+    /// note is taken to show everyone.
+    #[must_use]
+    pub fn expected(&self, spread: &Spread) -> Vec<String> {
+        let everyone = [names(&self.cast), names(&self.humans)].concat();
+        everyone
+            .iter()
+            .filter(|n| spread.pic.is_empty() || mentions(&spread.pic, n))
             .map(|n| slug(n))
             .collect()
     }
@@ -224,6 +248,20 @@ mod tests {
         let wide = calm_rect(&spread("across the top, both pages", 6, ""));
         assert_eq!((wide.x, wide.w), (75.0, 1175.0));
         assert!((wide.h - (3.0 * 33.0 + 34.0)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_staging_note_says_who_to_expect() -> Result<()> {
+        let books = parse_books(
+            r#"[{"n": 1, "slug": "01-go-climbing", "title": "Go Climbing", "spreads": [],
+              "cast": "Twig (can hear thoughts), with Miss Willow (can peek through time)",
+              "humans": "Kate (a child) and Ben (a grown-up)"}]"#,
+        )?;
+        let mut page = spread("top left", 4, "");
+        assert_eq!(books[0].expected(&page).len(), 4);
+        page.pic = "Kate sits on a bench. Miss Willow holds Twig’s hand.".into();
+        assert_eq!(books[0].expected(&page), ["twig", "miss-willow", "kate"]);
+        Ok(())
     }
 
     #[test]

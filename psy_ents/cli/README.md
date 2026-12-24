@@ -105,12 +105,16 @@ Two checks are printed and kept in `scaffold.toml`:
   manuscript layers and compared with the kit's own picture. Above 0.2%
   of pixels, something in front was likely tagged into a layer that stacks
   behind (tag it `front`).
-- **Missing figures:** characters named in the book's `cast` and `humans`
-  with no layer on the spread. Not always wrong: not everyone is in every
-  spread.
+- **Missing figures:** characters the spread's staging note names, with no
+  layer on the spread: the kit drew them untagged or not at all. The rest
+  of the cast without a layer are listed as not on this spread, which is
+  fine unless the note means them without their name ("the ents gasp").
 
-The kit doesn't save SVGs or tag layers yet:
-[../issues/v4-art-kit-tags-layers.md](../issues/v4-art-kit-tags-layers.md).
+The kit writes its side with `ONLY=svg`
+([v3/tools](../v3/tools/README.md#layers-for-version-4)): the spreads and
+`clue.svg`, the book step's `--clue`. Go Climbing is tagged; the other
+books are in
+[../issues/v4-art-tag-other-books.md](../issues/v4-art-tag-other-books.md).
 
 ## Batch
 

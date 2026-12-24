@@ -16,6 +16,7 @@ done. Nothing in CI or the project's `mise` tasks runs them.
 | `draw/sc.js` | Shared helpers: the magic look of a power, magnifying lenses, ponds, night skies |
 | `draw/nods.js` | The small far-off callback to each book |
 | `draw/s01.js` to `s20.js` | One book each: 12 spreads, the cover and where the hidden things go |
+| `draw/layers.js` | Named layers for version 4, off unless `ONLY=svg` |
 | `draw/build4.js` | Draws the pictures, adds the hidden things and the words, and writes the PDFs |
 
 ## Drawing a book
@@ -36,3 +37,30 @@ minutes. Give each parallel build its own `TMPD`.
 Checked on 2026-12-24 from this folder: book 1 spread 2, book 7 spread 5
 and book 20 spread 12 come out pixel for pixel the same as the finished
 pictures.
+
+## Layers for version 4
+
+`ONLY=svg` draws no pictures and needs no Chrome. It writes each spread as
+`<book>/svg/NN-spread.svg`, tagged for
+[`psy-ents art scaffold`](../../cli/README.md#scaffold), and the Meet
+page's hidden thing as `<book>/svg/clue.svg`:
+
+```bash
+ONLY=svg node build4.js /tmp/books 1
+cargo run --release --manifest-path ../../../cli/Cargo.toml -- art scaffold \
+  --books ../../manuscripts/books.json --book 1 --kit /tmp/books/01-go-climbing/svg
+```
+
+- **Tagged by the helpers:** every psy-ent, every person with an `id`, the
+  zooms, lenses, cards and arrows (`diagram`), the magic windows, star
+  streams and glows (`powers`), the hidden things (`eggs`), and the leaves
+  in the corners (`front`).
+- **Tagged by hand in the book's file:** `front(...)` for something drawn
+  over a figure, and `figure(id, ...)` for something a figure wears. The
+  scaffold's drift check shows where one is missing.
+- `powers` and `eggs` are drawn on top with no SVG filter, so the book
+  step keeps them vector. Their ink outline is a wider copy underneath,
+  and a glow is a gradient that leaves the figure inside it clear.
+
+Without `ONLY=svg` the tags are left out and the drawings are the finished
+version 3 ones.

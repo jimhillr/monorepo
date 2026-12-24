@@ -42,8 +42,10 @@ pub struct SpreadScaffold {
     pub masks: Vec<(Layer, Vec<u8>, f64)>,
     /// Share of pixels where the layered file differs from the kit's.
     pub drift: f64,
-    /// The book's characters with no layer on this spread.
+    /// Characters the staging note names with no layer on this spread.
     pub missing: Vec<String>,
+    /// The rest of the cast with no layer: the note doesn't name them.
+    pub absent: Vec<String>,
     /// Figure layers that name no one in the book's cast.
     pub unknown: Vec<String>,
 }
@@ -101,17 +103,20 @@ pub fn scaffold_spread(
         })
         .collect();
     let cast = book.figures();
+    let expected = book.expected(spread);
+    let (missing, absent) = cast
+        .iter()
+        .filter(|c| !figures.contains(c))
+        .cloned()
+        .partition(|c| expected.contains(c));
     Ok(SpreadScaffold {
         number,
         svg: parts.svg(&View::All),
         paint,
         masks,
         drift: render::drift(&kit, &ours),
-        missing: cast
-            .iter()
-            .filter(|c| !figures.contains(c))
-            .cloned()
-            .collect(),
+        missing,
+        absent,
         unknown: figures
             .iter()
             .filter(|f| !cast.contains(f))
@@ -161,6 +166,8 @@ pub struct SpreadEntry {
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub missing_figures: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub absent_figures: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub unknown_figures: Vec<String>,
     #[serde(rename = "layer")]
     pub layers: Vec<LayerEntry>,
@@ -200,6 +207,7 @@ impl SpreadScaffold {
             paint_sha256: sha256(&self.paint),
             drift: round(self.drift),
             missing_figures: self.missing.clone(),
+            absent_figures: self.absent.clone(),
             unknown_figures: self.unknown.clone(),
             layers: self
                 .masks

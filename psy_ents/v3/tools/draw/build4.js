@@ -1,6 +1,6 @@
-// Builds version 3 books. Usage: node build4.js <outDir> <book numbers...>   (env ONLY=art skips the PDFs, SPREADS=2,5 limits which spreads are redrawn)
+// Builds version 3 books. Usage: node build4.js <outDir> <book numbers...>   (env ONLY=art skips the PDFs, ONLY=svg writes layered SVGs for version 4, SPREADS=2,5 limits which spreads are redrawn)
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const K = require('./sc.js');
+const K = require('./sc.js'), LY = require('./layers.js');
 const { f, rng, E, P, otter, paint, shadow, tree, pineT, bushB, meadow, skyS, sunS, cloudC, ridge, forestBand, frame, leafP } = K;
 const MS = process.env.MS || path.join(__dirname, '../../manuscripts/books.json');
 const books = JSON.parse(fs.readFileSync(MS, 'utf8'));
@@ -158,6 +158,14 @@ function checks(b, i) {
 const clueArt = (b) => ({ ladybug: () => `<g filter="url(#ink)">${K.ladybug(0, -8, 1.6)}</g>`, snail: () => snailFlag(0, 0, 1.8), mitten: () => mitten(0, -6, 2.2, 15), door: () => door(0, 0, 1.5), hat: () => `<g transform="scale(3.2)">${tinyHat(0, -3)}</g>`, moon: () => moonE(0, -30, b.n), number: () => T(0, -6, String(b.n), 54, { w: 700, fill: PSY, stroke: 8 }), acorn: () => `<g filter="url(#ink)">${K.acorn(0, -18, 2.2, 10)}</g>`, otters: () => otter(-26, 0, 0.75) + otter(30, 0, 0.5) })[b.clue]();
 // ---------- rendering ----------
 const tmp = process.env.TMPD || path.join(__dirname, 'tmp'); fs.mkdirSync(tmp, { recursive: true });
+// version 4: the picture as an SVG with named layers. The powers and hidden things sit on top, outside the watercolor
+// filter and with no filter of their own, so the pipeline can lay them over the painted picture as vector. The corner
+// leaves are drawn twice: in the scene, which the scaffold mirrors past the page edges, and in front of the figures.
+function saveLayers(body, hidden, file, o, w = 1325) {
+  const [rest, powers] = LY.lift(body, 'powers'), night = o && o.night, paper = night ? paint(rest, o).replace('0.55 0 0 0 -0.2', '0.16 0 0 0 -0.06') : paint(rest, o);
+  const over = LY.plain(powers) + (hidden ? LY.tag('eggs', LY.plain(hidden)) : '');
+  fs.writeFileSync(file, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 675" width="${w}" height="675">${paper}${over ? `<g transform="translate(-10 -5) scale(1.0151)">${over}</g>` : ''}</svg>\n`);
+}
 const chrome = (args) => { try { execFileSync('google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', ...args], { stdio: 'ignore' }); } catch (e) { if (!e.status) throw e; } };
 function shot(body, file, o) {
   const html = path.join(tmp, 'shot.html'), png = path.join(tmp, 'shot.png');
@@ -170,10 +178,17 @@ const allTitles = books.map(x => x.title);
 if (process.env.NODTEST) { let g = K.land({ y: 330, seed: 3 }); for (let i = 1; i <= 20; i++) g += G(70 + ((i - 1) % 10) * 130, i > 10 ? 600 : 400, 1.6, NODS[i]()); shot(g, '/tmp/nods.jpg', {}); process.exit(0); }
 for (const n of nums.map(Number)) {
   const b = books.find(x => x.n === n), mod = require(`./s${String(n).padStart(2, '0')}.js`), out = path.join(outRoot, b.slug), art = path.join(out, 'art');
-  fs.mkdirSync(art, { recursive: true });
+  if (!LY.ON) fs.mkdirSync(art, { recursive: true });
+  const leaves = (i) => mod.noFrame === true || (mod.noFrame && mod.noFrame.includes && mod.noFrame.includes(i)) ? '' : frame(n * 7 + i), nightAt = (i) => typeof mod.night === 'function' ? mod.night(i) : mod.night;
   const only = process.env.SKIPART ? [-1] : process.env.SPREADS ? process.env.SPREADS.split(',').map(Number) : null;
   const img = (i) => path.join(art, i === 0 ? '00-front-cover.jpg' : i === 13 ? '13-back-cover.jpg' : `${String(i).padStart(2, '0')}-spread.jpg`);
-  for (let i = 1; i <= 12; i++) if (!only || only.includes(i)) shot((K.REG.length = 0, mod.spreads[i - 1]()) + (checks(b, i), eggs(b, mod, i)) + (mod.noFrame === true || (mod.noFrame && mod.noFrame.includes && mod.noFrame.includes(i)) ? '' : frame(n * 7 + i)), img(i), { night: typeof mod.night === 'function' ? mod.night(i) : mod.night });
+  if (LY.ON) { // ONLY=svg: the layered SVGs and the Meet page's clue for version 4, and nothing else
+    const svg = path.join(out, 'svg'); fs.mkdirSync(svg, { recursive: true });
+    for (let i = 1; i <= 12; i++) if (!only || only.includes(i)) { K.REG.length = 0; const body = mod.spreads[i - 1](); checks(b, i); const hidden = eggs(b, mod, i); saveLayers(body + leaves(i) + K.front(leaves(i)), hidden, path.join(svg, `${String(i).padStart(2, '0')}-spread.svg`), { night: nightAt(i) }); }
+    fs.writeFileSync(path.join(svg, 'clue.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -100 120 120" x="-60" y="-100" width="120" height="120">${LY.plain(clueArt(b))}</svg>\n`);
+    console.log('svg', n); continue;
+  }
+  for (let i = 1; i <= 12; i++) if (!only || only.includes(i)) shot((K.REG.length = 0, mod.spreads[i - 1]()) + (checks(b, i), eggs(b, mod, i)) + leaves(i), img(i), { night: nightAt(i) });
   const [ci, side] = mod.coverFrom || [2, 'R'];
   if (!only || only.includes(0)) { const cb = mod.cover ? mod.cover() : mod.spreads[ci - 1](); const full = path.join(tmp, 'cover.jpg'); shot(mod.cover ? cb : `<g transform="translate(${side === 'R' ? -650 : 0} 0)">${cb}</g>`, full, { night: typeof mod.night === 'function' ? mod.night(0) : mod.night }); execFileSync('convert', [full, '-crop', '1350x1350+0+0', '+repage', '-quality', '86', img(0)]); }
   if (!only || only.includes(13)) { const full = path.join(tmp, 'back.jpg'); shot(mod.back ? mod.back() : backArt(b), full, { vig: 0.2, night: mod.backNight }); execFileSync('convert', [full, '-crop', '1350x1350+0+0', '+repage', '-quality', '86', img(13)]); }

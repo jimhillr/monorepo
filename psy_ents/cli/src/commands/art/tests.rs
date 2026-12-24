@@ -89,6 +89,7 @@ pub(super) fn scaffolds(dir: &Path) -> Result<PathBuf> {
             paint_sha256: String::new(),
             drift: 0.0,
             missing_figures: Vec::new(),
+            absent_figures: Vec::new(),
             unknown_figures: Vec::new(),
             layers,
         });

@@ -92,7 +92,13 @@ fn report(book: &Book, made: &SpreadScaffold) {
         );
     }
     if !made.missing.is_empty() {
-        println!("  no layer for: {}", made.missing.join(", "));
+        println!(
+            "  check: the staging note names {}, with no layer here",
+            made.missing.join(", ")
+        );
+    }
+    if !made.absent.is_empty() {
+        println!("  not on this spread: {}", made.absent.join(", "));
     }
     if !made.unknown.is_empty() {
         println!("  not in the cast: {}", made.unknown.join(", "));
@@ -140,7 +146,7 @@ mod tests {
       "cast": "Pip (can shrink), with Miss Willow (can peek through time)",
       "spreads": [
         {"word": "", "lines": ["Deep in the woods"], "place": "top right"},
-        {"word": "gravity", "lines": ["It pulls all things,", "that's *gravity*."], "place": "top left"}
+        {"word": "gravity", "lines": ["It pulls all things,", "that's *gravity*."], "place": "top left", "pic": "Pip floats past Kate."}
       ]}]"#;
 
     const KIT: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1325 675">
@@ -204,7 +210,8 @@ mod tests {
 
         let manifest = fs::read_to_string(book.join("scaffold.toml"))?;
         assert!(manifest.contains(r#"book = "01-go-climbing""#));
-        assert!(manifest.contains(r#"missing_figures = ["miss-willow", "kate", "ben"]"#));
+        assert!(manifest.contains(r#"missing_figures = ["kate"]"#));
+        assert!(manifest.contains(r#"absent_figures = ["miss-willow", "ben"]"#));
         assert!(manifest.contains(r#"mask = "masks/spread-02-calm.png""#));
         let drift: f64 = manifest
             .lines()
