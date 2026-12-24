@@ -1,0 +1,25 @@
+This project has 14 drawings of the pages of one children's picture book and 5 character sheets. I call each by its name.
+
+You may see only an ID for each picture, not its name. The one called key shows them all small, each with its name under it. First look at every picture, find it on the key, and rename it in the project to that name. Then list the names with their IDs and go straight on. Never paint the key or use it as a reference.
+
+Make 14 new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two drawings in one. For each, edit the drawing I name, and attach only the character sheets I name beside it as references. Name each new image after its drawing with -painted added, such as spread-01-painted.
+
+For every image: repaint the drawing as a page of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. Draw only the characters named for it, each exactly as on their sheet, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Keep the pale wash area soft and quiet with no detail, because the words go there later. Add no arrows or marks that aren't in the drawing. Paint no letters, words or labels anywhere.
+
+The images:
+1. spread-01 (one spread). Characters: character-sam, character-moss, character-reed, character-kelp. Sam and everyone else at the beach have bare feet. The three tree characters sit up on the rim of the blue bucket, looking at the little boat.
+2. spread-02 (one spread). Characters: character-lou, character-sam, character-reed. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Sam and everyone else at the beach have bare feet. The water comes up over the old wet line on the sand.
+3. spread-03 (one spread). Characters: character-lou, character-sam, character-moss. Sam and everyone else at the beach have bare feet. Lou rubs white sunscreen on Sam's cheek. Keep the wavy purple rays from the Sun.
+4. spread-04 (one spread). Characters: character-sam, character-kelp. Sam and everyone else at the beach have bare feet. Sam pulls one foot back from the cold water; Kelp stands on a pink shell.
+5. spread-05 (one spread). Characters: character-lou, character-moss, character-sam. Sam and everyone else at the beach have bare feet. Sam and Lou stand in the water up to their waists, and Moss sits on Lou's shoulder. Sam puffs out his cheeks.
+6. spread-06 (one spread). Characters: character-lou, character-sam, character-reed. Sam and everyone else at the beach have bare feet. Sam floats on his back at the top of the water, face up, arms out, and Lou stands behind him in the water. Reed sits on a green leaf.
+7. spread-07 (one spread). Characters: character-sam, character-kelp. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Sam and everyone else at the beach have bare feet. Sam swims front crawl on his front at the top of the water, kicking up a splash behind him, his face up out of the water. Kelp rides the splash.
+8. spread-08 (one spread). Characters: character-sam, character-moss. Sam and everyone else at the beach have bare feet. Sam swims front crawl on his front at the top of the water, his face up out of the water. Leave the empty space above him plain.
+9. spread-09 (one spread). Characters: character-sam, character-moss. Sam and everyone else at the beach have bare feet. Sam stands in the water and reaches for the little boat. Moss is in the water up to the roots.
+10. spread-10 (one spread). Characters: character-sam, character-moss, character-reed, character-kelp. Sam and everyone else at the beach have bare feet. Sam stands in the water and holds the little boat up high on both hands, with the three tree characters sitting in it.
+11. spread-11 (one spread). Characters: character-sam, character-kelp. Sam and everyone else at the beach have bare feet.
+12. spread-12 (one spread). Characters: character-lou, character-sam, character-moss, character-kelp, character-reed. Sam and everyone else at the beach have bare feet. It is evening, with a warm sunset sky.
+13. cover-front (the front cover). Characters: character-sam, character-moss, character-kelp, character-reed. Sam and everyone else at the beach have bare feet. Moss and Kelp sit up on the rim of the blue bucket.
+14. cover-back (the back cover). Characters: character-moss, character-reed, character-kelp.
+
+If you can't make all 14 in one go, make as many as you can in this order, then tell me which are left.

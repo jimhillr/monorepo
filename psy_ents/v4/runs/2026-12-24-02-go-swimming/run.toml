@@ -13,7 +13,8 @@ sha256 = "ffe2b29d696ca42d2293983835361090dd7d0ce62fbc883ea0c2425490a7cf1f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "f8ce59cfd9ff6375f65474b0b4bee9520c21fcaf8a72d8b6e5abfdf9403281a0"
 
 [[item]]
 id = "cast-reed"
@@ -27,7 +28,8 @@ sha256 = "ca2c19d57badf6a6ec6cb787358a2b1549f4f6d495e7df21db295a99ba78aaf1"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "12a5f8d2b5cd2f84696adb4b85f267a0f087b66fd36768f5bd40ce15ec24a161"
 
 [[item]]
 id = "cast-kelp"
@@ -41,7 +43,8 @@ sha256 = "1953ac242add556fb2dc7c6d9ab38ded730492a8e8c31aaeea4492b68fc9d051"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "82251454e495a442828802c295f4078a49b674adb27c3af50fefb3c6664bd96a"
 
 [[item]]
 id = "cast-sam"
@@ -55,7 +58,8 @@ sha256 = "02953d31982eda041bce23485145795a86d12330d5960c3ff95bb8b73f8b019f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "2c19516da61757ded3aabbd134f41483c09037c991ae8cc5b97a35ea8b5d0d6b"
 
 [[item]]
 id = "cast-lou"
@@ -65,6 +69,259 @@ prompt = "Make a character sheet for Lou (a grown-up), for a soft watercolor chi
 [[item.inputs]]
 path = "target/psy-ents/batches/2026-12-24-02-go-swimming-cast/05-cast-lou/upload.png"
 sha256 = "d9d48cc5155ca0b6bb03e85969dabbc0d2f82dfebd195844fe49e6a64cf12052"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "54ad503cde3bb99193c615862f96025e73591c76e55c0e46ceaeddcf47c34201"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Sam, Moss, Reed, Kelp. The second picture is their character sheets, in rows from the top left: Sam, Moss, Reed, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. The three tree characters sit up on the rim of the blue bucket, looking at the little boat. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/01-spread-01/upload.png"
+sha256 = "8ab273130b2e022d85d2cd52bcb68cea342db0e0db616d4eba03b43ad7c043ac"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/sam-moss-reed-kelp.png"
+sha256 = "864b40e030a3109304b56a3b7b717fbb62cc037b4a94dbefdf3c34cff7559fca"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Lou, Sam, Reed. The second picture is their character sheets, in rows from the top left: Lou, Sam, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. The water comes up over the old wet line on the sand. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/02-spread-02/upload.png"
+sha256 = "c9e594878e3f91b1c9dec6e31a28dbdea9e6482b1b1b7840a51ffa4a643d1406"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/lou-sam-reed.png"
+sha256 = "2262463865dac37574f0f5f0333ac3cd1721c754ad3753e357f14076af793dbb"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Lou, Sam, Moss. The second picture is their character sheets, in rows from the top left: Lou, Sam, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. Lou rubs white sunscreen on Sam's cheek. Keep the wavy purple rays from the Sun. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/03-spread-03/upload.png"
+sha256 = "6d450fef5d8391077df3abc1f5471751880c54941e4ef4f7f98dc115aac45e0e"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/lou-sam-moss.png"
+sha256 = "8dae9e416d322bd1a9bcefa9722b281924d7041241b936934bfc483761e84acc"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Sam, Kelp. The second picture is their character sheets, in rows from the top left: Sam, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. Sam pulls one foot back from the cold water; Kelp stands on a pink shell. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/04-spread-04/upload.png"
+sha256 = "1ae2c5af04d460e6351bbe637bc08de2c0817e5acefe659d3da850e3528bdbf4"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/sam-kelp.png"
+sha256 = "bc46c672cf93eecc08570ced915f2240986b8577518a77aa186caa3a38585c8f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Lou, Moss, Sam. The second picture is their character sheets, in rows from the top left: Lou, Moss, Sam. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. Sam and Lou stand in the water up to their waists, and Moss sits on Lou's shoulder. Sam puffs out his cheeks. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/05-spread-05/upload.png"
+sha256 = "6e1bee1980b3129c86fc975bd3366826cb0ab6639026850efe50a24bfd652b5a"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/lou-moss-sam.png"
+sha256 = "c25c7a40b068c5f0f104265da1df1e093c221eb48d0810e77b5607404ca5b084"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Lou, Sam, Reed. The second picture is their character sheets, in rows from the top left: Lou, Sam, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. Sam floats on his back at the top of the water, face up, arms out, and Lou stands behind him in the water. Reed sits on a green leaf. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/06-spread-06/upload.png"
+sha256 = "d748da2ce6cf00fef0117c2a9e068818a847e018eab3e467e13da70e873ddd01"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/lou-sam-reed.png"
+sha256 = "2262463865dac37574f0f5f0333ac3cd1721c754ad3753e357f14076af793dbb"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Sam, Kelp. The second picture is their character sheets, in rows from the top left: Sam, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. Sam swims front crawl on his front at the top of the water, kicking up a splash behind him, his face up out of the water. Kelp rides the splash. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/07-spread-07/upload.png"
+sha256 = "c70f6116d8ab6a0bc272077eea907edb7c0c1c6c9428581a9a4b67b102ab6adb"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/sam-kelp.png"
+sha256 = "bc46c672cf93eecc08570ced915f2240986b8577518a77aa186caa3a38585c8f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Sam, Moss. The second picture is their character sheets, in rows from the top left: Sam, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. Sam swims front crawl on his front at the top of the water, his face up out of the water. Leave the empty space above him plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/08-spread-08/upload.png"
+sha256 = "a600218fdb42d03b8e2d0ecafcb00c0d110a7ee708c128e8a1cd26381f9cc125"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/sam-moss.png"
+sha256 = "8679dbb332673a65ea936ed4ada23625fb695b6c07c1f181ca4c8099aabe294e"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Sam, Moss. The second picture is their character sheets, in rows from the top left: Sam, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. Sam stands in the water and reaches for the little boat. Moss is in the water up to the roots. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/09-spread-09/upload.png"
+sha256 = "aaaecc1b57367615824dbf8f0b718453566b8d80800d82a01557be343065527d"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/sam-moss.png"
+sha256 = "8679dbb332673a65ea936ed4ada23625fb695b6c07c1f181ca4c8099aabe294e"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Sam, Moss, Reed, Kelp. The second picture is their character sheets, in rows from the top left: Sam, Moss, Reed, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. Sam stands in the water and holds the little boat up high on both hands, with the three tree characters sitting in it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/10-spread-10/upload.png"
+sha256 = "2d37addc95bead14f10cb5fb597c39eb0414b085d5f0663790f1b3653b2dd7a4"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/sam-moss-reed-kelp.png"
+sha256 = "864b40e030a3109304b56a3b7b717fbb62cc037b4a94dbefdf3c34cff7559fca"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Sam, Kelp. The second picture is their character sheets, in rows from the top left: Sam, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/11-spread-11/upload.png"
+sha256 = "b0c59d669bcba91f39fe855b9c3969f1404370bd38ca2d9fd8f919c48d89ec52"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/sam-kelp.png"
+sha256 = "bc46c672cf93eecc08570ced915f2240986b8577518a77aa186caa3a38585c8f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Lou, Sam, Moss, Kelp, Reed. The second picture is their character sheets, in rows from the top left: Lou, Sam, Moss, Kelp, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. It is evening, with a warm sunset sky. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/12-spread-12/upload.png"
+sha256 = "79ff4b3ab0169f0c8721f9cbe1de33f53e3ca90e82b3a49a18ab2afc3fbe28b1"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/lou-sam-moss-kelp-reed.png"
+sha256 = "b29111698a5383bf992e9664400fb444b25285880f4018cb209bfd7d2e04909a"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Sam, Moss, Kelp, Reed. The second picture is their character sheets, in rows from the top left: Sam, Moss, Kelp, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sam and everyone else at the beach have bare feet. Moss and Kelp sit up on the rim of the blue bucket. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/13-cover-front/upload.png"
+sha256 = "4e022c853f5c8b995cfd63e8cb299f258b280619fe4773cafe84d03b5a3c52c5"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/sam-moss-kelp-reed.png"
+sha256 = "ceb89c9b8383506f752349e00ec3888267f790d4d22d6edc0de65bf841cfd74f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Moss, Reed, Kelp. The second picture is their character sheets, in rows from the top left: Moss, Reed, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/14-cover-back/upload.png"
+sha256 = "2d9d943ab3fff0c29633172159803dcf5e691bcce680819ae76c2dcc5f0d98c8"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-02-go-swimming-whole/sheets/moss-reed-kelp.png"
+sha256 = "594832a7cd2388b057c56249a6519d74de29c434b798b0d95a8c4f64929b5512"
 
 [[item.try]]
 number = 1
