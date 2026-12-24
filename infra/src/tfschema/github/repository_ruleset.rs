@@ -746,8 +746,6 @@ struct RepositoryRuleset_Rules_RequiredStatusChecksDynamic {
 #[derive(Serialize)]
 pub struct RepositoryRuleset_Rules_RequiredStatusChecks {
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    do_not_enforce_on_create: std::option::Option<terrars::PrimField<bool>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
     strict_required_status_checks_policy: std::option::Option<terrars::PrimField<bool>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     required_check: std::option::Option<
@@ -757,15 +755,6 @@ pub struct RepositoryRuleset_Rules_RequiredStatusChecks {
 }
 
 impl RepositoryRuleset_Rules_RequiredStatusChecks {
-    #[doc = "Set the field `do_not_enforce_on_create`.\nAllow repositories and branches to be created if a check would otherwise prohibit it."]
-    pub fn set_do_not_enforce_on_create(
-        mut self,
-        v: impl std::convert::Into<terrars::PrimField<bool>>,
-    ) -> Self {
-        self.do_not_enforce_on_create = std::option::Option::Some(v.into());
-        self
-    }
-
     #[doc = "Set the field `strict_required_status_checks_policy`.\nWhether pull requests targeting a matching branch must be tested with the latest code. This setting will not take effect unless at least one status check is enabled. Defaults to `false`."]
     pub fn set_strict_required_status_checks_policy(
         mut self,
@@ -811,7 +800,6 @@ pub struct BuildRepositoryRuleset_Rules_RequiredStatusChecks {}
 impl BuildRepositoryRuleset_Rules_RequiredStatusChecks {
     pub fn build(self) -> RepositoryRuleset_Rules_RequiredStatusChecks {
         RepositoryRuleset_Rules_RequiredStatusChecks {
-            do_not_enforce_on_create: core::default::Default::default(),
             strict_required_status_checks_policy: core::default::Default::default(),
             required_check: core::default::Default::default(),
             dynamic: core::default::Default::default(),
@@ -841,14 +829,6 @@ impl RepositoryRuleset_Rules_RequiredStatusChecksRef {
     #[allow(dead_code)]
     fn shared(&self) -> &terrars::StackShared {
         &self.shared
-    }
-
-    #[doc = "Get a reference to the value of field `do_not_enforce_on_create` after provisioning.\nAllow repositories and branches to be created if a check would otherwise prohibit it."]
-    pub fn do_not_enforce_on_create(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.do_not_enforce_on_create", self.base),
-        )
     }
 
     #[doc = "Get a reference to the value of field `strict_required_status_checks_policy` after provisioning.\nWhether pull requests targeting a matching branch must be tested with the latest code. This setting will not take effect unless at least one status check is enabled. Defaults to `false`."]

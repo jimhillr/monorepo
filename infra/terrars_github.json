@@ -52,7 +52,8 @@
       "conditions",
       "rules.deletion",
       "rules.non_fast_forward",
-      "rules.required_status_checks",
+      "rules.required_status_checks.required_check",
+      "rules.required_status_checks.strict_required_status_checks_policy",
       "rules.update"
     ],
     "repository_vulnerability_alerts": [

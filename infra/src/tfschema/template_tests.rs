@@ -7,6 +7,7 @@
 //! produces (README "How the generated code is tested"). A newly generated
 //! resource gets a row in `resource_template!` below.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde_json::{Value, json};
@@ -34,7 +35,11 @@ macro_rules! resource_template {
         $build:expr,
         prim: [$($prim:ident),* $(,)?],
         other: [$($other:ident),* $(,)?];
-    )*) => {$(
+    )*) => {
+        /// The Terraform types with a row above.
+        pub const ROWS: &[&str] = &[$($tf_type),*];
+
+        $(
         #[test]
         fn $test() -> anyhow::Result<()> {
             let build = $build;
@@ -100,6 +105,70 @@ macro_rules! resource_template {
             assert_eq!(second["provisioner"], json!([{ "local-exec": { "command": "true" } }]));
             assert_eq!(of["everything"]["lifecycle"]["ignore_changes"], "all");
             assert_eq!(of["narrowed"]["lifecycle"]["ignore_changes"], json!(["c"]));
+            assert_eq!(of["each"]["for_each"], "${var.names}");
+            Ok(())
+        }
+    )*};
+}
+
+/// The same for data sources, whose template is smaller: `depends_on`,
+/// `provider`, `for_each`, the conditions and the reference getters.
+macro_rules! data_template {
+    ($(
+        $test:ident: $tf_type:literal, $provider:ident,
+        $build:expr,
+        prim: [$($prim:ident),* $(,)?],
+        other: [$($other:ident),* $(,)?];
+    )*) => {
+        /// The Terraform types with a row above.
+        pub const DATA_ROWS: &[&str] = &[$($tf_type),*];
+
+        $(
+        #[test]
+        fn $test() -> anyhow::Result<()> {
+            let build = $build;
+            let mut stack = BuildStack {}.build();
+            let provider = $provider {}.build(&mut stack).set_alias("alt");
+
+            let first = build(&mut stack, "first");
+            build(&mut stack, "second")
+                .depends_on(&first)
+                .add_lifecycle_precondition(true, "before")
+                .add_lifecycle_postcondition(true, "after")
+                .set_provider(&provider);
+
+            let names: ListRef<PrimExpr<String>> =
+                terrars::Ref::new(stack.shared.clone(), "var.names".into());
+            let each = names.map(|_| build(&mut stack, "each"));
+            let item = each.get(0);
+
+            $(
+                assert_eq!(
+                    first.$prim().raw(),
+                    format!("data.{}.first.{}", $tf_type, attr(stringify!($prim))),
+                );
+                assert_eq!(
+                    item.$prim().raw(),
+                    format!("data.{}.each[0].{}", $tf_type, attr(stringify!($prim))),
+                );
+            )*
+            $(
+                let _ = first.$other();
+                let _ = item.$other();
+            )*
+
+            let json = synthesize(&stack)?;
+            let of = &json["data"][$tf_type];
+            let second = &of["second"];
+            assert_eq!(second["depends_on"], json!([format!("data.{}.first", $tf_type)]));
+            assert_eq!(second["provider"], provider.provider_ref());
+            assert_eq!(
+                second["lifecycle"],
+                json!({
+                    "precondition": [{ "condition": true, "error_message": "before" }],
+                    "postcondition": [{ "condition": true, "error_message": "after" }],
+                }),
+            );
             assert_eq!(of["each"]["for_each"], "${var.names}");
             Ok(())
         }
@@ -174,6 +243,53 @@ mod auth0 {
         }
         .build(s),
         prim: [action_id, display_name, trigger],
+        other: [];
+
+        branding: "auth0_branding", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildBranding { tf_id: id.into() }.build(s),
+        prim: [favicon_url, logo_url],
+        other: [colors, universal_login];
+
+        branding_theme: "auth0_branding_theme", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildBrandingTheme { tf_id: id.into() }.build(s),
+        prim: [display_name],
+        other: [borders, colors, fonts, page_background, widget];
+
+        connection: "auth0_connection", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildConnection { tf_id: id.into(), name: "n".into(), strategy: "auth0".into() }.build(s),
+        prim: [name, strategy],
+        other: [options];
+
+        custom_domain: "auth0_custom_domain", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildCustomDomain { tf_id: id.into(), domain: "d".into(), type_: "auth0_managed_certs".into() }.build(s),
+        prim: [domain, tls_policy, type_],
+        other: [];
+
+        flow: "auth0_flow", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildFlow { tf_id: id.into(), name: "n".into() }.build(s),
+        prim: [actions, id, name],
+        other: [];
+
+        flow_vault_connection: "auth0_flow_vault_connection", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildFlowVaultConnection { tf_id: id.into(), app_id: "AUTH0".into(), name: "n".into() }.build(s),
+        prim: [app_id, id, name],
+        other: [];
+
+        form: "auth0_form", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildForm { tf_id: id.into(), name: "n".into() }.build(s),
+        prim: [ending, id, name, nodes, start],
+        other: [languages];
+
+        prompt: "auth0_prompt", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildPrompt { tf_id: id.into() }.build(s),
+        prim: [identifier_first, universal_login_experience],
+        other: [];
+    }
+
+    data_template! {
+        data_connection: "auth0_connection", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildDataConnection { tf_id: id.into() }.build(s),
+        prim: [id, name],
         other: [];
     }
 }
@@ -272,6 +388,48 @@ mod cloudflare {
         .build(s),
         prim: [setting_id, value, zone_id],
         other: [];
+
+        email_routing_rule: "cloudflare_email_routing_rule", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildEmailRoutingRule { tf_id: id.into(), actions: vec![], matchers: vec![], zone_id: "z".into() }.build(s),
+        prim: [enabled, name, zone_id],
+        other: [actions, matchers];
+
+        email_routing_settings: "cloudflare_email_routing_settings", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildEmailRoutingSettings { tf_id: id.into(), zone_id: "z".into() }.build(s),
+        prim: [zone_id],
+        other: [];
+
+        email_sending_subdomain: "cloudflare_email_sending_subdomain", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildEmailSendingSubdomain { tf_id: id.into(), name: "n".into(), zone_id: "z".into() }.build(s),
+        prim: [dkim_selector, name, return_path_domain, zone_id],
+        other: [];
+
+        notification_policy: "cloudflare_notification_policy", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildNotificationPolicy { tf_id: id.into(), account_id: "a".into(), alert_type: "t".into(), mechanisms: BuildNotificationPolicy_Mechanisms {}.build(), name: "n".into() }.build(s),
+        prim: [account_id, alert_type, description, enabled, name],
+        other: [filters, mechanisms];
+
+        r2_bucket: "cloudflare_r2_bucket", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildR2Bucket { tf_id: id.into(), account_id: "a".into(), name: "n".into() }.build(s),
+        prim: [account_id, name],
+        other: [];
+
+        r2_bucket_lifecycle: "cloudflare_r2_bucket_lifecycle", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildR2BucketLifecycle { tf_id: id.into(), account_id: "a".into(), bucket_name: "b".into() }.build(s),
+        prim: [account_id, bucket_name],
+        other: [rules];
+
+        r2_custom_domain: "cloudflare_r2_custom_domain", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildR2CustomDomain { tf_id: id.into(), account_id: "a".into(), bucket_name: "b".into(), domain: "d".into(), enabled: true.into(), zone_id: "z".into() }.build(s),
+        prim: [account_id, bucket_name, domain, enabled, min_tls, zone_id],
+        other: [];
+    }
+
+    data_template! {
+        data_account_members: "cloudflare_account_members", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildDataAccountMembers { tf_id: id.into() }.build(s),
+        prim: [account_id],
+        other: [result];
     }
 }
 
@@ -341,6 +499,43 @@ mod github {
     }
 }
 
+/// Every generated resource and data source has a row above, so a new one
+/// can't be added without its template being tested.
+#[test]
+fn every_generated_type_has_a_row() -> anyhow::Result<()> {
+    let schema = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tfschema");
+    for (provider, rows, data_rows) in [
+        ("auth0", auth0::ROWS, auth0::DATA_ROWS),
+        ("cloudflare", cloudflare::ROWS, cloudflare::DATA_ROWS),
+        ("github", github::ROWS, &[]),
+    ] {
+        let mut resources = BTreeSet::new();
+        let mut data_sources = BTreeSet::new();
+        for entry in std::fs::read_dir(schema.join(provider))? {
+            let code = std::fs::read_to_string(entry?.path())?;
+            resources.extend(generated_type(&code, "extract_resource_type"));
+            data_sources.extend(generated_type(&code, "extract_datasource_type"));
+        }
+        let rows: BTreeSet<String> = rows.iter().map(ToString::to_string).collect();
+        let data_rows: BTreeSet<String> = data_rows.iter().map(ToString::to_string).collect();
+        assert_eq!(
+            resources, rows,
+            "resources generated for {provider}, and their rows"
+        );
+        assert_eq!(
+            data_sources, data_rows,
+            "data sources generated for {provider}, and their rows"
+        );
+    }
+    Ok(())
+}
+
+/// The Terraform type a generated file's `function` returns.
+fn generated_type(code: &str, function: &str) -> Option<String> {
+    let (_, body) = code.split_once(&format!("fn {function}("))?;
+    body.split('"').nth(1).map(str::to_string)
+}
+
 /// Every provider setting the bindings carry lands in the `provider` block
 /// under its alias. The values are placeholders: the stacks keep credentials
 /// out of the synthesized files.
@@ -369,6 +564,10 @@ fn provider_settings_are_written_under_the_alias() -> anyhow::Result<()> {
         .set_api_user_service_key("placeholder")
         .set_base_url("https://api.example.com")
         .set_email("agent@example.com")
+        .set_max_backoff(30.0)
+        .set_min_backoff(1.0)
+        .set_retries(3.0)
+        .set_rps(4.0)
         .set_user_agent_operator_suffix("jimhillr");
     crate::tfschema::github::BuildProviderGithub {}
         .build(&mut stack)
@@ -397,7 +596,8 @@ fn provider_settings_are_written_under_the_alias() -> anyhow::Result<()> {
     let cloudflare = &json["provider"]["cloudflare"][0];
     assert_eq!(cloudflare["alias"], "c");
     assert_eq!(cloudflare["email"], "agent@example.com");
-    assert_eq!(cloudflare.as_object().map(serde_json::Map::len), Some(7));
+    assert_eq!(cloudflare["rps"], 4.0);
+    assert_eq!(cloudflare.as_object().map(serde_json::Map::len), Some(11));
     let github = &json["provider"]["github"][0];
     assert_eq!(github["alias"], "g");
     assert_eq!(github["retryable_errors"], json!([502.0]));

@@ -231,6 +231,10 @@ branch, and `badges/<project>.svg` is one per project for a project's own
 README. Green is 85% or more, yellow 60% or more, red below. It is the
 second data branch CI may push to, after `evals-results` (SEC-007).
 
+Generated code counts too (Jim, 2026-12-09 and 2026-12-24). It is tested by
+what it produces, not by unit tests of the generator, and holds only the
+fields we use: [how infra does it](../../infra/README.md#how-the-generated-code-is-tested).
+
 The baseline never gains a project, except in the change that raises the
 minimum: it lists, once, each project that met the old minimum and misses
 the new one, at its coverage that day, with an issue file. A project that

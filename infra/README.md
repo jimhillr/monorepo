@@ -259,13 +259,17 @@ generator (Jim, 2026-12-09):
    generated resource: it calls the template every binding carries
    (`depends_on`, `provider`, `for_each`, provisioners, the `lifecycle`
    setters, the reference getters on the resource and its `*Ref`) and
-   every provider setting, and checks the JSON the stack synthesizes. A
-   newly generated resource adds a row there.
+   every provider setting, and checks the JSON the stack synthesizes. Data
+   sources have the same test. A newly generated resource or data source
+   adds a row there, and `every_generated_type_has_a_row` fails until it
+   does.
 
 Because the bindings hold only the fields the stacks use, the generated
 lines stay in the coverage numbers. With the template test, infra's line
-coverage is about 90% (was 50%); what is left is the getters of nested
-blocks.
+coverage is about 88%; what is left is mostly the getters of nested blocks.
+It fell to 73% in December 2026, when 15 resources and 2 data sources were
+added without a row, and field lists kept whole blocks (`options.password_history`)
+no stack sets. When it falls, look for those two first.
 
 To move to a new provider version, change `version` in
 `terrars_<provider>.json` and `AUTH0_PROVIDER_VERSION` (or its sibling) in

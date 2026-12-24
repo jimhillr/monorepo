@@ -670,8 +670,6 @@ pub struct BrandingTheme_Colors {
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     body_text: std::option::Option<terrars::PrimField<std::string::String>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    captcha_widget_theme: std::option::Option<terrars::PrimField<std::string::String>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
     error: std::option::Option<terrars::PrimField<std::string::String>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     header: std::option::Option<terrars::PrimField<std::string::String>>,
@@ -691,8 +689,6 @@ pub struct BrandingTheme_Colors {
     primary_button: std::option::Option<terrars::PrimField<std::string::String>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     primary_button_label: std::option::Option<terrars::PrimField<std::string::String>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    read_only_background: std::option::Option<terrars::PrimField<std::string::String>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     secondary_button_border: std::option::Option<terrars::PrimField<std::string::String>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
@@ -730,15 +726,6 @@ impl BrandingTheme_Colors {
         v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
     ) -> Self {
         self.body_text = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `captcha_widget_theme`.\nCaptcha Widget Theme."]
-    pub fn set_captcha_widget_theme(
-        mut self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.captcha_widget_theme = std::option::Option::Some(v.into());
         self
     }
 
@@ -832,15 +819,6 @@ impl BrandingTheme_Colors {
         self
     }
 
-    #[doc = "Set the field `read_only_background`.\nRead only background."]
-    pub fn set_read_only_background(
-        mut self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.read_only_background = std::option::Option::Some(v.into());
-        self
-    }
-
     #[doc = "Set the field `secondary_button_border`.\nSecondary button border. Defaults to `#c9cace`."]
     pub fn set_secondary_button_border(
         mut self,
@@ -907,7 +885,6 @@ impl BuildBrandingTheme_Colors {
             base_focus_color: core::default::Default::default(),
             base_hover_color: core::default::Default::default(),
             body_text: core::default::Default::default(),
-            captcha_widget_theme: core::default::Default::default(),
             error: core::default::Default::default(),
             header: core::default::Default::default(),
             icons: core::default::Default::default(),
@@ -918,7 +895,6 @@ impl BuildBrandingTheme_Colors {
             links_focused_components: core::default::Default::default(),
             primary_button: core::default::Default::default(),
             primary_button_label: core::default::Default::default(),
-            read_only_background: core::default::Default::default(),
             secondary_button_border: core::default::Default::default(),
             secondary_button_label: core::default::Default::default(),
             success: core::default::Default::default(),
@@ -968,14 +944,6 @@ impl BrandingTheme_ColorsRef {
     #[doc = "Get a reference to the value of field `body_text` after provisioning.\nBody text. Defaults to `#1e212a`."]
     pub fn body_text(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(self.shared().clone(), format!("{}.body_text", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `captcha_widget_theme` after provisioning.\nCaptcha Widget Theme."]
-    pub fn captcha_widget_theme(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.captcha_widget_theme", self.base),
-        )
     }
 
     #[doc = "Get a reference to the value of field `error` after provisioning.\nError. Defaults to `#d03c38`."]
@@ -1043,14 +1011,6 @@ impl BrandingTheme_ColorsRef {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.primary_button_label", self.base),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `read_only_background` after provisioning.\nRead only background."]
-    pub fn read_only_background(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.read_only_background", self.base),
         )
     }
 

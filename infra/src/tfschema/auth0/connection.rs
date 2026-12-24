@@ -304,92 +304,15 @@ struct ConnectionDynamic {
 }
 
 #[derive(Serialize)]
-pub struct Connection_Options_AuthenticationMethods_EmailOtp {
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    enabled: std::option::Option<terrars::PrimField<bool>>,
-}
-
-impl Connection_Options_AuthenticationMethods_EmailOtp {
-    #[doc = "Set the field `enabled`.\nEnables Email OTP authentication"]
-    pub fn set_enabled(mut self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
-        self.enabled = std::option::Option::Some(v.into());
-        self
-    }
-}
-
-impl terrars::ToListMappable for Connection_Options_AuthenticationMethods_EmailOtp {
-    type O = terrars::BlockAssignable<Connection_Options_AuthenticationMethods_EmailOtp>;
-
-    fn do_map(self, base: std::string::String) -> Self::O {
-        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
-            for_each: format!("${{{}}}", base),
-            iterator: "each".into(),
-            content: self,
-        })
-    }
-}
-
-pub struct BuildConnection_Options_AuthenticationMethods_EmailOtp {}
-
-impl BuildConnection_Options_AuthenticationMethods_EmailOtp {
-    pub fn build(self) -> Connection_Options_AuthenticationMethods_EmailOtp {
-        Connection_Options_AuthenticationMethods_EmailOtp {
-            enabled: core::default::Default::default(),
-        }
-    }
-}
-
-#[allow(dead_code)]
-pub struct Connection_Options_AuthenticationMethods_EmailOtpRef {
-    shared: terrars::StackShared,
-    base: std::string::String,
-}
-
-impl terrars::Ref for Connection_Options_AuthenticationMethods_EmailOtpRef {
-    fn new(
-        shared: terrars::StackShared,
-        base: std::string::String,
-    ) -> Connection_Options_AuthenticationMethods_EmailOtpRef {
-        Connection_Options_AuthenticationMethods_EmailOtpRef {
-            shared: shared,
-            base: base.to_string(),
-        }
-    }
-}
-
-impl Connection_Options_AuthenticationMethods_EmailOtpRef {
-    #[allow(dead_code)]
-    fn shared(&self) -> &terrars::StackShared {
-        &self.shared
-    }
-
-    #[doc = "Get a reference to the value of field `enabled` after provisioning.\nEnables Email OTP authentication"]
-    pub fn enabled(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.enabled", self.base))
-    }
-}
-
-#[derive(Serialize)]
 pub struct Connection_Options_AuthenticationMethods_Passkey {
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     enabled: std::option::Option<terrars::PrimField<bool>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    signup_behavior: std::option::Option<terrars::PrimField<std::string::String>>,
 }
 
 impl Connection_Options_AuthenticationMethods_Passkey {
     #[doc = "Set the field `enabled`.\nEnables passkey authentication"]
     pub fn set_enabled(mut self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
         self.enabled = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `signup_behavior`.\nSpecifies whether passkey is allowed or blocked during signup flows. Possible values: \"allow\", \"block\". This is an Early Access feature and must be enabled for your tenant before it can be set."]
-    pub fn set_signup_behavior(
-        mut self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.signup_behavior = std::option::Option::Some(v.into());
         self
     }
 }
@@ -412,7 +335,6 @@ impl BuildConnection_Options_AuthenticationMethods_Passkey {
     pub fn build(self) -> Connection_Options_AuthenticationMethods_Passkey {
         Connection_Options_AuthenticationMethods_Passkey {
             enabled: core::default::Default::default(),
-            signup_behavior: core::default::Default::default(),
         }
     }
 }
@@ -445,48 +367,18 @@ impl Connection_Options_AuthenticationMethods_PasskeyRef {
     pub fn enabled(&self) -> terrars::PrimExpr<bool> {
         terrars::PrimExpr::new(self.shared().clone(), format!("{}.enabled", self.base))
     }
-
-    #[doc = "Get a reference to the value of field `signup_behavior` after provisioning.\nSpecifies whether passkey is allowed or blocked during signup flows. Possible values: \"allow\", \"block\". This is an Early Access feature and must be enabled for your tenant before it can be set."]
-    pub fn signup_behavior(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.signup_behavior", self.base),
-        )
-    }
 }
 
 #[derive(Serialize)]
 pub struct Connection_Options_AuthenticationMethods_Password {
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    api_behavior: std::option::Option<terrars::PrimField<std::string::String>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
     enabled: std::option::Option<terrars::PrimField<bool>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    signup_behavior: std::option::Option<terrars::PrimField<std::string::String>>,
 }
 
 impl Connection_Options_AuthenticationMethods_Password {
-    #[doc = "Set the field `api_behavior`.\nSpecifies whether password is required or optional when creating users via API. Possible values: \"required\", \"optional\". Defaults to \"required\"."]
-    pub fn set_api_behavior(
-        mut self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.api_behavior = std::option::Option::Some(v.into());
-        self
-    }
-
     #[doc = "Set the field `enabled`.\nEnables password authentication"]
     pub fn set_enabled(mut self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
         self.enabled = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `signup_behavior`.\nSpecifies whether password is allowed or blocked during signup flows. Possible values: \"allow\", \"block\". Defaults to \"allow\"."]
-    pub fn set_signup_behavior(
-        mut self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.signup_behavior = std::option::Option::Some(v.into());
         self
     }
 }
@@ -508,9 +400,7 @@ pub struct BuildConnection_Options_AuthenticationMethods_Password {}
 impl BuildConnection_Options_AuthenticationMethods_Password {
     pub fn build(self) -> Connection_Options_AuthenticationMethods_Password {
         Connection_Options_AuthenticationMethods_Password {
-            api_behavior: core::default::Default::default(),
             enabled: core::default::Default::default(),
-            signup_behavior: core::default::Default::default(),
         }
     }
 }
@@ -539,86 +429,7 @@ impl Connection_Options_AuthenticationMethods_PasswordRef {
         &self.shared
     }
 
-    #[doc = "Get a reference to the value of field `api_behavior` after provisioning.\nSpecifies whether password is required or optional when creating users via API. Possible values: \"required\", \"optional\". Defaults to \"required\"."]
-    pub fn api_behavior(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.api_behavior", self.base))
-    }
-
     #[doc = "Get a reference to the value of field `enabled` after provisioning.\nEnables password authentication"]
-    pub fn enabled(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.enabled", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `signup_behavior` after provisioning.\nSpecifies whether password is allowed or blocked during signup flows. Possible values: \"allow\", \"block\". Defaults to \"allow\"."]
-    pub fn signup_behavior(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.signup_behavior", self.base),
-        )
-    }
-}
-
-#[derive(Serialize)]
-pub struct Connection_Options_AuthenticationMethods_PhoneOtp {
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    enabled: std::option::Option<terrars::PrimField<bool>>,
-}
-
-impl Connection_Options_AuthenticationMethods_PhoneOtp {
-    #[doc = "Set the field `enabled`.\nEnables Phone OTP authentication"]
-    pub fn set_enabled(mut self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
-        self.enabled = std::option::Option::Some(v.into());
-        self
-    }
-}
-
-impl terrars::ToListMappable for Connection_Options_AuthenticationMethods_PhoneOtp {
-    type O = terrars::BlockAssignable<Connection_Options_AuthenticationMethods_PhoneOtp>;
-
-    fn do_map(self, base: std::string::String) -> Self::O {
-        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
-            for_each: format!("${{{}}}", base),
-            iterator: "each".into(),
-            content: self,
-        })
-    }
-}
-
-pub struct BuildConnection_Options_AuthenticationMethods_PhoneOtp {}
-
-impl BuildConnection_Options_AuthenticationMethods_PhoneOtp {
-    pub fn build(self) -> Connection_Options_AuthenticationMethods_PhoneOtp {
-        Connection_Options_AuthenticationMethods_PhoneOtp {
-            enabled: core::default::Default::default(),
-        }
-    }
-}
-
-#[allow(dead_code)]
-pub struct Connection_Options_AuthenticationMethods_PhoneOtpRef {
-    shared: terrars::StackShared,
-    base: std::string::String,
-}
-
-impl terrars::Ref for Connection_Options_AuthenticationMethods_PhoneOtpRef {
-    fn new(
-        shared: terrars::StackShared,
-        base: std::string::String,
-    ) -> Connection_Options_AuthenticationMethods_PhoneOtpRef {
-        Connection_Options_AuthenticationMethods_PhoneOtpRef {
-            shared: shared,
-            base: base.to_string(),
-        }
-    }
-}
-
-impl Connection_Options_AuthenticationMethods_PhoneOtpRef {
-    #[allow(dead_code)]
-    fn shared(&self) -> &terrars::StackShared {
-        &self.shared
-    }
-
-    #[doc = "Get a reference to the value of field `enabled` after provisioning.\nEnables Phone OTP authentication"]
     pub fn enabled(&self) -> terrars::PrimExpr<bool> {
         terrars::PrimExpr::new(self.shared().clone(), format!("{}.enabled", self.base))
     }
@@ -626,54 +437,24 @@ impl Connection_Options_AuthenticationMethods_PhoneOtpRef {
 
 #[derive(Serialize, Default)]
 struct Connection_Options_AuthenticationMethodsDynamic {
-    email_otp: std::option::Option<
-        terrars::DynamicBlock<Connection_Options_AuthenticationMethods_EmailOtp>,
-    >,
     passkey: std::option::Option<
         terrars::DynamicBlock<Connection_Options_AuthenticationMethods_Passkey>,
     >,
     password: std::option::Option<
         terrars::DynamicBlock<Connection_Options_AuthenticationMethods_Password>,
     >,
-    phone_otp: std::option::Option<
-        terrars::DynamicBlock<Connection_Options_AuthenticationMethods_PhoneOtp>,
-    >,
 }
 
 #[derive(Serialize)]
 pub struct Connection_Options_AuthenticationMethods {
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    email_otp:
-        std::option::Option<std::vec::Vec<Connection_Options_AuthenticationMethods_EmailOtp>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
     passkey: std::option::Option<std::vec::Vec<Connection_Options_AuthenticationMethods_Passkey>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     password: std::option::Option<std::vec::Vec<Connection_Options_AuthenticationMethods_Password>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    phone_otp:
-        std::option::Option<std::vec::Vec<Connection_Options_AuthenticationMethods_PhoneOtp>>,
     dynamic: Connection_Options_AuthenticationMethodsDynamic,
 }
 
 impl Connection_Options_AuthenticationMethods {
-    #[doc = "Set the field `email_otp`.\n"]
-    pub fn set_email_otp(
-        mut self,
-        v: impl std::convert::Into<
-            terrars::BlockAssignable<Connection_Options_AuthenticationMethods_EmailOtp>,
-        >,
-    ) -> Self {
-        match v.into() {
-            terrars::BlockAssignable::Literal(v) => {
-                self.email_otp = std::option::Option::Some(v);
-            }
-            terrars::BlockAssignable::Dynamic(d) => {
-                self.dynamic.email_otp = std::option::Option::Some(d);
-            }
-        }
-        self
-    }
-
     #[doc = "Set the field `passkey`.\n"]
     pub fn set_passkey(
         mut self,
@@ -709,24 +490,6 @@ impl Connection_Options_AuthenticationMethods {
         }
         self
     }
-
-    #[doc = "Set the field `phone_otp`.\n"]
-    pub fn set_phone_otp(
-        mut self,
-        v: impl std::convert::Into<
-            terrars::BlockAssignable<Connection_Options_AuthenticationMethods_PhoneOtp>,
-        >,
-    ) -> Self {
-        match v.into() {
-            terrars::BlockAssignable::Literal(v) => {
-                self.phone_otp = std::option::Option::Some(v);
-            }
-            terrars::BlockAssignable::Dynamic(d) => {
-                self.dynamic.phone_otp = std::option::Option::Some(d);
-            }
-        }
-        self
-    }
 }
 
 impl terrars::ToListMappable for Connection_Options_AuthenticationMethods {
@@ -746,10 +509,8 @@ pub struct BuildConnection_Options_AuthenticationMethods {}
 impl BuildConnection_Options_AuthenticationMethods {
     pub fn build(self) -> Connection_Options_AuthenticationMethods {
         Connection_Options_AuthenticationMethods {
-            email_otp: core::default::Default::default(),
             passkey: core::default::Default::default(),
             password: core::default::Default::default(),
-            phone_otp: core::default::Default::default(),
             dynamic: core::default::Default::default(),
         }
     }
@@ -779,13 +540,6 @@ impl Connection_Options_AuthenticationMethodsRef {
         &self.shared
     }
 
-    #[doc = "Get a reference to the value of field `email_otp` after provisioning.\n"]
-    pub fn email_otp(
-        &self,
-    ) -> terrars::ListRef<Connection_Options_AuthenticationMethods_EmailOtpRef> {
-        terrars::ListRef::new(self.shared().clone(), format!("{}.email_otp", self.base))
-    }
-
     #[doc = "Get a reference to the value of field `passkey` after provisioning.\n"]
     pub fn passkey(&self) -> terrars::ListRef<Connection_Options_AuthenticationMethods_PasskeyRef> {
         terrars::ListRef::new(self.shared().clone(), format!("{}.passkey", self.base))
@@ -796,13 +550,6 @@ impl Connection_Options_AuthenticationMethodsRef {
         &self,
     ) -> terrars::ListRef<Connection_Options_AuthenticationMethods_PasswordRef> {
         terrars::ListRef::new(self.shared().clone(), format!("{}.password", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `phone_otp` after provisioning.\n"]
-    pub fn phone_otp(
-        &self,
-    ) -> terrars::ListRef<Connection_Options_AuthenticationMethods_PhoneOtpRef> {
-        terrars::ListRef::new(self.shared().clone(), format!("{}.phone_otp", self.base))
     }
 }
 
@@ -998,315 +745,12 @@ impl Connection_Options_PasskeyOptionsRef {
     }
 }
 
-#[derive(Serialize)]
-pub struct Connection_Options_PasswordComplexityOptions {
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    min_length: std::option::Option<terrars::PrimField<f64>>,
-}
-
-impl Connection_Options_PasswordComplexityOptions {
-    #[doc = "Set the field `min_length`.\nMinimum number of characters allowed in passwords."]
-    pub fn set_min_length(mut self, v: impl std::convert::Into<terrars::PrimField<f64>>) -> Self {
-        self.min_length = std::option::Option::Some(v.into());
-        self
-    }
-}
-
-impl terrars::ToListMappable for Connection_Options_PasswordComplexityOptions {
-    type O = terrars::BlockAssignable<Connection_Options_PasswordComplexityOptions>;
-
-    fn do_map(self, base: std::string::String) -> Self::O {
-        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
-            for_each: format!("${{{}}}", base),
-            iterator: "each".into(),
-            content: self,
-        })
-    }
-}
-
-pub struct BuildConnection_Options_PasswordComplexityOptions {}
-
-impl BuildConnection_Options_PasswordComplexityOptions {
-    pub fn build(self) -> Connection_Options_PasswordComplexityOptions {
-        Connection_Options_PasswordComplexityOptions {
-            min_length: core::default::Default::default(),
-        }
-    }
-}
-
-#[allow(dead_code)]
-pub struct Connection_Options_PasswordComplexityOptionsRef {
-    shared: terrars::StackShared,
-    base: std::string::String,
-}
-
-impl terrars::Ref for Connection_Options_PasswordComplexityOptionsRef {
-    fn new(
-        shared: terrars::StackShared,
-        base: std::string::String,
-    ) -> Connection_Options_PasswordComplexityOptionsRef {
-        Connection_Options_PasswordComplexityOptionsRef {
-            shared: shared,
-            base: base.to_string(),
-        }
-    }
-}
-
-impl Connection_Options_PasswordComplexityOptionsRef {
-    #[allow(dead_code)]
-    fn shared(&self) -> &terrars::StackShared {
-        &self.shared
-    }
-
-    #[doc = "Get a reference to the value of field `min_length` after provisioning.\nMinimum number of characters allowed in passwords."]
-    pub fn min_length(&self) -> terrars::PrimExpr<f64> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.min_length", self.base))
-    }
-}
-
-#[derive(Serialize)]
-pub struct Connection_Options_PasswordDictionary {
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    dictionary: std::option::Option<terrars::SetField<terrars::PrimField<std::string::String>>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    enable: std::option::Option<terrars::PrimField<bool>>,
-}
-
-impl Connection_Options_PasswordDictionary {
-    #[doc = "Set the field `dictionary`.\nCustomized contents of the password dictionary. By default, the password dictionary contains a list of the [10,000 most common passwords](https://github.com/danielmiessler/SecLists/blob/master/Passwords/Common-Credentials/10k-most-common.txt); your customized content is used in addition to the default password dictionary. Matching is not case-sensitive."]
-    pub fn set_dictionary(
-        mut self,
-        v: impl std::convert::Into<terrars::SetField<terrars::PrimField<std::string::String>>>,
-    ) -> Self {
-        self.dictionary = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `enable`.\nIndicates whether the password dictionary check is enabled for this connection."]
-    pub fn set_enable(mut self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
-        self.enable = std::option::Option::Some(v.into());
-        self
-    }
-}
-
-impl terrars::ToListMappable for Connection_Options_PasswordDictionary {
-    type O = terrars::BlockAssignable<Connection_Options_PasswordDictionary>;
-
-    fn do_map(self, base: std::string::String) -> Self::O {
-        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
-            for_each: format!("${{{}}}", base),
-            iterator: "each".into(),
-            content: self,
-        })
-    }
-}
-
-pub struct BuildConnection_Options_PasswordDictionary {}
-
-impl BuildConnection_Options_PasswordDictionary {
-    pub fn build(self) -> Connection_Options_PasswordDictionary {
-        Connection_Options_PasswordDictionary {
-            dictionary: core::default::Default::default(),
-            enable: core::default::Default::default(),
-        }
-    }
-}
-
-#[allow(dead_code)]
-pub struct Connection_Options_PasswordDictionaryRef {
-    shared: terrars::StackShared,
-    base: std::string::String,
-}
-
-impl terrars::Ref for Connection_Options_PasswordDictionaryRef {
-    fn new(
-        shared: terrars::StackShared,
-        base: std::string::String,
-    ) -> Connection_Options_PasswordDictionaryRef {
-        Connection_Options_PasswordDictionaryRef {
-            shared: shared,
-            base: base.to_string(),
-        }
-    }
-}
-
-impl Connection_Options_PasswordDictionaryRef {
-    #[allow(dead_code)]
-    fn shared(&self) -> &terrars::StackShared {
-        &self.shared
-    }
-
-    #[doc = "Get a reference to the value of field `dictionary` after provisioning.\nCustomized contents of the password dictionary. By default, the password dictionary contains a list of the [10,000 most common passwords](https://github.com/danielmiessler/SecLists/blob/master/Passwords/Common-Credentials/10k-most-common.txt); your customized content is used in addition to the default password dictionary. Matching is not case-sensitive."]
-    pub fn dictionary(&self) -> terrars::SetRef<terrars::PrimExpr<std::string::String>> {
-        terrars::SetRef::new(self.shared().clone(), format!("{}.dictionary", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `enable` after provisioning.\nIndicates whether the password dictionary check is enabled for this connection."]
-    pub fn enable(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.enable", self.base))
-    }
-}
-
-#[derive(Serialize)]
-pub struct Connection_Options_PasswordHistory {
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    enable: std::option::Option<terrars::PrimField<bool>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    size: std::option::Option<terrars::PrimField<f64>>,
-}
-
-impl Connection_Options_PasswordHistory {
-    #[doc = "Set the field `enable`.\n"]
-    pub fn set_enable(mut self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
-        self.enable = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `size`.\n"]
-    pub fn set_size(mut self, v: impl std::convert::Into<terrars::PrimField<f64>>) -> Self {
-        self.size = std::option::Option::Some(v.into());
-        self
-    }
-}
-
-impl terrars::ToListMappable for Connection_Options_PasswordHistory {
-    type O = terrars::BlockAssignable<Connection_Options_PasswordHistory>;
-
-    fn do_map(self, base: std::string::String) -> Self::O {
-        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
-            for_each: format!("${{{}}}", base),
-            iterator: "each".into(),
-            content: self,
-        })
-    }
-}
-
-pub struct BuildConnection_Options_PasswordHistory {}
-
-impl BuildConnection_Options_PasswordHistory {
-    pub fn build(self) -> Connection_Options_PasswordHistory {
-        Connection_Options_PasswordHistory {
-            enable: core::default::Default::default(),
-            size: core::default::Default::default(),
-        }
-    }
-}
-
-#[allow(dead_code)]
-pub struct Connection_Options_PasswordHistoryRef {
-    shared: terrars::StackShared,
-    base: std::string::String,
-}
-
-impl terrars::Ref for Connection_Options_PasswordHistoryRef {
-    fn new(
-        shared: terrars::StackShared,
-        base: std::string::String,
-    ) -> Connection_Options_PasswordHistoryRef {
-        Connection_Options_PasswordHistoryRef {
-            shared: shared,
-            base: base.to_string(),
-        }
-    }
-}
-
-impl Connection_Options_PasswordHistoryRef {
-    #[allow(dead_code)]
-    fn shared(&self) -> &terrars::StackShared {
-        &self.shared
-    }
-
-    #[doc = "Get a reference to the value of field `enable` after provisioning.\n"]
-    pub fn enable(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.enable", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `size` after provisioning.\n"]
-    pub fn size(&self) -> terrars::PrimExpr<f64> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.size", self.base))
-    }
-}
-
-#[derive(Serialize)]
-pub struct Connection_Options_PasswordNoPersonalInfo {
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    enable: std::option::Option<terrars::PrimField<bool>>,
-}
-
-impl Connection_Options_PasswordNoPersonalInfo {
-    #[doc = "Set the field `enable`.\n"]
-    pub fn set_enable(mut self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
-        self.enable = std::option::Option::Some(v.into());
-        self
-    }
-}
-
-impl terrars::ToListMappable for Connection_Options_PasswordNoPersonalInfo {
-    type O = terrars::BlockAssignable<Connection_Options_PasswordNoPersonalInfo>;
-
-    fn do_map(self, base: std::string::String) -> Self::O {
-        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
-            for_each: format!("${{{}}}", base),
-            iterator: "each".into(),
-            content: self,
-        })
-    }
-}
-
-pub struct BuildConnection_Options_PasswordNoPersonalInfo {}
-
-impl BuildConnection_Options_PasswordNoPersonalInfo {
-    pub fn build(self) -> Connection_Options_PasswordNoPersonalInfo {
-        Connection_Options_PasswordNoPersonalInfo {
-            enable: core::default::Default::default(),
-        }
-    }
-}
-
-#[allow(dead_code)]
-pub struct Connection_Options_PasswordNoPersonalInfoRef {
-    shared: terrars::StackShared,
-    base: std::string::String,
-}
-
-impl terrars::Ref for Connection_Options_PasswordNoPersonalInfoRef {
-    fn new(
-        shared: terrars::StackShared,
-        base: std::string::String,
-    ) -> Connection_Options_PasswordNoPersonalInfoRef {
-        Connection_Options_PasswordNoPersonalInfoRef {
-            shared: shared,
-            base: base.to_string(),
-        }
-    }
-}
-
-impl Connection_Options_PasswordNoPersonalInfoRef {
-    #[allow(dead_code)]
-    fn shared(&self) -> &terrars::StackShared {
-        &self.shared
-    }
-
-    #[doc = "Get a reference to the value of field `enable` after provisioning.\n"]
-    pub fn enable(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.enable", self.base))
-    }
-}
-
 #[derive(Serialize, Default)]
 struct Connection_OptionsDynamic {
     authentication_methods:
         std::option::Option<terrars::DynamicBlock<Connection_Options_AuthenticationMethods>>,
     mfa: std::option::Option<terrars::DynamicBlock<Connection_Options_Mfa>>,
     passkey_options: std::option::Option<terrars::DynamicBlock<Connection_Options_PasskeyOptions>>,
-    password_complexity_options:
-        std::option::Option<terrars::DynamicBlock<Connection_Options_PasswordComplexityOptions>>,
-    password_dictionary:
-        std::option::Option<terrars::DynamicBlock<Connection_Options_PasswordDictionary>>,
-    password_history:
-        std::option::Option<terrars::DynamicBlock<Connection_Options_PasswordHistory>>,
-    password_no_personal_info:
-        std::option::Option<terrars::DynamicBlock<Connection_Options_PasswordNoPersonalInfo>>,
 }
 
 #[derive(Serialize)]
@@ -1332,16 +776,6 @@ pub struct Connection_Options {
     mfa: std::option::Option<std::vec::Vec<Connection_Options_Mfa>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     passkey_options: std::option::Option<std::vec::Vec<Connection_Options_PasskeyOptions>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    password_complexity_options:
-        std::option::Option<std::vec::Vec<Connection_Options_PasswordComplexityOptions>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    password_dictionary: std::option::Option<std::vec::Vec<Connection_Options_PasswordDictionary>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    password_history: std::option::Option<std::vec::Vec<Connection_Options_PasswordHistory>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    password_no_personal_info:
-        std::option::Option<std::vec::Vec<Connection_Options_PasswordNoPersonalInfo>>,
     dynamic: Connection_OptionsDynamic,
 }
 
@@ -1453,72 +887,6 @@ impl Connection_Options {
         }
         self
     }
-
-    #[doc = "Set the field `password_complexity_options`.\n"]
-    pub fn set_password_complexity_options(
-        mut self,
-        v: impl std::convert::Into<
-            terrars::BlockAssignable<Connection_Options_PasswordComplexityOptions>,
-        >,
-    ) -> Self {
-        match v.into() {
-            terrars::BlockAssignable::Literal(v) => {
-                self.password_complexity_options = std::option::Option::Some(v);
-            }
-            terrars::BlockAssignable::Dynamic(d) => {
-                self.dynamic.password_complexity_options = std::option::Option::Some(d);
-            }
-        }
-        self
-    }
-
-    #[doc = "Set the field `password_dictionary`.\n"]
-    pub fn set_password_dictionary(
-        mut self,
-        v: impl std::convert::Into<terrars::BlockAssignable<Connection_Options_PasswordDictionary>>,
-    ) -> Self {
-        match v.into() {
-            terrars::BlockAssignable::Literal(v) => {
-                self.password_dictionary = std::option::Option::Some(v);
-            }
-            terrars::BlockAssignable::Dynamic(d) => {
-                self.dynamic.password_dictionary = std::option::Option::Some(d);
-            }
-        }
-        self
-    }
-
-    #[doc = "Set the field `password_history`.\n"]
-    pub fn set_password_history(
-        mut self,
-        v: impl std::convert::Into<terrars::BlockAssignable<Connection_Options_PasswordHistory>>,
-    ) -> Self {
-        match v.into() {
-            terrars::BlockAssignable::Literal(v) => {
-                self.password_history = std::option::Option::Some(v);
-            }
-            terrars::BlockAssignable::Dynamic(d) => {
-                self.dynamic.password_history = std::option::Option::Some(d);
-            }
-        }
-        self
-    }
-
-    #[doc = "Set the field `password_no_personal_info`.\n"]
-    pub fn set_password_no_personal_info(
-        mut self,
-        v: impl std::convert::Into<terrars::BlockAssignable<Connection_Options_PasswordNoPersonalInfo>>,
-    ) -> Self {
-        match v.into() {
-            terrars::BlockAssignable::Literal(v) => {
-                self.password_no_personal_info = std::option::Option::Some(v);
-            }
-            terrars::BlockAssignable::Dynamic(d) => {
-                self.dynamic.password_no_personal_info = std::option::Option::Some(d);
-            }
-        }
-        self
-    }
 }
 
 impl terrars::ToListMappable for Connection_Options {
@@ -1548,10 +916,6 @@ impl BuildConnection_Options {
             authentication_methods: core::default::Default::default(),
             mfa: core::default::Default::default(),
             passkey_options: core::default::Default::default(),
-            password_complexity_options: core::default::Default::default(),
-            password_dictionary: core::default::Default::default(),
-            password_history: core::default::Default::default(),
-            password_no_personal_info: core::default::Default::default(),
             dynamic: core::default::Default::default(),
         }
     }
@@ -1651,44 +1015,6 @@ impl Connection_OptionsRef {
         terrars::ListRef::new(
             self.shared().clone(),
             format!("{}.passkey_options", self.base),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `password_complexity_options` after provisioning.\n"]
-    pub fn password_complexity_options(
-        &self,
-    ) -> terrars::ListRef<Connection_Options_PasswordComplexityOptionsRef> {
-        terrars::ListRef::new(
-            self.shared().clone(),
-            format!("{}.password_complexity_options", self.base),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `password_dictionary` after provisioning.\n"]
-    pub fn password_dictionary(
-        &self,
-    ) -> terrars::ListRef<Connection_Options_PasswordDictionaryRef> {
-        terrars::ListRef::new(
-            self.shared().clone(),
-            format!("{}.password_dictionary", self.base),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `password_history` after provisioning.\n"]
-    pub fn password_history(&self) -> terrars::ListRef<Connection_Options_PasswordHistoryRef> {
-        terrars::ListRef::new(
-            self.shared().clone(),
-            format!("{}.password_history", self.base),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `password_no_personal_info` after provisioning.\n"]
-    pub fn password_no_personal_info(
-        &self,
-    ) -> terrars::ListRef<Connection_Options_PasswordNoPersonalInfoRef> {
-        terrars::ListRef::new(
-            self.shared().clone(),
-            format!("{}.password_no_personal_info", self.base),
         )
     }
 }

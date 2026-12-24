@@ -329,10 +329,8 @@
             "authentication_methods": [
               {
                 "dynamic": {
-                  "email_otp": null,
                   "passkey": null,
-                  "password": null,
-                  "phone_otp": null
+                  "password": null
                 },
                 "passkey": [
                   {
@@ -352,11 +350,7 @@
             "dynamic": {
               "authentication_methods": null,
               "mfa": null,
-              "passkey_options": null,
-              "password_complexity_options": null,
-              "password_dictionary": null,
-              "password_history": null,
-              "password_no_personal_info": null
+              "passkey_options": null
             },
             "import_mode": false,
             "mfa": [

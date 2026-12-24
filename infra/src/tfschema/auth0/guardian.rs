@@ -366,31 +366,9 @@ struct GuardianDynamic {
 #[derive(Serialize)]
 pub struct Guardian_WebauthnPlatform {
     enabled: terrars::PrimField<bool>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    override_relying_party: std::option::Option<terrars::PrimField<bool>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    relying_party_identifier: std::option::Option<terrars::PrimField<std::string::String>>,
 }
 
-impl Guardian_WebauthnPlatform {
-    #[doc = "Set the field `override_relying_party`.\nThe Relying Party is the domain for which the WebAuthn keys will be issued, set to `true` if you are customizing the identifier."]
-    pub fn set_override_relying_party(
-        mut self,
-        v: impl std::convert::Into<terrars::PrimField<bool>>,
-    ) -> Self {
-        self.override_relying_party = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `relying_party_identifier`.\nThe Relying Party should be a suffix of the custom domain."]
-    pub fn set_relying_party_identifier(
-        mut self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.relying_party_identifier = std::option::Option::Some(v.into());
-        self
-    }
-}
+impl Guardian_WebauthnPlatform {}
 
 impl terrars::ToListMappable for Guardian_WebauthnPlatform {
     type O = terrars::BlockAssignable<Guardian_WebauthnPlatform>;
@@ -413,8 +391,6 @@ impl BuildGuardian_WebauthnPlatform {
     pub fn build(self) -> Guardian_WebauthnPlatform {
         Guardian_WebauthnPlatform {
             enabled: self.enabled,
-            override_relying_party: core::default::Default::default(),
-            relying_party_identifier: core::default::Default::default(),
         }
     }
 }
@@ -447,54 +423,16 @@ impl Guardian_WebauthnPlatformRef {
     pub fn enabled(&self) -> terrars::PrimExpr<bool> {
         terrars::PrimExpr::new(self.shared().clone(), format!("{}.enabled", self.base))
     }
-
-    #[doc = "Get a reference to the value of field `override_relying_party` after provisioning.\nThe Relying Party is the domain for which the WebAuthn keys will be issued, set to `true` if you are customizing the identifier."]
-    pub fn override_relying_party(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.override_relying_party", self.base),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `relying_party_identifier` after provisioning.\nThe Relying Party should be a suffix of the custom domain."]
-    pub fn relying_party_identifier(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.relying_party_identifier", self.base),
-        )
-    }
 }
 
 #[derive(Serialize)]
 pub struct Guardian_WebauthnRoaming {
     enabled: terrars::PrimField<bool>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    override_relying_party: std::option::Option<terrars::PrimField<bool>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    relying_party_identifier: std::option::Option<terrars::PrimField<std::string::String>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
     user_verification: std::option::Option<terrars::PrimField<std::string::String>>,
 }
 
 impl Guardian_WebauthnRoaming {
-    #[doc = "Set the field `override_relying_party`.\nThe Relying Party is the domain for which the WebAuthn keys will be issued, set to `true` if you are customizing the identifier."]
-    pub fn set_override_relying_party(
-        mut self,
-        v: impl std::convert::Into<terrars::PrimField<bool>>,
-    ) -> Self {
-        self.override_relying_party = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `relying_party_identifier`.\nThe Relying Party should be a suffix of the custom domain."]
-    pub fn set_relying_party_identifier(
-        mut self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.relying_party_identifier = std::option::Option::Some(v.into());
-        self
-    }
-
     #[doc = "Set the field `user_verification`.\nUser verification, one of `discouraged`, `preferred` or `required`."]
     pub fn set_user_verification(
         mut self,
@@ -526,8 +464,6 @@ impl BuildGuardian_WebauthnRoaming {
     pub fn build(self) -> Guardian_WebauthnRoaming {
         Guardian_WebauthnRoaming {
             enabled: self.enabled,
-            override_relying_party: core::default::Default::default(),
-            relying_party_identifier: core::default::Default::default(),
             user_verification: core::default::Default::default(),
         }
     }
@@ -557,22 +493,6 @@ impl Guardian_WebauthnRoamingRef {
     #[doc = "Get a reference to the value of field `enabled` after provisioning.\nIndicates whether WebAuthn with FIDO Security Keys MFA is enabled."]
     pub fn enabled(&self) -> terrars::PrimExpr<bool> {
         terrars::PrimExpr::new(self.shared().clone(), format!("{}.enabled", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `override_relying_party` after provisioning.\nThe Relying Party is the domain for which the WebAuthn keys will be issued, set to `true` if you are customizing the identifier."]
-    pub fn override_relying_party(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.override_relying_party", self.base),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `relying_party_identifier` after provisioning.\nThe Relying Party should be a suffix of the custom domain."]
-    pub fn relying_party_identifier(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.relying_party_identifier", self.base),
-        )
     }
 
     #[doc = "Get a reference to the value of field `user_verification` after provisioning.\nUser verification, one of `discouraged`, `preferred` or `required`."]
