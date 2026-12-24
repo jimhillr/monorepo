@@ -309,6 +309,20 @@ pub fn flex_line(games: usize, worst_cents: u64) -> Option<String> {
     })
 }
 
+/// How many games the likely `moves` (each a game's id and what the move
+/// adds, in US cents) are of, and what they add if every one happened, for
+/// [`flex_line`]: a game that could go two ways counts once, at the dearer.
+pub fn flex_worst<'a>(moves: impl IntoIterator<Item = (&'a str, u64)>) -> (usize, u64) {
+    let mut worst: Vec<(&str, u64)> = Vec::new();
+    for (id, added_cents) in moves {
+        match worst.iter_mut().find(|(known, _)| *known == id) {
+            Some((_, cents)) => *cents = (*cents).max(added_cents),
+            None => worst.push((id, added_cents)),
+        }
+    }
+    (worst.len(), worst.iter().map(|(_, cents)| cents).sum())
+}
+
 /// What follows [`flex_line`].
 pub const FLEX_TAIL: &str = ". The league can move (\"flex\") a game into or out of a night slot, and so to another service, 6 to 21 days ahead.";
 
@@ -395,6 +409,13 @@ pub fn cross_line(games: usize, chance: f64, worst_cents: u64, lost: bool) -> St
         ),
         (false, cents) => format!("{start}. If one is, up to {} more.", dollars(cents)),
     }
+}
+
+/// One line of the list of likely moves: "Lions at Bears, Sun, Jan 3: a 1
+/// in 20 chance ...", from the game's [`matchup`](super::schedule::matchup),
+/// its day and its [`flex_warning`].
+pub fn flex_game(matchup: &str, gameday: &str, warning: &str) -> String {
+    format!("{matchup}, {}: {warning}", kickoff::label(gameday, None))
 }
 
 /// The summary of the plan that covers the likely flexes now: "Or cover
@@ -507,6 +528,15 @@ mod tests {
         assert_eq!(
             flex_line(1, 0).as_deref(),
             Some("1 of your games could move to a service this plan doesn't cover")
+        );
+        assert_eq!(
+            flex_worst([("a", 899), ("b", 1999), ("b", 0), ("a", 1299)]),
+            (2, 3298)
+        );
+        assert_eq!(flex_worst([]), (0, 0));
+        assert_eq!(
+            flex_game("Lions at Bears", "2027-01-03", "a warning"),
+            "Lions at Bears, Sun, Jan 3: a warning"
         );
         assert_eq!(odds(0.3), "1 in 3");
         assert_eq!(odds(0.06), "1 in 17");

@@ -81,7 +81,7 @@ four still there. They aren't filed again here.
    switched to a channel the plan lacks isn't in the served page. It is
    the largest paint, at 4.2 s against a 2.5 s budget (performance 0.83;
    `/` scores 0.96 and `/standings` 1.0).
-   [watch-page-prerenders-its-flex-notes.md](../../issues/watch-page-prerenders-its-flex-notes.md)
+   Fixed 2026-12-24.
 6. **One link is too small at 320 px.** "How it works" in the guide's
    footer line, 79 by 19 px: axe `target-size` (serious), the only axe
    failure found.

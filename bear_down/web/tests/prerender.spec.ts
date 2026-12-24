@@ -114,7 +114,7 @@ const PLACES = [
   },
   {
     path: '/watch', file: 'watch.html', label: 'Watch', section: 'section.watch', waitsFor: '**/rooting.json',
-    selectors: ['.masthead-inner', '.site-nav', '.watch-head', '.watch-total', '.watch-games li:nth-child(1)', '.watch-costs'],
+    selectors: ['.masthead-inner', '.site-nav', '.watch-head', '.watch-total', '.watch-flex', '.watch-flex-games li:nth-child(1)', '.watch-flex-cross', '.watch-games li:nth-child(1)', '.watch-costs'],
   },
   {
     path: '/how-it-works', file: 'how-it-works.html', label: 'How it works', section: 'section.accuracy', waitsFor: '**/record.json',

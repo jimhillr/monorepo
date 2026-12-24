@@ -17,7 +17,9 @@ use design_system_icons::{IconName, svg};
 
 use crate::prerender::escape;
 use crate::rooting::Guide;
-use crate::watch::{FewerEntry, GameEntry, OfferEntry, PlanEntry, SubscriptionEntry, Watch};
+use crate::watch::{
+    FewerEntry, FlexGameEntry, GameEntry, OfferEntry, PlanEntry, SubscriptionEntry, Watch,
+};
 
 /// The watch plan's section, for a fan in the team's home market.
 pub fn body(guide: &Guide) -> String {
@@ -63,6 +65,7 @@ pub fn body(guide: &Guide) -> String {
         .iter()
         .filter(|offer| plan.subscriptions.iter().any(|s| s.offer == offer.id))
         .collect();
+    html += &flex_notes(plan, offers);
     if let (Some(other), Some(text)) = (plan.runner_up.as_deref(), runner_up_line(plan, offers)) {
         let _ = write!(
             html,
@@ -178,8 +181,83 @@ pub fn body(guide: &Guide) -> String {
     html
 }
 
+/// What flexes could do to the plan, under its total (`WatchView`'s
+/// `watch-flex` and `watch-flex-cross`): the games that could move to a
+/// service it lacks, the plan that covers them now, and the switches
+/// between CBS and FOX that would hurt it. Nothing without an estimate.
+fn flex_notes(plan: &PlanEntry, offers: &[OfferEntry]) -> String {
+    let Some(flex) = &plan.flex else {
+        return String::new();
+    };
+    let mut html = String::new();
+    let (games, worst_cents) = words::flex_worst(
+        flex.games
+            .iter()
+            .map(|game| (game.id.as_str(), game.added_cents)),
+    );
+    if let Some(text) = words::flex_line(games, worst_cents) {
+        let _ = write!(
+            html,
+            "<div class=\"watch-flex\"><p class=\"watch-flex-total\">{}{}</p>{}",
+            escape(&text),
+            escape(words::FLEX_TAIL),
+            flex_games("watch-flex-games", &flex.games, plan)
+        );
+        if let Some(robust) = &flex.robust {
+            let _ = write!(
+                html,
+                "<details class=\"watch-flex-robust\"><summary>{}</summary><ol class=\"watch-plan robust-plan\">{}</ol></details>",
+                escape(&words::robust_line(robust.total_cents, plan.total_cents)),
+                steps(&robust.subscriptions, offers)
+            );
+        }
+        html += "</div>";
+    }
+    if let Some(cross) = &flex.cross {
+        let _ = write!(
+            html,
+            "<p class=\"watch-flex-cross\">{}</p>",
+            escape(&words::cross_line(
+                cross.games,
+                cross.chance,
+                cross.worst_cents,
+                cross.lost
+            ))
+        );
+    }
+    html
+}
+
+/// The list of `moves`, each with its odds, or nothing when there are none.
+fn flex_games(class: &str, moves: &[FlexGameEntry], plan: &PlanEntry) -> String {
+    if moves.is_empty() {
+        return String::new();
+    }
+    let mut html = format!("<ul class=\"{class}\">");
+    for moved in moves {
+        let warning = words::flex_warning(
+            moved.chance,
+            &moved.window,
+            &moved.outlet,
+            moved.added_cents,
+            moved.lost,
+        );
+        let line = plan
+            .games
+            .iter()
+            .find(|game| game.id == moved.id)
+            .map_or_else(
+                || format!("{}: {warning}", moved.id),
+                |game| words::flex_game(&matchup(&game.away, &game.home), &game.gameday, &warning),
+            );
+        let _ = write!(html, "<li>{}</li>", escape(&line));
+    }
+    html += "</ul>";
+    html
+}
+
 /// The plans for fewer games (`WatchView`'s `watch-fewer`), closed, for a
-/// fan in market. Flexes are the app's alone, as on the plan above.
+/// fan in market.
 fn fewer(plan: &PlanEntry, offers: &[OfferEntry]) -> String {
     if plan.fewer.is_empty() {
         return String::new();
@@ -235,7 +313,8 @@ fn fewer_item(other: &FewerEntry, plan: &PlanEntry, offers: &[OfferEntry]) -> St
     );
     let _ = write!(
         html,
-        "<ol class=\"fewer-plan\">{}</ol></li>",
+        "{}<ol class=\"fewer-plan\">{}</ol></li>",
+        flex_games("watch-fewer-flex", &other.flex, plan),
         steps(&other.subscriptions, offers)
     );
     html
@@ -380,6 +459,52 @@ mod tests {
             html.matches("<span class=\"watch-when\">").count(),
             watch.in_market.games.len()
         );
+    }
+
+    #[test]
+    fn the_flex_notes_are_under_the_total() -> Result<(), serde_json::Error> {
+        let mut guide = sample();
+        let mut watch: Watch =
+            serde_json::from_str(include_str!("../../../web/tests/fixtures/watch-chi.json"))?;
+        // One game that could go two ways counts once, at the dearer.
+        if let Some(flex) = &mut watch.in_market.flex {
+            flex.games.push(FlexGameEntry {
+                id: "2026_17_DET_CHI".into(),
+                window: "MNF".into(),
+                outlet: "ESPN".into(),
+                gameday: "2027-01-04".into(),
+                chance: 0.06,
+                added_cents: 899,
+                lost: false,
+            });
+        }
+        guide.watch = Some(watch);
+        let html = body(&guide);
+        let at = |needle: &str| {
+            html.find(needle)
+                .unwrap_or_else(|| panic!("no {needle} in {html}"))
+        };
+        let total = at("<p class=\"watch-total\">");
+        let flex = at(
+            "<div class=\"watch-flex\"><p class=\"watch-flex-total\">1 of your games could move to a service this plan doesn't cover. If it did, up to $12.99 more. The league can move",
+        );
+        let game = at(
+            "<ul class=\"watch-flex-games\"><li>Lions at Bears, Sun, Jan 3: a 1 in 10 chance it moves to Sunday night on NBC, which your plan doesn't show (+$12.99 to keep it)</li>",
+        );
+        let robust = at("<summary>Or cover them now for $12.99 more ($50.96 in all)</summary>");
+        let cross =
+            at("<p class=\"watch-flex-cross\">2 of your Sunday afternoon games could be switched");
+        let fewer = at("<details class=\"watch-fewer\">");
+        assert!(total < flex && flex < game && game < robust && robust < cross && cross < fewer);
+        // A cheaper plan says which of its games a flex could take.
+        assert_eq!(html.matches("<ul class=\"watch-fewer-flex\">").count(), 1);
+
+        // Without an estimate, no notes.
+        if let Some(watch) = &mut guide.watch {
+            watch.in_market.flex = None;
+        }
+        assert!(!body(&guide).contains("watch-flex"));
+        Ok(())
     }
 
     #[test]

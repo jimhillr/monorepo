@@ -77,7 +77,7 @@ test(
     await page.goto('/watch');
     await expect(market(page)).toHaveValue('in');
     await expect(section(page).locator('.watch-total')).toContainText('$37.97');
-    await expect(section(page).locator('.watch-plan')).toContainText('FOX One, $19.99: cancel by');
+    await expect(section(page).locator('.watch-steps .watch-plan')).toContainText('FOX One, $19.99: cancel by');
     await expect(section(page).locator('.watch-games li', { hasText: 'Packers at Bears' })).toContainText(
       'Netflix, local station · Netflix Standard with ads',
     );

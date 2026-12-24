@@ -15,7 +15,7 @@ use crate::teams;
 use crate::view::{self, Place};
 use crate::watch::{
     ChannelSource, Fewer, Market, Offer, Plan, Watch, channel_source, cross_line, dollars,
-    fewer_line, flex_line, flex_warning, game_line, misses_line, plan, plan_deals, price,
+    fewer_line, flex_game_line, flex_line, game_line, misses_line, plan, plan_deals, price,
     robust_line, runner_up_line, save_in_market, step,
 };
 
@@ -145,20 +145,9 @@ pub fn WatchView(
         .iter()
         .flat_map(|flex| flex.games.iter())
         .map(|moved| {
-            let game = plan.games.iter().find(|game| game.id == moved.id);
-            let game_words = game.map_or_else(
-                || moved.id.clone(),
-                |game| {
-                    format!(
-                        "{}, {}",
-                        matchup(&game.away, &game.home),
-                        kickoff::label(&game.gameday, None)
-                    )
-                },
-            );
             (
                 format!("{}-{}", moved.id, moved.window),
-                format!("{game_words}: {}", flex_warning(moved)),
+                flex_game_line(moved, &plan),
             )
         })
         .collect();
@@ -342,20 +331,9 @@ fn FewerPlan(fewer: Fewer, plan: Plan, offers: Vec<Offer>, inside: bool) -> Elem
         .flex
         .iter()
         .map(|moved| {
-            let game = plan.games.iter().find(|game| game.id == moved.id);
-            let game_words = game.map_or_else(
-                || moved.id.clone(),
-                |game| {
-                    format!(
-                        "{}, {}",
-                        matchup(&game.away, &game.home),
-                        kickoff::label(&game.gameday, None)
-                    )
-                },
-            );
             (
                 format!("{}-{}-{}", moved.id, moved.window, moved.outlet),
-                format!("{game_words}: {}", flex_warning(moved)),
+                flex_game_line(moved, &plan),
             )
         })
         .collect();

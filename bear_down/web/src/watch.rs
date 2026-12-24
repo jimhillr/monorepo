@@ -236,14 +236,13 @@ pub fn runner_up_line(plan: &Plan, offers: &[Offer]) -> Option<String> {
 /// one did (for a game that could go two ways, the dearer). `None` without
 /// an estimate or when no game could.
 pub fn flex_line(plan: &Plan) -> Option<String> {
-    let mut worst: Vec<(&str, u64)> = Vec::new();
-    for game in &plan.flex.as_ref()?.games {
-        match worst.iter_mut().find(|(id, _)| *id == game.id) {
-            Some((_, cents)) => *cents = (*cents).max(game.added_cents),
-            None => worst.push((&game.id, game.added_cents)),
-        }
-    }
-    words::flex_line(worst.len(), worst.iter().map(|(_, cents)| cents).sum())
+    let moves = &plan.flex.as_ref()?.games;
+    let (games, worst_cents) = words::flex_worst(
+        moves
+            .iter()
+            .map(|game| (game.id.as_str(), game.added_cents)),
+    );
+    words::flex_line(games, worst_cents)
 }
 
 /// The line on switches between CBS and FOX that would hurt the plan.
@@ -268,6 +267,25 @@ pub fn flex_warning(game: &FlexGame) -> String {
         game.added_cents,
         game.lost,
     )
+}
+
+/// One line of a list of likely moves, from the plan's games: "Lions at
+/// Bears, Sun, Jan 3: a 1 in 20 chance ...".
+pub fn flex_game_line(moved: &FlexGame, plan: &Plan) -> String {
+    let warning = flex_warning(moved);
+    plan.games
+        .iter()
+        .find(|game| game.id == moved.id)
+        .map_or_else(
+            || format!("{}: {warning}", moved.id),
+            |game| {
+                words::flex_game(
+                    &bear_down_core::words::schedule::matchup(&game.away, &game.home),
+                    &game.gameday,
+                    &warning,
+                )
+            },
+        )
 }
 
 /// The line that opens one plan for fewer games: "$8.99 for 1 of 3

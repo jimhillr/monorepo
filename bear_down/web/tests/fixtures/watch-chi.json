@@ -117,6 +117,83 @@
         "checked": null
       }
     ],
+    "flex": {
+      "expected_cents": 130,
+      "games": [
+        {
+          "id": "2026_17_DET_CHI",
+          "window": "SNF",
+          "outlet": "NBC",
+          "gameday": "2027-01-03",
+          "chance": 0.1,
+          "added_cents": 1299,
+          "lost": true
+        }
+      ],
+      "robust": {
+        "total_cents": 5096,
+        "subscriptions": [
+          {
+            "offer": "paramount-plus-essential",
+            "start": "2026-12-06",
+            "cancel_by": "2027-01-04",
+            "price_cents": 899,
+            "games": [
+              "2026_13_JAX_CHI",
+              "2026_15_CHI_BUF"
+            ]
+          },
+          {
+            "offer": "fox-one",
+            "start": "2026-12-13",
+            "cancel_by": "2027-01-11",
+            "price_cents": 1999,
+            "games": [
+              "2026_14_CHI_MIA",
+              "2026_17_DET_CHI"
+            ]
+          },
+          {
+            "offer": "netflix-ads",
+            "start": "2026-12-25",
+            "cancel_by": "2027-01-23",
+            "price_cents": 899,
+            "games": [
+              "2026_16_GB_CHI"
+            ]
+          },
+          {
+            "offer": "peacock-premium",
+            "start": "2027-01-03",
+            "cancel_by": "2027-02-01",
+            "price_cents": 1299,
+            "games": [
+              "2026_17_DET_CHI@SNF"
+            ]
+          }
+        ]
+      },
+      "seasons": [
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "cross": {
+        "games": 2,
+        "chance": 0.016,
+        "worst_cents": 0,
+        "lost": true
+      }
+    },
     "fewer": [
       {
         "total_cents": 2898,
@@ -469,6 +546,16 @@
       "period": "month",
       "source": "https://help.netflix.com/en/node/24926",
       "vendor_page": true,
+      "checked": "2026-12-05",
+      "note": ""
+    },
+    {
+      "id": "peacock-premium",
+      "name": "Peacock Premium",
+      "price_cents": 1299,
+      "period": "month",
+      "source": "https://howply.com/blog/streaming-subscription-prices-2026/",
+      "vendor_page": false,
       "checked": "2026-12-05",
       "note": ""
     }
