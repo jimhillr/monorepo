@@ -109,8 +109,8 @@ net is, including when the net is close to zero.
   [plans/2026-11-fan-feedback.md](plans/2026-11-fan-feedback.md)).
 - Accept: every game in every tab of this week's guide, on every team's
   guide, has a "Disagree? Tell us why" button (Jim, 2026-12-08: keep it
-  short) whose form names the game and the verdict shown, says
-  exactly what is sent and where, and sends only on Send, with the fan's
+  short) whose form names the game and the verdict shown, shows
+  exactly what is sent, to Bear Down's own origin, and sends only on Send, with the fan's
   reason; it is offered under Do Not Track and Global Privacy Control,
   since the fan sends it on purpose (Jim, 2026-12-05: "So maybe rather
   than votes just specific feedback"). The counts reach the repo weekly

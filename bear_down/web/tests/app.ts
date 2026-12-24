@@ -71,3 +71,18 @@ export async function consent(page: Page, granted: string[]): Promise<void> {
   const answer = JSON.stringify({ hash: consentHash(), at: Date.now(), granted });
   await page.addInitScript((value) => localStorage.setItem('jimhillr.consent.v1', value), answer);
 }
+
+/**
+ * Answers what fans send, feedback and exposures, as the live Worker does
+ * on the site's own origin (`live/src/fans.rs`), so no test reaches it. Each
+ * body sent is kept with its route as `kind` (`feedback` or `exposure`).
+ */
+export async function stubFans(page: Page): Promise<Record<string, unknown>[]> {
+  const sent: Record<string, unknown>[] = [];
+  await page.route('**/api/{feedback,exposure}', async (route) => {
+    const kind = new URL(route.request().url()).pathname.split('/').pop();
+    sent.push({ kind, ...JSON.parse(route.request().postData() ?? '{}') });
+    await route.fulfill({ status: 202 });
+  });
+  return sent;
+}

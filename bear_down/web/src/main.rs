@@ -43,9 +43,10 @@ use design_system_dioxus::{
 };
 use dioxus::prelude::*;
 use feedback::{
-    ARM_ID_KEY, Arm, Assessment, CONSENT_HASH, MAX_NOTE, TELEMETRY_URL, exposure, exposure_key,
-    verdict, what_is_sent,
+    ARM_ID_KEY, Arm, Assessment, CONSENT_HASH, EXPOSURE_PATH, exposure, exposure_key,
+    takes_feedback, verdict,
 };
+use feedback_dioxus::{Asking, FeedbackForm};
 use live_poll::Miss;
 use view::Place;
 
@@ -892,7 +893,7 @@ fn Guide(
         if let Some(week) = week_now.filter(|_| measured) {
             let key = exposure_key(&team_now, arm, season, week, goal);
             if mark_once(session_storage(), &key) {
-                post(exposure(&team_now, arm, season, week, goal));
+                count(exposure(&team_now, arm, season, week, goal));
             }
         }
     });
@@ -1333,11 +1334,9 @@ fn GameRow(
         Some(label) => label.clone(),
         None => no_pick_label(tier).to_string(),
     };
-    let assessment = week.map(|week| Assessment {
+    let assessment = week.map(|_| Assessment {
         team: team.clone(),
         arm: arm.name().to_string(),
-        season,
-        week,
         goal,
         game: game.id.clone(),
         verdict: verdict(root.as_deref(), tier),
@@ -1547,17 +1546,6 @@ fn pick_arm() -> Arm {
     Arm::for_id(&id)
 }
 
-/// Where a game's disagree form stands.
-#[derive(Clone, Copy, PartialEq)]
-enum Disagreeing {
-    /// Only the button shows.
-    Closed,
-    /// The form is open; nothing has been sent.
-    Writing,
-    /// The fan tapped Send.
-    Sent,
-}
-
 /// The disagree form's words, kept together so the i18n pilot can move them
 /// into `en-US` Fluent messages as they are
 /// (`bear_down/issues/i18n-pilot-strings-in-fluent.md`). The button was "I
@@ -1565,93 +1553,83 @@ enum Disagreeing {
 /// asked for a shorter one (2026-12-08); the form's prompt keeps the ask.
 mod disagree_text {
     pub const BUTTON: &str = "Disagree? Tell us why";
+    pub const TITLE: &str = "Tell us why";
+    pub const INTRO: &str = "Send sends only what is under \u{201c}What Send sends\u{201d}: the game, what we said about it, the team and ranking you are on, which version of the page you see (A or B), and what you write.";
     pub const PROMPT: &str = "Why? What did we get wrong?";
-    pub const SEND: &str = "Send";
-    pub const CANCEL: &str = "Cancel";
-    pub const THANKS: &str = "Thanks for telling us why. It was sent.";
+    pub const ELSEWHERE: &str = "This older address can't take feedback.";
+    pub const ELSEWHERE_LINK: &str = "Open Bear Down at its own address to tell us why";
 }
 
-/// "Disagree? Tell us why" (BEAR-010, Jim 2026-12-05). The button opens a short form that names the game and
-/// the verdict shown and says exactly what Send sends and where; nothing is
-/// sent until the fan writes a reason and taps Send. Because the fan sends
-/// it on purpose, it is offered under Do Not Track and Global Privacy
-/// Control too. The `role="group"` names the matchup so screen reader users
-/// can tell the games apart (WEB-204).
+/// "Disagree? Tell us why" (BEAR-010, Jim 2026-12-05). The button opens the
+/// shared feedback form (`feedback_dioxus`) under a line that names the game
+/// and the verdict shown. The form shows exactly what Send sends, to Bear
+/// Down's own `/api/feedback`, and sends nothing until the fan writes a
+/// reason and taps Send. Because the fan sends it on purpose, it is offered
+/// under Do Not Track and Global Privacy Control too. The `role="group"`
+/// names the matchup so screen reader users can tell the games apart
+/// (WEB-204).
 #[component]
 fn DisagreeBox(assessment: Assessment, matchup: String, shown: String) -> Element {
-    let mut state = use_signal(|| Disagreeing::Closed);
-    let mut why = use_signal(String::new);
+    let mut open = use_signal(|| false);
     let group_label = format!("Feedback on {matchup}");
-    let guide = teams::nickname(&assessment.team);
-    let sent_text = what_is_sent(guide, &matchup, &shown);
-    match state() {
-        Disagreeing::Closed => rsx! {
+    if !open() {
+        return rsx! {
             div { class: "disagree", role: "group", aria_label: "{group_label}",
                 button {
                     r#type: "button",
                     class: "disagree-button",
                     aria_expanded: "false",
-                    onclick: move |_| state.set(Disagreeing::Writing),
+                    onclick: move |_| open.set(true),
                     "{disagree_text::BUTTON}"
                 }
             }
-        },
-        Disagreeing::Writing => rsx! {
-            form {
-                class: "disagree open",
-                role: "group",
-                aria_label: "{group_label}",
-                onsubmit: {
-                    let assessment = assessment.clone();
-                    move |event: FormEvent| {
-                        event.prevent_default();
-                        if let Some(body) = assessment.disagree(&why()) {
-                            post(body);
-                            state.set(Disagreeing::Sent);
-                        }
-                    }
-                },
-                p { class: "disagree-shown",
-                    "You disagree with \u{201c}{shown}\u{201d} for {matchup}."
-                }
-                label { class: "disagree-why",
-                    "{disagree_text::PROMPT}"
-                    textarea {
-                        maxlength: "{MAX_NOTE}",
-                        rows: "3",
-                        value: "{why}",
-                        oninput: move |event| why.set(event.value()),
-                    }
-                }
-                p { class: "disagree-sent", "{sent_text}" }
-                // The one privacy line, beside the form it is about
-                // (design_system decision 0001, point 9).
-                p { class: "privacy",
-                    "{PRIVACY_LINE} "
-                    a { href: privacy_href(&assessment.team), "Privacy" }
-                }
-                div { class: "disagree-actions",
-                    button {
-                        r#type: "submit",
-                        class: "disagree-button",
-                        disabled: why().trim().is_empty(),
-                        "{disagree_text::SEND}"
-                    }
-                    button {
-                        r#type: "button",
-                        class: "disagree-button quiet",
-                        onclick: move |_| state.set(Disagreeing::Closed),
-                        "{disagree_text::CANCEL}"
-                    }
-                }
-            }
-        },
-        Disagreeing::Sent => rsx! {
-            div { class: "disagree", role: "status",
-                span { class: "disagree-thanks", "{disagree_text::THANKS}" }
-            }
-        },
+        };
     }
+    if !takes_feedback(&page_host()) {
+        let site = format!("https://{}", live::SITE_HOST);
+        return rsx! {
+            div { class: "disagree open", role: "group", aria_label: "{group_label}",
+                p { role: "status",
+                    "{disagree_text::ELSEWHERE} "
+                    a { href: "{site}{keep_team(\"/\", Some(&assessment.team))}", "{disagree_text::ELSEWHERE_LINK}" }
+                }
+            }
+        };
+    }
+    let asking = Asking {
+        id: format!("disagree-{}", assessment.game),
+        title: disagree_text::TITLE.to_string(),
+        intro: disagree_text::INTRO.to_string(),
+        note: disagree_text::PROMPT.to_string(),
+        note_required: true,
+        rating: false,
+    };
+    rsx! {
+        div { class: "disagree open", role: "group", aria_label: "{group_label}",
+            p { class: "disagree-shown",
+                "You disagree with \u{201c}{shown}\u{201d} for {matchup}."
+            }
+            FeedbackForm {
+                product: feedback::product(),
+                about: assessment.about(),
+                asking,
+                on_close: move |()| open.set(false),
+            }
+            // The one privacy line, beside the form it is about
+            // (design_system decision 0001, point 9).
+            p { class: "privacy",
+                "{PRIVACY_LINE} "
+                a { href: privacy_href(&assessment.team), "Privacy" }
+            }
+        }
+    }
+}
+
+/// The host this page was opened on, or nothing off the browser.
+fn page_host() -> String {
+    window()
+        .and_then(|window| window.location().hostname().ok())
+        .unwrap_or_default()
 }
 
 /// The browser window, or `None` off the browser: a screen test on the
@@ -1686,18 +1664,28 @@ fn mark_once(storage: Option<web_sys::Storage>, key: &str) -> bool {
     true
 }
 
-/// Posts an event to the `telemetry` Worker without waiting for it. The
-/// body goes as `text/plain`, which needs no CORS preflight, and `keepalive`
-/// lets it finish if the fan leaves the page.
-fn post(body: String) {
+/// Posts an exposure to Bear Down's own `/api/exposure` without waiting for
+/// it, where the address has that route. `keepalive` lets it finish if the
+/// fan leaves the page. The mode is `cors` so the browser names the page's
+/// origin, which the Worker checks, whatever the Referrer-Policy.
+fn count(body: String) {
     let Some(window) = web_sys::window() else {
         return;
     };
+    if !takes_feedback(&page_host()) {
+        return;
+    }
+    let headers = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(&headers, &"Content-Type".into(), &"application/json".into());
     let init = web_sys::RequestInit::new();
     init.set_method("POST");
+    init.set_mode(web_sys::RequestMode::Cors);
+    init.set_credentials(web_sys::RequestCredentials::Omit);
+    init.set_redirect(web_sys::RequestRedirect::Error);
+    init.set_headers(&headers);
     init.set_body(&body.into());
     let _ = js_sys::Reflect::set(&init, &"keepalive".into(), &true.into());
-    let request = window.fetch_with_str_and_init(TELEMETRY_URL, &init);
+    let request = window.fetch_with_str_and_init(EXPOSURE_PATH, &init);
     wasm_bindgen_futures::spawn_local(async move {
         let _ = wasm_bindgen_futures::JsFuture::from(request).await;
     });

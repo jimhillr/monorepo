@@ -31,8 +31,8 @@ type Seen = { asks: number; sockets: WebSocketRoute[]; sent: number; closedByPag
 /** Asking answers 17 points and `offer`; a socket pushes 24, or is refused while `refuse` says so. */
 async function stubLive(page: Page, offer?: string, refuse: () => boolean = () => false): Promise<Seen> {
   const seen: Seen = { asks: 0, sockets: [], sent: 0, closedByPage: 0 };
-  await page.route('**/jimhillr-telemetry.*/event', (route) =>
-    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  await page.route('**/api/{feedback,exposure}', (route) =>
+    route.fulfill({ status: 202 }),
   );
   await page.route('**/v1/live/scoreboard.json', async (route) => {
     seen.asks += 1;

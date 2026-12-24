@@ -1,8 +1,7 @@
 # Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
 # dx bundle copies public/ into dist/public, the Pages build output.
-# connect-src allows the telemetry Worker that fan votes go to
-# (src/feedback.rs, TELEMETRY_URL; a test keeps the two in step),
-# the live scores Worker (src/live.rs, LIVE_URL and, for pushed scores,
+# connect-src allows the page's own origin, which is where feedback and
+# exposures go (/api/, src/feedback.rs), the live scores Worker (src/live.rs, LIVE_URL and, for pushed scores,
 # SOCKET_URL over wss:; a test keeps them in step)
 # and Cloudflare Web Analytics, which Pages injects (infra web_apps()).
 # script-src and frame-src allow Cloudflare Turnstile, which the page runs
@@ -15,7 +14,7 @@
 # Cross-Origin-Opener-Policy keeps any window another site opens from
 # reaching this one.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://jimhillr-telemetry.jim-hill-r.workers.dev https://api.bear-down.jimhillr.com wss://api.bear-down.jimhillr.com https://cloudflareinsights.com; img-src 'self' data:; style-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://api.bear-down.jimhillr.com wss://api.bear-down.jimhillr.com https://cloudflareinsights.com; img-src 'self' data:; style-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

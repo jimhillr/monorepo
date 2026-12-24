@@ -37,8 +37,8 @@ test(
   'the NFC North tab reranks and re-explains the games for all four teams',
   { tag: ['@req:BEAR-009', '@smoke'] },
   async ({ page, request }) => {
-    await page.route('**/jimhillr-telemetry.*/event', (route) =>
-      route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+    await page.route('**/api/{feedback,exposure}', (route) =>
+      route.fulfill({ status: 202 }),
     );
     // The first guide with an NFC North pick, else the first that offers
     // the tab at all (late in a week, when no game left moves the goal).

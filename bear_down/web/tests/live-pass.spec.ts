@@ -30,8 +30,8 @@ async function routeSite(page: Page, baseURL: string): Promise<void> {
       // The test ended while this file was still loading.
     }
   });
-  await page.route('**/jimhillr-telemetry.*/event', (route) =>
-    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  await page.route('**/api/{feedback,exposure}', (route) =>
+    route.fulfill({ status: 202 }),
   );
 }
 

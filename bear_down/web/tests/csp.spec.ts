@@ -12,8 +12,8 @@ const csp = pagesHeaders()['content-security-policy'];
 
 test('the page is styled under the deployed CSP with no inline styles', { tag: '@smoke' }, async ({ page, request }) => {
   expect(csp).not.toContain("'unsafe-inline'");
-  await page.route('**/jimhillr-telemetry.*/event', (route) =>
-    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  await page.route('**/api/{feedback,exposure}', (route) =>
+    route.fulfill({ status: 202 }),
   );
   await page.route(
     (url) => url.pathname === '/' || url.pathname === '/index.html',

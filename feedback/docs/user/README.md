@@ -77,6 +77,24 @@ let about = About {
 rsx! { FeedbackForm { product, about } }
 ```
 
+Pass `asking` to change the form's title, intro and note label, to make the
+note required, or to leave the rating out. Give each form its own `id` when
+a page can show more than one at a time:
+
+```rust,ignore
+use feedback_dioxus::Asking;
+
+let asking = Asking {
+    id: "disagree-2026_12_PHI_DAL".into(),
+    title: "Tell us why".into(),
+    note: "Why? What did we get wrong?".into(),
+    note_required: true,
+    rating: false,
+    ..Asking::default()
+};
+rsx! { FeedbackForm { product, about, asking } }
+```
+
 ### Keep feedback in the product's Worker
 
 In the product's Worker crate, with `feedback_worker = { path =

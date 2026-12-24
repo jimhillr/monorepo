@@ -110,30 +110,36 @@ by looking at the page or by tapping it:
 1. Tap the button. A short form opens that names the game and the verdict
    you disagree with, such as "Root for the Eagles" or "Doesn't matter".
 2. Under **Why? What did we get wrong?** write a sentence or two (up to
-   200 characters). The form says exactly what **Send** will send and
-   where.
+   500 characters). Email addresses and phone numbers are taken out before
+   anything is sent. **What Send sends** shows exactly what will go.
 3. Tap **Send**, or **Cancel** to close the form and send nothing. After
-   Send the game says "Thanks for telling us why. It was sent."
+   Send the form says "Thank you. Your feedback was sent." You can send
+   again after 30 seconds, about this game or another.
+
+The form works at <https://bear-down.jimhillr.com>. An older address that
+still shows the page (one ending in `pages.dev`) can't take feedback and
+links there instead.
 
 What you write helps us find verdicts that are wrong or badly explained.
 Here is exactly what the page sends and where it goes:
 
 - **Send** sends the game, the verdict shown, the team whose guide you are
-  reading, the ranking you are on and what you wrote to our feedback
-  service at `jimhillr-telemetry.jim-hill-r.workers.dev`, a separate
-  address from the page, run on Cloudflare. Nothing else, and no id.
+  reading, the ranking you are on, which version of the page (A or B, and
+  its build number) you saw, the page's address and what you wrote. It
+  goes to Bear Down itself, at the same address as the page, and is kept in
+  Bear Down's own database on Cloudflare. Nothing else, and no id.
 - **Opening a ranking** (Bears Super Bowl, Make the playoffs or NFC North)
-  also sends which ranking and which version of the page (A or B) you saw,
-  once per visit, but only if you have agreed to measurement. It carries
+  also tells Bear Down which ranking, for which team and week, and which
+  version of the page (A or B) you saw, once per visit, but only if you have agreed to measurement. It carries
   no id, so views can't be tied to you or to each other. If your browser
   has Do Not Track or Global Privacy Control turned on, it is never sent.
-- **Your IP address** is read by our feedback service only to stop one
-  device from sending too many events at once. It is never stored.
-- **Where it ends up:** our feedback service keeps what it gets for about
-  90 days, then deletes it. Each week we count how many fans disagreed
-  with which verdicts, and how many views each version got, to decide what
-  to fix. Only those counts are kept longer. What you wrote is never
-  shared with anyone and is deleted when the 90 days are up.
+- **Your IP address** is read only to stop one
+  device from sending too much at once. It is never stored.
+- **Where it ends up:** what you wrote is kept for about 90 days, then
+  deleted, and is never shared with anyone. Opening a ranking only adds one
+  to that day's count. We count how many fans disagreed with which
+  verdicts, and how many views each version got, to decide what to fix.
+  Only counts are kept longer.
 - **Page views:** Cloudflare Web Analytics, which hosts the site, counts
   visits without cookies or a personal id.
 

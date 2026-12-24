@@ -1,32 +1,47 @@
 //! Fans who disagree with a verdict and say why (BEAR-010,
 //! `docs/plans/2026-11-fan-feedback.md`), and the A/B test's arms and
-//! exposures: the events the page posts to the `telemetry` Worker. Pure
-//! logic, tested natively; `main.rs` does the browser calls.
+//! exposures: what the page sends to Bear Down's own `/api/feedback` and
+//! `/api/exposure` (`../../live/src/fans.rs`). Pure logic, tested natively;
+//! `main.rs` does the browser calls and the shared `feedback_dioxus` form
+//! sends the feedback.
 
 use bear_down_core::Tier;
+use feedback_dioxus::{About, Product, Topic};
 use serde::Serialize;
 
 use crate::data::Goal;
 
-/// The team an event names: none for the Bears, whose guide the A/B test was
-/// set up on, so their events and keys stay as they were before every team
-/// could vote (decision 0011).
-fn other_team(team: &str) -> Option<&str> {
-    (team != bear_down_core::BEARS).then_some(team)
-}
-
-/// `.KC` on a key for another team's guide, nothing for the Bears.
+/// `.KC` on a key for another team's guide, nothing for the Bears, whose
+/// guide the A/B test was set up on, so their keys stay as they were
+/// (decision 0011).
 fn key_suffix(team: &str) -> String {
-    other_team(team)
-        .map(|t| format!(".{t}"))
-        .unwrap_or_default()
+    if team == bear_down_core::BEARS {
+        String::new()
+    } else {
+        format!(".{team}")
+    }
 }
 
-/// Where feedback goes: the `telemetry` Worker (`../../telemetry/README.md`).
-pub const TELEMETRY_URL: &str = "https://jimhillr-telemetry.jim-hill-r.workers.dev/event";
+/// Where exposures go, on the page's own origin; feedback goes to
+/// `feedback_widget::FEEDBACK_PATH` beside it.
+pub const EXPOSURE_PATH: &str = "/api/exposure";
 
-/// The most characters a note may have; the Worker cuts longer ones.
-pub const MAX_NOTE: usize = 200;
+/// Whether the page on `host` has those routes. The old `pages.dev` address
+/// and previews are Pages alone, with no Worker behind `/api/`.
+pub fn takes_feedback(host: &str) -> bool {
+    host != "pages.dev" && !host.ends_with(".pages.dev")
+}
+
+/// What the shared form is told about Bear Down. The Worker checks the same
+/// name and topic (`FEEDBACK_CONFIG` in `../../live/src/fans.rs`; a test
+/// keeps them in step). One topic, so the form doesn't ask for it.
+pub fn product() -> Product {
+    Product {
+        name: "bear-down".to_string(),
+        build: env!("CARGO_PKG_VERSION").to_string(),
+        topics: vec![Topic::new("verdict", "The verdict")],
+    }
+}
 
 /// The A/B test's arms (step 4 of the plan): which "doesn't matter" line the
 /// page applies to the Super Bowl and playoff goals.
@@ -94,7 +109,7 @@ pub const ARM_ID_KEY: &str = "bear_down.ab_id";
 /// (`design_system_privacy::Manifest::consent_hash`), which a saved consent
 /// answer must match. `tests/stored_choices.rs` fails when the manifest
 /// changes without it.
-pub const CONSENT_HASH: &str = "a741b64ac0f1a2bb";
+pub const CONSENT_HASH: &str = "a03850e26af552b1";
 
 /// The `sessionStorage` key that records an exposure, so each visit sends
 /// one per team, arm, week and tab.
@@ -107,28 +122,23 @@ pub fn exposure_key(team: &str, arm: Arm, season: u16, week: u8, goal: Goal) -> 
     )
 }
 
-/// The `exposure` event: this browser saw `goal`'s tab of `team`'s guide in
-/// `arm`.
+/// An exposure: this browser saw `goal`'s tab of `team`'s guide in `arm`.
+/// The Worker takes these fields and no other.
 pub fn exposure(team: &str, arm: Arm, season: u16, week: u8, goal: Goal) -> String {
     #[derive(Serialize)]
     struct Exposure<'a> {
-        kind: &'static str,
-        project: &'static str,
         arm: &'static str,
         season: u16,
         week: u8,
         tab: &'static str,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        team: Option<&'a str>,
+        team: &'a str,
     }
     serde_json::to_string(&Exposure {
-        kind: "exposure",
-        project: "bear_down",
         arm: arm.name(),
         season,
         week,
         tab: goal.tab(),
-        team: other_team(team),
+        team,
     })
     .unwrap_or_default()
 }
@@ -155,100 +165,49 @@ pub fn verdict(root: Option<&str>, tier: Tier) -> String {
     }
 }
 
-/// One `feedback` event, as the Worker takes it.
-#[derive(Debug, Serialize)]
-struct Feedback<'a> {
-    kind: &'static str,
-    project: &'static str,
-    arm: &'a str,
-    season: u16,
-    week: u8,
-    tab: &'static str,
-    game: &'a str,
-    verdict: &'a str,
-    vote: &'static str,
-    note: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    team: Option<&'a str>,
-}
-
 /// A game's verdict as the page showed it, which a fan can disagree with.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Assessment {
     /// The team whose guide showed the verdict.
     pub team: String,
     pub arm: String,
-    pub season: u16,
-    pub week: u8,
     pub goal: Goal,
     pub game: String,
     pub verdict: String,
 }
 
 impl Assessment {
-    /// The one event a fan sends by tapping **Send** in the "Disagree? Tell us
-    /// why" form: the game, the verdict shown and what they wrote, cut to
-    /// [`MAX_NOTE`] characters. Its `vote` is `no`, so the weekly export
-    /// counts each disagreement where it counted "No" votes. Nothing to send
-    /// without a reason.
-    pub fn disagree(&self, why: &str) -> Option<String> {
-        let why = why.trim();
-        if why.is_empty() {
-            return None;
+    /// What the form says it is about, as short codes: the team, the ranking
+    /// and the game (whose id holds the season and week), the verdict shown
+    /// and the arm.
+    pub fn about(&self) -> About {
+        About {
+            item: format!("{}.{}.{}", self.team, self.goal.tab(), self.game),
+            shown: self.verdict.clone(),
+            variant: Some(self.arm.clone()),
         }
-        let end = why
-            .char_indices()
-            .nth(MAX_NOTE)
-            .map_or(why.len(), |(index, _)| index);
-        serde_json::to_string(&Feedback {
-            kind: "feedback",
-            project: "bear_down",
-            arm: &self.arm,
-            season: self.season,
-            week: self.week,
-            tab: self.goal.tab(),
-            game: &self.game,
-            verdict: &self.verdict,
-            vote: "no",
-            note: &why[..end],
-            team: other_team(&self.team),
-        })
-        .ok()
     }
-}
-
-/// What the disagree form says it will send, and where, before the fan
-/// taps **Send** (decision 0020 point 4: explicit send, nothing else).
-pub fn what_is_sent(guide: &str, matchup: &str, shown: &str) -> String {
-    format!(
-        "Send sends only this to our feedback service, jimhillr-telemetry.jim-hill-r.workers.dev: \
-         the game ({matchup}), the verdict shown (\u{201c}{shown}\u{201d}), the {guide} guide, \
-         the ranking you are on and what you write. No id, no cookie, no tracking. \
-         What you write stays private and is kept about 90 days; only weekly counts are kept longer."
-    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use feedback_dioxus::Form;
 
     fn assessment() -> Assessment {
         Assessment {
             team: "CHI".to_string(),
             arm: "a".to_string(),
-            season: 2026,
-            week: 12,
             goal: Goal::SuperBowl,
             game: "2026_12_PHI_DAL".to_string(),
             verdict: verdict(None, Tier::Negligible),
         }
     }
 
-    /// Cloudflare Pages sends `public/_headers`; its CSP must let the page
-    /// post to the telemetry Worker, or every disagreement is silently
-    /// blocked.
+    /// Everything fans send stays on the page's own origin (FDBK-004), so
+    /// the CSP needs no other host for it.
     #[test]
-    fn the_pages_csp_allows_posting_to_the_telemetry_worker() {
+    fn the_pages_csp_allows_only_its_own_origin_for_what_fans_send() {
         let headers = include_str!("../public/_headers");
         let csp = headers
             .lines()
@@ -259,45 +218,70 @@ mod tests {
             .map(str::trim)
             .find_map(|d| d.strip_prefix("connect-src "))
             .expect("the CSP has a connect-src");
-        let origin = TELEMETRY_URL.trim_end_matches("/event");
-        assert!(connect.split(' ').any(|s| s == origin), "{connect}");
+        assert!(connect.split(' ').any(|s| s == "'self'"), "{connect}");
+        assert!(!connect.contains("telemetry"), "{connect}");
         assert!(csp.contains("frame-ancestors 'none'"));
+        assert!(EXPOSURE_PATH.starts_with("/api/"));
     }
 
     #[test]
-    fn a_disagreement_is_one_feedback_event_with_its_reason() {
+    fn a_disagreement_names_the_team_ranking_game_verdict_and_arm() {
+        let form = Form {
+            note: " Felt like it mattered ".to_string(),
+            ..Form::for_product(&product())
+        };
+        let body = form.preview_on(&product(), "/?team=KC", Some(&assessment().about()));
         assert_eq!(
-            assessment().disagree(" Felt like it mattered "),
-            Some(
-                r#"{"kind":"feedback","project":"bear_down","arm":"a","season":2026,"week":12,"tab":"super_bowl","game":"2026_12_PHI_DAL","verdict":"doesnt_matter","vote":"no","note":"Felt like it mattered"}"#
-                    .to_string()
+            body.unwrap_or_default(),
+            format!(
+                r#"{{"product":"bear-down","build":"{}","page":"/","topic":"verdict","note":"Felt like it mattered","about":{{"item":"CHI.super_bowl.2026_12_PHI_DAL","shown":"doesnt_matter","variant":"a"}}}}"#,
+                env!("CARGO_PKG_VERSION")
             )
         );
     }
 
+    /// Every team, ranking, verdict and arm makes a body the form can send:
+    /// the shared model refuses a code that is too long or has a character
+    /// it doesn't allow, and Send would then stay off.
     #[test]
-    fn a_disagreement_needs_a_reason_and_is_cut() {
-        assert_eq!(assessment().disagree("   "), None);
-        let Some(long) = assessment().disagree(&"é".repeat(300)) else {
-            panic!("a long reason should make an event");
-        };
-        assert_eq!(long.matches('é').count(), MAX_NOTE);
+    fn every_verdict_can_be_disagreed_with() {
+        for team in crate::teams::ALL {
+            for goal in [Goal::SuperBowl, Goal::Playoffs, Goal::NfcNorth] {
+                for shown in [
+                    verdict(Some(team), Tier::Matters),
+                    verdict(None, Tier::Small),
+                ] {
+                    let about = Assessment {
+                        team: team.to_string(),
+                        goal,
+                        verdict: shown,
+                        ..assessment()
+                    }
+                    .about();
+                    let form = Form::for_product(&product());
+                    assert!(form.preview_on(&product(), "/", Some(&about)).is_ok());
+                }
+            }
+        }
+    }
+
+    /// The live Worker takes this product and topic, and exposures with
+    /// these fields.
+    #[test]
+    fn the_worker_takes_what_the_page_sends() {
+        let worker = include_str!("../../live/src/fans.rs");
+        let product = product();
+        assert!(worker.contains(&format!("product: \"{}\"", product.name)));
+        assert!(worker.contains(&format!("topics: &[\"{}\"]", product.topics[0].id)));
+        assert!(worker.contains(EXPOSURE_PATH));
     }
 
     #[test]
-    fn the_form_says_what_is_sent_and_where() {
-        let text = what_is_sent("Bears", "Eagles at Cowboys", "Doesn't matter");
-        for fact in [
-            "jimhillr-telemetry.jim-hill-r.workers.dev",
-            "Eagles at Cowboys",
-            "\u{201c}Doesn't matter\u{201d}",
-            "Bears guide",
-            "No id, no cookie, no tracking",
-            "our feedback service",
-            "only weekly counts are kept longer",
-        ] {
-            assert!(text.contains(fact), "{fact}: {text}");
-        }
+    fn the_old_address_and_previews_take_no_feedback() {
+        assert!(takes_feedback("bear-down.jimhillr.com"));
+        assert!(takes_feedback("localhost"));
+        assert!(!takes_feedback("jimhillr-bear-down.pages.dev"));
+        assert!(!takes_feedback("abc123.jimhillr-bear-down.pages.dev"));
     }
 
     #[test]
@@ -330,10 +314,10 @@ mod tests {
     }
 
     #[test]
-    fn an_exposure_names_the_arm_week_and_tab() {
+    fn an_exposure_names_the_arm_week_tab_and_team() {
         assert_eq!(
             exposure("CHI", Arm::B, 2026, 12, Goal::Playoffs),
-            r#"{"kind":"exposure","project":"bear_down","arm":"b","season":2026,"week":12,"tab":"playoffs"}"#
+            r#"{"arm":"b","season":2026,"week":12,"tab":"playoffs","team":"CHI"}"#
         );
         assert_ne!(
             exposure_key("CHI", Arm::A, 2026, 12, Goal::Playoffs),
@@ -347,20 +331,10 @@ mod tests {
             team: "KC".to_string(),
             ..assessment()
         };
-        let Some(event) = chiefs.disagree("Too low") else {
-            panic!("a reason should make an event");
-        };
-        assert!(event.ends_with(r#""vote":"no","note":"Too low","team":"KC"}"#));
+        assert_eq!(chiefs.about().item, "KC.super_bowl.2026_12_PHI_DAL");
         assert!(
             exposure("KC", Arm::A, 2026, 13, Goal::SuperBowl)
                 .ends_with(r#""tab":"super_bowl","team":"KC"}"#)
-        );
-        // The Bears' events name no team, as before every team could vote.
-        assert!(
-            !assessment()
-                .disagree("x")
-                .unwrap_or_default()
-                .contains("team")
         );
         assert_ne!(
             exposure_key("KC", Arm::A, 2026, 13, Goal::Playoffs),

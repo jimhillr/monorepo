@@ -14,8 +14,8 @@ const sample = JSON.parse(readFileSync(join(__dirname, '..', 'public', 'rooting.
 async function open(page: Page, width: number, height = 900): Promise<void> {
   await page.setViewportSize({ width, height });
   await page.clock.setFixedTime(new Date(sample.generated_at));
-  await page.route('**/jimhillr-telemetry.*/event', (route) =>
-    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  await page.route('**/api/{feedback,exposure}', (route) =>
+    route.fulfill({ status: 202 }),
   );
   await page.goto('/');
   await expect(page.locator('li.game').first()).toBeVisible();

@@ -125,7 +125,7 @@ itself, on this device only; none of them is sent anywhere:
   `localStorage`). Without it the page picks a version each time it loads
   and keeps nothing. Only the version is ever sent, never the id.
 - **A mark that you opened a ranking this visit**, only if you have agreed
-  to measurement, so the page tells our feedback service at most once per
+  to measurement, so the page tells Bear Down at most once per
   visit (`bear_down.seen.…` in
   `sessionStorage`, which your browser clears when you close the tab). It
   is never made when Do Not Track or Global Privacy Control is on.

@@ -32,6 +32,11 @@ make sense, so we ask them, and we try a second line on half of them.
 > summary's "No" column now counts disagreements, and Yes and Confusing
 > stay at zero. What measures the arms without votes is decided in the
 > retro ([fan-feedback-retro-decision-point](../../issues/fan-feedback-retro-decision-point.md)).
+> **Changed 2026-12-24:** the form is the shared one
+> ([feedback](../../../feedback/README.md)), and it and the exposures go to
+> Bear Down's own `/api/feedback` and `/api/exposure` on the live Worker
+> instead of the telemetry Worker. A disagreement is a row in Bear Down's
+> `feedback` table with the game, verdict and arm; there is no `vote` field.
 > The rest of this section is the original design.
 
 Under each game's explanation, three small buttons and nothing else:

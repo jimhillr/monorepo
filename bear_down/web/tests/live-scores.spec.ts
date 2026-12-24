@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './app';
+import { test, expect, stubFans, type Page } from './app';
 
 /**
  * Live scores (BEAR-015) against a stubbed live Worker: every game card
@@ -10,12 +10,6 @@ import { test, expect, type Page } from './app';
  * (`src/screens.rs`, E2E-001); these need the browser.
  */
 const NOW = new Date('2026-11-29T17:00:00-05:00'); // Sunday, 4:05 and 4:25 games on.
-
-async function stubTelemetry(page: Page): Promise<void> {
-  await page.route('**/jimhillr-telemetry.*/event', (route) =>
-    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
-  );
-}
 
 type Game = Record<string, string | number>;
 
@@ -54,7 +48,7 @@ const card = (page: Page, matchup: string) => page.locator('li.game', { hasText:
 
 async function open(page: Page, ageSeconds: number, state = 'live', games?: Game[]): Promise<void> {
   await page.clock.setFixedTime(NOW);
-  await stubTelemetry(page);
+  await stubFans(page);
   await stubLive(page, ageSeconds, state, games);
   await page.goto('/');
 }

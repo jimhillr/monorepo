@@ -607,23 +607,26 @@ main {
   text-align: left;
 }
 .disagree-button:hover, .disagree-button:focus-visible { border-color: var(--ds-color-accent); }
-.disagree-button:disabled { cursor: not-allowed; opacity: 0.6; }
-.disagree-button.quiet { border-color: transparent; }
-.disagree-why {
+/* The shared form (feedback_dioxus) in the card's own type and buttons. */
+.disagree .feedback-form { max-width: none; }
+.disagree .feedback-form h2 { font-size: var(--ds-text-md); margin: 0; }
+.disagree .feedback-form h3 { font-size: var(--ds-text-sm); }
+.disagree .feedback-label { color: var(--ds-color-text); }
+.disagree .feedback-body { font-size: var(--ds-text-xs); }
+.disagree .feedback-status { color: var(--ds-color-text); font-weight: var(--ds-weight-strong); }
+.disagree .feedback-actions button {
+  background: var(--ds-color-surface);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-md);
   color: var(--ds-color-text);
-  display: flex;
-  flex-direction: column;
-  gap: var(--ds-space-1);
-}
-.disagree-why textarea {
+  cursor: pointer;
   font: inherit;
-  min-width: 0;
-  padding: var(--ds-space-1) var(--ds-space-2);
-  resize: vertical;
+  font-weight: var(--ds-weight-strong);
+  padding: var(--ds-space-1) var(--ds-space-3);
 }
-.disagree-sent { font-size: var(--ds-text-xs); }
-.disagree-actions { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); }
-.disagree-thanks { color: var(--ds-color-text); font-weight: var(--ds-weight-strong); }
+.disagree .feedback-actions button:hover { border-color: var(--ds-color-accent); }
+.disagree .feedback-actions button:disabled { cursor: not-allowed; opacity: 0.6; }
+.disagree .feedback-actions .feedback-cancel { border-color: transparent; }
 
 /* Archive note, past-weeks card and footers. */
 .archived {

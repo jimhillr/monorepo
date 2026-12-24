@@ -6,7 +6,7 @@ the `bear_down` CLI writes at build time ([format](../docs/rooting-json.md)),
 and ranks the week's games by their swing on the selected goal: the Bears'
 Super Bowl odds, their playoff odds, or all four NFC North teams reaching the
 divisional round. Each game also has "Disagree? Tell us why", a form that sends the fan's reason to
-[telemetry](../../telemetry/README.md) only when they tap Send. Under the guide, a "Past
+Bear Down's own [live Worker](../live/README.md) only when they tap Send (the shared [feedback form](../../feedback/README.md)). Under the guide, a "Past
 weeks" picker shows an earlier week's guide from `/archive/` (no feedback
 there), once the deploy builds one
 ([archive plan](../docs/plans/2026-11-archive.md)).
@@ -19,7 +19,7 @@ bear_down's own "Chicago Bears" theme (`design/theme.css`, inside this crate so 
 - `src/view.rs`: the site's menu and which of the app's places is showing, by its address (`/schedule`, `/watch`, `/how-it-works`; older `?view=` links still work; decision 0021); the places are in `bear_down_core::nav`, which the static pages share.
 - `src/watch_view.rs`: the watch plan (`/watch`); `src/week_ahead.rs`: the schedule (`/schedule`); `src/accuracy.rs`: how it works (`/how-it-works`). The deploy writes a page for each with it prerendered (`bear_down page`, `cli/src/places/`).
 - `src/data.rs`: the `rooting.json` and archive index types, and how numbers are shown.
-- `src/feedback.rs`: the A/B arm, exposure events and the disagree event.
+- `src/feedback.rs`: the A/B arm, exposures, and what the shared feedback form is told about the game.
 - `src/teams.rs`: which team's guide shows and its colors; the names are in `bear_down_core::names`.
 - `src/cries.rs`: tests for each team's rallying cry (the words are in `bear_down_core::cries`, [sources](../docs/team-cries.md)).
 - `src/live_socket.rs`: when the page has live scores pushed over a WebSocket instead of asking (the file offers it), and when it goes back to asking.

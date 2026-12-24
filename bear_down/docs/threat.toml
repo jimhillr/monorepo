@@ -1,17 +1,23 @@
 # bear_down: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-23"
-summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. No sign-in; a live scoreboard Worker (bear_down/live) serves scores from one score source (BALLDONTLIE's free plan, its key a Worker secret), read by the page with no cookies or identifiers; feedback a fan chooses to send ('Disagree? Tell us why') and tab views go to the telemetry Worker, and a weekly workflow publishes their counts."
+reviewed = "2026-12-24"
+summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. No sign-in; a live scoreboard Worker (bear_down/live) serves scores from one score source (BALLDONTLIE's free plan, its key a Worker secret), read by the page with no cookies or identifiers; feedback a fan chooses to send ('Disagree? Tell us why') and counts of tab views go to the same Worker on the site's own origin and stay in Bear Down's own D1 database."
 notes = """
 Fan feedback (BEAR-010, docs/plans/2026-11-fan-feedback.md) is the one flow
-that carries anything a fan types. The page posts `exposure` (arm, season,
-week, tab) and `feedback` (those plus game, verdict, vote `no` and the
-fan's reason, at most 200 characters, sent only when the fan taps Send
-under "Disagree? Tell us why") events to the telemetry Worker, a
-dependency owned by telemetry/ (its threat model: telemetry/docs/threat.toml,
-TEL-T1 to TEL-T4). The Worker keeps them in Analytics Engine for about 90
-days. Each Tuesday telemetry-feedback-export.yml (standards/scripts/feedback.sh)
-writes per-arm counts and note-free event lines to the public
-`feedback-data` branch; the reason's text never leaves Analytics Engine. In the
+that carries anything a fan types. On the site's own origin the page posts
+an exposure (arm, season, week, tab, team) to /api/exposure and, only when
+the fan taps Send under "Disagree? Tell us why", the shared feedback form's
+body to /api/feedback: the build, the page's path, the team, tab and game,
+the verdict shown, the arm and the reason, at most 500 characters, with
+emails and phone numbers replaced in the browser and again in the Worker.
+The live Worker (live/src/fans.rs) keeps them in Bear Down's own D1
+database: `feedback` holds what the fan typed and the codes the page
+showed, never an address, cookie or id; `exposures` holds only counts a
+day. Notes are to be deleted after about 90 days: that sweep and the weekly
+per-arm counts land with
+bear_down/issues/user-feedback-phase-7-arm-summary.md, before the first
+row is that old (BEAR-T15, BEAR-T16). Until 2026-12-24 both went to the
+telemetry Worker, which still holds what it got before then for its 90
+days. In the
 browser, only with the visitor's consent (design_system decision 0001),
 localStorage holds a random A/B id (bear_down.ab_id, `experiment`) and
 sessionStorage which tabs were reported (`measurement`, which exposures
@@ -19,16 +25,6 @@ also need); none of them is sent, only the arm (a or b). Without consent
 the arm is picked per page load. Do Not Track and Global Privacy Control
 count as refusing; feedback is offered regardless, since the fan
 sends it deliberately and it carries no id (Jim, 2026-12-05).
-
-Its replacement is in place but the page doesn't use it yet (user feedback
-phase 7, bear_down/issues/user-feedback-phase-7-form.md): the live Worker
-answers /api/feedback and /api/exposure on the site's own origin and keeps
-them in Bear Down's own D1 database (tables `feedback` and `exposures`,
-live/src/fans.rs). `feedback` holds what the fan typed and the codes the
-page showed, never an address, cookie or id; `exposures` holds only counts
-a day. Notes are to be deleted after about 90 days: that sweep lands with
-bear_down/issues/user-feedback-phase-7-arm-summary.md, before the first
-row is that old (BEAR-T15, BEAR-T16).
 """
 
 [[surface]]
@@ -168,7 +164,7 @@ surface = "site"
 id = "BEAR-T5"
 stride = "tampering"
 what = "Forged feedback, or one fan sending many disagreements from a script, skews the A/B test that decides BEAR-005's line."
-mitigation = "The Worker accepts only known fields and values and rate-limits per IP (TEL-T1, TEL-T2); each send needs a typed reason and a tap; the decision waits for enough feedback per arm and the retro reads the weekly counts, and the line itself only changes through a requirement PR Jim approves."
+mitigation = "The Worker accepts only known fields and values and rate-limits per IP (BEAR-T16); each send needs a typed reason and a tap; the decision waits for enough feedback per arm and the retro reads the weekly counts, and the line itself only changes through a requirement PR Jim approves."
 surface = "site"
 
 [[threat]]

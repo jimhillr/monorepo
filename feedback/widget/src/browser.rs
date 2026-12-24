@@ -4,7 +4,9 @@ use std::cell::Cell;
 
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
-use web_sys::{Request, RequestCache, RequestCredentials, RequestInit, RequestMode, Response};
+use web_sys::{
+    Request, RequestCache, RequestCredentials, RequestInit, RequestMode, RequestRedirect, Response,
+};
 
 use feedback_model::Created;
 
@@ -60,6 +62,12 @@ pub async fn send(body: &str) -> Sent {
 
 /// Posts `body` to `path` on the page's own origin: one request, no
 /// cookies, nothing cached. Answers the status and the body's text.
+///
+/// `path` has no host, so it stays on the page's origin, and a redirect,
+/// which could leave it, is an error. The mode is `cors`, not
+/// `same-origin`, because under `Referrer-Policy: no-referrer`, which our
+/// sites send, the Fetch standard has a browser say `Origin: null` on a
+/// POST in any other mode, and the Worker refuses that as another site.
 #[expect(
     clippy::disallowed_methods,
     reason = "posts what the person chose to send to the page's own origin"
@@ -70,7 +78,8 @@ async fn post(path: &str, body: &str) -> Result<(u16, String), String> {
     };
     let init = RequestInit::new();
     init.set_method("POST");
-    init.set_mode(RequestMode::SameOrigin);
+    init.set_mode(RequestMode::Cors);
+    init.set_redirect(RequestRedirect::Error);
     init.set_credentials(RequestCredentials::Omit);
     init.set_cache(RequestCache::NoStore);
     init.set_body(&wasm_bindgen::JsValue::from_str(body));

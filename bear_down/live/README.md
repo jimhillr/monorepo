@@ -132,9 +132,8 @@ until then the file says `no_source`. What's left is in
   adds one to that day's count, with no row for the visit. Both answer 202,
   keep nothing from synthetic traffic, are limited per address, and stop for
   the day (503) at half the database's daily rows, so the record keeps its
-  own. Tables: `migrations/0005_bear_down_feedback.sql`. The page still
-  sends to the telemetry Worker until
-  [the form moves](../issues/user-feedback-phase-7-form.md).
+  own. Tables: `migrations/0005_bear_down_feedback.sql`. The page has sent here
+  since 2026-12-24 (`web/src/feedback.rs`).
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
   `odds_inputs`, read by the game-day workflow's `bear_down stale --current`,
   `odds_seat`, and `odds_tally`: the Oddsmaker's counts, how many finals

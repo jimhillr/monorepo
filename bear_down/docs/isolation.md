@@ -127,25 +127,19 @@ inputs FROM bear_down_odds_current"` the same key.
 
 #### Why it is shared
 
-Fan feedback ("Disagree? Tell us why") and the page's few usage events go
-to the `jimhillr-telemetry` Worker (`web/src/feedback.rs`), which keeps
-them in its `telemetry` Analytics Engine dataset keyed by `project`, and a
-weekly export copies Bear Down's to the `feedback-data` branch. One Worker
-for every project's events is free and saves a deploy and a token per
-project.
+Nothing the page sends goes there any more: since 2026-12-24 fan feedback
+and exposures go to Bear Down's own live Worker and database
+(`live/src/fans.rs`). What the page sent before then is still in the
+`jimhillr-telemetry` Worker's `telemetry` Analytics Engine dataset for its
+90 days, and the weekly export copies its counts to the `feedback-data`
+branch. The [weekly summary to-do](../issues/user-feedback-phase-7-arm-summary.md)
+moves the export to our own tables and ends this sharing.
 
 #### Migration guide
 
-1. Deploy a copy of the `telemetry` project on the new account under a new
-   name (its own [isolation guide](../../telemetry/docs/isolation.md) has
-   the steps), or drop events and the feedback form.
-2. Point `web/src/feedback.rs` at the new Worker's URL, and the
-   `live-telemetry-takes-votes` eval in `evals.toml`.
-3. Copy Bear Down's rows from the `feedback-data` branch into the new repo;
+1. Copy Bear Down's rows from the `feedback-data` branch into the new repo;
    events still in the old dataset (kept 3 months) stay behind unless
    exported first with `telemetry-feedback-export.yml`.
-4. Move `telemetry-feedback-export.yml` and point it at the new dataset.
 
-Cost after separating: $0 (Workers Free and Analytics Engine's free 100,000
-data points a day). Verify: sending feedback from the page answers 202,
-and the export finds the new event.
+Cost after separating: $0. Verify: sending feedback from the page answers
+202.

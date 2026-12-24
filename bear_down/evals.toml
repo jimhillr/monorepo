@@ -265,28 +265,17 @@ requirement = "BEAR-010"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Disagree and say why"
-description = "Every game offers 'Disagree? Tell us why', whose form says what is sent and sends only on Send, also under Do Not Track."
+description = "Every game offers 'Disagree? Tell us why', whose form shows what is sent and sends exactly that, to Bear Down's own origin, only on Send, also under Do Not Track."
 
 [[eval]]
-id = "live-telemetry-takes-votes"
+id = "live-worker-takes-feedback"
 requirement = "BEAR-010"
 stages = ["cd"]
 kind = "http"
-url = "https://jimhillr-telemetry.jim-hill-r.workers.dev/event"
-method = "OPTIONS"
-status = 204
-description = "The telemetry Worker that fan feedback goes to is up and answers the browser's CORS check."
-
-[[eval]]
-id = "fans-are-voting"
-requirement = "BEAR-010"
-stages = ["observe"]
-kind = "metric"
-source = "analytics-engine"
-metric = "bear_down_feedback_events"
-min = 1
-window = "14d"
-description = "At least one real fan feedback event arrived in the past two weeks (in season)."
+url = "https://bear-down.jimhillr.com/api/feedback"
+status = 405
+body_contains = "use POST"
+description = "The route fan feedback goes to, on the site's own origin, is answered by the live Worker, which takes only POSTs (Pages alone would answer with its own error page)."
 
 # BEAR-011: Playoff weeks get a guide
 

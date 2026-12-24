@@ -1,23 +1,17 @@
-import { test, expect, type Page } from './app';
+import { test, expect, stubFans, type Page } from './app';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
  * Page head metadata (WEB-101, WEB-102, WEB-108) and WCAG 2 A/AA
  * accessibility checks for the bear_down page.
  */
-async function stubTelemetry(page: Page): Promise<void> {
-  await page.route('**/jimhillr-telemetry.*/event', (route) =>
-    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
-  );
-}
-
 test.describe('Page head and accessibility', () => {
   test('has an icon, so browsers don\'t log a favicon 404', { tag: '@smoke' }, async ({ page }) => {
     const missing: string[] = [];
     page.on('response', (response) => {
       if (response.status() === 404 && /favicon/.test(response.url())) missing.push(response.url());
     });
-    await stubTelemetry(page);
+    await stubFans(page);
     await page.goto('/');
     await expect(page.locator('li.game').first()).toBeVisible();
     const href = await page.locator('link[rel="icon"]').getAttribute('href');
@@ -26,7 +20,7 @@ test.describe('Page head and accessibility', () => {
   });
 
   test('sets lang, title, description and Open Graph tags', { tag: '@smoke' }, async ({ page }) => {
-    await stubTelemetry(page);
+    await stubFans(page);
     await page.goto('/');
     await expect(page.locator('li.game').first()).toBeVisible();
 
@@ -58,7 +52,7 @@ test.describe('Page head and accessibility', () => {
   });
 
   test('home page has no WCAG 2 A/AA accessibility violations', { tag: '@smoke' }, async ({ page }) => {
-    await stubTelemetry(page);
+    await stubFans(page);
     await page.goto('/?arm=a');
     await expect(page.locator('li.game').first()).toBeVisible();
 
@@ -72,7 +66,7 @@ test.describe('Page head and accessibility', () => {
   // WCAG 2.2 adds target size (2.5.8), and the narrowest phones wrap lines
   // that fit elsewhere, so the whole page is scanned at 320 px too.
   test('home page meets WCAG 2.2 AA on a 320 px phone', async ({ page }) => {
-    await stubTelemetry(page);
+    await stubFans(page);
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/?arm=a');
     await expect(page.locator('li.game').first()).toBeVisible();
@@ -86,7 +80,7 @@ test.describe('Page head and accessibility', () => {
   });
 
   test('broadcast masthead toggles scheme, collapses lower why lists, and scales text in accessible mode', async ({ page }) => {
-    await stubTelemetry(page);
+    await stubFans(page);
     // Before the week's kickoffs, so no game is marked played and closed.
     await page.clock.setFixedTime(new Date('2026-11-24T12:00:00-05:00'));
     await page.goto('/?arm=a');

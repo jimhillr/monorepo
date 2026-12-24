@@ -28,8 +28,8 @@ async function routeSite(page: Page, baseURL: string): Promise<void> {
       // The test ended while this file was still loading.
     }
   });
-  await page.route('**/jimhillr-telemetry.*/event', (route) =>
-    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  await page.route('**/api/{feedback,exposure}', (route) =>
+    route.fulfill({ status: 202 }),
   );
   await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', (route) =>
     route.fulfill({
@@ -176,8 +176,8 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
       asked += 1;
       return route.abort();
     });
-    await page.route('**/jimhillr-telemetry.*/event', (route) =>
-      route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+    await page.route('**/api/{feedback,exposure}', (route) =>
+      route.fulfill({ status: 202 }),
     );
     await page.goto('/');
     await expect(updated(page)).toBeVisible();

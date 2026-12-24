@@ -1,12 +1,12 @@
-import { test, expect, consent, type Page } from './app';
+import { test, expect, consent, stubFans, type Page } from './app';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
  * The archive of past weeks (docs/plans/2026-11-archive.md, phase 2). The
  * deploy builds archive/ (phase 3), so these tests stub it with this
- * week's sample guide relabelled as earlier weeks, and stub the telemetry
- * Worker to check that a past week sends nothing. The words for each case
+ * week's sample guide relabelled as earlier weeks, and stub what fans
+ * send, to check that a past week sends nothing. The words for each case
  * (a week that fails to load, no archive, "We said then") are checked on the
  * pretend device (`src/screens/past_weeks.rs`, E2E-001); this needs the
  * browser to load the files and for the address.
@@ -45,15 +45,6 @@ async function stubPublished(page: Page, week: ArchiveEntry): Promise<void> {
   await page.route('**/archive/published.json', (route) => route.fulfill({ json: { weeks: [said] } }));
 }
 
-async function stubTelemetry(page: Page): Promise<Record<string, unknown>[]> {
-  const events: Record<string, unknown>[] = [];
-  await page.route('**/jimhillr-telemetry.*/event', async (route) => {
-    events.push(JSON.parse(route.request().postData() ?? 'null'));
-    await route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } });
-  });
-  return events;
-}
-
 const picker = (page: Page) => page.getByLabel('See what the guide says about an earlier week');
 
 test.describe('Past weeks @req:BEAR-014', () => {
@@ -69,7 +60,7 @@ test.describe('Past weeks @req:BEAR-014', () => {
       currentWeek !== null ? [past2, past1, { season, week: currentWeek }] : [past2, past1];
 
     await consent(page, ['experiment', 'measurement']);
-    const events = await stubTelemetry(page);
+    const events = await stubFans(page);
     await stubArchive(page, entries);
     await stubPublished(page, past1);
     await page.goto('/?arm=a');

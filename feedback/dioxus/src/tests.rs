@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 
-use super::{About, FeedbackForm, FeedbackFormProps, FeedbackFormView, Status};
+use super::{About, Asking, FeedbackForm, FeedbackFormProps, FeedbackFormView, Status};
 use feedback_widget::{Form, Product, Sent, Topic};
 
 fn product() -> Product {
@@ -132,6 +132,7 @@ fn the_wired_form_draws_with_no_request() {
             product: product(),
             page: Some("/".into()),
             about: None,
+            asking: Asking::default(),
             on_close: None,
         },
     );
@@ -165,6 +166,7 @@ fn one_topic_is_picked_for_the_person_and_not_asked() {
             product: one_topic(),
             page: Some("/".into()),
             about: Some(about),
+            asking: Asking::default(),
             on_close: None,
         },
     );
@@ -180,4 +182,60 @@ fn one_topic_is_picked_for_the_person_and_not_asked() {
         ),
         "{html}"
     );
+}
+
+#[component]
+fn AskingWhy(note: String) -> Element {
+    let product = one_topic();
+    let form = Form {
+        note,
+        ..Form::for_product(&product)
+    };
+    let preview = form.preview(&product, "/").ok();
+    rsx! {
+        FeedbackFormView {
+            product,
+            asking: Asking {
+                id: "game-1".into(),
+                title: "Tell us why".into(),
+                note: "What did we get wrong?".into(),
+                note_required: true,
+                rating: false,
+                ..Asking::default()
+            },
+            form,
+            preview,
+            status: Status::Ready,
+            on_change: |_| {},
+            on_send: |()| {},
+        }
+    }
+}
+
+fn asking_why(note: &str) -> String {
+    let mut dom = VirtualDom::new_with_props(AskingWhy, AskingWhyProps { note: note.into() });
+    dom.rebuild_in_place();
+    dioxus_ssr::render(&dom)
+}
+
+#[test]
+fn a_form_can_need_a_note_and_ask_for_no_rating() {
+    let blank = asking_why("  ");
+    assert!(blank.contains("disabled"), "{blank}");
+    assert!(!blank.contains("How was it?"), "{blank}");
+    assert!(blank.contains(">Tell us why</h2>"), "{blank}");
+    assert!(blank.contains(">What did we get wrong?</label>"), "{blank}");
+    // The preview shows even before the note is written (FDBK-002).
+    assert!(blank.contains("feedback-body"), "{blank}");
+    let written = asking_why("It mattered");
+    assert!(!written.contains("disabled"), "{written}");
+}
+
+#[test]
+fn two_forms_on_a_page_share_no_id() {
+    let html = asking_why("x");
+    for id in ["title", "note", "note-hint", "preview-title"] {
+        assert!(html.contains(&format!("id=\"game-1-{id}\"")), "{html}");
+        assert!(!html.contains(&format!("id=\"feedback-{id}\"")), "{html}");
+    }
 }

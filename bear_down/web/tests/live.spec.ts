@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './app';
+import { test, expect, stubFans, type Page } from './app';
 import { guideWithAPick, live, TEAMS, type Guide } from './guides';
 
 /**
@@ -11,12 +11,6 @@ import { guideWithAPick, live, TEAMS, type Guide } from './guides';
  * The numbers test checks the Bears guide, or on a live run whose Bears
  * guide has no pick left this week, another team's (see guides.ts).
  */
-async function stubTelemetry(page: Page): Promise<void> {
-  await page.route('**/jimhillr-telemetry.*/event', (route) =>
-    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
-  );
-}
-
 /** "+1.4% Super Bowl odds" or "−1.4% playoff odds" as a fraction: 0.014 or -0.014. */
 function shown(text: string): number {
   const m = /^([+−])(<?)([\d.]+)%/.exec(text.trim());
@@ -33,7 +27,7 @@ function expectClose(actual: number, expected: number, what: string): void {
 
 test('every pick shows the guide\'s own numbers, with the playoff swing signed for the team picked', { tag: ['@req:BEAR-002', '@smoke'] }, async ({ page, request }) => {
   const { guide, path, picks } = await guideWithAPick(request);
-  await stubTelemetry(page);
+  await stubFans(page);
   // When the guide was built, so no game has kicked off yet.
   await page.clock.setFixedTime(new Date(guide.generated_at));
   await page.goto(path);
@@ -76,7 +70,7 @@ test.describe('Generated files on the deployed site', () => {
     }
 
     const chiefs: Guide = await (await request.get('/teams/KC.json')).json();
-    await stubTelemetry(page);
+    await stubFans(page);
     await page.clock.setFixedTime(new Date(chiefs.generated_at));
     await page.goto('/teams/KC?arm=a');
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
@@ -95,7 +89,7 @@ test.describe('Generated files on the deployed site', () => {
     const file = `/archive/${newest.season}-week-${String(newest.week).padStart(2, '0')}.json`;
     const week: Guide = await (await request.get(file)).json();
 
-    await stubTelemetry(page);
+    await stubFans(page);
     await page.goto('/?arm=a');
     await expect(page.locator('li.game').first()).toBeVisible();
     const picker = page.getByLabel('See what the guide says about an earlier week');

@@ -1,28 +1,19 @@
-import { test, expect, consent, type Page } from './app';
+import { test, expect, consent, stubFans, type Page } from './app';
 
 /**
  * The A/B test of the "doesn't matter" line (fan feedback plan, step 4).
  * Arm A uses the published 0.05-point line, arm B 0.02 points. The
- * telemetry Worker is stubbed.
+ * route exposures go to is stubbed.
  * What the page shows in the other cases is checked on the pretend device
  * (`src/screens.rs`, E2E-001); these need the browser.
  */
-async function stubTelemetry(page: Page): Promise<Record<string, unknown>[]> {
-  const events: Record<string, unknown>[] = [];
-  await page.route('**/jimhillr-telemetry.*/event', async (route) => {
-    events.push(JSON.parse(route.request().postData() ?? 'null'));
-    await route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } });
-  });
-  return events;
-}
-
 for (const arm of ['a', 'b']) {
   test(
     `arm ${arm} shows its verdicts and reports one exposure`,
     { tag: ['@req:BEAR-001', '@req:BEAR-008', '@smoke'] },
     async ({ page }, info) => {
       await consent(page, ['experiment', 'measurement']);
-      const events = await stubTelemetry(page);
+      const events = await stubFans(page);
       await page.goto(`/?arm=${arm}`);
       await expect(page.locator('li.game').first()).toBeVisible();
       await expect(page.locator('li.game .root').first()).toBeVisible();
@@ -53,7 +44,7 @@ test('without ?arm= the arm comes from the id kept in this browser', async ({ pa
   await page.addInitScript(() => {
     if (!localStorage.getItem('bear_down.ab_id')) localStorage.setItem('bear_down.ab_id', '00000000000ab');
   });
-  const events = await stubTelemetry(page);
+  const events = await stubFans(page);
   await page.goto('/');
   await expect.poll(() => events.length).toBe(1);
   expect(events[0]).toMatchObject({ kind: 'exposure', arm: 'b' });
@@ -62,7 +53,7 @@ test('without ?arm= the arm comes from the id kept in this browser', async ({ pa
 test('without consent the page keeps no id and reports no exposure', { tag: '@smoke' }, async ({ page }) => {
   // An id kept before consent was asked for is deleted.
   await page.addInitScript(() => localStorage.setItem('bear_down.ab_id', '00000000000ab'));
-  const events = await stubTelemetry(page);
+  const events = await stubFans(page);
   await page.goto('/');
   await expect(page.locator('li.game').first()).toBeVisible();
   await page.getByRole('button', { name: 'Make the playoffs' }).click();
@@ -74,7 +65,7 @@ test('without consent the page keeps no id and reports no exposure', { tag: '@sm
 
 test('consent to experiments alone keeps the id but reports no exposure', async ({ page }) => {
   await consent(page, ['experiment']);
-  const events = await stubTelemetry(page);
+  const events = await stubFans(page);
   await page.goto('/');
   await expect(page.locator('li.game').first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('bear_down.ab_id'))).toMatch(/^[0-9a-f]{13}$/);
@@ -86,7 +77,7 @@ test('Global Privacy Control counts as refusing consent', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'globalPrivacyControl', { get: () => true });
   });
-  const events = await stubTelemetry(page);
+  const events = await stubFans(page);
   await page.goto('/');
   await expect(page.locator('li.game').first()).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('bear_down.ab_id'))).toBeNull();

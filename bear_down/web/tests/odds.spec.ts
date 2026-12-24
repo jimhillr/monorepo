@@ -12,8 +12,8 @@ import { join } from 'node:path';
 const sample = JSON.parse(readFileSync(join(__dirname, '..', 'public', 'rooting.json'), 'utf8'));
 
 async function serve(page: Page, json: unknown): Promise<void> {
-  await page.route('**/jimhillr-telemetry.*/event', (route) =>
-    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  await page.route('**/api/{feedback,exposure}', (route) =>
+    route.fulfill({ status: 202 }),
   );
   await page.route('**/rooting.json', (route) => route.fulfill({ json }));
 }

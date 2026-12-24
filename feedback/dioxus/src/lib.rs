@@ -40,6 +40,38 @@ pub const FEEDBACK_CSS: Asset = asset!("/assets/feedback.css");
 /// The most characters a note keeps; the box stops there.
 pub const MAX_NOTE: usize = feedback_model::MAX_NOTE;
 
+/// How the form asks. The default is the plain "Send feedback" form; a
+/// form beside something the page showed can say what it wants to know.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Asking {
+    /// What the form's element ids start with, so two open forms on one
+    /// page don't share any.
+    pub id: String,
+    pub title: String,
+    /// The line under the title.
+    pub intro: String,
+    /// The note box's label.
+    pub note: String,
+    /// Whether Send waits for a note.
+    pub note_required: bool,
+    /// Whether to ask for a 1 to 5 rating.
+    pub rating: bool,
+}
+
+impl Default for Asking {
+    fn default() -> Self {
+        Self {
+            id: "feedback".to_owned(),
+            title: "Send feedback".to_owned(),
+            intro: "Only what you pick and type here is sent, and nothing is sent until you press Send."
+                .to_owned(),
+            note: "Anything to add? (optional)".to_owned(),
+            note_required: false,
+            rating: true,
+        }
+    }
+}
+
 /// What the person can do with the form at a moment.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Status {
@@ -55,12 +87,14 @@ pub enum Status {
 /// `page` overrides the page's own path (for tests); `on_close` adds a
 /// Cancel button that closes the form without sending anything. `about`
 /// is what the page showed beside the form (a game and its verdict), sent
-/// and previewed with the rest.
+/// and previewed with the rest. `asking` changes its words, asks for no
+/// rating or makes the note required.
 #[component]
 pub fn FeedbackForm(
     product: Product,
     page: Option<String>,
     about: Option<About>,
+    #[props(default)] asking: Asking,
     on_close: Option<EventHandler<()>>,
 ) -> Element {
     let start = {
@@ -92,6 +126,7 @@ pub fn FeedbackForm(
         document::Link { rel: "stylesheet", href: FEEDBACK_CSS }
         FeedbackFormView {
             product,
+            asking,
             form: form(),
             preview,
             status: status(),
@@ -112,6 +147,7 @@ pub fn FeedbackForm(
 #[component]
 pub fn FeedbackFormView(
     product: Product,
+    #[props(default)] asking: Asking,
     form: Form,
     preview: Option<String>,
     status: Status,
@@ -120,14 +156,16 @@ pub fn FeedbackFormView(
     on_close: Option<EventHandler<()>>,
 ) -> Element {
     let sending = status == Status::Sending;
-    let can_send = preview.is_some() && !sending;
+    let unanswered = asking.note_required && form.note.trim().is_empty();
+    let can_send = preview.is_some() && !sending && !unanswered;
     let left = MAX_NOTE.saturating_sub(form.note.chars().count());
     let note_form = form.clone();
     let none_form = form.clone();
+    let id = &asking.id;
     rsx! {
         form {
             class: "feedback-form",
-            aria_labelledby: "feedback-title",
+            aria_labelledby: "{id}-title",
             aria_busy: if sending { "true" } else { "false" },
             onsubmit: move |event| {
                 event.prevent_default();
@@ -135,10 +173,8 @@ pub fn FeedbackFormView(
                     on_send.call(());
                 }
             },
-            h2 { id: "feedback-title", "Send feedback" }
-            p { class: "feedback-intro",
-                "Only what you pick and type here is sent, and nothing is sent until you press Send."
-            }
+            h2 { id: "{id}-title", "{asking.title}" }
+            p { class: "feedback-intro", "{asking.intro}" }
 
             // With one topic there is nothing to pick: `Form::for_product`
             // has picked it, and the preview shows it.
@@ -151,39 +187,42 @@ pub fn FeedbackFormView(
                 }
             }
 
-            fieldset { class: "feedback-choices feedback-rating",
-                legend { "How was it? (optional)" }
-                label { class: "feedback-choice",
-                    input {
-                        r#type: "radio",
-                        name: "feedback-rating",
-                        value: "",
-                        checked: form.rating.is_none(),
-                        onchange: move |_| on_change.call(Form { rating: None, ..none_form.clone() }),
+            if asking.rating {
+                fieldset { class: "feedback-choices feedback-rating",
+                    legend { "How was it? (optional)" }
+                    label { class: "feedback-choice",
+                        input {
+                            r#type: "radio",
+                            name: "feedback-rating",
+                            value: "",
+                            checked: form.rating.is_none(),
+                            onchange: move |_| on_change.call(Form { rating: None, ..none_form.clone() }),
+                        }
+                        span { "No rating" }
                     }
-                    span { "No rating" }
-                }
-                for n in 1..=5u8 {
-                    RatingChoice { key: "{n}", n, form: form.clone(), on_change }
+                    for n in 1..=5u8 {
+                        RatingChoice { key: "{n}", n, form: form.clone(), on_change }
+                    }
                 }
             }
 
-            label { r#for: "feedback-note", class: "feedback-label", "Anything to add? (optional)" }
+            label { r#for: "{id}-note", class: "feedback-label", "{asking.note}" }
             textarea {
-                id: "feedback-note",
+                id: "{id}-note",
                 class: "feedback-note",
-                aria_describedby: "feedback-note-hint",
+                aria_describedby: "{id}-note-hint",
+                required: asking.note_required,
                 maxlength: "{MAX_NOTE}",
                 rows: "4",
                 value: "{form.note}",
                 oninput: move |event| on_change.call(Form { note: event.value(), ..note_form.clone() }),
             }
-            p { id: "feedback-note-hint", class: "feedback-hint",
+            p { id: "{id}-note-hint", class: "feedback-hint",
                 "{left} characters left. Please leave out names; email addresses and phone numbers are removed before sending."
             }
 
-            section { class: "feedback-preview", aria_labelledby: "feedback-preview-title",
-                h3 { id: "feedback-preview-title", "What Send sends" }
+            section { class: "feedback-preview", aria_labelledby: "{id}-preview-title",
+                h3 { id: "{id}-preview-title", "What Send sends" }
                 match &preview {
                     Some(body) => rsx! { pre { class: "feedback-body", "{body}" } },
                     None => rsx! { p { class: "feedback-hint", "Pick what it is about to see exactly what will be sent." } },

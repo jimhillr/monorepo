@@ -5,7 +5,7 @@
 # when the page writes a storage key this file or the guide leaves out.
 
 app = "Bear Down"
-last_changed = "2026-12-23"
+last_changed = "2026-12-24"
 
 [[stored]]
 key = "bear_down.star"
@@ -76,24 +76,24 @@ leaves_device = true
 why = "Cloudflare Turnstile runs once when the page first reads live scores and odds, to keep them to this site. It looks at signals from your browser to tell it from a script."
 
 [[sent]]
-what = "Feedback, only when you tap Send under Disagree? Tell us why: the game, the verdict shown, the team whose guide you are reading, the ranking you are on and what you wrote. No id."
-to = "Our feedback service, jimhillr-telemetry.jim-hill-r.workers.dev, on Cloudflare"
+what = "Feedback, only when you tap Send under Disagree? Tell us why: the game, the verdict shown, the team whose guide you are reading, the ranking you are on, the version of the page (A or B, and its build number), the page's address and what you wrote. The form shows exactly what it sends. Email addresses and phone numbers are taken out first. No id."
+to = "Bear Down itself: bear-down.jimhillr.com, kept in Bear Down's own database on Cloudflare"
 why = "To find verdicts that are wrong or badly explained. Sent only because you chose to, so it is offered under Do Not Track and Global Privacy Control too."
 kept = "About 90 days. What you wrote stays private and is never published."
 purpose = "necessary"
 counts_only = true
 
 [[sent]]
-what = "Only if you agree to measurement: which ranking and which version of the page (A or B) you opened, once per visit, with no id. Never sent under Do Not Track or Global Privacy Control."
-to = "Our feedback service, jimhillr-telemetry.jim-hill-r.workers.dev, on Cloudflare"
+what = "Only if you agree to measurement: which ranking, for which team and week, and which version of the page (A or B) you opened, once per visit, with no id. Never sent under Do Not Track or Global Privacy Control."
+to = "Bear Down itself: bear-down.jimhillr.com, kept in Bear Down's own database on Cloudflare"
 why = "To count views of each version of the page."
-kept = "About 90 days"
+kept = "Only as a count for each day, with nothing about your visit. The counts are kept while we compare the two versions."
 purpose = "measurement"
 counts_only = true
 
 [[sent]]
 what = "Your IP address, which every request carries."
-to = "Our feedback service and our scoreboard service"
+to = "Bear Down's own services: feedback and the scoreboard"
 why = "Only to stop one device from sending too many requests. The scoreboard service counts each address's requests for one day as a scrambled code it can't turn back into the address, in memory only, and starts afresh each day. The 15-minute pass your page holds for live scores carries another scrambled code of the address, so the pass works only from where it was given; without our key it can't be matched to an address. If scores are sent to your page over one open connection, that code stays with the connection while it is open, about an hour at most. The address is never stored, and the scoreboard service doesn't pass it on when it checks Turnstile's answer."
 kept = "Never stored"
 purpose = "necessary"
@@ -116,5 +116,5 @@ exempt = "aggregate"
 
 [[vendor]]
 name = "Cloudflare"
-role = "Hosts the site, runs our telemetry and scoreboard services, Web Analytics and Turnstile"
+role = "Hosts the site, its database and our feedback and scoreboard services, and runs Web Analytics and Turnstile"
 location = "Cloudflare's global network (United States company)"

@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * A device with `jimhillr-evals` added to its user agent. Every test run
  * says it is synthetic, so the PostHog snippet doesn't load and the
- * telemetry Worker drops its events (standards/docs/evals.md, EVL-005).
+ * live Worker keeps nothing it sends (standards/docs/evals.md, EVL-005).
  */
 const synthetic = (device: (typeof devices)[string]) => ({
   ...device,
@@ -14,7 +14,7 @@ const synthetic = (device: (typeof devices)[string]) => ({
  * Playwright tests for the bear_down page.
  *
  * By default the tests start the Dioxus dev server (`mise run dev`) and run
- * against http://localhost:8080, stubbing the telemetry Worker so no test ever
+ * against http://localhost:8080, stubbing what fans send so no test ever
  * posts a real vote.
  *
  * With BASE_URL set (the `smoke` task of bear_down/cloudflare after a deploy,

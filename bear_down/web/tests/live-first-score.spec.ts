@@ -14,8 +14,8 @@ const SOON = { timeout: 8_000 };
 /** Answers each ask with the next of `statuses`, then 200, and counts the asks. */
 async function stubLive(page: Page, statuses: number[] = []): Promise<{ asks: number }> {
   const seen = { asks: 0 };
-  await page.route('**/jimhillr-telemetry.*/event', (route) =>
-    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  await page.route('**/api/{feedback,exposure}', (route) =>
+    route.fulfill({ status: 202 }),
   );
   await page.route('**/v1/live/scoreboard.json', (route) => {
     const status = statuses[seen.asks] ?? 200;

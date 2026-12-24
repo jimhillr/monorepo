@@ -1,12 +1,12 @@
-import { test, expect, consent, type Page } from './app';
+import { test, expect, consent, stubFans, type Page } from './app';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
  * BEAR-012: a fan can pick any team and get its guide (decision 0011). The
  * deploy writes teams/<team>.json; these tests stub it with this week's
- * sample guide relabelled as another team's, and stub the telemetry Worker
- * to check that another team's feedback and views name that team. What a
+ * sample guide relabelled as another team's, and stub what
+ * fans send to check that another team's feedback and views name that team. What a
  * pick changes in the guide's words is checked on the pretend device
  * (`src/screens/teams.rs`, E2E-001) and which team a link opens on in
  * `src/teams.rs`; these need the browser.
@@ -27,15 +27,6 @@ async function stubTeams(page: Page): Promise<string[]> {
   return fetched;
 }
 
-async function stubTelemetry(page: Page): Promise<Record<string, unknown>[]> {
-  const events: Record<string, unknown>[] = [];
-  await page.route('**/jimhillr-telemetry.*/event', async (route) => {
-    events.push(JSON.parse(route.request().postData() ?? 'null'));
-    await route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } });
-  });
-  return events;
-}
-
 /** An archive of one past week; answers with the files the page asks for. */
 async function stubPastWeek(page: Page): Promise<string[]> {
   const fetched: string[] = [];
@@ -54,7 +45,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
   test('picking a team shows its guide and puts it in the link; a plain visit opens on the Bears', { tag: '@smoke' }, async ({ page }, info) => {
     // Views are counted only with consent (design_system decision 0001).
     await consent(page, ['experiment', 'measurement']);
-    const events = await stubTelemetry(page);
+    const events = await stubFans(page);
     const fetched = await stubTeams(page);
     await page.goto('/?arm=a');
     await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
@@ -97,14 +88,13 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await page.getByLabel('Why? What did we get wrong?').fill('Too low');
     await page.getByRole('button', { name: 'Send' }).click();
     await expect.poll(() => events.length).toBe(3);
-    expect(events[2]).toMatchObject({ kind: 'feedback', vote: 'no', note: 'Too low', team: 'KC' });
+    expect(events[2]).toMatchObject({ kind: 'feedback', note: 'Too low', about: { item: expect.stringMatching(/^KC\.super_bowl\./), variant: 'a' } });
     await page.getByRole('button', { name: 'Make the playoffs' }).click();
     await expect(page.locator('.explain')).toContainText("moves the Chiefs' playoff chance");
     await info.attach('chiefs', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
     await expect.poll(() => events.length).toBe(4);
     expect(events[3]).toMatchObject({ kind: 'exposure', tab: 'playoffs', team: 'KC' });
-    // The Bears' own events name no team, as before.
-    expect(events[0]).not.toHaveProperty('team');
+    expect(events[0]).toMatchObject({ kind: 'exposure', team: 'CHI' });
 
     // The link opens on the team, but a visit without it always opens on
     // the Bears (Jim, 2026-12-05), and nothing about the pick is stored.
@@ -135,8 +125,8 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
 });
 
 test('a star makes the page open on that team, and taking it off goes back to the Bears', { tag: '@req:BEAR-012' }, async ({ page }) => {
-  await page.route('**/jimhillr-telemetry.*/event', (route) =>
-    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  await page.route('**/api/{feedback,exposure}', (route) =>
+    route.fulfill({ status: 202 }),
   );
   await page.route(/\/teams\/([A-Z]+)\.json$/, async (route) => {
     const team = /teams\/([A-Z]+)\.json$/.exec(route.request().url())?.[1] ?? '';

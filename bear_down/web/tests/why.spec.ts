@@ -8,8 +8,8 @@ import { test, expect } from './app';
  */
 test.describe('Why it matters', () => {
   test('shows a chevron that turns when the explanation opens', async ({ page }) => {
-    await page.route('**/jimhillr-telemetry.*/event', (route) =>
-      route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+    await page.route('**/api/{feedback,exposure}', (route) =>
+      route.fulfill({ status: 202 }),
     );
     // Before the week's kickoffs, so the picks are in the list.
     await page.clock.setFixedTime(new Date('2026-11-24T12:00:00-05:00'));

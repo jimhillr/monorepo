@@ -1,4 +1,4 @@
-import { test, expect, consent, type Page } from './app';
+import { test, expect, consent, stubFans, type Page } from './app';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
@@ -10,15 +10,6 @@ import AxeBuilder from '@axe-core/playwright';
 // These tests are about the first visit, so the visitor hasn't answered yet.
 test.use({ freshVisit: true });
 
-async function stubTelemetry(page: Page): Promise<Record<string, unknown>[]> {
-  const events: Record<string, unknown>[] = [];
-  await page.route('**/jimhillr-telemetry.*/event', async (route) => {
-    events.push(JSON.parse(route.request().postData() ?? 'null'));
-    await route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } });
-  });
-  return events;
-}
-
 const banner = (page: Page) => page.getByRole('region', { name: 'Your consent' });
 const answer = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('jimhillr.consent.v1') ?? 'null'));
@@ -29,7 +20,7 @@ const consentKeys = (page: Page) =>
   ]);
 
 test('a first visit asks, and stores and sends nothing that needs consent', { tag: '@smoke' }, async ({ page }) => {
-  const events = await stubTelemetry(page);
+  const events = await stubFans(page);
   await page.goto('/');
   await expect(page.locator('li.game').first()).toBeVisible();
   const ask = banner(page);
@@ -47,7 +38,7 @@ test('a first visit asks, and stores and sends nothing that needs consent', { ta
 });
 
 test('Reject is kept, and the banner does not ask again', async ({ page }) => {
-  await stubTelemetry(page);
+  await stubFans(page);
   await page.goto('/');
   await banner(page).getByRole('button', { name: 'Reject', exact: true }).click();
   await expect(banner(page)).toBeHidden();
@@ -59,7 +50,7 @@ test('Reject is kept, and the banner does not ask again', async ({ page }) => {
 });
 
 test('Accept turns on the experiment and its measurement', async ({ page }) => {
-  const events = await stubTelemetry(page);
+  const events = await stubFans(page);
   await page.goto('/');
   await banner(page).getByRole('button', { name: 'Accept', exact: true }).click();
   await expect(banner(page)).toBeHidden();
@@ -71,7 +62,7 @@ test('Accept turns on the experiment and its measurement', async ({ page }) => {
 });
 
 test('Choose starts with nothing ticked and saves only what is ticked', async ({ page }) => {
-  await stubTelemetry(page);
+  await stubFans(page);
   await page.goto('/');
   const ask = banner(page);
   await ask.getByRole('button', { name: 'Choose', exact: true }).click();
@@ -87,7 +78,7 @@ test('Choose starts with nothing ticked and saves only what is ticked', async ({
 
 test('Privacy choices withdraw consent and remove what it kept', async ({ page }) => {
   await consent(page, ['experiment', 'measurement']);
-  await stubTelemetry(page);
+  await stubFans(page);
   await page.goto('/');
   await expect(page.locator('li.game').first()).toBeVisible();
   await expect(banner(page)).toBeHidden();
@@ -107,7 +98,7 @@ test('Global Privacy Control shows no banner and locks the choices', async ({ pa
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'globalPrivacyControl', { get: () => true });
   });
-  await stubTelemetry(page);
+  await stubFans(page);
   await page.goto('/');
   await expect(page.locator('li.game').first()).toBeVisible();
   await expect(banner(page)).toBeHidden();
@@ -118,7 +109,7 @@ test('Global Privacy Control shows no banner and locks the choices', async ({ pa
 });
 
 test('the banner meets WCAG 2.2 AA', async ({ page }) => {
-  await stubTelemetry(page);
+  await stubFans(page);
   await page.goto('/');
   const tags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
   await banner(page).getByRole('button', { name: 'Choose', exact: true }).click();

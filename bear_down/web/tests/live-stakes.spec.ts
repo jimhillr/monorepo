@@ -38,8 +38,8 @@ const RESULTS = {
 
 async function open(page: Page, games: Game[], state = 'live'): Promise<void> {
   await page.clock.setFixedTime(NOW);
-  await page.route('**/jimhillr-telemetry.*/event', (route) =>
-    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  await page.route('**/api/{feedback,exposure}', (route) =>
+    route.fulfill({ status: 202 }),
   );
   const fetched = new Date(NOW.getTime() - 8000).toISOString().replace(/\.\d+Z$/, 'Z');
   const body = {
