@@ -315,6 +315,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::Health => text("ok\n", 200, "no-store"),
         Route::Info => {
             let odds_inputs = odds::current_inputs(&env).await;
+            let odds_tally = oddsmaker::tally(&env).await;
             json(
                 serde_json::json!({
                     "project": "bear_down/live",
@@ -329,6 +330,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                     "legacy_open": gate::legacy_open(&var(&env, "LEGACY_OPEN")),
                     "odds_inputs": odds_inputs,
                     "odds_seat": crate::oddsmaker::Seat::named(&var(&env, "ODDS_SEAT")).name(),
+                    "odds_tally": odds_tally,
                 })
                 .to_string(),
                 "public, max-age=30",

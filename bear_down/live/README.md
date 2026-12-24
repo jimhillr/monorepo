@@ -132,7 +132,9 @@ until then the file says `no_source`. What's left is in
   [the form moves](../issues/user-feedback-phase-7-form.md).
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
   `odds_inputs`, read by the game-day workflow's `bear_down stale --current`,
-  and `odds_seat`)
+  `odds_seat`, and `odds_tally`: the Oddsmaker's counts, how many finals
+  are pending, the Container's seconds and how long each of the last 32
+  finals took to reach the odds, with no game or score)
   and `/version.json`.
 
 ## Who may read it

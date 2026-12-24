@@ -68,6 +68,29 @@ pub async fn hand_off(env: &Env, handoff: Handoff) {
     }
 }
 
+/// The `Oddsmaker`'s counts and how many finals are pending, for `/infoz`;
+/// `None` with the seat off or when it can't be read. Counts and waits only:
+/// no game, no score.
+pub async fn tally(env: &Env) -> Option<serde_json::Value> {
+    if seat(env) == Seat::Off {
+        return None;
+    }
+    let read = async {
+        stub(env)?
+            .fetch_with_str("https://oddsmaker/tally")
+            .await?
+            .json()
+            .await
+    };
+    match read.await {
+        Ok(tally) => Some(tally),
+        Err(e) => {
+            console_log!("odds tally read failed: {e}");
+            None
+        }
+    }
+}
+
 // The two parts of the runtime's Container that Durable Object scheduling
 // needs and workers-rs 0.9 doesn't bind: `images` (every image of the
 // `[[containers]]` entry, by name) and `start` with an image and instance
@@ -201,7 +224,10 @@ impl Oddsmaker {
             live: pending.live_finals(),
             known: pending.provisional.clone(),
         };
-        let answer = match ask_container(&self.state, &ask).await {
+        let asked_at = now();
+        let asked = ask_container(&self.state, &ask).await;
+        counts.container_seconds += now().saturating_sub(asked_at);
+        let answer = match asked {
             Ok(answer) => answer,
             Err(e) => {
                 console_log!("odds: {e}");
@@ -224,6 +250,7 @@ impl Oddsmaker {
                 return Tried {
                     scored: answer.scored,
                     provisional: None,
+                    wrote: false,
                 };
             }
             Ok(Outcome::New(computation) | Outcome::Provisional(computation)) => computation,
@@ -246,6 +273,7 @@ impl Oddsmaker {
                 Tried {
                     scored: answer.scored,
                     provisional,
+                    wrote: true,
                 }
             }
             Err(e) => {
@@ -257,12 +285,13 @@ impl Oddsmaker {
     }
 }
 
-/// What one try found: the games `games.csv` now has, and the provisional
-/// key written, if any.
+/// What one try found: the games `games.csv` now has, the provisional key
+/// written, if any, and whether it wrote odds.
 #[derive(Default)]
 struct Tried {
     scored: Vec<String>,
     provisional: Option<String>,
+    wrote: bool,
 }
 
 impl DurableObject for Oddsmaker {
@@ -272,8 +301,16 @@ impl DurableObject for Oddsmaker {
 
     /// Internal only, reached through the `ODDSMAKER` binding:
     /// `POST /final` with a [`Handoff`] adds its games to the pending set
-    /// and sets the first try's alarm when none is set. Nothing else.
+    /// and sets the first try's alarm when none is set, and `GET /tally` reads
+    /// the counts. Nothing else.
     async fn fetch(&self, mut req: Request) -> Result<Response> {
+        if req.path() == "/tally" && req.method() == Method::Get {
+            let counts: Counts = self.load(COUNTS).await?;
+            return Response::from_json(&serde_json::json!({
+                "pending": self.pending().await?.games.len(),
+                "counts": counts,
+            }));
+        }
         if req.path() != "/final" || req.method() != Method::Post {
             return Ok(Response::ok("not found")?.with_status(404));
         }
@@ -301,6 +338,7 @@ impl DurableObject for Oddsmaker {
             let tried = self.attempt(&pending, &mut counts).await;
             // Read again: finals handed off during the try are kept.
             pending = self.pending().await?;
+            counts.waited(pending.waits(&tried.scored, now(), tried.wrote));
             pending.clear(&tried.scored);
             if tried.provisional.is_some() {
                 pending.provisional = tried.provisional;

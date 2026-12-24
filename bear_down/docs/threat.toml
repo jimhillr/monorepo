@@ -94,7 +94,7 @@ notes = "The guide our own page shows, for a valid site pass only (403 site_only
 [[surface.endpoint]]
 path = "/livez"
 methods = ["GET", "HEAD"]
-notes = "Also /readyz, /healthz, /startupz, /infoz (includes current odds_inputs key) and /version.json."
+notes = "Also /readyz, /healthz, /startupz, /infoz (includes the current odds_inputs key and the Oddsmaker's counts and waits, with no game or score) and /version.json."
 [[surface.endpoint]]
 path = "/api/feedback"
 methods = ["POST"]

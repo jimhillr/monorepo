@@ -617,3 +617,37 @@ fn a_provisional_computation_is_written_but_never_made_current() {
         .unwrap();
     assert_eq!((named.as_str(), provisional), (PROVISIONAL_KEY, 1));
 }
+
+#[test]
+fn a_final_games_csv_caught_up_with_says_how_long_it_took() {
+    let mut pending = Pending::default();
+    pending.add(&ids(&["2026_16_HOU_PHI"]), 1_000);
+    pending.add(&ids(&["2026_16_GB_CHI"]), 1_600);
+    // Only pending games it was asked about, never one it doesn't know.
+    let scored = ids(&["2026_16_HOU_PHI", "2026_16_BUF_DEN"]);
+    let wait = |seconds, wrote| Wait { seconds, wrote };
+    assert_eq!(pending.waits(&scored, 2_200, true), vec![wait(1_200, true)]);
+    pending.clear(&scored);
+    assert_eq!(pending.waits(&scored, 2_800, true), Vec::new());
+    assert_eq!(
+        pending.waits(&ids(&["2026_16_GB_CHI"]), 1_900, false),
+        vec![wait(300, false)]
+    );
+}
+
+#[test]
+fn the_counts_keep_the_last_waits_and_read_older_storage() {
+    let stored =
+        r#"{"written":2,"unchanged":1,"unanswered":0,"refused":0,"unwritten":0,"gave_up":0}"#;
+    let mut counts: Counts = serde_json::from_str(stored).unwrap();
+    assert_eq!((counts.written, counts.container_seconds), (2, 0));
+    let wait = |seconds| Wait {
+        seconds,
+        wrote: true,
+    };
+    counts.waited((0..30).map(wait).collect());
+    counts.waited((30..40).map(wait).collect());
+    assert_eq!(counts.waits.len(), MAX_WAITS);
+    assert_eq!(counts.waits.first(), Some(&wait(8)));
+    assert_eq!(counts.waits.last(), Some(&wait(39)));
+}

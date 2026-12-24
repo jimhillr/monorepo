@@ -251,6 +251,38 @@ pub struct Counts {
     pub unwritten: u64,
     /// Finals dropped after [`GIVE_UP`] still missing from `games.csv`.
     pub gave_up: u64,
+    /// Seconds spent asking the Container, start to answer, all tries: what
+    /// it was billed for, about.
+    #[serde(default)]
+    pub container_seconds: u64,
+    /// The last [`MAX_WAITS`] finals `games.csv` caught up with, oldest
+    /// first.
+    #[serde(default)]
+    pub waits: Vec<Wait>,
+}
+
+impl Counts {
+    /// Adds `waits`, keeping the last [`MAX_WAITS`].
+    pub fn waited(&mut self, waits: Vec<Wait>) {
+        self.waits.extend(waits);
+        let extra = self.waits.len().saturating_sub(MAX_WAITS);
+        self.waits.drain(..extra);
+    }
+}
+
+/// How many [`Wait`]s are kept: two full weeks of finals.
+pub const MAX_WAITS: usize = 32;
+
+/// How long one final took to reach the odds. No game and no clock time, so
+/// `/infoz` can say it without passing on the live feed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Wait {
+    /// From the live feed showing the final to the end of the try that found
+    /// it in `games.csv` (its odds are in D1 by then).
+    pub seconds: u64,
+    /// Whether that try wrote the odds. `false`: they were already in D1,
+    /// from the game-day workflow.
+    pub wrote: bool,
 }
 
 /// The finals waiting for `games.csv`: each game id with when the live
@@ -313,6 +345,21 @@ impl Pending {
             self.games.remove(id);
             self.live.remove(id);
         }
+    }
+
+    /// The [`Wait`] of each pending game `scored` names, for a try that
+    /// ended at `now` and `wrote` new odds or found them there. Call it
+    /// before [`Pending::clear`].
+    #[must_use]
+    pub fn waits(&self, scored: &[String], now: u64, wrote: bool) -> Vec<Wait> {
+        scored
+            .iter()
+            .filter_map(|id| self.games.get(id))
+            .map(|&seen| Wait {
+                seconds: now.saturating_sub(seen),
+                wrote,
+            })
+            .collect()
     }
 
     /// The pending ids, for an [`Ask`].
