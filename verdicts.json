@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T15:46:55.570142268Z",
+  "generated_at": "2026-12-24T16:08:50.189977966Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
-    "percent": 11.3,
-    "musts_percent": 22.4,
-    "judged_percent": 12.1,
+    "percent": 11.2,
+    "musts_percent": 21.5,
+    "judged_percent": 11.7,
     "warn_below": 80.0,
     "warning": true
   },
@@ -125,18 +125,21 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 14,
-        "percent": 60.9,
-        "musts_met": 6,
-        "musts_percent": 85.7,
-        "warning": false
+        "met": 13,
+        "percent": 56.5,
+        "musts_met": 5,
+        "musts_percent": 71.4,
+        "warning": true
       },
       "requirements": [
         {
           "requirement": "BEAR-001",
           "title": "Every game this week gets a verdict",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "own-game-when-out has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-002",
@@ -216,7 +219,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-24 15:45:46.946071389 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-24 16:07:43.375565803 UTC"
           ]
         },
         {
@@ -234,7 +237,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-24 15:45:46.946071389 UTC"
+            "live-archive-index failed in cd at 2026-12-24 16:07:43.375565803 UTC"
           ]
         },
         {
@@ -277,7 +280,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "standings-page-in-a-browser failed 3 of its last 7 cd runs"
+            "standings-page-in-a-browser failed 2 of its last 7 cd runs"
           ]
         },
         {
