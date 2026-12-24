@@ -25,7 +25,11 @@ const MAX_NAME: usize = 200;
 pub struct Planned {
     pub address: String,
     pub actions: Vec<String>,
+    /// One inside a block is `block.attribute`.
     pub attributes: Vec<String>,
+    /// An update that only sets again what the plan's credential can't read
+    /// (infra/src/hidden.rs).
+    pub unread: bool,
 }
 
 #[derive(Deserialize)]
@@ -91,7 +95,7 @@ fn names_only(planned: &Planned) -> bool {
             .actions
             .iter()
             .all(|a| matches!(a.as_str(), "create" | "update" | "delete" | "forget"))
-        && planned.attributes.iter().all(|a| is_name(a))
+        && planned.attributes.iter().all(|a| a.split('.').all(is_name))
 }
 
 /// `type.name`, optionally under `module.<name>` and with a numeric index.
@@ -121,7 +125,7 @@ mod tests {
 
     const LOG: &str = "\
 2026-12-24T02:00:00.1234567Z   ~ client_secret = \"hunter2\"
-2026-12-24T02:00:00.1234567Z plan-summary: {\"address\":\"auth0_form.verify_email\",\"actions\":[\"update\"],\"attributes\":[\"nodes\"]}
+2026-12-24T02:00:00.1234567Z plan-summary: {\"address\":\"auth0_form.verify_email\",\"actions\":[\"update\"],\"attributes\":[\"nodes\"],\"unread\":false}
 2026-12-24T02:00:00.1234567Z plan-summary: {\"resources\":1}
 2026-12-24T02:00:01.1234567Z guards pass
 ";
@@ -136,20 +140,32 @@ mod tests {
                 address: "auth0_form.verify_email".into(),
                 actions: vec!["update".into()],
                 attributes: vec!["nodes".into()],
+                unread: false,
             }]
         );
         assert!(!format!("{got:?}").contains("hunter2"));
     }
 
+    /// What `infra guard` prints: infra's own test holds it to this file, so
+    /// a line it changes can't be dropped here unnoticed (PR 2064).
+    #[test]
+    fn reads_the_lines_infra_prints() {
+        let got = read(include_str!("../tests/fixtures/plan-summary.txt"));
+        assert!(got.complete, "{got:?}");
+        assert_eq!(got.resources[0].attributes, ["block.inner", "secret"]);
+    }
+
     #[test]
     fn a_line_that_is_not_names_only_is_dropped() {
         for bad in [
-            r#"{"address":"a.b","actions":["update"],"attributes":["x"],"value":"hunter2"}"#,
-            r#"{"address":"a.b","actions":["hunter2"],"attributes":[]}"#,
-            r#"{"address":"a.b","actions":[],"attributes":[]}"#,
-            r#"{"address":"a.b","actions":["update"],"attributes":["x = hunter2"]}"#,
-            r#"{"address":"a.b[\"hunter2\"]","actions":["update"],"attributes":[]}"#,
-            r#"{"address":"hunter2","actions":["update"],"attributes":[]}"#,
+            r#"{"address":"a.b","actions":["update"],"attributes":["x"],"unread":false,"value":"hunter2"}"#,
+            r#"{"address":"a.b","actions":["hunter2"],"attributes":[],"unread":false}"#,
+            r#"{"address":"a.b","actions":[],"attributes":[],"unread":false}"#,
+            r#"{"address":"a.b","actions":["update"],"attributes":["x = hunter2"],"unread":false}"#,
+            r#"{"address":"a.b[\"hunter2\"]","actions":["update"],"attributes":[],"unread":false}"#,
+            r#"{"address":"hunter2","actions":["update"],"attributes":[],"unread":false}"#,
+            r#"{"address":"a.b","actions":["update"],"attributes":["x..y"],"unread":false}"#,
+            r#"{"address":"a.b","actions":["update"],"attributes":["x"],"unread":"hunter2"}"#,
             "hunter2",
         ] {
             let got = read(&format!("{PREFIX}{bad}\n{PREFIX}{{\"resources\":1}}\n"));

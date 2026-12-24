@@ -127,13 +127,9 @@ mod tests {
                 "change": { "actions": ["read"], "before": null, "after": {} }
             }
         ]});
-        assert_eq!(
-            lines(&plan)?,
-            [
-                r#"plan-summary: {"address":"auth0_guardian.jimhillr","actions":["update"],"attributes":["block.inner","secret"],"unread":false}"#,
-                r#"plan-summary: {"resources":1}"#,
-            ]
-        );
+        // secret management's test reads the same file.
+        let printed = include_str!("../../secrets/service/tests/fixtures/plan-summary.txt");
+        assert_eq!(lines(&plan)?, printed.lines().collect::<Vec<_>>());
         Ok(())
     }
 
