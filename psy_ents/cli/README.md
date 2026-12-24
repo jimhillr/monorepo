@@ -140,9 +140,11 @@ is one flow for one book:
 | `diagram` | The `diagram` layer, the rest white | None | Pages with a diagram |
 | `clean` | The stitched picture, `<--from>/<page>.png` | Cast sheets | One per page |
 
-Cast sheets are `<--cast>/<character>.png` (`miss-willow.png`), and the
-approved ones are in [../v4/cast/](../v4/cast/README.md). A character without
-one is named in the output; the cast flow asks for those alone. `--note ben="Ben's helmet has
+Cast sheets are `<--cast>/<character>.png` (`miss-willow.png`), or
+`<--cast>/<book>/<character>.png` for a book's own people, which goes first:
+five books have a Dad. The approved ones are in
+[../v4/cast/](../v4/cast/README.md). A character without
+one is named in the output; the cast flow asks for those alone, or only for `--who maple,dad`. `--note ben="Ben's helmet has
 no brim."` adds a sentence to that character's sheet and every page they are
 on, for something a sheet got wrong or a drawing can't show. With a page's
 name (`--note spread-07="Sam swims on his front."`) it is said there only. Prompts are one line each,

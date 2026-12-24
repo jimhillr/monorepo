@@ -160,6 +160,15 @@ fn a_character_with_an_approved_sheet_is_not_asked_for_again() -> Result<()> {
         .join(format!("{DATE}-{BOOK}-cast"));
     assert!(cast.join("01-cast-kate/prompt.txt").exists());
     assert!(!cast.join("01-cast-pip").exists() && !cast.join("02-cast-pip").exists());
+
+    // A book's own people have theirs in the book's folder.
+    let own = dir.path().join("cast").join(BOOK);
+    fs::create_dir_all(&own)?;
+    RgbaImage::from_pixel(8, 8, Rgba([4, 5, 6, 255])).save(own.join("kate.png"))?;
+    args.extend(["--out".into(), s(&dir.path().join("again"))]);
+    let i = args.iter().position(|a| a == "--out").unwrap_or_default();
+    args.drain(i..i + 2);
+    assert!(run(&args).is_err(), "nobody is left to ask for");
     Ok(())
 }
 

@@ -92,7 +92,8 @@ sha256 = "864b40e030a3109304b56a3b7b717fbb62cc037b4a94dbefdf3c34cff7559fca"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "8d8d4bb914ae4505c3e988fb7d699a05efb41817891787f3f938593c67f5091a"
 
 [[item]]
 id = "spread-02"
@@ -110,7 +111,8 @@ sha256 = "2262463865dac37574f0f5f0333ac3cd1721c754ad3753e357f14076af793dbb"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "a3aaa1db5b9b1a15509199f941fc0c2694c15469e96ddb682d950d066878ad0f"
 
 [[item]]
 id = "spread-03"
@@ -128,7 +130,8 @@ sha256 = "8dae9e416d322bd1a9bcefa9722b281924d7041241b936934bfc483761e84acc"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "f78b756c34baba528f8b4f127697426d61312eca0ab4542ef86614b6b82df605"
 
 [[item]]
 id = "spread-04"
@@ -146,7 +149,8 @@ sha256 = "bc46c672cf93eecc08570ced915f2240986b8577518a77aa186caa3a38585c8f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "f9c0270ee9092dceae77f167529eb4bec267f73969056205d363069f23d25e8c"
 
 [[item]]
 id = "spread-05"
@@ -164,7 +168,8 @@ sha256 = "c25c7a40b068c5f0f104265da1df1e093c221eb48d0810e77b5607404ca5b084"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "e078d72bc5344e99631f17089ee510064f1a7ba2b30cd52495bbbe2c077029dd"
 
 [[item]]
 id = "spread-06"
@@ -182,7 +187,8 @@ sha256 = "2262463865dac37574f0f5f0333ac3cd1721c754ad3753e357f14076af793dbb"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "d8888ff0789e317b7c6d37c8af2b3c7680fc3e26f6c0cade7bcf1057f2252f45"
 
 [[item]]
 id = "spread-07"
@@ -200,7 +206,8 @@ sha256 = "bc46c672cf93eecc08570ced915f2240986b8577518a77aa186caa3a38585c8f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "aa7398015f9f5d50ea505dbeb68f10e2822786b8d2144d97bff436430422fb8c"
 
 [[item]]
 id = "spread-08"
@@ -218,7 +225,8 @@ sha256 = "8679dbb332673a65ea936ed4ada23625fb695b6c07c1f181ca4c8099aabe294e"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "c284970b582fe7ee39982e1ee4e44a5a8a5d8c0d5145f8115850429a7522e760"
 
 [[item]]
 id = "spread-09"
@@ -236,7 +244,8 @@ sha256 = "8679dbb332673a65ea936ed4ada23625fb695b6c07c1f181ca4c8099aabe294e"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "7735133c0efadcc102ed2dec57be1e1a7b8af59efcbe44ea0bb2858ee7ba18a2"
 
 [[item]]
 id = "spread-10"
@@ -254,7 +263,8 @@ sha256 = "864b40e030a3109304b56a3b7b717fbb62cc037b4a94dbefdf3c34cff7559fca"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "144c976d542df9a7d9794c63f7f79b97c57df570865561e905201a6a2e6ed657"
 
 [[item]]
 id = "spread-11"
@@ -272,7 +282,8 @@ sha256 = "bc46c672cf93eecc08570ced915f2240986b8577518a77aa186caa3a38585c8f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "80b0a76b05d5964ecf9e2404e31f3939b6ba96bf600c986042fd7ea32671f262"
 
 [[item]]
 id = "spread-12"
@@ -290,7 +301,8 @@ sha256 = "b29111698a5383bf992e9664400fb444b25285880f4018cb209bfd7d2e04909a"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "5137deb40526f48b5fdae5afbab94b610f9e176861ba4355278ebb6eb0024c8a"
 
 [[item]]
 id = "cover-front"
@@ -308,7 +320,8 @@ sha256 = "ceb89c9b8383506f752349e00ec3888267f790d4d22d6edc0de65bf841cfd74f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "b9be3f7f16893664ffe93c2d9dbd7421fdb7bd503f2ed30f8f7412c5ad29e759"
 
 [[item]]
 id = "cover-back"
@@ -326,4 +339,5 @@ sha256 = "594832a7cd2388b057c56249a6519d74de29c434b798b0d95a8c4f64929b5512"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "unchecked"
+result_sha256 = "abf7c165711cfe1a39116f547a54e0467641c0ebfd42fb635d864026867c36ed"

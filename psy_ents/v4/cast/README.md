@@ -1,6 +1,8 @@
 # The version 4 cast
 
-One approved character sheet for each character, `<character>.png`. Jim,
+One approved character sheet for each character: the psy-ents here, as
+`<character>.png`, and each book's own people in a folder named after the book
+(five books have a Dad). Jim,
 2026-12-24: "We can probably avoid redoing characters once they are all done
 right unless we want significant changes? Like we can just save the best
 character sheets per version into the repo?"

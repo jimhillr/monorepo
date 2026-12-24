@@ -76,11 +76,17 @@ pub struct Batch {
     /// scaffolded when left out. Not used by the cast flow.
     #[arg(long, value_delimiter = ',')]
     pages: Vec<Page>,
+    /// Only these characters, for the cast flow: `maple,dad`. Everyone in
+    /// the book who has no sheet yet when left out.
+    #[arg(long, value_delimiter = ',')]
+    who: Vec<String>,
     /// The manuscript data, `books.json`: the book's title and, for the
     /// cast flow, who is in it and what each character is like.
     #[arg(long)]
     books: Option<PathBuf>,
     /// Approved cast sheets, one `<character>.png` each (`miss-willow.png`),
+    /// or in a folder named after the book for its own people
+    /// (`05-go-storm-chasing/dad.png`, which goes first),
     /// attached to every item that character is in. The cast flow asks only
     /// for characters with no sheet there yet.
     #[arg(long)]
@@ -360,14 +366,16 @@ impl Batch {
     }
 
     /// The cast sheets for these characters that exist, and those missing.
-    fn sheets(&self, figures: &[String]) -> (Vec<PathBuf>, Vec<String>) {
+    fn sheets(&self, book: &str, figures: &[String]) -> (Vec<PathBuf>, Vec<String>) {
         let Some(dir) = &self.cast else {
             return (Vec::new(), Vec::new());
         };
         let mut found = Vec::new();
         let mut missing = Vec::new();
         for f in figures {
-            let path = dir.join(format!("{f}.png"));
+            let name = format!("{f}.png");
+            let own = dir.join(book).join(&name);
+            let path = if own.exists() { own } else { dir.join(name) };
             if path.exists() {
                 found.push(path);
             } else {
@@ -434,7 +442,7 @@ impl Batch {
             };
             let with_people = matches!(self.flow, Flow::Whole | Flow::Figures | Flow::Clean);
             let (references, missing) = if with_people {
-                self.sheets(&figures)
+                self.sheets(&manifest.book, &figures)
             } else {
                 (Vec::new(), Vec::new())
             };
@@ -503,7 +511,11 @@ impl Batch {
         let renderer = Renderer::new(None);
         let mut out = Vec::new();
         for (figure, name, note) in people {
-            if !self.sheets(std::slice::from_ref(&figure)).0.is_empty() {
+            if !(self.who.is_empty() || self.who.contains(&figure)) {
+                continue;
+            }
+            let (sheet, _) = self.sheets(&manifest.book, std::slice::from_ref(&figure));
+            if !sheet.is_empty() {
                 println!("{name}: already has an approved sheet, skipped");
                 continue;
             }
