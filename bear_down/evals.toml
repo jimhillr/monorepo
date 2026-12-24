@@ -916,7 +916,7 @@ description = "The prerendered page carries the same win banner the app shows."
 # `worker = "live"`). `mise run perf` in bear_down/live serves it with
 # `wrangler dev --local` on the runner, the made-up Sunday in
 # live/fixtures/ as its seat, no odds Container, and a local D1 seeded from
-# live/perf/seed.sql with a season of odds (PERF-106). oha holds 1, 20 and
+# live/perf/seed.sql with the odds it holds (PERF-106). oha holds 1, 20 and
 # 50 requests a second for 10 seconds each: 50 a second is about 1,000 fans
 # while a game is on, since the page asks every 10 to 30 seconds. They
 # never touch Cloudflare (PERF-201). The routes behind a site pass are

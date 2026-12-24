@@ -271,6 +271,10 @@ fn database() -> Connection {
         "../../migrations/0004_bear_down_odds_provisional.sql"
     ))
     .unwrap();
+    db.execute_batch(include_str!(
+        "../../migrations/0006_bear_down_odds_bounded.sql"
+    ))
+    .unwrap();
     db
 }
 
@@ -334,10 +338,22 @@ fn the_batch_writes_a_whole_computation_and_makes_it_current() {
         (week, model.as_deref(), provisional),
         (Some(16), Some("2026-12-14"), 0)
     );
-    // A newer computation replaces the current key; the old rows stay.
+    // A newer computation replaces the current key; the old rows stay
+    // (up to `odds::KEEP` computations).
     write(&db, &writes(&computation(NEW_KEY), "2026-12-21T22:00:00Z")).unwrap();
     assert_eq!(rows(&db), 64);
     assert_eq!(current(&db).as_deref(), Some(NEW_KEY));
+}
+
+#[test]
+fn the_batch_removes_the_computations_past_the_newest() {
+    let db = database();
+    for n in 0..crate::odds::KEEP + 5 {
+        let done = computation(&format!("{n:032x}"));
+        write(&db, &writes(&done, "2026-12-21T21:00:00Z")).unwrap();
+        assert_eq!(current(&db).as_deref(), Some(done.key()));
+        assert!(rows(&db) <= i64::from(crate::odds::KEEP + 1) * 32);
+    }
 }
 
 #[test]

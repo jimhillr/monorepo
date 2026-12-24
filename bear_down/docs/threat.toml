@@ -86,7 +86,7 @@ notes = "Current computation's rooting guide for one team from D1 (bear_down_odd
 [[surface.endpoint]]
 path = "/v1/odds/{team}/{inputs}.json"
 methods = ["GET", "HEAD", "OPTIONS"]
-notes = "Past computation's rooting guide for one team by inputs key from D1 (append-only, immutable), for a valid site pass only. Never serves provisional rows."
+notes = "Past computation's rooting guide for one team by inputs key from D1 (never changed; the newest 30 computations are kept, then a 404), for a valid site pass only. Never serves provisional rows."
 [[surface.endpoint]]
 path = "/v1/site/odds/{team}.json"
 methods = ["GET", "HEAD", "OPTIONS"]
