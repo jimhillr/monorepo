@@ -47,6 +47,8 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     // methods, not MFA factors). Its paid methods fail IAC-003.
     "auth0_connection",
     "auth0_custom_domain",
+    // Free: which of the tenant's domains Auth0's emails link to.
+    "auth0_custom_domain_default",
     // Free: Forms and Flows are on every Auth0 plan, the free one included;
     // the email-verify form sends through the tenant's email provider.
     "auth0_flow",
@@ -115,6 +117,8 @@ pub const DELETABLE_TYPES: &[&str] = &[
     "auth0_branding_theme",
     "auth0_client",
     "auth0_custom_domain",
+    // Only a choice of domain; a delete leaves the live choice as it is.
+    "auth0_custom_domain_default",
     // Definitions only; the vault connection is left out, as it holds the
     // key Infra Mint put in it.
     "auth0_flow",

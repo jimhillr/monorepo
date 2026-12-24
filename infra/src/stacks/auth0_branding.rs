@@ -19,6 +19,7 @@ use crate::tfschema::auth0::{
     BuildBrandingTheme_Fonts_InputLabels, BuildBrandingTheme_Fonts_Links,
     BuildBrandingTheme_Fonts_Subtitle, BuildBrandingTheme_Fonts_Title,
     BuildBrandingTheme_PageBackground, BuildBrandingTheme_Widget, BuildCustomDomain,
+    BuildCustomDomainDefault,
 };
 use terrars::{BuildOutput, Referable};
 
@@ -105,6 +106,16 @@ pub fn add(stack: &mut terrars::Stack) {
     }
     .build(stack)
     .set_tls_policy("recommended")
+    .set_prevent_destroy(true);
+    // The domain Auth0 uses for an email that no sign-in page started, such as
+    // a verification email sent again from the dashboard or the Management
+    // API. Sign-in itself, and each token's issuer, follow the domain the app
+    // asks, so this changes neither.
+    BuildCustomDomainDefault {
+        tf_id: "sign_in".into(),
+        domain: domain.domain().into(),
+    }
+    .build(stack)
     .set_prevent_destroy(true);
     // The name Auth0 checks the domain's CNAME against, which the DNS-only `CNAME` for
     // `account` in the cloudflare stack points at (`zones::SIGN_IN_ORIGIN`).
@@ -395,6 +406,13 @@ mod tests {
             branding.get("universal_login").is_some(),
             CUSTOM_DOMAIN_VERIFIED
         );
+    }
+
+    #[test]
+    fn emails_no_sign_in_page_started_use_our_domain_too() {
+        let json = synth();
+        let default = &json["resource"]["auth0_custom_domain_default"]["sign_in"];
+        assert_eq!(default["domain"], "${auth0_custom_domain.sign_in.domain}");
     }
 
     #[test]

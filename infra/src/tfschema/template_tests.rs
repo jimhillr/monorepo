@@ -228,7 +228,7 @@ mod auth0 {
         tenant: "auth0_tenant", BuildProviderAuth0,
         |s: &mut Stack, id: &str| BuildTenant { tf_id: id.into() }.build(s),
         prim: [friendly_name, picture_url],
-        other: [];
+        other: [flags];
 
         guardian: "auth0_guardian", BuildProviderAuth0,
         |s: &mut Stack, id: &str| BuildGuardian { tf_id: id.into(), policy: "p".into() }.build(s),
@@ -263,6 +263,11 @@ mod auth0 {
         custom_domain: "auth0_custom_domain", BuildProviderAuth0,
         |s: &mut Stack, id: &str| BuildCustomDomain { tf_id: id.into(), domain: "d".into(), type_: "auth0_managed_certs".into() }.build(s),
         prim: [domain, tls_policy, type_],
+        other: [];
+
+        custom_domain_default: "auth0_custom_domain_default", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildCustomDomainDefault { tf_id: id.into(), domain: "d".into() }.build(s),
+        prim: [domain],
         other: [];
 
         flow: "auth0_flow", BuildProviderAuth0,

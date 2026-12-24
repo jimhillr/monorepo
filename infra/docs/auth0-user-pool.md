@@ -16,7 +16,8 @@ branding, prompt text and connections.
   the public jimhillr site (the design system's jimhillr theme), served at
   our own `account.jimhillr.com` once its DNS is in
   (`src/stacks/auth0_branding.rs`). A product that leaves the pool gives
-  its new tenant its own branding and domain.
+  its new tenant its own branding and domain. The links in its verification
+  and password reset emails open that domain too.
 - Its free plan: 25,000 monthly active users and 1,000 machine-to-machine
   tokens a month, across every product together.
 

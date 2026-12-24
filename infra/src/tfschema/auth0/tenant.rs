@@ -20,6 +20,9 @@ struct TenantData_ {
     friendly_name: std::option::Option<terrars::PrimField<std::string::String>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     picture_url: std::option::Option<terrars::PrimField<std::string::String>>,
+    #[serde(skip_serializing_if = "std::option::Option::is_none")]
+    flags: std::option::Option<std::vec::Vec<Tenant_Flags>>,
+    dynamic: TenantDynamic,
 }
 
 struct Tenant_ {
@@ -161,6 +164,22 @@ impl Tenant {
         self
     }
 
+    #[doc = "Set the field `flags`.\n"]
+    pub fn set_flags(
+        self,
+        v: impl std::convert::Into<terrars::BlockAssignable<Tenant_Flags>>,
+    ) -> Self {
+        match v.into() {
+            terrars::BlockAssignable::Literal(v) => {
+                self.0.data.borrow_mut().flags = std::option::Option::Some(v);
+            }
+            terrars::BlockAssignable::Dynamic(d) => {
+                self.0.data.borrow_mut().dynamic.flags = std::option::Option::Some(d);
+            }
+        }
+        self
+    }
+
     #[doc = "Get a reference to the value of field `friendly_name` after provisioning.\nFriendly name for the tenant."]
     pub fn friendly_name(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
@@ -174,6 +193,14 @@ impl Tenant {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.picture_url", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `flags` after provisioning.\n"]
+    pub fn flags(&self) -> terrars::ListRef<Tenant_FlagsRef> {
+        terrars::ListRef::new(
+            self.shared().clone(),
+            format!("{}.flags", self.extract_ref()),
         )
     }
 }
@@ -230,6 +257,8 @@ impl BuildTenant {
                 provisioner: core::default::Default::default(),
                 friendly_name: core::default::Default::default(),
                 picture_url: core::default::Default::default(),
+                flags: core::default::Default::default(),
+                dynamic: core::default::Default::default(),
             }),
         }));
         stack.add_resource(out.0.clone());
@@ -273,6 +302,88 @@ impl TenantRef {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.picture_url", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `flags` after provisioning.\n"]
+    pub fn flags(&self) -> terrars::ListRef<Tenant_FlagsRef> {
+        terrars::ListRef::new(
+            self.shared().clone(),
+            format!("{}.flags", self.extract_ref()),
+        )
+    }
+}
+
+#[derive(Serialize, Default)]
+struct TenantDynamic {
+    flags: std::option::Option<terrars::DynamicBlock<Tenant_Flags>>,
+}
+
+#[derive(Serialize)]
+pub struct Tenant_Flags {
+    #[serde(skip_serializing_if = "std::option::Option::is_none")]
+    enable_custom_domain_in_emails: std::option::Option<terrars::PrimField<bool>>,
+}
+
+impl Tenant_Flags {
+    #[doc = "Set the field `enable_custom_domain_in_emails`.\nIndicates whether the tenant allows custom domains in emails. Before enabling this flag, you must have a custom domain with status: `ready`."]
+    pub fn set_enable_custom_domain_in_emails(
+        mut self,
+        v: impl std::convert::Into<terrars::PrimField<bool>>,
+    ) -> Self {
+        self.enable_custom_domain_in_emails = std::option::Option::Some(v.into());
+        self
+    }
+}
+
+impl terrars::ToListMappable for Tenant_Flags {
+    type O = terrars::BlockAssignable<Tenant_Flags>;
+
+    fn do_map(self, base: std::string::String) -> Self::O {
+        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
+            for_each: format!("${{{}}}", base),
+            iterator: "each".into(),
+            content: self,
+        })
+    }
+}
+
+pub struct BuildTenant_Flags {}
+
+impl BuildTenant_Flags {
+    pub fn build(self) -> Tenant_Flags {
+        Tenant_Flags {
+            enable_custom_domain_in_emails: core::default::Default::default(),
+        }
+    }
+}
+
+#[allow(dead_code)]
+pub struct Tenant_FlagsRef {
+    shared: terrars::StackShared,
+    base: std::string::String,
+}
+
+impl terrars::Ref for Tenant_FlagsRef {
+    fn new(shared: terrars::StackShared, base: std::string::String) -> Tenant_FlagsRef {
+        Tenant_FlagsRef {
+            shared: shared,
+            base: base.to_string(),
+        }
+    }
+}
+
+impl Tenant_FlagsRef {
+    #[allow(dead_code)]
+    fn shared(&self) -> &terrars::StackShared {
+        &self.shared
+    }
+
+    #[doc = "Get a reference to the value of field `enable_custom_domain_in_emails` after provisioning.\nIndicates whether the tenant allows custom domains in emails. Before enabling this flag, you must have a custom domain with status: `ready`."]
+    pub fn enable_custom_domain_in_emails(&self) -> terrars::PrimExpr<bool> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.enable_custom_domain_in_emails", self.base),
         )
     }
 }

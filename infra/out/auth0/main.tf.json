@@ -386,6 +386,16 @@
         "type": "auth0_managed_certs"
       }
     },
+    "auth0_custom_domain_default": {
+      "sign_in": {
+        "domain": "${auth0_custom_domain.sign_in.domain}",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        }
+      }
+    },
     "auth0_flow": {
       "verify_email_check": {
         "lifecycle": {
@@ -537,6 +547,14 @@
     },
     "auth0_tenant": {
       "jimhillr": {
+        "dynamic": {
+          "flags": null
+        },
+        "flags": [
+          {
+            "enable_custom_domain_in_emails": true
+          }
+        ],
         "friendly_name": "jimhillr",
         "lifecycle": {
           "create_before_destroy": false,

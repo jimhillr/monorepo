@@ -232,7 +232,7 @@ auth0_read_scope() {
     auth0_role | auth0_role_permission) echo read:roles ;;
     auth0_action | auth0_trigger_action) echo read:actions ;;
     auth0_branding | auth0_branding_theme) echo read:branding ;;
-    auth0_custom_domain) echo read:custom_domains ;;
+    auth0_custom_domain | auth0_custom_domain_default) echo read:custom_domains ;;
     auth0_tenant) echo read:tenant_settings ;;
     auth0_guardian) echo read:guardian_factors ;;
     auth0_form) echo read:forms ;;

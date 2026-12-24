@@ -20,7 +20,7 @@ use crate::synth::Synth;
 use crate::tfschema::auth0::{
     BuildAction, BuildAction_SupportedTriggers, BuildClient, BuildProviderAuth0,
     BuildResourceServer, BuildResourceServerScope, BuildRole, BuildRolePermission, BuildTenant,
-    BuildTriggerAction,
+    BuildTenant_Flags, BuildTriggerAction,
 };
 use terrars::{BuildStack, PrimField, Referable};
 
@@ -195,7 +195,7 @@ pub fn synth(
 /// The tenant's own name and picture, so the sign-in page and Auth0's
 /// emails say jimhillr rather than whatever the tenant was first called.
 /// Auth0 has one settings object per tenant, so "creating" it only updates
-/// the name and picture; every other tenant setting stays as it is live
+/// the settings named here; every other tenant setting stays as it is live
 /// until a PR names it. Not imported: an import reads the settings, which
 /// needs `read:tenant_settings` on `infra-read`, and that scope arrives
 /// only with the next Infra Mint run after this lands.
@@ -210,6 +210,14 @@ fn add_tenant(stack: &mut terrars::Stack) {
     .build(stack)
     .set_friendly_name(TENANT_FRIENDLY_NAME)
     .set_picture_url(picture.as_str())
+    // The links in Auth0's emails (verification, password reset) open our own
+    // sign-in domain, not the tenant's old name. Only this flag is sent, so
+    // the other live flags stay as they are.
+    .set_flags(vec![
+        BuildTenant_Flags {}
+            .build()
+            .set_enable_custom_domain_in_emails(true),
+    ])
     .set_prevent_destroy(true);
 }
 
@@ -465,8 +473,13 @@ mod tests {
             "https://jimhillr-www.pages.dev/apple-touch-icon.png"
         );
         assert_eq!(tenant["lifecycle"]["prevent_destroy"], true);
-        // Nothing else is set, so no other live tenant setting changes.
-        assert_eq!(tenant.as_object().map(serde_json::Map::len), Some(3));
+        assert_eq!(
+            tenant["flags"],
+            json!([{ "enable_custom_domain_in_emails": true }])
+        );
+        // Nothing else is set, so no other live tenant setting changes
+        // (`dynamic` is terrars' empty companion of `flags`).
+        assert_eq!(tenant.as_object().map(serde_json::Map::len), Some(5));
         Ok(())
     }
 

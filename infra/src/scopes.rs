@@ -167,7 +167,9 @@ fn auth0_needs(kind: &str) -> Option<Need> {
             &["read:branding", "read:custom_domains"],
             &["update:branding"],
         ),
-        "auth0_custom_domain" => (&["read:custom_domains"], &["update:custom_domains"]),
+        "auth0_custom_domain" | "auth0_custom_domain_default" => {
+            (&["read:custom_domains"], &["update:custom_domains"])
+        }
         "auth0_tenant" => (&["read:tenant_settings"], &["update:tenant_settings"]),
         // The email-verify form, its Flows and their vault connection.
         "auth0_form" => (&["read:forms"], &["create:forms", "update:forms"]),

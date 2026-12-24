@@ -63,6 +63,12 @@ field stays blank). Send a test from that page, or sign up with a new
 address: the email arrives from "jimhillr account" `sign-in@jimhillr.com`, and Gmail's
 **Show original** says SPF, DKIM and DMARC `PASS`.
 
+The link in the email starts with `https://account.jimhillr.com/`. The
+`auth0` stack sets that, not this provider: `enable_custom_domain_in_emails`
+in [`auth0.rs`](../../../infra/src/stacks/auth0.rs) and the default domain
+in [`auth0_branding.rs`](../../../infra/src/stacks/auth0_branding.rs). Links
+in emails sent before that keep the tenant's own domain and still open.
+
 ## Undo or rotate
 
 Rotate: raise `generation` for `auth0-email-smtp`. Undo: a PR that removes

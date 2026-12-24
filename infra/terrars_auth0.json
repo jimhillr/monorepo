@@ -8,6 +8,7 @@
     "client",
     "connection",
     "custom_domain",
+    "custom_domain_default",
     "data_connection",
     "flow",
     "flow_vault_connection",
@@ -71,6 +72,7 @@
     "custom_domain": [
       "tls_policy"
     ],
+    "custom_domain_default": [],
     "resource_server": [
       "allow_offline_access",
       "enforce_policies",
@@ -93,6 +95,7 @@
       "display_name"
     ],
     "tenant": [
+      "flags.enable_custom_domain_in_emails",
       "friendly_name",
       "picture_url"
     ],

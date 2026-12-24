@@ -26,6 +26,10 @@ pub mod custom_domain;
 
 pub use custom_domain::*;
 
+pub mod custom_domain_default;
+
+pub use custom_domain_default::*;
+
 pub mod flow;
 
 pub use flow::*;
