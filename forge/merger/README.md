@@ -249,6 +249,32 @@ at `jimhillr-secrets` until the relay moves to `forge/relay`
 It runs before the dry-run check, since it writes nothing to a forge, and a
 failed forward is only logged.
 
+### Telling the event hub
+
+Each change the gate lands becomes one `forge.change.landed` event on the
+[event hub](../../operate/events/README.md) (operate decision
+[0004](../../operate/docs/decisions/0004-event-hub.md)), whichever forge
+holds it: its number, branch, link and the commit on main, never its title.
+[`src/outbox.rs`](src/outbox.rs) holds the rules and
+[`src/outbox_glue.rs`](src/outbox_glue.rs) calls the hub's `publish` RPC
+method over the `EVENTS` service binding.
+
+1. Right before the first push, the landing's commit goes into the
+   coordinator's state (`outbox`), not yet on main.
+2. Once the ledger's main is that commit, the record is confirmed.
+3. The end of the same run publishes it and removes the record.
+
+If the run stops after step 2, or the hub doesn't answer within 5 seconds,
+the next run (at most 2 minutes later) publishes it. The event's ID comes
+from the commit, so the hub drops a repeat. A hub that is away never fails a
+landing; the newest 200 landings wait for it. A change from a fork has no
+event, because its branch name is a stranger's text.
+
+A run that stops after a push but before its report used to stop all merges
+when its lease ran out, as if someone had written main by hand. Now the gate
+finds that main in the record it wrote first, takes it as its own landing,
+and catches the other forge up.
+
 ### Agents read the gate
 
 Agent sessions can't pass the `forge_merger` Access app, so the gate's

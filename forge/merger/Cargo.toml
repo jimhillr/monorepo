@@ -36,6 +36,8 @@ similar = { version = "3.2.1", default-features = false }
 # GitHub webhook signatures (`X-Hub-Signature-256`, src/hook.rs).
 hmac = { version = "0.13.0", default-features = false }
 sha2 = { version = "0.11.3", default-features = false }
+# The event hub's envelope (operate decision 0004, src/outbox.rs).
+events_envelope = { path = "../../operate/events/envelope" }
 
 # The Worker glue only builds for wasm, so `cargo test` checks the logic
 # natively without it.
@@ -46,6 +48,8 @@ wasm-bindgen = "0.2.130"
 # The reviewer's `sweep` RPC method (src/sweep_glue.rs).
 js-sys = "0.3.107"
 wasm-bindgen-futures = "0.4.80"
+# A time limit on a call to the event hub (src/outbox_glue.rs).
+futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
 
 [profile.release]
 opt-level = "s"

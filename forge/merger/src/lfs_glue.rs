@@ -24,7 +24,8 @@ extern "C" {
     fn has_object(this: &LfsStore, oid: String, size: f64) -> Result<js_sys::Promise, JsValue>;
 }
 
-fn said(e: &JsValue) -> String {
+/// What a failed Workers RPC call said, cut short.
+pub(crate) fn said(e: &JsValue) -> String {
     let text = e
         .dyn_ref::<js_sys::Error>()
         .map(|e| String::from(e.message()))

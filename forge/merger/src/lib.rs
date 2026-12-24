@@ -33,6 +33,7 @@ pub mod land;
 pub mod lfs;
 pub mod lines;
 pub mod oidc;
+pub mod outbox;
 pub mod pr_cleanup;
 pub mod pr_summary;
 pub mod relay_feed;
@@ -57,6 +58,8 @@ mod land_glue;
 mod lfs_glue;
 #[cfg(target_arch = "wasm32")]
 mod oidc_glue;
+#[cfg(target_arch = "wasm32")]
+mod outbox_glue;
 #[cfg(target_arch = "wasm32")]
 mod relay_feed_glue;
 #[cfg(target_arch = "wasm32")]

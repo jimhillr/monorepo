@@ -10,9 +10,11 @@ who asked. The sender doesn't know who listens.
 - **Signed.** Each delivery follows [Standard Webhooks](https://www.standardwebhooks.com),
   with a secret of its own for each subscription.
 
-Nobody publishes or subscribes yet: the merger is
-[phase 3](../../forge/issues/merger-publishes-change-events.md) and the
-agent inbox is [phase 4](../../genai/issues/agent-inbox-worker.md).
+The [merger](../../forge/merger/README.md#telling-the-event-hub) publishes
+each change it lands; reviews, closes and checks are
+[next](../../forge/issues/merger-publishes-change-events.md). Nobody
+subscribes yet: the first is the
+[agent inbox](../../genai/issues/agent-inbox-worker.md).
 
 ## Publish
 

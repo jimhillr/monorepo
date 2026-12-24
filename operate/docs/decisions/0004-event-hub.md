@@ -223,8 +223,9 @@ stop the stale asks; 2, 3 and 5 make them go away without waiting.
    signed delivery, retries, pull
    (built: [operate/events](../../events/README.md), with
    [the file format](../subscription-format.md)).
-3. The merger publishes to the hub: its own landings directly, and
-   review and check events from webhooks, GitHub first and GitLab when
+3. The merger publishes to the hub: its own landings directly (built:
+   [the merger](../../../forge/merger/README.md#telling-the-event-hub)),
+   and review and check events from webhooks, GitHub first and GitLab when
    its webhooks land
    ([issue](../../../forge/issues/merger-publishes-change-events.md)).
 4. The agent inbox with the Claude module, the scheduled task and its

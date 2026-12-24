@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 
 pub use crate::front::Front;
 use crate::lfs::{self, Hold};
+use crate::outbox::Landing;
 
 /// Runner order for gate jobs: GitHub Actions first (free), GitLab CI when
 /// GitHub is down. A setting in spirit; one place to change it.
@@ -486,6 +487,9 @@ pub struct State {
     /// Stacked changes told what they wait for: (forge, reference, head).
     #[serde(default)]
     pub told_stacked: Vec<(String, String, String)>,
+    /// Landings the event hub hasn't been told of ([`crate::outbox`]).
+    #[serde(default)]
+    pub outbox: Vec<Landing>,
 }
 
 /// How long a ready change may wait before the gate counts itself broken
@@ -692,6 +696,9 @@ impl State {
             return vec![format!(
                 "{forge}'s main {sha} is new while a lease is out; waiting for the report"
             )];
+        }
+        if let Some(note) = self.finish_unreported() {
+            return vec![note];
         }
         if self.follow {
             self.advance(sha);
@@ -945,7 +952,19 @@ impl State {
         Some(note)
     }
 
+    /// The change `head` is on main as `sha`, with the `carried` changes
+    /// below it.
+    pub(crate) fn take_landing(&mut self, head: &str, sha: &str, carried: &[String]) {
+        self.advance(sha);
+        self.record_landed(head, sha);
+        self.forges_take_main_again();
+        for lower in carried {
+            self.record_carried(lower, sha);
+        }
+    }
+
     fn advance(&mut self, sha: &str) {
+        self.confirm_landing(sha);
         if let Some(old) = self.main.replace(sha.to_string())
             && old != sha
         {
@@ -958,8 +977,9 @@ impl State {
     }
 
     /// What to do next. Expires a stale lease first: a landing that never
-    /// reported counts as one that couldn't finish, so the changes behind it
-    /// get their turn.
+    /// reported counts as landed if a forge's main is its commit
+    /// ([`State::finish_unreported`]), else as one that couldn't finish, so
+    /// the changes behind it get their turn.
     pub fn next(&mut self, now: i64) -> Next {
         if let Some(why) = &self.stopped {
             return Next::Stopped(why.clone());
@@ -968,6 +988,7 @@ impl State {
         self.alerted.clear();
         if let Some(l) = self.lease.take_if(|l| now > l.expires_at)
             && l.kind == LeaseKind::Land
+            && self.finish_unreported().is_none()
         {
             let why = format!("{UNFINISHED}lease {} ran out with no report", l.lease_id);
             self.block(&l, &why, now);
@@ -1370,6 +1391,11 @@ impl State {
             ));
         }
         self.lease = None;
+        if lease.kind == LeaseKind::Land
+            && let Some(sha) = &r.new_sha
+        {
+            self.record_landing(&lease, sha, lease.taken_at);
+        }
         if let Some(why) = r.error.as_deref().filter(|e| e.starts_with("diverged")) {
             // A forge's main isn't a fast-forward from the ledger: never push
             // over it, stop and ask.
@@ -1429,12 +1455,7 @@ impl State {
             return Ok(vec![format!("lease {} failed: {why}", lease.lease_id)]);
         };
         if lease.kind == LeaseKind::Land {
-            self.advance(&sha);
-            self.record_landed(&lease.head_sha, &sha);
-            self.forges_take_main_again();
-            for lower in &r.carried {
-                self.record_carried(lower, &sha);
-            }
+            self.take_landing(&lease.head_sha, &sha, &r.carried);
         }
         for f in &r.forges {
             self.forge_main.insert(f.clone(), sha.clone());

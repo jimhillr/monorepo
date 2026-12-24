@@ -189,6 +189,18 @@ impl Coordinator {
                 // A read: it stores nothing and sets no alarm.
                 return Ok(Some(json!({ "held": st.lfs_held(turn) })));
             }
+            // A read, like the one above.
+            (Method::Get, "/unpublished") => {
+                return Ok(Some(json!({ "landings": st.unpublished() })));
+            }
+            (Method::Post, "/landing") => {
+                let carried = serde_json::from_value(v["carried"].clone()).map_err(err)?;
+                let lease = v["lease_id"].as_u64().unwrap_or_default();
+                if let Err(why) = st.about_to_land(lease, s(&v, "sha"), carried, now) {
+                    out["refused"] = why.into();
+                }
+            }
+            (Method::Post, "/published") => st.published(s(&v, "sha")),
             (Method::Post, "/lfs-asked") => {
                 let hold: Option<crate::lfs::Hold> =
                     serde_json::from_value(v["hold"].clone()).map_err(err)?;

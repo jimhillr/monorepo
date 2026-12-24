@@ -15,9 +15,9 @@
 //! the backstop. Each run has [`crate::land::SUBREQUESTS`] subrequests: up
 //! to [`crate::land::LEASES_PER_RUN`] leases one after another, while a
 //! worst-case lease ([`crate::land::LEASE_WORST`]) still fits. A plain
-//! landing is about 13 (lease, history, GitHub's main read, commit, ref and
-//! branch calls, GitLab's main read and push, report), plus the GitHub
-//! token once a run.
+//! landing is about 16 (lease, history, GitHub's main read, commit, ref and
+//! branch calls, the note before the push, GitLab's main read and push,
+//! report, the event hub), plus the GitHub token once a run.
 //!
 //! Reads before writes (2026-12-21, #1831): everything a forge lacks is
 //! read before any main moves, so a run that can't finish its reads moves
@@ -53,7 +53,7 @@ const SWAP_ROUNDS: usize = 8;
 /// Subrequests this invocation has made (forge HTTP and coordinator calls).
 static CALLS: AtomicU32 = AtomicU32::new(0);
 
-fn count() {
+pub(crate) fn count() {
     CALLS.fetch_add(1, Ordering::Relaxed);
 }
 
@@ -851,7 +851,7 @@ pub enum Coord<'a> {
 }
 
 impl Coord<'_> {
-    fn env(&self) -> &Env {
+    pub(crate) fn env(&self) -> &Env {
         match self {
             Coord::Stub(env) => env,
             Coord::Here(c) => c.env(),
@@ -861,12 +861,12 @@ impl Coord<'_> {
     /// One coordinator call. Not an external subrequest either way (calls
     /// to Durable Objects count toward the separate 1,000), but counted, to
     /// keep the budget on the safe side.
-    async fn call(&self, path: &str, body: &Value) -> Result<Value> {
+    pub(crate) async fn call(&self, path: &str, body: &Value) -> Result<Value> {
         self.ask(Method::Post, path, Some(body)).await
     }
 
     /// One coordinator read, counted like [`Self::call`].
-    async fn get(&self, path: &str) -> Result<Value> {
+    pub(crate) async fn get(&self, path: &str) -> Result<Value> {
         self.ask(Method::Get, path, None).await
     }
 
@@ -894,13 +894,25 @@ pub async fn run(coord: &Coord<'_>) -> Result<()> {
     if let Err(e) = recheck_lfs(coord).await {
         console_log!("land: asking about held LFS files failed: {e}");
     }
-    let mut remotes: Option<Vec<Remote>> = None;
+    // What an earlier run landed and couldn't tell the event hub.
+    let hub_answers = crate::outbox_glue::run(coord).await;
     let mut done = 0;
-    while another(done, calls()) {
+    let out = take_leases(coord, &mut done).await;
+    if done > 0 && hub_answers {
+        crate::outbox_glue::run(coord).await;
+    }
+    out
+}
+
+/// Lands one lease after another while they fit this run, counting them in
+/// `done`.
+async fn take_leases(coord: &Coord<'_>, done: &mut u32) -> Result<()> {
+    let mut remotes: Option<Vec<Remote>> = None;
+    while another(*done, calls()) {
         let Some(ran) = run_one(coord, &mut remotes).await? else {
             break;
         };
-        done += 1;
+        *done += 1;
         if !ran || rate_limited().is_some() {
             break;
         }
@@ -948,7 +960,7 @@ async fn run_one(coord: &Coord<'_>, remotes: &mut Option<Vec<Remote>>) -> Result
     }
     let rs = remotes.as_deref().unwrap_or_default();
     let done = match lease.kind {
-        LeaseKind::Land => land(coord.env(), &lease, rs, show_merged(coord.env())).await,
+        LeaseKind::Land => land(coord, &lease, rs, show_merged(coord.env())).await,
         LeaseKind::CatchUp => catch_up(&lease, rs).await,
     };
     let done = match done {
@@ -991,7 +1003,7 @@ fn failed(lease: &Lease, why: String) -> Report {
 /// moved; what a push answers never becomes one. `None` when it was pushed
 /// and no forge confirmed it ([`summary`]).
 async fn land(
-    env: &Env,
+    coord: &Coord<'_>,
     lease: &Lease,
     remotes: &[Remote],
     show_merged: bool,
@@ -1088,7 +1100,7 @@ async fn land(
     match lfs_files(source, &ours, sends.values().next(), head, main).await {
         Ok(files) if files.is_empty() => {}
         Ok(files) => {
-            let answers = crate::lfs_glue::ask(env, &files).await;
+            let answers = crate::lfs_glue::ask(coord.env(), &files).await;
             if let Some(hold) = crate::lfs::decide(&files, answers) {
                 return Ok(Some(Report {
                     lease_id: lease.lease_id,
@@ -1103,7 +1115,7 @@ async fn land(
                     crate::gitlab_settings_glue::CALLS,
                     std::sync::atomic::Ordering::Relaxed,
                 );
-                if let Err(e) = crate::gitlab_settings_glue::keep(env).await {
+                if let Err(e) = crate::gitlab_settings_glue::keep(coord.env()).await {
                     let why = format!(
                         "it adds Git LFS files and GitLab's LFS setting couldn't be checked ({e}); no forge's main moved"
                     );
@@ -1118,6 +1130,17 @@ async fn land(
             );
             return Ok(Some(unfinished(lease, &why)));
         }
+    }
+    // Written down before any main moves, so a run that stops after its push
+    // still tells the event hub (`crate::outbox`).
+    let noted = coord
+        .call(
+            "/landing",
+            &json!({ "lease_id": lease.lease_id, "sha": new, "carried": lower }),
+        )
+        .await?;
+    if let Some(why) = noted.get("refused").and_then(Value::as_str) {
+        return Err(err(why));
     }
     let mut landed = vec![];
     let mut diverged = vec![];

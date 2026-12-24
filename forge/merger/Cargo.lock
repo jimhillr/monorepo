@@ -134,6 +134,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "events_envelope"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "hmac",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "forge_commit"
 version = "0.1.0"
 dependencies = [
@@ -146,7 +157,9 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "ci_gate",
+ "events_envelope",
  "forge_commit",
+ "futures-util",
  "hmac",
  "js-sys",
  "miniz_oxide",
