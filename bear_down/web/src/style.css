@@ -643,6 +643,11 @@ footer p { margin: var(--ds-space-1) 0; }
   flex-wrap: wrap;
   gap: 0 var(--ds-space-3);
 }
+.footer-line > a {
+  align-items: center;
+  display: inline-flex;
+  min-height: var(--ds-target-min);
+}
 .footer-more summary {
   align-items: center;
   cursor: pointer;

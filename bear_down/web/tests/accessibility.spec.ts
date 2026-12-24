@@ -69,6 +69,22 @@ test.describe('Page head and accessibility', () => {
     expect(results.violations).toEqual([]);
   });
 
+  // WCAG 2.2 adds target size (2.5.8), and the narrowest phones wrap lines
+  // that fit elsewhere, so the whole page is scanned at 320 px too.
+  test('home page meets WCAG 2.2 AA on a 320 px phone', async ({ page }) => {
+    await stubTelemetry(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/?arm=a');
+    await expect(page.locator('li.game').first()).toBeVisible();
+    await expect(page.locator('.footer-line').getByRole('link', { name: 'How it works' })).toBeVisible();
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+
+    expect(results.violations).toEqual([]);
+  });
+
   test('broadcast masthead toggles scheme, collapses lower why lists, and scales text in accessible mode', async ({ page }) => {
     await stubTelemetry(page);
     // Before the week's kickoffs, so no game is marked played and closed.

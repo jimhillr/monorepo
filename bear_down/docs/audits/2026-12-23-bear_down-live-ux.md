@@ -85,7 +85,7 @@ four still there. They aren't filed again here.
 6. **One link is too small at 320 px.** "How it works" in the guide's
    footer line, 79 by 19 px: axe `target-size` (serious), the only axe
    failure found.
-   [footer-link-tall-enough-at-320.md](../../issues/footer-link-tall-enough-at-320.md)
+   Fixed 2026-12-24.
 7. **Kickoffs are in Eastern time, freshness in UTC.** "Updated
    2026-12-23 18:34 UTC" sits under "Fri, Dec 25 · 1:00 PM ET".
    [freshness-times-in-the-fans-time.md](../../issues/freshness-times-in-the-fans-time.md)
