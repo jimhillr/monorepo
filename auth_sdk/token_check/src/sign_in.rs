@@ -5,7 +5,7 @@
 //! sends the ID token of a sign-in made with `max_age` beside it: Auth0
 //! writes `auth_time` on it, and signs it with the same tenant keys.
 
-use crate::token::{LEEWAY_SECONDS, Rejection, Verified};
+use crate::token::{Claims, LEEWAY_SECONDS, Rejection, Unverified, Verified};
 
 /// How old a sign-in may be before a delete (PRIV-201), in seconds.
 pub const RECENT_SECONDS: u64 = 3600;
@@ -21,6 +21,19 @@ pub struct RecentSignIn<'a> {
     pub sub: &'a str,
 }
 
+impl Unverified {
+    /// Refuses an ID token that [`Verified::signed_in_recently`] would
+    /// refuse whoever signed it, before any key is fetched for it. Passing
+    /// proves nothing: the signature isn't checked yet.
+    ///
+    /// # Errors
+    ///
+    /// The first rule the token breaks.
+    pub fn check_sign_in_claims(&self, who: &RecentSignIn<'_>, now: u64) -> Result<(), Rejection> {
+        recent(self.claims(), who, now).map(|_| ())
+    }
+}
+
 impl Verified {
     /// Checks an ID token's issuer, client, person and lifetime, then that
     /// they signed in within [`RECENT_SECONDS`] of `now` (seconds since the
@@ -32,23 +45,27 @@ impl Verified {
     /// [`Rejection::WrongAudience`], and a sign-in that is too old, in the
     /// future or not dated is [`Rejection::StaleSignIn`].
     pub fn signed_in_recently(self, who: &RecentSignIn<'_>, now: u64) -> Result<u64, Rejection> {
-        let claims = self.into_claims();
-        if claims.iss != who.issuer {
-            return Err(Rejection::WrongIssuer);
-        }
-        if !who.clients.iter().any(|c| claims.aud.contains(c)) || claims.sub != who.sub {
-            return Err(Rejection::WrongAudience);
-        }
-        if now >= claims.exp.saturating_add(LEEWAY_SECONDS) {
-            return Err(Rejection::StaleSignIn);
-        }
-        let at = claims.auth_time.ok_or(Rejection::StaleSignIn)?;
-        let oldest = now.saturating_sub(RECENT_SECONDS + LEEWAY_SECONDS);
-        if at < oldest || at > now.saturating_add(LEEWAY_SECONDS) {
-            return Err(Rejection::StaleSignIn);
-        }
-        Ok(at)
+        recent(&self.into_claims(), who, now)
     }
+}
+
+/// When `who` signed in, by `claims`, if that is recent enough at `now`.
+fn recent(claims: &Claims, who: &RecentSignIn<'_>, now: u64) -> Result<u64, Rejection> {
+    if claims.iss != who.issuer {
+        return Err(Rejection::WrongIssuer);
+    }
+    if !who.clients.iter().any(|c| claims.aud.contains(c)) || claims.sub != who.sub {
+        return Err(Rejection::WrongAudience);
+    }
+    if now >= claims.exp.saturating_add(LEEWAY_SECONDS) {
+        return Err(Rejection::StaleSignIn);
+    }
+    let at = claims.auth_time.ok_or(Rejection::StaleSignIn)?;
+    let oldest = now.saturating_sub(RECENT_SECONDS + LEEWAY_SECONDS);
+    if at < oldest || at > now.saturating_add(LEEWAY_SECONDS) {
+        return Err(Rejection::StaleSignIn);
+    }
+    Ok(at)
 }
 
 #[cfg(test)]
@@ -67,14 +84,17 @@ mod tests {
         let header = json!({"alg": "RS256", "kid": "k1"});
         let token = format!("{}.{}.c2ln", part(&header), part(claims));
         let clients = ["client-1".to_owned(), "client-2".to_owned()];
-        parse(&token)?.verified(true)?.signed_in_recently(
-            &RecentSignIn {
-                issuer: "https://tenant.example/",
-                clients: &clients,
-                sub: "auth0|ada",
-            },
-            NOW,
-        )
+        let who = RecentSignIn {
+            issuer: "https://tenant.example/",
+            clients: &clients,
+            sub: "auth0|ada",
+        };
+        let parsed = parse(&token)?;
+        // The same answer before the signature is checked as after.
+        let early = parsed.check_sign_in_claims(&who, NOW);
+        let answer = parsed.verified(true)?.signed_in_recently(&who, NOW);
+        assert_eq!(early, answer.map(|_| ()));
+        answer
     }
 
     fn with(key: &str, value: Value) -> Value {

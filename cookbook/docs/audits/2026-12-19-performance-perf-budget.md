@@ -114,7 +114,8 @@ WEB-3xx and [performance rules](../../../performance/docs/rules.md).
      not apply.
    - Where else: the shared crate also guards Blue Eel's management
      Worker.
-   [token-check-key-fetch-per-forged-token.md](../../../auth_sdk/issues/token-check-key-fetch-per-forged-token.md)
+   `token-check-key-fetch-per-forged-token`, fixed in
+   [token_check](../../../auth_sdk/token_check/README.md#what-it-checks).
 3. **Every visit runs sign-in discovery** (fix). `render_auth_section`
    builds the `WebAuthProvider` in a `use_effect`, so each page load
    fetches `account.jimhillr.com/.well-known/openid-configuration`. It

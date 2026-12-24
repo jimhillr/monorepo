@@ -12,15 +12,22 @@ A Worker names its tenant, API and permission in a `Policy` and calls
 
 1. accepts only an RS256 JWT with a key ID (`none` and HMAC are refused
    before any key is looked up),
-2. checks its signature with the Workers runtime's WebCrypto against the
+2. refuses a token with another issuer or audience, or outside its
+   lifetime (60 seconds of leeway), before any key is fetched for it,
+3. checks its signature with the Workers runtime's WebCrypto against the
    key the tenant publishes at `<issuer>.well-known/jwks.json` (cached ten
-   minutes per isolate, fetched again for an unknown key ID),
-3. checks the issuer, the audience, the expiry and not-before (60 seconds
-   of leeway),
-4. and requires the policy's permission, when it names one. A Worker
+   minutes per isolate),
+4. checks the issuer, audience and lifetime again, now signed,
+5. and requires the policy's permission, when it names one. A Worker
    whose app keeps who may do what in its own schema (auth_sdk decision
    0002, such as Blue Eel's management app) sets `permission: None`, so
    Auth0 only says who the user is and the Worker checks the schema next.
+
+What a caller sends never decides how often the tenant is asked for its
+keys (`src/keys.rs`, PERF-107, PERF-401, PERF-402). Per isolate, an
+unknown key ID causes at most one fetch a minute, so a new Auth0 signing
+key works within a minute; a failed fetch with no keys to fall back on is
+retried after five seconds; and a fetch gives up after three seconds.
 
 It answers the `User` (the Auth0 user ID, and `email` when the token
 carries one) or a `Rejection`: a token
@@ -35,8 +42,8 @@ audience and only when Auth0 says the email is verified (auth_sdk
 decision 0002, item 5). A plain `email` claim is ignored, a blank one is
 `None`, and a Worker never takes an email from a request body instead.
 
-`src/token.rs` holds every rule with no Workers code, so `cargo test`
-checks each one natively. `src/webcrypto.rs` (wasm only) fetches the keys
+`src/token.rs` and `src/keys.rs` hold every rule with no Workers code, so
+`cargo test` checks each one natively. `src/webcrypto.rs` (wasm only) fetches the keys
 and does the signature maths, so no RSA crate and none of its advisories
 (RUSTSEC-2023-0071) come in. RS256 is classical-only because Auth0 offers
 no post-quantum signing; the Workers that use it list it as an exception

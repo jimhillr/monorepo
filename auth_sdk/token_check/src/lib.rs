@@ -4,12 +4,14 @@
 //! the [`User`] the token belongs to or the [`Rejection`] to send back.
 //!
 //! The rules are in [`token`], plain Rust that `cargo test` checks
-//! natively. [`webcrypto`] (wasm only) fetches the tenant's keys and checks
+//! natively, and [`keys`] says when the tenant is asked for its keys.
+//! [`webcrypto`] (wasm only) fetches the tenant's keys and checks
 //! the RS256 signature with the Workers runtime's WebCrypto, so no RSA
 //! crate comes in. Moved out of `cookbook/manage_worker` so Blue Eel's
 //! management app reuses one copy (sparkhill's management app plan,
 //! section 1).
 
+pub mod keys;
 pub mod sign_in;
 pub mod token;
 

@@ -1,8 +1,9 @@
 //! The rules for an Auth0 access token, kept free of the Workers runtime so
 //! `cargo test` checks every one natively. The signature itself is checked
 //! with WebCrypto in the Worker (`crate::webcrypto`); this module decides
-//! everything else, and only a token whose signature was checked can reach
-//! the claim checks ([`Unverified::verified`]).
+//! everything else. An unchecked token's claims can only refuse it early
+//! ([`Unverified::check_claims`]); only one whose signature was checked
+//! can let anybody in ([`Unverified::verified`]).
 //!
 //! Nothing here belongs to one app: a [`Policy`] names the issuer, audience
 //! and permission (if any), and a Worker may word [`Rejection::NoPermission`] for its
@@ -157,6 +158,29 @@ pub(crate) struct Claims {
     pub(crate) auth_time: Option<u64>,
 }
 
+impl Claims {
+    /// Checks the issuer, audience and lifetime at `now` (seconds since
+    /// the Unix epoch), in that order.
+    fn check(&self, policy: &Policy, now: u64) -> Result<(), Rejection> {
+        if self.iss != policy.issuer {
+            return Err(Rejection::WrongIssuer);
+        }
+        if !self.aud.contains(&policy.audience) {
+            return Err(Rejection::WrongAudience);
+        }
+        if now >= self.exp.saturating_add(LEEWAY_SECONDS) {
+            return Err(Rejection::Expired);
+        }
+        if self
+            .nbf
+            .is_some_and(|nbf| now.saturating_add(LEEWAY_SECONDS) < nbf)
+        {
+            return Err(Rejection::NotYetValid);
+        }
+        Ok(())
+    }
+}
+
 /// A parsed token whose signature hasn't been checked yet.
 pub struct Unverified {
     /// The ID of the tenant key it says it was signed with.
@@ -226,6 +250,23 @@ pub fn parse(token: &str) -> Result<Unverified, Rejection> {
 }
 
 impl Unverified {
+    /// Refuses a token that [`Verified::check`] would refuse whoever
+    /// signed it, before any key is fetched for it. Passing proves nothing:
+    /// the signature isn't checked yet.
+    ///
+    /// # Errors
+    ///
+    /// The first of the issuer, audience and lifetime rules it breaks.
+    pub fn check_claims(&self, policy: &Policy, now: u64) -> Result<(), Rejection> {
+        self.claims.check(policy, now)
+    }
+
+    /// The claims nobody has vouched for yet, for the rules in
+    /// [`crate::sign_in`].
+    pub(crate) fn claims(&self) -> &Claims {
+        &self.claims
+    }
+
     /// The token once its signature has been checked: `signature_ok` is the
     /// answer of an RS256 check of [`Self::signature`] over
     /// [`Self::signing_input`] with the tenant key [`Self::kid`].
@@ -256,21 +297,7 @@ impl Verified {
     /// The first rule the token breaks, in that order.
     pub fn check(self, policy: &Policy, now: u64) -> Result<User, Rejection> {
         let claims = self.0;
-        if claims.iss != policy.issuer {
-            return Err(Rejection::WrongIssuer);
-        }
-        if !claims.aud.contains(&policy.audience) {
-            return Err(Rejection::WrongAudience);
-        }
-        if now >= claims.exp.saturating_add(LEEWAY_SECONDS) {
-            return Err(Rejection::Expired);
-        }
-        if claims
-            .nbf
-            .is_some_and(|nbf| now.saturating_add(LEEWAY_SECONDS) < nbf)
-        {
-            return Err(Rejection::NotYetValid);
-        }
+        claims.check(policy, now)?;
         if let Some(permission) = &policy.permission
             && !claims.permissions.iter().any(|p| p == permission)
         {
@@ -300,6 +327,21 @@ struct Jwks {
     keys: Vec<serde_json::Value>,
 }
 
+/// Every RSA key in the JWKS document `jwks`.
+///
+/// # Errors
+///
+/// [`Rejection::KeysUnavailable`] when the document isn't a JWKS.
+pub fn rsa_keys(jwks: &str) -> Result<Vec<Jwk>, Rejection> {
+    let jwks: Jwks = serde_json::from_str(jwks).map_err(|_| Rejection::KeysUnavailable)?;
+    Ok(jwks
+        .keys
+        .into_iter()
+        .filter_map(|key| serde_json::from_value::<Jwk>(key).ok())
+        .filter(|key| key.kty == "RSA")
+        .collect())
+}
+
 /// The RSA key `kid` in the JWKS document `jwks`.
 ///
 /// # Errors
@@ -307,11 +349,9 @@ struct Jwks {
 /// [`Rejection::KeysUnavailable`] when the document isn't a JWKS, and
 /// [`Rejection::UnknownKey`] when it has no RSA key with that ID.
 pub fn find_key(jwks: &str, kid: &str) -> Result<Jwk, Rejection> {
-    let jwks: Jwks = serde_json::from_str(jwks).map_err(|_| Rejection::KeysUnavailable)?;
-    jwks.keys
+    rsa_keys(jwks)?
         .into_iter()
-        .filter_map(|key| serde_json::from_value::<Jwk>(key).ok())
-        .find(|key| key.kid == kid && key.kty == "RSA")
+        .find(|key| key.kid == kid)
         .ok_or(Rejection::UnknownKey)
 }
 
@@ -447,6 +487,36 @@ mod tests {
             map.remove("permissions");
         }
         assert_eq!(check(no_permissions), Err(Rejection::NoPermission));
+    }
+
+    #[test]
+    fn claims_that_can_never_pass_are_refused_before_the_signature() {
+        let early = |claims: serde_json::Value| {
+            parse(&token(rs256(), claims)).and_then(|t| t.check_claims(&policy(), NOW))
+        };
+        for (key, value, want) in [
+            (
+                "iss",
+                json!("https://evil.example/"),
+                Rejection::WrongIssuer,
+            ),
+            (
+                "aud",
+                json!("https://other.example/api"),
+                Rejection::WrongAudience,
+            ),
+            ("exp", json!(NOW - LEEWAY_SECONDS), Rejection::Expired),
+            (
+                "nbf",
+                json!(NOW + LEEWAY_SECONDS + 1),
+                Rejection::NotYetValid,
+            ),
+        ] {
+            assert_eq!(early(with(key, value)), Err(want), "{key}");
+        }
+        assert_eq!(early(good_claims()), Ok(()));
+        // Who may do what is only said of a token that is really theirs.
+        assert_eq!(early(with("permissions", json!([]))), Ok(()));
     }
 
     #[test]

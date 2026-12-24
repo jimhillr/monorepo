@@ -12,6 +12,8 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use base64::Engine;
@@ -139,10 +141,27 @@ fn sign(dir: &Path, name: &str, kid: &str, claims: &serde_json::Value) -> Result
     Ok(format!("{input}.{}", URL_SAFE_NO_PAD.encode(signature)))
 }
 
+/// The stand-in tenant, as its thread and the test both see it.
+#[derive(Default)]
+struct Tenant {
+    /// How often it was asked for its keys.
+    asked: AtomicUsize,
+    /// While set, it takes a request and never answers.
+    stalled: AtomicBool,
+}
+
 /// Serves `jwks` at every path on `port`, as the stand-in tenant.
-fn serve_jwks(listener: TcpListener, jwks: String) {
+fn serve_jwks(listener: TcpListener, jwks: String) -> Arc<Tenant> {
+    let shared = Arc::new(Tenant::default());
+    let tenant = Arc::clone(&shared);
     std::thread::spawn(move || {
+        let mut unanswered = Vec::new();
         for stream in listener.incoming().flatten() {
+            tenant.asked.fetch_add(1, Ordering::SeqCst);
+            if tenant.stalled.load(Ordering::SeqCst) {
+                unanswered.push(stream);
+                continue;
+            }
             let mut stream = stream;
             let mut buf = [0u8; 2048];
             let _ = stream.read(&mut buf);
@@ -153,6 +172,58 @@ fn serve_jwks(listener: TcpListener, jwks: String) {
             let _ = stream.write_all(response.as_bytes());
         }
     });
+    shared
+}
+
+/// A tenant that doesn't answer costs a new Worker one short wait, not one
+/// per request (PERF-401, PERF-402), and it recovers by itself.
+fn stalled_tenant_failures(port: u16, auth: &[String], tenant: &Tenant) -> Result<Vec<String>> {
+    let mut failures = Vec::new();
+    tenant.stalled.store(true, Ordering::SeqCst);
+    for (name, limit) in [("first", 6), ("next", 2)] {
+        let started = Instant::now();
+        let (status, body) = request(port, "GET", "/api/me", auth)?;
+        let took = started.elapsed();
+        if status != 503 || took > Duration::from_secs(limit) {
+            failures.push(format!(
+                "stalled, {name}: got {status} '{body}' in {took:?}"
+            ));
+        }
+    }
+    let asked = tenant.asked.load(Ordering::SeqCst);
+    if asked != 1 {
+        failures.push(format!("stalled: {asked} key fetches, want 1"));
+    }
+    tenant.stalled.store(false, Ordering::SeqCst);
+    std::thread::sleep(Duration::from_secs(6));
+    Ok(failures)
+}
+
+/// Tokens that don't pass never make the Worker ask the tenant for its keys
+/// more than once a minute (PERF-107, PERF-402).
+fn key_fetch_failures(
+    port: u16,
+    dir: &Path,
+    claims: &serde_json::Value,
+    tenant: &Tenant,
+) -> Result<Vec<String>> {
+    let before = tenant.asked.load(Ordering::SeqCst);
+    let started = Instant::now();
+    let mut failures = Vec::new();
+    for i in 0..20 {
+        let token = sign(dir, "forger", &format!("made-up-{i}"), claims)?;
+        let auth = vec![format!("Authorization: Bearer {token}")];
+        let (status, body) = request(port, "GET", "/api/me", &auth)?;
+        if status != 401 {
+            failures.push(format!("made-up key {i}: got {status} '{body}'"));
+        }
+    }
+    let fetches = tenant.asked.load(Ordering::SeqCst) - before;
+    let allowed = 1 + usize::try_from(started.elapsed().as_secs() / 60)?;
+    if fetches > allowed {
+        failures.push(format!("{fetches} key fetches, want at most {allowed}"));
+    }
+    Ok(failures)
 }
 
 fn start(port: u16, dir: PathBuf, issuer: &str) -> Result<Server> {
@@ -229,7 +300,7 @@ fn only_a_curators_signed_token_gets_in() -> Result<()> {
     make_key(&dir, "forger", "k1")?;
     let jwks_listener = TcpListener::bind(("127.0.0.1", 0))?;
     let issuer = format!("http://127.0.0.1:{}/", jwks_listener.local_addr()?.port());
-    serve_jwks(jwks_listener, json!({ "keys": [tenant] }).to_string());
+    let stand_in = serve_jwks(jwks_listener, json!({ "keys": [tenant] }).to_string());
 
     let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
     let claims = |permissions: &[&str], aud: &str, exp: u64| {
@@ -298,7 +369,11 @@ fn only_a_curators_signed_token_gets_in() -> Result<()> {
             "does not publish",
         ),
     ];
-    let mut failures = Vec::new();
+    let mut failures = stalled_tenant_failures(
+        port,
+        &bearer(sign(&dir, "tenant", "k1", &curator)?),
+        &stand_in,
+    )?;
     for (name, headers, want_status, want_body) in cases {
         let (status, body) = request(port, "GET", "/api/me", &headers)?;
         if status != want_status || !body.contains(want_body) {
@@ -311,6 +386,7 @@ fn only_a_curators_signed_token_gets_in() -> Result<()> {
         port,
         &sign(&dir, "tenant", "k1", &curator)?,
     )?);
+    failures.extend(key_fetch_failures(port, &dir, &curator, &stand_in)?);
     let (status, body) = request(port, "GET", "/", &[])?;
     if status != 200 || !body.contains("manage e2e") {
         failures.push(format!("assets: got {status} '{body}'"));
