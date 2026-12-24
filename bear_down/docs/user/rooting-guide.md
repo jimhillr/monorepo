@@ -223,6 +223,9 @@ seasons), and the team's odds move along what that game is worth to them.
 It says how old it is, comes down with the live scores, and the next full
 simulation replaces it.
 
+**100%** means the team made it in every simulated season. A team that is
+nearly there but could still miss reads **99.6%** or **>99.9%** instead.
+
 Live scores, the live estimate and the seeding if today's scores hold don't
 change the picks: those still come from the simulated seasons and update
 after games finish. Getting the scores sends no cookie and no id. On

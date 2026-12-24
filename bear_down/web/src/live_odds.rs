@@ -100,11 +100,24 @@ fn odds_with(rooting: &Rooting, chances: &[Chance], note: String) -> Estimate {
         nfc_north += shift(&game.nfc_north, chance.pregame, chance.now);
     }
     Estimate {
-        champion: champion.clamp(0.0, 1.0),
-        playoffs: playoffs.clamp(0.0, 1.0),
-        nfc_north_divisional: nfc_north.clamp(0.0, 1.0),
+        champion: within(base.champion, champion),
+        playoffs: within(base.playoffs, playoffs),
+        nfc_north_divisional: within(rooting.nfc_north_divisional, nfc_north),
         games: chances.len(),
         note,
+    }
+}
+
+/// `moved` kept a probability. Adding up swings can overshoot, but an
+/// estimate never makes certain what the simulation left open, so it stops
+/// just short of 0 and 1 (the page then says "<0.001%" or ">99.9%"); odds
+/// the simulation found certain stay as published.
+fn within(published: f64, moved: f64) -> f64 {
+    const SHORT_OF_CERTAIN: f64 = 1e-6;
+    if published <= 0.0 || published >= 1.0 {
+        published
+    } else {
+        moved.clamp(SHORT_OF_CERTAIN, 1.0 - SHORT_OF_CERTAIN)
     }
 }
 
@@ -402,7 +415,16 @@ mod tests {
         rooting.focus.odds.playoffs = 0.999;
         rooting.games[1].playoffs = serde_json::from_value(swing(0.0, 1.0)).unwrap();
         let estimate = estimate(&rooting, &feed(), now_plus(8.0)).unwrap();
-        assert!(estimate.playoffs <= 1.0, "{}", estimate.playoffs);
+        assert!(estimate.playoffs < 1.0, "{}", estimate.playoffs);
+        assert_eq!(crate::data::percent(estimate.playoffs), ">99.9%");
+    }
+
+    #[test]
+    fn only_the_simulation_makes_odds_certain() {
+        assert_eq!(crate::data::percent(within(0.004, -0.2)), "<0.001%");
+        assert_eq!(within(0.4, 0.5), 0.5);
+        assert_eq!(within(1.0, 0.98), 1.0);
+        assert_eq!(within(0.0, 0.0), 0.0);
     }
 
     #[test]

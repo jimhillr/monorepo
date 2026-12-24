@@ -728,6 +728,7 @@ mod tests {
     #[test]
     fn formats_like_the_app() {
         assert_eq!(percent(0.97), "97%");
+        assert_eq!(percent(0.99631), "99.6%");
         assert_eq!(percent(0.015), "1.5%");
         assert_eq!(percent(0.00044), "0.044%");
         assert_eq!(percent(0.0), "0%");

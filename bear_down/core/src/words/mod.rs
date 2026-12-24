@@ -8,12 +8,19 @@ pub mod schedule;
 pub mod watch;
 
 /// A chance or a change in one as a percent, with as many places as it
-/// needs to show: "62%", "1.2%", "0.19%", "<0.001%".
+/// needs to show: "62%", "1.2%", "0.19%", "<0.001%". Only a certain chance
+/// says "100%" (or "0%"): from 99.5% it reads "99.6%", then ">99.9%", since a
+/// fan reads 100% as clinched.
 pub fn percent(p: f64) -> String {
     let pct = p * 100.0;
     let a = pct.abs();
     if a == 0.0 {
         "0%".to_string()
+    } else if (99.95..100.0).contains(&a) {
+        let sign = if pct < 0.0 { "-" } else { "" };
+        format!("{sign}>99.9%")
+    } else if (99.5..100.0).contains(&a) {
+        format!("{pct:.1}%")
     } else if a >= 10.0 {
         format!("{pct:.0}%")
     } else if a >= 1.0 {
@@ -49,5 +56,17 @@ mod tests {
         assert_eq!(percent(1e-9), "<0.001%");
         assert_eq!(percent(-1e-9), "-<0.001%");
         assert_eq!(gain(-0.0123), "+1.2%");
+    }
+
+    #[test]
+    fn only_a_certain_chance_says_100_percent() {
+        assert_eq!(percent(0.994), "99%");
+        assert_eq!(percent(0.995), "99.5%");
+        assert_eq!(percent(0.99631), "99.6%");
+        assert_eq!(percent(0.9994), "99.9%");
+        assert_eq!(percent(0.9999), ">99.9%");
+        assert_eq!(percent(0.99996), ">99.9%");
+        assert_eq!(percent(-0.99996), "->99.9%");
+        assert_eq!(percent(1.0), "100%");
     }
 }

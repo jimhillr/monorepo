@@ -8,6 +8,7 @@
 //! (the playoff round they reached, the division race, how much their odds
 //! moved, a winning streak and their record), at most [`MAX_LINES`] of them.
 
+use bear_down_core::words::percent;
 use bear_down_core::{Conference, Game, GameType, Season, Standings, Team, TeamOdds};
 use serde::{Deserialize, Serialize};
 
@@ -253,17 +254,6 @@ fn capitalized_count(count: usize) -> String {
     WORDS
         .get(count)
         .map_or_else(|| count.to_string(), |word| (*word).to_string())
-}
-
-/// A probability as a percentage, as the page shows the odds: whole points
-/// from 10%, one decimal below.
-fn percent(share: f64) -> String {
-    let pct = share * 100.0;
-    if pct >= 10.0 {
-        format!("{pct:.0}%")
-    } else {
-        format!("{pct:.1}%")
-    }
 }
 
 #[cfg(test)]
