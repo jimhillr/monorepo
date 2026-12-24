@@ -11,6 +11,11 @@
   border-bottom: 2px solid var(--ds-color-border-strong);
 }
 
+/* The account menu opens toward the left, so its button sits at the right. */
+#navbar .ds-account {
+  margin-inline-start: auto;
+}
+
 #navbar a {
   color: var(--ds-color-link);
   text-decoration: none;

@@ -7,7 +7,7 @@ use auth_sdk::provider::{AuthError, AuthProvider, ProviderConfig};
 #[cfg(any(target_arch = "wasm32", test))]
 use auth_sdk::redirect::redirect_url_for_origin;
 #[cfg(target_arch = "wasm32")]
-use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser};
+use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser, fetch_query_from_browser};
 
 #[cfg(target_arch = "wasm32")]
 use dioxus::prelude::*;
@@ -95,15 +95,20 @@ fn main() {
 #[cfg(target_arch = "wasm32")]
 #[component]
 fn App() -> Element {
-    let auth = use_resource(|| async move {
-        // Always the site root, so it matches Auth0's Allowed Callback URLs
-        // from any page; the user is sent back to their page after.
-        let redirect_url = fetch_origin_from_browser()
-            .map(|origin| redirect_url_for_origin(&origin))
-            .unwrap_or_default();
-        match ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, redirect_url) {
-            Ok(config) => WebAuthProvider::new(config).await,
-            Err(error) => Err(error),
+    // Read now, before the router below rewrites `/?code=...` to `/`.
+    let query = use_hook(|| fetch_query_from_browser().unwrap_or_default());
+    let auth = use_resource(move || {
+        let query = query.clone();
+        async move {
+            // Always the site root, so it matches Auth0's Allowed Callback URLs
+            // from any page; the user is sent back to their page after.
+            let redirect_url = fetch_origin_from_browser()
+                .map(|origin| redirect_url_for_origin(&origin))
+                .unwrap_or_default();
+            match ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, redirect_url) {
+                Ok(config) => WebAuthProvider::with_query(config, &query).await,
+                Err(error) => Err(error),
+            }
         }
     });
     use_context_provider(|| auth);

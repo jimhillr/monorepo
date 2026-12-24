@@ -136,6 +136,14 @@ kind = "playwright"
 description = "Sign in with jimhillr shows on the home page, never a sign-in error, and the redirect is the site root from every page."
 
 [[eval]]
+id = "sign-in-and-out"
+requirement = "CAHO-003"
+stages = ["ci"]
+kind = "playwright"
+grep = "signing in finishes on the page it started from"
+description = "With a pretend Auth0: sign-in finishes on the page it started from, the account menu fits the screen and Sign out ends the session."
+
+[[eval]]
 id = "home-page-live"
 requirement = "CAHO-003"
 stages = ["cd"]

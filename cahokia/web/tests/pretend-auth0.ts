@@ -1,0 +1,95 @@
+import { createHash, createSign, generateKeyPairSync, type KeyObject } from 'crypto';
+import type { Page, Route } from '@playwright/test';
+
+/**
+ * A pretend Auth0 tenant inside the browser's network layer: it answers
+ * discovery, the keys, the authorize redirect and the code exchange for one
+ * made-up account, so a test can sign in and out with no network and no real
+ * account. The app checks its ID token for real (signature, nonce, PKCE).
+ */
+
+const TENANT = 'https://account.jimhillr.com';
+const CORS = { 'access-control-allow-origin': '*' };
+
+const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const base64url = (value: string | Buffer) => Buffer.from(value).toString('base64url');
+
+function jwt(claims: object, key: KeyObject): string {
+  const input = [{ alg: 'RS256', typ: 'JWT', kid: 'k1' }, claims]
+    .map((part) => base64url(JSON.stringify(part)))
+    .join('.');
+  return `${input}.${createSign('RSA-SHA256').update(input).sign(key).toString('base64url')}`;
+}
+
+export interface PretendAuth0 {
+  /** Where each sign-out asked to go back to, in order. */
+  signOuts: (string | null)[];
+}
+
+/** Signs `sub`, called `name`, in whenever the page asks the tenant to. */
+export async function pretendAuth0(page: Page, sub: string, name: string): Promise<PretendAuth0> {
+  const tenant: PretendAuth0 = { signOuts: [] };
+  let asked = new URLSearchParams();
+  const json = (route: Route, body: object) => route.fulfill({ json: body, headers: CORS });
+
+  await page.route(`${TENANT}/**`, async (route) => {
+    const url = new URL(route.request().url());
+    switch (url.pathname) {
+      case '/.well-known/openid-configuration':
+        return json(route, {
+          issuer: `${TENANT}/`,
+          authorization_endpoint: `${TENANT}/authorize`,
+          token_endpoint: `${TENANT}/oauth/token`,
+          jwks_uri: `${TENANT}/.well-known/jwks.json`,
+          response_types_supported: ['code'],
+          subject_types_supported: ['public'],
+          id_token_signing_alg_values_supported: ['RS256'],
+        });
+      case '/.well-known/jwks.json': {
+        const key = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', use: 'sig', alg: 'RS256' };
+        return json(route, { keys: [key] });
+      }
+      case '/authorize': {
+        asked = url.searchParams;
+        const back = new URL(asked.get('redirect_uri') ?? '');
+        back.searchParams.set('code', 'made-up-code');
+        back.searchParams.set('state', asked.get('state') ?? '');
+        // A page that moves on, not a 302: WebKit can't be given a pretend
+        // redirect ("Cannot fulfill with redirect status").
+        return route.fulfill({
+          contentType: 'text/html',
+          body: `<!doctype html><title>Signing in</title><script>location.replace(${JSON.stringify(back)})</script>`,
+        });
+      }
+      case '/oauth/token': {
+        const form = new URLSearchParams(route.request().postData() ?? '');
+        const challenge = createHash('sha256')
+          .update(form.get('code_verifier') ?? '')
+          .digest('base64url');
+        if (challenge !== asked.get('code_challenge')) return route.abort();
+        const now = Math.floor(Date.now() / 1000);
+        const claims = {
+          iss: `${TENANT}/`,
+          aud: asked.get('client_id'),
+          sub,
+          name,
+          nonce: asked.get('nonce'),
+          iat: now,
+          exp: now + 3600,
+        };
+        return json(route, {
+          access_token: 'made-up-access-token',
+          id_token: jwt(claims, privateKey),
+          token_type: 'Bearer',
+          expires_in: 3600,
+        });
+      }
+      case '/oidc/logout':
+        tenant.signOuts.push(url.searchParams.get('post_logout_redirect_uri'));
+        return route.fulfill({ contentType: 'text/html', body: 'Signed out' });
+      default:
+        return route.abort();
+    }
+  });
+  return tenant;
+}
