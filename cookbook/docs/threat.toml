@@ -95,7 +95,7 @@ surface = "site"
 id = "COOK-T2"
 stride = "elevation-of-privilege"
 what = "Script injected into the page (XSS) steals the Auth0 session."
-mitigation = "A strict CSP in _headers and a matching <meta> CSP (default-src 'none', scripts only from self, PostHog's script host us-assets.i.posthog.com and Cloudflare Web Analytics' static.cloudflareinsights.com, calls also to Auth0 and the curators' server cookbook-manage.jimhillr.com, stylesheets only from self, no inline script or styles), frame-ancestors 'none', and Dioxus escaping rendered text."
+mitigation = "A strict CSP in _headers and a matching <meta> CSP (default-src 'none', scripts only from self and PostHog's script host us-assets.i.posthog.com, calls also to Auth0 and the curators' server cookbook-manage.jimhillr.com, stylesheets only from self, no inline script or styles), frame-ancestors 'none', and Dioxus escaping rendered text."
 surface = "site"
 
 [[threat]]
@@ -108,7 +108,7 @@ mitigation = "PKCE, state and nonce checks in auth_sdk, and Auth0 callbacks limi
 id = "COOK-T4"
 stride = "information-disclosure"
 what = "Session replay (PostHog, decision 0001) records something a visitor typed, a signed-in reader's name or email, or a sign-in code from the address bar."
-mitigation = "public/posthog.js loads only on the production host and not for Do Not Track, Global Privacy Control or automation; it masks every input, records no request headers or bodies, drops code and state from captured URLs, leaves the signed-in account menu (the reader's name or email) out of every recording through the design_system ph-no-capture class, and the home page has a privacy note. The phc_ project key is public and ingest-only; no PostHog secret is in the site."
+mitigation = "public/posthog.js loads only on the production host and not for Do Not Track, Global Privacy Control or automation, and never on a sign-in callback (an address with code, state or error, read before the app's router drops it) or at /curators, so nothing is recorded from signing in until the next page load. Elsewhere it masks every input, records no request headers or bodies, drops code and state from captured URLs, does record the browser's console lines (cookbook/issues/sign-in-code-reaches-analytics.md), leaves the signed-in account menu (the reader's name or email) out of every recording through the design_system ph-no-capture class, and the home page has a privacy note. The phc_ project key is public and ingest-only; no PostHog secret is in the site."
 surface = "site"
 
 [[threat]]
@@ -121,6 +121,6 @@ surface = "manage"
 [[threat]]
 id = "COOK-T6"
 stride = "information-disclosure"
-what = "A curator's access token leaks from the management app, through injected script or a log."
-mitigation = "The same strict CSP as the public site (scripts and styles from self only, connect-src self and the Auth0 tenant, no PostHog or other third party), frame-ancestors 'none', no-referrer, the token kept in memory only, and the Worker never logs or echoes it. Workers Logs' invocation logs, which keep each request's headers and the caller's IP address, are off in manage_worker/wrangler.toml."
+what = "A curator's access token leaks from the management app or from Cookbook's own /curators page (debug builds only so far), through injected or third-party script or a log."
+mitigation = "In the management app, a strict CSP: scripts and styles from self only, connect-src self and the Auth0 tenant, no PostHog or other third party. In Cookbook, no third-party script runs on a page load that holds a token: the token exists only after the sign-in callback load, and web/public/posthog.js doesn't load PostHog there or at /curators (a curator who follows a link to /curators from a page PostHog runs on has no token until signing in loads a new page); the CSP refuses Cloudflare Web Analytics' beacon on every page, and infra keeps it off for the whole zone. In both, frame-ancestors 'none', no-referrer, the token kept in memory only, and the Worker never logs or echoes it. Workers Logs' invocation logs, which keep each request's headers and the caller's IP address, are off in manage_worker/wrangler.toml."
 surface = "manage"

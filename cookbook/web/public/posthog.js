@@ -4,7 +4,11 @@
 // Served as a file from 'self' so the CSP needs no 'unsafe-inline'. It loads
 // PostHog only on the production host, never on previews or localhost, never
 // for our own synthetic traffic (the jimhillr-evals user agent, or a browser
-// driven by automation), and never when the visitor asks not to be tracked.
+// driven by automation), never when the visitor asks not to be tracked, and
+// never on a page load that holds or is about to hold a sign-in token.
+//
+// index.html loads this file without `defer` or `async`, so it reads the
+// address before the app starts: the app's router drops the query.
 //
 // The project token (phc_) is PostHog's public, ingest-only key: it ships in
 // every page by design, so it is config here, not a secret. Personal keys
@@ -30,9 +34,16 @@
     return;
   }
 
-  // Drops the Auth0 sign-in code and state from captured URLs. auth_sdk
-  // removes them from the address bar after sign-in, but a page view can be
-  // captured first; PKCE already makes a leaked code useless.
+  // No third-party script beside a token (standards decision 0044, item 4).
+  // The app keeps tokens in memory only, so the one page load that ever holds
+  // one is Auth0's sign-in callback: `code` and `state`, or `error`.
+  var query = new URLSearchParams(window.location.search);
+  if (query.has("code") || query.has("state") || query.has("error")) return;
+  // The curators' pages, before they sign in.
+  if (/^\/curators(\/|$)/.test(window.location.pathname)) return;
+
+  // A second guard: drops the Auth0 sign-in code and state from captured URLs,
+  // should one ever reach a page that PostHog runs on.
   function redactUrl(value) {
     if (typeof value !== "string" || value.indexOf("?") < 0) return value;
     try {

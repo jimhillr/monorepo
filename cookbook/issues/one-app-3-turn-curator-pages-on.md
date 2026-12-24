@@ -11,7 +11,6 @@ Turn on `/curators` on the live site: `ON` in `web/src/curators.rs` becomes `tru
 
 Before that, all of these:
 
-- [No session replay beside a curator's token](one-app-2-no-replay-for-curators.md) is done.
 - Curators are in-app grants ([authz-phase-4-cookbook-grants](authz-phase-4-cookbook-grants.md)). Until then nobody holds `manage:cookbook`, so everyone would be told they aren't a curator.
 - Curators have a second factor or passkey-only sign-in ([second-factor-on-auth0-free](../../auth_sdk/issues/second-factor-on-auth0-free.md)), or Jim accepts password-only curator sign-in in writing ([risk-model-claims-curator-mfa](risk-model-claims-curator-mfa.md)).
 

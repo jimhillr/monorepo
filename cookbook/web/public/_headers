@@ -4,9 +4,10 @@
 # <meta> CSP can't set; tests in src/main.rs keep the two in step.
 # cookbook-manage.jimhillr.com is the curators' server (src/curators.rs).
 # The PostHog hosts are for session replay, which public/posthog.js loads on
-# the production host only (decision 0001).
+# the production host only (decision 0001), never beside a sign-in token.
+# Cloudflare Web Analytics is left out, so its beacon can't run here.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://us-assets.i.posthog.com https://static.cloudflareinsights.com; connect-src 'self' https://account.jimhillr.com https://cookbook-manage.jimhillr.com https://us.i.posthog.com https://us-assets.i.posthog.com https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://us-assets.i.posthog.com; connect-src 'self' https://account.jimhillr.com https://cookbook-manage.jimhillr.com https://us.i.posthog.com https://us-assets.i.posthog.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

@@ -51,11 +51,11 @@ const DEFAULT_THEME: &str = "earthy";
 
 /// Content Security Policy for the application
 /// - default-src 'none': Block all sources by default
-/// - script-src 'self' 'wasm-unsafe-eval' POSTHOG_ASSETS CF_BEACON: Allow scripts from same
-///   origin, WASM, PostHog's script host for session replay (public/posthog.js, production
-///   only), and the Cloudflare Web Analytics beacon that Pages injects
-/// - connect-src 'self' AUTH0_DOMAIN CURATORS_SERVER POSTHOG_HOSTS CF_INSIGHTS: Allow API
-///   calls to same origin, Auth0, the curators' server (`curators::SERVER`), PostHog's ingest and config hosts, and Web Analytics' report endpoint
+/// - script-src 'self' 'wasm-unsafe-eval' POSTHOG_ASSETS: Allow scripts from same
+///   origin, WASM, and PostHog's script host for session replay (public/posthog.js,
+///   production only, never beside a sign-in token)
+/// - connect-src 'self' AUTH0_DOMAIN CURATORS_SERVER POSTHOG_HOSTS: Allow API
+///   calls to same origin, Auth0, the curators' server (`curators::SERVER`), and PostHog's ingest and config hosts
 /// - img-src 'self': Allow images from same origin
 /// - style-src 'self': Allow stylesheets from same origin only. No inline styles: the
 ///   design system links its CSS as files and the app sets no `style` attributes
@@ -66,7 +66,7 @@ const DEFAULT_THEME: &str = "earthy";
 /// Note: The Auth0 origin is hardcoded in the CSP string because it must be a
 /// const. `test_csp_connect_src_matches_auth0_domain` checks it against
 /// `Auth0Urls::origin` for `auth::AUTH0_DOMAIN`.
-const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://us-assets.i.posthog.com https://static.cloudflareinsights.com; connect-src 'self' https://account.jimhillr.com https://cookbook-manage.jimhillr.com https://us.i.posthog.com https://us-assets.i.posthog.com https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
+const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://us-assets.i.posthog.com; connect-src 'self' https://account.jimhillr.com https://cookbook-manage.jimhillr.com https://us.i.posthog.com https://us-assets.i.posthog.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
 
 fn main() {
     dioxus::launch(App);
@@ -322,22 +322,12 @@ mod tests {
         assert!(!CONTENT_SECURITY_POLICY.contains("*.posthog.com"));
     }
 
-    /// Pages injects Cloudflare Web Analytics' beacon, which loads a script
-    /// from one host and reports to another (`web_apps()` in
-    /// `infra/src/stacks/mod.rs` turns it on for cookbook).
+    /// Cloudflare injects its Web Analytics beacon into every page when the
+    /// zone's setting is on, and the page can't skip it on a sign-in
+    /// callback, so the CSP refuses it everywhere (COOK-T6).
     #[test]
-    fn csp_allows_the_cloudflare_web_analytics_beacon() {
-        let directive = |name: &str| {
-            CONTENT_SECURITY_POLICY
-                .split(';')
-                .map(str::trim)
-                .find_map(|d| d.strip_prefix(name))
-                .unwrap_or_default()
-                .split_whitespace()
-                .collect::<Vec<_>>()
-        };
-        assert!(directive("script-src ").contains(&"https://static.cloudflareinsights.com"));
-        assert!(directive("connect-src ").contains(&"https://cloudflareinsights.com"));
+    fn csp_refuses_the_cloudflare_web_analytics_beacon() {
+        assert!(!CONTENT_SECURITY_POLICY.contains("cloudflareinsights.com"));
     }
 
     #[test]
@@ -352,10 +342,31 @@ mod tests {
         assert!(!POSTHOG_JS.contains("\"phx_"), "never a personal API key");
     }
 
+    /// `tests/privacy-note.spec.ts` runs the loader on these addresses.
     #[test]
-    fn index_html_loads_the_posthog_loader_from_self() {
+    fn posthog_stays_off_page_loads_that_hold_a_sign_in_token() {
+        let loads = POSTHOG_JS
+            .find("document.createElement(\"script\")")
+            .expect("the loader adds PostHog's script");
+        for guard in [
+            r#"query.has("code") || query.has("state") || query.has("error")) return;"#,
+            r"/^\/curators(\/|$)/.test(window.location.pathname)) return;",
+        ] {
+            let at = POSTHOG_JS.find(guard).unwrap_or_else(|| panic!("{guard}"));
+            assert!(at < loads, "checked before the script loads: {guard}");
+        }
+        assert!(POSTHOG_JS.contains("new URLSearchParams(window.location.search)"));
+    }
+
+    /// Without `defer` or `async` the loader runs before the app, whose
+    /// router drops a sign-in callback's query from the address.
+    #[test]
+    fn index_html_runs_the_posthog_loader_before_the_app() {
         let index = include_str!("../index.html");
-        assert!(index.contains(r#"<script src="/posthog.js" defer></script>"#));
+        let loader = index
+            .find(r#"<script src="/posthog.js"></script>"#)
+            .expect("the loader, from 'self', with no defer or async");
+        assert!(loader < index.find("<body>").expect("a body"));
     }
 
     #[test]
