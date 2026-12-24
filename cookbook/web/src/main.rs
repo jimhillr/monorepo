@@ -17,12 +17,34 @@ use auth_sdk::redirect::redirect_url_for_origin;
 #[cfg(target_arch = "wasm32")]
 use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser, fetch_query_from_browser};
 
-const HEADER_CSS: Asset = asset!("/assets/styling/header.css");
-const SIDEBAR_CSS: Asset = asset!("/assets/styling/sidebar.css");
-const HOME_CSS: Asset = asset!("/assets/styling/home.css");
-const RECIPE_CSS: Asset = asset!("/assets/styling/recipe.css");
-const PLAN_CSS: Asset = asset!("/assets/styling/plan.css");
-const BOOK_CSS: Asset = asset!("/assets/styling/book.css");
+// The page's own styles. `dx bundle` also links them from `index.html`'s head
+// (static head), as `design_system_dioxus`'s `static-head` feature does for
+// its sheets, so the first paint is already styled and the page doesn't jump
+// when the app starts. The app then links them again in cascade order.
+const HEADER_CSS: Asset = asset!(
+    "/assets/styling/header.css",
+    AssetOptions::css().with_static_head(true)
+);
+const SIDEBAR_CSS: Asset = asset!(
+    "/assets/styling/sidebar.css",
+    AssetOptions::css().with_static_head(true)
+);
+const HOME_CSS: Asset = asset!(
+    "/assets/styling/home.css",
+    AssetOptions::css().with_static_head(true)
+);
+const RECIPE_CSS: Asset = asset!(
+    "/assets/styling/recipe.css",
+    AssetOptions::css().with_static_head(true)
+);
+const PLAN_CSS: Asset = asset!(
+    "/assets/styling/plan.css",
+    AssetOptions::css().with_static_head(true)
+);
+const BOOK_CSS: Asset = asset!(
+    "/assets/styling/book.css",
+    AssetOptions::css().with_static_head(true)
+);
 
 /// The design system theme the cookbook uses until the reader picks another.
 const DEFAULT_THEME: &str = "earthy";
@@ -73,17 +95,9 @@ fn App() -> Element {
         use_context_provider(|| auth);
     }
 
-    // Initialize sidebar visibility state
-    // Start with desktop default (visible), will be updated on mount for mobile
-    let mut sidebar_visible = use_signal(|| true);
-
-    // Detect mobile viewport and update sidebar state accordingly
-    use_effect(move || {
-        if phone::is_phone_width() {
-            sidebar_visible.set(false);
-        }
-    });
-
+    // The sidebar starts open, or closed on a phone. Decided before the first
+    // render, so a phone never paints the open menu and then jumps.
+    let sidebar_visible = use_signal(|| !phone::is_phone_width());
     use_context_provider(|| sidebar_visible);
 
     rsx! {

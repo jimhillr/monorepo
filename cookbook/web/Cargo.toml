@@ -8,7 +8,7 @@ workspace = true
 
 [dependencies]
 dioxus = { workspace = true, features = ["web", "router"] }
-design_system_dioxus = { path = "../../design_system/dioxus" }
+design_system_dioxus = { path = "../../design_system/dioxus", features = ["static-head"] }
 auth_sdk = { workspace = true }
 chrono = { workspace = true }
 cookbook_core = { path = "../core" }
