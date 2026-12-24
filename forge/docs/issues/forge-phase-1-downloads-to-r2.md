@@ -11,6 +11,8 @@ order: 10
 
 The downloads themselves moved on 2026-12-23: `nightly-downloads.yml` and `standards/scripts/downloads.sh` publish every game build to the R2 bucket `jimhillr-artifacts`, served read-only at `https://artifacts.jimhillr.com/<tag>/` (`Target::Bucket` in `infra/src/stacks/zones.rs`, [standards decision 0047](../../../standards/docs/decisions/0047-cloudflare-r2-artifacts.md) amendment). The GitHub Release is a best-effort mirror, and the CHAOS-008 evals, the docs and pane's Deliverables read R2, so the [private-ready baseline](../../../standards/private-ready-baseline.toml) is empty.
 
+**First upload check (after the Sunday 2026-12-27 10:30 UTC run).** Infra Apply 51477979147 made the bucket, its 30-day lifecycle and the domain (PR 2030); on 2026-12-24 the domain answered 404 over valid TLS because the bucket was still empty. After the next Nightly downloads run, check that `https://artifacts.jimhillr.com/controlled_chaos-nightly/manifest.json` (each game's `RELEASE_TAG` in its `mise.toml`) answers 200 with a fresh `updated_at`, that each file it lists answers 200, and that the CHAOS-008 evals pass. If the run fails at R2, read its log: the deploy token needs `Workers R2 Storage Write` on objects (`infra/docs/secrets.toml`).
+
 What is left needs Jim's call: **where the macOS app is built once the repository is private.** The workflow still builds it on a GitHub `macos-15` runner. Cloudflare Containers run Linux only, and a private repository bills macOS minutes at 10x against its 2,000 free minutes, so one weekly build fits but each new game adds another. Options:
 
 1. Keep the weekly `macos-15` job after the flip and watch its minutes ($0 while it fits the free minutes).
