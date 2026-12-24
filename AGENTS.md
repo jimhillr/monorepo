@@ -284,6 +284,17 @@ repo, rather than in any one agent tool's settings.
   requests pass through. Shared database infrastructure is allowed only
   with tenant-scoped tables that one export can move out
   ([decision 0021](standards/docs/decisions/0021-tenant-scoped-product-data.md)).
+- **Each product stands on its own (Jim, 2026-12-24).** "Everything we
+  do [should] be treated as though products are individual entities even
+  when they share infrastructure." A product's sign-in words, privacy
+  contact and requests, feedback, sponsor page, mail and admin area carry
+  its own name and live in the product, built from whitelabeled
+  shared-plane libraries. jimhillr is named only as the operator and
+  where an account is shared. Product admin work is done in the product's
+  admin area; pane shows only counts that something there needs Jim. The
+  test: moving `blue-eel.jimhillr.com` to its own domain should be a small
+  change. Design and the to-dos that get there:
+  [decision 0055](standards/docs/decisions/0055-each-product-stands-on-its-own.md).
 - **Planes and kinds (Jim, 2026-11-28).** Every project is in one plane
   (dev, shared or product) and has one kind (app, service, library or
   tooling), both set in its `docs/project.toml`;
