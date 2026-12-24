@@ -260,7 +260,7 @@
     "cloudflare_email_routing_address": {
       "gate_owner": {
         "account_id": "${var.cloudflare_account_id}",
-        "email": "${sensitive([for m in data.cloudflare_account_members.account.result : m.email if m.status == \"accepted\"][0])}"
+        "email": "${sensitive(replace(sensitive([for m in data.cloudflare_account_members.account.result : m.email if m.status == \"accepted\"][0]), \"/([+][^@]*)?@/\", \"+jimhillr@\"))}"
       }
     },
     "cloudflare_email_routing_rule": {

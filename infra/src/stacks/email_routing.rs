@@ -16,8 +16,9 @@
 //! email at jimhillr.com?"). Each forge mails it a link to confirm it as the
 //! committer address of the gate's signed commits (forge decision 0022), and
 //! only a person may click those, so it forwards to the account's member.
-//! That address is read at plan time and `sensitive`, so it is never in git
-//! or a plan log. Cloudflare refuses the rule until the destination's owner
+//! Every forward goes to that member's address with the [`TAG`] tag (Jim,
+//! 2026-12-24), through [`forward_to`]. The address is read at plan time and
+//! `sensitive`, so it is never in git or a plan log. Cloudflare refuses the rule until the destination's owner
 //! clicks its own link. The forward goes once both forges have confirmed the
 //! address (`forge/issues/gate-signing-turn-on.md`).
 //!
@@ -30,10 +31,24 @@ use crate::tfschema::cloudflare::{
     BuildEmailRoutingAddress, BuildEmailRoutingRule, BuildEmailRoutingRule_Actions,
     BuildEmailRoutingRule_Matchers, BuildEmailRoutingSettings,
 };
-use terrars::{PrimExpr, Variable};
+use terrars::{Expr as _, PrimExpr, Variable};
 
 /// The gate App's address, named exactly as the App (Jim, 2026-12-24).
 pub const GATE: &str = "jimhillr-gate@jimhillr.com";
+
+/// The plus tag on every address we forward to (Jim, 2026-12-24: "I want all
+/// forwarding from cloudflare to be" the `+jimhillr` one), so that mail can
+/// be told apart and filtered.
+const TAG: &str = "jimhillr";
+
+/// Where every forward goes: `member`'s address with [`TAG`] as its plus
+/// tag, in place of any tag it already has.
+fn forward_to(stack: &terrars::Stack, member: &PrimExpr<String>) -> PrimExpr<String> {
+    let (_, address) = member.expr_raw();
+    stack.expr(format!(
+        "sensitive(replace({address}, \"/([+][^@]*)?@/\", \"+{TAG}@\"))"
+    ))
+}
 
 /// A zone that receives mail through Email Routing.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -93,7 +108,7 @@ pub fn routes() -> Vec<Route> {
 }
 
 /// Turn Email Routing on for each receiving zone, add each route, and
-/// forward [`GATE`] to the account's `member`.
+/// forward [`GATE`] to the account's `member`, at the [`TAG`] address.
 pub fn add_all(
     stack: &mut terrars::Stack,
     account_id: &Variable<String>,
@@ -136,10 +151,11 @@ pub fn add_all(
         .set_name(format!("{} to its Email Worker", route.address))
         .set_enabled(true);
     }
+    let to = forward_to(stack, member);
     let destination = BuildEmailRoutingAddress {
         tf_id: "gate_owner".into(),
         account_id: account_id.into(),
-        email: member.into(),
+        email: to.into(),
     }
     .build(stack);
     for receiver in receivers()
@@ -210,6 +226,46 @@ mod tests {
             .map(|r| r["matchers"][0]["value"].clone())
             .collect();
         assert_eq!(forwards, [GATE]);
+        Ok(())
+    }
+
+    /// Every forward, now or later, goes to the account member's address with
+    /// the `+jimhillr` tag (Jim, 2026-12-24): each destination address is that
+    /// one expression, and each forward names a destination made here.
+    #[test]
+    fn every_forward_goes_to_the_tagged_address() -> anyhow::Result<()> {
+        let json = crate::stacks::cloudflare::synth(&[], &[])?.json;
+        let made = &json["resource"]["cloudflare_email_routing_address"];
+        let made = made.as_object().cloned().unwrap_or_default();
+        assert!(!made.is_empty());
+        for (name, address) in &made {
+            let to = address["email"].as_str().unwrap_or_default();
+            assert!(
+                to.starts_with("${sensitive(replace(sensitive(["),
+                "{name}: {to}"
+            );
+            assert!(
+                to.ends_with(r#", "/([+][^@]*)?@/", "+jimhillr@"))}"#),
+                "{name}: {to}"
+            );
+        }
+        let mut targets = Vec::new();
+        for kind in ["rule", "catch_all"] {
+            let rules = &json["resource"][format!("cloudflare_email_routing_{kind}")];
+            for rule in rules.as_object().into_iter().flat_map(|r| r.values()) {
+                for action in rule["actions"].as_array().into_iter().flatten() {
+                    if action["type"] == "forward" {
+                        targets.extend(action["value"].as_array().cloned().unwrap_or_default());
+                    }
+                }
+            }
+        }
+        let names: Vec<_> = made
+            .keys()
+            .map(|n| serde_json::json!(format!("${{cloudflare_email_routing_address.{n}.email}}")))
+            .collect();
+        assert!(!targets.is_empty());
+        assert!(targets.iter().all(|t| names.contains(t)), "{targets:?}");
         Ok(())
     }
 

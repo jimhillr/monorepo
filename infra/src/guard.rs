@@ -372,12 +372,12 @@ pub const NOT_SECRET: &[(&str, &str, &str)] = &[
     (
         "cloudflare_email_routing_address",
         "email",
-        "where the gate's address forwards: the same account member's address as the billing alert, private but no credential (email_routing.rs)",
+        "where the gate's address forwards: the account member's address with the +jimhillr tag, private but no credential (email_routing.rs)",
     ),
     (
         "cloudflare_email_routing_rule",
         "actions",
-        "the forward action's destination, the account member's address above, private but no credential (email_routing.rs)",
+        "the forward action's destination, the tagged address above, private but no credential (email_routing.rs)",
     ),
     (
         "auth0_client",

@@ -24,13 +24,13 @@ public key (`ssh-ed25519 AAAA...`). It isn't a secret.
 
 ## Steps
 
-1. Approve the Infra Mint run, then the Infra Apply run of the `cloudflare`
-   stack. The apply is expected to stop at the forwarding rule the first
+1. Approve the Infra Mint run. Infra Apply runs the `cloudflare` stack by
+   itself, with no approval, and is expected to stop at the forwarding rule the first
    time: Cloudflare won't forward to an address it hasn't verified.
-2. Open Cloudflare's email about verifying your address and click its link.
-   Then start a new run from main: **Actions > Infra Apply > Run
-   workflow**, branch `main`, and approve it. Never re-run the old one: it
-   would apply the commit it started from, not today's main.
+2. Open Cloudflare's email about verifying your `+jimhillr` address (every
+   forward goes there) and click its link. Then start a new run from main:
+   **Actions > Infra Apply > Run workflow**, branch `main`. Never re-run the
+   old one: it would apply the commit it started from, not today's main.
 3. GitHub > **Settings > Emails > Add email address**: add
    `jimhillr-gate@jimhillr.com`, then click the link GitHub mails you. Leave
    your primary and backup addresses as they are.

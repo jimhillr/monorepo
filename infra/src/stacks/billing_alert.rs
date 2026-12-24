@@ -148,6 +148,9 @@ mod tests {
         // Our own routed addresses (email_routing.rs) are public; no other
         // address may be in the stack.
         let text = text.replace("@jimhillr.com", "");
+        // Nor is the pattern that tags the member's address for a forward.
+        let text = text.replace("/([+][^@]*)?@/", "");
+        let text = text.replace("+jimhillr@", "");
         assert!(!text.contains('@'), "an email address in the stack");
         Ok(())
     }

@@ -68,6 +68,11 @@ One address forwards to Jim for now: `jimhillr-gate@jimhillr.com` (Jim,
 The forward is deleted once both have
 ([issue](../../forge/issues/gate-signing-turn-on.md)).
 
+Every forward goes to the Cloudflare account member's address with the plus
+tag `+jimhillr`, never the bare address (Jim, 2026-12-24). `email_routing.rs`
+builds it from the account at plan time, and a test fails any other
+destination. The address itself is never written in the repo, a plan or a PR.
+
 ## Not doing
 
 - **BIMI** (a logo beside the sender in the inbox). The DNS record is free
