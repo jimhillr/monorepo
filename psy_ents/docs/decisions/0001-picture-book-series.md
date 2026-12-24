@@ -158,9 +158,8 @@ His answers and later rules, in the order he gave them:
     "fine tuning" can "feedback into the build each time". Version 3's
     was book 1: [the nit log and the rules it made](../../v3/nits.md).
 26. **Version 3 is final (2026-12-23).** "All approved. psy-ents v3 is
-    finalized." Its words and scripts are in [v3/](../../v3/README.md);
-    the finished books and pictures are
-    [still to be added](../../issues/v3-books-into-the-repo.md).
+    finalized." Its books, pictures, words and scripts are in
+    [v3/](../../v3/README.md).
 
 ## Choices Claude made that Jim has not confirmed
 

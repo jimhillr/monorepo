@@ -4,6 +4,8 @@ Twenty books and 200 science words, final since 2026-12-23 (Jim: "all
 approved. psy-ents v3 is finalized"). The books don't change any more; the
 next round is version 4.
 
+- [Books](books/README.md): per book the print, review and booklet PDFs.
+- [Art](art/README.md): the pictures without words.
 - [Manuscripts](manuscripts/README.md): the words, one file per book, and
   `books.json`, the same words as data for the build.
 - [Word table](words.md): the four disciplines, their twenty
@@ -15,7 +17,5 @@ next round is version 4.
 - [Tools](tools/README.md): the scripts that check the words, draw the
   pictures and build the PDFs.
 
-The finished PDFs and pictures are
-[still to be added](../issues/v3-books-into-the-repo.md). What Jim chose
-is in [decision 0001](../docs/decisions/0001-picture-book-series.md),
+What Jim chose is in [decision 0001](../docs/decisions/0001-picture-book-series.md),
 items 20 to 26.

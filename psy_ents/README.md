@@ -18,8 +18,7 @@ Jim's plan for a series of eleven picture books for ages 3 to 5, each teaching
 ten science words through an outdoor activity, 110 words in all. In these
 drafts the name is written "The Psy-Ents". That was version 1; version 2
 has sixteen books. [Version 3](v3/README.md), twenty books, is final (Jim,
-2026-12-23): its words and scripts are here, and the finished books are
-[still to be added](issues/v3-books-into-the-repo.md). The book PDFs
+2026-12-23). The book PDFs
 and pictures are Git LFS files:
 [how to get one](docs/series-production.md#where-things-are).
 
@@ -29,6 +28,8 @@ and pictures are Git LFS files:
   rules, the PDF kinds and what has been checked.
 - [Version 2 brainstorm](docs/plans/2026-12-series-v2-brainstorm.md): new
   adventures with geology, real stories and Easter eggs that Jim picked from.
+- [Version 3 books](v3/books/README.md): the twenty final books as print,
+  review and booklet PDFs, with [the pictures alone](v3/art/README.md).
 - [Version 2 books](v2/books/README.md): the sixteen books as print,
   review and booklet PDFs, with [the pictures alone](v2/art/README.md).
 - [Version 2 manuscripts](v2/manuscripts/README.md): sixteen books in

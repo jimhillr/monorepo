@@ -2,9 +2,8 @@
 
 State on 2026-12-22, after versions 1 and 2. Jim, 2026-12-22: every
 version lives in its own folder (`v1/`, `v2/`, `v3/`) and old ones are kept.
-Version 3 is final (Jim, 2026-12-23). Its words and scripts are in
-[v3/](../v3/README.md); the finished books are still to be added
-([v3-books-into-the-repo](../issues/v3-books-into-the-repo.md)).
+Version 3 is final (Jim, 2026-12-23). Everything about it is
+in [v3/](../v3/README.md).
 
 The PDF, PNG and JPEG files are Git LFS files: a clone holds only pointers
 until you ask for one ([big files](../../standards/docs/big-files.md)). Add
