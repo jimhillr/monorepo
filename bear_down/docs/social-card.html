@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- The picture a shared Bear Down link shows (WEB-108), drawn once as
+     ../web/public/social-card.png. After a change here, take it again from this folder:
+     chromium -headless -allow-file-access-from-files -hide-scrollbars -window-size=1200,630 -screenshot=../web/public/social-card.png social-card.html
+     The football is the site's own icon (favicon.toml): no team's or
+     league's marks. -->
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<title>Bear Down social card</title>
+<style>
+@font-face { font-family: Barlow; src: url(../../design_system/dioxus/assets/design-system-fonts/barlow-condensed-latin-800-normal.woff2); }
+@font-face { font-family: Atkinson; src: url(../../design_system/dioxus/assets/design-system-fonts/atkinson-hyperlegible-latin-400-normal.woff2); }
+body { margin: 0; width: 1200px; height: 630px; overflow: hidden; position: relative; background: #0b162a; color: #fff; }
+svg { position: absolute; inset: 0; }
+.words { position: absolute; left: 80px; top: 92px; width: 660px; }
+h1 { margin: 0; font: 160px/0.95 Barlow; text-transform: uppercase; white-space: nowrap; }
+p { margin: 30px 0 0; font: 45px/1.3 Atkinson; }
+</style>
+</head>
+<body>
+<svg width="1200" height="630" viewBox="0 0 1200 630" aria-hidden="true">
+<path d="M0 560C300 490 900 490 1200 560V630H0Z" fill="#5fae4e"/>
+<g transform="translate(972 268) rotate(-35) scale(16) translate(-16 -14)">
+<ellipse cx="16" cy="14" rx="9.5" ry="5.8" fill="#ff8f5c"/>
+<path d="M11.5 14H20.5M13.5 12.6V15.4M16 12.6V15.4M18.5 12.6V15.4" stroke="#0b162a" stroke-width="1.3" stroke-linecap="round"/>
+</g>
+</svg>
+<div class="words">
+<h1>Bear Down</h1>
+<p>Which games to root for this week, and how much each one helps your team.</p>
+</div>
+</body>
+</html>

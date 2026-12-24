@@ -10,6 +10,12 @@ use serde_json::json;
 
 use crate::page::SITE_URL;
 
+/// What the picture of a shared link shows (`web/public/social-card.png`,
+/// drawn from `docs/social-card.html`).
+const CARD_ALT: &str = "A football over a green field, beside the words: \
+    Bear Down. Which games to root for this week, and how much \
+    each one helps your team.";
+
 /// The head tags of the static page served at `path`. `title` and
 /// `description` are HTML, as [`crate::chrome::page`] takes them.
 pub fn tags(path: &str, title: &str, description: &str) -> String {
@@ -21,7 +27,11 @@ pub fn tags(path: &str, title: &str, description: &str) -> String {
 <meta property=\"og:title\" content=\"{title} · Bear Down\">
 <meta property=\"og:description\" content=\"{description}\">
 <meta property=\"og:url\" content=\"{url}\">
-<meta name=\"twitter:card\" content=\"summary\">
+<meta property=\"og:image\" content=\"{SITE_URL}/social-card.png\">
+<meta property=\"og:image:width\" content=\"1200\">
+<meta property=\"og:image:height\" content=\"630\">
+<meta property=\"og:image:alt\" content=\"{CARD_ALT}\">
+<meta name=\"twitter:card\" content=\"summary_large_image\">
 <script type=\"application/ld+json\">{}</script>
 ",
         structured_data(path, title, description)
@@ -108,6 +118,31 @@ mod tests {
             assert!(data(top, "T")?["breadcrumb"].is_null(), "{top}");
         }
         Ok(())
+    }
+
+    #[test]
+    fn every_page_shares_the_same_card() {
+        // WEB-108: a 1200 by 630 picture. The app's own pages are made from
+        // web/index.html, the static ones from `tags`. A PNG's IHDR holds the
+        // width and height as big-endian u32s at bytes 16 to 23.
+        let card = include_bytes!("../../web/public/social-card.png");
+        assert!(card.starts_with(b"\x89PNG\r\n\x1a\n"));
+        assert_eq!(
+            card[16..24],
+            [1200_u32.to_be_bytes(), 630_u32.to_be_bytes()].concat()
+        );
+        let app = include_str!("../../web/index.html");
+        let page = tags("/stats", "T", "D");
+        for tag in [
+            format!("<meta property=\"og:image\" content=\"{SITE_URL}/social-card.png\">"),
+            "<meta property=\"og:image:width\" content=\"1200\">".to_string(),
+            "<meta property=\"og:image:height\" content=\"630\">".to_string(),
+            format!("<meta property=\"og:image:alt\" content=\"{CARD_ALT}\">"),
+            "<meta name=\"twitter:card\" content=\"summary_large_image\">".to_string(),
+        ] {
+            assert_eq!(app.matches(&tag).count(), 1, "{tag} in web/index.html");
+            assert_eq!(page.matches(&tag).count(), 1, "{tag} in tags()");
+        }
     }
 
     #[test]
