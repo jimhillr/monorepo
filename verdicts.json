@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-24T01:56:36.348635571Z",
+  "generated_at": "2026-12-24T02:41:21.640490558Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 18,
     "percent": 9.4,
-    "musts_percent": 20.8,
+    "musts_percent": 20.6,
     "judged_percent": 10.3,
     "warn_below": 80.0,
     "warning": true
@@ -1892,14 +1892,14 @@
     },
     {
       "project": "sparkhill",
-      "musts": 12,
+      "musts": 13,
       "musts_in_production": 12,
       "coverage": {
-        "requirements": 28,
+        "requirements": 29,
         "met": 6,
-        "percent": 21.4,
+        "percent": 20.7,
         "musts_met": 2,
-        "musts_percent": 16.7,
+        "musts_percent": 15.4,
         "warning": true
       },
       "requirements": [
@@ -2004,7 +2004,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-24 01:42:53.778589530 UTC"
+            "first-load-weight failed in cd at 2026-12-24 02:28:00.491472936 UTC"
           ]
         },
         {
@@ -2060,7 +2060,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "pages-prerendered failed in cd at 2026-12-24 01:42:53.778589530 UTC"
+            "pages-prerendered failed in cd at 2026-12-24 02:28:00.491472936 UTC"
           ]
         },
         {
@@ -2134,6 +2134,15 @@
           "requirement": "SPRK-026",
           "title": "A new expert sees what Blue Eel needs from them, and how far they have got",
           "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-029",
+          "title": "A grown-up can delete their account and change their mind",
+          "priority": "must",
           "verdict": "unknown",
           "reasons": [
             "no production-stage results yet"
