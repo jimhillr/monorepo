@@ -47,6 +47,9 @@ this page has a review date on pane so it can't go stale unseen.
    picks it up when the app can't serve it.
 6. **Size exempts us from most US state laws, but not from the ones
    about children and pupils**, and not from the EU or UK rules.
+7. **Products are separate to a user, not to the law.** One operator is
+   one controller, so a request sent to one product about another still
+   counts and must be answered (C).
 
 ## Which laws reach us
 
