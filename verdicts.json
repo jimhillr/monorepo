@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-24T13:37:40.400463448Z",
+  "generated_at": "2026-12-24T13:52:01.260560680Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
-    "percent": 11.3,
+    "percent": 11.2,
     "musts_percent": 22.4,
     "judged_percent": 12.1,
     "warn_below": 80.0,
@@ -1905,8 +1905,8 @@
       "musts_in_production": 12,
       "coverage": {
         "requirements": 29,
-        "met": 12,
-        "percent": 41.4,
+        "met": 11,
+        "percent": 37.9,
         "musts_met": 5,
         "musts_percent": 38.5,
         "warning": true
@@ -1965,7 +1965,10 @@
           "requirement": "SPRK-007",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no-serious-axe-findings failed in cd at 2026-12-24 13:41:36.311911507 UTC"
+          ]
         },
         {
           "requirement": "SPRK-008",
