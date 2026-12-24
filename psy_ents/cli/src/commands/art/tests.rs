@@ -207,6 +207,13 @@ fn batch_then_ingest_matches_pictures_by_layout() -> Result<()> {
     })
     .save(downloads.join("other.png"))?;
 
+    // Flow's download of a whole project has folders, and his uploads too.
+    let project = downloads.join("Go Climbing/uploads");
+    fs::create_dir_all(&project)?;
+    for name in ["spread-02.jpg", "key.jpg"] {
+        fs::copy(batch.join("upload").join(name), project.join(name))?;
+    }
+
     let ingest = [
         "art",
         "ingest",

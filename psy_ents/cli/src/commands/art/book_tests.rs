@@ -9,6 +9,7 @@ use super::check_tests::Loop;
 use super::files::{read_bytes, read_text};
 use super::tests::{BOOK, repaint, run, s};
 use crate::record::Verdict;
+use crate::seat::Flow;
 
 fn book(l: &Loop, out: &Path, batches: &[&PathBuf], more: &[&str]) -> Result<()> {
     let mut args = vec![
@@ -65,7 +66,7 @@ fn a_book_is_made_of_the_whole_and_clean_pictures_that_passed() -> Result<()> {
     let l = Loop::new(dir.path())?;
     let out = dir.path().join("books");
     let whole = l.p.batch("whole", None)?;
-    l.p.answer_all(&whole, &|u| repaint(u, None))?;
+    l.p.answer_all(&whole, &|u| repaint(u, Some(Flow::Whole)))?;
     l.check(&whole, false)?;
     l.review(
         "whole",

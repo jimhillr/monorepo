@@ -25,6 +25,7 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
 | [src/scaffold/](src/scaffold/) | The scaffold step: read `books.json` and the kit's SVG, split it into layers, compose the layered 16:9 SVG, render the picture and masks (resvg). |
 | [src/batch.rs](src/batch.rs) | The batch step: which layers each flow uploads, and the prompts. |
 | [src/cast_sheet.rs](src/cast_sheet.rs) | Several cast sheets on one picture, so a page needs two uploads. |
+| [src/key.rs](src/key.rs) | The key to a whole batch: every upload small, with its name under it. |
 | [src/batch_page.rs](src/batch_page.rs), [batch_page.html](src/batch_page.html) | The page Jim works from: one file with every picture and prompt inside, and buttons to save and copy them. |
 | [src/ingest.rs](src/ingest.rs) | The ingest step: match a returned picture to its item by layout, and the side-by-side sheet of tries. |
 | [src/stitch.rs](src/stitch.rs) | The stitch step: lay a returned picture back on the paint canvas, composite pieces through masks, find the seams, and measure how much a clean pass changed away from them. |
@@ -149,10 +150,11 @@ The batch folder, `<date>-<book>-<flow>/`, holds:
 
 | File | What it is |
 | --- | --- |
-| `batch.html` | The only file Jim needs. He opens it in a browser: every item in order, with buttons to save its pictures and copy its prompt. The pictures inside are JPEG copies, so a whole book is about 30 MB, not over 100 |
+| `upload/`, `prompt-for-all.txt` | Whole flow: what Jim gets, the folder as one zip. It has every page (`spread-02.jpg`) and character sheet (`character-ben.jpg`) once, at full size, and `key.jpg`, all of them small with their names, since the Agent sees only an ID for each. The one prompt calls them by those names, for Flow's Agent to work through |
+| `batch.html` | One item at a time: the cast flow, or when the one prompt doesn't work. He opens it in a browser: every item in order, with buttons to save its pictures and copy its prompt. The pictures inside are JPEG copies, so a whole book is about 30 MB, not over 100 |
 | `NN-<item>/upload.png` | The picture to upload first |
 | `NN-<item>/ref-1-<names>.png` | The cast sheets of who is on the page, on one picture, two across: Flow takes only 4 pictures in a prompt, so each item is at most 2 uploads |
-| `sheets/` | Those joined sheets, one per group of characters |
+| `sheets/` | Each character's sheet, and the joined ones |
 | `NN-<item>/prompt.txt` | The prompt, the same words as on the page |
 | `batch.toml` | What each folder holds, for ingest |
 
@@ -161,8 +163,9 @@ that is waiting is never overwritten.
 
 ## Ingest
 
-Jim downloads every picture he likes into one folder, with whatever names
-the app gives and in any order; JPEG, PNG and WebP are read, so the Gemini
+The folder is Flow's whole project, unzipped, or any pictures Jim sent, with
+whatever names the app gives and in any order. Folders inside it are read
+too, and in the whole flow a copy of what was uploaded is skipped; JPEG, PNG and WebP are read, so the Gemini
 app's downloads work too. Each picture is matched to an item:
 
 1. A file name holding an item's id (`spread-02`, `cast-pip`) wins.
@@ -279,7 +282,9 @@ The code checks, with their limits in
 `--next` makes nothing while a picture is still to review. It writes
 `<date>-<book>-<flow>-2` (then `-3`) with only the items whose every try
 failed: the same upload and references, and the first prompt plus what was
-wrong. A refusal sends the same words again. In the whole flow, what the
+wrong. In the whole flow the upload is the drawing as the scaffold folder has
+it now, so when our own drawing was at fault, fix it and scaffold the page
+again first. A refusal sends the same words again. In the whole flow, what the
 review marked `needs-clean` goes into a clean batch, and since nothing was
 stitched its drift is measured over the whole picture. `tries` counts
 batches, not pictures: Flow gives several pictures for one upload, and the
@@ -294,6 +299,10 @@ masked by hand:
 | B, full repaint | 0.0% | 0.59 to 0.76 | Passes. The rope it made up to the kite is for the review to catch |
 | C, repaint with cast | 0.0% | 0.61 to 0.78 | Passes |
 | C with the words set on it | 26.3% | 0.58 to 0.74 | Fails: words in the calm area, and cut to 2:1, so read as only the middle |
+
+The first whole book (run `2026-12-24-01-go-climbing`) moved `max_calm_detail`
+from 10% to 15%: pages that were good by eye measured up to 13.7%, all bark
+and rock texture that the verse panel covers.
 
 No real figures, diagram or clean batch has been through it yet, so
 `max_outside` and the egg match are first guesses for the pilot book to

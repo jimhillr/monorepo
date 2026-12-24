@@ -57,7 +57,7 @@ impl Default for Limits {
             min_side: 1000,
             max_squeeze: 1.4,
             min_layout: 0.5,
-            max_calm_detail: 0.1,
+            max_calm_detail: 0.15,
             min_match: 0.5,
             max_shift: 0.035,
             max_outside: 0.05,

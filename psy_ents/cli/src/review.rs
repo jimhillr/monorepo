@@ -152,6 +152,15 @@ fn one_line(text: &str) -> String {
 /// (decision 0002, Downsides).
 #[must_use]
 pub fn again(first: &str, notes: &[String]) -> String {
+    fixes(notes).map_or_else(
+        || first.to_owned(),
+        |fix| one_line(&format!("{first} {fix}")),
+    )
+}
+
+/// What went wrong with the last tries, in one sentence for the next one.
+#[must_use]
+pub fn fixes(notes: &[String]) -> Option<String> {
     let mut wrong: Vec<&str> = Vec::new();
     for note in notes {
         for part in note.split("; ") {
@@ -161,13 +170,12 @@ pub fn again(first: &str, notes: &[String]) -> String {
             }
         }
     }
-    if wrong.is_empty() {
-        return first.to_owned();
-    }
-    one_line(&format!(
-        "{first} Fix what went wrong last time: {}.",
-        wrong.join("; ")
-    ))
+    (!wrong.is_empty()).then(|| {
+        one_line(&format!(
+            "Fix what went wrong last time: {}.",
+            wrong.join("; ")
+        ))
+    })
 }
 
 /// What to look for in one item's picture, from the manuscript and the

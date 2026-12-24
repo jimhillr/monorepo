@@ -1,0 +1,16 @@
+This project has 5 drawings of the pages of one children's picture book and 6 character sheets. I call each by its name.
+
+You may see only an ID for each picture, not its name. The one called key shows them all small, each with its name under it. First look at every picture, find it on the key, and rename it in the project to that name. Then list the names with their IDs and go straight on. Never paint the key or use it as a reference.
+
+Make 5 new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two drawings in one. For each, edit the drawing I name, and attach only the character sheets I name beside it as references. Name each new image after its drawing with -painted added, such as spread-04-painted.
+
+For every image: repaint the drawing as a page of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. Draw only the characters named for it, each exactly as on their sheet, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Keep the pale wash area soft and quiet with no detail, because the words go there later. Add no arrows or marks that aren't in the drawing. Paint no letters, words or labels anywhere.
+
+The images:
+1. spread-04 (one spread). Characters: character-kate, character-twig. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Fix what went wrong last time: Kate's leg inside the round lens is purple; her pants are teal there too.
+2. spread-05 (one spread). Characters: character-fern, character-kate. Fix what went wrong last time: the blue chalk bag at Kate's hip and the white chalk dust on her hand went missing, and so did the blue sweat drops on her face and the chalk dust on Fern; paint them all as in the drawing.
+3. spread-10 (one spread). Characters: character-ben, character-fern, character-kate, character-miss-willow. Ben's helmet, when he wears one, is a round climbing helmet with no brim, like Kate's. Fix what went wrong last time: Kate has no arms; paint both her arms and both hands as in the drawing, with the pink rope tied to the front of her harness, and nothing under her feet.
+4. spread-11 (one spread). Characters: character-ben, character-kate, character-pip, character-twig. Ben's helmet, when he wears one, is a round climbing helmet with no brim, like Kate's. Fix what went wrong last time: Pip's bark is brown; it is pale cream birch bark with thin dark marks, as on the sheet; Kate's hands are hidden; paint both hands as in the drawing.
+5. cover-front (the front cover). Characters: character-ben, character-fern, character-kate, character-pip, character-twig. Ben's helmet, when he wears one, is a round climbing helmet with no brim, like Kate's. Fix what went wrong last time: a made-up piece of rope runs up from Ben's hand to the cliff; the only rope is the pink one in the drawing.
+
+If you can't make all 5 in one go, make as many as you can in this order, then tell me which are left.

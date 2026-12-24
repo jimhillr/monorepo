@@ -92,12 +92,15 @@ impl Verse {
         let (from, to) = side.map_or((0.0, SPREAD_W), |s| (s.x(), s.x() + PAGE));
         let on = |x: f64, w: f64| x + w / 2.0 > from && x - w / 2.0 < to;
         let p = self.panel;
+        // The paper covers the whole calm area, badge and all: the painted
+        // page has a pale box there that would show under a shorter panel.
+        let paper_h = p.h + self.badge.as_ref().map_or(0.0, |_| BADGE);
         let mut out = String::new();
         if !self.lines.is_empty() {
             let _ = write!(
                 out,
                 r#"<rect x="{}" y="{}" width="{}" height="{}" rx="24" fill="{PAPER}" opacity="0.93"/>"#,
-                p.x, p.y, p.w, p.h
+                p.x, p.y, p.w, paper_h
             );
         }
         for (line, x, y, w) in &self.lines {

@@ -8,7 +8,10 @@ tries = 3
 min_side = 1000
 max_squeeze = 1.4
 min_layout = 0.5
-max_calm_detail = 0.1
+# Raised from 0.1 after the first whole book (run 2026-12-24-01): good pages
+# measured up to 13.7%, bark and rock texture the verse panel covers. Painted
+# words measured 26.3%.
+max_calm_detail = 0.15
 min_match = 0.5
 max_shift = 0.035
 max_outside = 0.05

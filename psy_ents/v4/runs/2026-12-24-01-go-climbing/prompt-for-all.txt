@@ -1,0 +1,22 @@
+This project has 13 drawings of the pages of one children's picture book and 6 character sheets. I call each by its file name.
+
+Make 13 new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two drawings in one. For each, edit the drawing I name, and attach only the character sheets I name beside it as references. Name each new image after its drawing with -painted added, such as spread-02-painted.
+
+For every image: repaint the drawing as a page of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. Draw only the characters named for it, each exactly as on their sheet, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Keep the pale wash area soft and quiet with no detail, because the words go there later. Add no arrows or marks that aren't in the drawing. Paint no letters, words or labels anywhere.
+
+The images:
+1. spread-02 (one spread). Characters: character-ben, character-fern, character-kate, character-miss-willow, character-twig. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Ben's helmet, when he wears one, is a round climbing helmet with no brim, like Kate's.
+2. spread-03 (one spread). Characters: character-fern, character-kate, character-miss-willow, character-pip, character-twig.
+3. spread-04 (one spread). Characters: character-kate, character-twig. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too.
+4. spread-05 (one spread). Characters: character-fern, character-kate.
+5. spread-06 (one spread). Characters: character-kate, character-pip. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too.
+6. spread-07 (one spread). Characters: character-ben, character-fern, character-kate, character-miss-willow, character-pip, character-twig. Ben's helmet, when he wears one, is a round climbing helmet with no brim, like Kate's.
+7. spread-08 (one spread). Characters: character-kate, character-pip. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too.
+8. spread-09 (one spread). Characters: character-ben, character-fern, character-kate, character-miss-willow, character-pip, character-twig. Ben's helmet, when he wears one, is a round climbing helmet with no brim, like Kate's.
+9. spread-10 (one spread). Characters: character-ben, character-fern, character-kate, character-miss-willow. Ben's helmet, when he wears one, is a round climbing helmet with no brim, like Kate's.
+10. spread-11 (one spread). Characters: character-ben, character-kate, character-pip, character-twig. Ben's helmet, when he wears one, is a round climbing helmet with no brim, like Kate's.
+11. spread-12 (one spread). Characters: character-ben, character-fern, character-kate, character-miss-willow, character-pip, character-twig. Ben's helmet, when he wears one, is a round climbing helmet with no brim, like Kate's.
+12. cover-front (the front cover). Characters: character-ben, character-fern, character-kate, character-pip, character-twig. Ben's helmet, when he wears one, is a round climbing helmet with no brim, like Kate's.
+13. cover-back (the back cover). Characters: character-fern, character-miss-willow, character-pip, character-twig.
+
+If you can't make all 13 in one go, make as many as you can in this order, then tell me which are left.

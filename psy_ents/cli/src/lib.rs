@@ -12,6 +12,7 @@ pub mod commands;
 pub mod contact;
 pub mod fake_seat;
 pub mod ingest;
+pub mod key;
 pub mod locate;
 pub mod person_seat;
 pub mod pose;

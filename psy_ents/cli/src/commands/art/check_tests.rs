@@ -94,7 +94,7 @@ fn blank_first(upload: &Path) -> Result<RgbaImage> {
     if upload.to_string_lossy().contains("spread-01") {
         return Ok(RgbaImage::from_pixel(320, 180, Rgba([240, 240, 240, 255])));
     }
-    repaint(upload, None)
+    repaint(upload, Some(Flow::Whole))
 }
 
 #[test]
@@ -132,13 +132,19 @@ fn whole_loops_until_everything_passed_is_cleaned_or_is_with_jim() -> Result<()>
             ("cover-back", Verdict::Pass, ""),
         ],
     )?;
+    // Spread 1 was redrawn meanwhile, so the next round sends the new drawing.
+    let redrawn = RgbaImage::from_pixel(W, H, Rgba([10, 120, 200, 255]));
+    redrawn.save(l.p.book.join("spread-01.png"))?;
     l.check(&one, true)?;
     assert!(check.join(PAINT).join("spread-02.png").exists());
 
     // The next batches hold only what failed and what needs cleaning.
     let two = l.folder("whole-2");
     let clean = l.folder("clean");
-    assert!(two.join("01-spread-01/upload.png").exists());
+    assert_eq!(
+        image::open(two.join("01-spread-01/upload.png"))?.to_rgba8(),
+        redrawn
+    );
     assert!(!two.join("02-spread-02").exists() && !two.join("02-spread-03").exists());
     let prompt = read_text(&two.join("01-spread-01/prompt.txt"))?;
     assert!(

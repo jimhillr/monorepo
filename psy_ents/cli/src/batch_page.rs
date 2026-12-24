@@ -154,6 +154,7 @@ mod tests {
                 references: vec!["ref-1-miss-willow.png".into()],
                 prompt: "Repaint </script> A.".into(),
                 eggs: false,
+                part: None,
             }],
         }
     }

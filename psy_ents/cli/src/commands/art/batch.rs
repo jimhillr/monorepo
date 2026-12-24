@@ -17,12 +17,14 @@ use image::codecs::jpeg::JpegEncoder;
 use image::{DynamicImage, GrayImage, ImageFormat, RgbaImage};
 
 use crate::batch::{
-    Ask, BatchFile, BatchItem, cast_id, described, dir_name, keeps, masked, prompt, title_name,
+    Ask, BatchFile, BatchItem, INSET, Part, cast_id, described, dir_name, keeps, masked, prompt,
+    prompt_for_all, sheet_name, title_name,
 };
 use crate::batch_page::{page, reference_key};
 use crate::bind::pictures::{Sitting, sitting};
 use crate::cast_sheet::together;
 use crate::commands::art::stitch::{SEAMS, STITCH_FILE, StitchFile};
+use crate::key::{KEY, key};
 use crate::person_seat::{App, PROMPT, PersonSeat, UPLOAD, folder_name, reference_name};
 use crate::pose::pose;
 use crate::record::RunRecord;
@@ -37,7 +39,15 @@ pub const BATCH_FILE: &str = "batch.toml";
 /// The page Jim follows inside the batch folder.
 pub const PAGE: &str = "batch.html";
 /// Everyone's sheets together, inside the batch folder.
-const SHEETS: &str = "sheets";
+pub const SHEETS: &str = "sheets";
+/// Every picture the one prompt calls for, under the names it uses: Jim
+/// uploads this folder's pictures in one go.
+pub const TOGETHER: &str = "upload";
+/// The one prompt for the whole batch, beside that folder.
+pub const PROMPT_FOR_ALL: &str = "prompt-for-all.txt";
+/// What Jim uploads is JPEG at full size: the same picture to the eye, and
+/// a whole book in one download.
+const UPLOAD_QUALITY: u8 = 96;
 /// The page's copies of the pictures are JPEG, so a whole book stays small
 /// enough to open: 14 spreads are over 100 MB as PNG.
 const PAGE_QUALITY: u8 = 92;
@@ -109,6 +119,19 @@ pub struct Planned {
     pub prompt: String,
     /// Whether the picture has the eggs on it.
     pub eggs: bool,
+    /// Its part of the one prompt for the whole batch. Its characters'
+    /// sheets are the references, one each.
+    pub part: Option<Part>,
+}
+
+/// One of the pictures Jim uploads in one go.
+pub fn together_path(dir: &Path, name: &str) -> PathBuf {
+    dir.join(TOGETHER).join(format!("{name}.jpg"))
+}
+
+/// Where a batch keeps one character's sheet by itself.
+pub fn sheet_path(dir: &Path, who: &str) -> PathBuf {
+    dir.join(SHEETS).join(format!("{who}.png"))
 }
 
 /// The sheets of everyone on a page as one picture in the batch folder,
@@ -147,7 +170,23 @@ pub fn hand_off(
 ) -> Result<()> {
     let mut seat = PersonSeat::new(batch.app, dir.to_owned());
     let mut shown = BTreeMap::new();
+    let mut named = BTreeMap::new();
     for (i, mut plan) in planned.into_iter().enumerate() {
+        if plan.part.is_some() {
+            // Each sheet by itself as well, for the one prompt and for a
+            // later round.
+            for r in &plan.references {
+                let who = r.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+                let path = sheet_path(dir, who);
+                if !path.exists() {
+                    let sheet = read_png(r)?;
+                    write(&path, &encode(&sheet)?)?;
+                    let name = sheet_name(who);
+                    write(&together_path(dir, &name), &jpeg(&sheet)?)?;
+                    named.insert(name, sheet);
+                }
+            }
+        }
         plan.references = gathered(dir, plan.references)?;
         let folder = seat.next_folder(&plan.id);
         let picture = match &plan.picture {
@@ -155,6 +194,10 @@ pub fn hand_off(
                 let path = folder.join(UPLOAD);
                 write(&path, &encode(p)?)?;
                 shown.insert(plan.id.clone(), inline(p)?);
+                if plan.part.is_some() {
+                    write(&together_path(dir, &plan.id), &jpeg(p)?)?;
+                    named.insert(plan.id.clone(), p.clone());
+                }
                 Some(path)
             }
             None => None,
@@ -188,7 +231,14 @@ pub fn hand_off(
                 .collect(),
             prompt: plan.prompt,
             eggs: plan.eggs,
+            part: plan.part,
         });
+    }
+    if let Some(all) = prompt_for_all(&batch.items) {
+        write(&dir.join(PROMPT_FOR_ALL), all.as_bytes())?;
+        let named: Vec<_> = named.into_iter().collect();
+        let picture = key(&named, &Renderer::new(None))?;
+        write(&together_path(dir, KEY), &jpeg(&picture)?)?;
     }
     write(&dir.join(BATCH_FILE), toml::to_string(batch)?.as_bytes())?;
     write(&dir.join(PAGE), page(batch, &shown)?.as_bytes())
@@ -252,6 +302,13 @@ impl Batch {
             dir.display()
         );
         println!("page: {}", dir.join(PAGE).display());
+        if dir.join(PROMPT_FOR_ALL).exists() {
+            println!(
+                "all at once: zip {} for Jim, with the words in {}",
+                dir.join(TOGETHER).display(),
+                dir.join(PROMPT_FOR_ALL).display()
+            );
+        }
         println!("run record: {}", record.display());
         Ok(())
     }
@@ -409,12 +466,26 @@ impl Batch {
                 },
                 character: None,
             };
+            let part = (self.flow == Flow::Whole).then(|| Part {
+                characters: figures
+                    .iter()
+                    .filter(|f| !missing.contains(f))
+                    .cloned()
+                    .collect(),
+                own: ask
+                    .inset
+                    .then(|| INSET.to_owned())
+                    .into_iter()
+                    .chain(ask.notes.iter().cloned())
+                    .collect(),
+            });
             out.push(Planned {
                 id,
                 picture,
                 references,
                 prompt: prompt(self.flow, &ask),
                 eggs: eggs.contains(&spread.page),
+                part,
             });
         }
         Ok(out)
@@ -468,6 +539,7 @@ impl Batch {
                     },
                 ),
                 eggs: false,
+                part: None,
             });
         }
         Ok(out)
@@ -484,12 +556,21 @@ fn encode(picture: &RgbaImage) -> Result<Vec<u8>> {
 
 /// A picture as a `data:` address for the batch page.
 fn inline(picture: &RgbaImage) -> Result<String> {
-    let mut jpeg = Vec::new();
+    let bytes = jpeg_at(picture, PAGE_QUALITY)?;
+    Ok(format!("data:image/jpeg;base64,{}", STANDARD.encode(bytes)))
+}
+
+fn jpeg(picture: &RgbaImage) -> Result<Vec<u8>> {
+    jpeg_at(picture, UPLOAD_QUALITY)
+}
+
+fn jpeg_at(picture: &RgbaImage, quality: u8) -> Result<Vec<u8>> {
+    let mut out = Vec::new();
     DynamicImage::ImageRgba8(picture.clone())
         .to_rgb8()
-        .write_with_encoder(JpegEncoder::new_with_quality(&mut jpeg, PAGE_QUALITY))
-        .context("encoding a JPEG for the page")?;
-    Ok(format!("data:image/jpeg;base64,{}", STANDARD.encode(jpeg)))
+        .write_with_encoder(JpegEncoder::new_with_quality(&mut out, quality))
+        .context("encoding a JPEG")?;
+    Ok(out)
 }
 
 #[expect(

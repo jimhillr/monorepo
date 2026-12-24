@@ -24,6 +24,7 @@
 </head>
 <body>
 <noscript><p>Download this file and open it in a web browser: its buttons need JavaScript.</p></noscript>
+<p id="framed" hidden><strong>Download this file and open it in your browser.</strong> The save buttons don't work in this preview.</p>
 <h1 id="title"></h1>
 <p id="progress" role="status"></p>
 <ol id="steps"></ol>
@@ -46,6 +47,8 @@
   const kept = (() => { try { return JSON.parse(localStorage.getItem(batch.heading)) ?? {}; } catch { return {}; } })();
   const keep = () => { try { localStorage.setItem(batch.heading, JSON.stringify(kept)); } catch { /* not kept */ } };
 
+  // A preview inside another page may block saving files.
+  document.getElementById("framed").hidden = window.self === window.top;
   document.title = batch.heading;
   document.getElementById("title").textContent = batch.heading;
   for (const step of batch.steps) make("li", step, document.getElementById("steps"));

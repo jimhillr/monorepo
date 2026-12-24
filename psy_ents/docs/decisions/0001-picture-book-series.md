@@ -160,6 +160,13 @@ His answers and later rules, in the order he gave them:
 26. **Version 3 is final (2026-12-23).** "All approved. psy-ents v3 is
     finalized." Its books, pictures, words and scripts are in
     [v3/](../../v3/README.md).
+27. **Which book is picked over (2026-12-24).** "Every version I want to nit
+    pick one book and have that inform our process so all books improve. So
+    for v4 it's the second book, v5 the third book, v6 the fourth book."
+    Go Climbing is "okay as is for v4"; its notes for version 5 are
+    [a story without the kite](../../issues/v5-climbing-story-without-kite.md),
+    [painted arrows](../../issues/v5-painted-arrows.md) and
+    [a second Flow pass that blends in what we add](../../issues/v5-second-flow-pass-blends-overlays.md).
 
 ## Choices Claude made that Jim has not confirmed
 

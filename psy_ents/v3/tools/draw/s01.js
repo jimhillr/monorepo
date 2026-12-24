@@ -59,6 +59,8 @@ const packFront = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s
 const pocketFront = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><g filter="url(#ink)"><path d="M-26 -44 Q0 -36 26 -44 L28 -8 Q0 0 -28 -8Z" fill="#C7401F"/></g><path d="M-26 -44 Q0 -36 26 -44" stroke="#FFB08A" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="0" cy="-24" r="3.2" fill="#FFD23F"/></g>`;
 // the pack's front with someone in its pocket. In the layered drawing the front stacks over every figure, so it gets a
 // hole where the pocket rider shows, with the same pack behind it.
+// the chalk bag big and open in front of the hand that dips in it, so a painter can't miss it (version 4 only)
+const chalkBag = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ink)"><path d="M-3.6 1 Q-5.6 7 -3 10 Q0 12 3 10 Q5.6 7 3.6 1Z" fill="#2F8FD8"/><path d="M-4 1 Q0 3.2 4 1" fill="none" stroke="#1B5E96" stroke-width="1.5" stroke-linecap="round"/><path d="M-4.2 6 Q0 7.6 4.2 6" fill="none" stroke="#9AD0F5" stroke-width="0.9"/></g>`;
 const packOver = (x, y, s = 1) => { const art = packFront(x, y, s); return LAYERED ? art + `<defs><clipPath id="pocket"><path clip-rule="evenodd" d="M-20 -20 H1345 V695 H-20Z M${x - 34 * s} ${y - 84 * s} H${x + 34 * s} V${y - 14 * s} H${x - 34 * s}Z"/></clipPath></defs>` + front(`<g clip-path="url(#pocket)">${art}</g>`) : art; };
 const pack = (x, y, s = 1) => packBack(x, y, s) + packFront(x, y, s) + `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ink)"><path d="M-56 -108 Q-58 -150 0 -152 Q58 -150 56 -108 Q0 -84 -56 -108Z" fill="#C7401F"/><rect x="-5" y="-112" width="10" height="22" rx="2" fill="#8C3F2A"/><rect x="-7" y="-96" width="14" height="9" rx="2" fill="#3C3C4A"/></g>` + pocketFront(x, y - 4 * s, s);
 // the anchor climbers really build: three bolts in the rock, a sling from each to one master point, a locking carabiner
@@ -99,7 +101,7 @@ exports.eggs = {
 };
 // Version 4 moves the psy-ents in from the page's edge, off each other and out from under the number badge. The rope
 // goes in front so the scaffold does not mirror it past the page.
-exports.cover = () => { const line = QD([[470, 470], [480, 380]]) + rope('M300 560 L470 482 L480 392 L500 330'); return grove(5, { near: [[40, 150, 600, 3]], gap: [380, 700] }) + crag(360, { seed: 7 }) + (LAYERED ? '' : line) + P(BEN, 290, 560, 'belay', { s: 1.9, look: [2, -2] }) + P(KATE, 500, 330, 'climb', { s: 2.1, noShadow: true })
+exports.cover = () => { const line = QD([[470, 470], [480, 380]]) + rope(`${LAYERED ? 'M310 518' : 'M300 560'} L470 482 L480 392 L500 330`); return grove(5, { near: [[40, 150, 600, 3]], gap: [380, 700] }) + crag(360, { seed: 7 }) + (LAYERED ? '' : line) + P(BEN, 290, 560, 'belay', { s: 1.9, look: [2, -2] }) + P(KATE, 500, 330, 'climb', { s: 2.1, noShadow: true })
   + E('twig', LAYERED ? 72 : 62, 652, 1.35, { look: [3, -3] }) + E('fern', LAYERED ? 187 : 176, 656, 1.35, { look: [3, -3] }) + E('pip', LAYERED ? 452 : 590, 656, 1.3, { flip: true, look: [3, -3] }) + front(ledge(530, 600, 262) + kite(566, 238, 1.1, 20) + (LAYERED ? line : '')); };
 exports.back = () => grove(9, { near: [[600, 150, 596, 4]], gap: [200, 480] }) + log2(90, 470, 622, 28) + E('willow', 150, 598, 1.35, { eyes: 'happy' }) + E('twig', 262, 598, 1.4, {}) + E('fern', 372, 598, 1.4, { mouth: 'grin' }) + E('pip', 540, 650, 1.35, { armL: [-36, -50], mouth: 'grin' });
 exports.spreads = [
@@ -127,9 +129,9 @@ exports.spreads = [
     + zoom(1090, 230, 118, `<rect x="-130" y="-130" width="260" height="260" fill="#CDB79C"/><path d="M-120 40 l28 -20 l24 18 l28 -22 l26 20 l28 -18 l28 20 l28 -16" fill="none" stroke="#8C7A66" stroke-width="9"/><path d="M-60 24 Q-68 -44 -8 -44 Q32 -44 68 -8 Q92 4 88 24Z" fill="#F2C230"/><path d="M-60 26 L88 26" stroke="#fff" stroke-width="12"/>` + arrow(-90, 80, -20, 80, '#FF8A1F', 10) + arrow(90, 80, 20, 80, '#FF8A1F', 10), { from: [770, 478], spot: 16 }),
   // 5 perspiration: Kate dips a damp hand in the chalk bag on her harness; Fern on a ledge, dusted white
   () => grove(5, { near: [[110, 170, 600, 2]], gap: [330, 600], sun: 420 }) + crag(640, { seed: 9 })
-    + P(KATE, 1010, 410, 'climb', { s: 4.4, noShadow: true, hands: [[-11, 3], [22, -52]], look: [-2, 2] })
+    + P(LAYERED ? { ...KATE, chalk: false } : KATE, 1010, 410, 'climb', { s: 4.4, noShadow: true, hands: [LAYERED ? [-15, -1] : [-11, 3], [22, -52]], look: [-2, 2] }) + (LAYERED ? front(chalkBag(938, 412, 6)) : '')
     + front(K.drop(958, 238, 0.42) + K.drop(1052, 226, 0.36) + K.drop(1030, 262, 0.3))
-    + front(`<g fill="#fff" opacity=".8" filter="url(#b2)"><circle cx="952" cy="402" r="15"/><circle cx="934" cy="388" r="10"/><circle cx="968" cy="386" r="8"/><circle cx="940" cy="420" r="7"/></g>`)
+    + front(`<g fill="#fff" opacity=".8" filter="url(#b2)"><circle cx="952" cy="402" r="15"/><circle cx="934" cy="388" r="10"/><circle cx="968" cy="386" r="8"/>${LAYERED ? '<circle cx="918" cy="404" r="8"/><circle cx="910" cy="384" r="6"/><circle cx="926" cy="368" r="5"/>' : '<circle cx="940" cy="420" r="7"/>'}</g>`)
     + ledge(736, 862, 520) + E('fern', 800, 520, 1.35, { noShadow: true, eyes: 'happy', look: [3, -2] }) + front(`<g fill="#fff" opacity=".85" filter="url(#b1)"><circle cx="780" cy="398" r="7"/><circle cx="812" cy="388" r="9"/><circle cx="832" cy="412" r="6"/><circle cx="764" cy="424" r="5"/><circle cx="800" cy="470" r="5"/></g>`),
   // 6 bacteria: Kate, normal size, holds up her bandaged thumb; a lens shows the skin and the bacteria up close
   () => grove(5, { near: [[640, 150, 590, 4]], gap: [700, 900], sun: 760 }) + crag(1000, { seed: 7 })
@@ -158,15 +160,15 @@ exports.spreads = [
     + E('pip', 1040, 656, 1.4, WOW) + E('willow', 1196, 656, 1.4, { eyes: 'wide', mouth: 'o' }),
   // 10 tension: the rope holds Kate; Fern, on a ledge, catches her with a thought she does not need
   () => grove(8, { near: [[1040, 170, 592, 5]], gap: [560, 760], sun: 660 }) + flipX(crag(780, { seed: 7 })) + QD([[420, 250]]) + ledge(70, 262, 556)
-    + glow(330, 396, 140, 176) + rope('M562 560 L420 262 L330 370') + P(KATE, 330, 400, 'stand', { s: 3.0, noShadow: true, hands: [[-6, -40], [6, -44]], mouth: 'smile' })
+    + glow(330, 396, 140, 176) + (LAYERED ? P(KATE, 330, 400, 'stand', { s: 3.0, noShadow: true, hands: [[9, -14], [17, -27]], mouth: 'smile' }) + front(rope('M562 560 L420 262 L334 402')) : rope('M562 560 L420 262 L330 370') + P(KATE, 330, 400, 'stand', { s: 3.0, noShadow: true, hands: [[-6, -40], [6, -44]], mouth: 'smile' }))
     + E('fern', 150, 556, 1.6, { noShadow: true, armL: [-42, -56], armR: [42, -56], eyes: 'closed' }) + link(204, 452, 252, 330, { lift: 0, bend: -30 })
     + P(BEN, 572, 590, 'belay', { s: 1.9, flip: true, look: [-2, -3] }) + E('willow', 840, 656, 1.25, { eyes: 'happy', flip: true }) + arrow(484, 336, 446, 276, '#FF8A1F', 9) + arrow(480, 384, 530, 478, '#FF8A1F', 9),
   // 11 pulley: Ben feeds the rope up through the anchor's carabiner and Kate rides down with the kite
   () => grove(5, { near: [[170, 190, 604, 3]], gap: [470, 680], sun: 560 }) + crag(690, { seed: 7 })
-    + rope(`M812 520 L${thru(1000, 150, 1.1)[0] - 4} ${thru(1000, 150, 1.1)[1]} L${thru(1000, 150, 1.1)[0] + 5} 330`) + anchor(1000, 150, 1.1)
+    + rope(`M812 520 L${thru(1000, 150, 1.1)[0] - 4} ${thru(1000, 150, 1.1)[1]} ${LAYERED ? '' : `L${thru(1000, 150, 1.1)[0] + 5} 330`}`) + anchor(1000, 150, 1.1)
     + E('pip', 916, 372, 0.62, { noShadow: true, mouth: 'grin', armR: [20, -44], rot: 20 })
-    + P(KATE, 1006, 372, 'stand', { s: 2.8, noShadow: true, hands: [[-6, -42], [22, -18]], mouth: 'grin' }) + front(kite(1106, 330, 1.5, 20))
-    + P(BEN, 790, 566, 'belay', { s: 2.1, look: [2, -3] }) + arrow(1190, 250, 1190, 400, '#3BA7F0', 12) + E('twig', 1190, 655, 1.5, { flip: true, look: [-2, -4] }),
+    + (LAYERED ? P(KATE, 1090, 392, 'stand', { s: 2.8, noShadow: true, hands: [[-18, -20], [22, -18]], mouth: 'grin' }) + front(rope(`M${thru(1000, 150, 1.1)[0]} ${thru(1000, 150, 1.1)[1]} L1088 394`) + kite(1190, 350, 1.5, 20)) : P(KATE, 1006, 372, 'stand', { s: 2.8, noShadow: true, hands: [[-6, -42], [22, -18]], mouth: 'grin' }) + front(kite(1106, 330, 1.5, 20)))
+    + P(BEN, 790, 566, 'belay', { s: 2.1, look: [2, -3] }) + arrow(LAYERED ? 1276 : 1190, 250, LAYERED ? 1276 : 1190, 400, '#3BA7F0', 12) + E('twig', 1190, 655, 1.5, { flip: true, look: [-2, -4] }),
   // 12 ending: packing up; the ents walk home along the log
   () => grove(9, { near: [[700, 140, 588, 4], [1300, 180, 600, 7]], gap: [640, 1000], sun: 820 }) + flipX(crag(1130, { seed: 7 }))
     + kite(742, 330, 1.2, 15) + `<path d="M734 368 Q660 470 566 546" stroke="#fff" stroke-width="1.6" fill="none"/>` + P(BEN, 290, 616, 'crouch', { s: 1.6, hat: null, eyes: 'happy' }) + front(pack(410, 662, 0.75)) + P(KATE, 552, 602, 'wave', { s: 1.7, hat: null, hands: [[-12, 4], [14, -34]], mouth: 'grin' })

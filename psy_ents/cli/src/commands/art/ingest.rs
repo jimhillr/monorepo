@@ -10,9 +10,12 @@ use clap::Args;
 use image::RgbaImage;
 
 use crate::batch::BatchFile;
-use crate::commands::art::batch::BATCH_FILE;
+use crate::commands::art::batch::{BATCH_FILE, SHEETS, together_path};
 use crate::commands::art::stitch::SEAMS;
-use crate::ingest::{Match, Matcher, Reason, by_character, by_name, side_by_side};
+use crate::ingest::{
+    Match, Matcher, Reason, by_character, by_name, same_picture, side_by_side, small,
+};
+use crate::key::KEY;
 use crate::person_seat::{App, UPLOAD};
 use crate::record::{Recorded, RunRecord};
 use crate::seat::Flow;
@@ -63,12 +66,18 @@ impl Ingest {
         let mut matcher = Matcher::new(sent.clone());
         let mut run = RunRecord::open(&self.runs, &batch.book, &batch.date)?;
         let results = self.batch.join("results");
-        let (mut kept, mut unsure) = (0_usize, 0_usize);
-        for path in pictures(&self.downloads)? {
+        let uploads = self.uploads(batch.flow, &sent)?;
+        let (mut kept, mut unsure, mut skipped) = (0_usize, 0_usize, 0_usize);
+        for path in downloaded(&self.downloads)? {
             let bytes = read_bytes(&path)?;
             let picture = image::load_from_memory(&bytes)
                 .with_context(|| format!("decoding {}", path.display()))?
                 .to_rgba8();
+            if uploads.iter().any(|u| same_picture(u, &picture)) {
+                // A whole project's download holds what was uploaded too.
+                skipped += 1;
+                continue;
+            }
             let file = path
                 .file_name()
                 .and_then(|n| n.to_str())
@@ -131,8 +140,29 @@ impl Ingest {
             "{kept} new tries kept in {}, {unsure} unsure",
             results.display()
         );
+        if skipped > 0 {
+            println!("{skipped} were what was uploaded, skipped");
+        }
         println!("run record: {}", record.display());
         Ok(())
+    }
+
+    /// Small copies of everything Jim uploaded, to tell it from what came
+    /// back. Only a whole batch goes up as one project; a good clean pass
+    /// may hardly change its upload, so there nothing is taken for a copy.
+    fn uploads(&self, flow: Flow, sent: &[Option<RgbaImage>]) -> Result<Vec<RgbaImage>> {
+        if flow != Flow::Whole {
+            return Ok(Vec::new());
+        }
+        let mut out: Vec<RgbaImage> = sent.iter().flatten().map(small).collect();
+        for path in pictures(&self.batch.join(SHEETS))? {
+            out.push(small(&read_picture(&path)?));
+        }
+        let key = together_path(&self.batch, KEY);
+        if key.exists() {
+            out.push(small(&read_picture(&key)?));
+        }
+        Ok(out)
     }
 
     /// For a clean try: how much it changed away from the stitched
@@ -183,6 +213,25 @@ impl Ingest {
         side_by_side(&all, SHEET_HEIGHT).write_to(&mut png, image::ImageFormat::Png)?;
         write(&dir.join("side-by-side.png"), &png.into_inner())
     }
+}
+
+/// Every picture in the downloads and the folders in them: Flow hands back
+/// a whole project as one zip of folders.
+#[expect(clippy::disallowed_methods, reason = "lists the downloads' folders")]
+fn downloaded(dir: &Path) -> Result<Vec<PathBuf>> {
+    let mut out = pictures(dir)?;
+    if dir.is_dir() {
+        let mut inner: Vec<PathBuf> = fs::read_dir(dir)
+            .with_context(|| format!("listing {}", dir.display()))?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.is_dir() && !p.is_symlink())
+            .collect();
+        inner.sort();
+        for folder in inner {
+            out.extend(downloaded(&folder)?);
+        }
+    }
+    Ok(out)
 }
 
 /// Every picture file directly in `dir`, by name; none if it doesn't exist.

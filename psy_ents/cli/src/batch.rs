@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 use image::{GrayImage, Rgba, RgbaImage};
 use serde::{Deserialize, Serialize};
 
+use crate::key::KEY;
 use crate::person_seat::App;
 use crate::scaffold::book::slug;
 use crate::scaffold::page::Page;
@@ -53,6 +54,76 @@ pub struct BatchItem {
     /// check step looks for them in what comes back.
     #[serde(default)]
     pub eggs: bool,
+    /// Its part of the one prompt that asks for the whole batch at once;
+    /// only the whole flow has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub part: Option<Part>,
+}
+
+/// What the one prompt says about one page.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Part {
+    /// Whose sheets go with it, as in file names (`miss-willow`).
+    pub characters: Vec<String>,
+    /// Sentences that are about this page alone.
+    pub own: Vec<String>,
+}
+
+/// The name a character's sheet is uploaded under, so the one prompt can
+/// call for it.
+#[must_use]
+pub fn sheet_name(character: &str) -> String {
+    format!("character-{character}")
+}
+
+/// Everyone in the batch's parts, each once, in the order they come up.
+#[must_use]
+pub fn everyone(items: &[BatchItem]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for who in items
+        .iter()
+        .filter_map(|i| i.part.as_ref())
+        .flat_map(|p| &p.characters)
+    {
+        if !out.contains(who) {
+            out.push(who.clone());
+        }
+    }
+    out.sort();
+    out
+}
+
+/// One prompt for the whole batch, for an app that works through many
+/// pictures by itself (Flow's Agent). It calls each picture by the name it
+/// was uploaded under. `None` when an item has no part in it.
+#[must_use]
+pub fn prompt_for_all(items: &[BatchItem]) -> Option<String> {
+    let mut list = String::new();
+    for (i, item) in items.iter().enumerate() {
+        let part = item.part.as_ref()?;
+        let page: Page = item.id.parse().ok()?;
+        let _ = write!(list, "\n{}. {} ({}).", i + 1, item.id, page.title());
+        if part.characters.is_empty() {
+            list.push_str(" No characters.");
+        } else {
+            let sheets: Vec<String> = part.characters.iter().map(|c| sheet_name(c)).collect();
+            let _ = write!(list, " Characters: {}.", sheets.join(", "));
+        }
+        for say in &part.own {
+            let _ = write!(list, " {say}");
+        }
+    }
+    let first = &items.first()?.id;
+    let count = items.len();
+    let sheets = everyone(items).len();
+    Some(format!(
+        "This project has {count} drawings of the pages of one children's picture book and {sheets} character sheets. I call each by its name.\n\n\
+         You may see only an ID for each picture, not its name. The one called {KEY} shows them all small, each with its name under it. First look at every picture, find it on the key, and rename it in the project to that name. Then list the names with their IDs and go straight on. Never paint the key or use it as a reference.\n\n\
+         Make {count} new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two drawings in one. For each, edit the drawing I name, and attach only the character sheets I name beside it as references. Name each new image after its drawing with -painted added, such as {first}-painted.\n\n\
+         For every image: repaint the drawing as a page of {STYLE}. {KEEP} Draw only the characters named for it, each exactly as on their sheet, once. {LOOSE} Keep the pale wash area soft and quiet with no detail, because the words go there later. Add no arrows or marks that aren't in the drawing. {NO_WORDS}\n\n\
+         The images:{list}\n\n\
+         If you can't make all {count} in one go, make as many as you can in this order, then tell me which are left."
+    ))
 }
 
 /// The batch folder's name: `<date>-<book>-<flow>`, then `-2`, `-3` for
@@ -169,6 +240,11 @@ pub fn masked(paint: &RgbaImage, masks: &[GrayImage]) -> RgbaImage {
     out
 }
 
+const KEEP: &str = "Keep every shape where it is: the same poses, places and sizes.";
+const LOOSE: &str = "Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows.";
+/// For a page with a science inset.
+pub const INSET: &str = "Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too.";
+
 /// What the words to paste say. They ask for what the pilot showed works
 /// (pilot C: keep the layout, use the cast sheets, no painted words) and
 /// never try to talk past a safety filter (decision 0002, Downsides).
@@ -206,7 +282,7 @@ pub fn prompt(flow: Flow, ask: &Ask) -> String {
     if !ask.sheets.is_empty() {
         let _ = write!(
             sheets,
-            " The second picture is their character sheets, in rows from the top left: {}. Draw each character exactly as on it, once. Leave out the things that float around or are held on it.",
+            " The second picture is their character sheets, in rows from the top left: {}. Draw each character exactly as on it, once. {LOOSE}",
             ask.sheets.join(", ")
         );
     }
@@ -220,9 +296,9 @@ pub fn prompt(flow: Flow, ask: &Ask) -> String {
         "first attached picture"
     };
     let part = ask.page.unwrap_or(Page::Spread(1)).title();
-    let keep = "Keep every shape where it is: the same poses, places and sizes.";
+    let keep = KEEP;
     let inset = if ask.inset {
-        "Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks."
+        &format!("{INSET} Add no other arrows or marks.")
     } else {
         "Add no arrows or marks."
     };
@@ -375,5 +451,46 @@ mod tests {
             assert!(!p.contains('\n'), "{flow}: one line to paste");
         }
         assert!(!prompt(Flow::Scene, &Ask::default()).contains("In this picture"));
+    }
+
+    #[test]
+    fn one_prompt_calls_every_picture_by_its_file_name() {
+        let item = |id: &str, part| BatchItem {
+            order: 1,
+            id: id.into(),
+            folder: String::new(),
+            upload: true,
+            references: Vec::new(),
+            prompt: String::new(),
+            eggs: false,
+            part,
+        };
+        let part = |who: &[&str], own: &[&str]| {
+            Some(Part {
+                characters: who.iter().map(|w| (*w).to_owned()).collect(),
+                own: own.iter().map(|w| (*w).to_owned()).collect(),
+            })
+        };
+        let mut items = vec![
+            item("spread-02", part(&["miss-willow", "ben"], &[INSET])),
+            item("cover-back", part(&["ben"], &["Ben's helmet has no brim."])),
+        ];
+        let all = prompt_for_all(&items).unwrap_or_default();
+        assert!(
+            all.contains("2 drawings") && all.contains("2 character sheets"),
+            "{all}"
+        );
+        assert!(all.contains("The one called key"), "{all}");
+        assert!(all.contains("such as spread-02-painted"), "{all}");
+        assert!(
+            all.contains("1. spread-02 (one spread). Characters: character-miss-willow, character-ben. Keep the science inset"),
+            "{all}"
+        );
+        assert!(
+            all.contains("2. cover-back (the back cover). Characters: character-ben. Ben's helmet has no brim."),
+            "{all}"
+        );
+        items.push(item("cast-pip", None));
+        assert_eq!(prompt_for_all(&items), None);
     }
 }

@@ -11,7 +11,7 @@ use anyhow::{Context, Result, bail};
 use clap::Args;
 use image::{GrayImage, ImageFormat, RgbaImage, imageops};
 
-use super::batch::{Planned, hand_off};
+use super::batch::{Planned, hand_off, sheet_path};
 use super::files::{read_bytes, read_picture, read_text, write, write_png};
 use super::rounds::{Rounds, next_round};
 use super::stitch::SEAMS;
@@ -21,7 +21,9 @@ use crate::contact::{Tile, labels, sheet};
 use crate::ingest::side_by_side;
 use crate::person_seat::UPLOAD;
 use crate::record::{RunRecord, Verdict};
-use crate::review::{Entry, ReviewFile, Sight, Standing, again, apply, checklist, page, standing};
+use crate::review::{
+    Entry, ReviewFile, Sight, Standing, again, apply, checklist, fixes, page, standing,
+};
 use crate::scaffold::book::{self, Book};
 use crate::scaffold::render::{Renderer, read_mask, rgba};
 use crate::scaffold::{Manifest, PageEntry};
@@ -494,7 +496,19 @@ impl Job<'_> {
         Ok(())
     }
 
-    /// The same upload and references once more, with what was wrong.
+    /// The page's drawing for the whole flow as the scaffold folder has it
+    /// now, so a drawing fixed since the last round is the one sent.
+    fn redrawn(&self, id: &str) -> Result<Option<RgbaImage>> {
+        if self.flow != Flow::Whole {
+            return Ok(None);
+        }
+        self.page(id)
+            .map(|p| read_picture(&self.scaffolds.join(&p.paint)))
+            .transpose()
+    }
+
+    /// The same references once more, with what was wrong. The upload is the
+    /// same too, but for a page of the whole flow redrawn since.
     fn plan_again(&self, id: &str) -> Result<Planned> {
         let rounds = self.rounds.of(id);
         let (Some((_, first)), Some((round, item))) = (rounds.first(), rounds.last()) else {
@@ -516,13 +530,29 @@ impl Job<'_> {
         let folder = round.folder(item);
         Ok(Planned {
             id: id.to_owned(),
-            picture: item
-                .upload
-                .then(|| read_picture(&folder.join(UPLOAD)))
-                .transpose()?,
-            references: item.references.iter().map(|r| folder.join(r)).collect(),
+            picture: match self.redrawn(id)? {
+                Some(picture) => Some(picture),
+                None => item
+                    .upload
+                    .then(|| read_picture(&folder.join(UPLOAD)))
+                    .transpose()?,
+            },
+            references: item.part.as_ref().map_or_else(
+                || item.references.iter().map(|r| folder.join(r)).collect(),
+                |p| {
+                    p.characters
+                        .iter()
+                        .map(|c| sheet_path(&round.dir, c))
+                        .filter(|p| p.exists())
+                        .collect()
+                },
+            ),
             prompt: again(&first.prompt, &notes),
             eggs: item.eggs,
+            part: first.part.clone().map(|mut p| {
+                p.own.extend(fixes(&notes));
+                p
+            }),
         })
     }
 
@@ -565,6 +595,7 @@ impl Job<'_> {
                 note.trim_end_matches('.')
             ),
             eggs: false,
+            part: None,
         })
     }
 

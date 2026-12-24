@@ -60,6 +60,33 @@ pub fn layout(picture: &RgbaImage) -> Vec<f64> {
     unit(small.pixels().map(|p| f64::from(p.0[0])).collect())
 }
 
+/// Small copies compare pictures: this wide and tall, whatever their shape.
+const SMALL: u32 = 128;
+/// Two copies of one picture differ by this much of full brightness at
+/// most. A JPEG copy measured 0.001, a painted Spread 1 0.11.
+const SAME: f64 = 0.015;
+
+/// A small copy for [`same_picture`].
+#[must_use]
+pub fn small(picture: &RgbaImage) -> RgbaImage {
+    imageops::resize(picture, SMALL, SMALL, FilterType::Triangle)
+}
+
+/// Whether `picture` is the one `small` was made from, saved again: what
+/// was uploaded, not something painted.
+#[must_use]
+pub fn same_picture(small: &RgbaImage, picture: &RgbaImage) -> bool {
+    let other = self::small(picture);
+    let sum: u64 = small
+        .pixels()
+        .zip(other.pixels())
+        .flat_map(|(a, b)| (0..3).map(move |k| u64::from(a.0[k].abs_diff(b.0[k]))))
+        .sum();
+    #[expect(clippy::cast_precision_loss, reason = "a small picture's sum")]
+    let part = sum as f64 / f64::from(SMALL * SMALL * 3) / 255.0;
+    part < SAME
+}
+
 /// The middle of `picture` cut to the shape `w` x `h`.
 #[must_use]
 pub fn crop_to(picture: &RgbaImage, w: u32, h: u32) -> RgbaImage {
@@ -394,5 +421,27 @@ mod tests {
         let sheet = side_by_side(&[RgbaImage::new(200, 100), RgbaImage::new(160, 90)], 50);
         // 100 + 88 wide, plus three gaps of 12.
         assert_eq!(sheet.dimensions(), (100 + 88 + 36, 74));
+    }
+
+    #[test]
+    fn a_copy_of_the_upload_is_told_from_a_repaint() {
+        let page = RgbaImage::from_fn(320, 180, |x, y| {
+            Rgba([
+                if x < 160 { 30 } else { 200 },
+                if y < 90 { 60 } else { 150 },
+                90,
+                255,
+            ])
+        });
+        let near = RgbaImage::from_fn(320, 180, |x, y| {
+            let p = page.get_pixel(x, y).0;
+            Rgba([p[0].saturating_add(1), p[1], p[2], 255])
+        });
+        let mut painted = page.clone();
+        for p in painted.pixels_mut() {
+            p.0[2] = 140;
+        }
+        assert!(same_picture(&small(&page), &near));
+        assert!(!same_picture(&small(&page), &painted));
     }
 }
