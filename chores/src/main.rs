@@ -26,6 +26,7 @@ mod gate;
 mod hooks;
 mod human_id;
 mod i18n;
+mod identity;
 mod isolation;
 mod issues;
 mod licenses;
@@ -350,6 +351,8 @@ enum Command {
     /// Check every project's isolation guide, <project>/docs/isolation.md
     /// (ISO-001 to ISO-005, standards/docs/project-isolation.md): how it moves out
     /// and a migration guide for each shared live resource its files use.
+    /// Also that a product's host and addresses are written only in its
+    /// docs/product.toml (ISO-006 to ISO-009, standards/docs/product-identity.md).
     /// Warnings only unless --strict. Run by `mise run //:audit`.
     Isolation {
         /// Exit 1 on any finding.
@@ -358,6 +361,10 @@ enum Command {
         /// Print JSON instead of text.
         #[arg(long)]
         json: bool,
+        /// Lower this project's docs/identity-baseline.toml to what its files
+        /// still write out, instead of checking.
+        #[arg(long, value_name = "PROJECT")]
+        update_identity: Option<String>,
     },
     /// The code quality ratchet (QUAL-501): run clippy with the Rust strict
     /// profile in standards/quality/ and the 800-line file check, and
@@ -1202,7 +1209,16 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
-        Command::Isolation { strict, json } => {
+        Command::Isolation {
+            strict,
+            json,
+            update_identity,
+        } => {
+            if let Some(project) = update_identity {
+                let left = identity::update(&root, &project)?;
+                println!("{project}: {left} line(s) left to move to docs/product.toml");
+                return Ok(ExitCode::SUCCESS);
+            }
             let report = isolation::check(&root)?;
             if json {
                 println!("{}", serde_json::to_string_pretty(&report)?);

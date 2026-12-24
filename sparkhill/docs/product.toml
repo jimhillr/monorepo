@@ -1,0 +1,21 @@
+# Who Blue Eel is to the people who use it: the one place its name, address,
+# mail and look are written down (standards/docs/product-identity.md,
+# standards decision 0055 item 2). A move to another address starts here.
+name = "Blue Eel"
+site_host = "blue-eel.jimhillr.com"
+api_host = "api.blue-eel.jimhillr.com"
+# Blue Eel's mail still sits on jimhillr.com. It moves to Blue Eel's own host
+# once a test mail to such an address has gone through
+# (infra/issues/product-mail-address-spike.md).
+mail_domain = "jimhillr.com"
+theme = "blueeel"
+operator_line = "Blue Eel is made by jimhillr."
+
+# No `help` address: people ask for help on Blue Eel's own Help page.
+[addresses]
+privacy = "privacy@jimhillr.com"
+security = "security@jimhillr.com"
+
+[sender]
+name = "Blue Eel"
+address = "blue-eel@jimhillr.com"

@@ -143,6 +143,9 @@ c favicons --json
 # only, so the audit passes; --strict exits 1 on any finding.
 c isolation
 c isolation --strict --json
+# After moving lines of a product's own files to its docs/product.toml
+# (ISO-006 to ISO-009, standards/docs/product-identity.md):
+c isolation --update-identity sparkhill
 
 # Claude memory is short-term (Jim, 2026-11-29): sort the memory files
 # against main (harvest, pending, covered, kept), record which repo files

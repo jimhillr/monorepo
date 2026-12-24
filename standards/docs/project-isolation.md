@@ -115,6 +115,9 @@ each project's own files, with no central list of projects or exemptions:
 | ISO-004 | A resource's section has no `#### Why it is shared` or `#### Migration guide` with text. |
 | ISO-005 | A `###` section names an id that is not a known shared resource. |
 
+ISO-006 to ISO-009, in the same command, keep a product's name, address and
+mail in one file: [product identity](product-identity.md).
+
 The scan reads the same file types as the cost check and skips `docs/`,
 `issues/`, `tests/`, fixtures and build output. A file that only names
 resources (a list of settings, the check itself) holds the text

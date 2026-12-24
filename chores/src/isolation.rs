@@ -14,6 +14,8 @@
 //!   ISO-005  A `###` section under `## Shared resources` names no known
 //!            resource id: add the resource to [`SHARED`] and the standard.
 //!
+//! ISO-006 to ISO-009, a product's identity, are in [`crate::identity`].
+//!
 //! Every finding is a warning until each project's guide is written (one
 //! issue file per project, epic "Project isolation"); `--strict` fails on
 //! any finding, and the audit switches to it once the epic is done. There is
@@ -28,6 +30,7 @@ use std::path::Path;
 use anyhow::Result;
 use serde::Serialize;
 
+use crate::identity;
 use crate::user_docs::projects;
 
 /// Where each project's isolation guide lives, from the project folder.
@@ -110,7 +113,7 @@ pub const SHARED: [Resource; 6] = [
 
 /// Folders the scan skips: docs, issues and tests talk about resources
 /// without using them, and the rest are build output.
-const SKIP_DIRS: [&str; 11] = [
+pub const SKIP_DIRS: [&str; 11] = [
     "docs",
     "issues",
     "tests",
@@ -125,7 +128,7 @@ const SKIP_DIRS: [&str; 11] = [
 ];
 
 /// File extensions the scan reads, the same as the cost check's detectors.
-const EXTENSIONS: [&str; 17] = [
+pub const EXTENSIONS: [&str; 17] = [
     "rs", "ts", "tsx", "js", "jsx", "mjs", "cjs", "html", "css", "toml", "json", "yml", "yaml",
     "sh", "py", "vue", "svelte",
 ];
@@ -370,6 +373,7 @@ pub fn check(root: &Path) -> Result<Report> {
                 ),
             }),
         }
+        report.findings.extend(identity::check(root, &project)?);
         report.uses.push((project, used));
     }
     Ok(report)

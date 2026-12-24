@@ -1,0 +1,25 @@
+# Files that still write out this product's host or a @jimhillr.com address
+# instead of reading docs/product.toml, with how many lines do
+# (standards/docs/product-identity.md). It only shrinks: take lines out of a
+# file, then run `chores isolation --update-identity <project>`.
+
+[files]
+"blue_eel/index.html" = 5
+"blue_eel/playwright.config.ts" = 1
+"blue_eel/src/components/grants.rs" = 1
+"blue_eel/src/components/my_learners.rs" = 1
+"blue_eel/src/components/schools/class_card.rs" = 1
+"blue_eel/src/device.js" = 1
+"blue_eel/src/experts/setup.rs" = 1
+"blue_eel/src/share.rs" = 1
+"blue_eel_cloudflare/_headers" = 1
+"blue_eel_cloudflare/mise.toml" = 1
+"blue_eel_cloudflare/src/site.rs" = 3
+"blue_eel_manage_worker/mise.toml" = 1
+"blue_eel_manage_worker/src/guardians/rights.rs" = 1
+"blue_eel_manage_worker/src/help_desk.rs" = 1
+"blue_eel_manage_worker/src/lib.rs" = 2
+"blue_eel_manage_worker/src/retention/mail.rs" = 2
+"blue_eel_manage_worker/wrangler.toml" = 4
+"evals.toml" = 5
+"tracing/src/setup_link.rs" = 2

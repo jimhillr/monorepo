@@ -89,3 +89,17 @@ fn every_decision_record_has_a_valid_id() {
     }
     assert!(seen > 0, "found no decision records");
 }
+
+#[test]
+fn every_product_file_reads() {
+    let mut seen = 0;
+    for project in std::fs::read_dir(root()).unwrap().flatten() {
+        let path = project.path().join(jimhillr_model::PRODUCT_FILE);
+        if let Ok(text) = std::fs::read_to_string(&path) {
+            jimhillr_model::Product::parse(&text)
+                .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            seen += 1;
+        }
+    }
+    assert!(seen > 0, "found no docs/product.toml");
+}

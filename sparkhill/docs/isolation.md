@@ -25,6 +25,9 @@ A copy of this folder needs:
    `auth_sdk_account` and `product_db`. The Worker also calls auth_sdk's
    account service over a service binding, which stays with the jimhillr
    accounts: a new owner runs their own copy. Pin them to a published version or copy them.
+   `docs/product.toml` is Blue Eel's name, address and mail in one place
+   ([product identity](../../standards/docs/product-identity.md)): start a
+   move to another address there.
 4. **Access.** `authz/` (the schema, examples and levels, and later the
    admin's sealed grant and `recipient.pub`) moves with the folder; the
    new owner mints a new sealing key and reseals the admin grant

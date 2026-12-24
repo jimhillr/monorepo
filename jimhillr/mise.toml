@@ -10,6 +10,7 @@
 # affected-by: ../standards/repo-health.toml
 # model checks its enums against these:
 # affected-by: ../standards/reviewers.toml
+# affected-by: ../*/docs/product.toml
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

@@ -20,6 +20,8 @@ serde_json = "1"
 toml = "1"
 design_system_favicon = { path = "../design_system/favicon" }
 auth_sdk_authz = { path = "../auth_sdk/authz", features = ["seal", "levels", "flags"] }
+# A product's identity file (docs/product.toml), for `chores isolation`.
+jimhillr_model = { path = "../jimhillr/model" }
 events_envelope = { path = "../operate/events/envelope", features = ["files"] }
 # The reader of the Resources page, so `chores system-map` and pane see the
 # same parts.

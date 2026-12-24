@@ -10,6 +10,7 @@ mod concept;
 mod decision;
 mod domain;
 mod facets;
+mod product;
 mod project;
 mod render;
 
@@ -17,5 +18,6 @@ pub use concept::{Concept, UnknownValue};
 pub use decision::{BadDecision, DecisionId};
 pub use domain::{Domain, ReviewDomain};
 pub use facets::{Kind, Plane};
+pub use product::{Addresses, OPERATOR_DOMAIN, PRODUCT_FILE, Product, Sender};
 pub use project::{Error, Project, ProjectName, projects_from_files};
 pub use render::{CONCEPTS_PATH, concepts_page};

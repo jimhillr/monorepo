@@ -11,6 +11,9 @@ pane and the forge gate depend on it by path instead of matching strings.
 - **Checked types** (open sets): `ProjectName` and `Project`, loaded from
   `standards/reviewers.toml` with `projects_from_reviewers`, and
   `DecisionId` ("deploy 0001").
+- **A product's identity**: `Product`, read from its project's
+  `docs/product.toml` with `Product::parse`
+  ([format](../../standards/docs/product-identity.md)).
 
 The list of every value is [docs/concepts.md](../docs/concepts.md),
 generated from the enums:
