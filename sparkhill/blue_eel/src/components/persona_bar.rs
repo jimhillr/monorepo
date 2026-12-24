@@ -21,13 +21,20 @@ pub fn url() -> String {
     crate::experts::api_url(PERSONAS_PATH)
 }
 
+/// The signed-in account's ID token, kept across a persona for Delete my
+/// account.
+fn id_token(state: SessionState) -> Option<String> {
+    (state.account)()?.id_token.map(|t| t.0)
+}
+
 /// Reads the account again with `token` and opens its home: after a
 /// persona starts or stops.
 pub fn refresh(state: SessionState, token: String) {
+    let tokens = (token, id_token(state));
     let experts = try_use_context::<crate::experts::ExpertState>();
     let nav = navigator();
     spawn(async move {
-        read_account(state, experts, Some(nav), token, None).await;
+        read_account(state, experts, Some(nav), tokens, None).await;
     });
 }
 
@@ -55,7 +62,7 @@ pub fn PersonaBar() -> Element {
                     if learner {
                         finish(state, experts, None).await;
                     } else {
-                        read_account(state, experts, Some(nav), token, None).await;
+                        read_account(state, experts, Some(nav), (token, id_token(state)), None).await;
                     }
                 });
             },

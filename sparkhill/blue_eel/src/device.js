@@ -367,7 +367,7 @@ const calls = {
    * started a sign-in.
    */
   async 'session.boot'(keys, debug, tokenUrl, client) {
-    const out = { stored: null, token: null, error: null, dev: false, back: null, reloaded: false };
+    const out = { stored: null, token: null, id_token: null, error: null, dev: false, back: null, reloaded: false };
     try { out.stored = JSON.parse(localStorage.getItem(keys.store) || 'null'); } catch (e) {}
     if (debug) { try { out.dev = localStorage.getItem(keys.dev) === 'on'; } catch (e) {} }
     let pending = null;
@@ -395,7 +395,10 @@ const calls = {
             referrerPolicy: 'no-referrer',
           });
           const body = await response.json();
-          if (response.ok && typeof body.access_token === 'string') out.token = body.access_token;
+          if (response.ok && typeof body.access_token === 'string') {
+            out.token = body.access_token;
+            out.id_token = typeof body.id_token === 'string' ? body.id_token : null;
+          }
           else out.error = 'failed';
         } catch (e) { out.error = 'failed'; }
       }

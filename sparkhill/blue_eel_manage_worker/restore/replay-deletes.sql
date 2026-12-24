@@ -3,8 +3,11 @@
 -- once the history rows from before the restore are back in
 -- blue_eel_learner_history (restore/README.md). Every statement only
 -- deletes or sets what the history says a guardian already deleted or
--- set, so running it twice changes nothing. A src/guardians test runs
--- this file on SQLite.
+-- set, so running it twice changes nothing. Tests in src/guardians and
+-- src/closing run this file on SQLite.
+--
+-- product_db_deletions holds the accounts deleted and not yet erased, as
+-- saved before the restore (restore/README.md step 4).
 
 -- A learner deleted: every row about them.
 DELETE FROM blue_eel_learner_codes WHERE learner_id IN (
@@ -18,11 +21,12 @@ DELETE FROM blue_eel_learners WHERE learner_id IN (
 );
 
 -- A guardian who left a learner (deleting their account while another
--- guardian stays), unless they joined again later.
+-- guardian stays), unless they joined again later. A closed account's
+-- codes go too; its place with a learner is only hidden, at the end.
 DELETE FROM blue_eel_learner_codes WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
-  WHERE h.event = 'guardian_left'
-    AND h.learner_id = blue_eel_learner_codes.learner_id
+  WHERE ((h.event = 'guardian_left' AND h.learner_id = blue_eel_learner_codes.learner_id)
+      OR h.event = 'account_closed')
     AND h.actor = blue_eel_learner_codes.made_by
     AND h.at >= blue_eel_learner_codes.expires_at - 1209600
 );
@@ -72,15 +76,15 @@ DELETE FROM blue_eel_grant_requests WHERE learner_id IN (
 -- asked again afterwards.
 DELETE FROM blue_eel_access_grants WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
-  WHERE h.event = 'guardian_left'
-    AND h.learner_id = blue_eel_access_grants.learner_id
+  WHERE ((h.event = 'guardian_left' AND h.learner_id = blue_eel_access_grants.learner_id)
+      OR h.event = 'account_closed')
     AND h.actor = blue_eel_access_grants.approved_by
     AND h.at >= blue_eel_access_grants.approved_at
 );
 DELETE FROM blue_eel_grant_requests WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
-  WHERE h.event = 'guardian_left'
-    AND h.learner_id = blue_eel_grant_requests.learner_id
+  WHERE ((h.event = 'guardian_left' AND h.learner_id = blue_eel_grant_requests.learner_id)
+      OR h.event = 'account_closed')
     AND h.actor = blue_eel_grant_requests.asked_by
     AND h.at >= blue_eel_grant_requests.made_at
 );
@@ -88,14 +92,14 @@ DELETE FROM blue_eel_grant_requests WHERE EXISTS (
 -- Those a deleted account held or made.
 DELETE FROM blue_eel_access_grants WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
-  WHERE h.event = 'account_deleted'
+  WHERE h.event IN ('account_deleted', 'account_closed')
     AND h.learner_id = ''
     AND h.actor = blue_eel_access_grants.grantee_sub
     AND h.at >= blue_eel_access_grants.approved_at
 );
 DELETE FROM blue_eel_grant_requests WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
-  WHERE h.event = 'account_deleted'
+  WHERE h.event IN ('account_deleted', 'account_closed')
     AND h.learner_id = ''
     AND h.actor IN (blue_eel_grant_requests.grantee_sub, blue_eel_grant_requests.asked_by)
     AND h.at >= blue_eel_grant_requests.made_at
@@ -131,14 +135,14 @@ DELETE FROM blue_eel_consent_forms WHERE learner_id IN (
 );
 DELETE FROM blue_eel_consent_forms WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
-  WHERE h.event = 'guardian_left'
-    AND h.learner_id = blue_eel_consent_forms.learner_id
+  WHERE ((h.event = 'guardian_left' AND h.learner_id = blue_eel_consent_forms.learner_id)
+      OR h.event = 'account_closed')
     AND h.actor = blue_eel_consent_forms.guardian_sub
     AND h.at >= blue_eel_consent_forms.confirmed_at
 );
 DELETE FROM blue_eel_consent_forms WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
-  WHERE h.event = 'account_deleted'
+  WHERE h.event IN ('account_deleted', 'account_closed')
     AND h.learner_id = ''
     AND h.actor = blue_eel_consent_forms.grantee_sub
     AND h.at >= blue_eel_consent_forms.confirmed_at
@@ -206,28 +210,28 @@ DELETE FROM blue_eel_grant_drawings WHERE EXISTS (
 );
 DELETE FROM blue_eel_grant_letters WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
-  WHERE h.event = 'guardian_left'
-    AND h.learner_id = blue_eel_grant_letters.learner_id
+  WHERE ((h.event = 'guardian_left' AND h.learner_id = blue_eel_grant_letters.learner_id)
+      OR h.event = 'account_closed')
     AND h.actor = blue_eel_grant_letters.guardian_sub
     AND h.at >= blue_eel_grant_letters.last_at
 );
 DELETE FROM blue_eel_grant_drawings WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
-  WHERE h.event = 'guardian_left'
-    AND h.learner_id = blue_eel_grant_drawings.learner_id
+  WHERE ((h.event = 'guardian_left' AND h.learner_id = blue_eel_grant_drawings.learner_id)
+      OR h.event = 'account_closed')
     AND h.actor = blue_eel_grant_drawings.guardian_sub
     AND h.at >= blue_eel_grant_drawings.at
 );
 DELETE FROM blue_eel_grant_letters WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
-  WHERE h.event = 'account_deleted'
+  WHERE h.event IN ('account_deleted', 'account_closed')
     AND h.learner_id = ''
     AND h.actor = blue_eel_grant_letters.grantee_sub
     AND h.at >= blue_eel_grant_letters.last_at
 );
 DELETE FROM blue_eel_grant_drawings WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
-  WHERE h.event = 'account_deleted'
+  WHERE h.event IN ('account_deleted', 'account_closed')
     AND h.learner_id = ''
     AND h.actor = blue_eel_grant_drawings.grantee_sub
     AND h.at >= blue_eel_grant_drawings.at
@@ -277,7 +281,7 @@ DELETE FROM blue_eel_mail_outbox WHERE learner_id IN (
 );
 DELETE FROM blue_eel_mail_outbox WHERE to_sub IN (
   SELECT actor FROM blue_eel_learner_history
-  WHERE event = 'account_deleted' AND learner_id = ''
+  WHERE event IN ('account_deleted', 'account_closed') AND learner_id = ''
 );
 DELETE FROM blue_eel_adult_seen WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
@@ -285,4 +289,184 @@ DELETE FROM blue_eel_adult_seen WHERE EXISTS (
     AND h.learner_id = ''
     AND h.actor = blue_eel_adult_seen.sub
     AND h.at >= blue_eel_adult_seen.seen_at
+);
+
+-- Schools (src/schools.rs): one that ended, with its classes, and a
+-- teacher who left one or deleted their account, unless they joined again.
+DELETE FROM blue_eel_school_learners WHERE learner_id IN (
+  SELECT learner_id FROM blue_eel_learner_history WHERE event = 'learner_deleted'
+) OR school_id IN (
+  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
+);
+DELETE FROM blue_eel_classes WHERE school_id IN (
+  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
+);
+DELETE FROM blue_eel_school_educators WHERE school_id IN (
+  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
+) OR EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE ((h.event = 'school_educator_left' AND h.detail = blue_eel_school_educators.school_id)
+      OR h.event = 'account_deleted')
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_school_educators.educator_sub
+    AND h.at >= blue_eel_school_educators.since
+);
+DELETE FROM blue_eel_schools WHERE school_id IN (
+  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
+);
+
+-- What a deleted account kept as an expert, or as somebody who asked to be
+-- one (src/closing.rs), unless made afterwards.
+DELETE FROM blue_eel_expert_asks WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_expert_asks.sub
+    AND h.at >= COALESCE(blue_eel_expert_asks.agreed_at, blue_eel_expert_asks.asked_at, 0)
+);
+DELETE FROM blue_eel_feedback WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_feedback.author_sub
+    AND h.at >= blue_eel_feedback.at
+);
+DELETE FROM blue_eel_feedback_replies WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_feedback_replies.author_sub
+    AND h.at >= blue_eel_feedback_replies.at
+);
+DELETE FROM blue_eel_question_answers WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_question_answers.author_sub
+    AND h.at >= blue_eel_question_answers.at
+);
+DELETE FROM blue_eel_question_replies WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_question_replies.author_sub
+    AND h.at >= blue_eel_question_replies.at
+);
+DELETE FROM blue_eel_tracings WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_tracings.uploaded_by
+    AND h.at >= blue_eel_tracings.at
+);
+DELETE FROM blue_eel_appointments WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_appointments.sub
+    AND h.at >= blue_eel_appointments.appointed_at
+);
+DELETE FROM blue_eel_access_requests WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_access_requests.sub
+    AND h.at >= blue_eel_access_requests.requested_at
+);
+DELETE FROM blue_eel_flag_users WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_flag_users.sub
+    AND h.at >= blue_eel_flag_users.set_at
+);
+
+-- Accounts deleted with their 90 days still running (src/closing.rs):
+-- hidden again, each until they keep it or it is erased. One kept since
+-- the restore point is shown again.
+UPDATE blue_eel_adults SET deleted_at = (
+  SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_adults.sub
+);
+UPDATE blue_eel_guardians SET deleted_at = (
+  SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_guardians.guardian_sub
+);
+UPDATE blue_eel_programs SET deleted_at = (
+  SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_programs.owner_sub
+);
+UPDATE blue_eel_school_educators SET deleted_at = (
+  SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_school_educators.educator_sub
+);
+UPDATE blue_eel_adult_seen SET deleted_at = (
+  SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_adult_seen.sub
+);
+UPDATE blue_eel_expert_asks SET deleted_at = (
+  SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_expert_asks.sub
+);
+UPDATE blue_eel_feedback SET deleted_at = (
+  SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_feedback.author_sub
+);
+UPDATE blue_eel_feedback_replies SET deleted_at = (
+  SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_feedback_replies.author_sub
+);
+UPDATE blue_eel_question_answers SET deleted_at = (
+  SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_question_answers.author_sub
+);
+UPDATE blue_eel_question_replies SET deleted_at = (
+  SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_question_replies.author_sub
+);
+UPDATE blue_eel_tracings SET deleted_at = (
+  SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_tracings.uploaded_by
+);
+
+-- What was parked for an account erased since goes.
+DELETE FROM blue_eel_parked_access WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_parked_access.sub
+    AND h.at >= COALESCE(row ->> 'appointed_at', row ->> 'requested_at', row ->> 'set_at')
+);
+-- Their appointment, request and flags are parked out of the admin's
+-- sight, and put back for an account kept since the restore point.
+INSERT OR IGNORE INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
+SELECT sub, row ->> 'relation', row ->> 'email', row ->> 'appointed_by', row ->> 'appointed_at'
+FROM blue_eel_parked_access
+WHERE row ->> 'kind' = 'appointment'
+  AND sub NOT IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL);
+INSERT OR IGNORE INTO blue_eel_access_requests (sub, email, requested_at)
+SELECT sub, row ->> 'email', row ->> 'requested_at'
+FROM blue_eel_parked_access
+WHERE row ->> 'kind' = 'request'
+  AND sub NOT IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL);
+INSERT OR IGNORE INTO blue_eel_flag_users (sub, flag, choice, expires_at, set_by, set_at, why)
+SELECT sub, row ->> 'flag', row ->> 'choice', row ->> 'expires_at', row ->> 'set_by',
+  row ->> 'set_at', row ->> 'why'
+FROM blue_eel_parked_access
+WHERE row ->> 'kind' = 'flag'
+  AND sub NOT IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL);
+DELETE FROM blue_eel_parked_access
+WHERE sub NOT IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL);
+INSERT OR IGNORE INTO blue_eel_parked_access (id, sub, row)
+SELECT 'appointment-' || sub, sub, json_object('kind', 'appointment', 'relation', relation,
+  'email', email, 'appointed_by', appointed_by, 'appointed_at', appointed_at)
+FROM blue_eel_appointments WHERE sub IN (SELECT owner FROM product_db_deletions);
+INSERT OR IGNORE INTO blue_eel_parked_access (id, sub, row)
+SELECT 'request-' || sub, sub, json_object('kind', 'request', 'email', email,
+  'requested_at', requested_at)
+FROM blue_eel_access_requests WHERE sub IN (SELECT owner FROM product_db_deletions);
+INSERT OR IGNORE INTO blue_eel_parked_access (id, sub, row)
+SELECT 'flag-' || flag || '-' || sub, sub, json_object('kind', 'flag', 'flag', flag,
+  'choice', choice, 'expires_at', expires_at, 'set_by', set_by, 'set_at', set_at, 'why', why)
+FROM blue_eel_flag_users WHERE sub IN (SELECT owner FROM product_db_deletions);
+DELETE FROM blue_eel_appointments WHERE sub IN (SELECT owner FROM product_db_deletions);
+DELETE FROM blue_eel_access_requests WHERE sub IN (SELECT owner FROM product_db_deletions);
+DELETE FROM blue_eel_flag_users WHERE sub IN (SELECT owner FROM product_db_deletions);
+-- When they last opened Questions and Feedback goes with a delete.
+DELETE FROM blue_eel_expert_opened WHERE sub IN (SELECT owner FROM product_db_deletions);
+DELETE FROM blue_eel_expert_opened WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_expert_opened.sub
+    AND h.at >= blue_eel_expert_opened.opened_at
 );

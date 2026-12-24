@@ -59,6 +59,11 @@ pub enum Rejection {
     /// The sign-in is older than the app allows for this step, or its ID
     /// token doesn't say when it was: sign in again.
     StaleSignIn,
+    /// The person deleted this account; they may only keep it
+    /// (`auth_sdk` decision 0008).
+    AccountClosed,
+    /// Whether they deleted it couldn't be read.
+    AccountUnreadable,
     KeysUnavailable,
 }
 
@@ -67,8 +72,8 @@ impl Rejection {
     #[must_use]
     pub fn status(self) -> u16 {
         match self {
-            Rejection::NoPermission => 403,
-            Rejection::KeysUnavailable => 503,
+            Rejection::NoPermission | Rejection::AccountClosed => 403,
+            Rejection::KeysUnavailable | Rejection::AccountUnreadable => 503,
             _ => 401,
         }
     }
@@ -89,6 +94,8 @@ impl Rejection {
             Rejection::NoPermission => "your account may not use this app",
             Rejection::KeysUnavailable => "the sign-in keys could not be fetched",
             Rejection::StaleSignIn => "sign in again to do this",
+            Rejection::AccountClosed => "this account is deleted; sign in again to keep it",
+            Rejection::AccountUnreadable => "your account could not be read; try again in a minute",
         }
     }
 }

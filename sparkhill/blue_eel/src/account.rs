@@ -16,6 +16,8 @@ use crate::actor::Actor;
 use crate::experts::access::Token;
 use crate::experts::whats_new::wire::News;
 use crate::learner_session::Phase;
+use auth_sdk_access_ui::ui::SignIn;
+use auth_sdk_access_ui::wire::account as deletion;
 use serde::Deserialize;
 
 /// The Worker's route, the same path as the Worker's `src/account.rs`.
@@ -86,6 +88,8 @@ pub struct Account {
     /// said (`experts/whats_new.rs`).
     pub news: Option<News>,
     pub token: Token,
+    /// The ID token of the same sign-in, for Delete my account only.
+    pub id_token: Option<Token>,
     /// The persona this account has on (`auth_sdk` decision 0007 item 5),
     /// while one is: every page shows its banner.
     pub persona: Option<Persona>,
@@ -123,6 +127,20 @@ struct Wire {
     personas: bool,
 }
 
+/// The status of every signed-in call of an account its owner deleted: the
+/// app then offers only Keep my account (risk decision 0004).
+pub const CLOSED: i64 = 403;
+
+/// A sign-in as `auth_sdk`'s Delete my account screens take it.
+#[must_use]
+pub fn deletion_sign_in(access_token: String, id_token: Option<String>) -> SignIn {
+    SignIn {
+        url: format!("{}{}", crate::share::API_ORIGIN, deletion::PATH),
+        access_token,
+        id_token,
+    }
+}
+
 /// What the app says when it couldn't read the account.
 pub const UNREADABLE: &str =
     "Blue Eel couldn't read your account. Check the connection and sign in again.";
@@ -153,6 +171,7 @@ impl Account {
                     start_here: true,
                     news: None,
                     token: Token(token),
+                    id_token: None,
                     persona: wire.persona,
                     personas: wire.personas,
                 })
@@ -160,6 +179,13 @@ impl Account {
             401 => Err(REFUSED.to_owned()),
             _ => Err(UNREADABLE.to_owned()),
         }
+    }
+
+    /// This sign-in, for the account service's calls.
+    #[must_use]
+    pub fn sign_in(&self) -> SignIn {
+        let id_token = self.id_token.clone().map(|t| t.0);
+        deletion_sign_in(self.token.0.clone(), id_token)
     }
 
     /// Whether the Worker says the account holds `role`.
@@ -216,6 +242,7 @@ pub(crate) mod tests {
             start_here: true,
             news: None,
             token: Token("t".into()),
+            id_token: None,
             persona: None,
             personas: false,
         }

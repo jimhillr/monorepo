@@ -19,6 +19,7 @@ use product_db::{Delete, Insert, Op, Write};
 use super::{EDUCATOR, GUARDIAN, LEARNER, is_sample_sub};
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::check::hash;
+use crate::guardians::rights::Leaving;
 use crate::guardians::tables::{ADULTS, CODES, GUARDIANS, LEARNERS};
 use crate::guardians::{at, history};
 use crate::programs::tables::LEARNER_PROGRAMS;
@@ -183,7 +184,7 @@ async fn clear<D: Db>(db: &D, sub: &str, now: u64) -> Result<Vec<Write>, Refused
         })
     })?;
     writes.extend(programs);
-    let schools = crate::schools::delete_for_educator(db, sub, now)
+    let schools = crate::schools::delete_for_educator(db, sub, Leaving::ForGood, now)
         .await
         .map_err(|_| {
             Refused::Store(product_db::Error::Database {

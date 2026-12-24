@@ -16,15 +16,15 @@ fn family(pat_seen: u64) -> Sqlite {
     let db = Sqlite::new();
     for sub in [PAT, SAM] {
         db.batch(&format!(
-            "INSERT INTO blue_eel_adults VALUES ('{sub}', 1, 0, 0, 1, {c}, '', 0);
-             INSERT INTO blue_eel_guardians VALUES ('{ROBIN}', '{sub}', {c});",
+            "INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at) VALUES ('{sub}', 1, 0, 0, 1, {c}, '', 0);
+             INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since) VALUES ('{ROBIN}', '{sub}', {c});",
             c = NOW - 800 * DAY
         ));
     }
     db.batch(&format!(
         "INSERT INTO blue_eel_learners VALUES ('{ROBIN}', 'Robin', 'otter', 2, '{PAT}', {c}, 0);
-         INSERT INTO blue_eel_adult_seen VALUES ('{PAT}', 'pat@example.com', {p}, 0);
-         INSERT INTO blue_eel_adult_seen VALUES ('{SAM}', 'sam@example.com', {NOW}, 0);",
+         INSERT INTO blue_eel_adult_seen (sub, email, seen_at, warned_at) VALUES ('{PAT}', 'pat@example.com', {p}, 0);
+         INSERT INTO blue_eel_adult_seen (sub, email, seen_at, warned_at) VALUES ('{SAM}', 'sam@example.com', {NOW}, 0);",
         c = NOW - 800 * DAY,
         p = NOW - pat_seen
     ));
@@ -60,20 +60,6 @@ impl Sender for Outbox {
         }
         self.0.borrow_mut().push(mail.clone());
         true
-    }
-}
-
-#[test]
-fn the_committed_migration_is_the_tables() {
-    assert_eq!(
-        include_str!("../../migrations/0014_blue_eel_retention.sql"),
-        tables::migration().unwrap(),
-        "regenerate migrations/0014_blue_eel_retention.sql from retention::tables::migration()"
-    );
-    let db = Sqlite::new();
-    for table in tables::ALL {
-        let named: Vec<&str> = table.columns.iter().map(|c| c.name).collect();
-        assert_eq!(db.columns(table.name), named, "{}", table.name);
     }
 }
 
@@ -225,7 +211,7 @@ fn a_guardian_away_24_months_loses_only_the_learners_only_they_look_after() {
     // Pat alone looks after Kim; Robin stays with Sam.
     db.batch(&format!(
         "INSERT INTO blue_eel_learners VALUES ('learner-kim', 'Kim', 'fox', 0, '{PAT}', 0, 0);
-         INSERT INTO blue_eel_guardians VALUES ('learner-kim', '{PAT}', 0);"
+         INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since) VALUES ('learner-kim', '{PAT}', 0);"
     ));
     let swept = run(sweep(&db, NOW));
     assert_eq!(swept.accounts, 1);

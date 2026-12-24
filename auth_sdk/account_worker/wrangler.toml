@@ -26,12 +26,16 @@ crons = ["17 * * * *"]
 #
 # PRODUCTS lists the products that take part (src/registry.rs). To add one,
 # add its entry here and its [[services]] binding below in the same change
-# (docs/user/README.md in auth_sdk). Until the first one, this Worker does
-# nothing.
+# (docs/user/README.md in auth_sdk). Blue Eel's audience and client are
+# AUDIENCE and CLIENT_ID in sparkhill/blue_eel/src/learner_session.rs.
 [vars]
 AUTH0_ISSUER = "https://account.jimhillr.com/"
 AUTH0_ACCOUNT_DOMAIN = "dev-jdadpn4pckxevrv5.us.auth0.com"
-PRODUCTS = '[]'
+PRODUCTS = '[{"name":"blue_eel","binding":"BLUE_EEL","audience":"https://jimhillr-blue-eel-manage.pages.dev/api","clients":["n9xLJ1kQfqMVt7KJknTYv0FfMRf67qfE"]}]'
+
+[[services]]
+binding = "BLUE_EEL"
+service = "jimhillr-blue-eel-api"
 
 # The account records: who is being deleted and what each product has done.
 # The deploy finds or creates it within the free D1 budget, writes its ID in

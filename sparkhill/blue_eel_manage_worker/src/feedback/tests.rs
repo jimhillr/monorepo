@@ -9,7 +9,7 @@ use product_db::{Error, Select, Statement, Value, Write, WriteBatch, budget, che
 
 use super::store::FeedbackDb;
 use super::wire::{Action, FeedbackPage, Input, Note, Practice, Reply, State, Width};
-use super::{Author, handle, tables};
+use super::{Author, handle};
 use crate::access::tests::{NOW, run};
 
 /// Blue Eel's database in memory, with every migration applied.
@@ -71,6 +71,8 @@ impl Sqlite {
         .unwrap();
         db.execute_batch(include_str!("../../migrations/0014_blue_eel_retention.sql"))
             .unwrap();
+        db.execute_batch(include_str!("../../migrations/0015_blue_eel_flags.sql"))
+            .unwrap();
         db.execute_batch(include_str!(
             "../../migrations/0016_blue_eel_expert_questions.sql"
         ))
@@ -83,6 +85,10 @@ impl Sqlite {
         .unwrap();
         db.execute_batch(include_str!(
             "../../migrations/0022_blue_eel_class_practice.sql"
+        ))
+        .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0023_blue_eel_account_undo.sql"
         ))
         .unwrap();
         db.execute_batch(include_str!(
@@ -106,6 +112,14 @@ impl Sqlite {
         self.db.execute_batch(sql).unwrap();
     }
 
+    /// Every table the migrations make.
+    pub fn tables(&self) -> Vec<String> {
+        let sql = "SELECT name FROM sqlite_master WHERE type = 'table'";
+        let mut statement = self.db.prepare(sql).unwrap();
+        let names = statement.query_map([], |r| r.get(0)).unwrap();
+        names.map(Result::unwrap).collect()
+    }
+
     /// Blue Eel's database with the personas' `sample` column too
     /// (migration 0022), for the routes pinned by `persona::Scoped`.
     pub fn with_personas() -> Self {
@@ -119,6 +133,29 @@ impl Sqlite {
         self.db
             .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
             .unwrap()
+    }
+
+    /// Makes `table` hold exactly the rows `from`'s does.
+    pub fn copy(&self, table: &str, from: &Self) {
+        let mut statement = from.db.prepare(&format!("SELECT * FROM {table}")).unwrap();
+        let columns = statement.column_count();
+        let slots = vec!["?"; columns].join(", ");
+        let mut rows = statement.query([]).unwrap();
+        // The history can't be deleted from, so its own rows are skipped.
+        if !table.ends_with("_history") {
+            self.db
+                .execute(&format!("DELETE FROM {table}"), [])
+                .unwrap();
+        }
+        while let Some(row) = rows.next().unwrap() {
+            let values: Vec<Sql> = (0..columns).map(|i| row.get(i).unwrap()).collect();
+            self.db
+                .execute(
+                    &format!("INSERT OR IGNORE INTO {table} VALUES ({slots})"),
+                    params_from_iter(values),
+                )
+                .unwrap();
+        }
     }
 
     /// Every row of `table` as text, to check what is never kept.
@@ -143,6 +180,21 @@ impl Sqlite {
         let mut statement = self
             .db
             .prepare("SELECT event FROM blue_eel_learner_history ORDER BY at, rowid")
+            .unwrap();
+        statement
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    }
+
+    /// The names of the indexes a migration made on `table`, sorted.
+    pub fn indexes(&self, table: &str) -> Vec<String> {
+        let mut statement = self
+            .db
+            .prepare(&format!(
+                "SELECT name FROM pragma_index_list('{table}') WHERE origin = 'c' ORDER BY name"
+            ))
             .unwrap();
         statement
             .query_map([], |r| r.get(0))
@@ -316,16 +368,6 @@ fn history(db: &Sqlite) -> Vec<String> {
         .unwrap()
         .map(Result::unwrap)
         .collect()
-}
-
-#[test]
-fn the_committed_migrations_make_the_tables() {
-    // 0002 is as it landed; 0020 added notes on the practice.
-    let db = Sqlite::new();
-    for table in tables::ALL {
-        let named: Vec<&str> = table.columns.iter().map(|c| c.name).collect();
-        assert_eq!(db.columns(table.name), named, "{}", table.name);
-    }
 }
 
 #[test]

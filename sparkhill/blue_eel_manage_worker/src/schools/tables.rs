@@ -1,8 +1,9 @@
 //! The tables for schools (sparkhill decision 0002 item 6, decision 0006
 //! item 10; rights phase 6), in Blue Eel's own D1 database through
-//! `product_db`. `migrations/0017_blue_eel_schools.sql` is [`migration`]
-//! and `migrations/0022_blue_eel_class_practice.sql` is
-//! [`practice_migration`], and a test keeps them equal. Every column is named in
+//! `product_db`. `migrations/` makes them, and a test in
+//! `../closing/tests.rs` keeps that true;
+//! `migrations/0022_blue_eel_class_practice.sql` is [`practice_migration`],
+//! and a test keeps the two equal. Every column is named in
 //! `../docs/privacy/learner-notice.toml`, and a test keeps that true too.
 
 use product_db::{Column, Index, Kind, Table};
@@ -33,7 +34,7 @@ pub static SCHOOL_EDUCATORS: Table = Table {
     name: "blue_eel_school_educators",
     columns: &[
         Column::new("school_id", Kind::Text),
-        Column::new("educator_sub", Kind::Text),
+        Column::owner("educator_sub", Kind::Text),
         Column::new("since", Kind::Integer),
     ],
     key: &["school_id", "educator_sub"],
@@ -124,9 +125,6 @@ pub static PICTURE_CODES: Table = Table {
     indexes: &[],
 };
 
-/// The tables `0017` makes.
-static SCHOOL: [&Table; 4] = [&SCHOOLS, &SCHOOL_EDUCATORS, &CLASSES, &SCHOOL_LEARNERS];
-
 /// The tables `0022` makes, for practice at school.
 static PRACTICE: [&Table; 2] = [&CLASS_LETTERS, &PICTURE_CODES];
 
@@ -139,15 +137,6 @@ pub static ALL: [&Table; 6] = [
     &CLASS_LETTERS,
     &PICTURE_CODES,
 ];
-
-/// The migration that makes the school tables (`0017`).
-///
-/// # Errors
-///
-/// A table `product_db` refuses.
-pub fn migration() -> Result<String, product_db::Error> {
-    product_db::migration(&SCHOOL)
-}
 
 /// The migration that makes the tables for practice at school (`0022`).
 ///

@@ -53,6 +53,7 @@ use components::icon::Icon;
 use components::learner_session::{LearnerHeader, SessionBar, SessionState};
 use components::left_bar::LeftBar;
 use components::setup_prompt::SetupPrompt;
+use components::your_account::ClosedAccount;
 use design_system_icons::IconName;
 use dioxus::document::eval;
 use dioxus::prelude::*;
@@ -68,7 +69,7 @@ use pages::{
     help::Help, home::Home, join::Join, letter::Letter, money::Money, my_class::MyClass,
     my_learners::MyLearners, not_found::NotFound, personas::Personas,
     practice_settings::PracticeSettings, privacy::Privacy, sharing::Sharing, sign_in::SignIn,
-    start_session::StartSession, welcome::Welcome, word::Word,
+    start_session::StartSession, welcome::Welcome, word::Word, your_account::YourAccount,
 };
 use settings::Settings;
 use std::rc::Rc;
@@ -168,6 +169,10 @@ mod routes {
         /// Everything kept about each learner (decision 0006 item 7).
         #[route("/data")]
         Data {},
+        /// Your account: Delete my account, for every role (risk decision
+        /// 0004).
+        #[route("/account")]
+        YourAccount {},
         /// An educator's home, My class (sparkhill decision 0008 item 6):
         /// their programs and the families who share with them.
         #[route("/class")]
@@ -209,9 +214,17 @@ mod routes {
 }
 
 impl Route {
+    /// Whether the page is always on the design system: the experts'
+    /// pages, the help desk, and Your account, whose screens are
+    /// `auth_sdk`'s.
+    #[must_use]
+    pub fn on_design_system(&self) -> bool {
+        self.is_experts() || self.is_help_desk() || matches!(self, Route::YourAccount {})
+    }
+
     /// Whether this is one of the help desk's pages (Send feedback, Ask for
-    /// help and a private link), which are always on the design system:
-    /// the feedback crates' forms are drawn in its tokens.
+    /// help and a private link), whose forms the feedback crates draw in the design
+    /// system's tokens.
     #[must_use]
     pub fn is_help_desk(&self) -> bool {
         matches!(
@@ -220,8 +233,7 @@ impl Route {
         )
     }
 
-    /// Whether this is one of the experts' pages, which are always on the
-    /// design system.
+    /// Whether this is one of the experts' pages.
     #[must_use]
     pub fn is_experts(&self) -> bool {
         matches!(
@@ -376,10 +388,10 @@ fn Shell() -> Element {
     let letters_font = letters_font().flatten();
     // The look mode (src/look.rs): the design system, if the learner chose
     // it, applied again after every save of the settings panel. The
-    // experts' pages (src/experts.rs) and the help desk (src/help_desk.rs)
-    // are always on the design system.
-    let route = use_route::<Route>();
-    let on_experts = route.is_experts() || route.is_help_desk();
+    // experts' pages (src/experts.rs), the help desk (src/help_desk.rs) and
+    // Your account are always on the design system.
+    let closed = (session.closed)().is_some();
+    let on_experts = use_route::<Route>().on_design_system() || closed;
     let mut experts_look = use_signal(|| on_experts);
     use_effect(use_reactive!(|on_experts| experts_look.set(on_experts)));
     use_resource(move || async move {
@@ -467,7 +479,7 @@ fn Shell() -> Element {
                         Link {
                             to: Route::Home {},
                             class: "brand",
-                            style: "color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700;",
+                            style: "color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700; white-space: nowrap;",
                             "Blue Eel"
                         }
                     }
@@ -536,7 +548,9 @@ fn Shell() -> Element {
                     style: "padding: 16px;",
                     // A class's pictures take the page's place, whatever
                     // address the tablet is on.
-                    if let learner_session::Phase::Picking { token, class } = (session.phase)() {
+                    if let Some(sign_in) = (session.closed)() {
+                        ClosedAccount { sign_in }
+                    } else if let learner_session::Phase::Picking { token, class } = (session.phase)() {
                         ClassPictures { token, class }
                     } else {
                         Outlet::<Route> {}
@@ -594,6 +608,7 @@ mod tests {
             ("/session", Route::StartSession {}),
             ("/learners", Route::MyLearners {}),
             ("/data", Route::Data {}),
+            ("/account", Route::YourAccount {}),
             ("/class", Route::MyClass {}),
             ("/sharing", Route::Sharing {}),
             ("/grown-ups", Route::GrownUps {}),

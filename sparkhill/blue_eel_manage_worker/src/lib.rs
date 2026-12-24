@@ -27,6 +27,7 @@ pub mod access;
 pub mod account;
 pub mod api;
 pub mod asks;
+pub mod closing;
 pub mod feedback;
 pub mod flags;
 pub mod grants;
@@ -50,23 +51,31 @@ pub mod whats_new;
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
     use crate::{
-        access, api, flags, grants, guard, guardians, help_desk, persona, programs, retention,
-        schools, sessions, status,
+        access, api, closing, flags, grants, guard, guardians, help_desk, persona, programs,
+        retention, schools, sessions, status,
     };
+    use auth_sdk_account::product as account;
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_authz::flags::D1FlagStore;
     use auth_sdk_token_check::{Policy, Rejection, User};
+    use base64::Engine;
     use product_db::ProductDb;
     use worker::{Context, Env, Headers, Request, Response, Result, event};
 
     #[event(fetch)]
-    async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
+    async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         let path = req.path();
         let method = req.method().to_string();
         let ip = req.headers().get("cf-connecting-ip").ok().flatten();
         let query = req.url().ok().and_then(|u| u.query().map(str::to_owned));
         if let Some(ask) = status::ask(&method, &path, query.as_deref().unwrap_or_default()) {
             return status_call(&env, &ask, ip.as_deref()).await;
+        }
+        if api::is_api(&path) && switch(&env, "RESTORING") {
+            return respond(
+                api::ApiResponse::error(503, "Blue Eel is being repaired; try again later"),
+                &Headers::new(),
+            );
         }
         if let Some(desk) = help_desk::desk(&path) {
             return help_desk_call(desk, req, &env, ip.as_deref()).await;
@@ -84,19 +93,12 @@ mod worker_glue {
                 return respond(refused, &Headers::new());
             }
         }
-        match route {
-            api::Route::Guardian => return guardian_call(req, &env, route, &method).await,
-            api::Route::Grants => return grants_call(req, &env, route, &method).await,
-            api::Route::Programs => return programs_call(req, &env, &method).await,
-            api::Route::Schools => return schools_call(req, &env, &method).await,
-            api::Route::LearnerSession => return session_call(req, &env, route, &method).await,
-            api::Route::Join => return join_call(req, &env, ip.as_deref()).await,
-            api::Route::Flags | api::Route::CallerFlags => {
-                return flags_call(req, &env, route, &method).await;
-            }
-            api::Route::Personas => return personas_call(req, &env, &method).await,
-            api::Route::Preflight => return preflight(&req, &env),
-            _ => {}
+        let mut req = match own_call(req, &env, route, &method, ip.as_deref()).await {
+            Ok(answer) => return answer,
+            Err(req) => req,
+        };
+        if route == api::Route::Preflight {
+            return preflight(&req, &env);
         }
         // The experts' pages are in Blue Eel (standards decision 0044):
         // its origin gets the CORS headers, any other site's browser a 403.
@@ -156,6 +158,29 @@ mod worker_glue {
             _ => answer,
         };
         respond(answer, &headers)
+    }
+
+    /// The routes with their own switches and checks, `None` for any other.
+    async fn own_call(
+        req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+        ip: Option<&str>,
+    ) -> std::result::Result<Result<Response>, Request> {
+        use api::Route;
+        Ok(match route {
+            Route::Deletion | Route::DeletionChanged => deletion_call(req, env, route).await,
+            Route::Guardian => guardian_call(req, env, route, method).await,
+            Route::Grants => grants_call(req, env, route, method).await,
+            Route::Programs => programs_call(req, env, method).await,
+            Route::Schools => schools_call(req, env, method).await,
+            Route::LearnerSession => session_call(req, env, route, method).await,
+            Route::Join => join_call(req, env, ip).await,
+            Route::Flags | Route::CallerFlags => flags_call(req, env, route, method).await,
+            Route::Personas => personas_call(req, env, method).await,
+            _ => return Err(req),
+        })
     }
 
     /// Who a signed-in call acts as (`auth_sdk` decision 0007 item 6): its
@@ -235,6 +260,9 @@ mod worker_glue {
     /// what it did, never who.
     #[event(scheduled)]
     async fn scheduled(event: worker::ScheduledEvent, env: Env, _ctx: worker::ScheduleContext) {
+        if switch(&env, "RESTORING") {
+            return;
+        }
         let Some(db) = open_db(&env) else {
             return;
         };
@@ -261,6 +289,66 @@ mod worker_glue {
         match retention::mail::drain(&db, &CloudflareMail(binding), now).await {
             Ok(drained) => worker::console_log!("guardian mail: {drained:?}"),
             Err(e) => worker::console_log!("guardian mail stopped: {e}"),
+        }
+    }
+
+    /// **Delete my account** and **Keep my account** ([`closing`]): the
+    /// browser's calls go to the account service, with the CORS headers,
+    /// and the account service's come back over its own binding.
+    async fn deletion_call(mut req: Request, env: &Env, route: api::Route) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(&req)
+            && let Some(refused) = cors(&req, env, &headers)?
+        {
+            return Ok(refused);
+        }
+        let try_again = || api::ApiResponse::error(503, "try again in a minute");
+        // A persona never deletes the account. A closed one has none on:
+        // its check fails, and it may still be kept.
+        if route == api::Route::Deletion
+            && req.method() == worker::Method::Post
+            && let Ok(user) = check(&req, env).await
+        {
+            let now = worker::Date::now().as_millis() / 1000;
+            if persona::acting(flag_store(env).as_ref(), user, now)
+                .await
+                .is_persona()
+            {
+                return respond(
+                    api::ApiResponse::error(403, persona::NOT_AS_PERSONA),
+                    &headers,
+                );
+            }
+        }
+        let (Ok(service), Some(db), Some(random)) =
+            (env.service("ACCOUNT"), open_db(env), random())
+        else {
+            return respond(try_again(), &headers);
+        };
+        // Real rows only: a persona never reaches this.
+        let db = persona::Scoped::new(&db, false);
+        let account = account::Account {
+            service,
+            product: closing::PRODUCT.to_owned(),
+        };
+        let closing = closing::Closing {
+            db: &db,
+            record_id: &base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(random),
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        match account::route(&mut req, &account, &closing).await {
+            Some(Ok(mut answer)) => {
+                let answer = api::ApiResponse {
+                    status: answer.status_code(),
+                    body: answer.text().await?,
+                };
+                respond(answer, &headers)
+            }
+            Some(Err(e)) => {
+                worker::console_log!("account deletion: {e}");
+                respond(try_again(), &headers)
+            }
+            None => respond(api::ApiResponse::error(404, "no such API route"), &headers),
         }
     }
 
@@ -990,6 +1078,17 @@ mod worker_glue {
     async fn check(req: &Request, env: &Env) -> std::result::Result<User, Rejection> {
         let policy = policy(env).ok_or(Rejection::KeysUnavailable)?;
         let authorization = req.headers().get("authorization").ok().flatten();
-        auth_sdk_token_check::check(&policy, authorization.as_deref()).await
+        let user = auth_sdk_token_check::check(&policy, authorization.as_deref()).await?;
+        // A deleted account may only be kept (risk decision 0004,
+        // PRIV-301), and one that can't be looked up is refused too.
+        let db = open_db(env).ok_or(Rejection::AccountUnreadable)?;
+        match closing::closed(&db, &user.sub).await {
+            Ok(false) => Ok(user),
+            Ok(true) => Err(Rejection::AccountClosed),
+            Err(e) => {
+                worker::console_log!("closed accounts: {e}");
+                Err(Rejection::AccountUnreadable)
+            }
+        }
     }
 }

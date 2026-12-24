@@ -443,3 +443,72 @@ fn with_guardian_features_on_the_share_panel_asks_for_the_sessions_learner() {
     );
     assert!(!html.contains("I agree"), "{html}");
 }
+
+/// A load that finished a sign-in begun on Your account, with the ID token
+/// Delete my account needs.
+fn signed_in_to_delete() -> (String, String) {
+    (
+        session::boot_js(),
+        serde_json::json!({ "stored": null, "token": TOKEN, "id_token": "id-1", "error": null, "dev": false, "back": "/account" })
+            .to_string(),
+    )
+}
+
+#[test]
+fn your_account_deletes_everything_or_only_blue_eels_data() {
+    let mut screen = open(&[signed_in_to_delete(), clock(), account(&["guardian"])]);
+    assert_has(
+        &screen.html(),
+        &[
+            ">Your account</h1>",
+            ">Delete my account</button>",
+            ">Delete only my Blue Eel data</button>",
+        ],
+    );
+    screen.click("Delete my account");
+    let html = screen.html();
+    // The confirm screen says what a child's data does (PRIV-305), offers
+    // the copy first (PRIV-205) and the way to skip the wait (PRIV-302).
+    assert_has(
+        &html,
+        &[
+            "Delete your account?",
+            "For 90 days you can sign in and keep your account",
+            "On Blue Eel some things are erased straight away",
+            ">Save a copy of your data</a>",
+            ">Erase now instead</button>",
+        ],
+    );
+    screen.click("Cancel");
+    // Only Blue Eel's data: asked once more, then sent and signed out.
+    screen.click("Delete only my Blue Eel data");
+    assert!(!screen.ran_containing("delete_account"));
+    screen.click("Yes, delete my Blue Eel data");
+    assert!(screen.ran_containing("delete_account"));
+}
+
+#[test]
+fn an_educator_or_expert_deletes_their_account_the_same_way() {
+    let mut screen = open(&[signed_in_to_delete(), clock(), account(&["educator"])]);
+    screen.click("Delete my account");
+    let html = screen.html();
+    assert_has(
+        &html,
+        &["Delete your account?", ">Erase now instead</button>"],
+    );
+    // The Data page is a guardian's.
+    assert!(!html.contains("Save a copy of your data"), "{html}");
+}
+
+#[test]
+fn a_deleted_account_opens_nothing() {
+    let me = (
+        session::call_path_js(account::PATH, TOKEN, None),
+        serde_json::json!({ "status": account::CLOSED, "body": "{\"error\":\"deleted\"}" })
+            .to_string(),
+    );
+    let screen = open(&[signed_in_to_delete(), clock(), me]);
+    let html = screen.html();
+    assert!(!html.contains(">Signed in</span>"), "{html}");
+    assert!(!html.contains("Delete only my Blue Eel data"), "{html}");
+}

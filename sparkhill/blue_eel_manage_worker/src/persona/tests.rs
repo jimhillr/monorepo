@@ -171,7 +171,6 @@ fn every_table_a_route_writes_is_pinned_or_left_out_on_purpose() {
     tables.extend(crate::programs::tables::ALL.iter().map(|t| t.name));
     tables.extend(crate::retention::tables::ALL.iter().map(|t| t.name));
     tables.extend(crate::schools::tables::ALL.iter().map(|t| t.name));
-    tables.extend(crate::questions::tables::ALL.iter().map(|t| t.name));
     tables.push(crate::whats_new::tables::OPENED.name);
     tables.extend(
         [
@@ -182,6 +181,9 @@ fn every_table_a_route_writes_is_pinned_or_left_out_on_purpose() {
             &crate::tracings::tables::HISTORY,
             &crate::scorecard::tables::SCORES,
             &crate::asks::tables::ASKS,
+            &crate::questions::tables::ANSWERS,
+            &crate::questions::tables::REPLIES,
+            &crate::questions::tables::OUTCOMES,
         ]
         .iter()
         .map(|t| t.name),

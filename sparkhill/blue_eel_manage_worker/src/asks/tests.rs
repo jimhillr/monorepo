@@ -59,15 +59,6 @@ fn page(access: &Access<MemoryStore>, db: &Sqlite, actor: &str, now: u64) -> (u1
 }
 
 #[test]
-fn the_committed_migration_is_the_table() {
-    assert_eq!(
-        include_str!("../../migrations/0007_blue_eel_expert_asks.sql"),
-        tables::migration().unwrap(),
-        "regenerate migrations/0007_blue_eel_expert_asks.sql from asks::tables::migration()"
-    );
-}
-
-#[test]
 fn someone_who_never_asked_has_no_request() {
     let access = load(ADMIN, MemoryStore::new()).unwrap();
     let db = Sqlite::new();

@@ -194,6 +194,10 @@ pub struct Boot {
     pub stored: Option<Session>,
     /// An access token, on the page load that finished a sign-in.
     pub token: Option<String>,
+    /// The ID token beside it, which says when they signed in: Delete my
+    /// account needs one under an hour old (`auth_sdk` decision 0008).
+    #[serde(default)]
+    pub id_token: Option<String>,
     /// Why a sign-in didn't finish: `denied`, `state` or `failed`.
     pub error: Option<String>,
     /// The debug builds' switch.
@@ -306,7 +310,11 @@ pub enum Next {
     SignOut,
     /// An adult signed in with no session running: ask the Worker who the
     /// account is, then open `back` or the home of their role.
-    Account { token: String, back: Option<String> },
+    Account {
+        token: String,
+        id_token: Option<String>,
+        back: Option<String>,
+    },
     /// A guardian signed in again during a session: check it's theirs.
     Unlock { session: Session, token: String },
     /// Nobody is signed in, but an adult was before the page reloaded:
@@ -329,6 +337,7 @@ pub fn next(boot: Boot, now: u64) -> Next {
         }),
         (None, Some(token)) => Next::Account {
             token,
+            id_token: boot.id_token,
             back: boot.back.map(|b| return_to(&b)),
         },
         (None, None) if boot.reloaded && boot.error.is_none() => Next::Reloaded,
@@ -810,6 +819,7 @@ mod tests {
                 100
             ),
             Next::Account {
+                id_token: None,
                 token: "t".into(),
                 back: None
             }
@@ -861,9 +871,11 @@ mod tests {
         let url = authorize_base("https://blue-eel.jimhillr.com");
         assert!(url.contains("scope=openid&"), "{url}");
         assert!(!url.contains("profile") && !url.contains("email"));
-        // No ID token is read: the Worker says who the account is.
-        assert!(!boot_js().contains("id_token"));
-        assert!(!device_call("session.boot").contains("id_token"));
+        // The ID token is only passed on, for Delete my account: the Worker
+        // says who the account is, and neither token is ever stored.
+        let boot = device_call("session.boot");
+        assert!(boot.contains("out.id_token = "));
+        assert!(!boot.contains("atob") && !boot.contains("setItem(keys.token"));
         assert!(sign_in_js("/experts").ends_with(r#","/experts"]]"#));
         let back = |b: &str| Boot {
             token: Some("t".into()),
@@ -873,6 +885,7 @@ mod tests {
         assert_eq!(
             next(back("/learners"), 100),
             Next::Account {
+                id_token: None,
                 token: "t".into(),
                 back: Some("/learners".into())
             }

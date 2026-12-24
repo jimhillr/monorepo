@@ -92,19 +92,6 @@ fn code_of(body: &str) -> String {
 }
 
 #[test]
-fn the_committed_migrations_make_the_tables() {
-    // 0004 is as it landed (migrations never change once applied); 0005
-    // took device pairing out (decision 0006 item 4).
-    let db = Sqlite::new();
-    for table in tables::ALL {
-        let named: Vec<&str> = table.columns.iter().map(|c| c.name).collect();
-        assert_eq!(db.columns(table.name), named, "{}", table.name);
-    }
-    assert_eq!(db.columns("blue_eel_learner_devices"), Vec::<String>::new());
-    assert!(tables::migration().is_ok());
-}
-
-#[test]
 fn the_notice_names_every_column_the_worker_keeps_about_learners() {
     let notice = Notice::committed().unwrap();
     let mut tables: Vec<&product_db::Table> = tables::ALL.to_vec();
@@ -112,6 +99,7 @@ fn the_notice_names_every_column_the_worker_keeps_about_learners() {
     tables.extend(crate::programs::tables::ALL);
     tables.extend(crate::retention::tables::ALL);
     tables.extend(crate::schools::tables::ALL);
+    tables.push(&crate::closing::tables::PARKED);
     // And names no table the Worker no longer keeps (decision 0005's
     // device-keyed sharing, retired 2026-12-22).
     for item in &notice.item {

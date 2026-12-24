@@ -5,6 +5,7 @@
 # affected-by: ../docs/privacy
 # affected-by: ../../auth_sdk/token_check
 # affected-by: ../../auth_sdk/authz
+# affected-by: ../../auth_sdk/account
 # affected-by: ../../auth_sdk/access_ui
 # affected-by: ../../product_db
 # Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):

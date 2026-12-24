@@ -551,16 +551,21 @@ pub async fn delete_learner<D: Db>(
     Ok(writes)
 }
 
-/// Delete `req.sub`'s account: each learner only they look after goes;
+/// Delete everything Blue Eel keeps for `req.sub`, at once and for good,
+/// and leave their jimhillr account alone (PRIV-203; deleting the account
+/// itself is [`crate::closing`]): each learner only they look after goes;
 /// a learner with another guardian stays with them, and this guardian's
 /// invite codes, grants they approved and requests they made for them go.
-/// Grants they hold as an expert or educator go too.
+/// Grants they hold as an expert or educator go too, and so do an
+/// expert's notes, tracings and appointment.
 ///
 /// # Errors
 ///
 /// The refusal to send.
 pub async fn delete_account<D: Db>(db: &D, req: Request<'_>) -> Result<Vec<Write>, ApiResponse> {
-    account_rows(db, req.sub, "", req.now).await
+    let mut writes = account_rows(db, req.sub, "", req.now).await?;
+    writes.extend(crate::closing::expert_rows(req.sub));
+    Ok(writes)
 }
 
 /// Every row [`delete_account`] deletes for `sub`, and its history row
@@ -576,55 +581,77 @@ pub async fn account_rows<D: Db>(
     detail: &str,
     now: u64,
 ) -> Result<Vec<Write>, ApiResponse> {
-    let req = AccountDelete { sub, now };
-    let mut writes = Vec::new();
-    for learner in learner_ids(db, req.sub).await.map_err(|_| unreadable())? {
-        let guardians = count(db, guardians_of(&learner))
-            .await
-            .map_err(|_| unreadable())?;
-        if guardians > 1 {
-            writes.push(
-                Delete::rows(&GUARDIANS)
-                    .filter("learner_id", Op::Eq, learner.as_str())
-                    .filter("guardian_sub", Op::Eq, req.sub)
-                    .into(),
-            );
-            writes.push(
-                Delete::rows(&CODES)
-                    .filter("learner_id", Op::Eq, learner.as_str())
-                    .filter("made_by", Op::Eq, req.sub)
-                    .into(),
-            );
-            writes.extend(crate::grants::delete_left(&learner, req.sub));
-            writes.push(history(
-                &learner,
-                req.sub,
-                event::GUARDIAN_LEFT,
-                "",
-                req.now,
-            ));
-        } else {
-            writes.extend(delete_rows(&learner, req.sub, req.now));
-        }
-    }
-    writes.extend(crate::grants::delete_held(req.sub));
-    writes.extend(crate::programs::delete_owned(db, req.sub).await?);
-    writes.extend(crate::schools::delete_for_educator(db, req.sub, req.now).await?);
-    writes.extend(crate::retention::delete_for_account(req.sub));
-    writes.push(Delete::rows(&ADULTS).filter("sub", Op::Eq, req.sub).into());
-    writes.push(history(
-        "",
-        req.sub,
-        event::ACCOUNT_DELETED,
-        detail,
-        req.now,
-    ));
+    let (mut writes, _) = children_rows(db, sub, Leaving::ForGood, now).await?;
+    writes.extend(crate::programs::delete_owned(db, sub).await?);
+    writes.extend(crate::retention::delete_for_account(sub));
+    writes.push(Delete::rows(&ADULTS).filter("sub", Op::Eq, sub).into());
+    writes.push(history("", sub, event::ACCOUNT_DELETED, detail, now));
     Ok(writes)
 }
 
-/// Who an account delete is for, and when.
-#[derive(Debug, Clone, Copy)]
-struct AccountDelete<'a> {
-    sub: &'a str,
+/// How an adult leaves the learners and schools others stay with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Leaving {
+    /// Their place is deleted.
+    ForGood,
+    /// Their place is hidden until they keep their account or it is
+    /// erased ([`crate::closing`]).
+    ForNow,
+}
+
+/// Whose learners [`children_rows`] found.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Learners {
+    /// Only they looked after them, so they are deleted.
+    pub deleted: usize,
+    /// They stay with their other guardian.
+    pub shared: usize,
+}
+
+/// What goes at once when `sub` leaves, either way, because it is a
+/// child's (PRIV-305): the learners only they look after, every share
+/// they approved or hold with the practice it kept, their invite codes,
+/// and a school only they act for with the learners nobody claimed.
+///
+/// # Errors
+///
+/// A 503 when unreadable.
+pub async fn children_rows<D: Db>(
+    db: &D,
+    sub: &str,
+    leaving: Leaving,
     now: u64,
+) -> Result<(Vec<Write>, Learners), ApiResponse> {
+    let mut writes = Vec::new();
+    let mut found = Learners::default();
+    for learner in learner_ids(db, sub).await.map_err(|_| unreadable())? {
+        let guardians = count(db, guardians_of(&learner))
+            .await
+            .map_err(|_| unreadable())?;
+        if guardians < 2 {
+            found.deleted += 1;
+            writes.extend(delete_rows(&learner, sub, now));
+            continue;
+        }
+        found.shared += 1;
+        writes.push(
+            Delete::rows(&CODES)
+                .filter("learner_id", Op::Eq, learner.as_str())
+                .filter("made_by", Op::Eq, sub)
+                .into(),
+        );
+        writes.extend(crate::grants::delete_left(&learner, sub));
+        if leaving == Leaving::ForGood {
+            writes.push(
+                Delete::rows(&GUARDIANS)
+                    .filter("learner_id", Op::Eq, learner.as_str())
+                    .filter("guardian_sub", Op::Eq, sub)
+                    .into(),
+            );
+            writes.push(history(&learner, sub, event::GUARDIAN_LEFT, "", now));
+        }
+    }
+    writes.extend(crate::grants::delete_held(sub));
+    writes.extend(crate::schools::delete_for_educator(db, sub, leaving, now).await?);
+    Ok((writes, found))
 }

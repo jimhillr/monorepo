@@ -570,14 +570,15 @@ fn Correct(
     }
 }
 
-/// The account's own export and delete.
+/// The account's own export, and the way to its delete.
 #[component]
 fn AccountData(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
-    let mut asking = use_signal(|| false);
+    // Only inside the router: the app always has one, a test may not.
+    let routed = try_use_context::<dioxus::router::RouterContext>().is_some();
     rsx! {
         section { style: CARD, "aria-label": "Your account",
             h2 { style: "margin: 0; font-size: 1.1rem;", "Your account" }
-            p { style: "margin: 0;", "Save one file with every learner's data and what you confirmed about yourself, or delete your Blue Eel account." }
+            p { style: "margin: 0;", "Save one file with every learner's data and what you confirmed about yourself. To delete your account, or only what Blue Eel keeps about you, open Your account." }
             button {
                 r#type: "button",
                 style: QUIET_BUTTON,
@@ -585,31 +586,8 @@ fn AccountData(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
                 onclick: move |_| on_action.call(GuardianAction::Export { learner: None }),
                 "Save a copy of everything"
             }
-            if asking() {
-                p { role: "alert", style: "margin: 0; font-weight: 600;",
-                    "Delete your Blue Eel account? Every learner only you look after is deleted for good. A learner with another guardian stays with them. Your jimhillr sign-in stays for other apps."
-                }
-                div { style: "display: flex; flex-wrap: wrap; gap: 8px;",
-                    button {
-                        r#type: "button",
-                        style: DANGER_BUTTON,
-                        disabled: busy,
-                        onclick: move |_| {
-                            asking.set(false);
-                            on_action.call(GuardianAction::DeleteAccount);
-                        },
-                        "Yes, delete my account"
-                    }
-                    button { r#type: "button", style: QUIET_BUTTON, onclick: move |_| asking.set(false), "Keep it" }
-                }
-            } else {
-                button {
-                    r#type: "button",
-                    style: QUIET_BUTTON,
-                    disabled: busy,
-                    onclick: move |_| asking.set(true),
-                    "Delete my account…"
-                }
+            if routed {
+                Link { to: crate::Route::YourAccount {}, class: "text-link", "Your account" }
             }
         }
     }

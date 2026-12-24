@@ -35,6 +35,12 @@ const EXPERT: &str = "INSERT INTO blue_eel_appointments \
     (sub, relation, email, appointed_by, appointed_at) \
     VALUES ('auth0|expert', 'domain_expert', 'ana@example.com', 'auth0|owner', 1797033600)";
 
+/// An adult who deleted their account and can still keep it, as
+/// `src/closing.rs` records them (times in milliseconds).
+const CLOSED: &str = "INSERT INTO product_db_deletions \
+    (id, owner, owner_hash, requested_at, erase_at) \
+    VALUES ('closed-1', 'auth0|leaver', 'x', 1797033600000, 4102444800000)";
+
 /// Stops `wrangler dev` and removes the temporary folder, even when a
 /// check fails.
 struct Server {
@@ -191,6 +197,7 @@ fn start(port: u16, dir: PathBuf, issuer: &str) -> Result<Server> {
     for args in [
         vec!["d1", "migrations", "apply", "DB", "--local"],
         vec!["d1", "execute", "DB", "--local", "--command", EXPERT],
+        vec!["d1", "execute", "DB", "--local", "--command", CLOSED],
     ] {
         let done = Command::new("wrangler")
             .args(&args)
@@ -562,6 +569,7 @@ fn guardians(
         ));
     }
     data_rights(port, dir, owner, failures)?;
+    closed_account(port, dir, owner, failures)?;
     Ok(accept)
 }
 
@@ -706,6 +714,38 @@ fn no_device_sharing(port: u16, failures: &mut Vec<String>) -> Result<()> {
         if status != 404 {
             failures.push(format!("{method} {path}: want 404, got {status}"));
         }
+    }
+    Ok(())
+}
+
+/// An adult who deleted their account (`CLOSED`, src/closing.rs) opens
+/// nothing, and only the account service's binding may say one changed.
+fn closed_account(
+    port: u16,
+    dir: &Path,
+    owner: &serde_json::Value,
+    failures: &mut Vec<String>,
+) -> Result<()> {
+    let leaver = adult(dir, owner, "auth0|leaver", Some("leaver@example.com"))?;
+    for path in ["/api/me", "/api/guardian"] {
+        let (status, body) = request(port, "GET", path, &leaver)?;
+        if status != 403 || !body.contains("deleted") {
+            failures.push(format!(
+                "{path} of a deleted account: got {status} '{body}', want 403"
+            ));
+        }
+    }
+    let (changed, _) = send(
+        port,
+        "POST",
+        "/api/account/deletion/changed",
+        &[],
+        r#"{"sub":"auth0|leaver"}"#,
+    )?;
+    if changed != 404 {
+        failures.push(format!(
+            "account changed, from outside: got {changed}, want 404"
+        ));
     }
     Ok(())
 }

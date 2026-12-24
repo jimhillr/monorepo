@@ -203,12 +203,17 @@ pub(super) fn left(school: &str, sub: &str) -> Vec<Write> {
             .filter("school_id", Op::Eq, school)
             .filter("educator_sub", Op::Eq, sub)
             .into(),
-        Delete::rows(&CODES)
-            .filter("learner_id", Op::Eq, school)
-            .filter("kind", Op::Eq, EDUCATOR)
-            .filter("made_by", Op::Eq, sub)
-            .into(),
+        uninvite(school, sub),
     ]
+}
+
+/// The invitations `sub` made for `school`, deleted.
+pub(super) fn uninvite(school: &str, sub: &str) -> Write {
+    Delete::rows(&CODES)
+        .filter("learner_id", Op::Eq, school)
+        .filter("kind", Op::Eq, EDUCATOR)
+        .filter("made_by", Op::Eq, sub)
+        .into()
 }
 
 /// The school's invitations, deleted when it ends.

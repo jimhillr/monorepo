@@ -9,7 +9,7 @@
 # until the lawyer review (HUM-EQXE) approves it; it is live in the
 # management app meanwhile (Jim, 2026-12-14).
 
-version = 12
+version = 13
 
 [[item]]
 level = 0
@@ -45,7 +45,7 @@ says = "A history of every change: learner added, corrected, paused, exported or
 level = 0
 table = "blue_eel_programs"
 fields = ["program_id", "owner_sub", "name", "practice", "technique", "made_at", "changed_at"]
-says = "Each program you make, as a teacher or a guardian: its name, which letters and words it practices, which technique, and when you made and last changed it. A program names no learner, and only you can change or remove it. It is deleted when you remove it or delete your account."
+says = "Each program you make, as a teacher or a guardian: its name, which letters and words it practices, which technique, and when you made and last changed it. A program names no learner, and only you can change or remove it. It is deleted when you remove it, and hidden and then erased when you delete your account."
 
 [[item]]
 level = 0
@@ -142,6 +142,12 @@ level = 0
 table = "blue_eel_class_picture_codes"
 fields = ["class_id", "school_id", "seed", "set_by", "set_at"]
 says = "For a class whose teacher turned picture codes on: a random value from which each learner's three pictures to tap come, which teacher turned it on, and when. It is deleted when the teacher turns the codes off, when the class's link ends or when the school ends."
+
+[[item]]
+level = 0
+table = "blue_eel_parked_access"
+fields = ["id", "sub", "row"]
+says = "When you delete your account, you have 90 days to keep it instead. What is a child's isn't held back for that: every learner only you look after, every share you approved or were given with the practice kept for it, and a school only you act for, with its learners no guardian claimed, are deleted at once and don't come back. Everything else of yours is hidden from everyone: who else you look after, your programs, your school places and, for an expert, the appointment, notes, answers and saved choices, some of it set aside in a copy with your account's ID. Keep my account brings it back; after 90 days, or at once if you choose Erase now instead, it is erased for good. Only the history above stays, for its three years, and for an expert the log of who had which access and when notes, answers and tracings changed."
 
 # What each kind of invitation says on Blue Eel's /join page (sparkhill
 # decision 0008 item 8), before anyone signs in: what kind of person asks

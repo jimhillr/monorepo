@@ -607,10 +607,9 @@ look after, and do anything with it, without asking anyone:
      history keeps that it happened, for three years, as the record of
      your consent, never their nickname.
 4. Under **Your account**, **Save a copy of everything** saves every
-   learner's data and what you confirmed about yourself in one zip, and
-   **Delete my account** deletes every learner only you look after. A
-   learner with a second guardian stays with them. Your jimhillr sign-in
-   stays for other apps.
+   learner's data and what you confirmed about yourself in one zip. To
+   delete your account, see
+   [the next section](#how-to-delete-your-account-or-keep-it-after-all).
 
 Blue Eel deletes on its own what it no longer needs: a share when it
 ends, a request nobody answered after 14 days, and the history after
@@ -629,6 +628,42 @@ Blue Eel's backups keep copies for up to a year. If one is ever
 restored, everything you deleted is deleted again before Blue Eel runs
 ([sparkhill decision 0006](../decisions/0006-guardian-learner-expert-rights.md)
 item 7).
+
+## How to delete your account, or keep it after all
+
+For every grown-up with an account: guardians, educators and experts.
+Sign in, press your name in the header and then **Your account** (or go
+to <https://blue-eel.jimhillr.com/account>). There are two buttons:
+
+- **Delete my account** deletes your jimhillr account, which signs you in
+  to Blue Eel and our other apps, and what each app keeps for it. Read
+  what happens, then press it again. If you signed in more than an hour
+  ago, you sign in once more first. Everything is hidden at once and you
+  are signed out.
+- **Delete only my Blue Eel data** deletes what Blue Eel keeps about you,
+  at once and for good. Your account stays for the other apps.
+
+**You have 90 days to change your mind** about deleting your account.
+Sign in to Blue Eel in that time and press **Keep my account**: your
+programs, your school places, the learners you look after with another
+guardian and, for an expert, your appointment, notes, answers and tracings
+are back. **Erase now instead** skips the wait. After that nobody can bring
+it back.
+
+**What is a child's doesn't wait.** Each learner only you look after,
+every share you approved or were given, and a school only you teach at
+(with its learners no guardian has claimed) are erased straight away, and
+keeping your account doesn't bring them back. Guardians: save a copy on
+**Data** first if you want one.
+
+Four things stay: the history of each learner, with your account's ID,
+for three years, as the record of your consent; for an expert, the log
+of who had which access and when notes, answers and tracings changed, by account
+ID, never what they said; a record that an account
+was deleted, with dates and a one-way fingerprint of its ID, for 400
+days; and backups, for up to a year. What you sent with
+**Send feedback** or **Ask for help** isn't linked to your account, so
+deleting it doesn't delete them.
 
 ## How to see what Blue Eel keeps
 

@@ -64,7 +64,10 @@ dependencies = [
 name = "auth_sdk_account"
 version = "0.1.0"
 dependencies = [
+ "product_db",
  "serde",
+ "serde_json",
+ "worker",
 ]
 
 [[package]]
@@ -133,6 +136,7 @@ name = "blue_eel_manage_worker"
 version = "0.1.0"
 dependencies = [
  "auth_sdk_access_ui",
+ "auth_sdk_account",
  "auth_sdk_authz",
  "auth_sdk_token_check",
  "base64",

@@ -60,7 +60,9 @@ impl Step {
 /// The button and its confirm screen, wired to the app's Worker.
 ///
 /// `app` is the app's name, `export` the address of its **Download my
-/// data** page when it has one. `on_sign_in_again` calls
+/// data** page when it has one. `children` is anything the app must add to
+/// the confirm screen, such as what doesn't come back when the account is
+/// kept. `on_sign_in_again` calls
 /// `WebAuthProvider::sign_in_again` with an hour; `on_done` hears that the
 /// account is deleted, so the app can forget what it holds in memory.
 #[component]
@@ -70,6 +72,7 @@ pub fn DeleteAccount(
     export: Option<String>,
     on_sign_in_again: EventHandler<()>,
     on_done: EventHandler<AccountState>,
+    children: Element,
 ) -> Element {
     let mut step = use_signal(|| Step::Idle);
     let on_ask = move |action: Action| {
@@ -91,6 +94,7 @@ pub fn DeleteAccount(
             on_open: move |open| step.set(if open { Step::Confirm(None) } else { Step::Idle }),
             on_ask,
             on_sign_in_again,
+            {children}
         }
     }
 }
@@ -105,6 +109,7 @@ pub fn DeleteAccountView(
     on_open: EventHandler<bool>,
     on_ask: EventHandler<Action>,
     on_sign_in_again: EventHandler<()>,
+    children: Element,
 ) -> Element {
     let busy = step == Step::Sending;
     rsx! {
@@ -129,6 +134,7 @@ pub fn DeleteAccountView(
                     }
                     p { {what_goes(&app)} }
                     p { {when()} }
+                    {children}
                     if let Some(export) = export {
                         p {
                             a { href: "{export}", "Download my data" }

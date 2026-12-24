@@ -63,7 +63,6 @@ fn the_data_page_shows_everything_kept_and_every_right() {
         "Correct the nickname or picture",
         "Delete Robin…",
         "Save a copy of everything",
-        "Delete my account…",
     ] {
         assert!(html.contains(words), "{words}: {html}");
     }
@@ -144,12 +143,12 @@ fn a_paused_learner_offers_resume() {
 }
 
 #[test]
-fn with_no_learners_the_account_can_still_be_exported_and_deleted() {
+fn with_no_learners_the_account_can_still_be_exported() {
     let mut empty = page();
     empty.learners.clear();
     let html = render(empty, None);
     assert!(html.contains("You don't look after any learners yet"));
-    assert!(html.contains("Delete my account…"));
+    assert!(html.contains("Save a copy of everything"));
 }
 
 #[test]

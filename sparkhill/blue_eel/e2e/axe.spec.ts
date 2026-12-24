@@ -82,6 +82,7 @@ test('no serious accessibility problem on the signed-out guardian views @req:SPR
     ['/session', 'Start a session'],
     ['/learners', 'My learners'],
     ['/data', 'Data'],
+    ['/account', 'Your account'],
     ['/sharing', 'Sharing'],
   ]) {
     await page.goto(path);

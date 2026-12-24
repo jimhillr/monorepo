@@ -1,7 +1,7 @@
 //! The tables for retention and guardian emails (sparkhill decision 0006
 //! item 8, rights phase 4), in Blue Eel's own D1 database through
-//! `product_db`. `migrations/0014_blue_eel_retention.sql` is
-//! [`migration`], and a test keeps the two equal. Every column is named in
+//! `product_db`. `migrations/` makes them, and a test in
+//! `../closing/tests.rs` keeps the two equal. Every column is named in
 //! `../docs/privacy/learner-notice.toml`, and a test keeps that true too.
 
 use product_db::{Column, Kind, Table};
@@ -13,7 +13,7 @@ use product_db::{Column, Kind, Table};
 pub static SEEN: Table = Table {
     name: "blue_eel_adult_seen",
     columns: &[
-        Column::new("sub", Kind::Text),
+        Column::owner("sub", Kind::Text),
         // The email Auth0 verified, from the token; empty when it carried
         // none. Only Blue Eel's guardian emails use it.
         Column::new("email", Kind::Text),
@@ -78,21 +78,3 @@ pub static REMINDED: Table = Table {
 
 /// Every table this module writes.
 pub static ALL: [&Table; 4] = [&SEEN, &OUTBOX, &MAIL_DAYS, &REMINDED];
-
-/// Every adult who answered the adult question before this migration
-/// starts as seen when they confirmed, with no email until they next
-/// sign in.
-const BACKFILL: &str = "INSERT OR IGNORE INTO blue_eel_adult_seen (sub, email, seen_at, warned_at)
-SELECT sub, '', confirmed_at, 0 FROM blue_eel_adults;
-";
-
-/// The migration that makes the retention tables (`0014`).
-///
-/// # Errors
-///
-/// A table `product_db` refuses.
-pub fn migration() -> Result<String, product_db::Error> {
-    let mut sql = product_db::migration(&ALL)?;
-    sql.push_str(BACKFILL);
-    Ok(sql)
-}

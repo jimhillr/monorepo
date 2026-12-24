@@ -276,8 +276,8 @@ pub async fn handle<D: Db>(db: &D, consent: &Consent, req: Request<'_>) -> ApiRe
     {
         return confirm_adult(db, req, open, adult.as_ref(), role, birth_year, notice).await;
     }
-    // Any confirmed adult, educators included, may delete their account.
-    let any_adult = matches!(action, GuardianAction::DeleteAccount) && adult.is_some();
+    // Anyone may delete what Blue Eel keeps, experts included.
+    let any_adult = matches!(action, GuardianAction::DeleteAccount);
     if !any_adult && adult.as_ref().is_none_or(|a| a.guardian == 0) {
         return ApiResponse::error(403, "answer the adult question as a guardian first");
     }

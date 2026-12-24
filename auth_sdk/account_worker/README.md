@@ -20,9 +20,9 @@ It has no public address. Products call it over a service binding:
 - `src/service/`: the whole flow, with no Workers code. `ask.rs` is what a
   person asks, `advance.rs` what happens next, `record.rs` what is kept,
   `stuck.rs` what pane is told.
-- `src/registry.rs`: the `PRODUCTS` list. Empty until the first product
-  registers ([how](../docs/user/README.md#how-to-add-delete-my-account-to-an-app)),
-  and until then the service does nothing.
+- `src/registry.rs`: the `PRODUCTS` list in `wrangler.toml`: Blue Eel,
+  so far ([how to add one](../docs/user/README.md#how-to-add-delete-my-account-to-an-app)).
+  A product's Worker must exist before this one deploys with its binding.
 - `src/vendor.rs` and `src/glue/auth0.rs`: the two Auth0 calls.
 - `src/stand_in.rs`: a small product for the end-to-end test, built only
   with the `stand-in` feature and never deployed.

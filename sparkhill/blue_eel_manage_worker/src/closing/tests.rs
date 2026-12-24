@@ -1,0 +1,529 @@
+//! Closing, keeping and erasing an adult's account on `SQLite` (the
+//! engine D1 runs), and the restore replay in `../../restore/`.
+
+use auth_sdk_account::product::Handler;
+
+use super::tables::{ACCESS_REQUESTS, APPOINTMENTS, FLAG_USERS, OWNED, PARKED, migration};
+use super::*;
+use crate::access::tests::{NOW, run};
+use crate::feedback::tests::Sqlite;
+
+const PAT: &str = "auth0|pat";
+const SAM: &str = "auth0|sam";
+const TEA: &str = "auth0|tea";
+const EIGHT_DAYS: u64 = 8 * 86_400;
+
+fn at(db: &Sqlite, now: u64) -> Closing<'_, Sqlite> {
+    Closing {
+        db,
+        record_id: if now == NOW { "record-1" } else { "record-2" },
+        now,
+    }
+}
+
+fn close(db: &Sqlite, sub: &str) {
+    run(at(db, NOW).close(sub)).unwrap();
+}
+
+fn open(db: &Sqlite, sub: &str) {
+    run(at(db, NOW + EIGHT_DAYS).open(sub)).unwrap();
+}
+
+fn erase(db: &Sqlite, sub: &str) {
+    run(at(db, NOW + EIGHT_DAYS).erase(sub)).unwrap();
+}
+
+fn is_closed(db: &Sqlite, sub: &str) -> bool {
+    run(closed(db, sub)).unwrap()
+}
+
+/// Every table that names a person, but the append-only histories and the
+/// deletion records.
+fn everything(db: &Sqlite) -> Vec<(&'static str, String)> {
+    let mut tables: Vec<&'static Table> = Vec::new();
+    tables.extend(crate::guardians::tables::ALL);
+    tables.extend(crate::grants::tables::ALL);
+    tables.extend(crate::programs::tables::ALL);
+    tables.extend(crate::retention::tables::ALL);
+    tables.extend(crate::schools::tables::ALL);
+    tables.extend(OWNED);
+    tables.extend([
+        &PARKED,
+        &APPOINTMENTS,
+        &ACCESS_REQUESTS,
+        &FLAG_USERS,
+        &OPENED,
+    ]);
+    tables
+        .iter()
+        .filter(|t| t.name != "blue_eel_learner_history")
+        .map(|t| (t.name, db.dump(t.name)))
+        .collect()
+}
+
+fn names(db: &Sqlite, sub: &str) -> Vec<&'static str> {
+    everything(db)
+        .into_iter()
+        .filter(|(_, rows)| rows.contains(sub))
+        .map(|(name, _)| name)
+        .collect()
+}
+
+/// Two guardians, a teacher and everything each can have: Robin with Pat
+/// and Sam, Kit with Pat alone, a program Robin practices, a share each
+/// way, a school with two teachers and one Pat runs alone, and Pat's work
+/// as an expert.
+fn a_full_house() -> Sqlite {
+    let db = Sqlite::new();
+    let end = NOW + 1_000_000;
+    db.batch(&format!(
+        "INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
+           VALUES ('{PAT}', 1, 1, 0, 1, 5, '', 0), ('{SAM}', 1, 0, 0, 1, 5, '', 0), ('{TEA}', 0, 1, 0, 1, 5, '', 0);
+         INSERT INTO blue_eel_learners (learner_id, nickname, avatar, consent_level, created_by, created_at, paused)
+           VALUES ('robin', 'Robin', 'otter', 0, '{SAM}', 5, 0), ('kit', 'Kit', 'fox', 0, '{PAT}', 5, 0),
+                  ('lou', 'Lou', 'owl', 0, '{TEA}', 5, 0);
+         INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since)
+           VALUES ('robin', '{PAT}', 5), ('robin', '{SAM}', 5), ('kit', '{PAT}', 5);
+         INSERT INTO blue_eel_programs (program_id, owner_sub, name, practice, technique, made_at, changed_at)
+           VALUES ('p1', '{PAT}', 'Vowels', 'a,e', '', 5, 5);
+         INSERT INTO blue_eel_learner_programs (learner_id, program_id, set_by, set_at) VALUES ('robin', 'p1', '{PAT}', 5);
+         INSERT INTO blue_eel_access_grants (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice)
+           VALUES ('g-pat', 'robin', '{TEA}', 'tea@example.com', 'educator', 'progress', '{PAT}', 5, {end}, 1),
+                  ('g-sam', 'robin', '{PAT}', 'pat@example.com', 'expert', 'progress', '{SAM}', 5, {end}, 1),
+                  ('g-tea', 'robin', '{TEA}', 'tea@example.com', 'educator', 'progress', '{SAM}', 5, {end}, 1);
+         INSERT INTO blue_eel_schools (school_id, name, made_by, made_at, terms, agreed_at)
+           VALUES ('s1', 'Hill School', '{TEA}', 5, 1, 5), ('s2', 'Home School', '{PAT}', 5, 1, 5);
+         INSERT INTO blue_eel_school_educators (school_id, educator_sub, since)
+           VALUES ('s1', '{TEA}', 5), ('s1', '{PAT}', 5), ('s2', '{PAT}', 5);
+         INSERT INTO blue_eel_classes (class_id, school_id, name, ends_at, delete_at, made_by, made_at)
+           VALUES ('c2', 's2', 'Class 2', {end}, {end}, '{PAT}', 5);
+         INSERT INTO blue_eel_school_learners (learner_id, class_id, school_id, educator_sub, since, claimed)
+           VALUES ('lou', 'c2', 's2', '{PAT}', 5, 0);
+         INSERT INTO blue_eel_class_letters (learner_id, class_id, expression, level, tries, passes, last_at)
+           VALUES ('lou', 'c2', 'a', 'one', 3, 2, 6);
+         INSERT INTO blue_eel_class_picture_codes (class_id, school_id, seed, set_by, set_at)
+           VALUES ('c2', 's2', 'seed', '{PAT}', 5);
+         INSERT INTO blue_eel_learner_codes (code_hash, kind, learner_id, made_by, expires_at)
+           VALUES ('x', 'invite', 'robin', '{PAT}', {end}), ('y', 'educator', 's1', '{PAT}', {end});
+         INSERT INTO blue_eel_adult_seen (sub, email, seen_at, warned_at) VALUES ('{PAT}', 'pat@example.com', 5, 0);
+         INSERT INTO blue_eel_mail_outbox (mail_id, to_sub, notice, learner_id, nickname, about, until_at, made_at)
+           VALUES ('m1', '{PAT}', 'ending', 'robin', 'Robin', '', 0, 5);",
+    ));
+    expert(&db);
+    db
+}
+
+/// Pat's work and appointment as an expert.
+fn expert(db: &Sqlite) {
+    db.batch(&format!(
+        "INSERT INTO blue_eel_expert_asks (sub, asked_at, agreed_at) VALUES ('{PAT}', 5, 6);
+         INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
+           VALUES ('{PAT}', 'domain_expert', 'pat@example.com', 'auth0|owner', 5);
+         INSERT INTO blue_eel_flag_users (sub, flag, choice, expires_at, set_by, set_at, why)
+           VALUES ('{PAT}', 'learner_sharing', 'on', NULL, 'auth0|owner', 5, 'tries it');
+         INSERT INTO blue_eel_feedback (id, version, aligned, letter, tags, body, author_sub, author_name, at, state, keep_out_of_repo)
+           VALUES ('n1', 'v2', 0, 'a', 'size', 'Too short', '{PAT}', 'Pat', 5, 'open', 0),
+                  ('n2', 'v2', 0, 'b', 'size', 'Too tall', 'auth0|ana', 'Ana', 5, 'open', 0);
+         INSERT INTO blue_eel_feedback_replies (id, feedback_id, body, author_sub, author_name, at)
+           VALUES ('r1', 'n2', 'Agreed', '{PAT}', 'Pat', 6);
+         INSERT INTO blue_eel_tracings (id, version, aligned, expression, technique, label, file, uploaded_by, at, state)
+           VALUES ('t1', 'v2', 0, 'a', 'Tracing', 'right', '{{}}', '{PAT}', 5, 'new');
+         INSERT INTO blue_eel_tracing_scores (tracing_id, checks, points, curves) VALUES ('t1', '1', 1, 0);
+         INSERT INTO blue_eel_question_answers (id, question_id, choice, body, author_sub, author_name, at)
+           VALUES ('a1', 'q', NULL, 'Curves', '{PAT}', 'Pat', 5),
+                  ('a2', 'q', NULL, 'Points', 'auth0|ana', 'Ana', 5);
+         INSERT INTO blue_eel_question_replies (id, answer_id, body, author_sub, author_name, at)
+           VALUES ('p1', 'a2', 'Agreed', '{PAT}', 'Pat', 6);
+         INSERT INTO blue_eel_expert_opened (sub, view, opened_at, since) VALUES ('{PAT}', 'feedback', 6, 5);"
+    ));
+}
+
+/// The rows of `table` a page would read.
+fn shown(db: &Sqlite, table: &'static Table) -> usize {
+    run(count(db, Select::all(table))).unwrap()
+}
+
+#[test]
+fn the_committed_migration_is_the_one_product_db_writes() {
+    assert_eq!(
+        include_str!("../../migrations/0023_blue_eel_account_undo.sql"),
+        migration().unwrap(),
+        "regenerate migrations/0023_blue_eel_account_undo.sql from closing::tables::migration()"
+    );
+}
+
+/// Tables that name an adult and are neither hidden nor parked, each for a
+/// reason. A new table that names one fails the test below until it is
+/// here, in `OWNED` or in `PARKED`'s kinds, so no delete forgets it.
+const NOT_THE_ADULTS: [&str; 22] = [
+    // A child's: erased at once by `children_rows`, or another adult's.
+    "blue_eel_learners",
+    "blue_eel_learner_codes",
+    "blue_eel_learner_programs",
+    "blue_eel_access_grants",
+    "blue_eel_grant_requests",
+    "blue_eel_consent_forms",
+    "blue_eel_grant_letters",
+    "blue_eel_grant_drawings",
+    "blue_eel_schools",
+    "blue_eel_classes",
+    "blue_eel_school_learners",
+    "blue_eel_class_picture_codes",
+    // Mail waiting to be sent: goes at once.
+    "blue_eel_mail_outbox",
+    // When an expert last opened a view: goes at once.
+    "blue_eel_expert_opened",
+    // What stays, as the privacy page says.
+    "blue_eel_learner_history",
+    "blue_eel_access_history",
+    "blue_eel_feedback_history",
+    "blue_eel_tracings_history",
+    "blue_eel_flag_history",
+    // The admin's own act (a question's outcome is Blue Eel's answer to
+    // its experts), and the record of the delete.
+    "blue_eel_question_outcomes",
+    "blue_eel_flag_states",
+    "product_db_deletions",
+];
+
+#[test]
+fn every_table_that_names_an_adult_is_accounted_for() {
+    let db = Sqlite::new();
+    let known: Vec<&str> = OWNED
+        .iter()
+        .map(|t| t.name)
+        .chain([&PARKED, &APPOINTMENTS, &ACCESS_REQUESTS, &FLAG_USERS].map(|t| t.name))
+        .chain(NOT_THE_ADULTS)
+        .collect();
+    for table in db.tables() {
+        let names_one = db.columns(&table).iter().any(|c| {
+            ["sub", "owner", "actor"].contains(&c.as_str())
+                || c.ends_with("_sub")
+                || c.ends_with("_by")
+        });
+        assert_eq!(
+            names_one,
+            known.contains(&table.as_str()),
+            "what does deleting an account do to {table}?"
+        );
+    }
+}
+
+#[test]
+fn the_migrations_make_every_table_as_declared() {
+    let db = Sqlite::new();
+    let experts = [
+        &crate::feedback::tables::HISTORY,
+        &crate::tracings::tables::HISTORY,
+        &crate::questions::tables::OUTCOMES,
+    ];
+    let access = [&PARKED, &APPOINTMENTS, &ACCESS_REQUESTS, &FLAG_USERS];
+    for table in OWNED
+        .into_iter()
+        .chain(experts)
+        .chain(access)
+        .chain(crate::guardians::tables::ALL)
+        .chain(crate::programs::tables::ALL)
+        .chain(crate::retention::tables::ALL)
+        .chain(crate::schools::tables::ALL)
+    {
+        table.check().unwrap();
+        let mut columns: Vec<&str> = table.names().collect();
+        columns.extend(table.owner().map(|_| product_db::DELETED_AT));
+        assert_eq!(db.columns(table.name), columns, "{}", table.name);
+        let mut indexes: Vec<&str> = table.indexes.iter().map(|i| i.name).collect();
+        indexes.sort_unstable();
+        assert_eq!(db.indexes(table.name), indexes, "{}", table.name);
+    }
+    // Pairing devices is gone (decision 0006 item 4).
+    assert_eq!(db.columns("blue_eel_learner_devices"), Vec::<String>::new());
+}
+
+#[test]
+fn closing_deletes_what_is_a_childs_and_hides_what_is_the_adults() {
+    let db = a_full_house();
+    close(&db, PAT);
+    assert!(is_closed(&db, PAT) && !is_closed(&db, SAM));
+    // Kit, and Lou at the school only Pat ran, are gone for good.
+    assert_eq!(db.count("blue_eel_learners"), 1);
+    assert_eq!(db.count("blue_eel_schools"), 1);
+    assert_eq!(db.count("blue_eel_classes"), 0);
+    // So are the shares Pat approved or held, and their codes and mail.
+    assert!(db.dump("blue_eel_access_grants").contains("g-tea"));
+    for table in [
+        "blue_eel_learner_codes",
+        "blue_eel_mail_outbox",
+        "blue_eel_class_letters",
+        "blue_eel_class_picture_codes",
+    ] {
+        assert_eq!(db.count(table), 0, "{table}");
+    }
+    assert_eq!(db.count("blue_eel_access_grants"), 1);
+    // Nobody sees the rest: not the other guardian, the other teacher, the
+    // experts nor the admin.
+    for (table, left) in [
+        (&crate::guardians::tables::ADULTS, 2),
+        (&GUARDIANS, 1),
+        (&PROGRAMS, 0),
+        (&SCHOOL_EDUCATORS, 1),
+        (&crate::retention::tables::SEEN, 0),
+        (&crate::asks::tables::ASKS, 0),
+        (&FEEDBACK, 1),
+        (&REPLIES, 0),
+        (&TRACINGS, 0),
+        (&APPOINTMENTS, 0),
+        (&FLAG_USERS, 0),
+        (&OPENED, 0),
+    ] {
+        assert_eq!(shown(&db, table), left, "{}", table.name);
+    }
+    // Asked twice, it does nothing more.
+    let before = everything(&db);
+    run(at(&db, NOW + 60).close(PAT)).unwrap();
+    assert_eq!(everything(&db), before);
+}
+
+#[test]
+fn keeping_the_account_brings_the_adults_own_things_back() {
+    let db = a_full_house();
+    let appointed = db.dump("blue_eel_appointments");
+    let flags = db.dump("blue_eel_flag_users");
+    close(&db, PAT);
+    open(&db, PAT);
+    assert!(!is_closed(&db, PAT));
+    assert_eq!(db.dump("blue_eel_appointments"), appointed);
+    assert_eq!(db.dump("blue_eel_flag_users"), flags);
+    assert_eq!(db.count("blue_eel_parked_access"), 0);
+    for (table, all) in [
+        (&crate::guardians::tables::ADULTS, 3),
+        (&GUARDIANS, 2),
+        (&PROGRAMS, 1),
+        (&SCHOOL_EDUCATORS, 2),
+        (&FEEDBACK, 2),
+        (&REPLIES, 1),
+        (&TRACINGS, 1),
+    ] {
+        assert_eq!(shown(&db, table), all, "{}", table.name);
+    }
+    let events = db.events();
+    let last: Vec<&str> = events.iter().rev().take(1).map(String::as_str).collect();
+    assert_eq!(last, [event::KEPT]);
+    // An account that was never closed is left alone.
+    let before = everything(&db);
+    open(&db, SAM);
+    assert_eq!(everything(&db), before);
+}
+
+#[test]
+fn a_learner_never_gets_a_third_guardian_back() {
+    let db = a_full_house();
+    close(&db, PAT);
+    db.batch(
+        "INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since) VALUES ('robin', 'auth0|lee', 7);",
+    );
+    open(&db, PAT);
+    let guardians = db.dump("blue_eel_guardians");
+    assert_eq!(db.count("blue_eel_guardians"), 2);
+    assert!(!guardians.contains(PAT), "{guardians}");
+}
+
+#[test]
+fn an_appointment_the_admin_made_meanwhile_stays() {
+    let db = a_full_house();
+    close(&db, PAT);
+    db.batch(&format!(
+        "INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
+           VALUES ('{PAT}', 'domain_expert', 'new@example.com', 'auth0|owner', 9);"
+    ));
+    open(&db, PAT);
+    let kept = db.dump("blue_eel_appointments");
+    assert!(kept.contains("new@example.com") && !kept.contains("pat@example.com"));
+}
+
+#[test]
+fn erasing_leaves_nothing_but_the_history_and_a_hash() {
+    let db = a_full_house();
+    close(&db, PAT);
+    erase(&db, PAT);
+    assert!(!is_closed(&db, PAT));
+    // Which school or learner they made it is its other adults' record.
+    assert_eq!(names(&db, PAT), Vec::<&str>::new());
+    assert_eq!(db.count("blue_eel_learner_programs"), 0);
+    // A tracing takes what the checks said of it along.
+    assert_eq!(db.count("blue_eel_tracing_scores"), 0);
+    let records = db.dump("product_db_deletions");
+    assert!(!records.contains(PAT) && records.contains(&deletion::owner_hash(PAT)));
+    for e in [
+        event::CLOSED,
+        rights::event::GUARDIAN_LEFT,
+        rights::event::ACCOUNT_DELETED,
+    ] {
+        assert!(db.events().contains(&e.to_owned()), "{e}");
+    }
+    // Robin stays with Sam, with the share Sam approved.
+    assert_eq!(db.count("blue_eel_learners"), 1);
+    assert_eq!(db.count("blue_eel_access_grants"), 1);
+    // The account service may ask twice.
+    let mut again = at(&db, NOW + 2 * EIGHT_DAYS);
+    again.record_id = "record-3";
+    run(again.erase(PAT)).unwrap();
+    assert!(!is_closed(&db, PAT));
+}
+
+#[test]
+fn an_account_never_closed_is_erased_all_the_same() {
+    let db = a_full_house();
+    erase(&db, PAT);
+    assert_eq!(names(&db, PAT), Vec::<&str>::new());
+    assert!(!is_closed(&db, PAT));
+}
+
+#[test]
+fn an_account_with_only_its_own_learners_goes_at_once() {
+    let db = Sqlite::new();
+    db.batch(&format!(
+        "INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
+           VALUES ('{PAT}', 1, 0, 0, 1, 5, '', 0);
+         INSERT INTO blue_eel_adult_seen (sub, email, seen_at, warned_at) VALUES ('{PAT}', 'pat@example.com', 5, 0);
+         INSERT INTO blue_eel_learners (learner_id, nickname, avatar, consent_level, created_by, created_at, paused)
+           VALUES ('kit', 'Kit', 'fox', 0, '{PAT}', 5, 0);
+         INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since) VALUES ('kit', '{PAT}', 5);"
+    ));
+    close(&db, PAT);
+    assert_eq!(names(&db, PAT), Vec::<&str>::new());
+    // Still refused until they keep the account, which is then empty here.
+    assert!(is_closed(&db, PAT));
+    open(&db, PAT);
+    assert!(!is_closed(&db, PAT));
+    assert_eq!(names(&db, PAT), Vec::<&str>::new());
+}
+
+#[test]
+fn deleting_only_the_blue_eel_data_takes_an_experts_work_too() {
+    let db = Sqlite::new();
+    expert(&db);
+    run(db.write(&expert_rows(PAT))).unwrap();
+    assert_eq!(names(&db, PAT), Vec::<&str>::new());
+    assert_eq!(db.count("blue_eel_feedback"), 1);
+    assert_eq!(db.count("blue_eel_question_answers"), 1);
+}
+
+/// What `restore/README.md` does: the newer history and the deletion
+/// records are put back into the restored database, then the replay runs.
+fn restore(before: &Sqlite, now: &Sqlite) {
+    for table in ["blue_eel_learner_history", "product_db_deletions"] {
+        before.copy(table, now);
+    }
+    let replay = include_str!("../../restore/replay-deletes.sql");
+    before.batch(replay);
+    let once = everything(before);
+    before.batch(replay);
+    assert_eq!(everything(before), once, "running it twice changes nothing");
+}
+
+#[test]
+fn a_restore_hides_a_deleted_account_again() {
+    let now = a_full_house();
+    close(&now, PAT);
+    let restored = a_full_house();
+    restore(&restored, &now);
+    assert!(is_closed(&restored, PAT));
+    for table in OWNED {
+        assert_eq!(
+            shown(&restored, table),
+            shown(&now, table),
+            "{}",
+            table.name
+        );
+    }
+    for table in [
+        "blue_eel_learners",
+        "blue_eel_access_grants",
+        "blue_eel_learner_codes",
+        "blue_eel_mail_outbox",
+        "blue_eel_schools",
+        "blue_eel_classes",
+        "blue_eel_school_learners",
+        "blue_eel_class_letters",
+        "blue_eel_class_picture_codes",
+        "blue_eel_appointments",
+        "blue_eel_flag_users",
+        "blue_eel_parked_access",
+        "blue_eel_expert_opened",
+    ] {
+        assert_eq!(restored.count(table), now.count(table), "{table}");
+    }
+    // And it can still be kept.
+    open(&restored, PAT);
+    assert_eq!(restored.count("blue_eel_appointments"), 1);
+    assert_eq!(shown(&restored, &PROGRAMS), 1);
+}
+
+#[test]
+fn a_restore_erases_an_erased_account_again() {
+    let now = a_full_house();
+    close(&now, PAT);
+    let hidden = a_full_house();
+    close(&hidden, PAT);
+    erase(&now, PAT);
+    for restored in [a_full_house(), hidden] {
+        restore(&restored, &now);
+        assert_eq!(names(&restored, PAT), Vec::<&str>::new());
+        assert!(!is_closed(&restored, PAT));
+    }
+}
+
+#[test]
+fn a_restore_shows_an_account_kept_since_again() {
+    let now = a_full_house();
+    close(&now, PAT);
+    let restored = a_full_house();
+    close(&restored, PAT);
+    open(&now, PAT);
+    restore(&restored, &now);
+    assert!(!is_closed(&restored, PAT));
+    for table in OWNED {
+        assert_eq!(
+            shown(&restored, table),
+            shown(&now, table),
+            "{}",
+            table.name
+        );
+    }
+    assert_eq!(
+        restored.dump("blue_eel_appointments"),
+        now.dump("blue_eel_appointments")
+    );
+}
+
+#[test]
+fn the_account_service_lists_blue_eel_by_the_name_it_calls_with() {
+    let config = include_str!("../../../../auth_sdk/account_worker/wrangler.toml");
+    assert!(config.contains(&format!(r#""name":"{PRODUCT}""#)));
+    let own = include_str!("../../wrangler.toml");
+    assert!(own.contains("binding = \"ACCOUNT\""));
+    let audience = own
+        .lines()
+        .find_map(|l| l.strip_prefix("AUTH0_AUDIENCE = \"")?.strip_suffix('"'))
+        .unwrap();
+    assert!(config.contains(&format!(r#""audience":"{audience}""#)));
+}
+
+#[test]
+fn answers_alone_are_enough_to_keep_an_undo() {
+    let db = Sqlite::new();
+    db.batch(&format!(
+        "INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
+           VALUES ('{SAM}', 1, 0, 0, 1, 5, '', 0);
+         INSERT INTO blue_eel_learners (learner_id, nickname, avatar, consent_level, created_by, created_at, paused)
+           VALUES ('robin', 'Robin', 'otter', 0, '{SAM}', 5, 0);
+         INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since) VALUES ('robin', '{SAM}', 5);
+         INSERT INTO blue_eel_question_answers (id, question_id, choice, body, author_sub, author_name, at)
+           VALUES ('a1', 'q', NULL, 'Curves', '{SAM}', 'Sam', 5);"
+    ));
+    close(&db, SAM);
+    assert_eq!(db.count("blue_eel_learners"), 0);
+    assert_eq!(shown(&db, &crate::questions::tables::ANSWERS), 0);
+    open(&db, SAM);
+    assert_eq!(shown(&db, &crate::questions::tables::ANSWERS), 1);
+}

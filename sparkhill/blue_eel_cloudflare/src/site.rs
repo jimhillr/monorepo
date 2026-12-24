@@ -16,7 +16,7 @@ pub const ORIGIN: &str = "https://blue-eel.jimhillr.com";
 /// `<route>.html` (tests/config.rs checks this matches `../blue_eel`'s
 /// router), with whether it belongs in the sitemap. The congratulations
 /// screen is reached only by finishing a level, so it isn't listed.
-pub const ROUTES: [(&str, bool); 34] = [
+pub const ROUTES: [(&str, bool); 35] = [
     ("letter", true),
     ("word", true),
     ("capital", true),
@@ -42,6 +42,7 @@ pub const ROUTES: [(&str, bool); 34] = [
     ("session", false),
     ("learners", false),
     ("data", false),
+    ("account", false),
     ("class", false),
     ("sharing", false),
     ("grown-ups", true),

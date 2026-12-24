@@ -1,7 +1,7 @@
 //! The tables for programs (sparkhill decision 0002 items 6 and 7), in
 //! Blue Eel's own D1 database through `product_db`.
-//! `migrations/0012_blue_eel_programs.sql` is [`migration`], and a test
-//! keeps the two equal. Every column is named in
+//! `migrations/` makes them, and a test in
+//! `../closing/tests.rs` keeps that true. Every column is named in
 //! `../docs/privacy/learner-notice.toml`, and a test keeps that true too.
 
 use product_db::{Column, Index, Kind, Table};
@@ -13,7 +13,7 @@ pub static PROGRAMS: Table = Table {
     columns: &[
         Column::new("program_id", Kind::Text),
         // The educator's or guardian's Auth0 `sub`.
-        Column::new("owner_sub", Kind::Text),
+        Column::owner("owner_sub", Kind::Text),
         Column::new("name", Kind::Text),
         // The letters and words, comma separated, in order.
         Column::new("practice", Kind::Text),
@@ -49,12 +49,3 @@ pub static LEARNER_PROGRAMS: Table = Table {
 
 /// Every table this module writes.
 pub static ALL: [&Table; 2] = [&PROGRAMS, &LEARNER_PROGRAMS];
-
-/// The migration that makes the program tables (`0012`).
-///
-/// # Errors
-///
-/// A table `product_db` refuses.
-pub fn migration() -> Result<String, product_db::Error> {
-    product_db::migration(&ALL)
-}

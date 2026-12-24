@@ -293,6 +293,21 @@ load it since 2026-11-27; the gaps that turned up are in
   stays off (`LEARNER_SHARING`) until Jim turns it on; the lawyer review
   (HUM-EQXE) is pending, not blocking.
 
+## SPRK-029: A grown-up can delete their account and change their mind
+
+- Priority: must
+- Why: Jim, 2026-12-23: account and data deletes are one click in the
+  app, with no manual process, hidden for 90 days and then erased
+  ([risk decision 0004](../../risk/docs/decisions/0004-self-serve-data-deletion.md)).
+- Accept: every signed-in adult has **Delete my account** and **Delete
+  only my Blue Eel data** on Your account, linked from the header's menu
+  and the privacy page. A deleted account opens nothing but **Keep my
+  account** and **Erase now instead** for 90 days; keeping it brings back
+  the adult's own things. A learner only they looked after, a share they
+  approved or held and a school only they taught at are erased at once,
+  and the confirm screen says so first. A database restore brings none of
+  it back.
+
 ## SPRK-018: Search engines and agents can read every page
 
 - Priority: should

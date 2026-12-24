@@ -5,7 +5,7 @@ use sparkhill_tracing::labelled::{Label, LabelledTracing, Wrong};
 use sparkhill_tracing::letters::LetterSet;
 
 use super::wire::{File, FileResult, MAX_FILES, Outcome, State, TracingsPage, Upload};
-use super::{MAX_BODY, check, handle, tables};
+use super::{MAX_BODY, check, handle};
 use crate::access::tests::{NOW, run};
 use crate::feedback::tests::Sqlite;
 
@@ -53,15 +53,6 @@ fn edited(edit: impl FnOnce(&mut serde_json::Value)) -> String {
     let mut value: serde_json::Value = serde_json::from_str(&saved("a", Label::Right)).unwrap();
     edit(&mut value);
     value.to_string()
-}
-
-#[test]
-fn the_migration_is_the_tables() {
-    assert_eq!(
-        include_str!("../../migrations/0006_blue_eel_tracings.sql"),
-        tables::migration().unwrap(),
-        "regenerate migrations/0006_blue_eel_tracings.sql from tracings::tables::migration()"
-    );
 }
 
 #[test]

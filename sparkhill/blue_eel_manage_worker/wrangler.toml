@@ -56,6 +56,10 @@ run_worker_first = [
 [vars]
 AUTH0_ISSUER = "https://account.jimhillr.com/"
 AUTH0_AUDIENCE = "https://jimhillr-blue-eel-manage.pages.dev/api"
+# "on" only while the database is being restored (restore/README.md): every
+# route but the status paths answers 503 and the hourly run does nothing, so
+# nothing deleted is served and no delete is lost.
+RESTORING = "off"
 # Sharing a learner with an expert or educator through a grant a guardian
 # approves (sparkhill decision 0006 item 5, rights phase 3; src/grants.rs).
 # Sharing discloses a learner's practice to someone outside the family,
@@ -153,6 +157,14 @@ namespace_id = "1006"
   [ratelimits.simple]
   limit = 30
   period = 60
+
+# Delete my account (src/closing.rs, auth_sdk decision 0008): the account
+# service, which has no public address and calls back over a binding of its
+# own (BLUE_EEL in auth_sdk/account_worker/wrangler.toml). That Worker must
+# exist before this one deploys.
+[[services]]
+binding = "ACCOUNT"
+service = "jhr-sv-p1-aa57ecnj"
 
 # The domain experts the admin appoints, with their requests and the
 # history: Blue Eel's own D1 database (one database per product, Jim

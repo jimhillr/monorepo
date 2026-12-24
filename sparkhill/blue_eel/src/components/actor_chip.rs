@@ -1,7 +1,7 @@
 //! The header's actor chip (sparkhill decision 0007 item 1): who is using
 //! Blue Eel and as what, always shown. Its menu switches between the roles
 //! a signed-in adult's account holds, offers Sign in to a guest, and Add a
-//! role (the welcome page, sparkhill decision 0008 item 4) and Sign out
+//! role (the welcome page, sparkhill decision 0008 item 4), Your account and Sign out
 //! to an adult. A learner's chip shows their picture and has no
 //! menu: the Grown-up button beside it is the way back (decision 0006 item
 //! 4, decision 0007 item 5).
@@ -15,7 +15,7 @@ use dioxus::document::eval;
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::avatar;
 
-const CHIP: &str = "display: flex; align-items: center; gap: 8px; background: #0B5563; border: 2px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 3px 12px 3px 3px; color: white; font: inherit; cursor: pointer; max-width: 60vw;";
+const CHIP: &str = "display: flex; align-items: center; gap: 8px; background: #0B5563; border: 2px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 3px 12px 3px 3px; color: white; font: inherit; cursor: pointer; max-width: min(60vw, 100%); box-sizing: border-box;";
 const CIRCLE: &str = "width: 32px; height: 32px; flex: none; border-radius: 50%; background: #F9F7F0; color: #0E7A80; display: grid; place-items: center; font-weight: 700;";
 const MENU_ITEM: &str = "display: flex; align-items: center; min-height: 44px; box-sizing: border-box; width: 100%; text-align: left; padding: 10px 14px; background: none; border: none; color: #072A40; font: inherit; font-size: 0.95rem; text-decoration: none; cursor: pointer;";
 
@@ -41,7 +41,7 @@ pub fn ActorChip(actor: Actor, open: Vec<Actor>, on_pick: EventHandler<&'static 
         _ => None,
     };
     rsx! {
-        div { class: "actor", style: "position: relative;",
+        div { class: "actor", style: "position: relative; min-width: 0;",
             button {
                 r#type: "button",
                 class: "actor-chip",
@@ -82,6 +82,7 @@ pub fn ActorChip(actor: Actor, open: Vec<Actor>, on_pick: EventHandler<&'static 
                         Link { to: Route::SignIn {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Sign in" }
                     } else {
                         Link { to: Route::Welcome {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Add a role" }
+                        Link { to: Route::YourAccount {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Your account" }
                         if let Some(token) = switcher {
                             div { class: "actor-personas", style: "padding: 6px 14px;",
                                 Switcher { token }

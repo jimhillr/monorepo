@@ -11,6 +11,7 @@
 
 use auth_sdk_access_ui::server;
 use auth_sdk_access_ui::wire;
+use auth_sdk_account::wire as deletion;
 use auth_sdk_authz::access::{Access, AccessStore};
 use auth_sdk_token_check::{Rejection, User};
 
@@ -156,6 +157,15 @@ pub enum Route {
     /// `GET` [`auth_sdk_authz::flags::api::PATH`]: the caller's own flag
     /// choices, signed in or not, answered by [`crate::flags::for_caller`].
     CallerFlags,
+    /// `GET` or `POST` [`deletion::PATH`]: **Delete my account**, **Keep my
+    /// account** and where a delete stands, passed on to the account
+    /// service, which checks the token itself. The one signed-in route a
+    /// deleted account may still call.
+    Deletion,
+    /// `POST` [`deletion::CHANGED_PATH`]: the account service saying
+    /// somebody's standing changed, over its service binding
+    /// ([`crate::closing`]). From the internet it is a 404.
+    DeletionChanged,
     /// A known path with the wrong method.
     WrongMethod,
     NotFound,
@@ -252,9 +262,12 @@ pub fn route(method: &str, path: &str) -> Route {
         crate::flags::FLAGS_PATH if read_or_write => Route::Flags,
         crate::persona::PERSONAS_PATH if read_or_write => Route::Personas,
         auth_sdk_authz::flags::api::PATH if read => Route::CallerFlags,
+        deletion::PATH if read_or_write => Route::Deletion,
+        deletion::CHANGED_PATH if method == "POST" => Route::DeletionChanged,
         "/api/me"
         | wire::PATH
         | wire::REQUEST_PATH
+        | deletion::PATH
         | feedback::wire::PATH
         | questions::wire::PATH
         | tracings::wire::PATH
@@ -298,6 +311,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | crate::flags::FLAGS_PATH
         | crate::persona::PERSONAS_PATH
         | auth_sdk_authz::flags::api::PATH
+        | deletion::PATH
         | session::SESSION_PATH => Route::WrongMethod,
         _ => Route::NotFound,
     }
@@ -341,6 +355,8 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Flags
         | Route::Personas
         | Route::CallerFlags
+        | Route::Deletion
+        | Route::DeletionChanged
         | Route::Join => {
             return ApiResponse::error(404, "no such API route");
         }
@@ -394,6 +410,8 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Flags
         | Route::Personas
         | Route::CallerFlags
+        | Route::Deletion
+        | Route::DeletionChanged
         | Route::Join => ApiResponse::error(404, "no such API route"),
     }
 }
@@ -573,6 +591,15 @@ mod tests {
         assert!(Route::Flags.needs_user() && Route::Flags.takes_body());
         assert!(!Route::CallerFlags.needs_user());
         assert!(is_api("/v1/flags") && !is_api("/v1/other"));
+        assert_eq!(route("GET", "/api/account/deletion"), Route::Deletion);
+        assert_eq!(route("POST", "/api/account/deletion"), Route::Deletion);
+        assert_eq!(route("OPTIONS", "/api/account/deletion"), Route::Preflight);
+        assert_eq!(route("PUT", "/api/account/deletion"), Route::WrongMethod);
+        // No browser calls this one: no preflight, and nothing to a GET.
+        let changed = "/api/account/deletion/changed";
+        assert_eq!(route("POST", changed), Route::DeletionChanged);
+        assert_eq!(route("OPTIONS", changed), Route::NotFound);
+        assert_eq!(route("GET", changed), Route::NotFound);
         for r in [
             Route::Me,
             Route::Access,

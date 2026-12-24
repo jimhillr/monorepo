@@ -1572,6 +1572,38 @@ path = "/en-US/"
 header = "cross-origin-opener-policy: same-origin"
 body_contains = "Everyone deserves to read"
 
+[[eval]]
+id = "delete-account-closes"
+requirement = "SPRK-029"
+stages = ["ci"]
+kind = "cargo"
+filter = "closing_deletes_what_is_a_childs_and_hides_what_is_the_adults"
+description = "Deleting an account erases what is a child's at once and hides the adult's own rows."
+
+[[eval]]
+id = "delete-account-keeps"
+requirement = "SPRK-029"
+stages = ["ci"]
+kind = "cargo"
+filter = "keeping_the_account_brings_the_adults_own_things_back"
+description = "Keep my account brings back the adult's own things."
+
+[[eval]]
+id = "delete-account-erases"
+requirement = "SPRK-029"
+stages = ["ci"]
+kind = "cargo"
+filter = "erasing_leaves_nothing_but_the_history_and_a_hash"
+description = "Day 90 or Erase now instead leaves only the history and a one-way fingerprint."
+
+[[eval]]
+id = "delete-account-screens"
+requirement = "SPRK-029"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:delete-account-screens"
+description = "With the Worker mocked: a grown-up deletes their account from Your account, sees only Keep my account and Erase now instead, also after signing in again, and gets back in by keeping it."
+
 # SPRK-024: Blue Eel's experts can answer what Blue Eel asks them
 # (blue_eel/src/experts/questions.rs and blue_eel_manage_worker/src/questions.rs).
 

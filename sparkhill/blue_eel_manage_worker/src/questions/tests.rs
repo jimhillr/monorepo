@@ -4,7 +4,7 @@
 
 use super::bank;
 use super::wire::{About, Action, QuestionsPage};
-use super::{Author, handle, tables};
+use super::{Author, handle};
 use crate::access::tests::{NOW, run};
 use crate::feedback::tests::{Sqlite, practice};
 
@@ -37,16 +37,6 @@ fn answer(question: &str, choice: Option<&str>, text: &str) -> Action {
         text: text.into(),
         name: "Ana".into(),
         practice: None,
-    }
-}
-
-#[test]
-fn the_committed_migrations_make_the_tables() {
-    // 0016 is as it landed; 0020 added an answer's practice setup.
-    let db = Sqlite::new();
-    for table in tables::ALL {
-        let named: Vec<&str> = table.columns.iter().map(|c| c.name).collect();
-        assert_eq!(db.columns(table.name), named, "{}", table.name);
     }
 }
 

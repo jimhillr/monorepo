@@ -1,7 +1,8 @@
 //! The tables for guardians and the learners they own (sparkhill decision
 //! 0006, phase 1), in Blue Eel's own D1 database through `product_db`.
-//! `migrations/0004_blue_eel_guardians.sql`, `0005_blue_eel_no_devices.sql`
-//! and `0008_blue_eel_data_rights.sql` make [`migration`]'s tables, and a test keeps that true. Every column is named in
+//! `migrations/` makes them, and a test in
+//! `../closing/tests.rs` keeps that true. Every column is
+//! named in
 //! `../docs/privacy/learner-notice.toml`, and a test keeps that true too.
 
 use product_db::{Column, Index, Kind, Table};
@@ -12,7 +13,7 @@ use product_db::{Column, Index, Kind, Table};
 pub static ADULTS: Table = Table {
     name: "blue_eel_adults",
     columns: &[
-        Column::new("sub", Kind::Text),
+        Column::owner("sub", Kind::Text),
         // 1 when they confirmed they are a parent or legal guardian.
         Column::new("guardian", Kind::Integer),
         // 1 when they confirmed they teach.
@@ -57,7 +58,7 @@ pub static GUARDIANS: Table = Table {
     name: "blue_eel_guardians",
     columns: &[
         Column::new("learner_id", Kind::Text),
-        Column::new("guardian_sub", Kind::Text),
+        Column::owner("guardian_sub", Kind::Text),
         Column::new("since", Kind::Integer),
     ],
     key: &["learner_id", "guardian_sub"],
@@ -117,26 +118,3 @@ pub static HISTORY: Table = Table {
 
 /// Every table this module writes.
 pub static ALL: [&Table; 5] = [&ADULTS, &LEARNERS, &GUARDIANS, &CODES, &HISTORY];
-
-/// The triggers that keep [`HISTORY`] append-only. Phase 4's retention
-/// cron may delete rows older than three years (94,608,000 seconds).
-const APPEND_ONLY: &str = "CREATE TRIGGER IF NOT EXISTS blue_eel_learner_history_no_update
-BEFORE UPDATE ON blue_eel_learner_history
-BEGIN SELECT RAISE(ABORT, 'learner history is append-only'); END;
-CREATE TRIGGER IF NOT EXISTS blue_eel_learner_history_no_delete
-BEFORE DELETE ON blue_eel_learner_history
-WHEN OLD.at > CAST(strftime('%s', 'now') AS INTEGER) - 94608000
-BEGIN SELECT RAISE(ABORT, 'learner history is kept for three years'); END;
-";
-
-/// The migration that makes the guardian tables, with the history's
-/// triggers.
-///
-/// # Errors
-///
-/// A table `product_db` refuses.
-pub fn migration() -> Result<String, product_db::Error> {
-    let mut sql = product_db::migration(&ALL)?;
-    sql.push_str(APPEND_ONLY);
-    Ok(sql)
-}

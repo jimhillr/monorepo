@@ -198,7 +198,8 @@ rsx! {
 
 - `DeleteAccount` is the button and its confirm screen, for the account
   page and **Privacy choices**. `export` is the app's **Download my data**
-  page, offered first when it has one.
+  page, offered first when it has one. Its children, if any, show on the
+  confirm screen: what the app erases at once, for example.
 - `AccountGate` shows a deleted account only **Keep my account** and
   **Erase now instead**.
 - `on_sign_in_again` calls `WebAuthProvider::sign_in_again(audience,

@@ -1,6 +1,6 @@
 //! The tracing tables in Blue Eel's own D1 database, declared for
-//! `product_db` (decision 0021). `migrations/0006_blue_eel_tracings.sql`
-//! is [`migration`], and a test keeps the two equal.
+//! `product_db` (decision 0021). `migrations/` makes them, and a test in
+//! `../closing/tests.rs` keeps the two equal.
 
 use product_db::{Column, Index, Kind, Table};
 
@@ -21,17 +21,23 @@ pub static TRACINGS: Table = Table {
         Column::optional("reason", Kind::Text),
         // The checked tracing, one JSON line as `tracing/tracings/` keeps it.
         Column::new("file", Kind::Text),
-        Column::new("uploaded_by", Kind::Text),
+        Column::owner("uploaded_by", Kind::Text),
         Column::new("at", Kind::Integer),
         // `new`; `taken_up` is unused since Jim kept tracings out of the
         // repo (2026-12-15).
         Column::new("state", Kind::Text),
     ],
     key: &["id"],
-    indexes: &[Index {
-        name: "blue_eel_tracings_by_time",
-        columns: &["at"],
-    }],
+    indexes: &[
+        Index {
+            name: "blue_eel_tracings_by_time",
+            columns: &["at"],
+        },
+        Index {
+            name: "blue_eel_tracings_by_uploader",
+            columns: &["uploaded_by"],
+        },
+    ],
 };
 
 /// Every change to the tracings, append-only: triggers in the migration
@@ -52,24 +58,3 @@ pub static HISTORY: Table = Table {
         columns: &["tracing_id"],
     }],
 };
-
-/// The triggers that keep [`HISTORY`] append-only.
-const APPEND_ONLY: &str = "CREATE TRIGGER IF NOT EXISTS blue_eel_tracings_history_no_update
-BEFORE UPDATE ON blue_eel_tracings_history
-BEGIN SELECT RAISE(ABORT, 'tracing history is append-only'); END;
-CREATE TRIGGER IF NOT EXISTS blue_eel_tracings_history_no_delete
-BEFORE DELETE ON blue_eel_tracings_history
-BEGIN SELECT RAISE(ABORT, 'tracing history is append-only'); END;
-";
-
-/// The migration that makes the tracing tables, with the history's
-/// triggers.
-///
-/// # Errors
-///
-/// A table `product_db` refuses.
-pub fn migration() -> Result<String, product_db::Error> {
-    let mut sql = product_db::migration(&[&TRACINGS, &HISTORY])?;
-    sql.push_str(APPEND_ONLY);
-    Ok(sql)
-}

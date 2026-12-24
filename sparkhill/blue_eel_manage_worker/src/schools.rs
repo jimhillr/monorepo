@@ -47,6 +47,7 @@ use serde::Deserialize;
 
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
+use crate::guardians::rights::Leaving;
 use crate::guardians::tables::{CODES, LEARNERS};
 use crate::guardians::wire::MAX_GUARDIANS;
 use crate::guardians::{
@@ -706,7 +707,8 @@ pub fn delete_for_learner(learner: &str) -> Vec<Write> {
 
 /// The writes for an account `sub` deletes: each school only they act for
 /// ends, as [`wire::SchoolsAction::EndSchool`]; any other school just
-/// loses them.
+/// loses them. A teacher leaving [`Leaving::ForNow`] keeps their place,
+/// hidden; only the invitations they made go.
 ///
 /// # Errors
 ///
@@ -714,6 +716,7 @@ pub fn delete_for_learner(learner: &str) -> Vec<Write> {
 pub async fn delete_for_educator<D: Db>(
     db: &D,
     sub: &str,
+    leaving: Leaving,
     now: u64,
 ) -> Result<Vec<Write>, ApiResponse> {
     let mut writes = Vec::new();
@@ -729,6 +732,8 @@ pub async fn delete_for_educator<D: Db>(
             .map_err(|_| unreadable())?;
         if educators.iter().all(|e| e.educator_sub == sub) {
             writes.extend(end_school(db, &school, sub, now).await?);
+        } else if leaving == Leaving::ForNow {
+            writes.push(educators::uninvite(&school, sub));
         } else {
             writes.extend(educators::left(&school, sub));
             writes.push(history("", sub, event::EDUCATOR_LEFT, &school, now));

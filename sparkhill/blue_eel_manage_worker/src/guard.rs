@@ -64,7 +64,11 @@ pub const TOO_MANY: &str = "too many calls from this address; wait a minute and 
 /// counted.
 #[must_use]
 pub fn signed_in(route: Route) -> bool {
-    route.needs_user() || route == Route::LearnerSession || route == Route::CallerFlags
+    route.needs_user()
+        || matches!(
+            route,
+            Route::LearnerSession | Route::CallerFlags | Route::Deletion
+        )
 }
 
 /// Checks one more call from `ip` against `limiter`. `None` lets it

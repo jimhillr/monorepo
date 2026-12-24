@@ -146,7 +146,9 @@ fn rows(checked: &Checked, sub: &str, at: i64) -> [Write; 3] {
         .value("at", at)
         .value("state", State::New.as_str());
     let history = Insert::row(&HISTORY)
-        .value("id", format!("uploaded-{}", checked.id))
+        // With the time: a tracing erased with its owner's account may be
+        // uploaded again.
+        .value("id", format!("uploaded-{}-{at}", checked.id))
         .value("at", at)
         .value("actor_sub", sub)
         .value("tracing_id", checked.id.as_str())
@@ -160,14 +162,20 @@ fn rows(checked: &Checked, sub: &str, at: i64) -> [Write; 3] {
     [tracing.into(), history.into(), score]
 }
 
-/// Whether tracing `id` is already kept.
+/// Whether tracing `id` is already kept, hidden with a deleted account's
+/// rows or not: the ID is the key either way.
 async fn there<D: FeedbackDb>(db: &D, id: &str) -> Result<bool, ApiResponse> {
     #[derive(Deserialize)]
     struct Count {
         n: i64,
     }
     let count: Vec<Count> = db
-        .all(&Select::all(&TRACINGS).filter("id", Op::Eq, id).count())
+        .all(
+            &Select::all(&TRACINGS)
+                .including_deleted()
+                .filter("id", Op::Eq, id)
+                .count(),
+        )
         .await
         .map_err(|_| {
             ApiResponse::error(503, "the tracings could not be read; try again in a minute")

@@ -32,6 +32,12 @@
   the guardian signs in with a passkey, or the password plus the
   60-minute cap until they have made one
   (`infra/src/stacks/auth0_passkeys.rs`; auth_sdk decision 0001)
+- Amended: 2026-12-23, item 7: an adult's **Delete my account** has 90
+  days to undo it
+  ([risk decision 0004](../../../risk/docs/decisions/0004-self-serve-data-deletion.md)),
+  for educators and experts too. A learner, a share or a school the
+  adult alone held is still erased at once, because a child's data has no
+  undo window (PRIV-305). Deleting only what Blue Eel keeps stays at once
 - Decided by: Jim
 - Date: 2026-12-13
 - Builds on: [decision 0002](0002-blue-eel-accounts-and-roles.md)
@@ -284,7 +290,8 @@ flowchart LR
    | Correct | Edit the nickname or avatar | Changed at once |
    | Stop | Lower the consent level or pause | Nothing more is sent; kept data stays until deleted |
    | Delete a learner | Tap Delete | Every row about the learner is deleted in one D1 batch, every grant ends, grantees lose access at once |
-   | Delete the account | Tap Delete account | Every learner only this guardian owns is deleted as above; shared learners stay with the other guardian |
+   | Delete the account | Tap Delete my account on Your account | Every learner only this guardian owns is deleted as above, at once; shared learners stay with the other guardian; the adult's own rows are hidden for 90 days, then erased |
+   | Delete only Blue Eel's data | Tap Delete only my Blue Eel data | The same, all of it at once; the jimhillr account stays for the other apps |
 
    D1 Time Travel can restore the database to any point in the last 30
    days, and the backups in the [backup plan](../../../reliability/docs/decisions/0003-backups-and-disaster-recovery.md)

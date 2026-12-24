@@ -14,6 +14,7 @@
 use crate::account::{self, Account};
 use crate::experts::{start, whats_new};
 use crate::learner_session::{self as session, Answer, Boot, Next, Phase, Session};
+use auth_sdk_access_ui::ui::SignIn;
 use design_system_icons::svg;
 use dioxus::document::eval;
 use dioxus::prelude::*;
@@ -42,6 +43,9 @@ pub struct SessionState {
     /// The page reloaded while an adult was signed in (decision 0008 item
     /// 10), until they sign in again or carry on.
     pub reloaded: Signal<bool>,
+    /// The sign-in of an account its owner deleted: while it is set the
+    /// app shows only Keep my account (`components/your_account.rs`).
+    pub closed: Signal<Option<SignIn>>,
 }
 
 impl SessionState {
@@ -56,6 +60,7 @@ impl SessionState {
             account: Signal::new(None),
             role: Signal::new(None),
             reloaded: Signal::new(false),
+            closed: Signal::new(None),
         }
     }
 }
@@ -135,7 +140,11 @@ async fn start_up(
             state.reloaded.set(true);
             state.phase.set(Phase::Off);
         }
-        Next::Account { token, back } => read_account(state, experts, nav, token, back).await,
+        Next::Account {
+            token,
+            id_token,
+            back,
+        } => read_account(state, experts, nav, (token, id_token), back).await,
         Next::Unlock { session, token } => {
             let theirs = if session.school {
                 crate::schools::teaches(&token, &session.learner).await
@@ -168,26 +177,37 @@ async fn start_up(
     }
 }
 
-/// Asks the Worker who the account is, with `token`, and opens what it
+/// Asks the Worker who the account is, with `tokens`, and opens what it
 /// holds: the page the sign-in began on (`back`), or the account's home
 /// (decision 0008 item 9). Also run again after a persona starts or stops
 /// (`auth_sdk` decision 0007 item 5), since the account lives in memory on
-/// this page load only. The learner persona opens its timed session.
+/// this page load only. The learner persona opens its timed session. A
+/// deleted account opens nothing but Keep my account.
+///
+/// `tokens` are the sign-in's access token, then its ID token.
 pub(crate) async fn read_account(
     mut state: SessionState,
     experts: Option<crate::experts::ExpertState>,
     nav: Option<dioxus::router::Navigator>,
-    token: String,
+    tokens: (String, Option<String>),
     back: Option<String>,
 ) {
+    let (token, id_token) = tokens;
     let answer = Answer::parse(
         &eval(&session::call_path_js(account::PATH, &token, None))
             .join::<String>()
             .await
             .unwrap_or_default(),
     );
+    if answer.status == account::CLOSED && (state.closed)().is_none() {
+        let sign_in = account::deletion_sign_in(token, id_token);
+        state.closed.set(Some(sign_in));
+        return;
+    }
+    state.closed.set(None);
     match Account::from_answer(answer.status, &answer.body, token.clone()) {
         Ok(mut signed_in) => {
+            signed_in.id_token = id_token.map(crate::experts::access::Token);
             if signed_in.holds(account::Role::Expert) {
                 signed_in.start_here = start::shown(
                     &eval(&start::load_js())

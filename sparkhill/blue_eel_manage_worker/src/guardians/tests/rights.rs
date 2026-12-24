@@ -280,10 +280,10 @@ fn a_restore_replays_the_deletes_and_pauses_from_the_history() {
     );
     db.batch(&format!(
         "INSERT INTO blue_eel_learners VALUES ('{robin}', 'Robin', 'otter', 0, '{PAT}', {NOW}, 0);
-         INSERT INTO blue_eel_guardians VALUES ('{robin}', '{PAT}', {NOW});
-         INSERT INTO blue_eel_guardians VALUES ('{robin}', '{SAM}', {NOW});
+         INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since) VALUES ('{robin}', '{PAT}', {NOW});
+         INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since) VALUES ('{robin}', '{SAM}', {NOW});
          UPDATE blue_eel_learners SET paused = 0 WHERE learner_id = '{kit}';
-         INSERT INTO blue_eel_adults VALUES ('auth0|lee', 1, 0, 0, 1, {NOW}, '', 0);"
+         INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at) VALUES ('auth0|lee', 1, 0, 0, 1, {NOW}, '', 0);"
     ));
     assert_eq!(db.count("blue_eel_learners"), 2);
     let replay = include_str!("../../../restore/replay-deletes.sql");

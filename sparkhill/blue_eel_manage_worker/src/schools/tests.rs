@@ -141,22 +141,12 @@ pub(super) fn claim(db: &Sqlite, code: &str) -> GuardianPage {
 }
 
 #[test]
-fn the_committed_migration_is_the_tables() {
-    assert_eq!(
-        include_str!("../../migrations/0017_blue_eel_schools.sql"),
-        tables::migration().unwrap(),
-        "regenerate migrations/0017_blue_eel_schools.sql from schools::tables::migration()"
-    );
+fn the_committed_migration_is_the_practice_tables() {
     assert_eq!(
         include_str!("../../migrations/0022_blue_eel_class_practice.sql"),
         tables::practice_migration().unwrap(),
         "regenerate migrations/0022_blue_eel_class_practice.sql from schools::tables::practice_migration()"
     );
-    let db = Sqlite::new();
-    for table in tables::ALL {
-        let named: Vec<&str> = table.columns.iter().map(|c| c.name).collect();
-        assert_eq!(db.columns(table.name), named, "{}", table.name);
-    }
 }
 
 #[test]

@@ -136,20 +136,6 @@ fn data(db: &Sqlite, sub: &str, learner: &str) -> DataPage {
 }
 
 #[test]
-fn the_committed_migration_is_the_tables() {
-    assert_eq!(
-        include_str!("../../migrations/0012_blue_eel_programs.sql"),
-        tables::migration().unwrap(),
-        "regenerate migrations/0012_blue_eel_programs.sql from programs::tables::migration()"
-    );
-    let db = Sqlite::new();
-    for table in tables::ALL {
-        let named: Vec<&str> = table.columns.iter().map(|c| c.name).collect();
-        assert_eq!(db.columns(table.name), named, "{}", table.name);
-    }
-}
-
-#[test]
 fn an_educator_makes_changes_and_removes_programs_before_any_family() {
     let db = Sqlite::new();
     confirm(&db, TEA, "educator");
@@ -383,8 +369,8 @@ fn a_restore_replays_removed_programs_cleared_learners_and_deleted_accounts() {
     db.batch(&format!(
         "INSERT INTO blue_eel_learner_programs VALUES ('{robin}', '{}', '{PAT}', {NOW});
          INSERT INTO blue_eel_learner_programs VALUES ('{kit}', '{}', '{TEA}', {NOW});
-         INSERT INTO blue_eel_programs VALUES ('{}', '{PAT}', 'Gone', 'a', '', {NOW}, {NOW});
-         INSERT INTO blue_eel_programs VALUES ('{}', '{TEA}', 'Class 2', 'a', '', {NOW}, {NOW});",
+         INSERT INTO blue_eel_programs (program_id, owner_sub, name, practice, technique, made_at, changed_at) VALUES ('{}', '{PAT}', 'Gone', 'a', '', {NOW}, {NOW});
+         INSERT INTO blue_eel_programs (program_id, owner_sub, name, practice, technique, made_at, changed_at) VALUES ('{}', '{TEA}', 'Class 2', 'a', '', {NOW}, {NOW});",
         home.id, class.id, gone.id, class.id
     ));
     db.batch(include_str!("../../restore/replay-deletes.sql"));

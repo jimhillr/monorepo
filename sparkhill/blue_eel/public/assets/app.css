@@ -146,6 +146,10 @@ body { margin: 0; }
    in the look's link color rather than the browser's blue. */
 .text-link { padding-block: 14px; align-self: flex-start; color: #0E7A80; } /* ds-allow-raw-colour: the classic look's link teal, as on the left bar */
 :root[data-blueeel-look] .text-link { color: var(--ds-color-link); }
+/* Your account: auth_sdk's Delete my account screens at this page's size. */
+.your-account h1 { font-size: 1.4rem; line-height: 1.3; }
+.your-account h2 { font-size: 1.15rem; line-height: 1.3; margin-block: 0.25rem; }
+.your-account .access { padding-inline: 0; }
 /* Printing one part of a page: `page.print` in src/device.js names it on
    the root. The list a teacher sends home (components/schools/home_list.rs)
    prints alone, from the top of the paper. */

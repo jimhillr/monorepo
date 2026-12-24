@@ -1,7 +1,6 @@
 //! The feedback tables in Blue Eel's own D1 database, declared for
-//! `product_db` (decision 0021). `migrations/0002_blue_eel_feedback.sql`
-//! made them and `0020` added notes on the practice; a test checks they
-//! make these tables.
+//! `product_db` (decision 0021). `migrations/` makes them, and a test in
+//! `../closing/tests.rs` keeps the two equal.
 
 use product_db::{Column, Index, Kind, Table};
 
@@ -20,7 +19,7 @@ pub static FEEDBACK: Table = Table {
         // The tags, joined with `,`.
         Column::new("tags", Kind::Text),
         Column::new("body", Kind::Text),
-        Column::new("author_sub", Kind::Text),
+        Column::owner("author_sub", Kind::Text),
         Column::new("author_name", Kind::Text),
         Column::new("at", Kind::Integer),
         // `open`, `taken_up` or `done`.
@@ -36,10 +35,16 @@ pub static FEEDBACK: Table = Table {
         Column::optional("practice", Kind::Text),
     ],
     key: &["id"],
-    indexes: &[Index {
-        name: "blue_eel_feedback_by_time",
-        columns: &["at"],
-    }],
+    indexes: &[
+        Index {
+            name: "blue_eel_feedback_by_time",
+            columns: &["at"],
+        },
+        Index {
+            name: "blue_eel_feedback_by_author",
+            columns: &["author_sub"],
+        },
+    ],
 };
 
 /// A reply to a note.
@@ -49,15 +54,21 @@ pub static REPLIES: Table = Table {
         Column::new("id", Kind::Text),
         Column::new("feedback_id", Kind::Text),
         Column::new("body", Kind::Text),
-        Column::new("author_sub", Kind::Text),
+        Column::owner("author_sub", Kind::Text),
         Column::new("author_name", Kind::Text),
         Column::new("at", Kind::Integer),
     ],
     key: &["id"],
-    indexes: &[Index {
-        name: "blue_eel_feedback_replies_by_time",
-        columns: &["at"],
-    }],
+    indexes: &[
+        Index {
+            name: "blue_eel_feedback_replies_by_time",
+            columns: &["at"],
+        },
+        Index {
+            name: "blue_eel_feedback_replies_by_author",
+            columns: &["author_sub"],
+        },
+    ],
 };
 
 /// Every change to the notes, append-only: triggers in the migration
@@ -80,7 +91,3 @@ pub static HISTORY: Table = Table {
         columns: &["feedback_id"],
     }],
 };
-
-/// Every table here, for the test that the migrations make them.
-#[cfg(test)]
-pub static ALL: [&Table; 3] = [&FEEDBACK, &REPLIES, &HISTORY];

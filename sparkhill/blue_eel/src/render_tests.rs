@@ -331,7 +331,7 @@ fn skip_to_content_comes_first_and_points_at_the_page() {
 fn the_sign_in_and_privacy_links_are_tall_text_links() {
     assert_has(&page("/sign-in"), &["class=\"text-link\""]);
     let privacy = page("/privacy");
-    assert_eq!(privacy.matches("class=\"text-link\"").count(), 2);
+    assert_eq!(privacy.matches("class=\"text-link\"").count(), 4);
 }
 
 #[test]

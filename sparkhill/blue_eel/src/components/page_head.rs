@@ -84,6 +84,10 @@ pub const DATA: Head = Head {
     title: "Data · Blue Eel",
     description: "Everything Blue Eel keeps about each learner you look after: see it, save a copy, correct it, pause sessions or delete it.",
 };
+pub const YOUR_ACCOUNT: Head = Head {
+    title: "Your account · Blue Eel",
+    description: "Delete your jimhillr account, with 90 days to change your mind, or delete only what Blue Eel keeps about you.",
+};
 pub const SHARING: Head = Head {
     title: "Sharing · Blue Eel",
     description: "Share one learner's practice with one of Blue Eel's experts by email, and stop sharing at any time.",
@@ -173,13 +177,14 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 34] = [
+    const ALL: [Head; 35] = [
         SEND_FEEDBACK,
         ASK_FOR_HELP,
         SUPPORT_REQUEST,
         SUPPORT_INBOX,
         FEEDBACK_INBOX,
         DATA,
+        YOUR_ACCOUNT,
         PERSONAS,
         MY_CLASS,
         SHARED_LEARNERS,

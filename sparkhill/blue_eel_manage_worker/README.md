@@ -58,6 +58,7 @@ never the token or who asked.
 | --- | --- | --- |
 | `GET /api/health` | nothing | `{"status":"ok"}` |
 | `GET /api/me` | signed in | Who this account is ([`src/account.rs`](src/account.rs), sparkhill decision 0008 item 3): `{"sub":"<Auth0 user ID>","email":"<verified email>","roles":[...],"waiting":{...}}`. `roles` lists each of `admin` (which includes the expert's views), `expert`, `guardian` and `educator` the account holds, none for a new account; `waiting` has `expert_requests` (the admin's count of people asking to be experts) or `my_expert_request` (when they asked, while it waits) |
+| `GET`, `POST /api/account/deletion` | signed in, from Blue Eel's origins | **Delete my account**, **Erase now instead** and **Keep my account** ([`src/closing.rs`](src/closing.rs)), answered by the [account service](../../auth_sdk/account_worker/README.md) over the `ACCOUNT` binding; it calls back on `/api/account/deletion/changed`, which answers 404 to anyone else |
 | `GET`, `POST /api/access` | `appoint` | The Experts page, [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md)'s `server::handle` |
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
 | `GET`, `POST /api/flags` | `appoint` | Blue Eel's Flags page ([`src/flags.rs`](src/flags.rs), `auth_sdk` decision 0007): each flag in [`../authz/flags.toml`](../authz/flags.toml), its state for everyone and the people with their own choice, and the history; `POST` sets a state, gives the admin or an appointed expert their own choice, or clears it, each with a reason. `server::handle_flags` |
@@ -148,7 +149,8 @@ is one more, from `migrations/0024_blue_eel_expert_opened.sql`:
   `feedback`), written over at each opening: when they last opened it, the
   opening before that visit (what the lists mark from; opening again
   within 30 minutes is the same visit) and, for Questions, when they first
-  saw each question. Removing the expert deletes their rows.
+  saw each question. Removing the expert, or
+  closing their account, deletes their rows.
 
 The help desk's tables (feedback, support requests and their replies) are
 `feedback_worker`'s own, created by
@@ -309,11 +311,26 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   resume (the `paused` column,
   [`migrations/0008_blue_eel_data_rights.sql`](migrations/0008_blue_eel_data_rights.sql):
   no session starts or goes on), delete the learner (one batch; their
-  session stops at once), or delete their account (learners they alone
-  look after go; a learner with another guardian stays). Exports, the
+  session stops at once), or delete only what Blue Eel keeps about them
+  (learners they alone look after go; a learner with another guardian
+  stays; an expert's notes, answers, tracings and appointment go too), at once. Exports, the
   account's too, are in the history. After a D1 restore,
   [`restore/README.md`](restore/README.md) replays the deletes and pauses
-  from the history before the guardian routes serve again.
+  from the history before the Worker serves again.
+- **Delete my account** ([`src/closing.rs`](src/closing.rs), risk decision
+  0004, [`migrations/0023_blue_eel_account_undo.sql`](migrations/0023_blue_eel_account_undo.sql)),
+  for guardians, educators and experts alike. The account service says
+  when an account closes, opens again or is erased. Closing erases what is
+  a child's at once (learners only they look after, every share they
+  approved or were given, a school only they act for) and hides the
+  adult's own rows (`product_db` soft delete, the tables in
+  [`src/closing/tables.rs`](src/closing/tables.rs)); `auth_sdk`'s
+  appointment, request and flag rows, which can't be hidden, wait in
+  `blue_eel_parked_access`. **Keep my account** puts both back; day 90 or
+  **Erase now instead** erases them. An account that held only its own
+  learners has nothing to hide, so its rows go at once. While an account
+  is closed every signed-in call answers 403, read from
+  `product_db_deletions` once a call.
 - **Grants** ([`src/grants.rs`](src/grants.rs), decision 0006 item 5,
   rights phase 3,
   [`migrations/0009_blue_eel_grants.sql`](migrations/0009_blue_eel_grants.sql)).
@@ -353,8 +370,8 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   links past their 14 days, grants past their end with their signed forms,
   expired invite codes and history past three years, each with a history
   row (`grant_request_dropped`, `grant_expired`), and deletes the account
-  of a guardian not seen for 24 months exactly as their own **Delete my
-  account** would (`account_deleted`, detail `inactive 24 months`). It
+  of a guardian not seen for 24 months exactly as their own **Delete
+  only my Blue Eel data** would (`account_deleted`, detail `inactive 24 months`). It
   queues the 21-month warning and a reminder 14 days before each share
   ends. "Seen" is `blue_eel_adult_seen`, written after a guardian route call
   at most once a day, with the email the token verified. Grant changes and

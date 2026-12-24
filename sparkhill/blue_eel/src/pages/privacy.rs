@@ -12,6 +12,7 @@
 use crate::Route;
 use crate::components::my_learners::NoticeList;
 use crate::components::page_head::{self, PageHead};
+use crate::components::your_account::AT_ONCE;
 use crate::guardian_mode::wire::NoticeItem;
 use crate::schools::{HOW_LONG, KEPT, NEVER, SEES};
 use dioxus::prelude::*;
@@ -20,6 +21,17 @@ include!(concat!(env!("OUT_DIR"), "/notice.rs"));
 
 /// Where Spark Hill takes questions about Blue Eel.
 pub const CONTACT: &str = "https://sparkhill.jimhillr.com";
+
+/// What stays after an account is erased (PRIV-304), and how long a backup
+/// can hold it (PRIV-403).
+const STAYS: &str = "Four things stay after that. The history of each learner, which says with \
+    your account's ID what you agreed to and when, for three \
+    years. For an expert, or anyone who asked to be one, the log of who had which access and when \
+    notes, answers and tracings changed, by account ID, never what they said. A record that an account was \
+    deleted, with the dates and a one-way fingerprint of its ID, never a name or email, for 400 \
+    days. And locked backups, for up to a year: nobody can read or change one, and restoring one \
+    first deletes again everything deleted since. What you sent with Send feedback or Ask for \
+    help isn't linked to your account, so deleting it doesn't delete them.";
 
 const SECTION: &str = "background: white; border: 2px solid #178CA4; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;";
 
@@ -90,10 +102,24 @@ pub fn Privacy() -> Element {
                 p { style: "margin: 0;", "{SCHOOL_KEPT}" }
                 SchoolItems { title: NEVER, items: SCHOOL_NEVER }
             }
+            section { style: SECTION, "aria-labelledby": "privacy-choices",
+                h2 { id: "privacy-choices", style: "margin: 0; font-size: 1.2rem;", "Privacy choices" }
+                p { style: "margin: 0;",
+                    "Every grown-up with an account can delete it on "
+                    Link { to: Route::YourAccount {}, class: "text-link", "Your account" }
+                    ": the whole jimhillr account, or only what Blue Eel keeps. No form and no waiting for us. A guardian can save a copy first, and delete one learner, on "
+                    Link { to: Route::Data {}, class: "text-link", "Data" }
+                    "."
+                }
+                p { style: "margin: 0;",
+                    "Delete your account and everything is hidden at once. You can sign in for 90 days and keep it, or erase it straight away. {AT_ONCE}"
+                }
+                p { style: "margin: 0;", "{STAYS}" }
+            }
             section { style: SECTION, "aria-labelledby": "privacy-help",
                 h2 { id: "privacy-help", style: "margin: 0; font-size: 1.2rem;", "Questions" }
                 p { style: "margin: 0;",
-                    "To ask about your data, or to have it deleted, use Contact Us on the "
+                    "To ask about your data, use Contact Us on the "
                     a { href: CONTACT, class: "text-link", "Spark Hill website" }
                     "."
                 }
@@ -125,6 +151,17 @@ mod tests {
         }
         assert!(page.contains("uploads the consent form the guardian signed"));
         assert!(page.contains(&format!("Notice version {NOTICE_VERSION}.")));
+    }
+
+    #[test]
+    fn the_page_says_how_to_delete_and_what_stays() {
+        let html = crate::prerender::markup("/privacy");
+        assert!(html.contains("href=\"/account\""));
+        assert!(html.contains("href=\"/data\""));
+        let page = text(&html);
+        assert!(page.contains(AT_ONCE) && page.contains(STAYS));
+        // Deleting is a button, never a message to us (PRIV-201).
+        assert!(!page.contains("have it deleted"));
     }
 
     #[test]

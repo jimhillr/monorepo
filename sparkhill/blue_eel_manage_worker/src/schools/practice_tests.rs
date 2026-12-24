@@ -388,7 +388,7 @@ fn a_restore_deletes_ended_links_and_their_progress_again() {
     post(&db, TEA, &end, 9);
     db.batch(&format!(
         "INSERT INTO blue_eel_schools VALUES ('{school}', 'Hill School', '{TEA}', {NOW}, 2, {NOW});
-         INSERT INTO blue_eel_school_educators VALUES ('{school}', '{TEA}', {NOW});
+         INSERT INTO blue_eel_school_educators (school_id, educator_sub, since) VALUES ('{school}', '{TEA}', {NOW});
          INSERT INTO blue_eel_classes VALUES ('{class}', '{school}', 'Room 4', {NOW}, {NOW}, '{TEA}', {NOW});
          INSERT INTO blue_eel_school_learners VALUES ('{robin}', '{class}', '{school}', '{TEA}', {NOW}, 1);
          INSERT INTO blue_eel_class_letters VALUES ('{robin}', '{class}', 'a', 'letter', 2, 1, {NOW});

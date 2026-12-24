@@ -146,7 +146,7 @@ decision only sets the rule.
 - The to-dos are, in order:
   [product_db soft delete and sweep](../../../product_db/docs/user/README.md#soft-delete) (done),
   [auth_sdk Delete my account](../../../auth_sdk/docs/user/README.md#how-to-add-delete-my-account-to-an-app) (done),
-  [Blue Eel 90-day undo](../../../sparkhill/issues/blue-eel-delete-undo-window.md),
+  [Blue Eel 90-day undo](../../../sparkhill/docs/user/blue-eel.md#how-to-delete-your-account-or-keep-it-after-all) (done),
   [feedback deletes with the account](../../../feedback/issues/delete-with-the-account.md),
   [backups honor deletes](../../../reliability/docs/issues/backups-honor-deletes.md),
   [browser data button](../../../design_system/issues/delete-this-device-data.md)

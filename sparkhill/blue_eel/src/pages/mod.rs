@@ -18,3 +18,4 @@ pub mod sign_in;
 pub mod start_session;
 pub mod welcome;
 pub mod word;
+pub mod your_account;
