@@ -1,0 +1,6 @@
+surface = "api"
+path = "/api/manage/agent-access"
+methods = ["GET", "POST", "OPTIONS"]
+access = "auth0"
+data = "personal"
+notes = "The Agent access page (feedback_manage, mounted by src/lib.rs): the admin only (appoint), everyone else gets a 403 before the body is read. GET shows a request by its code and the live grants; POST approves, denies or revokes one. Behind the signed-in per-IP limit and CORS for LEARNER_ORIGINS. Threat SPK-T35."

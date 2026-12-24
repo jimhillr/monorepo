@@ -25,6 +25,7 @@
 
 pub mod access;
 pub mod account;
+pub mod agent;
 pub mod api;
 pub mod asks;
 pub mod closing;
@@ -52,7 +53,7 @@ pub mod whats_new;
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
     use crate::{
-        access, api, closing, flags, grants, guard, guardians, health, help_desk, persona,
+        access, agent, api, closing, flags, grants, guard, guardians, health, help_desk, persona,
         programs, retention, schools, sessions, status,
     };
     use auth_sdk_account::product as account;
@@ -60,6 +61,8 @@ mod worker_glue {
     use auth_sdk_authz::flags::D1FlagStore;
     use auth_sdk_token_check::{Policy, Rejection, User};
     use base64::Engine;
+    use feedback_worker::agent::read::Window;
+    use feedback_worker::{OwnItems, OwnProblem};
     use product_db::ProductDb;
     use worker::{Context, Env, Headers, Request, Response, Result, event};
 
@@ -82,8 +85,7 @@ mod worker_glue {
             return help_desk_call(desk, req, &env, ip.as_deref()).await;
         }
         if !api::is_api(&path) {
-            // Only if run_worker_first changes: the static assets answer.
-            return env.assets("ASSETS")?.fetch_request(req).await;
+            return page_call(req, &env, &method, &path).await;
         }
         let route = api::route(&method, &path);
         // Before any token is read (threat SPK-T16).
@@ -181,6 +183,9 @@ mod worker_glue {
             Route::Flags | Route::CallerFlags => flags_call(req, env, route, method).await,
             Route::Personas => personas_call(req, env, method).await,
             Route::ProductHealth => health_call(&req, env).await,
+            Route::AgentAdmin | Route::AgentAsk | Route::AgentRead => {
+                agent_call(req, env, route).await
+            }
             _ => return Err(req),
         })
     }
@@ -274,6 +279,10 @@ mod worker_glue {
         if event.cron() == retention::CRON && retention::sweeps_at(now) {
             let swept = retention::sweep(&db, now).await;
             worker::console_log!("retention sweep: {swept:?}");
+            // Agents' asks, and grants a day after they ended.
+            if let Err(e) = feedback_worker::sweep_agent_access(&env).await {
+                worker::console_log!("agent access sweep stopped: {e}");
+            }
             // Support requests: answered ones close after 30 days without a
             // reply, closed ones go after 12 months (user feedback phase 6).
             match feedback_worker::sweep_support(&env).await {
@@ -374,11 +383,96 @@ mod worker_glue {
         }
     }
 
+    /// Anything that isn't the API: an agent's approve link goes to its page
+    /// in Blue Eel, and the rest is only reached if `run_worker_first`
+    /// changes, so the static assets answer it as Cloudflare would.
+    async fn page_call(req: Request, env: &Env, method: &str, path: &str) -> Result<Response> {
+        if matches!(method, "GET" | "HEAD")
+            && let Some(page) = agent::approve_page(path, &learner_origins(env))
+        {
+            let headers = Headers::new();
+            headers.set("location", &page)?;
+            headers.set("cache-control", "no-store")?;
+            secure(&headers)?;
+            return Ok(Response::empty()?.with_status(302).with_headers(headers));
+        }
+        env.assets("ASSETS")?.fetch_request(req).await
+    }
+
+    /// Blue Eel's own origins, the first the one people use.
+    fn learner_origins(env: &Env) -> String {
+        env.var("LEARNER_ORIGINS").map_or_default(|v| v.to_string())
+    }
+
+    /// An agent asking for access, hearing the admin's answer or reading
+    /// (feedback decision 0001, [`agent`]), all by the shared
+    /// `feedback_worker`, which holds each address to `AGENT_IP_LIMITER`.
+    /// It reads no Auth0 token: an agent has none, and nothing is granted
+    /// until the admin approves.
+    async fn agent_call(req: Request, env: &Env, route: api::Route) -> Result<Response> {
+        if route == api::Route::AgentAdmin {
+            return agent_admin_call(req, env).await;
+        }
+        let response = if route == api::Route::AgentAsk {
+            feedback_worker::handle_agent_access(req, env, &agent::CONFIG).await?
+        } else {
+            let own = async |db: &ProductDb, window: &Window| {
+                // Who the admin is comes from the sealed grant. Without it
+                // the admin's words would read as an expert's: refuse.
+                let access = load(env).ok_or_else(|| {
+                    OwnProblem::Database(product_db::Error::Database {
+                        message: api::UNREADABLE.to_owned(),
+                    })
+                })?;
+                match agent::own(db, window, |sub| access.is_admin(sub)).await {
+                    Ok(own) => Ok(OwnItems {
+                        items: own.items,
+                        cut: own.cut,
+                    }),
+                    Err(agent::Problem::Database(e)) => Err(OwnProblem::Database(e)),
+                    Err(agent::Problem::Unsafe(e)) => Err(OwnProblem::Unsafe(e)),
+                }
+            };
+            feedback_worker::handle_agent_feedback(req, env, &agent::CONFIG, own).await?
+        };
+        secure(response.headers())?;
+        Ok(response)
+    }
+
+    /// The admin's Agent access page (`feedback_manage`): what an agent
+    /// asks to read, Approve, Deny and Revoke. From Blue Eel, with the CORS
+    /// headers. Only `appoint`, which only the admin holds, opens it.
+    async fn agent_admin_call(req: Request, env: &Env) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(&req)
+            && let Some(refused) = cors(&req, env, &headers)?
+        {
+            return Ok(refused);
+        }
+        let user = match check(&req, env).await {
+            Ok(user) => user,
+            Err(rejection) => {
+                worker::console_log!("refused the agent access page: {}", rejection.reason());
+                return respond(api::ApiResponse::refused(rejection), &headers);
+            }
+        };
+        let Some(access) = load(env) else {
+            return respond(api::ApiResponse::error(503, api::UNREADABLE), &headers);
+        };
+        let admin = access::permissions(&access, &user.sub).await.appoint;
+        let response = feedback_manage::handle_agent_admin(req, env, admin).await?;
+        for (name, value) in headers.entries() {
+            response.headers().set(&name, &value)?;
+        }
+        secure(response.headers())?;
+        Ok(response)
+    }
+
     /// The CORS headers for Blue Eel's origin, or the 403 for any other
     /// site's browser. A request with no `Origin` gets neither.
     fn cors(req: &Request, env: &Env, headers: &Headers) -> Result<Option<Response>> {
         let origin = req.headers().get("origin").ok().flatten();
-        let allowed = env.var("LEARNER_ORIGINS").map_or_default(|v| v.to_string());
+        let allowed = learner_origins(env);
         match origin.as_deref() {
             Some(origin) if allowed.split_whitespace().any(|a| a == origin) => {
                 headers.set("access-control-allow-origin", origin)?;

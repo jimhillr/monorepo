@@ -15,6 +15,10 @@ use auth_sdk_account::wire as deletion;
 use auth_sdk_authz::access::{Access, AccessStore};
 use auth_sdk_token_check::{Rejection, User};
 
+use feedback_manage::wire::agent::AGENT_PATH as AGENT_ACCESS_PATH;
+use feedback_worker::agent::read::READ_PATH as AGENT_READ_PATH;
+use feedback_worker::agent::{ASK_PATH as AGENT_ASK_PATH, POLL_PATH as AGENT_POLL_PATH};
+
 use crate::access::{Permissions, permissions};
 use crate::feedback::{self, Author, store::FeedbackDb};
 use crate::grants::wire as grants;
@@ -157,6 +161,18 @@ pub enum Route {
     /// `GET` [`auth_sdk_authz::flags::api::PATH`]: the caller's own flag
     /// choices, signed in or not, answered by [`crate::flags::for_caller`].
     CallerFlags,
+    /// `GET` or `POST` [`AGENT_ACCESS_PATH`]: the admin's Agent access
+    /// page (feedback decision 0001 item 4), answered by
+    /// `feedback_manage::handle_agent_admin`.
+    AgentAdmin,
+    /// [`AGENT_ASK_PATH`] and [`AGENT_POLL_PATH`], whatever the method: an
+    /// agent asking for access and hearing what the admin decided, with no
+    /// sign-in, answered by `feedback_worker::handle_agent_access`.
+    AgentAsk,
+    /// [`AGENT_READ_PATH`], whatever the method: an agent with the admin's
+    /// grant reading what [`crate::agent`] allows, answered by
+    /// `feedback_worker::handle_agent_feedback`.
+    AgentRead,
     /// `GET` [`crate::health::PATH`]: how Blue Eel is doing, for the
     /// runway bar, to anyone signed in, answered by
     /// [`crate::health::answer`].
@@ -195,6 +211,7 @@ impl Route {
                 | Route::Schools
                 | Route::Flags
                 | Route::Personas
+                | Route::AgentAdmin
                 | Route::ProductHealth
         )
     }
@@ -218,6 +235,7 @@ impl Route {
                 | Route::Schools
                 | Route::Flags
                 | Route::Personas
+                | Route::AgentAdmin
         )
     }
 
@@ -238,6 +256,7 @@ impl Route {
                 | Route::Schools
                 | Route::Flags
                 | Route::Personas
+                | Route::AgentAdmin
         )
     }
 }
@@ -270,6 +289,9 @@ pub fn route(method: &str, path: &str) -> Route {
         crate::flags::FLAGS_PATH if read_or_write => Route::Flags,
         crate::persona::PERSONAS_PATH if read_or_write => Route::Personas,
         auth_sdk_authz::flags::api::PATH if read => Route::CallerFlags,
+        AGENT_ACCESS_PATH if read_or_write => Route::AgentAdmin,
+        AGENT_ASK_PATH | AGENT_POLL_PATH => Route::AgentAsk,
+        AGENT_READ_PATH => Route::AgentRead,
         crate::health::PATH if read => Route::ProductHealth,
         deletion::PATH if read_or_write => Route::Deletion,
         deletion::CHANGED_PATH if method == "POST" => Route::DeletionChanged,
@@ -292,6 +314,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | crate::flags::FLAGS_PATH
         | crate::persona::PERSONAS_PATH
         | auth_sdk_authz::flags::api::PATH
+        | AGENT_ACCESS_PATH
         | crate::health::PATH
             if method == "OPTIONS" =>
         {
@@ -321,6 +344,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | crate::flags::FLAGS_PATH
         | crate::persona::PERSONAS_PATH
         | auth_sdk_authz::flags::api::PATH
+        | AGENT_ACCESS_PATH
         | crate::health::PATH
         | deletion::PATH
         | session::SESSION_PATH => Route::WrongMethod,
@@ -366,6 +390,9 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Flags
         | Route::Personas
         | Route::CallerFlags
+        | Route::AgentAdmin
+        | Route::AgentAsk
+        | Route::AgentRead
         | Route::ProductHealth
         | Route::Deletion
         | Route::DeletionChanged
@@ -422,6 +449,9 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Flags
         | Route::Personas
         | Route::CallerFlags
+        | Route::AgentAdmin
+        | Route::AgentAsk
+        | Route::AgentRead
         | Route::ProductHealth
         | Route::Deletion
         | Route::DeletionChanged
@@ -628,6 +658,20 @@ mod tests {
         assert!(!Route::Health.needs_user());
         assert!(!Route::NotFound.needs_user());
         assert!(Route::Access.takes_body() && Route::AccessRequest.takes_body());
+
+        assert_eq!(route("GET", AGENT_ACCESS_PATH), Route::AgentAdmin);
+        assert_eq!(route("POST", AGENT_ACCESS_PATH), Route::AgentAdmin);
+        assert_eq!(route("DELETE", AGENT_ACCESS_PATH), Route::WrongMethod);
+        assert_eq!(route("OPTIONS", AGENT_ACCESS_PATH), Route::Preflight);
+        assert!(Route::AgentAdmin.needs_user());
+        // The shared routes say which methods they take, and no browser
+        // calls them, so there is no preflight.
+        for method in ["GET", "POST", "OPTIONS"] {
+            assert_eq!(route(method, AGENT_ASK_PATH), Route::AgentAsk);
+            assert_eq!(route(method, AGENT_POLL_PATH), Route::AgentAsk);
+            assert_eq!(route(method, AGENT_READ_PATH), Route::AgentRead);
+        }
+        assert!(!Route::AgentAsk.needs_user() && !Route::AgentRead.needs_user());
 
         assert!(is_api("/api/me") && is_api("/api") && !is_api("/apiary") && !is_api("/"));
     }

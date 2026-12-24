@@ -120,6 +120,7 @@ test('no serious accessibility problem on the experts\' views @req:SPRK-007 @eva
   for (const [view, heading] of [
     [/^Experts/, 'People and access'] as [RegExp, string],
     [/^Flags/, 'Flags'] as [RegExp, string],
+    [/^Agent access/, 'Agent access'] as [RegExp, string],
     [/^Support/, 'Support inbox'] as [RegExp, string],
     [/^People's feedback/, "People's feedback"] as [RegExp, string],
     ...EXPERT_VIEWS,

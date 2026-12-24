@@ -258,7 +258,11 @@ Learners shared with me (`/shared-learners`),
 Tracings, Feedback, Letters (`/lettering`), Contact sheets, Setup links,
 the Practice lab (`/practice-lab`, `src/experts/lab.rs`, the experts'
 modes that Practice settings used to show everyone) and, for the admin,
-Experts (`/experts`, who may use them). They were the separate
+Experts (`/experts`, who may use them), Flags (`/flags`) and Agent access
+(`/agent-access#<code>`, `src/experts/agents.rs`: the shared
+`feedback_manage` page where the admin lets an agent read the experts'
+feedback for an hour; `e2e/agent-access.spec.ts` runs it against the real
+Worker). They were the separate
 management app. The practice pages also have a **Note on this practice**
 button for an expert who opened them from the lab
 (`src/experts/practice_note.rs`): it sends the lab's choices, the letter

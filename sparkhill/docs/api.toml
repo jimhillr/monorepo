@@ -67,6 +67,30 @@ sources = []
 notes = "Sign-in pass, appointed experts and the admin: notes on the letters."
 
 [[endpoint]]
+path = "/api/agent/access"
+access = "site-only"
+sources = []
+notes = "An agent asking the admin to let it read the experts' feedback (feedback decision 0001). Needs no sign-in and serves no data; 30 calls a minute per IP."
+
+[[endpoint]]
+path = "/api/agent/access/poll"
+access = "site-only"
+sources = []
+notes = "The same agent, with the secret its request got, hearing what the admin decided: its read-only token, once."
+
+[[endpoint]]
+path = "/api/agent/feedback"
+access = "site-only"
+sources = []
+notes = "An agent's token the admin approved, for one hour: the experts' notes, answers and outcomes without names. The experts' own words, for Blue Eel's own work, never sold."
+
+[[endpoint]]
+path = "/api/manage/agent-access"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, the admin only: the Agent access page, where the admin approves, denies and revokes an agent's access."
+
+[[endpoint]]
 path = "/api/tracings"
 access = "site-only"
 sources = []

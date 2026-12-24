@@ -15,6 +15,7 @@
 //! show what it answered.
 
 pub mod access;
+mod agents;
 mod agreement;
 mod ask;
 mod feedback;
@@ -118,11 +119,16 @@ pub fn ExpertsAt(page: Page) -> Element {
     let state = try_use_context::<SessionState>();
     let locked = state.is_some_and(|s| (s.phase)().locked());
     let access = try_use_context::<ExpertState>().and_then(|s| (s.access)());
-    let here = page.route().to_string();
+    // The address as it is, so an agent's approve link keeps its code.
+    let router = try_use_context::<dioxus::router::RouterContext>();
     // The pages are on the design system: the shell turns its look on
     // while this route is open (`main.rs`).
     let on_sign_in = EventHandler::new(move |()| {
         if let Some(state) = state {
+            let here = router.as_ref().map_or_else(
+                || page.route().to_string(),
+                dioxus::router::RouterContext::full_route_string,
+            );
             sign_in(state.problem, &here);
         }
     });

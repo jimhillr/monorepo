@@ -14,6 +14,7 @@ use sparkhill_tracing::letters::{LetterSet, Letters};
 use crate::actor::View;
 use crate::components::page_head::{self, Head};
 use crate::experts::access::{Access, Token};
+use crate::experts::agents::AgentsPage;
 use crate::experts::ask::{AgreementFirst, AskToJoin};
 use crate::experts::feedback::{NotesPage, use_notes};
 use crate::experts::lab::LabPage;
@@ -40,6 +41,9 @@ pub enum Page {
     /// Blue Eel's per-user flags (`auth_sdk` decision 0007): the admin
     /// only (`appoint`).
     Flags,
+    /// What agents ask to read of the experts' feedback (feedback decision
+    /// 0001 item 4): the admin only (`appoint`).
+    Agents,
     /// What grown-ups asked with Ask for help (user feedback phase 6):
     /// the admin only.
     Support,
@@ -60,9 +64,10 @@ pub enum Page {
 
 impl Page {
     #[cfg(test)]
-    pub const ALL: [Page; 13] = [
+    pub const ALL: [Page; 14] = [
         Page::Experts,
         Page::Flags,
+        Page::Agents,
         Page::Start,
         Page::Questions,
         Page::Support,
@@ -83,6 +88,7 @@ impl Page {
         match self {
             Page::Experts => View::Experts,
             Page::Flags => View::Flags,
+            Page::Agents => View::AgentAccess,
             Page::Start => View::StartHere,
             Page::Questions => View::Questions,
             Page::Support => View::SupportInbox,
@@ -103,6 +109,7 @@ impl Page {
         match self {
             Page::Experts => page_head::EXPERTS,
             Page::Flags => page_head::FLAGS,
+            Page::Agents => page_head::AGENT_ACCESS,
             Page::Start => page_head::START_HERE,
             Page::Questions => page_head::QUESTIONS,
             Page::Support => page_head::SUPPORT_INBOX,
@@ -124,6 +131,9 @@ impl Page {
         match self {
             Page::Experts => Route::Experts {},
             Page::Flags => Route::Flags {},
+            Page::Agents => Route::AgentAccess {
+                code: String::new(),
+            },
             Page::Start => Route::StartHere {},
             Page::Questions => Route::Questions {},
             Page::Support => Route::SupportInbox {},
@@ -144,6 +154,7 @@ impl Page {
         match self {
             Page::Experts => "Experts",
             Page::Flags => "Flags",
+            Page::Agents => "Agent access",
             Page::Start => "Start here",
             Page::Questions => "Questions",
             Page::Support => "Support",
@@ -169,6 +180,9 @@ impl Page {
             Page::Flags => {
                 "Where Blue Eel's admin turns a feature on for everyone, for no one, or only for the experts listed."
             }
+            Page::Agents => {
+                "Where Blue Eel's admin lets an agent read the experts' notes and answers, without names, for one hour."
+            }
             Page::Support => "Where Blue Eel's admin answers what grown-ups ask with Ask for help.",
             Page::Inbox => "Where Blue Eel's admin reads what people send with Send feedback.",
             Page::Learners => {
@@ -193,13 +207,13 @@ impl Page {
         }
     }
 
-    /// Whether only the admin may open this page: Experts, Flags and the
-    /// two inboxes.
+    /// Whether only the admin may open this page: Experts, Flags, Agent
+    /// access and the two inboxes.
     #[must_use]
     pub fn admin_only(self) -> bool {
         matches!(
             self,
-            Page::Experts | Page::Flags | Page::Support | Page::Inbox
+            Page::Experts | Page::Flags | Page::Agents | Page::Support | Page::Inbox
         )
     }
 
@@ -311,6 +325,7 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
                 Page::Flags => rsx! {
                     FlagsAdmin { url: crate::experts::api_url(wire::flags::FLAGS_PATH), token: token.0.clone() }
                 },
+                Page::Agents => rsx! { AgentsPage { token: token.0.clone() } },
                 // Same origin: the Worker that serves Blue Eel answers them
                 // (user feedback phase 6, ../../blue_eel_manage_worker/src/help_desk.rs).
                 Page::Support => rsx! {
@@ -474,6 +489,7 @@ mod tests {
         };
         contains(Page::Experts, "People and access");
         contains(Page::Flags, ">Flags</h1>");
+        contains(Page::Agents, ">Agent access</h1>");
         contains(Page::Sheets, "<h1>Contact sheets</h1>");
         contains(Page::Setup, "<h1>Setup links</h1>");
         contains(Page::Lab, "Practice lab");
@@ -520,6 +536,8 @@ mod tests {
         assert_eq!(Page::Experts.for_role(true), Page::Experts);
         assert_eq!(Page::Flags.for_role(false), Page::Learners);
         assert_eq!(Page::Flags.for_role(true), Page::Flags);
+        assert_eq!(Page::Agents.for_role(false), Page::Learners);
+        assert_eq!(Page::Agents.for_role(true), Page::Agents);
         assert_eq!(Page::Lab.for_role(false), Page::Lab);
         assert!(!render_at(expert(false, 0), Page::Experts).contains("People and access"));
         assert!(!render(expert(true, 0)).contains("asking for access"));

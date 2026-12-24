@@ -1,0 +1,6 @@
+surface = "api"
+path = "/agent-access/*"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+notes = "An agent's approve link: a 302 to Blue Eel's own Agent access page with the code after the #, for a path that is exactly a code; anything else gets the static page. It reads and changes nothing, and never sends anyone to another site."

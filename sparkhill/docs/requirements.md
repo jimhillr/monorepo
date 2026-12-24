@@ -12,11 +12,11 @@ with the live app at <https://blue.eel.education>. SPRK-019 to SPRK-023
 cover the **Spark Hill website** (`website`, deployed by `cloudflare` to
 <https://sparkhill.jimhillr.com>), the public page for Spark Hill's reading
 tutoring. An agent drafted those on 2026-12-22 from the site, its README
-and its e2e tests. SPRK-024 to SPRK-026,
-SPRK-030 and SPRK-031 are Blue Eel again: its questions for the experts,
+and its e2e tests. SPRK-024 to SPRK-026 and
+SPRK-030 to SPRK-032 are Blue Eel again: its questions for the experts,
 their notes on the practice, the page a new expert starts on, what is new
-since each expert last looked, and how often each tracing check agrees with
-them.
+since each expert last looked, how often each tracing check agrees with
+them, and agents reading what the experts wrote.
 
 
 Drafted by an agent on 2026-11-27 from the web app's README, the "Blue Eel
@@ -472,3 +472,19 @@ load it since 2026-11-27; the gaps that turned up are in
   some right and some wrong. Only an expert past the agreement and the admin
   get the counts, which never hold a recording, a file or who sent one. When
   a check changes, the tracings are scored again by the new one.
+
+## SPRK-032: An agent reads the experts' feedback only when the admin lets it, and never learns who wrote it
+
+- Priority: must
+- Why: what the experts say has to reach the to-dos that wait on it
+  (expert feedback phase 4, [issues/README.md](../issues/README.md#expert-feedback)),
+  and Blue Eel's data stays in Blue Eel (Jim, 2026-12-15).
+- Accept: an agent asks and gets a link; signed in, the admin sees on
+  **Agent access** why it asks and exactly what it would read, and
+  approves, denies or ends it. Approved, the agent reads the notes on
+  letters and practice, the answers with their question's id, and closed
+  questions' outcomes for one hour, and can change nothing. Each expert is
+  a label such as `expert-1` and the admin is `admin`: no name, email or
+  account ID, nothing about a learner and no uploaded tracing is in any
+  answer. Nobody but the admin opens the page. The experts' guide, the
+  privacy page and the expert agreement say so.

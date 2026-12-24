@@ -3,6 +3,7 @@
 //! links work, and the left bar marks the one that is open.
 
 use super::ExpertsAt;
+use super::agents::AskedCode;
 use super::views::Page;
 use dioxus::prelude::*;
 
@@ -19,6 +20,14 @@ pub fn Questions() -> Element {
 #[component]
 pub fn Flags() -> Element {
     rsx! { ExpertsAt { page: Page::Flags } }
+}
+
+/// `code` is the one in an agent's approve link, or empty.
+#[component]
+pub fn AgentAccess(code: String) -> Element {
+    let mut asked = use_context_provider(|| AskedCode(Signal::new(code.clone()))).0;
+    use_effect(use_reactive!(|(code,)| asked.set(code)));
+    rsx! { ExpertsAt { page: Page::Agents } }
 }
 
 #[component]

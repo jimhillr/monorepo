@@ -48,6 +48,8 @@ export async function mockExpert(page: Page, { admin = false, runwayBar = false 
         ? { sub, email: 'ana@example.com', roles: [admin ? 'admin' : 'expert'], waiting: admin ? { expert_requests: 0 } : {}, runway_bar: runwayBar }
         : path === '/api/flags'
           ? FLAGS_PAGE
+        : path === '/api/manage/agent-access'
+          ? AGENT_ACCESS_PAGE
         : path === '/api/questions'
           ? { questions: [], may_close: admin }
         : path === '/api/start'
@@ -118,6 +120,20 @@ const FLAGS_PAGE = {
   ],
   people: [],
   history: [],
+};
+
+/** The admin's Agent access page: no agent asks, and one can read. */
+const AGENT_ACCESS_PAGE = {
+  request: null,
+  grants: [
+    {
+      code: 'K7QM-2XWD',
+      reason: 'What the experts say about the letter k',
+      kinds: ['letter', 'answer'],
+      since: '2026-09-24T09:00:00Z',
+      expires_at: '2026-12-23T10:00:00Z',
+    },
+  ],
 };
 
 /** Signs in from the left bar's Sign in, which opens the expert's home (decision 0008 item 9). */

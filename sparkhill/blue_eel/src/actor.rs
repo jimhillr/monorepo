@@ -255,6 +255,7 @@ impl Actor {
                     views: vec![
                         View::Experts,
                         View::Flags,
+                        View::AgentAccess,
                         View::SupportInbox,
                         View::FeedbackInbox,
                     ],
@@ -302,6 +303,8 @@ pub enum View {
     /// The admin's and testers' personas (auth_sdk decision 0007 item 5),
     /// in the left bar's Testing section.
     Personas,
+    /// What agents ask the admin to read (feedback decision 0001 item 4).
+    AgentAccess,
     /// What an account adds (sparkhill decision 0008 item 9).
     GrownUps,
     SignIn,
@@ -346,7 +349,7 @@ impl View {
 
     /// Every view, for the tests that check each has words and a route.
     #[cfg(test)]
-    pub const ALL: [View; 26] = [
+    pub const ALL: [View; 27] = [
         View::Personas,
         View::Letter,
         View::Word,
@@ -354,6 +357,7 @@ impl View {
         View::Settings,
         View::Experts,
         View::Flags,
+        View::AgentAccess,
         View::SupportInbox,
         View::FeedbackInbox,
         View::GrownUps,
@@ -387,6 +391,9 @@ impl View {
             View::SupportInbox => Route::SupportInbox {},
             View::FeedbackInbox => Route::FeedbackInbox {},
             View::Personas => Route::Personas {},
+            View::AgentAccess => Route::AgentAccess {
+                code: String::new(),
+            },
             View::GrownUps => Route::GrownUps {},
             View::SignIn => Route::SignIn {},
             View::Welcome => Route::Welcome {},
@@ -420,6 +427,7 @@ impl View {
             View::SupportInbox => "Support",
             View::FeedbackInbox => "People's feedback",
             View::Personas => "Personas",
+            View::AgentAccess => "Agent access",
             View::GrownUps => "What an account adds",
             View::SignIn => "Sign in",
             View::Welcome => "Add a role",
@@ -453,6 +461,7 @@ impl View {
             View::SupportInbox => "Answer what grown-ups ask",
             View::FeedbackInbox => "Read what people send",
             View::Personas => "See Blue Eel as someone else, on sample data",
+            View::AgentAccess => "Let an agent read the experts' feedback",
             View::GrownUps => "For parents, educators and experts",
             View::SignIn => "One sign-in, or a free account, for every grown-up",
             View::Welcome => "Guardian, educator or expert: pick what brings you here",
@@ -551,17 +560,18 @@ mod tests {
         assert_eq!(Actor::pick(&open, Some("Learner")).role(), "Admin");
         let admin = Actor::pick(&open, None);
         assert_eq!(
-            views(&admin)[..4],
+            views(&admin)[..5],
             [
                 View::Experts,
                 View::Flags,
+                View::AgentAccess,
                 View::SupportInbox,
                 View::FeedbackInbox
             ]
         );
         assert_eq!(admin.first_route(), Route::Experts {});
         // Then every expert view, and no practice or settings.
-        assert_eq!(views(&admin)[4..], View::EXPERT);
+        assert_eq!(views(&admin)[5..], View::EXPERT);
         assert!(!views(&admin).contains(&View::Settings));
         assert_eq!(
             views(&Actor::Guardian),
@@ -660,6 +670,7 @@ mod tests {
         assert!(!views(&expert).contains(&View::Settings));
         assert!(!views(&expert).contains(&View::Experts));
         assert!(!views(&expert).contains(&View::Flags));
+        assert!(!views(&expert).contains(&View::AgentAccess));
         assert_eq!(expert.first_route(), Route::Questions {});
         assert_eq!(Actor::Guest.first_route(), Route::Letter {});
     }

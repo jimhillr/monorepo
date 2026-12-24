@@ -62,6 +62,10 @@ never the token or who asked.
 | `GET`, `POST /api/access` | `appoint` | The Experts page, [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md)'s `server::handle` |
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
 | `GET`, `POST /api/flags` | `appoint` | Blue Eel's Flags page ([`src/flags.rs`](src/flags.rs), `auth_sdk` decision 0007): each flag in [`../authz/flags.toml`](../authz/flags.toml), its state for everyone and the people with their own choice, and the history; `POST` sets a state, gives the admin or an appointed expert their own choice, or clears it, each with a reason. `server::handle_flags` |
+| `POST /api/agent/access`, `POST /api/agent/access/poll` | nothing | An agent asking to read the experts' feedback, and hearing what the admin decided ([`src/agent.rs`](src/agent.rs), [feedback decision 0001](../../feedback/docs/decisions/0001-two-kinds-of-feedback-and-the-agent-read-api.md)): a code, an approve link and a poll secret, then the token, once. `feedback_worker::handle_agent_access`, within 30 calls a minute per IP |
+| `GET /api/agent/feedback` | a token the admin approved, for one hour | The experts' notes, answers and closed questions' outcomes from the last 90 days, newest first, in the views [`src/agent/views.rs`](src/agent/views.rs) lists: senders as `expert-1` and so on, never a name, an email or an account ID. `feedback_worker::handle_agent_feedback`; it writes nothing |
+| `GET`, `POST /api/manage/agent-access` | `appoint` | The admin's **Agent access** page: one request by its code and the live grants; `POST` approves, denies or revokes one. `feedback_manage::handle_agent_admin` |
+| `GET /agent-access/<code>` | nothing | An agent's approve link: a `302` to the page in Blue Eel, with the code after the `#` |
 | `GET /v1/health` | signed in | How Blue Eel is doing, for the [runway bar](../blue_eel/README.md#runway-bar) ([`src/health.rs`](src/health.rs)), the same for everyone: `{"level":"critical","mode":"normal","money":{"level":"critical"},"capacity":[{"level":"unknown"}],"as_of":"..."}`, or `{"level":"unknown","mode":"normal"}` without a report under 3 days old. The deploy puts the report in `HEALTH_REPORT` ([how](../../cost/docs/health.md#how-it-reaches-each-app)) |
 | `GET /v1/flags` | nothing (a token, when sent, must pass) | The caller's own flag choices, `{"flags":{"learner_sharing":"off"},"persona":null}` ([`src/flags.rs`](src/flags.rs), rule API-009): theirs with a token that passes, the defaults otherwise; `Cache-Control: private, no-store` |
 | `GET`, `POST /api/notes` | `tune` (moving a note: `appoint`) | The experts' notes on the letters and on the practice, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
@@ -209,6 +213,24 @@ every real session and the crons. A persona can't give or change consent
 or grants, or delete the account. Tested in
 [`src/persona/tests.rs`](src/persona/tests.rs), one test tagged
 `@persona:<key>` per persona (PER-006). Threat SPK-T29.
+
+## Agents reading the feedback
+
+An agent reads the experts' feedback through the shared agent read API
+([`feedback/README.md`](../../feedback/README.md#agent-access)), never
+from D1. `migrations/0026_blue_eel_agent_access.sql` makes its two tables,
+`agent_requests` and `agent_grants` (`feedback_worker`'s); the daily sweep
+empties them a day after a request was made or a grant ended.
+
+```bash
+chores feedback read --product blue-eel \
+  --reason "What the experts say about the letter k"
+```
+
+It prints the link to give the admin, waits for Approve, then prints the
+feedback. A new kind of feedback needs its own view in
+[`src/agent/views.rs`](src/agent/views.rs), its name in `CONFIG` and its
+words on the page (`../blue_eel/src/experts/agents.rs`).
 
 ## Development
 

@@ -1,0 +1,9 @@
+# Whose feedback an agent handles first (feedback decision 0001 item 2):
+# a sender's role and its rank, lower first. The admin decides what Blue
+# Eel does and the experts know how children learn letters, so both come
+# before anyone else who writes in. blue_eel_manage_worker/src/agent.rs
+# holds the same list, and a test keeps the two equal.
+[roles]
+admin = 1
+expert = 1
+user = 9

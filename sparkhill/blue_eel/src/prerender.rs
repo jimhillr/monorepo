@@ -24,7 +24,7 @@ use std::{fmt, fs};
 /// head. `index.html` and `404.html` are the home and wrong-page screens;
 /// `site_files` writes the rest, one per route
 /// (`../blue_eel_cloudflare/src/site.rs`, `ROUTES`).
-pub const PAGES: [(&str, &str, Head); 37] = [
+pub const PAGES: [(&str, &str, Head); 38] = [
     ("index.html", "/", page_head::HOME),
     ("letter.html", "/letter", page_head::LETTER),
     ("word.html", "/word", page_head::WORD),
@@ -37,6 +37,11 @@ pub const PAGES: [(&str, &str, Head); 37] = [
     ("experts.html", "/experts", page_head::EXPERTS),
     ("flags.html", "/flags", page_head::FLAGS),
     ("personas.html", "/personas", page_head::PERSONAS),
+    (
+        "agent-access.html",
+        "/agent-access",
+        page_head::AGENT_ACCESS,
+    ),
     ("start-here.html", "/start-here", page_head::START_HERE),
     ("questions.html", "/questions", page_head::QUESTIONS),
     (
@@ -277,7 +282,7 @@ mod tests {
                 assert!(matches!(route, crate::Route::NotFound { .. }));
             }
         }
-        let words: [&[&str]; 37] = [
+        let words: [&[&str]; 38] = [
             &[
                 ">Blue Eel</h1>",
                 ">Writing made simple!</h2>",
@@ -299,6 +304,7 @@ mod tests {
             &[">Experts</h1>", ">Sign in</button>"],
             &[">Flags</h1>", ">Sign in</button>"],
             &[">Personas</h1>", ">Sign in</button>"],
+            &[">Agent access</h1>", ">Sign in</button>"],
             &[">Start here</h1>", ">Sign in</button>"],
             &[">Questions</h1>", ">Sign in</button>"],
             &[">Support</h1>", ">Sign in</button>"],

@@ -5,8 +5,9 @@
 //! `sparkhill/docs/expert-questions.toml` ([`bank`]); the experts' answers
 //! and replies, and the admin's outcome when they close a question, are
 //! kept in Blue Eel's own D1 database through `product_db`, like the
-//! notes on the letters, and never copied out (Jim, 2026-12-15: "All blue
-//! eel data should stay in blue eel"). Every change is also written to the
+//! notes on the letters, and stay stored there (Jim, 2026-12-15: "All blue
+//! eel data should stay in blue eel"); an agent reads them, without names,
+//! only through [`crate::agent`]. Every change is also written to the
 //! feedback's append-only history. Nothing here is about a learner: only
 //! the experts' and the admin's own words, sent on purpose.
 

@@ -6,8 +6,9 @@
 //! set up for it, or the letters at a version), picks an answer, writes
 //! a note and sends it. Everyone on the experts' pages sees the answers
 //! and replies, and the admin closes a question with an outcome in their
-//! own words. Answers stay in Blue Eel (Jim, 2026-12-15), and nothing
-//! about a learner is ever part of one.
+//! own words. Answers stay stored in Blue Eel (Jim, 2026-12-15); an agent
+//! reads them, without names, only while the admin lets it (`agents.rs`).
+//! Nothing about a learner is ever part of one.
 
 mod view;
 pub mod wire;

@@ -32,6 +32,13 @@ INSERT INTO blue_eel_feedback_replies (id, feedback_id, body, author_sub, author
 SELECT 'reply' || i, 'note' || (1 + i % 500), 'I see this too. ' || hex(randomblob(40)),
   'test|expert', 'Expert', 1797070000 + i * 60 FROM n;
 
+-- An agent the admin let read them, for a day here; the token is 32 zeros.
+INSERT INTO agent_grants
+  (code, token_hash, reason, kinds, since, approved_at, expires_at, revoked_at)
+VALUES ('PERF-0000', '84e0c0eafaa95a34c293f278ac52e45ce537bab5e752a00e6959a13ae103b65a',
+  'Load eval', 'letter,practice,answer,outcome', 0, 1797033600000,
+  CAST(strftime('%s', 'now') AS INTEGER) * 1000 + 86400000, NULL);
+
 -- Uploaded tracings; the list leaves out the file itself.
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1500)
 INSERT INTO blue_eel_tracings

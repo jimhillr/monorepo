@@ -2,10 +2,11 @@
 //! 6) and on the practice (expert feedback phase 2): an expert leaves a note on one letter at one lettering version,
 //! or on the setup they just practiced with, tagged, and the other experts reply. Each note is *open*, *taken up*
 //! (being worked on) or *done in* a later version, as the admin marks it.
-//! Notes stay in Blue Eel and are never copied out (Jim, 2026-12-15: "All
-//! blue eel data should stay in blue eel"), so `keep_out_of_repo` is
-//! always false now; the column stays so no migration is needed. Every change
-//! is also written to an append-only history.
+//! Notes stay stored in Blue Eel (Jim, 2026-12-15: "All blue eel data
+//! should stay in blue eel"), so `keep_out_of_repo` is always false now; the
+//! column stays so no migration is needed. An agent reads them, without
+//! names, only through [`crate::agent`]. Every change is also written to an
+//! append-only history.
 //!
 //! The notes live in Blue Eel's own `jimhillr-blue-eel` D1 database
 //! through `product_db` (decision 0021): declared [`tables`], typed queries

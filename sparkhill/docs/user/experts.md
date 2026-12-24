@@ -22,8 +22,8 @@ and Blue Eel stays free, with no account.
    Start here; the admin lands on **Experts**). The header's chip names you under **Expert** (or
    **Admin**), with the email you signed in with, and the left bar lists your views: **Start here**, **Questions**, **Learners shared with
    me**, **Tracings**, **Feedback**, **Letters**, **Contact sheets**,
-   **Setup links** and **Practice lab**; the admin gets **Experts** and
-   **Flags** above them in place of **Start here**. On a phone the left bar is behind the menu button at the
+   **Setup links** and **Practice lab**; the admin gets **Experts**,
+   **Flags** and **Agent access** above them in place of **Start here**. On a phone the left bar is behind the menu button at the
    top left. Each view has its own address, so Back works and you can
    bookmark one. Your sign-in lasts until you reload the page or sign
    out; after a reload Blue Eel says you were signed out, with a **Sign
@@ -153,7 +153,8 @@ Open **Letters** in the left bar.
 Everyone using the app sees every note and reply with the name you
 signed in with, straight away. Nothing is sent until you select
 **Send note** or **Reply**, and nothing about a learner is ever part of
-a note. Notes stay in Blue Eel: they are never copied anywhere else.
+a note. Notes stay stored in Blue Eel; [who reads what you
+write](#who-reads-what-you-write) says who sees them.
 
 Each note shows where it stands: **Open**, **Taken up** (being worked
 on) or **Done in** the version that changed the letter.
@@ -217,11 +218,30 @@ left bar.
 When Blue Eel has what it needs, the admin closes the question with a
 short outcome in their own words, such as what will change. Closed
 questions move under **Answered**, with their outcome and answers, and
-take no new answers; replies are still welcome. Answers stay in Blue
-Eel, like notes: they are never copied anywhere else.
+take no new answers; replies are still welcome. Answers stay stored in Blue
+Eel, like notes ([who reads what you write](#who-reads-what-you-write)).
 
 The questions themselves are written in Blue Eel's source, so each is
 reviewed before it reaches you.
+
+## Who reads what you write
+
+Everyone using the experts' pages reads your notes, answers and replies,
+with the name you signed in with. So that they lead to changes, Jim can
+also let an agent (an AI assistant that works on Blue Eel) read them, to
+write down what to change:
+
+- **Without your name.** An agent sees a label such as **expert-1**, never
+  your name, your email or your account. Any email or phone number in
+  your words is taken out first, but nothing else is, so don't write
+  names in a note.
+- **Only when Jim says so.** Jim approves each time, for one hour, and can
+  end it sooner. An agent reads what was written in the last 90 days.
+- **Only to read.** An agent can't answer, change or delete anything. It
+  writes to-dos in its own words; yours stay stored in Blue Eel.
+
+An agent never sees your labeled tracings or a learner's practice this
+way.
 
 ## How to upload labeled tracings
 
@@ -380,6 +400,24 @@ A persona never gives a power you don't have: it can only hide some.
 It can't give or change consent, approve or end a share, upload a
 consent form, or delete an account. You can't start one while a real
 learner session runs on your account.
+
+## How to let an agent read the feedback (Agent access, the admin)
+
+Only the admin has **Agent access**, under **Flags** in the left bar. An
+agent that wants to read the experts' notes, answers and outcomes asks
+first, and gives you a link.
+
+1. Open the link and sign in. **An agent asks to read feedback** shows its
+   code, why it asks, what it can read and since when. Opening the link
+   decides nothing, and the request ends by itself after 10 minutes.
+2. Select **Approve** only if you expected this and the code matches the one
+   your agent gave you. It can then read for one hour. **Deny** gives it
+   nothing.
+3. **Who can read now** lists every agent that can, with when its hour
+   ends. **Revoke** ends it at once.
+
+What an agent sees is under
+[who reads what you write](#who-reads-what-you-write).
 
 ## How to try the experts' modes (the Practice lab)
 

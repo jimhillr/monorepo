@@ -15,7 +15,8 @@ pub struct QueryKeeping(pub Rc<dyn History>);
 
 /// `route` without its query or fragment: `/letter?practice=b` is `/letter`.
 /// Help keeps its fragment, the section to open (`/help#blue-eel-getting-help`,
-/// `src/pages/help.rs`), since its route reads it.
+/// `src/pages/help.rs`), and Agent access the code in an agent's approve
+/// link (`src/experts/agents.rs`), since their routes read it.
 pub fn without_query(route: &str) -> String {
     let (rest, fragment) = route
         .split_once('#')
@@ -25,7 +26,7 @@ pub fn without_query(route: &str) -> String {
         _ => "/",
     };
     match fragment {
-        Some(section) if path == "/help" => format!("{path}#{section}"),
+        Some(kept) if matches!(path, "/help" | "/agent-access") => format!("{path}#{kept}"),
         _ => path.to_string(),
     }
 }
@@ -84,6 +85,10 @@ mod tests {
         assert_eq!(
             without_query("/help?x=1#getting-help"),
             "/help#getting-help"
+        );
+        assert_eq!(
+            without_query("/agent-access#K7QF-92MP"),
+            "/agent-access#K7QF-92MP"
         );
     }
 

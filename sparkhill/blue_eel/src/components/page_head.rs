@@ -132,6 +132,11 @@ pub const PERSONAS: Head = Head {
     title: "Personas · Blue Eel",
     description: "For Blue Eel's admin and testers: see the app as a guardian, a learner, an expert or an educator would, on sample data only.",
 };
+
+pub const AGENT_ACCESS: Head = Head {
+    title: "Agent access · Blue Eel experts",
+    description: "For Blue Eel's admin: let an agent read the experts' notes and answers, without names, for one hour, and end it at any time.",
+};
 pub const PRACTICE_LAB: Head = Head {
     title: "Practice lab · Blue Eel experts",
     description: "For a Blue Eel expert: try the tracing check, live feedback, lettering versions and other modes on this device.",
@@ -177,7 +182,7 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 35] = [
+    const ALL: [Head; 36] = [
         SEND_FEEDBACK,
         ASK_FOR_HELP,
         SUPPORT_REQUEST,
@@ -195,6 +200,7 @@ mod tests {
         SETUP_LINKS,
         PRACTICE_LAB,
         FLAGS,
+        AGENT_ACCESS,
         SETTINGS,
         SIGN_IN,
         WELCOME,

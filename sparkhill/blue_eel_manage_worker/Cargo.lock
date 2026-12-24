@@ -143,6 +143,7 @@ dependencies = [
  "chacha20",
  "design_system_health",
  "feedback_manage",
+ "feedback_model",
  "feedback_worker",
  "product_db",
  "rusqlite",

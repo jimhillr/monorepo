@@ -62,8 +62,8 @@ use dioxus::document::eval;
 use dioxus::prelude::*;
 use experts::Experts;
 use experts::routes::{
-    ContactSheets, Feedback, FeedbackInbox, Flags, Lettering, PracticeLab, Questions, SetupLinks,
-    SharedLearners, StartHere, SupportInbox, Tracings,
+    AgentAccess, ContactSheets, Feedback, FeedbackInbox, Flags, Lettering, PracticeLab, Questions,
+    SetupLinks, SharedLearners, StartHere, SupportInbox, Tracings,
 };
 use grown_ups::{GrownUpsPart, Part};
 use health::HealthBar;
@@ -122,6 +122,11 @@ mod routes {
         /// `experts/routes.rs`).
         #[route("/flags")]
         Flags {},
+        /// The admin's Agent access page (feedback decision 0001 item 4,
+        /// `experts/agents.rs`); the fragment is the code in an agent's
+        /// approve link.
+        #[route("/agent-access#:code")]
+        AgentAccess { code: String },
         /// The admin's Support and Feedback inbox (user feedback phase 6,
         /// `experts/routes.rs`): what grown-ups asked and sent.
         #[route("/support-inbox")]
@@ -244,6 +249,7 @@ impl Route {
             self,
             Route::Experts {}
                 | Route::Flags {}
+                | Route::AgentAccess { .. }
                 | Route::StartHere {}
                 | Route::Questions {}
                 | Route::SupportInbox {}
@@ -589,6 +595,16 @@ fn refocus(button: Signal<Option<Rc<MountedData>>>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_agents_approve_link_keeps_its_code() {
+        let link = "/agent-access#K7QF-92MP";
+        let Ok(route) = link.parse::<Route>() else {
+            panic!("the link opens no page");
+        };
+        assert!(matches!(&route, Route::AgentAccess { code } if code == "K7QF-92MP"));
+        assert_eq!(route.to_string(), link);
+    }
 
     #[test]
     fn the_menu_opens_each_level() {

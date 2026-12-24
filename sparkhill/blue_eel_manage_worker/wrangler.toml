@@ -31,12 +31,14 @@ not_found_handling = "404-page"
 # too, so the 404 page never answers them.
 # /v1/flags is each person's flag choices (auth_sdk decision 0007, rule
 # API-009, src/flags.rs). /v1/health is the runway bar's data
-# (src/health.rs).
+# (src/health.rs). /agent-access/<code> is an agent's approve link, which
+# sends the admin to its page (src/agent.rs).
 run_worker_first = [
   "/api/*",
   # A private support link's page (src/help_desk.rs SUPPORT_PAGE).
   "/support/*",
   "/v1/flags",
+  "/agent-access/*",
   "/v1/health",
   "/livez",
   "/livez/*",
@@ -164,6 +166,17 @@ namespace_id = "1006"
   limit = 30
   period = 60
 
+# One IP address on an agent's routes, which need no sign-in: asking for
+# access, polling every 15 seconds for the admin's answer, and reading
+# (feedback decision 0001, src/agent.rs). Asks, polls and reads are
+# counted apart.
+[[ratelimits]]
+name = "AGENT_IP_LIMITER"
+namespace_id = "1011"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
 # Delete my account (src/closing.rs, auth_sdk decision 0008): the account
 # service, which has no public address and calls back over a binding of its
 # own (BLUE_EEL in auth_sdk/account_worker/wrangler.toml). That Worker must

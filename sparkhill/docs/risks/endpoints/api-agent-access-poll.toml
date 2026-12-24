@@ -1,0 +1,6 @@
+surface = "api"
+path = "/api/agent/access/poll"
+methods = ["POST"]
+access = "token"
+data = "public"
+notes = "The agent asks what the admin decided, with its code and the poll secret only it was given; a wrong pair is a 404 like a missing one. Once approved it answers the read-only token, once. Only hashes of both are kept. 30 calls a minute per IP. Threat SPK-T35."

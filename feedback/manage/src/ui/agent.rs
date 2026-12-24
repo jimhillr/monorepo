@@ -55,7 +55,8 @@ pub fn AgentAccess(code: Option<String>, kinds: Vec<Topic>, token: String) -> El
 }
 
 /// The Agent access page with no I/O. `page` is `None` while it loads;
-/// `problem` is why the last button didn't work.
+/// `problem` is why the last button didn't work. An app whose page has no
+/// heading of its own sets `top`, so this one is the page's `h1`.
 #[component]
 pub fn AgentAccessView(
     code: Option<String>,
@@ -63,6 +64,7 @@ pub fn AgentAccessView(
     page: Option<Answer<AccessPage>>,
     problem: Option<String>,
     busy: bool,
+    #[props(default)] top: bool,
     on_act: EventHandler<AccessAction>,
 ) -> Element {
     let status = problem.unwrap_or_else(|| match &page {
@@ -78,16 +80,20 @@ pub fn AgentAccessView(
     };
     rsx! {
         section { class: "manage-inbox", aria_labelledby: "agent-access-title",
-            h2 { id: "agent-access-title", "Agent access" }
+            if top {
+                h1 { id: "agent-access-title", "Agent access" }
+            } else {
+                h2 { id: "agent-access-title", "Agent access" }
+            }
             p { class: "feedback-intro",
                 "An agent can read this app's feedback only after you approve it here, for one hour at a time."
             }
             p { class: "feedback-status", role: "status", aria_live: "polite", "{status}" }
             if let Some(page) = page {
                 if let Some(request) = page.request {
-                    RequestCard { request, kinds: kinds.clone(), busy, on_act }
+                    RequestCard { request, kinds: kinds.clone(), busy, top, on_act }
                 }
-                Grants { grants: page.grants, kinds, busy, on_act }
+                Grants { grants: page.grants, kinds, busy, top, on_act }
             }
         }
     }
@@ -111,6 +117,7 @@ fn RequestCard(
     request: AccessRequest,
     kinds: Vec<Topic>,
     busy: bool,
+    top: bool,
     on_act: EventHandler<AccessAction>,
 ) -> Element {
     let standing = match request.standing {
@@ -131,7 +138,11 @@ fn RequestCard(
     };
     rsx! {
         section { class: "feedback-form manage-request", aria_labelledby: "agent-request-title",
-            h3 { id: "agent-request-title", "An agent asks to read feedback" }
+            if top {
+                h2 { id: "agent-request-title", "An agent asks to read feedback" }
+            } else {
+                h3 { id: "agent-request-title", "An agent asks to read feedback" }
+            }
             p { class: "feedback-hint", "{standing}" }
             dl { class: "manage-facts",
                 dt { "Code" }
@@ -176,11 +187,16 @@ fn Grants(
     grants: Vec<AccessGrant>,
     kinds: Vec<Topic>,
     busy: bool,
+    top: bool,
     on_act: EventHandler<AccessAction>,
 ) -> Element {
     rsx! {
         section { class: "manage-inbox", aria_labelledby: "agent-grants-title",
-            h3 { id: "agent-grants-title", "Who can read now" }
+            if top {
+                h2 { id: "agent-grants-title", "Who can read now" }
+            } else {
+                h3 { id: "agent-grants-title", "Who can read now" }
+            }
             if grants.is_empty() {
                 p { class: "feedback-hint", "No agent can read feedback now." }
             } else {

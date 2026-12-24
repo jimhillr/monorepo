@@ -1,0 +1,6 @@
+surface = "api"
+path = "/api/agent/feedback"
+methods = ["GET"]
+access = "token"
+data = "personal"
+notes = "What the admin approved, for one hour (src/agent.rs, src/agent/views.rs): the experts' notes on letters and practice, their answers, and closed questions' outcomes from the last 90 days, each through an allow-listed view with senders as expert-1 and so on, never a name, an email or an account ID, and nothing about a learner. Read-only; without a live grant's token it answers 401. 30 calls a minute per IP. Threat SPK-T35."

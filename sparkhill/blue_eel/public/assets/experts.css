@@ -933,3 +933,92 @@
   font-size: var(--ds-text-sm);
   font-weight: var(--ds-weight-strong);
 }
+
+/* The admin's Agent access page: feedback_manage's page (its class names),
+   without its own stylesheet, whose names are used here for other things. */
+.agent-access {
+  max-width: 48rem;
+  margin-top: var(--ds-space-5);
+}
+
+.agent-access .feedback-intro {
+  margin-bottom: var(--ds-space-4);
+}
+
+.agent-access > .manage-note {
+  margin-top: var(--ds-space-5);
+}
+
+.agent-access .manage-facts dt {
+  font-weight: var(--ds-weight-strong);
+}
+
+.agent-access .manage-facts dd {
+  margin: 0 0 var(--ds-space-3);
+  overflow-wrap: anywhere;
+}
+
+.agent-access .feedback-form,
+.agent-access .manage-item {
+  padding: var(--ds-space-4);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface);
+}
+
+.agent-access .manage-list {
+  display: grid;
+  gap: var(--ds-space-3);
+  margin: 0 0 var(--ds-space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.agent-access .manage-item p,
+.agent-access .feedback-form h2 {
+  margin: 0;
+}
+
+.agent-access .manage-item {
+  display: grid;
+  justify-items: start;
+  gap: var(--ds-space-2);
+}
+
+.agent-access .support-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.agent-access .feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-3);
+}
+
+.agent-access .feedback-send,
+.agent-access .feedback-cancel {
+  min-height: var(--ds-target-min);
+  min-width: var(--ds-target-min);
+  padding: var(--ds-space-2) var(--ds-space-5);
+  border: var(--ds-border-width) solid var(--ds-color-accent);
+  border-radius: var(--ds-radius-pill);
+  font: inherit;
+  font-weight: var(--ds-weight-strong);
+  cursor: pointer;
+}
+
+.agent-access .feedback-send {
+  background: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+}
+
+.agent-access .feedback-cancel {
+  background: var(--ds-color-surface-raised);
+  color: var(--ds-color-text);
+}
+
+.agent-access button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

@@ -1133,6 +1133,22 @@ warn_until = "2026-12-30"
 description = "The experts' notes on the letters at the most the page lists: 500 notes with 1,000 replies."
 
 [[eval]]
+id = "api-agent-feedback-under-load"
+requirement = "SPRK-032"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/agent/feedback"
+# The made-up grant in perf/seed.sql; it opens nothing but the lab's copy.
+header = "Authorization: Bearer 00000000000000000000000000000000"
+rate = [1, 5]
+duration = "10s"
+p95_ms = 300
+p99_ms = 500
+warn_until = "2026-12-30"
+description = "An agent reading the experts' feedback: a page of 100 from 500 notes with 1,000 replies, each through its agent-safe view."
+
+[[eval]]
 id = "api-ready-under-load"
 requirement = "SPRK-015"
 stages = ["ci"]
@@ -1761,3 +1777,34 @@ stages = ["ci"]
 kind = "playwright"
 grep = "@eval:tracing-scorecard-counts-uploads"
 description = "Against the real API Worker: an expert uploads a labeled tracing and the scorecard counts it at once; tracings kept before it was built are scored on the next read, a letter with ten, some right and some wrong, has enough, and the database holds one score a tracing."
+
+# SPRK-032: An agent reads the experts' feedback only when the admin lets
+# it, and never learns who wrote it (blue_eel_manage_worker/src/agent.rs
+# and blue_eel/src/experts/agents.rs).
+
+[[eval]]
+id = "agent-never-learns-who-an-expert-is"
+requirement = "SPRK-032"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_agent_never_learns_who_an_expert_is"
+description = "With notes, answers, replies and an outcome from three accounts kept, what an agent reads holds no account ID, email, phone number or display name."
+
+[[eval]]
+id = "agent-access-end-to-end"
+requirement = "SPRK-032"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:agent-access-end-to-end"
+description = "Against the real API Worker: an agent asks, an expert can't approve it, the admin opens the link, signs in and approves, the agent reads the experts' note and answer with no email, account ID or name in them, and Revoke ends it."
+
+[[eval]]
+id = "agent-feedback-live-refuses-strangers"
+requirement = "SPRK-032"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/api/agent/feedback"
+status = 401
+body_contains = "ask the admin for access first"
+description = "The live API gives the experts' feedback to nobody without a token the admin approved."

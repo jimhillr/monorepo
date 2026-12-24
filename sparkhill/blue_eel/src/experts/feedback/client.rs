@@ -51,7 +51,7 @@ fn sentence(text: &str) -> String {
 }
 
 #[cfg(target_arch = "wasm32")]
-async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, String), String> {
+pub async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, String), String> {
     let client = reqwest::Client::new();
     let request = match body {
         None => client.get(url),
@@ -72,7 +72,11 @@ async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, Stri
 
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::unused_async)] // The same signature as in the browser.
-async fn send(_url: &str, _token: &str, _body: Option<String>) -> Result<(u16, String), String> {
+pub async fn send(
+    _url: &str,
+    _token: &str,
+    _body: Option<String>,
+) -> Result<(u16, String), String> {
     Err("The experts' pages work only in a browser.".to_owned())
 }
 

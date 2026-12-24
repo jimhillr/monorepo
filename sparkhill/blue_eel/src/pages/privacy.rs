@@ -2,7 +2,8 @@
 //! stays on the device, then the learner notice item by item, as guardian
 //! mode's My learners shows it, then how sharing with an expert works
 //! (decision 0006 item 5), and what a school keeps when a teacher adds a
-//! learner (rights phase 6), as the list the teacher sends home. The
+//! learner (rights phase 6), as the list the teacher sends home, and who reads what
+//! the domain experts write (expert feedback phase 4). The
 //! notices are compiled in from `../docs/privacy/learner-notice.toml` and
 //! `school-notice.toml` (`build.rs`), and release
 //! prerenders the page (`src/prerender.rs`), so it reads the same with no
@@ -102,6 +103,15 @@ pub fn Privacy() -> Element {
                 p { style: "margin: 0;", "{SCHOOL_KEPT}" }
                 SchoolItems { title: NEVER, items: SCHOOL_NEVER }
             }
+            section { style: SECTION, "aria-labelledby": "privacy-experts",
+                h2 { id: "privacy-experts", style: "margin: 0; font-size: 1.2rem;", "What Blue Eel's experts write" }
+                p { style: "margin: 0;",
+                    "Blue Eel's domain experts, adults the admin chose, leave notes on the letters and the practice and answer Blue Eel's questions. Blue Eel keeps their words with the name they signed in with, and the other experts see both. Nothing about a learner is part of a note or an answer."
+                }
+                p { style: "margin: 0;",
+                    "The admin can let an agent, an AI assistant that works on Blue Eel, read the notes and answers for one hour at a time to write to-dos. It sees a label such as expert-1, never a name, an email or an account, and it can't change anything. The words stay stored in Blue Eel. An agent never sees a learner's practice this way."
+                }
+            }
             section { style: SECTION, "aria-labelledby": "privacy-choices",
                 h2 { id: "privacy-choices", style: "margin: 0; font-size: 1.2rem;", "Privacy choices" }
                 p { style: "margin: 0;",
@@ -138,6 +148,14 @@ mod tests {
         html.replace("&#39;", "'")
             .replace("&quot;", "\"")
             .replace("&amp;", "&")
+    }
+
+    #[test]
+    fn the_page_says_agents_read_what_experts_write_without_names() {
+        let page = text(&crate::prerender::markup("/privacy"));
+        assert!(page.contains("What Blue Eel's experts write"));
+        assert!(page.contains("read the notes and answers for one hour at a time"));
+        assert!(page.contains("never a name, an email or an account"));
     }
 
     #[test]

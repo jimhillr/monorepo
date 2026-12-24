@@ -30,7 +30,11 @@ fn got(request: Option<AccessRequest>, grants: Vec<AccessGrant>) -> Answer<Acces
 }
 
 #[component]
-fn Harness(page: Option<Answer<AccessPage>>, problem: Option<String>) -> Element {
+fn Harness(
+    page: Option<Answer<AccessPage>>,
+    problem: Option<String>,
+    #[props(default)] top: bool,
+) -> Element {
     rsx! {
         AgentAccessView {
             code: Some(CODE.to_owned()),
@@ -38,6 +42,7 @@ fn Harness(page: Option<Answer<AccessPage>>, problem: Option<String>) -> Element
             page,
             problem,
             busy: false,
+            top,
             on_act: |_| {},
         }
     }
@@ -47,6 +52,7 @@ fn render(page: Option<Answer<AccessPage>>, problem: Option<&str>) -> String {
     let props = HarnessProps {
         page,
         problem: problem.map(str::to_owned),
+        top: false,
     };
     let mut dom = VirtualDom::new_with_props(Harness, props);
     dom.rebuild_in_place();
@@ -72,6 +78,27 @@ fn a_waiting_request_shows_exactly_what_approve_unlocks() {
     ] {
         assert!(html.contains(words), "{words}: {html}");
     }
+}
+
+#[test]
+fn a_page_with_no_heading_of_its_own_gets_this_one_as_its_h1() {
+    let page = Some(got(Some(request(Standing::Waiting)), vec![grant()]));
+    let nested = render(page.clone(), None);
+    assert_eq!(nested.matches("<h1").count(), 0, "{nested}");
+    assert_eq!(nested.matches("<h2").count(), 1, "{nested}");
+    let mut dom = VirtualDom::new_with_props(
+        Harness,
+        HarnessProps {
+            page,
+            problem: None,
+            top: true,
+        },
+    );
+    dom.rebuild_in_place();
+    let html = dioxus_ssr::render(&dom);
+    assert_eq!(html.matches("<h1").count(), 1, "{html}");
+    assert_eq!(html.matches("<h2").count(), 2, "{html}");
+    assert_eq!(html.matches("<h3").count(), 0, "{html}");
 }
 
 #[test]

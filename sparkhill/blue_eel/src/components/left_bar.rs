@@ -25,6 +25,14 @@ pub fn LeftBar(actor: Actor, news: News, on_go: EventHandler<()>) -> Element {
         .and_then(|s| (s.account)())
         .is_some_and(|a| a.personas);
     let mut sections = actor.sections();
+    // A page's own address, such as an agent's approve link, is still its
+    // view's: the link stays on it, so the router marks it open.
+    let here = use_route::<Route>();
+    let to = |view: View| {
+        let route = view.route();
+        let same = here.to_string().split('#').next() == Some(route.to_string().as_str());
+        if same { here.clone() } else { route }
+    };
     if personas && actor.signed_in() {
         sections.push(crate::actor::Section {
             title: "Testing",
@@ -41,7 +49,7 @@ pub fn LeftBar(actor: Actor, news: News, on_go: EventHandler<()>) -> Element {
                     p { class: "left-bar-heading", style: HEADING, "{section.title}" }
                     for view in section.views {
                         Link {
-                            to: view.route(),
+                            to: to(view),
                             onclick: move |_| on_go.call(()),
                             class: "menu-item",
                             // The view open now is marked by the `aria-current`

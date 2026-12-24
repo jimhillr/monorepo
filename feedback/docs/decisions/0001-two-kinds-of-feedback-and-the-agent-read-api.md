@@ -169,7 +169,7 @@ flowchart LR
   agent access grants ([built](../../README.md#agent-access)),
   [agent read API](../../README.md#the-agent-read-api) (built),
   [triage through the API](../../../issues/user-feedback-phase-9-triage-pane.md),
-  and [Blue Eel phase 4](../../../sparkhill/issues/blue-eel-expert-outcomes-reach-the-work.md).
+  and [Blue Eel phase 4](../../../sparkhill/issues/README.md#expert-feedback).
 
 ## Cost at scale
 

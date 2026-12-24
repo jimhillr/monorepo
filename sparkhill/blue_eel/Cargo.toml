@@ -29,7 +29,8 @@ qrcodegen = "1.8"
 feedback_help = { path = "../../feedback/help" }
 feedback_dioxus = { path = "../../feedback/dioxus" }
 # The admin's Support and Feedback inbox (user feedback phase 6,
-# src/experts/views.rs), calling Blue Eel's own origin.
+# src/experts/views.rs), calling Blue Eel's own origin, and Agent access
+# (src/experts/agents.rs, feedback decision 0001 item 4).
 feedback_manage = { path = "../../feedback/manage", features = ["ui"] }
 # A signed consent form travels to the API Worker as base64 in JSON
 # (src/grants/consent_form.rs), as the Worker's own export does.

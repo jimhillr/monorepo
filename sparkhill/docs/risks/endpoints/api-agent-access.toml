@@ -1,0 +1,6 @@
+surface = "api"
+path = "/api/agent/access"
+methods = ["POST"]
+access = "public"
+data = "public"
+notes = "An agent asks to read the experts' feedback (feedback_worker, feedback decision 0001, mounted by src/agent.rs). No sign-in: it keeps the agent's reason for a day and answers a code, an approve link and a poll secret, and unlocks nothing until the admin approves. JSON only, a small body, no other site's browser, 30 calls a minute per IP (AGENT_IP_LIMITER). Threat SPK-T35."

@@ -10,11 +10,12 @@ use dioxus::prelude::*;
 
 /// What an expert agrees to, in order. The first is the age rule every
 /// role but learner has (decision 0006 item 2).
-pub const TERMS: [&str; 4] = [
+pub const TERMS: [&str; 5] = [
     "You are 18 or over.",
     "You use what learners share with you only to review their practice for Blue Eel.",
     "You never try to find out who a learner is: you see a code, never a name, and you keep it that way.",
     "You don't copy, save or pass on a learner's drawings, and you stop looking at them once a guardian stops sharing.",
+    "Blue Eel uses the notes and answers you write to decide what to change. The admin can let an agent, an AI assistant, read them without your name to write to-dos. Your words stay stored in Blue Eel, and you never write about a learner in them.",
 ];
 
 /// The agreement, as a card.
@@ -48,5 +49,7 @@ mod tests {
             assert!(html.contains(term), "{term}");
         }
         assert!(html.contains("draft wording"));
+        // Agents read what experts write (expert feedback phase 4).
+        assert!(html.contains("an agent, an AI assistant, read them without your name"));
     }
 }
