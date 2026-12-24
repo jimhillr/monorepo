@@ -74,7 +74,7 @@ every person wherever they live.
 | Delete it | Article 17 | 1798.105. From 1 January 2027 SB 923 widens it to data collected "about" a person, and online-only businesses must offer a web form, not only an email address | In all | **Delete my account**, **Delete my data here**, and the device button ([PRIV-201 to 204](../../../standards/docs/privacy-promises.md)) |
 | Take back consent | Article 7(3): as easy as giving it | Opt-in consents can be withdrawn | Same | **Privacy choices**, on every page |
 | Object to a use, or pause it | Articles 21 and 18 | Limit use of sensitive data (1798.121) | Opt out of profiling with legal effects | Privacy choices; pause in Blue Eel; nothing we do rests on "legitimate interest" except counts with no identifier |
-| Opt out of selling, sharing, targeted ads | Not applicable (needs consent first) | 1798.120, 1798.135; Global Privacy Control must be honoured | Same, with universal opt-out signals | We never do any of it; GPC and Do Not Track are honoured anyway |
+| Opt out of selling, sharing, targeted ads | Not applicable (needs consent first) | 1798.120, 1798.135; Global Privacy Control must be honored | Same, with universal opt-out signals | We never do any of it; GPC and Do Not Track are honored anyway |
 | Not be decided about by a machine alone | Article 22 | New rules on automated decisions, phasing in from 2027 | Profiling opt-outs | We make no such decisions; the policy says so |
 | Be treated the same after asking | Implied | 1798.125 | In all | A promise, not a request |
 | Appeal a refusal | Complain to a data protection authority (article 77); we must say so when we refuse (article 12(4)) | No appeal step | Most require an appeal inside the company, answered in 45 to 60 days, with a pointer to the attorney general | A refusal says why, how to ask a person to look again, and where to complain |
@@ -129,7 +129,7 @@ received on 31 January is due on 28 February.
 | An email that says "this is my account" | An email proves nothing about who sent it. GDPR article 12(6): we may ask for what we need to confirm identity. EDPB Guidelines 01/2022 (version 2.1) are reported to say the clock pauses while we wait for it, if we ask without delay | The automatic answer **is** the identity step: sign in and press the button, or reply and a person finds another way. Mail from the account's verified address that passes DMARC shows control of that mailbox, which is worth exactly as much as a verified email in the app, and no more | B. Lawyer |
 | We can't tell whose data it is | GDPR article 11: rights to see, correct, delete and port don't apply to data we can't tie to a person, unless they give us what we need to find it | Say so plainly. Bear Down's feedback carries no ID, so nobody's can be found | C |
 | Parent of a child | COPPA 312.6(a)(3), above | In the app, the guardian who gave verified consent is the parent. Outside it, a signed parent form, as Blue Eel's consent already uses | A |
-| Identity documents | GDPR's data minimisation; EDPB guidance discourages copies of ID | Never ask for ID by email. The automatic answer already tells people not to send it | B |
+| Identity documents | GDPR's data minimization; EDPB guidance discourages copies of ID | Never ask for ID by email. The automatic answer already tells people not to send it | B |
 
 ## Can the app be the only way?
 

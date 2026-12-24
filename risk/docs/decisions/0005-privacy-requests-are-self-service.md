@@ -66,7 +66,7 @@ be handled.
 | 3 | Correct it | App |
 | 4 | Delete it | App |
 | 5 | Stop or pause a use; take back consent | App |
-| 6 | Don't sell or share it, no targeted ads | Nothing to do: we never do. The policy says so, and privacy signals are honoured |
+| 6 | Don't sell or share it, no targeted ads | Nothing to do: we never do. The policy says so, and privacy signals are honored |
 | 7 | I'm the child's parent or guardian | App, if they hold the account. Otherwise a person |
 | 8 | I act for someone (agent, lawyer, estate) | Person |
 | 9 | We are the school | App, in the school's account |
