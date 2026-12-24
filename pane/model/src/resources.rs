@@ -134,9 +134,8 @@ impl Resource {
 #[must_use]
 pub fn vendor(kind: &str) -> &'static str {
     match kind {
-        "pages" | "worker" | "d1" | "kv" | "queue" | "r2" | "cron" | "dns" | "durable-object" => {
-            "Cloudflare"
-        }
+        "pages" | "worker" | "d1" | "kv" | "queue" | "r2" | "cron" | "dns" | "durable-object"
+        | "container" => "Cloudflare",
         "branch" | "release" | "cache" => "GitHub",
         "auth0-url" => "Auth0",
         k if k.starts_with("cloudflare_") => "Cloudflare",

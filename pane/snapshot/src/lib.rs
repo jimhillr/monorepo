@@ -13,4 +13,5 @@ pub mod priorities;
 pub mod repo;
 pub mod resources;
 pub mod scale;
+pub mod system_map;
 pub mod time;

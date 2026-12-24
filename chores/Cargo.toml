@@ -21,6 +21,10 @@ toml = "1"
 design_system_favicon = { path = "../design_system/favicon" }
 auth_sdk_authz = { path = "../auth_sdk/authz", features = ["seal", "levels", "flags"] }
 events_envelope = { path = "../operate/events/envelope", features = ["files"] }
+# The reader of the Resources page, so `chores system-map` and pane see the
+# same parts.
+pane_model = { path = "../pane/model" }
+pane_snapshot = { path = "../pane/snapshot" }
 getrandom = { version = "0.4", features = ["sys_rng"] }
 sha2 = "0.11"
 fluent-syntax = "0.12"

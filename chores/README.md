@@ -254,6 +254,12 @@ c i18n strings --write            # lower each docs/i18n.toml baseline
 # format.
 c subscriptions
 
+# The system map (pane decision 0005): each project's docs/system.toml agrees
+# with the deploy files, the planes, its to-dos and its links (SYS-001 to
+# SYS-005), run by the audit. A project with no file passes.
+# standards/docs/system-diagrams.md has the format.
+c system-map check
+
 # Every scheduled process (agent scheduled tasks, GitHub workflow crons,
 # Cloudflare Worker crons, Dependabot) as one table, read from the repo: no
 # hidden crons. --check (run by the audit) fails a task doc without valid

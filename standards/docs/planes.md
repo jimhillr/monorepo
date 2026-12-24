@@ -84,5 +84,7 @@ which one is `root`) and who holds which role over it.
 
 `chores next-task`, `chores priorities` and pane's backlog read `plane`
 (`chores/src/planes.rs`, `pane/snapshot/src/halves.rs`); the old `tier`
-field is gone. A check for rule 4 is in
+field is gone. SYS-003 checks
+rule 4 for each project with a [system file](system-diagrams.md#the-system-file);
+a check over every project is in
 [issues/planes-dev-plane-call-check.md](../../issues/planes-dev-plane-call-check.md).

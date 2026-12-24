@@ -7,6 +7,7 @@
 use std::path::Path;
 
 use pane_model::resources::{Declared, Resources, SweepReport};
+use pane_model::system_map::Binding;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -40,17 +41,23 @@ struct Wrangler {
     #[serde(default)]
     durable_objects: DurableObjects,
     #[serde(default)]
+    containers: Vec<Named>,
+    #[serde(default)]
+    services: Vec<Named>,
+    #[serde(default)]
     triggers: Triggers,
 }
 
 #[derive(Deserialize, Default)]
 struct Named {
+    name: Option<String>,
     binding: Option<String>,
     database_name: Option<String>,
     bucket_name: Option<String>,
     queue: Option<String>,
     class_name: Option<String>,
     script_name: Option<String>,
+    service: Option<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -123,10 +130,36 @@ pub fn wrangler(
             add("durable-object", &format!("{name}/{class}"));
         }
     }
+    for c in &w.containers {
+        if let Some(app) = &c.name {
+            add("container", app);
+        }
+    }
     for c in &w.triggers.crons {
         add("cron", &format!("{name}/{c}"));
     }
     Ok(())
+}
+
+/// The service bindings in the `wrangler.toml` at `rel`: which other Workers
+/// this one can call.
+///
+/// # Errors
+///
+/// When the file is not valid TOML.
+pub fn bindings(rel: &str, contents: &str) -> Result<Vec<Binding>, String> {
+    let w: Wrangler = toml::from_str(contents).map_err(|e| format!("{rel}: {e}"))?;
+    let Some(from) = w.name else {
+        return Ok(Vec::new());
+    };
+    let called = w.services.into_iter().filter_map(|s| s.service);
+    Ok(called
+        .map(|to| Binding {
+            from: from.clone(),
+            to,
+            source: rel.to_owned(),
+        })
+        .collect())
 }
 
 /// Add what an infra stack's synthesized `main.tf.json` at `rel` defines.
@@ -231,6 +264,12 @@ script_name = "someone-else"
 [[queues.producers]]
 queue = "jobs"
 binding = "JOBS"
+[[containers]]
+name = "jhr-cp-p1-aaaaaaaa"
+class_name = "Coordinator"
+[[services]]
+binding = "REVIEWER"
+service = "jimhillr-forge-reviewer"
 [[r2_buckets]]
 binding = "B"
 bucket_name = "jimhillr-backups"
@@ -253,6 +292,7 @@ crons = ["*/5 * * * *"]
         assert_eq!(
             names(&r),
             [
+                "container jhr-cp-p1-aaaaaaaa",
                 "cron jimhillr-merger/*/5 * * * *",
                 "d1 jimhillr-store",
                 "durable-object jimhillr-merger/Coordinator",
@@ -263,6 +303,22 @@ crons = ["*/5 * * * *"]
             ]
         );
         assert!(r.rows.iter().all(|x| x.projects == ["forge"]));
+        Ok(())
+    }
+
+    #[test]
+    fn bindings_say_which_workers_a_worker_calls() -> Result<(), String> {
+        let found = bindings("forge/merger/wrangler.toml", MERGER)?;
+        assert_eq!(
+            found,
+            [Binding {
+                from: "jimhillr-merger".to_owned(),
+                to: "jimhillr-forge-reviewer".to_owned(),
+                source: "forge/merger/wrangler.toml".to_owned(),
+            }]
+        );
+        assert_eq!(bindings("b", "main = \"x.js\"\n")?, []);
+        assert!(bindings("c", "name = ").is_err());
         Ok(())
     }
 

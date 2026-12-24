@@ -55,6 +55,7 @@ mod skills;
 mod spelling;
 mod subscriptions;
 mod sweep;
+mod system_map;
 mod tools;
 mod user_docs;
 mod verify;
@@ -566,6 +567,11 @@ enum Command {
         #[arg(long)]
         sync_jobs: Option<String>,
     },
+    /// The system map: `check` holds each project's docs/system.toml to the
+    /// deploy files, the planes, its to-dos and its links (SYS-001 to
+    /// SYS-005, standards/docs/system-diagrams.md). Run by `mise run
+    /// //:audit`.
+    SystemMap(system_map::Args),
     /// Everyone who listens to the event hub, read from each project's
     /// `subscriptions/<name>.toml`. Exits 1 on an EVT-001 to EVT-005
     /// problem (operate/docs/subscription-format.md).
@@ -1095,6 +1101,11 @@ fn run() -> Result<ExitCode> {
         }
         Command::Personas(args) => {
             if !personas::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::SystemMap(args) => {
+            if !system_map::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
             }
         }

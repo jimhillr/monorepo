@@ -418,6 +418,7 @@ pub mod queue;
 pub mod repo_health;
 pub mod requirements;
 pub mod signoff;
+pub mod system_map;
 
 pub mod audit;
 

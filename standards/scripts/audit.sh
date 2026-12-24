@@ -57,6 +57,8 @@
 #            `chores i18n strings`, design_system/docs/i18n.md).
 #   SCH-001  Agent scheduled task docs have valid front matter
 #            (`chores schedules --check`, standards/docs/scheduled-tasks/).
+#   SYS-*    Each project's docs/system.toml agrees with its deploy files, planes,
+#            to-dos and links (`chores system-map check`, standards/docs/system-diagrams.md).
 #   RES-*    Resources (resources.sh check, standards/docs/resources.md):
 #            dropped claims retired (with a base), no references to
 #            retired names, artifact retention, valid resources.toml.
@@ -167,6 +169,8 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" schedules --check || errors=$((errors + 1))
   # EVT-001 to EVT-005: who listens to the event hub (operate/docs/subscription-format.md).
   "${chores[@]}" subscriptions --check || errors=$((errors + 1))
+  # SYS-001 to SYS-005: each project's docs/system.toml (standards/docs/system-diagrams.md).
+  "${chores[@]}" system-map check || errors=$((errors + 1))
   # EVL-*: requirements and evals. Warnings only; never fails the audit.
   "${chores[@]}" evals-check || true
   # ISO-*: each project's isolation guide (standards/docs/project-isolation.md).

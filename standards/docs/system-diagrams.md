@@ -9,6 +9,95 @@ Living architecture maps of every deployed workload, its vendor and infrastructu
 3. **Same-PR updates and PR screenshots (`DIA-206`).** Whenever a PR changes network traffic patterns or adds, removes, or changes a workload or vendor dependency, it must update the matching system diagram in the same PR **and** include a screenshot of the diagram changes in the PR's `## Screenshots` section (Jim, 2026-12-17).
 4. **One-way plane boundary.** The dev plane may deploy to or check the shared and product planes; shared-plane and product-plane workloads **never** call into the dev plane (`planes.md`, rule 4).
 
+## The system file
+
+Each project can say how it fits together in `<project>/docs/system.toml`
+([pane decision 0005](../../pane/docs/decisions/0005-system-map.md)).
+Pane's System page will draw it. The boxes, and the arrows their bindings
+make, come from the deploy files (`wrangler.toml`, `infra` and
+`standards/resources.toml`), so the file holds only what those can't say.
+A project with no file is still on the map, with its boxes alone.
+
+```toml
+[[part]]
+name = "jhr-sv-p1-q190wfq5"
+label = "Live Worker"
+why = "The only thing that calls the score vendor, so its key stays in one place."
+decisions = ["bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md"]
+surface = "live"
+
+[[part]]
+name = "d1:jimhillr-bear-down"
+why = "Keeps the odds and each week's published record."
+
+[[outside]]
+id = "balldontlie"
+label = "BALLDONTLIE"
+vendor = "BALLDONTLIE"
+
+[[call]]
+from = "jhr-sv-p1-q190wfq5"
+to = "balldontlie"
+how = "HTTPS, API key"
+carries = "NFL scores"
+data = "public"
+
+[[call]]
+from = "jimhillr-bear-down"
+to = "jhr-sv-p1-q190wfq5"
+how = "HTTPS, site pass"
+carries = "Feedback a fan sends"
+data = "personal"
+target = "new"
+todo = "bear_down/issues/user-feedback-phase-7-form.md"
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `part.name` | yes | A part's live name (see [Names](#names)). |
+| `part.label` | no | The words on its box. |
+| `part.why` | for a part the project deploys | One line on why it exists. |
+| `part.decisions` | no | Decision records, as paths from the repo root. |
+| `part.surface` | no | The `name` of its surface in the project's risk files (`docs/threat.toml` or `docs/risks/surfaces/`). |
+| `outside.id`, `outside.label` | yes | Something we don't deploy: a vendor's API, a public feed, or the people who use the product. Calls in the same file name it by `id`. |
+| `outside.vendor` | no | Who runs it. Leave it out for people. |
+| `call.from`, `call.to` | yes | A part's name or an outside `id`. Leave out calls a binding already shows. |
+| `call.how` | no | The protocol, and how the caller proves who it is. |
+| `call.carries` | no | What the call carries, in a few words. |
+| `call.data` | no | `public`, `internal`, `personal` or `secret`. A fact left out shows as "Not written down". |
+| `target` | no | On a part or a call that differs in the target design: `new`, `changing` or `leaving`. |
+| `todo` | with `target` | The to-do that gets it there, as a path from the repo root. |
+
+### Names
+
+A part is a Worker, Pages site, Durable Object, Container, D1 database, KV
+namespace, R2 bucket or queue, and its name is the one on pane's Resources
+page. A Durable Object is `<worker>/<class>` and a KV namespace is
+`<worker>/<binding>`.
+
+Some names are shared: `jimhillr-bear-down` is both a site and a database.
+The bare name then means the one that runs code. Write the kind first to
+name the other: `d1:jimhillr-bear-down`. The kinds are `worker`, `pages`,
+`durable-object`, `container`, `d1`, `kv`, `r2` and `queue`.
+
+A part that isn't deployed yet can have any name, with `target = "new"`,
+and only calls that are also `new` can name it.
+
+### Checks
+
+`chores system-map check` runs in the audit.
+
+| ID | Fails when |
+| --- | --- |
+| SYS-001 | A file doesn't read or isn't at `<project>/docs/system.toml`, names a part that no deploy file declares and that isn't one of its `[[outside]]` entries, or something has two entries. |
+| SYS-002 | A project that has a file leaves out the `why` of a part it deploys. A part two projects declare, such as a shared bucket, needs one `why` in either file. |
+| SYS-003 | A call made today goes from the shared or product plane into the dev plane ([planes.md](planes.md#rules), rule 4). In a project that has a file, its service bindings count too. |
+| SYS-004 | A part or call with a `target` has no `todo`, or its to-do is gone. If the work landed, make the target the design today in that same PR. |
+| SYS-005 | A linked decision, or a `surface`, doesn't exist. |
+
+The check can't see a call that nobody wrote down, so reviewers still ask
+for it ([DIA-206](diagrams.md#dia-206-keep-it-true)).
+
 ## Dev plane — As Implemented
 
 What runs live today: Cloudflare Workers handle bots, gating, secret management, and dashboards, while GitHub Actions (and GitLab CI as backup) still handle PR CI, deploys, OpenTofu applies, and weekly schedules.

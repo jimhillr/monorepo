@@ -6,7 +6,7 @@
 [[tool]]
 name = "chores"
 manifest = "chores/Cargo.toml"
-paths = ["chores", "design_system/favicon", "auth_sdk/authz"]
+paths = ["chores", "auth_sdk/authz", "cost/Cargo.toml", "cost/model", "design_system/Cargo.toml", "design_system/favicon", "design_system/health", "operate/events/envelope", "pane/Cargo.toml", "pane/model", "pane/snapshot"]
 
 [[tool]]
 name = "cost"

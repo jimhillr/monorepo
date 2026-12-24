@@ -299,7 +299,7 @@ pub fn all_files(root: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(found)
 }
 
-fn relative(root: &Path, path: &Path) -> Result<String, String> {
+pub(crate) fn relative(root: &Path, path: &Path) -> Result<String, String> {
     let rel = path
         .strip_prefix(root)
         .map_err(|_| format!("{} is outside {}", path.display(), root.display()))?;
