@@ -15,9 +15,8 @@ pub fn YourAccount() -> Element {
     rsx! {
         PageHead { head: page_head::YOUR_ACCOUNT }
         div {
-            class: "your-account",
-            style: "max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;",
-            h1 { style: "margin: 0; font-size: 1.4rem;", "Your account" }
+            class: "your-account your-account-page",
+            h1 { class: "eel-plain", "Your account" }
             if let Some(account) = (state.account)() {
                 GrownUpsPart { part: Part::YourAccount { account } }
             } else {

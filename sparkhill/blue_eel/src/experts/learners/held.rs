@@ -187,7 +187,7 @@ fn WaitingForForm(held: Held, on_action: EventHandler<GrantsAction>) -> Element 
             p { class: "manage-note",
                 "A guardian wants to share {held.nickname} with you: {scopes}. Get their signed consent form, then upload it here. Nothing is shared until you do, and the request ends by itself on {ends}."
             }
-            ol { class: "held-form-steps", style: "margin: 0 0 8px; padding-left: 1.5em;",
+            ol { class: "held-form-steps",
                 li { "Download the consent form and give it to the guardian." }
                 li { "They print it, read it and sign it." }
                 li { "Upload a scan (PDF) or a photo (JPEG or PNG) of the signed form, up to 1 MB." }

@@ -12,9 +12,6 @@ use crate::grown_ups::{GrownUpsPart, Part};
 use crate::share;
 use dioxus::prelude::*;
 
-const BUTTON_STYLE: &str = "background-color: #0E7A80; color: white; border: none; padding: 10px 12px; border-radius: 8px; font-size: 1rem; cursor: pointer;";
-const WAITING_BUTTON_STYLE: &str = "background-color: #0E7A80; color: white; border: none; padding: 10px 12px; border-radius: 8px; font-size: 1rem; opacity: 0.5; cursor: not-allowed;";
-
 /// How the panel names the learner to a grown-up: their `name`, else the
 /// Student name the key was made from, but never an internal key (the
 /// default learner, `progress::DEFAULT_LEARNER`, or a session learner's
@@ -45,12 +42,11 @@ pub fn SharePanel(
         section {
             class: "share-panel",
             "aria-label": "Share with an expert",
-            style: "border: 2px solid #0E7A80; border-radius: 8px; padding: 10px 12px 12px; margin-top: 18px; display: flex; flex-direction: column; gap: 12px; color: #072A40;",
-            h2 { style: "margin: 0; color: #0E7A80; font-size: 1.1rem;", "Share with an expert" }
+            h2 { class: "eel-heading eel-teal", "Share with an expert" }
             if let (Some(session), Some(token)) = (session, token) {
                 GrownUpsPart { part: Part::AskToShare { shown, session, token } }
             } else {
-                p { style: "margin: 0; font-size: 0.9rem;",
+                p { class: "eel-plain eel-small",
                     "If one of Blue Eel's experts asks to see {shown}'s practice, a parent or guardian shares it from their account: sign in, add the learner under My learners, then share under "
                     SharingLink {}
                     ". Nothing is shared from this device."
@@ -97,15 +93,15 @@ pub fn AskForm(shown: String, session: String, token: String) -> Element {
     };
     let waiting = busy() || email().trim().is_empty();
     rsx! {
-        p { style: "margin: 0; font-size: 0.9rem;",
+        p { class: "eel-plain eel-small",
             "If one of Blue Eel's experts asks to see {shown}'s practice, type the email they sign in with. This only asks: you approve it under "
             SharingLink {}
             ", after reading what it shares."
         }
         form {
-            style: "display: flex; flex-direction: column; gap: 10px;",
+            class: "eel-stack eel-gap-10",
             onsubmit: on_ask,
-            label { style: "display: flex; flex-direction: column; gap: 6px;",
+            label { class: "eel-stack eel-gap-6",
                 "Expert's email"
                 input {
                     r#type: "email",
@@ -114,13 +110,13 @@ pub fn AskForm(shown: String, session: String, token: String) -> Element {
                     maxlength: 254,
                     required: true,
                     value: "{email}",
-                    style: "font-size: 1rem; padding: 8px 10px; border: 2px solid #178CA4; border-radius: 8px; background: white;",
+                    class: "eel-input eel-input-3",
                     oninput: move |e| email.set(e.value()),
                 }
             }
             button {
                 r#type: "submit",
-                style: if waiting { WAITING_BUTTON_STYLE } else { BUTTON_STYLE },
+                class: "eel-button eel-button-5",
                 disabled: waiting,
                 "Ask"
             }
@@ -128,7 +124,7 @@ pub fn AskForm(shown: String, session: String, token: String) -> Element {
         if let Some(result) = notice() {
             p {
                 role: "status",
-                style: if result.is_ok() { "margin: 0; color: #0E7A80;" } else { "margin: 0; color: #9B1C1C;" },
+                class: if result.is_ok() { "eel-plain eel-teal" } else { "eel-failed" },
                 {result.clone().map_or_else(|words| words, str::to_owned)}
             }
         }

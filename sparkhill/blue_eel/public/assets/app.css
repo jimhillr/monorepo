@@ -174,6 +174,7 @@ body { margin: 0; }
 .text-link { padding-block: 14px; align-self: flex-start; color: #0E7A80; } /* ds-allow-raw-colour: the classic look's link teal, as on the left bar */
 :root[data-blueeel-look] .text-link { color: var(--ds-color-link); }
 /* Your account: auth_sdk's Delete my account screens at this page's size. */
+.shell .your-account-page { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .your-account h1 { font-size: 1.4rem; line-height: 1.3; }
 .your-account h2 { font-size: 1.15rem; line-height: 1.3; margin-block: 0.25rem; }
 .your-account .access { padding-inline: 0; }
@@ -288,15 +289,18 @@ body { margin: 0; }
 .shell .eel-gap-10-16 { gap: 10px 16px; }
 .shell .eel-gap-10-18 { gap: 10px 18px; }
 .shell .eel-gap-12 { gap: 12px; }
+.shell .eel-gap-14 { gap: 14px; }
 .shell .eel-gap-18 { gap: 18px; }
 .shell .eel-below-8 { margin-top: 8px; }
 .shell .eel-below-12 { margin-top: 12px; }
 .shell .eel-tall { min-height: 44px; }
+.shell .eel-pad-8 { padding: 8px; }
 /* Words. */
 .shell .eel-title { margin: 0; color: var(--eel-title); font-size: 1.4rem; }
 .shell .eel-title-2 { font-size: 1.25rem; }
 .shell .eel-title-3 { font-size: 1.2rem; }
 .shell .eel-title-4 { font-size: 1.5rem; }
+.shell .eel-title-5 { font-size: 1.3rem; }
 .shell .eel-title-hero { font-size: clamp(2rem, 7vw, 3.2rem); line-height: 1.1; }
 .shell .eel-heading { margin: 0; font-size: 1.1rem; }
 .shell .eel-heading-2 { font-size: 1.05rem; }
@@ -306,6 +310,7 @@ body { margin: 0; }
 .shell .eel-heading-5 { font-size: 1.25rem; }
 .shell .eel-plain { margin: 0; }
 .shell .eel-teal { color: var(--eel-action); }
+.shell .eel-quiet { color: var(--eel-text-quiet); }
 .shell .eel-soft { color: var(--eel-text-soft); }
 .shell .eel-soft-2 { font-size: 0.95rem; }
 .shell .eel-small { font-size: 0.9rem; }
@@ -324,24 +329,37 @@ body { margin: 0; }
 .shell .eel-way-back { color: var(--eel-action); font-weight: 600; }
 .shell .eel-summary { padding: 12px 0; line-height: 1.5; cursor: pointer; font-weight: 600; color: var(--eel-action); }
 .shell .eel-press { cursor: pointer; }
-/* Buttons: the main one, the outlined one, the one that deletes, and the
+/* The space after a line of words, last here so it wins over their margins. */
+.shell .eel-end-8 { margin-bottom: 8px; }
+.shell .eel-end-12 { margin-bottom: 12px; }
+.shell .eel-end-16 { margin-bottom: 16px; }
+/* Buttons: the main one, the outlined ones, the one that deletes, and the
    one that leaves or ends a school. */
 .shell :is(.eel-button, .eel-button-danger, .eel-button-end) { color: var(--eel-paper); border: none; padding: 10px 14px; border-radius: 8px; font-size: 1rem; cursor: pointer; min-height: 44px; }
 .shell .eel-button { background-color: var(--eel-action); align-self: flex-start; }
 .shell .eel-button-2 { padding: 12px 16px; font-size: 1.05rem; align-self: auto; }
 .shell .eel-button-3 { padding: 12px; font-size: 1.1rem; align-self: auto; }
 .shell .eel-button-4 { padding: 12px 14px; font-size: 1.05rem; align-self: auto; display: flex; align-items: center; justify-content: center; box-sizing: border-box; text-align: center; text-decoration: none; }
+.shell .eel-button-5 { padding: 10px 12px; align-self: auto; }
+.shell .eel-button-5:disabled { opacity: 0.5; cursor: not-allowed; }
 .shell .eel-button-danger { background-color: var(--eel-danger); align-self: flex-start; }
+.shell .eel-button-danger-2 { align-self: auto; }
 .shell .eel-button-end { background-color: var(--eel-failed); }
 .shell .eel-button-quiet { background: var(--eel-paper); color: var(--eel-action); border: 2px solid var(--eel-action); padding: 8px 12px; border-radius: 8px; font-size: 0.95rem; cursor: pointer; align-self: flex-start; min-height: 44px; }
 .shell .eel-button-quiet-2 { padding: 10px 14px; font-size: 1rem; align-self: auto; }
 .shell .eel-button-quiet-3 { padding: 10px 16px; font-size: 1rem; }
+.shell .eel-button-edge { background: var(--eel-paper); color: var(--eel-text); border: 2px solid var(--eel-title); padding: 10px 14px; border-radius: 8px; font-size: 1rem; cursor: pointer; min-height: 44px; }
+.shell .eel-button-edge-2 { padding: 10px 16px; font-size: 1.05rem; }
+.shell .eel-button-edge-filled { background: var(--eel-title); color: var(--eel-paper); }
+.shell .eel-button-edge-danger { color: var(--eel-danger); border-color: var(--eel-danger); }
 /* Forms. */
 .shell .eel-field { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
 .shell .eel-field-6 { gap: 6px; }
+.shell .eel-label { display: flex; flex-direction: column; gap: 6px; color: var(--eel-text); font-size: 1rem; }
 .shell .eel-field-hint { font-weight: 400; font-size: 0.85rem; color: var(--eel-text-hint); }
 .shell .eel-input { font-size: 1rem; padding: 8px; border: 2px solid var(--eel-title); border-radius: 8px; }
 .shell .eel-input-2 { font-size: 1.05rem; padding: 10px 12px; background: var(--eel-paper); }
+.shell .eel-input-3 { padding: 8px 10px; background: var(--eel-paper); }
 .shell .eel-input-code { font-size: 1.1rem; padding: 10px; letter-spacing: 0.08em; }
 .shell .eel-input-wide { width: 100%; box-sizing: border-box; }
 .shell .eel-group { border: none; margin: 0; padding: 0; }
@@ -369,6 +387,18 @@ body { margin: 0; }
 .shell .class-list { list-style: none; margin: 0; padding: 0; }
 .shell .schools-confirm { flex-basis: 100%; }
 .shell .home-list { border: 1px solid var(--eel-line); border-radius: 8px; padding: 12px; }
+/* Practice settings (pages/practice_settings.rs), with its parts for sharing
+   with an expert and forgetting a learner. */
+.shell .practice-settings-page { max-width: 560px; margin: 0 auto; color: var(--eel-text); }
+.shell .practice-settings-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 16px; }
+.shell .share-panel { border: 2px solid var(--eel-action); border-radius: 8px; padding: 10px 12px 12px; margin-top: 18px; display: flex; flex-direction: column; gap: 12px; color: var(--eel-text); }
+.shell .forget-learner { margin-top: 24px; padding-top: 16px; border-top: 1px solid #C9DDE3; } /* ds-allow-raw-colour: the classic look's line above Forget this learner */
+/* What a setup link opens (components/setup_prompt.rs). */
+.shell .setup-backdrop { position: fixed; inset: 0; background: rgba(7, 42, 64, 0.35); z-index: 30; } /* ds-allow-raw-colour: the classic look's drawer backdrop */
+.shell .setup-prompt { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 420px; max-width: 92vw; max-height: 90vh; overflow-y: auto; background: #F9F7F0; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.25); z-index: 40; padding: 20px; box-sizing: border-box; color: var(--eel-text); } /* ds-allow-raw-colour: the classic look's drawer */
+/* The Personas page (pages/personas.rs). */
+.shell .personas { max-width: 720px; margin: 0 auto; color: var(--eel-text); }
+.shell .personas-title { color: var(--eel-title); font-size: 1.4rem; }
 /* The pages anyone can open. The landing page (pages/home.rs), and what an
    account adds (components/grown_ups.rs), which /grown-ups shows too. */
 .shell .session-ended { margin: 0; padding: 10px 14px; border-radius: 10px; background: #FFF4D6; border: 2px solid #B7791F; color: var(--eel-text); } /* ds-allow-raw-colour: the classic look's notice */

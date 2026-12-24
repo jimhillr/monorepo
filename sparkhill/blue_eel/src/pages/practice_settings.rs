@@ -22,9 +22,9 @@ pub fn PracticeSettings() -> Element {
         PageHead { head: page_head::SETTINGS }
         section {
             "aria-labelledby": "practice-settings-title",
-            style: "max-width: 560px; margin: 0 auto; color: #072A40;",
-            div { style: "display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 16px;",
-                h1 { id: "practice-settings-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "Practice settings" }
+            class: "practice-settings-page",
+            div { class: "practice-settings-top",
+                h1 { id: "practice-settings-title", class: "eel-title", "Practice settings" }
                 if !locked {
                     // The guide's section on these settings, in the app.
                     HelpLink { to: help::at(help::HOW_TO_SET_UP_A_LEARNER).to_string(), label: "Setting up a learner" }

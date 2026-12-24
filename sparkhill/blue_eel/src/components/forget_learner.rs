@@ -6,9 +6,6 @@ use crate::forget;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 
-const BUTTON_STYLE: &str =
-    "min-height: 44px; padding: 10px 14px; border-radius: 8px; font-size: 1rem; cursor: pointer;";
-
 #[component]
 pub fn ForgetLearner(learner: String, on_forgot: EventHandler<String>) -> Element {
     let mut asking = use_signal(|| false);
@@ -29,23 +26,23 @@ pub fn ForgetLearner(learner: String, on_forgot: EventHandler<String>) -> Elemen
     rsx! {
         section {
             "aria-labelledby": "forget-learner-title",
-            style: "margin-top: 24px; padding-top: 16px; border-top: 1px solid #c9dde3;",
-            h2 { id: "forget-learner-title", style: "margin: 0 0 8px; font-size: 1.1rem; color: #072A40;", "Forget this learner" }
+            class: "forget-learner",
+            h2 { id: "forget-learner-title", class: "eel-heading eel-end-8", "Forget this learner" }
             p {
-                style: "margin: 0 0 12px;",
+                class: "eel-plain eel-end-12",
                 "Removes {learner}'s name and practice from this device: their progress, their place in the course and any expert's setup."
             }
             if asking() {
                 p {
-                    style: "margin: 0 0 12px; font-weight: 600;",
+                    class: "eel-strong eel-end-12",
                     "Forget {learner} on this device? Their practice can't be brought back."
                 }
                 div {
-                    style: "display: flex; gap: 12px; flex-wrap: wrap;",
+                    class: "eel-row eel-gap-12",
                     button {
                         r#type: "button",
                         disabled: busy(),
-                        style: "{BUTTON_STYLE} background-color: #B3261E; color: white; border: none;",
+                        class: "eel-button-danger eel-button-danger-2",
                         onclick: forget_now,
                         "Yes, forget {learner}"
                     }
@@ -53,7 +50,7 @@ pub fn ForgetLearner(learner: String, on_forgot: EventHandler<String>) -> Elemen
                         r#type: "button",
                         autofocus: true,
                         disabled: busy(),
-                        style: "{BUTTON_STYLE} background: white; color: #072A40; border: 2px solid #178CA4;",
+                        class: "eel-button-edge",
                         onclick: move |_| asking.set(false),
                         "Keep {learner}"
                     }
@@ -61,7 +58,7 @@ pub fn ForgetLearner(learner: String, on_forgot: EventHandler<String>) -> Elemen
             } else {
                 button {
                     r#type: "button",
-                    style: "{BUTTON_STYLE} background: white; color: #B3261E; border: 2px solid #B3261E;",
+                    class: "eel-button-edge eel-button-edge-danger",
                     onclick: move |_| asking.set(true),
                     "Forget {learner}"
                 }

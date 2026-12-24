@@ -26,7 +26,7 @@ use dioxus::prelude::*;
 /// (its loader only logs it), so this also says what to do then.
 pub fn loading() -> Element {
     rsx! {
-        p { role: "status", style: "margin: 0; padding: 8px; color: #3D5A6C;",
+        p { role: "status", class: "eel-plain eel-quiet eel-pad-8",
             "Loading… If this takes more than a few seconds, check the connection, then reload the page."
         }
     }
@@ -35,7 +35,7 @@ pub fn loading() -> Element {
 /// The part didn't arrive.
 pub fn failed() -> Element {
     rsx! {
-        p { role: "alert", style: "margin: 0; padding: 8px; color: #9B1C1C;",
+        p { role: "alert", class: "eel-failed eel-pad-8",
             "This part of Blue Eel didn't load. Check the connection, then reload the page."
         }
     }

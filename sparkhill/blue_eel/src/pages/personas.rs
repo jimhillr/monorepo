@@ -21,18 +21,18 @@ pub fn Personas() -> Element {
     rsx! {
         PageHead { head: page_head::PERSONAS }
         div {
-            style: "max-width: 720px; margin: 0 auto; color: #072A40;",
+            class: "personas",
             match account {
                 Some(account) if account.personas => {
                     let token = account.token.0;
                     rsx! { GrownUpsPart { part: Part::Personas { token } } }
                 }
                 Some(_) => rsx! {
-                    h1 { style: "color: #178CA4; font-size: 1.4rem;", "Personas" }
+                    h1 { class: "personas-title", "Personas" }
                     p { {NOT_FOR_YOU} }
                 },
                 None => rsx! {
-                    h1 { style: "color: #178CA4; font-size: 1.4rem;", "Personas" }
+                    h1 { class: "personas-title", "Personas" }
                     SignInHere {
                         purpose: "See Blue Eel as a guardian, a learner, an expert or an educator would, on sample data only. For Blue Eel's admin and testers. Sign in to pick one.",
                         back: Route::Personas {},

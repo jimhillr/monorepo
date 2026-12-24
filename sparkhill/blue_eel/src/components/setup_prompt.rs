@@ -5,11 +5,6 @@ use crate::setup::{self, Setup};
 use dioxus::document::eval;
 use dioxus::prelude::*;
 
-const FIELD_STYLE: &str = "font-size: 1.05rem; padding: 10px 12px; border: 2px solid #178CA4; border-radius: 8px; background: white; width: 100%; box-sizing: border-box;";
-const LABEL_STYLE: &str =
-    "display: flex; flex-direction: column; gap: 6px; color: #072A40; font-size: 1rem;";
-const BUTTON_STYLE: &str = "font-size: 1.05rem; padding: 10px 16px; border-radius: 8px; border: 2px solid #178CA4; cursor: pointer;";
-
 /// What the learner picker holds for a name that isn't on the device yet.
 const NEW_LEARNER: &str = "";
 
@@ -76,8 +71,7 @@ pub fn SetupPrompt() -> Element {
 
     rsx! {
         div {
-            class: "drawer-backdrop",
-            style: "position: fixed; inset: 0; background: rgba(7, 42, 64, 0.35); z-index: 30;",
+            class: "drawer-backdrop setup-backdrop",
         }
         div {
             role: "dialog",
@@ -90,12 +84,11 @@ pub fn SetupPrompt() -> Element {
                 let _ = e.set_focus(true).await;
             },
             onkeydown: move |e| focus_trap::on_key(&e, "setup", close),
-            style: "position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 420px; max-width: 92vw; max-height: 90vh; overflow-y: auto; background: #F9F7F0; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.25); z-index: 40; padding: 20px; box-sizing: border-box; color: #072A40;",
-            h2 { id: "setup-title", style: "margin: 0 0 8px; color: #178CA4; font-size: 1.3rem;", "Set up Blue Eel for a learner" }
-            p { style: "margin: 0 0 12px;",
+            h2 { id: "setup-title", class: "eel-title eel-title-5 eel-end-8", "Set up Blue Eel for a learner" }
+            p { class: "eel-plain eel-end-12",
                 "A domain expert's link sets how Blue Eel checks and shows letters. The choices are kept on this device for the learner you pick, and nothing is sent anywhere."
             }
-            ul { style: "margin: 0 0 16px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px;",
+            ul { class: "eel-stack eel-gap-6 eel-plain eel-indent eel-end-16",
                 for (mode, choice) in current.choices.iter().copied() {
                     li { key: "{mode.key}",
                         b { "{mode.name}: {modes::choice_label(mode, choice)}" }
@@ -104,14 +97,14 @@ pub fn SetupPrompt() -> Element {
                 }
             }
             form {
-                style: "display: flex; flex-direction: column; gap: 14px;",
+                class: "eel-stack eel-gap-14",
                 onsubmit: save,
                 label {
-                    style: LABEL_STYLE,
+                    class: "eel-label",
                     "Which learner?"
                     select {
                         name: "learner",
-                        style: FIELD_STYLE,
+                        class: "eel-input eel-input-2 eel-input-wide",
                         onchange: move |e| picked.set(e.value()),
                         for name in learners() {
                             option { key: "{name}", value: "{name}", selected: picked() == name, "{name}" }
@@ -121,7 +114,7 @@ pub fn SetupPrompt() -> Element {
                 }
                 if picked() == NEW_LEARNER {
                     label {
-                        style: LABEL_STYLE,
+                        class: "eel-label",
                         "New learner's name"
                         input {
                             r#type: "text",
@@ -129,21 +122,21 @@ pub fn SetupPrompt() -> Element {
                             autocomplete: "off",
                             maxlength: 40,
                             value: "{typed}",
-                            style: FIELD_STYLE,
+                            class: "eel-input eel-input-2 eel-input-wide",
                             oninput: move |e| typed.set(e.value()),
                         }
                     }
                 }
-                div { style: "display: flex; gap: 10px; flex-wrap: wrap;",
+                div { class: "eel-row eel-gap-10",
                     button {
                         r#type: "submit",
                         disabled: learner.is_empty(),
-                        style: "{BUTTON_STYLE} background: #178CA4; color: white;",
+                        class: "eel-button-edge eel-button-edge-2 eel-button-edge-filled",
                         if learner.is_empty() { "Save" } else { "Save for {learner}" }
                     }
                     button {
                         r#type: "button",
-                        style: "{BUTTON_STYLE} background: white; color: #072A40;",
+                        class: "eel-button-edge eel-button-edge-2",
                         onclick: move |_| close(),
                         "Not now"
                     }
