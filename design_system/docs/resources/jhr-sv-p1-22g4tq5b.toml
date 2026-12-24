@@ -4,4 +4,4 @@ type = "sv"
 lifecycle = "p1"
 purpose = "design_system's privacy inbox Email Worker (privacy_inbox): Email Routing hands it every message to privacy@jimhillr.com; it keeps the request, answers it at once and lists open requests to pane over Workers RPC (design_system decision 0005)."
 created = "2026-12-23"
-bound_in = ["design_system/privacy_inbox/wrangler.toml", "infra/src/stacks/email_routing.rs"]
+bound_in = ["design_system/privacy_inbox/wrangler.toml", "infra/src/stacks/email_routing.rs", "pane/cloudflare/wrangler.toml"]

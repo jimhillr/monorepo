@@ -30,6 +30,10 @@ changes the repo.
   lands only once a person approves it.
 - **Human issues** lists every task only a person can do, with its age,
   what it unblocks and its runbook on GitHub.
+  **privacy@ requests**, here and on Today, are the open mails to
+  privacy@jimhillr.com, each due 30 days after it came. Answer from your
+  own mail to the address shown, then press **Mark answered** (kept two
+  years) or **Spam** (erased now).
 
 ## How to review merged work
 

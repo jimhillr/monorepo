@@ -45,8 +45,9 @@ erased by the daily sweep) or **Spam** (erased now). Pane reaches the
 requests only through this Worker's Workers RPC methods,
 `open_requests()` and `close_request(id, how)` ([`src/rpc.rs`](src/rpc.rs)),
 over a service binding: they are not routes, so nothing on the internet
-can read them. The binding goes into pane once this Worker exists
-([to-do](../../pane/issues/bind-privacy-inbox.md)).
+can read them. The binding is `PRIVACY_INBOX` in
+[pane's wrangler.toml](../../pane/cloudflare/wrangler.toml); a first test
+mail is still [to do](../../pane/issues/bind-privacy-inbox.md).
 
 Answering is done by hand from Jim's own mail for now: pane shows the
 address to answer. That is one email per request, inside the 30 days.

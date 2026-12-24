@@ -554,7 +554,7 @@ mod worker_glue {
         let Ok(binding) = env.service("PRIVACY_INBOX") else {
             return json_response(ApiResponse::error(
                 503,
-                "the privacy inbox isn't bound to pane yet (pane/issues/bind-privacy-inbox.md)",
+                "the privacy inbox isn't bound to pane (PRIVACY_INBOX in wrangler.toml)",
             ));
         };
         let inbox: PrivacyInbox = binding.into_rpc();

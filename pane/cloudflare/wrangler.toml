@@ -66,6 +66,14 @@ bucket_name = "jhr-os-p1-qkefkb4y"
 binding = "ACCOUNT"
 service = "jhr-sv-p1-aa57ecnj"
 
+# The privacy inbox (design_system decision 0005): the open privacy@ requests
+# on Today and the Human issues page, read and closed over Workers RPC
+# (src/lib.rs handle_privacy). It never calls pane. Its Worker must be
+# deployed before pane, or pane's deploy fails.
+[[services]]
+binding = "PRIVACY_INBOX"
+service = "jhr-sv-p1-22g4tq5b"
+
 # Read-only GitHub App credentials for `/api/github/*` (private GitHub Phase 6):
 # - GITHUB_APP_ID: read-only GitHub App ID (var or secret)
 # - GITHUB_APP_KEY: GitHub App private key (.pem text, Worker secret)
