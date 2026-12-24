@@ -179,7 +179,7 @@ notes = "The caller's own flag choices (src/flags.rs, rule API-009): theirs with
 path = "/v1/health"
 methods = ["GET", "OPTIONS"]
 access = "auth0"
-data = "none"
+data = "public"
 notes = "How Blue Eel is doing, for the runway bar (src/health.rs, design_system decision 0004). Any signed-in adult gets the same answer: levels (good, watch, critical or unknown), a mode and a time, from a variable the deploy sets. No amounts, months of runway, meter or vendor names, or manual reasons, and nothing about the caller. Only from LEARNER_ORIGINS (CORS), behind the signed-in per-IP limit."
 [[surface.endpoint]]
 path = "/api/programs"

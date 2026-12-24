@@ -40,7 +40,8 @@ enum Command {
         projects: Option<Vec<String>>,
         /// Exit with status 1 on any finding except THR-009. Without it
         /// findings are warnings and the exit status is 0, except that
-        /// THR-015 (an ID listed twice) always exits 1.
+        /// THR-002 (a file that can't be read) and THR-015 (an ID listed
+        /// twice) always exit 1.
         #[arg(long)]
         strict: bool,
         /// The date to check against, YYYY-MM-DD. Defaults to today (UTC).

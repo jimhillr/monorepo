@@ -279,8 +279,8 @@ c feedback read --product blue-eel --since 2026-12-01 --reason "Weekly triage"
 
 # Audit checks that run another project's CLI and only warn: EVL-* (evals
 # check, once a project has requirements or evals) and THR-* (threat check,
-# which exits 1 on an ID listed twice, THR-015; COST_PROJECTS or
-# THREAT_PROJECTS picks the projects).
+# which exits 1 on a file that can't be read, THR-002, or an ID listed twice,
+# THR-015; COST_PROJECTS or THREAT_PROJECTS picks the projects).
 c evals-check
 c threat-check --projects cookbook,pane
 ```

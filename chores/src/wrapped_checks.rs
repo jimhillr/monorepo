@@ -3,10 +3,10 @@
 //! check`). Ported from `standards/scripts/evals-check.sh` and
 //! `threat-check.sh` (code quality phase 2, QUAL-404).
 //!
-//! Both are warnings only until their plans' later phases, with one
-//! exception: the threat check fails the audit when an ID is listed twice
-//! (THR-015, exit 1). When cargo is missing or a CLI can't run, they print
-//! a warning and succeed.
+//! Both are warnings only until their plans' later phases, with two
+//! exceptions: the threat check fails the audit when a risk file can't be
+//! read (THR-002) or an ID is listed twice (THR-015), exit 1. When cargo is
+//! missing or a CLI can't run, they print a warning and succeed.
 
 use std::path::Path;
 use std::process::Command;

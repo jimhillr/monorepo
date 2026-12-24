@@ -442,8 +442,9 @@ enum Command {
     /// The threat check (THR-*, standards/docs/security.md): run the risk
     /// project's `risk check` with these arguments (such as `--projects
     /// a,b`); without any, THREAT_PROJECTS or else COST_PROJECTS becomes
-    /// `--projects` when set. Warnings, except that an ID listed twice
-    /// (THR-015) exits 1. Run by `mise run //:audit`.
+    /// `--projects` when set. Warnings, except that a file that can't be
+    /// read (THR-002) or an ID listed twice (THR-015) exits 1. Run by
+    /// `mise run //:audit`.
     ThreatCheck {
         /// Arguments for `risk check`.
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]

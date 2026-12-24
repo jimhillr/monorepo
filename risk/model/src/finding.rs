@@ -7,7 +7,8 @@ pub enum Code {
     /// No `docs/threat.toml`.
     Thr001,
     /// The file doesn't parse, or has an unknown field, a bad value or
-    /// a file in the wrong place.
+    /// a file in the wrong place. An error even without `--strict`: the rest
+    /// of the model isn't checked, here or in the scans that read it.
     Thr002,
     /// A surface serves non-public data publicly, or its previews don't
     /// match its access.
@@ -73,7 +74,7 @@ impl Code {
     /// Whether this fails the check without `--strict`.
     #[must_use]
     pub fn always_fails(self) -> bool {
-        self == Code::Thr015
+        matches!(self, Code::Thr002 | Code::Thr015)
     }
 }
 
@@ -101,5 +102,33 @@ impl fmt::Display for Finding {
             self.path,
             self.message
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Code, Finding};
+
+    fn shown(code: Code) -> String {
+        Finding {
+            code,
+            path: "app/docs/threat.toml".to_string(),
+            message: "x".to_string(),
+        }
+        .to_string()
+    }
+
+    #[test]
+    fn test_an_unreadable_file_or_a_repeated_id_always_fails() {
+        for (code, level) in [
+            (Code::Thr001, "warning"),
+            (Code::Thr002, "error"),
+            (Code::Thr003, "warning"),
+            (Code::Thr009, "warning"),
+            (Code::Thr015, "error"),
+        ] {
+            assert_eq!(code.always_fails(), level == "error", "{}", code.as_str());
+            assert!(shown(code).starts_with(&format!("{level}[{}]", code.as_str())));
+        }
     }
 }

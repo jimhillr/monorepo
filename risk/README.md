@@ -32,7 +32,8 @@ are THR-xxx (the `risk-rename-*` issue files in [issues/](../issues/)).
 
 ```bash
 # Check every project's docs/threat.toml and docs/risks/. Warnings, exit 0,
-# except an ID listed twice (THR-015), exit 1.
+# except a file that can't be read (THR-002) or an ID listed twice (THR-015),
+# exit 1.
 cargo run -p risk_cli -- check
 # Only some projects.
 cargo run -p risk_cli -- check --projects cookbook,pane
