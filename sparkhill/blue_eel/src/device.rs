@@ -68,6 +68,12 @@ pub fn tab_set(key: &str, value: &str) -> String {
     call("store.write", ("session", [(key, Some(value))]))
 }
 
+/// The call that returns what `sessionStorage` keeps under `key`, or "".
+#[must_use]
+pub fn tab_get(key: &str) -> String {
+    call("store.get", ("session", key))
+}
+
 /// The call that removes `key` from `sessionStorage`.
 #[must_use]
 pub fn tab_remove(key: &str) -> String {

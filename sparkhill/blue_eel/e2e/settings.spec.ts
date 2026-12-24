@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './csp';
-import { goToView, openSettings, saveSettings } from './settings-panel';
+import { goToView, openSettings, saveSettings, settingsPage } from './settings-panel';
 
 /**
  * The left bar and the Practice settings page (sparkhill decision 0007;
@@ -105,6 +105,20 @@ test('saving the settings during practice starts the level again with them @req:
   await saveSettings(page, { sequence: '' });
   await start(page);
   await expect(page.locator('main b')).toHaveText('b');
+});
+
+test('saving settings opened before the app has started goes back to the practice page @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
+  // The app never starts on /word, as when a learner is quicker than the
+  // wasm: the link they tap loads /settings as a new page.
+  await page.route('**/*.wasm', (route) => route.abort());
+  await page.goto('/word');
+  await page.unroute('**/*.wasm');
+  await page.goto('/settings');
+  const panel = settingsPage(page);
+  await expect(panel.getByLabel('Student')).toBeVisible();
+  await panel.getByRole('button', { name: 'Save' }).click();
+  await expect(page).toHaveURL(/\/word$/);
+  await expect(page.getByText('Welcome!')).toBeVisible();
 });
 
 test('a sequence keeps its own progress, apart from the whole level @req:SPRK-005 @req:SPRK-008 @eval:reload-carries-on', async ({ page }) => {

@@ -345,6 +345,24 @@ fn saving_settings_goes_back_and_starts_the_open_level_again() {
 }
 
 #[test]
+fn saving_settings_opened_as_a_new_page_goes_back_to_the_tabs_practice_page() {
+    // The prerendered page's link, tapped before the app started, loads
+    // /settings as a new page; the tab kept the page it came from.
+    let kept = (crate::way_back::load_js(), "/word".to_string());
+    let mut screen = app_at("/settings", &[kept]);
+    screen.submit("Student");
+    let html = screen.html();
+    assert_has(&html, &["<span>Welcome!</span>"]);
+    assert!(!html.contains(">Try a letter</a>"), "{html}");
+    assert!(screen.ran(&crate::way_back::keep_js(&crate::Route::Word {})));
+
+    // Nothing kept: the front page.
+    let mut screen = app_at("/settings", &[]);
+    screen.submit("Student");
+    assert_has(&screen.html(), &[">Try a letter</a>"]);
+}
+
+#[test]
 fn the_letters_font_shows_the_apps_words_in_the_chosen_letters() {
     let screen = app_at(
         "/",

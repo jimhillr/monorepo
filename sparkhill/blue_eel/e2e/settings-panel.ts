@@ -39,10 +39,11 @@ const MODE_KEYS: [keyof SettingsChoice, string][] = [
 /**
  * Shows the left bar: opens the drawer on a narrow screen, where the menu
  * button shows; a wide screen shows it as a rail already. Waits for the
- * app to draw first, so the button's visibility means something.
+ * app itself to draw first, not the prerendered page with a chip of its own
+ * (`#first-paint`), so the button's visibility means something.
  */
 export async function openLeftBar(page: Page): Promise<void> {
-  await expect(page.locator('.actor-chip')).toBeVisible();
+  await expect(page.locator('#main .actor-chip')).toBeVisible();
   const menu = page.getByRole('button', { name: 'Menu' });
   if (await menu.isVisible()) await menu.click();
   await expect(page.getByRole('navigation', { name: 'Views' })).toBeVisible();
@@ -92,7 +93,7 @@ export async function saveSettings(page: Page, choice: SettingsChoice): Promise<
 
 /** Opens a setup link with `modes` (`key=choice;...`) where the page is, and saves it for the learner it offers. */
 export async function openSetupLink(page: Page, modes: string): Promise<void> {
-  await expect(page.locator('.actor-chip')).toBeVisible();
+  await expect(page.locator('#main .actor-chip')).toBeVisible();
   const here = new URL(page.url());
   await page.goto(`${here.pathname}${here.search}#setup=v1;${modes}`);
   const prompt = page.getByRole('dialog', { name: 'Set up Blue Eel for a learner' });

@@ -44,6 +44,7 @@ mod technique;
 mod test_device;
 #[cfg(test)]
 mod test_worker;
+mod way_back;
 
 // Blue Eel's letters and checks live in their own crate (../tracing), with
 // no Dioxus in them; these names keep `crate::letters` and the rest working.
@@ -337,6 +338,19 @@ fn Shell() -> Element {
     use_context_provider(experts::ExpertState::new);
     // The practice page to go back to after saving Practice settings.
     let mut last_practice = use_context_provider(|| LastPractice(Signal::new(Route::Home {}))).0;
+    // Opened by a full page load, the way back is the one this tab kept
+    // (src/way_back.rs), unless a practice page has opened since.
+    use_future(move || async move {
+        let kept = eval(&way_back::load_js())
+            .join::<String>()
+            .await
+            .unwrap_or_default();
+        if let Some(kept) = way_back::read(&kept)
+            && *last_practice.peek() == (Route::Home {})
+        {
+            last_practice.set(kept);
+        }
+    });
     let route = use_route::<Route>();
     // The page Send feedback or Ask for help was opened from (help_desk.rs).
     let mut came_from = use_context_provider(|| {
@@ -351,10 +365,8 @@ fn Shell() -> Element {
         }
     }));
     use_effect(use_reactive!(|route| {
-        if matches!(
-            route,
-            Route::Home {} | Route::Letter {} | Route::Word {} | Route::Capital {}
-        ) {
+        if way_back::is_practice(&route) {
+            eval(&way_back::keep_js(&route));
             last_practice.set(route);
         }
     }));

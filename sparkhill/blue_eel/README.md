@@ -408,8 +408,10 @@ before the wasm has downloaded and run (on a throttled phone the
 largest paint of `/` and `/letter` fell from about 5.9 s to 0.26 s with
 the hand copy this replaced). Its buttons are disabled and it has no
 element ids; it shows only while `#main` is empty and
-`public/assets/first-paint.js` removes it once the app draws. It runs
-only on the build machine, so `dioxus-ssr` is not in the wasm. `dx serve`
+`public/assets/first-paint.js` removes it once the app draws. The script
+also keeps a practice page's path in the tab, so Practice settings opened
+from the prerendered page goes back there (`src/way_back.rs`). Prerendering
+runs only on the build machine, so `dioxus-ssr` is not in the wasm. `dx serve`
 leaves it empty, so `e2e/first-paint.spec.ts` runs against a built site
 (`BASE_URL`), and `src/prerender.rs`'s tests check the markup in CI. To
 try it, run `mise run release` in `../blue_eel_cloudflare` and serve
