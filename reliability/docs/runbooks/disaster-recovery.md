@@ -39,13 +39,18 @@ deletion that a person approves.
 
 ### B. D1 data is wrong or deleted
 
+When a change of ours damaged the data and the software with it, use
+[recover a product whose data is broken](recover-broken-data.md), which
+adds the copy, the matching version, the revert and winning data back.
+The steps below are the bare restore.
+
 1. Stop the writes: an agent turns off the product's write path (a flag,
    or a deploy of the last good version).
-2. Within 7 days: the agent finds the bookmark from before the damage
+2. Within 30 days (Workers Paid, since 2026-12-15): the agent finds the bookmark from before the damage
    with `wrangler d1 time-travel info <db> --timestamp <time>`. **Jim**
    approves `wrangler d1 time-travel restore <db> --bookmark <id>`,
    which overwrites the database.
-3. Older than 7 days, or the database is gone: the agent picks the
+3. Older than 30 days, or the database is gone: the agent picks the
    newest good export in R2 `jimhillr-backups` (dailies for 30 days,
    weeklies for a year). **Jim** signs in through Cloudflare Access and
    calls `POST /restore` on the `jimhillr-backups` Worker, which decrypts

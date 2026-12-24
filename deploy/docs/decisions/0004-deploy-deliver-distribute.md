@@ -1,6 +1,6 @@
 # 0004. Deploy, deliver, distribute: one CD plan where the D has three meanings
 
-- Status: Proposed (accepted when Jim approves the PR that adds it)
+- Status: Accepted (Jim approved PR [#2093](https://github.com/jimhillr/monorepo/pull/2093), 2026-12-24 06:48 UTC: "I think the plan is a great first start which we can evolve over time")
 - Date: 2026-12-24
 - Deciders: Jim
 - Asked by: Jim, 2026-12-24 05:55 UTC: "We should ask Fable to design us

@@ -165,8 +165,7 @@ source holds the full rule. Terms are in alphabetical order.
   requests and never picks people; picking people is distribute. A
   feature is released when its flag reaches `everyone`.
 - **Source:** Jim, 2026-12-24;
-  [deploy decision 0004](../../deploy/docs/decisions/0004-deploy-deliver-distribute.md)
-  (proposed).
+  [deploy decision 0004](../../deploy/docs/decisions/0004-deploy-deliver-distribute.md).
 
 ## Docs-only
 

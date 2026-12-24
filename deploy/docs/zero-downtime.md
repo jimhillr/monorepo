@@ -1,8 +1,9 @@
 # Zero-downtime deploys and rollbacks
 
-- Status: Proposed with
+- Status: In force with
   [deploy decision 0004](decisions/0004-deploy-deliver-distribute.md)
-  (items 27 to 32); in force when Jim accepts it
+  (items 27 to 32), accepted by Jim on 2026-12-24; each rule binds once
+  its enforcer is built
 - Source: Jim, 2026-11-28 ("we need ZDD protections as a part of our
   deployment") and 2026-12-24 ("We should have standards around ZDD
   (zero downtime deployment) and rollbacks")
