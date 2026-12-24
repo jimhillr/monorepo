@@ -150,6 +150,24 @@ source holds the full rule. Terms are in alphabetical order.
   a product's "deploy project" (its Pages project or Worker).
 - **Source:** [deploy decision 0001](../../deploy/docs/decisions/0001-deploy-domain.md).
 
+## Deploy, deliver, distribute
+
+- **Means:** the three steps of CD, each of which can stop without the
+  others. **Deploy** puts a version of a target in production (`p1` or
+  `p2`) where it takes no customer traffic and can be checked; a change
+  that puts data integrity, privacy or security at hazard is rehearsed
+  in staging (`s1`) on generated data first.
+  **Deliver** shifts customer traffic onto it (a `switch`, a `canary` or
+  a `hold`). **Distribute** decides which people see new behavior in
+  code that is already delivered, by moving a flag through its stages
+  (`off`, `people`, `cohort`, `percent`, `everyone`).
+- **Not:** one step called "deploy" or "release". Deliver splits
+  requests and never picks people; picking people is distribute. A
+  feature is released when its flag reaches `everyone`.
+- **Source:** Jim, 2026-12-24;
+  [deploy decision 0004](../../deploy/docs/decisions/0004-deploy-deliver-distribute.md)
+  (proposed).
+
 ## Docs-only
 
 - **Means:** the attention tag for a PR in which every changed file is
