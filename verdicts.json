@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-24T00:50:36.100686111Z",
+  "generated_at": "2026-12-24T01:21:57.659322250Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 18,
-    "percent": 9.3,
+    "percent": 9.4,
     "musts_percent": 20.8,
     "judged_percent": 10.3,
     "warn_below": 80.0,
@@ -1895,9 +1895,9 @@
       "musts": 12,
       "musts_in_production": 12,
       "coverage": {
-        "requirements": 27,
-        "met": 5,
-        "percent": 18.5,
+        "requirements": 28,
+        "met": 6,
+        "percent": 21.4,
         "musts_met": 2,
         "musts_percent": 16.7,
         "warning": true
@@ -1956,10 +1956,7 @@
           "requirement": "SPRK-007",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "no-serious-axe-findings failed in cd at 2026-12-23 22:03:17.375465424 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-008",
@@ -1984,6 +1981,15 @@
           "verdict": "met"
         },
         {
+          "requirement": "SPRK-011",
+          "title": "A grown-up can get help, ask for support and send feedback",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
           "requirement": "SPRK-012",
           "title": "Blue Eel says what to change",
           "priority": "should",
@@ -1998,7 +2004,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-23 22:03:17.375465424 UTC"
+            "first-load-weight failed in cd at 2026-12-24 01:11:05.902186824 UTC"
           ]
         },
         {
@@ -2054,7 +2060,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "pages-prerendered failed in cd at 2026-12-23 22:03:17.375465424 UTC"
+            "pages-prerendered failed in cd at 2026-12-24 01:11:05.902186824 UTC"
           ]
         },
         {
