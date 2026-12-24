@@ -6,11 +6,8 @@
 name = "jimhillr-www"
 main = "build/worker/shim.mjs"
 compatibility_date = "2026-11-01"
-# Served on www.jimhillr.com by a route in infra's cloudflare stack. The
-# workers.dev address stays on only until that route has applied, so the
-# deploy's version check has a live address; then it goes off
-# (jimhillr/issues/www-retire-pages-project.md).
-workers_dev = true
+# Served only on www.jimhillr.com, by a route in infra's cloudflare stack.
+workers_dev = false
 preview_urls = false
 # ACCESS_TEAM and ACCESS_AUD come from the deploy (the /preview Access
 # application's AUD, looked up from ACCESS_DOMAIN), not from this file.

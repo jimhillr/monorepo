@@ -40,7 +40,7 @@ pub const CUSTOM_DOMAIN_VERIFIED: bool = false;
 pub const SIGN_IN_ORIGIN_OUTPUT: &str = "sign_in_origin";
 
 /// The public jimhillr site, where the jimhillr mark is served.
-pub const WWW_URL: &str = "https://jimhillr-www.pages.dev";
+pub const WWW_URL: &str = "https://www.jimhillr.com";
 
 /// The page template around Auth0's sign-in box.
 pub const LOGIN_PAGE: &str = include_str!("login_page.html");
@@ -371,7 +371,7 @@ mod tests {
         );
         for url in LOGIN_PAGE.split("https://").skip(1) {
             assert!(
-                url.starts_with("jimhillr-www.pages.dev/"),
+                url.starts_with("www.jimhillr.com/"),
                 "only our own site: {url}"
             );
         }

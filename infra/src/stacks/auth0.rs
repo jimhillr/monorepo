@@ -470,7 +470,7 @@ mod tests {
         assert_eq!(tenant["friendly_name"], "jimhillr");
         assert_eq!(
             tenant["picture_url"],
-            "https://jimhillr-www.pages.dev/apple-touch-icon.png"
+            "https://www.jimhillr.com/apple-touch-icon.png"
         );
         assert_eq!(tenant["lifecycle"]["prevent_destroy"], true);
         assert_eq!(

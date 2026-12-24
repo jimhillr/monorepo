@@ -55,21 +55,6 @@ path = "/*"
 methods = ["GET", "HEAD"]
 notes = "Static assets: CSS, icons, agent files, status files and version.json; a missing path gets the 404 page, which has no flagged parts."
 
-# The same Worker on workers.dev, only until infra's route applies and the
-# deploy's version check can use www (jimhillr/issues/www-retire-pages-project.md).
-[[surface]]
-name = "workers.dev"
-kind = "worker"
-url = "https://jimhillr-www.jim-hill-r.workers.dev"
-access = "public"
-data = "public"
-headers = "jimhillr/www/src/site.rs"
-notes = "The Worker of www.jimhillr.com on its workers.dev address, same files and same flags. The /preview Access application covers only www.jimhillr.com, so nobody is a previewer here and parts in preview never show; preview_urls are off."
-[[surface.endpoint]]
-path = "/*"
-methods = ["GET", "HEAD"]
-notes = "Every route of www.jimhillr.com; /preview just redirects home."
-
 [[surface]]
 name = "jimhillr.com"
 kind = "api"

@@ -13,11 +13,10 @@ node = "24"
 "cargo:worker-build" = "0.9.0"
 
 [env]
-# Production URL. CI shows it on the GitHub deployment and checks its
-# /version.json after each deploy from main. The workers.dev address until
-# infra's route puts the Worker on https://www.jimhillr.com
-# (jimhillr/issues/www-retire-pages-project.md).
-DEPLOY_URL = "https://jimhillr-www.jim-hill-r.workers.dev"
+# Production URL: a Workers route in infra's cloudflare stack. CI shows it on
+# the GitHub deployment and checks its /version.json after each deploy from
+# main.
+DEPLOY_URL = "https://www.jimhillr.com"
 # The deploy looks up the /preview Access application's AUD by this
 # domain and sets ACCESS_TEAM and ACCESS_AUD on the Worker.
 ACCESS_TEAM = "jimhillr"

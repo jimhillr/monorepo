@@ -85,13 +85,13 @@
           "colors": null,
           "universal_login": null
         },
-        "favicon_url": "https://jimhillr-www.pages.dev/favicon.ico",
+        "favicon_url": "https://www.jimhillr.com/favicon.ico",
         "lifecycle": {
           "create_before_destroy": false,
           "prevent_destroy": true,
           "replace_triggered_by": []
         },
-        "logo_url": "https://jimhillr-www.pages.dev/apple-touch-icon.png"
+        "logo_url": "https://www.jimhillr.com/apple-touch-icon.png"
       }
     },
     "auth0_branding_theme": {
@@ -207,7 +207,7 @@
             "header_text_alignment": "center",
             "logo_height": 52.0,
             "logo_position": "center",
-            "logo_url": "https://jimhillr-www.pages.dev/apple-touch-icon.png",
+            "logo_url": "https://www.jimhillr.com/apple-touch-icon.png",
             "social_buttons_layout": "bottom"
           }
         ]
@@ -561,7 +561,7 @@
           "prevent_destroy": true,
           "replace_triggered_by": []
         },
-        "picture_url": "https://jimhillr-www.pages.dev/apple-touch-icon.png"
+        "picture_url": "https://www.jimhillr.com/apple-touch-icon.png"
       }
     },
     "auth0_trigger_action": {
