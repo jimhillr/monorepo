@@ -1243,6 +1243,25 @@
     }
   },
   {
+    "name": "RWX",
+    "ring": "Hold",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "vendor",
+    "description": "Hosted CI with a cache keyed by each task's inputs and triggers for GitHub, GitLab and Forgejo. Evaluated 2026-12-23: it can't run on Cloudflare or be self-hosted, has no free monthly allowance, and our volume would cost far more than the $10 a month CI budget. We copy the idea (reuse results by input hash) instead.",
+    "exemplars": [],
+    "sources": [
+      "forge/docs/research/2026-12-rwx-evaluation.md"
+    ],
+    "claude": "",
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "",
+      "note": "No account, so nothing can bill. Moving it to Trial or Adopt needs a billing check first (RAD-007)."
+    }
+  },
+  {
     "name": "Self-hosted Uptime Kuma, Gatus, Prometheus and Alertmanager",
     "ring": "Hold",
     "quadrant": "Platforms",
