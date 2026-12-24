@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-24T20:01:57.381958684Z",
+  "generated_at": "2026-12-24T20:37:40.113692570Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
     "percent": 11.4,
-    "musts_percent": 20.6,
+    "musts_percent": 20.4,
     "judged_percent": 11.5,
     "warn_below": 80.0,
     "warning": true
@@ -1914,14 +1914,14 @@
     },
     {
       "project": "sparkhill",
-      "musts": 13,
-      "musts_in_production": 12,
+      "musts": 14,
+      "musts_in_production": 13,
       "coverage": {
-        "requirements": 29,
+        "requirements": 30,
         "met": 12,
-        "percent": 41.4,
+        "percent": 40.0,
         "musts_met": 5,
-        "musts_percent": 38.5,
+        "musts_percent": 35.7,
         "warning": true
       },
       "requirements": [
@@ -2165,6 +2165,16 @@
           "verdict": "unknown",
           "reasons": [
             "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-032",
+          "title": "An agent reads the experts' feedback only when the admin lets it, and never learns who wrote it",
+          "priority": "must",
+          "verdict": "at-risk",
+          "reasons": [
+            "agent-access-end-to-end has no ci results yet",
+            "api-agent-feedback-under-load has no ci results yet"
           ]
         }
       ]
