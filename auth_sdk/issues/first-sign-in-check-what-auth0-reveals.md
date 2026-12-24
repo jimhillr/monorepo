@@ -14,6 +14,5 @@ Check on the live tenant what Auth0's own pages give away, for item 3 and the Do
 3. Type an address with and without an account on the first sign-in screen (passkeys made it identifier-first). Record whether the next screen differs.
 4. As an unconfirmed account, try to add a passkey. If Auth0 allows it, add "remove passkeys" to the day 14 removal's notes and raise the sign-up code trial's priority.
 5. Ask for a password reset on an unconfirmed account and record whether the reset also confirms the email.
-6. On a test account, update the user with the account service's kind of key (`update:users` only) and record whether the answer carries `email_verified`. The day 7 reminder and day 14 removal lean on it (item 9).
 
-Agents can't sign in to real accounts, so this needs a persona or a test tenant; if neither can do it, write the six steps as one human task with a runbook.
+Agents can't sign in to real accounts, so this needs a persona or a test tenant; if neither can do it, write the five steps as one human task with a runbook.
