@@ -30,7 +30,7 @@ pub use fewer::{MAX_FEWER, fewer_games, games_shown};
 pub use flex::{
     Candidate, Flex, FlexModel, HeldOut, HeldOutScores, MAX_CHANCE, MIN_COMPLETE_SEASONS,
     STAKES_EDGES, STAKES_WEEKS_AHEAD, Window, candidates, fit, held_out, parse_complete_seasons,
-    parse_history, rule_network, simulated_playoff_odds, stakes_bin,
+    parse_history, rule_network, settled_slots, simulated_playoff_odds, stakes_bin,
 };
 pub use flex_risk::{
     FanGames, FlexRisk, GameRisk, Move, RobustPlan, WARN_ABOVE, flex_losses, flex_risk, moved_date,

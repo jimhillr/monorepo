@@ -42,7 +42,8 @@ regular-season games at home, without an antenna.
    miss the game, and may offer a plan that covers those games now. Bear
    Down learns the chances from every flex since 2014 and how much each
    game matters to the playoff race. Once a flex is announced, the plan
-   simply follows the new schedule.
+   simply follows the new schedule, and no other game is given a chance
+   of moving into that slot.
    If you'd rather miss a game or two than pay for every one, open
    **Pay less, miss some games** under the total. It lists up to four
    cheaper plans, each the most games you can see for its price, such as

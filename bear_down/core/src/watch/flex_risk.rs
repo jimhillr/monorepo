@@ -215,7 +215,8 @@ fn afternoon_network_of(game: &WatchGame) -> Option<Outlet> {
         .find(|outlet| matches!(outlet, Outlet::Cbs | Outlet::Fox))
 }
 
-/// The moves `game` could make, each with its chance, before the cost. A
+/// The moves `game` could make, each with its chance, before the cost. None
+/// is into or out of a window a flex has already filled that week. A
 /// Sunday afternoon game on `on` (CBS or FOX) can also be switched to the
 /// other.
 fn possible_moves(
@@ -238,6 +239,9 @@ fn possible_moves(
     let mut moves = Vec::new();
     if is_sunday_afternoon(game) {
         for window in Window::ALL {
+            if model.is_settled(window, game) {
+                continue;
+            }
             let chance = model.chance(window, game.week, stakes);
             let deadline = add_days(game.gameday, -window.notice_days(game.week));
             if chance > 0.0 && today <= deadline {
@@ -253,7 +257,7 @@ fn possible_moves(
     } else if let (Some(window), Some(outlet)) = (Window::of(game), afternoon_network(game)) {
         let chance = model.chance_out(window, game.week, stakes);
         let deadline = add_days(game.gameday, -window.notice_days(game.week));
-        if chance > 0.0 && today <= deadline {
+        if chance > 0.0 && today <= deadline && !model.is_settled(window, game) {
             let date = sunday_of(window, game.gameday);
             let other = other_network(Some(outlet)).unwrap_or(Outlet::Cbs);
             for (outlet, share) in [(outlet, 1.0 - model.out_cross), (other, model.out_cross)] {
@@ -270,7 +274,8 @@ fn possible_moves(
 /// each with its schedule entry in `schedule`) for a fan in `fan`'s
 /// market. A Sunday afternoon game can move into a night window, and a
 /// night game out of its window, only in a week the window takes flexes,
-/// and only while the league's notice period hasn't passed on `today`.
+/// and only while the league's notice period hasn't passed on `today` and
+/// no flex has filled the window ([`FlexModel::settled`]).
 /// `stakes` gives a game's stakes as in [`super::flex::Candidate`].
 ///
 /// # Errors

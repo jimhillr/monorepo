@@ -1,9 +1,11 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::*;
 use crate::games::Schedule;
+use crate::watch::flex::settled_slots;
 use crate::watch::offers::Period;
 use crate::watch::outlet::{Broadcast, Outlet};
+use crate::watch::{FLEX_HISTORY, parse_history};
 
 fn offer(id: &str, carries: &[Outlet], cents: u32) -> Offer {
     Offer {
@@ -63,6 +65,7 @@ fn model(thursday: f64) -> FlexModel {
         out_factor: [1.0; 4],
         out_cross: 0.0,
         cross: crate::watch::CrossModel::default(),
+        settled: HashSet::new(),
         seasons: vec![2023, 2024, 2025],
     }
 }
@@ -380,5 +383,84 @@ fn a_switch_from_cbs_to_fox_can_lose_a_sunday_afternoon_game() -> Result<(), Str
         |_| 0.5,
     )?;
     assert!(late.risks.is_empty());
+    Ok(())
+}
+
+/// Every move the model gives the games of `csv` on `today`, as
+/// `(game id, move code)`, for a fan of all of them.
+fn moves(model: &FlexModel, csv: &str, today: &str) -> Result<Vec<(String, &'static str)>, String> {
+    let schedule = Schedule::parse(csv).map_err(|error| error.to_string())?;
+    let mut found = Vec::new();
+    for (index, game) in schedule.games().iter().enumerate() {
+        for risk in possible_moves(model, game, Some(Outlet::Fox), index, date(today), 0.5) {
+            found.push((game.id.clone(), risk.kind.code()));
+        }
+    }
+    Ok(found)
+}
+
+/// Every kind of move is likely, whatever the window.
+fn everything_moves() -> FlexModel {
+    let bands = [
+        (Window::SundayNight, 1),
+        (Window::SundayNight, 2),
+        (Window::MondayNight, 0),
+        (Window::ThursdayNight, 0),
+    ];
+    let rates: HashMap<(Window, u8), f64> = bands.into_iter().map(|band| (band, 0.3)).collect();
+    FlexModel {
+        base: rates.clone(),
+        out_base: rates,
+        ..model(0.0)
+    }
+}
+
+/// The league moved Broncos at Patriots into week 17's Sunday night on
+/// 2026-12-22. While its notice period ran on, to December 28,
+/// the page still gave Lions at Bears a chance of moving there, and Eagles
+/// at 49ers one of moving out of the slot it had left.
+#[test]
+fn no_game_moves_into_or_out_of_a_slot_a_flex_has_filled() -> Result<(), String> {
+    let csv = "game_id,season,game_type,week,gameday,gametime,away_team,away_score,home_team,home_score,location,result,spread_line,div_game
+2026_17_DET_CHI,2026,REG,17,2027-01-03,13:00,DET,,CHI,,Home,,,1
+2026_17_DEN_NE,2026,REG,17,2027-01-03,13:00,DEN,,NE,,Home,,,0
+2026_17_PHI_SF,2026,REG,17,2027-01-03,20:20,PHI,,SF,,Home,,,0
+";
+    let open = everything_moves();
+    let before = moves(&open, csv, "2026-12-24")?;
+    assert!(before.contains(&("2026_17_DET_CHI".into(), "SNF")));
+    assert!(before.contains(&("2026_17_PHI_SF".into(), "SUN")));
+    let settled = FlexModel {
+        settled: settled_slots(&parse_history(FLEX_HISTORY)?),
+        ..everything_moves()
+    };
+    assert_eq!(moves(&settled, csv, "2026-12-24")?, vec![]);
+    // The same slot in nflverse's corrected schedule: the flexed game stays.
+    let caught_up = csv
+        .replace("13:00,DEN", "20:20,DEN")
+        .replace("20:20,PHI", "16:25,PHI");
+    assert_eq!(moves(&settled, &caught_up, "2026-12-24")?, vec![]);
+    Ok(())
+}
+
+/// Each window, for any week: only the filled one closes, that week only.
+#[test]
+fn a_filled_slot_closes_only_its_own_window_and_week() -> Result<(), String> {
+    let csv = "game_id,season,game_type,week,gameday,gametime,away_team,away_score,home_team,home_score,location,result,spread_line,div_game
+2027_14_KC_MIA,2027,REG,14,2027-12-12,13:00,KC,,MIA,,Home,,,0
+2027_15_BUF_DAL,2027,REG,15,2027-12-19,13:00,BUF,,DAL,,Home,,,0
+";
+    for filled in Window::ALL {
+        let model = FlexModel {
+            settled: HashSet::from([(2027, 14, filled)]),
+            ..everything_moves()
+        };
+        let found = moves(&model, csv, "2027-11-01")?;
+        for window in Window::ALL {
+            let into = |id: &str| found.contains(&(id.to_owned(), window.code()));
+            assert_eq!(into("2027_14_KC_MIA"), window != filled, "{window}");
+            assert!(into("2027_15_BUF_DAL"), "{window}");
+        }
+    }
     Ok(())
 }

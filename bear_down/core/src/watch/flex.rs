@@ -322,11 +322,22 @@ pub struct FlexModel {
     /// The chance a Sunday afternoon game is switched between CBS and FOX
     /// ([`super::cross_flex::fit_cross`]; [`fit`] leaves it at zero).
     pub cross: CrossModel,
+    /// The windows a flex has already filled, by season and week
+    /// ([`settled_slots`]), so no other game can move into one, and the
+    /// game in one stays.
+    pub settled: HashSet<(u16, u8, Window)>,
     /// The seasons it learned from.
     pub seasons: Vec<u16>,
 }
 
 impl FlexModel {
+    /// Whether a flex has already filled `window` in the week `game` is
+    /// played.
+    #[must_use]
+    pub fn is_settled(&self, window: Window, game: &Game) -> bool {
+        self.settled.contains(&(game.season, game.week, window))
+    }
+
     /// The chance a Sunday afternoon game in `week` with `stakes` is
     /// flexed into `window`.
     #[must_use]
@@ -362,6 +373,17 @@ impl FlexModel {
             .and_then(|band| self.out_base.get(&(window, band)).copied())
             .unwrap_or(0.0)
     }
+}
+
+/// The windows `history` says a flex has filled, by season and week. The
+/// league has never flexed one window twice in a week (a test checks), so
+/// once a flex into it is announced the slot is settled.
+#[must_use]
+pub fn settled_slots(history: &[Flex]) -> HashSet<(u16, u8, Window)> {
+    history
+        .iter()
+        .map(|flex| (flex.season, flex.week, flex.to))
+        .collect()
 }
 
 /// Base rates by window and band, then a stakes factor for each bin: the
@@ -455,7 +477,8 @@ fn cross_share(history: &[Flex], seasons: &[u16]) -> f64 {
 /// in `history` over the Sunday afternoon `candidates` of those seasons,
 /// then a stakes factor for each bin. Out of a window: the same over the
 /// candidates scheduled in a night window, from the games each flex
-/// replaced.
+/// replaced. The settled slots come from all of `history`, so a flex
+/// announced this season counts before the season is one to learn from.
 #[must_use]
 pub fn fit(history: &[Flex], candidates: &[Candidate], seasons: &[u16]) -> FlexModel {
     let in_seasons = history.iter().filter(|flex| seasons.contains(&flex.season));
@@ -487,6 +510,7 @@ pub fn fit(history: &[Flex], candidates: &[Candidate], seasons: &[u16]) -> FlexM
         out_factor,
         out_cross: cross_share(history, seasons),
         cross: CrossModel::default(),
+        settled: settled_slots(history),
         seasons: seasons.to_vec(),
     }
 }

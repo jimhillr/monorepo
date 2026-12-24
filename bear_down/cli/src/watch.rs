@@ -779,6 +779,7 @@ mod tests {
                 out_factor: [1.0; 4],
                 out_cross: 0.0,
                 cross: bear_down_core::watch::CrossModel::default(),
+                settled: std::collections::HashSet::new(),
                 seasons: vec![2023, 2024, 2025],
             },
             playoff_odds: HashMap::new(),

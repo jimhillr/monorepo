@@ -525,6 +525,14 @@ kind = "cargo"
 filter = "flex_model_beats_the_base_rate_on_held_out_seasons"
 description = "Fitted on the seasons before each one in data/flex/history.csv and scored on it, the flex model (base rate by window and week times a stakes factor from the simulator's playoff odds) has a Brier score no worse than the base rate alone. Scores the complete seasons once data/flex/seasons.toml lists three, the provisional 2016 to 2025 rows until then."
 
+[[eval]]
+id = "watch-flex-settled-slots"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "slot_a_flex_has_filled"
+description = "Once data/flex/history.csv lists a flex into a night window, no game that week has a chance of moving into or out of that window, in any season."
+
 # BEAR-016: The odds are calibrated and the record is shown
 
 [[eval]]

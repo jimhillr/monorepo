@@ -386,8 +386,13 @@ it: up to $19.99 more to keep it." Out of market, Sunday Ticket shows both
 networks, so a switch costs nothing and no line shows.
 
 Once a flex is announced it is just the schedule: the season file picks it
-up (by hand until a cross-check source is found), and the chance for that game drops to
-zero.
+up (by hand until a cross-check source is found), and its row in
+`data/flex/history.csv`, added the same day, settles the slot: no game that
+week has a chance of moving into or out of that window any more
+(`settled_slots` in `core/src/watch/flex.rs`, 2026-12-24). Before that only
+the end of the league's notice period closed a slot, so for six days Lions at
+Bears still had a 1 in 20 chance of moving to the week 17 Sunday night that
+Broncos at Patriots had been given on December 22.
 
 ## Most games for the least money
 

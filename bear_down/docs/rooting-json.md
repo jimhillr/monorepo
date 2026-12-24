@@ -155,7 +155,9 @@ first. The Rust types are in `cli/src/watch.rs`.
     between CBS and FOX), `outlet`, `gameday`
     (the day it would be played), `chance` (0 to 1, two places),
     `added_cents` and `lost` (true when the plan as bought wouldn't show
-    it; missing in files written before it was added). `robust` is the
+    it; missing in files written before it was added). A window a flex
+    has already filled that week (a row of `data/flex/history.csv`) gets
+    no moves, in or out. `robust` is the
     plan that covers those moves up front, with `total_cents` and
     `subscriptions` (a game id ending `@TNF`, `@SNF`, `@MNF`, `@SUN` or `@SWAP`
     is that game if it moves), or null unless it costs at most twice `expected_cents`

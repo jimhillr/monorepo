@@ -1,5 +1,5 @@
 use super::*;
-use crate::watch::{FLEX_HISTORY, FLEX_SEASONS};
+use crate::watch::{BROADCASTS_2026, FLEX_HISTORY, FLEX_SEASONS};
 
 const SEASONS: &str = include_str!("../../fixtures/seasons.csv");
 const KICKOFFS: &str = include_str!("../../fixtures/kickoffs.csv");
@@ -85,6 +85,47 @@ fn committed_history_parses_and_names_real_games() -> Result<(), String> {
     }
     let complete = parse_complete_seasons(FLEX_SEASONS)?;
     assert!(complete.iter().all(|season| *season >= 2006));
+    Ok(())
+}
+
+/// [`settled_slots`] rests on this: a window filled by a flex stays filled.
+#[test]
+fn no_window_was_ever_flexed_twice_in_a_week() -> Result<(), String> {
+    let history = parse_history(FLEX_HISTORY)?;
+    assert_eq!(settled_slots(&history).len(), history.len());
+    Ok(())
+}
+
+/// A game the season file moves (`gameday` and `gametime`) into a night
+/// window must be in the history too, or other games keep a chance of
+/// moving into a slot that is taken.
+#[test]
+fn every_game_the_season_file_moves_into_a_night_window_is_in_the_history() -> Result<(), String> {
+    let file: toml::Value = toml::from_str(BROADCASTS_2026).map_err(|error| error.to_string())?;
+    let entries = file.get("game").and_then(toml::Value::as_array);
+    let settled = settled_slots(&parse_history(FLEX_HISTORY)?);
+    let mut csv = "game_id,season,game_type,week,gameday,gametime,away_team,away_score,home_team,home_score,location,result,spread_line,div_game".to_owned();
+    for entry in entries.ok_or("no games")? {
+        let text = |key: &str| entry.get(key).and_then(toml::Value::as_str);
+        let (Some(id), Some(day), Some(time)) = (text("id"), text("gameday"), text("gametime"))
+        else {
+            continue;
+        };
+        let [season, week, away, home] = id.split('_').collect::<Vec<_>>()[..] else {
+            return Err(format!("{id}: not a game id"));
+        };
+        csv += &format!("\n{id},{season},REG,{week},{day},{time},{away},,{home},,Home,,,0");
+    }
+    let moved = Schedule::parse(&csv).map_err(|error| error.to_string())?;
+    for game in moved.games() {
+        if let Some(window) = Window::of(game) {
+            assert!(
+                settled.contains(&(game.season, game.week, window)),
+                "{}: add its flex into {window} to data/flex/history.csv",
+                game.id
+            );
+        }
+    }
     Ok(())
 }
 

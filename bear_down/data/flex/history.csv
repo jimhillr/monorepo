@@ -45,4 +45,4 @@ season,week,game_id,from,to,announced,source,checked,replaced,replaced_to
 2024,17,2024_17_ATL_WAS,FOX,SNF,,https://fbschedules.com/nfl-schedule-falcons-commanders-flexed-to-sunday-night-football-in-week-17/,2026-12-22,2024_17_MIA_CLE,CBS
 2025,16,2025_16_NE_BAL,CBS,SNF,,https://fbschedules.com/nfl-schedule-2025-patriots-ravens-flexed-to-sunday-night-football-in-week-16,2026-12-22,2025_16_CIN_MIA,CBS
 2026,12,2026_12_LV_CLE,FOX,SNF,,https://en.wikipedia.org/wiki/2026_NFL_season,2026-12-22,2026_12_NE_LAC,CBS
-2026,17,2026_17_DEN_NE,CBS,SNF,,https://en.wikipedia.org/wiki/2026_NFL_season,2026-12-22,2026_17_PHI_SF,FOX
+2026,17,2026_17_DEN_NE,CBS,SNF,2026-12-22,https://en.wikipedia.org/wiki/2026_NFL_season,2026-12-22,2026_17_PHI_SF,FOX

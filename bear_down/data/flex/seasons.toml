@@ -26,6 +26,10 @@
 # the game a flex replaced, so some of its rows may be the planned game.
 # 2026 is complete once the season ends.
 #
+# Add this season's flexes the day they are announced, not when it ends: a
+# row settles its slot, so the Watch page stops giving other games a chance
+# of moving into it (bear_down_core::watch::settled_slots).
+#
 # replaced, replaced_to: the game each flex took the place of (as nflverse
 # lists it, now a Sunday afternoon game) and the network it went to, from
 # the same Wikipedia sections (2026-12-22). Every row of a complete season
