@@ -87,8 +87,9 @@ The one that's highlighted is in use:
   "Doesn't matter" here.
 
 The line under the buttons says which goal the list is using. Your choice
-stays while you move around the menu, and the **Schedule** uses it too. It
-resets to Bears Super Bowl when you reload the page.
+stays while you move around the menu, on every page and after a reload, and
+the **Schedule** uses it too. It goes back to Bears Super Bowl when you close
+the tab. Your browser keeps it on your device; see [Privacy](README.md#privacy).
 
 ## How to use it in the playoffs
 

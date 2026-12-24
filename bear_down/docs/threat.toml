@@ -21,7 +21,9 @@ it got before then for its 90 days. In the
 browser, only with the visitor's consent (design_system decision 0001),
 localStorage holds a random A/B id (bear_down.ab_id, `experiment`) and
 sessionStorage which tabs were reported (`measurement`, which exposures
-also need); none of them is sent, only the arm (a or b). Without consent
+also need); none of them is sent, only the arm (a or b). With or without
+consent, sessionStorage also holds a ranking the fan picked other than the
+Super Bowl (bear_down.ranking, `preference`), for that tab. Without consent
 the page always shows arm A. Do Not Track and Global Privacy Control
 count as refusing; feedback is offered regardless, since the fan
 sends it deliberately and it carries no id (Jim, 2026-12-05).

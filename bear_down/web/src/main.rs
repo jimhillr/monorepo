@@ -20,6 +20,7 @@ mod live_poll;
 mod live_socket;
 mod odds;
 mod picture;
+mod ranking;
 mod said_then;
 #[cfg(test)]
 mod screens;
@@ -203,9 +204,10 @@ fn App() -> Element {
     });
     // The goal tab the fan picked in the guide. It lives here, not in the
     // guide, so the week ahead follows it and it outlasts a trip to
-    // another place in the menu (BEAR-018). A goal a guide doesn't offer
+    // another place in the menu (BEAR-018); `ranking.rs` keeps it over a
+    // page load, such as coming back from the standings. A goal a guide doesn't offer
     // falls back to the Super Bowl there (`Rooting::offered`).
-    let goal = use_signal(Goal::default);
+    let goal = use_signal(ranking::saved);
     // Live scores from the live Worker (BEAR-015), polled at the interval
     // the file names, or pushed when it offers that, only while the tab is
     // visible and the fan is online.
@@ -870,7 +872,6 @@ fn Guide(
     #[props(default)]
     stale: Option<String>,
 ) -> Element {
-    let mut goal = goal;
     // A goal this guide doesn't offer, such as NFC North picked on the
     // Lions' guide and kept on the Bills', shows the Super Bowl instead.
     let goal_now = rooting.offered(goal());
@@ -1114,14 +1115,14 @@ fn Guide(
                             button {
                                 class: if goal_now == Goal::SuperBowl { "active" },
                                 aria_pressed: goal_now == Goal::SuperBowl,
-                                onclick: move |_| goal.set(Goal::SuperBowl),
+                                onclick: move |_| ranking::pick(goal, Goal::SuperBowl),
                                 "{nick} Super Bowl"
                             }
                             if goals.contains(&Goal::Playoffs) {
                                 button {
                                     class: if goal_now == Goal::Playoffs { "active" },
                                     aria_pressed: goal_now == Goal::Playoffs,
-                                    onclick: move |_| goal.set(Goal::Playoffs),
+                                    onclick: move |_| ranking::pick(goal, Goal::Playoffs),
                                     // A phone shows "Playoffs"; its name stays in full (style.css).
                                     span { class: "goal-full", "Make the playoffs" }
                                     span { class: "goal-short", aria_hidden: "true", "Playoffs" }
@@ -1131,7 +1132,7 @@ fn Guide(
                                 button {
                                     class: if goal_now == Goal::NfcNorth { "active" },
                                     aria_pressed: goal_now == Goal::NfcNorth,
-                                    onclick: move |_| goal.set(Goal::NfcNorth),
+                                    onclick: move |_| ranking::pick(goal, Goal::NfcNorth),
                                     "NFC North"
                                 }
                             }

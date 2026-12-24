@@ -36,6 +36,13 @@ lifetime = "Until you pick again or clear site data"
 why = "In market or Out of market, if you picked one, for the cheapest way to watch."
 
 [[stored]]
+key = "bear_down.ranking"
+kind = "session_storage"
+purpose = "preference"
+lifetime = "Until you close the tab or go back to the Super Bowl ranking"
+why = "What the games are ranked by, if you picked Make the playoffs or NFC North, so it stays when you open another page here and come back."
+
+[[stored]]
 key = "bear_down.team"
 kind = "local_storage"
 purpose = "preference"

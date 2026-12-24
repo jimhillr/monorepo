@@ -59,7 +59,8 @@ test('without consent the page keeps no id and reports no exposure', { tag: '@sm
   await page.getByRole('button', { name: 'Make the playoffs' }).click();
   await expect(page.locator('.explain')).toContainText('playoff chance');
   expect(await page.evaluate(() => localStorage.getItem('bear_down.ab_id'))).toBeNull();
-  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('bear_down.')))).toEqual([]);
+  // Only the ranking the fan just picked (ranking.rs), no mark that it was seen.
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('bear_down.')))).toEqual(['bear_down.ranking']);
   expect(events.filter((e) => e.kind === 'exposure')).toHaveLength(0);
 });
 

@@ -105,6 +105,7 @@ fn finds_the_keys_the_page_writes() {
     let keys = all_keys();
     for expected in [
         "bear_down.ab_id",
+        "bear_down.ranking",
         "bear_down.seen",
         "bear_down.star",
         "bear_down.watch_market",

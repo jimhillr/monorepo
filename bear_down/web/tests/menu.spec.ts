@@ -124,6 +124,36 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     }
   });
 
+  // The dev server has no static pages: any page of its own will do, since
+  // coming back is a fresh load of the app.
+  test('Standings and back keeps what the games are ranked by', async ({ page }) => {
+    const html = '<!DOCTYPE html><html lang="en-US"><head><title>NFL standings</title></head><body><a href="/">Picks</a></body></html>';
+    await page.route(/\/standings$/, (route) => route.fulfill({ contentType: 'text/html', body: html }));
+    const ranking = (name: string) => page.getByRole('button', { name });
+    const kept = () => page.evaluate(() => sessionStorage.getItem('bear_down.ranking'));
+    const there = async () => {
+      await menu(page).getByRole('link', { name: 'Standings' }).click();
+      await expect(page).toHaveTitle('NFL standings');
+      await page.getByRole('link', { name: 'Picks' }).click();
+      await appReady(page);
+    };
+
+    await page.goto('/');
+    expect(await kept()).toBeNull();
+    await ranking('Make the playoffs').click();
+    await there();
+    await expect(ranking('Make the playoffs')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.explain')).toContainText("moves the Bears' playoff chance");
+    await page.reload();
+    await expect(ranking('Make the playoffs')).toHaveAttribute('aria-pressed', 'true');
+
+    // Back on the Super Bowl, nothing is kept.
+    await ranking('Bears Super Bowl').click();
+    expect(await kept()).toBeNull();
+    await there();
+    await expect(ranking('Bears Super Bowl')).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('the live league pages lead back to the fan\'s team', { tag: '@smoke' }, async ({ page }) => {
     test.skip(!process.env.BASE_URL, 'the pages are written at build time; the dev server has none');
     for (const place of ['Standings', 'Injuries', 'Stats']) {

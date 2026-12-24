@@ -121,6 +121,10 @@ pass for live scores, which goes only to our scoreboard service:
 - **In market or Out of market**, if you picked one under
   [How to find the cheapest way to watch](watching.md#how-to-find-the-cheapest-way-to-watch)
   (`bear_down.watch_market` in `localStorage`).
+- **What the games are ranked by**, if you picked **Make the playoffs** or
+  **NFC North**, so it stays when you open another page here and come back
+  (`bear_down.ranking` in `sessionStorage`, which your browser clears when
+  you close the tab). Pick **Bears Super Bowl** to remove it.
 - **A random id**, only if you have agreed to experiments, that keeps you
   on the same version of the page, A or B (`bear_down.ab_id` in
   `localStorage`). Without it you always see version A, and the page
