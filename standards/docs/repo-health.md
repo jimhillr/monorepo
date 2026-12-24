@@ -45,7 +45,7 @@ is only on pane, and the README says "On pane".
 
 | Area | Runs | Red means |
 | --- | --- | --- |
-| Code coverage | Daily | a project's tests failed under cargo-llvm-cov, or results weren't stored. A project under 80% (COV-001) fails it unless `standards/coverage.toml` lists it: add tests, in a fix PR like any other |
+| Code coverage | Daily | a project's tests failed under cargo-llvm-cov, or results weren't stored. A project under 85% (COV-001) fails it unless `standards/coverage.toml` lists it: add tests, in a fix PR like any other |
 | Formal verification | Weekly, and on a push to `main` that changes a proof | a proof found an input that breaks its property, ran over 2 minutes or didn't run, so code that decides who someone is, what they may do or what they pay may be wrong. The run summary names it. Green doesn't mean every risk-critical crate has proofs yet: the summary lists those with none |
 | Eval coverage | Each push to `main` and nightly | not a pass or fail: yellow or red means a project, or the repo on average, has under 80% of its `must` requirements met on production evidence ([evals.md](evals.md#eval-coverage)). Each gap is a `TODO` or `FIX` issue in the project, worked like any other |
 | Eval triage | Daily | triage couldn't file the issues for requirements that aren't green |

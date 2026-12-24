@@ -1,15 +1,25 @@
-# Coverage baseline: the Rust projects still under the 80% line coverage
-# minimum (COV-001), each with its floor, the line coverage of its last
-# nightly run before it was listed. Read by standards/scripts/coverage.sh in
+# Coverage baseline: the Rust projects still under the 85% line coverage
+# minimum (COV-001), each with its floor, the line coverage it had when it
+# was listed. Read by standards/scripts/coverage.sh in
 # nightly-coverage.yml. Rules in "Code coverage" in
 # standards/docs/testing.md.
 #
-# A project not listed here fails the nightly run under 80%. A listed one
+# A project not listed here fails the nightly run under 85%. A listed one
 # gets a warning, and fails only more than 0.5 points under its floor.
-# The list only shrinks: remove a project's line once it reaches 80% (the
+# The list only shrinks: remove a project's line once it reaches 85% (the
 # run warns while a passing project is still listed), raise a floor when
-# coverage goes up, and never add a project. Each one's work is an issue
-# file, raise-coverage-to-80.md, in its project's issues/ folder.
+# coverage goes up, and never add a project. The one exception is the
+# change that raises the minimum itself, which only Jim decides: it lists,
+# once, the projects that met the old minimum and miss the new one. Each
+# one's work is an issue file, raise-coverage-to-85.md, in its project's
+# issues/ folder.
 
 [below]
 "starcraft" = 0
+
+# Listed when the minimum went from 80% to 85% (Jim, 2026-12-24).
+"chores" = 82.88
+"jimhillr" = 82.46
+"luggage" = 82.38
+"operate/job_engine" = 83.8
+"sparkhill/blue_eel" = 81.36

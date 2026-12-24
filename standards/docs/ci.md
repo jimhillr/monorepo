@@ -47,7 +47,7 @@ Nightly runs are exempt from CI-101 and CI-102, not from CI-103.
 
 ## Coverage (COV-002)
 
-COV-001 in [testing.md](testing.md#code-coverage) sets the 80% floor.
+COV-001 in [testing.md](testing.md#code-coverage) sets the 85% minimum.
 COV-002 is the ratchet beside it: a project's nightly line coverage may
 not fall more than 0.5 percentage points below its recorded best, so
 tests aren't deleted to go faster. Its baseline goes up when coverage

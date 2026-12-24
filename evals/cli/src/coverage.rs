@@ -139,7 +139,7 @@ pub fn summary(percent: f64, musts_percent: Option<f64>) -> String {
 }
 
 /// Green from the warning level, yellow from three quarters of it, red
-/// below: the same bands as the code coverage badge at the default 80%.
+/// below.
 fn color(judged: f64, warn: f64) -> &'static str {
     if judged >= warn {
         "#4c1"

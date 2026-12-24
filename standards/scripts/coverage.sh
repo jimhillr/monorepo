@@ -6,7 +6,7 @@
 #       writes one JSON line {project, commit, date, lines: {count, covered,
 #       percent}} to $COVERAGE_RESULT (default target/coverage/coverage.json).
 #       A project without a Cargo.toml has nothing to measure and is skipped.
-#       Line coverage under $COVERAGE_MIN percent (default 80) fails the run
+#       Line coverage under $COVERAGE_MIN percent (default 85) fails the run
 #       (COV-001), unless standards/coverage.toml lists the project with a
 #       floor: then it is a warning, and a failure only more than 0.5 points
 #       under that floor. A project with no lines has nothing to measure.
@@ -20,7 +20,7 @@
 #       COV-001's verdict for one result, as run prints it; exits 1 on a
 #       failure. $COVERAGE_BASELINE overrides the baseline file (for tests).
 #   coverage.sh badge <label> <percent|none>
-#       Prints a flat SVG badge: green from 80%, yellow from 60%, red below.
+#       Prints a flat SVG badge: green from $COVERAGE_MIN, yellow from 60%, red below.
 #   coverage.sh summarize <results.json...>
 #       Prints the repo summary: every project's result and the total line
 #       coverage over all of them (covered lines / lines).
@@ -35,14 +35,14 @@
 set -uo pipefail
 
 root=$(git rev-parse --show-toplevel)
-min=${COVERAGE_MIN:-80}
+min=${COVERAGE_MIN:-85}
 baseline=${COVERAGE_BASELINE:-$root/standards/coverage.toml}
 # cargo-llvm-cov comes from PATH, or else mise downloads its release (`github:taiki-e/cargo-llvm-cov`).
 # Pinned here, not in mise.toml [tools], so only coverage runs install it.
 CARGO_LLVM_COV_VERSION=0.9.2
 
 color() {
-  awk -v p="$1" 'BEGIN { if (p == "none") print "#9f9f9f"; else if (p >= 80) print "#4c1"; else if (p >= 60) print "#dfb317"; else print "#e05d44" }'
+  awk -v p="$1" -v m="$min" 'BEGIN { if (p == "none") print "#9f9f9f"; else if (p >= m) print "#4c1"; else if (p >= 60) print "#dfb317"; else print "#e05d44" }'
 }
 
 badge() {

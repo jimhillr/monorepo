@@ -127,8 +127,8 @@ summary = "How much of the code is tested, whether risk-critical code is proven,
 [[domain.row]]
 area = "Code coverage"
 runs = "Daily"
-checks = "Line coverage of every Rust project with cargo-llvm-cov, total over all projects (COV-001: under 80% is a warning for now)"
-red = "a project's tests failed under cargo-llvm-cov, or results weren't stored. A project under 80% (COV-001) fails it unless `standards/coverage.toml` lists it: add tests, in a fix PR like any other"
+checks = "Line coverage of every Rust project with cargo-llvm-cov, total over all projects (COV-001: under 85% fails the run, except the projects listed in `standards/coverage.toml`)"
+red = "a project's tests failed under cargo-llvm-cov, or results weren't stored. A project under 85% (COV-001) fails it unless `standards/coverage.toml` lists it: add tests, in a fix PR like any other"
 [[domain.row.badge]]
 alt = "Coverage"
 image = "https://raw.githubusercontent.com/jimhillr/monorepo/coverage-results/badge.svg"

@@ -220,7 +220,7 @@ workspace.
 
 | Rule | What it checks | Where | Status |
 | --- | --- | --- | --- |
-| COV-001 | A Rust project's line coverage is at least 80%. | `nightly-coverage.yml` | In force (Jim, 2026-12-09): a project under 80% fails the run, except one listed in the shrinking baseline [`standards/coverage.toml`](../coverage.toml), which warns and fails only more than 0.5 points under its floor |
+| COV-001 | A Rust project's line coverage is at least 85%. | `nightly-coverage.yml` | In force (Jim, 2026-12-09; raised from 80% to 85%, Jim, 2026-12-24): a project under 85% fails the run, except one listed in the shrinking baseline [`standards/coverage.toml`](../coverage.toml), which warns and fails only more than 0.5 points under its floor |
 | COV-002 | A project's line coverage doesn't fall more than 0.5 points below its recorded best (a ratchet, [ci.md](ci.md#coverage-cov-002)). | Nightly coverage ratchet (issue) | Not yet |
 
 Results go to the `coverage-results` data branch (never merged into
@@ -228,8 +228,13 @@ Results go to the `coverage-results` data branch (never merged into
 `history/<yyyy-mm>.jsonl` every run, and `summary.json` the total (covered
 lines over all lines). The README's coverage badge is `badge.svg` on that
 branch, and `badges/<project>.svg` is one per project for a project's own
-README. Green is 80% or more, yellow 60% or more, red below. It is the
+README. Green is 85% or more, yellow 60% or more, red below. It is the
 second data branch CI may push to, after `evals-results` (SEC-007).
+
+The baseline never gains a project, except in the change that raises the
+minimum: it lists, once, each project that met the old minimum and misses
+the new one, at its coverage that day, with an issue file. A project that
+was already under the old minimum gets no floor and keeps failing the run.
 
 Coverage isn't measured on PRs, so they stay fast. To see a project's
 number locally:
@@ -292,7 +297,7 @@ npx playwright test  # Runs only Playwright tests
 
 COV-001 above enforces the first goal in every Rust project;
 the others are for review. Aim for:
-- At least 80% code coverage for critical business logic
+- At least 85% code coverage for critical business logic
 - 100% coverage for public APIs and error handling paths
 - All edge cases and error conditions should be tested
 

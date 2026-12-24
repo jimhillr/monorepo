@@ -17,7 +17,8 @@ expect() { # expect NAME HAYSTACK NEEDLE
   if [[ "$2" == *"$3"* ]]; then ok "$1"; else fail "$1: wanted '$3' in: $2"; fi
 }
 
-expect "80% is green" "$(bash "$script" badge coverage 80)" 'fill="#4c1"'
+expect "85% is green" "$(bash "$script" badge coverage 85)" 'fill="#4c1"'
+expect "84.9% is yellow" "$(bash "$script" badge coverage 84.9)" 'fill="#dfb317"'
 expect "badge shows the rounded percent" "$(bash "$script" badge coverage 79.6)" '>80%<'
 expect "60% is yellow" "$(bash "$script" badge coverage 60)" 'fill="#dfb317"'
 expect "59.9% is red" "$(bash "$script" badge coverage 59.9)" 'fill="#e05d44"'
@@ -33,17 +34,17 @@ expect "projects are sorted" "$(jq -c '[.projects[].project]' <<<"$summary")" '[
 # check: COV-001's verdict against a baseline.
 printf '[below]\n"low" = 60.5\n"done" = 70\n' >"$work/baseline.toml"
 verdict() { COVERAGE_BASELINE="$work/baseline.toml" bash "$script" check "$@" 2>&1; }
-out=$(verdict fine 80 100); status=$?
-if [ "$status" -eq 0 ] && [ -z "$out" ]; then ok "80% passes quietly"; else fail "80% gave $status: $out"; fi
-out=$(verdict new 79.9 100); status=$?
-if [ "$status" -eq 1 ]; then ok "an unlisted project under 80% fails"; else fail "an unlisted project under 80% exited $status"; fi
+out=$(verdict fine 85 100); status=$?
+if [ "$status" -eq 0 ] && [ -z "$out" ]; then ok "85% passes quietly"; else fail "85% gave $status: $out"; fi
+out=$(verdict new 84.9 100); status=$?
+if [ "$status" -eq 1 ]; then ok "an unlisted project under 85% fails"; else fail "an unlisted project under 85% exited $status"; fi
 expect "and says so" "$out" "::error::COV-001 new"
 out=$(verdict low 60 100); status=$?
 if [ "$status" -eq 0 ]; then ok "a listed project within 0.5 of its floor passes"; else fail "a listed project at its floor exited $status"; fi
 expect "with a warning" "$out" "::warning::COV-001 low"
 out=$(verdict low 59.9 100); status=$?
 if [ "$status" -eq 1 ]; then ok "a listed project more than 0.5 under its floor fails"; else fail "a listed project under its floor exited $status"; fi
-expect "a listed project at 80% is told to leave the baseline" "$(verdict done 85 100)" "remove its line"
+expect "a listed project at 85% is told to leave the baseline" "$(verdict done 85 100)" "remove its line"
 out=$(verdict empty 0 0); status=$?
 if [ "$status" -eq 0 ]; then ok "a project with no lines passes"; else fail "a project with no lines exited $status"; fi
 out=$(bash "$script" check genai 0 10 2>&1); status=$?
