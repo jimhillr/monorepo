@@ -20,6 +20,13 @@ use crate::repo_health::{RepoHealth, Review, Row, anchor};
 /// The API route for every light, and the prefix for one (`/<id>`).
 pub const CHECKS_URL: &str = "/api/v1/checks";
 
+/// What Dependabot's updates report under: GitHub runs them as a dynamic
+/// workflow with no file in the repo.
+pub const DEPENDABOT: &str = "dependabot-updates";
+
+/// What the stored eval coverage reports under: the branch it is kept on.
+pub const EVALS: &str = "evals-results";
+
 /// Where the lights come from: the reports jobs push to pane. When a check
 /// moves to the job engine its light comes from its scorecard instead
 /// (pane decision 0002).
@@ -88,6 +95,10 @@ pub struct Run {
     pub updated_at: String,
     #[serde(default)]
     pub html_url: String,
+    /// What the reporter found, in plain words, for a report that sums up
+    /// more than one run or no run at all ([`DEPENDABOT`], [`EVALS`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
 }
 
 /// What pane knows about one workflow or service.
@@ -104,10 +115,20 @@ pub enum Lookup {
     NoAnswer(String),
 }
 
-/// The workflow file a badge image shows, such as `push-main.yml` from
-/// `https://github.com/<owner>/<repo>/actions/workflows/push-main.yml/badge.svg`.
-/// `None` for a badge that isn't a workflow's (a stored result's SVG).
+/// What the check behind a badge image reports under: the workflow file,
+/// such as `push-main.yml` from
+/// `https://github.com/<owner>/<repo>/actions/workflows/push-main.yml/badge.svg`,
+/// [`DEPENDABOT`] or [`EVALS`]. `None` for any other badge (code coverage's
+/// SVG, whose workflow reports beside it).
 pub fn workflow_file(image: &str) -> Option<&str> {
+    if image.ends_with("/actions/workflows/dynamic/dependabot/dependabot-updates/badge.svg") {
+        return Some(DEPENDABOT);
+    }
+    if image.starts_with("https://raw.githubusercontent.com/")
+        && image.ends_with("/evals-results/badge.svg")
+    {
+        return Some(EVALS);
+    }
     let (_, rest) = image.split_once("/actions/workflows/")?;
     let (file, tail) = rest.split_once('/')?;
     let ok = tail.starts_with("badge.svg")
@@ -142,7 +163,8 @@ pub fn late_after(runs: &str) -> Option<u64> {
         Some(8 * DAY)
     } else if runs.starts_with("daily") || runs.contains("nightly") {
         Some(2 * DAY)
-    } else if runs.starts_with("weekly") {
+    } else if runs.starts_with("weekly") || runs.starts_with("dependabot") {
+        // .github/dependabot.yml checks every manifest weekly.
         Some(8 * DAY)
     } else if runs.starts_with("monthly") {
         Some(32 * DAY)
@@ -193,6 +215,14 @@ pub fn run_light(lookup: &Lookup, late: Option<u64>, now: u64) -> (Health, Strin
     }
     let ago = age.map_or_else(|| "at an unknown time".into(), describe_age);
     match run.conclusion.as_deref() {
+        Some(said) if run.detail.is_some() => {
+            let detail = run.detail.as_deref().unwrap_or_default();
+            (
+                reported_light(said),
+                format!("{detail}, as of {ago}"),
+                false,
+            )
+        }
         Some("success") => (Health::Green, format!("passed {ago}"), false),
         Some("failure" | "timed_out" | "startup_failure") => {
             (Health::Red, format!("failed {ago}"), false)
@@ -207,6 +237,16 @@ pub fn run_light(lookup: &Lookup, late: Option<u64>, now: u64) -> (Health, Strin
             "the latest report has no result".into(),
             false,
         ),
+    }
+}
+
+/// The light for a report that says in words what it found: `neutral` and
+/// anything else that is neither a pass nor a failure is yellow.
+fn reported_light(conclusion: &str) -> Health {
+    match conclusion {
+        "success" => Health::Green,
+        "failure" => Health::Red,
+        _ => Health::Amber,
     }
 }
 
@@ -465,6 +505,7 @@ mod tests {
             conclusion: Some(conclusion.into()),
             updated_at: at.into(),
             html_url: format!("https://e.x/runs/{conclusion}"),
+            detail: None,
         }))
     }
 
@@ -501,6 +542,16 @@ mod tests {
             None
         );
         assert_eq!(
+            workflow_file("https://raw.githubusercontent.com/o/r/evals-results/badge.svg"),
+            Some(EVALS)
+        );
+        assert_eq!(
+            workflow_file(
+                "https://github.com/o/r/actions/workflows/dynamic/dependabot/dependabot-updates/badge.svg"
+            ),
+            Some(DEPENDABOT)
+        );
+        assert_eq!(
             workflow_file("https://github.com/o/r/actions/workflows/a%2F..yml/badge.svg"),
             None
         );
@@ -514,7 +565,7 @@ mod tests {
         assert_eq!(late_after("Hourly while NFL games finish"), Some(8 * DAY));
         assert_eq!(late_after("Quarterly, after Jim approves"), Some(93 * DAY));
         assert_eq!(late_after("Every push to `main`"), None);
-        assert_eq!(late_after("Dependabot's schedule"), None);
+        assert_eq!(late_after("Dependabot's schedule"), Some(8 * DAY));
     }
 
     #[test]
@@ -555,6 +606,32 @@ mod tests {
         assert_eq!(why, "passed 6 hours ago");
         let (_, why, _) = run_light(&run("failure", "2026-12-21T12:00:00Z"), day, n);
         assert_eq!(why, "failed 24 hours ago");
+    }
+
+    #[test]
+    fn a_report_with_words_says_them() {
+        let light = |conclusion: &str, at: &str| {
+            let said = Lookup::Found(Some(Run {
+                conclusion: Some(conclusion.into()),
+                updated_at: at.into(),
+                html_url: "https://e.x/runs/1".into(),
+                detail: Some("12% met".into()),
+            }));
+            run_light(&said, Some(8 * DAY), now())
+        };
+        let today = "2026-12-22T06:00:00Z";
+        let says = "12% met, as of 6 hours ago".to_owned();
+        assert_eq!(
+            light("success", today),
+            (Health::Green, says.clone(), false)
+        );
+        assert_eq!(
+            light("neutral", today),
+            (Health::Amber, says.clone(), false)
+        );
+        assert_eq!(light("failure", today), (Health::Red, says, false));
+        let (old, _, missing) = light("success", "2026-12-10T06:00:00Z");
+        assert_eq!((old, missing), (Health::Red, true));
     }
 
     #[test]

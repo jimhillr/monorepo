@@ -152,7 +152,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/weekly-verificati
 
 [[domain.row]]
 area = "Eval coverage"
-runs = "Each push to `main` and weekly"
+runs = "Weekly, and on each push to `main`"
 checks = "Share of every project's requirements met on production evidence, mean over all projects (a project with no requirements counts as 0%), with `must` requirements shown separately. Under 80% of musts met is a warning ([evals.md](standards/docs/evals.md#eval-coverage))"
 red = "not a pass or fail: yellow or red means a project, or the repo on average, has under 80% of its `must` requirements met on production evidence ([evals.md](standards/docs/evals.md#eval-coverage)). Each gap is a `TODO` or `FIX` issue in the project, worked like any other"
 pane = "/projects"

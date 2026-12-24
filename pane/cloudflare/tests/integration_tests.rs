@@ -124,7 +124,7 @@ fn test_a_new_light_deploys_pane_and_gets_its_report() -> Result {
     );
     let reporter = fs::read_to_string("../../.github/workflows/pane-report.yml")?;
     assert!(reporter.contains("$PANE/version.json"));
-    assert!(reporter.contains("[ \"$deployed_by\" = \"$RUN_URL\" ] || exit 0"));
+    assert!(reporter.contains("[ \"$deployed_by\" = \"$RUN_URL\" ] || exit \"$failed\""));
     Ok(())
 }
 
@@ -155,6 +155,15 @@ fn test_pane_report_covers_every_light() -> Result {
         .collect();
     let files = pane_model::lights::workflows(&health);
     assert!(!files.is_empty());
+    // These two have no workflow file of ours: the job works them out.
+    for derived in [pane_model::lights::DEPENDABOT, pane_model::lights::EVALS] {
+        assert!(files.iter().any(|f| f == derived));
+        assert!(
+            reporter.contains(&format!("report {derived} ")),
+            "pane-report.yml should report {derived}"
+        );
+    }
+    let files: Vec<&String> = files.iter().filter(|f| f.ends_with(".yml")).collect();
     for file in &files {
         assert!(
             backfill.contains(&file.as_str()),

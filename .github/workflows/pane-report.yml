@@ -13,6 +13,13 @@
 #   dropped. Pane refuses a workflow its last deploy doesn't know, so a new
 #   light's first run is refused, and the deploy that adds it fills it. A backfill only resends real runs with
 #   their real times, so a late check stays late.
+# - Two lights have no workflow to wait for, so the job works them out
+#   itself, after each run that stores eval results, each daily Evals Triage
+#   and with each backfill. Threats: Dependabot is red when the last try at
+#   any manifest in the past 8 days failed (Dependabot's dynamic workflow
+#   can't trigger workflow_run, and its latest run is about one manifest of
+#   dozens). Eval coverage is the figure and colour of its badge, from
+#   verdicts.json on the evals-results branch.
 #
 # The job proves who it is with its GitHub Actions OIDC token, for the
 # audience jimhillr-pane. Pane takes a report only from this file on main
@@ -22,9 +29,7 @@
 #
 # Keep both lists in step with the workflow badges in
 # standards/repo-health.toml: pane/cloudflare/tests/integration_tests.rs
-# fails when a workflow is missing here. Dependabot's dynamic workflow
-# can't trigger workflow_run, so its light says "No report" until its
-# to-do lands (pane/issues/lights-report-dependabot.md).
+# fails when a workflow is missing here.
 name: Pane report
 
 'on':
@@ -61,10 +66,11 @@ name: Pane report
   workflow_dispatch:
 
 # id-token: the OIDC token pane checks. actions: read, for the backfill's
-# list of runs. Nothing else.
+# list of runs. contents: read, for the stored eval coverage. Nothing else.
 permissions:
   id-token: write
   actions: read
+  contents: read
 
 # Tool telemetry off in CI: nothing goes to analytics vendors such as
 # PostHog (forge decision 0020, CI egress denied by default).
@@ -118,11 +124,12 @@ jobs:
               "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jimhillr-pane" | jq -r .value
           }
 
-          # report WORKFLOW CONCLUSION FINISHED_AT RUN_URL
+          # report WORKFLOW CONCLUSION FINISHED_AT RUN_URL [DETAIL]
           report() {
             local body status
-            body=$(jq -nc --arg w "$1" --arg c "$2" --arg f "$3" --arg u "$4" \
-              '{workflow: $w, conclusion: $c, finished_at: $f, run_url: $u}')
+            body=$(jq -nc --arg w "$1" --arg c "$2" --arg f "$3" --arg u "$4" --arg d "${5:-}" \
+              '{workflow: $w, conclusion: $c, finished_at: $f, run_url: $u}
+               + if $d == "" then {} else {detail: $d} end')
             status=$(curl -sS -o answer.json -w '%{http_code}' -X POST \
               -H "Authorization: Bearer $(token)" \
               -H 'Content-Type: application/json' \
@@ -132,18 +139,80 @@ jobs:
             [ "$status" = 200 ]
           }
 
+          # The last try at each manifest in the past 8 days (Dependabot
+          # checks each weekly). A run's title is "cargo in /pane - Update #1".
+          dependabot() {
+            local id since said conclusion updated url detail
+            id=$(gh api "repos/$GH_REPO/actions/workflows?per_page=100" \
+              --jq '.workflows[] | select(.path == "dynamic/dependabot/dependabot-updates") | .id') || return 1
+            [ -n "$id" ] || { echo "no Dependabot workflow"; return 1; }
+            since=$(date -u -d '8 days ago' +%Y-%m-%d)
+            said=$(gh api --paginate "repos/$GH_REPO/actions/workflows/$id/runs?status=completed&created=%3E%3D$since&per_page=100" \
+              --jq '.workflow_runs[]' | jq -rs '
+                map(select(.conclusion | IN("success", "failure", "timed_out", "startup_failure"))
+                    | .title = ((.display_title // .name) | sub(" - Update #.*$"; "")))
+                | sort_by(.updated_at) | reverse
+                | (.[0] // empty) as $newest
+                | (group_by(.title) | map(max_by(.updated_at))) as $last
+                | ($last | map(select(.conclusion != "success")) | sort_by(.updated_at) | reverse) as $failed
+                | [ if $failed == [] then "success" else "failure" end,
+                    $newest.updated_at,
+                    ($failed[0] // $newest).html_url,
+                    if $failed == [] then "\($last | length) updates tried in 8 days, none failing"
+                    else "\($failed | length) of \($last | length) updates tried in 8 days failing: "
+                      + ([$failed[:3][].title[:60]] | join("; "))
+                      + (if ($failed | length) > 3 then "; and more" else "" end)
+                    end ]
+                | @tsv') || return 1
+            if [ -z "$said" ]; then
+              echo "| \`dependabot-updates\` | no finished run in 8 days | | |" >> "$GITHUB_STEP_SUMMARY"
+              return 0
+            fi
+            IFS=$'\t' read -r conclusion updated url detail <<<"$said"
+            report dependabot-updates "$conclusion" "$updated" "$url" "$detail"
+          }
+
+          # The badge's figure, with its colours (evals/cli/src/coverage.rs,
+          # color): green from the warning level, yellow from three quarters
+          # of it. The commit's message ends with the run that stored it.
+          evals() {
+            local run said conclusion updated detail
+            run=$(gh api "repos/$GH_REPO/commits/evals-results" --jq '.commit.message' \
+              | sed -nE '1s/.* run ([0-9]+)$/\1/p') || return 1
+            [ -n "$run" ] || { echo "evals-results names no run"; return 1; }
+            said=$(gh api "repos/$GH_REPO/contents/verdicts.json?ref=evals-results" \
+              -H 'Accept: application/vnd.github.raw+json' | jq -r '
+                .generated_at as $at | .coverage
+                | [ if .judged_percent >= .warn_below then "success"
+                    elif .judged_percent >= .warn_below * 0.75 then "neutral"
+                    else "failure" end,
+                    ($at | sub("\\.[0-9]+Z$"; "Z")),
+                    "\(.judged_percent)% of what must work is proven in production, averaged over \(.projects) projects (\(.projects - .projects_with_requirements) have no requirements and count as 0%); the goal is \(.warn_below | round)%" ]
+                | @tsv') || return 1
+            IFS=$'\t' read -r conclusion updated detail <<<"$said"
+            report evals-results "$conclusion" "$updated" "https://github.com/$GH_REPO/actions/runs/$run" "$detail"
+          }
+
           echo "| Workflow | Result | Finished | Pane |" >> "$GITHUB_STEP_SUMMARY"
           echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
 
+          failed=0
           if [ "$EVENT" = workflow_run ]; then
             report "$(basename "$RUN_PATH")" "$RUN_CONCLUSION" "$RUN_UPDATED" "$RUN_URL"
+            case $(basename "$RUN_PATH") in
+              push-main.yml | nightly-ci.yml | weekly-cd.yml | evals-triage.yml)
+                evals || failed=1
+                dependabot || failed=1
+                ;;
+            esac
             # /version.json names the run that deployed pane.
             deployed_by=$(curl -fsS "$PANE/version.json" | jq -r .run) || deployed_by=""
-            [ "$(basename "$RUN_PATH")" = infra-apply.yml ] || [ "$deployed_by" = "$RUN_URL" ] || exit 0
+            [ "$(basename "$RUN_PATH")" = infra-apply.yml ] || [ "$deployed_by" = "$RUN_URL" ] || exit "$failed"
           fi
 
           # Backfill: the latest finished run on main of each workflow.
-          failed=0
+          evals || failed=1
+          dependabot || failed=1
           for file in $WORKFLOWS; do
             run=$(gh api "repos/$GH_REPO/actions/workflows/$file/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1" \
               --jq '.workflow_runs[0] // empty | [.conclusion, .updated_at, .html_url] | @tsv')

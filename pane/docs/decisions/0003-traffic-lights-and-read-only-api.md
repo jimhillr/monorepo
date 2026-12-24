@@ -122,8 +122,12 @@ So point 4 changes:
    didn't know), and on a manual run, it also sends the latest finished run of every workflow (a backfill), so
    the lights fill as soon as the route opens and a dropped event is
    repaired. A backfill resends real runs with their real times, so a
-   late check stays late. GitLab CI or our own job engine can post the
-   same body later.
+   late check stays late. Two checks no workflow of ours runs are worked
+   out by the same job (added 2026-12-24) and sent with a `detail`, the
+   light's reason in words: Threats: Dependabot is red when the last try at
+   any manifest in 8 days failed, since Dependabot's latest run is about one
+   manifest of dozens, and Eval coverage has its badge's figure and colours.
+   GitLab CI or our own job engine can post the same body later.
 2. **The job proves who it is with its OIDC token, not a secret.** Pane
    checks the token's RS256 signature against GitHub's published keys
    and its claims: issuer GitHub Actions, audience `jimhillr-pane`,
@@ -192,7 +196,7 @@ few D1 rows each.
 
 | Scale | Money a month | Tightest limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now (22 workflows, about 60 reports a day) | $0 | D1: about 300 of 100,000 rows written a day (10,000 is pane's product_db budget), about 10,000 of 5,000,000 read; one of 10 free databases; GitHub: one OIDC token and, per backfill, 22 reads of 1,000 an hour on the job's own token | This PR |
+| Now (22 workflows, about 110 reports a day) | $0 | D1: about 550 of 100,000 rows written a day (10,000 is pane's product_db budget), about 10,000 of 5,000,000 read; one of 10 free databases; GitHub: one OIDC token and, per backfill, 22 reads of 1,000 an hour on the job's own token | This PR |
 | 5x (about 110 workflows) | $0 | D1: about 1,500 rows written a day | None |
 | 100x (about 2,200 workflows) | $0 | D1: about 30,000 rows written a day, past pane's 10,000 budget: keep history for fewer days or only changes of conclusion; the workflow_run list (one file) gets long, so jobs post from a shared step instead | One PR |
 
@@ -217,9 +221,6 @@ few D1 rows each.
 
 - [`api-v1-agent-relay`](../../issues/api-v1-agent-relay.md): secret
   management relay route and `chores creds pane checks` (point 5).
-- [`lights-report-dependabot`](../../issues/lights-report-dependabot.md):
-  Dependabot's dynamic workflow can't trigger `workflow_run`, so its
-  light says No report until it has a reporter.
 - Existing: [`workers-dev-off-pane-host`](../../issues/workers-dev-off-pane-host.md)
   (makes the shared cache work) and
   [`scorecards-replace-repo-health`](../../issues/scorecards-replace-repo-health.md)

@@ -116,6 +116,9 @@ file that declares it.
   deleted or kept has waited more than a day, and names the product or
   Auth0 it waits on, never the person
   ([what to do](../../../auth_sdk/account_worker/README.md#when-something-is-stuck)).
+  **Eval coverage**, under Quality, says how much of what our projects must
+  do is proven in production: green from 80%, yellow from 60%, red below. Red
+  isn't a broken job, it is proof still to write.
   **Google search audit**, under Quality, says when somebody last read
   Google's reports on our sites: yellow from 60 days, red (No report) from
   90 ([what to do](../../../standards/docs/runbooks/google-search-audit.md)).

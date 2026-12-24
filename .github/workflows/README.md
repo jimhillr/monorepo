@@ -245,7 +245,9 @@ with its own GitHub Actions OIDC token (`id-token: write`, audience
 `jimhillr-pane`); no secret is stored. Pane turns a light red as "No
 report" when its report is late, so this workflow failing shows on
 pane too ([pane decision 0003](../../pane/docs/decisions/0003-traffic-lights-and-read-only-api.md)
-point 4). Its two lists follow the badges in `standards/repo-health.toml`;
+point 4). It also works out two lights no workflow of ours reports: Threats:
+Dependabot, from the last try at each manifest in the past 8 days, and Eval
+coverage, from `verdicts.json` on `evals-results` (`contents: read`). Its two lists follow the badges in `standards/repo-health.toml`;
 `pane/cloudflare/tests/integration_tests.rs` fails when they don't.
 
 ## bear-down-gameday.yml (Bear Down game day)

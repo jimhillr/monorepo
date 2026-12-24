@@ -530,7 +530,8 @@ mod worker_glue {
                 .value("conclusion", report.conclusion.as_str())
                 .value("finished_at", at)
                 .value("received_at", received)
-                .or_update(&["conclusion", "finished_at", "received_at"])
+                .value("detail", report.detail.clone())
+                .or_update(&["conclusion", "finished_at", "received_at", "detail"])
                 .into(),
             Delete::rows(&reports::REPORTS)
                 .filter("workflow", Op::Eq, report.workflow.as_str())
@@ -546,7 +547,14 @@ mod worker_glue {
                     .value("conclusion", report.conclusion.as_str())
                     .value("finished_at", at)
                     .value("received_at", received)
-                    .or_update(&["run_url", "conclusion", "finished_at", "received_at"])
+                    .value("detail", report.detail.clone())
+                    .or_update(&[
+                        "run_url",
+                        "conclusion",
+                        "finished_at",
+                        "received_at",
+                        "detail",
+                    ])
                     .into(),
             );
         }

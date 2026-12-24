@@ -11,8 +11,8 @@
 //! can't send one. Everything here is free of the Workers runtime, so
 //! `cargo test` checks it natively; `lib.rs` does the I/O.
 //!
-//! `migrations/0001_pane_reports.sql` is [`migration`], and a test keeps
-//! the two equal.
+//! `migrations/` makes the tables of [`migration`] in two steps, and a test
+//! keeps the two equal.
 
 use pane_model::lights::{Run, format_time, parse_time};
 use product_db::{Column, Index, Kind, Table};
@@ -59,6 +59,8 @@ pub static REPORTS: Table = Table {
         // Seconds since the Unix epoch.
         Column::new("finished_at", Kind::Integer),
         Column::new("received_at", Kind::Integer),
+        // Last because `migrations/0002` adds it to the table 0001 made.
+        Column::optional("detail", Kind::Text),
     ],
     key: &["workflow", "run_url"],
     indexes: &[Index {
@@ -76,6 +78,8 @@ pub static LATEST: Table = Table {
         Column::new("conclusion", Kind::Text),
         Column::new("finished_at", Kind::Integer),
         Column::new("received_at", Kind::Integer),
+        // Last because `migrations/0002` adds it to the table 0001 made.
+        Column::optional("detail", Kind::Text),
     ],
     key: &["workflow"],
     indexes: &[],
@@ -84,7 +88,8 @@ pub static LATEST: Table = Table {
 /// Every table pane keeps.
 pub static ALL: [&Table; 2] = [&REPORTS, &LATEST];
 
-/// The migration that makes pane's tables (`0001`).
+/// The migration that would make pane's tables as they are now: what
+/// `migrations/0001` and `0002` make between them.
 ///
 /// # Errors
 ///
@@ -163,7 +168,8 @@ pub fn check_claims(claims: &JobClaims, now: u64) -> Result<(), String> {
     Ok(())
 }
 
-/// What a reporting job posts: one finished run of one workflow.
+/// What a reporting job posts: one finished run of one workflow, or what
+/// Dependabot's runs or the stored eval coverage say.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct ReportBody {
     /// The workflow file, such as `push-main.yml`.
@@ -172,6 +178,9 @@ pub struct ReportBody {
     /// `YYYY-MM-DDTHH:MM:SSZ`.
     pub finished_at: String,
     pub run_url: String,
+    /// What it found, in plain words, when a conclusion isn't enough.
+    #[serde(default)]
+    pub detail: Option<String>,
 }
 
 /// A checked report, ready to keep.
@@ -181,7 +190,11 @@ pub struct Checked {
     pub conclusion: String,
     pub finished_at: u64,
     pub run_url: String,
+    pub detail: Option<String>,
 }
+
+/// The longest detail pane keeps, in characters.
+const MAX_DETAIL: usize = 300;
 
 /// The conclusions a forge can give a finished run.
 const CONCLUSIONS: [&str; 8] = [
@@ -227,11 +240,21 @@ pub fn check_body(text: &str, workflows: &[String], now: u64) -> Result<Checked,
     if id.is_empty() || id.len() > 20 || !id.bytes().all(|b| b.is_ascii_digit()) {
         return Err("run_url isn't one of our runs".into());
     }
+    if let Some(detail) = &body.detail
+        && (detail.trim().is_empty()
+            || detail.chars().count() > MAX_DETAIL
+            || detail.chars().any(char::is_control))
+    {
+        return Err(format!(
+            "detail is one line of 1 to {MAX_DETAIL} characters"
+        ));
+    }
     Ok(Checked {
         workflow: body.workflow,
         conclusion: body.conclusion,
         finished_at,
         run_url: body.run_url,
+        detail: body.detail,
     })
 }
 
@@ -242,6 +265,8 @@ pub struct LatestRow {
     pub run_url: String,
     pub conclusion: String,
     pub finished_at: i64,
+    #[serde(default)]
+    pub detail: Option<String>,
 }
 
 impl LatestRow {
@@ -252,6 +277,7 @@ impl LatestRow {
             conclusion: Some(self.conclusion.clone()),
             updated_at: format_time(u64::try_from(self.finished_at).unwrap_or_default()),
             html_url: self.run_url.clone(),
+            detail: self.detail.clone(),
         }
     }
 }
@@ -296,12 +322,38 @@ mod tests {
     }
 
     #[test]
-    fn the_migration_file_is_current() {
+    fn the_migration_files_make_the_tables() {
+        let now = migration().unwrap();
         assert_eq!(
             include_str!("../migrations/0001_pane_reports.sql"),
-            migration().unwrap(),
-            "regenerate migrations/0001_pane_reports.sql from reports::migration()"
+            now.replace("  detail TEXT,\n", ""),
+            "migrations/0001 then a column in a later file should make reports::migration()"
         );
+        assert_eq!(now.matches("  detail TEXT,\n").count(), ALL.len());
+        let added = include_str!("../migrations/0002_pane_report_detail.sql");
+        for table in ALL {
+            let sql = format!("ALTER TABLE {} ADD COLUMN detail TEXT;\n", table.name);
+            assert!(added.contains(&sql), "0002 should have {sql}");
+        }
+    }
+
+    #[test]
+    fn keeps_a_short_detail() {
+        let check = |detail: &str| {
+            let body = serde_json::json!({
+                "workflow": "push-main.yml",
+                "conclusion": "failure",
+                "finished_at": format_time(NOW - 60),
+                "run_url": format!("{RUN_URL_PREFIX}1"),
+                "detail": detail,
+            });
+            check_body(&body.to_string(), &workflows(), NOW)
+        };
+        let kept = check("11.5% met").unwrap();
+        assert_eq!(kept.detail.as_deref(), Some("11.5% met"));
+        for bad in ["", " ", "two\nlines", &"x".repeat(MAX_DETAIL + 1)] {
+            assert!(check(bad).unwrap_err().contains("detail"), "{bad:?}");
+        }
     }
 
     #[test]
@@ -438,18 +490,21 @@ mod tests {
             run_url: format!("{RUN_URL_PREFIX}2"),
             conclusion: "failure".into(),
             finished_at: 2000,
+            detail: Some("said so".into()),
         };
         let report = |at: u64, id: u32| Checked {
             workflow: "push-main.yml".into(),
             conclusion: "success".into(),
             finished_at: at,
             run_url: format!("{RUN_URL_PREFIX}{id}"),
+            detail: None,
         };
         assert!(is_newer(&report(1000, 1), None));
         assert!(is_newer(&report(3000, 3), Some(&current)));
         assert!(!is_newer(&report(1000, 1), Some(&current)));
         assert!(is_newer(&report(1000, 2), Some(&current)));
         assert_eq!(current.run().updated_at, "1970-01-01T00:33:20Z");
+        assert_eq!(current.run().detail.as_deref(), Some("said so"));
         assert_eq!(keep_after(KEEP_SECS + 5), 5);
     }
 }

@@ -54,7 +54,7 @@ path = "/api/reports"
 methods = ["POST"]
 access = "token"
 data = "private"
-notes = "Health reports from .github/workflows/pane-report.yml (pane decision 0003 point 4), outside Access through its bypass application. The token is the job's short-lived GitHub Actions OIDC token, nothing stored: RS256 against GitHub's published keys, issuer, audience jimhillr-pane, repository jimhillr/monorepo, ref main, and job_workflow_ref pane-report.yml on main. The body (at most 2 KB) must name a workflow the lights read, a known conclusion, a past time and a run URL of jimhillr/monorepo; written through product_db inside pane's daily row budget. Answers only {kept, latest}."
+notes = "Health reports from .github/workflows/pane-report.yml (pane decision 0003 point 4), outside Access through its bypass application. The token is the job's short-lived GitHub Actions OIDC token, nothing stored: RS256 against GitHub's published keys, issuer, audience jimhillr-pane, repository jimhillr/monorepo, ref main, and job_workflow_ref pane-report.yml on main. The body (at most 2 KB) must name a workflow the lights read, a known conclusion, a past time, a run URL of jimhillr/monorepo and at most one line of 300 characters on what it found, shown as text; written through product_db inside pane's daily row budget. Answers only {kept, latest}."
 
 # Every Pages deploy (push-main.yml, weekly-cd.yml through mise-projects.yml).
 # jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
