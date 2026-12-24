@@ -224,6 +224,22 @@ fn verdicts(html: &str) -> Vec<String> {
 
 // ---- The guide (BEAR-002, BEAR-007, BEAR-011, BEAR-017, the A/B arms) ----
 
+/// A screen reader moves from game to game by heading: each card's is the
+/// matchup alone, under one for the list.
+#[test]
+fn every_card_is_a_heading_under_the_weeks_games() {
+    let html = guide(&sample(), Arm::A, BEFORE_THE_WEEK, None).html();
+    let list = html.find("<h2 class=\"sr-only\"");
+    assert!(list.is_some() && list < html.find("<h3"));
+    let cards = by_class(&html, "game");
+    assert!(!cards.is_empty());
+    for card in cards {
+        assert!(one(card, "game-name").starts_with("<h3"), "{card}");
+    }
+    let sea = card(&html, "2026_12_SEA_SF");
+    assert_eq!(text(one(sea, "game-name")), "Seahawks at 49ers");
+}
+
 /// The Super Bowl list also shows each pick's playoff swing, signed for the
 /// team picked: in the sample week a Seahawks win at San Francisco helps
 /// the Bears' Super Bowl odds but costs them playoff odds (BEAR-002).

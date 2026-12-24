@@ -86,6 +86,12 @@ getting help. The rest of the guide is a page for each part of the site:
 
 On the site every page of the guide starts with the same contents list.
 
+## How to get around by keyboard or screen reader
+
+Press **Tab** once on any page for **Skip to content**, then **Enter**: it
+jumps past the team list and the menu. On the picks page every game is a
+heading, so a screen reader's next-heading key goes from game to game.
+
 ## How to change the colors
 
 In the top bar, **Dark** / **Light** switches between the night-stadium

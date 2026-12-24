@@ -31,7 +31,8 @@ const THEME_JS: &str = include_str!("../../../design_system/js/theme.js");
 /// toggle and flips light and dark as the app's `SchemeToggle` does, and
 /// opens the `<details>` the address names (`/injuries#chi`) on load and
 /// when the address changes. Browsers that open a closed `<details>` for
-/// its fragment do that with script off too.
+/// its fragment do that with script off too. It also measures the masthead,
+/// so nothing the browser scrolls to stops under it.
 const PAGES_JS: &str = r#"
 (function () {
   var root = document.documentElement;
@@ -55,7 +56,19 @@ const PAGES_JS: &str = r#"
       target.scrollIntoView();
     }
   }
+  // Keeps what the browser scrolls to out from under the sticky masthead, as
+  // the app's keep_clear_of_masthead does.
+  function keepClear() {
+    var bar = document.querySelector(".ds-masthead");
+    if (!bar) return;
+    function measure() {
+      root.style.scrollPaddingTop = Math.ceil(bar.getBoundingClientRect().height) + 8 + "px";
+    }
+    measure();
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(bar);
+  }
   document.addEventListener("DOMContentLoaded", function () {
+    keepClear();
     var button = document.querySelector("button.ds-scheme-toggle");
     if (button && window.dsTheme) {
       face(button);
@@ -119,7 +132,7 @@ body { background: var(--ds-color-bg, Canvas); color: var(--ds-color-text, Canva
 .report-game > summary::before { align-self: center; border-bottom: 2px solid currentColor; border-right: 2px solid currentColor; content: \"\"; height: 0.45em; transform: rotate(-45deg); width: 0.45em; }
 .report-game[open] > summary::before { transform: rotate(45deg); }
 .report-game[open] > summary { border-bottom: var(--ds-border-width, 1px) solid var(--ds-color-border, GrayText); }
-.report-body > span[id] { display: block; scroll-margin-top: 10rem; }
+.report-body > span[id] { display: block; scroll-margin-top: 4rem; }
 .report-body { padding: 0 var(--ds-space-3, 0.75rem) var(--ds-space-3, 0.75rem); }
 .report-body th, .report-body td { padding: var(--ds-space-1, 0.25rem) var(--ds-space-2, 0.5rem); }
 .static-page [hidden] { display: none !important; }
@@ -219,7 +232,8 @@ pub fn page(
 <link rel=\"stylesheet\" href=\"{}\">
 </head>
 <body class=\"static-page\">
-{}<main>
+<a class=\"skip-link\" href=\"#content\">Skip to content</a>
+{}<main id=\"content\" tabindex=\"-1\">
 {body}</main>
 {}</body>
 </html>
@@ -251,6 +265,9 @@ mod tests {
         assert!(html.contains("<a href=\"/how-it-works\">How it works</a>"));
         assert!(html.contains("<a href=\"/help#privacy\">Privacy</a>"));
         assert!(html.contains("<title>T · Bear Down</title>"));
+        // Tab's first stop, and where it goes (WCAG 2.4.1).
+        assert!(html.contains("<body class=\"static-page\">\n<a class=\"skip-link\" href=\"#content\">Skip to content</a>\n<header"));
+        assert!(html.contains("<main id=\"content\" tabindex=\"-1\">"));
         // The app's masthead, in Bear Down's theme, with no team's colors.
         assert!(html.contains("<header class=\"ds-masthead\"><div class=\"masthead-inner\">"));
         assert!(html.contains("data-theme=\"bears\""));

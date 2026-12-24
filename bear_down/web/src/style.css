@@ -12,6 +12,41 @@ body { margin: 0; }
  * removes #prerender in the frame the app appears, so nothing flashes. */
 #prerender ~ #main { display: none; }
 
+/* The sticky masthead covers the top of the window, so what the browser
+ * scrolls to (a control reached with Shift+Tab, a #team) stops below it
+ * (WCAG 2.4.11). A guess at the bar's height until script measures it
+ * (keep_clear_of_masthead in main.rs, /pages.js on the static pages). */
+:root { scroll-padding-top: calc(44px + 5.5rem); }
+@media (min-width: 1100px) {
+  :root { scroll-padding-top: calc(44px + 1.75rem); }
+}
+/* Skip to content (WCAG 2.4.1): the first stop for Tab, out of sight until
+ * it has focus. */
+.skip-link {
+  background: var(--ds-color-accent);
+  border-radius: var(--ds-radius-md);
+  color: var(--ds-color-on-accent);
+  font-weight: var(--ds-weight-strong);
+  left: var(--ds-space-2);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  position: fixed;
+  top: var(--ds-space-2);
+  transform: translateY(-200%);
+  z-index: 50;
+}
+.skip-link:focus { transform: none; }
+#content:focus { outline: none; }
+/* Words for a screen reader only. */
+.sr-only {
+  clip-path: inset(50%);
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 /* Sticky broadcast masthead (.ds-masthead gives the frosted bar). */
 .masthead-inner {
   align-items: center;
@@ -389,6 +424,8 @@ main {
   font-weight: var(--ds-weight-strong);
   line-height: var(--ds-leading-heading);
 }
+/* The card's heading, in the line's own type. */
+.game-name { display: inline; font: inherit; margin: 0; }
 .meta, .secondary {
   color: var(--ds-color-text-muted);
   font-size: var(--ds-text-sm);

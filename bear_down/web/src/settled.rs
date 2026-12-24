@@ -133,8 +133,8 @@ fn OwnCard(
             "data-game": "{game.id}",
             div { class: "game-main",
                 div { class: "matchup",
-                    span { class: "teams",
-                        "{game.matchup}"
+                    div { class: "teams",
+                        h3 { class: "game-name", "{game.matchup}" }
                         if score.is_none() && status == Status::InProgress {
                             span { class: "ds-pill live", "In progress" }
                         }

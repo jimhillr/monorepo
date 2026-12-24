@@ -303,6 +303,8 @@ fn App() -> Element {
         }
     };
     rsx! {
+        // Before the consent banner, so it is always Tab's first stop.
+        SkipLink {}
         // Asks for experiments and measurement on a first visit, from
         // docs/privacy.toml (design_system decision 0001, point 5).
         ConsentProvider { manifest: PRIVACY_MANIFEST, policy_href: privacy_href(&team()),
@@ -312,7 +314,7 @@ fn App() -> Element {
             custom: bears(),
         }
         document::Stylesheet { href: STYLE }
-        header { class: "ds-masthead",
+        header { class: "ds-masthead", onresize: keep_clear_of_masthead,
             div { class: "masthead-inner",
                 // The team opens the row, where the crest was, and its star
                 // sits with the scheme toggle (Jim, 2026-12-20).
@@ -338,11 +340,64 @@ fn App() -> Element {
                 }
             }
         }
-        main {
+        main { id: CONTENT_ID, tabindex: "-1",
             {body}
             Footer { team: team() }
         }
         }
+    }
+}
+
+/// The page's own content, where [`SkipLink`] goes.
+const CONTENT_ID: &str = "content";
+
+/// The first stop for Tab (WCAG 2.4.1): past the team picker and the menu,
+/// to the page's content. Out of sight until it has focus (style.css). It
+/// moves the focus itself, so the address gains no `#content`.
+#[component]
+fn SkipLink() -> Element {
+    rsx! {
+        a {
+            class: "skip-link",
+            href: "#{CONTENT_ID}",
+            onclick: move |event: MouseEvent| {
+                event.prevent_default();
+                focus_content();
+            },
+            "Skip to content"
+        }
+    }
+}
+
+/// Keeps what the browser scrolls to, such as a control reached with
+/// Shift+Tab, out from under the sticky masthead (WCAG 2.4.11). The bar
+/// wraps with the width, the text size and the team's cry, so its height is
+/// measured; style.css has a guess until then, and `/pages.js` does the same
+/// on the static pages.
+fn keep_clear_of_masthead(event: ResizeEvent) {
+    let Ok(size) = event.get_border_box_size() else {
+        return;
+    };
+    let style = window()
+        .and_then(|window| window.document())
+        .and_then(|document| document.document_element())
+        .and_then(|root| js_sys::Reflect::get(&root, &"style".into()).ok());
+    if let Some(style) = style {
+        // 8px for the focus ring.
+        let room = format!("{}px", size.height.ceil() + 8.0);
+        let _ = js_sys::Reflect::set(&style, &"scrollPaddingTop".into(), &room.into());
+    }
+}
+
+fn focus_content() {
+    use wasm_bindgen::JsCast;
+
+    let content = window()
+        .and_then(|window| window.document())
+        .and_then(|document| document.get_element_by_id(CONTENT_ID))
+        .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok());
+    if let Some(content) = content {
+        let _ = content.focus();
     }
 }
 
@@ -1086,6 +1141,8 @@ fn Guide(
                     }
                 }
             }
+            // For moving by heading: the cards' own come under it.
+            h2 { class: "sr-only", "The week's games" }
             section { class: "games",
                 if rooting.eliminated() {
                     settled::Settled { rooting: rooting.clone(), live: !archived, now, score: own_score.clone(), prefs }
@@ -1334,9 +1391,9 @@ fn GameRow(
         li { class: "{card_class}", "data-game": "{game.id}",
             div { class: "game-main",
                 div { class: "matchup",
-                    span { class: "teams",
+                    div { class: "teams",
                         span { class: "ds-num ds-eyebrow rank-badge", "#{rank}" }
-                        "{away} at {home}"
+                        h3 { class: "game-name", "{away} at {home}" }
                         if score.is_none() && status == kickoff::Status::InProgress {
                             span { class: "ds-pill live", "In progress" }
                         }

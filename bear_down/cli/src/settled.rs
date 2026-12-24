@@ -102,7 +102,7 @@ fn card(guide: &Guide, game: &OwnGame<'_>, now: f64) -> String {
         meta = format!("{meta} \u{b7} {chance}");
     }
     let mut html = format!(
-        "<li class=\"{}\" data-game=\"{}\"><div class=\"game-main\"><div class=\"matchup\"><span class=\"teams\">{}",
+        "<li class=\"{}\" data-game=\"{}\"><div class=\"game-main\"><div class=\"matchup\"><div class=\"teams\"><h3 class=\"game-name\">{}</h3>",
         if played {
             "game played"
         } else {
@@ -116,7 +116,7 @@ fn card(guide: &Guide, game: &OwnGame<'_>, now: f64) -> String {
     }
     let _ = write!(
         html,
-        "</span><span class=\"ds-num meta\">{}</span>",
+        "</div><span class=\"ds-num meta\">{}</span>",
         escape(&meta)
     );
     if let Some(line) = watch_line(guide, game.id) {

@@ -25,6 +25,7 @@ fn a_team_that_is_out_still_sees_its_own_game() {
     assert_eq!(by_class(&html, "game").len(), 1);
     let own = card(&html, "2026_12_SEA_SF");
     assert_eq!(text(one(own, "teams")), "Seahawks at 49ers");
+    assert!(one(own, "game-name").starts_with("<h3"));
     assert_eq!(
         text(one(own, "meta")),
         "Sun, Nov 29 \u{b7} 4:25 PM ET \u{b7} 49ers 59% to win (betting line)"

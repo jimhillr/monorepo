@@ -37,6 +37,7 @@ pub fn render(guide: &Guide) -> String {
         );
     }
     body += "</div>\n";
+    body += "<h2 class=\"sr-only\">The week's games</h2>\n";
     body += &games(guide, now);
     body += &footer(guide);
     body += "</div>\n";
@@ -44,13 +45,19 @@ pub fn render(guide: &Guide) -> String {
     shell(guide, Place::Picks, &body)
 }
 
+/// The first stop for Tab, as the app's `SkipLink`. It goes to a spot of its
+/// own just before `<main>`: until the app takes over, the app's own
+/// `main#content` is in the page too, hidden.
+const SKIP_LINK: &str = "<a class=\"skip-link\" href=\"#prerender-content\">Skip to content</a>\n";
+
 /// One of the app's places as it first draws it, inside
 /// `<div id="prerender">`: the masthead with `place` marked in the menu,
 /// then `body` in `<main>`.
 pub fn shell(guide: &Guide, place: Place, body: &str) -> String {
     let mut html = String::from("<div id=\"prerender\" class=\"prerender\">\n");
+    html += SKIP_LINK;
     html += &masthead(guide, place);
-    html += "<main>\n";
+    html += "<div id=\"prerender-content\" tabindex=\"-1\"></div>\n<main>\n";
     html += body;
     html += "</main>\n</div>\n";
     html
@@ -358,7 +365,7 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) 
         (true, false) => "game",
     };
     let mut html = format!(
-        "<li class=\"{class}\" data-game=\"{}\"><div class=\"game-main\"><div class=\"matchup\"><span class=\"teams\"><span class=\"ds-num ds-eyebrow rank-badge\">#{rank}</span>{} at {}",
+        "<li class=\"{class}\" data-game=\"{}\"><div class=\"game-main\"><div class=\"matchup\"><div class=\"teams\"><span class=\"ds-num ds-eyebrow rank-badge\">#{rank}</span><h3 class=\"game-name\">{} at {}</h3>",
         escape(&game.id),
         escape(away),
         escape(home),
@@ -368,7 +375,7 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) 
     }
     let _ = write!(
         html,
-        "</span><span class=\"ds-num meta\">{} \u{b7} {}</span>",
+        "</div><span class=\"ds-num meta\">{} \u{b7} {}</span>",
         escape(&when),
         escape(&chance)
     );
@@ -595,6 +602,12 @@ mod tests {
         let html = render(&guide);
         assert!(html.starts_with("<div id=\"prerender\""));
         assert!(html.contains("<header class=\"ds-masthead\">"));
+        // Tab's first stop, and where it goes (WCAG 2.4.1).
+        assert!(html.contains("class=\"prerender\">\n<a class=\"skip-link\" href=\"#prerender-content\">Skip to content</a>\n<header"));
+        assert!(html.contains("<div id=\"prerender-content\" tabindex=\"-1\"></div>\n<main>"));
+        assert!(
+            html.contains("<h2 class=\"sr-only\">The week's games</h2>\n<section class=\"games\">")
+        );
         assert!(html.contains("<span class=\"ds-display brand-wordmark\">Bear Down</span>"));
         assert!(html.contains("<option value=\"CHI\" selected>Chicago Bears</option>"));
         assert_eq!(html.matches("<option value=").count(), 32);
@@ -637,7 +650,10 @@ mod tests {
             first.contains(&format!("data-game=\"{}\"", biggest.id)),
             "{first}"
         );
-        assert!(first.contains("#1</span>Seahawks at 49ers"), "{first}");
+        assert!(
+            first.contains("#1</span><h3 class=\"game-name\">Seahawks at 49ers</h3>"),
+            "{first}"
+        );
         assert!(first.contains("Root for the Seattle Seahawks</span><span class=\"ds-num impact\">+1.5% Super Bowl odds</span>"), "{first}");
         assert!(
             first.contains(
@@ -777,7 +793,7 @@ mod tests {
         );
         assert_eq!(html.matches("<li class=\"game").count(), 1);
         assert!(html.contains("<li class=\"game top-pick\" data-game=\"2026_12_PHI_DAL\">"));
-        assert!(html.contains("Eagles at Cowboys</span><span class=\"ds-num meta\">Thu, Nov 26 \u{b7} 4:30 PM ET \u{b7} Cowboys 74% to win (betting line)</span>"), "{html}");
+        assert!(html.contains("Eagles at Cowboys</h3></div><span class=\"ds-num meta\">Thu, Nov 26 \u{b7} 4:30 PM ET \u{b7} Cowboys 74% to win (betting line)</span>"), "{html}");
         assert!(html.contains("data-tone=\"accent\">Root for the Philadelphia Eagles</span>"));
         assert!(html.contains("<a href=\"/schedule?team=PHI\">See every game this week</a>"));
         // Nothing to rank, so no goal tabs and no ranking line.
