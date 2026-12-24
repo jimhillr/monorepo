@@ -248,7 +248,7 @@ surface = "live"
 id = "BEAR-T16"
 stride = "denial-of-service"
 what = "A script floods /api/feedback or /api/exposure, runs up the Cloudflare bill, skews the A/B test, or spends the database's daily rows so the published record (BEAR-016) can't be kept."
-mitigation = "The zone's rate limiting rule covers bear-down.jimhillr.com/api/* as it does the API host (20 requests in 10 seconds, infra rate_limit.rs), and the Worker allows an address 5 sends and 30 exposures a minute. Fans' writes stop with a 503 once the database has written 5,000 rows that day, half of product_db's budget, so the record always has the rest (test fans_leave_the_record_room_to_write). An exposure must name a real arm, this season, week, tab and team, which bounds the rows a script can make. Left: from many addresses a script can still fill the fans' half of a day or add false counts; the A/B decision stays a requirement change Jim approves (BEAR-T5)."
+mitigation = "The zone's rate limiting rule covers bear-down.jimhillr.com/api/* as it does the API host (20 requests in 10 seconds, infra rate_limit.rs), and the Worker allows a client (pay_gate's, the one the live scores count) 5 sends and 30 exposures a minute. Fans' writes stop with a 503 once the database has written 5,000 rows that day, half of product_db's budget, so the record always has the rest (test fans_leave_the_record_room_to_write). An exposure must name a real arm, this season, week, tab and team, which bounds the rows a script can make. Left: from many addresses a script can still fill the fans' half of a day or add false counts; the A/B decision stays a requirement change Jim approves (BEAR-T5)."
 surface = "live"
 
 [[threat]]

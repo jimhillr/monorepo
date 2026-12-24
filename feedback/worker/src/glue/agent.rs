@@ -6,6 +6,7 @@ use feedback_model::{
     AccessAsk, AccessPoll, AccessStarted, AccessState, CODE_TTL_MS, POLL_SECONDS, access_code,
     utc_from_ms,
 };
+use pay_gate::client::Client;
 use product_db::ProductDb;
 use worker::{Env, Request, Response, Result};
 
@@ -39,12 +40,12 @@ pub async fn handle_agent_access(
     } else {
         Vec::new()
     };
-    let address = header("cf-connecting-ip").unwrap_or_default();
+    let client = Client::sent_by(header);
     match url.path() {
         agent::ASK_PATH => match agent::check_ask(config, &method, &origin, header, &body) {
             Access::Refuse { status, message } => answer(status, &message),
             Access::Drop => answer(202, "not kept: synthetic"),
-            Access::Act(_) if !allowed(env, config, "ask", &address).await? => {
+            Access::Act(_) if !allowed(env, config, "ask", &client).await? => {
                 answer(429, "too many requests, try again in a minute")
             }
             Access::Act(ask) => start(env, config, &origin, &ask).await,
@@ -52,7 +53,7 @@ pub async fn handle_agent_access(
         agent::POLL_PATH => match agent::check_poll(&method, &origin, header, &body) {
             Access::Refuse { status, message } => answer(status, &message),
             Access::Drop => answer(202, "not read: synthetic"),
-            Access::Act(_) if !allowed(env, config, "poll", &address).await? => {
+            Access::Act(_) if !allowed(env, config, "poll", &client).await? => {
                 answer(429, "too many polls, wait a minute")
             }
             Access::Act(poll) => polled(env, &poll).await,
@@ -155,8 +156,8 @@ pub async fn handle_agent_feedback(
         Ok(checked) => checked,
         Err((status, words)) => return answer(status, words),
     };
-    let address = header("cf-connecting-ip").unwrap_or_default();
-    if !allowed(env, config, "read", &address).await? {
+    let client = Client::sent_by(header);
+    if !allowed(env, config, "read", &client).await? {
         return answer(429, "too many reads, wait a minute");
     }
     match read_page(env, config, &token, &ask, own).await {
@@ -206,8 +207,8 @@ pub async fn sweep_agent_access(env: &Env) -> std::result::Result<(), product_db
 
 /// Asks and polls are counted apart, and apart from the feedback form when
 /// it shares the binding, so waiting for the admin never blocks an ask.
-async fn allowed(env: &Env, config: &AgentConfig, route: &str, address: &str) -> Result<bool> {
-    let key = format!("agent-{route}:{address}");
+async fn allowed(env: &Env, config: &AgentConfig, route: &str, client: &Client) -> Result<bool> {
+    let key = format!("agent-{route}:{}", client.limiter_key());
     Ok(env.rate_limiter(config.limiter)?.limit(key).await?.success)
 }
 

@@ -52,7 +52,7 @@ setting = "github-secret-cloudflare-account-id"
 id = "TEL-T1"
 stride = "denial-of-service"
 what = "A flood of events uses up the Workers or Analytics Engine free quota."
-mitigation = "The LIMITER rate limit (10 per 10 seconds per IP), a 4 KB body cap, and free-tier budgets in standards/radar/limits.toml."
+mitigation = "The LIMITER rate limit (10 per 10 seconds per client, as pay_gate counts one), a 4 KB body cap, and free-tier budgets in standards/radar/limits.toml."
 surface = "event API"
 
 [[threat]]

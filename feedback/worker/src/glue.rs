@@ -11,6 +11,7 @@ use worker::wasm_bindgen::JsCast;
 use worker::{Env, Headers, Request, Response, Result};
 
 use feedback_model::Created;
+use pay_gate::client::Client;
 
 use crate::support::{self, IdRow, ReplyRow, RequestRow, Support, SupportConfig};
 use crate::{Config, Outcome, check, insert, row_id, write_failed};
@@ -37,13 +38,7 @@ pub async fn handle_feedback(mut req: Request, env: &Env, config: &Config) -> Re
         Outcome::Drop => return answer(202, "thank you"),
         Outcome::Keep(feedback) => feedback,
     };
-    let address = header("cf-connecting-ip").unwrap_or_default();
-    if !env
-        .rate_limiter(config.limiter)?
-        .limit(address)
-        .await?
-        .success
-    {
+    if !allowed(env, config.limiter, &header).await? {
         return answer(429, "too many sends, try again in a minute");
     }
     let Some(random) = random_bytes() else {
@@ -224,13 +219,16 @@ pub async fn sweep_support(env: &Env) -> std::result::Result<usize, product_db::
     Ok(expired.len())
 }
 
+/// Whether the caller is within the product's limit, counted as `pay_gate`
+/// counts a client.
 async fn allowed(
     env: &Env,
     limiter: &str,
     header: &impl Fn(&str) -> Option<String>,
 ) -> Result<bool> {
-    let address = header("cf-connecting-ip").unwrap_or_default();
-    Ok(env.rate_limiter(limiter)?.limit(address).await?.success)
+    let client = Client::sent_by(header);
+    let limiter = env.rate_limiter(limiter)?;
+    Ok(limiter.limit(client.limiter_key().into()).await?.success)
 }
 
 async fn write(

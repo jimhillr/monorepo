@@ -14,7 +14,7 @@ workspace = true
 # product's Worker; the `worker` crate only builds for wasm32.
 [features]
 default = []
-worker = ["dep:worker", "dep:web-sys", "product_db/d1"]
+worker = ["dep:worker", "dep:pay_gate", "dep:web-sys", "product_db/d1"]
 
 [dependencies]
 feedback_model = { workspace = true }
@@ -25,6 +25,8 @@ product_db = { path = "../../product_db" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 worker = { version = "0.9", optional = true }
+# Who one caller is, so these limits count a sender as every other does.
+pay_gate = { path = "../../pay/gate", optional = true }
 # The global scope's crypto.getRandomValues for row ids.
 web-sys = { version = "0.3", features = ["WorkerGlobalScope", "Crypto"], optional = true }
 

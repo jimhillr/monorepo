@@ -1,5 +1,5 @@
 //! The `telemetry` Worker: one `POST /event` route that checks an event,
-//! rate-limits it per IP address and writes it to Analytics Engine. See
+//! rate-limits it per client and writes it to Analytics Engine. See
 //! `README.md` for the events and `standards/docs/plans/2026-11-deploy-feedback.md`
 //! (phase 5) and `bear_down/docs/plans/2026-11-fan-feedback.md` for why.
 
@@ -40,6 +40,7 @@ pub fn version_json(var: impl Fn(&str) -> Option<String>) -> String {
 mod worker_glue {
     use crate::SECURITY_HEADERS;
     use crate::event::{self, MAX_BODY};
+    use pay_gate::client::Client;
     use worker::{
         AnalyticsEngineDataPointBuilder, Context, Env, Headers, Method, Request, Response, Result,
         event,
@@ -110,9 +111,9 @@ mod worker_glue {
                 if event::is_dropped(|name| header(&req, name), &point) {
                     return cors(Response::empty()?.with_status(202));
                 }
-                let ip = header(&req, "cf-connecting-ip").unwrap_or_default();
+                let client = Client::sent_by(|name| header(&req, name));
                 let limiter = env.rate_limiter("LIMITER")?;
-                if !limiter.limit(ip).await?.success {
+                if !limiter.limit(client.limiter_key().into()).await?.success {
                     return cors(Response::error("too many events", 429)?);
                 }
                 let mut builder =

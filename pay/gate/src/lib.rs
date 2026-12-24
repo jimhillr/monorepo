@@ -6,7 +6,8 @@
 //!   `{v, aud, scope, exp, id, cb}` with a 15-minute expiry, checked against the
 //!   current and the previous key in constant time. It works only for the
 //!   client that got it (`cb`, a keyed hash of its address).
-//! - [`client`]: who a caller is, an IPv4 address or an IPv6 /64.
+//! - [`client`]: who a caller is, an IPv4 address or an IPv6 /64, for
+//!   these limits and for a Worker's own rate-limit bindings.
 //! - [`limits`]: how many reads and passes one client may have, counted in
 //!   memory under a daily random salt, with no address kept.
 //! - [`turnstile`]: the `siteverify` request body and the checks on its

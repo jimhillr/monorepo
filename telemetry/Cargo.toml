@@ -29,6 +29,8 @@ feedback_model = { path = "../feedback/model" }
 # logic natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 worker = "0.9.0"
+# Who one caller is, so the limit counts a sender as every other does.
+pay_gate = { path = "../pay/gate" }
 
 [profile.release]
 opt-level = "s"

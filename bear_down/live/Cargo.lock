@@ -221,6 +221,7 @@ name = "feedback_worker"
 version = "0.1.0"
 dependencies = [
  "feedback_model",
+ "pay_gate",
  "product_db",
  "serde",
  "sha2",

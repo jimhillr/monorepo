@@ -18,6 +18,8 @@ feedback is a Cargo workspace of Rust libraries (`model`, `widget`,
    registry instead.
 4. **product_db.** `worker` depends on `product_db` by path; it would take
    that crate by git or a registry too.
+5. **pay_gate.** `worker` depends on `pay/gate` by path for its rule of who
+   one caller is; it would take that crate the same way.
 
 ## Shared resources
 

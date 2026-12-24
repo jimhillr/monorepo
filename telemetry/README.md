@@ -3,7 +3,7 @@
 [![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badges/telemetry.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json)
 
 A small Rust Cloudflare Worker with one route, `POST /event`. It checks each
-event, rate-limits it per IP address, and writes it to the `telemetry`
+event, rate-limits it per client, and writes it to the `telemetry`
 Analytics Engine dataset. It is phase 5 of the
 [deploy-feedback plan](../standards/docs/plans/2026-11-deploy-feedback.md)
 and step 2 of bear_down's
@@ -22,7 +22,7 @@ origin may post; events carry no credentials.
 | 202 | Accepted, or dropped on purpose (below) |
 | 400 | Not a valid event; the body says why |
 | 413 | Body over 4 KB |
-| 429 | Over about one event a second from this IP address |
+| 429 | Over about one event a second from this client |
 
 Every event has `kind`, `project` (letters, digits, `_`, `-`, `.`; at most
 32) and an optional `build` (at most 40, such as a commit). Unknown fields
@@ -53,7 +53,8 @@ are refused, so nothing unexpected is ever stored.
   `jimhillr-evals` (UAT, evals and smoke tests; eval engine phase 3), so
   test traffic never counts as fans. Browsers in tests only need the user
   agent, since `navigator.sendBeacon` can't add a header.
-- The IP address is used only as the rate-limit key. It is never stored:
+- The IP address is used only as the rate-limit key, read as one client the
+  way every other limit does (`pay_gate::client`). It is never stored:
   Workers Logs' invocation logs, which would keep it, are off.
 - Notes, error messages and CLI errors have anything that looks like an
   email address or a phone number replaced with `[email]` or `[number]`,
@@ -87,7 +88,7 @@ read queries against this dataset are planned in `operate`'s
 
 Workers Free: 100,000 requests a day, and Analytics Engine: 100,000 data
 points a day, both far above our traffic. The rate limit (10 events per 10
-seconds per IP address, per Cloudflare location) keeps one client from
+seconds per client, per Cloudflare location) keeps one client from
 using much of either. `mise run deploy` runs `free-tiers.sh worker` first,
 so the Worker is only created within the account's Workers budget
 ([free-tiers.md](../standards/docs/free-tiers.md)).

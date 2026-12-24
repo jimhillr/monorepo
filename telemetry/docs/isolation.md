@@ -23,6 +23,9 @@ telemetry is a self-contained Rust Worker. A copy of this folder needs:
    repo's `evals-results` branch; remove it or point it at the new repo's
    own results. `evals.toml` needs the `evals` CLI.
 
+5. **Shared crates.** `Cargo.toml` takes `feedback/model` (scrubbing) and
+   `pay/gate` (who one caller is) by path; take them by git or a registry.
+
 Nothing else in this repo depends on telemetry's code.
 
 ## Shared resources

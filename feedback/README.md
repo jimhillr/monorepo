@@ -74,9 +74,9 @@ root [issues/](../issues/).
 - **The route keeps only that.** `feedback_worker::check` refuses another
   origin (403), anything but a JSON `POST` under 4 KB, fields the model
   doesn't declare and feedback for another product; it answers synthetic
-  traffic without keeping it. The product's own rate-limit binding then
-  answers 429, and `product_db`'s daily budget 503. The row is the
-  person's choices, what the page showed (`about_item`, `about_shown`,
+  traffic without keeping it. The product's own rate-limit binding, which
+  counts by `pay_gate`'s client, then answers 429, and `product_db`'s
+  daily budget 503. The row is the person's choices, what the page showed (`about_item`, `about_shown`,
   `variant`), the build and the time: no address, cookie or id.
 
 ## Support requests

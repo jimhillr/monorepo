@@ -3,6 +3,7 @@
 //! feedback, which the `Recorder` runs. Logs only the database's own
 //! failures, never anything a fan sent.
 
+use pay_gate::client::Client;
 use product_db::ProductDb;
 use worker::{Env, Request, Response, Result, console_log};
 
@@ -90,10 +91,10 @@ pub(super) async fn exposure(mut req: Request, env: &Env) -> Result<Response> {
         Outcome::Drop => return text("ok\n", 202, "no-store"),
         Outcome::Count(seen) => seen,
     };
-    // Counted by address in Cloudflare's rate limiter, never kept by us.
-    let address = header("cf-connecting-ip").unwrap_or_default();
+    // Counted by client in Cloudflare's rate limiter, never kept by us.
+    let client = Client::sent_by(header);
     let limiter = env.rate_limiter(EXPOSURE_LIMITER)?;
-    if !limiter.limit(address).await?.success {
+    if !limiter.limit(client.limiter_key().into()).await?.success {
         return text("too many, try again in a minute\n", 429, "no-store");
     }
     if !room_today(env).await {
