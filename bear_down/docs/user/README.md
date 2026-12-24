@@ -107,7 +107,8 @@ Reduced motion follows your device's setting too.
 ## Privacy
 
 There are no cookies and no sign-in. Your browser keeps a few things for
-itself, on this device only; none of them is sent anywhere:
+itself, on this device only; none of them is sent anywhere, except the
+pass for live scores, which goes only to our scoreboard service:
 
 - **The team you starred**, so the page opens on it (`bear_down.star` in
   `localStorage`). Unstar it to remove it.
@@ -129,6 +130,11 @@ itself, on this device only; none of them is sent anywhere:
   visit (`bear_down.seen.…` in
   `sessionStorage`, which your browser clears when you close the tab). It
   is never made when Do Not Track or Global Privacy Control is on.
+- **A pass for live scores and the latest odds**, left for the next page
+  you open in the same tab so a reload shows scores right away
+  (`bear_down.pass` in `sessionStorage`). That page takes it out again, and
+  your browser clears it when you close the tab. It works for 15 minutes at
+  most.
 
 An older version of the page kept every team you picked under
 `bear_down.team`; the page now deletes it. You can clear all of these at
@@ -140,10 +146,9 @@ it goes and how long it's kept are under
 Analytics counts visits without cookies or a personal id. Live scores and
 the latest odds come from our own scoreboard service: no cookie, no id,
 and it keeps no log of who asked. To keep them to this site, the page runs
-Cloudflare Turnstile once when it first reads them. Turnstile looks at signals from
+Cloudflare Turnstile whenever it needs a new pass for them. Turnstile looks at signals from
 your browser to tell it from a script. Our service doesn't pass your IP
-address on when it checks the answer. The pass lives in the page's memory
-for 15 minutes and holds a random number for rate limits and a scrambled
+address on when it checks the answer. The pass lasts 15 minutes and holds a random number for rate limits and a scrambled
 code of your IP address, so it works only from where it was given; if you
 move from Wi-Fi to mobile data, the page gets a new one at once. Our service counts
 each address's requests for one day, also as a scrambled code and in memory

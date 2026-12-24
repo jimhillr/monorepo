@@ -752,16 +752,20 @@ async fn refresh_odds(
 /// their kickoff times. A pass works only from the address that got it (cost
 /// decision 0006), so when a fan's network changes the Worker answers 403:
 /// the page then gets a new pass and reads again at once, so the scores keep
-/// their pace. Once only, so a pass that never works isn't asked for in a
+/// their pace. The same goes for a pass from the page load before that has
+/// no calls left this minute ([`sitepass::replaces`]). Once only, so a pass that never works isn't asked for in a
 /// loop. No cookies or credentials: nothing about the fan goes to
 /// the live Worker.
 async fn fetch_live() -> Result<live::Feed, Miss> {
     let pass = site_pass().await?;
     let read = read_live(live::LIVE_URL, pass.as_deref()).await;
-    let (Err(Miss::Refused), Some(refused)) = (&read, &pass) else {
+    let (Err(miss), Some(used)) = (&read, &pass) else {
         return read;
     };
-    sitepass::forget(refused);
+    if !sitepass::replaces(miss, used) {
+        return read;
+    }
+    sitepass::forget(used);
     let fresh = sitepass::pass().await?;
     let again = read_live(live::LIVE_URL, Some(&fresh)).await;
     if matches!(again, Err(Miss::Refused)) {

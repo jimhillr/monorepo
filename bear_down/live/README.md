@@ -174,7 +174,9 @@ are for Bear Down's page only, never sold by 402
    the keys are no credential anyone holds. `cb` is 8 bytes of a keyed hash
    of the caller's address, so the pass works only from the client that got
    it ([cost decision 0006](../../cost/docs/decisions/0006-site-only-apis-bounded-per-client.md)).
-4. The page sends the pass as `Authorization: Bearer`; the Worker checks it
+4. The page keeps the pass in memory, leaves it in the tab's
+   `sessionStorage` only for the next page load (`web/src/sitepass.rs`),
+   and sends it as `Authorization: Bearer`; the Worker checks it
    in constant time, with a copy of the keys it reads from the object at
    most once a minute, and the object allows 6 calls a minute per pass.
    Anything else gets `403 {"error":"site_only"}` from the Worker, with no

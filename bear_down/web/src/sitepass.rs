@@ -1,14 +1,18 @@
 //! The site pass for live scores and the odds API (cost decision 0005): on
 //! bear-down.jimhillr.com the page runs Cloudflare Turnstile's invisible
 //! widget (action `api-pass`), trades its token for a 15-minute pass at the
-//! live Worker's `POST /v1/pass`, keeps the pass in memory only, and sends
+//! live Worker's `POST /v1/pass`, keeps the pass in memory, and sends
 //! it as `Authorization: Bearer` when it reads the scores or the odds
-//! (`odds.rs`). No cookie and no storage. Turnstile's script loads only when
-//! the page first reads either. The rules (who uses a pass, when to renew)
+//! (`odds.rs`). No cookie. As the page goes away it leaves a fresh pass in
+//! the tab's `sessionStorage` ([`live::PASS_KEY`]), and the next page load
+//! takes it out, so a reload shows scores without a new pass. It is there
+//! only between the two, so a duplicated tab gets a pass of its own rather
+//! than sharing one pass's 6 calls a minute. Turnstile's script loads only when
+//! the page first needs a new pass. The rules (who uses a pass, when to renew)
 //! are in `live.rs`. The scores and the odds both want a pass the moment the
 //! page opens, so they share one request for it ([`pass`]).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use js_sys::{Function, Object, Promise, Reflect};
 use wasm_bindgen::closure::Closure;
@@ -17,6 +21,7 @@ use wasm_bindgen_futures::{JsFuture, future_to_promise};
 
 use crate::live::{self, Pass};
 use crate::live_poll::Miss;
+use crate::session_storage;
 
 const SCRIPT: &str = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 /// Give up on Turnstile after this long and read without a pass.
@@ -29,6 +34,10 @@ thread_local! {
     static ASKING: RefCell<Option<Promise>> = const { RefCell::new(None) };
     /// Why the last request got no pass.
     static MISSED: RefCell<Option<Miss>> = const { RefCell::new(None) };
+    /// The pass this page took over from the page load before it.
+    static TAKEN_OVER: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// Whether [`leave`] runs when the page goes away.
+    static LEAVING: Cell<bool> = const { Cell::new(false) };
 }
 
 fn js(e: JsValue) -> String {
@@ -50,21 +59,76 @@ impl From<&str> for Miss {
 /// Forgets `refused`, after the Worker refused it. A newer pass, asked for
 /// since, stays.
 pub fn forget(refused: &str) {
+    // A page the browser's Back button brought back may have left it.
+    if let Some(storage) = session_storage() {
+        let _ = storage.remove_item(live::PASS_KEY);
+    }
     PASS.with(|p| p.borrow_mut().take_if(|p| p.pass == refused));
 }
 
-/// The pass in memory, if it is still fresh.
-fn kept() -> Option<String> {
-    let now = js_sys::Date::now();
-    PASS.with(|p| p.borrow().clone())
-        .filter(|p| p.fresh(now))
-        .map(|p| p.pass)
+/// Whether a new pass may help after `miss` on `pass`: when the Worker
+/// refused it, and when it is asked too often with a pass from the page load
+/// before, whose calls count too. A fan who reloads a few times in a minute
+/// then gets a new pass, as every page load did before, and no wait. A pass
+/// this page got itself is not replaced for that, so it happens once.
+pub fn replaces(miss: &Miss, pass: &str) -> bool {
+    match miss {
+        Miss::Refused => true,
+        Miss::SlowDown => TAKEN_OVER.with(|t| t.borrow().as_deref() == Some(pass)),
+        Miss::Other(_) => false,
+    }
 }
 
-/// A fresh pass: the one in memory, or a new one. Callers that ask while a
+/// The pass in memory, or the one the page load before left, if it is still
+/// fresh.
+fn kept() -> Option<String> {
+    let now = js_sys::Date::now();
+    if let Some(pass) = PASS.with(|p| p.borrow().clone()).filter(|p| p.fresh(now)) {
+        return Some(pass.pass);
+    }
+    let pass = take_over(now)?;
+    TAKEN_OVER.with(|t| *t.borrow_mut() = Some(pass.pass.clone()));
+    PASS.with(|p| *p.borrow_mut() = Some(pass.clone()));
+    Some(pass.pass)
+}
+
+/// Takes the pass the page load before left out of the tab's storage.
+fn take_over(now_ms: f64) -> Option<Pass> {
+    let storage = session_storage()?;
+    let left = storage.get_item(live::PASS_KEY).ok().flatten()?;
+    let _ = storage.remove_item(live::PASS_KEY);
+    Pass::left(&left, now_ms)
+}
+
+/// Leaves a fresh pass for the next page load in this tab. Without storage
+/// the next one gets a new pass.
+fn leave() {
+    let now = js_sys::Date::now();
+    let pass = PASS.with(|p| p.borrow().clone()).filter(|p| p.fresh(now));
+    if let (Some(pass), Some(storage)) = (pass, session_storage()) {
+        let _ = storage.set_item(live::PASS_KEY, &pass.to_text());
+    }
+}
+
+/// Runs [`leave`] whenever the page goes away, from the first pass on.
+/// `pagehide` rather than `unload`, which would keep the page out of the
+/// browser's Back cache.
+fn leave_on_pagehide() {
+    if LEAVING.with(|l| l.replace(true)) {
+        return;
+    }
+    if let Some(window) = web_sys::window() {
+        let leave = Closure::<dyn FnMut()>::new(leave).into_js_value();
+        let _ = window.add_event_listener_with_callback("pagehide", leave.unchecked_ref());
+    }
+}
+
+/// A fresh pass: the one in memory, the one the page load before left, or a
+/// new one. Callers that ask while a
 /// request is under way wait for that one, so opening the page runs
 /// Turnstile once and spends one of the client's passes for the hour.
 pub async fn pass() -> Result<String, Miss> {
+    leave_on_pagehide();
     if let Some(pass) = kept() {
         return Ok(pass);
     }

@@ -2,6 +2,7 @@
 
 - Status: Proposed; accepted by Jim's approval of the pull request that adds it
 - Amended: 2026-12-24, [a busy home and a small bar](#amendment-2026-12-24-a-busy-home-and-a-small-bar)
+  and [a reload keeps its pass](#amendment-2026-12-24-a-reload-keeps-its-pass)
 - Date: 2026-12-23
 - Asked by: Jim (project thread, 2026-12-23 04:46 UTC: "I think our
   turnstile solution is the wrong solution if it can be spoofed. Anything
@@ -97,7 +98,7 @@ BALLDONTLIE's), refused with a 402 offer (cost 0005, unchanged).
    | What the page does | Its real rate | Limit per pass | Limit per client |
    | --- | --- | --- | --- |
    | Reads the scoreboard while a game is on and the tab is visible | 4 a minute (one every 15 seconds); none when hidden; hourly when no game is on | 6 a minute (was 12) | 30 a minute (12 until 2026-12-24), 6,000 a UTC day |
-   | Gets a site pass | 4 to 5 an hour (a pass lasts 15 minutes and is renewed a minute early), and one on every full page load | n/a | 60 an hour (12 until 2026-12-24) |
+   | Gets a site pass | 4 to 5 an hour (a pass lasts 15 minutes and is renewed a minute early), and one on every full page load in a new tab (every full page load until 2026-12-24) | n/a | 60 an hour (12 until 2026-12-24) |
    | Reads the odds after a final | At most 6 per page visit, minutes apart | Inside the 6 a minute | Not counted per client |
    | Loads (pass, scores, odds, and a CORS preflight for each) | 6 requests in the first seconds | n/a | Edge rule: 20 in 10 seconds, kept |
 
@@ -313,3 +314,23 @@ have, all month, costs about $0.02 (it was under $0.01).
 | Now (up to about 40 fans at once) | $0: a refused ask is billed like a served one, and all of it is inside the included use. Worst case under attack by 50 addresses: about $1.40 of reads, unchanged, and about $1.00 of passes (was $0.20), under the $5 alert | Nothing near |
 | 5x (about 200 fans at once) | $0 more: by polling alone about $0.10, as before | Durable Object requests, by polling |
 | 100x (about 4,000 fans at once) | $0 more: the breaker still holds served reads to about $1.40 | The breaker, until push is on for every page |
+
+## Amendment 2026-12-24: a reload keeps its pass
+
+The pass no longer lives only in the page's memory. As a page goes away it
+leaves a pass that is still fresh in the tab's `sessionStorage`, and the
+next page load in that tab takes it out and uses it. So a reload spends
+none of the hour's passes, doesn't run Turnstile and doesn't wait for it
+before the first score (`bear_down/web/src/sitepass.rs`).
+
+- **It isn't there while a page is open.** A duplicated tab copies
+  `sessionStorage`, and two pages on one pass would ask 8 times a minute
+  against its 6.
+- **A kept pass that is refused, or out of calls, is replaced once, at
+  once.** Each page load reads the scores and the odds, so a few reloads in
+  a minute use up the pass's 6 calls. The page then gets a new pass, as
+  every page load did before.
+- **What it gives a script.** Nothing: the pass still works only from the
+  address that got it, for 15 minutes, inside the same limits, which don't
+  change.
+- **Cost.** $0 now, at 5x and at 100x: fewer passes are asked for.

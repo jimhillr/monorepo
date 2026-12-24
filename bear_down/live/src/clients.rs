@@ -32,8 +32,9 @@ pub const READS_PER_MINUTE: u32 = SCREENS * (4 + 1);
 /// behind one address shares it.
 pub const CLIENT_DAILY_SHARE: u32 = 6_000;
 /// New site passes one client may get in a clock hour. An open page needs a
-/// new one every 14 minutes, so up to five, and every full page load takes
-/// another, since the pass lives only in the page's memory. This is
+/// new one every 14 minutes, so up to five. A page load in a new tab takes
+/// another, and so does a reload once the pass its tab kept
+/// (`web/src/sitepass.rs`) is out of calls for the minute. This is
 /// [`SCREENS`] open screens (30) and 30 page loads. At 12, until 2026-12-24,
 /// a third screen could lose its scores until the next clock hour.
 pub const PASSES_PER_HOUR: u32 = SCREENS * 5 + 30;

@@ -20,6 +20,7 @@ use bear_down_core::kickoff::moment_label;
 
 use crate::data::Rooting;
 use crate::live::{self, Feed, rfc3339_ms};
+use crate::live_poll::Miss;
 use crate::sitepass;
 
 /// The odds routes on the live Worker; `public/_headers` already allows
@@ -217,8 +218,9 @@ fn age_words(seconds: f64) -> String {
 /// Reads `team`'s current guide from the odds API with the site pass. Only
 /// on the Bear Down site itself, where the pass works (`live::uses_pass`);
 /// elsewhere, and when the API has no current odds (404), `Ok(None)`. After
-/// a 403, which a pass gets once the fan's address changes, it reads again
-/// at once with a new pass, once.
+/// a 403, which a pass gets once the fan's address changes, or a 429 on a
+/// pass from the page load before ([`sitepass::replaces`]), it reads again at
+/// once with a new pass, once.
 pub async fn fetch(team: String) -> Result<Option<Rooting>, String> {
     let host = web_sys::window()
         .and_then(|w| w.location().hostname().ok())
@@ -229,7 +231,12 @@ pub async fn fetch(team: String) -> Result<Option<Rooting>, String> {
     let no_pass = |e| format!("no site pass: {e:?}");
     let mut pass = sitepass::pass().await.map_err(no_pass)?;
     let (mut status, mut text) = read(&url(&team), &pass).await?;
-    if status == 403 {
+    let miss = match status {
+        403 => Some(Miss::Refused),
+        429 => Some(Miss::SlowDown),
+        _ => None,
+    };
+    if miss.is_some_and(|m| sitepass::replaces(&m, &pass)) {
         sitepass::forget(&pass);
         pass = sitepass::pass().await.map_err(no_pass)?;
         (status, text) = read(&url(&team), &pass).await?;

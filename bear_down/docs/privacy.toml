@@ -57,6 +57,14 @@ lifetime = "Until you close the tab"
 why = "Only if you agree to measurement: a mark that you opened a ranking this visit (bear_down.seen.…), so the page reports it at most once. Never made when Do Not Track or Global Privacy Control is on."
 
 [[stored]]
+key = "bear_down.pass"
+kind = "session_storage"
+purpose = "necessary"
+lifetime = "Until the next page opens in the same tab or you close the tab; the pass works for 15 minutes at most"
+leaves_device = true
+why = "The pass for live scores and odds, left for the next page you open here so a reload shows scores right away and Turnstile needn't run again. It holds a random number for rate limits and a scrambled code of your IP address, and is sent only to our scoreboard service."
+
+[[stored]]
 key = "static.cloudflareinsights.com"
 kind = "script"
 set_by = "Cloudflare"
@@ -71,9 +79,9 @@ key = "challenges.cloudflare.com"
 kind = "script"
 set_by = "Cloudflare"
 purpose = "necessary"
-lifetime = "The pass lives in the page's memory for 15 minutes"
+lifetime = "The pass it earns lasts 15 minutes (bear_down.pass)"
 leaves_device = true
-why = "Cloudflare Turnstile runs once when the page first reads live scores and odds, to keep them to this site. It looks at signals from your browser to tell it from a script."
+why = "Cloudflare Turnstile runs when the page needs a new pass for live scores and odds, to keep them to this site. It looks at signals from your browser to tell it from a script."
 
 [[sent]]
 what = "Feedback, only when you tap Send under Disagree? Tell us why: the game, the verdict shown, the team whose guide you are reading, the ranking you are on, the version of the page (A or B, and its build number), the page's address and what you wrote. The form shows exactly what it sends. Email addresses and phone numbers are taken out first. No id."

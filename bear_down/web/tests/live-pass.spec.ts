@@ -195,6 +195,75 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
     expect(minted).toEqual(['wifi', 'mobile']);
   });
 
+  test('a reload keeps the pass, held in the tab only between page loads', async ({ page, baseURL }) => {
+    await page.clock.setFixedTime(NOW);
+    await routeSite(page, baseURL ?? 'http://localhost:8080');
+    await stubTurnstile(page);
+    const seen = await stubWorker(page);
+    const stored = () => page.evaluate(() => sessionStorage.getItem('bear_down.pass'));
+    await page.goto(`${SITE}/`);
+    await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
+    // Nothing for a duplicated tab to copy.
+    expect(await stored()).toBeNull();
+    let turnstile = 0;
+    page.on('request', (r) => {
+      if (r.url().startsWith('https://challenges.cloudflare.com/')) turnstile += 1;
+    });
+    await page.reload();
+    await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
+    expect(seen.tokens).toHaveLength(1);
+    expect(turnstile).toBe(0);
+    expect(await stored()).toBeNull();
+    // Fourteen and a half minutes on, it is too old to use again.
+    await page.clock.setFixedTime(new Date(NOW.getTime() + 870_000));
+    await page.reload();
+    await expect.poll(() => seen.tokens.length).toBe(2);
+  });
+
+  for (const [status, why] of [[429, 'with no calls left this minute'], [403, 'the Worker refuses']] as const) {
+    test(`a kept pass ${why} is replaced at once`, async ({ page, baseURL }) => {
+      await page.clock.setFixedTime(NOW);
+      await routeSite(page, baseURL ?? 'http://localhost:8080');
+      await stubTurnstile(page);
+      await stubWorker(page);
+      let minted = 0;
+      let spent = false;
+      await page.route('**/v1/pass', (route) => {
+        if (route.request().method() === 'OPTIONS') return route.fallback();
+        minted += 1;
+        return route.fulfill({
+          status: 200, contentType: 'application/json', headers: cors,
+          body: JSON.stringify({ pass: `v1.p${minted}.dGFn`, expires_at: NOW.getTime() / 1000 + 900 }),
+        });
+      });
+      const answered: number[] = [];
+      for (const path of ['**/v1/live/scoreboard.json', '**/v1/site/odds/**']) {
+        await page.route(path, (route) => {
+          if (route.request().method() === 'OPTIONS') return route.fallback();
+          const first = route.request().headers()['authorization'] === 'Bearer v1.p1.dGFn';
+          if (spent && first) {
+            answered.push(status);
+            return route.fulfill({ status, contentType: 'application/json', headers: cors, body: '{}' });
+          }
+          if (!path.includes('scoreboard')) return route.fallback();
+          return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: scoreboard() });
+        });
+      }
+      await page.goto(`${SITE}/`);
+      await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
+      expect(minted).toBe(1);
+      spent = true;
+      await page.reload();
+      // Within the first ask, not after the minute a "slow down" waits.
+      await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12', { timeout: 10_000 });
+      expect(minted).toBe(2);
+      // The scores and the odds each met it at most once.
+      expect(answered.length).toBeGreaterThan(0);
+      expect(answered.length).toBeLessThanOrEqual(2);
+      await expect(page.getByText("Couldn't check for newer odds")).toHaveCount(0);
+    });
+  }
+
   test('other hosts ask the gated address with no Turnstile and no pass', async ({ page, baseURL }) => {
     await page.clock.setFixedTime(NOW);
     await routeSite(page, baseURL ?? 'http://localhost:8080');

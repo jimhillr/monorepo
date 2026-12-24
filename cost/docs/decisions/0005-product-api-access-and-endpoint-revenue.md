@@ -123,7 +123,8 @@ record.
       shared secret, because the Worker that signs is the one that
       checks.
    4. The page sends it as `Authorization: Bearer` on each call, kept in
-      memory only: no cookie, no storage. CORS answers only the site's
+      memory: no cookie, and no storage but the tab's own from one page
+      load to the next ([cost 0006](0006-site-only-apis-bounded-per-client.md#amendment-2026-12-24-a-reload-keeps-its-pass)). CORS answers only the site's
       origin, with a two-hour preflight cache.
    5. The Worker checks the tag, `aud` and `exp` with no storage, and
       rate-limits each pass `id` (Workers Rate Limiting binding).

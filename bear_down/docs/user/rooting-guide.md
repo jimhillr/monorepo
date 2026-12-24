@@ -247,8 +247,9 @@ change the picks: those still come from the simulated seasons and update
 after games finish. Getting the scores sends no cookie and no id. On
 bear-down.jimhillr.com the page first runs Cloudflare
 Turnstile, an invisible check that the request comes from a real browser on
-our site, and gets a 15-minute pass that it keeps in memory only; the page
-stores nothing on your device for it. If the check can't run, the cards
+our site, and gets a 15-minute pass. If you
+reload or open another page here, the pass waits in that tab for the next
+page, and closing the tab clears it. If the check can't run, the cards
 show kickoff times without live scores.
 
 ## How to look back at a past week
