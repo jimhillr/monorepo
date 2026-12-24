@@ -1,0 +1,8 @@
+---
+kind: fix
+priority: priority
+tags: [agent-generated]
+added: 2026-12-23
+---
+
+Four of sparkhill's cargo evals match no test (`evals check`, EVL-003, 2026-12-23), so SPRK-005 and SPRK-015, both musts, lose evidence every CI run: `place-kept-per-learner` looks for `begin_opens_the_level_the_learner_reached` (the test is `begin_opens_the_level_a_learner_reached` in `blue_eel/src/flow_tests.rs`, or `carry_on_opens_the_level_the_learner_reached` in `place.rs`); `manage-schema-decides-access` looks for `the_admin_tunes_and_appoints_and_an_expert_only_tunes` (now `the_admin_tunes_and_appoints_and_an_appointed_expert_only_tunes` in `blue_eel_manage_worker`); `manage-server-answer-lets-only-experts-in` looks for `anything_else_never_lets_anyone_in` and `manage-api-refuses-without-a-token` for `me_refuses_with_the_rejections_status_and_never_names_anyone`, which now exist only in cookbook (the Blue Eel ones went when the management app moved into Blue Eel; the Worker's are `user_routes_refuse_with_the_rejections_status_and_never_name_anyone` and the `experts/access.rs` tests). Point each eval at the test that checks its description now, or write the test, and update the descriptions that still say "management app". Two more descriptions are out of date since Start here became the experts' first page (SPRK-026): `expert-journey` ("then Questions") and `questions-expert-answers` ("an expert lands on Questions"); their tests already expect Start here. Making EVL-003 an error, so a rename can't silently drop evidence again, is [its own to-do](../../evals/issues/renamed-test-silently-drops-an-eval.md). Found by the blueeel actor ([report](../docs/audits/2026-12-23-blueeel-requirements-reality.md)).
