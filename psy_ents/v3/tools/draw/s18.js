@@ -1,10 +1,10 @@
 // Book 18 (version 3 only)
 const K = require('./sc.js');
-const { land, tree, E, P, zoom, see, card, arrow, lines, coverOf, label, leafP, f, rng } = K;
+const { land, tree, E, P, zoom, see, card, arrow, lines, coverOf, label, leafP, f, rng, figure, front } = K;
 const { wob, win, link, talk, cloudC, starsS, rad, lin, pineT, bushB, boulder, grassTuft, sand, pondW, skyS, sunS } = K;
-const ZOE = { skin: '#D9A074', hair: '#22140E', style: 'braids', shirt: '#8E5BD9', pants: '#FFD23F', shorts: true, shoe: '#E0362C', s: 1.5 };
-const RAVI = { skin: '#8A5A3C', hair: '#22140E', style: 'curly', shirt: '#E0362C', stripe: '#fff', pants: '#3B6FD6', shoe: '#fff', s: 1.45 };
-const NANA = { adult: true, skin: '#8A5A3C', hair: '#E8E4DC', style: 'buns', shirt: '#4FB8C9', pants: '#5A5A66', shoe: '#3C3C4A', glasses: true, s: 1.35 };
+const ZOE = { id: 'zoe', skin: '#D9A074', hair: '#22140E', style: 'braids', shirt: '#8E5BD9', pants: '#FFD23F', shorts: true, shoe: '#E0362C', s: 1.5 };
+const RAVI = { id: 'ravi', skin: '#8A5A3C', hair: '#22140E', style: 'curly', shirt: '#E0362C', stripe: '#fff', pants: '#3B6FD6', shoe: '#fff', s: 1.45 };
+const NANA = { id: 'nana', adult: true, skin: '#8A5A3C', hair: '#E8E4DC', style: 'buns', shirt: '#4FB8C9', pants: '#5A5A66', shoe: '#3C3C4A', glasses: true, s: 1.35 };
 const SC = (x, y, s, g, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">${g}</g>`;
 const ZO = (x, y, pose, s, o = {}) => P(ZOE, x, y, pose, { s, ...o });
 const RA = (x, y, pose, s, o = {}) => P(RAVI, x, y, pose, { s, ...o });
@@ -16,7 +16,7 @@ const stool = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" 
 const pump = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ink)"><rect x="-10" y="-90" width="20" height="90" rx="4" fill="#E0362C"/><rect x="-4" y="-130" width="8" height="42" fill="#8C8C96"/><rect x="-30" y="-140" width="60" height="12" rx="6" fill="#3C3C4A"/><rect x="-30" y="-4" width="60" height="8" fill="#3C3C4A"/></g>`;
 const sat = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ink)"><rect x="-22" y="-18" width="44" height="36" rx="4" fill="#E8B830"/><rect x="-90" y="-14" width="60" height="28" fill="#1B2A52" stroke="#7CC8F0" stroke-width="3"/><rect x="30" y="-14" width="60" height="28" fill="#1B2A52" stroke="#7CC8F0" stroke-width="3"/><path d="M-60 -14 l0 28 M60 -14 l0 28" stroke="#7CC8F0" stroke-width="2"/><path d="M0 -18 l0 -18" stroke="#C9CED6" stroke-width="4"/><circle cx="0" cy="-40" r="7" fill="#C9CED6"/></g>`;
 const helmet = (x, y, s = 1) => `<path d="M${x - 14 * s} ${y} Q${x - 14 * s} ${y - 20 * s} ${x} ${y - 20 * s} Q${x + 14 * s} ${y - 20 * s} ${x + 14 * s} ${y}Z" fill="#8A5A36" stroke="#5A3A22" stroke-width="2"/><path d="M${x} ${y - 20 * s} l0 ${-6 * s}" stroke="#5A3A22" stroke-width="3"/>`;
-const PIPH = (x, y, s, o = {}) => E('pip', x, y, s, o) + helmet(x, y - 78 * s, s * 1.5);
+const PIPH = (x, y, s, o = {}) => E('pip', x, y, s, o) + figure('pip', helmet(x, y - 78 * s, s * 1.5));
 exports.night = (i) => i >= 10;
 exports.bg = [[300, 530, 0.8], [460, 528, 0.8], [1100, 530, 0.8], [640, 528, 0.8]];
 exports.fg = [[590, 668], [300, 668], [1130, 672], [960, 672]];
@@ -38,7 +38,7 @@ exports.spreads = [
     + pump(520, 650, 2.0) + `<path d="M520 646 Q700 700 850 664" fill="none" stroke="#3C3C4A" stroke-width="8"/>` + RA(400, 510, 'crouch', 2.5, { look: [3, 2], hands: [[36, -24], [52, -24]] }),
   // 5 thrust
   () => fld() + rocket(520, 250, 1.6) + `<path d="M490 280 L460 640 L580 640 L550 280Z" fill="#6FB8E8" opacity=".8"/><path d="M440 640 q80 -40 160 0" fill="#BFE6FA"/>` + [[430, 600], [600, 590], [400, 520], [640, 500]].map(([x, y]) => K.drop(x, y, 1.2)).join('') + arrow(680, 260, 680, 100, '#FF8A1F', 14) + arrow(680, 400, 680, 560, '#3BA7F0', 14) + label(680, 76, 'up', 30, '#FF8A1F')
-    + ZO(180, 540, 'cheer', 2.3, { rot: -10, look: [3, -3], mouth: 'o' }) + RA(330, 560, 'up', 2.2, { rot: -10, look: [3, -3], mouth: 'grin' }) + E('pip', 520, 660, 0.9, { eyes: 'closed' }) + E('fern', 620, 664, 1.1, { eyes: 'closed', mouth: 'o' }) + E('moss', 420, 664, 1.0, { eyes: 'closed' }) + [[520, 560], [620, 550], [420, 560]].map(([x, y]) => K.drop(x, y, 0.8)).join(''),
+    + ZO(180, 540, 'cheer', 2.3, { rot: -10, look: [3, -3], mouth: 'o' }) + RA(330, 560, 'up', 2.2, { rot: -10, look: [3, -3], mouth: 'grin' }) + E('pip', 520, 660, 0.9, { eyes: 'closed' }) + E('fern', 620, 664, 1.1, { eyes: 'closed', mouth: 'o' }) + E('moss', 420, 664, 1.0, { eyes: 'closed' }) + front([[520, 560], [620, 550], [420, 560]].map(([x, y]) => K.drop(x, y, 0.8)).join('')),
   // 6 debug
   () => fld() + `<path d="M120 640 Q300 600 520 630" fill="none" stroke="#8A6A46" stroke-width="16" opacity=".5" stroke-linecap="round"/>` + rocket(560, 620, 1.7, 84) + `<path d="M520 520 l30 -40 l14 44Z" fill="#E0362C" stroke="#3A2A22" stroke-width="3"/>` + ZO(330, 520, 'point', 2.4, { look: [3, 2], hands: [[-14, 6], [46, 0]] }) + E('fern', 704, 664, 1.0, { look: [0, -3] }) + E('pip', 540, 668, 0.8, { look: [2, -3] }) + `<circle cx="556" cy="590" r="14" fill="none" stroke="#3A2A22" stroke-width="3"/><path d="M566 600 l12 12" stroke="#3A2A22" stroke-width="4"/>`,
   // 7 acceleration
@@ -57,5 +57,5 @@ exports.spreads = [
     + E('pip', 260, 400, 0.7, { noShadow: true, rot: -12, mouth: 'grin' }) + E('fern', 340, 425, 0.8, { noShadow: true, rot: -12 }) + E('moss', 430, 444, 0.8, { noShadow: true, rot: -12, armR: [40, -60] }),
   // 12 ending
   () => fld('night', 500) + K.glow(900, 560, 120, 50) + rocket(900, 560, 1.3, 0) + K.sp(800, 520, 0.9, '#B78CFF') + K.sp(1000, 500, 0.9, '#B78CFF') + E('fern', 1090, 650, 1.3, { flip: true, armL: [-50, -70], armR: [-40, -90], eyes: 'closed' }) + stool(260, 620, 1.8) + NA(260, 500, 'sit', 2.1, { look: [3, 1], eyes: 'happy' })
-    + ZO(470, 560, 'walk', 2.1, { flip: true, look: [-3, 0], mouth: 'grin', hands: [[-26, 10], [14, 6]] }) + `<path d="M400 560 q-24 -8 -30 20 q-4 36 26 40 q22 -6 18 -44Z" fill="#fff" filter="url(#ink)"/>` + RA(604, 570, 'walk', 2.0, { flip: true, look: [-3, 0] }) + E('willow', 1220, 640, 1.4, { flip: true }) + E('pip', 760, 664, 0.9, {}) + E('moss', 1000, 668, 1.0, {}),
+    + ZO(470, 560, 'walk', 2.1, { flip: true, look: [-3, 0], mouth: 'grin', hands: [[-26, 10], [14, 6]] }) + figure('zoe', `<path d="M400 560 q-24 -8 -30 20 q-4 36 26 40 q22 -6 18 -44Z" fill="#fff" filter="url(#ink)"/>`) + RA(604, 570, 'walk', 2.0, { flip: true, look: [-3, 0] }) + E('willow', 1220, 640, 1.4, { flip: true }) + E('pip', 760, 664, 0.9, {}) + E('moss', 1000, 668, 1.0, {}),
 ];

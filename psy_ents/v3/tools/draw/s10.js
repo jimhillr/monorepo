@@ -1,8 +1,8 @@
 // Book 10: The Psy-Ents Go Sledding!
 const K = require('./sc.js');
-const { land, E, P, zoom, card, talk, link, arrow, lines, coverOf, label, lin, f, rng, fernF } = K;
-const HOPE = { skin: '#8A5A3C', hair: '#22140E', style: 'buns', shirt: '#B78CFF', pants: '#3B6FD6', shoe: '#5A3A22', long: true, hat: 'beanie', hatC: '#FFD23F', mitt: '#FFD23F', s: 1.5 };
-const DEAN = { skin: '#8A5A3C', hair: '#22140E', shirt: '#3FA65B', pants: '#5A5A66', shoe: '#5A3A22', long: true, hat: 'beanie', hatC: '#E4572E', mitt: '#3B6FD6', s: 1.6 };
+const { land, E, P, zoom, card, talk, link, arrow, lines, coverOf, label, lin, f, rng, fernF, figure, front } = K;
+const HOPE = { id: 'hope', skin: '#8A5A3C', hair: '#22140E', style: 'buns', shirt: '#B78CFF', pants: '#3B6FD6', shoe: '#5A3A22', long: true, hat: 'beanie', hatC: '#FFD23F', mitt: '#FFD23F', s: 1.5 };
+const DEAN = { id: 'dean', skin: '#8A5A3C', hair: '#22140E', shirt: '#3FA65B', pants: '#5A5A66', shoe: '#5A3A22', long: true, hat: 'beanie', hatC: '#E4572E', mitt: '#3B6FD6', s: 1.6 };
 const slope = () => { const [gf, gd] = lin([[0, '#FFFFFF'], [1, '#D6E6F4']], 0, 0, 0, 1); return gd + `<path d="M-20 560 Q500 520 900 580 T1345 640 L1345 700 L-20 700Z" fill="${gf}"/><path d="M-20 590 Q500 548 900 606 T1345 664" fill="none" stroke="#C6D8EA" stroke-width="5" opacity=".7"/>`; };
 const sledI = (x, y, rot = 0, s = 0.9) => `<g filter="url(#ink)">${K.sled(x, y, s, rot)}</g>`;
 const hareW = (x, y, s = 0.8, flip) => `<g transform="translate(${x} ${y}) scale(${flip ? -s : s} ${s})" filter="url(#ink)"><ellipse cx="0" cy="-14" rx="20" ry="14" fill="#fff"/><circle cx="18" cy="-30" r="10" fill="#fff"/><ellipse cx="14" cy="-48" rx="4" ry="13" fill="#fff"/><ellipse cx="22" cy="-48" rx="4" ry="13" fill="#fff"/><circle cx="21" cy="-31" r="1.8" fill="#2E211B"/><path d="M12 -56 l4 -4 M22 -58 l2 -4" stroke="#3A2A22" stroke-width="2"/></g>`;
@@ -38,21 +38,21 @@ exports.back = () => SN({ sun: [200, 90, 24] }) + SC(420, 620, 1.4, sledI(0, 0, 
 exports.spreads = [
   // 1 opening
   () => SN({ sun: [300, 90, 24] }) + SC(1040, 600, 1.7, sledI(0, 0, -4, 1)) + DN(1190, 500, 'stand', 2.3, { flip: true, look: [-3, 2] }) + HP(730, 570, 'crouch', 2.5, { flip: true, look: [-3, 2], mouth: 'o' }) + hareW(540, 640, 1.7)
-    + EN('burr', 190, 652, 1.2, { look: [4, 0] }) + EN('reed', 290, 656, 1.2, { look: [4, 0] }) + EN('kelp', 385, 658, 1.2, { look: [4, 0], eyes: 'wide' }) + `<g opacity=".95">${fernF(300, 600, 4.2, 3, '#EAF2F8')}</g>`,
+    + EN('burr', 190, 652, 1.2, { look: [4, 0] }) + EN('reed', 290, 656, 1.2, { look: [4, 0] }) + EN('kelp', 385, 658, 1.2, { look: [4, 0], eyes: 'wide' }) + front(`<g opacity=".95">${fernF(300, 600, 4.2, 3, '#EAF2F8')}</g>`),
   // 2 instinct
   () => SN({ sun: [1150, 80, 0.001], pines: false }) + P(HOPE, 400, 400, 'stand', { s: 2.9, look: [4, 2] }) + P(DEAN, 600, 380, 'stand', { s: 2.9, look: [4, 2] }) + SC(900, 610, 5.2, hareW(0, 0, 1)) + EN('reed', 1200, 620, 1.9, { flip: true, look: [-4, -1], mouth: 'o' }) + talk(1100, 480, 1030, 470, 5),
   // 3 camouflage
   () => SN({ sun: [1150, 80, 24], slope: false, y: 250, pines: false }) + `<rect x="-20" y="250" width="1365" height="460" fill="#fff"/>` + K.snowfall(4, 50) + `<g opacity=".28">${SC(760, 520, 4.0, hareW(0, 0, 1))}</g><g filter="url(#ink)"><path d="M800 318 l6 -22 l8 20Z M836 310 l6 -22 l8 20Z" fill="#3A2A22"/><circle cx="844" cy="396" r="9" fill="#3A2A22"/></g>`
     + EN('kelp', 1050, 560, 1.7, { look: [-4, 0], mouth: 'grin' }),
   // 4 insulation
-  () => SN({ sun: [1150, 80, 24] }) + HP(330, 430, 'hold', 3.6, { look: [0, 3], mouth: 'smile', eyes: 'happy', hands: [[-14, -2], [14, -2]] }) + `<g transform="translate(0 110)"><g filter="url(#ink)"><ellipse cx="330" cy="330" rx="34" ry="30" fill="#fff"/><ellipse cx="316" cy="290" rx="9" ry="24" fill="#fff"/><ellipse cx="344" cy="290" rx="9" ry="24" fill="#fff"/><circle cx="318" cy="328" r="4" fill="#2E211B"/><circle cx="342" cy="328" r="4" fill="#2E211B"/><circle cx="330" cy="340" r="4" fill="#F4A6B4"/></g></g>`
+  () => SN({ sun: [1150, 80, 24] }) + HP(330, 430, 'hold', 3.6, { look: [0, 3], mouth: 'smile', eyes: 'happy', hands: [[-14, -2], [14, -2]] }) + figure('hope', `<g transform="translate(0 110)"><g filter="url(#ink)"><ellipse cx="330" cy="330" rx="34" ry="30" fill="#fff"/><ellipse cx="316" cy="290" rx="9" ry="24" fill="#fff"/><ellipse cx="344" cy="290" rx="9" ry="24" fill="#fff"/><circle cx="318" cy="328" r="4" fill="#2E211B"/><circle cx="342" cy="328" r="4" fill="#2E211B"/><circle cx="330" cy="340" r="4" fill="#F4A6B4"/></g></g>`)
     + zoom(590, 170, 112, fluff(), { from: [350, 450] }) + K.glow(430, 470, 50, 46) + EN('kelp', 430, 500, 0.7, { noShadow: true, eyes: 'happy' }) + link(420, 470, 350, 450),
   // 5 hexagon
   () => SN({ sun: [200, 80, 0.001], y: 430, slope: false }) + K.slow(660, 250, 600, 230) + K.snowfall(9, 90) + K.snowflake(660, 250, 150, '#fff', 13) + `<path d="${[0, 1, 2, 3, 4, 5, 6].map(i => `${i ? 'L' : 'M'}${f(660 + Math.cos(i * 1.0472 + 0.5236) * 185)} ${f(250 + Math.sin(i * 1.0472 + 0.5236) * 185)}`).join(' ')}" fill="none" stroke="#FF8A1F" stroke-width="7" stroke-dasharray="14 10" stroke-linejoin="round"/>`
     + EN('burr', 660, 110, 0.95, { noShadow: true, armL: [-56, -30], armR: [56, -30], eyes: 'closed' }),
   // 6 static electricity
-  () => SN({ sun: [300, 80, 24] }) + P({ ...DEAN, hat: null }, 360, 440, 'hold', { s: 3.6, mouth: 'grin', eyes: 'wide', hands: [[-10, 4], [34, -10]] }) + [-50, -30, -10, 10, 30, 50].map(a => `<path d="M${360 + a} 232 l${a * 0.5} -58" stroke="#22140E" stroke-width="7" stroke-linecap="round"/>`).join('') + K.sparks(360, 190, 110, 7, 3)
-    + `<g filter="url(#ink)"><path d="M470 420 q30 -50 66 0Z" fill="#E4572E"/><rect x="466" y="414" width="76" height="14" rx="6" fill="#fff"/></g>` + EN('reed', 726, 650, 1.6, { flip: true, eyes: 'wide', mouth: 'o' }) + [-30, -10, 10, 30].map(a => `<path d="M${726 + a} 500 l${a * 0.4} -44" stroke="#4EA052" stroke-width="5" stroke-linecap="round"/>`).join('') + K.sparks(726, 470, 70, 5, 5)
+  () => SN({ sun: [300, 80, 24] }) + P({ ...DEAN, hat: null }, 360, 440, 'hold', { s: 3.6, mouth: 'grin', eyes: 'wide', hands: [[-10, 4], [34, -10]] }) + figure('dean', [-50, -30, -10, 10, 30, 50].map(a => `<path d="M${360 + a} 232 l${a * 0.5} -58" stroke="#22140E" stroke-width="7" stroke-linecap="round"/>`).join('')) + front(K.sparks(360, 190, 110, 7, 3))
+    + figure('dean', `<g filter="url(#ink)"><path d="M470 420 q30 -50 66 0Z" fill="#E4572E"/><rect x="466" y="414" width="76" height="14" rx="6" fill="#fff"/></g>`) + EN('reed', 726, 650, 1.6, { flip: true, eyes: 'wide', mouth: 'o' }) + figure('reed', [-30, -10, 10, 30].map(a => `<path d="M${726 + a} 500 l${a * 0.4} -44" stroke="#4EA052" stroke-width="5" stroke-linecap="round"/>`).join('')) + front(K.sparks(726, 470, 70, 5, 5))
     + `<ellipse cx="500" cy="656" rx="60" ry="14" fill="#fff"/>` + mittenR(500, 640, 1.5, 20),
   // 7 frost
   () => SN({ sun: [300, 80, 24] }) + SC(880, 566, 0.9, sledI(0, 0, 6, 1)) + HP(876, 520, 'sit', 1.1, { noShadow: true }) + lines(790, 560, 3, 22, 180, 20, '#fff', 4) + `<g filter="url(#ink)"><path d="M1345 170 Q1000 230 640 330" fill="none" stroke="#7A5236" stroke-width="22" stroke-linecap="round"/><path d="M1000 232 q-30 -60 -80 -70" fill="none" stroke="#7A5236" stroke-width="12" stroke-linecap="round"/></g>`

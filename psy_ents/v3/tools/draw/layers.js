@@ -6,6 +6,16 @@ const ON = process.env.ONLY === 'svg';
 // Put a piece of drawing on a layer. A piece inside another one belongs to the outer one.
 const tag = (name, art) => ON && art ? `<g data-layer="${name}">${art.replace(/ data-layer="[^"]*"/g, '')}</g>` : art;
 
+// Art that is in front of the figures everywhere but in the box x, y, w, h, where a figure stands in front of it
+// (an ent riding on the boat a swimmer passes under). Inside the box it stays in the scene.
+let cuts = 0;
+function frontExcept(art, x, y, w, h) {
+  if (!ON) return art;
+  const id = 'cut' + (++cuts), box = `M${x} ${y} h${w} v${h} h${-w}Z`;
+  return `<defs><clipPath id="${id}in"><path d="${box}"/></clipPath><clipPath id="${id}out"><path clip-rule="evenodd" d="M-20 -20 H1345 V695 H-20Z ${box}"/></clipPath></defs>`
+    + `<g clip-path="url(#${id}in)">${art}</g>` + tag('front', `<g clip-path="url(#${id}out)">${art}</g>`);
+}
+
 // ---------- a small reader for the markup the kit itself writes ----------
 function parse(text) {
   const root = { name: '', attrs: {}, kids: [] }, open = [root], re = /<(\/?)([\w:-]+)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>|([^<]+)/g;
@@ -81,4 +91,4 @@ function noFilters(node) {
 }
 const plain = (art) => noFilters(parse(art));
 
-module.exports = { ON, tag, lift, plain };
+module.exports = { ON, tag, frontExcept, lift, plain };

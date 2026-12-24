@@ -78,8 +78,44 @@ pub fn slug(name: &str) -> String {
     out.trim_end_matches('-').to_owned()
 }
 
+/// What the book calls each entry of a character list: `his Aunt Lou` is
+/// `Lou`, `their mom walking behind` is `Mom` and `cooking for Gran` is
+/// `Gran`. An entry that only says who the next one is (`her grandfather,
+/// Pop`) has no name of its own.
+#[must_use]
+pub fn called(entries: &[String]) -> Vec<Option<String>> {
+    let capital = |w: &&str| w.starts_with(char::is_uppercase);
+    let one = |i: usize| {
+        let words: Vec<&str> = entries[i].split_whitespace().collect();
+        let name: Vec<&str> = words
+            .iter()
+            .filter(|w| !matches!(**w, "Aunt" | "Uncle"))
+            .filter(|w| capital(w))
+            .copied()
+            .collect();
+        if !name.is_empty() {
+            return Some(name.join(" "));
+        }
+        if entries.get(i + 1).is_some_and(|next| {
+            let mut next = next.split_whitespace();
+            next.next().as_ref().is_some_and(capital) && next.next().is_none()
+        }) {
+            return None;
+        }
+        let whose = words
+            .iter()
+            .position(|w| matches!(*w, "their" | "his" | "her"));
+        let kin = whose.and_then(|at| words.get(at + 1))?;
+        let kin = kin.trim_end_matches("'s").trim_end_matches("’s");
+        let mut letters = kin.chars();
+        let first = letters.next()?;
+        Some(first.to_uppercase().chain(letters).collect())
+    };
+    (0..entries.len()).map(one).collect()
+}
+
 /// The names in a list such as `Twig (can hear thoughts), Fern (...), with
-/// Miss Willow (...)` or `Kate (...) and Ben (...)`.
+/// Miss Willow (...)` or `Sam (...) and his Aunt Lou (...)`.
 #[must_use]
 pub fn names(list: &str) -> Vec<String> {
     let mut bare = String::new();
@@ -92,11 +128,13 @@ pub fn names(list: &str) -> Vec<String> {
             _ => {}
         }
     }
-    bare.replace(" and ", ",")
+    let entries: Vec<String> = bare
+        .replace(" and ", ",")
         .split(',')
         .map(|n| n.trim().trim_start_matches("with ").trim().to_owned())
         .filter(|n| !n.is_empty())
-        .collect()
+        .collect();
+    called(&entries).into_iter().flatten().collect()
 }
 
 /// Whether `text` has `name` as whole words: `Ben` is not in `bench`.
@@ -233,6 +271,29 @@ mod tests {
         assert_eq!(names(cast), ["Twig", "Fern", "Pip", "Miss Willow"]);
         let humans = "Kate (a child who climbs) and Ben (the grown-up who holds her rope)";
         assert_eq!(names(humans), ["Kate", "Ben"]);
+        for (list, who) in [
+            ("Sam (a child) and his Aunt Lou (a grown-up)", "Sam Lou"),
+            ("Rose (a child) and her grandfather, Pop", "Rose Pop"),
+            (
+                "Jack and his big sister May (children), with their dad",
+                "Jack May Dad",
+            ),
+            (
+                "Tess and Ray (children), with their dad, cooking for Gran",
+                "Tess Ray Dad Gran",
+            ),
+            (
+                "Jo and Kai (children), with their mom walking behind",
+                "Jo Kai Mom",
+            ),
+            (
+                "Ty and Ida (children), with their mom, rafting to their dad's camp",
+                "Ty Ida Mom Dad",
+            ),
+            ("Nia, Leo and little Joy (children)", "Nia Leo Joy"),
+        ] {
+            assert_eq!(names(list).join(" "), who, "{list}");
+        }
         assert_eq!(slug("Miss Willow"), "miss-willow");
         assert_eq!(slug(" Mr. Rowan "), "mr-rowan");
     }

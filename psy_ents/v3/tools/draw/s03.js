@@ -1,8 +1,9 @@
 // Book 3: The Psy-Ents Go Camping!
 const K = require('./sc.js');
-const { land, starsS, tree, pineT, bushB, boulder, E, P, zoom, card, talk, arrow, lines, wob, coverOf, rad, label, f, rng } = K;
-const JUNE = { skin: '#F0C8A0', hair: '#C2542A', style: 'braids', shirt: '#F2C230', pants: '#5B4FB8', shoe: '#E4572E', freckles: true, s: 1.5 };
-const MAX = { adult: true, skin: '#F0C8A0', hair: '#A8481F', shirt: '#3F8FB8', pants: '#5A5A66', shoe: '#7A4A2A', hat: 'beanie', hatC: '#E0362C', s: 1.4 };
+const { frontExcept } = require('./layers.js');
+const { land, starsS, tree, pineT, bushB, boulder, E, P, zoom, card, talk, arrow, lines, wob, coverOf, rad, label, f, rng, figure, front } = K;
+const JUNE = { id: 'june', skin: '#F0C8A0', hair: '#C2542A', style: 'braids', shirt: '#F2C230', pants: '#5B4FB8', shoe: '#E4572E', freckles: true, s: 1.5 };
+const MAX = { id: 'max', adult: true, skin: '#F0C8A0', hair: '#A8481F', shirt: '#3F8FB8', pants: '#5A5A66', shoe: '#7A4A2A', hat: 'beanie', hatC: '#E0362C', s: 1.4 };
 const tentT = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ink)"><path d="M-96 0 L0 -112 L96 0Z" fill="#E8703A"/><path d="M0 -112 L40 0 L96 0Z" fill="#F29A5A"/><path d="M0 -112 L-20 0 L20 0Z" fill="#4A2A1C"/><path d="M96 0 L130 14 M-96 0 L-130 14" stroke="#EDE3D0" stroke-width="2.4"/><path d="M128 6 l4 16 M-128 6 l-4 16" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/></g>`;
 const campfire = (x, y, s = 1, low) => { const [gf, gd] = rad([[0, '#FFD27A', low ? 0.35 : 0.6], [1, '#FF9A3D', 0]]); return gd + `<ellipse cx="${x}" cy="${y - 20}" rx="${(low ? 130 : 210) * s}" ry="${(low ? 90 : 150) * s}" fill="${gf}"/><g transform="translate(${x} ${y}) scale(${s})" filter="url(#ink)"><path d="M-38 6 L32 -8 M-32 -8 L38 6" stroke="#6A4028" stroke-width="13" stroke-linecap="round"/>${low ? `<path d="M-14 -8 Q-10 -22 0 -26 Q12 -20 14 -8Z" fill="#FF8A1F"/><path d="M-6 -8 Q-4 -16 1 -18 Q6 -14 7 -8Z" fill="#FFE066"/>` : `<path d="M-24 -6 Q-30 -40 -6 -58 Q-8 -40 4 -46 Q2 -70 16 -80 Q14 -56 26 -40 Q34 -22 22 -6Z" fill="#FF8A1F"/><path d="M-12 -6 Q-14 -28 0 -40 Q12 -28 12 -6Z" fill="#FFE066"/>`}</g>`; };
 const dark = (a = 0.28) => `<rect x="-20" y="-20" width="1365" height="715" fill="#141B3E" opacity="${a}"/>`;
@@ -43,19 +44,19 @@ exports.back = () => N() + campfire(380, 630, 1, true) + halo(160, 560, 130, 150
 exports.spreads = [
   // 1 opening
   () => N() + tree(1180, 566, 1.0, ['#1F4A3C', '#2E6A4E', '#4E8A62'], 3) + halo(1120, 520, 110, 140) + E('maeve', 1105, 590, 1.2, { look: [-3, 0] }) + tree(1180, 566, 0.0001) + tentT(250, 610, 1.6) + campfire(560, 640, 1.2, true)
-    + M(880, 590, 'sit', 2.3, { look: [-3, -1] }) + J(740, 596, 'sit', 2.3, { look: [-3, 1] }) + blanket(745, 606, 130, 44) + boot(445, 660, 1.1) + E('twig', 440, 590, 0.9, { noShadow: true, look: [3, 0] }) + boot(445, 660, 0.0001),
+    + M(880, 590, 'sit', 2.3, { look: [-3, -1] }) + J(740, 596, 'sit', 2.3, { look: [-3, 1] }) + front(blanket(745, 606, 130, 44)) + boot(445, 660, 1.1) + E('twig', 440, 590, 0.9, { noShadow: true, look: [3, 0] }) + boot(445, 660, 0.0001),
   // 2 dome
   () => N() + tentT(900, 640, 2.9) + [0, 1, 2].map(i => `<path d="M${470 + i * 40} ${330 - i * 46} Q900 ${150 - i * 60} ${1300 - i * 30} ${330 - i * 46}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75" stroke-dasharray="90 26"/>`).join('') + arrow(1260, 300, 1310, 350, '#fff', 7)
     + E('maple', 900, 322, 1.3, { noShadow: true, rot: 12, eyes: 'wide', mouth: 'grin', armL: [-44, -40], armR: [40, -30] }) + lines(960, 270, 3, 26, 0, 30, '#fff', 4),
   // 3 rotation
   () => space(160) + halo(40, 380, 420, 420, '#FFE9A0', 0.55) + K.earth(700, 370, 235) + `<path d="M700 135 A235 235 0 0 1 700 605 A80 235 0 0 0 700 135Z" fill="#0B1030" opacity=".62"/>` + `<g transform="translate(850 300) rotate(60)">${tentT(0, 0, 0.22)}</g>`
     + `<path d="M470 560 Q700 690 930 560" fill="none" stroke="#FF8A1F" stroke-width="9" stroke-linecap="round"/>` + arrow(900, 580, 946, 548, '#FF8A1F', 9)
-    + J(1150, 600, 'sit', 1.6, { look: [-3, -2] }) + M(1245, 596, 'sit', 1.6, { look: [-3, -2] }) + `<ellipse cx="1190" cy="640" rx="150" ry="16" fill="#2F6A4E"/>` + E('twig', 1040, 640, 1.0, { look: [-3, -3] }),
+    + J(1150, 600, 'sit', 1.6, { look: [-3, -2] }) + M(1245, 596, 'sit', 1.6, { look: [-3, -2] }) + frontExcept(`<ellipse cx="1190" cy="640" rx="150" ry="16" fill="#2F6A4E"/>`, 1000, 600, 80, 60) + E('twig', 1040, 640, 1.0, { look: [-3, -3] }),
   // 4 nocturnal
   () => N() + `<g filter="url(#ink)"><path d="M1345 330 Q1000 350 700 400 L704 426 Q1000 384 1345 372Z" fill="#4A3220"/><path d="M860 392 q-30 -60 -70 -70" stroke="#4A3220" stroke-width="10" fill="none" stroke-linecap="round"/></g>` + K.owl(1040, 280, 3.2) + E('reed', 800, 398, 1.4, { noShadow: true, look: [4, -2], mouth: 'grin', armR: [40, -50] }) + talk(850, 300, 940, 270, 5)
     + J(730, 560, 'stand', 2.7, { look: [2, -4], mouth: 'o', hands: [[-10, 4], [14, -30]] }),
   // 5 decompose
-  () => N() + bigLog(640, 590) + E('twig', 940, 622, 1.0, { noShadow: true, look: [-3, 0], mouth: 'grin' }) + J(200, 590, 'crouch', 2.6, { look: [3, 1], hands: [[-10, 4], [24, -6]] }) + `<path d="M262 574 L370 548" stroke="#C99A62" stroke-width="7" stroke-linecap="round"/>`
+  () => N() + bigLog(640, 590) + E('twig', 940, 622, 1.0, { noShadow: true, look: [-3, 0], mouth: 'grin' }) + J(200, 590, 'crouch', 2.6, { look: [3, 1], hands: [[-10, 4], [24, -6]] }) + figure('june', `<path d="M262 574 L370 548" stroke="#C99A62" stroke-width="7" stroke-linecap="round"/>`)
     + zoom(330, 250, 135, soil(), { from: [420, 540] }),
   // 6 bioluminescence
   () => N(430, { trees: false }) + J(420, 330, 'hold', 3.4, { look: [2, -1], mouth: 'o', hands: [[-26, -18], [26, -22]] }) + halo(900, 330, 190, 210, '#C9A6F5', 0.7) + E('maeve', 900, 440, 2.0, { eyes: 'happy', mouth: 'grin', armL: [-40, -60], armR: [40, -60] })
@@ -63,10 +64,10 @@ exports.spreads = [
   // 7 constellation
   () => N(600, { stars: 200 }) + `<path d="M${BEAR.map(p => p.join(' ')).join(' L')}" fill="none" stroke="#C9D6FF" stroke-width="2.4"/><path d="M1040 230 L1100 250 M900 300 L880 370 M1010 310 L1020 380 M620 150 L570 190" stroke="#C9D6FF" stroke-width="2.4"/>` + BEAR.concat([[1100, 250], [880, 370], [1020, 380], [570, 190]]).map(([x, y]) => K.sp(x, y, 0.8, '#FFF6C9')).join('')
     + E('maple', 380, 210, 1.4, { noShadow: true, rot: -14, mouth: 'grin', armL: [-50, -30], armR: [50, -30] }) + lines(300, 250, 3, 30, 160, 34, '#fff', 4)
-    + P(JUNE, 330, 620, 'point', { s: 2.4, rot: -90, noShadow: true, hands: [[-12, 4], [34, -30]], look: [0, -3] }) + `<ellipse cx="330" cy="650" rx="190" ry="14" fill="#1F4A3C" opacity=".6"/>`,
+    + P(JUNE, 330, 620, 'point', { s: 2.4, rot: -90, noShadow: true, hands: [[-12, 4], [34, -30]], look: [0, -3] }) + front(`<ellipse cx="330" cy="650" rx="190" ry="14" fill="#1F4A3C" opacity=".6"/>`),
   // 8 planet
   () => N(580, { stars: 150 }) + halo(900, 170, 60, 60, '#FFE9A0', 0.9) + `<circle cx="900" cy="170" r="9" fill="#FFF3C4"/>` + arrow(1000, 240, 928, 190, '#FF8A1F', 6) + card(1050, 400, 340, 230, orbits())
-    + J(330, 590, 'sit', 2.7, { look: [3, -3], hands: [[-10, 4], [30, -34]] }) + E('reed', 500, 640, 1.4, { look: [3, -3] }) + E('twig', 600, 644, 1.4, { look: [3, -3] }) + blanket(470, 644, 430, 40),
+    + J(330, 590, 'sit', 2.7, { look: [3, -3], hands: [[-10, 4], [30, -34]] }) + E('reed', 500, 640, 1.4, { look: [3, -3] }) + E('twig', 600, 644, 1.4, { look: [3, -3] }) + front(blanket(470, 644, 430, 40)),
   // 9 moon phases
   () => N(560) + [0, 1, 2, 3, 4, 5, 6].map(i => { const x = 180 + i * 162, y = 250 - Math.sin(i / 6 * Math.PI) * 130, ph = [0.0, 0.25, 0.55, 1, 0.55, 0.25, 0.0][i]; return i < 4 ? K.moon(x, y, 38, ph) : `<g transform="translate(${2 * x} 0) scale(-1 1)">${K.moon(x, y, 38, ph)}</g>`; }).join('') + `<path d="M180 320 Q660 120 1150 320" fill="none" stroke="#C9D6FF" stroke-width="2" stroke-dasharray="4 12"/>`
     + J(980, 590, 'point', 2.2, { hands: [[-12, 4], [-30, -34]], look: [-3, -3] }) + M(1110, 580, 'stand', 2.2, { look: [-3, -3] }) + E('reed', 740, 640, 1.3, { look: [0, -4] }) + E('twig', 830, 644, 1.3, { look: [0, -4] }),
@@ -77,7 +78,7 @@ exports.spreads = [
   () => N(610, { stars: 120, trees: false }) + milky() + P(JUNE, 200, 636, 'stand', { s: 1.4, rot: -90, noShadow: true }) + P(MAX, 400, 636, 'stand', { s: 1.4, rot: -90, noShadow: true })
     + E('twig', 500, 650, 0.9, { look: [0, -4] }) + E('reed', 562, 652, 0.9, { look: [0, -4] }) + E('maple', 622, 650, 0.9, { look: [0, -4] }) + halo(70, 620, 50, 60) + E('maeve', 70, 652, 0.9, { look: [0, -4] }),
   // 12 ending
-  () => N() + tentT(1130, 600, 1.2) + P(JUNE, 330, 624, 'stand', { s: 2.2, rot: -90, noShadow: true, eyes: 'closed' }) + blanket(380, 606, 210, 50) + campfire(700, 640, 1.1, true) + wob(700, 520, 4, 70, '#C9D0E0', 5)
-    + M(860, 580, 'hold', 2.3, { flip: true, look: [-2, 2], hands: [[-10, 4], [30, -8]] }) + `<g filter="url(#ink)"><path d="M770 548 l-34 -8 l-6 34 l30 6Z" fill="#3BA7F0"/></g>` + [[726, 590], [716, 610], [736, 606]].map(([x, y]) => K.drop(x, y, 0.5)).join('')
+  () => N() + tentT(1130, 600, 1.2) + P(JUNE, 330, 624, 'stand', { s: 2.2, rot: -90, noShadow: true, eyes: 'closed' }) + front(blanket(380, 606, 210, 50)) + campfire(700, 640, 1.1, true) + wob(700, 520, 4, 70, '#C9D0E0', 5)
+    + M(860, 580, 'hold', 2.3, { flip: true, look: [-2, 2], hands: [[-10, 4], [30, -8]] }) + figure('max', `<g filter="url(#ink)"><path d="M770 548 l-34 -8 l-6 34 l30 6Z" fill="#3BA7F0"/></g>`) + [[726, 590], [716, 610], [736, 606]].map(([x, y]) => K.drop(x, y, 0.5)).join('')
     + `<g filter="url(#ink)"><path d="M960 660 Q950 610 985 606 Q1020 610 1010 660Z" fill="#3C3C4A"/><path d="M975 606 q10 -18 20 0" fill="none" stroke="#FFD23F" stroke-width="4"/></g>` + halo(560, 470, 46, 46, '#C9A6F5', 0.9) + `<circle cx="560" cy="470" r="7" fill="#F4E9FF"/>`,
 ];

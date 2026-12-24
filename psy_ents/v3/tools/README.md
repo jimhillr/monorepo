@@ -61,6 +61,11 @@ cargo run --release --manifest-path ../../../cli/Cargo.toml -- art scaffold \
 - `powers` and `eggs` are drawn on top with no SVG filter, so the book
   step keeps them vector. Their ink outline is a wider copy underneath,
   and a glow is a gradient that leaves the figure inside it clear.
+- **Which one to use:** `figure(id, ...)` for what a person holds, for a
+  close-up of only their hand or face, and when someone drawn later stands
+  in front of it. `front(...)` covers every figure.
+  `frontExcept(art, x, y, w, h)`, from `layers.js`, is `front` with a box
+  left out for a figure that stands in front of the scenery.
 
 Without `ONLY=svg` the tags are left out and the drawings are the finished
 version 3 ones.

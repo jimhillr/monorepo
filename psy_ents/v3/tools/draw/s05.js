@@ -1,9 +1,10 @@
 // Book 5: The Psy-Ents Go Storm Chasing!
 const K = require('./sc.js');
-const { land, tree, bushB, E, P, zoom, card, talk, arrow, lines, wob, coverOf, label, lin, rng, f, cloudC } = K;
-const JACK = { skin: '#F0C8A0', hair: '#E0B040', shirt: '#3FA65B', stripe: '#BFE8A0', pants: '#5B4FB8', shorts: true, shoe: '#E4572E', s: 1.4 };
-const MAY = { skin: '#F0C8A0', hair: '#C99A30', style: 'pony', shirt: '#FFD23F', pants: '#E0457B', shoe: '#3B6FD6', s: 1.65 };
-const DAD = { adult: true, skin: '#F0C8A0', hair: '#7A5A2A', shirt: '#3B6FD6', pants: '#8A7A5A', shoe: '#5A3A22', glasses: true, s: 1.45 };
+const { tag } = require('./layers.js');
+const { land, tree, bushB, E, P, zoom, card, talk, arrow, lines, wob, coverOf, label, lin, rng, f, cloudC, figure, front } = K;
+const JACK = { id: 'jack', skin: '#F0C8A0', hair: '#E0B040', shirt: '#3FA65B', stripe: '#BFE8A0', pants: '#5B4FB8', shorts: true, shoe: '#E4572E', s: 1.4 };
+const MAY = { id: 'may', skin: '#F0C8A0', hair: '#C99A30', style: 'pony', shirt: '#FFD23F', pants: '#E0457B', shoe: '#3B6FD6', s: 1.65 };
+const DAD = { id: 'dad', adult: true, skin: '#F0C8A0', hair: '#7A5A2A', shirt: '#3B6FD6', pants: '#8A7A5A', shoe: '#5A3A22', glasses: true, s: 1.45 };
 const hill = (c = '#74C25A') => { const [gf, gd] = lin([[0, K.mix(c, '#E8F5A8', 0.3)], [1, K.shade(c, 0.7)]], 0, 0, 0, 1); return gd + `<path d="M-20 650 Q300 520 760 532 Q1120 540 1345 610 L1345 700 L-20 700Z" fill="${gf}"/>` + Array.from({ length: 60 }, (_, i) => K.grassTuft(20 + (i * 211) % 1300, 590 + (i * 53) % 90, 0.7 + (i % 4) * 0.2, i, K.shade(c, 0.8))).join(''); };
 const blanket = (x, y) => `<g filter="url(#ink)"><path d="M${x - 110} ${y} L${x + 90} ${y - 12} L${x + 130} ${y + 34} L${x - 90} ${y + 48}Z" fill="#E0362C"/><path d="M${x - 60} ${y - 3} L${x - 36} ${y + 45} M${x - 10} ${y - 6} L${x + 20} ${y + 41} M${x + 40} ${y - 9} L${x + 76} ${y + 37} M${x - 104} ${y + 16} L${x + 104} ${y + 4} M${x - 96} ${y + 32} L${x + 118} ${y + 20}" stroke="#fff" stroke-width="4" opacity=".8"/><path d="M${x + 30} ${y - 4} l34 -2 l4 -22 l-42 2Z" fill="#C99A62"/><path d="M${x + 34} ${y - 26} q18 -22 36 -2" fill="none" stroke="#A87A42" stroke-width="4"/></g>`;
 const big = (x, y, s = 1, c = '#5E6A84') => `<g filter="url(#b2)">${K.darkCloud(x, y, s, c)}${K.darkCloud(x - 40 * s, y - 46 * s, s * 0.8, K.shade(c, 1.12))}${K.darkCloud(x + 50 * s, y - 70 * s, s * 0.6, K.shade(c, 1.25))}</g>`;
@@ -49,13 +50,13 @@ exports.spreads = [
   () => B({ sun: [700, 80, 26] }) + big(1190, 250, 0.7) + SC(900, 560, 2.1, blanket(0, 0)) + JK(1150, 500, 'sit', 2.2, { look: [3, -3] }) + cupP(760, 610, 1.6) + E('pip', 760, 548, 0.9, { noShadow: true, mouth: 'grin', armL: [-36, -50] }) + cupP(760, 610, 0.0001)
     + loaf(900, 640, 1.3) + E('reed', 900, 584, 1.2, { noShadow: true }) + E('rowan', 1262, 642, 1.35, { look: [-4, -3], flip: true }),
   // 2 forecast
-  () => B({ sun: [300, 300, 0.001] }) + big(1230, 330, 0.8) + basket(780, 650, 1.8) + MY(780, 440, 'point', 2.7, { hands: [[-12, 4], [16, -46]], look: [3, -2] }) + E('maple', 842, 335, 0.7, { noShadow: true, armR: [20, -70], look: [3, -2] }) + think(1040, 150),
+  () => B({ sun: [300, 300, 0.001] }) + big(1230, 330, 0.8) + basket(780, 650, 1.8) + MY(780, 440, 'point', 2.7, { hands: [[-12, 4], [16, -46]], look: [3, -2] }) + E('maple', 842, 335, 0.7, { noShadow: true, armR: [20, -70], look: [3, -2] }) + tag('diagram', think(1040, 150)),
   // 3 humidity
   () => B({ sun: [1150, 90, 30] }) + JK(330, 400, 'hold', 4.3, { mouth: 'o', eyes: 'closed', hands: [[-14, -6], [14, -6]] }) + [[120, 150], [220, 90], [470, 120], [560, 220], [90, 330], [590, 400], [640, 130], [520, 520], [140, 520], [700, 300], [760, 180]].map(([x, y], i) => K.drop(x, y, 0.35 + (i % 3) * 0.12)).join('')
     + wob(250, 190, 3, 40, '#fff', 4) + wob(400, 180, 3, 40, '#fff', 4) + E('reed', 620, 650, 1.6, { flip: true, eyes: 'closed', mouth: 'o', armL: [-50, -50] }) + K.leafP(690, 560, 30, 30, '#5DB85B'),
   // 4 antenna
   () => B({ sun: [200, 90, 26] }) + tower(1150, 520, 170) + [60, 110, 160, 210].map(r => `<path d="M${1150 - r} ${350 + r * 0.5} A${r} ${r} 0 0 1 ${1150 - r} ${350 - r * 0.5}" fill="none" stroke="#FF8A1F" stroke-width="5" stroke-linecap="round" opacity="${f(1 - r / 300)}"/>`).join('')
-    + DD(330, 430, 'pointUp', 3.0, { look: [3, -3], mouth: 'grin' }) + radio(455, 250) + E('pip', 556, 96, 0.7, { noShadow: true, rot: 160, mouth: 'grin', armL: [-10, -64], armR: [10, -64] }),
+    + DD(330, 430, 'pointUp', 3.0, { look: [3, -3], mouth: 'grin' }) + figure('dad', radio(455, 250)) + E('pip', 556, 96, 0.7, { noShadow: true, rot: 160, mouth: 'grin', armL: [-10, -64], armR: [10, -64] }),
   // 5 density
   () => B({ sun: [200, 300, 0.001] }) + `<path d="M-20 660 L760 660 Q520 430 -20 380Z" fill="#3B8FE0" opacity=".45"/><path d="M660 640 Q820 420 1345 300 L1345 110 Q820 200 600 480Z" fill="#E0362C" opacity=".3"/>` + arrow(200, 560, 560, 600, '#1F5FB8', 12) + arrow(760, 470, 900, 300, '#C0392B', 12) + arrow(940, 420, 1090, 290, '#C0392B', 12)
     + [[640, 430, 20], [730, 360, -30], [560, 330, 50], [820, 250, 10]].map(([x, y, r]) => `<rect x="${x - 16}" y="${y - 16}" width="32" height="32" fill="#fff" stroke="#C9C9D2" stroke-width="2" transform="rotate(${r} ${x} ${y})"/>`).join('') + card(330, 190, 330, 200, dots())
@@ -64,7 +65,7 @@ exports.spreads = [
   () => cloudIn() + `<defs><clipPath id="gap5"><ellipse cx="1050" cy="330" rx="170" ry="110"/></clipPath></defs><g clip-path="url(#gap5)"><rect x="850" y="200" width="400" height="260" fill="#BFE6F7"/><path d="M850 400 Q1050 300 1250 400 L1250 470 L850 470Z" fill="#74C25A"/><rect x="1020" y="352" width="46" height="14" fill="#E0362C" transform="rotate(-6 1040 360)"/></g><ellipse cx="1050" cy="330" rx="170" ry="110" fill="none" stroke="#fff" stroke-width="16" opacity=".7"/>`
     + E('maple', 480, 330, 2.1, { noShadow: true, rot: -10, mouth: 'grin', armL: [-56, -30], armR: [56, -30] }) + E('pip', 470, 150, 0.8, { noShadow: true, eyes: 'wide', mouth: 'o' }) + lines(330, 300, 3, 40, 170, 40, '#fff', 5),
   // 7 precipitation
-  () => B({ mode: 'storm' }) + big(300, 150, 1.1) + K.rain(4, 130, 40, 620, 230, 560) + `<g transform="translate(60 -10)">${tarp()}</g>` + DD(1290, 500, 'up', 2.1, { look: [-3, -2] }) + MY(790, 520, 'up', 2.1, { look: [3, -2] }) + JK(1040, 590, 'crouch', 2.1, { look: [-3, -3] }) + SC(1040, 620, 1.2, blanket(0, 0))
+  () => B({ mode: 'storm' }) + big(300, 150, 1.1) + K.rain(4, 130, 40, 620, 230, 560) + `<g transform="translate(60 -10)">${tarp()}</g>` + DD(1290, 500, 'up', 2.1, { look: [-3, -2] }) + MY(790, 520, 'up', 2.1, { look: [3, -2] }) + JK(1040, 590, 'crouch', 2.1, { look: [-3, -3] }) + front(SC(1040, 620, 1.2, blanket(0, 0)))
     + card(150, 400, 130, 110, mini(K.drop(-20, -10, 0.8) + K.drop(20, 10, 0.8))) + card(310, 400, 130, 110, mini(K.snowflake(0, 0, 34, '#5FA8E0', 5))) + card(470, 400, 130, 110, mini(`<circle cx="-18" cy="-8" r="16" fill="#fff" stroke="#7FA6D0" stroke-width="3"/><circle cx="20" cy="14" r="20" fill="#fff" stroke="#7FA6D0" stroke-width="3"/>`)),
   // 8 water cycle
   () => land({ y: 560, seed: 5, sun: [1150, 90, 30], clouds: false }) + `<path d="M-20 600 Q300 560 600 610 T1345 590 L1345 700 L-20 700Z" fill="#4FA6DF"/><path d="M900 610 Q1100 560 1345 590 L1345 700 L900 700Z" fill="#2F86C8"/>` + big(260, 170, 0.75) + K.rain(3, 40, 150, 380, 240, 560) + cloudC(1060, 150, 1.0, 4)

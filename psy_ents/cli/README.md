@@ -104,7 +104,8 @@ Two checks are printed and kept in `scaffold.toml`:
 - **Drift:** the layered file is rendered without the sides and the
   manuscript layers and compared with the kit's own picture. Above 0.2%
   of pixels, something in front was likely tagged into a layer that stacks
-  behind (tag it `front`).
+  behind (tag it `front`). Characters stack in the order the kit first
+  draws them.
 - **Missing figures:** characters the spread's staging note names, with no
   layer on the spread: the kit drew them untagged or not at all. The rest
   of the cast without a layer are listed as not on this spread, which is

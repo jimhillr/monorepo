@@ -1,9 +1,9 @@
 // Book 7: The Psy-Ents Build a Treehouse!
 const K = require('./sc.js');
-const { land, tree, bushB, canopy, E, P, zoom, see, card, talk, arrow, lines, coverOf, label, glow, f, rng } = K;
-const NELL = { skin: '#F0C29E', hair: '#22140E', style: 'bob', shirt: '#E0362C', pants: '#3B6FD6', shoe: '#FFD23F', s: 1.5 };
-const COLE = { skin: '#F0C29E', hair: '#22140E', shirt: '#5DB85B', stripe: '#C9F0C0', pants: '#8A7A5A', shorts: true, shoe: '#3C3C4A', s: 1.4 };
-const GRAMPS = { adult: true, skin: '#F0C29E', hair: '#D9D4CC', style: 'bald', shirt: '#B5553A', pants: '#5A5A66', shoe: '#5A3A22', beard: '#D9D4CC', glasses: true, s: 1.45 };
+const { land, tree, bushB, canopy, E, P, zoom, see, card, talk, arrow, lines, coverOf, label, glow, f, rng, figure, front } = K;
+const NELL = { id: 'nell', skin: '#F0C29E', hair: '#22140E', style: 'bob', shirt: '#E0362C', pants: '#3B6FD6', shoe: '#FFD23F', s: 1.5 };
+const COLE = { id: 'cole', skin: '#F0C29E', hair: '#22140E', shirt: '#5DB85B', stripe: '#C9F0C0', pants: '#8A7A5A', shorts: true, shoe: '#3C3C4A', s: 1.4 };
+const GRAMPS = { id: 'gramps', adult: true, skin: '#F0C29E', hair: '#D9D4CC', style: 'bald', shirt: '#B5553A', pants: '#5A5A66', shoe: '#5A3A22', beard: '#D9D4CC', glasses: true, s: 1.45 };
 const PAL = ['#2F7A3C', '#4EA052', '#8FD06A'];
 const oak = () => `<g filter="url(#ink)"><path d="M1090 660 Q1110 520 1100 330 L1180 330 Q1170 520 1200 660Z" fill="#7A5236"/><path d="M1104 440 Q1000 430 930 380 L940 366 Q1010 404 1106 410Z" fill="#7A5236"/><path d="M1176 420 Q1250 400 1300 350 L1290 340 Q1240 380 1174 392Z" fill="#7A5236"/><path d="M1120 640 q6 -120 0 -260 M1160 640 q-8 -100 0 -280" stroke="#5A3A22" stroke-width="3" fill="none" opacity=".5"/></g>`;
 const crown = () => canopy(1140, 230, 250, 150, PAL, 7, {}) + canopy(960, 320, 110, 70, PAL, 9, {}) + canopy(1290, 300, 90, 70, PAL, 11, {});
@@ -52,7 +52,7 @@ exports.spreads = [
   () => G7() + wood('M250 700 Q290 520 270 330 L410 330 Q390 520 440 700Z') + wood('M400 420 Q500 400 580 330 L568 318 Q500 372 398 388Z') + leaves([[340, 220, 330, 190], [120, 330, 110, 80], [560, 300, 90, 60]]) + E('reed', 590, 340, 1.2, { noShadow: true, rot: 180, mouth: 'grin', eyes: 'happy' })
     + card(1000, 430, 520, 200, seasons()),
   // 3 estimate
-  () => G7() + SC(1000, 650, 2.0, boards(0, 0, 6)) + E('fern', 1010, 446, 1.2, { noShadow: true, look: [0, 3], armL: [-30, -50], armR: [30, -50] }) + label(1090, 380, '1, 2, 3...', 30, K.PSY) + CL(760, 520, 'stand', 2.5, { look: [3, 1], eyes: 'closed', hands: [[-10, 4], [10, -34]] }) + GR(1250, 480, 'stand', 2.3, { flip: true, look: [-3, 2] }),
+  () => G7() + SC(1000, 650, 2.0, boards(0, 0, 6)) + E('fern', 1010, 446, 1.2, { noShadow: true, look: [0, 3], armL: [-30, -50], armR: [30, -50] }) + front(label(1090, 380, '1, 2, 3...', 30, K.PSY)) + CL(760, 520, 'stand', 2.5, { look: [3, 1], eyes: 'closed', hands: [[-10, 4], [10, -34]] }) + GR(1250, 480, 'stand', 2.3, { flip: true, look: [-3, 2] }),
   // 4 measurement
   () => G7() + plank(720, 300, 300, 46) + `<rect x="1020" y="300" width="150" height="46" rx="4" fill="none" stroke="#E0362C" stroke-width="5" stroke-dasharray="12 10"/>` + label(1095, 280, '?', 44, K.SCI) + plank(1170, 300, 160, 46, '#C99A62') + tape(210, 1250, 430)
     + NL(150, 500, 'hold', 2.4, { look: [3, -1], mouth: 'grin', hands: [[-10, 4], [24, -30]] }) + E('moss', 700, 432, 1.1, { noShadow: true, look: [3, 3], armL: [-44, -40], armR: [44, -40] }),
@@ -66,7 +66,7 @@ exports.spreads = [
     + `<g filter="url(#ink)" stroke="#D9A86A" stroke-width="30" stroke-linecap="round" fill="none"><path d="M450 420 L530 130 L760 130"/><path d="M900 420 L900 130 L1200 130"/></g>` + sq(915, 400, 1.6).replace('translate(915 400)', 'translate(915 145) rotate(90)') + `<path d="M470 400 q40 -20 30 -60" stroke="#E0362C" stroke-width="6" fill="none"/>` + label(430, 330, '✗', 54, '#E0362C') + label(1100, 330, '✓', 54, '#3F8A45')
     + E('fern', 830, 400, 1.3, { noShadow: true, eyes: 'wide', look: [0, -2] }),
   // 8 screw
-  () => G7({ y: 430 }) + K.glow(760, 280, 190, 70) + plank(600, 255, 320, 50) + K.sp(590, 220, 0.9, '#B78CFF') + K.sp(940, 330, 0.8, '#B78CFF') + NL(400, 310, 'hold', 3.0, { look: [3, 0], hands: [[-10, 4], [30, -12]] }) + `<g filter="url(#ink)"><rect x="486" y="262" width="60" height="22" rx="10" fill="#E0362C"/><rect x="546" y="268" width="60" height="9" fill="#8C8C96"/></g>`
+  () => G7({ y: 430 }) + K.glow(760, 280, 190, 70) + plank(600, 255, 320, 50) + K.sp(590, 220, 0.9, '#B78CFF') + K.sp(940, 330, 0.8, '#B78CFF') + NL(400, 310, 'hold', 3.0, { look: [3, 0], hands: [[-10, 4], [30, -12]] }) + figure('nell', `<g filter="url(#ink)"><rect x="486" y="262" width="60" height="22" rx="10" fill="#E0362C"/><rect x="546" y="268" width="60" height="9" fill="#8C8C96"/></g>`)
     + E('fern', 560, 470, 1.2, { look: [3, -4], armR: [50, -60], eyes: 'happy' }) + bigScrew(1120, 110, 1.1),
   // 9 column
   () => G7() + wood('M1150 700 Q1170 400 1160 60 L1270 60 Q1260 400 1290 700Z') + leaves([[1210, 60, 220, 90]]) + plank(560, 380, 700, 34) + `<g filter="url(#ink)"><rect x="840" y="414" width="70" height="250" fill="#B98A5A"/><path d="M852 430 l0 220 M880 430 l0 220" stroke="#8A6A46" stroke-width="3"/></g>`

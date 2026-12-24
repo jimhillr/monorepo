@@ -1,8 +1,9 @@
 // Book 2: The Psy-Ents Go Swimming!
 const K = require('./sc.js');
-const { land, pondW, sand, tree, pineT, bushB, boulder, grassTuft, E, P, otter, zoom, see, card, link, talk, arrow, lines, wob, cloudC, coverOf, f, rng } = K;
-const SAM = { skin: '#E9B78C', hair: '#5A3A22', style: 'curly', shirt: '#FF8A3D', stripe: '#FFD23F', pants: '#2B8FD6', shorts: true, shoe: '#E9B78C', s: 1.5 };
-const LOU = { adult: true, skin: '#C98E62', hair: '#3A2418', style: 'bob', shirt: '#E0457B', pants: '#2F5FA8', shorts: true, shoe: '#C98E62', hat: 'sunhat', hatC: '#FFE9A0', s: 1.45 };
+const { frontExcept } = require('./layers.js');
+const { land, pondW, sand, tree, pineT, bushB, boulder, grassTuft, E, P, otter, zoom, see, card, link, talk, arrow, lines, wob, cloudC, coverOf, f, rng, figure, front } = K;
+const SAM = { id: 'sam', skin: '#E9B78C', hair: '#5A3A22', style: 'curly', shirt: '#FF8A3D', stripe: '#FFD23F', pants: '#2B8FD6', shorts: true, shoe: '#E9B78C', s: 1.5 };
+const LOU = { id: 'lou', adult: true, skin: '#C98E62', hair: '#3A2418', style: 'bob', shirt: '#E0457B', pants: '#2F5FA8', shorts: true, shoe: '#C98E62', hat: 'sunhat', hatC: '#FFE9A0', s: 1.45 };
 const boat = (x, y, s = 1, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" filter="url(#ink)"><path d="M-30 0 L30 0 L20 16 L-20 16Z" fill="#E0362C"/><path d="M0 0 L0 -46" stroke="#7A4A2A" stroke-width="3"/><path d="M2 -44 L26 -8 L2 -8Z" fill="#fff"/><path d="M-2 -36 L-18 -8 L-2 -8Z" fill="#FFD23F"/><path d="M0 -46 l0 -8" stroke="#7A4A2A" stroke-width="2"/><path d="M-5 -50 q0 -9 5 -9 q5 0 5 9Z" fill="#E0362C"/></g>`;
 const lily = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 L22 -4 A22 8 0 1 1 20 5Z" fill="#4EA052"/><circle cx="-6" cy="-3" r="4" fill="#FF9EC4"/></g>`;
 const WY = 505;
@@ -47,11 +48,11 @@ exports.eggs = { nod: { 2: [930, 474, 0.6], 3: [560, 474, 0.7], 6: [1180, 172, 0
   at: { easy: [1150, 610], door: [880, 640], hat: [1010, 650], acorn: [650, 645], snail: [640, 650] },
   hardArt: () => `<g transform="translate(1230 590)"><path d="M-40 14 q10 -40 20 0 q10 -44 22 0 q10 -36 20 0" stroke="#3F8A45" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-2" rx="15" ry="10" fill="#8A6244"/><circle cx="0" cy="-5" r="4" fill="#2E211B"/><path d="M-7 1 l-16 -3 M-7 4 l-16 5 M7 1 l16 -3 M7 4 l16 5" stroke="#3A2A22" stroke-width="1.6"/></g>`,
   number: () => [[820, 380], [900, 420]].map(([x, y]) => `<g transform="translate(${x} ${y}) scale(1.8)" filter="url(#ink)"><path d="M-14 0 L14 0" stroke="#2B8FD6" stroke-width="4" stroke-linecap="round"/><ellipse cx="-2" cy="-7" rx="10" ry="4" fill="#DDF3FF" transform="rotate(-20 -2 -7)"/><ellipse cx="-2" cy="7" rx="10" ry="4" fill="#DDF3FF" transform="rotate(20 -2 7)"/><circle cx="15" cy="0" r="3.4" fill="#2B8FD6"/></g>`).join('') };
-exports.cover = () => bay({ boat: [520, 540, 1.1, -4] }) + SM(330, 560, 'cheer', 2.4, { mouth: 'grin' }) + E('moss', 75, 628, 1.1, {}) + E('kelp', 150, 628, 1.1, {}) + bucket(112, 672, 1.5) + E('reed', 590, 660, 1.4, { flip: true });
+exports.cover = () => bay({ boat: [520, 540, 1.1, -4] }) + SM(330, 560, 'cheer', 2.4, { mouth: 'grin' }) + E('moss', 75, 628, 1.1, {}) + E('kelp', 150, 628, 1.1, {}) + front(bucket(112, 672, 1.5)) + E('reed', 590, 660, 1.4, { flip: true });
 exports.back = () => bay({ boat: [420, 540, 1.0, 4] }) + drift(330, 640, 300, 1.3) + E('moss', 220, 616, 1.6, { mouth: 'grin' }) + E('reed', 335, 616, 1.6, {}) + E('kelp', 450, 616, 1.6, { armL: [-40, -52] });
 exports.spreads = [
   // 1 opening: the ents on the rim of Sam's sand bucket
-  () => bay({ boat: [1150, 528, 0.7, -4] }) + SM(760, 590, 'point', 2.3, { hands: [[-12, 4], [30, -26]], mouth: 'o', look: [3, -1] }) + E('moss', 205, 560, 1.25, { look: [4, -2], noShadow: true }) + E('reed', 275, 552, 1.25, { look: [4, -2], noShadow: true }) + E('kelp', 345, 560, 1.25, { look: [4, -2], noShadow: true }) + bucket(275, 672, 2.4),
+  () => bay({ boat: [1150, 528, 0.7, -4] }) + SM(760, 590, 'point', 2.3, { hands: [[-12, 4], [30, -26]], mouth: 'o', look: [3, -1] }) + E('moss', 205, 560, 1.25, { look: [4, -2], noShadow: true }) + E('reed', 275, 552, 1.25, { look: [4, -2], noShadow: true }) + E('kelp', 345, 560, 1.25, { look: [4, -2], noShadow: true }) + front(bucket(275, 672, 2.4)),
   // 2 tides
   () => bay({ sand: 'M-20 560 Q380 520 700 560 Q800 580 860 700 L-20 700Z' }) + `<path d="M40 596 Q380 556 700 600" fill="none" stroke="#C9A870" stroke-width="10" stroke-linecap="round" opacity=".6" stroke-dasharray="2 22"/>` + boat(1080, 530, 0.8, -6)
     + card(330, 200, 400, 250, moonPull()) + LU(170, 500, 'stand', 2.3, { look: [3, 1] }) + SM(360, 560, 'point', 2.3, { hands: [[-12, 4], [30, -10]], mouth: 'o' }) + E('reed', 590, 640, 1.6, { look: [3, 0] }) + water(590, 646, 60, 40),
@@ -64,30 +65,30 @@ exports.spreads = [
     + SM(400, 430, 'cheer', 3.3, { feet: [[-8, 30], [16, 12]], kneeDir: 1, eyes: 'wide', mouth: 'o' }) + lines(470, 560, 3, 22, 160, 40, '#fff', 4)
     + shell(690, 668, 1.5) + E('kelp', 690, 612, 1.5, { noShadow: true, eyes: 'wide', mouth: 'o', rot: -10 }) + link(640, 560, 470, 500),
   // 5 lungs
-  () => sea() + cloudC(300, 110, 0.9, 3) + LU(330, 300, 'stand', 3.0, { look: [3, 1] }) + water(330, 330, 140, 400) + E('moss', 268, 192, 1.0, { noShadow: true, look: [4, 0] })
-    + SM(690, 300, 'up', 3.3, { mouth: 'o', eyes: 'closed' }) + water(690, 350, 150, 400) + see(1040, 210, 128, lungs(true), { from: [720, 260] }),
+  () => sea() + cloudC(300, 110, 0.9, 3) + LU(330, 300, 'stand', 3.0, { look: [3, 1] }) + frontExcept(water(330, 330, 140, 400), 600, 330, 180, 365) + E('moss', 268, 192, 1.0, { noShadow: true, look: [4, 0] })
+    + SM(690, 300, 'up', 3.3, { mouth: 'o', eyes: 'closed' }) + front(water(690, 350, 150, 400)) + see(1040, 210, 128, lungs(true), { from: [720, 260] }),
   // 6 buoyancy: seen from above
   () => sea()
-    + P(SAM, 900, 420, 'cheer', { s: 3.2, rot: -90, noShadow: true, eyes: 'happy', feet: [[-8, 46], [8, 46]] }) + `<ellipse cx="900" cy="420" rx="230" ry="80" fill="none" stroke="#fff" stroke-width="5" opacity=".6"/>` + [780, 900, 1020].map(x => arrow(x, 600, x, 520, '#FF8A1F', 12)).join('')
+    + P(SAM, 900, 420, 'cheer', { s: 3.2, rot: -90, noShadow: true, eyes: 'happy', feet: [[-8, 46], [8, 46]] }) + front(`<ellipse cx="900" cy="420" rx="230" ry="80" fill="none" stroke="#fff" stroke-width="5" opacity=".6"/>`) + [780, 900, 1020].map(x => arrow(x, 600, x, 520, '#FF8A1F', 12)).join('')
     + `<ellipse cx="420" cy="540" rx="70" ry="26" fill="#4EA052" filter="url(#ink)"/>` + E('reed', 420, 536, 1.3, { noShadow: true, eyes: 'happy' }) + '',
   // 7 muscle
-  () => sea() + cloudC(900, 100, 0.8, 5) + P(SAM, 470, 400, 'up', { s: 3.3, rot: 82, noShadow: true, mouth: 'grin', feet: [[-10, 44], [8, 50]] }) + water(470, 440, 330, 300)
+  () => sea() + cloudC(900, 100, 0.8, 5) + P(SAM, 470, 400, 'up', { s: 3.3, rot: 82, noShadow: true, mouth: 'grin', feet: [[-10, 44], [8, 50]] }) + front(water(470, 440, 330, 300))
     + lines(200, 400, 6, 40, 200, 40, '#fff', 6) + [[170, 330], [140, 380], [210, 300]].map(([x, y]) => K.drop(x, y, 0.8)).join('') + E('kelp', 130, 430, 1.2, { noShadow: true, mouth: 'grin', armL: [-36, -50], armR: [36, -50] })
     + zoom(330, 190, 112, muscle(), { from: [300, 400] }),
   // 8 skeleton
-  () => sea() + cloudC(300, 100, 0.8, 5) + P(SAM, 960, 430, 'up', { s: 3.4, rot: 82, noShadow: true, feet: [[-10, 44], [8, 50]] }) + water(960, 475, 340, 100)
+  () => sea() + cloudC(300, 100, 0.8, 5) + P(SAM, 960, 430, 'up', { s: 3.4, rot: 82, noShadow: true, feet: [[-10, 44], [8, 50]] }) + frontExcept(water(960, 475, 340, 100), 640, 400, 150, 250)
     + K.win(960, 270, 560, 190, skel()) + boulder(712, 600, 60, 40, 3) + E('moss', 712, 566, 1.4, { noShadow: true, armR: [40, -56], eyes: 'wide' }),
   // 9 heart
-  () => sea() + cloudC(900, 110, 0.8, 5) + boat(590, 470, 1.4, 6) + SM(300, 480, 'point', 4.4, { hands: [[-12, 4], [36, -12]], mouth: 'grin' }) + water(300, 520, 300, 300)
-    + see(560, 230, 104, heart(), { from: [330, 400] }) + E("moss", 820, 600, 1.3, { noShadow: true, armR: [40, -56] }) + water(820, 610, 60, 80),
+  () => sea() + cloudC(900, 110, 0.8, 5) + boat(590, 470, 1.4, 6) + SM(300, 480, 'point', 4.4, { hands: [[-12, 4], [36, -12]], mouth: 'grin' }) + frontExcept(water(300, 520, 300, 300), 750, 440, 140, 175)
+    + see(560, 230, 104, heart(), { from: [330, 400] }) + E("moss", 820, 600, 1.3, { noShadow: true, armR: [40, -56] }) + front(water(820, 610, 60, 80)),
   // 10 waterproof
-  () => sea() + cloudC(1100, 130, 0.8, 5) + SM(960, 430, 'up', 3.4, { mouth: 'grin', eyes: 'happy' }) + water(960, 470, 200, 300) + boat(960, 250, 2.6, -4)
+  () => sea() + cloudC(1100, 130, 0.8, 5) + SM(960, 430, 'up', 3.4, { mouth: 'grin', eyes: 'happy' }) + front(water(960, 470, 200, 300)) + figure('sam', boat(960, 250, 2.6, -4))
     + E('moss', 905, 252, 0.7, { noShadow: true }) + E('reed', 960, 256, 0.7, { noShadow: true, mouth: 'grin' }) + E('kelp', 1010, 252, 0.7, { noShadow: true })
     + [[840, 300], [1090, 290], [1060, 340], [870, 350]].map(([x, y]) => K.drop(x, y, 0.6)).join(''),
   // 11 evaporation
   () => bay({ sun: [520, 90, 34], boat: [560, 560, 0.9, -8] }) + `<path d="M150 640 L520 610 L560 668 L190 700Z" fill="#FF8FC0" filter="url(#ink)"/><path d="M190 636 L226 696 M300 628 L336 690 M410 620 L446 680" stroke="#fff" stroke-width="8"/>`
-    + SM(330, 590, 'sit', 2.9, { eyes: 'happy' }) + wob(300, 440, 5, 90, '#7CCBEA', 6) + wob(320, 300, 3, 80, '#7CCBEA', 5) + cloudC(330, 190, 0.7, 5)
-    + E('kelp', 590, 640, 1.5, { eyes: 'happy' }) + wob(575, 520, 3, 50, '#7CCBEA', 4),
+    + SM(330, 590, 'sit', 2.9, { eyes: 'happy' }) + front(wob(300, 440, 5, 90, '#7CCBEA', 6)) + front(wob(320, 300, 3, 80, '#7CCBEA', 5)) + cloudC(330, 190, 0.7, 5)
+    + E('kelp', 590, 640, 1.5, { eyes: 'happy' }) + front(wob(575, 520, 3, 50, '#7CCBEA', 4)),
   // 12 ending
   () => bay({}) + LU(260, 520, 'walk', 2.0, { flip: true }) + SM(390, 560, 'walk', 2.0, { flip: true, mouth: 'grin' }) + `<g transform="translate(200 560)" filter="url(#ink)"><rect x="-22" y="-10" width="44" height="50" rx="8" fill="#FFD23F"/><path d="M-14 -10 q14 -26 28 0" fill="none" stroke="#C99A1F" stroke-width="5"/></g>`
     + drift(1010, 640, 360, 1.5) + E('moss', 880, 612, 1.8, { eyes: 'happy', mouth: 'grin', armL: [-12, -66], armR: [12, -66], flip: true }) + E('kelp', 1000, 612, 1.8, { armL: [-12, -62], armR: [12, -62], flip: true }) + E('reed', 1120, 612, 1.8, { look: [3, 2] })

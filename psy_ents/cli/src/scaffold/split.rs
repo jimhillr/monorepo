@@ -6,7 +6,6 @@
 //! filters) are moved to one shared `<defs>`; elements outside the SVG
 //! namespace (metadata a file store adds) are dropped.
 
-use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use anyhow::{Context, Result, bail};
@@ -79,12 +78,16 @@ pub fn split(svg: &str) -> Result<Split> {
     }
     let view = view_box(root)?;
     let base = own_layer(root, &Layer::Scene)?;
-    let mut found = BTreeSet::from([Layer::Scene]);
+    let mut found = vec![Layer::Scene];
     for node in root.descendants().filter(Node::is_element) {
         if let Some(value) = node.attribute(ATTR) {
-            found.insert(Layer::parse(value)?);
+            let layer = Layer::parse(value)?;
+            if !found.contains(&layer) {
+                found.push(layer);
+            }
         }
     }
+    found.sort_by(Layer::stack_order);
     let mut defs = String::new();
     for node in root.descendants().filter(|n| is_svg(*n)) {
         let name = node.tag_name().name();
@@ -277,6 +280,16 @@ mod tests {
         assert!(s.defs.contains(r#"<linearGradient id="sky">"#));
         assert!(s.defs.contains(r#"<filter id="ink">"#));
         assert!(!scene.contains("<filter") && !scene.contains("<defs"));
+        Ok(())
+    }
+
+    #[test]
+    fn keeps_characters_in_the_order_they_are_drawn() -> Result<()> {
+        let s = split(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"><g data-layer="front"><path/></g><g data-layer="figure:nia"><path/></g><g data-layer="figure:burr"><path/></g><g data-layer="figure:nia"><path/></g></svg>"#,
+        )?;
+        let names: Vec<String> = s.layers.iter().map(|(l, _)| l.name()).collect();
+        assert_eq!(names, ["scene", "figure-nia", "figure-burr", "front"]);
         Ok(())
     }
 

@@ -1,6 +1,7 @@
 //! The named layers of a scaffold (`psy_ents` decision 0002 point 1), in the
 //! order they stack, bottom first.
 
+use std::cmp::Ordering;
 use std::fmt;
 
 use anyhow::{Result, bail};
@@ -58,6 +59,17 @@ impl Layer {
                 "unknown data-layer {value:?}: use scene, figure:<name>, front, diagram, calm, powers, eggs or words"
             ),
         })
+    }
+
+    /// Which of two layers stacks lower. Two characters are equal here: a
+    /// stable sort keeps them in the order the kit drew them, so the one in
+    /// front stays in front.
+    #[must_use]
+    pub fn stack_order(&self, other: &Self) -> Ordering {
+        match (self, other) {
+            (Self::Figure(_), Self::Figure(_)) => Ordering::Equal,
+            _ => self.cmp(other),
+        }
     }
 
     /// The layer's name in files and ids: `scene`, `figure-miss-willow`.

@@ -1,8 +1,8 @@
 // Book 4: The Psy-Ents Plant a Garden!
 const K = require('./sc.js');
-const { land, tree, pineT, bushB, E, P, zoom, card, win, talk, arrow, lines, wob, coverOf, leafP, label, sunbeams, f, rng } = K;
-const ROSE = { skin: '#8A5A3C', hair: '#22140E', style: 'buns', shirt: '#FF7EB6', stripe: '#FFD6E6', pants: '#3F8A45', shoe: '#FFD23F', s: 1.5 };
-const POP = { adult: true, skin: '#8A5A3C', hair: '#E8E4DC', shirt: '#E9C58A', pants: '#5B6FA8', shoe: '#5A3A22', hat: 'sunhat', hatC: '#EAD3A0', beard: '#E8E4DC', glasses: true, s: 1.45 };
+const { land, tree, pineT, bushB, E, P, zoom, card, win, talk, arrow, lines, wob, coverOf, leafP, label, sunbeams, f, rng, figure, front } = K;
+const ROSE = { id: 'rose', skin: '#8A5A3C', hair: '#22140E', style: 'buns', shirt: '#FF7EB6', stripe: '#FFD6E6', pants: '#3F8A45', shoe: '#FFD23F', s: 1.5 };
+const POP = { id: 'pop', adult: true, skin: '#8A5A3C', hair: '#E8E4DC', shirt: '#E9C58A', pants: '#5B6FA8', shoe: '#5A3A22', hat: 'sunhat', hatC: '#EAD3A0', beard: '#E8E4DC', glasses: true, s: 1.45 };
 const soilD = 'M690 600 L1290 586 L1345 700 L640 700Z';
 const fence = () => { let g = ''; for (let i = 0; i < 13; i++) g += `<rect x="${686 + i * 50}" y="${562 - i * 1.1}" width="7" height="42" rx="3" fill="#8A6A46"/>`; return `<g filter="url(#ink)">${g}<path d="M686 574 Q760 566 836 574 T986 570 T1136 568 T1290 560" fill="none" stroke="#A8825A" stroke-width="5"/><path d="M686 590 Q760 598 836 588 T986 586 T1136 582 T1290 578" fill="none" stroke="#B8926A" stroke-width="5"/></g>`; };
 const scarecrow = (x, y) => `<g transform="translate(${x} ${y})" filter="url(#ink)"><path d="M0 0 L0 -120 M-44 -86 L44 -86" stroke="#8A6A46" stroke-width="7" stroke-linecap="round"/><path d="M-30 -98 L30 -98 L24 -50 L-24 -50Z" fill="#3F7FB8"/><circle cx="0" cy="-118" r="17" fill="#F2DDB0"/><path d="M-24 -130 L24 -130 L14 -150 L-14 -150Z" fill="#C99A62"/><circle cx="-6" cy="-120" r="2" fill="#2E211B"/><circle cx="6" cy="-120" r="2" fill="#2E211B"/><path d="M-6 -111 q6 4 12 0" stroke="#2E211B" stroke-width="1.6" fill="none"/></g>`;
@@ -46,14 +46,14 @@ exports.cover = () => G() + bed() + R(420, 560, 'cheer', 2.4, { mouth: 'grin' })
 exports.back = () => G() + sunflower(560, 640, 300, 1.4) + potSide(250, 630, 0.9) + E('willow', 130, 610, 1.4, { eyes: 'happy' }) + E('reed', 345, 640, 1.5, { mouth: 'grin' }) + E('pip', 450, 650, 1.5, { armL: [-36, -50] });
 exports.spreads = [
   // 1 opening
-  () => G() + scarecrow(1230, 584) + bed() + R(900, 590, 'crouch', 2.5, { look: [0, 3], hands: [[-18, 14], [18, 14]] }) + PP(1100, 520, 'stand', 2.4, { look: [-3, 2] }) + trowel(780, 650, 60, 1.3)
+  () => G() + scarecrow(1230, 584) + bed() + R(900, 590, 'crouch', 2.5, { look: [0, 3], hands: [[-18, 14], [18, 14]] }) + PP(1100, 520, 'stand', 2.4, { look: [-3, 2] }) + figure('rose', trowel(780, 650, 60, 1.3))
     + potSide(330, 620, 1.25) + E('willow', 420, 640, 0.95, { noShadow: true, look: [4, -1] }) + E('reed', 500, 652, 1.2, { look: [4, -1] }) + E('pip', 585, 656, 1.2, { look: [4, -1], mouth: 'grin' }),
   // 2 topsoil
   () => land({ y: 190, seed: 6 }) + cut(226, 120) + [[200, 290, 10], [520, 300, -10], [1000, 296, 20], [800, 320, 0]].map(([x, y, r]) => worm(x, y, r)).join('') + `<path d="M620 226 q-10 60 -40 90 M620 226 q14 50 40 70 M300 226 q0 40 -20 60" stroke="#C9B48A" stroke-width="3" fill="none"/>`
     + `<g filter="url(#ink)"><path d="M770 60 L770 250" stroke="#7A5236" stroke-width="10" stroke-linecap="round"/><path d="M748 60 L792 60" stroke="#7A5236" stroke-width="10" stroke-linecap="round"/><path d="M744 250 L796 250 L790 340 Q770 360 750 340Z" fill="#B9BEC8"/></g>` + PP(880, 150, 'stand', 1.35, { look: [-2, 3] })
     + E('reed', 470, 232, 1.4, { noShadow: true, rot: 14, look: [2, 4], mouth: 'o' }) + arrow(1010, 250, 1010, 330, '#FF8A1F', 8) + arrow(1010, 370, 1010, 520, '#FF8A1F', 8),
   // 3 mixture
-  () => G() + R(690, 440, 'hold', 3.3, { look: [0, 3], mouth: 'grin', hands: [[-10, 10], [10, 10]] }) + `<path d="M690 470 L700 560" stroke="#C99A62" stroke-width="12" stroke-linecap="round"/>` + bucketB(700, 690, 1.5)
+  () => G() + R(690, 440, 'hold', 3.3, { look: [0, 3], mouth: 'grin', hands: [[-10, 10], [10, 10]] }) + figure('rose', `<path d="M690 470 L700 560" stroke="#C99A62" stroke-width="12" stroke-linecap="round"/>`) + figure('rose', bucketB(700, 690, 1.5))
     + E('pip', 800, 532, 0.8, { noShadow: true, armL: [-40, -30], armR: [40, -30], eyes: 'wide' }) + zoom(1070, 300, 140, mix(), { from: [730, 480] }),
   // 4 germination
   () => land({ y: 250, seed: 6 }) + cut(296, 70, { n: 14 }) + P(ROSE, 330, 262, 'stand', { s: 2.3, rot: 82, noShadow: true, look: [3, 2], eyes: 'wide' })
@@ -81,7 +81,7 @@ exports.spreads = [
     + E('reed', 250, 470, 1.3, { noShadow: true, look: [4, -3], mouth: 'grin' }) + leafP(900, 620, 150, 60, '#4EA052'),
   // 11 compost
   () => G() + heap(1000, 690) + PP(800, 440, 'hold', 2.4, { look: [3, 2], hands: [[-10, 4], [30, -4]] }) + R(1180, 470, 'hold', 2.4, { flip: true, look: [-3, 2], hands: [[-10, 4], [30, -4]] })
-    + `<g transform="translate(1000 460) rotate(-88)">${sunflower(0, 150, 300, 1.2, { brown: true })}</g>` + barrow(250, 640, 1.3) + E('willow', 230, 560, 1.2, { noShadow: true, eyes: 'happy', look: [4, 0] }),
+    + front(`<g transform="translate(1000 460) rotate(-88)">${sunflower(0, 150, 300, 1.2, { brown: true })}</g>`) + barrow(250, 640, 1.3) + E('willow', 230, 560, 1.2, { noShadow: true, eyes: 'happy', look: [4, 0] }),
   // 12 ending
   () => G() + bed() + K.win(330, 200, 500, 260, `<rect x="-260" y="-140" width="520" height="280" fill="#BFE6F7"/><rect x="-260" y="60" width="520" height="80" fill="#6CBF5A"/>` + Array.from({ length: 10 }, (_, i) => `<g transform="translate(${-225 + i * 50} 0) scale(0.42)">${sunflower(0, 200, 300 + (i % 3) * 40, 1.3)}</g>`).join(''))
     + E('willow', 720, 650, 1.5, { look: [-3, -4], eyes: 'happy' }) + K.sp(640, 380, 1, '#B78CFF') + K.sp(690, 440, 0.7, '#B78CFF') + R(900, 500, 'hold', 3.0, { look: [3, 3], hands: [[-10, 4], [30, -8]] }) + `<ellipse cx="1002" cy="476" rx="10" ry="6" fill="#3A2A22" stroke="#F4E3B8" stroke-width="2"/>`

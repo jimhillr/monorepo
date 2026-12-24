@@ -70,7 +70,7 @@ impl Parts<'_> {
                 all.push(extra);
             }
         }
-        all.sort();
+        all.sort_by(Layer::stack_order);
         all
     }
 

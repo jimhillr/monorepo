@@ -109,7 +109,7 @@ pub fn described(list: &str) -> Vec<(String, String, String)> {
             .trim()
             .to_owned();
         if !n.is_empty() {
-            out.push((slug(&n), n, note.trim().to_owned()));
+            out.push((n, note.trim().to_owned()));
         }
         name.clear();
         note.clear();
@@ -131,7 +131,12 @@ pub fn described(list: &str) -> Vec<(String, String, String)> {
         }
     }
     push(&mut name, &mut note);
-    out
+    let (entries, notes): (Vec<String>, Vec<String>) = out.into_iter().unzip();
+    crate::scaffold::book::called(&entries)
+        .into_iter()
+        .zip(notes)
+        .filter_map(|(name, note)| name.map(|n| (slug(&n), n, note)))
+        .collect()
 }
 
 /// Whether a layer is part of the upload for a flow. Whole and clean send
@@ -301,6 +306,9 @@ mod tests {
                 ),
             ]
         );
+        let family = described("Rose (a child) and her grandfather, Pop");
+        assert_eq!(family.len(), 2);
+        assert_eq!(family[1].0, "pop");
         let people = described("Kate (a child who climbs) and Ben (the grown-up)");
         assert_eq!(people[1].0, "ben");
         assert_eq!(title_name("miss-willow"), "Miss Willow");
