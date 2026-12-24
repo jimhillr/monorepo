@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T03:59:39.105963829Z",
+  "generated_at": "2026-12-24T04:01:41.416118480Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 18,
@@ -833,9 +833,9 @@
           "requirement": "DSGN-001",
           "title": "Every theme is readable for everyone",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "live-tokens-have-accessible-mode failed 2 of its last 7 cd runs"
+            "live-tokens-have-accessible-mode failed in cd at 2026-12-24 03:43:21.901842266 UTC"
           ]
         },
         {
@@ -853,7 +853,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-theme-script-saves-choice failed 2 of its last 7 cd runs"
+            "live-theme-script-saves-choice failed in cd at 2026-12-24 03:43:21.901842266 UTC"
           ]
         },
         {
@@ -871,8 +871,8 @@
           "priority": "could",
           "verdict": "at-risk",
           "reasons": [
-            "live-preview-loads-only-its-own-files failed 2 of its last 7 cd runs",
-            "live-preview-shows-gamey failed 2 of its last 7 cd runs"
+            "live-preview-loads-only-its-own-files failed in cd at 2026-12-24 03:43:21.901842266 UTC",
+            "live-preview-shows-gamey failed in cd at 2026-12-24 03:43:21.901842266 UTC"
           ]
         },
         {
@@ -2013,7 +2013,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-24 02:55:55.648610260 UTC"
+            "first-load-weight failed in cd at 2026-12-24 03:49:15.533328233 UTC"
           ]
         },
         {
@@ -2069,7 +2069,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "pages-prerendered failed in cd at 2026-12-24 02:55:55.648610260 UTC"
+            "pages-prerendered failed in cd at 2026-12-24 03:49:15.533328233 UTC"
           ]
         },
         {
