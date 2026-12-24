@@ -45,14 +45,20 @@ area:
 1. Press **Start**. Blue Eel shows the letter being written on the guide
    lines. With the Tracing technique (the default) every stroke is drawn
    from its start to its end, in order.
-2. When the learner has watched it, press **I'm Ready to Try**. The top of
-   the page says "Begin!", and the green start and orange end dots of each
-   stroke stay on the writing area to draw between. To try the letter
-   from memory instead, press the small **Hide dots** button beside the **Done** button (a check mark)
-   (**Show dots** brings them back). The next letter shows its dots again.
+2. When the learner has watched it, press **I'm Ready to Try**. For the
+   first letter the top of the page says "Trace from the green dot, then
+   press Done."; after that it says "Begin!". The green start and orange
+   end dots of each stroke stay on the writing area to draw between. To try
+   the letter from memory instead, press the small **Hide dots** button
+   beside the **Done** button (**Show dots** brings them back). The next
+   letter shows its dots again.
 3. The learner traces the letter with a finger, stylus or mouse, in the
    same order and direction they were shown, sitting on the same guide
-   lines. Then press **Done** (the check mark).
+   lines. Then press **Done**. A second after the learner lifts their
+   finger, an orange ring goes around **Done**, so a child who can't read yet
+   sees where to press. A letter with more than one stroke isn't finished at
+   the first ring: keep drawing, and the ring goes until the finger lifts
+   again.
 
 Blue Eel checks the tracing:
 
@@ -735,6 +741,8 @@ Learners and guardians never need those pages; the
 
 - **Drawing does nothing.** Press **Start**, watch the letter, then press
   **I'm Ready to Try**. The writing area only takes a tracing after that.
+- **The letter is traced and nothing happens.** Press **Done**, the button
+  with the orange ring. Blue Eel checks the tracing only then.
 - **A letter keeps saying "Try again!".** Start where the demonstration
   starts, follow its stroke order and direction, and keep the letter on
   the same guide lines (tall letters reach the top line, the letter's body

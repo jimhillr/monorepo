@@ -56,7 +56,7 @@ fn a_new_learner_watches_then_traces_the_first_letter() {
         &html,
         &[
             "<span>Try </span><b>b</b>",
-            "<span>Have fun!</span>",
+            "<span class=\"practice-how\">Have fun!</span>",
             ">I&#39;m Ready to Try</button>",
         ],
     );
@@ -73,9 +73,11 @@ fn a_new_learner_watches_then_traces_the_first_letter() {
     assert_has(
         &screen.html(),
         &[
-            "<span>Begin!</span>",
+            "<span class=\"practice-how\">Trace from the green dot, then press Done.</span>",
             "aria-pressed=\"false\">Hide dots</button>",
-            "aria-label=\"Done\"><span class=\"eel-icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" class=\"ds-icon ds-icon-check\"",
+            "class=\"practice-done\"><span class=\"eel-icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" class=\"ds-icon ds-icon-check\"",
+            // The word is there to read, not only for a screen reader.
+            "<span>Done</span></button>",
         ],
     );
     assert!(screen.ran_containing(r#"["canvas.startRecording"]"#));
@@ -83,7 +85,11 @@ fn a_new_learner_watches_then_traces_the_first_letter() {
     screen.click("Hide dots");
     assert_has(
         &screen.html(),
-        &["aria-pressed=\"true\">Show dots</button>"],
+        &[
+            "aria-pressed=\"true\">Show dots</button>",
+            // No dots on the canvas, so none in the line.
+            "<span class=\"practice-how\">Write it, then press Done.</span>",
+        ],
     );
 }
 
@@ -95,11 +101,28 @@ fn a_tracing_that_misses_asks_for_another_try_and_is_saved() {
     screen.click("Done"); // with nothing drawn
     let html = screen.html();
     // Still on b, asked to try again.
-    assert_has(&html, &["<b>b</b>", "aria-label=\"Done\""]);
-    assert!(!html.contains("<span>Begin!</span>"), "{html}");
+    assert_has(&html, &["<b>b</b>", "<span>Done</span></button>"]);
+    assert!(!html.contains("press Done"), "{html}");
+    // Drawing again without the dots keeps what it said about the miss.
+    screen.click("Hide dots");
+    assert!(!screen.html().contains("press Done"));
     assert!(screen.ran_containing(r#"["speed.checkTapped"]"#));
     assert!(screen.ran_containing(r#"["speed.checkAnswered"]"#));
     assert!(screen.ran_containing("blueeel.progress"));
+}
+
+#[test]
+fn only_the_first_letter_says_how_to_begin() {
+    let mut screen = practice(&[]);
+    screen.click("Start");
+    screen.click("Ready to Try");
+    for _ in 0..crate::state::RETRY_LIMIT {
+        screen.click("Done"); // with nothing drawn
+    }
+    screen.click("Ready to Try");
+    let html = screen.html();
+    assert_has(&html, &["<b>c</b>", "<span>Begin!</span>"]);
+    assert!(!html.contains("press Done"), "{html}");
 }
 
 #[test]
@@ -163,6 +186,10 @@ fn a_learner_carries_on_with_their_own_round() {
     // Freeform has no dots to hide.
     let html = screen.html();
     assert!(!html.contains("Hide dots"), "{html}");
+    assert_has(
+        &html,
+        &["<span class=\"practice-how\">Write it, then press Done.</span>"],
+    );
     assert!(screen.ran(&Place::round("letter", Technique::Freeform).save_js(&place::key("Ada"))));
 }
 

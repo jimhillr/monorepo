@@ -356,7 +356,7 @@ function makeCanvas() {
   function repaint() {
     drawing = false;
     prevPoint = null;
-    if (isRecording) recordedPoints = [];
+    if (isRecording) { recordedPoints = []; showDrawn(false); }
     const fitted = fitLast();
     if (view === 'marks') {
       paintMarks(fitted);
@@ -619,6 +619,9 @@ function makeCanvas() {
     // letter; for the Playwright tests.
     wrongWayPoints() { return wrongWayPoints; },
 
+    // Whether this recording holds any of the learner's ink.
+    hasInk() { return isRecording && recordedPoints.length > 0; },
+
     // The points of this recording so far, each stroke's `start` and `end`
     // marked; for the Playwright touch tests.
     recordedPath() { return recordedPoints.map(p => ({x: p.x, y: p.y, type: p.type})); },
@@ -674,6 +677,24 @@ function demonstrated() {
 /** What last touched a canvas: 'mouse', 'touch' or 'pen', or '' before anything has. */
 let drewWith = '';
 let watchingPointer = false;
+/** Whether a finger, pen or mouse button that went down on a canvas is still down. */
+let penDown = false;
+
+/**
+ * Marks the practice page once the learner has drawn and lifted, so its
+ * Done button stands out (`.practice[data-drawn]` in app.css). Only the
+ * page's look follows the mark: the recording and its check never do.
+ */
+function showDrawn(drawn) {
+  for (const page of document.querySelectorAll('.practice')) page.toggleAttribute('data-drawn', drawn);
+}
+
+/** The pen lifted: says so if it left ink. The Bevy screen doesn't say, so a lift there counts. */
+function penLifted() {
+  if (!penDown) return;
+  penDown = false;
+  showDrawn(call('hasInk') ?? true);
+}
 
 const calls = {
   /** Puts a fresh `window.eelCanvas` in place. */
@@ -682,8 +703,14 @@ const calls = {
     if (!watchingPointer) {
       watchingPointer = true;
       document.addEventListener('pointerdown', (e) => {
-        if (e.target instanceof HTMLCanvasElement) drewWith = e.pointerType;
+        if (!(e.target instanceof HTMLCanvasElement)) return;
+        drewWith = e.pointerType;
+        penDown = true;
+        showDrawn(false);
       }, { capture: true, passive: true });
+      for (const lift of ['pointerup', 'pointercancel']) {
+        document.addEventListener(lift, penLifted, { capture: true, passive: true });
+      }
     }
     return 'ok';
   },
@@ -696,7 +723,7 @@ const calls = {
   'canvas.init'(id) { call('init', id, demonstrated); return 'ok'; },
   'canvas.clear'() { call('clear'); return 'ok'; },
   'canvas.showMarks'() { call('showMarks'); return 'ok'; },
-  'canvas.startRecording'() { call('startRecording'); return 'ok'; },
+  'canvas.startRecording'() { showDrawn(false); call('startRecording'); return 'ok'; },
   'canvas.setLive'(live, units) { call('setLive', live, units); return 'ok'; },
   /** Demonstrates `demonstration` (JSON from src/letters/layout.rs) the way `technique` shows it. */
   'canvas.drawLetter'(demonstration, technique) { call('drawLetter', demonstration, technique); return 'ok'; },

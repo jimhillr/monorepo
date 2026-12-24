@@ -33,6 +33,14 @@ grep = "@eval:visitor-journey"
 description = "Decision 0008 item 12: on a phone and a tablet, a new visitor sees what Blue Eel does and what an account adds below Try a letter, then reaches a first Great job! with no account and no request leaving the site."
 
 [[eval]]
+id = "first-try-shows-what-to-do"
+requirement = "SPRK-001"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:first-try-shows-what-to-do"
+description = "On a phone and a tablet, in both looks, the first letter says to trace from the green dot and press Done, Done shows its word, and it stands out once the learner has drawn and lifted, without moving the canvas."
+
+[[eval]]
 id = "guardian-journey"
 requirement = "SPRK-005"
 stages = ["ci"]

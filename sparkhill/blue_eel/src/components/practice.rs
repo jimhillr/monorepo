@@ -261,7 +261,8 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     let on_ready = move |_| {
         // User indicates they're ready to try - enable recording
         phase.set(PracticePhase::Drawing);
-        feedback.set("Begin!".to_string());
+        let on_dots = technique().draws_on_dots(dots_hidden());
+        feedback.set(begin_message(&state.peek(), on_dots).to_string());
         eval(&then(&[
             technique().drawing_canvas_js(dots_hidden()).to_owned(),
             call("canvas.startRecording", ()),
@@ -273,6 +274,11 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     let on_toggle_dots = move |_| {
         let hidden = !dots_hidden();
         dots_hidden.set(hidden);
+        // Until the first Done, the line says what to do on this canvas.
+        if state.peek().history.is_empty() {
+            let on_dots = technique().draws_on_dots(hidden);
+            feedback.set(begin_message(&state.peek(), on_dots).to_string());
+        }
         eval(&then(&[
             technique().drawing_canvas_js(hidden).to_owned(),
             call("canvas.startRecording", ()),
@@ -433,7 +439,10 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                             }
                         }
                     } else {
-                        span { "{feedback}" }
+                        span {
+                            class: if state.read().history.is_empty() { "practice-how" },
+                            "{feedback}"
+                        }
                     }
                 }
             }
@@ -468,11 +477,14 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                             if dots_hidden() { "Show dots" } else { "Hide dots" }
                         }
                     }
+                    // Stands out once the learner has drawn and lifted
+                    // (`showDrawn` in canvas.js), so a child who can't
+                    // read sees where to press.
                     button {
-                        style: "background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.4rem; cursor: pointer; width: 100%;",
-                        aria_label: "Done",
+                        class: "practice-done",
                         onclick: on_done,
                         Icon { name: IconName::Check }
+                        span { "Done" }
                     }
                 } else if is_complete || *phase.read() == PracticePhase::BatchComplete {
                     button {
@@ -604,7 +616,19 @@ fn measures(verdict: &Verdict) -> String {
     parts.join(", ")
 }
 
-/// Where "Go" leads once `level` is done.
+/// What the learner is told as they start to draw. Before the level's first
+/// Done it says what to do, for the grown-up beside a child who can't read
+/// yet; after that, only "Begin!".
+fn begin_message(state: &AppState, on_dots: bool) -> &'static str {
+    if !state.history.is_empty() {
+        "Begin!"
+    } else if on_dots {
+        "Trace from the green dot, then press Done."
+    } else {
+        "Write it, then press Done."
+    }
+}
+
 /// What the learner is told as the next letter is shown: "Great job!" after
 /// a pass, and after the last miss either "Let's try another one." or, when
 /// the same letter comes back (a Sequence or link of one letter), "Let's
@@ -619,6 +643,7 @@ fn next_letter_message(success: bool, missed: &str, next: &str) -> &'static str 
     }
 }
 
+/// Where "Go" leads once `level` is done.
 fn next_route(level: &str) -> Route {
     match next_level(level) {
         Some("word") => Route::Word {},

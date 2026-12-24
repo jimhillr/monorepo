@@ -150,6 +150,11 @@
   border-color: var(--ds-color-accent-hover) !important;
 }
 
+/* The ring around Done once the learner has drawn (app.css). */
+:root[data-blueeel-look] .practice-done {
+  --done-ring: 0 0 0 2px var(--ds-color-surface-raised), 0 0 0 6px var(--ds-color-warning);
+}
+
 /* Hide dots / Show dots and an expert's Note: the quiet buttons, outlined. */
 :root[data-blueeel-look] .practice-actions .practice-note-button,
 :root[data-blueeel-look] .practice-actions button[aria-pressed] {

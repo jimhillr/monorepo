@@ -140,6 +140,30 @@ body { margin: 0; }
 }
 .practice-card { border-radius: 8px 8px 0 0; }
 .practice-canvas { flex: 1; min-height: 0; min-width: 0; width: 100%; border-radius: 0 0 8px 8px; }
+/* The first letter's line, which says how to begin, stays on one line down to
+   a 360 px phone: a second one would make the canvas shorter. */
+.practice-how { font-size: min(1rem, 3.8vw); }
+/* Done, with its word beside the check mark. Once the learner has drawn and
+   lifted (`data-drawn`, set by src/canvas.js), an orange ring goes around it
+   and it swells three times, so a child who can't read yet sees where to
+   press. It waits a second, so lifting between two strokes doesn't call for
+   it. Neither the ring nor the swelling takes room, so the
+   canvas keeps its size and the ink on it. */
+.practice-done {
+  display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; padding: 10px 12px;
+  background-color: #0E7A80; color: white; border: none; border-radius: 6px; /* ds-allow-raw-colour: the classic look's practice buttons */
+  position: relative; z-index: 1; /* the ring shows over the canvas's edge */
+  font-size: 1.25rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+  --done-ring: 0 0 0 2px #F5F5F5, 0 0 0 6px #B74803; /* ds-allow-raw-colour: the classic look's button row and orange */
+}
+@keyframes practice-done-ring { to { box-shadow: var(--done-ring); } }
+@keyframes practice-done-swell { 50% { transform: scale(1.04); } }
+.practice[data-drawn] .practice-done {
+  animation: practice-done-ring 0.2s ease-out 1s forwards, practice-done-swell 1.2s ease-in-out 1s 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .practice[data-drawn] .practice-done { animation: practice-done-ring 0.01s linear 1s forwards; }
+}
 /* The experts' compare panel (the tracing-check mode): a strip under
    the canvas that scrolls rather than grows. */
 .practice-compare { flex-shrink: 0; max-height: 22%; overflow-y: auto; padding: 8px 12px; background: white; color: #072A40; font-size: 0.9rem; } /* ds-allow-raw-colour: the classic look's compare strip, moved unchanged from index.html */

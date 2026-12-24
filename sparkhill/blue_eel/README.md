@@ -87,6 +87,17 @@ The canvas component faithfully replicates blue.eel.education's `EelCanvas`:
 - Color scheme: `#178CA4` user strokes, `#F9F7F0` background
 - Letter and word demonstration animations drawn from the letter files bundled from `../tracing/letters/` (see "Letters as curves")
 
+### Showing the first try
+
+Before a level's first Done, the card says "Trace from the green dot, then
+press Done." (`begin_message` in `src/components/practice.rs`), then only
+"Begin!". For a learner who can't read, `src/canvas.js` sets `data-drawn`
+on the practice page once they have drawn and lifted, and `app.css` puts a
+ring around Done a second later and makes it swell three times (no swelling
+when the device asks for less motion). The tracing check never reads the
+mark. `e2e/first-try.spec.ts` tests it on a phone and a tablet, in both
+looks.
+
 ### Checking a tracing
 
 When the learner presses Done (the check mark), the canvas hands its recording (the strokes in
