@@ -475,9 +475,6 @@ fn Shell() -> Element {
                 }
                 div {
                     class: "app-header-row",
-                    // One fixed height, which the practice page's height in
-                    // app.css counts on.
-                    style: "padding: 0 12px; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 8px;",
                     // The menu button opens the left bar as a drawer on narrow
                     // screens; index.html hides it where the rail shows. A
                     // learner has no left bar (decision 0007 item 5).

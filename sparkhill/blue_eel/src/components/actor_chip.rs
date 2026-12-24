@@ -4,7 +4,8 @@
 //! role (the welcome page, sparkhill decision 0008 item 4), Your account and Sign out
 //! to an adult. A learner's chip shows their picture and has no
 //! menu: the Grown-up button beside it is the way back (decision 0006 item
-//! 4, decision 0007 item 5).
+//! 4, decision 0007 item 5). With larger text on a small screen only its
+//! circle shows (`public/assets/app.css`).
 
 use crate::Route;
 use crate::actor::Actor;
@@ -14,16 +15,23 @@ use crate::learner_session as session;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::avatar;
-
-const CHIP: &str = "display: flex; align-items: center; gap: 8px; background: #0B5563; border: 2px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 3px 12px 3px 3px; color: white; font: inherit; cursor: pointer; max-width: min(60vw, 100%); box-sizing: border-box;";
-const CIRCLE: &str = "width: 32px; height: 32px; flex: none; border-radius: 50%; background: #F9F7F0; color: #0E7A80; display: grid; place-items: center; font-weight: 700;";
-const MENU_ITEM: &str = "display: flex; align-items: center; min-height: 44px; box-sizing: border-box; width: 100%; text-align: left; padding: 10px 14px; background: none; border: none; color: #072A40; font: inherit; font-size: 0.95rem; text-decoration: none; cursor: pointer;";
+use std::rc::Rc;
 
 /// The chip for `actor`. `open` lists every role open on this device;
 /// `on_pick` gets the role word of the one picked.
 #[component]
 pub fn ActorChip(actor: Actor, open: Vec<Actor>, on_pick: EventHandler<&'static str>) -> Element {
     let mut menu = use_signal(|| false);
+    // The chip, so closing the menu gives focus back to it (SPRK-010).
+    let mut chip = use_signal(|| None::<Rc<MountedData>>);
+    let mut close = move || {
+        menu.set(false);
+        if let Some(chip) = chip() {
+            spawn(async move {
+                let _ = chip.set_focus(true).await;
+            });
+        }
+    };
     let learner = matches!(actor, Actor::Learner { .. });
     let role = actor.role();
     let name = actor.name();
@@ -41,36 +49,44 @@ pub fn ActorChip(actor: Actor, open: Vec<Actor>, on_pick: EventHandler<&'static 
         _ => None,
     };
     rsx! {
-        div { class: "actor", style: "position: relative; min-width: 0;",
+        div {
+            class: "actor",
+            // On the wrapper, so Escape closes the menu from the chip too.
+            onkeydown: move |e| {
+                if e.key() == Key::Escape && menu() {
+                    close();
+                }
+            },
             button {
                 r#type: "button",
                 class: "actor-chip",
                 aria_haspopup: if learner { "false" } else { "true" },
                 aria_expanded: "{menu}",
                 disabled: learner,
-                style: CHIP,
+                onmounted: move |e| chip.set(Some(e.data())),
                 onclick: move |_| menu.toggle(),
-                span { class: "actor-circle", style: CIRCLE, aria_hidden: "true",
+                span { class: "actor-circle", aria_hidden: "true",
                     if let Some(name) = picture {
                         Picture { name, size: 26, decorative: true }
                     } else {
                         "{circle}"
                     }
                 }
-                span { style: "display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; min-width: 0;",
-                    span { class: "actor-role", style: "font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase;", "{role}" }
-                    span { class: "actor-name", style: "font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw;", "{name}" }
+                span { class: "actor-words",
+                    span { class: "actor-role", "{role}" }
+                    span { class: "actor-name", "{name}" }
                 }
             }
             if menu() && !learner {
+                // Under the menu and over the page: a press anywhere else
+                // closes the menu, as the left bar's drawer does.
+                div { class: "actor-backdrop", onclick: move |_| close() }
                 div {
                     class: "actor-menu",
-                    style: "position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: white; border-radius: 10px; box-shadow: 0 6px 20px rgba(7,42,64,0.25); padding: 6px 0; z-index: 30;",
-                    onkeydown: move |e| if e.key() == Key::Escape { menu.set(false) },
                     for other in others {
                         button {
                             r#type: "button",
-                            style: MENU_ITEM,
+                            class: "actor-menu-item",
                             onclick: move |_| {
                                 menu.set(false);
                                 on_pick.call(other.role());
@@ -79,18 +95,18 @@ pub fn ActorChip(actor: Actor, open: Vec<Actor>, on_pick: EventHandler<&'static 
                         }
                     }
                     if !signed_in {
-                        Link { to: Route::SignIn {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Sign in" }
+                        Link { to: Route::SignIn {}, class: "actor-menu-item", onclick: move |_| menu.set(false), "Sign in" }
                     } else {
-                        Link { to: Route::Welcome {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Add a role" }
-                        Link { to: Route::YourAccount {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Your account" }
+                        Link { to: Route::Welcome {}, class: "actor-menu-item", onclick: move |_| menu.set(false), "Add a role" }
+                        Link { to: Route::YourAccount {}, class: "actor-menu-item", onclick: move |_| menu.set(false), "Your account" }
                         if let Some(token) = switcher {
-                            div { class: "actor-personas", style: "padding: 6px 14px;",
+                            div { class: "actor-personas",
                                 GrownUpsPart { part: Part::Switcher { token } }
                             }
                         }
                         button {
                             r#type: "button",
-                            style: MENU_ITEM,
+                            class: "actor-menu-item",
                             onclick: move |_| {
                                 menu.set(false);
                                 spawn(async {

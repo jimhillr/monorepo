@@ -49,21 +49,29 @@ pub fn GrownUps() -> Element {
                 "Learners practice the whole course free, with no account. A free account is for the grown-ups around them."
             }
             ForGrownUps { heading: None }
-            table { class: "eel-table",
-                caption { "With and without an account" }
-                thead {
-                    tr {
-                        th { scope: "col", "What" }
-                        th { scope: "col", "Without an account" }
-                        th { scope: "col", "With an account" }
-                    }
-                }
-                tbody {
-                    for (what, without, with) in COMPARED {
+            // With larger text the table is wider than a phone: it scrolls in
+            // its own box, by keyboard too, and the page stays still.
+            div {
+                class: "eel-table-box",
+                role: "region",
+                "aria-labelledby": "compared-title",
+                tabindex: "0",
+                table { class: "eel-table",
+                    caption { id: "compared-title", "With and without an account" }
+                    thead {
                         tr {
-                            th { scope: "row", "{what}" }
-                            td { "{without}" }
-                            td { "{with}" }
+                            th { scope: "col", "What" }
+                            th { scope: "col", "Without an account" }
+                            th { scope: "col", "With an account" }
+                        }
+                    }
+                    tbody {
+                        for (what, without, with) in COMPARED {
+                            tr {
+                                th { scope: "row", "{what}" }
+                                td { "{without}" }
+                                td { "{with}" }
+                            }
                         }
                     }
                 }

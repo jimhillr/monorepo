@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './csp';
 import { mockAccount } from './account';
+import { doubleTheText, spills } from './text-size';
 import { trace } from './trace';
 
 /**
@@ -135,6 +136,15 @@ test('a guardian starts a timed session; it stays locked and signs out on time',
   await expect(page.locator('a[href="/settings"]')).toHaveCount(1);
   await expect(bar(page)).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('blueeel.learner_session'))).toBeNull();
+});
+
+test('the learner\'s header holds doubled text on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await doubleTheText(page);
+  await mock(page);
+  await startSession(page, '15');
+  await expect(bar(page)).toContainText('15 minutes left');
+  expect(await spills(page, ['.session-time', '.grown-up', '.actor-chip'])).toEqual([]);
 });
 
 test('only signing in again turns guardian features back on', async ({ page }) => {

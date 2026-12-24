@@ -85,6 +85,9 @@ session**, **Sharing** and **Data**. A grown-up's roles come from their account,
 not from a button: one account can be a guardian and an expert, and
 picks one from that button's menu, which also has **Add a role** and
 **Sign out**. Blue Eel opens as the role picked last on the same device.
+Press **Esc** or anywhere else on the page to close the menu. If your
+browser is set to larger text, a phone shows only the button's circle, to
+leave room for the rest.
 A learner has no left bar at all.
 
 ## How to sign in, or make an account

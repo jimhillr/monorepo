@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 
 /// The screens already moved to classes. A file whose last
 /// `style:` goes joins the list.
-const MOVED: [&str; 30] = [
+const MOVED: [&str; 31] = [
+    "components/actor_chip.rs",
     "components/class_pictures.rs",
     "components/grants.rs",
     "components/grown_ups.rs",

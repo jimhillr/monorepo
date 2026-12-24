@@ -6,17 +6,20 @@ body { margin: 0; }
    nothing into #main. */
 #first-paint { display: none; }
 #main:empty + #first-paint { display: block; }
-/* The header: a 56 px row, under the runway bar (src/health.rs) unless a
+/* The header: a 56 px row, taller when the browser's text size is larger so
+   its words stay inside (WCAG 1.4.4), under the runway bar (src/health.rs) unless a
    learner is in a session. The strip is 4 px with a 2 px light line under
    it, so its color stands out from the teal (3:1), and the row's 44 px
    controls start 12 px down, clear of what a press on the strip hits
    (design_system/docs/degradation.md). People who ask for more contrast get
    a full-size strip with its words. */
-.shell { --header-height: 56px; --runway-height: 6px; --runway-target: 44px; }
-.shell[data-runway] { --header-height: calc(56px + var(--runway-height)); }
+.shell { --header-row: max(56px, calc(2rem + 18px)); --header-height: var(--header-row); --runway-height: 6px; --runway-target: 44px; }
+.shell[data-runway] { --header-height: calc(var(--header-row) + var(--runway-height)); }
 @media (prefers-contrast: more), (forced-colors: active) {
   .shell { --runway-height: calc(var(--runway-target) + 2px); }
 }
+/* The practice page's height counts on this one, so it is set, not grown. */
+.app-header-row { padding: 0 12px; height: var(--header-row); box-sizing: border-box; display: flex; align-items: center; gap: 8px; }
 .app-header .ds-runway {
   --ds-target-min: var(--runway-target);
   background: var(--ds-color-bg);
@@ -103,6 +106,30 @@ body { margin: 0; }
     background: #F9F7F0; border-right: 1px solid #E2DDD0; box-sizing: border-box; padding: 8px 0; /* ds-allow-raw-colour: the classic look's rail, moved unchanged from index.html */
   }
   .app-main { flex: 1; min-width: 0; }
+}
+/* Who is using Blue Eel (src/components/actor_chip.rs): the header's chip
+   and its menu, under .shell so they win over the design system's rules for
+   plain elements. */
+.shell .actor { position: relative; min-width: 0; }
+.shell .actor-chip { display: flex; align-items: center; gap: 8px; background: #0B5563; border: 2px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 3px 12px 3px 3px; color: white; font: inherit; cursor: pointer; max-width: min(60vw, 100%); box-sizing: border-box; } /* ds-allow-raw-colour: the classic look's chip on the teal header */
+.shell .actor-circle { width: max(32px, 1.4rem); height: max(32px, 1.4rem); flex: none; border-radius: 50%; background: #F9F7F0; color: #0E7A80; display: grid; place-items: center; font-weight: 700; } /* ds-allow-raw-colour: as above */
+.shell .actor-words { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; min-width: 0; }
+.shell .actor-role { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.shell .actor-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+.shell .actor-backdrop { position: fixed; inset: 0; z-index: 29; }
+.shell .actor-menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: white; border-radius: 10px; box-shadow: 0 6px 20px rgba(7,42,64,0.25); padding: 6px 0; z-index: 30; } /* ds-allow-raw-colour: as above */
+.shell .actor-menu-item { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; width: 100%; text-align: left; padding: 10px 14px; background: none; border: none; color: #072A40; font: inherit; font-size: 0.95rem; text-decoration: none; cursor: pointer; } /* ds-allow-raw-colour: as above */
+.shell .actor-personas { padding: 6px 14px; }
+/* Larger text on a small screen (em here is the browser's own text size, so
+   a phone at its usual size is never this narrow): the chip is its circle,
+   its words still there for a screen reader, and a learner's time left sits
+   over the Grown-up button. */
+@media (max-width: 19.9em) {
+  .shell .actor { flex: none; }
+  .shell .actor-chip { padding: 3px; min-width: 44px; max-width: none; justify-content: center; }
+  .shell .actor-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .shell:has(.learner-header) { --header-row: max(56px, calc(1.5rem + 56px)); }
+  .learner-header { flex-direction: column; gap: 2px !important; }
 }
 /* The practice page fills the screen below the header and main's 16 px
    padding on each side, so it never scrolls (dvh: the space a phone's
@@ -354,6 +381,7 @@ body { margin: 0; }
 .shell .grown-ups-picture { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: #DFF1F4; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; } /* ds-allow-raw-colour: the classic look's light teal, as on the left bar */
 .shell .create-account { display: flex; align-items: center; justify-content: center; min-height: 48px; box-sizing: border-box; padding: 10px 24px; border: 2px solid var(--eel-action); border-radius: 10px; color: var(--eel-action); background: var(--eel-paper); font-size: 1.15rem; font-weight: 700; text-decoration: none; }
 /* With and without an account, side by side (pages/grown_ups.rs). */
+.shell .eel-table-box { overflow-x: auto; }
 .shell .eel-table { border-collapse: collapse; width: 100%; background: var(--eel-paper); border-radius: 12px; font-size: 0.95rem; }
 .shell .eel-table caption { text-align: left; font-weight: 700; padding: 0 0 8px; }
 .shell .eel-table :is(th, td) { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--eel-edge); vertical-align: top; }
