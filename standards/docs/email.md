@@ -46,7 +46,7 @@ Checked 2026-12-15:
 
 ## Receiving email
 
-We keep no mailboxes and forward nothing to a personal inbox (Jim,
+We keep no mailboxes and, but for one short exception below, forward nothing to a personal inbox (Jim,
 2026-12-23: "I don't really want things going to my personal email since
 I would mostly ignore it in that context."). The `cloudflare` stack turns
 on Cloudflare Email Routing for jimhillr.com
@@ -61,6 +61,12 @@ answer goes through Email Routing's `reply()`, threaded under the
 person's message, from `privacy@` with the name `jimhillr privacy`;
 replies to it come back to the same Worker (EML-105).
 Anything else sent to the zone bounces (no catch-all).
+
+One address forwards to Jim for now: `jimhillr-gate@jimhillr.com` (Jim,
+2026-12-24), so Jim can click the links that confirm it on each forge
+([forge decision 0022](../../forge/docs/decisions/0022-gate-signs-with-one-ssh-key.md)).
+The forward is deleted once both have
+([issue](../../forge/issues/gate-signing-turn-on.md)).
 
 ## Not doing
 

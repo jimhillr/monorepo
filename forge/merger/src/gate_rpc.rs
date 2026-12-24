@@ -43,7 +43,13 @@ pub async fn gate_state(head: String) -> Result<String, JsValue> {
     let mut r = crate::coord_glue::call_do(&env, Method::Get, "/state", None)
         .await
         .map_err(js)?;
-    let state: Value = r.json().await.map_err(js)?;
+    let mut state: Value = r.json().await.map_err(js)?;
+    // Only in the whole state: the public key and the signed sample
+    // (forge decision 0022).
+    state["signing"] = crate::signing::view(
+        crate::signing_glue::on(&env),
+        crate::signing_glue::key(&env).as_ref(),
+    );
     match crate::gate_view::view(&state, Some(&head)) {
         Ok(v) => Ok(v.to_string()),
         Err(why) => Ok(json!({ "error": why }).to_string()),

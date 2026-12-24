@@ -6,6 +6,7 @@
 use super::io::{Http, Keystore, Store};
 use super::*;
 use crate::declared::{DEFAULT_PATH, Declarations};
+use anyhow::Context as _;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -1130,6 +1131,39 @@ fn a_first_run_makes_the_data_key_apart_from_the_authz_key() -> anyhow::Result<(
     Ok(())
 }
 
+/// The gate's signing key goes only into the merger Worker, and only its
+/// public half is shown. A second run leaves it alone.
+#[test]
+fn the_gates_signing_key_goes_only_into_the_merger() -> anyhow::Result<()> {
+    use forge_commit::sign::Signer;
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let (outcome, log) = mint(&mut v, &mut gh, &declared(), &[])?;
+    let held: Vec<_> = v
+        .worker_secrets
+        .iter()
+        .filter(|((_, name), _)| name == "GATE_COMMIT_SIGNING_KEY")
+        .map(|((worker, _), value)| (worker.clone(), value.clone()))
+        .collect();
+    let [(worker, secret)] = held.as_slice() else {
+        anyhow::bail!("the key is in {} Workers", held.len());
+    };
+    assert_eq!(worker, "jimhillr-forge-merger");
+    let key = Signer::from_secret(secret).context("the stored key doesn't parse")?;
+    let made = [("gate-commit-signing-key".to_string(), key.public_key())];
+    assert_eq!(outcome.signing_keys, made);
+    let summary = summary(&outcome);
+    assert!(summary.contains(&key.public_key()));
+    assert!(!summary.contains(secret), "the key leaked into the summary");
+    let shown: String = log
+        .lines()
+        .filter(|l| !l.starts_with("::add-mask::"))
+        .collect();
+    assert!(!shown.contains(secret), "the key leaked into the log");
+    let (again, _) = mint(&mut v, &mut gh, &declared(), &[])?;
+    assert!(again.signing_keys.is_empty());
+    Ok(())
+}
+
 #[test]
 fn a_data_key_is_never_remade_by_a_raised_generation() -> anyhow::Result<()> {
     let old = with_data_key()?;
@@ -1588,7 +1622,8 @@ fn a_job_worker_not_deployed_yet_is_skipped_and_the_rest_is_made() -> anyhow::Re
     let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
     vendors.missing_workers.push(JOBS.to_string());
     let (outcome, log) = mint(&mut vendors, &mut gh, &declared(), &[])?;
-    assert!(vendors.worker_secrets.is_empty());
+    let to_jobs = vendors.worker_secrets.keys().any(|(w, _)| w == JOBS);
+    assert!(!to_jobs, "a secret went to a Worker that doesn't exist");
     assert!(
         log.contains("skipped operate-jobs-retire-resources: no Worker jimhillr-operate-jobs yet")
     );

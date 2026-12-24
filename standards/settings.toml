@@ -182,7 +182,7 @@ every = "90d"
 id = "email-routing-no-forwarding"
 vendor = "Cloudflare"
 where = "dash.cloudflare.com > jimhillr.com > Email > Email Routing (Routing rules and Destination addresses)"
-expect = "Email Routing is on for jimhillr.com, made by the cloudflare stack (infra/src/stacks/email_routing.rs). There are no destination addresses and no forward rules: no mail on our zones goes to a personal inbox. The catch-all is off. The only custom rule sends privacy@jimhillr.com to the privacy inbox Worker jhr-sv-p1-22g4tq5b (design_system decision 0005)."
+expect = "Email Routing is on for jimhillr.com, made by the cloudflare stack (infra/src/stacks/email_routing.rs). The catch-all is off. One custom rule sends privacy@jimhillr.com to the privacy inbox Worker jhr-sv-p1-22g4tq5b (design_system decision 0005). The only forward rule is jimhillr-gate@jimhillr.com to the one destination address, the Cloudflare account's member, and both go once GitHub and GitLab have confirmed the address (forge decision 0022, forge/issues/gate-signing-turn-on.md)."
 why = "Jim, 2026-12-23: privacy requests are logged to long-term storage and surfaced in pane as human tasks, never forwarded to his personal email, where he would mostly ignore them."
 every = "90d"
 
@@ -528,6 +528,14 @@ vendor = "GitHub"
 where = "github.com > Settings > Developer settings > GitHub Apps > jimhillr-gate > General > Webhook, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"
 expect = "The jimhillr-gate App's webhook is active, points at https://jimhillr-forge-merger.jim-hill-r.workers.dev/v1/webhooks/github, sends Pull request, Pull request review and Check run events, and its secret was made within the last 365 days and is held only by the Worker secret GITHUB_WEBHOOK_SECRET (standards/docs/runbooks/gate-webhook.md)."
 why = "The webhook lets an approved, green pull request land within seconds instead of on the next poll; a stale or leaked secret only lets someone make the gate read GitHub early, but it should still rotate."
+every = "365d"
+
+[[setting]]
+id = "rotate-gate-commit-signing-key"
+vendor = "GitHub"
+where = "github.com > Settings > SSH and GPG keys (Signing keys), and GitLab's account for the merge gate"
+expect = "One signing key named jimhillr-forge-merger, type Signing Key and never Authentication Key, made within the last 365 days, equal to signing.public_key in secret management's GET /gate (standards/docs/runbooks/gate-commit-signing.md)."
+why = "It verifies the merge gate's commits; a stolen private key could sign commits that look verified, though it can't push or sign in."
 every = "365d"
 
 [[setting]]

@@ -129,7 +129,10 @@ services can make (points 3 to 6).
    `credential-change`, `security`, `human-review`), an outstanding
    change request, a draft or a conflict stops it, as for every rule.
    Credentials and secrets are never data a generator writes.
-8. **The gate signs every commit it lands on main**, with the same
+8. **The gate signs every commit it lands on main** (amended 2026-12-24:
+   the SSH half uses one long-lived key that both forges can verify,
+   [decision 0022](0022-gate-signs-with-one-ssh-key.md); the ML-DSA half
+   stays as below), with the same
    scheme: a 15-minute certificate for principal `gate:main` from the
    same broker and CAs, signing the landing commit before it pushes the
    same bytes to both forges. Today it does not: `forge/merger` builds the

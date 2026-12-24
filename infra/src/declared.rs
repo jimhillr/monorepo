@@ -93,6 +93,10 @@ pub enum Mint {
     /// Auth0 sends sign-in email through Cloudflare Email Service. No
     /// GitHub secret: nothing outside Auth0 and Cloudflare holds it.
     Auth0EmailProvider,
+    /// The gate's Ed25519 commit signing key (`mint/signing_key.rs`, forge
+    /// decision 0022): the private key straight into the one Worker that
+    /// signs, the public key in the job summary for each forge.
+    SshSigningKey,
     /// A GitHub App key made by hand; infra mint never makes it.
     GithubApp,
 }
@@ -418,8 +422,8 @@ impl Credential {
                 "a Worker secret has exactly one target, its Worker (one key per workload, secrets decision 0006)",
             ),
             (
-                self.mint != Mint::CloudflareToken || !is_job,
-                "only a job's Cloudflare token (mint cloudflare-token, level job) goes into a Worker's secrets",
+                self.mint != Mint::SshSigningKey && (self.mint != Mint::CloudflareToken || !is_job),
+                "only a job's Cloudflare token (mint cloudflare-token, level job) or a commit signing key goes into a Worker's secrets",
             ),
             (
                 self.redeploys.is_some(),
@@ -570,6 +574,7 @@ impl Credential {
             Mint::AuthzKey => self.authz_rules(one_secret),
             Mint::DataKey => self.data_key_rules(one_secret),
             Mint::TurnstileWidget => self.turnstile_rules(one_secret),
+            Mint::SshSigningKey => self.signing_key_rules(one_secret),
             Mint::Auth0FlowConnection => self.flow_connection_rules(),
             Mint::Auth0EmailProvider => self.email_provider_rules(),
         };
@@ -653,6 +658,23 @@ impl Credential {
             (
                 self.targets.iter().any(|t| t == "repo"),
                 "an authz key never goes in a repository secret, which every branch can read",
+            ),
+        ]
+    }
+
+    fn signing_key_rules(&self, one_secret: bool) -> Vec<(bool, &'static str)> {
+        vec![
+            (
+                !one_secret || !self.secrets[0].ends_with("_SIGNING_KEY"),
+                "a commit signing key is exactly one secret, *_SIGNING_KEY",
+            ),
+            (
+                self.targets.iter().any(|t| worker_of(t).is_none()),
+                "a commit signing key lives only in the Worker that signs: targets = [\"worker:<name>\"]",
+            ),
+            (
+                self.rotation != Rotation::OnDemand,
+                "a commit signing key is rotation on-demand: a person adds each new public key to the forges",
             ),
         ]
     }
@@ -956,6 +978,50 @@ runbook = "r.md"
 [credential.scopes]
 account = ["Pages Read"]
 "#;
+
+    const SIGNING: &str = r#"
+[[credential]]
+id = "gate-signing-key"
+mint = "ssh-signing-key"
+level = "deploy"
+targets = ["worker:jimhillr-forge-merger"]
+secrets = ["GATE_COMMIT_SIGNING_KEY"]
+rotation = "on-demand"
+generation = 1
+runbook = "r.md"
+"#;
+
+    #[test]
+    fn a_signing_key_lives_only_in_the_worker_that_signs() -> anyhow::Result<()> {
+        Declarations::parse(SIGNING)?;
+        for (from, to, why) in [
+            (
+                "worker:jimhillr-forge-merger",
+                "infra",
+                "only in the Worker that signs",
+            ),
+            (
+                "worker:jimhillr-forge-merger",
+                "repo",
+                "only in the Worker that signs",
+            ),
+            (
+                "GATE_COMMIT_SIGNING_KEY",
+                "GATE_KEY",
+                "exactly one secret, *_SIGNING_KEY",
+            ),
+            ("on-demand", "quarterly", "rotation on-demand"),
+        ] {
+            let err = Declarations::parse(&SIGNING.replace(from, to))
+                .err()
+                .map(|e| e.to_string());
+            assert!(
+                err.as_ref().is_some_and(|e| e.contains(why)),
+                "{to}: {err:?}"
+            );
+        }
+        Ok(())
+    }
 
     #[test]
     fn a_job_token_lives_only_in_its_worker() {

@@ -38,6 +38,7 @@ pub mod outbox;
 pub mod pr_cleanup;
 pub mod pr_summary;
 pub mod relay_feed;
+pub mod signing;
 pub mod stack;
 pub mod sweep;
 pub mod trees;
@@ -65,6 +66,8 @@ mod oidc_glue;
 mod outbox_glue;
 #[cfg(target_arch = "wasm32")]
 mod relay_feed_glue;
+#[cfg(target_arch = "wasm32")]
+mod signing_glue;
 #[cfg(target_arch = "wasm32")]
 mod sweep_glue;
 

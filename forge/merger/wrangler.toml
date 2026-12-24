@@ -57,6 +57,12 @@ PAGE_LOGIN = "jimhillr"
 # "1" logs what it would do and writes nothing. Set to "0" after a clean dry run.
 DRY_RUN = "0"
 
+# "1" signs every landing commit with the Worker secret
+# GATE_COMMIT_SIGNING_KEY, which Infra Mint makes (src/signing.rs, forge
+# decision 0022). Turn it on only once the signed sample shows Verified on
+# both forges (standards/docs/runbooks/gate-commit-signing.md).
+SIGN_COMMITS = "0"
+
 # Secret GITHUB_WEBHOOK_SECRET, set by Jim only in the dashboard: the
 # jimhillr-gate App's webhook secret (src/hook.rs). Without it POST
 # /v1/webhooks/github answers 404 and the gate polls. Runbook:

@@ -370,6 +370,16 @@ fn sensitive_attributes(sensitive: &Value) -> Vec<&str> {
 /// be in state. Each needs a reason.
 pub const NOT_SECRET: &[(&str, &str, &str)] = &[
     (
+        "cloudflare_email_routing_address",
+        "email",
+        "where the gate's address forwards: the same account member's address as the billing alert, private but no credential (email_routing.rs)",
+    ),
+    (
+        "cloudflare_email_routing_rule",
+        "actions",
+        "the forward action's destination, the account member's address above, private but no credential (email_routing.rs)",
+    ),
+    (
         "auth0_client",
         "signing_keys",
         "the tenant's public signing certificates (`cert`, `pkcs7`); the Management API never returns the private key",

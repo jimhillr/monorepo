@@ -34,6 +34,7 @@ run book in the task."
 
 | Runbook | Kind | Issue |
 | --- | --- | --- |
+| [Let both forges verify the gate's commits](gate-commit-signing.md) | one-time, then on demand | `gate-commit-signing-key.md` |
 | [Create the read-only infra GitHub App](github-app-infra-read.md) | one-time | `github-app-infra-read.md` |
 | [Delete old Pages projects](delete-old-pages-projects.md) | on demand | `delete-jimhillr-pane-pages-project-after-worker.md` |
 | [Make the billing read credentials](billing-read-credentials.md) | one-time, then yearly | `billing-read-credentials.md` |

@@ -21,6 +21,9 @@ anyhow = "1.0"
 # Infra Mint makes each product's authz key pair (auth_sdk decision 0001
 # item 5) with the same code `chores authz` opens it with.
 auth_sdk_authz = { path = "../auth_sdk/authz", features = ["seal"] }
+# Infra Mint makes the gate's commit signing key with the code that signs
+# (forge decision 0022).
+forge_commit = { path = "../forge/commit" }
 clap = { version = "4", features = ["derive"] }
 getrandom = { version = "0.4", features = ["sys_rng"] }
 serde = { version = "1", features = ["derive"] }

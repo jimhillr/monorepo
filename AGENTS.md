@@ -184,6 +184,9 @@ repo, rather than in any one agent tool's settings.
   token, with `Claude <noreply@anthropic.com>` for local commits), never
   Jim. Jim appears on agent work only in `Approved-by:` trailers, which
   the gate writes into the squash commit (forge decision 0001 point 7).
+  One exception: GitHub shows Jim's account as committer of the gate's
+  signed landings, because it holds the public key
+  ([forge decision 0022](forge/docs/decisions/0022-gate-signs-with-one-ssh-key.md)).
   Never set `user.name` or `user.email` to Jim's, and never commit or
   merge with his token.
 - **No secrets in git or state, and a second approval for credentials

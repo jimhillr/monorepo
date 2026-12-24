@@ -32,6 +32,8 @@
 //!    of this, everything a forge lacks is read (reads before writes), so a
 //!    run that stops early moves no main.
 
+use forge_commit::sign::Signer;
+
 use crate::coord::{Lease, Report as LeaseReport};
 use crate::wire::{Id, Kind, Object, Report, Update, WireError, hex, parse_id};
 use std::collections::{HashMap, HashSet};
@@ -257,7 +259,11 @@ pub fn tree_of(commits: &[Node], id: &str) -> Option<String> {
 ///
 /// A bad SHA, date, name or email in the lease, which `forge_commit`
 /// refuses.
-pub fn landing_commit(lease: &Lease, tree: &str) -> Result<Object, String> {
+pub fn landing_commit(
+    lease: &Lease,
+    tree: &str,
+    signer: Option<&Signer>,
+) -> Result<Object, String> {
     let person = |name: &str, email: &str, date: &str| -> Result<forge_commit::Person, String> {
         Ok(forge_commit::Person {
             name: name.to_string(),
@@ -276,7 +282,12 @@ pub fn landing_commit(lease: &Lease, tree: &str) -> Result<Object, String> {
         )?,
         message: lease.message.clone(),
     };
-    let data = forge_commit::commit_bytes(&c).map_err(|e| e.to_string())?;
+    let mut data = forge_commit::commit_bytes(&c).map_err(|e| e.to_string())?;
+    if let Some(s) = signer {
+        data = s
+            .sign_commit(&data)
+            .ok_or("the landing commit can't be signed")?;
+    }
     Ok(Object {
         kind: Kind::Commit,
         data,
@@ -683,18 +694,36 @@ mod tests {
 
     #[test]
     fn builds_the_commit_from_the_lease() {
-        let c = landing_commit(&lease(), TREE).unwrap();
+        let c = landing_commit(&lease(), TREE, None).unwrap();
         let want = format!(
             "tree {TREE}\nparent {MAIN_SHA}\nauthor Claude <noreply@anthropic.com> 1764464400 +0000\n\
              committer {COMMITTER_NAME} <{COMMITTER_EMAIL}> 1764464400 +0000\n\nforge: a change (!1)\n\nApproved-by: Jim\n"
         );
         assert_eq!(String::from_utf8(c.data.clone()).unwrap(), want);
         // Same lease, same bytes.
-        assert_eq!(landing_commit(&lease(), TREE).unwrap(), c);
+        assert_eq!(landing_commit(&lease(), TREE, None).unwrap(), c);
         let mut bad = lease();
         bad.author_date = "yesterday".into();
-        assert!(landing_commit(&bad, TREE).is_err());
-        assert!(landing_commit(&lease(), "abc").is_err());
+        assert!(landing_commit(&bad, TREE, None).is_err());
+        assert!(landing_commit(&lease(), "abc", None).is_err());
+    }
+
+    /// Signed, the commit is the same one with a `gpgsig` header, so a
+    /// retried lease still gives one SHA and GitHub's API can make it.
+    #[test]
+    fn a_signed_landing_is_the_same_commit_with_a_signature() {
+        let key = Signer::from_seed(&[7; 32]);
+        let plain = landing_commit(&lease(), TREE, None).unwrap();
+        let signed = landing_commit(&lease(), TREE, Some(&key)).unwrap();
+        let again = landing_commit(&lease(), TREE, Some(&key)).unwrap();
+        assert_eq!(signed, again);
+        assert_ne!(id(&signed), id(&plain));
+        let (_, body) = crate::github_api::commit_body(&signed.data).unwrap();
+        let signature = body["signature"].as_str().unwrap();
+        assert_eq!(
+            forge_commit::with_signature(&plain.data, signature),
+            Some(signed.data)
+        );
     }
 
     /// The commit matches `git commit-tree` byte for byte. Skipped where git
@@ -705,7 +734,7 @@ mod tests {
         if Command::new("git").arg("--version").output().is_err() {
             return;
         }
-        let c = landing_commit(&lease(), TREE).unwrap();
+        let c = landing_commit(&lease(), TREE, None).unwrap();
         let dir = std::env::temp_dir().join(format!("jimhillr-land-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();

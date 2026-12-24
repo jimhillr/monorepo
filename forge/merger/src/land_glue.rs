@@ -40,6 +40,7 @@ use crate::land::{
     api_pages, base, basic_auth, before_push, branch_update, header, landing_commit, merge_base,
     nodes, objects, outcome, summary, tree_of, unfinished, update,
 };
+use crate::signing_glue::for_landing;
 use crate::stack::{stack_base, stacked_on};
 use crate::trees::{Entry, Merged, merge, parse_tree};
 use crate::wire::{
@@ -1068,7 +1069,7 @@ async fn land(
         },
         Base::NoHead => return Err(err(format!("no forge has {}", lease.head_sha))),
     };
-    let commit = landing_commit(lease, &tree).map_err(err)?;
+    let commit = landing_commit(lease, &tree, for_landing(coord.env()).as_ref()).map_err(err)?;
     let new = hex(&commit.id());
     let u = update(&lease.main_sha, &new).map_err(err)?;
     let ours = objects(commit, new_trees);

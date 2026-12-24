@@ -10,8 +10,16 @@
 //! it in pane as a human task is the way to go."). So the one rule hands
 //! privacy@ to the privacy inbox Email Worker ([`Route`], design_system
 //! decision 0005), which keeps each message, answers it and lists it in
-//! pane. Every other address on the zone bounces (no catch-all), and the
-//! unverified forwarding destination #1918 made is deleted.
+//! pane. Every other address on the zone bounces (no catch-all).
+//!
+//! The one exception is [`GATE`] (Jim, 2026-12-24: "can we make a forwarding
+//! email at jimhillr.com?"). Each forge mails it a link to confirm it as the
+//! committer address of the gate's signed commits (forge decision 0022), and
+//! only a person may click those, so it forwards to the account's member.
+//! That address is read at plan time and `sensitive`, so it is never in git
+//! or a plan log. Cloudflare refuses the rule until the destination's owner
+//! clicks its own link. The forward goes once both forges have confirmed the
+//! address (`forge/issues/gate-signing-turn-on.md`).
 //!
 //! Turning routing on makes Cloudflare add and lock its own DNS records on
 //! the zone (three `MX` records on the apex, the apex SPF `TXT` record and
@@ -19,9 +27,13 @@
 //! `email_sending.rs`. Email Routing is free on every plan.
 
 use crate::tfschema::cloudflare::{
-    BuildEmailRoutingRule, BuildEmailRoutingRule_Actions, BuildEmailRoutingRule_Matchers,
-    BuildEmailRoutingSettings,
+    BuildEmailRoutingAddress, BuildEmailRoutingRule, BuildEmailRoutingRule_Actions,
+    BuildEmailRoutingRule_Matchers, BuildEmailRoutingSettings,
 };
+use terrars::{PrimExpr, Variable};
+
+/// The gate App's address, named exactly as the App (Jim, 2026-12-24).
+pub const GATE: &str = "jimhillr-gate@jimhillr.com";
 
 /// A zone that receives mail through Email Routing.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,8 +59,8 @@ pub fn receivers() -> Vec<Receiver> {
     }]
 }
 
-/// One address that hands its mail to an Email Worker. Never a forward:
-/// nothing goes to a personal inbox (Jim, 2026-12-23).
+/// One address that hands its mail to an Email Worker, never to a personal
+/// inbox (Jim, 2026-12-23).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Route {
     /// The full address.
@@ -80,8 +92,13 @@ pub fn routes() -> Vec<Route> {
     }]
 }
 
-/// Turn Email Routing on for each receiving zone, and add each route.
-pub fn add_all(stack: &mut terrars::Stack) {
+/// Turn Email Routing on for each receiving zone, add each route, and
+/// forward [`GATE`] to the account's `member`.
+pub fn add_all(
+    stack: &mut terrars::Stack,
+    account_id: &Variable<String>,
+    member: &PrimExpr<String>,
+) {
     for receiver in receivers() {
         // The Enable endpoint, for the zone apex. Not
         // `cloudflare_email_routing_dns`: its `name` must be a subdomain (the
@@ -119,6 +136,39 @@ pub fn add_all(stack: &mut terrars::Stack) {
         .set_name(format!("{} to its Email Worker", route.address))
         .set_enabled(true);
     }
+    let destination = BuildEmailRoutingAddress {
+        tf_id: "gate_owner".into(),
+        account_id: account_id.into(),
+        email: member.into(),
+    }
+    .build(stack);
+    for receiver in receivers()
+        .iter()
+        .filter(|r| GATE.ends_with(&format!("@{}", r.zone)))
+    {
+        BuildEmailRoutingRule {
+            tf_id: "jimhillr_gate_at_jimhillr_com".into(),
+            zone_id: receiver.zone_id.into(),
+            matchers: vec![
+                BuildEmailRoutingRule_Matchers {
+                    type_: "literal".into(),
+                }
+                .build()
+                .set_field("to")
+                .set_value(GATE),
+            ],
+            actions: vec![
+                BuildEmailRoutingRule_Actions {
+                    type_: "forward".into(),
+                }
+                .build()
+                .set_value(vec![destination.email().into()]),
+            ],
+        }
+        .build(stack)
+        .set_name(format!("{GATE}: confirm the gate's committer address"))
+        .set_enabled(true);
+    }
 }
 
 #[cfg(test)]
@@ -140,17 +190,26 @@ mod tests {
         }
     }
 
-    /// Routing is on for jimhillr.com, and nothing forwards anywhere: no
-    /// destination address and no forward rule (Jim, 2026-12-23).
+    /// Routing is on for jimhillr.com, and only the gate's address forwards,
+    /// to an address that is never written out (Jim, 2026-12-23 and 24).
     #[test]
-    fn jimhillr_com_receives_and_forwards_nowhere() -> anyhow::Result<()> {
+    fn jimhillr_com_receives_and_forwards_only_the_gates_address() -> anyhow::Result<()> {
         let json = crate::stacks::cloudflare::synth(&[], &[])?.json;
         let settings = &json["resource"]["cloudflare_email_routing_settings"]["jimhillr_com"];
         assert_eq!(settings["zone_id"], "45326438cef725f2b5eb0e816b5504a8");
         assert_eq!(settings["lifecycle"]["prevent_destroy"], true);
-        assert!(json["resource"]["cloudflare_email_routing_address"].is_null());
-        let text = json.to_string();
-        assert!(!text.contains("\"forward\""), "a forward rule in the stack");
+        let to = &json["resource"]["cloudflare_email_routing_address"]["gate_owner"]["email"];
+        let to = to.as_str().unwrap_or_default();
+        assert!(to.starts_with("${sensitive("), "{to}");
+        let rules = &json["resource"]["cloudflare_email_routing_rule"];
+        let forwards: Vec<_> = rules
+            .as_object()
+            .into_iter()
+            .flat_map(serde_json::Map::values)
+            .filter(|r| r["actions"][0]["type"] == "forward")
+            .map(|r| r["matchers"][0]["value"].clone())
+            .collect();
+        assert_eq!(forwards, [GATE]);
         Ok(())
     }
 
@@ -160,7 +219,7 @@ mod tests {
     fn privacy_goes_to_its_email_worker() -> anyhow::Result<()> {
         let json = crate::stacks::cloudflare::synth(&[], &[])?.json;
         let rules = &json["resource"]["cloudflare_email_routing_rule"];
-        assert_eq!(rules.as_object().map(serde_json::Map::len), Some(1));
+        assert_eq!(rules.as_object().map(serde_json::Map::len), Some(2));
         let rule = &rules["privacy_at_jimhillr_com"];
         assert_eq!(rule["zone_id"], "45326438cef725f2b5eb0e816b5504a8");
         assert_eq!(rule["enabled"], true);

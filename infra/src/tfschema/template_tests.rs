@@ -394,6 +394,11 @@ mod cloudflare {
         prim: [setting_id, value, zone_id],
         other: [];
 
+        email_routing_address: "cloudflare_email_routing_address", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildEmailRoutingAddress { tf_id: id.into(), account_id: "a".into(), email: "e".into() }.build(s),
+        prim: [account_id, email],
+        other: [];
+
         email_routing_rule: "cloudflare_email_routing_rule", BuildProviderCloudflare,
         |s: &mut Stack, id: &str| BuildEmailRoutingRule { tf_id: id.into(), actions: vec![], matchers: vec![], zone_id: "z".into() }.build(s),
         prim: [enabled, name, zone_id],

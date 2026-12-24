@@ -117,9 +117,10 @@ const HISTORY: usize = 200;
 /// catch-up, short enough to page the same day.
 pub const PARITY_GRACE_MS: i64 = 15 * 60 * 1000;
 
-/// The gate identity that commits every landing (forge decision 0005).
+/// The gate identity that commits every landing (forge decisions 0005 and
+/// 0022). The email is confirmed on the accounts that hold its public key.
 pub const COMMITTER_NAME: &str = "jimhillr-gate";
-pub const COMMITTER_EMAIL: &str = "jimhillr-gate@users.noreply.jimhillr.com";
+pub const COMMITTER_EMAIL: &str = "jimhillr-gate@jimhillr.com";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Health {

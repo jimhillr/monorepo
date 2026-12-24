@@ -195,7 +195,7 @@ the approver hears about it in minutes (2026-12-05: a GitHub auto-merge of
 {"lease_id": 1, "kind": "Land", "runner": "github",
  "head_sha": "<40 hex>", "main_sha": "<40 hex>",
  "author_name": "...", "author_email": "...", "author_date": "2026-11-29T19:14:38Z",
- "committer_name": "jimhillr-gate", "committer_email": "jimhillr-gate@users.noreply.jimhillr.com",
+ "committer_name": "jimhillr-gate", "committer_email": "jimhillr-gate@jimhillr.com",
  "committer_date": "2026-11-29T19:14:38Z",
  "message": "Title (!7, #12)\n\nMerge-request: ...\nApproved-by: ...\nGate: ...\nGate-priority: ... (front changes only)\nGate-run: ...\n",
  "forges": ["github", "gitlab"], "taken_at": 0, "expires_at": 0}
@@ -454,8 +454,9 @@ through the REST API as the gate App
    binary or over 512 KiB, a symlink or submodule changed on both sides, or
    one made a file what the other made a directory, the lease fails with a
    note to update the branch.
-2. Builds the commit from the lease with `forge_commit`, the same bytes
-   `chores land` makes.
+2. Builds the commit from the lease with `forge_commit`, and signs it once
+   for both forges when `SIGN_COMMITS` is `1`
+   ([forge decision 0022](../docs/decisions/0022-gate-signs-with-one-ssh-key.md)).
 3. Reads first: for a forge that doesn't hold the head (GitLab, for a
    branch pushed before the relay copied every push there, or one it missed), reads everything it lacks
    through GitHub's API before any main moves. If those reads can't finish

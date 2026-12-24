@@ -662,7 +662,7 @@ pub fn files_to_read(wanted: &[Id], local: &[Object]) -> Vec<Id> {
 }
 
 /// The commit `c` from GitHub's commit list, rebuilt as git bytes. Only the
-/// gate's own commits can be (one parent or more, no signature, author and
+/// gate's own commits can be (one parent or more, signed or not, author and
 /// committer times in UTC, as every landing writes them): GitHub's answer
 /// gives times in UTC and drops the offset. The ID is checked, with and
 /// without a final newline on the message, which GitHub's answer can drop.
@@ -695,7 +695,10 @@ pub fn gate_commit(c: &Value) -> Result<Object, String> {
             committer: committer.clone(),
             message: m,
         };
-        let data = forge_commit::commit_bytes(&commit).map_err(|e| e.to_string())?;
+        let mut data = forge_commit::commit_bytes(&commit).map_err(|e| e.to_string())?;
+        if let Some(s) = c["commit"]["verification"]["signature"].as_str() {
+            data = forge_commit::with_signature(&data, s).ok_or("a commit has no message")?;
+        }
         let o = Object {
             kind: Kind::Commit,
             data,
@@ -705,7 +708,7 @@ pub fn gate_commit(c: &Value) -> Result<Object, String> {
         }
     }
     Err(format!(
-        "commit {sha} on GitHub isn't one the gate wrote (signed, or not in UTC), so it can't be copied to another forge through GitHub's API"
+        "commit {sha} on GitHub isn't one the gate wrote (or not in UTC), so it can't be copied to another forge through GitHub's API"
     ))
 }
 
@@ -1022,6 +1025,17 @@ mod tests {
             o
         );
         assert!(gate_commit(&listed("something else")).is_err());
+        // A signed one rebuilds with the signature GitHub lists.
+        let key = forge_commit::sign::Signer::from_seed(&[7; 32]);
+        let signed = Object {
+            kind: Kind::Commit,
+            data: key.sign_commit(&o.data).unwrap(),
+        };
+        let mut c = listed("forge: a change (#1)\n\nApproved-by: Jim");
+        c["sha"] = json!(hex(&signed.id()));
+        assert!(gate_commit(&c).is_err());
+        c["commit"]["verification"] = json!({ "signature": key.signature(&o.data) });
+        assert_eq!(gate_commit(&c).unwrap(), signed);
     }
 
     #[test]

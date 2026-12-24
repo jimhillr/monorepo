@@ -29,6 +29,7 @@ mod cloudflare;
 mod data_key;
 pub mod io;
 pub mod local;
+mod signing_key;
 #[cfg(test)]
 mod tests;
 mod turnstile;
@@ -111,6 +112,8 @@ pub struct Outcome {
     /// New data key recipients, `(project, data.pub text)`: public, to
     /// commit by PR.
     pub data_recipients: Vec<(String, String)>,
+    /// Each commit signing key made, by id, with its public half.
+    pub signing_keys: Vec<(String, String)>,
     /// New Turnstile widgets, `(widget name, sitekey)`: public, to commit
     /// in the product's page by PR.
     pub sitekeys: Vec<(String, String)>,
@@ -287,6 +290,7 @@ impl<'a> Minter<'a> {
             Mint::AuthzKey,
             Mint::DataKey,
             Mint::TurnstileWidget,
+            Mint::SshSigningKey,
         ];
         let due = order
             .iter()
@@ -356,6 +360,7 @@ impl<'a> Minter<'a> {
             Mint::AuthzKey => self.authz_key(c),
             Mint::DataKey => self.data_key(c),
             Mint::TurnstileWidget => turnstile::widget(self, c),
+            Mint::SshSigningKey => self.signing_key(c),
             Mint::GithubApp => Ok(()),
         }
     }
@@ -595,6 +600,14 @@ pub fn summary(outcome: &Outcome) -> String {
             "\n#### Commit `{project}/authz/data.pub`\n\n\
              Public: it only seals the product's kept data. Commit it by PR \
              (standards/docs/runbooks/data-keys.md).\n\n```text\n{recipient}```\n"
+        );
+    }
+    for (id, public) in &outcome.signing_keys {
+        let _ = write!(
+            out,
+            "\n#### Add the `{id}` public key to both forges\n\n\
+             Public: it only verifies commits. Add it as a signing key, never for \
+             authentication (standards/docs/runbooks/gate-commit-signing.md).\n\n```text\n{public}\n```\n"
         );
     }
     out

@@ -21,6 +21,8 @@ use core::fmt::{self, Write as _};
 
 use sha1::{Digest, Sha1};
 
+pub mod sign;
+
 /// A person line's time: seconds since the epoch and the zone offset in
 /// minutes east of UTC, as git stores them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,6 +124,26 @@ pub fn commit_bytes(c: &Commit) -> Result<Vec<u8>, Error> {
     out.push('\n');
     out.push_str(&c.message);
     Ok(out.into_bytes())
+}
+
+/// The commit `body` with `signature` (its armored text) in a `gpgsig`
+/// header, where `git commit -S` puts it: last, before the message. What the
+/// signature covers is `body` itself.
+///
+/// `None` when `body` has no message part.
+#[must_use]
+pub fn with_signature(body: &[u8], signature: &str) -> Option<Vec<u8>> {
+    let end = body.windows(2).position(|w| w == b"\n\n")? + 1;
+    let mut out = Vec::with_capacity(body.len() + signature.len() + 32);
+    out.extend_from_slice(&body[..end]);
+    out.extend_from_slice(b"gpgsig");
+    for line in signature.trim_end().split('\n') {
+        out.push(b' ');
+        out.extend_from_slice(line.as_bytes());
+        out.push(b'\n');
+    }
+    out.extend_from_slice(&body[end..]);
+    Some(out)
 }
 
 /// The SHA-1 of a git object of `kind` (`commit`, `tree`, `blob`) with this
