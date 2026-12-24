@@ -24,6 +24,9 @@ env:
 jobs:
   ci:
     uses: ./.github/workflows/mise-projects.yml
+    permissions:
+      contents: read
+      actions: read  # mise-projects.yml's plan job declares it
     with:
       base: ''
 

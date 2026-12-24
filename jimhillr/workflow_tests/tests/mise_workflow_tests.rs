@@ -799,8 +799,9 @@ fn stores_evals(name: &str, mise_job: &str) {
         Some("read"),
         "{name}: only the store-evals job may write"
     );
+    let grants = parsed["jobs"][mise_job]["permissions"].as_mapping();
     assert!(
-        parsed["jobs"][mise_job]["permissions"].is_null(),
+        grants.is_some_and(|g| !g.is_empty() && g.values().all(|v| v.as_str() == Some("read"))),
         "{name}: the mise-projects.yml call stays read-only"
     );
 }

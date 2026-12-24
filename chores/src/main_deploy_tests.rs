@@ -1,8 +1,8 @@
-use std::collections::BTreeSet;
+use serde_json::json;
 
 use super::*;
+use crate::ci_passes::tests::{BRANCH, Fixture, REPO, jobs, run as run_json};
 
-const REPO: &str = "jimhillr/monorepo";
 const BEFORE: &str = "1111111111111111111111111111111111111111";
 const HEAD: &str = "2222222222222222222222222222222222222222";
 
@@ -11,184 +11,191 @@ fn pull(number: u64) -> Pull {
         number,
         html_url: format!("https://github.com/{REPO}/pull/{number}"),
         head: Head {
-            sha: HEAD.to_string(),
+            branch: BRANCH.to_string(),
         },
     }
-}
-
-fn check(name: &str, conclusion: &str) -> CheckRun {
-    CheckRun {
-        name: name.to_string(),
-        head_sha: HEAD.to_string(),
-        conclusion: Some(conclusion.to_string()),
-        app: Some(App {
-            slug: "github-actions".to_string(),
-        }),
-    }
-}
-
-fn green() -> Vec<CheckRun> {
-    vec![
-        check("ci / plan", "success"),
-        check("ci / ci (bear_down/cloudflare)", "success"),
-        check("ci / ci (cookbook/cloudflare)", "success"),
-        check("PR summary", "success"),
-    ]
 }
 
 fn mrs(n: u64) -> Vec<String> {
     vec![format!("https://github.com/{REPO}/pull/{n}")]
 }
 
-fn plan(
-    parents: &[String],
+fn gate_run() -> Vec<String> {
+    vec![format!("forge coordinator lease 1684 on {HEAD}")]
+}
+
+fn head_of(
+    parents: &[&str],
     merge_requests: &[String],
+    gate_runs: &[String],
     pr: Option<&Pull>,
-    checks: &[CheckRun],
-    stale: Option<&BTreeSet<String>>,
-) -> Plan {
-    decide(&Input {
+) -> Result<String, String> {
+    let parents: Vec<String> = parents.iter().map(ToString::to_string).collect();
+    landed_head(&Input {
         repo: REPO,
         before: BEFORE,
-        parents,
+        parents: &parents,
         merge_requests,
+        gate_runs,
         pr,
-        checks,
-        stale,
     })
 }
 
-fn one_parent() -> Vec<String> {
-    vec![BEFORE.to_string()]
-}
-
 #[test]
-fn single_landing_with_green_checks_skips_ci() {
+fn the_approved_head_comes_from_the_gates_trailer() {
     let pr = pull(7);
-    let stale = BTreeSet::new();
-    let p = plan(&one_parent(), &mrs(7), Some(&pr), &green(), Some(&stale));
-    assert_eq!(p.mode, Mode::DeployOnly);
-    assert_eq!(p.verified, ["bear_down/cloudflare", "cookbook/cloudflare"]);
-    assert_eq!(p.head, HEAD);
-}
-
-#[test]
-fn a_project_main_changed_since_the_head_runs_ci_again() {
-    let pr = pull(7);
-    let stale: BTreeSet<String> = ["cookbook/cloudflare".to_string()].into();
-    let p = plan(&one_parent(), &mrs(7), Some(&pr), &green(), Some(&stale));
-    assert_eq!(p.mode, Mode::DeployOnly);
-    assert_eq!(p.verified, ["bear_down/cloudflare"]);
-    assert!(p.reasons.iter().any(|r| r.contains("cookbook/cloudflare")));
-}
-
-#[test]
-fn a_failed_or_missing_project_check_is_not_verified() {
-    let pr = pull(7);
-    let stale = BTreeSet::new();
-    let mut checks = green();
-    checks[1] = check("ci / ci (bear_down/cloudflare)", "failure");
-    let p = plan(&one_parent(), &mrs(7), Some(&pr), &checks, Some(&stale));
-    assert_eq!(p.verified, ["cookbook/cloudflare"]);
-}
-
-#[test]
-fn checks_from_another_app_or_commit_do_not_count() {
-    let pr = pull(7);
-    let stale = BTreeSet::new();
-    let mut checks = green();
-    checks[1].app = Some(App {
-        slug: "someone-else".to_string(),
-    });
-    checks[2].head_sha = BEFORE.to_string();
-    let p = plan(&one_parent(), &mrs(7), Some(&pr), &checks, Some(&stale));
-    assert_eq!(p.verified, Vec::<String>::new());
-}
-
-#[test]
-fn no_passing_plan_check_means_full_ci() {
-    let pr = pull(7);
-    let stale = BTreeSet::new();
-    let mut checks = green();
-    checks[0] = check("ci / plan", "failure");
-    let p = plan(&one_parent(), &mrs(7), Some(&pr), &checks, Some(&stale));
-    assert_eq!(p.mode, Mode::Full);
-    assert_eq!(p.verified, Vec::<String>::new());
+    let head = head_of(&[BEFORE], &mrs(7), &gate_run(), Some(&pr));
+    assert_eq!(head.as_deref(), Ok(HEAD));
+    for bad in [
+        vec![],
+        vec!["forge coordinator lease 1".to_string()],
+        vec!["lease 1 on main".to_string()],
+        [gate_run(), gate_run()].concat(),
+    ] {
+        assert!(
+            head_of(&[BEFORE], &mrs(7), &bad, Some(&pr)).is_err(),
+            "{bad:?}"
+        );
+    }
 }
 
 #[test]
 fn batch_or_direct_pushes_run_full_ci() {
     let pr = pull(7);
-    let stale = BTreeSet::new();
-    let other = vec!["3333333333333333333333333333333333333333".to_string()];
-    let p = plan(&other, &mrs(7), Some(&pr), &green(), Some(&stale));
-    assert_eq!(p.mode, Mode::Full);
-    let merge = vec![BEFORE.to_string(), HEAD.to_string()];
-    assert_eq!(
-        plan(&merge, &mrs(7), Some(&pr), &green(), Some(&stale)).mode,
-        Mode::Full
-    );
-    let two = vec![mrs(7)[0].clone(), mrs(8)[0].clone()];
-    assert_eq!(
-        plan(&one_parent(), &two, Some(&pr), &green(), Some(&stale)).mode,
-        Mode::Full
-    );
-    assert_eq!(
-        plan(&one_parent(), &[], None, &[], None).mode,
-        Mode::Full,
-        "no Merge-request trailer"
-    );
+    let err =
+        |parents: &[&str], mrs: &[String]| head_of(parents, mrs, &gate_run(), Some(&pr)).is_err();
+    assert!(err(&["3333333333333333333333333333333333333333"], &mrs(7)));
+    assert!(err(&[BEFORE, HEAD], &mrs(7)));
+    assert!(err(&[BEFORE], &[mrs(7), mrs(8)].concat()));
+    assert!(err(&[BEFORE], &[]), "no Merge-request trailer");
 }
 
 #[test]
 fn the_pr_must_be_the_one_the_trailer_names_on_this_repo() {
-    let pr = pull(8);
-    let stale = BTreeSet::new();
-    assert_eq!(
-        plan(&one_parent(), &mrs(7), Some(&pr), &green(), Some(&stale)).mode,
-        Mode::Full
-    );
+    assert!(head_of(&[BEFORE], &mrs(7), &gate_run(), Some(&pull(8))).is_err());
+    assert!(head_of(&[BEFORE], &mrs(7), &gate_run(), None).is_err());
     let gitlab = vec!["https://gitlab.com/jim.hill.r/monorepo/-/merge_requests/7".to_string()];
-    assert_eq!(
-        plan(
-            &one_parent(),
-            &gitlab,
-            Some(&pull(7)),
-            &green(),
-            Some(&stale)
-        )
-        .mode,
-        Mode::Full
-    );
+    assert!(head_of(&[BEFORE], &gitlab, &gate_run(), Some(&pull(7))).is_err());
 }
 
 #[test]
-fn an_unknown_head_or_new_branch_runs_full_ci() {
-    let pr = pull(7);
-    assert_eq!(
-        plan(&one_parent(), &mrs(7), Some(&pr), &green(), None).mode,
-        Mode::Full
-    );
-    let zeros = "0".repeat(40);
-    let stale = BTreeSet::new();
-    let p = decide(&Input {
+fn a_new_branch_runs_full_ci() {
+    let landed = landed_head(&Input {
         repo: REPO,
-        before: &zeros,
-        parents: &one_parent(),
+        before: &"0".repeat(40),
+        parents: &["0".repeat(40)],
         merge_requests: &mrs(7),
-        pr: Some(&pr),
-        checks: &green(),
-        stale: Some(&stale),
+        gate_runs: &gate_run(),
+        pr: Some(&pull(7)),
     });
-    assert_eq!(p.mode, Mode::Full);
+    assert!(landed.is_err());
+}
+
+/// Lands `BRANCH` the way the gate does (one squash on main, naming the
+/// approved head), then plans the deploy. The PR's runs are the ones given,
+/// and the skipped one GitHub makes when the gate moves the branch.
+fn land(f: &Fixture, runs: &[(u64, &str, u32)], pages: &[serde_json::Value]) -> Plan {
+    let head = f.git(&["rev-parse", BRANCH]);
+    f.git(&["checkout", "-q", "main"]);
+    let before = f.git(&["rev-parse", "main"]);
+    f.git(&["merge", "-q", "--squash", BRANCH]);
+    let landed = f.commit(&format!(
+        "change (#7)\n\nMerge-request: https://github.com/{REPO}/pull/7\nGate-run: forge coordinator lease 1 on {head}"
+    ));
+    let mut list: Vec<_> = runs
+        .iter()
+        .map(|(id, head, hour)| run_json(*id, head, *hour, None))
+        .collect();
+    list.push(run_json(99, &landed, 23, None));
+    let mut files: Vec<PathBuf> = Vec::new();
+    for (i, page) in pages.iter().enumerate() {
+        files.push(f.save(&format!("jobs-{i}.json"), page));
+    }
+    files.push(f.save("jobs-99.json", &jobs(99, &[("plan", "skipped")])));
+    let pr = json!({"number": 7, "html_url": "https://github.com/x/pull/7",
+        "head": {"ref": BRANCH, "sha": landed}});
+    decide(
+        f.root(),
+        &Args {
+            landed: "HEAD".to_string(),
+            before,
+            repo: REPO.to_string(),
+            pr: Some(f.save("pr.json", &pr)),
+            runs: Some(f.save("runs.json", &json!({"workflow_runs": list}))),
+            jobs: files,
+            json: None,
+        },
+    )
+    .unwrap()
+}
+
+const GREEN: &[(&str, &str)] = &[("plan", "success"), ("lib", "success"), ("solo", "success")];
+
+/// The gate moves the PR's branch onto the landing before main moves (forge
+/// decision 0018), which hid the PR's passes and ran the full ci on every
+/// landing from 2026-12-23.
+#[test]
+fn a_landing_whose_branch_already_moved_skips_ci() {
+    let f = Fixture::new();
+    let head = f.change(BRANCH, "lib/src/lib.rs", "// new\n");
+    let plan = land(&f, &[(1, &head, 9)], &[jobs(1, GREEN)]);
+    assert_eq!(plan.mode, Mode::DeployOnly, "{:?}", plan.reasons);
+    assert_eq!(plan.verified, ["lib", "solo"]);
+    assert_eq!(plan.head, head);
+    let out = render(&plan);
+    assert!(
+        out.contains("deploy-only") && out.contains("[`lib`]("),
+        "{out}"
+    );
 }
 
 #[test]
-fn render_lists_the_verified_projects() {
-    let pr = pull(7);
-    let stale = BTreeSet::new();
-    let p = plan(&one_parent(), &mrs(7), Some(&pr), &green(), Some(&stale));
-    let out = render(&p);
-    assert!(out.contains("deploy-only"));
-    assert!(out.contains("`bear_down/cloudflare`"));
+fn a_project_main_changed_since_the_head_runs_ci_again() {
+    let f = Fixture::new();
+    let head = f.change(BRANCH, "lib/src/lib.rs", "// new\n");
+    f.change("main", "solo/src/lib.rs", "// main\n");
+    let plan = land(&f, &[(1, &head, 9)], &[jobs(1, GREEN)]);
+    assert_eq!(plan.verified, ["lib"]);
+}
+
+#[test]
+fn a_pass_the_head_reused_counts_and_one_it_could_not_does_not() {
+    let f = Fixture::new();
+    let first = f.change(BRANCH, "solo/src/lib.rs", "// one\n");
+    let head = f.change(BRANCH, "lib/src/lib.rs", "// two\n");
+    let last = [("plan", "success")];
+    let plan = land(
+        &f,
+        &[(1, &first, 9), (2, &head, 10)],
+        &[jobs(1, GREEN), jobs(2, &last)],
+    );
+    // `lib` changed after run 1, and run 2 has no pass for it.
+    assert_eq!(plan.verified, ["solo"]);
+}
+
+#[test]
+fn a_change_to_ci_itself_counts_only_the_heads_own_passes() {
+    let f = Fixture::new();
+    let path = ".github/workflows/pull-request-ci.yml";
+    let first = f.change(BRANCH, path, "name: changed\n");
+    let head = f.change(BRANCH, "lib/src/lib.rs", "// two\n");
+    let last = [("plan", "success"), ("lib", "success")];
+    let plan = land(
+        &f,
+        &[(1, &first, 9), (2, &head, 10)],
+        &[jobs(1, GREEN), jobs(2, &last)],
+    );
+    assert_eq!(plan.verified, ["lib"]);
+}
+
+#[test]
+fn no_passing_audit_means_full_ci() {
+    for plan_job in ["failure", "cancelled"] {
+        let f = Fixture::new();
+        let head = f.change(BRANCH, "lib/src/lib.rs", "// new\n");
+        let list = [("plan", plan_job), ("lib", "success")];
+        let plan = land(&f, &[(1, &head, 9)], &[jobs(1, &list)]);
+        assert_eq!(plan.mode, Mode::Full, "{plan_job}");
+        assert!(plan.verified.is_empty());
+    }
 }

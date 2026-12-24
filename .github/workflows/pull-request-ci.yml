@@ -37,9 +37,15 @@ jobs:
   ci:
     if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.sha != github.event.pull_request.base.sha && github.event.sender.login != 'jimhillr-gate[bot]')
     uses: ./.github/workflows/mise-projects.yml
+    permissions:
+      contents: read
+      actions: read  # mise-projects.yml's plan job declares it
     with:
       base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
       changed_only: true
+      # Projects that passed on an earlier push with the same inputs don't
+      # run again (standards/docs/mise.md).
+      reuse_passes: ${{ github.event_name == 'pull_request' }}
 
   # One runner for all lightweight PR checks (forge decision 0009,
   # ci-minutes-pr-checks-one-job): eliminates 5 separate 1-minute-rounded jobs.
@@ -278,6 +284,23 @@ jobs:
         env:
           RESULT: ${{ needs.ci.result }}
           CHECKS: ${{ needs.checks.result }}
+          AFFECTED: ${{ needs.ci.outputs.affected }}
+          PROJECTS: ${{ needs.ci.outputs.projects }}
+          REUSED: ${{ needs.ci.outputs.reused }}
         run: |
           echo "Pull Request CI: $RESULT, PR checks: $CHECKS"
-          test "$RESULT" = success && test "$CHECKS" = success
+          # One test a line: `bash -e` goes on after a failed `a && b`.
+          test "$RESULT" = success
+          test "$CHECKS" = success
+          # Every affected project ran here, or an earlier pass covers it.
+          jq -en --argjson affected "${AFFECTED:-null}" --argjson projects "${PROJECTS:-null}" \
+            --argjson reused "${REUSED:-null}" '
+              [$affected, $projects, $reused | type == "array"] | all' >/dev/null \
+            || { echo "::error::The plan job didn't say which projects ran"; exit 1; }
+          missing=$(jq -cn --argjson affected "$AFFECTED" --argjson projects "$PROJECTS" \
+            --argjson reused "$REUSED" '$affected - $projects - $reused')
+          echo "Reused earlier passes: $REUSED"
+          if [ "$missing" != "[]" ]; then
+            echo "::error::Neither run nor reused: $missing"
+            exit 1
+          fi

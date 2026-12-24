@@ -94,6 +94,9 @@ jobs:
     # A run started by hand always rebuilds.
     if: ${{ github.event_name == 'workflow_dispatch' || needs.check.outputs.rebuild == 'true' }}
     uses: ./.github/workflows/mise-projects.yml
+    permissions:
+      contents: read
+      actions: read  # mise-projects.yml's plan job declares it
     with:
       project: bear_down/cloudflare
       deploy: true

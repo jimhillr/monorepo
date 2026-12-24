@@ -8,6 +8,9 @@ mod ask;
 mod authz;
 mod badges;
 mod big_files;
+mod ci_inputs;
+mod ci_passes;
+mod ci_reuse;
 mod claims;
 mod conflict_markers;
 mod creds;
@@ -228,6 +231,10 @@ enum Command {
     /// 0002): a table per half with each project's usage target, actual
     /// share, outstanding work and weeks to finish; `--check` for the audit.
     Priorities(priorities::Args),
+    /// On a new push to a pull request: which affected projects skip their
+    /// job because it passed on an earlier push with the same inputs.
+    /// Prints the record for the job summary.
+    CiReuse(ci_reuse::Args),
     /// After a push to main: deploy-only when it is one gate landing, and
     /// which deploying projects skip ci because their PR's checks passed on
     /// the same inputs. Prints the record for the job summary.
@@ -1117,6 +1124,7 @@ fn run() -> Result<ExitCode> {
             }
         }
         Command::DeployEnvs(args) => deploy_envs::run(&root, &args)?,
+        Command::CiReuse(args) => ci_reuse::run(&root, &args)?,
         Command::MainDeploy(args) => main_deploy::run(&root, &args)?,
         Command::RetireTemporary { live, json, today } => {
             let plan = retire::run(&live, today.as_deref(), json.as_deref())?;

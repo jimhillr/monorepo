@@ -55,6 +55,12 @@ name: mise projects
         description: Git ref to check out. Empty checks out the triggering commit.
         type: string
         default: ''
+      reuse_passes:
+        description: >-
+          Skip the projects that passed on an earlier push of this pull
+          request with the same inputs (`chores ci-reuse`). Pull requests only.
+        type: boolean
+        default: false
       reuse_release:
         description: >-
           Reuse a deploying project's last release build from main when no
@@ -63,6 +69,17 @@ name: mise projects
           use it (bear_down/docs/retros/2026-12-22-fast-guide-refresh.md).
         type: boolean
         default: false
+    # For the caller's check that every affected project ran or was reused.
+    outputs:
+      affected:
+        description: Projects the change affects, a JSON array.
+        value: ${{ jobs.plan.outputs.affected }}
+      projects:
+        description: Those that ran.
+        value: ${{ jobs.plan.outputs.projects }}
+      reused:
+        description: Those an earlier pass covers.
+        value: ${{ jobs.plan.outputs.reused }}
     # CLOUDFLARE_API_TOKEN is a secret of the `production` environment only.
     # A reusable workflow sees a secret only if it is declared here and the
     # caller passes it (2026-12-12: without that the deploy steps got an
@@ -104,8 +121,15 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-24.04  # Playwright 1.57 has no browser builds for 26.04 yet
+    # Every caller grants both: a called workflow that asks for more than its
+    # caller has doesn't start (jimhillr/workflow_tests checks the callers).
+    permissions:
+      contents: read
+      actions: read  # earlier runs of this pull request and their jobs
     outputs:
-      projects: ${{ steps.urls.outputs.projects || steps.affected.outputs.projects }}
+      affected: ${{ steps.affected.outputs.projects }}
+      reused: ${{ steps.reuse.outputs.reused || '[]' }}
+      projects: ${{ steps.urls.outputs.projects || steps.reuse.outputs.projects || steps.affected.outputs.projects }}
       deploy_urls: ${{ steps.urls.outputs.deploy_urls }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -159,6 +183,48 @@ jobs:
           fi
           echo "projects=$projects" >> "$GITHUB_OUTPUT"
           echo "Projects: $projects"
+
+      # A project that passed on an earlier push of this pull request skips
+      # its job when nothing it depends on changed since, on the branch or on
+      # main (standards/docs/mise.md, "Reusing a pull request's own passes").
+      # Push Main CI/CD accepts the same passes (`chores main-deploy`). Any
+      # doubt, or a failure of this step, runs every affected project. At
+      # most 6 API calls: this branch's runs, then the jobs of the 5 newest.
+      - name: Find projects that already passed
+        id: reuse
+        if: ${{ inputs.reuse_passes && github.event_name == 'pull_request' && steps.affected.outputs.projects != '[]' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECTS: ${{ steps.affected.outputs.projects }}
+          BRANCH: ${{ github.head_ref }}
+          CARGO_TARGET_DIR: ${{ github.workspace }}/chores/target
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions"
+          gh api -X GET "$api/workflows/pull-request-ci.yml/runs" -f branch="$BRANCH" \
+            -f event=pull_request -F per_page=30 >"$RUNNER_TEMP/runs.json"
+          args=(--runs "$RUNNER_TEMP/runs.json")
+          jq -c --argjson this "$GITHUB_RUN_ID" \
+            '[.workflow_runs[] | select(.id != $this and .conclusion != "skipped")][:5][]' \
+            "$RUNNER_TEMP/runs.json" >"$RUNNER_TEMP/earlier.jsonl"
+          # What each run tested; one that is gone from GitHub covers nothing.
+          for sha in $(jq -r '.head_sha, .referenced_workflows[]?.sha' "$RUNNER_TEMP/earlier.jsonl" | sort -u); do
+            git fetch --quiet --no-tags origin "$sha" 2>/dev/null || true
+          done
+          for id in $(jq -r .id "$RUNNER_TEMP/earlier.jsonl"); do
+            gh api --paginate "$api/runs/$id/jobs?per_page=100" >"$RUNNER_TEMP/jobs-$id.json"
+            args+=(--jobs "$RUNNER_TEMP/jobs-$id.json")
+          done
+          cargo run --quiet --manifest-path chores/Cargo.toml -- --root "$GITHUB_WORKSPACE" \
+            ci-reuse --projects "$PROJECTS" --repo "$GITHUB_REPOSITORY" --branch "$BRANCH" \
+            --run "$GITHUB_RUN_ID" "${args[@]}" --json "$RUNNER_TEMP/reuse.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "reused=$(jq -c '[.reused[].project]' "$RUNNER_TEMP/reuse.json")"
+            echo "projects=$(jq -c .projects "$RUNNER_TEMP/reuse.json")"
+          } >> "$GITHUB_OUTPUT"
 
       # After the project list, so a PR's cost check (COST-001 to COST-004,
       # COST-007 to COST-009) runs only for its affected projects, as the

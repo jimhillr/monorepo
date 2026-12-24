@@ -10,32 +10,32 @@
 //!
 //! - the landed commit is one squash on the previous tip (`before`) whose
 //!   `Merge-request:` trailer names exactly one PR of this repository;
-//! - that PR's head passed `ci / plan` (the audit) and `ci / ci (<project>)`
-//!   in Pull Request CI (latest run, GitHub Actions, on that head); and
-//! - nothing the project depends on differs between the PR head and the
-//!   landed tree: `affected.sh --files` over `git diff head landed`, in full
-//!   mode (a shared script or workflow change makes every project stale)
-//!   with `--deploy` (sites built from the whole repo are always stale).
+//! - the PR's approved head passed `ci / plan` (the audit) in Pull Request
+//!   CI; and
+//! - `ci / ci (<project>)` passed on that head, or on the earlier push that
+//!   `chores ci-reuse` accepted in its place, and nothing the project
+//!   depends on differs from what landed. `ci_passes` has the terms, the
+//!   same for both commands.
+//!
+//! The approved head comes from the gate's `Gate-run:` trailer: by the time
+//! main moves, the gate has moved the PR's branch onto the landing commit
+//! (forge decision 0018), so the PR itself no longer names it.
 //!
 //! Any other push (a batch landing, a direct push, a hand-run deploy) gets
 //! *full* mode, the old behavior. Nightly CI still checks every project.
 //!
 //! Like `deploy-ref`, the command makes no HTTP calls: the workflow passes
-//! the PR and its check runs as files, so the decision is testable offline.
+//! the PR, its branch's runs and their jobs as files, so the decision is
+//! testable offline.
 
-use std::collections::BTreeSet;
 use std::fmt::Write as _;
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
-/// The audit job of Pull Request CI, which must have passed on the head.
-pub const PLAN_CHECK: &str = "ci / plan";
-/// The app every trusted check run comes from.
-const ACTIONS_APP: &str = "github-actions";
+use crate::ci_inputs;
+use crate::ci_passes::{self, History, PLAN_JOB, Pass, Run, Target, git, is_sha, read_json};
 
 #[derive(Debug, clap::Args)]
 pub struct Args {
@@ -52,9 +52,13 @@ pub struct Args {
     /// the commit names no PR.
     #[arg(long)]
     pub pr: Option<PathBuf>,
-    /// Pages of `GET /repos/{repo}/commits/{head}/check-runs` JSON.
+    /// Pull Request CI's runs on the PR's branch, as
+    /// `GET /repos/{repo}/actions/workflows/pull-request-ci.yml/runs` JSON.
     #[arg(long)]
-    pub checks: Vec<PathBuf>,
+    pub runs: Option<PathBuf>,
+    /// Those runs' jobs, as `GET /repos/{repo}/actions/runs/{id}/jobs` JSON.
+    #[arg(long)]
+    pub jobs: Vec<PathBuf>,
     /// Also write the plan as JSON to this file.
     #[arg(long)]
     pub json: Option<PathBuf>,
@@ -69,27 +73,8 @@ pub struct Pull {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Head {
-    pub sha: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-struct CheckRuns {
-    check_runs: Vec<CheckRun>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct CheckRun {
-    pub name: String,
-    pub head_sha: String,
-    #[serde(default)]
-    pub conclusion: Option<String>,
-    #[serde(default)]
-    pub app: Option<App>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct App {
-    pub slug: String,
+    #[serde(rename = "ref")]
+    pub branch: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -106,15 +91,17 @@ pub struct Plan {
     pub mode: Mode,
     /// The landed PR's URL, when there is one.
     pub pr: String,
-    /// The PR head whose checks count.
+    /// The approved head.
     pub head: String,
-    /// Projects whose ci passed on the head with the same inputs.
+    /// Projects whose ci passed on the inputs that landed.
     pub verified: Vec<String>,
+    /// The runs that show it.
+    pub passes: Vec<Pass>,
     /// Why, one line each.
     pub reasons: Vec<String>,
 }
 
-/// Everything the decision reads.
+/// What the landed commit and the PR say, before any run is read.
 pub struct Input<'a> {
     pub repo: &'a str,
     pub before: &'a str,
@@ -122,32 +109,25 @@ pub struct Input<'a> {
     pub parents: &'a [String],
     /// Values of its `Merge-request:` trailers.
     pub merge_requests: &'a [String],
+    /// Values of its `Gate-run:` trailers.
+    pub gate_runs: &'a [String],
     pub pr: Option<&'a Pull>,
-    pub checks: &'a [CheckRun],
-    /// Projects whose inputs differ between the head and the landed tree.
-    /// `None` when the head isn't known.
-    pub stale: Option<&'a BTreeSet<String>>,
 }
 
-pub fn decide(input: &Input<'_>) -> Plan {
-    let full = |reason: String| Plan {
-        mode: Mode::Full,
-        pr: input.pr.map_or_default(|p| p.html_url.clone()),
-        head: input.pr.map_or_default(|p| p.head.sha.clone()),
-        verified: Vec::new(),
-        reasons: vec![reason],
-    };
+/// The approved head of the one PR the push landed, or why the push isn't
+/// one PR's landing.
+pub fn landed_head(input: &Input<'_>) -> Result<String, String> {
     if input.before.is_empty() || input.before.bytes().all(|b| b == b'0') {
-        return full("no previous tip of main to compare with".to_string());
+        return Err("no previous tip of main to compare with".to_string());
     }
     if input.parents.len() != 1 || input.parents[0] != input.before {
-        return full(format!(
+        return Err(format!(
             "the push is not one commit on {}: a batch landing or a direct push runs the full ci",
             short(input.before)
         ));
     }
     let [mr] = input.merge_requests else {
-        return full(format!(
+        return Err(format!(
             "the commit names {} merge requests, not one",
             input.merge_requests.len()
         ));
@@ -158,74 +138,57 @@ pub fn decide(input: &Input<'_>) -> Plan {
         .strip_prefix(&prefix)
         .and_then(|n| n.parse::<u64>().ok())
     else {
-        return full(format!(
+        return Err(format!(
             "{mr} is not a pull request of {}: only GitHub PR checks are read here",
             input.repo
         ));
     };
-    let Some(pr) = input.pr.filter(|p| p.number == number) else {
-        return full(format!("PR #{number} could not be read"));
-    };
-    let Some(stale) = input.stale else {
-        return full(format!(
-            "PR #{number}'s head {} isn't in this clone",
-            short(&pr.head.sha)
-        ));
-    };
-    let passed = passed_checks(input.checks, &pr.head.sha);
-    if !passed.contains(PLAN_CHECK) {
-        return full(format!(
-            "`{PLAN_CHECK}` did not pass on PR #{number}'s head {}",
-            short(&pr.head.sha)
-        ));
+    if input.pr.is_none_or(|p| p.number != number) {
+        return Err(format!("PR #{number} could not be read"));
     }
-    let checked: BTreeSet<String> = passed
-        .iter()
-        .filter_map(|name| {
-            name.strip_prefix("ci / ci (")
-                .and_then(|r| r.strip_suffix(')'))
-                .map(str::to_string)
-        })
-        .collect();
-    let verified: Vec<String> = checked.difference(stale).cloned().collect();
-    let mut reasons = vec![format!(
-        "the push landed PR #{number} alone on {}: deploy-only, and ci is skipped where the PR's checks cover it",
-        short(input.before)
-    )];
-    let restale: Vec<&String> = checked.intersection(stale).collect();
-    if !restale.is_empty() {
-        reasons.push(format!(
-            "main changed inputs of {} since the PR head, so they run ci again",
-            join(&restale)
+    let [gate_run] = input.gate_runs else {
+        return Err(format!(
+            "the commit has {} Gate-run trailers, not one, so PR #{number}'s approved head is unknown",
+            input.gate_runs.len()
         ));
-    }
-    Plan {
-        mode: Mode::DeployOnly,
+    };
+    gate_run
+        .rsplit_once(" on ")
+        .map(|(_, sha)| sha.trim())
+        .filter(|sha| is_sha(sha))
+        .map(str::to_string)
+        .ok_or_else(|| format!("the Gate-run trailer names no commit: {gate_run}"))
+}
+
+/// The plan for one PR's landing.
+fn plan_landing(target: &Target<'_>, pr: &Pull, head: &str, history: &History) -> Result<Plan> {
+    let plan = |mode, passes: Vec<Pass>, reason: String| Plan {
+        mode,
         pr: pr.html_url.clone(),
-        head: pr.head.sha.clone(),
-        verified,
-        reasons,
+        head: head.to_string(),
+        verified: passes.iter().map(|p| p.project.clone()).collect(),
+        passes,
+        reasons: vec![reason],
+    };
+    let number = pr.number;
+    let Some((run, true)) = history.audited(head) else {
+        let why = format!(
+            "`{PLAN_JOB}` did not pass on PR #{number}'s head {}",
+            short(head)
+        );
+        return Ok(plan(Mode::Full, Vec::new(), why));
+    };
+    // The head's own run first, then the pushes it could have reused.
+    let mut candidates: Vec<&Run> = vec![run];
+    if !ci_inputs::defines_ci(target.root, target.main, target.commit)? {
+        candidates.extend(history.before(run));
     }
-}
-
-/// Names of the check runs that passed on `head`, from GitHub Actions. The
-/// check-runs endpoint returns only the latest run of each name.
-fn passed_checks(checks: &[CheckRun], head: &str) -> BTreeSet<String> {
-    checks
-        .iter()
-        .filter(|c| c.head_sha == head)
-        .filter(|c| c.app.as_ref().is_some_and(|a| a.slug == ACTIONS_APP))
-        .filter(|c| c.conclusion.as_deref() == Some("success"))
-        .map(|c| c.name.clone())
-        .collect()
-}
-
-fn join(items: &[&String]) -> String {
-    items
-        .iter()
-        .map(|s| format!("`{s}`"))
-        .collect::<Vec<_>>()
-        .join(", ")
+    let passes = ci_passes::find(history, &candidates, target, &run.created_at, None)?;
+    let why = format!(
+        "the push landed PR #{number} alone on {}: deploy-only, and ci is skipped where the PR's checks cover what landed",
+        short(target.main)
+    );
+    Ok(plan(Mode::DeployOnly, passes, why))
 }
 
 fn short(sha: &str) -> &str {
@@ -244,12 +207,12 @@ pub fn render(plan: &Plan) -> String {
         let _ = writeln!(out, "| | |\n| --- | --- |");
         let _ = writeln!(out, "| PR | {} |", plan.pr);
         let _ = writeln!(out, "| PR head | `{}` |", plan.head);
-        let verified = if plan.verified.is_empty() {
+        let verified = if plan.passes.is_empty() {
             "none".to_string()
         } else {
-            plan.verified
+            plan.passes
                 .iter()
-                .map(|p| format!("`{p}`"))
+                .map(|p| format!("[`{}`]({})", p.project, p.url))
                 .collect::<Vec<_>>()
                 .join(", ")
         };
@@ -262,50 +225,7 @@ pub fn render(plan: &Plan) -> String {
 }
 
 pub fn run(root: &Path, args: &Args) -> Result<()> {
-    let landed = git(root, &["rev-parse", &format!("{}^{{commit}}", args.landed)])?;
-    let parents: Vec<String> = git(root, &["rev-list", "--parents", "-n", "1", &landed])?
-        .split_whitespace()
-        .skip(1)
-        .map(str::to_string)
-        .collect();
-    let merge_requests: Vec<String> = git(
-        root,
-        &[
-            "log",
-            "-1",
-            "--format=%(trailers:key=Merge-request,valueonly)",
-            &landed,
-        ],
-    )?
-    .lines()
-    .map(str::trim)
-    .filter(|l| !l.is_empty())
-    .map(str::to_string)
-    .collect();
-    let pr: Option<Pull> = match &args.pr {
-        Some(path) => Some(read_json(path)?),
-        None => None,
-    };
-    let mut checks = Vec::new();
-    for path in &args.checks {
-        let page: CheckRuns = read_json(path)?;
-        checks.extend(page.check_runs);
-    }
-    let stale = match &pr {
-        Some(pr) if has_commit(root, &pr.head.sha) => {
-            Some(stale_projects(root, &pr.head.sha, &landed)?)
-        }
-        _ => None,
-    };
-    let plan = decide(&Input {
-        repo: &args.repo,
-        before: &args.before,
-        parents: &parents,
-        merge_requests: &merge_requests,
-        pr: pr.as_ref(),
-        checks: &checks,
-        stale: stale.as_ref(),
-    });
+    let plan = decide(root, args)?;
     print!("{}", render(&plan));
     if let Some(path) = &args.json {
         std::fs::write(path, serde_json::to_string_pretty(&plan)?)
@@ -314,58 +234,54 @@ pub fn run(root: &Path, args: &Args) -> Result<()> {
     Ok(())
 }
 
-/// Projects whose inputs differ between `head` and `landed`, by
-/// `affected.sh` in full mode with `--deploy`.
-fn stale_projects(root: &Path, head: &str, landed: &str) -> Result<BTreeSet<String>> {
-    let changed = git(root, &["diff", "--name-only", head, landed])?;
-    let mut child = Command::new("bash")
-        .arg("standards/scripts/affected.sh")
-        .args(["--deploy", "--files"])
-        .current_dir(root)
-        .env_remove("AFFECTED_CHANGED_ONLY")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .context("running affected.sh")?;
-    child
-        .stdin
-        .take()
-        .context("affected.sh stdin")?
-        .write_all(changed.as_bytes())?;
-    let out = child.wait_with_output().context("running affected.sh")?;
-    if !out.status.success() {
-        bail!("affected.sh failed");
-    }
-    let projects: Vec<String> =
-        serde_json::from_slice(&out.stdout).context("reading affected.sh output")?;
-    Ok(projects.into_iter().collect())
+pub fn decide(root: &Path, args: &Args) -> Result<Plan> {
+    let landed = git(root, &["rev-parse", &format!("{}^{{commit}}", args.landed)])?;
+    let parents: Vec<String> = git(root, &["rev-list", "--parents", "-n", "1", &landed])?
+        .split_whitespace()
+        .skip(1)
+        .map(str::to_string)
+        .collect();
+    let pr: Option<Pull> = args.pr.as_deref().map(read_json).transpose()?;
+    let input = Input {
+        repo: &args.repo,
+        before: &args.before,
+        parents: &parents,
+        merge_requests: &trailers(root, &landed, "Merge-request")?,
+        gate_runs: &trailers(root, &landed, "Gate-run")?,
+        pr: pr.as_ref(),
+    };
+    let full = |reason: String| Plan {
+        mode: Mode::Full,
+        pr: pr.as_ref().map_or_default(|p| p.html_url.clone()),
+        head: String::new(),
+        verified: Vec::new(),
+        passes: Vec::new(),
+        reasons: vec![reason],
+    };
+    let head = match landed_head(&input) {
+        Ok(head) => head,
+        Err(reason) => return Ok(full(reason)),
+    };
+    let (Some(pr), Some(runs)) = (&pr, &args.runs) else {
+        return Ok(full("the PR's runs could not be read".to_string()));
+    };
+    let history = History::read(runs, &args.jobs, &args.repo, &pr.head.branch)?;
+    let target = Target {
+        root,
+        commit: &landed,
+        main: &args.before,
+    };
+    plan_landing(&target, pr, &head, &history)
 }
 
-fn has_commit(root: &Path, sha: &str) -> bool {
-    git(root, &["cat-file", "-e", &format!("{sha}^{{commit}}")]).is_ok()
-}
-
-fn git(root: &Path, args: &[&str]) -> Result<String> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(args)
-        .output()
-        .context("running git")?;
-    if !out.status.success() {
-        bail!(
-            "git {} failed: {}",
-            args.join(" "),
-            String::from_utf8_lossy(&out.stderr).trim()
-        );
-    }
-    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
-}
-
-fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T> {
-    let text =
-        std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))
+fn trailers(root: &Path, commit: &str, key: &str) -> Result<Vec<String>> {
+    let format = format!("--format=%(trailers:key={key},valueonly)");
+    Ok(git(root, &["log", "-1", &format, commit])?
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(str::to_string)
+        .collect())
 }
 
 #[cfg(test)]

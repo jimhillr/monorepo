@@ -127,7 +127,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-      checks: read
+      actions: read  # the PR's runs and their jobs
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
       verified: ${{ steps.plan.outputs.verified }}
@@ -161,14 +161,23 @@ jobs:
             | sed -n "s|^https://github.com/$GH_REPO/pull/\([0-9][0-9]*\)\$|\1|p" | head -n1)
           if [ -n "$pr" ]; then
             gh api "repos/$GH_REPO/pulls/$pr" >"$RUNNER_TEMP/pr.json"
-            head=$(jq -r .head.sha "$RUNNER_TEMP/pr.json")
-            # The head may be gone with its branch; then the plan is full ci.
-            git fetch --quiet --no-tags origin "$head" 2>/dev/null || true
             args+=(--pr "$RUNNER_TEMP/pr.json")
-            for page in 1 2 3; do
-              gh api "repos/$GH_REPO/commits/$head/check-runs?per_page=100&page=$page" \
-                >"$RUNNER_TEMP/checks-$page.json"
-              args+=(--checks "$RUNNER_TEMP/checks-$page.json")
+            # The PR's runs are found by its branch: its head is already the
+            # landing commit (forge decision 0018). At most 7 API calls.
+            BRANCH=$(jq -r .head.ref "$RUNNER_TEMP/pr.json")
+            api="repos/$GH_REPO/actions"
+            gh api -X GET "$api/workflows/pull-request-ci.yml/runs" -f branch="$BRANCH" \
+              -f event=pull_request -F per_page=30 >"$RUNNER_TEMP/runs.json"
+            args+=(--runs "$RUNNER_TEMP/runs.json")
+            jq -c '[.workflow_runs[] | select(.conclusion != "skipped")][:5][]' \
+              "$RUNNER_TEMP/runs.json" >"$RUNNER_TEMP/earlier.jsonl"
+            # What each run tested; one that is gone from GitHub covers nothing.
+            for sha in $(jq -r '.head_sha, .referenced_workflows[]?.sha' "$RUNNER_TEMP/earlier.jsonl" | sort -u); do
+              git fetch --quiet --no-tags origin "$sha" 2>/dev/null || true
+            done
+            for id in $(jq -r .id "$RUNNER_TEMP/earlier.jsonl"); do
+              gh api --paginate "$api/runs/$id/jobs?per_page=100" >"$RUNNER_TEMP/jobs-$id.json"
+              args+=(--jobs "$RUNNER_TEMP/jobs-$id.json")
             done
           fi
           cargo run --quiet --manifest-path chores/Cargo.toml -- --root "$GITHUB_WORKSPACE" \
@@ -195,6 +204,9 @@ jobs:
     # failed decide job means the full ci, never a skipped deploy.
     if: ${{ !cancelled() && (needs.guard.result == 'success' || needs.guard.result == 'skipped') && needs.decide.outputs.has_deploys != 'false' }}
     uses: ./.github/workflows/mise-projects.yml
+    permissions:
+      contents: read
+      actions: read  # mise-projects.yml's plan job declares it
     with:
       base: ${{ github.event_name == 'push' && github.event.before || '' }}
       # Only the projects the push changed, as on pull requests: a change

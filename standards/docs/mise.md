@@ -157,7 +157,7 @@ from main at least once a week.
 > [its issue](../../forge/issues/ci-main-full-suite-before-deploy.md)
 > lands, then this section goes.
 
-`mise run ci` passes either in the same job or on the landed PR's head
+`mise run ci` passes either in the same job or in the landed PR's checks
 with the same inputs (Jim, 2026-12-06, decision card in the CI minutes
 thread). The gate lands only PRs whose checks are green, so a push to main
 that is one gate landing is *deploy-only*: the `decide` job in
@@ -167,21 +167,53 @@ evals) when
 
 - the push is one commit on the previous tip whose `Merge-request:` trailer
   names one GitHub PR of this repository;
-- that PR's head passed `ci / plan` and `ci / ci (<project>)` in Pull
-  Request CI; and
-- `affected.sh --deploy --files`, in full mode over `git diff <head>
-  <landed>`, doesn't list the project, so nothing it depends on changed on
-  main since the PR head (most PRs land behind main, so the whole trees
-  rarely match).
+- that PR's approved head, which the gate names in the `Gate-run:` trailer,
+  passed `ci / plan` in Pull Request CI; and
+- `ci / ci (<project>)` passed on that head, or on an earlier push it reused
+  (next section), on the inputs that landed.
 
 Everything else keeps the old path: a batch landing, a direct push, a hand
 run, a project the PR didn't check or main changed since, and a site built
 from the whole repo (always listed by `--deploy`) run `ci` before they
 deploy. If the `decide` job fails, the push runs the full `ci`. The `cd`
 evals still run after each deploy, and Nightly CI still checks every
-project. Pull Request CI checks the PR's merge with the base at the time,
-so a change made on main and reverted before the landing is the one case
-the head comparison can miss; the nightly run catches it.
+project.
+
+From 2026-12-23 to this fix every landing ran the full `ci`: the gate moves
+the PR's branch onto the landing commit before main
+([forge decision 0018](../../forge/docs/decisions/0018-gate-landed-changes-show-merged.md)),
+and `main-deploy` read the checks of the PR's head, which by then had none.
+
+### Reusing a pull request's own passes
+
+On a new push to a pull request, the `plan` job of `mise-projects.yml` runs
+`chores ci-reuse`, and an affected project skips its job when it already
+passed on an earlier push with the same inputs. `chores main-deploy` accepts
+the same passes after the landing, by the same code
+(`chores/src/ci_passes.rs`). A pass counts when all of these hold:
+
+- the project's job succeeded in a Pull Request CI run on the same branch of
+  this repository, found by its run, so another workflow's check of the same
+  name never counts;
+- nothing the project depends on differs between what that run tested and
+  what is tested now, main's moves included (`affected.sh`, plus the cases
+  in `chores/src/ci_inputs.rs`: a workspace's lockfile, a script another
+  script runs, a file moved out of the project);
+- no newer run of the project on the same inputs failed; and
+- the run started at most 24 hours before the one it stands in for, because
+  Rust `stable` and the runner image change without a commit. After a
+  landing, that is the approved head's own run.
+
+Every project runs again when the workflows that define CI, a script they
+name, the evals CLI, the shared settings of the root `mise.toml` or an
+unknown file outside every project changed since the pass. A pull request
+that itself edits CI's definition reuses nothing. When GitHub can't be read,
+or a commit is gone, the check runs.
+
+`CI result` fails when an affected project neither ran nor was reused. The
+`plan` job's summary lists each reused project with a link to its run. The
+audit, the secret scan and the PR summaries run on every push, and Nightly
+CI reuses nothing.
 
 A site built from the whole repo, such as pane (its snapshot reads every
 project), has a `# deploy-on-every-push` line in its `mise.toml`. Push runs
@@ -249,3 +281,4 @@ build the game for players, through `standards/scripts/bevy-release.sh`:
 | 2026-11-26 | Pull request CI checks only the projects a change touches; shared scripts and root config no longer run every project (`affected.sh --changed-only`). |
 | 2026-12-06 | After one gate landing, main deploys what the PR checked instead of re-running `ci` (`chores main-deploy`); batch landings and the nightly run keep the full `ci`. |
 | 2026-12-08 | A docs-only change builds nothing; docs read by a build are derived from `include_str!` or declared on `# affected-by:` lines ("Docs don't build"). |
+| 2026-12-24 | A new push to a pull request skips the projects that passed on an earlier push with the same inputs (`chores ci-reuse`), and main accepts those passes on the same terms. |
