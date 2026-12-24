@@ -450,6 +450,8 @@ const OTHER_GLUTEN: &[&str] = &[
 ];
 
 const MEAT: &[&str] = &[
+    "bratwurst",
+    "london broil",
     "beef",
     "steak",
     "pork",

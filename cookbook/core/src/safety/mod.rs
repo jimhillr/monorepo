@@ -7,10 +7,12 @@
 //! fails a recipe tagged `gluten-free` that uses flour, or a chicken recipe
 //! with no `Safe Temperature:` line.
 
+pub mod doneness;
 pub mod foods;
 pub mod temperature;
 mod terms;
 
+pub use doneness::undercooked_notes;
 pub use foods::Food;
 pub use temperature::{RawMeat, temperatures_f};
 

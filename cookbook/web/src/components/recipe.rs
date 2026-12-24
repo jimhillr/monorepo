@@ -3,7 +3,7 @@
 use chrono::Local;
 use cookbook_core::calendar::adjacent_recipe_days;
 use cookbook_core::duration;
-use cookbook_core::safety::allergen_line;
+use cookbook_core::safety::{allergen_line, undercooked_notes};
 use cookbook_core::{RecipeReader, RecipeStatus};
 use cookbook_data_md::embedded::EmbeddedRecipeStore;
 use dioxus::prelude::*;
@@ -85,6 +85,11 @@ pub fn Recipe(day: u32) -> Element {
                                         strong { "Safe internal temperature: " }
                                         "{temperature}, checked with an instant-read thermometer."
                                     }
+                                }
+                                // Right under the safe temperature, so two
+                                // numbers on the page never just disagree.
+                                for note in undercooked_notes(&recipe) {
+                                    p { class: "recipe-undercooked", "{note}" }
                                 }
                                 if let Some(allergens) = allergen_line(&recipe) {
                                     p { class: "recipe-allergens", strong { "{allergens}" } }
@@ -187,6 +192,17 @@ mod tests {
         let mut dom = VirtualDom::new(app).with_root_context(history);
         dom.rebuild_in_place();
         dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn a_step_below_the_usda_temperature_is_called_a_choice() {
+        let steak = render(365);
+        assert!(steak.contains("145°F (63°C) for the steak"), "{steak}");
+        assert!(
+            steak.contains("Step 3 stops at 125°F, for medium-rare. That is a choice"),
+            "{steak}"
+        );
+        assert!(!render(357).contains("recipe-undercooked"));
     }
 
     #[test]

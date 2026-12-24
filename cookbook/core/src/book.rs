@@ -77,7 +77,8 @@ impl BookRecipe<'_> {
         parts.join(" · ")
     }
 
-    /// The allergens and safe temperature on one line, such as
+    /// The allergens, the safe temperature and a note for each step that stops
+    /// before the USDA calls the food safe, on one line, such as
     /// `Contains: milk, wheat · Safe temperature: 165°F (74°C) for the chicken`.
     /// Empty when the recipe has neither.
     #[must_use]
@@ -90,6 +91,7 @@ impl BookRecipe<'_> {
         {
             parts.push(format!("Safe temperature: {temperature}"));
         }
+        parts.extend(safety::undercooked_notes(recipe));
         parts.join(" · ")
     }
 }

@@ -155,6 +155,7 @@ const POULTRY_NOT: &[&str] = &[
 ];
 
 const GROUND: &[&str] = &[
+    "bratwurst",
     "ground beef",
     "ground pork",
     "ground lamb",
@@ -206,6 +207,8 @@ const PORK_NOT: &[&str] = &[
 ];
 
 const WHOLE_CUTS: &[&str] = &[
+    "london broil",
+    "top round",
     "beef",
     "steak",
     "lamb",
@@ -321,6 +324,14 @@ mod tests {
             Some("ground beef")
         );
         assert_eq!(RawMeat::WholeCuts.found_in("1 lb ground beef"), None);
+        assert_eq!(
+            RawMeat::GroundMeat.found_in("5 bratwurst links"),
+            Some("bratwurst")
+        );
+        assert_eq!(
+            RawMeat::WholeCuts.found_in("2 1/2 lb top round London broil"),
+            Some("london broil")
+        );
         assert_eq!(
             RawMeat::GroundMeat.found_in("1 lb smoked sausage, sliced"),
             None

@@ -483,6 +483,77 @@ fn test_safety_holiday_ham_is_reheated_to_the_usda_temperature() {
     assert_eq!(bakes, vec![140, 165]);
 }
 
+/// Every recipe with a step that stops before the USDA calls the food safe
+/// says so. A new day here is a new undercooked step: check it's meant.
+#[test]
+fn test_safety_undercooked_steps_are_named() {
+    let named: Vec<u32> = recipes_by_day()
+        .into_iter()
+        .filter(|(_, recipe)| !cookbook_core::safety::undercooked_notes(recipe).is_empty())
+        .map(|(day, _)| day)
+        .collect();
+    assert_eq!(
+        named,
+        [
+            16, 48, 84, 99, 103, 108, 118, 120, 138, 152, 153, 158, 181, 188, 221, 242, 288, 365
+        ]
+    );
+}
+
+/// Everything from the meat and seafood aisle is raw meat the temperature check
+/// knows, or cooked, cured, canned or shellfish, so a new cut can't slip past
+/// it as bratwurst and London broil did.
+#[test]
+fn test_safety_every_meat_aisle_item_is_known() {
+    use cookbook_core::safety::RawMeat;
+    use cookbook_core::shopping::{Aisle, aisle_of, parse_ingredient};
+    const NEEDS_NO_CHECK: [&str; 21] = [
+        "shrimp",
+        "clams",
+        "mussels",
+        "crabmeat",
+        "cans",
+        "cooked",
+        "rotisserie",
+        "roast turkey",
+        "roast beef",
+        "smoked",
+        "bacon",
+        "deli",
+        "ham bone",
+        "diced ham",
+        "salami",
+        "pepperoni",
+        "prosciutto",
+        "chorizo",
+        "hot dogs",
+        "mortadella",
+        "pastrami",
+    ];
+    let unknown: Vec<String> = recipes_by_day()
+        .into_iter()
+        .flat_map(|(day, recipe)| {
+            recipe
+                .ingredients
+                .into_iter()
+                .filter(|line| {
+                    aisle_of(&parse_ingredient(line).item) == Aisle::MeatAndSeafood
+                        && RawMeat::ALL.iter().all(|m| m.found_in(line).is_none())
+                        && !NEEDS_NO_CHECK
+                            .iter()
+                            .any(|word| line.to_lowercase().contains(word))
+                })
+                .map(move |line| format!("day {day}: {line}"))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(
+        unknown.is_empty(),
+        "add each to core/src/safety/temperature.rs, or to NEEDS_NO_CHECK:\n{}",
+        unknown.join("\n")
+    );
+}
+
 /// The slow dishes keep their hours: these two once read as "3 min" and "2 min".
 #[test]
 fn test_cook_times_in_hours_are_read_in_full() {

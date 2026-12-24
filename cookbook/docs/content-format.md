@@ -160,6 +160,14 @@ recipe fails CI (COOK-016 in [requirements.md](requirements.md)):
   and its recipe gives both. Broth and other canned, cooked, cured and
   smoked meat don't count. Write each meat, hottest first:
   `165°F (74°C) for the chicken; 145°F (63°C) for the pork, then rest 3 minutes`.
+- **A step that stops sooner says so.** When a step stops below the USDA
+  minimum (`130°F for medium-rare`), cooks to "medium-rare" or "for rare"
+  with no number, or leaves eggs "runny" or "still soft", the recipe page
+  and the book name the step under the safe temperature. For whole cuts of
+  beef, lamb and veal, for fish and for eggs, the note says it is a choice
+  and who should cook it through; for poultry, pork and ground meat it says
+  to keep cooking. Nothing is typed by hand. When resting finishes the job,
+  say so in the steps: "they will rise to 145°F".
 - **Allergens come from the ingredients.** The nine major US allergens
   (milk, eggs, fish, shellfish, tree nuts, peanuts, wheat, soy, sesame)
   are worked out from the ingredient lines, never typed by hand, and shown
