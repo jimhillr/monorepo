@@ -1,0 +1,420 @@
+book = "01-go-climbing"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-twig"
+flow = "cast"
+prompt = "Make a character sheet for Twig (can hear thoughts), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast/01-cast-twig/upload.png"
+sha256 = "ac5597c6ccaa5b264033b68e738077c5fc7d0a0d90d35ff75ee7214b52250190"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "fail"
+result_sha256 = "a83b7282380807753e9a9b284f046599f04d4d711f6e6c0c6975a1d593e063b7"
+note = "Stray grass, a loose leaf and motion marks; the other sheet is cleaner."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "246938f98a05444f676608e6bb3324e83f3767542b116956f394dec3fa369f6c"
+
+[[item]]
+id = "cast-fern"
+flow = "cast"
+prompt = "Make a character sheet for Fern (can move things with a thought), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast/02-cast-fern/upload.png"
+sha256 = "3fb2f2f80fe290929a8e07739080f7f4a32dc1552c12d0d5d6bece62e4cbd234"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "fail"
+result_sha256 = "bd58d189ef6a4ee2bd65ab2e4d9fe441aa5eaaa10cfa3c5f7e04efb535d5f635"
+note = "The leaves drift toward blue; the other sheet is closer to the drawing."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "d19287e60028791bce8130f10f9b02a79f5f12d45201508372bbbddb5754d880"
+
+[[item]]
+id = "cast-pip"
+flow = "cast"
+prompt = "Make a character sheet for Pip (can shrink), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast/03-cast-pip/upload.png"
+sha256 = "690f737d3c8004ffb27b985d2241ec2810ce649f2002d8134ebf31c6321d718a"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "400fa5a22444fe714b7b6fb4fafa197855781f3342bff6a2ae3c8053dc53c23f"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "fail"
+result_sha256 = "f1056eacf8695088d43692cece0def33371d0c6b44369b2e814a5613e9866d41"
+note = "Eyes, cheeks and arms differ between the views."
+
+[[item]]
+id = "cast-miss-willow"
+flow = "cast"
+prompt = "Make a character sheet for Miss Willow (can peek through time), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast/04-cast-miss-willow/upload.png"
+sha256 = "6e6ad9a15989217a358a77540e162d7208f564a297d453eb1f89651f038ca3ac"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "fail"
+result_sha256 = "e8f007a8a010528108dd3e6e8e0afc0c3034fbc3198ca245cea8f23feef861fd"
+note = "A portal covers half the face in one pose; the other sheet shows the front view larger and clearer."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "8378c46089847b5d9a627871468ce27737ef049c954088aa9d619e9b64250773"
+
+[[item]]
+id = "cast-kate"
+flow = "cast"
+prompt = "Make a character sheet for Kate (a child who climbs), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. The first picture is Kate: keep the same face, hair, clothes and colors. The second picture shows the paint style to match: soft watercolor washes, fine brown outlines and gentle shading, with no flat color and no thick gray outline. Do not draw the man from the second picture. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast-2/01-cast-kate/upload.png"
+sha256 = "63a0c3a95ca31e0d9242dac44d8ee9e173dc04528787f530dff5434d6bf58b68"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast-2/01-cast-kate/ref-1-ben.png"
+sha256 = "528362e52d4207b4535b15b7fe8ba53bcbdaa8f8e2aaf660292b20e28168afe2"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "fail"
+result_sha256 = "4b3ce0bf89f4decb151a74698bffefd30bf4d16c8f9f7739460ddc813d6a6ccd"
+note = "Flat color and a thick gray outline, not watercolor."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "fail"
+result_sha256 = "70ad08d646d8075c39b939b06b247342b9166900a35ae5e5ab9a8b383c2cf839"
+note = "Flat color and a thick gray outline, not watercolor."
+
+[[item.try]]
+number = 3
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "f61fba9c258d10726494339d88a736d5244050585249d04fb037061fdb66fe79"
+
+[[item]]
+id = "cast-ben"
+flow = "cast"
+prompt = "Make a character sheet for Ben (the grown-up who holds her rope), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast/06-cast-ben/upload.png"
+sha256 = "f385508e4c62c2ec2e9003aba7ed3f1d6e28372076e835f782a26315488baca3"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "fail"
+result_sha256 = "58fc3ddb072b691cf6a74f554e2ce3b24b4d53c929f9ebe3e9358b806ab61c08"
+note = "Flat color and a thick gray outline, not watercolor."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "82acefbc264cdc1740e4fec2f084a0585810cda87340421cd7cb4fe20dee483e"
+note = "The helmet looks like a builder's hard hat; keep the climbing helmet on the pages."
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Ben, Fern, Kate, Miss Willow, Pip, Twig. The other pictures are character sheets: draw each character exactly as on them. Leave out the things that float around or are held on those sheets. Ben's helmet is a round climbing helmet with no brim, like Kate's. Remove every arrow and guide mark. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/01-spread-01/upload.png"
+sha256 = "5b8faa7deac7511d61e5c363bbd7e1e6d60e0ea823b4ffacaf14d9ac00f34d0f"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast-check/paint/ben.png"
+sha256 = "528362e52d4207b4535b15b7fe8ba53bcbdaa8f8e2aaf660292b20e28168afe2"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast-check/paint/fern.png"
+sha256 = "6f9fc1179489cd3a1c2a039491b3b54556f7111cc8a37f23f72a16784f2c7014"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast-check/paint/kate.png"
+sha256 = "3fa5ca3f7cf3acb7917a41e8f69f9c6f7e2bbb902458d1908e9fdef4a230416f"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast-check/paint/miss-willow.png"
+sha256 = "5eed859e7f35e517c5dd88c78d8e6aa89c53bfcb4c66519b7358092cf5e1420b"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast-check/paint/pip.png"
+sha256 = "6eb2d45a85e57e1afb3f76860531cc40f24b707a4ea9ebccb1a9911f81cde500"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-cast-check/paint/twig.png"
+sha256 = "ce33a63014a160b6dd4d4599d4614e0cf2d1bca0fe0b94bf5146fd90bbbb937b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "50abf94719621a430179d335f6feca97f41a042eebfe107ac9cf69070a16f01d"
+note = "Passed by eye over the code check. Flow takes four pictures a prompt, so Jim ran it in two turns, and it came back 16:9 for a 21:9 upload."
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Ben, Fern, Kate, Miss Willow, Twig. The second picture is their character sheets, in rows from the top left: Ben, Fern, Kate, Miss Willow, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Ben's helmet is a round climbing helmet with no brim, like Kate's. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/01-spread-02/upload.png"
+sha256 = "edfe2fe8892428b31a86c7f7826034e26a5be4c0d0e09e63c4ef569d0b473d3e"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/ben-fern-kate-miss-willow-twig.png"
+sha256 = "27dbf83b41db186f611e1b211ed3f99833790dfea73ca9889644271420fa47f0"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Fern, Kate, Miss Willow, Pip, Twig. The second picture is their character sheets, in rows from the top left: Fern, Kate, Miss Willow, Pip, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/02-spread-03/upload.png"
+sha256 = "18ad65ff92d552c02e0b17ba1fc5df3151509357fe3b316c26d9e90d229392d7"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/fern-kate-miss-willow-pip-twig.png"
+sha256 = "7f2eb393d8524635d2e4fe330874a269308a30345765c5925e91208a6eb649ef"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Kate, Twig. The second picture is their character sheets, in rows from the top left: Kate, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/03-spread-04/upload.png"
+sha256 = "36118ebe46faf83718c3961aaed89da39219242e1e211a9a8910fcf419c6391d"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/kate-twig.png"
+sha256 = "ac18ee87bee999f40155ac1a70f3e8675d450f910ac772690d6485d76643f9b8"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Fern, Kate. The second picture is their character sheets, in rows from the top left: Fern, Kate. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/04-spread-05/upload.png"
+sha256 = "5d5e62edfc3f2114c53345ea7aa44494719db40ecf625bd01aa2221666f29374"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/fern-kate.png"
+sha256 = "ef9580d90fdc88795760c6c6e2eb5ad45aada4f74a7c14c988103a696e7db70b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Kate, Pip. The second picture is their character sheets, in rows from the top left: Kate, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/05-spread-06/upload.png"
+sha256 = "4c9f683c47242c1dc80e0c91ea69e783b56f871547e69e0f84a84ddbabd515c6"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/kate-pip.png"
+sha256 = "c5a827ae3b29688508a443b3bd90923186bd7f0258e4ef0bb3b97e70b880b9c9"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Ben, Fern, Kate, Miss Willow, Pip, Twig. The second picture is their character sheets, in rows from the top left: Ben, Fern, Kate, Miss Willow, Pip, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Ben's helmet is a round climbing helmet with no brim, like Kate's. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/06-spread-07/upload.png"
+sha256 = "cbb7b835e530f1ebebd59a4302c9fa9e5b2c97b3d052a20c5f48149f345e6640"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/ben-fern-kate-miss-willow-pip-twig.png"
+sha256 = "da394f902c0819f5aff2c243722651cd83c369916ade38a1ad2257ec2f7c7806"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Kate, Pip. The second picture is their character sheets, in rows from the top left: Kate, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/07-spread-08/upload.png"
+sha256 = "02c2b7dc0c7d69f3540ed7cec5a8f9dc305a438cdacb0ebe919c780f8b03035e"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/kate-pip.png"
+sha256 = "c5a827ae3b29688508a443b3bd90923186bd7f0258e4ef0bb3b97e70b880b9c9"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Ben, Fern, Kate, Miss Willow, Pip, Twig. The second picture is their character sheets, in rows from the top left: Ben, Fern, Kate, Miss Willow, Pip, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Ben's helmet is a round climbing helmet with no brim, like Kate's. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/08-spread-09/upload.png"
+sha256 = "efde6852d2d5100efabc150a76cca64e6dee82de5e9e36a476c4fd1814819044"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/ben-fern-kate-miss-willow-pip-twig.png"
+sha256 = "da394f902c0819f5aff2c243722651cd83c369916ade38a1ad2257ec2f7c7806"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Ben, Fern, Kate, Miss Willow. The second picture is their character sheets, in rows from the top left: Ben, Fern, Kate, Miss Willow. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Ben's helmet is a round climbing helmet with no brim, like Kate's. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/09-spread-10/upload.png"
+sha256 = "57850b631ad56622e80961e44930ddc82d6aef192135ee85374b65a0a0ece952"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/ben-fern-kate-miss-willow.png"
+sha256 = "fcca7befb20c59ab27c5f779465838c172d63f0c48075aca827b1f9a3cf74dc4"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Ben, Kate, Pip, Twig. The second picture is their character sheets, in rows from the top left: Ben, Kate, Pip, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Ben's helmet is a round climbing helmet with no brim, like Kate's. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/10-spread-11/upload.png"
+sha256 = "9d3b664c78c02015bd1cd6f602f5a3620d4d3fbf12b070e0c6dae55e0d3881c6"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/ben-kate-pip-twig.png"
+sha256 = "976d63d3b9df6106fe24850d164ed34b401b6074fd96684f82c37d6de57e9c63"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Ben, Fern, Kate, Miss Willow, Pip, Twig. The second picture is their character sheets, in rows from the top left: Ben, Fern, Kate, Miss Willow, Pip, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Ben's helmet is a round climbing helmet with no brim, like Kate's. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/11-spread-12/upload.png"
+sha256 = "8574f27d4af1873c5fbcb264e7b706377c6f86cd0b6813b9e333512a27a4e514"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/ben-fern-kate-miss-willow-pip-twig.png"
+sha256 = "da394f902c0819f5aff2c243722651cd83c369916ade38a1ad2257ec2f7c7806"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Ben, Fern, Kate, Pip, Twig. The second picture is their character sheets, in rows from the top left: Ben, Fern, Kate, Pip, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Ben's helmet is a round climbing helmet with no brim, like Kate's. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/12-cover-front/upload.png"
+sha256 = "581396e10d52856273ade8b925803070189b4de539b1bc55ac96d1f4651922aa"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/ben-fern-kate-pip-twig.png"
+sha256 = "f1484a5a80f557fba0c95d8e114a5db4047b4a16266135da36b391843f91377d"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep every shape where it is: the same poses, places and sizes. In this picture: Fern, Miss Willow, Pip, Twig. The second picture is their character sheets, in rows from the top left: Fern, Miss Willow, Pip, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/13-cover-back/upload.png"
+sha256 = "727a1a6bb09874cf5d7a30923e9901fccafd546164af0a52c317670dde07d23e"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/2026-12-24-01-go-climbing-whole/sheets/fern-miss-willow-pip-twig.png"
+sha256 = "aeef5deadfe504cf17ead7f580c4497643102b8e2e9541832cfd7a36caba9647"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

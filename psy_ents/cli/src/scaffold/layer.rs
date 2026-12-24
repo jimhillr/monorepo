@@ -19,10 +19,13 @@ pub enum Layer {
     /// Scenery in front of the characters (a backpack they ride in, a
     /// branch across them), so the stack keeps what hides what.
     Front,
-    /// The science diagram inset (a zoom, a lens, an arrow).
+    /// The science diagram inset (a zoom, a lens, a gauge).
     Diagram,
     /// Where the verse goes: the model keeps it low in detail.
     Calm,
+    /// The arrows that teach (gravity's pull), outside any inset. The model
+    /// rubs arrows out, so they go back on top as vector.
+    Arrows,
     /// What shows a power at work (the purple mirror, the star stream).
     Powers,
     /// The hidden things (otters, ladybug, snail and the rest).
@@ -33,7 +36,7 @@ pub enum Layer {
 
 impl Layer {
     /// Read a `data-layer` value: `scene`, `figure:<name>`, `front`,
-    /// `diagram`, `calm`, `powers`, `eggs` or `words`.
+    /// `diagram`, `calm`, `arrows`, `powers`, `eggs` or `words`.
     ///
     /// # Errors
     ///
@@ -52,6 +55,7 @@ impl Layer {
             "front" => Self::Front,
             "diagram" => Self::Diagram,
             "calm" => Self::Calm,
+            "arrows" => Self::Arrows,
             "powers" => Self::Powers,
             "eggs" => Self::Eggs,
             "words" => Self::Words,
@@ -81,7 +85,7 @@ impl Layer {
         }
     }
 
-    /// Whether the model paints this layer. Powers, eggs and words are put
+    /// Whether the model paints this layer. Arrows, powers, eggs and words are put
     /// back on top as vector afterwards (decision 0002 point 1), so the
     /// picture sent to the model leaves them out.
     #[must_use]
@@ -101,6 +105,7 @@ impl fmt::Display for Layer {
             Self::Front => f.write_str("front"),
             Self::Diagram => f.write_str("diagram"),
             Self::Calm => f.write_str("calm"),
+            Self::Arrows => f.write_str("arrows"),
             Self::Powers => f.write_str("powers"),
             Self::Eggs => f.write_str("eggs"),
             Self::Words => f.write_str("words"),
@@ -139,6 +144,11 @@ mod tests {
         assert_eq!(stack[1], Layer::Figure("pip".into()));
         assert_eq!(stack[2], Layer::Front);
         assert_eq!(stack.last(), Some(&Layer::Words));
-        assert!(Layer::Calm.painted() && !Layer::Eggs.painted() && !Layer::Words.painted());
+        assert!(
+            Layer::Calm.painted()
+                && !Layer::Eggs.painted()
+                && !Layer::Arrows.painted()
+                && !Layer::Words.painted()
+        );
     }
 }

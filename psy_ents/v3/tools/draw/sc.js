@@ -76,4 +76,4 @@ const P2 = (who, x, y, pose, o = {}) => { const s = o.s || 1; REG.push({ t: 'P',
 const as = (layer, draw) => (...a) => LY.tag(layer, draw(...a));
 const figure = (id, art) => LY.tag('figure:' + id, art), front = (art) => LY.tag('front', art); // something a figure wears or holds; scenery in front of the figures
 Object.assign(module.exports, { zoom: (x, y, r, inner, o = {}) => LY.tag(o.psy ? 'powers' : 'diagram', zoom2(x, y, r, inner, o)), see: as('powers', see2), win: as('powers', win2), link: as('powers', link2), glow: as('powers', glow2), slow: as('powers', slow2), waves: as('powers', K.waves), talk: as('powers', talk), magic: as('powers', magic),
-  lens: as('diagram', lens2), card: as('diagram', card), arrow: as('diagram', K.arrow), ringPts, E: E2, P: P2, REG, LAV, figure, front });
+  lens: as('diagram', lens2), card: as('diagram', card), arrow: as('arrows', K.arrow), ringPts, E: E2, P: P2, REG, LAV, figure, front });

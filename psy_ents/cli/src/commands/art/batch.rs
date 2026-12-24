@@ -3,29 +3,51 @@
 //! item and one page for Jim to follow, and note each item in the run
 //! record as handed to him.
 
+use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
 use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use clap::Args;
-use image::{GrayImage, ImageFormat, RgbaImage};
+use image::codecs::jpeg::JpegEncoder;
+use image::{DynamicImage, GrayImage, ImageFormat, RgbaImage};
 
 use crate::batch::{
-    Ask, BatchFile, BatchItem, cast_id, described, dir_name, keeps, masked, page, prompt,
-    spread_id, title_name,
+    Ask, BatchFile, BatchItem, cast_id, described, dir_name, keeps, masked, prompt, title_name,
 };
+use crate::batch_page::{page, reference_key};
+use crate::bind::pictures::{Sitting, sitting};
+use crate::cast_sheet::together;
 use crate::commands::art::stitch::{SEAMS, STITCH_FILE, StitchFile};
 use crate::person_seat::{App, PROMPT, PersonSeat, UPLOAD, folder_name, reference_name};
+use crate::pose::pose;
 use crate::record::RunRecord;
-use crate::scaffold::book;
-use crate::scaffold::{Manifest, SpreadEntry};
+use crate::scaffold::book::{self, Rect};
+use crate::scaffold::page::Page;
+use crate::scaffold::render::Renderer;
+use crate::scaffold::{Manifest, PageEntry};
 use crate::seat::{Flow, ImageSeat, Item};
 
 /// The batch's own record inside its folder.
 pub const BATCH_FILE: &str = "batch.toml";
 /// The page Jim follows inside the batch folder.
-pub const PAGE: &str = "batch.md";
+pub const PAGE: &str = "batch.html";
+/// Everyone's sheets together, inside the batch folder.
+const SHEETS: &str = "sheets";
+/// The page's copies of the pictures are JPEG, so a whole book stays small
+/// enough to open: 14 spreads are over 100 MB as PNG.
+const PAGE_QUALITY: u8 = 92;
+/// No words to keep a character clear of: a cast sheet has none.
+const NOWHERE: Rect = Rect {
+    x: 0.0,
+    y: 0.0,
+    w: 0.0,
+    h: 0.0,
+};
 
 #[derive(Debug, Args)]
 pub struct Batch {
@@ -40,10 +62,10 @@ pub struct Batch {
     /// The run's date, `YYYY-MM-DD`.
     #[arg(long)]
     date: String,
-    /// Only these spreads (counted from 1); every scaffolded spread when
-    /// left out. Not used by the cast flow.
+    /// Only these: a spread's number, `front` or `back`; everything
+    /// scaffolded when left out. Not used by the cast flow.
     #[arg(long, value_delimiter = ',')]
-    spreads: Vec<usize>,
+    pages: Vec<Page>,
     /// The manuscript data, `books.json`: the book's title and, for the
     /// cast flow, who is in it and what each character is like.
     #[arg(long)]
@@ -52,7 +74,11 @@ pub struct Batch {
     /// attached to every item that character is in.
     #[arg(long)]
     cast: Option<PathBuf>,
-    /// For the clean flow: the stitched pictures, `spread-NN.png`.
+    /// Something to say on every page a character is on, such as what their
+    /// sheet got wrong: `ben=Ben's helmet has no brim.` Can be repeated.
+    #[arg(long, value_parser = note)]
+    note: Vec<(String, String)>,
+    /// For the clean flow: the stitched pictures, `spread-NN.png` and `cover-front.png`.
     #[arg(long)]
     from: Option<PathBuf>,
     /// Where Jim runs it: Flow, or the Gemini app as the fallback.
@@ -68,6 +94,13 @@ pub struct Batch {
     runs: PathBuf,
 }
 
+/// `<character>=<sentence>`, the character as in layer names.
+fn note(arg: &str) -> Result<(String, String), String> {
+    arg.split_once('=')
+        .map(|(who, say)| (book::slug(who), say.trim().to_owned()))
+        .ok_or_else(|| "expected <character>=<sentence>".to_owned())
+}
+
 /// One item before it is handed off.
 pub struct Planned {
     pub id: String,
@@ -76,6 +109,27 @@ pub struct Planned {
     pub prompt: String,
     /// Whether the picture has the eggs on it.
     pub eggs: bool,
+}
+
+/// The sheets of everyone on a page as one picture in the batch folder,
+/// named after them; a single picture stays as it is.
+fn gathered(dir: &Path, references: Vec<PathBuf>) -> Result<Vec<PathBuf>> {
+    if references.len() < 2 {
+        return Ok(references);
+    }
+    let names: Vec<&str> = references
+        .iter()
+        .filter_map(|r| r.file_stem()?.to_str())
+        .collect();
+    let path = dir.join(SHEETS).join(format!("{}.png", names.join("-")));
+    if !path.exists() {
+        let sheets = references
+            .iter()
+            .map(|r| read_png(r))
+            .collect::<Result<Vec<_>>>()?;
+        write(&path, &encode(&together(&sheets))?)?;
+    }
+    Ok(vec![path])
 }
 
 /// Hand every planned item to the person seat in the batch folder `dir`,
@@ -92,12 +146,15 @@ pub fn hand_off(
     run: &mut RunRecord,
 ) -> Result<()> {
     let mut seat = PersonSeat::new(batch.app, dir.to_owned());
-    for (i, plan) in planned.into_iter().enumerate() {
+    let mut shown = BTreeMap::new();
+    for (i, mut plan) in planned.into_iter().enumerate() {
+        plan.references = gathered(dir, plan.references)?;
         let folder = seat.next_folder(&plan.id);
         let picture = match &plan.picture {
             Some(p) => {
                 let path = folder.join(UPLOAD);
                 write(&path, &encode(p)?)?;
+                shown.insert(plan.id.clone(), inline(p)?);
                 Some(path)
             }
             None => None,
@@ -110,6 +167,12 @@ pub fn hand_off(
             references: plan.references.clone(),
             shape: batch.shape,
         };
+        for (k, r) in plan.references.iter().enumerate() {
+            let key = reference_key(&reference_name(k, r));
+            if let Entry::Vacant(place) = shown.entry(key) {
+                place.insert(inline(&read_png(r)?)?);
+            }
+        }
         let reply = seat.paint(&item)?;
         run.record_try(&item, seat.name(), &reply)?;
         batch.items.push(BatchItem {
@@ -128,7 +191,7 @@ pub fn hand_off(
         });
     }
     write(&dir.join(BATCH_FILE), toml::to_string(batch)?.as_bytes())?;
-    write(&dir.join(PAGE), page(batch).as_bytes())
+    write(&dir.join(PAGE), page(batch, &shown)?.as_bytes())
 }
 
 impl Batch {
@@ -161,13 +224,10 @@ impl Batch {
             };
             self.plan_cast(&manifest, book)?
         } else {
-            self.plan_spreads(&manifest)?
+            self.plan_pages(&manifest)?
         };
         if planned.is_empty() {
-            bail!(
-                "nothing to paint in the {} flow for these spreads",
-                self.flow
-            );
+            bail!("nothing to paint in the {} flow for these pages", self.flow);
         }
 
         let mut run = RunRecord::open(&self.runs, &manifest.book, &self.date)?;
@@ -224,18 +284,18 @@ impl Batch {
         Ok(Some(book::find(&books, &manifest.book)?.clone()))
     }
 
-    fn spreads<'a>(&self, manifest: &'a Manifest) -> Result<Vec<&'a SpreadEntry>> {
-        if self.spreads.is_empty() {
-            return Ok(manifest.spreads.iter().collect());
+    fn pages<'a>(&self, manifest: &'a Manifest) -> Result<Vec<&'a PageEntry>> {
+        if self.pages.is_empty() {
+            return Ok(manifest.pages.iter().collect());
         }
-        self.spreads
+        self.pages
             .iter()
-            .map(|n| {
+            .map(|page| {
                 manifest
-                    .spreads
+                    .pages
                     .iter()
-                    .find(|s| s.number == *n)
-                    .with_context(|| format!("spread {n} has no scaffold in scaffold.toml"))
+                    .find(|p| p.page == *page)
+                    .with_context(|| format!("{page} has no scaffold in scaffold.toml"))
             })
             .collect()
     }
@@ -258,9 +318,9 @@ impl Batch {
         (found, missing)
     }
 
-    /// The spreads whose stitched picture has the eggs on it, from
+    /// The pages whose stitched picture has the eggs on it, from
     /// `stitch.toml` beside the pictures the clean flow sends.
-    fn stitched_eggs(&self) -> Result<Vec<usize>> {
+    fn stitched_eggs(&self) -> Result<Vec<Page>> {
         let Some(path) = self
             .from
             .as_ref()
@@ -273,18 +333,18 @@ impl Batch {
         let stitched: StitchFile = toml::from_str(&read_text(&path)?)
             .with_context(|| format!("reading {}", path.display()))?;
         Ok(stitched
-            .spreads
+            .pages
             .iter()
             .filter(|s| s.eggs)
-            .map(|s| s.number)
+            .map(|s| s.page)
             .collect())
     }
 
-    fn plan_spreads(&self, manifest: &Manifest) -> Result<Vec<Planned>> {
+    fn plan_pages(&self, manifest: &Manifest) -> Result<Vec<Planned>> {
         let mut out = Vec::new();
         let eggs = self.stitched_eggs()?;
-        for spread in self.spreads(manifest)? {
-            let id = spread_id(spread.number);
+        for spread in self.pages(manifest)? {
+            let id = spread.page.to_string();
             let figures: Vec<String> = spread
                 .layers
                 .iter()
@@ -323,12 +383,30 @@ impl Batch {
                 println!("{id}: no approved cast sheet for {}", missing.join(", "));
             }
             let ask = Ask {
+                page: Some(spread.page),
+                inset: spread
+                    .layers
+                    .iter()
+                    .any(|l| l.name == "diagram" && l.coverage > 0.0),
                 who: if with_people {
                     figures.iter().map(|f| title_name(f)).collect()
                 } else {
                     Vec::new()
                 },
-                sheets: !references.is_empty(),
+                sheets: figures
+                    .iter()
+                    .filter(|f| !references.is_empty() && !missing.contains(f))
+                    .map(|f| title_name(f))
+                    .collect(),
+                notes: if with_people {
+                    self.note
+                        .iter()
+                        .filter(|(who, _)| figures.contains(who))
+                        .map(|(_, say)| say.clone())
+                        .collect()
+                } else {
+                    Vec::new()
+                },
                 character: None,
             };
             out.push(Planned {
@@ -336,40 +414,48 @@ impl Batch {
                 picture,
                 references,
                 prompt: prompt(self.flow, &ask),
-                eggs: eggs.contains(&spread.number),
+                eggs: eggs.contains(&spread.page),
             });
         }
         Ok(out)
     }
 
     /// One sheet per character. Where a scaffold draws the character, the
-    /// spread that shows the most of them is cut out and sent as the shape
-    /// to keep.
+    /// picture that shows them largest and whole is where the drawing to
+    /// start from is taken.
     fn plan_cast(&self, manifest: &Manifest, book: &book::Book) -> Result<Vec<Planned>> {
         let people = described(&book.cast)
             .into_iter()
             .chain(described(&book.humans));
+        let renderer = Renderer::new(None);
         let mut out = Vec::new();
         for (figure, name, note) in people {
             let layer = format!("figure:{figure}");
-            let best = manifest
-                .spreads
-                .iter()
-                .filter_map(|s| {
-                    s.layers
-                        .iter()
-                        .find(|l| l.name == layer && l.coverage > 0.0)
-                        .map(|l| (s, l))
-                })
-                .max_by(|a, b| a.1.coverage.total_cmp(&b.1.coverage));
-            let picture = match best {
-                Some((spread, l)) => {
-                    let paint = read_png(&self.scaffolds.join(&spread.paint))?;
-                    let mask = read_mask(&self.scaffolds.join(&l.mask))?;
-                    Some(masked(&paint, &[mask]))
+            let mut best: Option<(&PageEntry, Sitting)> = None;
+            for page in &manifest.pages {
+                let Some(l) = page
+                    .layers
+                    .iter()
+                    .find(|l| l.name == layer && l.coverage > 0.0)
+                else {
+                    continue;
+                };
+                let mask = read_mask(&self.scaffolds.join(&l.mask))?;
+                if let Some(s) = sitting(&mask, NOWHERE)
+                    && best.is_none_or(|(_, b)| s.score > b.score)
+                {
+                    best = Some((page, s));
                 }
-                None => None,
-            };
+            }
+            let picture = best
+                .map(|(page, s)| {
+                    let svg = read_text(&self.scaffolds.join(&page.svg))?;
+                    let height = manifest.shape.height;
+                    let layer = format!("figure-{figure}");
+                    pose(&svg, &layer, s, height, &renderer)
+                        .with_context(|| format!("{name} on {}", page.page))
+                })
+                .transpose()?;
             out.push(Planned {
                 id: cast_id(&figure),
                 picture,
@@ -394,6 +480,16 @@ fn encode(picture: &RgbaImage) -> Result<Vec<u8>> {
         .write_to(&mut png, ImageFormat::Png)
         .context("encoding a PNG")?;
     Ok(png.into_inner())
+}
+
+/// A picture as a `data:` address for the batch page.
+fn inline(picture: &RgbaImage) -> Result<String> {
+    let mut jpeg = Vec::new();
+    DynamicImage::ImageRgba8(picture.clone())
+        .to_rgb8()
+        .write_with_encoder(JpegEncoder::new_with_quality(&mut jpeg, PAGE_QUALITY))
+        .context("encoding a JPEG for the page")?;
+    Ok(format!("data:image/jpeg;base64,{}", STANDARD.encode(jpeg)))
 }
 
 #[expect(

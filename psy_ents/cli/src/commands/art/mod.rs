@@ -23,7 +23,7 @@ use clap::Subcommand;
 #[derive(Debug, Subcommand)]
 pub enum Art {
     /// Turn a book's manuscript and the drawing kit's SVGs into one layered
-    /// SVG per spread, with a mask per layer and the 21:9 picture the model
+    /// SVG per spread, with a mask per layer and the 16:9 picture the model
     /// is sent.
     Scaffold(scaffold::Scaffold),
     /// Make a batch for Jim to run in Flow: a numbered folder per item (the

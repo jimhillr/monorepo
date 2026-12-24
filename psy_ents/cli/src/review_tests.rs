@@ -121,6 +121,8 @@ fn the_checklist_comes_from_the_manuscript_and_cast_notes() -> Result<()> {
         whole.contains("fingers") && whole.contains("Ropes"),
         "{whole}"
     );
+    let cover = checklist(Flow::Whole, "cover-front", &who, Some(book)).join("\n");
+    assert!(cover.contains("It works as the front cover"), "{cover}");
     let scene = checklist(Flow::Scene, "spread-01", &who, None).join("\n");
     assert!(scene.contains("No characters"), "{scene}");
     let diagram = checklist(Flow::Diagram, "spread-01", &who, None).join("\n");

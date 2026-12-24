@@ -12,7 +12,7 @@ use image::RgbaImage;
 use crate::batch::BatchFile;
 use crate::commands::art::batch::BATCH_FILE;
 use crate::commands::art::stitch::SEAMS;
-use crate::ingest::{Match, Matcher, Reason, by_name, side_by_side};
+use crate::ingest::{Match, Matcher, Reason, by_character, by_name, side_by_side};
 use crate::person_seat::{App, UPLOAD};
 use crate::record::{Recorded, RunRecord};
 use crate::seat::Flow;
@@ -73,8 +73,16 @@ impl Ingest {
                 .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or_default();
-            let found = by_name(file, &ids)
-                .map_or_else(|| matcher.pick(&picture), |i| Match::Item(i, Reason::Name));
+            let named = by_name(file, &ids).or_else(|| {
+                (batch.flow == Flow::Cast)
+                    .then(|| by_character(file, &ids))
+                    .flatten()
+            });
+            let found = named
+                .map(|i| Match::Item(i, Reason::Name))
+                // A cast sheet is a new layout, so only its name can tell.
+                .or_else(|| (batch.flow == Flow::Cast).then(|| Match::Unsure(Vec::new())))
+                .unwrap_or_else(|| matcher.pick(&picture));
             let index = match found {
                 Match::Item(i, _) => i,
                 Match::Unsure(top) => {

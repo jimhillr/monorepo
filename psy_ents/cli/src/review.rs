@@ -13,6 +13,7 @@ use crate::batch::{described, title_name};
 use crate::check::Finding;
 use crate::record::{ItemRecord, RunRecord, Verdict};
 use crate::scaffold::book::Book;
+use crate::scaffold::page::Page;
 use crate::seat::Flow;
 
 /// The verdict file, `review.toml`: one entry per picture that isn't
@@ -209,10 +210,17 @@ pub fn checklist(flow: Flow, id: &str, figures: &[String], book: Option<&Book>) 
         } else {
             out.push("No characters or people are in it.".to_owned());
         }
-        let spread = id
-            .strip_prefix("spread-")
-            .and_then(|n| n.parse::<usize>().ok())
-            .and_then(|n| book.and_then(|b| b.spread(n).ok()));
+        let page = id.parse::<Page>().ok();
+        if let Some(page @ (Page::Front | Page::Back)) = page {
+            out.push(format!(
+                "It works as {}: the middle square is what is printed, and nothing that matters sits outside it or where the words go.",
+                page.title()
+            ));
+        }
+        let spread = match page {
+            Some(Page::Spread(n)) => book.and_then(|b| b.spread(n).ok()),
+            _ => None,
+        };
         if let Some(s) = spread.filter(|s| !s.pic.is_empty()) {
             out.push(format!(
                 "It shows what the manuscript asks for (stars, mirrors, hidden things and words go on later): {}",
@@ -223,7 +231,7 @@ pub fn checklist(flow: Flow, id: &str, figures: &[String], book: Option<&Book>) 
         if flow == Flow::Diagram {
             out.push("The science is right, and every arrow and line is where it was.".into());
         } else {
-            out.push("No arrows or guide marks are left.".into());
+            out.push("No arrows or guide marks, but for what is inside a science inset, which is all there (the other arrows go on later).".into());
         }
     }
     if matches!(flow, Flow::Cast | Flow::Whole | Flow::Figures | Flow::Clean) {

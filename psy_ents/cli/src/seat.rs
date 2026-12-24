@@ -69,16 +69,11 @@ pub struct Shape {
 }
 
 impl Shape {
-    /// What the pilot got back from Flow: 2720 x 1530 (16:9).
-    pub const FLOW_PILOT: Self = Self {
-        width: 2720,
-        height: 1530,
-    };
-
-    /// The paint canvas: 21:9 at the pilot's height, the 2:1 spread in the
-    /// middle (decision 0002 point 4). `psy-ents art scaffold` renders to it.
+    /// The paint canvas, what Flow gives back at its largest (16:9), with the
+    /// page in the middle (decision 0002 point 4). `psy-ents art scaffold`
+    /// renders to it.
     pub const PAINT: Self = Self {
-        width: 3570,
+        width: 2720,
         height: 1530,
     };
 }

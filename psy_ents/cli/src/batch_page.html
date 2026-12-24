@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Psy-Ents batch</title>
+<style>
+  :root { color-scheme: light dark; --line: #8886; --accent: #c2410c; }
+  body { font: 1rem/1.5 system-ui, sans-serif; max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 6rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
+  h2 { font-size: 1.15rem; margin: 0; }
+  section { border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; margin-top: 1rem; }
+  section.done > :not(header) { display: none; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .pictures { display: flex; flex-wrap: wrap; gap: .75rem; margin: .75rem 0; }
+  figure { margin: 0; }
+  figure img { height: 9rem; max-width: 100%; border: 1px solid var(--line); border-radius: .4rem; background: #fff; display: block; }
+  figcaption { font-size: .85rem; }
+  .prompt { white-space: pre-wrap; background: #8881; border-radius: .4rem; padding: .75rem; margin: .75rem 0; }
+  button { font: inherit; padding: .5rem 1rem; border: 0; border-radius: .5rem; background: var(--accent); color: #fff; cursor: pointer; margin-right: .5rem; }
+  button:focus-visible, input:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  label { white-space: nowrap; }
+</style>
+</head>
+<body>
+<noscript><p>Download this file and open it in a web browser: its buttons need JavaScript.</p></noscript>
+<h1 id="title"></h1>
+<p id="progress" role="status"></p>
+<ol id="steps"></ol>
+<main id="items"></main>
+<script type="application/json" id="batch">{{BATCH}}</script>
+<script>
+  const batch = JSON.parse(document.getElementById("batch").textContent);
+  const make = (tag, text, parent) => {
+    const e = document.createElement(tag);
+    if (text) e.textContent = text;
+    if (parent) parent.append(e);
+    return e;
+  };
+  const said = (button, text) => {
+    const was = button.dataset.was ?? (button.dataset.was = button.textContent);
+    button.textContent = text;
+    setTimeout(() => { button.textContent = was; }, 1500);
+  };
+  // Checkmarks last between visits where the browser lets a file keep them.
+  const kept = (() => { try { return JSON.parse(localStorage.getItem(batch.heading)) ?? {}; } catch { return {}; } })();
+  const keep = () => { try { localStorage.setItem(batch.heading, JSON.stringify(kept)); } catch { /* not kept */ } };
+
+  document.title = batch.heading;
+  document.getElementById("title").textContent = batch.heading;
+  for (const step of batch.steps) make("li", step, document.getElementById("steps"));
+  const count = () => {
+    const done = batch.items.filter((i) => kept[i.id]).length;
+    document.getElementById("progress").textContent = `${done} of ${batch.items.length} done`;
+  };
+  for (const item of batch.items) {
+    const section = make("section", "", document.getElementById("items"));
+    const header = make("header", "", section);
+    make("h2", item.title, header);
+    const label = make("label", "", header);
+    const box = make("input", "", label);
+    box.type = "checkbox";
+    label.append(" Done");
+    box.checked = Boolean(kept[item.id]);
+    section.classList.toggle("done", box.checked);
+    box.addEventListener("change", () => {
+      kept[item.id] = box.checked;
+      section.classList.toggle("done", box.checked);
+      keep();
+      count();
+    });
+    const row = make("div", "", section);
+    row.className = "pictures";
+    for (const p of item.pictures) {
+      const figure = make("figure", "", row);
+      const link = make("a", "", figure);
+      link.href = batch.pictures[p.key];
+      link.download = p.file;
+      link.title = "Save only this picture";
+      const img = make("img", "", link);
+      img.src = link.href;
+      img.alt = p.label;
+      make("figcaption", p.label, figure);
+    }
+    make("div", item.prompt, section).className = "prompt";
+    if (item.pictures.length) {
+      const save = make("button", item.pictures.length > 1 ? `1. Save the ${item.pictures.length} pictures` : "1. Save the picture", section);
+      save.addEventListener("click", async () => {
+        for (const p of item.pictures) {
+          const a = make("a");
+          a.href = batch.pictures[p.key];
+          a.download = p.file;
+          a.click();
+          await new Promise((r) => { setTimeout(r, 300); });
+        }
+        said(save, "Saved");
+      });
+    }
+    const copy = make("button", "2. Copy the prompt", section);
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(item.prompt);
+        said(copy, "Copied");
+      } catch {
+        getSelection().selectAllChildren(section.querySelector(".prompt"));
+        said(copy, "Selected: press copy");
+      }
+    });
+  }
+  count();
+</script>
+</body>
+</html>

@@ -211,6 +211,8 @@ pub struct Rect {
 
 /// The drawing kit's spread: two square pages with bleed, 1325 x 675.
 pub const KIT_SPREAD: (f64, f64) = (1325.0, 675.0);
+/// One square page with bleed, 675 x 675: a cover.
+pub const KIT_PAGE: f64 = 675.0;
 /// One verse line's height in the kit's units.
 const LINE: f64 = 33.0;
 /// The science word's badge under the verse.

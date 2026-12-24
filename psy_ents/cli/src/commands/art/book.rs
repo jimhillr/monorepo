@@ -24,6 +24,7 @@ use crate::record::{RunRecord, sha256_hex};
 use crate::review::{Standing, standing};
 use crate::scaffold::Manifest;
 use crate::scaffold::book::{self, Book as Manuscript, calm_rect};
+use crate::scaffold::page::Page;
 use crate::scaffold::render::{Renderer, read_mask};
 use crate::seat::Flow;
 
@@ -45,15 +46,17 @@ pub struct Book {
     /// Where run records are; the same folder the batches used.
     #[arg(long)]
     runs: Option<PathBuf>,
-    /// Make a draft: a spread with no passed picture gets its scaffold's.
+    /// Make a draft: a spread or cover with no passed picture gets its
+    /// scaffold's.
     #[arg(long)]
     draft: bool,
-    /// The front cover's picture: a file, or a page of a spread (`2:right`).
-    #[arg(long, default_value = "2:right")]
-    front: CoverArt,
-    /// The back cover's picture, as for `--front`.
-    #[arg(long, default_value = "1:left")]
-    back: CoverArt,
+    /// Use this for the front cover instead of its own painted picture: a
+    /// file, or a page of a spread (`2:right`).
+    #[arg(long)]
+    front: Option<CoverArt>,
+    /// The same for the back cover.
+    #[arg(long)]
+    back: Option<CoverArt>,
     /// A small SVG of one hidden thing, the Meet page's quiet clue, its feet
     /// at (0, 0).
     #[arg(long)]
@@ -64,7 +67,7 @@ pub struct Book {
     out: PathBuf,
 }
 
-/// Where a cover's picture comes from.
+/// What stands in for a cover's own painted picture.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum CoverArt {
     Page(usize, Side),
@@ -87,7 +90,7 @@ impl FromStr for CoverArt {
     }
 }
 
-/// Where a spread's picture came from, for `book.toml`.
+/// Where a spread's or cover's picture came from, for `book.toml`.
 #[derive(Clone, Debug, Serialize)]
 struct Source {
     id: String,
@@ -105,8 +108,8 @@ struct Made {
     book: String,
     draft: bool,
     files: BTreeMap<String, String>,
-    #[serde(rename = "spread")]
-    spreads: Vec<Source>,
+    #[serde(rename = "page")]
+    pages: Vec<Source>,
 }
 
 /// A passed picture on the paint canvas.
@@ -116,9 +119,11 @@ struct Passed {
     number: u32,
 }
 
-/// Every spread's paint layer, and where it came from.
+/// The story's paint layers in order, the covers that have their own, and
+/// where each came from.
 struct Painted {
     layers: Vec<RgbaImage>,
+    covers: BTreeMap<Page, RgbaImage>,
     sources: Vec<Source>,
 }
 
@@ -127,8 +132,8 @@ impl Book {
     ///
     /// # Errors
     ///
-    /// When an input is missing or unreadable, a spread has no passed
-    /// picture (without `--draft`), or a file can't be written.
+    /// When an input is missing or unreadable, a spread or cover has no
+    /// passed picture (without `--draft`), or a file can't be written.
     pub fn run(self) -> Result<()> {
         let manifest: Manifest = toml::from_str(&read_text(&self.scaffolds.join("scaffold.toml"))?)
             .context("reading scaffold.toml")?;
@@ -146,8 +151,14 @@ impl Book {
             keep(&mut images, &source.id, &picture)?;
             spreads.push(picture);
         }
-        keep(&mut images, FRONT, &cover(&self.front, &spreads)?)?;
-        keep(&mut images, BACK, &cover(&self.back, &spreads)?)?;
+        for (page, name) in [(Page::Front, FRONT), (Page::Back, BACK)] {
+            let picture = match (self.instead(page), painted.covers.get(&page)) {
+                (Some(art), _) => stand_in(art, &spreads)?,
+                (None, Some(paint)) => pictures::cover(paint),
+                (None, None) => bail!("no picture for {page}"),
+            };
+            keep(&mut images, name, &picture)?;
+        }
         let sitters = self.portraits(&manifest, book, &painted.layers, &mut images)?;
 
         let clue = self.clue.as_deref().map(read_clue).transpose()?;
@@ -163,6 +174,15 @@ impl Book {
             back: covers::back(book),
         };
         self.write(book, &volume, &images, &letters, draft, painted.sources)
+    }
+
+    /// What was asked to stand in for a cover.
+    const fn instead(&self, page: Page) -> Option<&CoverArt> {
+        match page {
+            Page::Front => self.front.as_ref(),
+            Page::Back => self.back.as_ref(),
+            Page::Spread(_) => None,
+        }
     }
 
     /// The pictures the review passed, by item.
@@ -205,13 +225,18 @@ impl Book {
         Ok(out)
     }
 
-    /// Every spread's paint layer, in order.
+    /// The paint layer of every spread, in order, and of every cover nothing
+    /// stands in for.
     fn painted(&self, manifest: &Manifest, book: &Manuscript) -> Result<Painted> {
         let passed = self.passed(&book.slug)?;
-        let numbers = 1..=book.spreads.len();
-        let missing: Vec<String> = numbers
-            .clone()
-            .map(spread_id)
+        let pages: Vec<Page> = (1..=book.spreads.len())
+            .map(Page::Spread)
+            .chain(Page::COVERS)
+            .filter(|p| self.instead(*p).is_none())
+            .collect();
+        let missing: Vec<String> = pages
+            .iter()
+            .map(Page::to_string)
             .filter(|id| !passed.contains_key(id))
             .collect();
         if !missing.is_empty() {
@@ -223,14 +248,15 @@ impl Book {
         }
         let mut out = Painted {
             layers: Vec::new(),
+            covers: BTreeMap::new(),
             sources: Vec::new(),
         };
-        for number in numbers {
-            let id = spread_id(number);
+        for page in pages {
+            let id = page.to_string();
             let (path, from, r#try) = match passed.get(&id) {
                 Some(p) => (p.path.clone(), p.from.clone(), Some(p.number)),
                 None => (
-                    self.scaffolds.join(&entry(manifest, number)?.paint),
+                    self.scaffolds.join(&entry(manifest, page)?.paint),
                     "scaffold".to_owned(),
                     None,
                 ),
@@ -241,7 +267,12 @@ impl Book {
                 r#try,
                 sha256: sha256_hex(&read_bytes(&path)?),
             });
-            out.layers.push(read_picture(&path)?);
+            let paint = read_picture(&path)?;
+            if matches!(page, Page::Spread(_)) {
+                out.layers.push(paint);
+            } else {
+                out.covers.insert(page, paint);
+            }
         }
         Ok(out)
     }
@@ -260,7 +291,7 @@ impl Book {
             let layer = format!("figure:{who}");
             let mut best: Option<(pictures::Sitting, &RgbaImage)> = None;
             for (i, picture) in paint.iter().enumerate() {
-                let entry = entry(manifest, i + 1)?;
+                let entry = entry(manifest, Page::Spread(i + 1))?;
                 let Some(mask) = entry.layers.iter().find(|l| l.name == layer) else {
                     continue;
                 };
@@ -304,7 +335,11 @@ impl Book {
         let mut out = Vec::new();
         for (i, spread) in book.spreads.iter().enumerate() {
             let number = i + 1;
-            let svg = read_text(&self.scaffolds.join(&entry(manifest, number)?.svg))?;
+            let svg = read_text(
+                &self
+                    .scaffolds
+                    .join(&entry(manifest, Page::Spread(number))?.svg),
+            )?;
             let verse = verse::lay_out(spread, letters);
             if verse.crosses_fold() {
                 println!("check: spread {number}: the fold cuts through the verse");
@@ -326,7 +361,7 @@ impl Book {
         images: &Pictures,
         letters: &Lettering,
         draft: bool,
-        spreads: Vec<Source>,
+        pages: Vec<Source>,
     ) -> Result<()> {
         // A draft never sits where a finished book would.
         let name = if draft {
@@ -353,7 +388,7 @@ impl Book {
             book: book.slug.clone(),
             draft,
             files,
-            spreads,
+            pages,
         };
         write(&dir.join(BOOK_FILE), toml::to_string(&made)?.as_bytes())
     }
@@ -385,12 +420,12 @@ fn flatten(story: &mut [Story], images: &mut Pictures) -> Result<()> {
     Ok(())
 }
 
-fn entry(manifest: &Manifest, number: usize) -> Result<&crate::scaffold::SpreadEntry> {
+fn entry(manifest: &Manifest, page: Page) -> Result<&crate::scaffold::PageEntry> {
     manifest
-        .spreads
+        .pages
         .iter()
-        .find(|s| s.number == number)
-        .with_context(|| format!("scaffold.toml has no spread {number}; scaffold the whole book"))
+        .find(|p| p.page == page)
+        .with_context(|| format!("scaffold.toml has no {page}; scaffold the whole book"))
 }
 
 fn keep(images: &mut Pictures, name: &str, picture: &RgbImage) -> Result<()> {
@@ -398,7 +433,7 @@ fn keep(images: &mut Pictures, name: &str, picture: &RgbImage) -> Result<()> {
     Ok(())
 }
 
-fn cover(art: &CoverArt, spreads: &[RgbImage]) -> Result<RgbImage> {
+fn stand_in(art: &CoverArt, spreads: &[RgbImage]) -> Result<RgbImage> {
     match art {
         CoverArt::File(path) => Ok(pictures::cover(&read_picture(path)?)),
         CoverArt::Page(number, side) => {
@@ -452,7 +487,7 @@ mod tests {
             "covers/front.png".parse::<CoverArt>()?,
             CoverArt::File("covers/front.png".into())
         );
-        assert!(cover(&CoverArt::Page(0, Side::Left), &[]).is_err());
+        assert!(stand_in(&CoverArt::Page(0, Side::Left), &[]).is_err());
         Ok(())
     }
 }

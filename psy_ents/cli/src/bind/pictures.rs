@@ -1,5 +1,5 @@
 //! The painted pictures of a book: each spread cut from the middle of its
-//! 21:9 paint canvas, the covers, and the psy-ents' portraits for the Meet
+//! paint canvas, the covers, and the psy-ents' portraits for the Meet
 //! page.
 
 use std::io::Cursor;
@@ -30,14 +30,15 @@ fn px(x: f64) -> u32 {
 ///
 /// # Errors
 ///
-/// When the picture is narrower than a spread.
+/// When the picture has no size.
 pub fn spread(paint: &RgbaImage) -> Result<RgbImage> {
     let (w, h) = paint.dimensions();
-    let wide = px(f64::from(h) * SPREAD_W / PAGE);
-    if h == 0 || wide > w {
-        bail!("the paint layer is {w} x {h}, too narrow for a spread");
+    if w == 0 || h == 0 {
+        bail!("the paint layer is {w} x {h}");
     }
-    let cut = imageops::crop_imm(paint, (w - wide) / 2, 0, wide, h).to_image();
+    let wide = px(f64::from(h) * SPREAD_W / PAGE).min(w);
+    let tall = px(f64::from(w) * PAGE / SPREAD_W).min(h);
+    let cut = imageops::crop_imm(paint, (w - wide) / 2, (h - tall) / 2, wide, tall).to_image();
     Ok(on_white(&cut))
 }
 
@@ -95,6 +96,14 @@ pub struct Sitting {
     pub score: f64,
 }
 
+impl Sitting {
+    /// Their x, y, width and height on the mask.
+    #[must_use]
+    pub const fn area(self) -> [u32; 4] {
+        [self.x, self.y, self.w, self.h]
+    }
+}
+
 /// Find a character by their mask. The more of the page they fill the
 /// better, but someone cut off by the page's edge, or standing in the
 /// verse's calm area, makes a poor portrait. `None` when they aren't there.
@@ -112,15 +121,20 @@ pub fn sitting(mask: &GrayImage, calm: Rect) -> Option<Sitting> {
     if count == 0 {
         return None;
     }
-    let scale = f64::from(h) / KIT_SPREAD.1;
+    // The spread is the largest that fits in the middle of the canvas.
+    let scale = (f64::from(w) / KIT_SPREAD.0).min(f64::from(h) / KIT_SPREAD.1);
     let edge = f64::from(w).mul_add(0.5, -KIT_SPREAD.0 * scale / 2.0);
+    let head = f64::from(h).mul_add(0.5, -KIT_SPREAD.1 * scale / 2.0);
     let (left, right) = (f64::from(x0), f64::from(x1));
     let (top, bottom) = (f64::from(y0), f64::from(y1));
-    let cut = left <= edge + 1.0 || right >= f64::from(w) - edge - 2.0 || y0 == 0 || y1 + 1 >= h;
+    let cut = left <= edge + 1.0
+        || right >= f64::from(w) - edge - 2.0
+        || top <= head + 1.0
+        || bottom >= f64::from(h) - head - 2.0;
     let under = right > calm.x.mul_add(scale, edge)
         && left < (calm.x + calm.w).mul_add(scale, edge)
-        && bottom > calm.y * scale
-        && top < (calm.y + calm.h) * scale;
+        && bottom > calm.y.mul_add(scale, head)
+        && top < (calm.y + calm.h).mul_add(scale, head);
     let share = f64::from(count) / (f64::from(w) * f64::from(h));
     let poor = |yes: bool| if yes { 0.1 } else { 1.0 };
     Some(Sitting {
@@ -170,7 +184,10 @@ mod tests {
         assert_eq!((l.dimensions(), r.dimensions()), ((675, 675), (675, 675)));
         assert_eq!(l.get_pixel(5, 5).0, [0, 255, 0]);
         assert_eq!(r.get_pixel(670, 5).0, [0, 0, 255]);
-        assert!(spread(&RgbaImage::new(675, 675)).is_err());
+        // Flow's shape: strips above and below go.
+        let tall = spread(&RgbaImage::new(2720, 1530))?;
+        assert_eq!(tall.dimensions(), (2720, 1386));
+        assert!(spread(&RgbaImage::new(0, 0)).is_err());
         assert_eq!(cover(&paint).dimensions(), (675, 675));
         Ok(())
     }

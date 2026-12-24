@@ -70,7 +70,7 @@ impl Fake {
                 prompt: format!("(fake seat: tint for the {} flow)", self.flow),
                 picture: Some(picture.clone()),
                 references: Vec::new(),
-                shape: Shape::FLOW_PILOT,
+                shape: Shape::PAINT,
             };
             let reply = seat.paint(&item)?;
             let number = run.record_try(&item, seat.name(), &reply)?;

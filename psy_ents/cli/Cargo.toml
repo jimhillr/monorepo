@@ -18,6 +18,8 @@ unsafe_code = "forbid"
 
 [dependencies]
 anyhow = "1.0"
+# The batch page holds its pictures inside itself; the version krilla-svg takes.
+base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
 # PNG out; ingest also reads the JPEG and WebP pictures the apps may download.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }

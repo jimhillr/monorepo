@@ -1,5 +1,5 @@
-//! The powers and eggs of a spread, taken as vector from its layered
-//! scaffold SVG and moved from the 21:9 paint canvas onto the spread.
+//! The arrows, powers and eggs of a spread, taken as vector from its layered
+//! scaffold SVG and moved from the paint canvas onto the spread.
 
 use anyhow::{Context, Result};
 use image::imageops::crop_imm;
@@ -10,7 +10,7 @@ use super::{PAGE, SPREAD_W};
 use crate::scaffold::render::{Renderer, rgba};
 
 /// The layers put back over the paint, bottom first.
-const OVER: [&str; 2] = ["layer-powers", "layer-eggs"];
+const OVER: [&str; 3] = ["layer-arrows", "layer-powers", "layer-eggs"];
 
 /// A spread's vector layers.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -76,7 +76,7 @@ impl Overlay {
     }
 }
 
-/// Take the powers and eggs out of a scaffold's `spread-NN.svg`.
+/// Take the arrows, powers and eggs out of a scaffold's `spread-NN.svg`.
 ///
 /// # Errors
 ///
@@ -102,9 +102,16 @@ pub fn overlay(svg: &str) -> Result<Overlay> {
     if layers.is_empty() {
         return Ok(Overlay::default());
     }
-    let scale = PAGE / h;
-    let margin = w.mul_add(scale, -SPREAD_W) / 2.0;
-    let mut body = format!(r#"<g transform="translate({} 0) scale({scale})">"#, -margin);
+    let scale = (PAGE / h).max(SPREAD_W / w);
+    let (across, down) = (
+        w.mul_add(scale, -SPREAD_W) / 2.0,
+        h.mul_add(scale, -PAGE) / 2.0,
+    );
+    let mut body = format!(
+        r#"<g transform="translate({} {}) scale({scale})">"#,
+        0.0 - across,
+        0.0 - down
+    );
     for layer in layers {
         body.push_str(&svg[layer.range()]);
     }
@@ -126,12 +133,12 @@ pub fn overlay(svg: &str) -> Result<Overlay> {
 mod tests {
     use super::*;
     use crate::scaffold::book::Spread;
-    use crate::scaffold::compose::{Parts, View};
+    use crate::scaffold::compose::{Parts, Text, View};
     use crate::scaffold::split::split;
 
     #[test]
-    fn takes_only_the_powers_and_eggs_and_their_definitions() -> Result<()> {
-        let kit = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1325 675"><defs><linearGradient id="glow"/></defs><rect width="9" height="9" fill="green"/><g data-layer="eggs"><circle r="5" fill="url(#glow)"/></g></svg>"#;
+    fn takes_only_the_arrows_powers_and_eggs_and_their_definitions() -> Result<()> {
+        let kit = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1325 675"><defs><linearGradient id="glow"/></defs><rect width="9" height="9" fill="green"/><g data-layer="eggs"><circle r="5" fill="url(#glow)"/></g><g data-layer="arrows"><path d="M0 0 L0 9"/></g></svg>"#;
         let spread = Spread {
             word: String::new(),
             lines: vec!["a line".into()],
@@ -141,17 +148,19 @@ mod tests {
         let made = split(kit)?;
         let svg = Parts {
             split: &made,
-            spread: &spread,
+            text: Text::Verse(&spread),
         }
         .svg(&View::All);
         let over = overlay(&svg)?;
         assert!(over.defs.contains("glow") && !over.defs.contains("psy-scene-art"));
         assert!(over.body.contains("<circle") && !over.body.contains("<rect"));
         assert!(!over.body.contains("a line"));
-        // The canvas is 125 wider than the spread on each side.
+        // The model rubs arrows out, so the book has to put them back.
+        assert!(over.body.contains("M0 0 L0 9"), "{}", over.body);
+        // The canvas is 35 taller than the spread above and below.
         assert!(
             over.body
-                .starts_with(r#"<g transform="translate(-125 0) scale(1)">"#)
+                .starts_with(r#"<g transform="translate(0 -35.15625) scale(1)">"#)
         );
 
         assert_eq!(

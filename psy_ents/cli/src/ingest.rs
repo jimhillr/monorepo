@@ -12,6 +12,8 @@ use std::collections::HashMap;
 use image::imageops::{self, FilterType};
 use image::{Rgba, RgbaImage};
 
+use crate::scaffold::book::slug;
+
 /// The layout grid a picture is reduced to before comparing. Tried on
 /// Jim's pilot pictures of Go Climbing spread 2 against all 12 spreads:
 /// brightness on a small grid told them apart best; edges and color did
@@ -224,6 +226,20 @@ pub fn by_name(file_name: &str, ids: &[String]) -> Option<usize> {
         .map(|(i, _)| i)
 }
 
+/// The cast item whose character the file name says, for the names Flow
+/// gives its downloads (`Character_sheet_for_Miss_Willow_1a2b.jpg`). None
+/// when it names no one, or more than one.
+#[must_use]
+pub fn by_character(file_name: &str, ids: &[String]) -> Option<usize> {
+    let name = format!("-{}-", slug(file_name));
+    let mut said = ids.iter().enumerate().filter(|(_, id)| {
+        id.strip_prefix("cast-")
+            .is_some_and(|who| name.contains(&format!("-{who}-")))
+    });
+    let (i, _) = said.next()?;
+    said.next().is_none().then_some(i)
+}
+
 /// Pick the item for a picture from its scores, one per item (`None` for
 /// an item that sent no picture and so can't be matched by layout): the
 /// best, if it reaches `min` and beats the next by [`MARGIN`].
@@ -293,6 +309,16 @@ mod tests {
             block(420, 180, 300, 100, 100, 60),
             block(420, 180, 150, 10, 140, 40),
         ]
+    }
+
+    #[test]
+    fn a_download_is_matched_by_the_character_it_names() {
+        let ids = ["cast-twig", "cast-miss-willow", "cast-ben"].map(str::to_owned);
+        let of = |name| by_character(name, &ids);
+        assert_eq!(of("Character_sheet_for_Twig_523e7cff.jpg"), Some(0));
+        assert_eq!(of("Character_sheet_for_Miss_Willow_1a.jpg"), Some(1));
+        assert_eq!(of("park bench.jpg"), None);
+        assert_eq!(of("Twig and Ben.jpg"), None);
     }
 
     #[test]

@@ -4,7 +4,9 @@
 //! person or a model.
 
 pub mod batch;
+pub mod batch_page;
 pub mod bind;
+pub mod cast_sheet;
 pub mod check;
 pub mod commands;
 pub mod contact;
@@ -12,6 +14,7 @@ pub mod fake_seat;
 pub mod ingest;
 pub mod locate;
 pub mod person_seat;
+pub mod pose;
 pub mod record;
 pub mod review;
 pub mod scaffold;

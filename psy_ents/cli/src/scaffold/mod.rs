@@ -1,7 +1,7 @@
 //! `psy-ents art scaffold`, the first pipeline step (`psy_ents` decision
 //! 0002 point 1): a book's manuscript and the drawing kit's SVG for each
-//! spread become one layered SVG per spread, a mask per layer, and the
-//! picture the model is sent, all on the 21:9 paint canvas (point 4).
+//! spread and cover become one layered SVG per picture, a mask per layer, and the
+//! picture the model is sent, all on the 16:9 paint canvas (point 4).
 //!
 //! Everything here works on text and bytes; the command in
 //! `commands/art/scaffold.rs` reads and writes the files.
@@ -9,6 +9,7 @@
 pub mod book;
 pub mod compose;
 pub mod layer;
+pub mod page;
 pub mod render;
 pub mod split;
 
@@ -18,9 +19,10 @@ use serde::{Deserialize, Serialize};
 use crate::record::sha256_hex as sha256;
 use crate::seat::Shape;
 
-use self::book::{Book, Spread};
-use self::compose::{Parts, View};
+use self::book::Book;
+use self::compose::{Parts, Text, View};
 use self::layer::Layer;
+use self::page::Page;
 use self::render::Renderer;
 
 /// Above this share of changed pixels the layered file no longer draws what
@@ -30,10 +32,10 @@ pub const DRIFT_LIMIT: f64 = 0.002;
 /// Height of the small render used for the drift check.
 const DRIFT_HEIGHT: u32 = 360;
 
-/// One spread's scaffold, ready to write.
+/// One spread's or cover's scaffold, ready to write.
 #[derive(Debug)]
-pub struct SpreadScaffold {
-    pub number: usize,
+pub struct PageScaffold {
+    pub page: Page,
     /// The layered SVG (every layer, the sides and the hidden guides).
     pub svg: String,
     /// The picture the model is sent: painted layers on white.
@@ -42,7 +44,8 @@ pub struct SpreadScaffold {
     pub masks: Vec<(Layer, Vec<u8>, f64)>,
     /// Share of pixels where the layered file differs from the kit's.
     pub drift: f64,
-    /// Characters the staging note names with no layer on this spread.
+    /// Characters the staging note names with no layer here. A cover has no
+    /// note, so no one is missed there.
     pub missing: Vec<String>,
     /// The rest of the cast with no layer: the note doesn't name them.
     pub absent: Vec<String>,
@@ -50,23 +53,27 @@ pub struct SpreadScaffold {
     pub unknown: Vec<String>,
 }
 
-/// Build one spread's scaffold from the kit's SVG.
+/// Build a spread's or cover's scaffold from the kit's SVG.
 ///
 /// # Errors
 ///
 /// When the SVG can't be split or rendered.
-pub fn scaffold_spread(
+pub fn scaffold_page(
     book: &Book,
-    number: usize,
-    spread: &Spread,
+    page: Page,
+    text: Text<'_>,
     kit_svg: &str,
     shape: Shape,
     renderer: &Renderer,
-) -> Result<SpreadScaffold> {
+) -> Result<PageScaffold> {
     let split = split::split(kit_svg)?;
+    let expected = match &text {
+        Text::Verse(spread) => book.expected(spread),
+        Text::Cover { .. } => Vec::new(),
+    };
     let parts = Parts {
         split: &split,
-        spread,
+        text,
     };
     let paint = render::png(&renderer.render(
         &parts.svg(&View::Paint),
@@ -103,14 +110,13 @@ pub fn scaffold_spread(
         })
         .collect();
     let cast = book.figures();
-    let expected = book.expected(spread);
     let (missing, absent) = cast
         .iter()
         .filter(|c| !figures.contains(c))
         .cloned()
         .partition(|c| expected.contains(c));
-    Ok(SpreadScaffold {
-        number,
+    Ok(PageScaffold {
+        page,
         svg: parts.svg(&View::All),
         paint,
         masks,
@@ -134,7 +140,7 @@ fn drift_width(w: f64, h: f64) -> u32 {
     (f64::from(DRIFT_HEIGHT) * w / h).round().max(1.0) as u32
 }
 
-/// The paint size for a picture `height` pixels tall: 21:9.
+/// The paint size for a picture `height` pixels tall: 16:9.
 #[must_use]
 pub fn paint_shape(height: u32) -> Shape {
     let (a, b) = compose::PAINT_ASPECT;
@@ -144,20 +150,20 @@ pub fn paint_shape(height: u32) -> Shape {
     }
 }
 
-/// The scaffold manifest, `scaffold.toml`, one per book: every spread's
+/// The scaffold manifest, `scaffold.toml`, one per book: every picture's
 /// files, their hashes, each mask's coverage and what to look at.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Manifest {
     pub book: String,
     pub shape: Shape,
-    #[serde(rename = "spread")]
-    pub spreads: Vec<SpreadEntry>,
+    #[serde(rename = "page")]
+    pub pages: Vec<PageEntry>,
 }
 
-/// One spread in the manifest.
+/// One spread or cover in the manifest.
 #[derive(Debug, Serialize, Deserialize)]
-pub struct SpreadEntry {
-    pub number: usize,
+pub struct PageEntry {
+    pub page: Page,
     pub svg: String,
     pub paint: String,
     pub paint_sha256: String,
@@ -184,11 +190,11 @@ pub struct LayerEntry {
     pub coverage: f64,
 }
 
-impl SpreadScaffold {
-    /// The file stem, `spread-02`.
+impl PageScaffold {
+    /// The file stem, `spread-02` or `cover-front`.
     #[must_use]
     pub fn stem(&self) -> String {
-        format!("spread-{:02}", self.number)
+        self.page.to_string()
     }
 
     /// A mask's file name, relative to the book's folder.
@@ -197,11 +203,11 @@ impl SpreadScaffold {
         format!("masks/{}-{}.png", self.stem(), layer.name())
     }
 
-    /// This spread's manifest entry.
+    /// This picture's manifest entry.
     #[must_use]
-    pub fn entry(&self) -> SpreadEntry {
-        SpreadEntry {
-            number: self.number,
+    pub fn entry(&self) -> PageEntry {
+        PageEntry {
+            page: self.page,
             svg: format!("{}.svg", self.stem()),
             paint: format!("{}.png", self.stem()),
             paint_sha256: sha256(&self.paint),

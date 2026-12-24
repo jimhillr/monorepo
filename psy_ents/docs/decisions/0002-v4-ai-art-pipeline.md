@@ -80,18 +80,18 @@ flowchart LR
   X --> V{Checks + review}
   V -- fail --> B
   V -- cleanup needed --> B
-  V -- pass --> L[Add eggs, powers, words as vector]
+  V -- pass --> L[Add arrows, eggs, powers, words as vector]
   L --> P[Book PDFs]
 ```
 
 | Step | Command | In | Out |
 | --- | --- | --- | --- |
-| Scaffold | `psy-ents art scaffold` | manuscript (`books.json`, staging notes) and the drawing kit's SVG | one SVG per spread with named layers: `scene`, one layer per character, `diagram`, `calm` (where the verse goes), `eggs`, `powers`, `words`, plus masks |
+| Scaffold | `psy-ents art scaffold` | manuscript (`books.json`, staging notes) and the drawing kit's SVG | one SVG per spread with named layers: `scene`, one layer per character, `diagram`, `calm` (where the verse goes), `arrows`, `eggs`, `powers`, `words`, plus masks |
 | Batch | `psy-ents art batch --flow cast\|whole\|scene\|figures\|diagram\|clean` | scaffolds, approved cast sheets, earlier results | a numbered folder per item (the picture to upload, the reference pictures, the prompt to paste) and one page listing them in order |
 | Ingest | `psy-ents art ingest <folder>` | the pictures Jim downloaded from Flow, in any order and with any names | each picture matched to its item by comparing it with the item's scaffold (the model keeps the layout, so the match is clear); tries kept side by side |
 | Stitch | `psy-ents art stitch` | plate, figures, insets, masks | one paint layer per spread |
 | Check | `psy-ents art check` | every result and its scaffold | a verdict per item, a contact sheet per book, and the next batch: only what failed or still needs a pass |
-| Book | `psy-ents art book` | final paint layers | spreads with the egg, power and words layers in vector, then the PDFs |
+| Book | `psy-ents art book` | final paint layers | spreads with the arrow, egg, power and words layers in vector, then the PDFs |
 
 The flows are the iteration loops Jim named:
 
@@ -136,10 +136,10 @@ is built both ways and Jim picks. The recipe is a setting per spread.
 
 ### 4. Shape: paint wide, crop to the spread
 
-Flow offers fixed shapes (16:9 in the pilot; whether a wider one is
-offered is to be checked). The pipeline sends the scaffold padded to that
-shape with the spread in the middle and crops to 2:1 with bleed, so
-nothing that matters sits near a cut.
+Flow answers in fixed shapes, 16:9 the widest that worked: a 21:9 upload
+came back squeezed into 16:9 and made everyone too wide (2026-12-24). The
+pipeline sends the scaffold on a 16:9 canvas with the spread in the middle
+and crops to 2:1 with bleed, so nothing that matters sits near a cut.
 
 ### 5. One port, so a seat can change later
 

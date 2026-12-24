@@ -41,7 +41,8 @@ pictures.
 ## Layers for version 4
 
 `ONLY=svg` draws no pictures and needs no Chrome. It writes each spread as
-`<book>/svg/NN-spread.svg`, tagged for
+`<book>/svg/NN-spread.svg` and the covers as `00-front-cover.svg` and
+`13-back-cover.svg`, tagged for
 [`psy-ents art scaffold`](../../cli/README.md#scaffold), and the Meet
 page's hidden thing as `<book>/svg/clue.svg`:
 
@@ -52,14 +53,14 @@ cargo run --release --manifest-path ../../../cli/Cargo.toml -- art scaffold \
 ```
 
 - **Tagged by the helpers:** every psy-ent, every person with an `id`, the
-  zooms, lenses, cards and arrows (`diagram`), the magic windows, star
-  streams and glows (`powers`), the hidden things (`eggs`), and the leaves
-  in the corners (`front`).
+  zooms, lenses and cards (`diagram`), the arrows outside them (`arrows`),
+  the magic windows, star streams and glows (`powers`), the hidden things
+  (`eggs`), and the leaves in the corners (`front`).
 - **Tagged by hand in the book's file:** `front(...)` for something drawn
   over a figure, and `figure(id, ...)` for something a figure wears. The
   scaffold's drift check shows where one is missing.
-- `powers` and `eggs` are drawn on top with no SVG filter, so the book
-  step keeps them vector. Their ink outline is a wider copy underneath,
+- `arrows`, `powers` and `eggs` are drawn on top with no SVG filter, so the
+  book step keeps them vector. Their ink outline is a wider copy underneath,
   and a glow is a gradient that leaves the figure inside it clear.
 - **Which one to use:** `figure(id, ...)` for what a person holds, for a
   close-up of only their hand or face, and when someone drawn later stands

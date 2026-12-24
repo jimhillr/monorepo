@@ -1,6 +1,6 @@
 // The version 4 side of the drawing kit: named layers for `psy-ents art scaffold`.
 // Everything here is off unless build4.js runs with ONLY=svg, so the version 3 books draw exactly as before.
-// The layer names are the CLI's (psy_ents/cli/README.md, Scaffold): scene (untagged), figure:<name>, front, diagram, powers, eggs.
+// The layer names are the CLI's (psy_ents/cli/README.md, Scaffold): scene (untagged), figure:<name>, front, diagram, arrows, powers, eggs.
 const ON = process.env.ONLY === 'svg';
 
 // Put a piece of drawing on a layer. A piece inside another one belongs to the outer one.

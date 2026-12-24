@@ -15,12 +15,12 @@ use clap::Args;
 use image::{GrayImage, ImageFormat, RgbaImage, imageops};
 use serde::{Deserialize, Serialize};
 
-use crate::batch::spread_id;
 use crate::commands::art::rounds::Rounds;
 use crate::person_seat::UPLOAD;
 use crate::record::{RunRecord, Verdict, sha256_hex};
+use crate::scaffold::page::Page;
 use crate::scaffold::render::{self, Renderer};
-use crate::scaffold::{Manifest, SpreadEntry};
+use crate::scaffold::{Manifest, PageEntry};
 use crate::seat::Flow;
 use crate::stitch::{
     Fitted, Piece, Placement, SEAM_RADIUS, composite, coverage, fit, only_layer, seams,
@@ -47,11 +47,12 @@ pub struct Stitch {
     /// diagram.
     #[arg(long)]
     diagram: Option<PathBuf>,
-    /// Only these spreads (counted from 1); every spread the plate batch
-    /// has when left out.
+    /// Only these: a spread's number, `front` or `back`; everything the
+    /// plate batch has when left out.
     #[arg(long, value_delimiter = ',')]
-    spreads: Vec<usize>,
-    /// Which try to use, as `<flow>:<spread>=<try>` (`figures:2=3`).
+    pages: Vec<Page>,
+    /// Which try to use, as `<flow>:<page>=<try>` (`figures:2=3`,
+    /// `figures:front=1`).
     /// Otherwise the one the review passed (needs --runs), or else the
     /// latest. Repeat for more.
     #[arg(long = "pick")]
@@ -71,14 +72,14 @@ pub struct Stitch {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct StitchFile {
     pub book: String,
-    #[serde(rename = "spread")]
-    pub spreads: Vec<StitchedSpread>,
+    #[serde(rename = "page")]
+    pub pages: Vec<StitchedPage>,
 }
 
-/// One stitched spread.
+/// One stitched spread or cover.
 #[derive(Debug, Serialize, Deserialize)]
-pub struct StitchedSpread {
-    pub number: usize,
+pub struct StitchedPage {
+    pub page: Page,
     pub picture: String,
     pub sha256: String,
     pub seams: String,
@@ -136,16 +137,16 @@ fn pick(
     Ok(Some((sent, n, read_bytes(&path)?)))
 }
 
-/// `<flow>:<spread>=<try>`.
-fn parse_pick(text: &str) -> Result<(Flow, usize, u32)> {
-    let bad = || format!("--pick {text:?}: use <flow>:<spread>=<try>, like figures:2=3");
+/// `<flow>:<page>=<try>`.
+fn parse_pick(text: &str) -> Result<(Flow, Page, u32)> {
+    let bad = || format!("--pick {text:?}: use <flow>:<page>=<try>, like figures:2=3");
     let (flow, rest) = text.split_once(':').with_context(bad)?;
-    let (spread, n) = rest.split_once('=').with_context(bad)?;
+    let (page, n) = rest.split_once('=').with_context(bad)?;
     let flow =
         <Flow as clap::ValueEnum>::from_str(flow, true).map_err(|_| anyhow::anyhow!(bad()))?;
     Ok((
         flow,
-        spread.trim().parse().with_context(bad)?,
+        page.trim().parse().with_context(bad)?,
         n.trim().parse().with_context(bad)?,
     ))
 }
@@ -185,14 +186,14 @@ impl Stitch {
         let dir = self.out.join(&manifest.book);
         let mut record = StitchFile {
             book: manifest.book.clone(),
-            spreads: Vec::new(),
+            pages: Vec::new(),
         };
-        for spread in &manifest.spreads {
-            let id = spread_id(spread.number);
-            let chosen = if self.spreads.is_empty() {
+        for page in &manifest.pages {
+            let id = page.page.to_string();
+            let chosen = if self.pages.is_empty() {
                 !plate.of(&id).is_empty()
             } else {
-                self.spreads.contains(&spread.number)
+                self.pages.contains(&page.page)
             };
             if !chosen {
                 continue;
@@ -200,12 +201,12 @@ impl Stitch {
             let want = |flow: Flow| {
                 picks
                     .iter()
-                    .find(|(f, s, _)| *f == flow && *s == spread.number)
+                    .find(|(f, p, _)| *f == flow && *p == page.page)
                     .map(|(_, _, n)| *n)
             };
             let job = Job {
                 scaffolds: &self.scaffolds,
-                spread,
+                page,
                 id: &id,
                 renderer: &renderer,
                 run: run.as_ref(),
@@ -230,8 +231,8 @@ impl Stitch {
                     "{id}: a piece came back painting only the middle; the clean pass fills the edges"
                 );
             }
-            record.spreads.push(StitchedSpread {
-                number: spread.number,
+            record.pages.push(StitchedPage {
+                page: page.page,
                 sha256: sha256_hex(&png),
                 picture,
                 seams: seam_path,
@@ -241,13 +242,13 @@ impl Stitch {
                 pieces: made.pieces,
             });
         }
-        if record.spreads.is_empty() {
+        if record.pages.is_empty() {
             bail!("no spread to stitch: is the scene batch ingested?");
         }
         write(&dir.join(STITCH_FILE), toml::to_string(&record)?.as_bytes())?;
         println!(
-            "{} spreads stitched in {}; next: psy-ents art batch --flow clean --from {}",
-            record.spreads.len(),
+            "{} pictures stitched in {}; next: psy-ents art batch --flow clean --from {}",
+            record.pages.len(),
             dir.display(),
             dir.display()
         );
@@ -258,7 +259,7 @@ impl Stitch {
 /// One spread's stitch.
 struct Job<'a> {
     scaffolds: &'a Path,
-    spread: &'a SpreadEntry,
+    page: &'a PageEntry,
     id: &'a str,
     renderer: &'a Renderer,
     run: Option<&'a RunRecord>,
@@ -280,7 +281,7 @@ impl Job<'_> {
     fn mask(&self, keep: impl Fn(&str) -> bool) -> Result<Option<(GrayImage, Vec<String>)>> {
         let mut merged: Option<GrayImage> = None;
         let mut names = Vec::new();
-        for layer in &self.spread.layers {
+        for layer in &self.page.layers {
             if !keep(&layer.name) || layer.coverage <= 0.0 {
                 continue;
             }
@@ -421,14 +422,14 @@ impl Job<'_> {
     /// point 1), so they go on top as the kit drew them.
     fn eggs(&self, width: u32, height: u32) -> Result<Option<RgbaImage>> {
         let has = self
-            .spread
+            .page
             .layers
             .iter()
             .any(|l| l.name == "eggs" && l.coverage > 0.0);
         if !has {
             return Ok(None);
         }
-        let svg = read_text(&self.scaffolds.join(&self.spread.svg))?;
+        let svg = read_text(&self.scaffolds.join(&self.page.svg))?;
         let pixmap = self
             .renderer
             .render(&only_layer(&svg, "eggs"), width, height, None)?;
@@ -496,8 +497,18 @@ mod tests {
 
     #[test]
     fn picks_read_flow_spread_and_try() -> Result<()> {
-        assert_eq!(parse_pick("figures:2=3")?, (Flow::Figures, 2, 3));
-        assert_eq!(parse_pick("Scene:12=1")?, (Flow::Scene, 12, 1));
+        assert_eq!(
+            parse_pick("figures:2=3")?,
+            (Flow::Figures, Page::Spread(2), 3)
+        );
+        assert_eq!(
+            parse_pick("Scene:12=1")?,
+            (Flow::Scene, Page::Spread(12), 1)
+        );
+        assert_eq!(
+            parse_pick("diagram:front=1")?,
+            (Flow::Diagram, Page::Front, 1)
+        );
         assert!(parse_pick("figures=3").is_err());
         assert!(parse_pick("paint:2=3").is_err());
         Ok(())

@@ -1,17 +1,24 @@
 //! Put a split spread back together as one layered SVG on the paint canvas:
-//! 21:9, the spread in the middle, the sides filled with a mirror of the
-//! scene so the model has something to continue (decision 0002 point 4).
+//! Flow's own wide shape, the page in the middle, what is left over filled
+//! from the scene so the model has something to continue (decision 0002
+//! point 4). A spread gets a thin strip above and below, its edge pulled
+//! out; a cover a wide one on each side, a mirror.
 //! Each layer is a named Inkscape layer, so a person can open the file and
 //! switch layers on and off.
 
 use std::fmt::Write as _;
 
-use super::book::{KIT_SPREAD, Rect, Spread, calm_rect};
+use super::book::{KIT_PAGE, KIT_SPREAD, Rect, Spread, calm_rect};
 use super::layer::Layer;
 use super::split::{Split, escape};
 
-/// The paint canvas's shape, width to height (decision 0002 point 4).
-pub const PAINT_ASPECT: (u32, u32) = (21, 9);
+/// The paint canvas's shape, width to height (decision 0002 point 4). It is
+/// the shape Flow answers in: a 21:9 canvas came back squeezed into 16:9, so
+/// everyone on the page came out a third too wide.
+pub const PAINT_ASPECT: (u32, u32) = (16, 9);
+/// How much of the scene's edge is pulled out to fill the strips above and
+/// below, in source units.
+const EDGE: f64 = 4.0;
 /// The verse panel's paper color in the version 3 books.
 pub(crate) const PAPER: &str = "#FFF8E7";
 pub(crate) const SCIENCE: &str = "#E4572E";
@@ -32,32 +39,97 @@ pub enum View {
     Source,
 }
 
-/// A spread ready to compose: the split SVG and its page of the manuscript.
+/// The words that go over a picture, and so where it stays calm.
+#[derive(Clone, Debug)]
+pub enum Text<'a> {
+    /// A spread's page of the manuscript.
+    Verse(&'a Spread),
+    /// A cover's words as markup, and the area they cover, in page units.
+    Cover { calm: Rect, words: String },
+}
+
+/// A picture ready to compose: the split SVG and its words.
 #[derive(Clone, Debug)]
 pub struct Parts<'a> {
     pub split: &'a Split,
-    pub spread: &'a Spread,
+    pub text: Text<'a>,
 }
 
 impl Parts<'_> {
-    /// The side padding that turns the spread into the paint shape.
+    /// The padding on each side, and above and below, that turns the page
+    /// into the paint shape. One of the two is zero.
     #[must_use]
-    pub fn pad(&self) -> f64 {
+    pub fn pad(&self) -> (f64, f64) {
         let v = self.split.view;
-        let wide = v.h * f64::from(PAINT_ASPECT.0) / f64::from(PAINT_ASPECT.1);
-        ((wide - v.w) / 2.0).max(0.0)
+        let aspect = f64::from(PAINT_ASPECT.0) / f64::from(PAINT_ASPECT.1);
+        (
+            (v.h.mul_add(aspect, -v.w) / 2.0).max(0.0),
+            ((v.w / aspect - v.h) / 2.0).max(0.0),
+        )
+    }
+
+    fn pad_in(&self, view: &View) -> (f64, f64) {
+        if *view == View::Source {
+            (0.0, 0.0)
+        } else {
+            self.pad()
+        }
+    }
+
+    /// The scene carried on into the padding: mirrored at the sides, its
+    /// edge pulled out above and below.
+    fn sides(&self, shift: &str) -> String {
+        let v = self.split.view;
+        let (across, down) = self.pad();
+        let (w, h) = self.canvas(&View::All);
+        let strips = if across > 0.0 {
+            [
+                (
+                    [0.0, 0.0, across, h],
+                    (2.0 * across, 0.0),
+                    "-1 1".to_owned(),
+                ),
+                (
+                    [across + v.w, 0.0, across, h],
+                    (2.0 * (across + v.w), 0.0),
+                    "-1 1".to_owned(),
+                ),
+            ]
+        } else {
+            // Trunks run on up and the ground runs on down: a mirror would
+            // show what lies near the edge a second time.
+            let pull = down / EDGE;
+            [
+                (
+                    [0.0, 0.0, w, down],
+                    (0.0, -down * pull),
+                    format!("1 {pull}"),
+                ),
+                (
+                    [0.0, down + v.h, w, down],
+                    (0.0, (down + v.h).mul_add(-pull, h)),
+                    format!("1 {pull}"),
+                ),
+            ]
+        };
+        let mut out =
+            r#"<g id="layer-sides" inkscape:groupmode="layer" inkscape:label="sides">"#.to_owned();
+        for (i, ([x, y, w, h], (to_x, to_y), flip)) in strips.into_iter().enumerate() {
+            let _ = write!(
+                out,
+                r##"<clipPath id="psy-side-{i}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath><g clip-path="url(#psy-side-{i})"><use xlink:href="#psy-scene-art" transform="translate({to_x} {to_y}) scale({flip}) {shift}"/></g>"##
+            );
+        }
+        out.push_str("</g>");
+        out
     }
 
     /// The canvas size in source units for a view.
     #[must_use]
     pub fn canvas(&self, view: &View) -> (f64, f64) {
         let v = self.split.view;
-        let pad = if *view == View::Source {
-            0.0
-        } else {
-            self.pad()
-        };
-        (2.0f64.mul_add(pad, v.w), v.h)
+        let (across, down) = self.pad_in(view);
+        (2.0f64.mul_add(across, v.w), 2.0f64.mul_add(down, v.h))
     }
 
     /// Every layer the composed file has, bottom first: the source's, plus
@@ -78,8 +150,11 @@ impl Parts<'_> {
     #[must_use]
     pub fn calm(&self) -> Rect {
         let v = self.split.view;
-        let (sx, sy) = (v.w / KIT_SPREAD.0, v.h / KIT_SPREAD.1);
-        let r = calm_rect(self.spread);
+        let r = match &self.text {
+            Text::Verse(spread) => calm_rect(spread),
+            Text::Cover { calm, .. } => *calm,
+        };
+        let (sx, sy) = self.scale();
         Rect {
             x: r.x.mul_add(sx, v.x),
             y: r.y.mul_add(sy, v.y),
@@ -88,44 +163,40 @@ impl Parts<'_> {
         }
     }
 
+    /// Source units per kit unit, across and down.
+    fn scale(&self) -> (f64, f64) {
+        let v = self.split.view;
+        let (w, h) = match self.text {
+            Text::Verse(_) => KIT_SPREAD,
+            Text::Cover { .. } => (KIT_PAGE, KIT_PAGE),
+        };
+        (v.w / w, v.h / h)
+    }
+
     /// The layered SVG for a view.
     #[must_use]
     pub fn svg(&self, view: &View) -> String {
         let v = self.split.view;
-        let pad = if *view == View::Source {
-            0.0
-        } else {
-            self.pad()
-        };
+        let (across, down) = self.pad_in(view);
         let (w, h) = self.canvas(view);
         let mut out = format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 {w} {h}" width="{w}" height="{h}">"#
         );
-        let _ = write!(
-            out,
-            r#"<defs>{}<clipPath id="psy-side-left"><rect width="{pad}" height="{h}"/></clipPath><clipPath id="psy-side-right"><rect x="{}" width="{pad}" height="{h}"/></clipPath></defs>"#,
-            self.split.defs,
-            pad + v.w
-        );
-        let shift = format!("translate({} {})", pad - v.x, -v.y);
+        let _ = write!(out, "<defs>{}</defs>", self.split.defs);
+        let shift = format!("translate({} {})", across - v.x, down - v.y);
         let scene_shown = match view {
             View::All | View::Paint => true,
             View::Only(l) => *l == Layer::Scene,
             View::Source => false,
         };
         // The scene is drawn once in <defs> so the sides can mirror it.
-        if pad > 0.0 && scene_shown {
+        if across + down > 0.0 && scene_shown {
             let _ = write!(
                 out,
                 r#"<defs><g id="psy-scene-art">{}</g></defs>"#,
                 self.split.layer(&Layer::Scene).unwrap_or_default()
             );
-            let left = format!("translate({} 0) scale(-1 1)", 2.0 * pad);
-            let right = format!("translate({} 0) scale(-1 1)", 2.0 * (pad + v.w));
-            let _ = write!(
-                out,
-                r##"<g id="layer-sides" inkscape:groupmode="layer" inkscape:label="sides"><g clip-path="url(#psy-side-left)"><use xlink:href="#psy-scene-art" transform="{left} {shift}"/></g><g clip-path="url(#psy-side-right)"><use xlink:href="#psy-scene-art" transform="{right} {shift}"/></g></g>"##
-            );
+            out.push_str(&self.sides(&shift));
         }
         for layer in self.layers() {
             let shown = match view {
@@ -180,11 +251,25 @@ impl Parts<'_> {
         )
     }
 
-    /// The verse as vector text inside the calm area, science words in
-    /// orange and powers in purple, as the version 3 books set them.
+    /// The words as vector text, as the book sets them.
     fn words_markup(&self) -> String {
+        match &self.text {
+            Text::Verse(spread) => self.verse_markup(spread),
+            Text::Cover { words, .. } => {
+                let (v, (sx, sy)) = (self.split.view, self.scale());
+                format!(
+                    r#"<g transform="translate({} {}) scale({sx} {sy})">{words}</g>"#,
+                    v.x, v.y
+                )
+            }
+        }
+    }
+
+    /// The verse inside the calm area, science words in orange and powers
+    /// in purple, as the version 3 books set them.
+    fn verse_markup(&self, spread: &Spread) -> String {
         let r = self.calm();
-        let lines = &self.spread.lines;
+        let lines = &spread.lines;
         if lines.is_empty() {
             return String::new();
         }
@@ -214,13 +299,13 @@ impl Parts<'_> {
             );
             let _ = write!(out, r#"<text x="{x:.1}" y="{y:.1}">{}</text>"#, rich(line));
         }
-        if !self.spread.word.is_empty() {
+        if !spread.word.is_empty() {
             let _ = write!(
                 out,
                 r#"<text x="{:.1}" y="{:.1}" font-weight="700" font-size="21" fill="{SCIENCE}">{}</text>"#,
                 r.x + r.w / 2.0,
                 r.y + r.h - 6.0,
-                escape(&self.spread.word, false)
+                escape(&spread.word, false)
             );
         }
         out.push_str("</g>");
@@ -284,16 +369,16 @@ mod tests {
     }
 
     #[test]
-    fn pads_to_21_by_9_and_names_layers() -> Result<()> {
+    fn pads_to_flows_shape_and_names_layers() -> Result<()> {
         let s = split(KIT)?;
         let sp = spread();
         let parts = Parts {
             split: &s,
-            spread: &sp,
+            text: Text::Verse(&sp),
         };
-        assert!((parts.pad() - 125.0).abs() < 1e-9);
+        assert_eq!(parts.pad(), (0.0, 35.15625));
         let (w, h) = parts.canvas(&View::All);
-        assert!((w / h - 21.0 / 9.0).abs() < 1e-9);
+        assert!((w / h - 16.0 / 9.0).abs() < 1e-9);
         let names: Vec<String> = parts.layers().iter().map(Layer::name).collect();
         assert_eq!(names, ["scene", "figure-pip", "calm", "eggs", "words"]);
 
@@ -320,12 +405,39 @@ mod tests {
     }
 
     #[test]
+    fn a_cover_sits_in_the_middle_of_the_same_canvas() -> Result<()> {
+        let s = split(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 675 675"><rect width="1325" height="675" fill="green"/></svg>"#,
+        )?;
+        let calm = Rect {
+            x: 50.0,
+            y: 40.0,
+            w: 575.0,
+            h: 200.0,
+        };
+        let parts = Parts {
+            split: &s,
+            text: Text::Cover {
+                calm,
+                words: "<text>The Psy-Ents</text>".into(),
+            },
+        };
+        let (across, down) = parts.pad();
+        assert!((across - 262.5).abs() < 1e-9 && down == 0.0);
+        assert!((parts.canvas(&View::All).0 - 1200.0).abs() < 1e-9);
+        assert_eq!(parts.calm(), calm);
+        assert!(parts.svg(&View::All).contains("The Psy-Ents"));
+        assert!(!parts.svg(&View::Paint).contains("The Psy-Ents"));
+        Ok(())
+    }
+
+    #[test]
     fn calm_area_is_on_the_right_page() -> Result<()> {
         let s = split(KIT)?;
         let sp = spread();
         let calm = Parts {
             split: &s,
-            spread: &sp,
+            text: Text::Verse(&sp),
         }
         .calm();
         assert!(calm.x > 662.5);

@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::person_seat::App;
 use crate::scaffold::book::slug;
+use crate::scaffold::page::Page;
 use crate::seat::{Flow, Shape};
 
 /// The batch's own record, `batch.toml` in the batch folder: what each
@@ -68,7 +69,7 @@ pub fn dir_name(date: &str, book: &str, flow: Flow, round: u32) -> String {
 /// A spread's item id, `spread-02`, the same stem the scaffold uses.
 #[must_use]
 pub fn spread_id(number: usize) -> String {
-    format!("spread-{number:02}")
+    Page::Spread(number).to_string()
 }
 
 /// A cast sheet's item id, `cast-miss-willow`.
@@ -141,7 +142,7 @@ pub fn described(list: &str) -> Vec<(String, String, String)> {
 
 /// Whether a layer is part of the upload for a flow. Whole and clean send
 /// the whole picture; the Pieces flows send only their own layers
-/// (decision 0002 point 2). Powers, eggs and words are never painted.
+/// (decision 0002 point 2). Arrows, powers, eggs and words are never painted.
 #[must_use]
 pub fn keeps(flow: Flow, layer: &str) -> bool {
     match flow {
@@ -173,10 +174,18 @@ pub fn masked(paint: &RgbaImage, masks: &[GrayImage]) -> RgbaImage {
 /// never try to talk past a safety filter (decision 0002, Downsides).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Ask {
+    /// Which picture of the book; `None` for a cast sheet.
+    pub page: Option<Page>,
     /// The characters in the picture, by name.
     pub who: Vec<String>,
-    /// Whether cast sheets are attached.
-    pub sheets: bool,
+    /// Whose cast sheets are attached, in the order they stand on the one
+    /// picture that holds them.
+    pub sheets: Vec<String>,
+    /// What to watch for with the characters in the picture, a sentence
+    /// each, such as something a sheet got wrong.
+    pub notes: Vec<String>,
+    /// Whether the picture has a science inset, such as a lens.
+    pub inset: bool,
     /// For a cast sheet: the character's name and note.
     pub character: Option<(String, String)>,
 }
@@ -193,12 +202,30 @@ pub fn prompt(flow: Flow, ask: &Ask) -> String {
     } else {
         format!(" In this picture: {}.", ask.who.join(", "))
     };
-    let sheets = if ask.sheets {
-        " Draw each character exactly as on the attached character sheets."
+    let mut sheets = String::new();
+    if !ask.sheets.is_empty() {
+        let _ = write!(
+            sheets,
+            " The second picture is their character sheets, in rows from the top left: {}. Draw each character exactly as on it, once. Leave out the things that float around or are held on it.",
+            ask.sheets.join(", ")
+        );
+    }
+    for note in &ask.notes {
+        let _ = write!(sheets, " {note}");
+    }
+    // With sheets beside it, say which picture is the page.
+    let page = if ask.sheets.is_empty() {
+        "attached picture"
     } else {
-        ""
+        "first attached picture"
     };
+    let part = ask.page.unwrap_or(Page::Spread(1)).title();
     let keep = "Keep every shape where it is: the same poses, places and sizes.";
+    let inset = if ask.inset {
+        "Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks."
+    } else {
+        "Add no arrows or marks."
+    };
     let _ = match flow {
         Flow::Cast => {
             let (name, note) = ask.character.clone().unwrap_or_default();
@@ -209,20 +236,20 @@ pub fn prompt(flow: Flow, ask: &Ask) -> String {
             };
             write!(
                 p,
-                "Make a character sheet for {name}{note}, for {STYLE}: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors. {NO_WORDS}"
+                "Make a character sheet for {name}{note}, for {STYLE}: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. {NO_WORDS}"
             )
         }
         Flow::Whole => write!(
             p,
-            "Repaint the attached picture as one spread of {STYLE}. {keep}{who}{sheets} Remove every arrow and guide mark. Keep the pale wash area soft and quiet with no detail, because the words go there later. {NO_WORDS}"
+            "Repaint the {page} as {part} of {STYLE}. {keep}{who}{sheets} {inset} Keep the pale wash area soft and quiet with no detail, because the words go there later. {NO_WORDS}"
         ),
         Flow::Scene => write!(
             p,
-            "Repaint the attached background as one spread of {STYLE}, with no characters in it. {keep} Keep the pale wash area soft and quiet with no detail. {NO_WORDS}"
+            "Repaint the attached background as {part} of {STYLE}, with no characters in it. {keep} Keep the pale wash area soft and quiet with no detail. {NO_WORDS}"
         ),
         Flow::Figures => write!(
             p,
-            "Repaint only the characters in the attached picture, in the style of {STYLE}, on plain white. {keep}{who}{sheets} {NO_WORDS}"
+            "Repaint only the characters in the {page}, in the style of {STYLE}, on plain white. {keep}{who}{sheets} {NO_WORDS}"
         ),
         Flow::Diagram => write!(
             p,
@@ -230,53 +257,9 @@ pub fn prompt(flow: Flow, ask: &Ask) -> String {
         ),
         Flow::Clean => write!(
             p,
-            "Clean up the attached picture-book spread: smooth the seams, soften harsh lines and fix small mistakes. Change nothing else: keep every character, pose, color and place.{who}{sheets} {NO_WORDS}"
+            "Clean up the {page}, {part} of {STYLE}: smooth the seams, soften harsh lines and fix small mistakes. Change nothing else: keep every character, pose, color and place.{who}{sheets} {NO_WORDS}"
         ),
     };
-    p
-}
-
-/// The one page Jim follows for a batch, `batch.md`.
-#[must_use]
-pub fn page(batch: &BatchFile) -> String {
-    let mut p = String::new();
-    let n = batch.items.len();
-    let uploads = if n == 1 { "item" } else { "items" };
-    let _ = writeln!(
-        p,
-        "# {}: {} batch, {}{}\n\nRun these {n} {uploads} in {}, in order. For each one: open its folder, upload every picture in it ({} first, then the `ref-` pictures), paste the prompt below (the same words are in its `prompt.txt`), and generate. Download every picture you like into one folder; names and order don't matter.\n\nThen run:\n\n```sh\npsy-ents art ingest --batch <this folder> --runs <the same runs folder> <the downloads folder>\n```\n",
-        batch.title,
-        batch.flow,
-        batch.date,
-        if batch.round > 1 {
-            format!(", round {}", batch.round)
-        } else {
-            String::new()
-        },
-        batch.app.title(),
-        crate::person_seat::UPLOAD,
-    );
-    for item in &batch.items {
-        let mut files: Vec<String> = Vec::new();
-        if item.upload {
-            files.push(crate::person_seat::UPLOAD.to_owned());
-        }
-        files.extend(item.references.iter().cloned());
-        let files = if files.is_empty() {
-            "nothing to upload".to_owned()
-        } else {
-            files
-                .iter()
-                .map(|f| format!("`{f}`"))
-                .collect::<Vec<_>>()
-                .join(", ")
-        };
-        let _ = writeln!(
-            p,
-            "## {}. {}\n\nFolder `{}/`: {files}\n\n```text\n{}\n```\n",
-            item.order, item.id, item.folder, item.prompt
-        );
-    }
     p
 }
 
@@ -337,13 +320,38 @@ mod tests {
     fn prompts_keep_the_layout_and_never_ask_for_words() {
         let ask = Ask {
             who: vec!["Pip".into(), "Miss Willow".into()],
-            sheets: true,
+            sheets: vec!["Pip".into(), "Miss Willow".into()],
+            notes: Vec::new(),
+            inset: false,
             character: None,
+            page: Some(Page::Spread(2)),
         };
         let whole = prompt(Flow::Whole, &ask);
+        assert!(
+            whole.starts_with("Repaint the first attached picture"),
+            "{whole}"
+        );
         assert!(whole.contains("same poses, places and sizes"), "{whole}");
         assert!(whole.contains("Pip, Miss Willow"), "{whole}");
         assert!(whole.contains("character sheets"), "{whole}");
+        assert!(whole.contains("as one spread of"), "{whole}");
+        assert!(whole.contains("Add no arrows"), "{whole}");
+        let lens = prompt(
+            Flow::Whole,
+            &Ask {
+                inset: true,
+                ..ask.clone()
+            },
+        );
+        assert!(lens.contains("the science inset"), "{lens}");
+        let cover = prompt(
+            Flow::Whole,
+            &Ask {
+                page: Some(Page::Front),
+                ..ask.clone()
+            },
+        );
+        assert!(cover.contains("as the front cover of"), "{cover}");
         let cast = prompt(
             Flow::Cast,
             &Ask {
@@ -352,52 +360,20 @@ mod tests {
             },
         );
         assert!(cast.contains("Pip (can shrink)"), "{cast}");
+        assert!(
+            cast.contains("no flat color"),
+            "the people came back flat: {cast}"
+        );
+        let noted = Ask {
+            notes: vec!["Ben's helmet has no brim.".into()],
+            ..ask.clone()
+        };
+        assert!(prompt(Flow::Whole, &noted).contains(" Ben's helmet has no brim. "));
         for flow in Flow::ALL {
             let p = prompt(flow, &ask);
             assert!(p.contains(NO_WORDS), "{flow}: {p}");
             assert!(!p.contains('\n'), "{flow}: one line to paste");
         }
         assert!(!prompt(Flow::Scene, &Ask::default()).contains("In this picture"));
-    }
-
-    #[test]
-    fn page_lists_items_in_order_with_their_prompts() {
-        let batch = BatchFile {
-            book: "01-go-climbing".into(),
-            title: "Go Climbing".into(),
-            date: "2026-12-23".into(),
-            flow: Flow::Whole,
-            app: App::Flow,
-            shape: Shape::PAINT,
-            round: 1,
-            items: vec![
-                BatchItem {
-                    order: 1,
-                    id: "spread-02".into(),
-                    folder: "01-spread-02".into(),
-                    upload: true,
-                    references: vec!["ref-1-pip.png".into()],
-                    prompt: "Repaint A.".into(),
-                    eggs: false,
-                },
-                BatchItem {
-                    order: 2,
-                    id: "spread-03".into(),
-                    folder: "02-spread-03".into(),
-                    upload: true,
-                    references: vec![],
-                    prompt: "Repaint B.".into(),
-                    eggs: false,
-                },
-            ],
-        };
-        let page = page(&batch);
-        assert!(page.starts_with("# Go Climbing: whole batch, 2026-12-23"));
-        assert!(page.contains("Flow (Nano Banana)"));
-        let a = page.find("## 1. spread-02").unwrap_or(usize::MAX);
-        let b = page.find("## 2. spread-03").unwrap_or(0);
-        assert!(a < b, "{page}");
-        assert!(page.contains("`upload.png`, `ref-1-pip.png`"));
-        assert!(page.contains("```text\nRepaint A.\n```"));
     }
 }

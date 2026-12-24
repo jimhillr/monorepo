@@ -15,7 +15,7 @@ use super::batch::{Planned, hand_off};
 use super::files::{read_bytes, read_picture, read_text, write, write_png};
 use super::rounds::{Rounds, next_round};
 use super::stitch::SEAMS;
-use crate::batch::{Ask, BatchFile, dir_name, prompt, spread_id, title_name};
+use crate::batch::{Ask, BatchFile, dir_name, prompt, title_name};
 use crate::check::{Checked, Finding, Limits, Settings, Subject, check};
 use crate::contact::{Tile, labels, sheet};
 use crate::ingest::side_by_side;
@@ -24,7 +24,7 @@ use crate::record::{RunRecord, Verdict};
 use crate::review::{Entry, ReviewFile, Sight, Standing, again, apply, checklist, page, standing};
 use crate::scaffold::book::{self, Book};
 use crate::scaffold::render::{Renderer, read_mask, rgba};
-use crate::scaffold::{Manifest, SpreadEntry};
+use crate::scaffold::{Manifest, PageEntry};
 use crate::seat::Flow;
 
 /// The verdict file inside the check folder.
@@ -175,15 +175,15 @@ struct Masks {
 }
 
 impl Job<'_> {
-    fn spread(&self, id: &str) -> Option<&SpreadEntry> {
+    fn page(&self, id: &str) -> Option<&PageEntry> {
         self.manifest
-            .spreads
+            .pages
             .iter()
-            .find(|s| spread_id(s.number) == id)
+            .find(|p| p.page.to_string() == id)
     }
 
     fn figures(&self, id: &str) -> Vec<String> {
-        self.spread(id).map_or_else(Vec::new, |s| {
+        self.page(id).map_or_else(Vec::new, |s| {
             s.layers
                 .iter()
                 .filter(|l| l.coverage > 0.0)
@@ -195,7 +195,7 @@ impl Job<'_> {
     fn masks(&self, id: &str) -> Result<Masks> {
         let one = |name: &str| -> Result<Option<GrayImage>> {
             let layer = self
-                .spread(id)
+                .page(id)
                 .and_then(|s| s.layers.iter().find(|l| l.name == name && l.coverage > 0.0));
             layer
                 .map(|l| {
@@ -539,8 +539,19 @@ impl Job<'_> {
             .and_then(|t| t.note.clone())
             .unwrap_or_default();
         let ask = Ask {
+            page: id.parse().ok(),
             who: self.figures(id).iter().map(|f| title_name(f)).collect(),
-            sheets: !item.references.is_empty(),
+            sheets: if item.references.is_empty() {
+                Vec::new()
+            } else {
+                self.figures(id).iter().map(|f| title_name(f)).collect()
+            },
+            notes: Vec::new(),
+            inset: self.page(id).is_some_and(|s| {
+                s.layers
+                    .iter()
+                    .any(|l| l.name == "diagram" && l.coverage > 0.0)
+            }),
             character: None,
         };
         let folder = round.folder(item);

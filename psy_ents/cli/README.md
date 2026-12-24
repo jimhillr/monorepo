@@ -4,7 +4,7 @@
 Rust pipeline that builds the version 4 picture books around Flow
 ([decision 0002](../docs/decisions/0002-v4-ai-art-pipeline.md)): it
 prepares each batch of uploads and prompts, Jim runs them in Flow with
-his Google AI Pro plan, and the CLI takes the pictures back, checks them,
+his Google AI Pro plan ([his steps](../docs/runbooks/first-flow-session.md)), and the CLI takes the pictures back, checks them,
 stitches them and builds the book. It holds no Google credential, calls
 no model and never signs in anywhere.
 
@@ -22,20 +22,23 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
 | [src/fake_seat.rs](src/fake_seat.rs) | `FakeSeat`: tints its input, one tint per flow, so tests and CI never need a person or a model. It can be told to refuse an item. |
 | [src/person_seat.rs](src/person_seat.rs) | The person seats: SaaS A (Flow) and SaaS B (the Gemini app). Each item becomes a numbered folder for Jim; the picture comes back through ingest. |
 | [src/record.rs](src/record.rs) | The run record (point 7): `runs/<date>-<book>/run.toml` with every item, keyed by flow and id (`scene/spread-02`), and its prompt, input hashes and each try's seat, verdict and result hash. |
-| [src/scaffold/](src/scaffold/) | The scaffold step: read `books.json` and the kit's SVG, split it into layers, compose the layered 21:9 SVG, render the picture and masks (resvg). |
-| [src/batch.rs](src/batch.rs) | The batch step: which layers each flow uploads, the prompts, the batch page. |
+| [src/scaffold/](src/scaffold/) | The scaffold step: read `books.json` and the kit's SVG, split it into layers, compose the layered 16:9 SVG, render the picture and masks (resvg). |
+| [src/batch.rs](src/batch.rs) | The batch step: which layers each flow uploads, and the prompts. |
+| [src/cast_sheet.rs](src/cast_sheet.rs) | Several cast sheets on one picture, so a page needs two uploads. |
+| [src/batch_page.rs](src/batch_page.rs), [batch_page.html](src/batch_page.html) | The page Jim works from: one file with every picture and prompt inside, and buttons to save and copy them. |
 | [src/ingest.rs](src/ingest.rs) | The ingest step: match a returned picture to its item by layout, and the side-by-side sheet of tries. |
 | [src/stitch.rs](src/stitch.rs) | The stitch step: lay a returned picture back on the paint canvas, composite pieces through masks, find the seams, and measure how much a clean pass changed away from them. |
+| [src/pose.rs](src/pose.rs) | One character alone, whole and large on white, for a cast sheet's upload. |
 | [src/check.rs](src/check.rs), [src/locate.rs](src/locate.rs) | The code checks on a returned picture, and finding a figure or egg of the upload in it. |
 | [src/review.rs](src/review.rs), [src/contact.rs](src/contact.rs) | The review: the checklist, the verdict file, where each item stands, the next try's prompt; and the contact sheet. |
-| [src/bind/](src/bind/) | The book step: verse panels, covers and end pages as vector, the powers and eggs taken from the scaffold, the three page orders, and the PDFs (krilla). |
+| [src/bind/](src/bind/) | The book step: verse panels, covers and end pages as vector, the arrows, powers and eggs taken from the scaffold, the three page orders, and the PDFs (krilla). |
 | [fonts/](fonts/) | Fredoka Medium and Bold ([license](fonts/Fredoka-OFL.txt)), built into the CLI so every step draws and measures the same letters on any machine. |
 | [src/commands/](src/commands/) | The command line, one module per subcommand. |
 
 ## Commands
 
 - `psy-ents art scaffold --books <books.json> --book <slug> --kit <folder>
-  [--spreads 2,5] [--fonts <folder>]`: builds the scaffolds (see
+  [--pages 2,5,front,back] [--fonts <folder>]`: builds the scaffolds (see
   [Scaffold](#scaffold)) into `target/psy-ents/scaffolds/<book>/`.
 - `psy-ents art fake --book <slug> --date <YYYY-MM-DD> [--flow whole]
   <picture.png>...`: sends each picture through the fake seat, writes the
@@ -43,7 +46,7 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
   `target/psy-ents/runs/`. A dry run of the plumbing; it never writes into
   `psy_ents/v4/`.
 - `psy-ents art batch --flow <flow> --scaffolds <book folder> --date
-  <YYYY-MM-DD> --runs <folder> [--spreads 2,5] [--books <books.json>] [--cast <folder>]
+  <YYYY-MM-DD> --runs <folder> [--pages 2,5,front] [--books <books.json>] [--cast <folder>]
   [--from <folder>] [--app flow|gemini]`: makes a batch for Jim (see
   [Batch](#batch)) in `target/psy-ents/batches/` and notes each item as
   waiting in the run record under `--runs` (`../v4/runs` for a real run,
@@ -53,8 +56,8 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
   (see [Ingest](#ingest)) and records each as a try. For a clean batch it
   also measures each try against the stitched spread's seams.
 - `psy-ents art stitch --scaffolds <book folder> --plate <scene batch>
-  [--figures <figures batch>] [--diagram <diagram batch>] [--spreads 2,5]
-  [--pick figures:2=3] [--runs <folder>]`: puts a Pieces spread back together (see
+  [--figures <figures batch>] [--diagram <diagram batch>] [--pages 2,front]
+  [--pick figures:2=3] [--runs <folder>]`: puts a Pieces page back together (see
   [Stitch](#stitch)) into `target/psy-ents/stitched/<book>/`, ready for
   `psy-ents art batch --flow clean --from <that folder>`.
 - `psy-ents art check --batch <batch folder> --scaffolds <book folder>
@@ -62,22 +65,26 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
   [--next]`: checks what came back, takes the review's verdicts and makes
   the next batch (see [Check](#check)).
 - `psy-ents art book --books <books.json> --scaffolds <book folder>
-  [--batch <whole or clean batch>]... [--runs <folder>] [--draft] [--front
-  2:right] [--back 1:left] [--clue <egg.svg>]`: makes the three PDFs (see
+  [--batch <whole or clean batch>]... [--runs <folder>] [--draft] [--clue
+  <egg.svg>] [--front 2:right] [--back 1:left]`: makes the three PDFs (see
   [Book](#book)) in `target/psy-ents/books/<book>/`.
 
 ## Scaffold
 
 The first step of [decision 0002](../docs/decisions/0002-v4-ai-art-pipeline.md).
 It reads the book from `books.json` (the manuscript data) and one SVG per
-spread from the drawing kit, `<kit>/NN-spread.svg`, and writes:
+page from the drawing kit, and writes the files below. A page is a spread
+(`<kit>/NN-spread.svg`, id `spread-NN`) or a cover (`00-front-cover.svg`
+and `13-back-cover.svg`, ids `cover-front` and `cover-back`; `front` and
+`back` in `--pages`). A cover sits on the same 16:9 canvas, its square in the
+middle, so Jim changes no setting in Flow between pages.
 
 | File | What it is |
 | --- | --- |
-| `spread-NN.svg` | The layered SVG on the 21:9 paint canvas, the spread in the middle. Each layer is an Inkscape layer, so it can be opened and switched on and off. The sides are a mirror of the scene, so the model has something to carry on; a hidden `guides` layer marks the calm area and the fold. |
-| `spread-NN.png` | The picture the model is sent: the painted layers on white, 3570 x 1530 by default. |
-| `masks/spread-NN-<layer>.png` | One mask per layer: white where the layer draws, black elsewhere. |
-| `scaffold.toml` | Every spread's files and hashes, each mask's coverage, the drift check, and which characters have no layer. |
+| `<page>.svg` | The layered SVG on the 16:9 paint canvas, the shape Flow answers in, with the page in the middle. Each layer is an Inkscape layer, so it can be opened and switched on and off. What is left over is filled from the scene so the model has something to carry on: a cover's sides are a mirror of it, a spread's thin strips above and below its edge pulled out; a hidden `guides` layer marks the calm area and the fold. |
+| `<page>.png` | The picture the model is sent: the painted layers on white, 2720 x 1530 by default. |
+| `masks/<page>-<layer>.png` | One mask per layer: white where the layer draws, black elsewhere. |
+| `scaffold.toml` | Every page's files and hashes, each mask's coverage, the drift check, and which characters have no layer. |
 
 Layers, bottom first:
 
@@ -86,14 +93,15 @@ Layers, bottom first:
 | `scene` | Everything the kit draws that has no tag | Yes |
 | `figure:<name>` | One per character, tagged by the kit | Yes |
 | `front` | Scenery in front of the characters (a backpack they ride in) | Yes |
-| `diagram` | Zooms, lenses, arrows | Yes |
-| `calm` | Where the verse goes, from the manuscript's "words:" note, by the same rule as the version 3 verse panel; drawn as a faint paper wash | Yes, kept quiet |
+| `diagram` | Zooms, lenses, gauges, and any arrows inside them | Yes |
+| `arrows` | The arrows that teach, outside any inset (gravity's pull) | No, put back as vector: the model rubs arrows out |
+| `calm` | Where the verse goes, from the manuscript's "words:" note, by the same rule as the version 3 verse panel; on a cover, where the title or the word list goes. Drawn as a faint paper wash | Yes, kept quiet |
 | `powers` | The magic mirror, star streams | No, put back as vector |
 | `eggs` | The hidden things | No, put back as vector |
-| `words` | The verse from the manuscript, science words orange, powers purple | No, always vector |
+| `words` | The verse from the manuscript, science words orange, powers purple; none on a cover, whose words the book step sets | No, always vector |
 
 The kit tags what it draws with a `data-layer` attribute (`scene`,
-`figure:<name>`, `front`, `diagram`, `calm`, `powers`, `eggs`, `words`);
+`figure:<name>`, `front`, `diagram`, `calm`, `arrows`, `powers`, `eggs`, `words`);
 the tag covers the element and everything in it. A group that holds more
 than one layer is copied into each with its transform and filter.
 Definitions move to one shared `<defs>`; anything outside the SVG namespace
@@ -101,7 +109,7 @@ is dropped.
 
 Two checks are printed and kept in `scaffold.toml`:
 
-- **Drift:** the layered file is rendered without the sides and the
+- **Drift:** the layered file is rendered without the filled parts and the
   manuscript layers and compared with the kit's own picture. Above 0.2%
   of pixels, something in front was likely tagged into a layer that stacks
   behind (tag it `front`). Characters stack in the order the kit first
@@ -112,8 +120,8 @@ Two checks are printed and kept in `scaffold.toml`:
   fine unless the note means them without their name ("the ents gasp").
 
 The kit writes its side with `ONLY=svg`
-([v3/tools](../v3/tools/README.md#layers-for-version-4)): the spreads and
-`clue.svg`, the book step's `--clue`. Go Climbing is tagged; the other
+([v3/tools](../v3/tools/README.md#layers-for-version-4)): the spreads, the
+two covers and `clue.svg`, the book step's `--clue`. Go Climbing is tagged; the other
 books are in
 [../issues/v4-art-tag-other-books.md](../issues/v4-art-tag-other-books.md).
 
@@ -124,24 +132,27 @@ is one flow for one book:
 
 | Flow | What each item uploads | References | Items |
 | --- | --- | --- | --- |
-| `cast` | The character cut out of the spread that shows the most of them, if any (needs `--books`) | None | One per character in the book's `cast` and `humans` |
-| `whole` | The scaffold picture | Approved cast sheets of who is in it | One per spread |
-| `scene` | The `scene`, `front` and `calm` layers, the rest white | None | One per spread |
-| `figures` | The `figure:*` layers, the rest white | Cast sheets | Spreads with someone in them |
-| `diagram` | The `diagram` layer, the rest white | None | Spreads with a diagram |
-| `clean` | The stitched picture, `<--from>/spread-NN.png` | Cast sheets | One per spread |
+| `cast` | The character alone on white, whole and large, from the page that shows them best (needs `--books`) | None | One per character in the book's `cast` and `humans` |
+| `whole` | The scaffold picture | Approved cast sheets of who is in it | One per page |
+| `scene` | The `scene`, `front` and `calm` layers, the rest white | None | One per page |
+| `figures` | The `figure:*` layers, the rest white | Cast sheets | Pages with someone in them |
+| `diagram` | The `diagram` layer, the rest white | None | Pages with a diagram |
+| `clean` | The stitched picture, `<--from>/<page>.png` | Cast sheets | One per page |
 
 Cast sheets are `<--cast>/<character>.png` (`miss-willow.png`); a
-character without one is named in the output. Prompts are one line each,
+character without one is named in the output. `--note ben="Ben's helmet has
+no brim."` adds a sentence to every page that character is on, for something
+their sheet got wrong. Prompts are one line each,
 keep the scaffold's poses and places, and never ask for painted words.
 
 The batch folder, `<date>-<book>-<flow>/`, holds:
 
 | File | What it is |
 | --- | --- |
-| `batch.md` | The page Jim follows: every item in order, its files and its prompt in a block to copy |
+| `batch.html` | The only file Jim needs. He opens it in a browser: every item in order, with buttons to save its pictures and copy its prompt. The pictures inside are JPEG copies, so a whole book is about 30 MB, not over 100 |
 | `NN-<item>/upload.png` | The picture to upload first |
-| `NN-<item>/ref-K-<name>.png` | The references to upload with it |
+| `NN-<item>/ref-1-<names>.png` | The cast sheets of who is on the page, on one picture, two across: Flow takes only 4 pictures in a prompt, so each item is at most 2 uploads |
+| `sheets/` | Those joined sheets, one per group of characters |
 | `NN-<item>/prompt.txt` | The prompt, the same words as on the page |
 | `batch.toml` | What each folder holds, for ingest |
 
@@ -171,6 +182,10 @@ skips a picture it has already recorded, so ingesting the same folder
 twice changes nothing. `--app gemini` records a Flow batch run in the
 Gemini app.
 
+Cast sheets are matched by name only, by the item's id or the character in
+the name Flow gives (`Character_sheet_for_Twig_523e7cff.jpg`): they are new
+layouts, so their looks can't tell.
+
 Tried on the pilot: Jim's four Flow pictures of Go Climbing spread 2 (A,
 B, C and C with words) all matched spread 2 out of the version 2 book's
 12 spreads (scores 0.36 to 0.48, next best about 0.2), and the Meet the
@@ -185,12 +200,12 @@ each spread back together:
 
 1. **Back on the canvas.** Each piece's chosen try (the one
    `--pick <flow>:<spread>=<try>` names, else with `--runs` the one the
-   review passed, else the latest; every round of a batch counts) is laid back on the 21:9 paint
-   canvas, by whichever reading matches its upload's layout better:
+   review passed, else the latest; every round of a batch counts) is laid back on the
+   16:9 paint canvas, by whichever reading matches its upload's layout better:
    stretched (the app squeezed the whole upload into its shape) or in the
    middle (it painted only the middle; the edges become gaps, white paper,
-   for the clean pass to fill). On Jim's pilot pictures, Flow's 16:9
-   answers read best stretched (layout 0.91 to 0.93).
+   for the clean pass to fill). Flow answers in 16:9, the canvas's own
+   shape, so its pictures fit as they are.
 2. **Through the masks**, bottom first: the plate everywhere, the figures
    through every `figure:*` mask, the `front` scenery from the plate on
    top of them, then the diagram through its mask. A spread with a figure
@@ -241,7 +256,7 @@ It writes a folder beside the batches, `<date>-<book>-<flow>-check/`:
 
 | File | What it is |
 | --- | --- |
-| `contact-sheet.png` | Every spread, framed by where it stands: green passed, blue needs a clean pass, yellow to review, gray waiting, red failed |
+| `contact-sheet.png` | Every page, framed by where it stands: green passed, blue needs a clean pass, yellow to review, gray waiting, red failed |
 | `review.md` | Each unsettled picture with what was measured and a checklist from the manuscript and the cast notes |
 | `review.toml` | The verdicts. The agent sets `verdict` (`pass`, `fail`, `needs-clean` in the whole flow, `refused` for a try with no picture) and `note`, then runs the same command again. A code check that is plainly wrong is overturned with `pass`. |
 | `paint/` | Every passed picture on the paint canvas, for the next step; for the cast flow, sheets named for `art batch --cast` |
@@ -294,7 +309,7 @@ correct.
 | `<book>.pdf` | One 6.75 inch page a sheet for a printer, with 1/8 inch bleed and the trim marked in the file |
 | `<book>-spreads.pdf` | Two pages side by side, to read on a screen and review |
 | `<book>-booklet.pdf` | Letter paper: print two-sided, flip on the short edge, fold and staple |
-| `book.toml` | Each spread's batch, try and hash, and each PDF's hash |
+| `book.toml` | Each page's batch, try and hash, and each PDF's hash |
 
 The pages are the version 3 books': front cover, two pages a spread, Meet
 the Psy-Ents, More adventures, back cover. The same inputs give the same
@@ -305,12 +320,13 @@ bytes.
   with none stops the build. With `--draft` the scaffold's picture stands
   in and the book is named `<book>-draft`.
 - **Vector on top:** the words are text in the built-in font, never
-  painted. The scaffold's `powers` and `eggs` layers go on as vector too,
+  painted. The scaffold's `arrows`, `powers` and `eggs` layers go on as vector too,
   unless they use an SVG filter, which a PDF can't hold: then the spread's
   overlay becomes one 300 dpi picture with a clear background.
-- **Covers:** a page of a spread (`2:right`) or a picture file. They have
-  no scaffold of their own yet
-  ([../issues/v4-art-painted-covers.md](../issues/v4-art-painted-covers.md)).
+- **Covers:** the middle square of the passed `cover-front` and
+  `cover-back` pictures, with the title, badge and word list set on top.
+  `--front` and `--back` put something else there: a page of a spread
+  (`2:right`) or a picture file.
 - **Portraits** on the Meet page are cut from the painted spreads, where
   each psy-ent shows largest and clear of the words.
 - `--clue` is a small drawing of one hidden thing for the Meet page; the

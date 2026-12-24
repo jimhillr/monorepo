@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 use super::PAGE;
 use super::lettering::{Lettering, Style, text};
 use super::verse::magnifier;
-use crate::scaffold::book::Book;
+use crate::scaffold::book::{Book, Rect};
 use crate::scaffold::compose::{PAPER, POWER, SCIENCE};
 
 /// The warm color of a book's own name.
@@ -17,6 +17,21 @@ pub const SOFT: &str = "#7A6A5E";
 /// The author on every cover.
 pub const AUTHOR: &str = "Jim Hill";
 const SERIES: &str = "The Psy-Ents";
+/// Where the front cover's title goes: kept calm by the model. The author
+/// line under it has an outline and needs no calm.
+pub const FRONT_WORDS: Rect = Rect {
+    x: 40.0,
+    y: 40.0,
+    w: 595.0,
+    h: 160.0,
+};
+/// The back cover's panel.
+pub const BACK_WORDS: Rect = Rect {
+    x: 50.0,
+    y: 56.0,
+    w: 575.0,
+    h: 338.0,
+};
 const MIDDLE: f64 = PAGE / 2.0;
 
 /// The one line that says what the colors mean.
@@ -74,8 +89,9 @@ pub fn front(book: &Book, count: usize, letters: &Lettering) -> String {
 #[must_use]
 pub fn back(book: &Book) -> String {
     let words = book.science_words();
+    let Rect { x, y, w, h } = BACK_WORDS;
     let mut out = format!(
-        r#"<rect x="50" y="56" width="575" height="338" rx="24" fill="{PAPER}" opacity="0.95"/>"#
+        r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="24" fill="{PAPER}" opacity="0.95"/>"#
     );
     out.push_str(&text(
         MIDDLE,

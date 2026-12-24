@@ -158,12 +158,12 @@ function checks(b, i) {
 const clueArt = (b) => ({ ladybug: () => `<g filter="url(#ink)">${K.ladybug(0, -8, 1.6)}</g>`, snail: () => snailFlag(0, 0, 1.8), mitten: () => mitten(0, -6, 2.2, 15), door: () => door(0, 0, 1.5), hat: () => `<g transform="scale(3.2)">${tinyHat(0, -3)}</g>`, moon: () => moonE(0, -30, b.n), number: () => T(0, -6, String(b.n), 54, { w: 700, fill: PSY, stroke: 8 }), acorn: () => `<g filter="url(#ink)">${K.acorn(0, -18, 2.2, 10)}</g>`, otters: () => otter(-26, 0, 0.75) + otter(30, 0, 0.5) })[b.clue]();
 // ---------- rendering ----------
 const tmp = process.env.TMPD || path.join(__dirname, 'tmp'); fs.mkdirSync(tmp, { recursive: true });
-// version 4: the picture as an SVG with named layers. The powers and hidden things sit on top, outside the watercolor
+// version 4: the picture as an SVG with named layers. The arrows, powers and hidden things sit on top, outside the watercolor
 // filter and with no filter of their own, so the pipeline can lay them over the painted picture as vector. The corner
 // leaves are drawn twice: in the scene, which the scaffold mirrors past the page edges, and in front of the figures.
 function saveLayers(body, hidden, file, o, w = 1325) {
-  const [rest, powers] = LY.lift(body, 'powers'), night = o && o.night, paper = night ? paint(rest, o).replace('0.55 0 0 0 -0.2', '0.16 0 0 0 -0.06') : paint(rest, o);
-  const over = LY.plain(powers) + (hidden ? LY.tag('eggs', LY.plain(hidden)) : '');
+  const [scene, powers] = LY.lift(body, 'powers'), [rest, arrows] = LY.lift(scene, 'arrows'), night = o && o.night, paper = night ? paint(rest, o).replace('0.55 0 0 0 -0.2', '0.16 0 0 0 -0.06') : paint(rest, o);
+  const over = LY.plain(arrows) + LY.plain(powers) + (hidden ? LY.tag('eggs', LY.plain(hidden)) : '');
   fs.writeFileSync(file, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 675" width="${w}" height="675">${paper}${over ? `<g transform="translate(-10 -5) scale(1.0151)">${over}</g>` : ''}</svg>\n`);
 }
 const chrome = (args) => { try { execFileSync('google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', ...args], { stdio: 'ignore' }); } catch (e) { if (!e.status) throw e; } };
@@ -181,17 +181,22 @@ for (const n of nums.map(Number)) {
   if (!LY.ON) fs.mkdirSync(art, { recursive: true });
   const leaves = (i) => mod.noFrame === true || (mod.noFrame && mod.noFrame.includes && mod.noFrame.includes(i)) ? '' : frame(n * 7 + i), nightAt = (i) => typeof mod.night === 'function' ? mod.night(i) : mod.night;
   const only = process.env.SKIPART ? [-1] : process.env.SPREADS ? process.env.SPREADS.split(',').map(Number) : null;
+  const [ci, side] = mod.coverFrom || [2, 'R'], night0 = typeof mod.night === 'function' ? mod.night(0) : mod.night;
+  const coverArt = () => mod.cover ? mod.cover() : `<g transform="translate(${side === 'R' ? -650 : 0} 0)">${mod.spreads[ci - 1]()}</g>`, backCover = () => mod.back ? mod.back() : backArt(b);
   const img = (i) => path.join(art, i === 0 ? '00-front-cover.jpg' : i === 13 ? '13-back-cover.jpg' : `${String(i).padStart(2, '0')}-spread.jpg`);
   if (LY.ON) { // ONLY=svg: the layered SVGs and the Meet page's clue for version 4, and nothing else
     const svg = path.join(out, 'svg'); fs.mkdirSync(svg, { recursive: true });
     for (let i = 1; i <= 12; i++) if (!only || only.includes(i)) { K.REG.length = 0; const body = mod.spreads[i - 1](); checks(b, i); const hidden = eggs(b, mod, i); saveLayers(body + leaves(i) + K.front(leaves(i)), hidden, path.join(svg, `${String(i).padStart(2, '0')}-spread.svg`), { night: nightAt(i) }); }
+    // the covers: the page is the left 675 of the drawing, and the rest of it carries on past the page's right edge.
+    // No dark corners: they belong to the page, and here the page is the middle of a wider picture
+    if (!only || only.includes(0)) saveLayers(coverArt(), '', path.join(svg, '00-front-cover.svg'), { vig: 0, night: night0 }, 675);
+    if (!only || only.includes(13)) saveLayers(backCover(), '', path.join(svg, '13-back-cover.svg'), { vig: 0, night: mod.backNight }, 675);
     fs.writeFileSync(path.join(svg, 'clue.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -100 120 120" x="-60" y="-100" width="120" height="120">${LY.plain(clueArt(b))}</svg>\n`);
     console.log('svg', n); continue;
   }
   for (let i = 1; i <= 12; i++) if (!only || only.includes(i)) shot((K.REG.length = 0, mod.spreads[i - 1]()) + (checks(b, i), eggs(b, mod, i)) + leaves(i), img(i), { night: nightAt(i) });
-  const [ci, side] = mod.coverFrom || [2, 'R'];
-  if (!only || only.includes(0)) { const cb = mod.cover ? mod.cover() : mod.spreads[ci - 1](); const full = path.join(tmp, 'cover.jpg'); shot(mod.cover ? cb : `<g transform="translate(${side === 'R' ? -650 : 0} 0)">${cb}</g>`, full, { night: typeof mod.night === 'function' ? mod.night(0) : mod.night }); execFileSync('convert', [full, '-crop', '1350x1350+0+0', '+repage', '-quality', '86', img(0)]); }
-  if (!only || only.includes(13)) { const full = path.join(tmp, 'back.jpg'); shot(mod.back ? mod.back() : backArt(b), full, { vig: 0.2, night: mod.backNight }); execFileSync('convert', [full, '-crop', '1350x1350+0+0', '+repage', '-quality', '86', img(13)]); }
+  if (!only || only.includes(0)) { const full = path.join(tmp, 'cover.jpg'); shot(coverArt(), full, { night: night0 }); execFileSync('convert', [full, '-crop', '1350x1350+0+0', '+repage', '-quality', '86', img(0)]); }
+  if (!only || only.includes(13)) { const full = path.join(tmp, 'back.jpg'); shot(backCover(), full, { vig: 0.2, night: mod.backNight }); execFileSync('convert', [full, '-crop', '1350x1350+0+0', '+repage', '-quality', '86', img(13)]); }
   execFileSync('montage', [...Array.from({ length: 14 }, (_, i) => img(i)), '-tile', '3x', '-geometry', '660x337+6+6', '-background', '#888', path.join(out, 'contact-sheet.jpg')]);
   if (process.env.ONLY === 'art') { console.log('art', n); continue; }
   // text layers

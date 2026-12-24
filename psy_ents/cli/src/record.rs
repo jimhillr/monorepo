@@ -393,7 +393,7 @@ mod tests {
             prompt: format!("Repaint the {flow} as a watercolor picture book spread."),
             picture,
             references: vec![],
-            shape: Shape::FLOW_PILOT,
+            shape: Shape::PAINT,
         }
     }
 

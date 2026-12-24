@@ -128,6 +128,8 @@ fn whole_loops_until_everything_passed_is_cleaned_or_is_with_jim() -> Result<()>
         &[
             ("spread-02", Verdict::Pass, ""),
             ("spread-03", Verdict::NeedsClean, "the sky has a harsh line"),
+            ("cover-front", Verdict::Pass, ""),
+            ("cover-back", Verdict::Pass, ""),
         ],
     )?;
     l.check(&one, true)?;
@@ -144,7 +146,7 @@ fn whole_loops_until_everything_passed_is_cleaned_or_is_with_jim() -> Result<()>
         "{prompt}"
     );
     assert!(prompt.contains("Pip moved"), "{prompt}");
-    assert!(read_text(&two.join("batch.md"))?.contains(", round 2"));
+    assert!(read_text(&two.join("batch.html"))?.contains(", round 2"));
     assert!(clean.join("01-spread-03/upload.png").exists());
     assert!(clean.join("seams/spread-03.png").exists());
     assert!(
@@ -190,6 +192,8 @@ fn stitch_uses_the_try_that_passed_from_any_round() -> Result<()> {
             ("spread-01", Verdict::Fail, "a road was made up"),
             ("spread-02", Verdict::Pass, ""),
             ("spread-03", Verdict::Pass, ""),
+            ("cover-front", Verdict::Pass, ""),
+            ("cover-back", Verdict::Pass, ""),
         ],
     )?;
     l.check(&scene, true)?;
@@ -208,8 +212,8 @@ fn stitch_uses_the_try_that_passed_from_any_round() -> Result<()> {
     l.p.stitch(&scene, &figures, &out, &[])?;
     let record: super::stitch::StitchFile =
         toml::from_str(&read_text(&out.join(BOOK).join("stitch.toml"))?)?;
-    assert_eq!(record.spreads.len(), 3);
-    assert_eq!(record.spreads[0].pieces[0].r#try, 2);
-    assert_eq!(record.spreads[1].pieces[0].r#try, 1);
+    assert_eq!(record.pages.len(), 5);
+    assert_eq!(record.pages[0].pieces[0].r#try, 2);
+    assert_eq!(record.pages[1].pieces[0].r#try, 1);
     Ok(())
 }

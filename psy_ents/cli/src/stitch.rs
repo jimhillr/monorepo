@@ -24,7 +24,7 @@ pub const CHANGE_STEP: u8 = 40;
 const CHANGE_HEIGHT: u32 = 360;
 
 /// How a returned picture was laid back on the paint canvas. The app may
-/// answer in another shape (Flow gave 16:9 for a 21:9 upload in the pilot):
+/// answer in another shape (Flow gives 16:9 whatever shape it is sent):
 /// it either squeezed the whole upload in, or painted only its middle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -436,7 +436,7 @@ mod tests {
     #[test]
     fn eggs_render_alone_from_the_layered_scaffold() -> anyhow::Result<()> {
         use crate::scaffold::book::Spread;
-        use crate::scaffold::compose::{Parts, View};
+        use crate::scaffold::compose::{Parts, Text, View};
         use crate::scaffold::render::{Renderer, rgba};
         use crate::scaffold::split::split;
 
@@ -450,15 +450,15 @@ mod tests {
         };
         let svg = Parts {
             split: &parts,
-            spread: &spread,
+            text: Text::Verse(&spread),
         }
         .svg(&View::All);
-        // 1575 x 675 units (125 a side) drawn at 525 x 225: a third.
-        let eggs = rgba(&Renderer::new(None).render(&only_layer(&svg, "eggs"), 525, 225, None)?)?;
-        let egg = eggs.get_pixel((125 + 400) / 3, 100).0;
+        // 1325 x 745 units (35 above and below) drawn at a third.
+        let eggs = rgba(&Renderer::new(None).render(&only_layer(&svg, "eggs"), 442, 248, None)?)?;
+        let egg = eggs.get_pixel(400 / 3, (35 + 300) / 3).0;
         assert!(egg[3] == 255 && egg[0] > 150 && egg[1] < 80, "{egg:?}");
         assert_eq!(
-            eggs.get_pixel((125 + 600) / 3, 133).0[3],
+            eggs.get_pixel(600 / 3, (35 + 400) / 3).0[3],
             0,
             "Pip is hidden"
         );

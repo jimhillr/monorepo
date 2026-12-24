@@ -1,5 +1,5 @@
 //! `psy-ents art scaffold`: read a book's `books.json` and the drawing kit's
-//! SVG for each spread, write one layered SVG per spread, its masks, the
+//! SVG for each spread and cover, write one layered SVG for each, its masks, the
 //! picture the model is sent, and `scaffold.toml`.
 
 use std::fs;
@@ -8,9 +8,13 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use clap::Args;
 
+use crate::bind::covers;
+use crate::bind::lettering::Lettering;
 use crate::scaffold::book::{self, Book};
+use crate::scaffold::compose::Text;
+use crate::scaffold::page::Page;
 use crate::scaffold::render::Renderer;
-use crate::scaffold::{DRIFT_LIMIT, Manifest, SpreadScaffold, paint_shape, scaffold_spread};
+use crate::scaffold::{DRIFT_LIMIT, Manifest, PageScaffold, paint_shape, scaffold_page};
 
 #[derive(Debug, Args)]
 pub struct Scaffold {
@@ -20,18 +24,19 @@ pub struct Scaffold {
     /// The book: its slug (`01-go-climbing` or `go-climbing`) or number.
     #[arg(long)]
     book: String,
-    /// The folder of the drawing kit's SVGs, one per spread, named
-    /// `NN-spread.svg` like the kit's art files (`02-spread.svg`).
+    /// The folder of the drawing kit's SVGs, named like the kit's art files:
+    /// `NN-spread.svg`, `00-front-cover.svg` and `13-back-cover.svg`.
     #[arg(long)]
     kit: PathBuf,
-    /// Only these spreads (counted from 1); every spread when left out.
+    /// Only these: a spread's number, `front` or `back`. Every spread and
+    /// both covers when left out.
     #[arg(long, value_delimiter = ',')]
-    spreads: Vec<usize>,
+    pages: Vec<Page>,
     /// Where the scaffolds go; a folder per book is made inside. Kept out
     /// of git: approved pictures go to Git LFS later, not scaffolds.
     #[arg(long, default_value = "target/psy-ents/scaffolds")]
     out: PathBuf,
-    /// Height of the rendered pictures in pixels; the width follows 21:9.
+    /// Height of the rendered pictures in pixels; the width follows 16:9.
     #[arg(long, default_value_t = crate::seat::Shape::PAINT.height)]
     height: u32,
     /// A folder of extra fonts; the books' own Fredoka is built in.
@@ -44,32 +49,46 @@ impl Scaffold {
     ///
     /// # Errors
     ///
-    /// When a file can't be read or written, the book or a spread is
+    /// When a file can't be read or written, the book or a page is
     /// unknown, or a kit SVG can't be split.
     pub fn run(self) -> Result<()> {
         let books = book::parse_books(&read(&self.books)?)?;
         let book = book::find(&books, &self.book)?;
-        let numbers: Vec<usize> = if self.spreads.is_empty() {
-            (1..=book.spreads.len()).collect()
+        let pages: Vec<Page> = if self.pages.is_empty() {
+            (1..=book.spreads.len())
+                .map(Page::Spread)
+                .chain(Page::COVERS)
+                .collect()
         } else {
-            self.spreads.clone()
+            self.pages.clone()
         };
+        let letters = Lettering::new()?;
         let shape = paint_shape(self.height);
         let renderer = Renderer::new(self.fonts.clone());
         let dir = self.out.join(&book.slug);
         let mut manifest = Manifest {
             book: book.slug.clone(),
             shape,
-            spreads: Vec::new(),
+            pages: Vec::new(),
         };
-        for number in numbers {
-            let spread = book.spread(number)?;
-            let kit = read(&self.kit.join(format!("{number:02}-spread.svg")))?;
-            let made = scaffold_spread(book, number, spread, &kit, shape, &renderer)
-                .with_context(|| format!("{} spread {number}", book.slug))?;
-            write_spread(&dir, &made)?;
+        for page in pages {
+            let text = match page {
+                Page::Spread(number) => Text::Verse(book.spread(number)?),
+                Page::Front => Text::Cover {
+                    calm: covers::FRONT_WORDS,
+                    words: covers::front(book, books.len(), &letters),
+                },
+                Page::Back => Text::Cover {
+                    calm: covers::BACK_WORDS,
+                    words: covers::back(book),
+                },
+            };
+            let kit = read(&self.kit.join(page.kit_file()))?;
+            let made = scaffold_page(book, page, text, &kit, shape, &renderer)
+                .with_context(|| format!("{} {page}", book.slug))?;
+            write_page(&dir, &made)?;
             report(book, &made);
-            manifest.spreads.push(made.entry());
+            manifest.pages.push(made.entry());
         }
         let path = dir.join("scaffold.toml");
         write(&path, toml::to_string(&manifest)?.as_bytes())?;
@@ -78,7 +97,7 @@ impl Scaffold {
     }
 }
 
-fn report(book: &Book, made: &SpreadScaffold) {
+fn report(book: &Book, made: &PageScaffold) {
     println!(
         "{} {}: {} layers, drift {:.2}%",
         book.slug,
@@ -98,14 +117,14 @@ fn report(book: &Book, made: &SpreadScaffold) {
         );
     }
     if !made.absent.is_empty() {
-        println!("  not on this spread: {}", made.absent.join(", "));
+        println!("  not here: {}", made.absent.join(", "));
     }
     if !made.unknown.is_empty() {
         println!("  not in the cast: {}", made.unknown.join(", "));
     }
 }
 
-fn write_spread(dir: &Path, made: &SpreadScaffold) -> Result<()> {
+fn write_page(dir: &Path, made: &PageScaffold) -> Result<()> {
     write(
         &dir.join(format!("{}.svg", made.stem())),
         made.svg.as_bytes(),
@@ -168,12 +187,17 @@ mod tests {
         let kit = dir.path().join("kit");
         fs::create_dir_all(&kit)?;
         fs::write(kit.join("02-spread.svg"), KIT)?;
+        fs::write(
+            kit.join("00-front-cover.svg"),
+            KIT.replace("0 0 1325 675", "0 0 675 675")
+                .replace("cx=\"900\"", "cx=\"300\""),
+        )?;
         let out = dir.path().join("out");
         Scaffold {
             books,
             book: "go-climbing".into(),
             kit,
-            spreads: vec![2],
+            pages: vec![Page::Spread(2), Page::Front],
             out: out.clone(),
             height: 90,
             fonts: None,
@@ -199,16 +223,28 @@ mod tests {
             );
         }
         let paint = image::open(book.join("spread-02.png"))?;
-        assert_eq!((paint.width(), paint.height()), (210, 90));
+        assert_eq!((paint.width(), paint.height()), (160, 90));
 
         let pip = crate::scaffold::render::read_mask(&fs::read(
             book.join("masks/spread-02-figure-pip.png"),
         )?)?;
-        // Pip sits at (900, 500) on the spread: x = (125 + 900) / 1575 * 210.
-        assert!(crate::scaffold::render::is_set(&pip, 137, 67));
+        // Pip sits at (900, 500) on the spread, 8.28 units a pixel, with 35
+        // more above.
+        assert!(crate::scaffold::render::is_set(&pip, 109, 65));
         assert!(!crate::scaffold::render::is_set(&pip, 20, 20));
 
+        // The cover is the middle square of the same canvas: 262 + 300, 7.5
+        // units a pixel.
+        let pip = crate::scaffold::render::read_mask(&fs::read(
+            book.join("masks/cover-front-figure-pip.png"),
+        )?)?;
+        assert_eq!(pip.dimensions(), (160, 90));
+        assert!(crate::scaffold::render::is_set(&pip, 75, 67));
+        let cover = fs::read_to_string(book.join("cover-front.svg"))?;
+        assert!(cover.contains("by Jim Hill"));
+
         let manifest = fs::read_to_string(book.join("scaffold.toml"))?;
+        assert!(manifest.contains(r#"page = "cover-front""#));
         assert!(manifest.contains(r#"book = "01-go-climbing""#));
         assert!(manifest.contains(r#"missing_figures = ["kate"]"#));
         assert!(manifest.contains(r#"absent_figures = ["miss-willow", "ben"]"#));
@@ -232,7 +268,7 @@ mod tests {
             books,
             book: "1".into(),
             kit: dir.path().join("none"),
-            spreads: vec![1],
+            pages: vec![Page::Spread(1)],
             out: dir.path().join("out"),
             height: 90,
             fonts: None,
