@@ -17,12 +17,19 @@ fn Class() -> Element {
     rsx! { MyClass { token: TOKEN } }
 }
 
-/// The adult as someone who `teaches`, or who hasn't said.
+/// The adult as a guardian who `teaches` too, or doesn't yet.
 fn adult(teaches: bool) -> GuardianPage {
     let mut page = guardian_page();
     if let Some(adult) = page.adult.as_mut() {
         adult.educator = teaches;
     }
+    page
+}
+
+/// Someone who hasn't answered the adult question at all.
+fn newcomer() -> GuardianPage {
+    let mut page = guardian_page();
+    page.adult = None;
     page
 }
 
@@ -46,14 +53,14 @@ fn class(page: &ProgramsPage, then: &[(String, String)]) -> Screen {
 fn a_newcomer_says_they_teach_before_any_program_is_read() {
     let teach = GuardianAction::ConfirmAdult {
         role: Role::Educator,
-        birth_year: 1980,
+        birth_year: Some(1980),
         notice: 3,
     };
     let mut screen = Screen::new(
         Class,
         (),
         &[
-            guardian_reads(&adult(false)),
+            guardian_reads(&newcomer()),
             posts(GUARDIAN_PATH, &teach, &adult(true)),
             reads(PROGRAMS_PATH, &programs()),
         ],
@@ -72,10 +79,10 @@ fn a_newcomer_says_they_teach_before_any_program_is_read() {
 }
 
 #[test]
-fn a_newcomer_the_worker_turns_down_reads_why() {
+fn a_guardian_who_also_teaches_isnt_asked_the_year_again() {
     let teach = GuardianAction::ConfirmAdult {
         role: Role::Educator,
-        birth_year: 2020,
+        birth_year: None,
         notice: 3,
     };
     let mut screen = Screen::new(
@@ -83,6 +90,30 @@ fn a_newcomer_the_worker_turns_down_reads_why() {
         (),
         &[
             guardian_reads(&adult(false)),
+            posts(GUARDIAN_PATH, &teach, &adult(true)),
+            reads(PROGRAMS_PATH, &programs()),
+        ],
+    );
+    screen.assert_role("heading", "Step 1 of 3: About you");
+    let html = words(&screen);
+    assert!(!html.contains("What year were you born?"), "{html}");
+    assert_has(&html, &["You already confirmed you are an adult"]);
+    screen.submit("Agree and continue");
+    screen.assert_role("heading", "Your programs");
+}
+
+#[test]
+fn a_newcomer_the_worker_turns_down_reads_why() {
+    let teach = GuardianAction::ConfirmAdult {
+        role: Role::Educator,
+        birth_year: Some(2020),
+        notice: 3,
+    };
+    let mut screen = Screen::new(
+        Class,
+        (),
+        &[
+            guardian_reads(&newcomer()),
             refuses(GUARDIAN_PATH, &teach, "you can't sign up right now"),
         ],
     );

@@ -48,7 +48,7 @@ fn newcomer() -> GuardianPage {
 fn the_wire_file_reads_as_blue_eels_types() {
     let wire = wire();
     assert_eq!(wire.page.learners.len(), 1);
-    assert_eq!(wire.actions.len(), 12);
+    assert_eq!(wire.actions.len(), 13);
     for action in &wire.actions {
         let json = serde_json::to_string(action).unwrap_or_default();
         assert_eq!(

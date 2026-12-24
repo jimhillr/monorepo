@@ -18,6 +18,7 @@ use crate::components::learner_session::Picture;
 use crate::components::my_learners::{AddLearner, NoticeList, start};
 use crate::guardian_mode::wire::{GuardianAction, GuardianPage, NoticeItem, Role};
 use dioxus::prelude::*;
+use std::num::ParseIntError;
 
 /// The step a guardian is on, from what the Worker said.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -131,9 +132,48 @@ pub fn SetUpFamily(
     }
 }
 
+/// The year to send from what was `typed`: none for an adult already
+/// `confirmed` in another role, who is asked it only once.
+///
+/// # Errors
+///
+/// When a newcomer typed something that isn't a year.
+pub fn answered(confirmed: bool, typed: &str) -> Result<Option<u16>, ParseIntError> {
+    if confirmed {
+        return Ok(None);
+    }
+    typed.trim().parse().map(Some)
+}
+
+/// The neutral adult question's one field, for either role. Its words say
+/// to check the year, whatever it is, and never hint which one passes.
+#[component]
+pub fn BirthYear(year: Signal<String>, wrong: bool) -> Element {
+    rsx! {
+        label { class: "eel-field",
+            "What year were you born?"
+            input {
+                r#type: "text",
+                name: "birth-year",
+                inputmode: "numeric",
+                autocomplete: "off",
+                maxlength: 4,
+                class: "eel-input",
+                value: "{year}",
+                oninput: move |e| year.set(e.value()),
+            }
+        }
+        if wrong {
+            p { role: "alert", class: "eel-failed", "Type the year as four digits." }
+        }
+        p { class: "eel-note", "Check it before you continue: you can't change it afterwards. We use it once and never keep it." }
+    }
+}
+
 /// Steps 1 and 2: the neutral adult question (a year of birth with no
 /// hint which answer passes, never kept), then the notice, sent together
-/// with the notice's version.
+/// with the notice's version. An educator already confirmed they are an
+/// adult, so they aren't asked the year again.
 #[component]
 fn AdultQuestion(
     notice: u32,
@@ -142,14 +182,14 @@ fn AdultQuestion(
     busy: bool,
     on_action: EventHandler<GuardianAction>,
 ) -> Element {
-    let mut year = use_signal(String::new);
+    let year = use_signal(String::new);
     let mut wrong = use_signal(|| false);
     rsx! {
         form {
             class: "eel-stack eel-gap-12",
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
-                match year().trim().parse::<u16>() {
+                match answered(educator, &year()) {
                     Ok(birth_year) => {
                         wrong.set(false);
                         on_action.call(GuardianAction::ConfirmAdult { role: Role::Guardian, birth_year, notice });
@@ -160,25 +200,10 @@ fn AdultQuestion(
             div { class: "eel-card",
                 h3 { class: "eel-step", "Step 1 of 4: About you" }
                 if educator {
-                    p { class: "eel-plain", "You confirmed you are an educator. To add learners of your own, confirm you are their parent or legal guardian too." }
+                    p { class: "eel-plain", "You already confirmed you are an adult who teaches, so there is nothing to fill in here. To add learners of your own, confirm below that you are their parent or legal guardian too." }
+                } else {
+                    BirthYear { year, wrong: wrong() }
                 }
-                label { class: "eel-field",
-                    "What year were you born?"
-                    input {
-                        r#type: "text",
-                        name: "birth-year",
-                        inputmode: "numeric",
-                        autocomplete: "off",
-                        maxlength: 4,
-                        class: "eel-input",
-                        value: "{year}",
-                        oninput: move |e| year.set(e.value()),
-                    }
-                }
-                if wrong() {
-                    p { role: "alert", class: "eel-failed", "Type the year as four digits." }
-                }
-                p { class: "eel-note", "We use it once and never keep it." }
             }
             div { class: "eel-card", "aria-labelledby": "notice-title",
                 h3 { id: "notice-title", class: "eel-step", "Step 2 of 4: What Blue Eel keeps" }

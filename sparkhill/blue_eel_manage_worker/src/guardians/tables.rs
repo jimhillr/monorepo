@@ -18,7 +18,7 @@ pub static ADULTS: Table = Table {
         Column::new("guardian", Kind::Integer),
         // 1 when they confirmed they teach.
         Column::new("educator", Kind::Integer),
-        // 1 when their answer was under 18: no adult role, ever.
+        // 1 when their first answer was under 18: no adult role, ever.
         Column::new("blocked", Kind::Integer),
         // The learner notice version they were shown.
         Column::new("notice", Kind::Integer),

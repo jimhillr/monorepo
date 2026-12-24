@@ -74,6 +74,16 @@ fn confirm(db: &Sqlite, sub: &str, role: &str, year: u16) -> (u16, String) {
     )
 }
 
+/// `role` with no year, as an adult who confirmed the other one sends it.
+fn confirm_role(db: &Sqlite, sub: &str, role: &str) -> (u16, String) {
+    let notice = notice();
+    post(
+        db,
+        sub,
+        &format!(r#"{{"action":"confirm_adult","role":"{role}","notice":{notice}}}"#),
+    )
+}
+
 fn guardian_with_learner(db: &Sqlite, sub: &str) -> String {
     assert_eq!(confirm(db, sub, "guardian", 1980).0, 200);
     let (status, body) = post(
@@ -227,6 +237,58 @@ fn an_educator_is_not_a_guardian() {
     assert_eq!(confirm(&db, PAT, "guardian", 1980).0, 200);
     let adult = get(&db, PAT).adult.unwrap();
     assert!(adult.guardian && adult.educator);
+}
+
+#[test]
+fn an_adult_adds_the_other_role_without_the_year_again() {
+    for (first, second) in [("guardian", "educator"), ("educator", "guardian")] {
+        let db = Sqlite::new();
+        // A first answer needs the year, and leaving it out keeps nothing.
+        assert_eq!(confirm_role(&db, PAT, first).0, 400);
+        assert_eq!(db.count("blue_eel_adults"), 0);
+        assert_eq!(confirm(&db, PAT, first, 1980).0, 200);
+        let (status, body) = confirm_role(&db, PAT, second);
+        assert_eq!(status, 200, "{body}");
+        let adult = get(&db, PAT).adult.unwrap();
+        assert!(adult.guardian && adult.educator);
+    }
+    // Leaving the year out is no way round a block.
+    let db = Sqlite::new();
+    assert_eq!(confirm(&db, SAM, "guardian", 2012).0, 403);
+    assert_eq!(confirm_role(&db, SAM, "educator").0, 403);
+    assert!(get(&db, SAM).adult.is_none());
+}
+
+/// A page opened before the year was asked only once still sends it.
+#[test]
+fn a_mistyped_year_never_takes_a_confirmed_role_away() {
+    let db = Sqlite::new();
+    let robin = guardian_with_learner(&db, PAT);
+    for year in [2010, 2008, 2030] {
+        let (status, body) = confirm(&db, PAT, "educator", year);
+        assert_eq!(status, 403);
+        assert!(body.contains(NOT_CONFIRMED));
+    }
+    let page = get(&db, PAT);
+    let adult = page.adult.unwrap();
+    assert!(
+        adult.guardian && !adult.educator,
+        "only the new role is refused"
+    );
+    assert_eq!(page.learners.len(), 1);
+    // Their learner's data is still theirs to see, save, pause and delete.
+    for action in ["data", "export", "pause", "delete_learner"] {
+        let body = format!(r#"{{"action":"{action}","learner":"{robin}"}}"#);
+        let (status, answer) = post(&db, PAT, &body);
+        assert_eq!(status, 200, "{action}: {answer}");
+    }
+    assert_eq!(get(&db, PAT).learners, []);
+
+    // The other order: a teacher keeps teaching.
+    assert_eq!(confirm(&db, SAM, "educator", 1980).0, 200);
+    assert_eq!(confirm(&db, SAM, "guardian", 2010).0, 403);
+    let adult = get(&db, SAM).adult.unwrap();
+    assert!(adult.educator && !adult.guardian);
 }
 
 #[test]
@@ -403,9 +465,13 @@ fn the_wire_file_is_what_the_worker_reads_and_writes() {
     }
     let wire: Wire = serde_json::from_str(include_str!("../../tests/guardians-wire.json")).unwrap();
     assert_eq!(wire.page.learners[0].guardians, 1);
-    assert_eq!(wire.actions.len(), 12, "one of each action, export twice");
+    assert_eq!(
+        wire.actions.len(),
+        13,
+        "one of each action, two of them twice"
+    );
     assert!(matches!(
-        &wire.actions[3],
+        &wire.actions[4],
         GuardianAction::AcceptInvite { code } if check::typed_code(code).is_some()
     ));
     assert_eq!(wire.avatars, check::AVATARS, "the pictures Blue Eel draws");

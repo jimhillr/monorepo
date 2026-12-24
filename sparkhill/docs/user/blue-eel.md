@@ -140,7 +140,8 @@ middle of the page, with the next step as a button:
 
 **My class** is a teacher's home. The first time, **Set up your class**
 asks the year you were born (to check you are an adult; it is never
-kept) and shows what Blue Eel keeps, then asks for your first program.
+kept, and not asked if you already set up your family) and shows what
+Blue Eel keeps, then asks for your first program.
 
 - **Make a program**: a name ("Week 1 letters"), the letters and words
   (small letters, capitals or whole words, separated by commas or
@@ -499,7 +500,8 @@ practice for a set time, all in Blue Eel:
 2. The first time, choose **I'm a parent or guardian**. **My learners**
    opens on **Set up your family**, four steps on one page:
    1. **About you**: the year you were born, which Blue Eel uses once and
-      never keeps.
+      never keeps. Check it before you continue: you can't change it
+      afterwards. If you already set up your class, it isn't asked again.
    2. **What Blue Eel keeps**: read the notice and press **Agree and
       continue**.
    3. **Your first learner**: a nickname and a picture they tap. If

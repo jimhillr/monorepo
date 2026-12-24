@@ -32,6 +32,11 @@
   the guardian signs in with a passkey, or the password plus the
   60-minute cap until they have made one
   (`infra/src/stacks/auth0_passkeys.rs`; auth_sdk decision 0001)
+- Amended: 2026-12-24, item 2: an adult who confirmed one role isn't
+  asked their year of birth again for the other. Asked twice, one
+  mistyped digit locked a guardian out of seeing, saving, pausing and
+  deleting their own learners' data. A first answer under 18 still blocks
+  the account for good, a mistyped one included
 - Amended: 2026-12-23, item 7: an adult's **Delete my account** has 90
   days to undo it
   ([risk decision 0004](../../../risk/docs/decisions/0004-self-serve-data-deletion.md)),
@@ -155,10 +160,12 @@ flowchart LR
 
    The confirmation is a neutral question (year of birth, with no hint
    which answer passes). Only "adult confirmed" and the time go in the
-   history (item 9), never the year; an answer under 18 blocks the
-   account from every adult role. A guardian may invite one more guardian with
-   equal rights; either can do anything, and the other gets a notice of
-   every grant and delete.
+   history (item 9), never the year; a first answer under 18 blocks the
+   account from every adult role. The year is asked once (amended
+   2026-12-24): adding the other role later asks only for the notice, and
+   a later answer never takes a confirmed role away. A guardian may invite
+   one more guardian with equal rights; either can do anything, and the
+   other gets a notice of every grant and delete.
 
 3. **Consent comes in three levels, set per learner and per scope.**
    Each level needs the one before it.

@@ -50,7 +50,7 @@ fn add_robin(avatar: &str) -> GuardianAction {
 fn a_newcomer_goes_from_the_adult_question_to_their_first_session() {
     let adult = GuardianAction::ConfirmAdult {
         role: Role::Guardian,
-        birth_year: 1980,
+        birth_year: Some(1980),
         notice: 3,
     };
     let mut newcomer = no_learners();
@@ -82,6 +82,33 @@ fn a_newcomer_goes_from_the_adult_question_to_their_first_session() {
     screen.click("Start Robin's session");
     assert!(screen.ran(&start_session::pick_js(ROBIN)));
     screen.assert_role("heading", "Start a session");
+}
+
+#[test]
+fn a_teacher_setting_up_a_family_isnt_asked_the_year_again() {
+    let adult = GuardianAction::ConfirmAdult {
+        role: Role::Guardian,
+        birth_year: None,
+        notice: 3,
+    };
+    let mut teacher = no_learners();
+    if let Some(adult) = teacher.adult.as_mut() {
+        (adult.guardian, adult.educator) = (false, true);
+    }
+    let mut screen = my_learners(
+        &teacher,
+        &[],
+        &[posts(GUARDIAN_PATH, &adult, &no_learners())],
+    );
+    screen.assert_role("heading", "Step 1 of 4: About you");
+    let html = words(&screen);
+    assert!(!html.contains("What year were you born?"), "{html}");
+    assert_has(
+        &html,
+        &["You already confirmed you are an adult who teaches"],
+    );
+    screen.submit("Agree and continue");
+    screen.assert_role("heading", "Step 3 of 4: Your first learner");
 }
 
 #[test]

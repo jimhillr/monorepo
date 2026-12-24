@@ -23,6 +23,7 @@ mod tests;
 use crate::components::learner_session::Picture;
 use crate::components::my_learners::NoticeList;
 use crate::components::schools::MySchools;
+use crate::components::set_up_family::{BirthYear, answered};
 use crate::experts::learners::held::HeldGrants;
 use crate::grants::wire::Kind;
 use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianAction, GuardianPage, NoticeItem, Role};
@@ -152,6 +153,7 @@ pub fn MyClass(token: String) -> Element {
                 AboutYou {
                     notice: adult_page.notice,
                     items: adult_page.notice_items.clone(),
+                    confirmed: adult_page.adult.as_ref().is_some_and(|a| a.guardian),
                     busy: busy(),
                     error: error(),
                     on_action: on_adult,
@@ -184,16 +186,18 @@ pub fn MyClass(token: String) -> Element {
 }
 
 /// Set up your class, step 1: the neutral adult question, answered as
-/// someone who teaches, with what Blue Eel keeps, sent together.
+/// someone who teaches, with what Blue Eel keeps, sent together. A
+/// guardian (`confirmed`) isn't asked the year again.
 #[component]
 pub fn AboutYou(
     notice: u32,
     items: Vec<NoticeItem>,
+    confirmed: bool,
     busy: bool,
     error: Option<String>,
     on_action: EventHandler<GuardianAction>,
 ) -> Element {
-    let mut year = use_signal(String::new);
+    let year = use_signal(String::new);
     let mut wrong = use_signal(|| false);
     rsx! {
         section { class: "set-up-class eel-stack eel-gap-12", "aria-labelledby": "set-up-class-title",
@@ -205,7 +209,7 @@ pub fn AboutYou(
                 class: "eel-stack eel-gap-12",
                 onsubmit: move |e: FormEvent| {
                     e.prevent_default();
-                    match year().trim().parse::<u16>() {
+                    match answered(confirmed, &year()) {
                         Ok(birth_year) => {
                             wrong.set(false);
                             on_action.call(GuardianAction::ConfirmAdult { role: Role::Educator, birth_year, notice });
@@ -215,23 +219,11 @@ pub fn AboutYou(
                 },
                 div { class: "eel-card",
                     h3 { class: "eel-step", "Step 1 of 3: About you" }
-                    label { class: "eel-field",
-                        "What year were you born?"
-                        input {
-                            r#type: "text",
-                            name: "birth-year",
-                            inputmode: "numeric",
-                            autocomplete: "off",
-                            maxlength: 4,
-                            class: "eel-input",
-                            value: "{year}",
-                            oninput: move |e| year.set(e.value()),
-                        }
+                    if confirmed {
+                        p { class: "eel-plain", "You already confirmed you are an adult, so there is nothing to fill in here." }
+                    } else {
+                        BirthYear { year, wrong: wrong() }
                     }
-                    if wrong() {
-                        p { role: "alert", class: "eel-failed", "Type the year as four digits." }
-                    }
-                    p { class: "eel-note", "We use it once and never keep it." }
                     details {
                         summary { "What Blue Eel keeps (notice version {notice})" }
                         NoticeList { items }

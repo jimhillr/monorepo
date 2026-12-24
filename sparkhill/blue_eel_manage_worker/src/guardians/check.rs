@@ -100,7 +100,8 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
 pub enum Answer {
     /// 19 or more years before this year: an adult whatever their birthday.
     Adult,
-    /// Under 18 for sure: blocked from every adult role.
+    /// Under 18 for sure: an account with no adult role yet is blocked from
+    /// every one; an adult already confirmed isn't given the new role.
     Child,
     /// 18 years before this year (they may be 17), or not a year at all:
     /// not confirmed, nothing kept, and they can answer again.

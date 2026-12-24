@@ -189,7 +189,7 @@ fn declining_sends_nothing_and_forgets_the_code_for_every_kind() {
 fn a_newcomer_answers_the_adult_question_before_accepting() {
     let adult = GuardianAction::ConfirmAdult {
         role: Role::Guardian,
-        birth_year: 1980,
+        birth_year: Some(1980),
         notice: 3,
     };
     let mut confirmed = guardian_page();

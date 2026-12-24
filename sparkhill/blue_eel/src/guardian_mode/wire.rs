@@ -35,10 +35,13 @@ pub enum Role {
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum GuardianAction {
     /// The neutral adult question: their year of birth (never kept), the
-    /// role they confirm, and the notice version they were shown.
+    /// role they confirm, and the notice version they were shown. The year
+    /// is asked once: an adult who confirmed one role adds the other
+    /// without it.
     ConfirmAdult {
         role: Role,
-        birth_year: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        birth_year: Option<u16>,
         notice: u32,
     },
     /// Add a learner the guardian looks after.

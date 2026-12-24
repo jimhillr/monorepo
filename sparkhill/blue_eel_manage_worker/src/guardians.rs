@@ -345,13 +345,18 @@ pub async fn handle<D: Db>(db: &D, consent: &Consent, req: Request<'_>) -> ApiRe
 /// What an action writes and the code it shows, or why it was refused.
 type Outcome = Result<(Vec<Write>, Option<Code>), ApiResponse>;
 
+/// Confirms `role` for the caller. The year of birth decides it once: an
+/// account that already confirmed a role isn't asked again, and a year it
+/// sends anyway (a page opened before this rule) can refuse the new role
+/// but never takes away the one it has, which would lock a guardian out of
+/// their learners' data for one mistyped digit (decision 0006 item 2).
 async fn confirm_adult<D: Db>(
     db: &D,
     req: Request<'_>,
     open: bool,
     adult: Option<&AdultRow>,
     role: Role,
-    birth_year: u16,
+    birth_year: Option<u16>,
     notice: u32,
 ) -> ApiResponse {
     if !open {
@@ -361,8 +366,15 @@ async fn confirm_adult<D: Db>(
     if notice != current {
         return ApiResponse::error(409, "the notice changed; read it again first");
     }
-    let writes = match check::answer(birth_year, req.now) {
+    let confirmed = adult.is_some_and(|a| a.guardian != 0 || a.educator != 0);
+    let answer = match birth_year {
+        Some(year) => check::answer(year, req.now),
+        None if confirmed => Answer::Adult,
+        None => return ApiResponse::error(400, "say what year you were born"),
+    };
+    let writes = match answer {
         Answer::Unsure => return ApiResponse::error(403, NOT_CONFIRMED),
+        Answer::Child if confirmed => return ApiResponse::error(403, NOT_CONFIRMED),
         Answer::Child => vec![
             Insert::row(&ADULTS)
                 .value("sub", req.sub)
@@ -406,11 +418,10 @@ async fn confirm_adult<D: Db>(
             ]
         }
     };
-    let blocked = matches!(check::answer(birth_year, req.now), Answer::Child);
     if let Err(error) = db.write(&writes).await {
         return not_saved(&error);
     }
-    if blocked {
+    if answer == Answer::Child {
         return ApiResponse::error(403, NOT_CONFIRMED);
     }
     answer_page(db, req.sub, open, None).await

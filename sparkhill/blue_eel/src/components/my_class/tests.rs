@@ -32,7 +32,7 @@ fn render(page: ProgramsPage) -> String {
 
 #[component]
 fn AboutHarness() -> Element {
-    rsx! { AboutYou { notice: 7, items: Vec::new(), busy: false, error: None, on_action: |_| {} } }
+    rsx! { AboutYou { notice: 7, items: Vec::new(), confirmed: false, busy: false, error: None, on_action: |_| {} } }
 }
 
 #[test]
@@ -44,6 +44,7 @@ fn a_new_educator_is_asked_about_themselves_first() {
         ">Set up your class</h2>",
         "Step 1 of 3: About you",
         "What year were you born?",
+        "Check it before you continue",
         "Continuing says you teach",
         "Step 2 of 3: Make a program",
         "Step 3 of 3: Share it",

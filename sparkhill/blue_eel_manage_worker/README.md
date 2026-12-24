@@ -307,8 +307,11 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
 
 - **The adult question.** Every adult answers a neutral year-of-birth
   question before acting as a guardian or educator. Only a year at least
-  19 years back confirms an adult; a year under 18 blocks the account from
-  every adult role for good; the year itself is never kept.
+  19 years back confirms an adult; a first answer under 18 blocks the
+  account from every adult role for good; the year itself is never kept.
+  It is asked once: `confirm_adult` for a second role needs no
+  `birth_year`, and one sent anyway can refuse that role but never takes
+  the first one away.
 - **Learners.** A confirmed guardian adds up to 10 learners (a nickname and
   one of Blue Eel's pictures, nothing else; unknown fields are refused)
   and invites one more guardian with equal rights by a 14-day code, which

@@ -117,7 +117,9 @@ test('a guardian who teaches sets their learner a program and the session starts
   await expect(page).toHaveURL(/\/welcome$/);
   await page.getByRole('button', { name: /I teach/ }).click();
   await expect(page).toHaveURL(/\/class$/);
-  await page.getByLabel('What year were you born?').fill('1984');
+  // They already said they are an adult: the year isn't asked twice.
+  await expect(page.getByText('You already confirmed you are an adult')).toBeVisible();
+  await expect(page.getByLabel('What year were you born?')).toHaveCount(0);
   await page.getByRole('button', { name: 'Agree and continue' }).click();
   const form = page.getByRole('form', { name: 'Step 2 of 3: Make a program' });
   await form.getByLabel('Name').fill('At home');
