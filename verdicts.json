@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-24T17:26:44.262465969Z",
+  "generated_at": "2026-12-24T17:52:29.356622200Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
-    "percent": 11.0,
+    "percent": 10.9,
     "musts_percent": 19.6,
     "judged_percent": 11.1,
     "warn_below": 80.0,
@@ -125,8 +125,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 11,
-        "percent": 47.8,
+        "met": 10,
+        "percent": 43.5,
         "musts_met": 3,
         "musts_percent": 42.9,
         "warning": true
@@ -194,8 +194,11 @@
           "reasons": [
             "live-info-under-load has no ci results yet",
             "live-odds-at-forged-pass-under-load has no ci results yet",
+            "live-odds-at-with-a-pass-under-load has no ci results yet",
             "live-odds-current-forged-pass-under-load has no ci results yet",
-            "live-site-odds-forged-pass-under-load has no ci results yet"
+            "live-odds-current-with-a-pass-under-load has no ci results yet",
+            "live-site-odds-forged-pass-under-load has no ci results yet",
+            "live-site-odds-with-a-pass-under-load has no ci results yet"
           ]
         },
         {
@@ -208,7 +211,13 @@
           "requirement": "BEAR-010",
           "title": "Fans can say when a verdict looks wrong",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "live-exposure-counted-under-load has no ci results yet",
+            "live-exposure-synthetic-under-load has no ci results yet",
+            "live-feedback-kept-under-load has no ci results yet",
+            "live-feedback-synthetic-under-load has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-011",
@@ -255,8 +264,10 @@
             "live-old-address-closed-under-load has no ci results yet",
             "live-pass-refused-under-load has no ci results yet",
             "live-samples-forged-pass-under-load has no ci results yet",
+            "live-samples-with-a-pass-under-load has no ci results yet",
             "live-score-states-on-the-cards has no ci results yet",
             "live-scoreboard-forged-pass-under-load has no ci results yet",
+            "live-scoreboard-with-a-pass-under-load has no ci results yet",
             "live-socket-forged-pass-under-load has no ci results yet",
             "live-version-under-load has no ci results yet"
           ]
