@@ -127,10 +127,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Stored on GitHub, where `gh attestation verify oci://$IMAGE@<digest>`
+      # looks by default. No push-to-registry: it needs a `docker login` (the
+      # step above hands skopeo its token directly) and nothing reads that copy.
       - name: Attest
         if: steps.key.outputs.have != '1'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.publish.outputs.digest }}
-          push-to-registry: true

@@ -147,3 +147,28 @@ fn test_pull_request_ci_runs_attested_prebuilt_clis() {
         "a .sha256 from the same release proves nothing"
     );
 }
+
+/// The CI image's attestation lives on GitHub, where `gh attestation verify`
+/// looks. `push-to-registry` needs a `docker login` the workflow doesn't do,
+/// and failed its first run after the image was already published.
+#[test]
+fn test_tools_ci_image_attests_on_github_without_a_registry_login() {
+    let yaml = parse("tools-ci-image.yml");
+    let job = &yaml["jobs"]["build"];
+    assert_eq!(job["if"].as_str(), Some("github.ref == 'refs/heads/main'"));
+    assert_eq!(yaml["permissions"]["id-token"].as_str(), Some("write"));
+    assert_eq!(yaml["permissions"]["attestations"].as_str(), Some("write"));
+    let steps = job["steps"].as_sequence().cloned().unwrap_or_default();
+    let attest = steps
+        .iter()
+        .find(|s| s["name"].as_str() == Some("Attest"))
+        .unwrap_or_else(|| panic!("tools-ci-image.yml has no Attest step"));
+    assert_eq!(
+        attest["with"]["subject-digest"].as_str(),
+        Some("${{ steps.publish.outputs.digest }}")
+    );
+    assert!(
+        attest["with"]["push-to-registry"].is_null(),
+        "pushing the attestation to ghcr.io fails without a docker login"
+    );
+}

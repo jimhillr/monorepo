@@ -36,6 +36,15 @@ SBOM and provenance and a GitHub attestation. The key is
 `git rev-parse HEAD:forge/ci/image`, so the same folder never builds twice.
 The run's summary prints the `image:key@sha256:...` reference to pin.
 
+The attestation is stored on GitHub, not in the registry. Check it before
+pinning a digest:
+
+```sh
+gh attestation verify oci://ghcr.io/jimhillr/jimhillr-ci@sha256:... \
+  --repo jimhillr/monorepo --source-ref refs/heads/main --deny-self-hosted-runners \
+  --cert-identity https://github.com/jimhillr/monorepo/.github/workflows/tools-ci-image.yml@refs/heads/main
+```
+
 Jobs use it by digest, never by tag. Switching `checks.yml`, the GitHub
 workflows and the hooks over is
 [ci-shared-container-image](../../issues/ci-shared-container-image.md).
