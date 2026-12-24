@@ -135,6 +135,10 @@ jobs:
           GH_INFRA_READ_TOKEN: ${{ steps.gh-read.outputs.token }}
         run: bash scripts/tofu.sh plan "${{ matrix.stack }}" read "$RUNNER_TEMP/plan"
 
+      # TEMPORARY, never lands: only a failed job has a log agents can read.
+      - name: Diagnose (temporary)
+        run: "false"
+
       - name: Keep the result for labelling
         if: steps.ready.outputs.ready == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
