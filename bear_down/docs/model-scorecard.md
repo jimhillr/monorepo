@@ -1,6 +1,6 @@
 # Model scorecard
 
-How well bear_down's numbers would have predicted the 2005 to 2025 seasons. Generated 2026-12-21 by `bear_down backtest` (from the `bear_down` folder: `cargo run --release -p bear_down_cli -- backtest`); don't edit it by hand. What the numbers mean for the model is in [plans/2026-12-prediction-model.md](plans/2026-12-prediction-model.md).
+How well bear_down's numbers would have predicted the 2005 to 2025 seasons. Generated 2026-12-24 by `bear_down backtest` (from the `bear_down` folder: `cargo run --release -p bear_down_cli -- backtest`); don't edit it by hand. What the numbers mean for the model is in [plans/2026-12-prediction-model.md](plans/2026-12-prediction-model.md).
 
 - **Brier score:** the mean squared gap between the chance given and what happened. Lower is better; always saying 50% scores 0.25.
 - **Log loss:** like the Brier score, but harder on confident misses.
@@ -89,53 +89,53 @@ Every team's odds before each week, from 4000 simulated seasons built only on wh
 
 | Weeks | Team-weeks | Brier score | Log loss | Slope |
 | --- | --- | --- | --- | --- |
-| 1 to 4 | 2688 | 0.1865 | 0.5476 | 0.95 |
+| 1 to 4 | 2688 | 0.1863 | 0.5473 | 0.95 |
 | 5 to 8 | 2688 | 0.1422 | 0.4320 | 1.03 |
-| 9 to 12 | 2688 | 0.1160 | 0.3520 | 0.91 |
-| 13 to 15 | 2016 | 0.0884 | 0.2675 | 0.84 |
-| 16 to 18 | 1504 | 0.0476 | 0.1484 | 0.90 |
-| 1 to 18 | 11584 | 0.1248 | 0.3748 | 0.94 |
+| 9 to 12 | 2688 | 0.1161 | 0.3520 | 0.91 |
+| 13 to 15 | 2016 | 0.0886 | 0.2681 | 0.83 |
+| 16 to 18 | 1504 | 0.0476 | 0.1487 | 0.90 |
+| 1 to 18 | 11584 | 0.1248 | 0.3749 | 0.94 |
 
 Always saying the base rate scores 0.2387.
 
 | We said | Forecasts | Average said | Made the playoffs |
 | --- | --- | --- | --- |
-| 0.0% to 5.0% | 2839 | 1.0% | 0.8% |
-| 5.0% to 10.0% | 666 | 7.4% | 10.1% |
-| 10.0% to 20.0% | 1117 | 14.8% | 17.6% |
-| 20.0% to 30.0% | 963 | 24.9% | 27.4% |
-| 30.0% to 40.0% | 890 | 34.8% | 33.9% |
-| 40.0% to 50.0% | 847 | 44.9% | 44.5% |
-| 50.0% to 60.0% | 761 | 54.8% | 54.0% |
-| 60.0% to 70.0% | 678 | 65.0% | 61.2% |
-| 70.0% to 80.0% | 656 | 74.9% | 72.6% |
-| 80.0% to 90.0% | 618 | 85.0% | 83.3% |
-| 90.0% to 95.0% | 346 | 92.5% | 91.3% |
-| 95.0% to 100.0% | 1203 | 99.0% | 99.3% |
+| 0.0% to 5.0% | 2837 | 1.0% | 0.9% |
+| 5.0% to 10.0% | 667 | 7.4% | 8.5% |
+| 10.0% to 20.0% | 1106 | 14.8% | 18.0% |
+| 20.0% to 30.0% | 984 | 24.9% | 27.7% |
+| 30.0% to 40.0% | 886 | 34.9% | 34.2% |
+| 40.0% to 50.0% | 829 | 44.9% | 43.4% |
+| 50.0% to 60.0% | 778 | 54.8% | 54.1% |
+| 60.0% to 70.0% | 667 | 64.9% | 61.5% |
+| 70.0% to 80.0% | 659 | 74.9% | 73.0% |
+| 80.0% to 90.0% | 622 | 84.9% | 83.4% |
+| 90.0% to 95.0% | 338 | 92.5% | 91.1% |
+| 95.0% to 100.0% | 1211 | 98.9% | 99.2% |
 
 ### Winning the Super Bowl
 
 | Weeks | Team-weeks | Brier score | Log loss | Slope |
 | --- | --- | --- | --- | --- |
-| 1 to 4 | 2688 | 0.0290 | 0.1189 | 1.08 |
-| 5 to 8 | 2688 | 0.0286 | 0.1111 | 1.07 |
-| 9 to 12 | 2688 | 0.0277 | 0.1035 | 1.12 |
+| 1 to 4 | 2688 | 0.0289 | 0.1184 | 1.10 |
+| 5 to 8 | 2688 | 0.0287 | 0.1112 | 1.07 |
+| 9 to 12 | 2688 | 0.0277 | 0.1033 | 1.13 |
 | 13 to 15 | 2016 | 0.0283 | 0.1100 | 0.77 |
-| 16 to 18 | 1504 | 0.0282 | 0.1062 | 0.80 |
-| 1 to 18 | 11584 | 0.0284 | 0.1103 | 0.98 |
+| 16 to 18 | 1504 | 0.0282 | 0.1060 | 0.81 |
+| 1 to 18 | 11584 | 0.0284 | 0.1102 | 0.99 |
 
 Always saying the base rate scores 0.0303.
 
 | We said | Forecasts | Average said | Won it |
 | --- | --- | --- | --- |
-| 0.0% to 1.0% | 5746 | 0.2% | 0.2% |
-| 1.0% to 2.0% | 1376 | 1.4% | 1.2% |
-| 2.0% to 5.0% | 2068 | 3.2% | 3.2% |
-| 5.0% to 10.0% | 1337 | 7.2% | 8.5% |
-| 10.0% to 15.0% | 580 | 12.1% | 14.5% |
-| 15.0% to 20.0% | 284 | 17.1% | 11.6% |
-| 20.0% to 30.0% | 170 | 23.4% | 21.8% |
-| 30.0% to 100.0% | 23 | 36.8% | 8.7% |
+| 0.0% to 1.0% | 5737 | 0.2% | 0.2% |
+| 1.0% to 2.0% | 1397 | 1.4% | 1.1% |
+| 2.0% to 5.0% | 2032 | 3.2% | 3.1% |
+| 5.0% to 10.0% | 1359 | 7.1% | 8.7% |
+| 10.0% to 15.0% | 584 | 12.1% | 13.5% |
+| 15.0% to 20.0% | 289 | 17.1% | 14.2% |
+| 20.0% to 30.0% | 165 | 23.7% | 20.0% |
+| 30.0% to 100.0% | 21 | 37.3% | 9.5% |
 
 ## In-game win chances
 

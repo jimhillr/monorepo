@@ -57,7 +57,7 @@ pub const NFC_NORTH: [&str; 4] = [BEARS, "DET", "GB", "MIN"];
 /// carries it, and the published record of past predictions keeps it with
 /// each one (BEAR-016), so a change of method is never hidden. Change it in
 /// the PR that changes the numbers.
-pub const MODEL_VERSION: &str = "2026-12-14";
+pub const MODEL_VERSION: &str = "2026-12-28";
 
 /// Whether `team` (an nflverse abbreviation) plays in the NFC North.
 pub fn is_nfc_north(team: &str) -> bool {

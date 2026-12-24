@@ -1,3 +1,4 @@
+| [0022](0022-a-pick-changes-only-with-news.md) | A pick changes only with news | Proposed |
 # Decisions
 
 Each file records one decision: the context, what was decided, and what
