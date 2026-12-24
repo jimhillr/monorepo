@@ -160,7 +160,8 @@ fn App() -> Element {
     let place = (prefs.view)();
     // The picked team's colors (decision 0012) and rallying cry (decision 0014).
     use_effect(move || set_team_colors(&team()));
-    use_effect(move || set_title(&cries::title(&team())));
+    // The title names the place too, so tabs and history differ (WEB-101).
+    use_effect(move || set_title(&cries::place_title((prefs.view)(), &team())));
     // The build's copy at first paint, then the odds API's guide when its
     // key is newer (decision 0019 point 6, `odds.rs`), then any newer one a
     // final brings in while the page is open (`refresh_odds`).

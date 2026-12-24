@@ -4,6 +4,8 @@ When a fan picks a team, the page's heading and its browser tab title
 become that team's fan rallying cry, such as "Who Dey" for the Bengals
 ([decision 0014](decisions/0014-team-rallying-cries.md)). The Bears keep
 "Bear Down", the app's own name, which comes from their 1941 fight song.
+On Schedule, Watch and How it works the tab puts the page before the cry:
+"Schedule: Who Dey".
 This page records where each cry came from and why it was picked; the
 words themselves live in [`core/src/cries.rs`](../core/src/cries.rs), and a
 test in [`web/src/cries.rs`](../web/src/cries.rs) fails if a row here

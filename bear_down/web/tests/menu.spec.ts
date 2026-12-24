@@ -24,18 +24,23 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
 
   test('the app\'s own places change in place, keep the address and follow Back', async ({ page }) => {
     await page.goto('/?arm=a');
+    // The tab names the place, so tabs, history and bookmarks tell them apart (WEB-101).
+    await expect(page).toHaveTitle('Bear Down: which NFL games to root for this week');
     await page.evaluate(() => ((window as unknown as { stayed: boolean }).stayed = true));
     await menu(page).getByRole('link', { name: 'Schedule' }).click();
     await expect(page).toHaveURL(/\/schedule\?arm=a$/);
     await expect(current(page)).toHaveText('Schedule');
+    await expect(page).toHaveTitle('Schedule: Bear Down');
     await expect(page.locator('section.week-ahead')).toBeVisible();
     await expect(page.locator('li.game')).toHaveCount(0);
     await menu(page).getByRole('link', { name: 'How it works' }).click();
     await expect(page).toHaveURL(/\/how-it-works\?arm=a$/);
     await expect(page.getByRole('heading', { level: 2, name: 'How it works' })).toBeVisible();
     await expect(page.locator('section.week-ahead')).toHaveCount(0);
+    await expect(page).toHaveTitle('How it works: Bear Down');
     await page.goBack();
     await expect(current(page)).toHaveText('Schedule');
+    await expect(page).toHaveTitle('Schedule: Bear Down');
     await expect(page.locator('section.week-ahead')).toBeVisible();
     await page.goBack();
     await expect(current(page)).toHaveText('Picks');
@@ -50,6 +55,7 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     await expect(page.locator('li.game')).toHaveCount(0);
     await page.goto('/schedule?team=KC');
     await expect(current(page)).toHaveText('Schedule');
+    await expect(page).toHaveTitle('Schedule: Chiefs Kingdom');
     await expect(menu(page).getByRole('link', { name: 'Watch' })).toHaveAttribute('href', '/watch?team=KC');
   });
 

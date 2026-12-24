@@ -61,7 +61,9 @@ with every explanation written for that team.
 - The heading at the top and the tab title change to your team's fan
   rallying cry, such as "Who Dey" for the Bengals or "Go Pack Go" for the
   Packers. The Bears keep "Bear Down". If you think your team's should be
-  different, tell us (see "Getting help").
+  different, tell us (see "Getting help"). On Schedule, Watch and How it
+  works the tab names the page first, such as "Schedule: Who Dey", so you
+  can tell your tabs and bookmarks apart.
 - The **NFC North** button and the "all four NFC North teams" odds appear
   only for the Bears, Lions, Packers and Vikings.
 - **Past weeks** and the "I disagree" button are on every team's guide.

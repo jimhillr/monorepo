@@ -14,6 +14,8 @@ mod watch;
 use std::path::Path;
 
 use anyhow::Context;
+use bear_down_core::BEARS;
+use bear_down_core::cries::place_title;
 use bear_down_core::nav::{ITEMS, Place};
 
 use crate::page::{END, SITE_URL, START};
@@ -80,7 +82,8 @@ pub fn page(
         &index[end..]
     );
     let url = format!("{SITE_URL}{}", place.path());
-    let title = format!("{}: Bear Down", place.label());
+    // The Bears', the default team; the app sets the fan's own (`App`).
+    let title = place_title(place, BEARS);
     let description = description(place);
     html = set_between(&html, "<title>", "</title>", &title);
     for (open, value) in [

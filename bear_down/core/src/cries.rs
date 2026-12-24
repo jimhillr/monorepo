@@ -4,6 +4,8 @@
 //! `docs/team-cries.md`; keep the two in step (a test in the web app
 //! checks it). Here so the web app and the prerendered page share them.
 
+use crate::nav::Place;
+
 /// One team's cry.
 #[derive(Clone, Copy, Debug)]
 pub struct Cry {
@@ -63,7 +65,19 @@ pub fn words(team: &str) -> &'static str {
         .map_or("Bear Down", |cry| cry.words)
 }
 
-/// The page title for `team`: its cry, then what the page is for. The
+/// The tab's title at `place` for `team`: the rooting guide's own title
+/// ([`title`]), and elsewhere the place first, so tabs, history and
+/// bookmarks tell the places apart (WEB-101): "Schedule: Bear Down".
+#[must_use]
+pub fn place_title(place: Place, team: &str) -> String {
+    if place == Place::Picks {
+        title(team)
+    } else {
+        format!("{}: {}", place.label(), words(team))
+    }
+}
+
+/// The rooting guide's title for `team`: its cry, then what the page is for. The
 /// Bears' is the title the page ships with (`Dioxus.toml`).
 pub fn title(team: &str) -> String {
     let words = words(team);
@@ -71,5 +85,31 @@ pub fn title(team: &str) -> String {
         format!("{words} Which NFL games to root for this week")
     } else {
         format!("{words}: which NFL games to root for this week")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::nav::ITEMS;
+
+    #[test]
+    fn every_place_names_itself_in_the_title() {
+        assert_eq!(
+            place_title(Place::Picks, "CHI"),
+            "Bear Down: which NFL games to root for this week"
+        );
+        assert_eq!(place_title(Place::Schedule, "CHI"), "Schedule: Bear Down");
+        assert_eq!(place_title(Place::Watch, "KC"), "Watch: Chiefs Kingdom");
+        assert_eq!(place_title(Place::How, "XYZ"), "How it works: Bear Down");
+        for cry in ALL {
+            let mut titles: Vec<String> = ITEMS
+                .into_iter()
+                .map(|place| place_title(place, cry.team))
+                .collect();
+            titles.sort();
+            titles.dedup();
+            assert_eq!(titles.len(), ITEMS.len(), "{}", cry.team);
+        }
     }
 }

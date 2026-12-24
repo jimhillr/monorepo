@@ -2,13 +2,13 @@
 //! which the prerendered page shares. The tests that check them against
 //! the team list, `Dioxus.toml` and `docs/team-cries.md` stay here.
 
-pub use bear_down_core::cries::{title, words};
+pub use bear_down_core::cries::{place_title, words};
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::teams;
-    use bear_down_core::cries::ALL;
+    use bear_down_core::cries::{ALL, title};
 
     #[test]
     fn every_team_has_one_cry_in_picker_order() {
