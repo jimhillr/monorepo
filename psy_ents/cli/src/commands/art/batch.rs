@@ -81,7 +81,8 @@ pub struct Batch {
     #[arg(long)]
     books: Option<PathBuf>,
     /// Approved cast sheets, one `<character>.png` each (`miss-willow.png`),
-    /// attached to every item that character is in.
+    /// attached to every item that character is in. The cast flow asks only
+    /// for characters with no sheet there yet.
     #[arg(long)]
     cast: Option<PathBuf>,
     /// Something to say on a character's own sheet and on every page they
@@ -502,6 +503,10 @@ impl Batch {
         let renderer = Renderer::new(None);
         let mut out = Vec::new();
         for (figure, name, note) in people {
+            if !self.sheets(std::slice::from_ref(&figure)).0.is_empty() {
+                println!("{name}: already has an approved sheet, skipped");
+                continue;
+            }
             let layer = format!("figure:{figure}");
             let mut best: Option<(&PageEntry, Sitting)> = None;
             for page in &manifest.pages {

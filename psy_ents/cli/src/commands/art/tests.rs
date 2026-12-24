@@ -121,10 +121,11 @@ pub(super) fn scaffolds(dir: &Path) -> Result<PathBuf> {
     Ok(book)
 }
 
-/// `art batch` for the book [`scaffolds`] made in `dir`.
+/// `art batch` for the book [`scaffolds`] made in `dir`. The cast flow gets
+/// no approved sheets, so it asks for everyone.
 fn batch_args(dir: &Path, flow: &str) -> Vec<String> {
     let at = |name: &str| s(&dir.join(name));
-    vec![
+    let mut args = vec![
         "art".to_owned(),
         "batch".into(),
         "--flow".into(),
@@ -135,13 +136,31 @@ fn batch_args(dir: &Path, flow: &str) -> Vec<String> {
         DATE.into(),
         "--books".into(),
         at("books.json"),
-        "--cast".into(),
-        at("cast"),
         "--out".into(),
         at("batches"),
         "--runs".into(),
         at("runs"),
-    ]
+    ];
+    if flow != "cast" {
+        args.extend(["--cast".into(), at("cast")]);
+    }
+    args
+}
+
+#[test]
+fn a_character_with_an_approved_sheet_is_not_asked_for_again() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    scaffolds(dir.path())?;
+    let mut args = batch_args(dir.path(), "cast");
+    args.extend(["--cast".into(), s(&dir.path().join("cast"))]);
+    run(&args)?;
+    let cast = dir
+        .path()
+        .join("batches")
+        .join(format!("{DATE}-{BOOK}-cast"));
+    assert!(cast.join("01-cast-kate/prompt.txt").exists());
+    assert!(!cast.join("01-cast-pip").exists() && !cast.join("02-cast-pip").exists());
+    Ok(())
 }
 
 /// What Flow sends back: the upload repainted (tinted) at 16:9.
