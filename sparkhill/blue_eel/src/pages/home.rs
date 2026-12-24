@@ -24,8 +24,6 @@ pub const TRY_A_LETTER: &str = "Try a letter";
 /// What the app does, in one sentence.
 pub const WHAT_IT_DOES: &str = "Watch a letter being written, then trace it with a finger. Blue Eel says when it is right, and moves on from letters to words to capitals.";
 
-const MAIN_BUTTON: &str = "display: flex; align-items: center; justify-content: center; min-height: 52px; box-sizing: border-box; background-color: #0E7A80; color: white; padding: 12px 32px; border-radius: 10px; font-size: 1.25rem; font-weight: 700; text-decoration: none;";
-
 #[component]
 pub fn Home() -> Element {
     // The main button opens the level the current learner reached
@@ -70,32 +68,28 @@ pub fn Home() -> Element {
                     p {
                         class: "session-ended",
                         role: "status",
-                        style: "margin: 0; padding: 10px 14px; border-radius: 10px; background: #FFF4D6; border: 2px solid #B7791F; color: #072A40;",
                         "This learner session is over. A grown-up can "
                         Link { to: Route::SignIn {}, class: "text-link", "sign in" }
                         " to start another."
                     }
                 }
                 h1 {
-                    class: "text-primary",
-                    style: "font-size: 1.4rem; color: #178CA4; margin: 0;",
+                    class: "text-primary eel-title",
                     "Blue Eel"
                 }
                 h2 {
-                    class: "text-primary",
-                    style: "font-size: clamp(2rem, 7vw, 3.2rem); line-height: 1.1; color: #178CA4; margin: 0;",
+                    class: "text-primary eel-title eel-title-hero",
                     "Writing made simple!"
                 }
-                p { class: "landing-what", style: "margin: 0; font-size: 1.15rem; color: #072A40;", "{WHAT_IT_DOES}" }
+                p { class: "landing-what", "{WHAT_IT_DOES}" }
                 GuideLines {}
-                div {
-                    style: "display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;",
-                    Link { to, class: "btn-begin", style: MAIN_BUTTON, "{words}" }
+                div { class: "eel-row eel-row-center eel-gap-10-16",
+                    Link { to, class: "btn-begin", "{words}" }
                     if reached().is_some() {
-                        span { style: "color: #3D4F5C;", "Picks up where this device left off." }
+                        span { class: "eel-soft", "Picks up where this device left off." }
                     }
                 }
-                p { style: "margin: 0; color: #3D4F5C; font-size: 0.95rem;", "Free. No account needed. Nothing leaves this device." }
+                p { class: "eel-plain eel-soft eel-soft-2", "Free. No account needed. Nothing leaves this device." }
             }
             div { class: "landing-grown-ups",
                 ForGrownUps { heading: Some("For grown-ups: what an account adds") }
@@ -112,7 +106,6 @@ fn GuideLines() -> Element {
         svg {
             view_box: "0 0 300 120",
             class: "guide-lines",
-            style: "width: 100%; height: auto; max-height: 220px; background: #F9F7F0; border: 2px solid #E4DDCC; border-radius: 12px; box-sizing: border-box;",
             role: "img",
             "aria-label": "The letter b on the guide lines",
             line { x1: "0", y1: "50", x2: "300", y2: "50", stroke: "#9CC3CF", stroke_width: "1.5", stroke_dasharray: "5 4" }

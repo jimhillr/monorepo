@@ -31,26 +31,23 @@ const PARTS: [(&str, &str); 4] = [
     ),
 ];
 
-const SECTION: &str = "background: white; border: 2px solid #178CA4; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;";
-
 #[component]
 pub fn Money() -> Element {
     rsx! {
         PageHead { head: page_head::MONEY }
         article {
-            class: "page money",
-            style: "max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; color: #072A40; line-height: 1.5;",
-            h1 { style: "margin: 0; color: #0E7A80;", "Where the money goes" }
-            p { style: "margin: 0;",
+            class: "page money eel-page eel-page-wide eel-page-words",
+            h1 { class: "eel-plain eel-teal", "Where the money goes" }
+            p { class: "eel-plain",
                 "Blue Eel is free and stays free. It has no ads and no analytics, and we never sell anything about you or your learners."
             }
             for (title, says) in PARTS {
-                section { key: "{title}", style: SECTION,
-                    h2 { style: "margin: 0; font-size: 1.2rem;", "{title}" }
-                    p { style: "margin: 0;", "{says}" }
+                section { key: "{title}", class: "eel-card eel-card-2",
+                    h2 { class: "eel-heading eel-heading-4", "{title}" }
+                    p { class: "eel-plain", "{says}" }
                 }
             }
-            p { style: "margin: 0;", {NOT_DEDUCTIBLE} }
+            p { class: "eel-plain", {NOT_DEDUCTIBLE} }
             Link { to: Route::Home {}, class: "text-link", "Back to Blue Eel" }
         }
     }

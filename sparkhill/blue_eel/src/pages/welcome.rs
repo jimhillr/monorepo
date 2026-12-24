@@ -16,9 +16,6 @@ use crate::components::sign_in_here::SignInHere;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 
-const CHOICE: &str = "display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left; background: white; border: 2px solid #178CA4; border-radius: 12px; padding: 12px 14px; color: #072A40; font: inherit; cursor: pointer; min-height: 44px; box-sizing: border-box;";
-const QUIET: &str = "align-self: flex-start; color: #0E7A80; font-weight: 600;";
-
 /// One answer to "what brings you here?".
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Choice {
@@ -102,28 +99,27 @@ pub fn Welcome() -> Element {
     rsx! {
         PageHead { head: page_head::WELCOME }
         section {
+            class: "eel-page",
             "aria-labelledby": "welcome-title",
-            style: "max-width: 560px; margin: 0 auto; color: #072A40; display: flex; flex-direction: column; gap: 14px;",
-            h1 { id: "welcome-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "What brings you here?" }
+            h1 { id: "welcome-title", class: "eel-title", "What brings you here?" }
             if signed_in {
-                p { style: "margin: 0;",
+                p { class: "eel-plain",
                     "Pick one to start. You can add another later from Add a role, in the menu at the top."
                 }
-                ul { class: "welcome-choices", style: "list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;",
+                ul { class: "welcome-choices eel-list eel-stack eel-gap-10",
                     for choice in Choice::ALL {
                         li {
                             button {
                                 r#type: "button",
                                 class: "welcome-choice",
-                                style: CHOICE,
                                 onclick: move |_| pick(choice),
-                                span { style: "font-weight: 700; font-size: 1.05rem;", "{choice.label()}" }
-                                span { style: "font-size: 0.9rem; color: #3D5A6C;", "{choice.next()}" }
+                                span { class: "welcome-choice-name", "{choice.label()}" }
+                                span { class: "eel-note", "{choice.next()}" }
                             }
                         }
                     }
                 }
-                Link { to: Route::Home {}, style: QUIET, "Carry on as a guest" }
+                Link { to: Route::Home {}, class: "eel-way-back eel-start", "Carry on as a guest" }
             } else {
                 SignInHere {
                     purpose: "Sign in, or make a free account, and Blue Eel asks what brings you here: a parent or guardian, a teacher, or a reading or handwriting expert.",

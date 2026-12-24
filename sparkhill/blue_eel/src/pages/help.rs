@@ -27,7 +27,7 @@ pub const HOW_TO_SET_UP_A_LEARNER: &str = "blue-eel-how-to-set-up-a-learner";
 pub fn Help(section: String) -> Element {
     rsx! {
         PageHead { head: page_head::HELP }
-        div { class: "page help", style: "color: #072A40;",
+        div { class: "page help",
             HelpPanel { guide: GUIDE, open_at: section }
         }
     }

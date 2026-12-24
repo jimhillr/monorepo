@@ -7,8 +7,6 @@ use crate::Route;
 use crate::components::learner_session::{SessionState, sign_in};
 use dioxus::prelude::*;
 
-const BUTTON: &str = "background-color: #0E7A80; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 1.1rem; cursor: pointer; min-height: 44px;";
-
 /// `purpose` says what the page is for; Sign in comes back to `back`.
 #[component]
 pub fn SignInHere(purpose: String, back: Route) -> Element {
@@ -18,14 +16,14 @@ pub fn SignInHere(purpose: String, back: Route) -> Element {
     }
     let back = back.to_string();
     rsx! {
-        p { class: "sign-in-here", style: "margin: 0;", "{purpose}" }
+        p { class: "sign-in-here eel-plain", "{purpose}" }
         button {
             r#type: "button",
-            style: BUTTON,
+            class: "eel-button eel-button-3",
             onclick: move |_| sign_in(state.problem, &back),
             "Sign in"
         }
-        p { style: "margin: 0; font-size: 0.9rem; color: #3D5A6C;",
+        p { class: "eel-note",
             "No account yet? The same button makes one, free."
         }
     }
