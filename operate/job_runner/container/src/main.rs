@@ -14,6 +14,7 @@
 mod checkout;
 mod http;
 mod steps;
+mod zizmor;
 
 use std::collections::BTreeMap;
 use std::path::Path;

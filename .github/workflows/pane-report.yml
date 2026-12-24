@@ -49,7 +49,6 @@ name: Pane report
       - Weekly verification
       - Evals Triage
       - All Licenses
-      - All Dependency Audit
       - All Free Tier Usage
       - All Security Scans
       - All Public Surfaces
@@ -86,7 +85,7 @@ env:
     tools-ci-image.yml
     bear-down-gameday.yml nightly-coverage.yml weekly-verification.yml
     evals-triage.yml
-    all-licenses.yml all-dependency-audit.yml all-free-tier-usage.yml
+    all-licenses.yml all-free-tier-usage.yml
     all-security-scans.yml all-public-surfaces.yml infra-apply.yml
     infra-drift.yml infra-mint.yml all-retire-resources.yml
     all-prune-actions-storage.yml telemetry-feedback-export.yml

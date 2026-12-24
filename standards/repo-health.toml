@@ -11,7 +11,9 @@
 # pane, and one or more badges (`alt`, `image`, `link`). A check no workflow
 # runs has a `service` instead of badges: pane's Worker asks that service
 # itself (pane/cloudflare/src/lib.rs), and its light is only on pane. A
-# check done by hand has a `review` instead: the day it was `last` done, and
+# check one of our own jobs runs has a `job`: pane's Worker reads the report
+# the job keeps in R2 (pane/model/src/job_lights.rs), late like a
+# workflow's by its `runs`. A check done by hand has a `review` instead: the day it was `last` done, and
 # the age in days that turns its light yellow, then red. Links
 # in Markdown are relative to the repo root.
 
@@ -199,12 +201,16 @@ summary = "Code scanning, dependency advisories, leaked secrets, live threats an
 [[domain.row]]
 area = "Threats: advisories"
 runs = "Daily"
-checks = "cargo-deny and `npm audit` over every lockfile (SEC-003, SEC-004). Warnings only for now, so read the log for advisories"
-red = "the audit itself failed. Advisories are warnings for now, so read the log even when it is green"
-[[domain.row.badge]]
-alt = "Dependency audit"
-image = "https://github.com/jimhillr/monorepo/actions/workflows/all-dependency-audit.yml/badge.svg"
-link = "https://github.com/jimhillr/monorepo/actions/workflows/all-dependency-audit.yml"
+checks = "Every package in every `Cargo.lock` and `package-lock.json` (as of the job engine's last deploy, at most a week old) against the OSV advisory database, on our [job engine](operate/job_engine/README.md) (SEC-003, SEC-004)"
+red = "the audit couldn't check every package, or No report: it hasn't run for 2 days, so look at the job engine, not at a package. Yellow means a package we use has an advisory, and the light names it: update it, or fix it as a to-do in its project"
+job = "dependency-audit"
+
+[[domain.row]]
+area = "Threats: workflows"
+runs = "Daily"
+checks = "zizmor over every GitHub Actions workflow on `main`, on our [job runner](operate/job_runner/README.md): workflows that run a stranger's code, leak a secret or hold more permission than they need (SEC-005)"
+red = "the audit couldn't run, or No report: it hasn't run for 2 days, so look at the job runner, not at a workflow. Yellow means a workflow has a medium or high finding: `bash standards/scripts/workflows-check.sh --all` lists them ([what to do](standards/docs/security.md#workflows))"
+job = "workflow-audit"
 
 [[domain.row]]
 area = "Threats: Dependabot"

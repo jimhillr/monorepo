@@ -4,6 +4,9 @@
 # The image is built and deployed by the Worker in .. (its release step
 # builds container/Dockerfile with the shared Worker release task).
 
+# The zizmor version in the Dockerfile is the one this script pins:
+# affected-by: ../../../standards/scripts/workflows-check.sh
+
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }
 

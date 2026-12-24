@@ -1,5 +1,5 @@
 //! The Workers runtime glue: the service-binding `fetch` handler, the daily
-//! self-test and the `Runner` Durable Object that starts the Container.
+//! jobs and the `Runner` Durable Object that starts the Container.
 //! The rules are in `run.rs` and `step.rs`.
 //!
 //! Holds no credential. A run's log is written to R2 and never to the
@@ -20,7 +20,8 @@ use crate::run::{
     self, ContainerAnswer, ContainerAsk, MAIN, NOT_RUN, RunRequest, RunResult, SELF_TEST_KEY,
 };
 use crate::step::Step;
-use crate::{IMAGE, PORT, Route};
+use crate::workflow_audit::{REPORT_KEY, WorkflowAudit};
+use crate::{Daily, IMAGE, PORT, Route};
 
 /// How many times to try the Container's port while it starts, a second
 /// apart.
@@ -75,33 +76,70 @@ pub async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response
     }
 }
 
-/// The daily self-test: the dry-run step on `main`, its result also kept at
-/// [`SELF_TEST_KEY`] so one read shows whether the runner works.
+/// The daily jobs, each a step on `main` ([`crate::job_for_cron`]).
 #[event(scheduled)]
-pub async fn scheduled(_event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
-    let body = serde_json::json!({ "step": Step::GitLog.name(), "sha": MAIN }).to_string();
-    let answer = match ask_runner(&env, &body).await {
-        Ok(mut res) => res.text().await.unwrap_or_default(),
-        Err(e) => {
-            console_log!("job runner self-test: the Runner didn't answer: {e}");
-            return;
+pub async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
+    match crate::job_for_cron(&event.cron()) {
+        Some(Daily::SelfTest) => self_test(&env).await,
+        Some(Daily::WorkflowAudit) => workflow_audit(&env).await,
+        None => console_log!("job runner: unmapped cron {}", event.cron()),
+    }
+}
+
+/// Runs `step` on `main` and answers its result, or why there is none.
+async fn run_on_main(env: &Env, step: Step) -> std::result::Result<RunResult, String> {
+    let body = serde_json::json!({ "step": step.name(), "sha": MAIN }).to_string();
+    let mut res = ask_runner(env, &body)
+        .await
+        .map_err(|e| format!("the Runner didn't answer: {e}"))?;
+    let status = res.status_code();
+    let answer = res.text().await.map_err(|e| e.to_string())?;
+    serde_json::from_str(&answer).map_err(|_| format!("the Runner answered HTTP {status}"))
+}
+
+/// Keeps `value` as JSON at `key` in R2.
+async fn keep_json(env: &Env, key: &str, value: &impl serde::Serialize) {
+    let json = serde_json::to_string(value).unwrap_or_default();
+    match env.bucket("ARTIFACTS") {
+        Ok(bucket) => {
+            if let Err(e) = bucket.put(key, json).execute().await {
+                console_log!("job runner: R2 write of {key} failed: {e}");
+            }
         }
-    };
-    let Ok(result) = serde_json::from_str::<RunResult>(&answer) else {
-        console_log!("job runner self-test: no result ({} bytes)", answer.len());
-        return;
+        Err(e) => console_log!("job runner: no ARTIFACTS binding for {key}: {e}"),
+    }
+}
+
+/// The daily self-test: the dry-run step, its result also kept at
+/// [`SELF_TEST_KEY`] so one read shows whether the runner works.
+async fn self_test(env: &Env) {
+    match run_on_main(env, Step::GitLog).await {
+        Ok(result) => {
+            console_log!(
+                "job runner self-test {}: exit {}, passed {}",
+                result.id,
+                result.exit_code,
+                result.passed()
+            );
+            keep_json(env, SELF_TEST_KEY, &result).await;
+        }
+        Err(e) => console_log!("job runner self-test: {e}"),
+    }
+}
+
+/// The daily workflow audit: zizmor over every workflow, and its report for
+/// pane, written whether or not the audit could run.
+async fn workflow_audit(env: &Env) {
+    let report = match run_on_main(env, Step::Zizmor).await {
+        Ok(result) => WorkflowAudit::from_run(&result),
+        Err(e) => WorkflowAudit::not_run(run::rfc3339(now_ms()), e),
     };
     console_log!(
-        "job runner self-test {}: exit {}, passed {}",
-        result.id,
-        result.exit_code,
-        result.passed()
+        "job runner workflow audit: worst {}, {} error(s)",
+        report.worst.as_deref().unwrap_or("none"),
+        report.errors.len()
     );
-    if let Ok(bucket) = env.bucket("ARTIFACTS")
-        && let Err(e) = bucket.put(SELF_TEST_KEY, answer).execute().await
-    {
-        console_log!("job runner self-test: R2 write failed: {e}");
-    }
+    keep_json(env, REPORT_KEY, &report).await;
 }
 
 /// Hands a checked request body to the one `Runner`.

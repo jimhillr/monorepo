@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::Health;
-use crate::lights::{describe_age, parse_time};
+use crate::lights::{describe_age, parse_time, whole_seconds};
 
 /// The API prefix; a job's name follows.
 pub const JOBS_URL: &str = "/api/v1/jobs";
@@ -94,13 +94,6 @@ pub fn freshness(taken_at: &str, now: u64) -> (String, bool) {
     } else {
         (describe_age(age), false)
     }
-}
-
-/// `2026-12-24T06:40:00.123Z` without its fraction, which `parse_time`
-/// doesn't take.
-fn whole_seconds(time: &str) -> String {
-    time.split_once('.')
-        .map_or_else(|| time.to_owned(), |(secs, _)| format!("{secs}Z"))
 }
 
 #[cfg(test)]

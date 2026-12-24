@@ -67,6 +67,10 @@ Landed:
   Triggers on Workers Paid) writing reports to private R2 bucket
   `jhr-os-p1-qkefkb4y` (30-day retention, decision 0047). Separation by plane
   or project will follow as needed.
+- **Workflow audit back (2026-12-24):** #1878 also dropped the nightly
+  zizmor run over every workflow (SEC-005), which OSV doesn't cover. It is
+  now the job runner's second daily job, `zizmor`, and pane has a light
+  for it and for `dependency-audit`, read from their reports.
 
 Planned elsewhere, which this plan follows rather than repeats:
 

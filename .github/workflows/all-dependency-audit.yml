@@ -1,16 +1,15 @@
 ---
 # SEC-003, SEC-004, SEC-005 (standards/docs/security.md): cargo-deny and npm
-# audit over every lockfile, and zizmor over every workflow, each night, so a
-# new advisory for a quiet project shows up within a day. PR CI and the
-# hooks run the same checks only where a lockfile or workflow changed.
-# Warnings only for now: the run stays green, and findings are in its log
-# as warning[SEC-003] / warning[SEC-004] / warning[SEC-005].
+# audit over every lockfile, and zizmor over every workflow, by hand. The
+# daily runs are on our own engine and have their own lights on pane: the
+# advisories on the job engine (operate/job_engine, OSV over HTTP), zizmor
+# on the job runner (operate/job_runner). PR CI and the hooks run the same
+# checks where a lockfile or workflow changed. Warnings only for now: the
+# run stays green, and findings are in its log as warning[SEC-003] /
+# warning[SEC-004] / warning[SEC-005].
 name: All Dependency Audit
 
 'on':
-  # Daily OSV lockfile audit moved to standards/jobs/dependency-audit.toml
-  # (operate/job_engine, operate/docs/plans/2026-12-off-github-actions.md).
-  # Keep workflow_dispatch for manual cargo-deny / npm audit / zizmor runs.
   workflow_dispatch:
 
 permissions:

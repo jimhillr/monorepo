@@ -168,6 +168,14 @@ So point 4 changes:
    date is a line in the repo, so the PR that records the check's findings
    moves it, and no database or job is needed. Red is `missing_data: true`,
    since overdue isn't a fault found, and the `source` is `review`.
+8. **A check one of our own jobs runs is read from the job's report.** Added
+   2026-12-24 for Threats: advisories, red as "No report" since its audit
+   moved to the job engine, and for Threats: workflows. Its row has a `job`,
+   and pane's Worker reads `reports/<job>.json` from operate's private bucket
+   over the read-only binding the Money page already uses, so the job tells
+   nobody and needs no credential. The report goes late like a workflow's.
+   Red means the check didn't happen or didn't finish. Something found is
+   yellow while SEC-003 to SEC-005 are warnings. The `source` is `job`.
 
 Options for storage: a SQLite-backed Durable Object inside pane's
 Worker (no resource to create) or D1 (Jim chose D1: pane will keep more

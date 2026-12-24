@@ -22,7 +22,9 @@ reached only over a service binding.
 - **Reports:** each run writes `reports/<job>.json` to the private R2 bucket
   [`jhr-os-p1-qkefkb4y`](../docs/resources/jhr-os-p1-qkefkb4y.toml). A run
   of the two cost jobs that can't read something still writes its report
-  and says why. Pane's Money page shows both.
+  and says why. Pane's Money page shows both, and its Threats: advisories
+  light reads `dependency-audit`
+  ([`job_lights.rs`](../../pane/model/src/job_lights.rs)).
 - **Tokens:** each job has its own, written by Infra Mint
   ([runbook](../docs/runbooks/job-engine-credentials.md)).
 

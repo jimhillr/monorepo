@@ -83,6 +83,9 @@ hosts = [
   "mirror.gcr.io",
   "gcr.io",
   "storage.googleapis.com",
+  # The job runner image's zizmor binary, pinned by checksum
+  # (operate/job_runner/container/Dockerfile)
+  "files.pythonhosted.org",
   # Cloudflare's container registry (wrangler containers push)
   "registry.cloudflare.com",
   # GitHub's container registry: the shared CI image (tools-ci-image.yml,

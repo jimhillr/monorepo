@@ -24,6 +24,11 @@ A check no workflow runs, such as Account deletions, has a `service` in the
 file instead of badges. Pane's Worker asks that service itself, so its light
 is only on pane, and the README says "On pane".
 
+A check one of our own jobs runs, such as Threats: advisories, has a `job`:
+pane's Worker reads the report the job keeps in our private R2 bucket. Its
+light is only on pane too, and goes red as "No report" when the report is
+late for its `runs` words.
+
 A check done by hand, such as Google search audit, has a `review`: the day
 it was last done and the age in days that turns its light yellow, then red.
 The PR that records the check moves the date, and never without a check
@@ -61,7 +66,8 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 
 | Area | Runs | Red means |
 | --- | --- | --- |
-| Threats: advisories | Daily | the audit itself failed. Advisories are warnings for now, so read the log even when it is green |
+| Threats: advisories | Daily | the audit couldn't check every package, or No report: it hasn't run for 2 days, so look at the job engine, not at a package. Yellow means a package we use has an advisory, and the light names it: update it, or fix it as a to-do in its project |
+| Threats: workflows | Daily | the audit couldn't run, or No report: it hasn't run for 2 days, so look at the job runner, not at a workflow. Yellow means a workflow has a medium or high finding: `bash standards/scripts/workflows-check.sh --all` lists them ([what to do](security.md#workflows)) |
 | Threats: Dependabot | Dependabot's schedule | Dependabot couldn't update a manifest |
 | Free tiers | Daily | a free allowance went red on the ladder (at our budget, or 80% of a free limit with no budget), an overrun switch is on (the repo went private, an R2 bucket), or the billing check found a payment method, paid plan or charge. Yellow items are warnings in the run summary |
 | Secrets and live threats | Weekly | gitleaks found a secret in history, private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model |
@@ -109,8 +115,8 @@ Each triage run, after the PR paths in
    `dynamic/dependabot/dependabot-updates`; list workflows with
    `gh api repos/jimhillr/monorepo/actions/workflows` to get its id). A
    workflow that has never run is "not run yet", not red.
-2. Also read the warnings of the latest `all-dependency-audit.yml` run (its
-   log), because advisories don't turn that badge red yet.
+2. Also read the yellow Threats: advisories and Threats: workflows lights on
+   pane, because findings don't turn them red yet.
 3. For each red one, read the failed jobs' logs
    (`gh run view <id> --log-failed`) and sort the failure into one of the
    cases below.

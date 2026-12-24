@@ -55,6 +55,9 @@ pub struct Row {
     /// A service pane asks itself, for a check no workflow runs.
     #[serde(default)]
     pub service: Option<String>,
+    /// One of our own jobs whose report pane reads.
+    #[serde(default)]
+    pub job: Option<String>,
     /// When a check done by hand was last done.
     #[serde(default)]
     pub review: Option<Review>,
@@ -91,11 +94,12 @@ pub fn parse(text: &str) -> Result<RepoHealth> {
             let sources = [
                 !row.badge.is_empty(),
                 row.service.is_some(),
+                row.job.is_some(),
                 row.review.is_some(),
             ];
             if sources.iter().filter(|s| **s).count() != 1 {
                 bail!(
-                    "row {:?} needs badges, a service or a review, and only one of them",
+                    "row {:?} needs badges, a service, a job or a review, and only one of them",
                     row.area
                 );
             }
@@ -116,8 +120,8 @@ fn check_review(review: &Review) -> Result<()> {
     Ok(())
 }
 
-/// A row's badges as Markdown images that link to their runs. A service's
-/// or a review's light is only on pane.
+/// A row's badges as Markdown images that link to their runs. A service's,
+/// a job's or a review's light is only on pane.
 fn badges(row: &Row) -> String {
     if row.badge.is_empty() {
         return "On pane".into();
@@ -320,11 +324,14 @@ link = "https://example.com/b"
     }
 
     #[test]
-    fn a_service_row_has_no_badge() {
+    fn a_service_or_job_row_has_no_badge() {
         let row = "[[domain]]\nname = \"D\"\nsummary = \"s\"\n[[domain.row]]\narea = \"A\"\nruns = \"Hourly\"\nchecks = \"c\"\nred = \"r\"\n";
         assert!(parse(row).is_err());
-        let health = parse(&format!("{row}service = \"a\"\n")).unwrap();
-        assert!(readme_table(&health).contains("| A | On pane | Hourly | c |"));
+        for asked in ["service", "job"] {
+            let health = parse(&format!("{row}{asked} = \"a\"\n")).unwrap();
+            assert!(readme_table(&health).contains("| A | On pane | Hourly | c |"));
+        }
+        assert!(parse(&format!("{row}service = \"a\"\njob = \"b\"\n")).is_err());
         assert!(parse(&SAMPLE.replace("pane = ", "service = \"a\"\npane = ")).is_err());
     }
 }

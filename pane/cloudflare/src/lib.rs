@@ -334,7 +334,7 @@ mod worker_glue {
 
     /// Builds every check's light from the latest report of each workflow
     /// in pane's own database (one read of at most one row per workflow),
-    /// and from what the account service says.
+    /// from what the account service says, and from our own jobs' reports.
     async fn build_report(env: &Env, now: u64) -> std::result::Result<Report, ApiResponse> {
         let health = snapshot_health(env).await?;
         let read = match ProductDb::open(env) {
@@ -345,8 +345,15 @@ mod worker_glue {
             Err(e) => Err(e.to_string()),
         };
         let deletions = deletions::lookup(ask_account_service(env).await);
+        let mut jobs = Vec::new();
+        for job in pane_model::job_lights::JOBS {
+            let said = read_job_report(env, job).await.map_err(|e| e.to_string());
+            jobs.push((job, pane_model::job_lights::lookup(job, said)));
+        }
+        let job = |asked: &str| jobs.iter().find(|(job, _)| *job == asked);
         let lookup = |asked: &str| match &read {
             _ if asked == deletions::SERVICE => deletions.clone(),
+            _ if let Some((_, said)) = job(asked) => said.clone(),
             Err(why) => Lookup::Failed(why.clone()),
             Ok(rows) => Lookup::Found(rows.iter().find(|r| r.workflow == asked).map(|r| r.run())),
         };

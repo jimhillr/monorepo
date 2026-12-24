@@ -1,0 +1,241 @@
+//! Lights read from our own jobs' reports (pane decision 0003 point 8): a
+//! row of `standards/repo-health.toml` with a `job` instead of badges. The
+//! job writes `reports/<job>.json` to operate's private bucket and tells
+//! nobody; pane's Worker reads it each time it works out the lights. The
+//! rules here turn the report into a [`Lookup`]. No I/O.
+//!
+//! Red is for a check that didn't happen: no report, an old one
+//! ([`crate::lights::run_light`]), or one that says it couldn't finish.
+//! Something found is amber, because both checks only warn for now
+//! (SEC-003 to SEC-005, standards/docs/security.md).
+
+use std::collections::BTreeSet;
+
+use serde::Deserialize;
+
+use crate::Health;
+use crate::lights::Lookup;
+
+/// Every package in every lockfile against the OSV database
+/// (`operate/job_engine/src/osv.rs`).
+pub const DEPENDENCY_AUDIT: &str = "dependency-audit";
+/// zizmor over every GitHub Actions workflow
+/// (`operate/job_runner/src/workflow_audit.rs`).
+pub const WORKFLOW_AUDIT: &str = "workflow-audit";
+
+/// The jobs a row may name.
+pub const JOBS: [&str; 2] = [DEPENDENCY_AUDIT, WORKFLOW_AUDIT];
+
+/// How many packages a reason names before it says how many more there are.
+const NAMED: usize = 3;
+
+/// `dependency-audit.json`, version 1.
+#[derive(Deserialize)]
+struct DependencyAudit {
+    taken_at: String,
+    packages_checked: usize,
+    advisories: Vec<Advisory>,
+    errors: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct Advisory {
+    package: String,
+    version: String,
+}
+
+/// `workflow-audit.json`, version 1.
+#[derive(Deserialize)]
+struct WorkflowAudit {
+    taken_at: String,
+    worst: Option<String>,
+    errors: Vec<String>,
+}
+
+/// What `job`'s report says, from what the bucket answered: the report,
+/// `None` before the job's first one, or why it couldn't be read.
+#[must_use]
+pub fn lookup(job: &str, answer: Result<Option<String>, String>) -> Lookup {
+    let text = match answer {
+        Err(why) => return Lookup::Failed(why),
+        Ok(None) => return Lookup::NoAnswer(format!("no report yet: {job} hasn't run")),
+        Ok(Some(text)) => text,
+    };
+    let read = match job {
+        DEPENDENCY_AUDIT => serde_json::from_str(&text).map(|r| dependencies(&r)),
+        WORKFLOW_AUDIT => serde_json::from_str(&text).map(|r| workflows(&r)),
+        _ => return Lookup::NoAnswer(format!("pane doesn't know the job {job}")),
+    };
+    read.unwrap_or_else(|e| Lookup::NoAnswer(format!("{job}'s report can't be read: {e}")))
+}
+
+fn dependencies(report: &DependencyAudit) -> Lookup {
+    let checked = report.packages_checked;
+    // One package can have the same fault under two advisory ids, so count
+    // packages.
+    let hit: BTreeSet<String> = report
+        .advisories
+        .iter()
+        .map(|a| format!("{} {}", a.package, a.version))
+        .collect();
+    let (light, reason) = if let Some(why) = report.errors.first() {
+        (Health::Red, format!("couldn't check every package: {why}"))
+    } else if checked == 0 {
+        (Health::Red, "found no packages to check".to_owned())
+    } else if hit.is_empty() {
+        (
+            Health::Green,
+            format!("no advisories in {checked} packages"),
+        )
+    } else {
+        let have = if hit.len() == 1 { "has" } else { "have" };
+        let mut names: Vec<String> = hit.iter().take(NAMED).cloned().collect();
+        if hit.len() > NAMED {
+            names.push(format!("{} more", hit.len() - NAMED));
+        }
+        (
+            Health::Amber,
+            format!(
+                "{} of {checked} packages {have} an advisory: {}",
+                hit.len(),
+                names.join(", ")
+            ),
+        )
+    };
+    Lookup::Reported {
+        light,
+        reason,
+        at: report.taken_at.clone(),
+    }
+}
+
+fn workflows(report: &WorkflowAudit) -> Lookup {
+    let (light, reason) = match (report.errors.first(), &report.worst) {
+        (Some(why), _) => (Health::Red, format!("couldn't check the workflows: {why}")),
+        (None, Some(worst)) => (
+            Health::Amber,
+            format!("a workflow has a finding, the worst of {worst} severity"),
+        ),
+        (None, None) => (Health::Green, "no findings in any workflow".to_owned()),
+    };
+    Lookup::Reported {
+        light,
+        reason,
+        at: report.taken_at.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const AT: &str = "2026-12-24T10:30:03.123Z";
+
+    fn said(job: &str, json: &str) -> Lookup {
+        lookup(job, Ok(Some(json.replace("AT", AT))))
+    }
+
+    fn reported(light: Health, reason: &str) -> Lookup {
+        Lookup::Reported {
+            light,
+            reason: reason.into(),
+            at: AT.into(),
+        }
+    }
+
+    #[test]
+    fn advisories_are_amber_and_name_the_packages() {
+        assert_eq!(
+            said(
+                DEPENDENCY_AUDIT,
+                r#"{"version":1,"taken_at":"AT","packages_checked":2165,"advisories":[],"errors":[]}"#
+            ),
+            reported(Health::Green, "no advisories in 2165 packages")
+        );
+        let advisory = |package: &str, id: &str| {
+            format!(
+                r#"{{"ecosystem":"npm","package":"{package}","version":"1.0.0","id":"{id}","modified":""}}"#
+            )
+        };
+        let report = |found: &[String]| {
+            let found = found.join(",");
+            said(
+                DEPENDENCY_AUDIT,
+                &format!(
+                    r#"{{"version":1,"taken_at":"AT","packages_checked":9,"advisories":[{found}],"errors":[]}}"#
+                ),
+            )
+        };
+        assert_eq!(
+            report(&[advisory("a", "GHSA-1"), advisory("a", "RUSTSEC-1")]),
+            reported(Health::Amber, "1 of 9 packages has an advisory: a 1.0.0")
+        );
+        let many: Vec<_> = ["a", "b", "c", "d", "e"].map(|p| advisory(p, "X")).into();
+        assert_eq!(
+            report(&many),
+            reported(
+                Health::Amber,
+                "5 of 9 packages have an advisory: a 1.0.0, b 1.0.0, c 1.0.0, 2 more"
+            )
+        );
+    }
+
+    #[test]
+    fn a_dependency_audit_that_missed_something_is_red() {
+        assert_eq!(
+            said(
+                DEPENDENCY_AUDIT,
+                r#"{"taken_at":"AT","packages_checked":9,"advisories":[],"errors":["HTTP 503","x"]}"#
+            ),
+            reported(Health::Red, "couldn't check every package: HTTP 503")
+        );
+        assert_eq!(
+            said(
+                DEPENDENCY_AUDIT,
+                r#"{"taken_at":"AT","packages_checked":0,"advisories":[],"errors":[]}"#
+            ),
+            reported(Health::Red, "found no packages to check")
+        );
+    }
+
+    #[test]
+    fn workflow_findings_are_amber_and_a_broken_audit_red() {
+        let audit = |worst: &str, errors: &str| {
+            said(
+                WORKFLOW_AUDIT,
+                &format!(
+                    r#"{{"version":1,"taken_at":"AT","commit":"c","worst":{worst},"log_key":"l","errors":[{errors}]}}"#
+                ),
+            )
+        };
+        assert_eq!(
+            audit("null", ""),
+            reported(Health::Green, "no findings in any workflow")
+        );
+        assert_eq!(
+            audit(r#""high""#, ""),
+            reported(
+                Health::Amber,
+                "a workflow has a finding, the worst of high severity"
+            )
+        );
+        assert_eq!(
+            audit("null", r#""it was killed""#),
+            reported(Health::Red, "couldn't check the workflows: it was killed")
+        );
+    }
+
+    #[test]
+    fn no_report_is_no_answer_and_an_unreadable_bucket_is_a_failure() {
+        for job in JOBS {
+            for answer in [None, Some("{}".to_owned()), Some("<html>".to_owned())] {
+                assert!(matches!(lookup(job, Ok(answer)), Lookup::NoAnswer(_)));
+            }
+            assert!(matches!(
+                lookup(job, Err("no binding".into())),
+                Lookup::Failed(_)
+            ));
+        }
+        assert!(matches!(said("nope", "{}"), Lookup::NoAnswer(_)));
+    }
+}

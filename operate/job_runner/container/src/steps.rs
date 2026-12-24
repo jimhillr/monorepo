@@ -9,7 +9,7 @@ use std::time::Duration;
 use operate_job_runner::run::{self, ContainerAnswer, ContainerAsk, NOT_RUN, TIMED_OUT};
 use operate_job_runner::step::Step;
 
-use crate::checkout;
+use crate::{checkout, zizmor};
 
 /// Where runs' folders go: the one writable place on a read-only root
 /// (IMG-005).
@@ -87,6 +87,8 @@ fn run_step(step: Step, ask: &ContainerAsk, dir: &Path) -> ContainerAnswer {
             Ok(text) => (0, text),
             Err(e) => (1, format!("job-runner: git-log failed: {e}\n")),
         },
+        Step::Zizmor => zizmor::run(&repo, id, &dir.join("files"), Path::new(zizmor::PROGRAM))
+            .unwrap_or_else(|e| (NOT_RUN, format!("job-runner: zizmor didn't run: {e}\n"))),
     };
     log.push_str(&out);
     let _ = writeln!(log, "job-runner: exit {exit_code}");

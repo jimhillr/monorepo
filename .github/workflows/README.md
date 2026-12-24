@@ -340,8 +340,9 @@ Manual (`workflow_dispatch`): runs `standards/scripts/deps-check.sh --all`
 (cargo-deny over every `Cargo.lock` and `npm audit` over every
 `package-lock.json`) and `workflows-check.sh --all` (SEC-003, SEC-004, SEC-005
 in [standards/docs/security.md](../../standards/docs/security.md)). The daily
-schedule moved to `standards/jobs/dependency-audit.toml` on
-`jimhillr-operate-jobs` (OSV over HTTP).
+runs are on our own engine, each with a light on pane: the advisories on
+the [job engine](../../operate/job_engine/README.md) (OSV over HTTP), and
+zizmor on the [job runner](../../operate/job_runner/README.md).
 
 ## all-free-tier-usage.yml
 

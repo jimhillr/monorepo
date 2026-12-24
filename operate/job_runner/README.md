@@ -11,9 +11,9 @@ the first item on the critical path to a private repository
 ```mermaid
 flowchart LR
   accTitle: How a job runner run flows
-  accDescr: A bound Worker or the daily self-test calls the job runner Worker, whose one Runner Durable Object starts the Container, which fetches the commit read-only from the forge; the Runner keeps the log and result in R2.
+  accDescr: A bound Worker or a daily Cron Trigger calls the job runner Worker, whose one Runner Durable Object starts the Container, which fetches the commit read-only from the forge; the Runner keeps the log and result in R2.
   caller["Bound Worker<br/>(job engine, later CI and deploys)"] -- "POST /run<br/>service binding" --> worker["Job runner Worker<br/>jhr-sv-p1-7fmhtn6d"]
-  cron["Daily Cron Trigger<br/>self-test"] --> worker
+  cron["Daily Cron Triggers<br/>self-test, workflow audit"] --> worker
   worker --> runner["Runner Durable Object<br/>one run at a time"]
   runner -- "start, POST /run, destroy" --> container["job-runner Container<br/>jhr-cp-p1-2ecdx1a4"]
   container -- "shallow fetch, read-only" --> forge["Forge (CHECKOUT_FROM)"]
@@ -42,14 +42,22 @@ The answer, also kept at `runs/<id>/result.json`:
 - **Steps are code, not commands** ([src/step.rs](src/step.rs)). A step
   names its checkout depth, its Container instance type, its timeout and
   the inputs it takes. Anything else is refused (`400`) before a Container
-  starts, and refused again inside the Container. Today there is one,
-  `git-log`, the dry run: it prints the commit the way `git log -1` does.
+  starts, and refused again inside the Container. Today there are two:
+  `git-log`, the dry run, prints the commit the way `git log -1` does, and
+  `zizmor` audits every GitHub Actions workflow (SEC-005) and exits with
+  [zizmor's code](https://docs.zizmor.sh/usage/#exit-codes).
 - **One run at a time.** A second call while a step runs gets `409`.
 - **Exit codes.** `0` passed; `124` the step ran past its timeout; `125` it
   never ran (refused, or the checkout failed); anything else is the step's
   own. `error` says why when the Container didn't answer.
 - **Self-test.** Every day at 06:15 UTC the Worker runs `git-log` on `main`
   and also writes the result to `runs/self-test.json`.
+- **Workflow audit.** Every day at 10:35 UTC it runs `zizmor` on `main` and
+  writes `reports/workflow-audit.json`
+  ([src/workflow_audit.rs](src/workflow_audit.rs)): the worst finding's
+  severity, where the log is, and why if it couldn't finish. Pane's
+  Threats: workflows light reads it. To see the findings, run
+  `bash standards/scripts/workflows-check.sh --all`.
 - **Health.** `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` and
   `/version.json`, on the Worker and on the Container.
 
@@ -66,9 +74,10 @@ the transport as a credential, never in a URL, and cuts it out of the log.
 1. Add a variant to `Step` in [src/step.rs](src/step.rs) with its name,
    depth, instance type, timeout and inputs.
 2. Run it in [container/src/steps.rs](container/src/steps.rs). A step that
-   needs a tool (gitleaks, OpenTofu) adds that one static binary to
-   [container/Dockerfile](container/Dockerfile) with a `COPY --from=` of
-   its own image pinned by digest (IMG-001 to IMG-003), and runs it with a
+   needs a tool (zizmor, gitleaks, OpenTofu) adds that one static binary to
+   [container/Dockerfile](container/Dockerfile), from its own build stage or
+   a `COPY --from=` of its own image pinned by digest (IMG-001 to IMG-003;
+   check that the image's binary is static), and runs it with a
    fixed argv; never through a shell.
 3. Declare its Container minutes in [../docs/cost.toml](../docs/cost.toml).
 

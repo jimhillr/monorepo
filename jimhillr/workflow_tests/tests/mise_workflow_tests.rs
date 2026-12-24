@@ -373,7 +373,7 @@ fn test_a_private_worker_deploys_after_one_landing() {
         push.contains(r"DEPLOY_(URL|PRIVATE)"),
         "a landing that changes only a private Worker still deploys"
     );
-    for project in ["operate/events", "operate/job_engine"] {
+    for project in ["operate/events", "operate/job_engine", "operate/job_runner"] {
         let dir = get_repo_root().join(project);
         let mise = fs::read_to_string(dir.join("mise.toml")).unwrap_or_default();
         assert_eq!(

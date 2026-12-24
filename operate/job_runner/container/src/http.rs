@@ -252,7 +252,10 @@ mod tests {
     #[test]
     fn infoz_lists_the_steps() {
         let answer = exchange(b"GET /infoz HTTP/1.1\r\nHost: c\r\n\r\n");
-        assert!(answer.contains(r#""steps":["git-log"]"#), "{answer}");
+        assert!(
+            answer.contains(r#""steps":["git-log","zizmor"]"#),
+            "{answer}"
+        );
     }
 
     #[test]

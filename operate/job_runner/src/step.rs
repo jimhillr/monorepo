@@ -13,11 +13,15 @@ pub enum Step {
     /// `git log -1` does. It proves the runner end to end (start, checkout,
     /// log in R2) with no tool in the image.
     GitLog,
+    /// SEC-005 over every GitHub Actions workflow: zizmor, offline, with
+    /// the rules and severity of standards/scripts/workflows-check.sh. It
+    /// exits with zizmor's own code ([`crate::workflow_audit`]).
+    Zizmor,
 }
 
 impl Step {
     /// Every step, for the tests and `/infoz`.
-    pub const ALL: [Step; 1] = [Step::GitLog];
+    pub const ALL: [Step; 2] = [Step::GitLog, Step::Zizmor];
 
     /// The step a caller named, or `None` when it isn't on the allow-list.
     #[must_use]
@@ -30,15 +34,16 @@ impl Step {
     pub fn name(self) -> &'static str {
         match self {
             Step::GitLog => "git-log",
+            Step::Zizmor => "zizmor",
         }
     }
 
-    /// How many commits of history the checkout fetches: `git log -1` needs
-    /// one. A step that reads all of history (gitleaks) will say `None`.
+    /// How many commits of history the checkout fetches: `git log -1`
+    /// needs one, and zizmor reads only today's files. A step that reads all of history (gitleaks) will say `None`.
     #[must_use]
     pub fn depth(self) -> Option<u32> {
         match self {
-            Step::GitLog => Some(1),
+            Step::GitLog | Step::Zizmor => Some(1),
         }
     }
 
@@ -49,7 +54,7 @@ impl Step {
     #[must_use]
     pub fn instance(self) -> &'static str {
         match self {
-            Step::GitLog => "basic",
+            Step::GitLog | Step::Zizmor => "basic",
         }
     }
 
@@ -58,15 +63,15 @@ impl Step {
     #[must_use]
     pub fn timeout_secs(self) -> u64 {
         match self {
-            Step::GitLog => 120,
+            Step::GitLog | Step::Zizmor => 120,
         }
     }
 
-    /// The inputs the step accepts, by name. `git-log` takes none.
+    /// The inputs the step accepts, by name. Neither takes any.
     #[must_use]
     pub fn inputs(self) -> &'static [&'static str] {
         match self {
-            Step::GitLog => &[],
+            Step::GitLog | Step::Zizmor => &[],
         }
     }
 }
@@ -92,6 +97,7 @@ mod tests {
             "GIT-LOG",
             "git-log ",
             "../git-log",
+            "zizmor --fix",
         ] {
             assert_eq!(Step::named(name), None, "{name:?}");
         }

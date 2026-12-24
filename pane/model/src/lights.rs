@@ -38,6 +38,10 @@ const DAY: u64 = 24 * 60 * 60;
 /// no workflow runs ([`Row::service`]).
 pub const SOURCE_SERVICE: &str = "service";
 
+/// The source of a check whose light is one of our own jobs' report
+/// ([`Row::job`], [`crate::job_lights`]).
+pub const SOURCE_JOB: &str = "job";
+
 /// The source of a check whose light is the age of its last review by hand
 /// ([`Row::review`]).
 pub const SOURCE_REVIEW: &str = "review";
@@ -72,8 +76,8 @@ pub struct CheckLight {
     pub runs: String,
     /// What red means, Markdown, as the file says.
     pub red_means: String,
-    /// Where the light came from: [`SOURCE_REPORTS`], [`SOURCE_SERVICE`] or
-    /// [`SOURCE_REVIEW`].
+    /// Where the light came from: [`SOURCE_REPORTS`], [`SOURCE_SERVICE`],
+    /// [`SOURCE_JOB`] or [`SOURCE_REVIEW`].
     pub source: String,
     /// When the run behind the light finished, RFC 3339 UTC.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -101,7 +105,7 @@ pub struct Run {
     pub detail: Option<String>,
 }
 
-/// What pane knows about one workflow or service.
+/// What pane knows about one workflow, service or job.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lookup {
     /// The latest report, or `None` when none has arrived.
@@ -110,8 +114,15 @@ pub enum Lookup {
     Failed(String),
     /// A service said how it is, just now.
     Answered { light: Health, reason: String },
-    /// A service didn't answer, or not in words pane knows; the text says
-    /// why. No data, so it is red.
+    /// One of our own jobs said how it is in the report it wrote `at` (RFC
+    /// 3339 UTC). It goes late like a workflow's.
+    Reported {
+        light: Health,
+        reason: String,
+        at: String,
+    },
+    /// A service or job didn't answer, or not in words pane knows; the text
+    /// says why. No data, so it is red.
     NoAnswer(String),
 }
 
@@ -175,6 +186,23 @@ pub fn late_after(runs: &str) -> Option<u64> {
     }
 }
 
+/// The light for a report too old for its schedule, whatever it said, or
+/// `None` while it is recent enough.
+fn too_old(age: Option<u64>, late: Option<u64>, said: &str) -> Option<(Health, String, bool)> {
+    let (age, limit) = (age?, late?);
+    (age > limit).then(|| {
+        (
+            Health::Red,
+            format!(
+                "no report for {}, longer than its schedule allows (over {}); the last one said {said}",
+                describe_span(age),
+                describe_span(limit),
+            ),
+            true,
+        )
+    })
+}
+
 /// One workflow's light from its latest report: the light, why, and
 /// whether it is red for missing data rather than a failed run.
 pub fn run_light(lookup: &Lookup, late: Option<u64>, now: u64) -> (Health, String, bool) {
@@ -195,23 +223,24 @@ pub fn run_light(lookup: &Lookup, late: Option<u64>, now: u64) -> (Health, Strin
         }
         Lookup::Answered { light, reason } => return (*light, reason.clone(), false),
         Lookup::NoAnswer(why) => return (Health::Red, why.clone(), true),
+        Lookup::Reported { light, reason, at } => {
+            let Some(at) = parse_time(&whole_seconds(at)) else {
+                let why = format!("its report has no readable time: {at:?}");
+                return (Health::Red, why, true);
+            };
+            let age = now.saturating_sub(at);
+            return too_old(Some(age), late, reason).unwrap_or_else(|| {
+                let checked = format!("{reason}, checked {}", describe_age(age));
+                (*light, checked, false)
+            });
+        }
         Lookup::Found(Some(run)) => run,
     };
     let when = parse_time(&run.updated_at);
     let age = when.map(|t| now.saturating_sub(t));
-    if let (Some(limit), Some(age)) = (late, age)
-        && age > limit
-    {
-        return (
-            Health::Red,
-            format!(
-                "no report for {}, longer than its schedule allows (over {}); the last one said {}",
-                describe_span(age),
-                describe_span(limit),
-                run.conclusion.as_deref().unwrap_or("nothing"),
-            ),
-            true,
-        );
+    let said = run.conclusion.as_deref().unwrap_or("nothing");
+    if let Some(old) = too_old(age, late, said) {
+        return old;
     }
     let ago = age.map_or_else(|| "at an unknown time".into(), describe_age);
     match run.conclusion.as_deref() {
@@ -287,7 +316,7 @@ pub fn review_light(review: &Review, now: u64) -> (Health, String, bool) {
 
 /// One check's light: the worst of its workflows' lights (a failed run
 /// beats a missing report, so the more useful reason shows), what its
-/// service says, or how old its last review is. A check with
+/// service or job says, or how old its last review is. A check with
 /// no workflow badge (a stored result) has nothing reporting it yet, which
 /// is red for missing data until its scorecard lands.
 pub fn check_light(
@@ -303,7 +332,8 @@ pub fn check_light(
     let mut run: Option<Run> = None;
     let mut first = true;
     let workflows = row.badge.iter().filter_map(|b| workflow_file(&b.image));
-    for asked in workflows.chain(row.service.as_deref()) {
+    let ours = row.service.as_deref().into_iter().chain(row.job.as_deref());
+    for asked in workflows.chain(ours) {
         let found = lookup(asked);
         let (this, why, this_missing) = run_light(&found, late, now);
         let worse = this > light || (this == light && missing && !this_missing);
@@ -313,6 +343,10 @@ pub fn check_light(
             missing = this_missing;
             run = match found {
                 Lookup::Found(r) => r,
+                Lookup::Reported { at, .. } => Some(Run {
+                    updated_at: whole_seconds(&at),
+                    ..Run::default()
+                }),
                 Lookup::Failed(_) | Lookup::Answered { .. } | Lookup::NoAnswer(_) => None,
             };
         }
@@ -330,10 +364,11 @@ pub fn check_light(
         reason,
         runs: row.runs.clone(),
         red_means: row.red.clone(),
-        source: match (&row.service, &row.review) {
-            (_, Some(_)) => SOURCE_REVIEW.into(),
-            (Some(_), None) => SOURCE_SERVICE.into(),
-            (None, None) => SOURCE_REPORTS.into(),
+        source: match (&row.review, &row.service, &row.job) {
+            (Some(_), _, _) => SOURCE_REVIEW.into(),
+            (None, Some(_), _) => SOURCE_SERVICE.into(),
+            (None, None, Some(_)) => SOURCE_JOB.into(),
+            (None, None, None) => SOURCE_REPORTS.into(),
         },
         finished_at: run
             .as_ref()
@@ -407,6 +442,14 @@ pub fn describe_age(secs: u64) -> String {
     } else {
         format!("{n} {unit}s ago")
     }
+}
+
+/// `2026-12-24T06:40:00.123Z` without its fraction, which [`parse_time`]
+/// doesn't take: our jobs' clocks write milliseconds.
+#[must_use]
+pub fn whole_seconds(time: &str) -> String {
+    time.split_once('.')
+        .map_or_else(|| time.to_owned(), |(secs, _)| format!("{secs}Z"))
 }
 
 /// Seconds since the Unix epoch for `YYYY-MM-DDTHH:MM:SSZ` (what forges
@@ -495,6 +538,7 @@ mod tests {
             red: "it broke".into(),
             pane: None,
             service: None,
+            job: None,
             review: None,
             badge: badges,
         }
@@ -765,6 +809,41 @@ mod tests {
         let silent = light(Lookup::NoAnswer("it answered 503".into()));
         assert_eq!((silent.light, silent.missing_data), (Health::Red, true));
         assert_eq!(silent.reason, "it answered 503");
+    }
+
+    #[test]
+    fn a_job_report_gives_its_light_until_it_is_too_old() {
+        let mut row = row("Threats: advisories", "Daily", vec![]);
+        row.job = Some("dependency-audit".into());
+        let light = |at: &str| {
+            let said = Lookup::Reported {
+                light: Health::Amber,
+                reason: "1 of 9 packages has an advisory".into(),
+                at: at.into(),
+            };
+            let lookup = move |asked: &str| {
+                assert_eq!(asked, "dependency-audit");
+                said.clone()
+            };
+            check_light("Threats", &row, &lookup, now())
+        };
+        let today = light("2026-12-22T10:30:03.123Z");
+        assert_eq!((today.light, today.missing_data), (Health::Amber, false));
+        assert_eq!(
+            today.reason,
+            "1 of 9 packages has an advisory, checked 89 minutes ago"
+        );
+        assert_eq!(today.source, SOURCE_JOB);
+        assert_eq!(today.finished_at.as_deref(), Some("2026-12-22T10:30:03Z"));
+        assert_eq!(today.run_url, None);
+        let old = light("2026-12-19T10:30:03.123Z");
+        assert_eq!((old.light, old.missing_data), (Health::Red, true));
+        assert_eq!(
+            old.reason,
+            "no report for 3 days, longer than its schedule allows (over 2 days); the last one said 1 of 9 packages has an advisory"
+        );
+        let undated = light("");
+        assert_eq!((undated.light, undated.missing_data), (Health::Red, true));
     }
 
     #[test]

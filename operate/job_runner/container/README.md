@@ -1,8 +1,8 @@
 # operate/job_runner/container
 
 `job-runner`, the job runner Container's one program, and its
-[Dockerfile](Dockerfile): a static Rust binary on distroless `static`, run
-as uid 65532, with no shell and no git binary
+[Dockerfile](Dockerfile): static Rust binaries (`job-runner` and `zizmor`,
+for the step of that name) on distroless `static`, run as uid 65532, with no shell and no git binary
 ([container image standard](../../../standards/docs/containers.md)).
 
 - `job-runner serve [--listen <addr:port>]` answers `POST /run` for the

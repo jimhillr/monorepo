@@ -426,7 +426,7 @@
     "quadrant": "Tools",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "GitHub Actions workflow audit (SEC-005), as warnings: in the hooks and PR CI (Workflow audit) where a workflow changed, and nightly over all of them. Offline. Pinned in standards/scripts/workflows-check.sh; ignores in .github/zizmor.yml.",
+    "description": "GitHub Actions workflow audit (SEC-005), as warnings: in the hooks and PR CI (Workflow audit) where a workflow changed, and daily over all of them on the job runner. Offline. Pinned in standards/scripts/workflows-check.sh; ignores in .github/zizmor.yml.",
     "exemplars": [
       "standards"
     ],

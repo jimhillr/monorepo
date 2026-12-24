@@ -7,8 +7,9 @@
 //! the one `Runner` Durable Object starts a Container from a pinned image,
 //! which checks the commit out read-only and runs the step from the
 //! allow-list in [`step`]. The exit code and the log go to R2 under
-//! `runs/<id>/` ([`run`]). A daily Cron Trigger runs the dry-run step on
-//! `main` as a self-test.
+//! `runs/<id>/` ([`run`]). Two daily Cron Triggers run a step on `main`: the
+//! dry-run step as a self-test, and zizmor over every workflow, whose report
+//! pane reads ([`workflow_audit`]).
 //!
 //! The rules here are plain Rust, shared with the Container binary in
 //! `container/`, so `cargo test` checks them natively; `glue.rs` only
@@ -18,6 +19,7 @@
 
 pub mod run;
 pub mod step;
+pub mod workflow_audit;
 
 #[cfg(target_arch = "wasm32")]
 mod glue;
@@ -43,6 +45,26 @@ pub enum Route {
     /// A known path with the wrong method.
     WrongMethod,
     NotFound,
+}
+
+/// What a Cron Trigger starts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Daily {
+    /// The dry-run step, its result kept at [`run::SELF_TEST_KEY`].
+    SelfTest,
+    /// zizmor over every workflow, its report at
+    /// [`workflow_audit::REPORT_KEY`].
+    WorkflowAudit,
+}
+
+/// The job a cron in `wrangler.toml` starts.
+#[must_use]
+pub fn job_for_cron(cron: &str) -> Option<Daily> {
+    match cron.trim() {
+        "15 6 * * *" => Some(Daily::SelfTest),
+        "35 10 * * *" => Some(Daily::WorkflowAudit),
+        _ => None,
+    }
 }
 
 /// Which [`Route`] answers `method` on `path`.
@@ -105,6 +127,22 @@ mod tests {
         assert_eq!(route("GET", "/runs/x/log.txt"), Route::NotFound);
     }
 
+    /// A cron in `wrangler.toml` that maps to nothing would fire and do
+    /// nothing, and both daily jobs must stay switched on.
+    #[test]
+    fn every_live_cron_starts_a_job() {
+        let toml = include_str!("../wrangler.toml");
+        let line = toml.lines().find(|l| l.starts_with("crons = ")).unwrap();
+        let jobs: Vec<_> = line
+            .split('"')
+            .skip(1)
+            .step_by(2)
+            .map(job_for_cron)
+            .collect();
+        assert_eq!(jobs, [Some(Daily::SelfTest), Some(Daily::WorkflowAudit)]);
+        assert_eq!(job_for_cron("0 0 * * *"), None);
+    }
+
     #[test]
     fn version_json_names_the_deploy() {
         let body = version_json(|n| (n == "DEPLOY_COMMIT").then(|| "abc".to_string()));
@@ -117,6 +155,6 @@ mod tests {
     fn infoz_lists_the_steps() {
         let body = info_json(|_| None);
         let v: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
-        assert_eq!(v["steps"], serde_json::json!(["git-log"]));
+        assert_eq!(v["steps"], serde_json::json!(["git-log", "zizmor"]));
     }
 }
