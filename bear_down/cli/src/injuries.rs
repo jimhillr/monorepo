@@ -26,7 +26,9 @@ use std::collections::BTreeMap;
 use std::time::SystemTime;
 
 use anyhow::{Context, bail};
-use bear_down_core::{Game, Season};
+use bear_down_core::kickoff;
+use bear_down_core::watch::{Weekday, add_days, weekday};
+use bear_down_core::{Date, Game, Season};
 use serde::Serialize;
 
 /// Where the page is served.
@@ -354,28 +356,27 @@ pub fn report(
     })
 }
 
+/// The day the league wants both teams' final reports for a game on
+/// `gameday`: two days before a Saturday, Sunday or Monday game, and the day
+/// before any other.
+pub fn final_report_day(gameday: Date) -> Date {
+    let days = match weekday(gameday) {
+        Weekday::Saturday | Weekday::Sunday | Weekday::Monday => 2,
+        _ => 1,
+    };
+    add_days(gameday, -days)
+}
+
 /// Whether nflverse's file, last changed at `updated_at`, is late enough to
 /// hold the final reports for a game on `gameday`. nflverse doesn't mark
-/// them, and about one in fifty gives nobody a status, so this goes by the
-/// day the league wants them: two days before a Saturday, Sunday or Monday
-/// game, and the day before any other. It counts them from the end of that
-/// day, US Eastern, so a file read too early never says "expected to play".
-fn final_report_read(gameday: bear_down_core::Date, updated_at: Option<&str>) -> bool {
-    use bear_down_core::kickoff;
-
-    const DAY_MS: f64 = 86_400_000.0;
-    let days = kickoff::days_from_civil(
-        i64::from(gameday.year),
-        u32::from(gameday.month),
-        u32::from(gameday.day),
-    );
-    // Day 0, 1970-01-01, was a Thursday, so 2, 3 and 4 are Saturday to Monday.
-    let two_days_before = (2..=4).contains(&days.rem_euclid(7));
-    let gameday_starts = kickoff::kickoff_ms(&gameday.to_string(), Some("00:00"));
-    match (updated_at.and_then(kickoff::rfc3339_ms), gameday_starts) {
-        (Some(updated), Some(starts)) => {
-            updated >= starts - if two_days_before { DAY_MS } else { 0.0 }
-        }
+/// them, and about one in fifty gives nobody a status, so this goes by
+/// [`final_report_day`]. It counts them from the end of that day, US
+/// Eastern, so a file read too early never says "expected to play".
+fn final_report_read(gameday: Date, updated_at: Option<&str>) -> bool {
+    let day_after = add_days(final_report_day(gameday), 1);
+    let counts_from = kickoff::kickoff_ms(&day_after.to_string(), Some("00:00"));
+    match (updated_at.and_then(kickoff::rfc3339_ms), counts_from) {
+        (Some(updated), Some(from)) => updated >= from,
         _ => false,
     }
 }
@@ -609,6 +610,24 @@ pub(crate) mod tests {
         // Last week's reports, shown before this week's first, are final.
         let next = report_at(16, Some("2024-12-17T07:00:00Z"), "2024-12-17T09:00:00Z");
         assert_eq!(next.final_reports.len(), 32);
+    }
+
+    #[test]
+    fn knows_the_day_a_final_report_is_due() {
+        for (game, due) in [
+            // Thursday's on Wednesday, Friday's on Thursday.
+            ("2026-12-24", "2026-12-23"),
+            ("2026-12-25", "2026-12-24"),
+            // Saturday's on Thursday, Sunday's on Friday, Monday's on Saturday.
+            ("2026-12-26", "2026-12-24"),
+            ("2026-12-27", "2026-12-25"),
+            ("2026-12-28", "2026-12-26"),
+            // Into the year before.
+            ("2027-01-02", "2026-12-31"),
+        ] {
+            let day = game.parse().map(|day| final_report_day(day).to_string());
+            assert_eq!(day.as_deref(), Ok(due), "{game}");
+        }
     }
 
     #[test]

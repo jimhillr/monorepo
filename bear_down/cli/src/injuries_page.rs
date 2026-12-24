@@ -11,9 +11,9 @@ use bear_down_core::kickoff::{self, moment_label};
 use bear_down_core::nav::Place;
 use bear_down_core::{Date, Team};
 
-use crate::injuries::{Player, Report, ReportGame};
+use crate::injuries::{Player, Report, ReportGame, final_report_day};
 use crate::prerender::escape;
-use crate::standings::{day_name, kickoff_name};
+use crate::standings::kickoff_name;
 use crate::why::nickname;
 
 const DESCRIPTION: &str = "Each NFL team's injury report for this week's games: player, game status, injury and practice.";
@@ -181,7 +181,9 @@ fn game_section(report: &Report, game: &ReportGame, week: u8) -> String {
     html
 }
 
-/// One team's report, or a line saying no one is on it.
+/// One team's report, or a line saying no one is on it and, until its final
+/// report is in, the day that comes out. `gameday` is `None` while the league
+/// hasn't set it.
 fn team_report(
     team: &str,
     players: Option<&Vec<Player>>,
@@ -194,9 +196,15 @@ fn team_report(
     let Some(players) = players.filter(|players| !players.is_empty()) else {
         let reported = report.report_week.unwrap_or(week);
         let yet = if reported == week && !final_in {
-            format!(
-                " yet; its final report comes out the day before its game{}",
-                gameday.map_or_else(String::new, |day| format!(" ({})", day_name(day)))
+            gameday.map_or_else(
+                || " yet; its final report isn't out".to_string(),
+                |day| {
+                    let due = final_report_day(day).to_string();
+                    format!(
+                        " yet; its final report comes out {}",
+                        kickoff::label(&due, None)
+                    )
+                },
             )
         } else {
             String::new()
@@ -289,6 +297,37 @@ mod tests {
         // A team with no one listed is still waiting for its report too.
         assert!(page(&report()).contains("<p>No one on the week 15 report yet"));
         assert!(html(15).contains("<strong>Not known yet</strong>: that report wasn't in"));
+    }
+
+    #[test]
+    fn names_the_day_a_final_report_comes_out() {
+        let line = |report: &Report, team: &str| {
+            let html = page(report);
+            let after = html.split(&format!("<h3>{team}</h3>\n")).nth(1);
+            let line = after.and_then(|after| after.lines().next());
+            line.unwrap_or_default().to_string()
+        };
+        // On Thursday, for a game on Sunday, Dec 15.
+        let mut report = report_at(15, Some("2024-12-12T07:00:00Z"), "2024-12-12T09:00:00Z");
+        assert_eq!(
+            line(&report, "Green Bay Packers"),
+            "<p>No one on the week 15 report yet; its final report comes out Fri, Dec 13.</p>"
+        );
+        // For one on Monday, Dec 16.
+        report.teams.remove("CHI");
+        report.final_reports.retain(|team| team != "CHI");
+        assert_eq!(
+            line(&report, "Chicago Bears"),
+            "<p>No one on the week 15 report yet; its final report comes out Sat, Dec 14.</p>"
+        );
+        // Week 18 has no day until the league sets it.
+        let mut last = report_at(18, Some("2025-01-01T07:00:00Z"), "2025-01-01T09:00:00Z");
+        last.report_week = last.week;
+        last.final_reports.clear();
+        assert_eq!(
+            line(&last, "Green Bay Packers"),
+            "<p>No one on the week 18 report yet; its final report isn't out.</p>"
+        );
     }
 
     #[test]
