@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T06:49:45.725352643Z",
+  "generated_at": "2026-12-24T07:09:25.896756116Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
-    "percent": 10.8,
-    "musts_percent": 19.6,
-    "judged_percent": 11.5,
+    "percent": 11.1,
+    "musts_percent": 22.4,
+    "judged_percent": 12.1,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1905,10 +1905,10 @@
       "musts_in_production": 12,
       "coverage": {
         "requirements": 29,
-        "met": 6,
-        "percent": 20.7,
-        "musts_met": 2,
-        "musts_percent": 15.4,
+        "met": 10,
+        "percent": 34.5,
+        "musts_met": 5,
+        "musts_percent": 38.5,
         "warning": true
       },
       "requirements": [
@@ -2077,30 +2077,20 @@
           "requirement": "SPRK-019",
           "title": "A family can see what Spark Hill offers and who teaches",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "website-head-describes-the-page is failing in ci",
-            "website-tagline-and-sections is failing in ci"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-020",
           "title": "A family can get in touch from any page",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "website-contact-goes-to-nextdoor is failing in ci",
-            "website-error-pages-link-contact is failing in ci",
-            "website-new-tabs-keep-the-opener is failing in ci"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-021",
           "title": "A section link lands on its section",
           "priority": "should",
-          "verdict": "at-risk",
+          "verdict": "unknown",
           "reasons": [
-            "website-anchors-have-sections is failing in ci",
             "no production-stage results yet"
           ]
         },
@@ -2108,19 +2098,13 @@
           "requirement": "SPRK-022",
           "title": "A wrong address says so and leads home",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "website-not-found-says-so is failing in ci"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-023",
           "title": "The website keeps its visitors' browsers safe",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "website-headers-file is failing in ci"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-024",
