@@ -53,6 +53,11 @@ scroll stopped short of the section. Images carry their `width` and
 that a section ends at the top of the window, not just on screen, and "a
 section link keeps the stylesheets it has".
 
+The home page's one address is `/en-US/`. `_redirects` has Cloudflare
+Pages answer `/` with a `301` there (WEB-103), because the page Perseus
+exports for `/` is empty until its script runs. `e2e/serve.mjs` follows
+the same file, so the tests see the redirect too.
+
 Search engines and agents get what
 [web.md](../../standards/docs/web.md) asks of a public site, all from
 `src/site.rs`: the page's canonical link (WEB-103) and its `WebSite` and

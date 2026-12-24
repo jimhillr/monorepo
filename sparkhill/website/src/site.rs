@@ -25,7 +25,7 @@ use crate::templates::index::CONTACT_URL;
 pub(crate) const SITE_URL: &str = "https://sparkhill.jimhillr.com";
 
 /// The home page's one canonical URL (WEB-103). Perseus serves the page at
-/// its locale's path; `/` only redirects there.
+/// its locale's path; `/` only redirects there (`_redirects`).
 pub(crate) const HOME_URL: &str = "https://sparkhill.jimhillr.com/en-US/";
 
 /// The site's name, as the page's nav and footer show it.

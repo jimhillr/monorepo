@@ -1,0 +1,7 @@
+# Cloudflare Pages redirects (https://developers.cloudflare.com/pages/configuration/redirects/).
+# src/main.rs copies this file to the export's root (a static alias), which
+# ../cloudflare deploys.
+# The site's one page is /en-US/ (WEB-103). Without this line Pages serves
+# the page Perseus writes for /, which is empty until its script moves the
+# visitor there.
+/ /en-US/ 301

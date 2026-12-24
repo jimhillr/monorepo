@@ -1406,6 +1406,14 @@ max_ms = 1500
 description = "The live home page's exported HTML holds its tagline, so the release export was deployed."
 
 [[eval]]
+id = "website-root-redirects"
+requirement = "SPRK-019"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "/ answers 301 to the home page"
+description = "The bare address answers 301 to /en-US/, not a 200 with an empty page that search engines and link previews can't read (WEB-103)."
+
+[[eval]]
 id = "website-title-live"
 requirement = "SPRK-019"
 stages = ["cd"]

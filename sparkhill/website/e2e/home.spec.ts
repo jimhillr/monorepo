@@ -71,6 +71,12 @@ test.describe('home page', () => {
     expect(problems).toEqual([]);
   });
 
+  test('/ answers 301 to the home page @smoke @req:SPRK-019', async ({ request }) => {
+    const response = await request.get('/', { maxRedirects: 0 });
+    expect(response.status()).toBe(301);
+    expect(response.headers()['location']).toBe('/en-US/');
+  });
+
   test('the page hydrates into the Perseus app without changing it @smoke @req:SPRK-019', async ({ page }) => {
     const wasm = page.waitForResponse((res) => res.url().endsWith('/.perseus/bundle.wasm'));
     const problems = await openHome(page);
