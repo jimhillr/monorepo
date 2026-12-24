@@ -141,7 +141,7 @@ pub const PRODUCT_FLOOR: f64 = 0.5;
 fn share(c: Counts) -> Option<f64> {
     let total = c.product + c.other();
     #[allow(clippy::cast_precision_loss)]
-    (total > 0).then(|| c.product as f64 / total as f64)
+    (total > 0).then_some(c.product as f64 / total as f64)
 }
 
 impl Balance {

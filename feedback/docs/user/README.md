@@ -386,8 +386,9 @@ shows a `SupportThread`.
 ### Scrub text
 
 `feedback_model::clean(text, max)` replaces email addresses with `[email]`
-and phone numbers (7 or more digits) with `[number]`, drops control
-characters and cuts the text to `max` characters.
+and phone numbers (7 or more digits, whatever they touch) with `[number]`,
+drops control characters and cuts the text to `max` characters. Full dates
+such as `2026-12-24` stay.
 
 ### Read review comments
 

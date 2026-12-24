@@ -1,5 +1,9 @@
 # bear_down/live: cloudflare-worker project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
+#
+# What fans send is checked and scrubbed by feedback/model, which
+# feedback/worker pulls in: a fix there must redeploy this Worker.
+# affected-by: ../../feedback
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

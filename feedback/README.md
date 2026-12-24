@@ -35,8 +35,9 @@ root [issues/](../issues/).
 - **The body is the preview.** `body()` is the exact JSON the widget shows
   and sends, and parses back to the same value (FDBK-002).
 - **Scrubbing** (`feedback_model::clean`) replaces email addresses with
-  `[email]` and phone numbers with `[number]`. The telemetry Worker uses
-  the same function.
+  `[email]` and phone numbers with `[number]`, also when they touch
+  punctuation or a word (`tel:312-555-1234,`). Scores, records and full
+  dates (`2026-12-24`) stay. The telemetry Worker uses the same function.
 - **Review lines.** `review::parse_lines` reads a project's
   `evals/feedback.jsonl` (`comment`, `reply`, `resolve`, `rating`,
   `dispute`, one per line) and `review::threads` gathers each comment with

@@ -472,6 +472,10 @@ mod tests {
         );
         assert_eq!(clean("(312) 555 1234 is me", 200), "[number] is me");
         assert_eq!(clean("+1 312-555-1234", 200), "[number]");
+        assert_eq!(
+            clean("tel:312-555-1234, thanks", 200),
+            "tel:[number], thanks"
+        );
         // Short numbers such as scores stay.
         assert_eq!(clean("lost 24-17 in week 12", 200), "lost 24-17 in week 12");
         assert_eq!(clean("a\u{7}b  c", 200), "ab c");

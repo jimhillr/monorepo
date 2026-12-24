@@ -55,6 +55,22 @@ stages = ["ci"]
 kind = "cargo"
 filter = "phone_numbers_become_a_marker"
 
+[[eval]]
+id = "phone-numbers-beside-punctuation"
+requirement = "FDBK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "phone_numbers_beside_anything_become_a_marker"
+description = "A phone number touching a comma, a bracket, \"tel:\" or a word is replaced too."
+
+[[eval]]
+id = "dates-kept"
+requirement = "FDBK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "full_dates_stay"
+description = "A full date such as 2026-12-24 isn't taken for a phone number, and a number beside one still goes."
+
 # FDBK-001: Nothing is sent until the user presses Send
 
 [[eval]]

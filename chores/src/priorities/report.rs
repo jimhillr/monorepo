@@ -89,7 +89,7 @@ pub fn top(path: &str) -> String {
 
 #[allow(clippy::cast_precision_loss)]
 fn pct(part: usize, total: usize) -> Option<f64> {
-    (total > 0).then(|| part as f64 * 100.0 / total as f64)
+    (total > 0).then_some(part as f64 * 100.0 / total as f64)
 }
 
 /// The mean of the working share and the merged share, each counted only
