@@ -246,7 +246,9 @@ that week's guide in the same layout, from the results known before that
 week: your team's odds then and which games to root for. Picking another
 team goes back to this week, with that team's past weeks in the picker. A note at the top
 says which week you're looking at, and **Back to this week** (or **This
-week** in the picker) returns to the current guide.
+week** in the picker) returns to the current guide. The week is in the page's
+address, so you can bookmark it or send it to a friend, and your browser's
+Back button goes back to what you were looking at before.
 
 A past week is rebuilt with today's model each time the site is rebuilt, so it can differ a
 little from what the page said that week, for example after an

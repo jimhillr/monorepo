@@ -45,9 +45,10 @@ pub fn guide_path(team: &str) -> String {
 }
 
 /// The query string that links to `team`'s guide: none for the Bears, the
-/// page's default.
-pub fn query(team: &str) -> String {
-    if team == bear_down_core::BEARS {
+/// page's default, unless the fan `starred` another team, which a plain
+/// address would open on.
+pub fn query(team: &str, starred: Option<&str>) -> String {
+    if team == bear_down_core::BEARS && opening("", starred) == team {
         String::new()
     } else {
         format!("?team={team}")
@@ -96,8 +97,11 @@ mod tests {
         assert_eq!(known(" gb "), Some("GB"));
         assert_eq!(guide_path("CHI"), "/rooting.json");
         assert_eq!(guide_path("DET"), "/teams/DET.json");
-        assert_eq!(query("CHI"), "");
-        assert_eq!(query("SF"), "?team=SF");
+        assert_eq!(query("CHI", None), "");
+        assert_eq!(query("CHI", Some("CHI")), "");
+        assert_eq!(query("CHI", Some("GB")), "?team=CHI");
+        assert_eq!(query("SF", None), "?team=SF");
+        assert_eq!(query("SF", Some("SF")), "?team=SF");
     }
 
     #[test]

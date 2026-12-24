@@ -362,7 +362,7 @@ requirement = "BEAR-014"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Past weeks"
-description = "The Past weeks picker shows a past week without feedback, says it was rebuilt, and goes back to this week."
+description = "The Past weeks picker shows a past week without feedback, says it was rebuilt, and goes back to this week; the week is in the address, so a link opens on it and Back returns."
 
 [[eval]]
 id = "live-archive-index"

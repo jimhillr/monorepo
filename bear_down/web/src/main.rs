@@ -161,12 +161,20 @@ fn App() -> Element {
         in_market: use_signal(watch::saved_in_market),
         view: use_signal(view::initial),
     };
-    use_hook(move || view::follow_history(prefs.view));
+    // The past week being shown, or `None` for this week's guide.
+    let showing = use_signal(view::initial_week);
+    use_hook(move || view::follow_history(prefs.view, showing, team));
     let place = (prefs.view)();
     // The picked team's colors (decision 0012) and rallying cry (decision 0014).
     use_effect(move || set_team_colors(&team()));
-    // The title names the place too, so tabs and history differ (WEB-101).
-    use_effect(move || set_title(&cries::place_title((prefs.view)(), &team())));
+    // The title names the place or the past week too, so tabs and history
+    // differ (WEB-101).
+    use_effect(move || {
+        set_title(&match showing() {
+            Some(week) => cries::week_title(week, &team()),
+            None => cries::place_title((prefs.view)(), &team()),
+        });
+    });
     // The build's copy at first paint, then the odds API's guide when its
     // key is newer (decision 0019 point 6, `odds.rs`), then any newer one a
     // final brings in while the page is open (`refresh_odds`).
@@ -203,19 +211,16 @@ fn App() -> Element {
     use_future(move || tick_clock(live_feed, clock));
     use_future(move || refresh_odds(live_feed, team, rooting, refreshed));
     let archive = use_resource(load_archive);
-    // The past week being shown, or `None` for this week's guide.
-    let showing = use_signal(|| None::<ArchiveWeek>);
-    // The picked team's guide for that week. Picking a team goes back to
-    // this week (`TeamPicker`), so the two always match.
+    // The picked team's guide for the past week being shown.
     let past = use_resource(move || async move {
         let team = team();
         match showing() {
-            Some(week) => Some((
-                week,
-                fetch_text(&week.path(&team))
+            Some(week) => {
+                let guide = fetch_text(&week.path(&team))
                     .await
-                    .and_then(|t| Rooting::parse(&t)),
-            )),
+                    .and_then(|t| Rooting::parse(&t));
+                Some((week, team, guide))
+            }
             None => None,
         }
     });
@@ -275,13 +280,20 @@ fn App() -> Element {
             }
         }
         Some(week) => {
-            // Until the picked week's own guide is in, it is loading.
-            let loaded = past
-                .read()
-                .as_ref()
-                .and_then(Option::as_ref)
-                .filter(|(loaded, _)| *loaded == week)
-                .map(|(_, guide)| guide.clone());
+            // Until the picked team's own guide for the week is in, it is
+            // loading. A link can name a week the archive doesn't have,
+            // such as last season's.
+            let missing =
+                matches!(&*archive.read(), Some(Ok(index)) if !index.weeks.contains(&week));
+            let loaded = if missing {
+                Some(Err("It isn't one of this season's past weeks.".to_string()))
+            } else {
+                past.read()
+                    .as_ref()
+                    .and_then(Option::as_ref)
+                    .filter(|(loaded, whose, _)| *loaded == week && *whose == team())
+                    .map(|(_, _, guide)| guide.clone())
+            };
             rsx! {
                 PastWeek { week, team: team(), loaded, arm: current_arm(), prefs, goal, live_feed, clock, weeks: weeks.clone(), showing }
             }
@@ -464,8 +476,10 @@ fn TeamStar(team: Signal<String>) -> Element {
     }
 }
 
-/// Puts `team` in the address bar (`?team=DET`, nothing for the Bears)
-/// without reloading, keeping any other query parameter such as `?arm=`.
+/// Puts `team` in the address bar (`?team=DET`, nothing for the Bears unless
+/// a star would open another team) without reloading, keeping any other
+/// query parameter such as `?arm=` but a past week: picking a team goes back
+/// to this week.
 fn set_address(team: &str) {
     let Some(window) = window() else {
         return;
@@ -476,10 +490,10 @@ fn set_address(team: &str) {
     let mut params: Vec<String> = search
         .trim_start_matches('?')
         .split('&')
-        .filter(|pair| !pair.is_empty() && !pair.starts_with("team="))
+        .filter(|pair| !pair.is_empty() && !pair.starts_with("team=") && !pair.starts_with("week="))
         .map(str::to_string)
         .collect();
-    let team_query = teams::query(team);
+    let team_query = teams::query(team, starred_team().as_deref());
     if let Some(pair) = team_query.strip_prefix('?') {
         params.push(pair.to_string());
     }
@@ -510,10 +524,7 @@ fn WeekPicker(weeks: Vec<ArchiveWeek>, showing: Signal<Option<ArchiveWeek>>) -> 
             aria_label: "See what the guide says about an earlier week",
             value: "{selected}",
             onchange: move |event| {
-                showing.set(ArchiveWeek::from_value(&event.value()));
-                if let Some(window) = window() {
-                    window.scroll_to_with_x_and_y(0.0, 0.0);
-                }
+                view::show_week(showing, ArchiveWeek::from_value(&event.value()));
             },
             option { value: "", selected: selected.is_empty(), "This week" }
             for week in weeks {
@@ -543,7 +554,6 @@ fn PastWeek(
     weeks: Vec<ArchiveWeek>,
     showing: Signal<Option<ArchiveWeek>>,
 ) -> Element {
-    let mut showing = showing;
     let label = week.label();
     let guide = match loaded {
         Some(Ok(r)) => rsx! {
@@ -557,7 +567,7 @@ fn PastWeek(
     rsx! {
         div { class: "archived", role: "note",
             said_then::ArchivedNote { week, team }
-            button { class: "back", onclick: move |_| showing.set(None), "Back to this week" }
+            button { class: "back", onclick: move |_| view::show_week(showing, None), "Back to this week" }
         }
         {guide}
     }

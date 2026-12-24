@@ -4,11 +4,32 @@
 
 pub use bear_down_core::cries::{place_title, words};
 
+use crate::data::ArchiveWeek;
+
+/// The tab's title for a past week of `team`'s guide, the week first, as
+/// `place_title` puts the place: "Week 11, 2026 season: Bear Down".
+pub fn week_title(week: ArchiveWeek, team: &str) -> String {
+    format!("{}: {}", week.label(), words(team))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::teams;
     use bear_down_core::cries::{ALL, title};
+
+    #[test]
+    fn a_past_week_names_itself_in_the_title() {
+        let week = ArchiveWeek {
+            season: 2026,
+            week: 11,
+        };
+        assert_eq!(week_title(week, "CHI"), "Week 11, 2026 season: Bear Down");
+        assert_eq!(
+            week_title(week, "KC"),
+            "Week 11, 2026 season: Chiefs Kingdom"
+        );
+    }
 
     #[test]
     fn every_team_has_one_cry_in_picker_order() {

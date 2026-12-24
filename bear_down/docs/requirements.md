@@ -187,7 +187,9 @@ net is, including when the net is close to zero.
   regular-season week of the current season, newest first. Picking one
   shows that week's guide, rebuilt from the results known before it,
   with a note that says so and a way back to this week; a past week sends
-  no votes or telemetry. The deployed site serves `/archive/index.json`
+  no votes or telemetry. The week is in the page's address (`?week=2026-11`),
+  so it can be shared or bookmarked, and the browser's Back button returns
+  to what was showing before. The deployed site serves `/archive/index.json`
   naming those weeks and a guide file for each week and team.
 
 ## BEAR-015: Live scores say how old they are

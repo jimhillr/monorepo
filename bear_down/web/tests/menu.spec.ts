@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, type Page } from './app';
+import { test, expect, appReady, type Page } from './app';
 
 /**
  * BEAR-022 (decision 0021): one menu, the same seven places in the same
@@ -114,6 +114,7 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     ]);
     await menu(page).getByRole('link', { name: 'Picks' }).click();
     await expect(page).toHaveURL(/\/\?team=DET$/);
+    await appReady(page);
     await expect(page.getByLabel('Your team')).toHaveValue('DET');
 
     // No team, or one that isn't a team, leaves the plain links.
@@ -131,6 +132,7 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
       await expect(current(page)).toHaveText(place);
       await menu(page).getByRole('link', { name: 'Picks' }).click();
       await expect(page).toHaveURL(/\/\?team=DET$/);
+      await appReady(page);
       await expect(page.getByLabel('Your team')).toHaveValue('DET');
     }
   });

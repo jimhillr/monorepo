@@ -11,7 +11,7 @@ import { join } from 'node:path';
  * a test looks at the page. prerender.spec.ts uses `rawGoto` to look at
  * the page before that.
  */
-async function appReady(page: Page) {
+export async function appReady(page: Page) {
   await page.waitForFunction(() => !document.getElementById('prerender'), null, { timeout: 30_000 });
 }
 
