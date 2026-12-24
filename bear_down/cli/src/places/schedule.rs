@@ -14,7 +14,7 @@ use bear_down_core::names::nickname;
 use bear_down_core::words::schedule::{self as words, Outcome};
 use bear_down_core::{Setting, Tier, kickoff, lean_line};
 
-use crate::prerender::{escape, timestamp, when};
+use crate::prerender::{escape, when};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 use crate::week_ahead::{PlayedEntry, Tv};
 
@@ -94,7 +94,9 @@ pub fn body(guide: &Guide) -> String {
     let _ = writeln!(
         html,
         "<p class=\"week-source privacy\">{}</p></section>",
-        escape(&words::source_line(&timestamp(&guide.generated_at)))
+        escape(&words::source_line(&kickoff::moment_label(
+            &guide.generated_at
+        )))
     );
     html
 }

@@ -38,12 +38,12 @@ test.describe('standings', () => {
   const staleAfter = '2026-12-20T22:00:00Z';
   const standings = `<!DOCTYPE html><html lang="en-US"><head><meta charset="utf-8"><title>NFL standings · Bear Down</title></head>
 <body class="static-page"><main><h1>2026 NFL standings</h1>
-<p class="source">Results through the games of Dec 15. Worked out by Bear Down from the nflverse schedule and results, built Dec 16 at 09:00 UTC. The next game kicks off Dec 20 at 1:00 PM ET; within about an hour of its final, this page has it. If it doesn't by then, the page is behind.</p>
-<p class="behind" data-stale-after="${staleAfter}" hidden><strong>Not updated since Dec 16 at 09:00 UTC.</strong> The game that kicked off Dec 20 at 1:00 PM ET should be here by now, so these standings may be missing its result.</p>
+<p class="source">Results through the games of Dec 15. Worked out by Bear Down from the nflverse schedule and results, built Wed, Dec 16 · 4:00 AM ET. The next game kicks off Sun, Dec 20 · 1:00 PM ET; within about an hour of its final, this page has it. If it doesn't by then, the page is behind.</p>
+<p class="behind" data-stale-after="${staleAfter}" hidden><strong>Not updated since Wed, Dec 16 · 4:00 AM ET.</strong> The game that kicked off Sun, Dec 20 · 1:00 PM ET should be here by now, so these standings may be missing its result.</p>
 <script src="/stale.js" defer></script>
 </main></body></html>`;
   const staleJs = readFileSync(join(__dirname, '..', 'public', 'stale.js'), 'utf8');
-  const note = (page: import('@playwright/test').Page) => page.getByText('Not updated since Dec 16 at 09:00 UTC.');
+  const note = (page: import('@playwright/test').Page) => page.getByText('Not updated since Wed, Dec 16 · 4:00 AM ET.');
 
   for (const [label, at, shown] of [
     ['before the time the page is current, so no note', '2026-12-20T21:59:00Z', false],

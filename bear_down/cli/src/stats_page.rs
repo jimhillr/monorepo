@@ -8,12 +8,12 @@
 
 use std::fmt::Write as _;
 
+use bear_down_core::kickoff::moment_label;
 use bear_down_core::names::{self, name, nickname};
 use bear_down_core::nav::Place;
 use bear_down_core::stats::{Category, Line, PlayerSeason};
 
 use crate::prerender::escape;
-use crate::standings::utc;
 use crate::stats::{LastGame, Stats, TeamStats};
 
 const DESCRIPTION: &str = "Every NFL team's season stats against the league, its last game and its leaders in passing, rushing, receiving and defense.";
@@ -241,7 +241,7 @@ fn board(players: Option<&Vec<PlayerSeason>>, category: Category, league: bool) 
 
 /// Where the numbers come from and how fresh they are (rule 1).
 fn source(stats: &Stats) -> String {
-    let built = utc(&stats.built_at);
+    let built = moment_label(&stats.built_at);
     if stats.unavailable.is_some() {
         return format!(
             "<p class=\"source\">We couldn't read this season's stats from nflverse when the site was last built ({built}), so they aren't here right now. They come back with the next build.</p>\n"
@@ -253,7 +253,7 @@ fn source(stats: &Stats) -> String {
     }
     text += "Stats from nflverse (CC-BY-4.0)";
     if let Some(updated) = &stats.source.updated {
-        let _ = write!(text, ", updated {}", utc(updated));
+        let _ = write!(text, ", updated {}", moment_label(updated));
     }
     let _ = write!(
         text,

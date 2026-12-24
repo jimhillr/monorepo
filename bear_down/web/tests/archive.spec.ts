@@ -91,7 +91,7 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await expect(page.locator('li.game .disagree')).toHaveCount(0);
     await expect(page.locator('.banner')).toHaveCount(0);
     await expect(page.locator('.privacy')).toHaveCount(0);
-    await expect(page.getByText(/^Rebuilt 2026-11-27 06:00 UTC/)).toBeVisible();
+    await expect(page.getByText(/^Rebuilt Fri, Nov 27 · 1:00 AM ET/)).toBeVisible();
     // Switching tabs on a past week reports no exposure.
     await page.getByRole('button', { name: 'Make the playoffs' }).click();
     await expect(page.locator('.explain')).toContainText('playoff chance');

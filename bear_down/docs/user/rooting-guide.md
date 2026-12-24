@@ -151,7 +151,8 @@ live scores goes final, then every 5 minutes until newer odds are in (at
 most 3 times for one final, and 6 times however long the page stays
 open), and switches them in where you are. You can also open the page
 again or pick your team again to check. The footer says when the odds you
-see were worked out ("Updated ...").
+see were worked out, in Eastern time like the kickoffs ("Updated Wed,
+Dec 23 · 1:34 PM ET").
 
 The site checks for new final scores every 10 minutes during these
 windows, US Eastern time (an hour later from September to early
@@ -187,7 +188,7 @@ does.
 If the odds service can't be reached, the page keeps the odds it was built
 with and says at the bottom of the guide, under "Updated ...", how old
 they are, for example "Couldn't check for newer odds. These are from
-2026-12-14 13:05 UTC, 3 hours ago."
+Mon, Dec 14 · 8:05 AM ET, 3 hours ago."
 Asking for the odds uses the same invisible check and 15-minute pass as
 live scores (below), with no cookie and no id.
 
@@ -205,8 +206,9 @@ you are offline.
   again, because an old score shown as current is worse than none.
 - A game says **Final** only when the score source says so, and "Final,
   being checked" when two sources disagree.
-- "Live scores are paused until midnight UTC" means the day's limit of
-  requests is spent; the cards go back to kickoff times until then.
+- "Live scores are paused until Sun, Dec 13 · 7:00 PM ET" means the
+  day's limit of requests is spent; the cards go back to kickoff times
+  until then.
 
 While a game is on in the regular season, **If today's scores hold**, under
 your team's odds, says where your team would be seeded if every game on

@@ -10,10 +10,11 @@
 
 use std::collections::BTreeMap;
 
+use bear_down_core::kickoff::moment_label;
 use dioxus::prelude::*;
 use serde::Deserialize;
 
-use crate::data::{ArchiveWeek, percent, timestamp};
+use crate::data::{ArchiveWeek, percent};
 use crate::teams::nickname;
 
 /// `archive/published.json`.
@@ -70,11 +71,11 @@ fn model_name(model: Option<&str>) -> String {
 }
 
 impl Week {
-    /// "Published 2026-12-08 06:00 UTC by model 2026-12-05."
+    /// "Published Tue, Dec 8 · 1:00 AM ET by model 2026-12-05."
     pub fn stamp(&self) -> String {
         format!(
             "Published {} by {}.",
-            timestamp(&self.published_at),
+            moment_label(&self.published_at),
             model_name(self.model.as_deref())
         )
     }
@@ -204,7 +205,7 @@ mod tests {
         assert_eq!(week.team_line("XYZ"), None);
         assert_eq!(
             week.stamp(),
-            "Published 2026-12-08 06:00 UTC by model 2026-12-05."
+            "Published Tue, Dec 8 · 1:00 AM ET by model 2026-12-05."
         );
         assert_eq!(
             week.game_lines(),

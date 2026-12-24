@@ -447,7 +447,7 @@ fn a_paused_worker_shows_no_scores_and_says_so() {
     let html = live_guide(scoreboard(5, "paused", Vec::new()));
     assert_eq!(
         text(one(&html, "live-status")),
-        "Live scores are paused until midnight UTC."
+        "Live scores are paused until Sun, Nov 29 · 7:00 PM ET."
     );
     assert!(by_class(&html, "live-score").is_empty());
     assert_eq!(
@@ -693,7 +693,7 @@ fn the_week_ahead_says_when_the_guide_is_old() {
     let mut old = week_ahead();
     old["generated_at"] = json!("2026-01-01T00:00:00Z");
     let html = schedule(&old, BEFORE_THE_WEEK);
-    assert!(text(one(&html, "week-stale")).contains("Not updated since 2026-01-01 00:00 UTC"));
+    assert!(text(one(&html, "week-stale")).contains("Not updated since Wed, Dec 31 · 7:00 PM ET"));
 }
 
 #[test]

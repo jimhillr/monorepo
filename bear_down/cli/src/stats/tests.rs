@@ -99,7 +99,7 @@ fn pages_name_their_source_and_link_nothing_off_the_site() {
     let team = stats_page::team(&stats, "CHI");
     assert!(team.contains("<h1>Chicago Bears stats, 2026</h1>"));
     assert!(team.contains(
-        "Through week 1. Stats from nflverse (CC-BY-4.0), updated Sep 21 at 07:00 UTC, built Sep 22 at 09:00 UTC."
+        "Through week 1. Stats from nflverse (CC-BY-4.0), updated Mon, Sep 21 · 3:00 AM ET, built Tue, Sep 22 · 5:00 AM ET."
     ));
     assert!(team.contains("<strong>nflverse hasn't added 1 played game"));
     assert!(team.contains("<p>Week 1 against the Green Bay Packers, W 24-17.</p>"));

@@ -509,7 +509,7 @@ fn watch_line(guide: &Guide, id: &str) -> Option<String> {
 fn footer(guide: &Guide) -> String {
     let mut html = format!(
         "<footer><div class=\"footer-line\"><details class=\"footer-more\"><summary>Updated {}</summary><p>From {} simulated seasons.</p>",
-        escape(&timestamp(&guide.generated_at)),
+        escape(&kickoff::moment_label(&guide.generated_at)),
         guide.simulations,
     );
     match &guide.latest_game {
@@ -538,16 +538,6 @@ fn footer(guide: &Guide) -> String {
 /// tiny NFC North odds still show (decision 0007); shared with the app and
 /// the prerendered pages.
 pub use bear_down_core::words::percent;
-
-/// "2026-11-24T13:05:00Z" as "2026-11-24 13:05 UTC"; anything else as given.
-pub fn timestamp(rfc3339: &str) -> String {
-    match (rfc3339.get(..10), rfc3339.get(11..16)) {
-        (Some(date), Some(time)) if rfc3339.as_bytes().get(10) == Some(&b'T') => {
-            format!("{date} {time} UTC")
-        }
-        _ => rfc3339.to_string(),
-    }
-}
 
 /// Text made safe inside HTML.
 pub fn escape(text: &str) -> String {
@@ -733,8 +723,6 @@ mod tests {
         assert_eq!(percent(0.00044), "0.044%");
         assert_eq!(percent(0.0), "0%");
 
-        assert_eq!(timestamp("2026-11-26T23:32:47Z"), "2026-11-26 23:32 UTC");
-        assert_eq!(timestamp("soon"), "soon");
         assert!(now_ms(&sample()).is_finite());
         assert_eq!(meter_step(1.0, 1.0), 100);
         assert_eq!(meter_step(0.37, 1.0), 35);

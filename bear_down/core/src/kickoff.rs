@@ -1,6 +1,7 @@
 //! When a game kicks off, in words a fan reads at a glance ("Sun, Dec 6 ·
 //! 1:00 PM ET"), and whether it has started. nflverse gives the day and the
 //! kickoff in US Eastern time (`gameday`, `gametime` in `rooting.json`).
+//! How fresh a page is reads the same way ([`moment_label`]).
 
 /// How long after kickoff a game is taken as over: regulation runs about
 /// three and a quarter hours, overtime a little longer.
@@ -46,6 +47,31 @@ pub fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
     era * 146_097 + day_of_era - 719_468
 }
 
+/// The Gregorian date `days` after 1970-01-01: [`days_from_civil`] undone
+/// (Hinnant's `civil_from_days`).
+fn civil_from_days(days: i64) -> (i64, u32, u32) {
+    let days = days + 719_468;
+    let era = days.div_euclid(146_097);
+    let day_of_era = days.rem_euclid(146_097);
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let shifted = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * shifted + 2) / 5 + 1;
+    let month = if shifted < 10 {
+        shifted + 3
+    } else {
+        shifted - 9
+    };
+    let year = year_of_era + era * 400 + i64::from(month <= 2);
+    // In 1..=12 and 1..=31 by construction.
+    (
+        year,
+        u32::try_from(month).unwrap_or(1),
+        u32::try_from(day).unwrap_or(1),
+    )
+}
+
 /// 0 for Sunday through 6 for Saturday.
 fn weekday(days: i64) -> usize {
     // 1970-01-01 was a Thursday.
@@ -85,6 +111,55 @@ pub fn kickoff_ms(gameday: &str, gametime: Option<&str>) -> Option<f64> {
     // Exact: a few billion seconds fits an f64 with room to spare.
     #[allow(clippy::cast_precision_loss)]
     Some(seconds as f64 * 1000.0)
+}
+
+/// Milliseconds since 1970 for an RFC 3339 UTC time
+/// (`2026-12-13T19:42:10Z`, fractions allowed); `None` for anything else.
+pub fn rfc3339_ms(text: &str) -> Option<f64> {
+    let text = text
+        .strip_suffix('Z')
+        .or_else(|| text.strip_suffix("+00:00"))?;
+    let (date, time) = text.split_once('T')?;
+    let (year, month, day) = parse_date(date)?;
+    let (clock, second) = time.rsplit_once(':')?;
+    let (hour, minute) = parse_time(clock)?;
+    let second: f64 = second.parse().ok()?;
+    if !(0.0..61.0).contains(&second) {
+        return None;
+    }
+    // Days since 1970 fit an f64 exactly.
+    #[allow(clippy::cast_precision_loss)]
+    let days = days_from_civil(year, month, day) as f64;
+    Some((days * 86_400.0 + f64::from(hour) * 3600.0 + f64::from(minute) * 60.0 + second) * 1000.0)
+}
+
+/// A moment (RFC 3339 UTC, as our JSON files keep it) said the way a
+/// kickoff is: "2026-12-23T18:34:05Z" as "Wed, Dec 23 · 1:34 PM ET", so a
+/// fan can tell whether a final is in without converting. Anything else is
+/// given back as it came.
+pub fn moment_label(rfc3339: &str) -> String {
+    rfc3339_ms(rfc3339).map_or_else(|| rfc3339.to_string(), ms_label)
+}
+
+/// [`moment_label`] for milliseconds since 1970.
+pub fn ms_label(ms: f64) -> String {
+    // Whole minutes since 1970 fit an i64 with room to spare.
+    #[allow(clippy::cast_possible_truncation)]
+    let utc_minutes = (ms / 60_000.0).floor() as i64;
+    // Daylight time turns on at 2 AM EST and off at 2 AM EDT; at both the
+    // UTC date is the Sunday's own, so its year and Sundays are the ones.
+    let (year, _, _) = civil_from_days(utc_minutes.div_euclid(24 * 60));
+    let sunday_at = |month, nth, utc_hour: i64| {
+        (days_from_civil(year, month, nth_sunday(year, month, nth)) * 24 + utc_hour) * 60
+    };
+    let daylight = (sunday_at(3, 2, 7)..sunday_at(11, 1, 6)).contains(&utc_minutes);
+    let local = utc_minutes - if daylight { 4 } else { 5 } * 60;
+    let (year, month, day) = civil_from_days(local.div_euclid(24 * 60));
+    let minutes = local.rem_euclid(24 * 60);
+    label(
+        &format!("{year:04}-{month:02}-{day:02}"),
+        Some(&format!("{:02}:{:02}", minutes / 60, minutes % 60)),
+    )
 }
 
 /// Where a game stands at `now_ms`.
@@ -181,5 +256,60 @@ mod tests {
         assert_eq!(at(3.9 * HOUR), Status::InProgress);
         assert_eq!(at(4.0 * HOUR), Status::Played);
         assert_eq!(status("2026-12-06", None, f64::MAX), Status::Upcoming);
+    }
+
+    #[test]
+    fn a_moment_reads_like_a_kickoff_in_eastern_time() {
+        for (utc, eastern) in [
+            ("2026-12-23T18:34:05Z", "Wed, Dec 23 · 1:34 PM ET"),
+            ("2026-12-23T18:34:05.25+00:00", "Wed, Dec 23 · 1:34 PM ET"),
+            // Before 5 AM UTC it is still the evening before, and the year.
+            ("2026-12-14T00:31:00Z", "Sun, Dec 13 · 7:31 PM ET"),
+            ("2027-01-01T04:59:59Z", "Thu, Dec 31 · 11:59 PM ET"),
+            ("2027-01-01T05:00:00Z", "Fri, Jan 1 · 12:00 AM ET"),
+            ("2028-03-01T04:00:00Z", "Tue, Feb 29 · 11:00 PM ET"),
+            // Daylight time, its first minute and the minute after its last.
+            ("2026-10-04T17:00:00Z", "Sun, Oct 4 · 1:00 PM ET"),
+            ("2026-03-08T06:59:00Z", "Sun, Mar 8 · 1:59 AM ET"),
+            ("2026-03-08T07:00:00Z", "Sun, Mar 8 · 3:00 AM ET"),
+            ("2026-11-01T05:59:00Z", "Sun, Nov 1 · 1:59 AM ET"),
+            ("2026-11-01T06:00:00Z", "Sun, Nov 1 · 1:00 AM ET"),
+        ] {
+            assert_eq!(moment_label(utc), eastern, "{utc}");
+        }
+        for other in ["soon", "", "2026-12-23", "2026-12-23T08:05:00-05:00"] {
+            assert_eq!(moment_label(other), other);
+        }
+    }
+
+    #[test]
+    fn a_kickoff_and_its_moment_have_the_same_label() {
+        for (gameday, gametime) in [
+            ("2026-09-10", "20:20"),
+            ("2026-10-04", "09:30"),
+            ("2026-11-01", "13:00"),
+            ("2026-12-20", "23:59"),
+        ] {
+            let ms = kickoff_ms(gameday, Some(gametime)).unwrap_or_default();
+            assert_eq!(ms_label(ms), label(gameday, Some(gametime)));
+        }
+    }
+
+    #[test]
+    fn dates_and_day_counts_undo_each_other() {
+        for days in (-200_000..200_000).step_by(97) {
+            let (year, month, day) = civil_from_days(days);
+            assert_eq!(days_from_civil(year, month, day), days);
+        }
+    }
+
+    #[test]
+    fn reads_utc_times_only() {
+        assert_eq!(rfc3339_ms("1970-01-01T00:00:00Z"), Some(0.0));
+        assert_eq!(rfc3339_ms("1970-01-02T00:00:01.5Z"), Some(86_401_500.0));
+        assert_eq!(rfc3339_ms("2026-12-13T19:42:10"), None);
+        assert_eq!(rfc3339_ms("2026-12-13T24:42:10Z"), None);
+        assert_eq!(rfc3339_ms("2026-12-13T19:42:61Z"), None);
+        assert_eq!(rfc3339_ms(""), None);
     }
 }

@@ -12,7 +12,7 @@ use bear_down_core::words::schedule as words;
 use dioxus::prelude::*;
 use serde::Deserialize;
 
-use crate::data::{Game, Goal, Rooting, timestamp};
+use crate::data::{Game, Goal, Rooting};
 use crate::kickoff;
 use crate::teams;
 use crate::week_final::{FinalGame, Played};
@@ -171,7 +171,7 @@ pub fn WeekAhead(
 ) -> Element {
     let rows = kickoff_order(&rooting.games, &rooting.played);
     let days = by_day(&rows);
-    let built = timestamp(&rooting.generated_at);
+    let built = kickoff::moment_label(&rooting.generated_at);
     let built_ms = crate::live::rfc3339_ms(&rooting.generated_at).unwrap_or(f64::NAN);
     let stale = is_stale(built_ms, now);
     rsx! {

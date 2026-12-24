@@ -7,12 +7,13 @@
 
 use std::fmt::Write as _;
 
+use bear_down_core::kickoff::moment_label;
 use bear_down_core::nav::Place;
 use bear_down_core::{Date, Team};
 
 use crate::injuries::{Player, Report, ReportGame};
 use crate::prerender::escape;
-use crate::standings::{day_name, kickoff_name, utc};
+use crate::standings::{day_name, kickoff_name};
 use crate::why::nickname;
 
 const DESCRIPTION: &str = "Each NFL team's injury report for this week's games: player, game status, injury and practice.";
@@ -31,7 +32,7 @@ pub fn page(report: &Report) -> String {
             &format!(
                 "<h1>NFL injury reports</h1>\n<p>The {} season is over, so there are no injury reports until next season's first week. Built {}.</p>\n",
                 report.season,
-                utc(&report.built_at)
+                moment_label(&report.built_at)
             ),
         );
     };
@@ -65,7 +66,7 @@ pub fn unavailable(built_at: &str) -> String {
         DESCRIPTION,
         &format!(
             "<h1>NFL injury reports</h1>\n<p>We couldn't read this week's injury reports at the last build ({}). They return with the next build.</p>\n",
-            utc(built_at)
+            moment_label(built_at)
         ),
     )
 }
@@ -88,7 +89,11 @@ fn notice(report: &Report, week: u8) -> String {
         let _ = writeln!(
             text,
             "<p class=\"behind\"><strong>Not updated since {}.</strong> nflverse normally updates daily in season, so a status may have changed.</p>",
-            report.updated_at.as_deref().map(utc).unwrap_or_default()
+            report
+                .updated_at
+                .as_deref()
+                .map(moment_label)
+                .unwrap_or_default()
         );
     }
     text
@@ -102,11 +107,15 @@ fn source(report: &Report) -> String {
     );
     match &report.updated_at {
         Some(updated) => {
-            let _ = write!(text, "updated {}", utc(updated));
+            let _ = write!(text, "updated {}", moment_label(updated));
         }
         None => text += "we couldn't tell when nflverse last updated them",
     }
-    let _ = write!(text, ", this page was built {}.", utc(&report.built_at));
+    let _ = write!(
+        text,
+        ", this page was built {}.",
+        moment_label(&report.built_at)
+    );
     text += " Inactives, named 90 minutes before kickoff, and later changes aren't here.</p>\n";
     text
 }
@@ -208,7 +217,7 @@ mod tests {
     fn shows_both_teams_of_each_game_with_anchors() {
         let html = html(15);
         assert!(html.contains("<h1>Week 15 NFL injury reports</h1>"));
-        assert!(html.contains("<details class=\"report-game\"><summary><h2>Bears at Vikings</h2> <span class=\"when\">Dec 16</span></summary>\n<div class=\"report-body\"><span id=\"chi\"></span><span id=\"min\"></span>\n"), "{html}");
+        assert!(html.contains("<details class=\"report-game\"><summary><h2>Bears at Vikings</h2> <span class=\"when\">Mon, Dec 16</span></summary>\n<div class=\"report-body\"><span id=\"chi\"></span><span id=\"min\"></span>\n"), "{html}");
         // Every game starts closed.
         assert!(!html.contains("<details class=\"report-game\" open"));
         assert!(html.contains("<h3>Chicago Bears</h3>"));
@@ -227,9 +236,9 @@ mod tests {
     fn names_its_source_date_and_what_it_cannot_see() {
         let html = html(15);
         assert!(html.contains("Reports from nflverse (CC-BY-4.0)"));
-        assert!(
-            html.contains("updated Dec 14 at 07:00 UTC, this page was built Dec 14 at 09:00 UTC.")
-        );
+        assert!(html.contains(
+            "updated Sat, Dec 14 · 2:00 AM ET, this page was built Sat, Dec 14 · 4:00 AM ET."
+        ));
         assert!(html.contains("90 minutes before kickoff"));
         assert!(!html.contains("Not updated since"));
         let behind = page(&report_at(
@@ -237,7 +246,7 @@ mod tests {
             Some("2024-12-10T07:00:00Z"),
             "2024-12-14T09:00:00Z",
         ));
-        assert!(behind.contains("<strong>Not updated since Dec 10 at 07:00 UTC.</strong>"));
+        assert!(behind.contains("<strong>Not updated since Tue, Dec 10 · 2:00 AM ET.</strong>"));
     }
 
     #[test]

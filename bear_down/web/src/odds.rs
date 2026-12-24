@@ -16,7 +16,9 @@
 
 use std::collections::BTreeSet;
 
-use crate::data::{Rooting, timestamp};
+use bear_down_core::kickoff::moment_label;
+
+use crate::data::Rooting;
 use crate::live::{self, Feed, rfc3339_ms};
 use crate::sitepass;
 
@@ -168,10 +170,10 @@ impl Refresh {
     }
 }
 
-/// "Couldn't check for newer odds. These are from 2026-12-14 13:05 UTC,
+/// "Couldn't check for newer odds. These are from Mon, Dec 14 · 8:05 AM ET,
 /// 3 hours ago." at `now_ms`.
 pub fn stale_note(generated_at: &str, now_ms: f64) -> String {
-    let when = timestamp(generated_at);
+    let when = moment_label(generated_at);
     match rfc3339_ms(generated_at).map(|at| (now_ms - at) / 1000.0) {
         Some(age) => format!(
             "Couldn't check for newer odds. These are from {when}, {}.",
@@ -377,7 +379,7 @@ mod tests {
         let now = rfc3339_ms(at).expect("parses");
         assert_eq!(
             stale_note(at, now + 3.0 * 3_600_000.0),
-            "Couldn't check for newer odds. These are from 2026-12-14 13:05 UTC, 3 hours ago."
+            "Couldn't check for newer odds. These are from Mon, Dec 14 · 8:05 AM ET, 3 hours ago."
         );
         assert_eq!(age_words(10.0), "just now");
         assert_eq!(age_words(60.0), "1 minute ago");

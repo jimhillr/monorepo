@@ -88,7 +88,7 @@ four still there. They aren't filed again here.
    Fixed 2026-12-24.
 7. **Kickoffs are in Eastern time, freshness in UTC.** "Updated
    2026-12-23 18:34 UTC" sits under "Fri, Dec 25 · 1:00 PM ET".
-   [freshness-times-in-the-fans-time.md](../../issues/freshness-times-in-the-fans-time.md)
+   Fixed 2026-12-24: freshness is said the way a kickoff is.
 8. **Nothing filed finding 2 because eval results stopped being kept.**
    The eval for games with no channel would fail today, but the
    `evals-results` branch that triage reads was last written on

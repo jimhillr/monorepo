@@ -364,24 +364,6 @@ pub fn signed_percent(change: f64) -> String {
     format!("{sign}{}", percent(change.abs()))
 }
 
-/// "2026-11-24T13:05:00Z" as "2026-11-24 13:05 UTC". Anything unexpected is
-/// shown as given.
-pub fn timestamp(rfc3339: &str) -> String {
-    match (rfc3339.get(..10), rfc3339.get(11..16)) {
-        (Some(date), Some(time)) if rfc3339.as_bytes().get(10) == Some(&b'T') => {
-            let zone = rfc3339.get(19..).unwrap_or("");
-            let zone = zone.trim_start_matches(|c: char| c == '.' || c.is_ascii_digit());
-            let zone = if zone.is_empty() || zone == "Z" || zone == "+00:00" {
-                "UTC"
-            } else {
-                zone
-            };
-            format!("{date} {time} {zone}")
-        }
-        _ => rfc3339.to_string(),
-    }
-}
-
 /// `archive/index.json`: the past weeks whose guides the site has rebuilt
 /// ([archive plan](../../docs/plans/2026-11-archive.md)). Each week's guide
 /// is `archive/<season>-week-<nn>.json`, in the `rooting.json` format.
@@ -670,7 +652,7 @@ mod tests {
     }
 
     #[test]
-    fn formats_records_and_timestamps() {
+    fn formats_records() {
         let r = Record {
             wins: 8,
             losses: 3,
@@ -678,16 +660,6 @@ mod tests {
         };
         assert_eq!(r.display(), "8-3-1");
         assert_eq!(Record { ties: 0, ..r }.display(), "8-3");
-        assert_eq!(timestamp("2026-11-24T13:05:00Z"), "2026-11-24 13:05 UTC");
-        assert_eq!(
-            timestamp("2026-11-24T13:05:00.123+00:00"),
-            "2026-11-24 13:05 UTC"
-        );
-        assert_eq!(
-            timestamp("2026-11-24T08:05:00-05:00"),
-            "2026-11-24 08:05 -05:00"
-        );
-        assert_eq!(timestamp("soon"), "soon");
     }
 
     #[test]

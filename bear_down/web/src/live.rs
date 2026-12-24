@@ -4,6 +4,8 @@
 //! game card may say, following the plan's trust rules. Pure logic, tested
 //! natively; `main.rs` does the fetching and the timer.
 
+use bear_down_core::kickoff::ms_label;
+pub use bear_down_core::kickoff::rfc3339_ms;
 use serde::Deserialize;
 
 use crate::teams;
@@ -155,7 +157,10 @@ impl Feed {
         match self.state.as_str() {
             "paused" => {
                 return Some(FeedStatus {
-                    text: "Live scores are paused until midnight UTC.".to_string(),
+                    text: format!(
+                        "Live scores are paused until {}.",
+                        ms_label(next_utc_day(now_ms))
+                    ),
                     delayed: false,
                 });
             }
@@ -311,30 +316,11 @@ pub fn ago(age: f64) -> String {
     }
 }
 
-/// Milliseconds since 1970 for an RFC 3339 UTC time
-/// (`2026-12-13T19:42:10Z`, fractions allowed); `None` for anything else.
-pub fn rfc3339_ms(text: &str) -> Option<f64> {
-    let text = text.strip_suffix('Z')?;
-    let (date, time) = text.split_once('T')?;
-    let mut d = date.split('-');
-    let year: i64 = d.next()?.parse().ok()?;
-    let month: u32 = d.next()?.parse().ok()?;
-    let day: u32 = d.next()?.parse().ok()?;
-    if d.next().is_some() || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return None;
-    }
-    let mut t = time.split(':');
-    let hour: u32 = t.next()?.parse().ok()?;
-    let minute: u32 = t.next()?.parse().ok()?;
-    let second: f64 = t.next()?.parse().ok()?;
-    if t.next().is_some() || hour > 23 || minute > 59 || !(0.0..61.0).contains(&second) {
-        return None;
-    }
-    let days = crate::kickoff::days_from_civil(year, month, day);
-    // Days since 1970 fit an f64 exactly.
-    #[allow(clippy::cast_precision_loss)]
-    let days = days as f64;
-    Some((days * 86_400.0 + f64::from(hour) * 3600.0 + f64::from(minute) * 60.0 + second) * 1000.0)
+/// When the day's limit of live requests starts over: the next midnight
+/// UTC after `now_ms` (`live/src/budget.rs`).
+fn next_utc_day(now_ms: f64) -> f64 {
+    const DAY_MS: f64 = 86_400_000.0;
+    ((now_ms / DAY_MS).floor() + 1.0) * DAY_MS
 }
 
 #[cfg(test)]
@@ -357,14 +343,6 @@ mod tests {
         assert_eq!(feed.state, "live");
         assert!(feed.any_on());
         assert_eq!(feed.next_poll_seconds(), 15);
-    }
-
-    #[test]
-    fn parses_utc_times() {
-        assert_eq!(rfc3339_ms("1970-01-01T00:00:00Z"), Some(0.0));
-        assert_eq!(rfc3339_ms("1970-01-02T00:00:01.5Z"), Some(86_401_500.0));
-        assert_eq!(rfc3339_ms("2026-12-13T19:42:10"), None);
-        assert_eq!(rfc3339_ms(""), None);
     }
 
     #[test]
@@ -438,7 +416,7 @@ mod tests {
         assert_eq!(feed.score("2026_15_JAX_HOU", now_plus(1.0)), None);
         assert_eq!(
             feed.status(now_plus(1.0)).unwrap().text,
-            "Live scores are paused until midnight UTC."
+            "Live scores are paused until Sun, Dec 13 · 7:00 PM ET."
         );
         feed.state = "no_source".to_string();
         assert_eq!(feed.score("2026_15_JAX_HOU", now_plus(1.0)), None);

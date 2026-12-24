@@ -30,7 +30,7 @@ mod week_final;
 
 use data::{
     ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, pick_label,
-    signed_percent, swing_for, swing_percent, timestamp,
+    signed_percent, swing_for, swing_percent,
 };
 use design_system_dioxus::{
     Choice, ConsentProvider, ConsentPurpose, FooterLink, Icon, IconName, PrivacyChoices,
@@ -1116,7 +1116,7 @@ fn Guide(
                     details { class: "footer-more",
                         summary {
                             if archived { "Rebuilt " } else { "Updated " }
-                            "{timestamp(&rooting.generated_at)}"
+                            "{kickoff::moment_label(&rooting.generated_at)}"
                         }
                         p { "From {rooting.simulations} simulated seasons." }
                         if let Some(g) = &rooting.latest_game {

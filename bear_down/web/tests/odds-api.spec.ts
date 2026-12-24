@@ -77,10 +77,19 @@ async function copy(page: Page, baseURL: string): Promise<Record<string, unknown
   return (await response.json()) as Record<string, unknown>;
 }
 
+/** A UTC time as the page says it, like a kickoff: "Wed, Dec 23 · 1:34 PM ET" (`kickoff::moment_label`). */
+function eastern(at: string): string {
+  const said = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', ...options }).format(new Date(at));
+  const day = said({ weekday: 'short', month: 'short', day: 'numeric' });
+  // Newer ICU data puts a narrow no-break space before AM and PM.
+  return `${day} · ${said({ hour: 'numeric', minute: '2-digit' }).replace(/\s/, ' ')} ET`;
+}
+
 /** The guide's text without the line that says when it was computed. */
 async function guideText(page: Page): Promise<string> {
   const text = await page.locator('main').innerText();
-  return text.replace(/Updated \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/, '').replace(/Couldn't check for newer odds[^\n]*/, '').replace(/\n\s*\n/g, '\n').trim();
+  return text.replace(/Updated [^\n]* ET/, '').replace(/Couldn't check for newer odds[^\n]*/, '').replace(/\n\s*\n/g, '\n').trim();
 }
 
 test.afterEach(async ({ page }) => {
@@ -96,7 +105,7 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
     await routeSite(page, base);
     const passed = await stubWorker(page, { guide });
     await page.goto(`${SITE}/`);
-    await expect(updated(page).locator('summary')).toHaveText('Updated 2099-01-01 12:00 UTC');
+    await expect(updated(page).locator('summary')).toHaveText('Updated Thu, Jan 1 · 7:00 AM ET');
     await expect(updated(page)).toContainText('From 123456 simulated seasons.');
     expect(passed[0]).toBe(`Bearer ${PASS}`);
     await expect(page.locator('.odds-stale')).toHaveCount(0);
@@ -116,7 +125,7 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
     await routeSite(page, base);
     await stubWorker(page, { guide: { ...original, inputs: NEW_KEY, generated_at: '2099-01-01T12:00:00Z' } });
     await page.goto(`${SITE}/?arm=a`);
-    await expect(updated(page)).toContainText('2099-01-01 12:00 UTC');
+    await expect(updated(page)).toContainText('Thu, Jan 1 · 7:00 AM ET');
     expect(await guideText(page)).toBe(fromCopy);
   });
 
@@ -127,7 +136,7 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
     await routeSite(page, base);
     await stubWorker(page, { status: 503 });
     await page.goto(`${SITE}/`);
-    const when = `${at.slice(0, 10)} ${at.slice(11, 16)} UTC`;
+    const when = eastern(at);
     await expect(page.locator('.odds-stale')).toContainText(`Couldn't check for newer odds. These are from ${when},`);
     await expect(updated(page)).toContainText(`Updated ${when}`);
   });
@@ -143,7 +152,7 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
     await routeSite(page, base);
     await stubWorker(page, { guide });
     await page.goto(`${SITE}/`);
-    await expect(updated(page).locator('summary')).toHaveText('Updated 2099-01-01 12:00 UTC');
+    await expect(updated(page).locator('summary')).toHaveText('Updated Thu, Jan 1 · 7:00 AM ET');
     await expect(page.locator('.odds-stale')).toHaveText(
       "These odds include a final score from live scores that the official results don't have yet.",
     );
@@ -226,7 +235,7 @@ test.describe('Odds refresh while the page is open', { tag: '@req:BEAR-008' }, (
 
     await page.goto(`${SITE}/?arm=a`);
     const at = String(original.generated_at);
-    await expect(updated(page).locator('summary')).toHaveText(`Updated ${at.slice(0, 10)} ${at.slice(11, 16)} UTC`);
+    await expect(updated(page).locator('summary')).toHaveText(`Updated ${eastern(at)}`);
     await expect.poll(() => served).toBe('in_progress');
     const openingReads = reads;
     expect(openingReads).toBe(1);
@@ -246,7 +255,7 @@ test.describe('Odds refresh while the page is open', { tag: '@req:BEAR-008' }, (
     await page.clock.fastForward('02:10');
     await page.clock.fastForward('00:06');
     await expect.poll(() => reads).toBe(openingReads + 1);
-    await expect(updated(page).locator('summary')).toHaveText('Updated 2099-01-01 12:00 UTC');
+    await expect(updated(page).locator('summary')).toHaveText('Updated Thu, Jan 1 · 7:00 AM ET');
     await expect(page.locator('.odds-stale')).toHaveCount(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
 

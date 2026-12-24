@@ -21,6 +21,7 @@ use std::fmt::Write as _;
 use std::time::SystemTime;
 
 use anyhow::{Context, bail};
+use bear_down_core::kickoff::{self, moment_label};
 use bear_down_core::nav::Place;
 use bear_down_core::picture::Results;
 use bear_down_core::standings::wild_cards;
@@ -139,7 +140,7 @@ pub fn unavailable(built_at: &str) -> String {
         "Every NFL division and both conferences' playoff seeding.",
         &format!(
             "<h1>NFL standings</h1>\n<p>We couldn't read this season's results at the last build ({}). The standings return with the next build, within about an hour of the next final on game days.</p>\n",
-            utc(built_at)
+            moment_label(built_at)
         ),
     )
 }
@@ -177,7 +178,7 @@ fn freshness(season: &Season<'_>, built_at: &str) -> String {
         }
         None => text += "No games played yet; from the nflverse schedule",
     }
-    let _ = write!(text, "; built {}.", utc(built_at));
+    let _ = write!(text, "; built {}.", moment_label(built_at));
     if let Some(game) = next {
         let _ = write!(
             text,
@@ -203,7 +204,7 @@ pub fn stale_after(next: &Game) -> Option<String> {
     let time = next
         .gametime
         .map_or_else(|| "23:59".to_string(), |time| time.to_string());
-    let kickoff = bear_down_core::kickoff::kickoff_ms(&next.gameday.to_string(), Some(&time))?;
+    let kickoff = kickoff::kickoff_ms(&next.gameday.to_string(), Some(&time))?;
     // A kickoff after 1970 and before the year 584 million fits a u64.
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let ms = (kickoff + STALE_AFTER_KICKOFF_MS).max(0.0) as u64;
@@ -230,7 +231,7 @@ fn behind_note(next: &Game, built_at: &str) -> String {
     };
     format!(
         "<p class=\"behind\" data-stale-after=\"{after}\"{hidden}><strong>Not updated since {}.</strong> The game that kicked off {} should be here by now, so these standings may be missing its result.</p>\n<script src=\"{STALE_SCRIPT}\" defer></script>\n",
-        utc(built_at),
+        moment_label(built_at),
         kickoff_name(next.gameday, next.gametime),
     )
 }
@@ -360,16 +361,6 @@ pub(crate) fn team_name(team: Team) -> String {
     format!("{} {}", crate::banner::city(team), nickname(team))
 }
 
-/// "2026-12-14T00:31:00Z" as "Dec 14 at 00:31 UTC".
-pub(crate) fn utc(rfc3339: &str) -> String {
-    let date = rfc3339.get(..10).and_then(|text| text.parse::<Date>().ok());
-    let time = rfc3339.get(11..16);
-    match (date, time) {
-        (Some(date), Some(time)) => format!("{} at {time} UTC", day_name(date)),
-        _ => rfc3339.to_string(),
-    }
-}
-
 /// "Dec 14".
 pub(crate) fn day_name(date: Date) -> String {
     const MONTHS: [&str; 12] = [
@@ -381,19 +372,12 @@ pub(crate) fn day_name(date: Date) -> String {
     format!("{month} {}", date.day)
 }
 
-/// "Dec 14 at 1:00 PM ET", or the day alone when nflverse lists no time.
+/// "Mon, Dec 14 · 1:00 PM ET", or the day alone when nflverse lists no time.
 pub(crate) fn kickoff_name(date: Date, time: Option<Kickoff>) -> String {
-    match time {
-        Some(time) => {
-            let hour = match time.hour % 12 {
-                0 => 12,
-                hour => hour,
-            };
-            let half = if time.hour < 12 { "AM" } else { "PM" };
-            format!("{} at {hour}:{:02} {half} ET", day_name(date), time.minute)
-        }
-        None => day_name(date),
-    }
+    kickoff::label(
+        &date.to_string(),
+        time.map(|time| time.to_string()).as_deref(),
+    )
 }
 
 /// The standings page around `body`, with the site's menu (`chrome.rs`).
@@ -479,20 +463,20 @@ mod tests {
     fn names_its_source_and_how_fresh_it_is() {
         let html = html(2024, 15);
         assert!(
-            html.contains("Worked out by Bear Down from nflverse results through Dec 9; built Dec 14 at 00:31 UTC."),
+            html.contains("Worked out by Bear Down from nflverse results through Dec 9; built Sun, Dec 13 · 7:31 PM ET."),
             "{html}"
         );
         // The fixture has no kickoff times, so the day alone.
-        assert!(html.contains("Next game: Dec 12. No final here an hour after it ends"));
+        assert!(html.contains("Next game: Thu, Dec 12. No final here an hour after it ends"));
         let date = Date {
             year: 2024,
             month: 12,
             day: 12,
         };
         let at = |hour, minute| kickoff_name(date, Some(Kickoff { hour, minute }));
-        assert_eq!(at(20, 15), "Dec 12 at 8:15 PM ET");
-        assert_eq!(at(0, 5), "Dec 12 at 12:05 AM ET");
-        assert_eq!(at(12, 0), "Dec 12 at 12:00 PM ET");
+        assert_eq!(at(20, 15), "Thu, Dec 12 · 8:15 PM ET");
+        assert_eq!(at(0, 5), "Thu, Dec 12 · 12:05 AM ET");
+        assert_eq!(at(12, 0), "Thu, Dec 12 · 12:00 PM ET");
     }
 
     #[test]
@@ -502,7 +486,7 @@ mod tests {
         // build itself is behind, so the note shows with script off.
         let late = html(2024, 15);
         assert!(late.contains(
-            "<p class=\"behind\" data-stale-after=\"2024-12-13T08:59:00Z\"><strong>Not updated since Dec 14 at 00:31 UTC.</strong>"
+            "<p class=\"behind\" data-stale-after=\"2024-12-13T08:59:00Z\"><strong>Not updated since Sun, Dec 13 · 7:31 PM ET.</strong>"
         ), "{late}");
         assert!(late.contains("<script src=\"/stale.js\" defer></script>"));
         // Built before the time: hidden until /stale.js shows it.
@@ -630,7 +614,7 @@ mod tests {
     fn the_fallback_page_says_why_and_links_home() {
         let html = unavailable("2026-12-14T00:31:07Z");
         assert!(html.contains(
-            "We couldn't read this season's results at the last build (Dec 14 at 00:31 UTC)"
+            "We couldn't read this season's results at the last build (Sun, Dec 13 · 7:31 PM ET)"
         ));
         assert!(html.contains("<a href=\"/\">"));
     }

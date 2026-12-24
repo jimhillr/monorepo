@@ -145,7 +145,7 @@ fn a_recorded_week_shows_the_odds_published_then_with_their_model() {
     assert!(
         words.starts_with(
             "We said then: Bears: 41% to make the playoffs, 3.1% to win the Super Bowl. \
-             Published 2026-11-17 06:00 UTC by model 2026-11-15."
+             Published Tue, Nov 17 · 1:00 AM ET by model 2026-11-15."
         ),
         "{words}"
     );
