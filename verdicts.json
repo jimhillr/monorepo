@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T16:49:17.281994940Z",
+  "generated_at": "2026-12-24T17:19:12.954819397Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
@@ -225,7 +225,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-24 16:48:02.950733411 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-24 17:17:57.399077412 UTC"
           ]
         },
         {
@@ -235,6 +235,7 @@
           "verdict": "at-risk",
           "reasons": [
             "watch-flex-settled-slots has no ci results yet",
+            "watch-moved-game-slots has no ci results yet",
             "watch-plan-words has no ci results yet"
           ]
         },
@@ -244,7 +245,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-24 16:48:02.950733411 UTC"
+            "live-archive-index failed in cd at 2026-12-24 17:17:57.399077412 UTC"
           ]
         },
         {
