@@ -47,7 +47,7 @@ key = "bear_down.ab_id"
 kind = "local_storage"
 purpose = "experiment"
 lifetime = "Until you clear site data or withdraw consent"
-why = "Only if you agree to experiments: a random id that keeps you on the same version of the page, A or B. Without it the page picks a version each time it loads and keeps nothing. Only the version is ever sent, never the id."
+why = "Only if you agree to experiments: a random id that keeps you on the same version of the page, A or B. Without it you always see version A, and the page keeps nothing for this. Only the version is ever sent, never the id."
 
 [[stored]]
 key = "bear_down.seen"

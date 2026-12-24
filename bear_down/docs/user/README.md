@@ -122,8 +122,8 @@ itself, on this device only; none of them is sent anywhere:
   (`bear_down.watch_market` in `localStorage`).
 - **A random id**, only if you have agreed to experiments, that keeps you
   on the same version of the page, A or B (`bear_down.ab_id` in
-  `localStorage`). Without it the page picks a version each time it loads
-  and keeps nothing. Only the version is ever sent, never the id.
+  `localStorage`). Without it you always see version A, and the page
+  keeps nothing for this. Only the version is ever sent, never the id.
 - **A mark that you opened a ranking this visit**, only if you have agreed
   to measurement, so the page tells Bear Down at most once per
   visit (`bear_down.seen.…` in

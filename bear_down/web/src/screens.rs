@@ -374,6 +374,31 @@ fn arm_b_never_has_fewer_picks_than_arm_a() {
     assert!(b >= a, "arm B {b} picks, arm A {a}");
 }
 
+/// No card contradicts itself: a game an arm calls too close never gives
+/// "Doesn't matter", written for the published line, as its reason.
+#[test]
+fn a_game_too_close_to_call_never_says_it_doesnt_matter() {
+    for arm in [Arm::A, Arm::B] {
+        let html = guide(&sample(), arm, BEFORE_THE_WEEK, None).html();
+        let close: Vec<String> = by_class(&html, "game")
+            .iter()
+            .map(|card| text(card))
+            .filter(|card| card.contains("Too close to call"))
+            .collect();
+        assert!(
+            arm == Arm::A || !close.is_empty(),
+            "arm B calls no game close"
+        );
+        for card in close {
+            assert!(!card.contains("Doesn't matter"), "{card}");
+            assert!(
+                arm == Arm::A || card.contains("near this page's 0.02-point line"),
+                "{card}"
+            );
+        }
+    }
+}
+
 // ---- Live scores, odds and stakes (BEAR-015) ----
 
 /// A scoreboard game, in the live Worker's format.

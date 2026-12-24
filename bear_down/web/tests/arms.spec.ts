@@ -83,3 +83,44 @@ test('Global Privacy Control counts as refusing consent', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('bear_down.ab_id'))).toBeNull();
   expect(events.filter((e) => e.kind === 'exposure')).toHaveLength(0);
 });
+
+/** What each game's card says: the pick or why there is none. */
+const verdicts = (page: Page) => page.locator('li.game .root').allTextContents();
+
+for (const answer of ['no answer yet', 'Reject'] as const) {
+  test.describe(`with ${answer}`, () => {
+    // The visitor meets the consent banner instead of having said no before.
+    test.use({ freshVisit: true });
+
+    test('every load shows version A, the published verdicts', { tag: '@req:BEAR-005' }, async ({ page }) => {
+      // Before the sample week's games, while every card has a verdict.
+      await page.clock.setFixedTime(new Date('2026-11-24T12:00:00-05:00'));
+      // A draw that would land in arm B, if the page drew one.
+      await page.addInitScript(() => {
+        Math.random = () => 0.5 + 2 ** -52;
+      });
+      await stubFans(page);
+      await page.goto('/?arm=b');
+      const versionB = await verdicts(page);
+      await page.goto('/?arm=a');
+      const versionA = await verdicts(page);
+      expect(versionA.length).toBeGreaterThan(0);
+      expect(versionB).not.toEqual(versionA);
+
+      await page.goto('/');
+      const banner = page.getByRole('region', { name: 'Your consent' });
+      await expect(banner).toBeVisible();
+      expect(await verdicts(page)).toEqual(versionA);
+      if (answer === 'Reject') {
+        await banner.getByRole('button', { name: 'Reject', exact: true }).click();
+        await expect(banner).toBeHidden();
+        expect(await verdicts(page)).toEqual(versionA);
+      }
+      for (let load = 0; load < 2; load++) {
+        await page.reload();
+        expect(await verdicts(page)).toEqual(versionA);
+      }
+      expect(await page.evaluate(() => localStorage.getItem('bear_down.ab_id'))).toBeNull();
+    });
+  });
+}

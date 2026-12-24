@@ -1323,6 +1323,14 @@ fn GameRow(
             .into_iter()
             .chain([small_edge(team, s.swing, s.std_error, goal, arm)])
             .collect(),
+        // This arm's line calls the game close where the published line said
+        // it doesn't matter: only that first reason changes, and how the game
+        // reaches the team still holds.
+        None if tier == bear_down_core::Tier::Small && s.tier != tier.name() => {
+            std::iter::once(too_close(s.swing, s.std_error, goal, arm))
+                .chain(s.why.iter().skip(1).cloned())
+                .collect()
+        }
         _ => s.why.clone(),
     };
     let pick = root
@@ -1487,6 +1495,27 @@ fn small_edge(team: &str, swing: f64, std_error: Option<f64>, goal: Goal, arm: A
     } else {
         "a"
     };
+    format!(
+        "A small edge: {article} {name} win is better by {}, over this page's {}-point line.",
+        points_with_noise(swing, std_error, goal),
+        arm.line_label(),
+    )
+}
+
+/// The explanation for a game that only this arm's lower line calls too
+/// close, in place of the published "Doesn't matter" ("Too close to call:
+/// the difference is 0.020 give or take 0.012 Super Bowl points, near this
+/// page's 0.02-point line").
+fn too_close(swing: f64, std_error: Option<f64>, goal: Goal, arm: Arm) -> String {
+    format!(
+        "Too close to call: the difference is {}, near this page's {}-point line.",
+        points_with_noise(swing, std_error, goal),
+        arm.line_label(),
+    )
+}
+
+/// A swing's size and noise ("0.029 give or take 0.010 Super Bowl points").
+fn points_with_noise(swing: f64, std_error: Option<f64>, goal: Goal) -> String {
     let points = |p: f64| percent(p).trim_end_matches('%').to_string();
     let noise = std_error
         .map(|se| format!(" give or take {}", points(se)))
@@ -1495,11 +1524,7 @@ fn small_edge(team: &str, swing: f64, std_error: Option<f64>, goal: Goal, arm: A
         Goal::Playoffs => "playoff",
         Goal::SuperBowl | Goal::NfcNorth => "Super Bowl",
     };
-    format!(
-        "A small edge: {article} {name} win is better by {}{noise} {unit} points, over this page's {}-point line.",
-        points(swing.abs()),
-        arm.line_label(),
-    )
+    format!("{}{noise} {unit} points", points(swing.abs()))
 }
 
 thread_local! {
@@ -1510,9 +1535,10 @@ thread_local! {
 
 /// This browser's A/B arm: `?arm=a` or `?arm=b` if given. Otherwise, with
 /// `experiment` consent, from a random id kept in `localStorage`, so the
-/// browser stays in one arm all season; without it, picked at random for
-/// this page load and nothing is stored (design_system decision 0001). A
-/// kept id is deleted once consent is gone.
+/// browser stays in one arm all season. A fan who said no, or hasn't
+/// answered, isn't in the experiment: always arm A, the published line, and
+/// nothing is stored (design_system decision 0001). A kept id is deleted
+/// once consent is gone.
 fn current_arm() -> Arm {
     ARM.with(|arm| *arm.get_or_init(pick_arm))
 }
@@ -1524,21 +1550,21 @@ fn pick_arm() -> Arm {
     if let Some(arm) = Arm::from_query(&search) {
         return arm;
     }
-    let random_id = || format!("{:013x}", (js_sys::Math::random() * 2f64.powi(52)) as u64);
     let storage = local_storage();
     if !consent_given(ConsentPurpose::Experiment, CONSENT_HASH) {
         if let Some(storage) = storage {
             let _ = storage.remove_item(ARM_ID_KEY);
         }
-        return Arm::for_id(&random_id());
+        return Arm::default();
     }
+    // Without storage there is nowhere to keep an id, so no steady arm.
     let Some(storage) = storage else {
-        return Arm::for_id(&random_id());
+        return Arm::default();
     };
     let id = match storage.get_item(ARM_ID_KEY).ok().flatten() {
         Some(id) => id,
         None => {
-            let id = random_id();
+            let id = format!("{:013x}", (js_sys::Math::random() * 2f64.powi(52)) as u64);
             let _ = storage.set_item(ARM_ID_KEY, &id);
             id
         }

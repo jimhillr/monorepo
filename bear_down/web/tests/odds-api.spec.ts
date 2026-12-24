@@ -116,7 +116,6 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
     const original = await copy(page, base);
     await routeSite(page, base);
     await stubWorker(page, { status: 503 });
-    // One arm for both loads: without consent it is picked per load.
     await page.goto(`${SITE}/?arm=a`);
     await expect(page.locator('.odds-stale')).toBeVisible();
     const fromCopy = await guideText(page);

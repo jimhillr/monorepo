@@ -59,6 +59,8 @@ tab, per week, per browser. No sign-in, no cookies.
   the CLI's tiers). The arm comes from a random id the page keeps in
   `localStorage`: the same browser stays in the same arm all season.
   `?arm=a` or `?arm=b` forces one, for UAT and for Jim.
+  **Changed 2026-12-24:** only fans who agreed to experiments get an arm
+  from an id; everyone else always sees arm A.
 - **What we measure, per arm:** the share of "No" votes on "doesn't matter"
   verdicts and on picks, the share of "Confusing" votes, and votes per
   visit. Arm B wins if it lowers "No" on "doesn't matter" verdicts without
